@@ -65,7 +65,7 @@ const privacyCopyEn: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Who is responsible",
-      body: "Ovumcy is developed in the open and released under the AGPL v3. For privacy questions or requests, write to contact@ovumcy.com.",
+      body: "Ovumcy is developed in the open and released under the PolyForm Noncommercial License 1.0.0. For privacy questions or requests, write to support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -114,7 +114,7 @@ const privacyCopyDe: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Wer verantwortlich ist",
-      body: "Ovumcy wird offen entwickelt und unter der AGPL v3 veröffentlicht. Bei Fragen oder Anliegen zum Datenschutz schreiben Sie an contact@ovumcy.com.",
+      body: "Ovumcy wird offen entwickelt und unter der Lizenz PolyForm Noncommercial 1.0.0 veröffentlicht. Bei Fragen oder Anliegen zum Datenschutz schreiben Sie an support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -163,7 +163,7 @@ const privacyCopyFr: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Qui est responsable",
-      body: "Ovumcy est développé ouvertement et publié sous licence AGPL v3. Pour toute question ou demande relative à la confidentialité, écrivez à contact@ovumcy.com.",
+      body: "Ovumcy est développé ouvertement et publié sous licence PolyForm Noncommercial 1.0.0. Pour toute question ou demande relative à la confidentialité, écrivez à support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -212,7 +212,7 @@ const privacyCopyRu: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Кто отвечает за обработку",
-      body: "Ovumcy разрабатывается открыто и распространяется под лицензией AGPL v3. По вопросам конфиденциальности пишите на contact@ovumcy.com.",
+      body: "Ovumcy разрабатывается открыто и распространяется под лицензией PolyForm Noncommercial 1.0.0. По вопросам конфиденциальности пишите на support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -261,7 +261,7 @@ const privacyCopyEs: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Quién es responsable",
-      body: "Ovumcy se desarrolla de forma abierta y se publica bajo la licencia AGPL v3. Para preguntas o solicitudes sobre privacidad, escribe a contact@ovumcy.com.",
+      body: "Ovumcy se desarrolla de forma abierta y se publica bajo la licencia PolyForm Noncommercial 1.0.0. Para preguntas o solicitudes sobre privacidad, escribe a support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -310,7 +310,7 @@ const privacyCopyIt: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Chi è responsabile",
-      body: "Ovumcy è sviluppato in modo aperto e distribuito con licenza AGPL v3. Per domande o richieste sulla privacy scrivi a contact@ovumcy.com.",
+      body: "Ovumcy è sviluppato in modo aperto e distribuito con licenza PolyForm Noncommercial 1.0.0. Per domande o richieste sulla privacy scrivi a support@ovumcy.app.",
     },
   },
   policyLink: {

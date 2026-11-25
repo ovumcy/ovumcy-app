@@ -45,8 +45,9 @@ with data brokers. The app requests no push-notification token and sends no tele
 **Device backups.** App data is excluded from Android and iOS system backups. To move to a
 new phone, use JSON export and import, or sync.
 
-**Where Ovumcy Cloud runs.** On a rented server, with no content-delivery network in front of
-it. OPEN — hosting provider and country.
+**Where Ovumcy Cloud runs.** On a server rented from Hostinger in Germany (EU), with no
+content-delivery network in front of it. If we add a provider or location, we will update
+this section first.
 
 ## Legal bases
 - Health data in sync and partner sharing: your explicit consent, given when you turn the
@@ -119,8 +120,9 @@ Ovumcy is intended for people aged 16 and over. If you believe someone younger h
 Ovumcy Cloud account, write to support@ovumcy.app and we will delete it.
 
 ## EU representative
-OPEN — GDPR Art. 27. The controller is established in Serbia and offers the app to people in
-the EU. Ovumcy Cloud stores health data only as ciphertext encrypted on the user's device;
+We have not appointed a representative in the EU under GDPR Art. 27. You can contact us
+directly at support@ovumcy.app. The controller is established in Serbia and offers the app to
+people in the EU. Ovumcy Cloud stores health data only as ciphertext encrypted on the user's device;
 the server holds no key that can decrypt it. The data the server can read is account data:
 email address, password and recovery-code hashes, an encrypted two-factor secret,
 subscription status, device IDs and labels, partner grant records, and a log of account
