@@ -49,7 +49,7 @@ with data brokers. The app requests no push-notification token and sends no tele
 **Device backups.** App data is excluded from Android and iOS system backups. To move to a
 new phone, use JSON export and import, or sync.
 
-**Where Ovumcy Cloud runs.** On a server rented from Hostinger in Germany (EU), with no
+**Where Ovumcy Cloud runs.** On a server rented from netcup in Germany (EU), with no
 content-delivery network in front of it. If we add a provider or location, we will update
 this section first.
 
