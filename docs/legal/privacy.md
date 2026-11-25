@@ -39,7 +39,9 @@ to us, we use your address only to answer you.
 Your IP address is used briefly, in memory, to limit request rates. It is not stored in our
 database. The server's web proxy logs each request with your IP address, the time, the
 address requested (without query parameters), your browser's user agent and the referring
-page. These logs are used to detect and block attacks and are deleted within 30 days.
+page. These logs are used to detect and block attacks and are deleted within 8 days.
+Records of requests flagged as attacks, which include the IP address, are deleted within
+30 days.
 
 **What we do not do.** We do not sell or rent data, show ads, profile you, or share data
 with data brokers. The app requests no push-notification token and sends no telemetry.
