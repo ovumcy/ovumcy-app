@@ -122,7 +122,9 @@ cover.
 
 ## Children
 Ovumcy is intended for people aged 16 and over. If you believe someone younger has an
-Ovumcy Cloud account, write to support@ovumcy.app and we will delete it.
+Ovumcy Cloud account, it can be deleted with its account ID and password as described under "Deleting your
+data" above. Because we hold no contact details, we cannot verify
+who owns an account, so an email about it is answered with these instructions.
 
 ## EU representative
 We have not appointed a representative in the EU under GDPR Art. 27. You can contact us
