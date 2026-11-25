@@ -92,8 +92,8 @@ deletion, nothing is deleted and the app tells you.
 **Your Ovumcy Cloud account, without the app.** Sign in to your account page on the Ovumcy
 Cloud website with your account ID and password, and your two-factor code if it is on, then
 choose *Delete account*. The server deletes the account as described above, immediately. If you
-lost your password, reset it first in the app with your account ID and recovery code. You do
-not need to reinstall the app.
+lost your password, reset it first on the same website with your account ID and recovery code.
+You do not need the app for any of this.
 
 We hold no email or other contact detail for your account, so we cannot check who sends a
 request by email. An email asking us to delete an account is answered with these instructions
