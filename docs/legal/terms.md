@@ -1,6 +1,6 @@
 # Terms of Use
 
-Last updated: OPEN — set on publication. Published at `https://ovumcy.com/terms`.
+Last updated: 2026-11-25. Published at `https://ovumcy.com/terms`.
 
 By installing or using Ovumcy you agree to these terms. They are between you and Maksim
 Kapranov, Slanački Put 74K/16, 11060 Belgrade, Serbia ("we"). Ovumcy is intended for

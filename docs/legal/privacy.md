@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: OPEN — set on publication. Published at `https://ovumcy.com/privacy`.
+Last updated: 2026-11-25. Published at `https://ovumcy.com/privacy`.
 
 Ovumcy keeps your health data on your device. It leaves the device only if you turn on
 sync or partner sharing, and then only in encrypted form.
