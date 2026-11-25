@@ -37,8 +37,9 @@ the account ID shown when you create the account, together with your password. I
 to us, we use your address only to answer you.
 
 Your IP address is used briefly, in memory, to limit request rates. It is not stored in our
-database. OPEN — whether the server's web proxy keeps access logs with IP addresses,
-and for how long.
+database. The server's web proxy logs each request with your IP address, the time, the
+address requested (without query parameters), your browser's user agent and the referring
+page. These logs are used to detect and block attacks and are deleted within 30 days.
 
 **What we do not do.** We do not sell or rent data, show ads, profile you, or share data
 with data brokers. The app requests no push-notification token and sends no telemetry.
@@ -55,7 +56,7 @@ this section first.
   feature on (GDPR Art. 9(2)(a); Serbian Law on Personal Data Protection). You can withdraw
   it at any time by disconnecting sync, revoking a partner or deleting your account.
 - Cloud account and subscription: performance of the contract with you.
-- Security and abuse prevention (rate limiting, the account-action log): our legitimate
+- Security and abuse prevention (rate limiting, proxy access logs, the account-action log): our legitimate
   interest in keeping the service safe and fair.
 - Purchase records: legal obligations on accounting and tax, where they apply to us.
 
