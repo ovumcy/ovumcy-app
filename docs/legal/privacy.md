@@ -71,8 +71,8 @@ this section first.
   partner already downloaded may remain on their device. A partner account created only to
   view your data is deleted 30 days after its last access is revoked.
 - **Server copies:** the server database is copied by hand before upgrades and kept on the
-  same server. A deleted account can remain in such a copy until the copy is removed. OPEN
-  — how long these copies are kept.
+  same server. A deleted account can remain in such a copy until the copy is removed. Each
+  copy is deleted within 30 days.
 
 <a id="delete-account"></a>
 ## Deleting your data
