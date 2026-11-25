@@ -26,7 +26,8 @@ Ovumcy Cloud service. The Ovumcy name and logo are covered by our trademark poli
   the next renewal; access continues to the end of the paid period.
 - Deleting your Ovumcy Cloud account does not cancel a store subscription. Cancel it in
   your store account first.
-- A free trial, where offered, is available once per email address.
+- A free trial, where offered, is a store offer; the store decides who is eligible, usually
+  once per store account.
 - Refunds follow the store's refund policy. Your statutory consumer rights are not
   affected.
 - Data you already logged stays yours. Viewing it and exporting it as JSON or CSV never
@@ -49,7 +50,9 @@ like a key: anyone who has it can accept it until it is used or expires after 7 
 ## Availability
 The app works offline. Ovumcy Cloud is provided as available; we may have maintenance or
 outages. Keep your recovery phrase safe: if you lose it and all your devices, we cannot
-recover your synced data.
+recover your synced data. Keep your account ID, password and recovery code too: without
+an email address on file, we have no other way to give you back an account you cannot
+sign in to.
 
 ## Liability
 To the extent the law allows, we are not liable for indirect or consequential loss, or for

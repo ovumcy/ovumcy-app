@@ -28,12 +28,13 @@ yourself is controlled by you, not by us.
 | Your device | Everything you enter: periods and cycles, symptoms (including your own symptom names), mood, notes, sexual activity, basal temperature, cervical mucus, ovulation and pregnancy tests, cycle factors, weight, blood pressure, pregnancy, postpartum and screening answers, reminder labels, an optional crisis-support contact, your usage goal and optional age group, and settings | Only you. Record contents are encrypted with a key kept in the device's secure keystore; a few index fields, such as the date of some pregnancy records, are not encrypted |
 | Your device's notification store | Reminder text and its scheduled time. Text is generic unless you choose to show a custom label. The time can reveal predicted dates or a pregnancy | Your operating system |
 | Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID and the label you give it; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
-| Ovumcy Cloud account (optional) | Email address; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
+| Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
 | Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite: at summary level only period days, cycle starts and uncertainty markers; at full level also flow, mood, ovulation tests, cycle factors, symptoms and notes, plus sexual activity, temperature and cervical mucus unless you hide them. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
 | Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive only proof of purchase and subscription status |
 
-Ovumcy Cloud does not send email. Your email address is your login and the way we
-recognise you if you write to us.
+Ovumcy Cloud does not ask for your email address and does not send email. You sign in with
+the account ID shown when you create the account, together with your password. If you write
+to us, we use your address only to answer you.
 
 Your IP address is used briefly, in memory, to limit request rates. It is not stored in our
 database. OPEN — whether the server's web proxy keeps access logs with IP addresses,
@@ -54,8 +55,8 @@ this section first.
   feature on (GDPR Art. 9(2)(a); Serbian Law on Personal Data Protection). You can withdraw
   it at any time by disconnecting sync, revoking a partner or deleting your account.
 - Cloud account and subscription: performance of the contract with you.
-- Security and abuse prevention (rate limiting, the account-action log, the trial record
-  described below): our legitimate interest in keeping the service safe and fair.
+- Security and abuse prevention (rate limiting, the account-action log): our legitimate
+  interest in keeping the service safe and fair.
 - Purchase records: legal obligations on accounting and tax, where they apply to us.
 
 ## Retention
@@ -64,8 +65,7 @@ this section first.
 - **Sessions:** a sign-in lasts up to 30 days, or up to 90 days between uses on a device
   that renews it. Expired session and reset records are removed daily.
 - **When a subscription ends:** sync stops at once. Your encrypted backup is kept for 60
-  days in case you renew, then deleted. Your account and its email address stay until you
-  delete the account.
+  days in case you renew, then deleted. Your account stays until you delete it.
 - **Partner sharing:** revoking a partner deletes their copy from the server immediately.
   A record that access was revoked is kept so it cannot be restored by mistake. Anything the
   partner already downloaded may remain on their device. A partner account created only to
@@ -84,22 +84,20 @@ this section first.
 
 **Your Ovumcy Cloud account, in the app.** Settings → Backup & sync → *Delete account*.
 Confirm with your device security, then your password, and your two-factor code if it is on.
-The server deletes your account immediately: your email address, sessions, encrypted
+The server deletes your account immediately: your account ID, sessions, encrypted
 backup, devices, recovery-key data, subscription records, and partner invites, grants and
 shared copies. The app then erases its local data. If the server cannot confirm the
 deletion, nothing is deleted and the app tells you.
 
-**Your Ovumcy Cloud account, without the app.** Email support@ovumcy.app from the address
-you signed up with, with the subject "Delete my account". We may ask you to confirm the
-request. We delete the account as described above without undue delay, and within one month
+**Your Ovumcy Cloud account, without the app.** Email support@ovumcy.app with the subject
+"Delete my account" and your account ID. Never send your password or recovery code. We may
+ask you to confirm the request. We delete the account as described above without undue delay, and within one month
 at the latest. You do not need to reinstall the app.
 
 **Your subscription.** Deleting your account does not cancel a Google Play or App Store
 subscription. Cancel it first in your store account, or you may keep being charged.
 
 **What remains after deletion.**
-- A keyed hash of your email address and the date your free trial started, kept so the
-  same address does not get a second trial. It cannot be reversed into your address.
 - Entries in another person's account log that mention you (for example, that you accepted
   their partner invite), with your identity replaced by "erased account".
 - Server copies made before the deletion, until they are removed (see Retention).
@@ -124,7 +122,7 @@ We have not appointed a representative in the EU under GDPR Art. 27. You can con
 directly at support@ovumcy.app. The controller is established in Serbia and offers the app to
 people in the EU. Ovumcy Cloud stores health data only as ciphertext encrypted on the user's device;
 the server holds no key that can decrypt it. The data the server can read is account data:
-email address, password and recovery-code hashes, an encrypted two-factor secret,
+a randomly generated account ID, password and recovery-code hashes, an encrypted two-factor secret,
 subscription status, device IDs and labels, partner grant records, and a log of account
 actions. The service does no tracking or profiling and sends no email. IP addresses are used
 only in memory for rate limiting.
