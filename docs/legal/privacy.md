@@ -1,0 +1,138 @@
+# Privacy Policy
+
+Last updated: OPEN — set on publication. Published at `https://ovumcy.com/privacy`.
+
+Ovumcy keeps your health data on your device. It leaves the device only if you turn on
+sync or partner sharing, and then only in encrypted form.
+
+**Who is responsible.** Maksim Kapranov, an individual developer, Slanački Put 74K/16,
+11060 Belgrade, Serbia, is the controller for the processing described here.
+Contact: support@ovumcy.app.
+
+**Scope.** This policy covers the Ovumcy mobile app for Android and iOS (package
+`app.ovumcy.mobile`) and, where you use it, Ovumcy Cloud: the account service at
+`managed.ovumcy.cloud` and the sync service at `sync.ovumcy.cloud`. A sync server you run
+yourself is controlled by you, not by us.
+
+**The short version.**
+- Tracking, predictions, statistics and JSON/CSV export work with no account and no network.
+- The app contains no analytics, advertising, crash-reporting or attribution SDKs.
+- If you use sync, your health data is encrypted on your device before upload. The server
+  stores ciphertext and cannot decrypt it.
+- Purchases go through Google Play or the App Store. We never see your card details.
+
+## What data is processed, and where
+
+| Where | What | Who can read it |
+| --- | --- | --- |
+| Your device | Everything you enter: periods and cycles, symptoms (including your own symptom names), mood, notes, sexual activity, basal temperature, cervical mucus, ovulation and pregnancy tests, cycle factors, weight, blood pressure, pregnancy, postpartum and screening answers, reminder labels, an optional crisis-support contact, your usage goal and optional age group, and settings | Only you. Record contents are encrypted with a key kept in the device's secure keystore; a few index fields, such as the date of some pregnancy records, are not encrypted |
+| Your device's notification store | Reminder text and its scheduled time. Text is generic unless you choose to show a custom label. The time can reveal predicted dates or a pregnancy | Your operating system |
+| Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID and the label you give it; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
+| Ovumcy Cloud account (optional) | Email address; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
+| Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite: at summary level only period days, cycle starts and uncertainty markers; at full level also flow, mood, ovulation tests, cycle factors, symptoms and notes, plus sexual activity, temperature and cervical mucus unless you hide them. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
+| Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive only proof of purchase and subscription status |
+
+Ovumcy Cloud does not send email. Your email address is your login and the way we
+recognise you if you write to us.
+
+Your IP address is used briefly, in memory, to limit request rates. It is not stored in our
+database. OPEN — whether the server's web proxy keeps access logs with IP addresses,
+and for how long.
+
+**What we do not do.** We do not sell or rent data, show ads, profile you, or share data
+with data brokers. The app requests no push-notification token and sends no telemetry.
+
+**Device backups.** App data is excluded from Android and iOS system backups. To move to a
+new phone, use JSON export and import, or sync.
+
+**Where Ovumcy Cloud runs.** On a rented server, with no content-delivery network in front of
+it. OPEN — hosting provider and country.
+
+## Legal bases
+- Health data in sync and partner sharing: your explicit consent, given when you turn the
+  feature on (GDPR Art. 9(2)(a); Serbian Law on Personal Data Protection). You can withdraw
+  it at any time by disconnecting sync, revoking a partner or deleting your account.
+- Cloud account and subscription: performance of the contract with you.
+- Security and abuse prevention (rate limiting, the account-action log, the trial record
+  described below): our legitimate interest in keeping the service safe and fair.
+- Purchase records: legal obligations on accounting and tax, where they apply to us.
+
+## Retention
+
+- **On your device:** until you delete it. Ovumcy never removes records on a schedule.
+- **Sessions:** a sign-in lasts up to 30 days, or up to 90 days between uses on a device
+  that renews it. Expired session and reset records are removed daily.
+- **When a subscription ends:** sync stops at once. Your encrypted backup is kept for 60
+  days in case you renew, then deleted. Your account and its email address stay until you
+  delete the account.
+- **Partner sharing:** revoking a partner deletes their copy from the server immediately.
+  A record that access was revoked is kept so it cannot be restored by mistake. Anything the
+  partner already downloaded may remain on their device. A partner account created only to
+  view your data is deleted 30 days after its last access is revoked.
+- **Server copies:** the server database is copied by hand before upgrades and kept on the
+  same server. A deleted account can remain in such a copy until the copy is removed. OPEN
+  — how long these copies are kept.
+
+<a id="delete-account"></a>
+## Deleting your data
+
+**Data on your device.**
+- Settings → Danger zone → *Clear local data*. Type the confirmation word and confirm with
+  your device security. This erases all local data and the keys that protect it.
+- Pregnancy, postpartum and screening data can each be deleted separately.
+
+**Your Ovumcy Cloud account, in the app.** Settings → Backup & sync → *Delete account*.
+Confirm with your device security, then your password, and your two-factor code if it is on.
+The server deletes your account immediately: your email address, sessions, encrypted
+backup, devices, recovery-key data, subscription records, and partner invites, grants and
+shared copies. The app then erases its local data. If the server cannot confirm the
+deletion, nothing is deleted and the app tells you.
+
+**Your Ovumcy Cloud account, without the app.** Email support@ovumcy.app from the address
+you signed up with, with the subject "Delete my account". We may ask you to confirm the
+request. We delete the account as described above without undue delay, and within one month
+at the latest. You do not need to reinstall the app.
+
+**Your subscription.** Deleting your account does not cancel a Google Play or App Store
+subscription. Cancel it first in your store account, or you may keep being charged.
+
+**What remains after deletion.**
+- A keyed hash of your email address and the date your free trial started, kept so the
+  same address does not get a second trial. It cannot be reversed into your address.
+- Entries in another person's account log that mention you (for example, that you accepted
+  their partner invite), with your identity replaced by "erased account".
+- Server copies made before the deletion, until they are removed (see Retention).
+- Your purchase records at Google Play or the App Store, under their policies.
+
+A sync server you run yourself is not covered: delete data there through your own server.
+
+## Your rights
+In the app you can view and correct every record, export your data as JSON or CSV, import
+it from JSON, and use the deletion options above. You can also object to processing,
+restrict it, withdraw consent, and complain to a supervisory authority: in Serbia the
+Commissioner for Information of Public Importance and Personal Data Protection, or the
+authority in your EU country. Write to support@ovumcy.app for anything the app does not
+cover.
+
+## Children
+OPEN — minimum age.
+
+## EU representative
+OPEN — GDPR Art. 27. The controller is established in Serbia and offers the app to people in
+the EU. Ovumcy Cloud stores health data only as ciphertext encrypted on the user's device;
+the server holds no key that can decrypt it. The data the server can read is account data:
+email address, password and recovery-code hashes, an encrypted two-factor secret,
+subscription status, device IDs and labels, partner grant records, and a log of account
+actions. The service does no tracking or profiling and sends no email. IP addresses are used
+only in memory for rate limiting.
+
+## Security
+Local records are encrypted with XChaCha20-Poly1305 under a key kept in the device's secure
+keystore. Synced and partner-shared data are encrypted on your device before they leave it.
+The app refuses unencrypted HTTP, except to a private-network address for a sync server you
+run yourself. Screenshots are blocked by default; you can allow them in Settings. No system
+is perfectly secure; report security issues to the address in our security policy.
+
+## Changes and contact
+We will post changes here and update the date at the top; significant changes will also be
+shown in the app. Questions: support@ovumcy.app.
