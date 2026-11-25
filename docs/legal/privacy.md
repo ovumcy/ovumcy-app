@@ -89,10 +89,16 @@ backup, devices, recovery-key data, subscription records, and partner invites, g
 shared copies. The app then erases its local data. If the server cannot confirm the
 deletion, nothing is deleted and the app tells you.
 
-**Your Ovumcy Cloud account, without the app.** Email support@ovumcy.app with the subject
-"Delete my account" and your account ID. Never send your password or recovery code. We may
-ask you to confirm the request. We delete the account as described above without undue delay, and within one month
-at the latest. You do not need to reinstall the app.
+**Your Ovumcy Cloud account, without the app.** Sign in to your account page on the Ovumcy
+Cloud website with your account ID and password, and your two-factor code if it is on, then
+choose *Delete account*. The server deletes the account as described above, immediately. If you
+lost your password, reset it first in the app with your account ID and recovery code. You do
+not need to reinstall the app.
+
+We hold no email or other contact detail for your account, so we cannot check who sends a
+request by email. An email asking us to delete an account is answered with these instructions
+only; we never delete an account on an email request. Never send us your password or recovery
+code.
 
 **Your subscription.** Deleting your account does not cancel a Google Play or App Store
 subscription. Cancel it first in your store account, or you may keep being charged.
