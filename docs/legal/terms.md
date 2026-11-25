@@ -3,7 +3,8 @@
 Last updated: OPEN — set on publication. Published at `https://ovumcy.com/terms`.
 
 By installing or using Ovumcy you agree to these terms. They are between you and Maksim
-Kapranov, Slanački Put 74K/16, 11060 Belgrade, Serbia ("we").
+Kapranov, Slanački Put 74K/16, 11060 Belgrade, Serbia ("we"). Ovumcy is intended for
+people aged 16 and over.
 
 ## Licence
 We grant you a personal, non-exclusive, non-transferable licence to use the app. The app's
@@ -31,8 +32,8 @@ Ovumcy Cloud service. The Ovumcy name and logo are covered by our trademark poli
 - Data you already logged stays yours. Viewing it and exporting it as JSON or CSV never
   require a purchase or an active subscription, including pregnancy data logged before an
   unlock ended or was lost.
-- If we discontinue Ovumcy Cloud, we will give at least 30 days' notice in the app and
-  keep export available. OPEN — confirm the notice period.
+- If we discontinue Ovumcy Cloud, we will give at least 90 days' notice in the app and
+  keep export available.
 
 ## Not medical advice
 Ovumcy is a tracking tool, not a medical device. Predictions of periods, fertile days and

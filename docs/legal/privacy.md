@@ -115,7 +115,8 @@ authority in your EU country. Write to support@ovumcy.app for anything the app d
 cover.
 
 ## Children
-OPEN — minimum age.
+Ovumcy is intended for people aged 16 and over. If you believe someone younger has an
+Ovumcy Cloud account, write to support@ovumcy.app and we will delete it.
 
 ## EU representative
 OPEN — GDPR Art. 27. The controller is established in Serbia and offers the app to people in
