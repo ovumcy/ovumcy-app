@@ -46,8 +46,8 @@ is used to detect and block attacks. The log is kept for 8 days on the server, a
 is kept for 8 days on a second server in Germany, rented from Hostinger, for statistics.
 
 **Attack detection.** We run CrowdSec on our servers to block attacks. It records the IP
-address and the type of attack for 7 days on the Ovumcy server and for up to 30 days on the
-second server. We also send the attacker's IP address and the name of the detected attack
+address and the type of attack for 7 days, on the Ovumcy server and on the second server.
+We also send the attacker's IP address and the name of the detected attack
 scenario to CrowdSec SAS in France.
 
 **What we do not do.** We do not sell or rent data, show ads, profile you, or share data
