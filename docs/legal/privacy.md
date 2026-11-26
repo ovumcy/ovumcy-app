@@ -36,12 +36,19 @@ Ovumcy Cloud does not ask for your email address and does not send email. You si
 the account ID shown when you create the account, together with your password. If you write
 to us, we use your address only to answer you.
 
-Your IP address is used briefly, in memory, to limit request rates. It is not stored in our
-database. The server's web proxy logs each request with your IP address, the time, the
-address requested (without query parameters), your browser's user agent and the referring
-page. These logs are used to detect and block attacks and are deleted within 8 days.
-Records of requests flagged as attacks, which include the IP address, are deleted within
-30 days.
+**IP addresses.** When you use the app with Ovumcy Cloud or sync, your IP address is used
+briefly, in memory, to limit request rates. The cloud and sync servers keep no access log, so
+your IP address is not stored there.
+
+The ovumcy.com website and its invitation pages do keep an access log: your IP address, the
+time, the address requested, your browser's user agent and the host of the referring site. It
+is used to detect and block attacks. The log is kept for 8 days on the server, and a copy
+is kept for 8 days on a second server in Germany, rented from Hostinger, for statistics.
+
+**Attack detection.** We run CrowdSec on our servers to block attacks. It records the IP
+address and the type of attack for 7 days on the Ovumcy server and for up to 30 days on the
+second server. We also send the attacker's IP address and the name of the detected attack
+scenario to CrowdSec SAS in France.
 
 **What we do not do.** We do not sell or rent data, show ads, profile you, or share data
 with data brokers. The app requests no push-notification token and sends no telemetry.
