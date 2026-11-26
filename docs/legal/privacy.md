@@ -55,7 +55,7 @@ content-delivery network in front of it. netcup processes the server's data on o
 under a data processing agreement (GDPR Art. 28) signed on 2026-11-25. Its sub-processors
 under that agreement, Anexia Holding GmbH and Anexia Cloud Solutions GmbH, are also in the
 EU (Austria and Germany). If we add a provider or location, we will update this
-section first.
+section first; if netcup changes its sub-processors, we will update it when netcup tells us.
 
 ## Legal bases
 - Health data in sync and partner sharing: your explicit consent, given when you turn the
