@@ -49,9 +49,13 @@ with data brokers. The app requests no push-notification token and sends no tele
 **Device backups.** App data is excluded from Android and iOS system backups. To move to a
 new phone, use JSON export and import, or sync.
 
-**Where Ovumcy Cloud runs.** On a server rented from netcup in Germany (EU), with no
-content-delivery network in front of it. If we add a provider or location, we will update
-this section first.
+**Where Ovumcy Cloud runs.** On a server rented from netcup GmbH, Emmy-Noether-Straße 10,
+76131 Karlsruhe, Germany, in its data center in Nuremberg, Germany (EU), with no
+content-delivery network in front of it. netcup processes the server's data on our behalf
+under a data processing agreement (GDPR Art. 28) signed on 2026-11-25. Its sub-processors
+under that agreement, Anexia Holding GmbH and Anexia Cloud Solutions GmbH, are also in the
+EU (Austria and Germany). If we add a provider or location, we will update this
+section first.
 
 ## Legal bases
 - Health data in sync and partner sharing: your explicit consent, given when you turn the
