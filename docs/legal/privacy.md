@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-11-25. Published at `https://ovumcy.com/privacy`.
+Last updated: 2026-11-26. Published at `https://ovumcy.com/privacy`.
 
 Ovumcy keeps your health data on your device. It leaves the device only if you turn on
 sync or partner sharing, and then only in encrypted form.
@@ -29,7 +29,7 @@ yourself is controlled by you, not by us.
 | Your device's notification store | Reminder text and its scheduled time. Text is generic unless you choose to show a custom label. The time can reveal predicted dates or a pregnancy | Your operating system |
 | Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID and the label you give it; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
 | Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
-| Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite: at summary level only period days, cycle starts and uncertainty markers; at full level also flow, mood, ovulation tests, cycle factors, symptoms and notes, plus sexual activity, temperature and cervical mucus unless you hide them. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
+| Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite. At summary level, only a cycle summary computed on your device: current cycle day, next-period estimate, average and last cycle length, average period length and number of logged days, plus your age group and cycle settings; no day-by-day entries. At full level, your age group, cycle settings and last period start, plus day-by-day entries: period days, flow, mood, ovulation tests, cycle factors, symptoms and notes, and also sexual activity, temperature and cervical mucus unless you hide them or turn their tracking off. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
 | Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive only proof of purchase and subscription status |
 
 Ovumcy Cloud does not ask for your email address and does not send email. You sign in with
@@ -67,7 +67,11 @@ section first; if netcup changes its sub-processors, we will update it when netc
 ## Legal bases
 - Health data in sync and partner sharing: your explicit consent, given when you turn the
   feature on (GDPR Art. 9(2)(a); Serbian Law on Personal Data Protection). You can withdraw
-  it at any time by disconnecting sync, revoking a partner or deleting your account.
+  it at any time with Settings → Backup & sync → *Withdraw consent*, by disconnecting sync,
+  by revoking a partner or by deleting your account. After you withdraw it, no new backups or
+  partner updates leave your device until you agree again. Revoking a partner deletes their
+  copy from the server, and deleting your account deletes your data there (see Retention and
+  Deleting your data).
 - Cloud account and subscription: performance of the contract with you.
 - Security and abuse prevention (rate limiting, proxy access logs, the account-action log): our legitimate
   interest in keeping the service safe and fair.
