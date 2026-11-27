@@ -16,7 +16,8 @@ yourself is controlled by you, not by us.
 
 **The short version.**
 - Tracking, predictions, statistics and JSON/CSV export work with no account and no network.
-- The app contains no analytics, advertising, crash-reporting or attribution SDKs.
+- The app contains no analytics, advertising, crash-reporting or attribution SDKs. On Android
+  it contains Google's billing library, needed for purchases (see Buying through Google Play).
 - If you use sync, your health data is encrypted on your device before upload. The server
   stores ciphertext and cannot decrypt it.
 - Purchases go through Google Play or the App Store. We never see your card details.
@@ -30,7 +31,7 @@ yourself is controlled by you, not by us.
 | Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID and the label you give it; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
 | Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
 | Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite. At summary level, only a cycle summary computed on your device: current cycle day, next-period estimate, average and last cycle length, average period length and number of logged days, plus your age group and cycle settings; no day-by-day entries. At full level, your age group, cycle settings and last period start, plus day-by-day entries: period days, flow, mood, ovulation tests, cycle factors, symptoms and notes, and also sexual activity, temperature and cervical mucus unless you hide them or turn their tracking off. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
-| Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive subscription status and the store's order records, never your card details (see Buying through Google Play) |
+| Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive the store's order records, never your card details (see Buying through Google Play) |
 
 Ovumcy Cloud does not ask for your email address and does not send email. You sign in with
 the account ID shown when you create the account, together with your password. If you write
@@ -38,17 +39,20 @@ to us, we use your address only to answer you.
 
 **Buying through Google Play.** On Android, purchases are sold by Google: Google Play is the
 merchant, takes the payment and handles billing and refunds under its own terms and privacy
-policy. Google's billing library in the app talks to the Play Store app on your phone, and
-Google collects its own diagnostic data about the purchase; that data goes to Google, not to
-us. For accounting, Google gives us order records: order number, date, product, price and the
-buyer's country, and the region and postal code where Google provides them.
-- Pregnancy & postpartum module: the app asks Google Play on your phone whether your store
-  account owns the module each time it needs to know. The app stores no purchase record of
-  its own and sends nothing about the purchase to our servers.
-- Ovumcy Cloud subscription: the account server keeps the subscription and entitlement status
-  listed in the table above, and decides from it whether your account has Ovumcy Cloud.
+policy. For accounting and tax, Google gives us order records for each purchase; they do not
+include your card details.
 
-OPEN — Ovumcy Cloud through Google Play: name what the server stores to check a purchase (the purchase token, the account reference passed to Google) once the server-side purchase check ships.
+The app uses Google's billing library to check and sell the pregnancy & postpartum module. It
+starts only on pregnancy screens: the pregnancy and postpartum start screens, the purchase
+screen, and the home screen while a positive pregnancy test is logged and no pregnancy has
+been started. Once started, it talks to the Play Store app on your phone and may send Google
+diagnostic data about its own operation, under Google's privacy policy; the app cannot turn
+this off. The app gives it only the product ID, with no health data and no account
+identifier. The app stores no purchase record of its own: it asks Google Play on your phone
+whether your store account owns the module each time it needs to know, and sends nothing
+about the purchase to our servers.
+
+OPEN — Ovumcy Cloud through Google Play: describe the subscription purchase, what Google tells the account server and what the server stores to check a purchase (the purchase token, the account reference passed to Google) once the server-side purchase check ships.
 
 **IP addresses.** When you use the app with Ovumcy Cloud or sync, your IP address is used
 briefly, in memory, to limit request rates. The cloud and sync servers keep no access log, so
@@ -65,7 +69,8 @@ We also send the attacker's IP address and the name of the detected attack
 scenario to CrowdSec SAS in France.
 
 **What we do not do.** We do not sell or rent data, show ads, profile you, or share data
-with data brokers. The app requests no push-notification token and sends no telemetry.
+with data brokers. The app requests no push-notification token and sends no telemetry of its own; Google's
+billing library is described under Buying through Google Play.
 
 **Device backups.** App data is excluded from Android and iOS system backups. To move to a
 new phone, use JSON export and import, or sync.
@@ -105,6 +110,8 @@ section first; if netcup changes its sub-processors, we will update it when netc
 - **Server copies:** the server database is copied by hand before upgrades and kept on the
   same server. A deleted account can remain in such a copy until the copy is removed. Each
   copy is deleted within 30 days.
+- **Order records:** the order records Google gives us are kept for as long as accounting and
+  tax law requires.
 
 OPEN — Backups: database copies now also leave the server; state where they are kept, how they are protected and the retention once the backup job is set.
 
@@ -143,7 +150,8 @@ subscription. Cancel it first in your store account, or you may keep being charg
 - Entries in another person's account log that mention you (for example, that you accepted
   their partner invite), with your identity replaced by "erased account".
 - Server copies made before the deletion, until they are removed (see Retention).
-- Your purchase records at Google Play or the App Store, under their policies.
+- Your purchase records at Google Play or the App Store, under their policies, and the order
+  records Google gave us (see Retention).
 
 A sync server you run yourself is not covered: delete data there through your own server.
 
