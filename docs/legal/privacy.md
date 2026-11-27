@@ -30,11 +30,25 @@ yourself is controlled by you, not by us.
 | Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID and the label you give it; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
 | Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
 | Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite. At summary level, only a cycle summary computed on your device: current cycle day, next-period estimate, average and last cycle length, average period length and number of logged days, plus your age group and cycle settings; no day-by-day entries. At full level, your age group, cycle settings and last period start, plus day-by-day entries: period days, flow, mood, ovulation tests, cycle factors, symptoms and notes, and also sexual activity, temperature and cervical mucus unless you hide them or turn their tracking off. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
-| Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive only proof of purchase and subscription status |
+| Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive subscription status and the store's order records, never your card details (see Buying through Google Play) |
 
 Ovumcy Cloud does not ask for your email address and does not send email. You sign in with
 the account ID shown when you create the account, together with your password. If you write
 to us, we use your address only to answer you.
+
+**Buying through Google Play.** On Android, purchases are sold by Google: Google Play is the
+merchant, takes the payment and handles billing and refunds under its own terms and privacy
+policy. Google's billing library in the app talks to the Play Store app on your phone, and
+Google collects its own diagnostic data about the purchase; that data goes to Google, not to
+us. For accounting, Google gives us order records: order number, date, product, price and the
+buyer's country, and the region and postal code where Google provides them.
+- Pregnancy & postpartum module: the app asks Google Play on your phone whether your store
+  account owns the module each time it needs to know. The app stores no purchase record of
+  its own and sends nothing about the purchase to our servers.
+- Ovumcy Cloud subscription: the account server keeps the subscription and entitlement status
+  listed in the table above, and decides from it whether your account has Ovumcy Cloud.
+
+OPEN — Ovumcy Cloud through Google Play: name what the server stores to check a purchase (the purchase token, the account reference passed to Google) once the server-side purchase check ships.
 
 **IP addresses.** When you use the app with Ovumcy Cloud or sync, your IP address is used
 briefly, in memory, to limit request rates. The cloud and sync servers keep no access log, so
@@ -92,6 +106,8 @@ section first; if netcup changes its sub-processors, we will update it when netc
   same server. A deleted account can remain in such a copy until the copy is removed. Each
   copy is deleted within 30 days.
 
+OPEN — Backups: database copies now also leave the server; state where they are kept, how they are protected and the retention once the backup job is set.
+
 <a id="delete-account"></a>
 ## Deleting your data
 
@@ -112,6 +128,8 @@ Cloud website with your account ID and password, and your two-factor code if it 
 choose *Delete account*. The server deletes the account as described above, immediately. If you
 lost your password, reset it first on the same website with your account ID and recovery code.
 You do not need the app for any of this.
+
+OPEN — Link the account page on ovumcy.cloud here once its delete and password-reset pages are live.
 
 We hold no email or other contact detail for your account, so we cannot check who sends a
 request by email. An email asking us to delete an account is answered with these instructions
