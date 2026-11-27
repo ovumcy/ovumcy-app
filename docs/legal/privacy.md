@@ -82,6 +82,7 @@ under a data processing agreement (GDPR Art. 28) signed on 2026-11-25. Its sub-p
 under that agreement, Anexia Holding GmbH and Anexia Cloud Solutions GmbH, are also in the
 EU (Austria and Germany). If we add a provider or location, we will update this
 section first; if netcup changes its sub-processors, we will update it when netcup tells us.
+Backups of the server database are kept with two other providers; see Retention.
 
 ## Legal bases
 - Health data in sync and partner sharing: your explicit consent, given when you turn the
@@ -107,13 +108,13 @@ section first; if netcup changes its sub-processors, we will update it when netc
   A record that access was revoked is kept so it cannot be restored by mistake. Anything the
   partner already downloaded may remain on their device. A partner account created only to
   view your data is deleted 30 days after its last access is revoked.
-- **Server copies:** the server database is copied by hand before upgrades and kept on the
-  same server. A deleted account can remain in such a copy until the copy is removed. Each
-  copy is deleted within 30 days.
+- **Backups:** the server database is copied to our second server in Germany, rented from
+  Hostinger, and from there to pCloud AG (Switzerland), which stores it in its EU data region.
+  Copies are encrypted before upload to pCloud, with a key pCloud does not have. Before
+  upgrades the database is also copied by hand on the Ovumcy server. Every copy is deleted
+  after 30 days; until then, a deleted account can remain in copies made before the deletion.
 - **Order records:** the order records Google gives us are kept for as long as accounting and
   tax law requires.
-
-OPEN — Backups: database copies now also leave the server; state where they are kept, how they are protected and the retention once the backup job is set.
 
 <a id="delete-account"></a>
 ## Deleting your data
@@ -149,7 +150,7 @@ subscription. Cancel it first in your store account, or you may keep being charg
 **What remains after deletion.**
 - Entries in another person's account log that mention you (for example, that you accepted
   their partner invite), with your identity replaced by "erased account".
-- Server copies made before the deletion, until they are removed (see Retention).
+- Backups made before the deletion, for up to 30 days (see Retention).
 - Your purchase records at Google Play or the App Store, under their policies, and the order
   records Google gave us (see Retention).
 
