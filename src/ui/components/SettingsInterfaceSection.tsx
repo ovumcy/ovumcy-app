@@ -7,6 +7,7 @@ import type {
   ThemePreference,
   WeekStartDay,
 } from "../../models/profile";
+import { resolveEffectiveLanguage } from "../../i18n/runtime";
 import type { SettingsViewData } from "../../services/settings-view-service";
 import type { AppThemeColors } from "../theme/tokens";
 import { spacing } from "../theme/tokens";
@@ -56,7 +57,9 @@ export function SettingsInterfaceSection({
           layout="grid3"
           onSelect={onLanguageSelect}
           options={viewData.languageOptions}
-          selectedValue={value.languageOverride ?? "en"}
+          // No override means the device locale decides the interface, so the
+          // chip names that language rather than English.
+          selectedValue={resolveEffectiveLanguage(value.languageOverride)}
           testIDPrefix="settings-interface-language"
         />
       </View>
