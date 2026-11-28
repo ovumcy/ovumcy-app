@@ -48,6 +48,9 @@ describe("about-view-service", () => {
 
     jest.replaceProperty(Platform, "OS", "ios");
     expect(readAppVersion()).toBe("1.2.3 (7)");
+
+    jest.replaceProperty(Platform, "OS", "web");
+    expect(readAppVersion()).toBe("1.2.3");
   });
 
   it("reports no version when the Expo config carries none", () => {
