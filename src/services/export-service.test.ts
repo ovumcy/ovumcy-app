@@ -755,6 +755,27 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     expect(cells[headers.indexOf("Other")]).toBe("");
   });
 
+  it("sends a custom symptom labelled Mood to Other, not the built-in Mood column, as web does", () => {
+    const customMood = {
+      id: "custom_mood",
+      slug: "mood",
+      label: "Mood",
+      icon: "",
+      color: "#000000",
+      isArchived: false,
+      sortOrder: 99,
+      isDefault: false,
+    } as const;
+    const rows = buildExportCSVRows(
+      [{ ...createEmptyDayLogRecord("2026-03-02"), symptomIDs: ["custom_mood"] }],
+      [...createDefaultSymptomRecords(), customMood],
+      "c",
+    );
+
+    expect(rows[0]?.symptoms.mood).toBe(false);
+    expect(rows[0]?.otherSymptoms).toEqual(["Mood"]);
+  });
+
   it("keeps a negative result distinguishable from no test at all", () => {
     const rows = buildExportCSVRows(
       [

@@ -115,7 +115,6 @@ const EXPORT_SYMPTOM_COLUMNS_BY_LABEL: Record<string, keyof ExportSymptomFlags> 
   cramps: "cramps",
   headache: "headache",
   acne: "acne",
-  mood: "mood",
   "mood swings": "mood",
   bloating: "bloating",
   fatigue: "fatigue",
