@@ -29,7 +29,11 @@ export function readAppVersion(): string | null {
     return null;
   }
   const build =
-    Platform.OS === "ios" ? config.ios?.buildNumber : config.android?.versionCode;
+    Platform.OS === "ios"
+      ? config.ios?.buildNumber
+      : Platform.OS === "android"
+        ? config.android?.versionCode
+        : undefined;
   return build ? `${config.version} (${build})` : config.version;
 }
 
