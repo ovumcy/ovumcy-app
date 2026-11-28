@@ -335,4 +335,53 @@ describe("DashboardCycleHero", () => {
       ].map((color) => processColor(color)),
     );
   });
+
+  it("paints the irregular range's unknown band in the withheld colour", async () => {
+    await renderHero({
+      phaseSegments: [
+        ...baseViewData.phaseSegments.slice(0, 3),
+        { key: "unknown", startPercent: 14 / 28, endPercent: 18 / 28, tone: "unknown" },
+        { key: "luteal", startPercent: 18 / 28, endPercent: 1, tone: "luteal" },
+      ],
+      phaseCards: [
+        ...baseViewData.phaseCards.slice(0, 3),
+        { key: "unknown", label: "Unknown", rangeLabel: "Days 15-18", tone: "unknown", active: false },
+        { key: "luteal", label: "Luteal", rangeLabel: "Days 19-28", tone: "luteal", active: false },
+      ],
+      ribbon: {
+        accessibilityLabel: "",
+        todayLabel: "Today",
+        todayDay: 1,
+        todayMarkerAlign: "start",
+        days: [
+          {
+            day: 1,
+            phase: "unknown",
+            isToday: true,
+            showScaleLabel: true,
+            isPredictedFlow: false,
+            isFertile: false,
+            isFertilePeak: false,
+            isStartWindow: false,
+            isLogged: false,
+          },
+        ],
+        legendLabel: "Legend",
+        legend: [],
+        truncatedNote: null,
+      },
+    });
+
+    expect(
+      screen.getByTestId("dashboard-cycle-hero-arc-unknown").props.stroke.payload,
+    ).toBe(processColor(lightColors.ribbonWithheld));
+    expect(
+      StyleSheet.flatten(screen.getByTestId("dashboard-cycle-ribbon-day-1").props.style)
+        .backgroundColor,
+    ).toBe(lightColors.ribbonWithheld);
+    expect(
+      StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero-phase-card-unknown").props.style)
+        .backgroundColor,
+    ).toBe(lightColors.surfaceMuted);
+  });
 });

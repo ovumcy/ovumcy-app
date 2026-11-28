@@ -48,6 +48,7 @@ const dashboardCopyEn = {
     follicular: "Follicular",
     ovulation: "Ovulation",
     luteal: "Luteal",
+    unknown: "Unknown",
   },
   cycleRibbon: {
     summary: (day: number, length: number, phase: string) =>
@@ -66,6 +67,7 @@ const dashboardCopyEn = {
       ovulation: "Ovulation (estimate)",
       luteal: "Luteal",
       withheld: "Fertile details held back",
+      unknown: "Unknown",
     },
     fertile: "Fertile window (estimate)",
     predictedPeriod: "Predicted period days",
@@ -179,6 +181,7 @@ const dashboardCopyDe: DashboardCopy = {
     follicular: "Follikelphase",
     ovulation: "Eisprung",
     luteal: "Lutealphase",
+    unknown: "Unbekannt",
   },
   cycleRibbon: {
     summary: (day: number, length: number, phase: string) =>
@@ -197,6 +200,7 @@ const dashboardCopyDe: DashboardCopy = {
       ovulation: "Eisprung (Schätzung)",
       luteal: "Luteal",
       withheld: "Fruchtbarkeitsdetails zurückgehalten",
+      unknown: "Unbekannt",
     },
     fertile: "Fruchtbares Fenster (Schätzung)",
     predictedPeriod: "Vorhergesagte Periodentage",
@@ -310,6 +314,7 @@ const dashboardCopyFr: DashboardCopy = {
     follicular: "Phase folliculaire",
     ovulation: "Ovulation",
     luteal: "Phase lutéale",
+    unknown: "Inconnue",
   },
   cycleRibbon: {
     summary: (day: number, length: number, phase: string) =>
@@ -328,6 +333,7 @@ const dashboardCopyFr: DashboardCopy = {
       ovulation: "Ovulation (estimation)",
       luteal: "Lutéale",
       withheld: "Détails de fertilité non affichés",
+      unknown: "Inconnue",
     },
     fertile: "Fenêtre fertile (estimation)",
     predictedPeriod: "Jours de règles prédits",
@@ -455,6 +461,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       follicular: "Фолликулярная",
       ovulation: "Овуляция",
       luteal: "Лютеиновая",
+      unknown: "Неизвестно",
     },
     cycleRibbon: {
       summary: (day: number, length: number, phase: string) =>
@@ -473,6 +480,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
         ovulation: "Овуляция (оценка)",
         luteal: "Лютеиновая",
         withheld: "Фертильные детали удержаны",
+        unknown: "Неизвестно",
       },
       fertile: "Фертильное окно (оценка)",
       predictedPeriod: "Прогноз: дни месячных",
@@ -585,6 +593,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       follicular: "Folicular",
       ovulation: "Ovulación",
       luteal: "Lútea",
+      unknown: "Desconocida",
     },
     cycleRibbon: {
       summary: (day: number, length: number, phase: string) =>
@@ -603,6 +612,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
         ovulation: "Ovulación (estimación)",
         luteal: "Lútea",
         withheld: "Detalles de fertilidad retenidos",
+        unknown: "Desconocida",
       },
       fertile: "Ventana fértil (estimación)",
       predictedPeriod: "Días de periodo previstos",
@@ -715,6 +725,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       follicular: "Follicolare",
       ovulation: "Ovulazione",
       luteal: "Luteale",
+      unknown: "Sconosciuto",
     },
     cycleRibbon: {
       summary: (day: number, length: number, phase: string) =>
@@ -733,6 +744,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
         ovulation: "Ovulazione (stima)",
         luteal: "Luteale",
         withheld: "Dettagli sulla fertilità non mostrati",
+        unknown: "Sconosciuto",
       },
       fertile: "Finestra fertile (stima)",
       predictedPeriod: "Giorni di periodo previsti",

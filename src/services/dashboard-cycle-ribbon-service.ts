@@ -20,6 +20,7 @@ export type CycleRibbonPhase =
   | "follicular"
   | "ovulation"
   | "luteal"
+  | "unknown"
   | "withheld"
   | "beyond";
 
@@ -124,6 +125,7 @@ export function buildDashboardCycleRibbon({
   }
 
   const fertilitySuppressed = projection.fertilitySuppressed;
+  const undeterminedEnd = resolveCycleUndeterminedEnd(projection, history, ovulationDay);
   const cycleStart = addDays(today, -(currentDay - 1));
   const cycleStartValue = formatLocalDate(cycleStart);
   const fertile: DayRange | null = fertilitySuppressed
@@ -139,7 +141,10 @@ export function buildDashboardCycleRibbon({
     const isToday = day === currentDay;
     days.push({
       day,
-      phase: resolvePhase(day, cycleLength, periodLength, ovulationDay, fertilitySuppressed),
+      phase:
+        day > cycleLength
+          ? "beyond"
+          : resolveInCyclePhase(day, periodLength, ovulationDay, undeterminedEnd, fertilitySuppressed),
       isToday,
       isPredictedFlow: day > currentDay && day <= periodLength,
       isFertile: fertile !== null && day >= fertile.startDay && day <= fertile.endDay,
@@ -164,6 +169,7 @@ export function buildDashboardCycleRibbon({
     currentDay,
     periodLength,
     ovulationDay,
+    undeterminedEnd,
     fertilitySuppressed,
   );
 
@@ -233,22 +239,38 @@ export function buildDashboardCycleRibbon({
   };
 }
 
-function resolvePhase(
-  day: number,
-  cycleLength: number,
-  periodLength: number,
+// Web dashboardCycleHeroUndeterminedEnd: in the irregular range mode the
+// dashboard names the ovulation as a range, and the days between the estimate
+// and the latest ovulation the shortest-to-longest spread allows
+// (irregularFertilityWindow's end, ovulation(max)) carry no phase. 0 outside
+// that mode, so every other ribbon and ring keeps its cards. A suppressed
+// fertility tier never gets one: its cards name no ovulation day at all.
+export function resolveCycleUndeterminedEnd(
+  projection: ReturnType<typeof buildCurrentCycleProjection>,
+  history: ReturnType<typeof buildCycleHistorySummary>,
   ovulationDay: number,
-  fertilitySuppressed: boolean,
-): CycleRibbonPhase {
-  return day > cycleLength
-    ? "beyond"
-    : resolveInCyclePhase(day, periodLength, ovulationDay, fertilitySuppressed);
+): number {
+  if (
+    projection.fertilitySuppressed ||
+    !projection.upcomingOvulationWindowStartDate ||
+    !projection.upcomingOvulationWindowEndDate
+  ) {
+    return 0;
+  }
+  const { day: latestOvulationDay } = calcOvulationDay(
+    history.maxCycleLength,
+    projection.lutealPhase,
+  );
+  return latestOvulationDay !== null && latestOvulationDay > ovulationDay
+    ? Math.min(latestOvulationDay, projection.predictionCycleLength)
+    : 0;
 }
 
 function resolveInCyclePhase(
   day: number,
   periodLength: number,
   ovulationDay: number,
+  undeterminedEnd: number,
   fertilitySuppressed: boolean,
 ): InCyclePhase {
   if (day <= periodLength) {
@@ -260,7 +282,10 @@ function resolveInCyclePhase(
   if (day < ovulationDay) {
     return "follicular";
   }
-  return day === ovulationDay ? "ovulation" : "luteal";
+  if (day === ovulationDay) {
+    return "ovulation";
+  }
+  return day <= undeterminedEnd ? "unknown" : "luteal";
 }
 
 // Web DisplayNextPeriodUseRange: only a real range (two different days) is a
