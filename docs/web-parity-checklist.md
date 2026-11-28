@@ -147,12 +147,15 @@ that owns the canonical web UX).
   - cycle slider
   - period slider
   - validation / guidance messages
-  - auto-period-fill toggle
+  - auto-period-fill toggle (off by default for a new profile, as web)
   - irregular-cycle toggle
   - usage-goal choices + "Skip this question" (submits step 2 with the default goal)
   - back + finish actions
-- No age question: age is set in Settings only (web `TestOnboardingStep2DropsAgeAndKeepsASkippableModeChoice`)
   - status area
+- No age question: age is set in Settings only
+  (web `TestOnboardingStep2DropsAgeAndKeepsASkippableModeChoice`)
+- Finishing onboarding sets a still-default week start from the interface language (Monday for
+  de/es/fr/it/ru), as web does
 - Form rhythm:
   - overall `space-y-6`
   - fields compact, no extra wrapper chrome
@@ -177,6 +180,19 @@ that owns the canonical web UX).
   - note disclosure
   - autosave status row, with an explicit save action shown only as retry on failure
 - No extra summary card should push the editor down before the main journal.
+- Cycle hero (web `dashboard_cycle_hero.go`, `dashboard_cycle_ribbon.html`):
+  - phase ring, then the cycle ribbon under it; each can be hidden in Settings → Interface,
+    both shown by default, and both hidden reads as the ribbon shown
+  - the ribbon uses web's ribbon palette and is drawn only when the hero names dates: none under
+    either pregnancy signal, postpartum awaiting a cycle, the stale band or overdue gate,
+    unpredictable mode, or an irregular cycle without enough history
+- Fertile details (web `FertilityProjectionSuppressed`): the ovulation date, fertile window and
+  every phase past menstrual are withheld below `3` completed cycles and while a period day is
+  logged today/yesterday outside the anchor's bleeding episode; the next period stays. An
+  irregular cycle below `3` completed cycles names no date at all, next period included. The
+  ribbon then draws menstrual days plus "withheld".
+- No cycle start yet (onboarding date skipped): Today offers "Add a cycle start" and predicts
+  nothing.
 
 ### Calendar
 
@@ -306,6 +322,8 @@ that owns the canonical web UX).
 - Interface section:
   - language block
   - theme block
+  - cycle views: ring and ribbon toggles (web `settings_interface.html`; web keeps the choice
+    per browser, the app in the device's encrypted profile)
 - Backup & sync section:
   - local encrypted sync setup block
   - managed account status block
@@ -323,6 +341,8 @@ that owns the canonical web UX).
   - CSV columns end with web's trailing three (`Pregnancy test`, `Cycle start`,
     `Uncertain`) in the same order, so the recorded pregnancy test that drives
     the prediction pause is exported rather than silently dropped
+  - symptom columns include `Swelling` after `Constipation` (web `export_service.go`); the
+    `LH test` column stays (web adds it, WEB-544)
   - summary lines and local data hint
 - Reminders section:
   - appears between tracking and interface
@@ -406,6 +426,25 @@ that owns the canonical web UX).
   product's file — that would silently re-open this gap; revisiting the
   decision (Option B/C in app #104) requires an explicit product call, not an
   incidental parity change.
+- Kept different on purpose (APP-61, 2026-11-27): the `.ics` reminder feed is web-only; JSON
+  export formats differ (above); pregnancy weeks show only inside the paid pregnancy module;
+  reminders are local notifications in the app and webhooks in web. Everywhere else in the free
+  part ovumcy-web is the reference when the two disagree.
+
+## APP-61 Walkthrough (2026-11-27, web e30f739d)
+
+Side-by-side walk of the free part, RU locale. Closed: period auto-fill default off and analytics
+at `3` completed cycles (#435), age labels (#432), week start from the language (#435), the
+fertility gate (#437), onboarding step 1 skip and step 2 without age (#438), the Today ribbon and
+ring/ribbon toggles (#440), the CSV `Swelling` column (#442), the About screen with the font
+notice (#444). Still open in APP-61:
+
+- phase card highlight on cycle day 8/28 (reproduce with the device's inputs first);
+- the paused hero's accessibility label and the hero label's double period (RU glossary patch);
+- RU terminology and English leftovers (copy-audit checklist);
+- ribbon follow-ups: the irregular range drawn as one exact day, the ring and phase-card dots
+  on the old palette, clipped axis labels on a 60-day axis;
+- the CSV bare `mood` alias (web removed it).
 
 ## Current App State
 
