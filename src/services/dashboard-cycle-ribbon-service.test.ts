@@ -14,6 +14,7 @@ import {
 import {
   CYCLE_RIBBON_MAX_AXIS_DAYS,
   buildDashboardCycleRibbon,
+  resolveCycleUndeterminedEnd,
   type BuildDashboardCycleRibbonInput,
   type CycleRibbonDayViewData,
 } from "./dashboard-cycle-ribbon-service";
@@ -365,6 +366,18 @@ describe("irregular range mode", () => {
       inputFor(profile, records.slice(5), MARCH_25),
     );
     expect(sparse).toBeNull();
+  });
+
+  it("opens no band when the longest cycle ovulates no later than the estimate", () => {
+    const { projection, history } = inputFor(profile, records, MARCH_25);
+
+    expect(resolveCycleUndeterminedEnd(projection, history, 14)).toBe(18);
+    // ovulation(28) is the estimate itself; a 14-day cycle places no ovulation.
+    expect(resolveCycleUndeterminedEnd(projection, { ...history, maxCycleLength: 28 }, 14)).toBe(0);
+    expect(resolveCycleUndeterminedEnd(projection, { ...history, maxCycleLength: 14 }, 14)).toBe(0);
+    expect(
+      resolveCycleUndeterminedEnd({ ...projection, fertilitySuppressed: true }, history, 14),
+    ).toBe(0);
   });
 });
 
