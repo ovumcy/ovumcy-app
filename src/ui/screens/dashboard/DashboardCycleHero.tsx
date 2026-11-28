@@ -137,6 +137,7 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
                 stroke={resolveArcStrokeColor(styles, segment.tone)}
                 strokeLinecap="round"
                 strokeWidth={HERO_RING_STROKE_WIDTH}
+                testID={`dashboard-cycle-hero-arc-${segment.key}`}
               />
             ))}
           </Svg>
@@ -492,17 +493,19 @@ const createStyles = (colors: AppThemeColors) =>
     ringTrackStroke: {
       borderColor: colors.lineSoft,
     },
+    // Ring, today dot and phase-card dots share the ribbon's palette (web
+    // dashboard-cycle-ring-arc reads the same --phase-* family as the ribbon).
     phaseSegmentPeriod: {
-      backgroundColor: colors.calendarPeriodBorder,
+      backgroundColor: colors.ribbonMenstrual,
     },
     phaseSegmentFollicular: {
-      backgroundColor: colors.calendarPredictedBorder,
+      backgroundColor: colors.ribbonFollicular,
     },
     phaseSegmentOvulation: {
-      backgroundColor: colors.calendarOvulationBorder,
+      backgroundColor: colors.ribbonOvulation,
     },
     phaseSegmentLuteal: {
-      backgroundColor: colors.calendarFertilityEdgeBorder,
+      backgroundColor: colors.ribbonLuteal,
     },
     currentDot: {
       backgroundColor: colors.surface,
@@ -520,20 +523,20 @@ const createStyles = (colors: AppThemeColors) =>
       shadowColor: colors.textMuted,
     },
     currentDotPeriod: {
-      borderColor: colors.calendarPeriodBorder,
-      shadowColor: colors.calendarPeriodBorder,
+      borderColor: colors.ribbonMenstrual,
+      shadowColor: colors.ribbonMenstrual,
     },
     currentDotFollicular: {
-      borderColor: colors.calendarPredictedBorder,
-      shadowColor: colors.calendarPredictedBorder,
+      borderColor: colors.ribbonFollicular,
+      shadowColor: colors.ribbonFollicular,
     },
     currentDotOvulation: {
-      borderColor: colors.calendarOvulationBorder,
-      shadowColor: colors.calendarOvulationBorder,
+      borderColor: colors.ribbonOvulation,
+      shadowColor: colors.ribbonOvulation,
     },
     currentDotLuteal: {
-      borderColor: colors.calendarFertilityEdgeBorder,
-      shadowColor: colors.calendarFertilityEdgeBorder,
+      borderColor: colors.ribbonLuteal,
+      shadowColor: colors.ribbonLuteal,
     },
     ovulationMarkerShell: {
       alignItems: "center",
@@ -658,27 +661,27 @@ const createStyles = (colors: AppThemeColors) =>
       gap: 6,
     },
     phaseDotPeriod: {
-      backgroundColor: colors.calendarPeriodBorder,
+      backgroundColor: colors.ribbonMenstrual,
       borderRadius: 999,
       height: 8,
       width: 8,
     },
     phaseDotFollicular: {
-      backgroundColor: colors.calendarPredictedBorder,
+      backgroundColor: colors.ribbonFollicular,
       borderRadius: 999,
       height: 8,
       width: 8,
     },
     phaseDotOvulation: {
-      backgroundColor: colors.calendarOvulationMarkerBg,
-      borderColor: colors.calendarOvulationBorder,
+      backgroundColor: colors.ribbonOvulation,
+      borderColor: colors.surface,
       borderRadius: 999,
       borderWidth: 2,
       height: 12,
       width: 12,
     },
     phaseDotLuteal: {
-      backgroundColor: colors.calendarFertilityEdgeBorder,
+      backgroundColor: colors.ribbonLuteal,
       borderRadius: 999,
       height: 8,
       width: 8,
