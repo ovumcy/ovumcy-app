@@ -183,7 +183,8 @@ that owns the canonical web UX).
 - Cycle hero (web `dashboard_cycle_hero.go`, `dashboard_cycle_ribbon.html`):
   - phase ring, then the cycle ribbon under it; each can be hidden in Settings → Interface,
     both shown by default, and both hidden reads as the ribbon shown
-  - the ribbon uses web's ribbon palette and is drawn only when the hero names dates: none under
+  - the ribbon, the ring and the phase-card dots use web's ribbon palette (`ribbon*` tokens)
+  - the ribbon is drawn only when the hero names dates: none under
     either pregnancy signal, postpartum awaiting a cycle, the stale band or overdue gate,
     unpredictable mode, or an irregular cycle without enough history
 - Fertile details (web `FertilityProjectionSuppressed`): the ovulation date, fertile window and

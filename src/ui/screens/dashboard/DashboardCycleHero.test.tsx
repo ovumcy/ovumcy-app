@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { StyleSheet, processColor } from "react-native";
 
 import type {
   CycleRibbonDayViewData,
@@ -7,6 +7,7 @@ import type {
 } from "../../../services/dashboard-cycle-ribbon-service";
 import type { DashboardCycleHeroViewData } from "../../../services/dashboard-view-service";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
+import { lightColors } from "../../theme/tokens";
 import { DashboardCycleHero } from "./DashboardCycleHero";
 
 const baseViewData: DashboardCycleHeroViewData = {
@@ -315,6 +316,23 @@ describe("DashboardCycleHero", () => {
     expect(screen.getByTestId("dashboard-cycle-ribbon-legend-start-window")).toBeTruthy();
     expect(screen.getByTestId("dashboard-cycle-ribbon-truncated").props.children).toBe(
       "The ribbon shows the first 60 days of this cycle.",
+    );
+  });
+
+  it("paints the ring arcs in the ribbon's phase palette", async () => {
+    await renderHero();
+
+    // react-native-svg hands the native layer a processed colour.
+    const strokes = ["period", "follicular", "ovulation", "luteal"].map(
+      (key) => screen.getByTestId(`dashboard-cycle-hero-arc-${key}`).props.stroke.payload,
+    );
+    expect(strokes).toEqual(
+      [
+        lightColors.ribbonMenstrual,
+        lightColors.ribbonFollicular,
+        lightColors.ribbonOvulation,
+        lightColors.ribbonLuteal,
+      ].map((color) => processColor(color)),
     );
   });
 });
