@@ -1,4 +1,11 @@
-import { StyleSheet, Text, View, type DimensionValue } from "react-native";
+import { useState } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  type DimensionValue,
+  type LayoutChangeEvent,
+} from "react-native";
 
 import type {
   CycleRibbonCellFlags,
@@ -16,22 +23,40 @@ type DashboardCycleRibbonProps = {
 type Align = "start" | "center" | "end";
 
 const AXIS_LABEL_WIDTH = 96;
+// Fits a two-digit day at the dense font cap (12 pt × 1.3).
+const SCALE_LABEL_WIDTH = 28;
 
 // The hero card is one accessible element whose label already carries the
 // ribbon summary, so nothing here is read on its own.
 export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
   const styles = useThemedStyles(createStyles);
   const axisDays = viewData.days.length;
+  const [axisWidth, setAxisWidth] = useState(0);
+  const scaleDays = viewData.days.filter(
+    (day) =>
+      day.showScaleLabel &&
+      !edgeLabelCollidesWithToday(day.day, viewData.todayDay, axisDays, axisWidth),
+  );
 
   return (
-    <View style={styles.root} testID="dashboard-cycle-ribbon">
+    <View
+      onLayout={(event: LayoutChangeEvent) => setAxisWidth(event.nativeEvent.layout.width)}
+      style={styles.root}
+      testID="dashboard-cycle-ribbon"
+    >
       <View style={styles.axisRow}>
         <Text
           maxFontSizeMultiplier={fontScale.dense}
           numberOfLines={1}
           style={[
             styles.todayLabel,
-            axisLabelPosition(viewData.todayDay, axisDays, viewData.todayMarkerAlign),
+            axisLabelPosition(
+              viewData.todayDay,
+              axisDays,
+              viewData.todayMarkerAlign,
+              axisWidth,
+              AXIS_LABEL_WIDTH,
+            ),
           ]}
           testID="dashboard-cycle-ribbon-today-marker"
         >
@@ -57,9 +82,7 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
       </View>
 
       <View style={styles.axisRow}>
-        {viewData.days
-          .filter((day) => day.showScaleLabel)
-          .map((day) => (
+        {scaleDays.map((day) => (
             <Text
               key={day.day}
               maxFontSizeMultiplier={fontScale.dense}
@@ -72,6 +95,8 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
                   axisDays,
                   // Besides today only day 1 and the last day carry a number.
                   day.isToday ? viewData.todayMarkerAlign : day.day === 1 ? "start" : "end",
+                  axisWidth,
+                  SCALE_LABEL_WIDTH,
                 ),
               ]}
               testID={`dashboard-cycle-ribbon-scale-${String(day.day)}`}
@@ -150,10 +175,29 @@ function Swatch({
   );
 }
 
-// Labels sit in their own row, placed by percentage so a word wider than its
-// day cell is not clipped: pinned left near day 1, right near the last day,
-// centred on the cell otherwise.
-function axisLabelPosition(day: number, axisDays: number, align: Align) {
+// Labels sit in their own row so a word wider than its day cell is not
+// clipped. Once the row is measured a label is centred on its cell and slid
+// back inside the row where it would cross an edge: on a 60-day axis a cell is
+// a few points wide, so a day-count rule (the service's todayMarkerAlign) let
+// "Today" on days 4–6 hang past the left edge. Before the first layout the
+// percentage placement below stands in.
+function axisLabelPosition(
+  day: number,
+  axisDays: number,
+  align: Align,
+  axisWidth: number,
+  labelWidth: number,
+) {
+  if (axisWidth > 0) {
+    const left = cellCenter(day, axisDays, axisWidth) - labelWidth / 2;
+    if (left <= 0) {
+      return { left: 0, textAlign: "left" as const, width: labelWidth };
+    }
+    if (left + labelWidth >= axisWidth) {
+      return { left: axisWidth - labelWidth, textAlign: "right" as const, width: labelWidth };
+    }
+    return { left, textAlign: "center" as const, width: labelWidth };
+  }
   const percent = (value: number): DimensionValue => `${String((value / axisDays) * 100)}%`;
   if (align === "start") {
     return { left: percent(day - 1), textAlign: "left" as const };
@@ -167,6 +211,32 @@ function axisLabelPosition(day: number, axisDays: number, align: Align) {
     textAlign: "center" as const,
     width: AXIS_LABEL_WIDTH,
   };
+}
+
+function cellCenter(day: number, axisDays: number, axisWidth: number): number {
+  return ((day - 0.5) / axisDays) * axisWidth;
+}
+
+// The service keeps day 1 and the last day three cells from today; on a long
+// axis three cells are narrower than a number, so the measured row decides.
+function edgeLabelCollidesWithToday(
+  day: number,
+  todayDay: number,
+  axisDays: number,
+  axisWidth: number,
+): boolean {
+  if (axisWidth <= 0 || day === todayDay || (day !== 1 && day !== axisDays)) {
+    return false;
+  }
+  if (todayDay < 1 || todayDay > axisDays) {
+    return false;
+  }
+  const edgeCenter = day === 1 ? SCALE_LABEL_WIDTH / 2 : axisWidth - SCALE_LABEL_WIDTH / 2;
+  const todayCenter = Math.min(
+    Math.max(cellCenter(todayDay, axisDays, axisWidth), SCALE_LABEL_WIDTH / 2),
+    axisWidth - SCALE_LABEL_WIDTH / 2,
+  );
+  return Math.abs(todayCenter - edgeCenter) < SCALE_LABEL_WIDTH;
 }
 
 function phaseFill(styles: ReturnType<typeof createStyles>, phase: CycleRibbonPhase): string {
