@@ -437,14 +437,18 @@ Side-by-side walk of the free part, RU locale. Closed: period auto-fill default 
 at `3` completed cycles (#435), age labels (#432), week start from the language (#435), the
 fertility gate (#437), onboarding step 1 skip and step 2 without age (#438), the Today ribbon and
 ring/ribbon toggles (#440), the CSV `Swelling` column (#442), the About screen with the font
-notice (#444). Still open in APP-61:
+notice (#444), the CSV bare `mood` alias (#447), the About build number on web (#448), the ring
+and phase-card dots on the ribbon palette (#449), the irregular range as an unknown band on the
+ribbon, ring and phase cards (#450), axis labels kept inside a 60-day ribbon (#451), the
+Interface language chip under a device locale (#452). Still open in APP-61:
 
 - phase card highlight on cycle day 8/28 (reproduce with the device's inputs first);
 - the paused hero's accessibility label and the hero label's double period (RU glossary patch);
 - RU terminology and English leftovers (copy-audit checklist);
-- ribbon follow-ups: the irregular range drawn as one exact day, the ring and phase-card dots
-  on the old palette, clipped axis labels on a 60-day axis;
-- the CSV bare `mood` alias (web removed it).
+- the irregular range's widened fertile window (web `irregularFertilityWindow`,
+  `[ovulation(min) - 5, ovulation(max)]`): the app still shades the median window on the
+  calendar and ribbon, and the Stats current phase reads luteal on the band's days where web
+  reads unknown.
 
 ## Current App State
 
