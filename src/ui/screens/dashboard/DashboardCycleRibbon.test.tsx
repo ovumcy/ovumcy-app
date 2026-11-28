@@ -74,6 +74,13 @@ describe("DashboardCycleRibbon axis labels", () => {
     expect(screen.getByTestId("dashboard-cycle-ribbon-scale-60")).toBeTruthy();
   });
 
+  it("keeps both edge numbers when today lies past a truncated axis", async () => {
+    await renderLaidOut(70);
+
+    expect(screen.getByTestId("dashboard-cycle-ribbon-scale-1")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-cycle-ribbon-scale-60")).toBeTruthy();
+  });
+
   it("slides Today back inside the right edge near the last day", async () => {
     await renderLaidOut(56);
 
