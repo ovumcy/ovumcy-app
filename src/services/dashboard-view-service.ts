@@ -34,6 +34,7 @@ import { listCycleHistoryRecords } from "./cycle-history-records";
 import { calcOvulationDay, predictCycleWindow } from "./cycle-prediction-policy";
 import {
   buildDashboardCycleRibbon,
+  resolveCycleUndeterminedEnd,
   type DashboardCycleRibbonViewData,
 } from "./dashboard-cycle-ribbon-service";
 import {
@@ -55,6 +56,7 @@ type DashboardCycleHeroPhaseKey =
   | "period"
   | "follicular"
   | "ovulation"
+  | "unknown"
   | "luteal";
 
 export type DashboardCycleHeroViewData = {
@@ -854,7 +856,7 @@ function buildDashboardCycleHero(
     };
   }
 
-  const cyclePhases = buildDashboardCycleHeroPhases(profile, projection, locale);
+  const cyclePhases = buildDashboardCycleHeroPhases(profile, projection, history, locale);
   const currentTone = resolveDashboardCycleHeroCurrentTone(
     cyclePhases,
     projection.currentCycleDay,
@@ -1009,6 +1011,7 @@ function resolveDashboardCycleHeroProgressPercent(
 function buildDashboardCycleHeroPhases(
   profile: ProfileRecord,
   projection: ReturnType<typeof buildCurrentCycleProjection>,
+  history: ReturnType<typeof buildCycleHistorySummary>,
   locale: string,
 ): {
   key: DashboardCycleHeroPhaseKey;
@@ -1034,6 +1037,8 @@ function buildDashboardCycleHeroPhases(
   // period length. The projection computes it once; the ?? fallback only guards
   // hand-built projection literals.
   const periodLength = projection.projectedPeriodLength ?? profile.periodLength;
+  // Same band the ribbon draws (web dashboardCycleHeroPhaseCards).
+  const undeterminedEnd = resolveCycleUndeterminedEnd(projection, history, ovulationDay);
 
   const phaseRanges: {
     key: DashboardCycleHeroPhaseKey;
@@ -1060,9 +1065,15 @@ function buildDashboardCycleHeroPhases(
       endDay: ovulationDay,
     },
     {
+      key: "unknown",
+      label: dashboardCopy.cycleHeroPhaseCards.unknown,
+      startDay: ovulationDay + 1,
+      endDay: undeterminedEnd,
+    },
+    {
       key: "luteal",
       label: dashboardCopy.cycleHeroPhaseCards.luteal,
-      startDay: Math.min(ovulationDay + 1, cycleLength),
+      startDay: Math.max(ovulationDay, undeterminedEnd) + 1,
       endDay: cycleLength,
     },
   ];

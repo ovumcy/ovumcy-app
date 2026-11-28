@@ -179,6 +179,8 @@ function phaseFill(styles: ReturnType<typeof createStyles>, phase: CycleRibbonPh
       return String(StyleSheet.flatten(styles.phaseOvulation)?.backgroundColor);
     case "luteal":
       return String(StyleSheet.flatten(styles.phaseLuteal)?.backgroundColor);
+    // Web data-phase='unknown' takes the withheld fill: no phase is named.
+    case "unknown":
     case "withheld":
       return String(StyleSheet.flatten(styles.phaseWithheld)?.backgroundColor);
     case "beyond":

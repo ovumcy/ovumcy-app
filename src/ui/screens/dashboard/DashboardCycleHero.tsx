@@ -346,6 +346,8 @@ function resolveArcStrokeColor(
       return String(StyleSheet.flatten(styles.phaseSegmentFollicular)?.backgroundColor);
     case "ovulation":
       return String(StyleSheet.flatten(styles.phaseSegmentOvulation)?.backgroundColor);
+    case "unknown":
+      return String(StyleSheet.flatten(styles.phaseSegmentUnknown)?.backgroundColor);
     default:
       return String(StyleSheet.flatten(styles.phaseSegmentLuteal)?.backgroundColor);
   }
@@ -384,6 +386,8 @@ function resolvePhaseCardStyle(
       return styles.phaseCardFollicular;
     case "ovulation":
       return styles.phaseCardOvulation;
+    case "unknown":
+      return styles.phaseCardUnknown;
     default:
       return styles.phaseCardLuteal;
   }
@@ -400,6 +404,8 @@ function resolvePhaseDotStyle(
       return styles.phaseDotFollicular;
     case "ovulation":
       return styles.phaseDotOvulation;
+    case "unknown":
+      return styles.phaseDotUnknown;
     default:
       return styles.phaseDotLuteal;
   }
@@ -506,6 +512,9 @@ const createStyles = (colors: AppThemeColors) =>
     },
     phaseSegmentLuteal: {
       backgroundColor: colors.ribbonLuteal,
+    },
+    phaseSegmentUnknown: {
+      backgroundColor: colors.ribbonWithheld,
     },
     currentDot: {
       backgroundColor: colors.surface,
@@ -655,6 +664,10 @@ const createStyles = (colors: AppThemeColors) =>
       backgroundColor: colors.calendarFertileBg,
       borderColor: "rgba(126, 157, 103, 0.18)",
     },
+    phaseCardUnknown: {
+      backgroundColor: colors.surfaceMuted,
+      borderColor: colors.lineSoft,
+    },
     phaseCardHeader: {
       alignItems: "center",
       flexDirection: "row",
@@ -682,6 +695,12 @@ const createStyles = (colors: AppThemeColors) =>
     },
     phaseDotLuteal: {
       backgroundColor: colors.ribbonLuteal,
+      borderRadius: 999,
+      height: 8,
+      width: 8,
+    },
+    phaseDotUnknown: {
+      backgroundColor: colors.ribbonWithheld,
       borderRadius: 999,
       height: 8,
       width: 8,

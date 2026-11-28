@@ -305,6 +305,69 @@ describe("dashboard cycle ribbon", () => {
   });
 });
 
+// Web dashboardCycleHeroUndeterminedEnd: completed cycles of 26, 32 and 28
+// days (median 28, luteal 14). The label names the ovulation as a range, so
+// the days from the median estimate to ovulation(32) = day 18 name no phase.
+describe("irregular range mode", () => {
+  const records: DayLogRecord[] = [
+    ...periodRun("2025-12-24", 5),
+    ...periodRun("2026-01-19", 5),
+    ...periodRun("2026-02-20", 5),
+    ...periodRun("2026-03-20", 5),
+  ];
+  const profile = profileOf({ irregularCycle: true });
+  const MARCH_25 = new Date(2026, 2, 25, 10, 0, 0, 0);
+  const MARCH_28 = new Date(2026, 2, 28, 10, 0, 0, 0);
+
+  it("draws an unknown band after the ovulation estimate, as the ring and phase cards do", () => {
+    const ribbon = buildDashboardCycleRibbon(inputFor(profile, records, MARCH_25));
+
+    expect(ribbon).not.toBeNull();
+    const days = ribbon!.days;
+    expect(daysWhere(days, (day) => day.phase === "ovulation")).toEqual([14]);
+    expect(daysWhere(days, (day) => day.phase === "unknown")).toEqual([15, 16, 17, 18]);
+    expect(daysWhere(days, (day) => day.phase === "luteal")[0]).toBe(19);
+    expect(ribbon!.legend.map((item) => item.key)).toContain("phase-unknown");
+
+    const hero = buildDashboardViewData(
+      profile,
+      records,
+      buildCycleHistorySummary(profile, records, MARCH_25),
+      MARCH_25,
+    ).cycleHero;
+    expect(hero.upcomingOvulationLabel).toBe("Ovulation: Apr 1 — Apr 7");
+    expect(hero.phaseCards.map((card) => [card.key, card.rangeLabel])).toEqual([
+      ["period", "Days 1-5"],
+      ["follicular", "Days 6-13"],
+      ["ovulation", "Day 14"],
+      ["unknown", "Days 15-18"],
+      ["luteal", "Days 19-28"],
+    ]);
+    expect(hero.phaseSegments.map((segment) => segment.key)).toContain("unknown");
+  });
+
+  it("names today's phase unknown inside the band", () => {
+    const ribbon = buildDashboardCycleRibbon(inputFor(profile, records, MARCH_28));
+
+    expect(daysWhere(ribbon!.days, (day) => day.isToday)).toEqual([9]);
+    const insideBand = buildDashboardCycleRibbon(
+      inputFor(profile, records, new Date(2026, 3, 4, 10, 0, 0, 0)),
+    );
+    expect(daysWhere(insideBand!.days, (day) => day.isToday)).toEqual([16]);
+    expect(insideBand!.accessibilityLabel).toContain("Phase: Unknown.");
+  });
+
+  it("keeps the band off a regular profile and off a history too short for the range", () => {
+    const regular = buildDashboardCycleRibbon(inputFor(profileOf(), records, MARCH_25));
+    expect(regular!.days.some((day) => day.phase === "unknown")).toBe(false);
+
+    const sparse = buildDashboardCycleRibbon(
+      inputFor(profile, records.slice(5), MARCH_25),
+    );
+    expect(sparse).toBeNull();
+  });
+});
+
 describe("cycle view preference", () => {
   it("keeps one view when both are turned off", () => {
     expect(resolveCycleViews(undefined, undefined)).toEqual({
