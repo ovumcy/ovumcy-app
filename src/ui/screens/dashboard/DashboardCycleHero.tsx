@@ -635,13 +635,12 @@ const createStyles = (colors: AppThemeColors) =>
       paddingVertical: 9,
       width: "48.25%",
     },
-    // Android draws none of the shadow* props, and the ovulation card's accent
-    // border must not outweigh the current card there: the ribbon's today
-    // outline marks the current card on every platform.
+    // Android draws none of the shadow* props, and an elevation shadow shows
+    // through the translucent card fills. The ribbon's today outline marks the
+    // current card on every platform, above the ovulation card's accent border.
     phaseCardActive: {
       borderColor: colors.text,
       borderWidth: 2,
-      elevation: 3,
       opacity: 1,
       shadowColor: colors.shadowSoft,
       shadowOffset: { width: 0, height: 4 },
