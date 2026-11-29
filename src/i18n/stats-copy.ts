@@ -1006,9 +1006,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Ваши циклы варьируются от ${minDays} до ${maxDays} ${ruDayWordGenitive(maxDays)}. Это нерегулярный ритм. Прогнозы приблизительны.`,
     irregularRecommendation: "Подумайте о включении режима нерегулярного цикла в настройках.",
     ageVariabilityHint:
-      "После 45 лет циклы часто становятся менее предсказуемыми. Если вы замечаете устойчивые разницы в 7 и более дней между соседними циклами, это может быть ранним признаком перименопаузы — стоит обсудить это с врачом.",
+      "После 45 лет циклы часто становятся менее предсказуемыми. Если Вы замечаете устойчивые разницы в 7 и более дней между соседними циклами, это может быть ранним признаком перименопаузы — стоит обсудить это с врачом.",
     dataDrivenRangeHint:
-      "Прогноз показан диапазоном, который отражает вариативность длины вашего цикла.",
+      "Прогноз показан диапазоном, который отражает вариативность длины Вашего цикла.",
     shortCycleNotice:
       "Несколько Ваших недавних циклов короче 24 дней. Такие короткие циклы встречаются реже — возможно, стоит обсудить это с врачом.",
     longCycleNotice:
@@ -1047,8 +1047,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     factorCycleLength: (days: number) => `${days}-дневный цикл`,
     factorCycleDates: (start: string, end: string) => `${start} — ${end}`,
     factorCycleKinds: {
-      longer: "Длиннее вашей обычной медианы",
-      shorter: "Короче вашей обычной медианы",
+      longer: "Длиннее Вашей обычной медианы",
+      shorter: "Короче Вашей обычной медианы",
       variable: "В пределах вариативного паттерна",
     },
     cycleTrend: "Тренд цикла",
@@ -1062,7 +1062,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `${count} ${ruDayWord(count)}`,
     noSymptomData: "Пока нет истории записанных симптомов.",
     lastCycleSymptomsTitle: "Симптомы последнего цикла",
-    lastCycleSymptomsSubtitle: "Что чаще всего встречалось в вашем последнем завершённом цикле.",
+    lastCycleSymptomsSubtitle: "Что чаще всего встречалось в Вашем последнем завершённом цикле.",
     noCycleSymptomData: "В последнем завершённом цикле пока нет данных о симптомах.",
     symptomPatternsTitle: "Паттерны симптомов",
     symptomPatternsSubtitle: "Паттерны из повторяющегося тайминга симптомов в завершённых циклах.",
@@ -1074,12 +1074,12 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     phaseMoodEmpty: "Для этой фазы пока нет записей настроения.",
     phaseMoodCount: (count: number) => ruRecordedDayPhrase(count),
     phaseSymptomsTitle: "Симптомы по фазам",
-    phaseSymptomsSubtitle: "Симптомы, которые вы чаще всего отмечали в каждой фазе.",
+    phaseSymptomsSubtitle: "Симптомы, которые Вы чаще всего отмечали в каждой фазе.",
     phaseSymptomsEmpty: "Для этой фазы пока нет повторяющегося паттерна симптомов.",
     phaseSymptomsDays: (count: number) => `${ruRecordedDayPhrase(count)} в этой фазе`,
-    historyStatementsTitle: "Что показывает ваша история",
+    historyStatementsTitle: "Что показывает Ваша история",
     historyStatementsSubtitle:
-      "Наблюдения из отмеченных вами дней. Они описывают записи, а не причину.",
+      "Наблюдения из отмеченных Вами дней. Они описывают записи, а не причину.",
     statementCycleTrendShorter: (days: number) =>
       `Недавние циклы примерно на ${days} ${ruDayWord(days)} короче предыдущих.`,
     statementCycleTrendLonger: (days: number) =>
@@ -1094,12 +1094,12 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtUnitCelsius: "°C",
     bbtUnitFahrenheit: "°F",
     bbtCaption:
-      "БТТ появляется только когда вы её отслеживаете. Показания остаются локальными и показываются только для текущего цикла.",
+      "БТТ появляется только когда Вы её отслеживаете. Показания остаются локальными и показываются только для текущего цикла.",
     bbtCoverlineLabel: "Покровная линия",
     bbtProbableOvulationLabel: "Вероятная овуляция",
     advancedInsights: {
       title: "Расширенная аналитика",
-      subtitle: "Премиум-паттерны, рассчитанные только по вашей недавней локальной истории циклов.",
+      subtitle: "Премиум-паттерны, рассчитанные только по Вашей недавней локальной истории циклов.",
       weightedAverageTitle: "Взвешенное среднее",
       weightedAverageDescription: (count: number) =>
         `Больший вес у ${count} ${ruPlural(count, "последнего завершённого цикла", "последних завершённых циклов", "последних завершённых циклов")}.`,
@@ -1250,8 +1250,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       cycleLengthLabel: (days: number) => `Цикл ${days} д.`,
       periodLengthLabel: (days: number) => `Менструация ${days} д.`,
       comparisonLabels: {
-        longer: "Длиннее вашего обычного паттерна",
-        shorter: "Короче вашего обычного паттерна",
+        longer: "Длиннее Вашего обычного паттерна",
+        shorter: "Короче Вашего обычного паттерна",
         variable: "В пределах вариативного паттерна",
       },
     },
@@ -1261,7 +1261,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       advancedInsights: {
         title: "Расширенная аналитика",
         description:
-          "Взвешенное среднее, выявление дрейфа, сигналы аномальных циклов, сезонные паттерны и персональные прогнозы по вашей истории.",
+          "Взвешенное среднее, выявление дрейфа, сигналы аномальных циклов, сезонные паттерны и персональные прогнозы по Вашей истории.",
       },
       advancedFertility: {
         title: "Расширенная фертильность",

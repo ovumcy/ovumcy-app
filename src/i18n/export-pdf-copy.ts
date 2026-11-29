@@ -400,7 +400,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       averageDays: number,
       observationCount: number,
     ) =>
-      `Наблюдаемая лютеиновая фаза в среднем ${averageDays.toFixed(1)} д. в ${observationCount} последних циклах. Типично 11–14 д. Это оценка на основе записанных сигналов, а не диагноз; вы можете обсудить это с врачом.`,
+      `Наблюдаемая лютеиновая фаза в среднем ${averageDays.toFixed(1)} д. в ${observationCount} последних циклах. Типично 11–14 д. Это оценка на основе записанных сигналов, а не диагноз; Вы можете обсудить это с врачом.`,
   },
   es: {
     documentTitle: "Informe de Ovumcy para el médico",

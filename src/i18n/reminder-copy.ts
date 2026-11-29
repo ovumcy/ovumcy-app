@@ -25,7 +25,7 @@ const reminderCopyRu = {
   notificationTitle: "Напоминание Ovumcy",
   dailyLogBody: "Откройте Ovumcy, чтобы обновить сегодняшнюю запись.",
   cycleBody: "Откройте Ovumcy, чтобы проверить ближайшие даты цикла.",
-  cycleDayBody: "У вас напоминание на день цикла.",
+  cycleDayBody: "У Вас напоминание на день цикла.",
 };
 
 const reminderCopyEs = {
