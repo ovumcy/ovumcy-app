@@ -4,6 +4,7 @@ import {
   createScreeningResponse,
   type ScreeningResponse,
 } from "../../../models/screening";
+import { createPostpartumRecord } from "../../../models/postpartum";
 import { createDefaultProfileRecord } from "../../../models/profile";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
 import { createLocalAppStorageMock } from "../../../test/create-local-app-storage-mock";
@@ -25,13 +26,34 @@ jest.mock("../../../services/app-bootstrap-service", () => {
   const { createLocalAppStorageMock } = jest.requireActual(
     "../../../test/create-local-app-storage-mock",
   );
-  return { appStorage: createLocalAppStorageMock() };
+  const { createPostpartumRecord } = jest.requireActual(
+    "../../../models/postpartum",
+  );
+  return {
+    appStorage: createLocalAppStorageMock({
+      readActivePostpartum: jest
+        .fn()
+        .mockResolvedValue(createPostpartumRecord({ startedAt: "2026-06-10" })),
+    }),
+  };
 });
 
 const NOW = new Date(2026, 6, 1); // 2026-07-01
 
+// The questionnaire opens only while a postpartum record is active.
+function createPostpartumStorageMock(
+  overrides: Partial<LocalAppStorage> = {},
+): LocalAppStorage {
+  return createLocalAppStorageMock({
+    readActivePostpartum: jest
+      .fn()
+      .mockResolvedValue(createPostpartumRecord({ startedAt: "2026-06-10" })),
+    ...overrides,
+  });
+}
+
 async function renderScreening(
-  storage: LocalAppStorage = createLocalAppStorageMock(),
+  storage: LocalAppStorage = createPostpartumStorageMock(),
   initialView: "questionnaire" | "history" = "questionnaire",
 ) {
   return await render(
@@ -79,7 +101,7 @@ describe("ScreeningScreen", () => {
   });
 
   it("completes the flow and persists exactly one response with the computed score", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createPostpartumStorageMock();
     await renderScreening(storage);
 
     await completeWith(new Array<number>(10).fill(0));
@@ -102,7 +124,7 @@ describe("ScreeningScreen", () => {
   });
 
   it("persists nothing when the questionnaire is abandoned partway through", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createPostpartumStorageMock();
     await renderScreening(storage);
 
     await fireEvent.press(await screen.findByTestId("screening-begin-button"));
@@ -115,7 +137,7 @@ describe("ScreeningScreen", () => {
   });
 
   it("renders the crisis-support block (not the interim urgent card) when item 10 is answered non-zero", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createPostpartumStorageMock();
     await renderScreening(storage);
 
     // All items scored 0 except item 10 scored 1 -> total 1, band lower, flag set.
@@ -138,7 +160,7 @@ describe("ScreeningScreen", () => {
   });
 
   it("shows a saved personal crisis contact and persists an inline edit through the profile path", async () => {
-    const storage = createLocalAppStorageMock({
+    const storage = createPostpartumStorageMock({
       readProfileRecord: jest.fn().mockResolvedValue({
         ...createDefaultProfileRecord(),
         crisisContactName: "Mum",
@@ -191,7 +213,7 @@ describe("ScreeningScreen", () => {
         answers: [1, 2, 0, 3, 1, 0, 2, 1, 0, 2], // score 12
       }),
     ];
-    const storage = createLocalAppStorageMock({
+    const storage = createPostpartumStorageMock({
       listScreeningResponses: jest.fn().mockResolvedValue(responses),
     });
     await renderScreening(storage, "history");
@@ -213,12 +235,12 @@ describe("ScreeningScreen", () => {
   });
 
   it("history view shows an empty state when there are no responses", async () => {
-    await renderScreening(createLocalAppStorageMock(), "history");
+    await renderScreening(createPostpartumStorageMock(), "history");
     expect(await screen.findByTestId("screening-history-empty")).toBeTruthy();
   });
 
   it("surfaces a save failure and keeps the questionnaire recoverable", async () => {
-    const storage = createLocalAppStorageMock({
+    const storage = createPostpartumStorageMock({
       writeScreeningResponse: jest.fn().mockRejectedValue(new Error("busy")),
     });
     await renderScreening(storage);
@@ -246,7 +268,7 @@ describe("ScreeningScreen", () => {
 
   it("defaults now to the real clock and unmounts cleanly mid-load", async () => {
     let resolveProfile: (value: unknown) => void = () => {};
-    const storage = createLocalAppStorageMock({
+    const storage = createPostpartumStorageMock({
       readProfileRecord: jest.fn().mockReturnValue(
         new Promise((resolve) => {
           resolveProfile = resolve;
@@ -287,7 +309,7 @@ describe("ScreeningScreen", () => {
       crisisContactPhone: _phone,
       ...legacyProfile
     } = createDefaultProfileRecord();
-    const storage = createLocalAppStorageMock({
+    const storage = createPostpartumStorageMock({
       readProfileRecord: jest.fn().mockResolvedValue(legacyProfile),
     });
     await renderScreening(storage);
@@ -299,7 +321,7 @@ describe("ScreeningScreen", () => {
   });
 
   it("closes the history view through the back action", async () => {
-    await renderScreening(createLocalAppStorageMock(), "history");
+    await renderScreening(createPostpartumStorageMock(), "history");
 
     await fireEvent.press(await screen.findByTestId("screening-history-back-button"));
     expect(mockBack).toHaveBeenCalled();
@@ -307,7 +329,7 @@ describe("ScreeningScreen", () => {
 
   it("unmounts cleanly while the history list is still loading", async () => {
     let resolveResponses: (value: unknown) => void = () => {};
-    const storage = createLocalAppStorageMock({
+    const storage = createPostpartumStorageMock({
       listScreeningResponses: jest.fn().mockReturnValue(
         new Promise((resolve) => {
           resolveResponses = resolve;
@@ -345,6 +367,41 @@ describe("ScreeningScreen", () => {
     await act(async () => {});
   });
 
+  it.each([
+    ["no postpartum record is active", jest.fn().mockResolvedValue(null)],
+    [
+      "the active-record read fails",
+      jest.fn().mockRejectedValue(new Error("read failed")),
+    ],
+  ])(
+    "sends a questionnaire deep link home when %s, rendering and writing nothing",
+    async (_label, readActivePostpartum) => {
+      const storage = createLocalAppStorageMock({ readActivePostpartum });
+      await renderScreening(storage);
+
+      await act(async () => {});
+      expect(mockReplace).toHaveBeenCalledWith("/(tabs)/dashboard");
+      expect(screen.queryByTestId("screening-intro-card")).toBeNull();
+      expect(screen.queryByTestId("screening-begin-button")).toBeNull();
+      expect(storage.writeScreeningResponse).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps past check-ins readable with no active postpartum record", async () => {
+    const storage = createLocalAppStorageMock({
+      listScreeningResponses: jest.fn().mockResolvedValue([
+        createScreeningResponse({
+          date: "2026-06-20",
+          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        }),
+      ]),
+    });
+    await renderScreening(storage, "history");
+
+    expect(await screen.findByTestId("screening-history-card")).toBeTruthy();
+    expect(storage.readActivePostpartum).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
 });
 
 describe("questionAtIndex", () => {

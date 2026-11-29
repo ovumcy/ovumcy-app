@@ -1,7 +1,16 @@
 import { act, render, waitFor } from "@testing-library/react-native";
 
+import { createPostpartumRecord } from "../../../models/postpartum";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
 import { createLocalAppStorageMock } from "../../../test/create-local-app-storage-mock";
+
+function createPostpartumStorageMock() {
+  return createLocalAppStorageMock({
+    readActivePostpartum: jest
+      .fn()
+      .mockResolvedValue(createPostpartumRecord({ startedAt: "2026-07-01" })),
+  });
+}
 import type { ScreeningFlowScreenProps } from "./ScreeningFlowScreen";
 import { ScreeningScreen } from "./ScreeningScreen";
 
@@ -41,7 +50,7 @@ describe("ScreeningScreen handler guards", () => {
       <AppPreferencesTestProvider languageOverride="en">
         <ScreeningScreen
           now={new Date("2026-07-20T10:00:00.000Z")}
-          storage={createLocalAppStorageMock()}
+          storage={createPostpartumStorageMock()}
         />
       </AppPreferencesTestProvider>,
     );
@@ -60,7 +69,7 @@ describe("ScreeningScreen handler guards", () => {
   });
 
   it("refuses to finish while any item is unanswered and persists nothing", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createPostpartumStorageMock();
     await render(
       <AppPreferencesTestProvider languageOverride="en">
         <ScreeningScreen
