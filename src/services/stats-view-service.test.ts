@@ -775,6 +775,17 @@ describe("buildStatsViewData", () => {
       expect(build(starts.slice(0, 1)).completedCycleList).toBeUndefined();
     });
 
+    it("opens at two completed cycles, before the insights gate, as on web", () => {
+      const viewData = build(starts.slice(0, 2));
+
+      expect(viewData.hasInsights).toBe(false);
+      expect(viewData.emptyState).toBeDefined();
+      expect(viewData.completedCycleList?.rows.map((row) => row.key)).toEqual([
+        "2025-12-29",
+        "2025-12-01",
+      ]);
+    });
+
     it("stays visible while predictions are suppressed", () => {
       const viewData = build(starts, noPremium, { suppressPredictions: true });
 
