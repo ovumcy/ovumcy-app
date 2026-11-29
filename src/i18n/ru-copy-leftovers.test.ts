@@ -148,6 +148,22 @@ describe("ru copy follows the web catalog's terms (APP-61 copy audit)", () => {
     expect(legend.sexLogged).toBe("Секс");
   });
 
+  it.each(Object.entries(ruCatalogs))("%s words the paid module in one register", (_name, catalog) => {
+    for (const text of collectText(catalog)) {
+      expect(text).not.toMatch(
+        /Примерно с [а-яё ]+(ой|ей|ом|ем|ью) —|[Оо]бщ(ий|его|ем|им) просмотр|патронажн(ой|ая|ую) сестр|[Пп]роверк[аиуе]?(?= (того|в Вашем|после родов))|Ваши проверки|[Пп]рошлые проверки|быстро меняется/u,
+      );
+    }
+  });
+
+  it("sizes each baby week as «Размером примерно с …» or «Обычно сравнивают с …»", () => {
+    const sizes = Object.values(getBabyWeekCopy(ru).weeks).map((week) => week.size);
+    expect(sizes.length).toBeGreaterThan(30);
+    for (const size of sizes) {
+      expect(size).not.toMatch(/^Примерно со? /u);
+    }
+  });
+
   it("keeps the cycle-day notification free of health context", () => {
     expect(getReminderCopy(ru).cycleDayBody).toBe("Напоминание по дню цикла.");
   });
