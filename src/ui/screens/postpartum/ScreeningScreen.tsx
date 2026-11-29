@@ -76,6 +76,41 @@ export function ScreeningScreen({
   const [history, setHistory] = useState<ScreeningHistoryViewData | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  // A finished questionnaire writes a check-in that belongs to an active
+  // postpartum record, the only state in which the dashboard offers it, so a
+  // deep link without one goes home. Past check-ins stay readable regardless.
+  // No ownership read: an active record renders fully whatever the module
+  // ownership check later says.
+  const [questionnaireGate, setQuestionnaireGate] = useState<
+    "checking" | "open" | "closed"
+  >(initialView === "history" ? "open" : "checking");
+
+  useEffect(() => {
+    if (initialView === "history") {
+      return;
+    }
+    let isMounted = true;
+    void (async () => {
+      let hasActivePostpartum = false;
+      try {
+        hasActivePostpartum = (await storage.readActivePostpartum()) !== null;
+      } catch {
+        hasActivePostpartum = false;
+      }
+      if (isMounted) {
+        setQuestionnaireGate(hasActivePostpartum ? "open" : "closed");
+      }
+    })();
+    return () => {
+      isMounted = false;
+    };
+  }, [initialView, storage]);
+
+  useEffect(() => {
+    if (questionnaireGate === "closed") {
+      router.replace("/(tabs)/dashboard");
+    }
+  }, [questionnaireGate, router]);
 
   useEffect(() => {
     let isMounted = true;
@@ -209,6 +244,10 @@ export function ScreeningScreen({
 
   function handleCloseHistory() {
     router.back();
+  }
+
+  if (questionnaireGate !== "open") {
+    return null;
   }
 
   return (
