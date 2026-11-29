@@ -184,6 +184,20 @@ describe("DashboardCycleHero", () => {
     expect(screen.getByLabelText("Day: unknown. Predictions paused")).toBeTruthy();
   });
 
+  it("joins a sentence detail into the screen-reader label with one full stop", async () => {
+    await renderHero({
+      state: "stale",
+      value: "~41",
+      detail: "Cycle data may be outdated. Log your period when it starts.",
+      caption: "Next period: Apr 22",
+      phaseCards: [],
+    });
+
+    expect(screen.getByTestId("dashboard-cycle-hero").props.accessibilityLabel).toBe(
+      "Day ~41. Cycle data may be outdated. Log your period when it starts. Next period: Apr 22",
+    );
+  });
+
   it("keeps a known day number in the ring as is", async () => {
     await renderHero({ state: "stale", value: "~41" });
 

@@ -288,7 +288,10 @@ function buildDashboardCycleHeroAccessibilityLabel(
     viewData.upcomingOvulationLabel ?? "",
     viewData.ribbon?.accessibilityLabel ?? "",
   ]
-    .filter((value) => value.trim().length > 0)
+    // A part that is a full sentence ("…when it starts.") keeps no full stop of
+    // its own, or the join reads "starts.. Next period".
+    .map((value) => value.trim().replace(/\.+$/, ""))
+    .filter((value) => value.length > 0)
     .join(". ");
 }
 
