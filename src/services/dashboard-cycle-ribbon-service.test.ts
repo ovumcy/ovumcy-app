@@ -369,15 +369,31 @@ describe("irregular range mode", () => {
   });
 
   it("opens no band when the longest cycle ovulates no later than the estimate", () => {
-    const { projection, history } = inputFor(profile, records, MARCH_25);
+    const { projection } = inputFor(profile, records, MARCH_25);
+    const range = projection.irregularFertilityRange!;
+    const withMax = (maxCycleLength: number) => ({
+      ...projection,
+      irregularFertilityRange: { ...range, maxCycleLength },
+    });
 
-    expect(resolveCycleUndeterminedEnd(projection, history, 14)).toBe(18);
+    expect(resolveCycleUndeterminedEnd(projection, 14)).toBe(18);
     // ovulation(28) is the estimate itself; a 14-day cycle places no ovulation.
-    expect(resolveCycleUndeterminedEnd(projection, { ...history, maxCycleLength: 28 }, 14)).toBe(0);
-    expect(resolveCycleUndeterminedEnd(projection, { ...history, maxCycleLength: 14 }, 14)).toBe(0);
-    expect(
-      resolveCycleUndeterminedEnd({ ...projection, fertilitySuppressed: true }, history, 14),
-    ).toBe(0);
+    expect(resolveCycleUndeterminedEnd(withMax(28), 14)).toBe(0);
+    expect(resolveCycleUndeterminedEnd(withMax(14), 14)).toBe(0);
+    expect(resolveCycleUndeterminedEnd({ ...projection, fertilitySuppressed: true }, 14)).toBe(0);
+    expect(resolveCycleUndeterminedEnd({ ...projection, irregularFertilityRange: null }, 14)).toBe(0);
+  });
+
+  it("shades the widened fertile window from ovulation(26) - 5 to ovulation(32)", () => {
+    const ribbon = buildDashboardCycleRibbon(inputFor(profile, records, MARCH_25));
+
+    expect(daysWhere(ribbon!.days, (day) => day.isFertile)).toEqual([
+      7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+    ]);
+    expect(daysWhere(ribbon!.days, (day) => day.isFertilePeak)).toEqual([14]);
+
+    const regular = buildDashboardCycleRibbon(inputFor(profileOf(), records, MARCH_25));
+    expect(daysWhere(regular!.days, (day) => day.isFertile)).toEqual([9, 10, 11, 12, 13, 14]);
   });
 });
 

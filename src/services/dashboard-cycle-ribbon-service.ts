@@ -5,7 +5,7 @@ import type {
   buildCurrentCycleProjection,
   buildCycleHistorySummary,
 } from "./cycle-history-service";
-import { calcOvulationDay } from "./cycle-prediction-policy";
+import { calcOvulationDay, predictFertileWindow } from "./cycle-prediction-policy";
 import { addDays, diffLocalDays, formatLocalDate } from "./profile-settings-policy";
 
 // Web dashboard_cycle_hero.go: the axis is capped so a long start window cannot
@@ -125,12 +125,10 @@ export function buildDashboardCycleRibbon({
   }
 
   const fertilitySuppressed = projection.fertilitySuppressed;
-  const undeterminedEnd = resolveCycleUndeterminedEnd(projection, history, ovulationDay);
+  const undeterminedEnd = resolveCycleUndeterminedEnd(projection, ovulationDay);
   const cycleStart = addDays(today, -(currentDay - 1));
   const cycleStartValue = formatLocalDate(cycleStart);
-  const fertile: DayRange | null = fertilitySuppressed
-    ? null
-    : { startDay: Math.max(1, ovulationDay - 5), endDay: ovulationDay };
+  const fertile = fertilitySuppressed ? null : resolveFertileDays(projection, cycleStartValue);
   const startWindow = resolveStartWindow(projection, cycleStartValue);
   const uncappedAxisDays = Math.max(cycleLength, startWindow?.endDay ?? 0);
   const axisDays = Math.min(uncappedAxisDays, CYCLE_RIBBON_MAX_AXIS_DAYS);
@@ -247,18 +245,14 @@ export function buildDashboardCycleRibbon({
 // fertility tier never gets one: its cards name no ovulation day at all.
 export function resolveCycleUndeterminedEnd(
   projection: ReturnType<typeof buildCurrentCycleProjection>,
-  history: ReturnType<typeof buildCycleHistorySummary>,
   ovulationDay: number,
 ): number {
-  if (
-    projection.fertilitySuppressed ||
-    !projection.upcomingOvulationWindowStartDate ||
-    !projection.upcomingOvulationWindowEndDate
-  ) {
+  const range = projection.irregularFertilityRange;
+  if (projection.fertilitySuppressed || !range) {
     return 0;
   }
   const { day: latestOvulationDay } = calcOvulationDay(
-    history.maxCycleLength,
+    range.maxCycleLength,
     projection.lutealPhase,
   );
   return latestOvulationDay !== null && latestOvulationDay > ovulationDay
@@ -301,6 +295,26 @@ function resolveStartWindow(
   }
   const startDay = Math.max(1, diffLocalDays(cycleStartValue, startDate) + 1);
   const endDay = diffLocalDays(cycleStartValue, endDate) + 1;
+  return endDay >= startDay ? { startDay, endDay } : null;
+}
+
+// Web dashboardCycleHeroFertileSpan: the window the calendar shades, the
+// irregular range mode's widened one included.
+function resolveFertileDays(
+  projection: ReturnType<typeof buildCurrentCycleProjection>,
+  cycleStartValue: string,
+): DayRange | null {
+  const window = predictFertileWindow(
+    cycleStartValue,
+    projection.predictionCycleLength,
+    projection.lutealPhase,
+    projection.irregularFertilityRange ?? null,
+  );
+  if (!window.fertilityStart || !window.fertilityEnd) {
+    return null;
+  }
+  const startDay = Math.max(1, diffLocalDays(cycleStartValue, window.fertilityStart) + 1);
+  const endDay = diffLocalDays(cycleStartValue, window.fertilityEnd) + 1;
   return endDay >= startDay ? { startDay, endDay } : null;
 }
 

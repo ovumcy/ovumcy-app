@@ -151,6 +151,11 @@ export type StatsCycleProjection = {
   // other state.
   upcomingOvulationWindowStartDate?: LocalDateISO | null;
   upcomingOvulationWindowEndDate?: LocalDateISO | null;
+  // Web dashboardIrregularPredictionRangeEnabled: the recent shortest and
+  // longest cycle every surface widens the current fertile window over
+  // (predictFertileWindow). null or absent outside that mode and under the
+  // fertility gate.
+  irregularFertilityRange?: { maxCycleLength: number; minCycleLength: number } | null;
   predictionCycleLength: number;
   // Web parity: predictedPeriodLength(stats.AveragePeriodLength) — the rolling
   // average of the last six observed period lengths (INCLUDING the current

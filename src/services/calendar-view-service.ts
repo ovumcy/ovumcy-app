@@ -22,7 +22,10 @@ import {
   buildCycleHistorySummary,
   buildCurrentCycleProjection,
 } from "./cycle-history-service";
-import { predictCycleWindow } from "./cycle-prediction-policy";
+import {
+  predictFertileWindow,
+  type IrregularFertilityRange,
+} from "./cycle-prediction-policy";
 import { inferBBTOvulationDate } from "./observed-ovulation-service";
 import {
   buildDayLogEditorViewData,
@@ -857,6 +860,7 @@ function buildCalendarPredictionMaps(
         projection.predictionCycleLength,
         predictedPeriodLength,
         projection.lutealPhase,
+        projection.irregularFertilityRange ?? null,
       );
     }
   }
@@ -1167,11 +1171,13 @@ function appendPredictedWindow(
   cycleLength: number,
   periodLength: number,
   lutealPhase: number,
+  irregularFertilityRange: IrregularFertilityRange | null = null,
 ) {
-  const predictedWindow = predictCycleWindow(
+  const predictedWindow = predictFertileWindow(
     cycleStartDate,
     cycleLength,
     lutealPhase,
+    irregularFertilityRange,
   );
   if (
     !predictedWindow.calculable ||
