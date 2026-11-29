@@ -2884,6 +2884,12 @@ describe("BackupSyncScreen", () => {
     await fireEvent.press(screen.getByTestId("settings-sync-delete-account-button"));
 
     await waitFor(() => expect(mockOpenConfirmation).toHaveBeenCalledTimes(2));
+    const account = getSettingsCopy("en").account;
+    expect(mockOpenConfirmation).toHaveBeenLastCalledWith(
+      `${account.deleteAccountSubscriptionWarningTitle}\n\n${account.deleteAccountSubscriptionWarningMessage}`,
+      account.deleteAccountSubscriptionWarningAccept,
+      expect.any(String),
+    );
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
   });
 
