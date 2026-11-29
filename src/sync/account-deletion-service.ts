@@ -94,8 +94,9 @@ export function buildAccountDeletionViewModel(input: {
   planStatus: "unknown" | "inactive" | "active";
   now: Date;
 }): AccountDeletionViewModel {
+  const subscription = input.activeSubscription;
   const countdown = describeSubscriptionCountdown(
-    input.activeSubscription,
+    subscription,
     input.now.toISOString(),
   );
 
@@ -103,10 +104,11 @@ export function buildAccountDeletionViewModel(input: {
     mode: input.preferences.mode,
     hasConnectedSession: input.hasConnectedSession,
     requiresSubscriptionWarning:
-      countdown.kind === "active" ||
-      countdown.kind === "canceling" ||
-      (countdown.kind === "trialing" &&
-        !UNBILLED_TRIAL_SOURCES.has(input.activeSubscription?.source ?? "")),
+      subscription !== null &&
+      (countdown.kind === "active" ||
+        countdown.kind === "canceling" ||
+        (countdown.kind === "trialing" &&
+          !UNBILLED_TRIAL_SOURCES.has(subscription.source))),
     billingStatusUnknown:
       input.preferences.mode === "managed" &&
       input.hasConnectedSession &&
