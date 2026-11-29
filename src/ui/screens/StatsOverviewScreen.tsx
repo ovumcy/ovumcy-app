@@ -82,6 +82,13 @@ export function StatsOverviewScreen({
             />
           ) : null}
 
+          {!viewData.hasInsights ? (
+            <StatsOverviewCompletedCycleListSection
+              styles={styles}
+              viewData={viewData}
+            />
+          ) : null}
+
           {viewData.predictionExplanation ? (
             <View
               accessibilityLabel={viewData.predictionExplanation}

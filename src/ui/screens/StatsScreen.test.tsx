@@ -493,6 +493,43 @@ describe("StatsScreen", () => {
     expect(screen.queryByText(/usual pattern/)).toBeNull();
   });
 
+  it("renders the completed-cycle list under the locked empty state at two cycles", async () => {
+    const storage = createStorageMock({
+      readProfileRecord: jest.fn().mockResolvedValue({
+        lastPeriodStart: "2026-01-29",
+        cycleLength: 28,
+        periodLength: 5,
+        autoPeriodFill: true,
+        irregularCycle: false,
+        unpredictableCycle: false,
+        ageGroup: "",
+        usageGoal: "health",
+        trackBBT: false,
+        temperatureUnit: "c",
+        trackCervicalMucus: false,
+        hideSexChip: false,
+        languageOverride: "en",
+        themeOverride: "light",
+      }),
+      listDayLogRecordsInRange: jest.fn().mockResolvedValue([
+        { ...createEmptyDayLogRecord("2025-12-04"), isPeriod: true, cycleStart: true },
+        { ...createEmptyDayLogRecord("2026-01-01"), isPeriod: true, cycleStart: true },
+        { ...createEmptyDayLogRecord("2026-01-29"), isPeriod: true, cycleStart: true },
+      ]),
+    });
+
+    await render(
+      <AppPreferencesTestProvider>
+        <StatsScreen now={new Date(2026, 1, 8)} storage={storage} />
+      </AppPreferencesTestProvider>,
+    );
+
+    await screen.findByTestId("stats-empty-hero");
+    expect(screen.getByTestId("stats-completed-cycle-list")).toBeTruthy();
+    expect(screen.getAllByTestId("stats-completed-cycle-row")).toHaveLength(2);
+    expect(screen.queryByTestId("stats-extended-reports-lock")).toBeNull();
+  });
+
   it("renders the free history statements with and without a detail line", async () => {
     const storage = createStorageMock({
       readProfileRecord: jest.fn().mockResolvedValue({

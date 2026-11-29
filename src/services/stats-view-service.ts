@@ -50,7 +50,10 @@ import {
 } from "./stats-insights-service";
 import { detectSustainedThermalShift } from "./observed-ovulation-service";
 import { buildStatsAdvancedFertility } from "./stats-advanced-fertility-service";
-import { buildStatsCompletedCycleList } from "./stats-completed-cycle-list-service";
+import {
+  buildStatsCompletedCycleList,
+  type StatsCompletedCycleListRow,
+} from "./stats-completed-cycle-list-service";
 import { buildStatsExtendedReports } from "./stats-extended-reports-service";
 import { buildStatsHistoryStatements } from "./stats-history-statements-service";
 import { buildStatsPersonalForecasts } from "./stats-personal-forecasts-service";
@@ -459,6 +462,13 @@ export function buildStatsViewData(
           label: statsCopy.emptyActionLabel,
         },
       },
+      // Web parity: the recorded-cycle list opens at its own threshold, below
+      // the insights gate.
+      ...buildCompletedCycleListView(
+        buildStatsCompletedCycleList(history),
+        statsCopy,
+        locale,
+      ),
     };
   }
 
@@ -640,26 +650,7 @@ export function buildStatsViewData(
           personalForecasts: personalForecastsSection,
         }
       : {}),
-    ...(completedCycleRows.length > 0
-      ? {
-          completedCycleList: {
-            title: statsCopy.recentCycles,
-            subtitle: statsCopy.recentCyclesSubtitle,
-            rows: completedCycleRows.map((row) => ({
-              key: row.key,
-              title: statsCopy.extendedReports.rowTitle(
-                formatDisplayDate(row.startDate, locale),
-              ),
-              cycleLengthLabel: statsCopy.extendedReports.cycleLengthLabel(
-                row.cycleLength,
-              ),
-              periodLengthLabel: statsCopy.extendedReports.periodLengthLabel(
-                row.periodLength,
-              ),
-            })),
-          },
-        }
-      : {}),
+    ...buildCompletedCycleListView(completedCycleRows, statsCopy, locale),
     ...(historyStatements.length > 0
       ? {
           historyStatements: {
@@ -1234,6 +1225,34 @@ function buildHistoryStatementItem(
         ? statsCopy.statementCycleTrendShorter(statement.days)
         : statsCopy.statementCycleTrendLonger(statement.days),
     detail: statsCopy.statementCycleTrendWindow(statement.windowSize),
+  };
+}
+
+function buildCompletedCycleListView(
+  rows: readonly StatsCompletedCycleListRow[],
+  statsCopy: ReturnType<typeof getStatsCopy>,
+  locale: string,
+): Pick<StatsViewData, "completedCycleList"> {
+  if (rows.length === 0) {
+    return {};
+  }
+  return {
+    completedCycleList: {
+      title: statsCopy.recentCycles,
+      subtitle: statsCopy.recentCyclesSubtitle,
+      rows: rows.map((row) => ({
+        key: row.key,
+        title: statsCopy.extendedReports.rowTitle(
+          formatDisplayDate(row.startDate, locale),
+        ),
+        cycleLengthLabel: statsCopy.extendedReports.cycleLengthLabel(
+          row.cycleLength,
+        ),
+        periodLengthLabel: statsCopy.extendedReports.periodLengthLabel(
+          row.periodLength,
+        ),
+      })),
+    },
   };
 }
 
