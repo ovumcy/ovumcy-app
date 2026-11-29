@@ -444,10 +444,11 @@ ribbon, ring and phase cards (#450), axis labels kept inside a 60-day ribbon (#4
 Interface language chip under a device locale (#452), the irregular range's widened fertile
 window (web `irregularFertilityWindow`, `[ovulation(min) - 5, ovulation(max)]`) on the calendar,
 the Today ribbon, the day-save message and the fertile reminder, with the current phase unknown
-past the estimate inside it (web `ovulationTimingUndetermined`). Still open in APP-61:
+past the estimate inside it (web `ovulationTimingUndetermined`) (#454), the RU glossary and the
+paused hero's accessibility label (#436), one full stop between the hero label's sentences
+(#455), the current phase card outlined on Android, where shadows do not draw and the Ovulation
+card's accent border read as the highlight (web renders no phase cards). Still open in APP-61:
 
-- phase card highlight on cycle day 8/28 (reproduce with the device's inputs first);
-- the paused hero's accessibility label and the hero label's double period (RU glossary patch);
 - RU terminology and English leftovers (copy-audit checklist).
 
 ## Current App State
