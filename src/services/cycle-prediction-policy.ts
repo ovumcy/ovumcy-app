@@ -181,9 +181,9 @@ export function predictFertileWindow(
   const earliest = predictCycleWindow(cycleStartDate, range.minCycleLength, lutealPhase);
   const latest = predictCycleWindow(cycleStartDate, range.maxCycleLength, lutealPhase);
   const fertilityStart = earliest.fertilityStart ?? cycleStartDate;
-  const fertilityEnd = latest.ovulationDate ?? median.fertilityEnd ?? "";
+  const fertilityEnd = latest.ovulationDate ?? median.fertilityEnd;
   // formatLocalDate spells year 10000 with five digits, which parseLocalDate refuses.
-  if (!parseLocalDate(fertilityEnd)) {
+  if (!fertilityEnd || !parseLocalDate(fertilityEnd)) {
     return emptyPredictedCycleWindow();
   }
   return { ...median, fertilityEnd, fertilityStart };

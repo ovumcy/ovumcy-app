@@ -2,6 +2,7 @@ import {
   calcLutealPhase,
   calcOvulationDay,
   predictCycleWindow,
+  predictFertileWindow,
 } from "./cycle-prediction-policy";
 
 describe("cycle-prediction-policy", () => {
@@ -103,4 +104,23 @@ describe("Step 2a reference vectors (observed ovulation day -> luteal phase)", (
       }
     });
   }
+});
+
+describe("predictFertileWindow", () => {
+  it("opens the widened window on cycle day one when the shortest cycle has no ovulation day", () => {
+    expect(
+      predictFertileWindow("2026-03-10", 28, 14, { maxCycleLength: 30, minCycleLength: 10 }),
+    ).toMatchObject({
+      calculable: true,
+      fertilityEnd: "2026-03-25",
+      fertilityStart: "2026-03-10",
+      ovulationDate: "2026-03-23",
+    });
+  });
+
+  it("closes the window on the estimate when the longest cycle has no ovulation day", () => {
+    expect(
+      predictFertileWindow("2026-03-10", 28, 14, { maxCycleLength: 12, minCycleLength: 10 }),
+    ).toMatchObject({ fertilityEnd: "2026-03-23", fertilityStart: "2026-03-10" });
+  });
 });
