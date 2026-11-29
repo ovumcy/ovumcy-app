@@ -352,7 +352,7 @@ describe("useBackupSyncAccountDeletion", () => {
       expect(core.router.replace).not.toHaveBeenCalled();
     });
 
-    it("skips the subscription-warning confirm entirely when not required (pure trial) and deletes after the single confirm", async () => {
+    it("skips the subscription-warning confirm entirely when not required (server signup trial) and deletes after the single confirm", async () => {
       const core = createCore();
       mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
       mockOpenConfirmation.mockResolvedValue(true);

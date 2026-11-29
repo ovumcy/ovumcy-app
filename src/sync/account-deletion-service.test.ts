@@ -100,28 +100,35 @@ describe("buildAccountDeletionViewModel", () => {
     expect(cancelingViewModel.requiresSubscriptionWarning).toBe(true);
   });
 
-  // Trigger matrix (none/trialing/active/canceling/ended) below. "trialing" is
-  // deliberately a "false" case even though describeSubscriptionCountdown
-  // classifies it as a live, non-"none"/"ended" state: the managed backend
-  // starts every account on a 30-day trial with no payment method, and
-  // in-app purchase is not possible on-device until Google Play Billing (the
-  // first planned IAP channel — see README.md's "Project Status")
-  // lands, so a trial can never actually be store/paid-backed today. See the
-  // `requiresSubscriptionWarning` doc comment on `AccountDeletionViewModel`
-  // for why `ManagedCloudActiveSubscription.source` isn't used to distinguish
-  // a store-backed trial from a plain one.
-  it("does not require the subscription warning for a pure trial, no subscription, an ended one, or self-hosted/local-only mode", () => {
+  it.each(["google_play", "apple_app_store", "web_checkout", "", "future_store"])(
+    "requires the subscription warning for a trial with source %p, which may convert to a paid plan",
+    (source) => {
+      expect(
+        buildAccountDeletionViewModel({
+          hasConnectedSession: true,
+          preferences: { ...createDefaultSyncPreferencesRecord(), mode: "managed" },
+          activeSubscription: createActiveSubscriptionFixture({ status: "trialing", source }),
+          planStatus: "active",
+          now: new Date("2026-06-01T00:00:00.000Z"),
+        }).requiresSubscriptionWarning,
+      ).toBe(true);
+    },
+  );
+
+  it("does not require the subscription warning for an unbilled trial, no subscription, an ended one, or self-hosted/local-only mode", () => {
     const now = new Date("2026-06-01T00:00:00.000Z");
 
-    expect(
-      buildAccountDeletionViewModel({
-        hasConnectedSession: true,
-        preferences: { ...createDefaultSyncPreferencesRecord(), mode: "managed" },
-        activeSubscription: createActiveSubscriptionFixture({ status: "trialing" }),
-        planStatus: "inactive",
-        now,
-      }).requiresSubscriptionWarning,
-    ).toBe(false);
+    for (const source of ["trial", "manual_admin"]) {
+      expect(
+        buildAccountDeletionViewModel({
+          hasConnectedSession: true,
+          preferences: { ...createDefaultSyncPreferencesRecord(), mode: "managed" },
+          activeSubscription: createActiveSubscriptionFixture({ status: "trialing", source }),
+          planStatus: "inactive",
+          now,
+        }).requiresSubscriptionWarning,
+      ).toBe(false);
+    }
 
     expect(
       buildAccountDeletionViewModel({

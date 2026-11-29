@@ -2849,7 +2849,7 @@ describe("BackupSyncScreen", () => {
     await expect(syncSecretStore.readSyncSecrets()).resolves.toBeNull();
   });
 
-  it("skips the subscription warning for a pure trial (no store billing to cancel) and deletes after the single confirm", async () => {
+  it("shows the subscription warning for a Google Play intro-offer trial, which converts to a paid plan in the store", async () => {
     const storage = createSettingsStorageMock({
       readSyncPreferencesRecord: jest
         .fn()
@@ -2863,6 +2863,45 @@ describe("BackupSyncScreen", () => {
         premium_features: {},
         active_subscription: {
           status: "trialing",
+          source: "google_play",
+          current_period_ends_at: "2026-04-20T00:00:00.000Z",
+          cancel_at_period_end: false,
+        },
+      },
+    });
+    mockOpenConfirmation.mockResolvedValue(false);
+    mockOpenConfirmation.mockResolvedValueOnce(true);
+
+    await render(
+      <BackupSyncScreen
+        now={new Date(2026, 2, 20)}
+        storage={storage}
+        syncSecretStore={syncSecretStore}
+      />,
+    );
+
+    await screen.findByTestId("settings-sync-section");
+    await fireEvent.press(screen.getByTestId("settings-sync-delete-account-button"));
+
+    await waitFor(() => expect(mockOpenConfirmation).toHaveBeenCalledTimes(2));
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+  });
+
+  it("skips the subscription warning for the server-granted signup trial (no store billing to cancel) and deletes after the single confirm", async () => {
+    const storage = createSettingsStorageMock({
+      readSyncPreferencesRecord: jest
+        .fn()
+        .mockResolvedValue(createConnectedManagedPreferences()),
+    });
+    const syncSecretStore = createSyncSecretStoreMock();
+    await syncSecretStore.writeSyncSecrets(createConnectedManagedSecrets());
+    global.fetch = createManagedDeletionFetchMock({
+      billing: {
+        has_active_plan: true,
+        premium_features: {},
+        active_subscription: {
+          status: "trialing",
+          source: "trial",
           current_period_ends_at: "2026-04-20T00:00:00.000Z",
           cancel_at_period_end: false,
         },
@@ -2886,10 +2925,8 @@ describe("BackupSyncScreen", () => {
     await waitFor(() =>
       expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1),
     );
-    // Only the standard destructive confirm ever shows for a pure trial: no
-    // store/paid-backed subscription is on the hook for real charges, so the
-    // second, distinctly-worded warning never appears (bae1ddf regression:
-    // trials used to wrongly trigger this warning for every trialing user).
+    // Only the standard destructive confirm shows for the signup trial: it
+    // carries no payment method, so the second warning never appears.
     expect(mockOpenConfirmation).toHaveBeenCalledTimes(1);
     expect(mockOpenConfirmation).toHaveBeenCalledWith(
       settingsCopy.account.deleteAccountPrompt,
