@@ -396,9 +396,9 @@ describe("CalendarScreen", () => {
     await waitForCalendarReady();
 
     expect(screen.queryByTestId("calendar-state-badge-2026-03-24")).toBeNull();
-    expect(screen.getByText(/Logged period|Отмеченная менструация/)).toBeTruthy();
+    expect(screen.getByText(/Logged period|Месячные \(записано\)/)).toBeTruthy();
     expect(
-      screen.getByText(/Predicted period|Предсказанная менструация/),
+      screen.getByText(/Predicted period|Прогноз: дни месячных/),
     ).toBeTruthy();
     expect(
       screen.getAllByText(/Fertility may be starting|Фертильность может начинаться/)
@@ -407,11 +407,11 @@ describe("CalendarScreen", () => {
     expect(
       screen.getAllByText(/Higher fertility|Более высокая фертильность/).length,
     ).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Ovulation day|День овуляции/).length).toBeGreaterThan(
+    expect(screen.getAllByText(/Ovulation day|Предполагаемая овуляция/).length).toBeGreaterThan(
       0,
     );
     expect(screen.getAllByText(/Logged entry|Есть запись/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Intimacy logged|Отмечена близость/).length).toBeGreaterThan(
+    expect(screen.getAllByText(/Intimacy logged|Секс/).length).toBeGreaterThan(
       0,
     );
   });

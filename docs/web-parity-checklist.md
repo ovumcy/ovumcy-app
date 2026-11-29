@@ -447,9 +447,14 @@ the Today ribbon, the day-save message and the fertile reminder, with the curren
 past the estimate inside it (web `ovulationTimingUndetermined`) (#454), the RU glossary and the
 paused hero's accessibility label (#436), one full stop between the hero label's sentences
 (#455), the current phase card outlined on Android, where shadows do not draw and the Ovulation
-card's accent border read as the highlight (web renders no phase cards). Still open in APP-61:
+card's accent border read as the highlight (web renders no phase cards), the RU copy audit's
+leftovers: «Вы» throughout, «месячные»/«прогноз» on the calendar, statistics and doctor PDF, web
+terms for two-factor authentication, the recovery-code action, LH and the backup screen, no English
+or slang left in RU strings (#PR_NUMBER). Still open in APP-61:
 
-- RU terminology and English leftovers (copy-audit checklist).
+- The Stats perimenopause hint (`ageVariabilityHint`) words its criterion differently from web
+  `stats.perimenopause_hint` (a 7-day difference that recurs within the next 10 cycles), in every
+  locale.
 
 ## Current App State
 

@@ -260,16 +260,16 @@ const pregnancyCopyRu: PregnancyCopy = {
       "Мы оценим дату родов по выбранной дате. Позже Вы сможете изменить её в разделе «Управление отслеживанием беременности», если срок по данным врача будет отличаться.",
     basisStepTitle: "Как задать предполагаемую дату родов?",
     basisOptions: {
-      lmpLabel: "По последней менструации",
+      lmpLabel: "По последним месячным",
       lmpHint:
-        "Мы оценим дату родов по первому дню Вашей последней менструации.",
+        "Мы оценим дату родов по первому дню Ваших последних месячных.",
       ultrasoundLabel: "По УЗИ",
       ultrasoundHint: "Введите предполагаемую дату родов по результатам УЗИ.",
       manualLabel: "Ввести дату родов",
       manualHint: "Введите предполагаемую дату родов, которая у Вас уже есть.",
     },
     dateStepTitle: "Введите дату",
-    lmpDateLabel: "Первый день последней менструации",
+    lmpDateLabel: "Первый день последних месячных",
     eddDateLabel: "Предполагаемая дата родов",
     datePlaceholder: "ГГГГ-ММ-ДД",
     previewTitle: "Предпросмотр",
@@ -279,7 +279,7 @@ const pregnancyCopyRu: PregnancyCopy = {
     confirmStepTitle: "Подтверждение и начало",
     confirmBasisLabel: "На основе",
     confirmBasisValue: {
-      lmp: "Последняя менструация",
+      lmp: "Последние месячные",
       ultrasound: "УЗИ",
       manual: "Введённая дата родов",
     },
@@ -292,7 +292,7 @@ const pregnancyCopyRu: PregnancyCopy = {
       tripletsPlus: "Тройня и более",
     },
     chorionicityQuestion: "Известен ли тип хориальности?",
-    chorionicityExplainer: "Обычно это определяют на УЗИ на 11-14-й неделе.",
+    chorionicityExplainer: "Обычно это определяют на УЗИ на 11–14-й неделях.",
     chorionicityOptions: {
       dcda: "ДХДА (у каждого малыша своя плацента)",
       mcda: "МХДА (общая плацента, отдельные плодные мешки)",

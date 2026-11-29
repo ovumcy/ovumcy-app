@@ -1,6 +1,7 @@
 import type { InterfaceLanguage } from "../models/profile";
 import type { WidenLiteral } from "./catalog-types";
 import { resolveCopyLanguage } from "./runtime";
+import { ruPlural } from "./ru-plural";
 
 const exportPDFCopyEn = {
   documentTitle: "Ovumcy report for doctor",
@@ -308,15 +309,15 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     summaryLoggedDaysLabel: "Записанных дней",
     summaryCompletedCyclesLabel: "Завершённых циклов",
     summaryAverageCycleLengthLabel: "Средняя длина цикла",
-    summaryAveragePeriodLengthLabel: "Ср. длит. менстр. (записанные дни)",
-    summaryLoggedPeriodLengthFootnote: "Значения отражают только записанные дни, а не полную длительность менструации.",
+    summaryAveragePeriodLengthLabel: "Ср. длит. месячных (записанные дни)",
+    summaryLoggedPeriodLengthFootnote: "Значения отражают только записанные дни, а не полную длительность месячных.",
     summaryAverageMoodLabel: "Среднее настроение",
     summaryRangeLabel: "Диапазон",
     calendarTitle: "Цветной календарь (последние 6 месяцев)",
     calendarEmpty: "Пока нет записанных дней.",
-    legendPeriod: "Менструация",
+    legendPeriod: "Месячные",
     legendLoggedDay: "Записанный день",
-    legendFertileWindow: "Фертильное окно",
+    legendFertileWindow: "Фертильное окно (оценка)",
     legendOvulation: "Вероятная овуляция",
     legendTentativeOvulation: "Предполагаемая овуляция",
     cyclesEmpty:
@@ -328,22 +329,22 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       cycleLength: number,
       periodLength: number,
     ) =>
-      `Цикл ${index}: ${startDate} - ${endDate} (длина ${cycleLength}, менструация ${periodLength})`,
+      `Цикл ${index}: ${startDate} – ${endDate} (длина ${cycleLength}, месячные ${periodLength})`,
     cycleContinuationTitle: (index: number, startDate: string, endDate: string) =>
-      `Цикл ${index}: ${startDate} - ${endDate} (продолжение)`,
+      `Цикл ${index}: ${startDate} – ${endDate} (продолжение)`,
     cycleFactorsPrefix: "Факторы цикла",
     yes: "Да",
     no: "Нет",
     tableColumns: {
       date: "Дата",
       cycleDay: "День цикла",
-      period: "Менстр.",
+      period: "Месячн.",
       flow: "Выделения",
       mood: "Настр.",
       sex: "Секс",
       bbt: "БТТ",
       cervical: "Слизь",
-      lh: "LH",
+      lh: "ЛГ",
       symptoms: "Симптомы",
       notes: "Заметки",
     },
@@ -360,14 +361,14 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       rise: string,
       unit: string,
       sampleCount: number,
-    ) => `+${rise} ${unit} удерживается на ${sampleCount} измерениях.`,
+    ) => `+${rise} ${unit} удерживается на ${sampleCount} ${ruPlural(sampleCount, "измерении", "измерениях", "измерениях")}.`,
     advancedFertilityOvulationTitle: "Предполагаемая овуляция (на основе сигналов)",
     advancedFertilityOvulationConfirmedValue: "Сигналы согласованы",
     advancedFertilityOvulationBuildingValue: "Сигналы собираются",
     advancedFertilityOvulationDescription: (mucusDate: string, gapDays: number) =>
       gapDays === 0
-        ? `Слизь как яичный белок и тепловой подъём отмечены ${mucusDate}.`
-        : `Слизь как яичный белок ${mucusDate}; тепловой подъём через ${gapDays} д.`,
+        ? `Слизь типа «яичный белок» и тепловой подъём отмечены ${mucusDate}.`
+        : `Слизь типа «яичный белок» ${mucusDate}; тепловой подъём через ${gapDays} д.`,
     advancedFertilityLHPeakTitle: "Сигнал пика ЛГ",
     advancedFertilityLHPeakAlignedValue: "Пик + тепловой подъём",
     advancedFertilityLHPeakLoggedValue: "Пик отмечен",
@@ -381,12 +382,12 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       periodLength: number,
       comparison: "longer" | "shorter" | "variable",
     ) =>
-      `${startDate} - цикл ${cycleLength} д., менструация ${periodLength} д. (${
+      `${startDate} – цикл ${cycleLength} д., месячные ${periodLength} д. (${
         comparison === "longer"
           ? "длиннее обычного"
           : comparison === "shorter"
             ? "короче обычного"
-            : "в пределах вариативного паттерна"
+            : "в пределах обычных колебаний"
       })`,
     pregnancyTestsTitle: "Тесты на беременность",
     pregnancyTestNegativeLabel: "Отрицательный",
@@ -395,12 +396,12 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       `Прогнозы цикла в приложении приостановлены из-за положительного теста от ${date}.`,
     shortLutealWarningTitle: "Короткая лютеиновая фаза",
     fertileWindowAssumptionFootnote: "Фертильные окна рассчитаны с учётом лютеиновой фазы в 14 дней, если персонализированная оценка недоступна.",
-    observedOvulationUncertaintyFootnote: "Отметка вероятной овуляции рассчитана по записанным сигналам БТТ и цервикальной слизи; она точна лишь примерно до ±1–2 дней и не является точной датой.",
+    observedOvulationUncertaintyFootnote: "Отметка вероятной овуляции рассчитана по записанным сигналам БТТ и цервикальной слизи; её точность — около ±1–2 дней, это не точная дата.",
     shortLutealWarningDescription: (
       averageDays: number,
       observationCount: number,
     ) =>
-      `Наблюдаемая лютеиновая фаза в среднем ${averageDays.toFixed(1)} д. в ${observationCount} последних циклах. Типично 11–14 д. Это оценка на основе записанных сигналов, а не диагноз; Вы можете обсудить это с врачом.`,
+      `Наблюдаемая лютеиновая фаза в среднем ${averageDays.toFixed(1)} д. ${observationCount === 1 ? "в последнем цикле" : `в ${observationCount} ${ruPlural(observationCount, "последнем цикле", "последних циклах", "последних циклах")}`}. Типично 11–14 д. Это оценка на основе записанных сигналов, а не диагноз; Вы можете обсудить это с врачом.`,
   },
   es: {
     documentTitle: "Informe de Ovumcy para el médico",
