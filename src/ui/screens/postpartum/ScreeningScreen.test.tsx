@@ -387,6 +387,28 @@ describe("ScreeningScreen", () => {
     },
   );
 
+  it("ignores an active-record read that lands after unmount", async () => {
+    let resolveActive: (value: unknown) => void = () => {};
+    const storage = createLocalAppStorageMock({
+      readActivePostpartum: jest.fn().mockReturnValue(
+        new Promise((resolve) => {
+          resolveActive = resolve;
+        }),
+      ),
+    });
+    const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const view = await renderScreening(storage);
+    expect(screen.queryByTestId("screening-intro-card")).toBeNull();
+
+    await view.unmount();
+    resolveActive(null);
+    await act(async () => {});
+
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+    consoleErrorSpy.mockRestore();
+  });
+
   it("keeps past check-ins readable with no active postpartum record", async () => {
     const storage = createLocalAppStorageMock({
       listScreeningResponses: jest.fn().mockResolvedValue([
