@@ -314,8 +314,7 @@ function resolveFertileDays(
     return null;
   }
   const startDay = Math.max(1, diffLocalDays(cycleStartValue, window.fertilityStart) + 1);
-  const endDay = diffLocalDays(cycleStartValue, window.fertilityEnd) + 1;
-  return endDay >= startDay ? { startDay, endDay } : null;
+  return { startDay, endDay: diffLocalDays(cycleStartValue, window.fertilityEnd) + 1 };
 }
 
 function collectLoggedCycleDays(

@@ -82,8 +82,7 @@ describe("irregular range mode fertile window", () => {
       ...periodRun("9999-11-12", 5),
       ...periodRun("9999-12-10", 5),
     ];
-    const now = new Date(9999, 11, 16, 10, 0, 0, 0);
-    const phaseOf = (profile: ProfileRecord) =>
+    const phaseOf = (profile: ProfileRecord, now: Date) =>
       buildCurrentCycleProjection(
         profile,
         buildCycleHistorySummary(profile, records, now),
@@ -91,8 +90,10 @@ describe("irregular range mode fertile window", () => {
         now,
       ).currentPhase;
 
-    expect(phaseOf(IRREGULAR)).toBe("unknown");
-    expect(phaseOf(REGULAR)).toBe("follicular");
+    expect(phaseOf(IRREGULAR, new Date(9999, 11, 16, 10, 0, 0, 0))).toBe("unknown");
+    expect(phaseOf(REGULAR, new Date(9999, 11, 16, 10, 0, 0, 0))).toBe("follicular");
+    // A logged period day is still a fact.
+    expect(phaseOf(IRREGULAR, new Date(9999, 11, 12, 10, 0, 0, 0))).toBe("menstrual");
   });
 
   it("shades the widened window on the calendar around the median ovulation day", () => {

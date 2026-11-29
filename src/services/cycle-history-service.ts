@@ -591,31 +591,29 @@ function buildProjectionDates(
     lutealPhase,
     irregularFertilityRange,
   );
+  const rolledFertileDates = parseFertileWindowDates(rolledFertileWindow);
 
   return {
     cycleAnchorDate,
     currentCycleDay: rolledCycleDay,
     // A widened window past 9999-12-31 is withheld with its ovulation day (web
     // clearUnspellableCycleWindow), and no phase is read off a withheld day.
-    currentPhase:
-      rolledWindow.calculable && !rolledFertileWindow.calculable
-        ? isPeriodLoggedOnDate(records, todayValue)
-          ? "menstrual"
-          : "unknown"
-        : detectCurrentPhase(
-            records,
-            todayValue,
-            today,
-            rolledCycleDay,
-            projectedPeriodLength,
-            rolledFertileWindow.fertilityStart
-              ? parseLocalDate(rolledFertileWindow.fertilityStart)
-              : null,
-            rolledFertileWindow.fertilityEnd ? parseLocalDate(rolledFertileWindow.fertilityEnd) : null,
-            rolledWindow.ovulationDate
-              ? (parseLocalDate(rolledWindow.ovulationDate) ?? ovulationDate)
-              : ovulationDate,
-          ),
+    currentPhase: rolledFertileDates
+      ? detectCurrentPhase(
+          records,
+          todayValue,
+          today,
+          rolledCycleDay,
+          projectedPeriodLength,
+          rolledFertileDates.fertilityStart,
+          rolledFertileDates.fertilityEnd,
+          // Past the projected cycle the projection is stale, so no roll reaches
+          // here and the rolled ovulation day is the anchored one.
+          ovulationDate,
+        )
+      : isPeriodLoggedOnDate(records, todayValue)
+        ? "menstrual"
+        : "unknown",
     isPredictionStale,
     rawCycleDay,
     cycleDayLooksLong,
@@ -1572,6 +1570,18 @@ export function resolveIrregularFertilityRange(
     return null;
   }
   return { maxCycleLength: history.maxCycleLength, minCycleLength: history.minCycleLength };
+}
+
+function parseFertileWindowDates(
+  window: PredictedCycleWindow,
+): { fertilityEnd: Date | null; fertilityStart: Date | null } | null {
+  if (!window.fertilityStart || !window.fertilityEnd) {
+    return null;
+  }
+  return {
+    fertilityEnd: parseLocalDate(window.fertilityEnd),
+    fertilityStart: parseLocalDate(window.fertilityStart),
+  };
 }
 
 function isPeriodLoggedOnDate(records: DayLogRecord[], date: string): boolean {
