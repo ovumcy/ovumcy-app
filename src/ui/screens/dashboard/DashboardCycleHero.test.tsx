@@ -131,6 +131,28 @@ describe("DashboardCycleHero", () => {
     );
   });
 
+  it("outlines the current card more strongly than the ovulation card without shadows", async () => {
+    // Cycle day 8 of 28: follicular. Android draws no shadow* props.
+    await renderHero({
+      currentTone: "follicular",
+      progressPercent: 7 / 28,
+      phaseCards: baseViewData.phaseCards.map((phaseCard) => ({
+        ...phaseCard,
+        active: phaseCard.key === "follicular",
+      })),
+    });
+
+    const styleOf = (key: string) =>
+      StyleSheet.flatten(
+        screen.getByTestId(`dashboard-cycle-hero-phase-card-${key}`).props.style,
+      );
+    expect(styleOf("follicular")).toEqual(
+      expect.objectContaining({ borderColor: lightColors.text, borderWidth: 2, opacity: 1 }),
+    );
+    expect(styleOf("ovulation").borderWidth).toBeLessThan(2);
+    expect(styleOf("ovulation").opacity).toBeLessThan(1);
+  });
+
   it("drops the extra ovulation marker when ovulation is already active", async () => {
     await renderHero({
       currentTone: "ovulation",
