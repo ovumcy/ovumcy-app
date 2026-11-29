@@ -123,6 +123,18 @@ describe("ru copy follows the web catalog's terms (APP-61 copy audit)", () => {
       "в среднем 9.0 д. в 3 последних циклах.",
     );
     expect(pdf.legendFertileWindow).toBe("Фертильное окно (оценка)");
+    expect(pdf.cycleTitle(1, "1 мар.", "28 мар.", 28, 5)).toBe(
+      "Цикл 1: 1 мар. – 28 мар. (длина 28, месячные 5)",
+    );
+    expect(pdf.cycleContinuationTitle(1, "1 мар.", "28 мар.")).toBe(
+      "Цикл 1: 1 мар. – 28 мар. (продолжение)",
+    );
+    expect(pdf.advancedFertilityOvulationDescription("2026-03-12", 0)).toBe(
+      "Слизь типа «яичный белок» и тепловой подъём отмечены 2026-03-12.",
+    );
+    expect(pdf.advancedFertilityOvulationDescription("2026-03-12", 2)).toBe(
+      "Слизь типа «яичный белок» 2026-03-12; тепловой подъём через 2 д.",
+    );
     expect(pdf.extendedReportsRow("3 мар.", 29, 5, "variable")).toBe(
       "3 мар. – цикл 29 д., месячные 5 д. (в пределах обычных колебаний)",
     );
