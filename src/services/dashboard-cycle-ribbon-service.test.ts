@@ -395,6 +395,21 @@ describe("irregular range mode", () => {
     const regular = buildDashboardCycleRibbon(inputFor(profileOf(), records, MARCH_25));
     expect(daysWhere(regular!.days, (day) => day.isFertile)).toEqual([9, 10, 11, 12, 13, 14]);
   });
+
+  it("shades no fertile cell when the widened window ends past 9999-12-31", () => {
+    // Cycles of 26, 37 and 28 days: ovulation(37) of the 9999-12-10 cycle is 10000-01-01.
+    const lateRecords = [
+      ...periodRun("9999-09-10", 5),
+      ...periodRun("9999-10-06", 5),
+      ...periodRun("9999-11-12", 5),
+      ...periodRun("9999-12-10", 5),
+    ];
+    const ribbon = buildDashboardCycleRibbon(
+      inputFor(profile, lateRecords, new Date(9999, 11, 16, 10, 0, 0, 0)),
+    );
+
+    expect(ribbon!.days.some((day) => day.isFertile)).toBe(false);
+  });
 });
 
 describe("cycle view preference", () => {
