@@ -523,12 +523,12 @@ describe("PartnerSharedScreen", () => {
     await renderPartnerSharedScreen("ru");
 
     await screen.findByTestId("partner-shared-summary-card");
-    expect(screen.getByText("Топ симптомов: Спазмы")).toBeTruthy();
+    expect(screen.getByText("Частые симптомы: Спазмы")).toBeTruthy();
     expect(screen.getAllByText("28 д").length).toBeGreaterThan(0);
     expect(screen.getByText("5 д")).toBeTruthy();
     expect(
       screen.getByText(
-        "День менструации · Обильность: Слабая · Настроение: 3/5 · Близость: Защищённый · БТТ: 36.70 °C · Цервикальная слизь: Как яичный белок · ЛГ-тест: Пик",
+        "День месячных · Обильность: Слабая · Настроение: 3/5 · Близость: Защищённый · БТТ: 36.70 °C · Цервикальная слизь: Как яичный белок · ЛГ-тест: Пик",
       ),
     ).toBeTruthy();
     expect(screen.getByText("Спазмы")).toBeTruthy();

@@ -308,7 +308,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     title: "Сегодняшний журнал",
     subtitle:
       "Фиксируйте то, что произошло сегодня, не выходя из локального контекста цикла.",
-    periodDay: "День менструации",
+    periodDay: "День месячных",
     symptoms: "Симптомы",
     mood: "Настроение",
     cycleFactors: "Факторы цикла",

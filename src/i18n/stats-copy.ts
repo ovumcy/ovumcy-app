@@ -996,7 +996,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     dataNotice: "Данных пока мало. Картина станет точнее по мере записи новых циклов.",
     emptyTitle: "Продолжайте записи, чтобы открыть аналитику",
     emptyBodyZero:
-      "Завершите 3 цикла, чтобы открыть аналитику. Начните с ввода первого дня следующей менструации.",
+      "Чтобы открыть аналитику, нужны 3 завершённых цикла. Начните с фиксации первого дня следующих месячных.",
     emptyBodyOne:
       "Чтобы открыть аналитику, нужно 3 завершённых цикла. Продолжайте отмечать первый день месячных.",
     emptyProgressHint: "Прогнозы становятся точнее как минимум после 3 завершённых циклов.",
@@ -1006,7 +1006,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Ваши циклы варьируются от ${minDays} до ${maxDays} ${ruDayWordGenitive(maxDays)}. Это нерегулярный ритм. Прогнозы приблизительны.`,
     irregularRecommendation: "Подумайте о включении режима нерегулярного цикла в настройках.",
     ageVariabilityHint:
-      "После 45 лет циклы часто становятся менее предсказуемыми. Если Вы замечаете устойчивые разницы в 7 и более дней между соседними циклами, это может быть ранним признаком перименопаузы — стоит обсудить это с врачом.",
+      "После 45 лет циклы часто становятся менее предсказуемыми. Если Вы замечаете, что соседние циклы устойчиво различаются на 7 и более дней, это может быть ранним признаком перименопаузы — стоит обсудить это с врачом.",
     dataDrivenRangeHint:
       "Прогноз показан диапазоном, который отражает вариативность длины Вашего цикла.",
     shortCycleNotice:
@@ -1014,7 +1014,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     longCycleNotice:
       "Несколько Ваших недавних циклов длиннее 45 дней. Такие длинные циклы встречаются реже и могут иметь разные причины — возможно, стоит обсудить это с врачом.",
     lastCycleLength: "Длина последнего цикла",
-    lastPeriodLength: "Длительность менструации",
+    lastPeriodLength: "Длина месячных",
     currentPhase: "Текущая фаза",
     currentCycleDayValue: (day: number) => `${day}-й день цикла`,
     predictionReliability: "Надёжность прогноза",
@@ -1037,7 +1037,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     factorContextTitle: "Недавние факторы цикла",
     factorContextWindow: (days: number) => `Отмечено за последние ${days} ${ruDayWord(days)}.`,
     factorContextHint:
-      "Эти теги добавляют контекст, когда тайминг кажется менее стабильным, но не доказывают медицинскую причину.",
+      "Эти теги могут дать контекст, когда ритм цикла выглядит менее устойчивым, но они не доказывают медицинскую причину.",
     factorPatternLabels: {
       longer: "Факторы, чаще встречающиеся в более длинных циклах",
       shorter: "Факторы, чаще встречающиеся в более коротких циклах",
@@ -1065,7 +1065,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     lastCycleSymptomsSubtitle: "Что чаще всего встречалось в Вашем последнем завершённом цикле.",
     noCycleSymptomData: "В последнем завершённом цикле пока нет данных о симптомах.",
     symptomPatternsTitle: "Паттерны симптомов",
-    symptomPatternsSubtitle: "Паттерны из повторяющегося тайминга симптомов в завершённых циклах.",
+    symptomPatternsSubtitle: "Симптомы, которые обычно повторяются в похожие дни цикла.",
     symptomPatternDay: (day: number) => `Обычно около ${day}-го дня цикла`,
     symptomPatternDays: (start: number, end: number) =>
       `Обычно около ${start}-${end}-го дней цикла`,
@@ -1166,7 +1166,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       daysValue: (value: string) => `${value} д.`,
     },
     advancedFertility: {
-      title: "Продвинутая фертильность",
+      title: "Расширенная фертильность",
       subtitle:
         "Премиальные сигналы фертильности на основе локальной истории БТТ и цервикальной слизи.",
       observedLutealTitle: "Наблюдаемая лютеиновая фаза",
@@ -1221,9 +1221,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
           ? `Пиковый ЛГ-тест и последний температурный подъём были отмечены в один день: ${date}`
           : `Пиковый ЛГ-тест был отмечен ${date}, а последний температурный подъём последовал через ${gapDays} д.`,
       lhPeakLoggedHint:
-        "Пик LH часто приходится на самые фертильные дни. Продолжайте отмечать БТТ ещё 1-3 утра.",
+        "Пик ЛГ часто приходится на самые фертильные дни. Продолжайте отмечать БТТ ещё 1-3 утра.",
       lhPeakAlignedHint:
-        "Пик LH вместе с более поздним температурным подъёмом подсказывает, что самые фертильные дни, вероятно, только что прошли.",
+        "Пик ЛГ вместе с более поздним температурным подъёмом подсказывает, что самые фертильные дни, вероятно, только что прошли.",
       daysValue: (value: string) => `${value} д.`,
       thermalShiftConfirmedHint:
         "Устойчивый подъём обычно означает, что овуляция могла произойти недавно. Продолжайте измерения, чтобы убедиться, что температура остаётся повышенной.",
@@ -1233,7 +1233,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     personalForecasts: {
       title: "Личные прогнозы",
       subtitle:
-        "Премиальные подсказки о том, что дальше может подсказывать повторяющийся тайминг симптомов.",
+        "Премиальные подсказки о том, в какие дни цикла повторяются симптомы.",
       aroundNowValue: "Примерно сейчас",
       inDaysValue: (days: number) => (days === 1 ? "Через 1 день" : `Через ${days} д.`),
       inDayRangeValue: (start: number, end: number) => `Через ${start}-${end} д.`,
@@ -1248,7 +1248,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
         `${count} ${ruPlural(count, "завершённый цикл", "завершённых цикла", "завершённых циклов")}. Диапазон ${minDays}-${maxDays} д.`,
       rowTitle: (date: string) => `Начало ${date}`,
       cycleLengthLabel: (days: number) => `Цикл ${days} д.`,
-      periodLengthLabel: (days: number) => `Менструация ${days} д.`,
+      periodLengthLabel: (days: number) => `Месячные ${days} д.`,
       comparisonLabels: {
         longer: "Длиннее Вашего обычного паттерна",
         shorter: "Короче Вашего обычного паттерна",
@@ -1271,7 +1271,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       extendedReports: {
         title: "Расширенные отчёты",
         description:
-          "Сравнивайте завершённые циклы рядом — длина, длительность менструации и метки вариативности.",
+          "Сравнивайте завершённые циклы рядом — длина, длительность месячных и метки вариативности.",
       },
     },
     reliabilityLabels: {
