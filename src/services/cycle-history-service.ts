@@ -595,18 +595,27 @@ function buildProjectionDates(
   return {
     cycleAnchorDate,
     currentCycleDay: rolledCycleDay,
-    currentPhase: detectCurrentPhase(
-      records,
-      todayValue,
-      today,
-      rolledCycleDay,
-      projectedPeriodLength,
-      rolledFertileWindow.fertilityStart ? parseLocalDate(rolledFertileWindow.fertilityStart) : null,
-      rolledFertileWindow.fertilityEnd ? parseLocalDate(rolledFertileWindow.fertilityEnd) : null,
-      rolledWindow.ovulationDate
-        ? (parseLocalDate(rolledWindow.ovulationDate) ?? ovulationDate)
-        : ovulationDate,
-    ),
+    // A widened window past 9999-12-31 is withheld with its ovulation day (web
+    // clearUnspellableCycleWindow), and no phase is read off a withheld day.
+    currentPhase:
+      rolledWindow.calculable && !rolledFertileWindow.calculable
+        ? isPeriodLoggedOnDate(records, todayValue)
+          ? "menstrual"
+          : "unknown"
+        : detectCurrentPhase(
+            records,
+            todayValue,
+            today,
+            rolledCycleDay,
+            projectedPeriodLength,
+            rolledFertileWindow.fertilityStart
+              ? parseLocalDate(rolledFertileWindow.fertilityStart)
+              : null,
+            rolledFertileWindow.fertilityEnd ? parseLocalDate(rolledFertileWindow.fertilityEnd) : null,
+            rolledWindow.ovulationDate
+              ? (parseLocalDate(rolledWindow.ovulationDate) ?? ovulationDate)
+              : ovulationDate,
+          ),
     isPredictionStale,
     rawCycleDay,
     cycleDayLooksLong,

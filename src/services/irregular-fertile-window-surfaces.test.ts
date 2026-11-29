@@ -74,6 +74,27 @@ describe("irregular range mode fertile window", () => {
     expect(project(IRREGULAR, at(4, 7)).currentPhase).toBe("luteal");
   });
 
+  it("names no phase when the widened window ends past 9999-12-31", () => {
+    // Cycles of 26, 37 and 28 days: ovulation(37) of the 9999-12-10 cycle is 10000-01-01.
+    const records = [
+      ...periodRun("9999-09-10", 5),
+      ...periodRun("9999-10-06", 5),
+      ...periodRun("9999-11-12", 5),
+      ...periodRun("9999-12-10", 5),
+    ];
+    const now = new Date(9999, 11, 16, 10, 0, 0, 0);
+    const phaseOf = (profile: ProfileRecord) =>
+      buildCurrentCycleProjection(
+        profile,
+        buildCycleHistorySummary(profile, records, now),
+        records,
+        now,
+      ).currentPhase;
+
+    expect(phaseOf(IRREGULAR)).toBe("unknown");
+    expect(phaseOf(REGULAR)).toBe("follicular");
+  });
+
   it("shades the widened window on the calendar around the median ovulation day", () => {
     const stateKeys = (profile: ProfileRecord) => {
       const keys = new Map<string, string>();
