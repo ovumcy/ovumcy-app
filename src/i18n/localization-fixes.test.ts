@@ -913,3 +913,14 @@ describe("L ru glossary alignment with the web catalog", () => {
     );
   });
 });
+
+describe("stats ageVariabilityHint — criterion as on ovumcy-web", () => {
+  it.each(["en", "de", "fr", "ru", "es", "it"] as const)(
+    "%s names a 7-day difference that recurs within the next 10 cycles",
+    (locale) => {
+      const hint = getStatsCopy(locale).ageVariabilityHint;
+      expect(hint).toMatch(/\b7\b/);
+      expect(hint).toMatch(/\b10\b/);
+    },
+  );
+});

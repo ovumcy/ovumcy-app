@@ -29,7 +29,7 @@ const statsCopyEn = {
     `Your cycles vary from ${minDays} to ${maxDays} days. This is an irregular rhythm. Predictions are approximate.`,
   irregularRecommendation: "Consider enabling irregular cycle mode in settings.",
   ageVariabilityHint:
-    "After 45, cycles often become less predictable. If you notice persistent differences of 7 or more days between consecutive cycles, that can be an early sign of perimenopause — consider speaking with a healthcare professional.",
+    "After 45, cycles often become less predictable. If two consecutive cycles differ in length by 7 or more days and that happens again within the next 10 cycles, it can be an early sign of perimenopause — consider speaking with a healthcare professional.",
   dataDrivenRangeHint:
     "Your prediction shows a range that reflects how much your cycle length varies.",
   shortCycleNotice:
@@ -355,7 +355,7 @@ const statsCopyDe: StatsCopy = {
   irregularRecommendation:
     "Erwägen Sie, den Modus für unregelmäßige Zyklen in den Einstellungen zu aktivieren.",
   ageVariabilityHint:
-    "Nach 45 werden Zyklen oft weniger vorhersehbar. Wenn Sie wiederkehrende Unterschiede von 7 oder mehr Tagen zwischen aufeinanderfolgenden Zyklen bemerken, kann das ein frühes Anzeichen für die Perimenopause sein — sprechen Sie es mit einer medizinischen Fachperson an.",
+    "Nach 45 werden Zyklen oft weniger vorhersehbar. Wenn sich zwei aufeinanderfolgende Zyklen um 7 oder mehr Tage in der Länge unterscheiden und das innerhalb der nächsten 10 Zyklen erneut vorkommt, kann das ein frühes Anzeichen für die Perimenopause sein — sprechen Sie es mit einer medizinischen Fachperson an.",
   dataDrivenRangeHint:
     "Ihre Vorhersage wird als Bereich angezeigt, der widerspiegelt, wie stark Ihre Zykluslänge schwankt.",
   shortCycleNotice:
@@ -680,7 +680,7 @@ const statsCopyFr: StatsCopy = {
   irregularRecommendation:
     "Pensez à activer le mode cycle irrégulier dans les réglages.",
   ageVariabilityHint:
-    "Après 45 ans, les cycles deviennent souvent moins prévisibles. Si vous remarquez des écarts persistants de 7 jours ou plus entre cycles consécutifs, cela peut être un signe précoce de périménopause — pensez à en parler à un·e professionnel·le de santé.",
+    "Après 45 ans, les cycles deviennent souvent moins prévisibles. Si deux cycles consécutifs diffèrent de 7 jours ou plus en durée et que cela se reproduit dans les 10 cycles suivants, cela peut être un signe précoce de périménopause — pensez à en parler à un·e professionnel·le de santé.",
   dataDrivenRangeHint:
     "Votre prédiction s'affiche en plage pour refléter la variabilité naturelle de la durée de votre cycle.",
   shortCycleNotice:
@@ -1006,7 +1006,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Ваши циклы варьируются от ${minDays} до ${maxDays} ${ruDayWordGenitive(maxDays)}. Это нерегулярный ритм. Прогнозы приблизительны.`,
     irregularRecommendation: "Подумайте о включении режима нерегулярного цикла в настройках.",
     ageVariabilityHint:
-      "После 45 лет циклы часто становятся менее предсказуемыми. Если Вы замечаете, что соседние циклы устойчиво различаются на 7 и более дней, это может быть ранним признаком перименопаузы — стоит обсудить это с врачом.",
+      "После 45 лет циклы часто становятся менее предсказуемыми. Если длина двух соседних циклов различается на 7 и более дней и это повторяется в течение следующих 10 циклов, это может быть ранним признаком перименопаузы — стоит обсудить это с врачом.",
     dataDrivenRangeHint:
       "Прогноз показан диапазоном, который отражает вариативность длины Вашего цикла.",
     shortCycleNotice:
@@ -1314,7 +1314,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Tus ciclos varían entre ${minDays} y ${maxDays} días. Es un ritmo irregular. Las predicciones son aproximadas.`,
     irregularRecommendation: "Considera activar el modo de ciclo irregular en ajustes.",
     ageVariabilityHint:
-      "Después de los 45, los ciclos suelen volverse menos predecibles. Si observas diferencias persistentes de 7 o más días entre ciclos consecutivos, puede ser un signo temprano de perimenopausia — conviene comentarlo con un profesional de la salud.",
+      "Después de los 45, los ciclos suelen volverse menos predecibles. Si dos ciclos consecutivos difieren en 7 o más días de duración y eso vuelve a ocurrir en los 10 ciclos siguientes, puede ser un signo temprano de perimenopausia — conviene comentarlo con un profesional de la salud.",
     dataDrivenRangeHint:
       "La predicción se muestra como un rango que refleja cuánto varía la duración de tu ciclo.",
     shortCycleNotice:
@@ -1628,7 +1628,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `I tuoi cicli variano da ${minDays} a ${maxDays} giorni. È un ritmo irregolare. Le previsioni sono approssimative.`,
     irregularRecommendation: "Valuta di attivare la modalità ciclo irregolare nelle impostazioni.",
     ageVariabilityHint:
-      "Dopo i 45 anni, i cicli spesso diventano meno prevedibili. Se noti differenze persistenti di 7 o più giorni tra cicli consecutivi, può essere un segno precoce di perimenopausa — considera di parlarne con un professionista sanitario.",
+      "Dopo i 45 anni, i cicli spesso diventano meno prevedibili. Se due cicli consecutivi differiscono di 7 o più giorni di durata e ciò si ripete entro i 10 cicli successivi, può essere un segno precoce di perimenopausa — considera di parlarne con un professionista sanitario.",
     dataDrivenRangeHint:
       "La previsione è mostrata come un intervallo che riflette quanto varia la lunghezza del tuo ciclo.",
     shortCycleNotice:
