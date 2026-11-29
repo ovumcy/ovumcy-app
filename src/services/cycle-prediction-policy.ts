@@ -152,6 +152,43 @@ export function predictCycleWindow(
   };
 }
 
+export type IrregularFertilityRange = {
+  maxCycleLength: number;
+  minCycleLength: number;
+};
+
+/**
+ * The current cycle's fertile window, ovumcy-web applyProjectedBaseline: the
+ * median window, or — in the irregular range mode (`range` set) — web
+ * irregularFertilityWindow's [ovulation(min) - 5, ovulation(max)]. Both widened
+ * ends come from predictCycleWindow, so the start keeps its clamp to the cycle
+ * start; a shortest cycle with no placeable ovulation starts the window on the
+ * cycle start, a longest one keeps the median end. The ovulation day stays the
+ * median one. A widened end past 9999-12-31 withholds the window as a whole,
+ * ovulation day included (web clearUnspellableCycleWindow).
+ */
+export function predictFertileWindow(
+  cycleStartDate: string,
+  cycleLength: number,
+  lutealPhase: number,
+  range: IrregularFertilityRange | null,
+): PredictedCycleWindow {
+  const median = predictCycleWindow(cycleStartDate, cycleLength, lutealPhase);
+  if (!range || !median.calculable) {
+    return median;
+  }
+
+  const earliest = predictCycleWindow(cycleStartDate, range.minCycleLength, lutealPhase);
+  const latest = predictCycleWindow(cycleStartDate, range.maxCycleLength, lutealPhase);
+  const fertilityStart = earliest.fertilityStart ?? cycleStartDate;
+  const fertilityEnd = latest.ovulationDate ?? median.fertilityEnd;
+  // formatLocalDate spells year 10000 with five digits, which parseLocalDate refuses.
+  if (!fertilityEnd || !parseLocalDate(fertilityEnd)) {
+    return emptyPredictedCycleWindow();
+  }
+  return { ...median, fertilityEnd, fertilityStart };
+}
+
 function emptyPredictedCycleWindow(): PredictedCycleWindow {
   return {
     calculable: false,

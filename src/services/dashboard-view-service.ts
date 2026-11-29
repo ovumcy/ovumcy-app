@@ -31,7 +31,7 @@ import {
   collectCycleStartDates,
 } from "./cycle-history-service";
 import { listCycleHistoryRecords } from "./cycle-history-records";
-import { calcOvulationDay, predictCycleWindow } from "./cycle-prediction-policy";
+import { calcOvulationDay, predictFertileWindow } from "./cycle-prediction-policy";
 import {
   buildDashboardCycleRibbon,
   resolveCycleUndeterminedEnd,
@@ -217,10 +217,11 @@ export function resolveDaySaveMessageKey(
     // the stale band or bleeding outside the cycle start no fertile claim is made.
     const window = projection.fertilitySuppressed
       ? null
-      : predictCycleWindow(
+      : predictFertileWindow(
           projection.cycleAnchorDate,
           projection.predictionCycleLength,
           projection.lutealPhase,
+          projection.irregularFertilityRange ?? null,
         );
     if (
       window &&
@@ -1038,7 +1039,7 @@ function buildDashboardCycleHeroPhases(
   // hand-built projection literals.
   const periodLength = projection.projectedPeriodLength ?? profile.periodLength;
   // Same band the ribbon draws (web dashboardCycleHeroPhaseCards).
-  const undeterminedEnd = resolveCycleUndeterminedEnd(projection, history, ovulationDay);
+  const undeterminedEnd = resolveCycleUndeterminedEnd(projection, ovulationDay);
 
   const phaseRanges: {
     key: DashboardCycleHeroPhaseKey;

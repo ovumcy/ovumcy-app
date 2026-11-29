@@ -17,7 +17,7 @@ import type {
   StatsCycleProjection,
 } from "../models/stats";
 import { normalizeCycleDayReminders } from "./cycle-day-reminder-policy";
-import { predictCycleWindow } from "./cycle-prediction-policy";
+import { predictFertileWindow } from "./cycle-prediction-policy";
 import { calcGestationalAge } from "./pregnancy-timeline-service";
 import {
   addDays,
@@ -210,10 +210,11 @@ export function buildLocalReminderPlans(
     projection.cycleAnchorDate &&
     !projection.fertilitySuppressed
   ) {
-    const window = predictCycleWindow(
+    const window = predictFertileWindow(
       projection.cycleAnchorDate,
       projection.predictionCycleLength,
       projection.lutealPhase,
+      projection.irregularFertilityRange ?? null,
     );
     // Deliberately NOT governed by reminderLeadDays: web's ovulation lead
     // anchors on the ovulation date, while this reminder anchors on the

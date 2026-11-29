@@ -10,7 +10,9 @@ import {
   MIN_OBSERVED_LUTEAL_DAYS,
   calcLutealPhase,
   predictCycleWindow,
+  predictFertileWindow,
   resolveLutealPhase,
+  type IrregularFertilityRange,
   type PredictedCycleWindow,
 } from "./cycle-prediction-policy";
 import { inferObservedOvulationDate } from "./observed-ovulation-service";
@@ -236,6 +238,7 @@ function applyFertilityGate(
       upcomingOvulationNeedsMoreCycles: true,
       upcomingOvulationWindowStartDate: null,
       upcomingOvulationWindowEndDate: null,
+      irregularFertilityRange: null,
     };
   }
 
@@ -255,6 +258,7 @@ function applyFertilityGate(
       upcomingOvulationNeedsMoreCycles: false,
       upcomingOvulationWindowStartDate: null,
       upcomingOvulationWindowEndDate: null,
+      irregularFertilityRange: null,
     };
   }
 
@@ -580,6 +584,14 @@ function buildProjectionDates(
     lutealPhase,
   );
 
+  const irregularFertilityRange = resolveIrregularFertilityRange(profile, history);
+  const rolledFertileWindow = predictFertileWindow(
+    rolledStartValue,
+    predictionCycleLength,
+    lutealPhase,
+    irregularFertilityRange,
+  );
+
   return {
     cycleAnchorDate,
     currentCycleDay: rolledCycleDay,
@@ -589,7 +601,8 @@ function buildProjectionDates(
       today,
       rolledCycleDay,
       projectedPeriodLength,
-      rolledWindow.fertilityStart ? parseLocalDate(rolledWindow.fertilityStart) : null,
+      rolledFertileWindow.fertilityStart ? parseLocalDate(rolledFertileWindow.fertilityStart) : null,
+      rolledFertileWindow.fertilityEnd ? parseLocalDate(rolledFertileWindow.fertilityEnd) : null,
       rolledWindow.ovulationDate
         ? (parseLocalDate(rolledWindow.ovulationDate) ?? ovulationDate)
         : ovulationDate,
@@ -610,6 +623,7 @@ function buildProjectionDates(
     upcomingOvulationNeedsMoreCycles: upcomingOvulation.needsMoreCycles,
     upcomingOvulationWindowStartDate: upcomingOvulation.windowStartDate,
     upcomingOvulationWindowEndDate: upcomingOvulation.windowEndDate,
+    irregularFertilityRange,
     predictionCycleLength,
   };
 }
@@ -1490,9 +1504,9 @@ export function resolveLatestCycleStartAnchorBeforeOrOn(
  * currentCycleDay / ovulationDate / fertilityStartDate all come from the SAME
  * (possibly forward-rolled) window the caller already computed via
  * predictCycleWindow — this function does no prediction math of its own.
- * There is no separate fertilityEnd parameter: predictCycleWindow always sets
- * fertilityEnd equal to ovulationDate (app and web alike), so the ovulation-day
- * check below already covers the fertility window's upper bound.
+ * fertilityEndDate only matters in the irregular range mode, whose widened
+ * window runs past the ovulation day: those days read "unknown" (web
+ * ovulationTimingUndetermined), checked before the projected period as web does.
  * periodLength is the caller's resolveProjectedPeriodLength result — web parity
  * for predictedPeriodLength(stats.AveragePeriodLength): the rolling average of
  * the last six observed period lengths (including the current cycle), with the
@@ -1505,10 +1519,14 @@ function detectCurrentPhase(
   currentCycleDay: number,
   periodLength: number,
   fertilityStartDate: Date | null,
+  fertilityEndDate: Date | null,
   ovulationDate: Date,
 ): StatsCycleProjection["currentPhase"] {
   if (isPeriodLoggedOnDate(records, todayValue)) {
     return "menstrual";
+  }
+  if (fertilityEndDate && today > ovulationDate && today <= fertilityEndDate) {
+    return "unknown";
   }
   if (currentCycleDay >= 1 && currentCycleDay <= periodLength) {
     return "menstrual";
@@ -1524,6 +1542,27 @@ function detectCurrentPhase(
     return "follicular";
   }
   return "luteal";
+}
+
+/**
+ * Web dashboardIrregularPredictionRangeEnabled: an irregular account with
+ * FERTILITY_MINIMUM_CYCLES completed cycles reads its next period and ovulation
+ * as a range over the recent shortest-to-longest cycle, and its fertile window
+ * widens with it (predictFertileWindow). null outside that mode.
+ */
+export function resolveIrregularFertilityRange(
+  profile: ProfileRecord,
+  history: StatsCycleHistorySummary,
+): IrregularFertilityRange | null {
+  if (
+    !profile.irregularCycle ||
+    history.completedCycleCount < FERTILITY_MINIMUM_CYCLES ||
+    history.minCycleLength <= 0 ||
+    history.maxCycleLength < history.minCycleLength
+  ) {
+    return null;
+  }
+  return { maxCycleLength: history.maxCycleLength, minCycleLength: history.minCycleLength };
 }
 
 function isPeriodLoggedOnDate(records: DayLogRecord[], date: string): boolean {
