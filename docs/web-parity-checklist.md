@@ -450,7 +450,7 @@ paused hero's accessibility label (#436), one full stop between the hero label's
 card's accent border read as the highlight (web renders no phase cards), the RU copy audit's
 leftovers: «Вы» throughout, «месячные»/«прогноз» on the calendar, statistics and doctor PDF, web
 terms for two-factor authentication, the recovery-code action, LH and the backup screen, no English
-or slang left in RU strings (#PR_NUMBER). Still open in APP-61:
+or slang left in RU strings (#457). Still open in APP-61:
 
 - The Stats perimenopause hint (`ageVariabilityHint`) words its criterion differently from web
   `stats.perimenopause_hint` (a 7-day difference that recurs within the next 10 cycles), in every
