@@ -337,7 +337,8 @@ Payment problem on a Google Play subscription (implemented):
   payment method. That button is the same plain link as "Manage
   subscription": product id and package name only, opened by the OS, no store
   client. The grace message names the days premium stays on, using the
-  existing countdown, and never an amount.
+  existing countdown, and never an amount; a grace period whose end has
+  passed reads as a hold. "Check plan again" stays offered in both states.
 - In that state the plan step offers no purchase and no plan change: no
   "Switch to yearly", and the plan picker is not shown while on hold, even
   though `hasActivePlan` is false. The Google account still owns the

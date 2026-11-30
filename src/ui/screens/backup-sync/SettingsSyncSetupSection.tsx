@@ -636,7 +636,8 @@ export function SettingsSyncSetupSection({
             <Text style={styles.helperText}>{viewData.planUnavailable}</Text>
             {hasSyncSession &&
             (!presentation.hasManagedPlan ||
-              presentation.managedSyncBlockedMessage !== null) ? (
+              presentation.managedSyncBlockedMessage !== null ||
+              presentation.playPaymentProblem !== null) ? (
               <AppButton
                 disabled={presentation.accountActionsDisabled}
                 label={viewData.checkPlanAgain}

@@ -1262,16 +1262,13 @@ describe("store plan management in the plan step", () => {
     expect(resolveStorePlanManagement(true, status, active)).toBe("fix_payment");
   });
 
-  it("tells a hold from a grace period and keeps only a positive day count", () => {
+  it("tells a hold from a grace period, and a grace period past its end reads as a hold", () => {
     expect(resolvePlayPaymentProblem("past_due", 5)).toEqual({ kind: "hold" });
     expect(resolvePlayPaymentProblem("grace_period", 3)).toEqual({
       kind: "grace",
       daysRemaining: 3,
     });
-    expect(resolvePlayPaymentProblem("grace_period", 0)).toEqual({
-      kind: "grace",
-      daysRemaining: null,
-    });
+    expect(resolvePlayPaymentProblem("grace_period", 0)).toEqual({ kind: "hold" });
     expect(resolvePlayPaymentProblem("grace_period", null)).toEqual({
       kind: "grace",
       daysRemaining: null,

@@ -167,6 +167,64 @@ describe("SettingsSyncSetupSection", () => {
     expect(screen.getByTestId("settings-sync-plan-retry-button")).toBeTruthy();
   });
 
+  it("offers a plan check during a Google Play grace period, where premium is still on", async () => {
+    const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
+    const props = createBaseProps(viewData);
+    const presentation = buildBackupSyncSetupPresentation({
+      activeSubscription: {
+        planCode: "cloud",
+        planName: "Ovumcy Cloud",
+        billingInterval: "month",
+        source: "google_play",
+        status: "grace_period",
+        currency: "EUR",
+        amountMinor: 399,
+        displayAmount: "€3.99",
+        currentPeriodStartsAt: "2026-11-01T00:00:00Z",
+        currentPeriodEndsAt: "2026-12-05T00:00:00Z",
+        cancelAtPeriodEnd: false,
+      },
+      hasStoredSyncSecrets: true,
+      hasSyncSession: true,
+      isAuthenticating: false,
+      isPreparing: false,
+      isRecovering: false,
+      isRestoring: false,
+      isSyncing: false,
+      locale: "en",
+      managedPlanStatus: "active",
+      notSetLabel: "Not set",
+      preferences: props.preferences,
+      subscriptionDaysRemaining: 3,
+      syncCapabilities: {
+        mode: "managed" as const,
+        syncEnabled: true,
+        recoverySupported: true,
+        pushSupported: false,
+        portalSupported: false,
+        advancedCloudInsights: false,
+        maxDevices: 5,
+        maxBlobBytes: 1024,
+      },
+      viewData,
+    });
+
+    await render(
+      <AppPreferencesTestProvider>
+        <SettingsSyncSetupSection
+          {...props}
+          hasStoredSyncSecrets
+          hasSyncSession
+          presentation={presentation}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(presentation.hasManagedPlan).toBe(true);
+    expect(presentation.managedSyncBlockedMessage).toBeNull();
+    expect(await screen.findByTestId("settings-sync-plan-retry-button")).toBeTruthy();
+  });
+
   it("marks a completed step with a done badge", async () => {
     const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
     const props = createBaseProps(viewData);

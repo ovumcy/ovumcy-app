@@ -422,13 +422,12 @@ export function resolvePlayPaymentProblem(
   status: string,
   daysRemaining: number | null,
 ): PlayPaymentProblem {
-  if (status === "past_due") {
+  // A grace period whose end has passed no longer keeps premium on, which is
+  // what a hold says.
+  if (status === "past_due" || daysRemaining === 0) {
     return { kind: "hold" };
   }
-  return {
-    kind: "grace",
-    daysRemaining: daysRemaining !== null && daysRemaining > 0 ? daysRemaining : null,
-  };
+  return { kind: "grace", daysRemaining };
 }
 
 // The plan copy is reserved for an account the billing snapshot reports
