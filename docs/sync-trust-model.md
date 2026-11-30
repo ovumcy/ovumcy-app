@@ -298,7 +298,8 @@ Plan change, monthly → yearly (implemented; device check pending):
   decides nothing about premium. Yearly → monthly is not offered in the app:
   "Manage subscription" leads to Google Play for anything else.
 - The adapter finds the store's purchased `ovumcy_cloud` purchase (one per store
-  account; refused while not yet acknowledged or when the store reports it on
+  account; refused while not yet acknowledged, when it names another
+  account's `store_account_ref` (or none), or when the store reports it on
   `yearly`) and passes its
   token to the store as the purchase being
   replaced. That old token is read and used inside the adapter only, exactly
@@ -306,7 +307,8 @@ Plan change, monthly → yearly (implemented; device check pending):
   line carries it. With no such purchase on this store account (another
   Google account, a web or legacy plan), no sheet opens and the user is
   pointed at "Manage subscription".
-- Replacement mode `with-time-proration`: the switch happens at once, the
+- The yearly plan is bought with its plain base-plan offer, never a
+  free-trial offer. Replacement mode `with-time-proration`: the switch happens at once, the
   paid but unused rest of the month is credited as time on the yearly plan, and the
   first yearly charge comes when that credit runs out. Google's sheet shows
   the exact amount and date before the user confirms; the app writes no amount.

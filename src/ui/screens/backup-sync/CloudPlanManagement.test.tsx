@@ -120,7 +120,7 @@ describe("CloudPlanManagement", () => {
     expect(screen.getByText(copy.switchToYearlyLabel("€34.99"))).toBeTruthy();
     expect(screen.getByText(copy.switchNote)).toBeTruthy();
     await act(async () => {
-      await fireEvent.press(screen.getByTestId("settings-sync-cloud-plan-switch-yearly"));
+      void fireEvent.press(screen.getByTestId("settings-sync-cloud-plan-switch-yearly"));
     });
 
     expect(mockSwitch).toHaveBeenCalledWith({ storage, secretStore: syncSecretStore });
