@@ -20,6 +20,7 @@ function createClient(overrides: Partial<StoreClient> = {}) {
         { basePlanId: "yearly", displayPrice: "€34.99", freeTrial: true },
       ]),
     purchaseSubscription: jest.fn().mockResolvedValue("completed"),
+    switchSubscriptionToYearly: jest.fn().mockResolvedValue("completed"),
     handOffSubscriptionPurchases: jest
       .fn()
       .mockResolvedValue({ owed: 0, handedOver: 0, refused: 0, retryLater: 0 }),
@@ -68,7 +69,7 @@ describe("cloud subscription service", () => {
     ]);
   });
 
-  it("hands the handoff service only the two subscription operations", async () => {
+  it("hands the handoff service only the subscription operations", async () => {
     const client = createClient();
     const store = cloudSubscriptionStore({ client });
     const handOff = jest.fn();
@@ -76,10 +77,13 @@ describe("cloud subscription service", () => {
     expect(Object.keys(store ?? {}).sort()).toEqual([
       "handOffSubscriptionPurchases",
       "purchaseSubscription",
+      "switchSubscriptionToYearly",
     ]);
     await expect(store?.purchaseSubscription("monthly", "ref")).resolves.toBe("completed");
+    await expect(store?.switchSubscriptionToYearly("ref")).resolves.toBe("completed");
     await store?.handOffSubscriptionPurchases(handOff);
     expect(client.purchaseSubscription).toHaveBeenCalledWith("monthly", "ref");
+    expect(client.switchSubscriptionToYearly).toHaveBeenCalledWith("ref");
     expect(client.handOffSubscriptionPurchases).toHaveBeenCalledWith(handOff);
     expect(client.purchase).not.toHaveBeenCalled();
     expect(client.acknowledge).not.toHaveBeenCalled();

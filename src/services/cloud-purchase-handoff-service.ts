@@ -22,6 +22,7 @@ import { MANAGED_CLOUD_AUTH_BASE_URL } from "../sync/sync-contract";
 import {
   CLOUD_SUBSCRIPTION_PURCHASE_ENABLED,
   cloudSubscriptionStore,
+  type CloudSubscriptionStore,
   type CloudSubscriptionStoreOptions,
 } from "./cloud-subscription-service";
 import { loadManagedBillingSnapshotWithSource } from "./managed-premium-features-service";
@@ -33,6 +34,13 @@ export type CloudSubscriptionPurchaseResult =
   | "completed"
   | "cancelled"
   | "already_owned"
+  | "account_unconfirmed"
+  | "unavailable";
+
+export type CloudPlanChangeResult =
+  | "completed"
+  | "cancelled"
+  | "not_switchable"
   | "account_unconfirmed"
   | "unavailable";
 
@@ -85,11 +93,11 @@ async function writeHandoffOwed(
   await storage.writeManagedBillingCacheRecord(next);
 }
 
-export async function purchaseCloudSubscription(
-  basePlanId: CloudSubscriptionBasePlanId,
+async function openCloudSheet<T>(
   deps: CloudSubscriptionDeps,
-  options: Options = {},
-): Promise<CloudSubscriptionPurchaseResult> {
+  options: Options,
+  open: (store: CloudSubscriptionStore, storeAccountRef: string) => Promise<T>,
+): Promise<T | "account_unconfirmed" | "unavailable"> {
   const store = cloudSubscriptionStore(options);
   if (!store) {
     return "unavailable";
@@ -110,10 +118,35 @@ export async function purchaseCloudSubscription(
     // Set before the sheet opens, so a purchase whose handoff never ran is
     // retried at the next launch.
     await writeHandoffOwed(deps.storage, true);
-    return await store.purchaseSubscription(basePlanId, storeAccountRef);
+    return await open(store, storeAccountRef);
   } catch {
     return "unavailable";
   }
+}
+
+export function purchaseCloudSubscription(
+  basePlanId: CloudSubscriptionBasePlanId,
+  deps: CloudSubscriptionDeps,
+  options: Options = {},
+): Promise<CloudSubscriptionPurchaseResult> {
+  return openCloudSheet(deps, options, (store, storeAccountRef) =>
+    store.purchaseSubscription(basePlanId, storeAccountRef),
+  );
+}
+
+/**
+ * Replaces the store's cloud subscription with the yearly plan. Like a first
+ * purchase, it grants nothing: the new purchase is handed over and premium
+ * follows the snapshot. A "not_switchable" answer leaves the owed mark set;
+ * the next handoff, which finds nothing owed, clears it.
+ */
+export function switchCloudSubscriptionToYearly(
+  deps: CloudSubscriptionDeps,
+  options: Options = {},
+): Promise<CloudPlanChangeResult> {
+  return openCloudSheet(deps, options, (store, storeAccountRef) =>
+    store.switchSubscriptionToYearly(storeAccountRef),
+  );
 }
 
 // A terminal verdict on the purchase itself: retrying the same token can never

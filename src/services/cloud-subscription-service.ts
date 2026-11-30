@@ -25,7 +25,9 @@ export type CloudSubscriptionStoreOptions = {
 // acknowledgment stay out of reach of the handoff service.
 export type CloudSubscriptionStore = Pick<
   StoreClient,
-  "purchaseSubscription" | "handOffSubscriptionPurchases"
+  | "purchaseSubscription"
+  | "switchSubscriptionToYearly"
+  | "handOffSubscriptionPurchases"
 >;
 
 function storeIfEnabled(options: CloudSubscriptionStoreOptions): StoreClient | null {
@@ -45,6 +47,8 @@ export function cloudSubscriptionStore(
   return {
     purchaseSubscription: (basePlanId, storeAccountRef) =>
       client.purchaseSubscription(basePlanId, storeAccountRef),
+    switchSubscriptionToYearly: (storeAccountRef) =>
+      client.switchSubscriptionToYearly(storeAccountRef),
     handOffSubscriptionPurchases: (handOff) =>
       client.handOffSubscriptionPurchases(handOff),
   };

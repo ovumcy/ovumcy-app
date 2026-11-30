@@ -10,6 +10,7 @@ import {
   handOffCloudPurchases,
   handOffOwedCloudPurchasesAtLaunch,
   purchaseCloudSubscription,
+  switchCloudSubscriptionToYearly,
 } from "./cloud-purchase-handoff-service";
 import * as premium from "./managed-premium-features-service";
 
@@ -50,6 +51,7 @@ function createClient(overrides: Partial<StoreClient> = {}) {
     acknowledge: jest.fn(),
     loadSubscriptionPlans: jest.fn(),
     purchaseSubscription: jest.fn().mockResolvedValue("completed"),
+    switchSubscriptionToYearly: jest.fn().mockResolvedValue("completed"),
     handOffSubscriptionPurchases: jest.fn(
       async (handOff: StoreHandoffCallback) => {
         const result = await handOff(TOKEN);
@@ -161,6 +163,49 @@ describe("cloud purchase handoff service", () => {
     });
 
     await expect(purchaseCloudSubscription("monthly", deps, { client })).resolves.toBe("unavailable");
+  });
+
+  it("switches to yearly under a live snapshot's reference, marking the handoff owed first", async () => {
+    liveBilling(REF);
+    const { deps, current } = createDeps();
+    const client = createClient({
+      switchSubscriptionToYearly: jest.fn(async () => {
+        expect(current().cloudPurchaseHandoffOwed).toBe(true);
+        return "completed" as const;
+      }),
+    });
+
+    await expect(switchCloudSubscriptionToYearly(deps, { client })).resolves.toBe("completed");
+    expect(client.switchSubscriptionToYearly).toHaveBeenCalledWith(REF);
+    expect(client.purchaseSubscription).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["not_switchable", jest.fn().mockResolvedValue("not_switchable")],
+    ["cancelled", jest.fn().mockResolvedValue("cancelled")],
+    ["unavailable", jest.fn().mockRejectedValue(new Error("store_unavailable"))],
+  ])("answers %s for the store's plan-change outcome", async (expected, switchSubscriptionToYearly) => {
+    liveBilling(REF);
+    const { deps } = createDeps();
+
+    await expect(
+      switchCloudSubscriptionToYearly(deps, { client: createClient({ switchSubscriptionToYearly }) }),
+    ).resolves.toBe(expected);
+  });
+
+  it("opens no plan-change sheet without a live reference or while switched off", async () => {
+    liveBilling(REF, "cache");
+    const { deps, current } = createDeps();
+    const client = createClient();
+
+    await expect(switchCloudSubscriptionToYearly(deps, { client })).resolves.toBe(
+      "account_unconfirmed",
+    );
+    await expect(
+      switchCloudSubscriptionToYearly(deps, { client, enabled: false }),
+    ).resolves.toBe("unavailable");
+    expect(client.switchSubscriptionToYearly).not.toHaveBeenCalled();
+    expect(current().cloudPurchaseHandoffOwed).toBeUndefined();
   });
 
   it("hands the token straight to the managed API and clears the mark on success", async () => {

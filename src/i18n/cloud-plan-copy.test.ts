@@ -12,12 +12,22 @@ describe("cloud plan copy", () => {
       copy.freeTrialNote,
       copy.purchaseCompleted,
       copy.purchaseUnavailable,
+      copy.switchNote,
+      copy.switchCompleted,
+      copy.notSwitchable,
+      copy.manageSubscriptionLabel,
+      copy.manageUnavailable,
     ]) {
       expect(text.trim()).not.toBe("");
     }
     expect(copy.monthlyLabel("RSD 470,00")).toContain("RSD 470,00");
     expect(copy.yearlyLabel("RSD 4.100,00")).toContain("RSD 4.100,00");
     expect(copy.monthlyLabel("X")).not.toBe(copy.yearlyLabel("X"));
+    expect(copy.switchToYearlyLabel("RSD 4.100,00")).toContain("RSD 4.100,00");
+    if (language !== "en") {
+      expect(copy.switchNote).not.toBe(getCloudPlanCopy("en").switchNote);
+      expect(copy.manageSubscriptionLabel).not.toBe(getCloudPlanCopy("en").manageSubscriptionLabel);
+    }
     if (language !== "en") {
       expect(copy.title).not.toBe(getCloudPlanCopy("en").title);
     }
@@ -37,6 +47,12 @@ describe("cloud plan copy", () => {
         copy.purchaseUnavailable,
         copy.monthlyLabel(""),
         copy.yearlyLabel(""),
+        copy.switchToYearlyLabel(""),
+        copy.switchNote,
+        copy.switchCompleted,
+        copy.notSwitchable,
+        copy.manageSubscriptionLabel,
+        copy.manageUnavailable,
       ].join(" ");
       expect(all).not.toMatch(/\d|€|\$|EUR|USD/);
     }

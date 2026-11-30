@@ -22,6 +22,7 @@ function createClient(overrides: Partial<MockStoreClient> = {}): MockStoreClient
     acknowledge: jest.fn().mockResolvedValue(undefined),
     loadSubscriptionPlans: jest.fn(),
     purchaseSubscription: jest.fn(),
+    switchSubscriptionToYearly: jest.fn(),
     handOffSubscriptionPurchases: jest.fn(),
     ...overrides,
   };
@@ -58,6 +59,7 @@ describe("purchasePregnancyModule", () => {
       "purchase",
       "purchaseSubscription",
       "supported",
+      "switchSubscriptionToYearly",
     ]);
   });
 

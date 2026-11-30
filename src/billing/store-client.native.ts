@@ -27,6 +27,7 @@ import {
   type StoreHandoffCallback,
   type StoreHandoffResult,
   type StoreHandoffSummary,
+  type StorePlanChangeOutcome,
   type StoreProduct,
   type StorePurchase,
   type StorePurchaseOutcome,
@@ -89,6 +90,16 @@ function isAcknowledged(purchase: Purchase): boolean {
       .isAcknowledgedAndroid === true
   );
 }
+
+// The store's base plan of a purchase, when it reports one; Play purchases
+// often carry none.
+function planIdOf(purchase: Purchase): unknown {
+  return (purchase as { currentPlanId?: unknown }).currentPlanId;
+}
+
+// Switch at once; the paid, unused rest of the current period is credited as
+// time on the yearly plan (docs/sync-trust-model.md, Plan change).
+const PLAN_CHANGE_REPLACEMENT_MODE = "with-time-proration";
 
 function errorCodeOf(error: unknown): unknown {
   return typeof error === "object" && error !== null
@@ -224,6 +235,49 @@ export function createStoreClient(
     return choosePlans(offers);
   }
 
+  // Like `purchase`, the sheet is neither retried nor timed.
+  async function openSubscriptionSheet(
+    offerToken: string,
+    storeAccountRef: string,
+    replacedToken: string | null,
+  ): Promise<StoreSubscriptionPurchaseOutcome> {
+    try {
+      await connect();
+      await requestPurchase({
+        request: {
+          google: {
+            skus: [CLOUD_SUBSCRIPTION_PRODUCT_ID],
+            subscriptionOffers: [
+              { sku: CLOUD_SUBSCRIPTION_PRODUCT_ID, offerToken },
+            ],
+            obfuscatedAccountId: storeAccountRef,
+            ...(replacedToken === null
+              ? {}
+              : {
+                  purchaseToken: replacedToken,
+                  subscriptionProductReplacementParams: {
+                    oldProductId: CLOUD_SUBSCRIPTION_PRODUCT_ID,
+                    replacementMode: PLAN_CHANGE_REPLACEMENT_MODE,
+                  },
+                }),
+          },
+        },
+        type: "subs",
+      });
+      return "completed";
+    } catch (error) {
+      const code = errorCodeOf(error);
+      if (code === USER_CANCELLED) {
+        return "cancelled";
+      }
+      if (code === ALREADY_OWNED) {
+        return "already_owned";
+      }
+      connection = null;
+      throw storeUnavailable();
+    }
+  }
+
   return {
     supported,
 
@@ -308,35 +362,46 @@ export function createStoreClient(
       if (!chosen) {
         throw storeUnavailable();
       }
-      try {
-        await connect();
-        await requestPurchase({
-          request: {
-            google: {
-              skus: [CLOUD_SUBSCRIPTION_PRODUCT_ID],
-              subscriptionOffers: [
-                {
-                  sku: CLOUD_SUBSCRIPTION_PRODUCT_ID,
-                  offerToken: chosen.offerToken,
-                },
-              ],
-              obfuscatedAccountId: storeAccountRef,
-            },
-          },
-          type: "subs",
-        });
-        return "completed";
-      } catch (error) {
-        const code = errorCodeOf(error);
-        if (code === USER_CANCELLED) {
-          return "cancelled";
-        }
-        if (code === ALREADY_OWNED) {
-          return "already_owned";
-        }
-        connection = null;
+      return openSubscriptionSheet(chosen.offerToken, storeAccountRef, null);
+    },
+
+    // The store holds at most one cloud subscription per store account; that
+    // purchase is the one replaced. Its token is passed to the store here and
+    // goes nowhere else.
+    async switchSubscriptionToYearly(
+      storeAccountRef: string,
+    ): Promise<StorePlanChangeOutcome> {
+      if (storeAccountRef === "") {
         throw storeUnavailable();
       }
+      const purchases = await call(() => getAvailablePurchases());
+      const current = purchases.find(
+        (purchase) =>
+          purchase.purchaseState === "purchased" &&
+          productIdsOf(purchase).includes(CLOUD_SUBSCRIPTION_PRODUCT_ID),
+      );
+      const replacedToken = current?.purchaseToken;
+      if (
+        !current ||
+        typeof replacedToken !== "string" ||
+        replacedToken === "" ||
+        planIdOf(current) === "yearly"
+      ) {
+        return "not_switchable";
+      }
+      const yearly = (await loadCloudPlans()).find(
+        ({ plan }) => plan.basePlanId === "yearly",
+      );
+      if (!yearly) {
+        throw storeUnavailable();
+      }
+      const outcome = await openSubscriptionSheet(
+        yearly.offerToken,
+        storeAccountRef,
+        replacedToken,
+      );
+      // Refused as already owned: the store account is on the yearly plan.
+      return outcome === "already_owned" ? "not_switchable" : outcome;
     },
 
     // One purchase at a time, so a refusal or a slow answer for one token
