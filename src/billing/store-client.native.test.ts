@@ -594,6 +594,16 @@ describe("store client: cloud subscription handoff", () => {
     expect(mockFinish).not.toHaveBeenCalled();
   });
 
+  it("counts a cloud purchase in a state it does not know as retry later, without a callback", async () => {
+    mockGetPurchases.mockResolvedValue([cloudPurchase({ purchaseState: "unknown" })]);
+    const handOff = jest.fn();
+
+    await expect(
+      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff),
+    ).resolves.toEqual({ owed: 1, handedOver: 0, refused: 0, retryLater: 1 });
+    expect(handOff).not.toHaveBeenCalled();
+  });
+
   it("counts a throwing callback as retry later and never rethrows its error", async () => {
     mockGetPurchases.mockResolvedValue([cloudPurchase()]);
     const handOff = jest.fn().mockRejectedValue(new Error(TOKEN));

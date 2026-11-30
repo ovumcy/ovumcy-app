@@ -6,7 +6,7 @@ This document describes what the app stores, what can leave the device, and how 
 
 ## Scope
 
-Core tracking, predictions, statistics, local CSV/JSON export and offline JSON import work with no account, no sync and no network. Every network path below is opt-in and is triggered by an explicit owner action (connecting an account, uploading a backup, sharing with a partner, opening the privacy policy link). One path is not the app's own: on Android the store's billing library runs when the app checks or sells the pregnancy module (see *Store purchase* under Egress).
+Core tracking, predictions, statistics, local CSV/JSON export and offline JSON import work with no account, no sync and no network. Every network path below is opt-in and is triggered by an explicit owner action (connecting an account, uploading a backup, sharing with a partner, opening the privacy policy link). One path is not the app's own: on Android the store's billing library runs when the app checks or sells the pregnancy module, when the Backup & Sync plan step is open under a managed account (plan choice and handing a cloud purchase over), and at launch while a cloud purchase handoff is still owed (see *Store purchase* under Egress).
 
 ## Data Inventory
 

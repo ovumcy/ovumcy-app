@@ -1082,7 +1082,11 @@ export function createManagedCloudAPIClient(
             purchase_token: purchaseToken,
           },
         },
-        isRawManagedCloudBillingSnapshot,
+        // A handoff answer must state the plan: an empty object would read as
+        // "handed over" and settle the owed mark for nothing.
+        (value): value is RawManagedCloudBillingSnapshot =>
+          isRawManagedCloudBillingSnapshot(value) &&
+          typeof value.has_active_plan === "boolean",
       ).then((result) =>
         result.ok
           ? { ok: true, billing: mapBillingSnapshot(result.payload) }

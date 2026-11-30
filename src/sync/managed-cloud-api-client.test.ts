@@ -326,6 +326,22 @@ describe("managed-cloud-api-client", () => {
     ).resolves.toEqual({ ok: false, errorCode: "purchase_bound_to_other_account" });
   });
 
+  it("refuses a purchase handoff answer that does not state the plan", async () => {
+    const fetch = jest.fn().mockResolvedValue(
+      new Response("{}", {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8091",
+      fetch as unknown as typeof global.fetch,
+    );
+
+    const handed = await client.registerPlayPurchase("managed-session-1", "play-token");
+    expect(handed.ok).toBe(false);
+  });
+
   it("ignores a billing_management block an older server still sends", async () => {
     // Transition tolerance: the field was dropped from the managed snapshot
     // together with the web-checkout surface, but a server that predates that

@@ -69,11 +69,8 @@ async function resolveManagedPremiumAccessAfterConnect(
   preferences: SyncPreferencesRecord,
   fallback: SettingsManagedPremiumAccess,
 ): Promise<SettingsManagedPremiumAccess> {
-  // A sign-in hands over any store purchase still owed before the plan is
-  // read, so the snapshot below already answers for it. Never throws.
-  if (preferences.mode === "managed") {
-    await handOffCloudPurchases({ storage, secretStore });
-  }
+  // Before the plan is read, so the snapshot below already answers for it.
+  await handOffOwedPurchasesAfterSignIn(storage, secretStore, preferences);
   // The plan status decides whether sync upload/restore are offered — a
   // server-checked path — so it is read live-only, never from the cache.
   const billingSnapshot = await loadManagedBillingSnapshot(
@@ -557,6 +554,8 @@ export async function recoverBackupSyncAccess(
     return result;
   }
 
+  // A recovery sign-in reset the owed mark like any session boundary.
+  await handOffOwedPurchasesAfterSignIn(storage, secretStore, result.preferences);
   return {
     ok: true,
     state: buildRecoveredSettingsState(currentState, result),
@@ -620,10 +619,24 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
     return { ok: false, errorCode: result.errorCode, challengeSpent: true };
   }
 
+  // A recovery sign-in reset the owed mark like any session boundary.
+  await handOffOwedPurchasesAfterSignIn(storage, secretStore, result.preferences);
   return {
     ok: true,
     state: buildRecoveredSettingsState(currentState, result),
   };
+}
+
+// A managed sign-in (connect or recovery) resets the owed mark with the
+// session, so it hands over any store purchase still owed. Never throws.
+async function handOffOwedPurchasesAfterSignIn(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  preferences: SyncPreferencesRecord,
+): Promise<void> {
+  if (preferences.mode === "managed") {
+    await handOffCloudPurchases({ storage, secretStore });
+  }
 }
 
 function buildRecoveredSettingsState(
