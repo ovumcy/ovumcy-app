@@ -77,7 +77,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Go for ovumcy-sync-community
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: .sync-community/go.mod
           cache: false
@@ -99,7 +99,7 @@ jobs:
           timeout 60 sh -c 'until curl -sf http://127.0.0.1:8080/healthz > /dev/null; do sleep 1; done'
 
       - name: Setup Go for ovumcy-managed
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: .managed/go.mod
           cache: false
