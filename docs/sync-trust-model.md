@@ -263,7 +263,8 @@ operation at all.
   naming only the product id and the app's package name — no account
   reference, login or token — opened by the OS, so it starts no store client.
   It is shown only while the billing snapshot reports an active
-  `google_play` subscription.
+  `google_play` subscription, or a `google_play` subscription with a payment
+  problem (below).
 
 Plan choice and the store purchase:
 
@@ -320,6 +321,33 @@ Plan change, monthly → yearly (implemented; device check pending):
   account"). Premium never changes on the device from the switch itself: it
   follows the snapshot, and the old plan stays in force until the snapshot
   answers.
+
+Payment problem on a Google Play subscription (modeled; not yet implemented):
+
+- The managed cloud reads Play's state and reports it in the snapshot's
+  subscription row: Play's grace period is `grace_period`, which keeps premium
+  on until the period end Google extended; account hold (and a pause) is
+  `past_due`, which turns premium off while the row stays in the snapshot.
+  The app reads only that row from a live answer. It never asks the store
+  about the payment state, and the offline-grace cache carries no row, so a
+  cached answer shows no payment problem.
+- While the live snapshot reports a `google_play` row in `grace_period` or
+  `past_due`, the plan step says that Google Play could not take the payment
+  and leads to Google Play's subscriptions page, where the user updates the
+  payment method. That button is the same plain link as "Manage
+  subscription": product id and package name only, opened by the OS, no store
+  client. The grace message names the days premium stays on, using the
+  existing countdown, and never an amount.
+- In that state the plan step offers no purchase and no plan change: no
+  "Switch to yearly", and the plan picker is not shown while on hold, even
+  though `hasActivePlan` is false. The Google account still owns the
+  subscription, so a second purchase is not the fix.
+- Premium is unchanged by any of this: it follows `hasActivePlan` and the
+  premium features of the snapshot, exactly as before. Once the payment goes
+  through, Google tells the managed cloud and the next plan check ("Check
+  plan again" or reopening the step) shows the normal state again. A row from
+  any other source (`web_checkout`, `manual_admin`, `trial`) is not a Google
+  Play problem and keeps today's display.
 
 ### Out of scope in v1 (decided)
 
