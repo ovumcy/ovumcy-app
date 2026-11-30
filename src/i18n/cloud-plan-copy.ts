@@ -44,7 +44,7 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "This subscription was bought under another Ovumcy Cloud account. Sign in to that account to use it.",
     switchToYearlyLabel: (price) => `Switch to yearly: ${price}`,
     switchNote:
-      "The switch happens right away. The unused part of the month you paid for counts toward the year, and Google Play shows the date of the first yearly charge before you confirm.",
+      "The switch happens right away. Before you confirm, Google Play shows how any unused paid time counts toward the year and the date of the first yearly charge.",
     switchCompleted:
       "Google Play has your plan change. The yearly plan shows here once Ovumcy Cloud confirms it.",
     notSwitchable:
@@ -71,7 +71,7 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Эта подписка куплена под другим аккаунтом Ovumcy Cloud. Войдите в тот аккаунт, чтобы ею пользоваться.",
     switchToYearlyLabel: (price) => `Перейти на год: ${price}`,
     switchNote:
-      "Переход происходит сразу. Неиспользованная часть оплаченного месяца засчитывается в год, а Google Play до подтверждения покажет дату первого годового списания.",
+      "Переход происходит сразу. До подтверждения Google Play покажет, как неиспользованное оплаченное время засчитывается в год, и дату первого годового списания.",
     switchCompleted:
       "Google Play принял смену плана. Годовой план появится здесь, когда Ovumcy Cloud её подтвердит.",
     notSwitchable:
@@ -98,7 +98,7 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Esta suscripción se compró con otra cuenta de Ovumcy Cloud. Inicia sesión en esa cuenta para usarla.",
     switchToYearlyLabel: (price) => `Cambiar a anual: ${price}`,
     switchNote:
-      "El cambio es inmediato. La parte no usada del mes que pagaste cuenta para el año, y Google Play muestra la fecha del primer cargo anual antes de que confirmes.",
+      "El cambio es inmediato. Antes de que confirmes, Google Play muestra cómo cuenta para el año el tiempo pagado sin usar y la fecha del primer cargo anual.",
     switchCompleted:
       "Google Play tiene tu cambio de plan. El plan anual aparecerá aquí cuando Ovumcy Cloud lo confirme.",
     notSwitchable:
@@ -125,7 +125,7 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Dieses Abo wurde mit einem anderen Ovumcy-Cloud-Konto gekauft. Melden Sie sich bei diesem Konto an, um es zu nutzen.",
     switchToYearlyLabel: (price) => `Zu jährlich wechseln: ${price}`,
     switchNote:
-      "Der Wechsel gilt sofort. Der ungenutzte Teil des bezahlten Monats wird auf das Jahr angerechnet, und Google Play zeigt das Datum der ersten Jahresabbuchung, bevor Sie bestätigen.",
+      "Der Wechsel gilt sofort. Bevor Sie bestätigen, zeigt Google Play, wie ungenutzte bezahlte Zeit auf das Jahr angerechnet wird, und das Datum der ersten Jahresabbuchung.",
     switchCompleted:
       "Google Play hat Ihren Tarifwechsel erhalten. Der Jahrestarif erscheint hier, sobald Ovumcy Cloud ihn bestätigt.",
     notSwitchable:
@@ -152,7 +152,7 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Cet abonnement a été acheté avec un autre compte Ovumcy Cloud. Connectez-vous à ce compte pour l'utiliser.",
     switchToYearlyLabel: (price) => `Passer à l'annuel : ${price}`,
     switchNote:
-      "Le changement est immédiat. La partie non utilisée du mois payé compte pour l'année, et Google Play indique la date du premier prélèvement annuel avant que vous confirmiez.",
+      "Le changement est immédiat. Avant que vous confirmiez, Google Play indique comment le temps payé non utilisé compte pour l'année et la date du premier prélèvement annuel.",
     switchCompleted:
       "Google Play a bien reçu votre changement de formule. La formule annuelle s'affiche ici dès qu'Ovumcy Cloud le confirme.",
     notSwitchable:
@@ -179,7 +179,7 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Questo abbonamento è stato acquistato con un altro account Ovumcy Cloud. Accedi a quell'account per usarlo.",
     switchToYearlyLabel: (price) => `Passa all'annuale: ${price}`,
     switchNote:
-      "Il passaggio è immediato. La parte non usata del mese pagato vale per l'anno, e Google Play mostra la data del primo addebito annuale prima della conferma.",
+      "Il passaggio è immediato. Prima della conferma, Google Play mostra come il tempo pagato non usato vale per l'anno e la data del primo addebito annuale.",
     switchCompleted:
       "Google Play ha ricevuto il cambio di piano. Il piano annuale compare qui quando Ovumcy Cloud lo conferma.",
     notSwitchable:

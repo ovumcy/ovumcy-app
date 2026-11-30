@@ -378,6 +378,7 @@ export function createStoreClient(
       const current = purchases.find(
         (purchase) =>
           purchase.purchaseState === "purchased" &&
+          isAcknowledged(purchase) &&
           productIdsOf(purchase).includes(CLOUD_SUBSCRIPTION_PRODUCT_ID),
       );
       const replacedToken = current?.purchaseToken;

@@ -169,9 +169,8 @@ Door rules:
 
 Current state vs target: today every premium surface reads the managed billing
 snapshot, the token overlay is dormant (`SECURITY.md`, Accepted Residual
-Risks), and nothing in the app can buy the subscription: the plan choice and
-the store purchase are built but switched off until the managed cloud can take
-the purchase over (see the subscription door below). The one-time door is
+Risks), and the subscription is bought through the plan step, which hands the
+purchase over to the managed cloud (see the subscription door below). The one-time door is
 implemented for Google Play (`src/billing`, `pregnancy-purchase-service`, the
 `/pregnancy-unlock` screen; claims pinned in `SECURITY.md`); on iOS and web no
 store is wired, so the module stays locked and its lock card informational. The subscription flow
@@ -299,7 +298,8 @@ Plan change, monthly → yearly (implemented; device check pending):
   decides nothing about premium. Yearly → monthly is not offered in the app:
   "Manage subscription" leads to Google Play for anything else.
 - The adapter finds the store's purchased `ovumcy_cloud` purchase (one per store
-  account; refused when the store reports it on `yearly`) and passes its
+  account; refused while not yet acknowledged or when the store reports it on
+  `yearly`) and passes its
   token to the store as the purchase being
   replaced. That old token is read and used inside the adapter only, exactly
   like the offer token: no contract type, return value, state, error or log

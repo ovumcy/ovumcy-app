@@ -106,7 +106,16 @@ describe("CloudPlanManagement", () => {
 
   it("switches a monthly subscriber at the store's yearly price and waits for the plan check", async () => {
     mockSwitch.mockResolvedValue("completed");
-    const { onSwitchCompleted } = await renderManagement("switch_to_yearly");
+    let finishCheck: () => void = () => {};
+    const { onSwitchCompleted } = await renderManagement(
+      "switch_to_yearly",
+      jest.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishCheck = resolve;
+          }),
+      ),
+    );
 
     expect(screen.getByText(copy.switchToYearlyLabel("€34.99"))).toBeTruthy();
     expect(screen.getByText(copy.switchNote)).toBeTruthy();
@@ -118,6 +127,12 @@ describe("CloudPlanManagement", () => {
     expect(onSwitchCompleted).toHaveBeenCalledTimes(1);
     expect(screen.getByText(copy.switchCompleted)).toBeTruthy();
     expect(isDisabled("settings-sync-cloud-plan-switch-yearly")).toBe(true);
+
+    // A check that still finds the monthly plan leaves the switch usable again.
+    await act(async () => {
+      finishCheck();
+    });
+    expect(isDisabled("settings-sync-cloud-plan-switch-yearly")).toBe(false);
   });
 
   it("still reports the switch when the plan check after it fails", async () => {

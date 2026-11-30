@@ -64,8 +64,9 @@ export type StoreSubscriptionPurchaseOutcome =
   | "already_owned";
 
 // "not_switchable" is a store account holding no purchased cloud subscription
-// the store could replace with the yearly plan: none, a pending one, or one
-// already on the yearly plan. No sheet opened.
+// the store could replace with the yearly plan: none, a pending one, one the
+// managed cloud has not acknowledged yet, or one already on the yearly plan.
+// No sheet opened.
 export type StorePlanChangeOutcome = StorePurchaseOutcome | "not_switchable";
 
 // What the handoff callback answers for one purchase. It says nothing else
