@@ -260,7 +260,11 @@ operation at all.
   purchase alone never turns premium on. The bounded offline-grace cache
   (`SECURITY.md`) is unchanged and is filled only from a billing snapshot.
 - "Manage subscription" opens the store's own subscription page; it is not an
-  external checkout.
+  external checkout. It is a plain link to Google Play's subscriptions page
+  naming only the product id and the app's package name — no account
+  reference, login or token — opened by the OS, so it starts no store client.
+  It is shown only while the billing snapshot reports an active
+  `google_play` subscription.
 
 Plan choice and the store purchase:
 
@@ -286,6 +290,32 @@ Plan choice and the store purchase:
   license-tester device check against a managed cloud with Google Play
   configured; until then a purchase the server cannot take (`503`) is never
   acknowledged and Google refunds it.
+
+Plan change, monthly → yearly (modeled; not built yet):
+
+- Offered only while the billing snapshot reports an active `google_play`
+  subscription billed monthly, under a managed session with a fresh
+  `store_account_ref`. The snapshot decides who sees the offer; the store
+  decides nothing about premium. Yearly → monthly is not offered in the app:
+  "Manage subscription" leads to Google Play for anything else.
+- The adapter finds the store's purchased `ovumcy_cloud` purchase on the
+  `monthly` base plan and passes its token to the store as the purchase being
+  replaced. That old token is read and used inside the adapter only, exactly
+  like the offer token: no contract type, return value, state, error or log
+  line carries it. With no such purchase on this store account (another
+  Google account, a web or legacy plan), the switch is not offered.
+- Replacement mode `with-time-proration`: the switch happens at once, the
+  paid but unused rest of the month is credited as time on the yearly plan, and the
+  first yearly charge comes when that credit runs out. Google's sheet shows
+  the exact amount and date before the user confirms; the app writes no amount.
+- The new purchase is a new token that names the old one as its
+  `linkedPurchaseToken`. It goes through the same handoff as a first
+  purchase (owed mark, retries, idempotent by token); the managed cloud reads
+  the base plan from Google, retires the old token, and refuses a link to a
+  token bound to another account (`409`, shown as "bought under another
+  account"). Premium never changes on the device from the switch itself: it
+  follows the snapshot, and the old plan stays in force until the snapshot
+  answers.
 
 ### Out of scope in v1 (decided)
 
