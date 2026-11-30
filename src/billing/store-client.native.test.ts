@@ -631,13 +631,18 @@ describe("store client (native adapter)", () => {
         expect(String((failure as Error).message)).not.toContain(TOKEN);
       });
 
-      it("never opens the sheet without an account reference or a yearly plan from the store", async () => {
+      it("never opens the sheet without an account reference or a plain yearly plan from the store", async () => {
         mockGetPurchases.mockResolvedValue([rawPurchase(CLOUD)]);
         storeReturns([YEARLY]);
         await expect(androidClient().switchSubscriptionToYearly("")).rejects.toThrow(
           /^store_unavailable$/,
         );
         storeReturns([MONTHLY]);
+        await expect(androidClient().switchSubscriptionToYearly(ACCOUNT_REF)).rejects.toThrow(
+          /^store_unavailable$/,
+        );
+        // Only a free-trial yearly offer: a plan change never carries one.
+        storeReturns([YEARLY_TRIAL]);
         await expect(androidClient().switchSubscriptionToYearly(ACCOUNT_REF)).rejects.toThrow(
           /^store_unavailable$/,
         );
