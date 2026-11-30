@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { getCloudPlanCopy } from "../../../i18n/cloud-plan-copy";
+import { type CloudPlanCopy, getCloudPlanCopy } from "../../../i18n/cloud-plan-copy";
 import type { SyncSecretStore } from "../../../security/sync-secret-store";
 import { appStorage } from "../../../services/app-bootstrap-service";
-import type { StorePlanManagement } from "../../../services/backup-sync-view-service";
+import type {
+  PlayPaymentProblem,
+  StorePlanManagement,
+} from "../../../services/backup-sync-view-service";
 import { switchCloudSubscriptionToYearly } from "../../../services/cloud-purchase-handoff-service";
 import {
   cloudSubscriptionStore,
@@ -22,6 +25,8 @@ import { useThemedStyles } from "../../theme/useThemedStyles";
 
 type CloudPlanManagementProps = {
   mode: Exclude<StorePlanManagement, null>;
+  // Shown only in "fix_payment" mode.
+  paymentProblem?: PlayPaymentProblem | null;
   disabled?: boolean;
   // A completed sheet grants nothing here: the caller hands the new purchase
   // over and re-reads the billing snapshot, which alone shows the yearly plan.
@@ -34,6 +39,7 @@ type Feedback = { tone: "info" | "error"; message: string } | null;
 
 export function CloudPlanManagement({
   mode,
+  paymentProblem = null,
   disabled = false,
   onSwitchCompleted,
   storage = appStorage,
@@ -106,8 +112,17 @@ export function CloudPlanManagement({
     }
   }
 
+  const fixPayment = mode === "fix_payment";
+
   return (
     <View style={styles.container} testID="settings-sync-cloud-plan-management">
+      {fixPayment ? (
+        <StatusBanner
+          message={describePaymentProblem(copy, paymentProblem)}
+          testID="settings-sync-cloud-plan-payment-problem"
+          tone="error"
+        />
+      ) : null}
       {mode === "switch_to_yearly" && yearlyPrice !== null ? (
         <>
           <AppButton
@@ -121,10 +136,10 @@ export function CloudPlanManagement({
       ) : null}
       <AppButton
         disabled={disabled}
-        label={copy.manageSubscriptionLabel}
+        label={fixPayment ? copy.fixPaymentLabel : copy.manageSubscriptionLabel}
         onPress={handleManage}
         testID="settings-sync-cloud-plan-manage"
-        variant="secondary"
+        variant={fixPayment ? "primary" : "secondary"}
       />
       {feedback ? (
         <StatusBanner
@@ -135,6 +150,19 @@ export function CloudPlanManagement({
       ) : null}
     </View>
   );
+}
+
+function describePaymentProblem(
+  copy: CloudPlanCopy,
+  problem: PlayPaymentProblem | null,
+): string {
+  if (problem?.kind === "hold") {
+    return copy.paymentOnHold;
+  }
+  if (problem?.kind === "grace" && problem.daysRemaining !== null) {
+    return copy.paymentProblemGrace(problem.daysRemaining);
+  }
+  return copy.paymentProblem;
 }
 
 function createStyles(colors: AppThemeColors) {

@@ -629,6 +629,7 @@ export function SettingsSyncSetupSection({
                 disabled={presentation.accountActionsDisabled}
                 key={`manage-${planCheck.generation}`}
                 mode={presentation.storePlanManagement}
+                paymentProblem={presentation.playPaymentProblem}
                 onSwitchCompleted={onRetryPlanCheck}
               />
             ) : null}

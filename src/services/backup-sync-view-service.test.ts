@@ -21,6 +21,7 @@ import {
   resolveBackupSyncErrorMessage,
   resolveBackupSyncErrorPresentation,
   resolveGuestSessionExpiryNudgeDays,
+  resolvePlayPaymentProblem,
   resolveStorePlanManagement,
   revertBackupSyncDraftState,
   shouldRotateManagedRecoveryPhrase,
@@ -1217,9 +1218,14 @@ describe("managed sync gate from sync_allowed", () => {
 });
 
 describe("store plan management in the plan step", () => {
-  const subscription = (source: string, billingInterval: string) => ({
+  const subscription = (
+    source: string,
+    billingInterval: string,
+    status = "active",
+  ) => ({
     source,
     billingInterval,
+    status,
   });
 
   it("offers a monthly Google Play subscriber the switch, and any other Google Play plan the store page", () => {
@@ -1238,8 +1244,100 @@ describe("store plan management in the plan step", () => {
     ["cached billing truth, which carries no subscription", true, "active", null],
     ["a plan Google Play does not bill", true, "active", subscription("trial", "month")],
     ["a manually granted plan", true, "active", subscription("manual_admin", "year")],
+    ["a Google Play plan that ended", true, "inactive", subscription("google_play", "month", "expired")],
+    ["an unconfirmed plan on hold", true, "unknown", subscription("google_play", "month", "past_due")],
+    ["a payment problem with no session", false, "inactive", subscription("google_play", "month", "past_due")],
+    ["a payment problem Google Play does not bill", true, "inactive", subscription("web_checkout", "month", "past_due")],
+    ["a grace period Google Play does not bill", true, "active", subscription("manual_admin", "month", "grace_period")],
   ] as const)("offers nothing for %s", (_label, withSession, status, active) => {
     expect(resolveStorePlanManagement(withSession, status, active)).toBeNull();
+  });
+
+  it.each([
+    ["a monthly grace period", "active", subscription("google_play", "month", "grace_period")],
+    ["a yearly grace period", "active", subscription("google_play", "year", "grace_period")],
+    ["a grace period past its end", "inactive", subscription("google_play", "month", "grace_period")],
+    ["an account hold", "inactive", subscription("google_play", "month", "past_due")],
+  ] as const)("leads to Google Play's payment fix, never a switch, for %s", (_label, status, active) => {
+    expect(resolveStorePlanManagement(true, status, active)).toBe("fix_payment");
+  });
+
+  it("tells a hold from a grace period and keeps only a positive day count", () => {
+    expect(resolvePlayPaymentProblem("past_due", 5)).toEqual({ kind: "hold" });
+    expect(resolvePlayPaymentProblem("grace_period", 3)).toEqual({
+      kind: "grace",
+      daysRemaining: 3,
+    });
+    expect(resolvePlayPaymentProblem("grace_period", 0)).toEqual({
+      kind: "grace",
+      daysRemaining: null,
+    });
+    expect(resolvePlayPaymentProblem("grace_period", null)).toEqual({
+      kind: "grace",
+      daysRemaining: null,
+    });
+  });
+
+  it("offers no second purchase and no countdown on a Google Play payment problem", () => {
+    const base = {
+      hasStoredSyncSecrets: true,
+      hasSyncSession: true,
+      isAuthenticating: false,
+      isPreparing: false,
+      isRecovering: false,
+      isRestoring: false,
+      isSyncing: false,
+      locale: "en",
+      notSetLabel: "Not set",
+      preferences: { ...createDefaultSyncPreferencesRecord(), mode: "managed" as const },
+      subscriptionCountdownMessage: "Premium ends in 3 days",
+      syncCapabilities: null,
+      viewData: buildSettingsViewData(new Date(2026, 2, 22), "en").account,
+    };
+    const row = (status: string, source = "google_play") => ({
+      planCode: "cloud",
+      planName: "Ovumcy Cloud",
+      billingInterval: "month",
+      source,
+      status,
+      currency: "EUR",
+      amountMinor: 399,
+      displayAmount: "€3.99",
+      currentPeriodStartsAt: "2026-11-01T00:00:00Z",
+      currentPeriodEndsAt: "2026-12-01T00:00:00Z",
+      cancelAtPeriodEnd: false,
+    });
+
+    const hold = buildBackupSyncSetupPresentation({
+      ...base,
+      activeSubscription: row("past_due"),
+      managedPlanStatus: "inactive",
+      subscriptionDaysRemaining: 0,
+    });
+    expect(hold.storePlanManagement).toBe("fix_payment");
+    expect(hold.playPaymentProblem).toEqual({ kind: "hold" });
+    expect(hold.planConfirmedInactive).toBe(false);
+    expect(hold.planCountdownMessage).toBe("");
+
+    const grace = buildBackupSyncSetupPresentation({
+      ...base,
+      activeSubscription: row("grace_period"),
+      managedPlanStatus: "active",
+      subscriptionDaysRemaining: 3,
+    });
+    expect(grace.storePlanManagement).toBe("fix_payment");
+    expect(grace.playPaymentProblem).toEqual({ kind: "grace", daysRemaining: 3 });
+    expect(grace.planCountdownMessage).toBe("");
+
+    const webHold = buildBackupSyncSetupPresentation({
+      ...base,
+      activeSubscription: row("past_due", "web_checkout"),
+      managedPlanStatus: "inactive",
+    });
+    expect(webHold.storePlanManagement).toBeNull();
+    expect(webHold.playPaymentProblem).toBeNull();
+    expect(webHold.planConfirmedInactive).toBe(true);
+    expect(webHold.planCountdownMessage).toBe("Premium ends in 3 days");
   });
 
   it("reads the subscription only for a managed account with a session", () => {

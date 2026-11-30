@@ -163,15 +163,17 @@ export function useBackupSyncScreenController(
     };
   }
 
+  const subscriptionCountdown = describeSubscriptionCountdown(
+    state.managedPremiumAccess.activeSubscription,
+    new Date().toISOString(),
+  );
   const subscriptionCountdownMessage = formatSubscriptionCountdownMessage(
-    describeSubscriptionCountdown(
-      state.managedPremiumAccess.activeSubscription,
-      new Date().toISOString(),
-    ),
+    subscriptionCountdown,
     getSubscriptionCopy(language),
   );
   const presentation = buildBackupSyncSetupPresentation({
     activeSubscription: state.managedPremiumAccess.activeSubscription,
+    subscriptionDaysRemaining: subscriptionCountdown.daysRemaining,
     hasStoredSyncSecrets: state.hasStoredSyncSecrets,
     hasSyncSession: state.hasSyncSession,
     isAuthenticating: connection.isAuthenticatingSync,

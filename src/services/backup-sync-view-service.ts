@@ -46,7 +46,8 @@ export type BackupSyncSetupPresentation = {
   guidanceStepNumber: number;
   hasManagedPlan: boolean;
   // A live billing answer said this signed-in account has no plan; false on a
-  // failed or offline check, so a subscriber is never offered a second one.
+  // failed or offline check, and on a Google Play account hold, so a
+  // subscriber is never offered a second one.
   planConfirmedInactive: boolean;
   isManaged: boolean;
   // Why managed sync actions are locked for a signed-in account, or null when
@@ -56,10 +57,13 @@ export type BackupSyncSetupPresentation = {
   localStepTitle: string;
   planMessage: string;
   // planCountdownMessage is the trial/subscription day countdown shown under the
-  // plan banner, or "" when there is no managed subscription to count down.
+  // plan banner, or "" when there is no managed subscription to count down
+  // or a Google Play payment problem says it instead.
   planCountdownMessage: string;
   planStepTitle: string;
   storePlanManagement: StorePlanManagement;
+  // Set exactly when storePlanManagement is "fix_payment".
+  playPaymentProblem: PlayPaymentProblem | null;
   selectedModeLabel: string;
   shouldShowDisconnectOnly: boolean;
   shouldShowEndpointSummary: boolean;
@@ -231,6 +235,7 @@ export function buildBackupSyncSetupPresentation({
   notSetLabel,
   preferences,
   subscriptionCountdownMessage = "",
+  subscriptionDaysRemaining = null,
   syncCapabilities,
   viewData,
 }: {
@@ -252,12 +257,23 @@ export function buildBackupSyncSetupPresentation({
   notSetLabel: string;
   preferences: SyncPreferencesRecord;
   subscriptionCountdownMessage?: string;
+  // The countdown's whole days left in the subscription's period.
+  subscriptionDaysRemaining?: number | null;
   syncCapabilities: SyncCapabilityDocument | null;
   viewData: SettingsViewData["account"];
 }): BackupSyncSetupPresentation {
   const isManaged = preferences.mode === "managed";
   const supportsInlineAccountAuth = supportsInlineSyncAccountAuth(preferences.mode);
   const hasManagedPlan = isManaged && managedPlanStatus === "active";
+  const storePlanManagement = resolveStorePlanManagement(
+    isManaged && hasSyncSession,
+    managedPlanStatus,
+    activeSubscription,
+  );
+  const playPaymentProblem =
+    storePlanManagement === "fix_payment" && activeSubscription
+      ? resolvePlayPaymentProblem(activeSubscription.status, subscriptionDaysRemaining)
+      : null;
   // Managed sync follows the server's `sync_allowed` alone, not the plan
   // status; capabilities that are missing or failed to load keep it locked.
   const syncEnabled = isManaged
@@ -328,7 +344,10 @@ export function buildBackupSyncSetupPresentation({
     endpointSummary,
     hasManagedPlan,
     planConfirmedInactive:
-      isManaged && hasSyncSession && managedPlanStatus === "inactive",
+      isManaged &&
+      hasSyncSession &&
+      managedPlanStatus === "inactive" &&
+      storePlanManagement !== "fix_payment",
     isManaged,
     managedSyncBlockedMessage,
     lastSyncValue: preferences.lastSyncedAt
@@ -336,13 +355,11 @@ export function buildBackupSyncSetupPresentation({
       : viewData.lastSyncNever,
     localStepTitle: renumberStepTitle(viewData.localStepTitle, 1),
     planMessage,
-    planCountdownMessage: subscriptionCountdownMessage,
+    planCountdownMessage:
+      playPaymentProblem === null ? subscriptionCountdownMessage : "",
     planStepTitle: renumberStepTitle(viewData.planStepTitle, 3),
-    storePlanManagement: resolveStorePlanManagement(
-      isManaged && hasSyncSession,
-      managedPlanStatus,
-      activeSubscription,
-    ),
+    playPaymentProblem,
+    storePlanManagement,
     selectedModeLabel,
     shouldShowDisconnectOnly:
       !canShowSyncActions && hasStoredSyncSecrets && hasSyncSession,
@@ -356,29 +373,62 @@ export function buildBackupSyncSetupPresentation({
 type ManagedPlanStatus = "unknown" | "inactive" | "active";
 
 // What the plan step offers a subscriber whose plan Google Play bills:
-// "switch_to_yearly" (with "Manage subscription") for a monthly plan,
-// "manage" alone otherwise. Only an active plan from a live answer counts;
-// cached billing truth carries no subscription details and offers nothing.
-export type StorePlanManagement = "switch_to_yearly" | "manage" | null;
+// "fix_payment" while Google Play could not take the payment, whatever the
+// plan status; otherwise, for an active plan only, "switch_to_yearly" (with
+// "Manage subscription") for a monthly plan and "manage" alone for any other.
+// Only a live answer counts; cached billing truth carries no subscription
+// details and offers nothing.
+export type StorePlanManagement =
+  | "switch_to_yearly"
+  | "manage"
+  | "fix_payment"
+  | null;
+
+// The managed cloud's names for Play's grace period (premium on) and account
+// hold or pause (premium off).
+const PLAY_PAYMENT_PROBLEM_STATUSES: readonly string[] = ["grace_period", "past_due"];
 
 export function resolveStorePlanManagement(
   isManagedWithSession: boolean,
   managedPlanStatus: ManagedPlanStatus,
   activeSubscription: Pick<
     ManagedCloudActiveSubscription,
-    "source" | "billingInterval"
+    "source" | "billingInterval" | "status"
   > | null,
 ): StorePlanManagement {
   if (
     !isManagedWithSession ||
-    managedPlanStatus !== "active" ||
+    managedPlanStatus === "unknown" ||
     activeSubscription?.source !== "google_play"
   ) {
+    return null;
+  }
+  if (PLAY_PAYMENT_PROBLEM_STATUSES.includes(activeSubscription.status)) {
+    return "fix_payment";
+  }
+  if (managedPlanStatus !== "active") {
     return null;
   }
   return activeSubscription.billingInterval === "month"
     ? "switch_to_yearly"
     : "manage";
+}
+
+export type PlayPaymentProblem =
+  | { kind: "grace"; daysRemaining: number | null }
+  | { kind: "hold" };
+
+export function resolvePlayPaymentProblem(
+  status: string,
+  daysRemaining: number | null,
+): PlayPaymentProblem {
+  if (status === "past_due") {
+    return { kind: "hold" };
+  }
+  return {
+    kind: "grace",
+    daysRemaining: daysRemaining !== null && daysRemaining > 0 ? daysRemaining : null,
+  };
 }
 
 // The plan copy is reserved for an account the billing snapshot reports
