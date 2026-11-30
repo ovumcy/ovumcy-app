@@ -67,8 +67,9 @@ export type StoreSubscriptionPurchaseOutcome =
 // about the purchase: no token, no plan.
 export type StoreHandoffResult = "handed_over" | "refused" | "retry_later";
 
-// Counts only. `owed` is the number of purchased, unacknowledged
-// subscription purchases the store holds; the callback ran once for each.
+// Counts only. `owed` is the number of unacknowledged subscription purchases
+// the store holds. The callback ran once for each purchased one; a pending one
+// is counted as `retryLater` without a callback.
 export type StoreHandoffSummary = {
   owed: number;
   handedOver: number;

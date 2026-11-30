@@ -347,6 +347,50 @@ describe("SettingsSyncSetupSection", () => {
     purchase.mockRestore();
   });
 
+  it("still reloads the plans when the plan check fails", async () => {
+    const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
+    const props = createBaseProps(viewData);
+    const loadPlans = jest
+      .spyOn(cloudSubscriptionService, "loadCloudSubscriptionPlans")
+      .mockResolvedValue([{ basePlanId: "yearly", displayPrice: "€34.99", freeTrial: false }]);
+    const onRetryPlanCheck = jest.fn().mockRejectedValue(new Error("storage"));
+
+    await render(
+      <AppPreferencesTestProvider languageOverride="en">
+        <SettingsSyncSetupSection
+          {...props}
+          hasStoredSyncSecrets
+          hasSyncSession
+          onRetryPlanCheck={onRetryPlanCheck}
+          presentation={buildBackupSyncSetupPresentation({
+            hasStoredSyncSecrets: true,
+            hasSyncSession: true,
+            isAuthenticating: false,
+            isPreparing: false,
+            isRecovering: false,
+            isRestoring: false,
+            isSyncing: false,
+            locale: "en",
+            managedPlanStatus: "inactive",
+            notSetLabel: "Not set",
+            preferences: { ...props.preferences, mode: "managed" },
+            syncCapabilities: null,
+            viewData,
+          })}
+        />
+      </AppPreferencesTestProvider>,
+    );
+    await screen.findByTestId("settings-sync-cloud-plan-yearly");
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("settings-sync-plan-retry-button"));
+    });
+
+    expect(onRetryPlanCheck).toHaveBeenCalledTimes(1);
+    expect(loadPlans).toHaveBeenCalledTimes(2);
+    loadPlans.mockRestore();
+  });
+
   it("shows the recovery phrase without enabling direct text selection", async () => {
     const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
     const props = createBaseProps(viewData);

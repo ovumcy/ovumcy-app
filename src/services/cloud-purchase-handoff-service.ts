@@ -180,7 +180,12 @@ export async function handOffCloudPurchases(
       },
     );
 
-    if (summary.handedOver > 0 || summary.owed === 0 || terminalRefusal) {
+    // A purchase still answered "retry later" (a pending one included) keeps
+    // the mark, whatever the others answered.
+    if (
+      summary.owed === 0 ||
+      (summary.retryLater === 0 && (summary.handedOver > 0 || terminalRefusal))
+    ) {
       await writeHandoffOwed(deps.storage, false);
     }
     if (summary.owed === 0) {
