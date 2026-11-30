@@ -322,7 +322,7 @@ Plan change, monthly → yearly (implemented; device check pending):
   follows the snapshot, and the old plan stays in force until the snapshot
   answers.
 
-Payment problem on a Google Play subscription (modeled; not yet implemented):
+Payment problem on a Google Play subscription (implemented):
 
 - The managed cloud reads Play's state and reports it in the snapshot's
   subscription row: Play's grace period is `grace_period`, which keeps premium

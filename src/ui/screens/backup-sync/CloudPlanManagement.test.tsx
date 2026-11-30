@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { getCloudPlanCopy } from "../../../i18n/cloud-plan-copy";
+import type { PlayPaymentProblem } from "../../../services/backup-sync-view-service";
 import type { SyncSecretStore } from "../../../security/sync-secret-store";
 import { switchCloudSubscriptionToYearly } from "../../../services/cloud-purchase-handoff-service";
 import {
@@ -32,13 +33,15 @@ const storage = { name: "storage" } as unknown as LocalAppStorage;
 const syncSecretStore = { name: "secrets" } as unknown as SyncSecretStore;
 
 async function renderManagement(
-  mode: "switch_to_yearly" | "manage",
+  mode: "switch_to_yearly" | "manage" | "fix_payment",
   onSwitchCompleted: jest.Mock = jest.fn(),
+  paymentProblem: PlayPaymentProblem | null = null,
 ) {
   await render(
     <AppPreferencesTestProvider languageOverride="en">
       <CloudPlanManagement
         mode={mode}
+        paymentProblem={paymentProblem}
         onSwitchCompleted={onSwitchCompleted}
         storage={storage}
         syncSecretStore={syncSecretStore}
@@ -83,6 +86,34 @@ describe("CloudPlanManagement", () => {
     });
     expect(mockOpenPage).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("settings-sync-cloud-plan-management-feedback")).toBeNull();
+  });
+
+  it.each([
+    ["account hold", { kind: "hold" } as const, copy.paymentOnHold],
+    ["a grace period", { kind: "grace", daysRemaining: 3 } as const, copy.paymentProblemGrace(3)],
+    ["a grace period with no day count", { kind: "grace", daysRemaining: null } as const, copy.paymentProblem],
+    ["a missing problem", null, copy.paymentProblem],
+  ])("says Google Play could not take the payment on %s and leads only to its page", async (_label, problem, message) => {
+    await renderManagement("fix_payment", jest.fn(), problem);
+
+    expect(screen.getByTestId("settings-sync-cloud-plan-payment-problem")).toBeTruthy();
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByText(copy.fixPaymentLabel)).toBeTruthy();
+    expect(screen.queryByText(copy.manageSubscriptionLabel)).toBeNull();
+    expect(screen.queryByTestId("settings-sync-cloud-plan-switch-yearly")).toBeNull();
+    expect(mockLoadPlans).not.toHaveBeenCalled();
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("settings-sync-cloud-plan-manage"));
+    });
+    expect(mockOpenPage).toHaveBeenCalledTimes(1);
+    expect(mockSwitch).not.toHaveBeenCalled();
+  });
+
+  it("shows no payment problem outside the fix-payment mode", async () => {
+    await renderManagement("manage", jest.fn(), { kind: "hold" });
+
+    expect(screen.queryByTestId("settings-sync-cloud-plan-payment-problem")).toBeNull();
+    expect(screen.getByText(copy.manageSubscriptionLabel)).toBeTruthy();
   });
 
   it("says where to go when the store's page cannot be opened", async () => {
