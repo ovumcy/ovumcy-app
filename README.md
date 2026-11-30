@@ -193,7 +193,7 @@ Ovumcy is layered so each level adds capability without taking anything away fro
 | --- | --- | --- | --- |
 | **Free (local)** | none | free | Everything under [Features](#features): tracking, custom symptoms, predictions, statistics, reminders, CSV/JSON export, offline JSON import |
 | **Community Sync** | self-hosted `ovumcy-sync-community` | free, your hosting | Everything in Free + encrypted backup and restore between your own devices |
-| **Ovumcy Cloud** | managed hosted service | paid, 30-day trial on signup | Everything above + advanced fertility signals, premium cycle insights, extended cycle reports, doctor-friendly PDF, partner sharing |
+| **Ovumcy Cloud** | managed hosted service | paid, 1 month free via Google Play for new subscribers | Everything above + advanced fertility signals, premium cycle insights, extended cycle reports, doctor-friendly PDF, partner sharing |
 
 | Capability | Free | Community Sync | Ovumcy Cloud |
 | --- | --- | --- | --- |
@@ -284,7 +284,7 @@ One third-party component is worth knowing about. The pregnancy module is sold t
 
 ### Is there a free trial of Ovumcy Cloud?
 
-Yes. Signing up for Ovumcy Cloud starts a 30-day trial that unlocks all premium features, roughly one cycle, so the doctor PDF, advanced insights, and partner sharing can be evaluated on real data before any billing.
+Yes, for new subscribers: the monthly and yearly plans start with 1 month free via Google Play. The trial unlocks all premium features for roughly one cycle, so the doctor PDF, advanced insights, and partner sharing can be evaluated on real data before the first charge. Google Play asks for a payment method, shows the trial length and the first charge date before you confirm, and charges nothing if the subscription is canceled there before the month ends.
 
 ### How does partner sharing work?
 
