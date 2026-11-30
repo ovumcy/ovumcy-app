@@ -100,6 +100,25 @@ describe("buildAccountDeletionViewModel", () => {
     expect(cancelingViewModel.requiresSubscriptionWarning).toBe(true);
   });
 
+  it.each(["grace_period", "past_due"])(
+    "requires the subscription warning for a %s subscription even past its period end",
+    (status) => {
+      expect(
+        buildAccountDeletionViewModel({
+          hasConnectedSession: true,
+          preferences: { ...createDefaultSyncPreferencesRecord(), mode: "managed" },
+          activeSubscription: createActiveSubscriptionFixture({
+            status,
+            source: "google_play",
+            currentPeriodEndsAt: "2026-05-20T00:00:00.000Z",
+          }),
+          planStatus: "inactive",
+          now: new Date("2026-06-01T00:00:00.000Z"),
+        }).requiresSubscriptionWarning,
+      ).toBe(true);
+    },
+  );
+
   it.each(["google_play", "apple_app_store", "web_checkout", "", "future_store"])(
     "requires the subscription warning for a trial with source %p, which may convert to a paid plan",
     (source) => {

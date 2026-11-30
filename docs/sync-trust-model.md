@@ -337,8 +337,14 @@ Payment problem on a Google Play subscription (implemented):
   payment method. That button is the same plain link as "Manage
   subscription": product id and package name only, opened by the OS, no store
   client. The grace message names the days premium stays on, using the
-  existing countdown, and never an amount; a grace period whose end has
-  passed reads as a hold. "Check plan again" stays offered in both states.
+  existing countdown, and never an amount. Grace or hold is decided by the
+  snapshot's `hasActivePlan`, never by the device clock: a grace row the
+  snapshot no longer counts as active reads as a hold. "Check plan again"
+  stays offered in both states. Where no store is wired (web, iOS, the
+  purchase flag off) the message is shown without the button.
+- Account deletion warns about a subscription it does not stop for any row
+  in `grace_period` or `past_due`, even past its period end: the
+  subscription still exists and charges once the payment goes through.
 - In that state the plan step offers no purchase and no plan change: no
   "Switch to yearly", and the plan picker is not shown while on hold, even
   though `hasActivePlan` is false. The Google account still owns the

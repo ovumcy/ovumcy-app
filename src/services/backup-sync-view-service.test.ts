@@ -1262,14 +1262,20 @@ describe("store plan management in the plan step", () => {
     expect(resolveStorePlanManagement(true, status, active)).toBe("fix_payment");
   });
 
-  it("tells a hold from a grace period, and a grace period past its end reads as a hold", () => {
-    expect(resolvePlayPaymentProblem("past_due", 5)).toEqual({ kind: "hold" });
-    expect(resolvePlayPaymentProblem("grace_period", 3)).toEqual({
+  it("tells a hold from a grace period by the snapshot's plan status, never the clock", () => {
+    expect(resolvePlayPaymentProblem("past_due", "active", 5)).toEqual({ kind: "hold" });
+    expect(resolvePlayPaymentProblem("grace_period", "inactive", 5)).toEqual({
+      kind: "hold",
+    });
+    expect(resolvePlayPaymentProblem("grace_period", "active", 3)).toEqual({
       kind: "grace",
       daysRemaining: 3,
     });
-    expect(resolvePlayPaymentProblem("grace_period", 0)).toEqual({ kind: "hold" });
-    expect(resolvePlayPaymentProblem("grace_period", null)).toEqual({
+    expect(resolvePlayPaymentProblem("grace_period", "active", 0)).toEqual({
+      kind: "grace",
+      daysRemaining: null,
+    });
+    expect(resolvePlayPaymentProblem("grace_period", "active", null)).toEqual({
       kind: "grace",
       daysRemaining: null,
     });

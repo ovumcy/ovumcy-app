@@ -33,6 +33,10 @@ import {
 } from "./sync-contract";
 
 const UNBILLED_TRIAL_SOURCES: ReadonlySet<string> = new Set(["trial", "manual_admin"]);
+// A failed renewal the store is still retrying (grace period, account hold):
+// the subscription exists and charges once the payment goes through, even
+// after its period end has passed.
+const PAYMENT_RETRY_STATUSES: ReadonlySet<string> = new Set(["grace_period", "past_due"]);
 
 type SyncAPIClientFactory = (baseURL: string) => SyncAPIClient;
 type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
@@ -56,7 +60,8 @@ export type AccountDeletionViewModel = {
   // requiresSubscriptionWarning is true when the managed billing snapshot
   // reports a subscription that deleting the account does not stop —
   // describeSubscriptionCountdown kind "active" or "canceling", or "trialing"
-  // on a store-billed row. A store intro-offer trial (Google Play reports its
+  // on a store-billed row, or any row in a payment retry ("grace_period",
+  // "past_due") whatever its period end. A store intro-offer trial (Google Play reports its
   // free phase as "trialing" with source "google_play") converts to a paid
   // plan in the store, which account deletion never cancels. Only a trial
   // whose source carries no payment method — the server-granted signup trial
@@ -107,6 +112,7 @@ export function buildAccountDeletionViewModel(input: {
       subscription !== null &&
       (countdown.kind === "active" ||
         countdown.kind === "canceling" ||
+        PAYMENT_RETRY_STATUSES.has(subscription.status) ||
         (countdown.kind === "trialing" &&
           !UNBILLED_TRIAL_SOURCES.has(subscription.source))),
     billingStatusUnknown:

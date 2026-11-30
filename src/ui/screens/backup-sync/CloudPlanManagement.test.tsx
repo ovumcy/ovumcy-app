@@ -109,6 +109,16 @@ describe("CloudPlanManagement", () => {
     expect(mockSwitch).not.toHaveBeenCalled();
   });
 
+  it("still says the payment problem where no store is wired, with no button", async () => {
+    mockStore.mockReturnValue(null);
+
+    await renderManagement("fix_payment", jest.fn(), { kind: "hold" });
+
+    expect(screen.getByText(copy.paymentOnHold)).toBeTruthy();
+    expect(screen.queryByTestId("settings-sync-cloud-plan-manage")).toBeNull();
+    expect(mockLoadPlans).not.toHaveBeenCalled();
+  });
+
   it("shows no payment problem outside the fix-payment mode", async () => {
     await renderManagement("manage", jest.fn(), { kind: "hold" });
 
