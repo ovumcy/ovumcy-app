@@ -633,7 +633,10 @@ export function SettingsSyncSetupSection({
                 onPress={async () => {
                   // A manual plan check also reloads the plans and re-enables
                   // them: the picker is remounted under a new key.
-                  const status = await onRetryPlanCheck();
+                  // A failed check still remounts it, with no status to show.
+                  const status = await Promise.resolve(onRetryPlanCheck()).catch(
+                    () => undefined,
+                  );
                   setPlanCheck((current) => ({
                     generation: current.generation + 1,
                     status,

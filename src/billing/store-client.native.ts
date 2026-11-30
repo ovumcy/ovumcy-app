@@ -347,17 +347,24 @@ export function createStoreClient(
       handOff: StoreHandoffCallback,
     ): Promise<StoreHandoffSummary> {
       const purchases = await call(() => getAvailablePurchases());
-      const owed = purchases.filter(
+      const cloud = purchases.filter(
         (purchase) =>
-          purchase.purchaseState === "purchased" &&
           !isAcknowledged(purchase) &&
           productIdsOf(purchase).includes(CLOUD_SUBSCRIPTION_PRODUCT_ID),
       );
+      const owed = cloud.filter(
+        (purchase) => purchase.purchaseState === "purchased",
+      );
+      // A pending purchase cannot be handed over yet, but it will be owed one
+      // once it settles: it counts as retry later, without a callback.
+      const pending = cloud.filter(
+        (purchase) => purchase.purchaseState === "pending",
+      ).length;
       const summary: StoreHandoffSummary = {
-        owed: owed.length,
+        owed: owed.length + pending,
         handedOver: 0,
         refused: 0,
-        retryLater: 0,
+        retryLater: pending,
       };
       for (const purchase of owed) {
         const token = purchase.purchaseToken;

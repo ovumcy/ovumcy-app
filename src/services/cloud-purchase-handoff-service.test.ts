@@ -219,6 +219,28 @@ describe("cloud purchase handoff service", () => {
     expect(current().snapshot).toBeNull();
   });
 
+  it.each([
+    ["a handoff", { ok: true, billing: {} }],
+    ["a terminal refusal", { ok: false, errorCode: "purchase_not_verified" }],
+  ])("keeps the mark after %s while another purchase is still retried later", async (_label, answer) => {
+    mockCall.mockResolvedValue(answer as never);
+    const { deps, current } = createDeps(OWED);
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn(async (handOff: StoreHandoffCallback) => {
+        const result = await handOff(TOKEN);
+        return {
+          owed: 2,
+          handedOver: result === "handed_over" ? 1 : 0,
+          refused: result === "refused" ? 1 : 0,
+          retryLater: 1,
+        };
+      }),
+    });
+
+    await handOffCloudPurchases(deps, { client });
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+  });
+
   it("keeps the mark when the store walk fails", async () => {
     const { deps, current } = createDeps(OWED);
     const client = createClient({

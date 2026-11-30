@@ -577,7 +577,7 @@ describe("store client: cloud subscription handoff", () => {
     } as never;
   }
 
-  it("calls the callback once per purchased, unacknowledged cloud purchase and returns counts only", async () => {
+  it("calls the callback once per purchased, unacknowledged cloud purchase, counts a pending one as retry later, and returns counts only", async () => {
     mockGetPurchases.mockResolvedValue([
       cloudPurchase(),
       cloudPurchase({ purchaseToken: "second", purchaseState: "pending" }),
@@ -589,7 +589,7 @@ describe("store client: cloud subscription handoff", () => {
     const summary = await createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff);
 
     expect(handOff.mock.calls).toEqual([[TOKEN]]);
-    expect(summary).toEqual({ owed: 1, handedOver: 1, refused: 0, retryLater: 0 });
+    expect(summary).toEqual({ owed: 2, handedOver: 1, refused: 0, retryLater: 1 });
     expect(JSON.stringify(summary)).not.toContain(TOKEN);
     expect(mockFinish).not.toHaveBeenCalled();
   });
