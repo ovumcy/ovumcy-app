@@ -223,27 +223,42 @@ operation at all.
   from the client. The answer is the billing snapshot, and premium turns on
   only from that snapshot. A local purchase record never unlocks a premium
   surface and never writes the offline-grace cache.
+- The token leaves the store adapter only as the argument of a handoff
+  callback: the adapter walks the store's purchased, unacknowledged
+  `ovumcy_cloud` purchases and calls the callback once per token; the callback
+  passes it straight to the managed API client's request body. No contract
+  type, return value, state, error or log line carries it, and the callback's
+  result says only handed over / refused / retry later.
 - The app never acknowledges a subscription. The managed cloud acknowledges it
   after the entitlement is recorded, so a purchase that never reaches an
   account is refunded by Google on its own.
 - The purchase token is never written to app storage, logged, or carried in a
-  route parameter or URL. The retry queue is the store itself: at launch, at
-  sign-in, and on a manual plan check the app re-reads unacknowledged purchases
-  and hands them over again; the handoff is idempotent by token.
-- Paying before an account exists is allowed. The step after payment asks the
-  user to create an account or sign in; premium stays off until the handoff
-  succeeds under that session. A token binds to the first account that presents
-  it, and the same token from another account is refused.
-- When a session already exists at purchase time, the app passes the store an
-  opaque per-account reference issued by the managed cloud. It is never the
-  login or the internal account id, and the app never derives it.
+  route parameter or URL. The retry queue is the store itself: right after a
+  completed sheet, on every plan check of the plan step (opening it, "Check
+  plan again"), and after sign-in, the app re-reads unacknowledged purchases
+  and hands them over again; the handoff is idempotent by token. A launch
+  task does the same only while a local "handoff owed" mark is set: it is a
+  bare boolean (no token, no plan), set before the sheet opens and cleared
+  when a handoff succeeds or the store holds no unacknowledged `ovumcy_cloud`
+  purchase, so a user who never bought starts no store client at launch.
+- A purchase needs a managed session: the plan step exists only under one, and
+  the sheet always carries the account's opaque reference, because the
+  managed cloud refuses a purchase that names no reference or another
+  account's. A token binds to the first account that presents it, and the
+  same token from another account is refused (shown as "bought under another
+  account").
+- The opaque per-account reference is `store_account_ref` from the billing
+  snapshot, passed to the store as `obfuscatedAccountId`. It is never the
+  login or the internal account id, the app never derives it, accepts it only
+  as a UUID, and never writes it to the offline-grace cache; with no fresh
+  snapshot carrying it, the sheet does not open.
 - A handoff the server refuses or that cannot reach it grants nothing: a
   purchase alone never turns premium on. The bounded offline-grace cache
   (`SECURITY.md`) is unchanged and is filled only from a billing snapshot.
 - "Manage subscription" opens the store's own subscription page; it is not an
   external checkout.
 
-Plan choice and the store purchase (built, switched off):
+Plan choice and the store purchase:
 
 - The plan step offers only the base plans `monthly` and `yearly` of
   `ovumcy_cloud` that the store itself returns; any other base plan is dropped,
@@ -255,13 +270,18 @@ Plan choice and the store purchase (built, switched off):
   for that base plan, otherwise the base plan itself. Offers are re-read from
   the store at purchase time, and the offer token stays inside the adapter like
   the purchase token.
-- A completed purchase sheet grants nothing on the device: the app re-reads the
-  billing snapshot and premium follows only that answer.
-- The whole affordance stays off (`CLOUD_SUBSCRIPTION_PURCHASE_ENABLED`) until
-  the handoff endpoint above exists; while it is off the plan step never contacts
-  the store. Turning it on is a change of its own: the handoff, the opaque
-  per-account reference, and the in-app privacy notice naming the plan step as a
-  store contact point land with it.
+- A completed purchase sheet grants nothing on the device: the app hands the
+  purchase over and premium follows only the snapshot that answers it (or a
+  re-read one). After a completed sheet the plan buttons stay disabled until
+  a plan check; the store's "already owned" answer gets its own message
+  pointing at "Check plan again", which also reloads the plans.
+- The whole affordance is gated by `CLOUD_SUBSCRIPTION_PURCHASE_ENABLED`, now
+  on; while it is off the plan step and the handoff never contact the store.
+  The in-app privacy notice names the plan step and the owed-handoff launch
+  check as store contact points. A store build is released only after a
+  license-tester device check against a managed cloud with Google Play
+  configured; until then a purchase the server cannot take (`503`) is never
+  acknowledged and Google refunds it.
 
 ### Out of scope in v1 (decided)
 
