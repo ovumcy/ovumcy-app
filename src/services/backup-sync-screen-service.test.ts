@@ -32,6 +32,7 @@ import {
   uploadBackupSyncSnapshot,
   upgradeBackupSyncGuestAccount,
 } from "./backup-sync-screen-service";
+import * as cloudPurchaseHandoffService from "./cloud-purchase-handoff-service";
 import { createEmptySettingsManagedPremiumAccess } from "./settings-view-service";
 import { loadSettingsScreenState } from "./settings-state-service";
 
@@ -223,6 +224,76 @@ describe("connectBackupSyncAccount managed plan refresh", () => {
       throw new Error("expected a connected state result");
     }
     expect(result.state.managedPremiumAccess.planStatus).toBe("unknown");
+  });
+
+  it("hands an owed store purchase over after sign-in, before the plan is read", async () => {
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue({
+        ...createDefaultSyncPreferencesRecord(),
+        mode: "managed",
+        normalizedEndpoint: "https://sync.ovumcy.cloud",
+        setupStatus: "local_ready",
+        preparedAt: "2026-03-19T08:15:00.000Z",
+      }),
+    });
+    const secretStore = createSyncSecretStoreMock(PREPARED_MANAGED_SECRETS);
+    const initialState = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 2, 19),
+    );
+    const handoff = jest
+      .spyOn(cloudPurchaseHandoffService, "handOffCloudPurchases")
+      .mockResolvedValue("handed_over");
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            account_id: "acct-1",
+            login: "a3f9-0c12-77be-4d01",
+            session_token: "managed-session-1",
+            session_expires_at: "2099-06-19T08:15:00.000Z",
+            sync_entitlement: {
+              sync_allowed: true,
+              source: "billing_subscription",
+              updated_at: "2026-03-19T08:15:00.000Z",
+              effective_at: "2026-03-19T08:15:00.000Z",
+              explanation: "Trial active.",
+            },
+            recovery_code: "recovery-code-1",
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ has_active_plan: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    global.fetch = fetchMock as typeof fetch;
+
+    const result = await connectBackupSyncAccount(
+      storage,
+      secretStore,
+      initialState,
+      { login: "owner@example.com", password: "very-secure-pass" },
+      "register",
+      new Date(2026, 2, 19),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(handoff).toHaveBeenCalledTimes(1);
+    expect(handoff).toHaveBeenCalledWith({ storage, secretStore });
+    const billingCall = fetchMock.mock.calls.findIndex(([url]) =>
+      String(url).endsWith("/account/billing"),
+    );
+    expect(billingCall).toBeGreaterThan(-1);
+    expect(handoff.mock.invocationCallOrder[0]).toBeLessThan(
+      fetchMock.mock.invocationCallOrder[billingCall]!,
+    );
+    handoff.mockRestore();
   });
 });
 

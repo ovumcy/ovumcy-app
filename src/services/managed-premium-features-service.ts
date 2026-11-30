@@ -225,6 +225,9 @@ async function readFreshCachedBillingSnapshot(
       // cached billing truth.
       activeSubscription: null,
       offers: [],
+      // Never cached: a purchase sheet opens only on a live snapshot's
+      // reference.
+      storeAccountRef: null,
     };
   } catch {
     return null;

@@ -15,6 +15,7 @@ const PAID_BILLING = {
   },
   activeSubscription: null,
   offers: [],
+  storeAccountRef: null,
 };
 
 async function stubManagedSession(

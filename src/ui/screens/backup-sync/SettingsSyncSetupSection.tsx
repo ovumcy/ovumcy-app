@@ -74,7 +74,8 @@ type SettingsSyncSetupSectionProps = {
   onOfferCTAPress?: ((offer: ResolvedBillingOffer) => void) | undefined;
   onPrepare: () => void | Promise<void>;
   onRecoverAccess: () => void | Promise<void>;
-  onRetryPlanCheck: () => void | Promise<void>;
+  // Answers the store handoff's status, which the plan picker shows.
+  onRetryPlanCheck: () => unknown;
   onRecoveryPhraseChange: (value: string) => void;
   onRegister: () => void | Promise<void>;
   onRestore: () => void | Promise<void>;
@@ -136,6 +137,10 @@ export function SettingsSyncSetupSection({
   viewData,
 }: SettingsSyncSetupSectionProps) {
   const styles = useThemedStyles(createStyles);
+  const [planCheck, setPlanCheck] = useState<{
+    generation: number;
+    status: unknown;
+  }>({ generation: 0, status: undefined });
   const [activeAccountPane, setActiveAccountPane] = useState<"auth" | "restore">(
     "auth",
   );
@@ -613,6 +618,8 @@ export function SettingsSyncSetupSection({
             {presentation.planConfirmedInactive ? (
               <CloudPlanPicker
                 disabled={presentation.accountActionsDisabled}
+                initialHandoffStatus={planCheck.status}
+                key={planCheck.generation}
                 onPurchaseCompleted={onRetryPlanCheck}
               />
             ) : null}
@@ -623,7 +630,15 @@ export function SettingsSyncSetupSection({
               <AppButton
                 disabled={presentation.accountActionsDisabled}
                 label={viewData.checkPlanAgain}
-                onPress={onRetryPlanCheck}
+                onPress={async () => {
+                  // A manual plan check also reloads the plans and re-enables
+                  // them: the picker is remounted under a new key.
+                  const status = await onRetryPlanCheck();
+                  setPlanCheck((current) => ({
+                    generation: current.generation + 1,
+                    status,
+                  }));
+                }}
                 testID="settings-sync-plan-retry-button"
                 variant="secondary"
               />

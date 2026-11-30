@@ -39,6 +39,10 @@ export type ManagedBillingCachedSnapshot = {
 export type ManagedBillingCacheRecord = {
   snapshot: ManagedBillingCachedSnapshot | null;
   dismissedOfferIDs: string[];
+  // "A store purchase may still be owed a handoff to the managed cloud": a
+  // bare mark, no token and no plan. While it is set, a launch task re-reads
+  // the store; absent, launch never starts a store client.
+  cloudPurchaseHandoffOwed?: true;
 };
 
 export function createDefaultManagedBillingCacheRecord(): ManagedBillingCacheRecord {
@@ -64,6 +68,9 @@ export function normalizeManagedBillingCacheRecord(
           (id): id is string => typeof id === "string" && id.length > 0,
         )
       : defaults.dismissedOfferIDs,
+    ...(record.cloudPurchaseHandoffOwed === true
+      ? { cloudPurchaseHandoffOwed: true }
+      : {}),
   };
 }
 

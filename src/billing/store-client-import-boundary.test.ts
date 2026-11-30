@@ -149,7 +149,18 @@ describe("store library import boundary", () => {
       "acknowledge",
       "loadSubscriptionPlans",
       "purchaseSubscription",
+      "handOffSubscriptionPurchases",
     ]);
+    // The handoff answers counts and a three-way verdict, never the token.
+    expect(typeMembers(contract, "StoreHandoffSummary")).toEqual([
+      "owed",
+      "handedOver",
+      "refused",
+      "retryLater",
+    ]);
+    expect(contract).toMatch(
+      /export type StoreHandoffResult = "handed_over" \| "refused" \| "retry_later";/,
+    );
     expect(typeMembers(contract, "StoreSubscriptionPlan")).toEqual([
       "basePlanId",
       "displayPrice",
@@ -164,8 +175,16 @@ describe("store library import boundary", () => {
       "productId",
       "displayPrice",
     ]);
-    // Whatever the syntax, neither word appears in the contract's code.
-    expect(contract).not.toMatch(/token|consum|receipt|signature/i);
+    // The purchase token is in no contract type: its one appearance is the
+    // parameter of the handoff callback, the only way it leaves the adapter.
+    // Whatever the syntax, nothing else in the contract's code names a token,
+    // a consume, a receipt or a signature.
+    const handoffCallback =
+      /export type StoreHandoffCallback = \(\s*purchaseToken: string,?\s*\) => Promise<StoreHandoffResult>;/;
+    expect(contract).toMatch(handoffCallback);
+    expect(contract.replace(handoffCallback, "")).not.toMatch(
+      /token|consum|receipt|signature/i,
+    );
   });
 
   it("keeps managed billing, sync and storage out of the pregnancy purchase chain", () => {
@@ -185,7 +204,7 @@ describe("store library import boundary", () => {
     expect(actual).toEqual(allowed);
   });
 
-  it("contacts the store only from the pregnancy surfaces and the cloud plan step, never from the launch tasks", () => {
+  it("contacts the store only from the pregnancy surfaces, the cloud plan step and the owed-handoff launch check", () => {
     // Starting the store's billing client also starts the store vendor's own
     // diagnostics, so who can reach the store is an exact, reviewed list. A
     // platform-suffixed path (`store-client.native`) counts as the module.
@@ -205,8 +224,20 @@ describe("store library import boundary", () => {
       "src/services/pregnancy-purchase-service.ts",
       "src/services/pregnancy-store-entitlement-source.ts",
     ]);
+    // The plan picker reads the plans; the handoff service drives the sheet
+    // and the handoff.
     expect(importersOf("cloud-subscription-service")).toEqual([
+      "src/services/cloud-purchase-handoff-service.ts",
       "src/ui/screens/backup-sync/CloudPlanPicker.tsx",
+    ]);
+    // The plan picker, the three handoff triggers (plan check, plan step
+    // open, sign-in) and the owed-handoff launch task.
+    expect(importersOf("cloud-purchase-handoff-service")).toEqual([
+      "src/services/app-launch-tasks.ts",
+      "src/services/backup-sync-screen-service.ts",
+      "src/ui/screens/backup-sync/CloudPlanPicker.tsx",
+      "src/ui/screens/backup-sync/useBackupSyncManagedPlan.ts",
+      "src/ui/screens/backup-sync/useBackupSyncSessionCore.ts",
     ]);
     expect(importersOf("CloudPlanPicker")).toEqual([
       "src/ui/screens/backup-sync/SettingsSyncSetupSection.tsx",
@@ -227,13 +258,23 @@ describe("store library import boundary", () => {
       "src/ui/screens/pregnancy/PregnancyStartScreen.tsx",
     ]);
 
+    // The launch reaches the store only through the owed-handoff check, which
+    // reads the store only while a handoff is marked owed.
     for (const launchFile of ["app/_layout.tsx", "src/services/app-launch-tasks.ts"]) {
       expect(
         importedModules(read(launchFile)).filter((specifier) =>
-          /pregnancy|billing|store-client/i.test(specifier),
+          /pregnancy|billing|store-|cloud-subscription/i.test(specifier),
         ),
       ).toEqual([]);
     }
+    expect(importedModules(read("app/_layout.tsx")).filter((s) => /cloud|purchase/i.test(s))).toEqual([]);
+    const launchTasks = withoutComments(read("src/services/app-launch-tasks.ts"));
+    expect(
+      importedModules(launchTasks).filter((specifier) => /cloud|purchase/i.test(specifier)),
+    ).toEqual(["./cloud-purchase-handoff-service"]);
+    expect(launchTasks).toMatch(
+      /import \{ handOffOwedCloudPurchasesAtLaunch \} from "\.\/cloud-purchase-handoff-service";/,
+    );
   });
 
   it("leaves the store library's native module out of the iOS build", () => {

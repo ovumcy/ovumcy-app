@@ -6,10 +6,11 @@
 //   non-consumable and a subscription, and consuming the non-consumable would
 //   let the store sell it again while erasing the purchase that proves
 //   ownership;
-// - the purchase and offer tokens — nothing outside the adapter needs them
-//   today, so they cannot reach storage, logs or a route. The subscription's
-//   handoff to the managed cloud (docs/sync-trust-model.md, Purchase flows) is
-//   not built yet.
+// - the purchase and offer tokens — no type here carries them, so they cannot
+//   reach storage, logs or a route. The one way a subscription's purchase
+//   token leaves the adapter is as the argument of the handoff callback
+//   (`handOffSubscriptionPurchases`), which passes it straight to the managed
+//   cloud's request body (docs/sync-trust-model.md, Purchase flows).
 
 export const PREGNANCY_MODULE_PRODUCT_ID = "pregnancy_module";
 
@@ -55,6 +56,35 @@ export type StorePurchase = {
 // treating this as ownership.
 export type StorePurchaseOutcome = "completed" | "cancelled";
 
+// "already_owned" is the store refusing the sheet because this store account
+// already holds the subscription; the purchase it holds may still be owed a
+// handoff, so callers point at a plan check instead of reporting an error.
+export type StoreSubscriptionPurchaseOutcome =
+  | StorePurchaseOutcome
+  | "already_owned";
+
+// What the handoff callback answers for one purchase. It says nothing else
+// about the purchase: no token, no plan.
+export type StoreHandoffResult = "handed_over" | "refused" | "retry_later";
+
+// Counts only. `owed` is the number of purchased, unacknowledged
+// subscription purchases the store holds; the callback ran once for each.
+export type StoreHandoffSummary = {
+  owed: number;
+  handedOver: number;
+  refused: number;
+  retryLater: number;
+};
+
+/**
+ * Receives one purchase token and passes it straight to the managed cloud.
+ * It must not store, log, or return the token, and must not throw it in an
+ * error; a rejection counts as "retry later".
+ */
+export type StoreHandoffCallback = (
+  purchaseToken: string,
+) => Promise<StoreHandoffResult>;
+
 /**
  * Every method rejects when the store cannot be reached or answers with an
  * error; callers treat any rejection as "store unavailable" and fail closed.
@@ -82,9 +112,19 @@ export type StoreClient = {
   loadSubscriptionPlans(): Promise<readonly StoreSubscriptionPlan[]>;
   /**
    * Opens the store's sheet for this base plan, with its free-trial offer when
-   * the store returns one. Never acknowledges: that is the managed cloud's.
+   * the store returns one, naming `storeAccountRef` (the managed cloud's
+   * opaque per-account reference) as the purchase's account. Never
+   * acknowledges: that is the managed cloud's.
    */
   purchaseSubscription(
     basePlanId: CloudSubscriptionBasePlanId,
-  ): Promise<StorePurchaseOutcome>;
+    storeAccountRef: string,
+  ): Promise<StoreSubscriptionPurchaseOutcome>;
+  /**
+   * Calls `handOff` once per purchased, unacknowledged cloud subscription
+   * purchase the store holds, one at a time. Never acknowledges.
+   */
+  handOffSubscriptionPurchases(
+    handOff: StoreHandoffCallback,
+  ): Promise<StoreHandoffSummary>;
 };

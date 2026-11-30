@@ -179,7 +179,7 @@ below is the target work this section models ahead of implementation. The
 device-anchored `sub` class stays a target of its own; neither purchase flow
 depends on it.
 
-### Purchase flows (one-time door implemented, subscription door partly built and switched off)
+### Purchase flows (one-time door implemented, subscription door implemented and switched on)
 
 Both products are bought through the platform store, Google Play first. The
 store library is imported in exactly one adapter under `src/billing`; services
@@ -241,6 +241,10 @@ operation at all.
   bare boolean (no token, no plan), set before the sheet opens and cleared
   when a handoff succeeds or the store holds no unacknowledged `ovumcy_cloud`
   purchase, so a user who never bought starts no store client at launch.
+  The mark resets at sign-in and sign-out with the rest of the billing cache,
+  sign-in itself runs a handoff, and a terminal refusal (the token is bound
+  to another account, or Google did not confirm the purchase) clears it,
+  because the same token can never be taken over.
 - A purchase needs a managed session: the plan step exists only under one, and
   the sheet always carries the account's opaque reference, because the
   managed cloud refuses a purchase that names no reference or another

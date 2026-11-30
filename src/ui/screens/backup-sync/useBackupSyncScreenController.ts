@@ -366,9 +366,7 @@ export function useBackupSyncScreenController(
       onRecoverAccess: () => {
         void connection.handleRecoverSync();
       },
-      onRetryPlanCheck: () => {
-        void managedPlan.handleRetryPlanCheck();
-      },
+      onRetryPlanCheck: () => managedPlan.handleRetryPlanCheck(),
       onRecoveryPhraseChange: (value) => {
         resetFeedbackMessages();
         core.setRecoveryPhraseInputValue(value);

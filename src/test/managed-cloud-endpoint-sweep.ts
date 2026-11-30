@@ -25,6 +25,7 @@ export const MANAGED_CLOUD_ENDPOINTS: {
   getSession: (c) => c.getSession("s"),
   createSyncSession: (c) => c.createSyncSession("s"),
   getBillingSnapshot: (c) => c.getBillingSnapshot("s"),
+  registerPlayPurchase: (c) => c.registerPlayPurchase("s", "purchase-token"),
   getEntitlementToken: (c) => c.getEntitlementToken("s"),
   getPartnerAccess: (c) => c.getPartnerAccess("s"),
   getPartnerProjection: (c) => c.getPartnerProjection("s", "grant-1"),

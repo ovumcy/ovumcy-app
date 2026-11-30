@@ -1,0 +1,287 @@
+import type { StoreClient, StoreHandoffCallback } from "../billing/store-contract";
+import type { SyncSecretStore } from "../security/sync-secret-store";
+import {
+  createDefaultManagedBillingCacheRecord,
+  type LocalAppStorage,
+  type ManagedBillingCacheRecord,
+} from "../storage/local/storage-contract";
+import * as sessionCall from "../sync/managed-session-call";
+import {
+  handOffCloudPurchases,
+  handOffOwedCloudPurchasesAtLaunch,
+  purchaseCloudSubscription,
+} from "./cloud-purchase-handoff-service";
+import * as premium from "./managed-premium-features-service";
+
+jest.mock("./managed-premium-features-service");
+jest.mock("../sync/managed-session-call");
+// The app's own store, used when a call passes none: a build without a store.
+jest.mock("../billing/store-client", () => ({ storeClient: { supported: false } }));
+
+describe("cloud purchase handoff service on the app's own store", () => {
+  it("contacts nothing where the build has no store", async () => {
+    const { deps } = createDeps(OWED);
+
+    await expect(purchaseCloudSubscription("yearly", deps)).resolves.toBe("unavailable");
+    await expect(handOffCloudPurchases(deps)).resolves.toBe("skipped");
+    await expect(handOffOwedCloudPurchasesAtLaunch(deps)).resolves.toBeUndefined();
+    expect(mockLoadBilling).not.toHaveBeenCalled();
+    expect(mockCall).not.toHaveBeenCalled();
+  });
+});
+
+const mockLoadBilling = jest.mocked(premium.loadManagedBillingSnapshotWithSource);
+const mockCall = jest.mocked(sessionCall.callWithManagedSession);
+
+const REF = "0f8fad5b-d9cb-469f-a165-70867728950e";
+const TOKEN = "play-purchase-token-secret";
+const OWED: ManagedBillingCacheRecord = {
+  snapshot: null,
+  dismissedOfferIDs: [],
+  cloudPurchaseHandoffOwed: true,
+};
+
+function createClient(overrides: Partial<StoreClient> = {}) {
+  return {
+    supported: true,
+    loadProduct: jest.fn(),
+    listPurchases: jest.fn(),
+    purchase: jest.fn(),
+    acknowledge: jest.fn(),
+    loadSubscriptionPlans: jest.fn(),
+    purchaseSubscription: jest.fn().mockResolvedValue("completed"),
+    handOffSubscriptionPurchases: jest.fn(
+      async (handOff: StoreHandoffCallback) => {
+        const result = await handOff(TOKEN);
+        return {
+          owed: 1,
+          handedOver: result === "handed_over" ? 1 : 0,
+          refused: result === "refused" ? 1 : 0,
+          retryLater: result === "retry_later" ? 1 : 0,
+        };
+      },
+    ),
+    ...overrides,
+  } satisfies StoreClient;
+}
+
+function createDeps(record: ManagedBillingCacheRecord = createDefaultManagedBillingCacheRecord()) {
+  let stored = record;
+  const storage = {
+    readSyncPreferencesRecord: jest.fn().mockResolvedValue({ mode: "managed" }),
+    readManagedBillingCacheRecord: jest.fn(async () => stored),
+    writeManagedBillingCacheRecord: jest.fn(async (next: ManagedBillingCacheRecord) => {
+      stored = next;
+    }),
+  } as unknown as LocalAppStorage;
+  const secretStore = {
+    readSyncSecrets: jest.fn().mockResolvedValue({ managedAuthSessionToken: "s" }),
+  } as unknown as SyncSecretStore;
+  return { deps: { storage, secretStore }, current: () => stored };
+}
+
+function liveBilling(storeAccountRef: string | null, source: "live" | "cache" = "live") {
+  mockLoadBilling.mockResolvedValue({
+    billing: {
+      hasActivePlan: false,
+      premiumFeatures: premium.EMPTY_MANAGED_PREMIUM_FEATURES,
+      activeSubscription: null,
+      offers: [],
+      storeAccountRef,
+    },
+    source,
+  } as never);
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+describe("cloud purchase handoff service", () => {
+  it("contacts no store while switched off", async () => {
+    const client = createClient();
+    const { deps } = createDeps(OWED);
+
+    await expect(
+      purchaseCloudSubscription("yearly", deps, { client, enabled: false }),
+    ).resolves.toBe("unavailable");
+    await expect(handOffCloudPurchases(deps, { client, enabled: false })).resolves.toBe("skipped");
+    expect(client.purchaseSubscription).not.toHaveBeenCalled();
+    expect(client.handOffSubscriptionPurchases).not.toHaveBeenCalled();
+    expect(mockLoadBilling).not.toHaveBeenCalled();
+  });
+
+  it("opens the sheet with a live snapshot's reference and marks the handoff owed first", async () => {
+    liveBilling(REF);
+    const { deps, current } = createDeps();
+    const client = createClient({
+      purchaseSubscription: jest.fn(async () => {
+        expect(current().cloudPurchaseHandoffOwed).toBe(true);
+        return "completed" as const;
+      }),
+    });
+
+    await expect(purchaseCloudSubscription("yearly", deps, { client })).resolves.toBe("completed");
+    expect(client.purchaseSubscription).toHaveBeenCalledWith("yearly", REF);
+    expect(mockLoadBilling).toHaveBeenCalledWith(
+      deps.storage, deps.secretStore, "managed", undefined, expect.any(Date), { liveOnly: true },
+    );
+  });
+
+  it.each([
+    ["no reference", () => liveBilling(null)],
+    ["a cached snapshot", () => liveBilling(REF, "cache")],
+    ["no snapshot", () => mockLoadBilling.mockResolvedValue(null)],
+    ["a failed snapshot read", () => mockLoadBilling.mockRejectedValue(new Error("boom"))],
+  ])("does not open the sheet with %s", async (_name, arrange) => {
+    arrange();
+    const { deps, current } = createDeps();
+    const client = createClient();
+
+    await expect(purchaseCloudSubscription("yearly", deps, { client })).resolves.toBe(
+      "account_unconfirmed",
+    );
+    expect(client.purchaseSubscription).not.toHaveBeenCalled();
+    expect(current().cloudPurchaseHandoffOwed).toBeUndefined();
+  });
+
+  it("passes the store's already-owned answer through", async () => {
+    liveBilling(REF);
+    const { deps } = createDeps();
+    const client = createClient({ purchaseSubscription: jest.fn().mockResolvedValue("already_owned") });
+
+    await expect(purchaseCloudSubscription("monthly", deps, { client })).resolves.toBe("already_owned");
+  });
+
+  it("fails closed when the store errors", async () => {
+    liveBilling(REF);
+    const { deps } = createDeps();
+    const client = createClient({
+      purchaseSubscription: jest.fn().mockRejectedValue(new Error("store_unavailable")),
+    });
+
+    await expect(purchaseCloudSubscription("monthly", deps, { client })).resolves.toBe("unavailable");
+  });
+
+  it("hands the token straight to the managed API and clears the mark on success", async () => {
+    const registerPlayPurchase = jest.fn().mockResolvedValue({ ok: true, billing: {} });
+    mockCall.mockImplementation(async (_store, call) => call("session"));
+    const { deps, current } = createDeps(OWED);
+    const client = createClient();
+    const now = new Date("2026-11-30T12:00:00.000Z");
+
+    await expect(
+      handOffCloudPurchases(
+        { ...deps, managedClientFactory: () => ({ registerPlayPurchase }) as never },
+        { client, now },
+      ),
+    ).resolves.toBe("handed_over");
+    expect(registerPlayPurchase).toHaveBeenCalledWith("session", TOKEN);
+    expect(mockCall).toHaveBeenCalledWith(
+      deps.secretStore,
+      expect.any(Function),
+      expect.objectContaining({ now }),
+    );
+    expect(current().cloudPurchaseHandoffOwed).toBeUndefined();
+    // The snapshot the handoff answered is not written here: premium follows
+    // only the plan check that reads the snapshot next.
+    expect(current().snapshot).toBeNull();
+    // The mark is a bare boolean: no storage write carries the token.
+    expect(
+      JSON.stringify(jest.mocked(deps.storage.writeManagedBillingCacheRecord).mock.calls),
+    ).not.toContain(TOKEN);
+  });
+
+  it.each([
+    ["purchase_bound_to_other_account", "bound_to_other_account"],
+    ["purchase_not_verified", "refused"],
+  ])("clears the mark and grants nothing on the terminal refusal %s", async (errorCode, status) => {
+    mockCall.mockResolvedValue({ ok: false, errorCode } as never);
+    const { deps, current } = createDeps(OWED);
+
+    await expect(handOffCloudPurchases(deps, { client: createClient() })).resolves.toBe(status);
+    expect(current().cloudPurchaseHandoffOwed).toBeUndefined();
+    expect(current().snapshot).toBeNull();
+  });
+
+  it.each([
+    ["generic", "refused"],
+    ["network_failed", "retry_later"],
+    ["billing_provider_unavailable", "retry_later"],
+    ["purchase_pending", "retry_later"],
+    ["rate_limited", "retry_later"],
+  ])("keeps the mark and grants nothing on %s", async (errorCode, status) => {
+    mockCall.mockResolvedValue({ ok: false, errorCode } as never);
+    const { deps, current } = createDeps(OWED);
+
+    await expect(handOffCloudPurchases(deps, { client: createClient() })).resolves.toBe(status);
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+    expect(current().snapshot).toBeNull();
+  });
+
+  it("keeps the mark when the store walk fails", async () => {
+    const { deps, current } = createDeps(OWED);
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn().mockRejectedValue(new Error("store_unavailable")),
+    });
+
+    await expect(handOffCloudPurchases(deps, { client })).resolves.toBe("retry_later");
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+  });
+
+  it("clears the mark when the store holds no unacknowledged purchase", async () => {
+    const { deps, current } = createDeps(OWED);
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn().mockResolvedValue({ owed: 0, handedOver: 0, refused: 0, retryLater: 0 }),
+    });
+
+    await expect(handOffCloudPurchases(deps, { client })).resolves.toBe("none_owed");
+    expect(current().cloudPurchaseHandoffOwed).toBeUndefined();
+  });
+
+  it.each([
+    ["no managed session", (deps: ReturnType<typeof createDeps>["deps"]) =>
+      jest.mocked(deps.secretStore.readSyncSecrets).mockResolvedValue(null)],
+    ["a self-hosted mode", (deps: ReturnType<typeof createDeps>["deps"]) =>
+      jest.mocked(deps.storage.readSyncPreferencesRecord).mockResolvedValue({ mode: "self_hosted" } as never)],
+  ])("reads no store with %s", async (_name, arrange) => {
+    const { deps } = createDeps(OWED);
+    arrange(deps);
+    const client = createClient();
+
+    await expect(handOffCloudPurchases(deps, { client })).resolves.toBe("skipped");
+    expect(client.handOffSubscriptionPurchases).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the mark unset", createDefaultManagedBillingCacheRecord(), {}],
+    ["the flag off", OWED, { enabled: false }],
+  ])("touches no store at launch with %s", async (_name, record, options) => {
+    const { deps } = createDeps(record);
+    const client = createClient();
+
+    await handOffOwedCloudPurchasesAtLaunch(deps, { client, ...options });
+    expect(client.handOffSubscriptionPurchases).not.toHaveBeenCalled();
+    expect(client.purchaseSubscription).not.toHaveBeenCalled();
+    expect(mockCall).not.toHaveBeenCalled();
+  });
+
+  it("touches no store at launch when the mark cannot be read", async () => {
+    const { deps } = createDeps(OWED);
+    jest.mocked(deps.storage.readManagedBillingCacheRecord).mockRejectedValue(new Error("io"));
+    const client = createClient();
+
+    await expect(handOffOwedCloudPurchasesAtLaunch(deps, { client })).resolves.toBeUndefined();
+    expect(client.handOffSubscriptionPurchases).not.toHaveBeenCalled();
+  });
+
+  it("hands the owed purchase over at launch while the mark is set", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "network_failed" } as never);
+    const { deps, current } = createDeps(OWED);
+    const client = createClient();
+
+    await handOffOwedCloudPurchasesAtLaunch(deps, { client });
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(1);
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+  });
+});

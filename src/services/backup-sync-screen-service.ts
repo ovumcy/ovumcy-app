@@ -39,6 +39,7 @@ import {
   type PrepareSyncSetupErrorCode,
   type SaveSyncPreferencesDraftErrorCode,
 } from "../sync/sync-setup-service";
+import { handOffCloudPurchases } from "./cloud-purchase-handoff-service";
 import { loadLocalExportState } from "./export-service";
 import { acceptManagedPartnerInviteAsGuest } from "./managed-partner-access-service";
 import { loadManagedBillingSnapshot } from "./managed-premium-features-service";
@@ -68,6 +69,11 @@ async function resolveManagedPremiumAccessAfterConnect(
   preferences: SyncPreferencesRecord,
   fallback: SettingsManagedPremiumAccess,
 ): Promise<SettingsManagedPremiumAccess> {
+  // A sign-in hands over any store purchase still owed before the plan is
+  // read, so the snapshot below already answers for it. Never throws.
+  if (preferences.mode === "managed") {
+    await handOffCloudPurchases({ storage, secretStore });
+  }
   // The plan status decides whether sync upload/restore are offered — a
   // server-checked path — so it is read live-only, never from the cache.
   const billingSnapshot = await loadManagedBillingSnapshot(

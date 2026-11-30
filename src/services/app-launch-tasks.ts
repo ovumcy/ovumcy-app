@@ -1,4 +1,6 @@
+import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { handOffOwedCloudPurchasesAtLaunch } from "./cloud-purchase-handoff-service";
 import { cleanupStaleExportArtifacts } from "./export-artifact-cleanup";
 import type { LocalReminderScheduler } from "./local-reminder-scheduler-contract";
 import { rebuildLocalReminderScheduleFromStorage } from "./local-reminder-sync-service";
@@ -17,6 +19,7 @@ export async function runAppLaunchTasks(
   storage: LocalAppStorage,
   scheduler: LocalReminderScheduler,
   onProfileSettled?: () => void,
+  secretStore?: SyncSecretStore,
 ): Promise<void> {
   // One-time re-read of the stored cycle start written under the earlier
   // withdrawal rule; it runs before the rebuild so reminders use the result.
@@ -49,7 +52,16 @@ export async function runAppLaunchTasks(
     // Best effort: the next launch sweeps again.
   }
 
-  // A one-time reminder that already fired is replaced only by a rebuild, so
-  // every launch rebuilds the schedule from stored data.
-  await rebuildLocalReminderScheduleFromStorage(storage, scheduler);
+  try {
+    // A one-time reminder that already fired is replaced only by a rebuild, so
+    // every launch rebuilds the schedule from stored data.
+    await rebuildLocalReminderScheduleFromStorage(storage, scheduler);
+  } finally {
+    // A store purchase whose handoff to the managed cloud is still owed is
+    // handed over again. The store is read only while that mark is set;
+    // otherwise nothing here contacts it. Never throws.
+    if (secretStore) {
+      await handOffOwedCloudPurchasesAtLaunch({ storage, secretStore });
+    }
+  }
 }

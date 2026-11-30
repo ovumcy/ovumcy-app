@@ -6,10 +6,15 @@ import type {
   StoreSubscriptionPlan,
 } from "../../../billing/store-contract";
 import { getCloudPlanCopy } from "../../../i18n/cloud-plan-copy";
+import type { SyncSecretStore } from "../../../security/sync-secret-store";
+import { appStorage } from "../../../services/app-bootstrap-service";
 import {
-  loadCloudSubscriptionPlans,
   purchaseCloudSubscription,
-} from "../../../services/cloud-subscription-service";
+  type CloudPurchaseHandoffStatus,
+} from "../../../services/cloud-purchase-handoff-service";
+import { loadCloudSubscriptionPlans } from "../../../services/cloud-subscription-service";
+import type { LocalAppStorage } from "../../../storage/local/storage-contract";
+import { syncSecretStore as defaultSyncSecretStore } from "../../../sync/app-sync-service";
 import { AppButton } from "../../components/AppButton";
 import { StatusBanner } from "../../components/StatusBanner";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
@@ -19,23 +24,43 @@ import { useThemedStyles } from "../../theme/useThemedStyles";
 
 type CloudPlanPickerProps = {
   disabled?: boolean;
-  // A completed sheet grants nothing here: the caller re-reads the billing
-  // snapshot, the only premium authority.
-  onPurchaseCompleted: () => void | Promise<void>;
+  // A completed sheet grants nothing here: the caller hands the purchase over
+  // and re-reads the billing snapshot, the only premium authority. It answers
+  // the handoff's status.
+  onPurchaseCompleted: () => unknown;
+  // The handoff status of the plan check that mounted this picker; the plan
+  // step remounts it on every "Check plan again", which reloads the plans and
+  // re-enables the buttons.
+  initialHandoffStatus?: unknown;
+  storage?: LocalAppStorage;
+  syncSecretStore?: SyncSecretStore;
 };
 
 type Feedback = { tone: "info" | "error"; message: string } | null;
 
+function boundFeedback(status: unknown, message: string): Feedback {
+  const bound: CloudPurchaseHandoffStatus = "bound_to_other_account";
+  return status === bound ? { tone: "error", message } : null;
+}
+
 export function CloudPlanPicker({
   disabled = false,
   onPurchaseCompleted,
+  initialHandoffStatus,
+  storage = appStorage,
+  syncSecretStore = defaultSyncSecretStore,
 }: CloudPlanPickerProps) {
   const { language } = useAppPreferences();
   const styles = useThemedStyles(createStyles);
   const copy = getCloudPlanCopy(language);
   const [plans, setPlans] = useState<readonly StoreSubscriptionPlan[]>([]);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback>(null);
+  // After a completed sheet the buttons stay off until a plan check remounts
+  // the picker: a second sheet would only meet "already owned".
+  const [awaitingPlanCheck, setAwaitingPlanCheck] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(() =>
+    boundFeedback(initialHandoffStatus, copy.boundToOtherAccount),
+  );
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -64,12 +89,26 @@ export function CloudPlanPicker({
     setBusy(true);
     setFeedback(null);
     try {
-      const result = await purchaseCloudSubscription(basePlanId);
+      const result = await purchaseCloudSubscription(basePlanId, {
+        storage,
+        secretStore: syncSecretStore,
+      });
       if (result === "completed") {
+        setAwaitingPlanCheck(true);
         setFeedback({ tone: "info", message: copy.purchaseCompleted });
-        // The purchase stands whether or not this re-read succeeds; the plan
-        // step's own retry covers a failed one.
-        await Promise.resolve(onPurchaseCompleted()).catch(() => undefined);
+        // The purchase stands whether or not this handoff and re-read succeed;
+        // the plan step's own retry and the launch task cover a failed one.
+        const status = await Promise.resolve(onPurchaseCompleted()).catch(
+          () => undefined,
+        );
+        const bound = boundFeedback(status, copy.boundToOtherAccount);
+        if (bound) {
+          setFeedback(bound);
+        }
+      } else if (result === "already_owned") {
+        setFeedback({ tone: "info", message: copy.alreadyOwned });
+      } else if (result === "account_unconfirmed") {
+        setFeedback({ tone: "error", message: copy.accountUnconfirmed });
       } else if (result === "unavailable") {
         setFeedback({ tone: "error", message: copy.purchaseUnavailable });
       }
@@ -90,7 +129,7 @@ export function CloudPlanPicker({
       </Text>
       {plans.map((plan) => (
         <AppButton
-          disabled={disabled || busy}
+          disabled={disabled || busy || awaitingPlanCheck}
           key={plan.basePlanId}
           label={
             plan.basePlanId === "monthly"

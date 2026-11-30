@@ -8,6 +8,12 @@ export type CloudPlanCopy = {
   freeTrialNote: string;
   purchaseCompleted: string;
   purchaseUnavailable: string;
+  // The store says this Google account already has the subscription.
+  alreadyOwned: string;
+  // No live plan answer carried the account's store reference.
+  accountUnconfirmed: string;
+  // The managed cloud refused the purchase: it belongs to another account.
+  boundToOtherAccount: string;
 };
 
 const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
@@ -21,6 +27,12 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Google Play has your purchase. Premium turns on once Ovumcy Cloud confirms it.",
     purchaseUnavailable:
       "Google Play is not available right now. Nothing was charged.",
+    alreadyOwned:
+      "This Google account already has an Ovumcy Cloud subscription. Tap \"Check plan again\" to link it.",
+    accountUnconfirmed:
+      "Ovumcy Cloud could not confirm your account right now. Nothing was charged. Try again in a moment.",
+    boundToOtherAccount:
+      "This subscription was bought under another Ovumcy Cloud account. Sign in to that account to use it.",
   },
   ru: {
     title: "Выберите план",
@@ -32,6 +44,12 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Google Play принял покупку. Премиум включится, когда Ovumcy Cloud её подтвердит.",
     purchaseUnavailable:
       "Google Play сейчас недоступен. Деньги не списаны.",
+    alreadyOwned:
+      "У этого аккаунта Google уже есть подписка Ovumcy Cloud. Нажмите «Проверить план ещё раз», чтобы привязать её.",
+    accountUnconfirmed:
+      "Ovumcy Cloud сейчас не может подтвердить Ваш аккаунт. Деньги не списаны. Попробуйте чуть позже.",
+    boundToOtherAccount:
+      "Эта подписка куплена под другим аккаунтом Ovumcy Cloud. Войдите в тот аккаунт, чтобы ею пользоваться.",
   },
   es: {
     title: "Elige un plan",
@@ -43,6 +61,12 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Google Play tiene tu compra. Premium se activará cuando Ovumcy Cloud la confirme.",
     purchaseUnavailable:
       "Google Play no está disponible ahora. No se ha cobrado nada.",
+    alreadyOwned:
+      "Esta cuenta de Google ya tiene una suscripción a Ovumcy Cloud. Toca «Comprobar el plan de nuevo» para vincularla.",
+    accountUnconfirmed:
+      "Ovumcy Cloud no ha podido confirmar tu cuenta ahora. No se ha cobrado nada. Inténtalo de nuevo en un momento.",
+    boundToOtherAccount:
+      "Esta suscripción se compró con otra cuenta de Ovumcy Cloud. Inicia sesión en esa cuenta para usarla.",
   },
   de: {
     title: "Tarif wählen",
@@ -54,6 +78,12 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Google Play hat Ihren Kauf erhalten. Premium wird aktiv, sobald Ovumcy Cloud ihn bestätigt.",
     purchaseUnavailable:
       "Google Play ist gerade nicht erreichbar. Es wurde nichts abgebucht.",
+    alreadyOwned:
+      "Dieses Google-Konto hat bereits ein Ovumcy-Cloud-Abo. Tippen Sie auf „Tarif erneut prüfen“, um es zu verknüpfen.",
+    accountUnconfirmed:
+      "Ovumcy Cloud konnte Ihr Konto gerade nicht bestätigen. Es wurde nichts abgebucht. Versuchen Sie es gleich noch einmal.",
+    boundToOtherAccount:
+      "Dieses Abo wurde mit einem anderen Ovumcy-Cloud-Konto gekauft. Melden Sie sich bei diesem Konto an, um es zu nutzen.",
   },
   fr: {
     title: "Choisir une formule",
@@ -65,6 +95,12 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Google Play a bien reçu votre achat. Premium s'active dès qu'Ovumcy Cloud le confirme.",
     purchaseUnavailable:
       "Google Play n'est pas disponible pour le moment. Rien n'a été prélevé.",
+    alreadyOwned:
+      "Ce compte Google a déjà un abonnement Ovumcy Cloud. Touchez « Revérifier le plan » pour le rattacher.",
+    accountUnconfirmed:
+      "Ovumcy Cloud n'a pas pu confirmer votre compte pour le moment. Rien n'a été prélevé. Réessayez dans un instant.",
+    boundToOtherAccount:
+      "Cet abonnement a été acheté avec un autre compte Ovumcy Cloud. Connectez-vous à ce compte pour l'utiliser.",
   },
   it: {
     title: "Scegli un piano",
@@ -76,6 +112,12 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Google Play ha ricevuto il tuo acquisto. Premium si attiva quando Ovumcy Cloud lo conferma.",
     purchaseUnavailable:
       "Google Play non è disponibile al momento. Non è stato addebitato nulla.",
+    alreadyOwned:
+      "Questo account Google ha già un abbonamento Ovumcy Cloud. Tocca «Verifica di nuovo il piano» per collegarlo.",
+    accountUnconfirmed:
+      "Ovumcy Cloud non è riuscito a confermare il tuo account in questo momento. Non è stato addebitato nulla. Riprova tra poco.",
+    boundToOtherAccount:
+      "Questo abbonamento è stato acquistato con un altro account Ovumcy Cloud. Accedi a quell'account per usarlo.",
   },
 };
 
