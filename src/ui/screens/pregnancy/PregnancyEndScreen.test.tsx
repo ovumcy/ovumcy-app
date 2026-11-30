@@ -730,7 +730,7 @@ describe("PregnancyEndScreen", () => {
         listScreeningResponses: jest.fn().mockResolvedValue([
           createScreeningResponse({
             date: "2026-06-15",
-            answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            answers: [0, 0, 0, 0, 0, 0, 0, 0, 0],
           }),
         ]),
       });
@@ -758,7 +758,7 @@ describe("PregnancyEndScreen", () => {
         listScreeningResponses: jest.fn().mockResolvedValue([
           createScreeningResponse({
             date: "2026-06-15",
-            answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            answers: [0, 0, 0, 0, 0, 0, 0, 0, 0],
           }),
         ]),
       });
@@ -959,7 +959,7 @@ describe("failure and device-auth paths", () => {
           id: "s1",
           date: "2026-03-01",
           instrument: "epds",
-          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0],
           score: 0,
           selfHarmFlag: false,
         },
@@ -1059,7 +1059,7 @@ describe("handler edges", () => {
       listScreeningResponses: jest.fn().mockResolvedValue([
         createScreeningResponse({
           date: "2026-06-01",
-          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0],
         }),
       ]),
     });
@@ -1093,7 +1093,7 @@ describe("handler edges", () => {
       listScreeningResponses: jest.fn().mockResolvedValue([
         createScreeningResponse({
           date: "2026-06-01",
-          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0],
         }),
       ]),
     });

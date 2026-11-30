@@ -7,51 +7,44 @@ import { getScreeningCopy } from "../i18n/screening-copy";
 import type { PostpartumRecord } from "../models/postpartum";
 import type { LocalDateISO } from "../models/profile";
 import {
-  EPDS_SELF_HARM_ITEM_INDEX,
+  CURRENT_SCREENING_INSTRUMENT,
+  SCREENING_INSTRUMENT_SPECS,
   SCREENING_REPEAT_MIN_DAYS,
+  type ScreeningInstrument,
   type ScreeningResponse,
 } from "../models/screening";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { diffLocalDays, parseLocalDate } from "./profile-settings-policy";
 
-// EPDS mood-screening product logic: the dashboard offer cadence, the
-// questionnaire view-data (published items paired with the instrument's scoring
-// key), scoring + banding, and the neutral per-band result copy incl. the
-// item-10 urgent-support override. All view-data assembly lives here so the
-// screens stay presentational (architecture invariant). Scores are screening
-// SIGNALS, never diagnoses — this module never renders a verdict.
+// Mood-screening product logic: the dashboard offer cadence, the PHQ-9
+// questionnaire view-data, scoring + banding, and the neutral per-band result
+// copy incl. the self-harm-item crisis-support override. All view-data assembly
+// lives here so the screens stay presentational (architecture invariant).
+// Scores are screening SIGNALS, never diagnoses — this module never renders a
+// verdict. New screenings are always CURRENT_SCREENING_INSTRUMENT (PHQ-9);
+// stored EPDS responses surface only in history (date + instrument + score).
 
-// Common-practice EPDS bands: >=10 "worth discussing with a clinician",
-// >=13 "commonly prompts further assessment". Encoded as thresholds only; the
-// wording per band lives in screening-copy.ts. These are not diagnostic
-// cut-offs — they select which supportive, non-alarming message to show.
-export const EPDS_ELEVATED_THRESHOLD = 10;
-export const EPDS_HIGH_THRESHOLD = 13;
+// Standard PHQ-9 severity cut-points (Kroenke, Spitzer & Williams 2001): 5, 10,
+// 15, 20. Encoded as thresholds only; the wording per band lives in
+// screening-copy.ts and never names a severity or a diagnosis — the band only
+// selects which supportive message to show.
+export const PHQ9_MILD_THRESHOLD = 5;
+export const PHQ9_MODERATE_THRESHOLD = 10;
+export const PHQ9_MODERATELY_SEVERE_THRESHOLD = 15;
+export const PHQ9_SEVERE_THRESHOLD = 20;
 
-export type ScreeningBand = "lower" | "elevated" | "high";
+export type ScreeningBand =
+  | "minimal"
+  | "mild"
+  | "moderate"
+  | "moderatelySevere"
+  | "severe";
 
-// The 0-3 score each DISPLAYED option carries, in the same order as the option
-// labels in screening-copy.ts. Some published EPDS items list their options
-// ascending (0->3), others descending (3->0); this is the instrument's scoring
-// key, so it is structure (here), not text (copy). Index i lines up with
-// copy.items[i].options.
-const EPDS_OPTION_SCORES: readonly (readonly [
-  number,
-  number,
-  number,
-  number,
-])[] = [
-  [0, 1, 2, 3],
-  [0, 1, 2, 3],
-  [3, 2, 1, 0],
-  [0, 1, 2, 3],
-  [3, 2, 1, 0],
-  [3, 2, 1, 0],
-  [3, 2, 1, 0],
-  [3, 2, 1, 0],
-  [3, 2, 1, 0],
-  [3, 2, 1, 0],
-];
+// Instrument abbreviations as published; not translated.
+const SCREENING_INSTRUMENT_LABELS: Readonly<Record<ScreeningInstrument, string>> = {
+  epds: "EPDS",
+  phq9: "PHQ-9",
+};
 
 // --- Scoring ----------------------------------------------------------------
 
@@ -61,22 +54,30 @@ export type ScreeningScore = {
   band: ScreeningBand;
 };
 
+// Scores a CURRENT_SCREENING_INSTRUMENT answer vector (the only instrument a
+// new screening can produce).
 export function scoreScreening(answers: readonly number[]): ScreeningScore {
+  const spec = SCREENING_INSTRUMENT_SPECS[CURRENT_SCREENING_INSTRUMENT];
   const score = answers.reduce((total, value) => total + value, 0);
-  const selfHarmFlag = (answers[EPDS_SELF_HARM_ITEM_INDEX] ?? 0) > 0;
+  const selfHarmFlag = (answers[spec.selfHarmItemIndex] ?? 0) > 0;
   return { score, selfHarmFlag, band: resolveScreeningBand(score) };
 }
 
 export function resolveScreeningBand(score: number): ScreeningBand {
-  if (score >= EPDS_HIGH_THRESHOLD) {
-    return "high";
+  if (score >= PHQ9_SEVERE_THRESHOLD) {
+    return "severe";
   }
-  if (score >= EPDS_ELEVATED_THRESHOLD) {
-    return "elevated";
+  if (score >= PHQ9_MODERATELY_SEVERE_THRESHOLD) {
+    return "moderatelySevere";
   }
-  return "lower";
+  if (score >= PHQ9_MODERATE_THRESHOLD) {
+    return "moderate";
+  }
+  if (score >= PHQ9_MILD_THRESHOLD) {
+    return "mild";
+  }
+  return "minimal";
 }
-
 // --- Dashboard offer --------------------------------------------------------
 
 export type ScreeningOfferViewData = {
@@ -152,11 +153,11 @@ function resolveLatestResponse(
   return latest;
 }
 
-// --- Questionnaire ----------------------------------------------------------
+/// --- Questionnaire ----------------------------------------------------------
 
 export type ScreeningQuestionOption = {
   label: string;
-  // The 0-3 EPDS score this option contributes; what the wizard records into
+  // The 0-3 score this option contributes; what the wizard records into
   // answers[index]. Never shown to the owner.
   value: number;
 };
@@ -171,6 +172,8 @@ export type ScreeningQuestionnaireViewData = {
   intro: {
     title: string;
     body: string;
+    // The PHQ-9 stem ("Over the last 2 weeks, how often…"); the question step
+    // repeats it above every item, since the items read as fragments of it.
     instruction: string;
     privacyNote: string;
     attribution: string;
@@ -185,31 +188,23 @@ export type ScreeningQuestionnaireViewData = {
   disclaimer: string;
 };
 
-// Exported for direct testing: the catalogs pin items/options to the EPDS
-// shape (10 x 4), so the out-of-range fallbacks are unreachable through the
-// builder by construction — they only guard a future catalog/scores drift.
-export function buildScreeningQuestionViewData(
-  item: { question: string; options: readonly string[] },
-  index: number,
-): ScreeningQuestionViewData {
-  const scores = EPDS_OPTION_SCORES[index] ?? [0, 1, 2, 3];
-  return {
-    index,
-    question: item.question,
-    options: item.options.map((label, optionIndex) => ({
-      label,
-      value: scores[optionIndex] ?? 0,
-    })),
-  };
-}
-
+// Every PHQ-9 item shares one frequency scale, published in ascending score
+// order (Not at all = 0 … Nearly every day = 3), so an option's score is its
+// position.
 export function buildScreeningQuestionnaireViewData(
   language: string,
 ): ScreeningQuestionnaireViewData {
   const copy = getScreeningCopy(language);
+  const options: ScreeningQuestionOption[] = copy.options.map(
+    (label, value) => ({ label, value }),
+  );
 
   const questions: ScreeningQuestionViewData[] = copy.items.map(
-    (item, index) => buildScreeningQuestionViewData(item, index),
+    (question, index) => ({
+      index,
+      question,
+      options: options.map((option) => ({ ...option })),
+    }),
   );
 
   return {
@@ -239,7 +234,7 @@ export type ScreeningResultViewData = {
   band: ScreeningBand;
   bandTitle: string;
   bandBody: string;
-  // Present ONLY when the self-harm flag is raised (item 10 > 0), regardless of
+  // Present ONLY when the self-harm flag is raised (PHQ-9 item 9 > 0), regardless of
   // the total/band. The screen renders the shared CrisisSupportCard above the
   // band copy — calm and visually distinct, overriding the band message's
   // prominence — carrying the fixed guidance plus the owner's personal support
@@ -281,14 +276,25 @@ export function buildScreeningResultViewData(
   };
 }
 
-// --- History (date + score only — answers never surface) --------------------
+// --- History (date + instrument + score — answers never surface) -----------
 
 export type ScreeningHistoryRowViewData = {
   id: string;
   date: LocalDateISO;
+  instrument: ScreeningInstrument;
   score: number;
   label: string;
 };
+
+// The label always names the instrument and its maximum: a stored EPDS total
+// (of 30) and a PHQ-9 total (of 27) are different scales and must never read
+// as one comparable series.
+function scoreParts(response: ScreeningResponse) {
+  return {
+    instrument: SCREENING_INSTRUMENT_LABELS[response.instrument],
+    maxScore: SCREENING_INSTRUMENT_SPECS[response.instrument].maxScore,
+  };
+}
 
 // Display-only: the stored response date stays YYYY-MM-DD. Both callers drop
 // unparseable dates first, so the passthrough is a type guard only.
@@ -314,7 +320,7 @@ export type ScreeningHistoryViewData = {
   backCta: string;
 };
 
-// The full history list. Deliberately surfaces DATE + SCORE only — the per-item
+// The full history list. Deliberately surfaces DATE + INSTRUMENT + SCORE only — the per-item
 // answers never appear in any history UI (a past self-harm answer must not be
 // re-exposed in a casual list view).
 export function buildScreeningHistoryViewData(
@@ -326,15 +332,21 @@ export function buildScreeningHistoryViewData(
   const rows: ScreeningHistoryRowViewData[] = [...responses]
     .filter((response) => parseLocalDate(response.date) !== null)
     .sort((left, right) => right.date.localeCompare(left.date))
-    .map((response) => ({
-      id: response.id,
-      date: response.date,
-      score: response.score,
-      label: copy.history.rowLabel(
-        formatCheckInDate(response.date, language),
-        response.score,
-      ),
-    }));
+    .map((response) => {
+      const { instrument, maxScore } = scoreParts(response);
+      return {
+        id: response.id,
+        date: response.date,
+        instrument: response.instrument,
+        score: response.score,
+        label: copy.history.rowLabel(
+          formatCheckInDate(response.date, language),
+          instrument,
+          response.score,
+          maxScore,
+        ),
+      };
+    });
 
   return {
     title: copy.history.title,
@@ -347,7 +359,8 @@ export function buildScreeningHistoryViewData(
 
 export type ScreeningHistorySummaryViewData = {
   // Dashboard row when at least one response exists ("Last check-in: {date},
-  // score {n}"), navigating to the history list. Date + score only.
+  // PHQ-9 {n} of 27"), navigating to the history list. Date + instrument +
+  // score only.
   label: string;
   openCtaLabel: string;
 };
@@ -362,10 +375,13 @@ export function buildScreeningHistorySummaryViewData(
   }
 
   const copy = getScreeningCopy(language);
+  const { instrument, maxScore } = scoreParts(latest);
   return {
     label: copy.history.lastCheckInLabel(
       formatCheckInDate(latest.date, language),
+      instrument,
       latest.score,
+      maxScore,
     ),
     openCtaLabel: copy.history.openCta,
   };

@@ -17,7 +17,7 @@ import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
 import { useThemedStyles } from "../../theme/useThemedStyles";
 
-// Presentational EPDS screening flow. Fully driven by precomputed
+// Presentational mood-screening flow. Fully driven by precomputed
 // view-data + props (architecture invariant: no date parsing, no visibility
 // derivation, no scoring here). Stages: intro -> one-question-per-step -> result;
 // plus a standalone history list. When the self-harm flag is raised the result
@@ -117,7 +117,7 @@ export function ScreeningFlowScreen({
     return (
       <ScreenScaffold description={""} title={result.title}>
         {result.crisisSupport ? (
-          // Item-10 override: the shared crisis-support block, calm and visually
+          // Self-harm-item override: the shared crisis-support block, calm and visually
           // distinct at the top, NOT a red alarm. NEVER premium-gated. It
           // renders BEFORE the finish-time persist completes (see ScreeningScreen)
           // so safety guidance never depends on a successful write.

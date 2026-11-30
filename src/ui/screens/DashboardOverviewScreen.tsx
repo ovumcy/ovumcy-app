@@ -772,7 +772,7 @@ function DashboardPostpartumMode({
         />
       ) : null}
 
-      {/* EPDS mood-screening surfacing. Gentle offer card (cadence-driven
+      {/* mood-screening surfacing. Gentle offer card (cadence-driven
           visibility) + a "Last check-in" row when any response exists. Both are
           pure view-data from the postpartum service; the container owns the
           navigation into the screening flow / history. */}

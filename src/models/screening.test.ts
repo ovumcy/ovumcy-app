@@ -1,6 +1,6 @@
 import {
-  EPDS_ITEM_COUNT,
-  EPDS_MAX_SCORE,
+  CURRENT_SCREENING_INSTRUMENT,
+  SCREENING_INSTRUMENT_SPECS,
   SCREENING_REPEAT_MIN_DAYS,
   createScreeningResponse,
   sanitizeScreeningResponse,
@@ -11,20 +11,34 @@ function answers(...values: number[]): number[] {
   return values;
 }
 
-const ALL_ZEROS = new Array<number>(EPDS_ITEM_COUNT).fill(0);
-const ALL_THREES = new Array<number>(EPDS_ITEM_COUNT).fill(3);
+const PHQ9_ITEMS = SCREENING_INSTRUMENT_SPECS.phq9.itemCount;
+const ALL_ZEROS = new Array<number>(PHQ9_ITEMS).fill(0);
+const ALL_THREES = new Array<number>(PHQ9_ITEMS).fill(3);
+
+describe("instrument specs", () => {
+  it("offers PHQ-9 for new screenings", () => {
+    expect(CURRENT_SCREENING_INSTRUMENT).toBe("phq9");
+  });
+
+  it("pins the PHQ-9 and EPDS shapes", () => {
+    expect(SCREENING_INSTRUMENT_SPECS).toEqual({
+      phq9: { itemCount: 9, maxScore: 27, selfHarmItemIndex: 8 },
+      epds: { itemCount: 10, maxScore: 30, selfHarmItemIndex: 9 },
+    });
+  });
+});
 
 describe("createScreeningResponse", () => {
-  it("computes the total score as the sum of the ten answers", () => {
+  it("defaults to PHQ-9 and sums the nine answers", () => {
     const record = createScreeningResponse({
       date: "2026-07-01",
-      answers: answers(1, 2, 0, 3, 1, 0, 2, 1, 0, 0),
+      answers: answers(1, 2, 0, 3, 1, 0, 2, 1, 0),
     });
 
     expect(record.score).toBe(10);
-    expect(record.instrument).toBe("epds");
+    expect(record.instrument).toBe("phq9");
     expect(record.date).toBe("2026-07-01");
-    expect(record.answers).toEqual([1, 2, 0, 3, 1, 0, 2, 1, 0, 0]);
+    expect(record.answers).toEqual([1, 2, 0, 3, 1, 0, 2, 1, 0]);
     expect(record.id.startsWith("screening_")).toBe(true);
   });
 
@@ -37,20 +51,19 @@ describe("createScreeningResponse", () => {
     expect(record.selfHarmFlag).toBe(false);
   });
 
-  it("scores all-threes as the maximum 30 and raises the self-harm flag", () => {
+  it("scores all-threes as the maximum 27 and raises the self-harm flag", () => {
     const record = createScreeningResponse({
       date: "2026-07-01",
       answers: ALL_THREES,
     });
-    expect(record.score).toBe(EPDS_MAX_SCORE);
-    expect(record.score).toBe(30);
+    expect(record.score).toBe(27);
     expect(record.selfHarmFlag).toBe(true);
   });
 
-  it("raises the self-harm flag on ANY non-zero item 10 even when the total is low", () => {
+  it("raises the self-harm flag on ANY non-zero item 9 even when the total is low", () => {
     const record = createScreeningResponse({
       date: "2026-07-01",
-      answers: answers(0, 0, 0, 0, 0, 0, 0, 0, 0, 1),
+      answers: answers(0, 0, 0, 0, 0, 0, 0, 0, 1),
     });
     expect(record.score).toBe(1);
     expect(record.selfHarmFlag).toBe(true);
@@ -59,10 +72,21 @@ describe("createScreeningResponse", () => {
   it("does NOT raise the self-harm flag for non-zero answers on other items", () => {
     const record = createScreeningResponse({
       date: "2026-07-01",
-      answers: answers(3, 3, 3, 0, 0, 0, 0, 0, 0, 0),
+      answers: answers(3, 3, 3, 3, 3, 3, 3, 3, 0),
     });
-    expect(record.score).toBe(9);
+    expect(record.score).toBe(24);
     expect(record.selfHarmFlag).toBe(false);
+  });
+
+  it("builds a pre-switch EPDS fixture when asked explicitly", () => {
+    const record = createScreeningResponse({
+      instrument: "epds",
+      date: "2026-07-01",
+      answers: answers(0, 0, 0, 0, 0, 0, 0, 0, 0, 2),
+    });
+    expect(record.instrument).toBe("epds");
+    expect(record.score).toBe(2);
+    expect(record.selfHarmFlag).toBe(true);
   });
 
   it("gives each response a distinct id", () => {
@@ -73,14 +97,14 @@ describe("createScreeningResponse", () => {
 
   it.each([
     ["too few answers", answers(0, 0, 0)],
-    ["too many answers", new Array<number>(EPDS_ITEM_COUNT + 1).fill(0)],
-    ["an out-of-range answer", answers(4, 0, 0, 0, 0, 0, 0, 0, 0, 0)],
-    ["a negative answer", answers(-1, 0, 0, 0, 0, 0, 0, 0, 0, 0)],
-    ["a non-integer answer", answers(1.5, 0, 0, 0, 0, 0, 0, 0, 0, 0)],
+    ["the ten-answer EPDS shape", new Array<number>(10).fill(0)],
+    ["an out-of-range answer", answers(4, 0, 0, 0, 0, 0, 0, 0, 0)],
+    ["a negative answer", answers(-1, 0, 0, 0, 0, 0, 0, 0, 0)],
+    ["a non-integer answer", answers(1.5, 0, 0, 0, 0, 0, 0, 0, 0)],
   ])("throws when given %s", (_label, invalid) => {
     expect(() =>
       createScreeningResponse({ date: "2026-07-01", answers: invalid }),
-    ).toThrow();
+    ).toThrow("answers must be 9 integers in 0-3");
   });
 
   it("throws on a malformed completion date", () => {
@@ -97,10 +121,21 @@ describe("SCREENING_REPEAT_MIN_DAYS", () => {
 });
 
 describe("sanitizeScreeningResponse", () => {
-  function validRecord(): ScreeningResponse {
+  function validPhq9(): ScreeningResponse {
     return {
       id: "screening_1",
       date: "2026-07-01",
+      instrument: "phq9",
+      answers: [1, 2, 0, 3, 1, 0, 2, 1, 0],
+      score: 10,
+      selfHarmFlag: false,
+    };
+  }
+
+  function validEpds(): ScreeningResponse {
+    return {
+      id: "screening_old",
+      date: "2026-05-01",
       instrument: "epds",
       answers: [1, 2, 0, 3, 1, 0, 2, 1, 0, 0],
       score: 10,
@@ -108,9 +143,23 @@ describe("sanitizeScreeningResponse", () => {
     };
   }
 
-  it("round-trips a fully valid record unchanged", () => {
-    const record = validRecord();
+  it("round-trips a valid PHQ-9 record unchanged", () => {
+    const record = validPhq9();
     expect(sanitizeScreeningResponse(record)).toEqual(record);
+  });
+
+  it("keeps a stored EPDS record readable, unchanged", () => {
+    const record = validEpds();
+    expect(sanitizeScreeningResponse(record)).toEqual(record);
+  });
+
+  it("checks the answer count against the record's own instrument", () => {
+    expect(
+      sanitizeScreeningResponse({ ...validPhq9(), answers: validEpds().answers }),
+    ).toBeNull();
+    expect(
+      sanitizeScreeningResponse({ ...validEpds(), answers: validPhq9().answers }),
+    ).toBeNull();
   });
 
   it.each([null, undefined, 42, "x", []])(
@@ -121,68 +170,80 @@ describe("sanitizeScreeningResponse", () => {
   );
 
   it("rejects a record with a blank id", () => {
-    expect(sanitizeScreeningResponse({ ...validRecord(), id: "  " })).toBeNull();
+    expect(sanitizeScreeningResponse({ ...validPhq9(), id: "  " })).toBeNull();
   });
 
   it("trims a padded id", () => {
     const sanitized = sanitizeScreeningResponse({
-      ...validRecord(),
+      ...validPhq9(),
       id: "  screening_pad  ",
     });
     expect(sanitized?.id).toBe("screening_pad");
   });
 
-  it("rejects an unknown instrument", () => {
-    expect(
-      sanitizeScreeningResponse({ ...validRecord(), instrument: "phq9" }),
-    ).toBeNull();
-  });
+  it.each(["gad7", "", undefined, 1])(
+    "rejects an unknown instrument (%p)",
+    (instrument) => {
+      expect(
+        sanitizeScreeningResponse({ ...validPhq9(), instrument }),
+      ).toBeNull();
+    },
+  );
 
   it("rejects a malformed completion date", () => {
     expect(
-      sanitizeScreeningResponse({ ...validRecord(), date: "2026-02-30" }),
+      sanitizeScreeningResponse({ ...validPhq9(), date: "2026-02-30" }),
     ).toBeNull();
     expect(
-      sanitizeScreeningResponse({ ...validRecord(), date: "nope" }),
+      sanitizeScreeningResponse({ ...validPhq9(), date: "nope" }),
     ).toBeNull();
   });
 
   it.each([
     ["wrong length", [0, 0, 0]],
-    ["out-of-range value", [4, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    ["non-integer value", [1.5, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    ["not an array", "0000000000"],
+    ["out-of-range value", [4, 0, 0, 0, 0, 0, 0, 0, 0]],
+    ["non-integer value", [1.5, 0, 0, 0, 0, 0, 0, 0, 0]],
+    ["not an array", "000000000"],
   ])("rejects answers with %s", (_label, invalid) => {
     expect(
-      sanitizeScreeningResponse({ ...validRecord(), answers: invalid }),
+      sanitizeScreeningResponse({ ...validPhq9(), answers: invalid }),
     ).toBeNull();
   });
 
   it("recomputes and corrects a stored score that disagrees with the answers", () => {
     // History integrity beats stored-value trust: a drifted/tampered row that
     // claims score 0 must never surface as a reassuring zero.
-    const sanitized = sanitizeScreeningResponse({
-      ...validRecord(),
-      answers: [1, 2, 0, 3, 1, 0, 2, 1, 0, 0],
-      score: 0,
-    });
-    expect(sanitized?.score).toBe(10);
+    expect(sanitizeScreeningResponse({ ...validPhq9(), score: 0 })?.score).toBe(10);
+    expect(sanitizeScreeningResponse({ ...validEpds(), score: 0 })?.score).toBe(10);
   });
 
-  it("recomputes and corrects a stored self-harm flag that disagrees with item 10", () => {
-    // A stored flag of false with a non-zero item 10 must be corrected to true.
-    const sanitized = sanitizeScreeningResponse({
-      ...validRecord(),
+  it("recomputes the self-harm flag from each instrument's own self-harm item", () => {
+    const phq9 = sanitizeScreeningResponse({
+      ...validPhq9(),
+      answers: [0, 0, 0, 0, 0, 0, 0, 0, 2],
+      selfHarmFlag: false,
+    });
+    expect(phq9?.selfHarmFlag).toBe(true);
+    expect(phq9?.score).toBe(2);
+
+    const epds = sanitizeScreeningResponse({
+      ...validEpds(),
       answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
       selfHarmFlag: false,
     });
-    expect(sanitized?.selfHarmFlag).toBe(true);
-    expect(sanitized?.score).toBe(2);
+    expect(epds?.selfHarmFlag).toBe(true);
 
-    // And the inverse: a stored true with a zero item 10 is corrected to false.
+    // An EPDS item 9 answer is not the EPDS self-harm item.
+    const epdsItem9 = sanitizeScreeningResponse({
+      ...validEpds(),
+      answers: [0, 0, 0, 0, 0, 0, 0, 0, 3, 0],
+      selfHarmFlag: true,
+    });
+    expect(epdsItem9?.selfHarmFlag).toBe(false);
+
     const inverse = sanitizeScreeningResponse({
-      ...validRecord(),
-      answers: [3, 3, 0, 0, 0, 0, 0, 0, 0, 0],
+      ...validPhq9(),
+      answers: [3, 3, 0, 0, 0, 0, 0, 0, 0],
       selfHarmFlag: true,
     });
     expect(inverse?.selfHarmFlag).toBe(false);
@@ -193,9 +254,9 @@ describe("createScreeningResponse guards", () => {
   it("throws on an unknown screening instrument", () => {
     expect(() =>
       createScreeningResponse({
-        instrument: "phq9" as ScreeningResponse["instrument"],
+        instrument: "gad7" as ScreeningResponse["instrument"],
         date: "2026-07-01",
-        answers: answers(1, 2, 0, 3, 1, 0, 2, 1, 0, 0),
+        answers: ALL_ZEROS,
       }),
     ).toThrow("createScreeningResponse: unknown instrument");
   });
@@ -210,7 +271,7 @@ describe("createScreeningResponse guards", () => {
     try {
       const record = createScreeningResponse({
         date: "2026-07-01",
-        answers: answers(1, 2, 0, 3, 1, 0, 2, 1, 0, 0),
+        answers: ALL_ZEROS,
       });
       expect(record.id).toMatch(/^screening_[0-9a-z]+_[0-9a-z]+$/);
     } finally {
@@ -223,8 +284,8 @@ describe("sanitize non-string field guards", () => {
   const validResponse: ScreeningResponse = {
     id: "screening_1",
     date: "2026-07-01",
-    instrument: "epds",
-    answers: [1, 2, 0, 3, 1, 0, 2, 1, 0, 0],
+    instrument: "phq9",
+    answers: [1, 2, 0, 3, 1, 0, 2, 1, 0],
     score: 10,
     selfHarmFlag: false,
   };

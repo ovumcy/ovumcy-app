@@ -397,7 +397,7 @@ export type PostpartumDashboardViewData = {
     collapseLabel: string;
     items: PostpartumDashboardRedFlagItem[];
   };
-  // EPDS mood-screening surfacing, built from the screening responses
+  // mood-screening surfacing, built from the screening responses
   // threaded in by the dashboard container. `screeningOffer.visible` drives the
   // gentle offer card (cadence-truthful; the screen owns session-local
   // dismissal). `screeningHistory` is the "Last check-in" row when at least one

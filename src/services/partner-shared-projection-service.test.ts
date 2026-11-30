@@ -807,7 +807,7 @@ describe("partner-shared-projection-service", () => {
   // nothing postpartum- or screening-shaped can reach a partner projection.
   // These are structural + serialized regression pins guarding that the surface
   // never grows to admit them (the explicit-pick discipline), for BOTH
-  // access levels. "epds" is the screening instrument value; "answers" +
+  // access levels. "epds"/"phq9" are the screening instrument values; "answers" +
   // "selfHarmFlag" are the screening answer vector + derived flag; "lochia" is a
   // postpartum bleeding field that must never be added to a shared projection.
   const postpartumScreeningLeakNeedles = [
@@ -817,6 +817,7 @@ describe("partner-shared-projection-service", () => {
     "answers",
     "selfHarmFlag",
     "epds",
+    "phq9",
   ];
 
   it.each(["summary", "full"] as const)(

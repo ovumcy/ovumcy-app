@@ -239,6 +239,7 @@ describeIfLive("sync-client-service live transport", () => {
       modeOfDelivery: "vaginal",
     });
     const screening = createScreeningResponse({
+      instrument: "epds",
       date: "2026-03-18",
       answers: [1, 0, 2, 1, 0, 1, 0, 2, 1, 0],
     });

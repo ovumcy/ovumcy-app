@@ -55,7 +55,7 @@ export type SyncSnapshotV3 = {
   pregnancies: PregnancyRecord[];
   kickSessions: KickCountSession[];
   contractionSessions: ContractionSession[];
-  // Postpartum + EPDS mood-screening collections. Always present on encode
+  // Postpartum + mood-screening collections. Always present on encode
   // (possibly empty). A legacy v1/v2 snapshot decodes with these defaulted to
   // []. Screening answers are the most sensitive class in the product; they
   // travel here only inside the already-encrypted sync payload, never in

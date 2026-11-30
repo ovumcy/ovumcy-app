@@ -151,7 +151,7 @@ const CREATE_POSTPARTUM_RECORDS_TABLE = `
   );
 `;
 
-// v16: EPDS mood-screening table. Mental-health screening answers are the most
+// v16: mood-screening table (EPDS at the time; PHQ-9 since APP-11). Mental-health screening answers are the most
 // sensitive data class in the app: the answer vector and derived score live in
 // the AEAD-protected payload ONLY, bound to
 // buildLocalDataAad("screening_responses", id). The sole plaintext column is
@@ -451,7 +451,7 @@ async function migrateV15PostpartumTable(
   await runSchemaStatement(database, CREATE_POSTPARTUM_RECORDS_TABLE);
 }
 
-// v15 -> v16: adds the single EPDS mood-screening table. CREATE TABLE IF NOT
+// v15 -> v16: adds the single mood-screening table. CREATE TABLE IF NOT
 // EXISTS keeps this idempotent for both fresh installs and re-runs, so it can
 // double as the reconcile step like the other table migrations. Additive only
 // — no existing rows are read, rewritten, or dropped.

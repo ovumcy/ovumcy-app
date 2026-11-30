@@ -64,7 +64,7 @@ async function renderScreening(
 }
 
 // Walk the whole questionnaire, selecting the option that scores `score` on each
-// item (every EPDS item has a score-0 option; item 10 also has a score-1 one).
+// item (every PHQ-9 item shares the 0-3 scale).
 async function completeWith(scores: number[]) {
   await fireEvent.press(await screen.findByTestId("screening-begin-button"));
   for (let index = 0; index < scores.length; index += 1) {
@@ -90,11 +90,12 @@ describe("ScreeningScreen", () => {
     mockBack.mockReset();
   });
 
-  it("shows the EPDS attribution and privacy note on the intro step", async () => {
+  it("shows the PHQ-9 attribution, privacy note and disclaimer on the intro step", async () => {
     await renderScreening();
 
     const attribution = await screen.findByTestId("screening-attribution");
-    expect(attribution.props.children).toContain("Cox");
+    expect(attribution.props.children).toContain("PHQ-9");
+    expect(screen.getByText(/general depression questionnaire, not a diagnosis, and its result can be inaccurate/)).toBeTruthy();
     expect(
       screen.getByTestId("screening-privacy-note").props.children,
     ).toContain("encrypted");
@@ -104,13 +105,13 @@ describe("ScreeningScreen", () => {
     const storage = createPostpartumStorageMock();
     await renderScreening(storage);
 
-    await completeWith(new Array<number>(10).fill(0));
+    await completeWith(new Array<number>(9).fill(0));
 
     await screen.findByTestId("screening-result-card");
     expect(storage.writeScreeningResponse).toHaveBeenCalledTimes(1);
     expect(storage.writeScreeningResponse).toHaveBeenCalledWith(
       expect.objectContaining({
-        instrument: "epds",
+        instrument: "phq9",
         date: "2026-07-01",
         score: 0,
         selfHarmFlag: false,
@@ -136,12 +137,12 @@ describe("ScreeningScreen", () => {
     expect(storage.writeScreeningResponse).not.toHaveBeenCalled();
   });
 
-  it("renders the crisis-support block (not the interim urgent card) when item 10 is answered non-zero", async () => {
+  it("renders the crisis-support block (not the interim urgent card) when item 9 is answered non-zero", async () => {
     const storage = createPostpartumStorageMock();
     await renderScreening(storage);
 
-    // All items scored 0 except item 10 scored 1 -> total 1, band lower, flag set.
-    await completeWith([0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    // All items scored 0 except item 9 scored 1 -> total 1, band minimal, flag set.
+    await completeWith([0, 0, 0, 0, 0, 0, 0, 0, 1]);
 
     await screen.findByTestId("screening-result-card");
     expect(screen.getByTestId("screening-crisis-support")).toBeTruthy();
@@ -152,9 +153,9 @@ describe("ScreeningScreen", () => {
     );
   });
 
-  it("does not render the crisis block for a clear item 10", async () => {
+  it("does not render the crisis block for a clear item 9", async () => {
     await renderScreening();
-    await completeWith(new Array<number>(10).fill(0));
+    await completeWith(new Array<number>(9).fill(0));
     await screen.findByTestId("screening-result-card");
     expect(screen.queryByTestId("screening-crisis-support")).toBeNull();
   });
@@ -169,7 +170,7 @@ describe("ScreeningScreen", () => {
     });
     await renderScreening(storage);
 
-    await completeWith([0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    await completeWith([0, 0, 0, 0, 0, 0, 0, 0, 1]);
 
     // The loaded contact renders as plain text on the crisis card.
     expect(
@@ -202,15 +203,17 @@ describe("ScreeningScreen", () => {
     );
   });
 
-  it("history view lists past check-ins with date and score only, never the answers", async () => {
+  it("history view lists past check-ins with date, instrument and score only, never the answers", async () => {
     const responses: ScreeningResponse[] = [
+      // A check-in stored before the switch to PHQ-9 stays readable.
       createScreeningResponse({
+        instrument: "epds",
         date: "2026-06-01",
         answers: [3, 3, 3, 0, 0, 0, 0, 0, 0, 0], // score 9
       }),
       createScreeningResponse({
         date: "2026-06-20",
-        answers: [1, 2, 0, 3, 1, 0, 2, 1, 0, 2], // score 12
+        answers: [1, 2, 0, 3, 1, 0, 2, 1, 2], // score 12
       }),
     ];
     const storage = createPostpartumStorageMock({
@@ -219,17 +222,15 @@ describe("ScreeningScreen", () => {
     await renderScreening(storage, "history");
 
     // Newest first, date + score visible in one row label.
-    expect(await screen.findByText(/June 20, 2026.*score 12 of 30/)).toBeTruthy();
-    expect(screen.getByText(/June 1, 2026.*score 9 of 30/)).toBeTruthy();
+    expect(await screen.findByText(/June 20, 2026.*PHQ-9, score 12 of 27/)).toBeTruthy();
+    expect(screen.getByText(/June 1, 2026.*EPDS, score 9 of 30/)).toBeTruthy();
     expect(screen.queryByText(/2026-06-20/)).toBeNull();
     // The scaffold heading is the only "Your check-ins" title on screen.
     expect(screen.getAllByText("Your check-ins")).toHaveLength(1);
 
     // The per-item answers / question text never appear in the history view.
     expect(
-      screen.queryByText(
-        "I have been able to laugh and see the funny side of things",
-      ),
+      screen.queryByText("Little interest or pleasure in doing things"),
     ).toBeNull();
     expect(screen.queryByTestId("screening-question-card")).toBeNull();
   });
@@ -245,7 +246,7 @@ describe("ScreeningScreen", () => {
     });
     await renderScreening(storage);
 
-    await completeWith([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    await completeWith([0, 0, 0, 0, 0, 0, 0, 0, 0]);
 
     expect(await screen.findByTestId("screening-save-error")).toBeTruthy();
   });
@@ -314,7 +315,7 @@ describe("ScreeningScreen", () => {
     });
     await renderScreening(storage);
 
-    await completeWith([0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    await completeWith([0, 0, 0, 0, 0, 0, 0, 0, 1]);
 
     await screen.findByTestId("screening-crisis-support");
     expect(screen.queryByText(/Your support contact:/)).toBeNull();
@@ -414,7 +415,7 @@ describe("ScreeningScreen", () => {
       listScreeningResponses: jest.fn().mockResolvedValue([
         createScreeningResponse({
           date: "2026-06-20",
-          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0],
         }),
       ]),
     });
