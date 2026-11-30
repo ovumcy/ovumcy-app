@@ -171,6 +171,7 @@ export function useBackupSyncScreenController(
     getSubscriptionCopy(language),
   );
   const presentation = buildBackupSyncSetupPresentation({
+    activeSubscription: state.managedPremiumAccess.activeSubscription,
     hasStoredSyncSecrets: state.hasStoredSyncSecrets,
     hasSyncSession: state.hasSyncSession,
     isAuthenticating: connection.isAuthenticatingSync,

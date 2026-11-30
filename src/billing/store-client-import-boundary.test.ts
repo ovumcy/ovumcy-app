@@ -149,8 +149,13 @@ describe("store library import boundary", () => {
       "acknowledge",
       "loadSubscriptionPlans",
       "purchaseSubscription",
+      "switchSubscriptionToYearly",
       "handOffSubscriptionPurchases",
     ]);
+    // The plan change answers an outcome only, never the replaced token.
+    expect(contract).toMatch(
+      /export type StorePlanChangeOutcome = StorePurchaseOutcome \| "not_switchable";/,
+    );
     // The handoff answers counts and a three-way verdict, never the token.
     expect(typeMembers(contract, "StoreHandoffSummary")).toEqual([
       "owed",
@@ -224,22 +229,27 @@ describe("store library import boundary", () => {
       "src/services/pregnancy-purchase-service.ts",
       "src/services/pregnancy-store-entitlement-source.ts",
     ]);
-    // The plan picker reads the plans; the handoff service drives the sheet
-    // and the handoff.
+    // The plan picker and the plan-change control (both in the plan step)
+    // read the plans; the handoff service drives the sheets and the handoff.
     expect(importersOf("cloud-subscription-service")).toEqual([
       "src/services/cloud-purchase-handoff-service.ts",
+      "src/ui/screens/backup-sync/CloudPlanManagement.tsx",
       "src/ui/screens/backup-sync/CloudPlanPicker.tsx",
     ]);
-    // The plan picker, the three handoff triggers (plan check, plan step
-    // open, sign-in) and the owed-handoff launch task.
+    // The plan picker, the plan-change control, the three handoff triggers
+    // (plan check, plan step open, sign-in) and the owed-handoff launch task.
     expect(importersOf("cloud-purchase-handoff-service")).toEqual([
       "src/services/app-launch-tasks.ts",
       "src/services/backup-sync-screen-service.ts",
+      "src/ui/screens/backup-sync/CloudPlanManagement.tsx",
       "src/ui/screens/backup-sync/CloudPlanPicker.tsx",
       "src/ui/screens/backup-sync/useBackupSyncManagedPlan.ts",
       "src/ui/screens/backup-sync/useBackupSyncSessionCore.ts",
     ]);
     expect(importersOf("CloudPlanPicker")).toEqual([
+      "src/ui/screens/backup-sync/SettingsSyncSetupSection.tsx",
+    ]);
+    expect(importersOf("CloudPlanManagement")).toEqual([
       "src/ui/screens/backup-sync/SettingsSyncSetupSection.tsx",
     ]);
     expect(importersOf("pregnancy-store-entitlement-source")).toEqual([

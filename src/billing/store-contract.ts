@@ -63,6 +63,11 @@ export type StoreSubscriptionPurchaseOutcome =
   | StorePurchaseOutcome
   | "already_owned";
 
+// "not_switchable" is a store account holding no purchased cloud subscription
+// the store could replace with the yearly plan: none, a pending one, or one
+// already on the yearly plan. No sheet opened.
+export type StorePlanChangeOutcome = StorePurchaseOutcome | "not_switchable";
+
 // What the handoff callback answers for one purchase. It says nothing else
 // about the purchase: no token, no plan.
 export type StoreHandoffResult = "handed_over" | "refused" | "retry_later";
@@ -121,6 +126,16 @@ export type StoreClient = {
     basePlanId: CloudSubscriptionBasePlanId,
     storeAccountRef: string,
   ): Promise<StoreSubscriptionPurchaseOutcome>;
+  /**
+   * Opens the store's sheet that replaces this store account's purchased
+   * cloud subscription with the yearly plan (`with-time-proration`), naming
+   * `storeAccountRef` like `purchaseSubscription`. The replaced purchase's
+   * token is read and used inside the adapter only. Never acknowledges: the
+   * new purchase is handed over like a first one.
+   */
+  switchSubscriptionToYearly(
+    storeAccountRef: string,
+  ): Promise<StorePlanChangeOutcome>;
   /**
    * Calls `handOff` once per purchased, unacknowledged cloud subscription
    * purchase the store holds, one at a time. Never acknowledges.

@@ -550,6 +550,92 @@ describe("store client (native adapter)", () => {
       );
       expect(mockRequestPurchase).not.toHaveBeenCalled();
     });
+
+    describe("monthly to yearly plan change", () => {
+      const CLOUD = { productId: "ovumcy_cloud", ids: ["ovumcy_cloud"] };
+
+      it("replaces the store's cloud purchase with the yearly plan, time-prorated, under the account reference", async () => {
+        storeReturns([MONTHLY, YEARLY, YEARLY_TRIAL]);
+        mockGetPurchases.mockResolvedValue([
+          rawPurchase(),
+          rawPurchase({ ...CLOUD, isAcknowledgedAndroid: true, currentPlanId: "monthly" }),
+        ]);
+
+        await expect(androidClient().switchSubscriptionToYearly(ACCOUNT_REF)).resolves.toBe(
+          "completed",
+        );
+        expect(mockRequestPurchase.mock.calls).toEqual([
+          [
+            {
+              request: {
+                google: {
+                  skus: ["ovumcy_cloud"],
+                  subscriptionOffers: [
+                    { sku: "ovumcy_cloud", offerToken: "offer-token-yearly-trial" },
+                  ],
+                  obfuscatedAccountId: ACCOUNT_REF,
+                  purchaseToken: TOKEN,
+                  subscriptionProductReplacementParams: {
+                    oldProductId: "ovumcy_cloud",
+                    replacementMode: "with-time-proration",
+                  },
+                },
+              },
+              type: "subs",
+            },
+          ],
+        ]);
+        expect(mockFinish).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["no cloud purchase", [rawPurchase()]],
+        ["a pending cloud purchase", [rawPurchase({ ...CLOUD, purchaseState: "pending" })]],
+        ["a cloud purchase without a token", [rawPurchase({ ...CLOUD, purchaseToken: "" })]],
+        ["a cloud purchase already on the yearly plan", [rawPurchase({ ...CLOUD, currentPlanId: "yearly" })]],
+      ])("opens no sheet for %s", async (_label, purchases) => {
+        storeReturns([YEARLY]);
+        mockGetPurchases.mockResolvedValue(purchases);
+
+        await expect(androidClient().switchSubscriptionToYearly(ACCOUNT_REF)).resolves.toBe(
+          "not_switchable",
+        );
+        expect(mockRequestPurchase).not.toHaveBeenCalled();
+      });
+
+      it("answers the sheet's outcome without the replaced token in any error", async () => {
+        storeReturns([YEARLY]);
+        mockGetPurchases.mockResolvedValue([rawPurchase(CLOUD)]);
+
+        mockRequestPurchase.mockRejectedValueOnce({ code: "user-cancelled" });
+        await expect(androidClient().switchSubscriptionToYearly(ACCOUNT_REF)).resolves.toBe(
+          "cancelled",
+        );
+        mockRequestPurchase.mockRejectedValueOnce({ code: "already-owned" });
+        await expect(androidClient().switchSubscriptionToYearly(ACCOUNT_REF)).resolves.toBe(
+          "not_switchable",
+        );
+        mockRequestPurchase.mockRejectedValueOnce(new Error(`store said ${TOKEN}`));
+        const failure = await androidClient()
+          .switchSubscriptionToYearly(ACCOUNT_REF)
+          .catch((error: unknown) => error);
+        expect(failure).toEqual(new Error("store_unavailable"));
+        expect(String((failure as Error).message)).not.toContain(TOKEN);
+      });
+
+      it("never opens the sheet without an account reference or a yearly plan from the store", async () => {
+        mockGetPurchases.mockResolvedValue([rawPurchase(CLOUD)]);
+        storeReturns([YEARLY]);
+        await expect(androidClient().switchSubscriptionToYearly("")).rejects.toThrow(
+          /^store_unavailable$/,
+        );
+        storeReturns([MONTHLY]);
+        await expect(androidClient().switchSubscriptionToYearly(ACCOUNT_REF)).rejects.toThrow(
+          /^store_unavailable$/,
+        );
+        expect(mockRequestPurchase).not.toHaveBeenCalled();
+      });
+    });
   });
 
   it("exports a default client bound to the running platform", async () => {

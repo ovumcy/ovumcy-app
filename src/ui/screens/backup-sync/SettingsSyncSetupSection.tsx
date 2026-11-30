@@ -26,6 +26,7 @@ import { AppTextInput } from "../../components/AppTextInput";
 import { ChoiceGroup } from "../../components/ChoiceGroup";
 import { FeatureCard } from "../../components/FeatureCard";
 import { OfferCard } from "../../components/OfferCard";
+import { CloudPlanManagement } from "./CloudPlanManagement";
 import { CloudPlanPicker } from "./CloudPlanPicker";
 import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
@@ -621,6 +622,14 @@ export function SettingsSyncSetupSection({
                 initialHandoffStatus={planCheck.status}
                 key={planCheck.generation}
                 onPurchaseCompleted={onRetryPlanCheck}
+              />
+            ) : null}
+            {presentation.storePlanManagement !== null ? (
+              <CloudPlanManagement
+                disabled={presentation.accountActionsDisabled}
+                key={planCheck.generation}
+                mode={presentation.storePlanManagement}
+                onSwitchCompleted={onRetryPlanCheck}
               />
             ) : null}
             <Text style={styles.helperText}>{viewData.planUnavailable}</Text>

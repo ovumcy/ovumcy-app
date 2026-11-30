@@ -21,6 +21,7 @@ import {
   resolveBackupSyncErrorMessage,
   resolveBackupSyncErrorPresentation,
   resolveGuestSessionExpiryNudgeDays,
+  resolveStorePlanManagement,
   revertBackupSyncDraftState,
   shouldRotateManagedRecoveryPhrase,
 } from "./backup-sync-view-service";
@@ -1212,5 +1213,81 @@ describe("managed sync gate from sync_allowed", () => {
     expect(
       resolveBackupSyncConnectedStatusMessage(loadedState(capabilities(true), "unknown"), viewData),
     ).toBe(viewData.status.connected);
+  });
+});
+
+describe("store plan management in the plan step", () => {
+  const subscription = (source: string, billingInterval: string) => ({
+    source,
+    billingInterval,
+  });
+
+  it("offers a monthly Google Play subscriber the switch, and any other Google Play plan the store page", () => {
+    expect(
+      resolveStorePlanManagement(true, "active", subscription("google_play", "month")),
+    ).toBe("switch_to_yearly");
+    expect(
+      resolveStorePlanManagement(true, "active", subscription("google_play", "year")),
+    ).toBe("manage");
+  });
+
+  it.each([
+    ["no managed session", false, "active", subscription("google_play", "month")],
+    ["no active plan", true, "inactive", subscription("google_play", "month")],
+    ["an unconfirmed plan", true, "unknown", subscription("google_play", "month")],
+    ["cached billing truth, which carries no subscription", true, "active", null],
+    ["a plan Google Play does not bill", true, "active", subscription("trial", "month")],
+    ["a manually granted plan", true, "active", subscription("manual_admin", "year")],
+  ] as const)("offers nothing for %s", (_label, withSession, status, active) => {
+    expect(resolveStorePlanManagement(withSession, status, active)).toBeNull();
+  });
+
+  it("reads the subscription only for a managed account with a session", () => {
+    const base = {
+      hasStoredSyncSecrets: true,
+      hasSyncSession: true,
+      isAuthenticating: false,
+      isPreparing: false,
+      isRecovering: false,
+      isRestoring: false,
+      isSyncing: false,
+      locale: "en",
+      managedPlanStatus: "active" as const,
+      notSetLabel: "Not set",
+      syncCapabilities: null,
+      viewData: buildSettingsViewData(new Date(2026, 2, 22), "en").account,
+    };
+    const active = {
+      planCode: "cloud",
+      planName: "Ovumcy Cloud",
+      billingInterval: "month",
+      source: "google_play",
+      status: "active",
+      currency: "EUR",
+      amountMinor: 399,
+      displayAmount: "€3.99",
+      currentPeriodStartsAt: "2026-11-01T00:00:00Z",
+      currentPeriodEndsAt: "2026-12-01T00:00:00Z",
+      cancelAtPeriodEnd: false,
+    };
+    const managed = { ...createDefaultSyncPreferencesRecord(), mode: "managed" as const };
+
+    expect(
+      buildBackupSyncSetupPresentation({
+        ...base,
+        activeSubscription: active,
+        preferences: managed,
+      }).storePlanManagement,
+    ).toBe("switch_to_yearly");
+    expect(
+      buildBackupSyncSetupPresentation({
+        ...base,
+        activeSubscription: active,
+        preferences: { ...managed, mode: "self_hosted" as const },
+      }).storePlanManagement,
+    ).toBeNull();
+    expect(
+      buildBackupSyncSetupPresentation({ ...base, preferences: managed }).storePlanManagement,
+    ).toBeNull();
   });
 });

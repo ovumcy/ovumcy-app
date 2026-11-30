@@ -7,6 +7,7 @@ import {
   type SyncPreferencesRecord,
 } from "../sync/sync-contract";
 import type { SyncDeviceManagementErrorCode } from "../sync/sync-client-service";
+import type { ManagedCloudActiveSubscription } from "../sync/managed-cloud-api-client";
 import type {
   LoadedSettingsState,
   SettingsViewData,
@@ -58,6 +59,7 @@ export type BackupSyncSetupPresentation = {
   // plan banner, or "" when there is no managed subscription to count down.
   planCountdownMessage: string;
   planStepTitle: string;
+  storePlanManagement: StorePlanManagement;
   selectedModeLabel: string;
   shouldShowDisconnectOnly: boolean;
   shouldShowEndpointSummary: boolean;
@@ -214,6 +216,7 @@ export function revertBackupSyncDraftState(
 }
 
 export function buildBackupSyncSetupPresentation({
+  activeSubscription = null,
   hasStoredSyncSecrets,
   hasSyncSession,
   isAuthenticating,
@@ -236,6 +239,7 @@ export function buildBackupSyncSetupPresentation({
   managedRecoveryRotationLabel?: string | null;
   // Set when `shouldBlockManagedRecoveryAction` holds.
   managedRecoveryBlockedHint?: string | null;
+  activeSubscription?: ManagedCloudActiveSubscription | null;
   hasStoredSyncSecrets: boolean;
   hasSyncSession: boolean;
   isAuthenticating: boolean;
@@ -334,6 +338,11 @@ export function buildBackupSyncSetupPresentation({
     planMessage,
     planCountdownMessage: subscriptionCountdownMessage,
     planStepTitle: renumberStepTitle(viewData.planStepTitle, 3),
+    storePlanManagement: resolveStorePlanManagement(
+      isManaged && hasSyncSession,
+      managedPlanStatus,
+      activeSubscription,
+    ),
     selectedModeLabel,
     shouldShowDisconnectOnly:
       !canShowSyncActions && hasStoredSyncSecrets && hasSyncSession,
@@ -345,6 +354,32 @@ export function buildBackupSyncSetupPresentation({
 }
 
 type ManagedPlanStatus = "unknown" | "inactive" | "active";
+
+// What the plan step offers a subscriber whose plan Google Play bills:
+// "switch_to_yearly" (with "Manage subscription") for a monthly plan,
+// "manage" alone otherwise. Only an active plan from a live answer counts;
+// cached billing truth carries no subscription details and offers nothing.
+export type StorePlanManagement = "switch_to_yearly" | "manage" | null;
+
+export function resolveStorePlanManagement(
+  isManagedWithSession: boolean,
+  managedPlanStatus: ManagedPlanStatus,
+  activeSubscription: Pick<
+    ManagedCloudActiveSubscription,
+    "source" | "billingInterval"
+  > | null,
+): StorePlanManagement {
+  if (
+    !isManagedWithSession ||
+    managedPlanStatus !== "active" ||
+    activeSubscription?.source !== "google_play"
+  ) {
+    return null;
+  }
+  return activeSubscription.billingInterval === "month"
+    ? "switch_to_yearly"
+    : "manage";
+}
 
 // The plan copy is reserved for an account the billing snapshot reports
 // without an active plan; an active plan whose server refuses sync gets the

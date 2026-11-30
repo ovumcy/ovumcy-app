@@ -14,5 +14,6 @@ export const storeClient: StoreClient = {
   acknowledge: unavailable,
   loadSubscriptionPlans: unavailable,
   purchaseSubscription: unavailable,
+  switchSubscriptionToYearly: unavailable,
   handOffSubscriptionPurchases: unavailable,
 };
