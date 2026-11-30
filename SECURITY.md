@@ -23,6 +23,19 @@ triage. Please give us reasonable time to remediate before disclosing publicly.
 
 Do not open public GitHub issues for unpatched security vulnerabilities.
 
+## Official Domains
+
+Ovumcy operates only these domains and their subdomains:
+
+- `ovumcy.com` — main site and the self-hosted web tracker
+- `ovumcy.app` — mobile app site
+- `ovumcy.cloud` — Ovumcy Cloud, the managed sync service
+- `ovumcy.org` — permanent (301) redirect to `ovumcy.com`
+
+Source code is published only under https://github.com/ovumcy. Any other
+domain that presents itself as Ovumcy is not operated by Ovumcy: do not enter
+a password or recovery phrase there, and report it to `security@ovumcy.app`.
+
 ## Data Boundary / Threat Model
 
 Ovumcy is a **local-first** reproductive-health app. The phone is the system of
