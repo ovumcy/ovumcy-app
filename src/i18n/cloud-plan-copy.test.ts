@@ -33,6 +33,20 @@ describe("cloud plan copy", () => {
     }
   });
 
+  it.each(LANGUAGES)("says a Google Play payment problem in %s with the day count", (language) => {
+    const copy = getCloudPlanCopy(language);
+
+    for (const text of [copy.paymentProblem, copy.paymentOnHold, copy.fixPaymentLabel]) {
+      expect(text.trim()).not.toBe("");
+    }
+    expect(copy.paymentProblemGrace(1)).toContain("1");
+    expect(copy.paymentProblemGrace(5)).toContain("5");
+    expect(copy.paymentProblemGrace(1)).not.toBe(copy.paymentProblemGrace(5).replace("5", "1"));
+    if (language !== "en") {
+      expect(copy.fixPaymentLabel).not.toBe(getCloudPlanCopy("en").fixPaymentLabel);
+    }
+  });
+
   it("falls back to English for a language it has no copy for", () => {
     expect(getCloudPlanCopy("pt" as InterfaceLanguage)).toBe(getCloudPlanCopy("en"));
   });
