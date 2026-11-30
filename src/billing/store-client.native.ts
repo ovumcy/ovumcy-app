@@ -24,11 +24,15 @@ import {
   CLOUD_SUBSCRIPTION_PRODUCT_ID,
   type CloudSubscriptionBasePlanId,
   type StoreClient,
+  type StoreHandoffCallback,
+  type StoreHandoffResult,
+  type StoreHandoffSummary,
   type StoreProduct,
   type StorePurchase,
   type StorePurchaseOutcome,
   type StorePurchaseState,
   type StoreSubscriptionPlan,
+  type StoreSubscriptionPurchaseOutcome,
 } from "./store-contract";
 
 // A store that does not answer must not hold a screen: the dashboard awaits
@@ -40,6 +44,7 @@ export const STORE_CALL_TIMEOUT_MS = 5_000;
 const NETWORK_CALL_TIMEOUT_FACTOR = 3;
 
 const USER_CANCELLED: `${ErrorCode.UserCancelled}` = "user-cancelled";
+const ALREADY_OWNED: `${ErrorCode.AlreadyOwned}` = "already-owned";
 
 const TIMED_OUT = Symbol("store-call-timed-out");
 
@@ -290,7 +295,13 @@ export function createStoreClient(
     // returned. Like `purchase`, the sheet itself is neither retried nor timed.
     async purchaseSubscription(
       basePlanId: CloudSubscriptionBasePlanId,
-    ): Promise<StorePurchaseOutcome> {
+      storeAccountRef: string,
+    ): Promise<StoreSubscriptionPurchaseOutcome> {
+      // The managed cloud refuses a purchase that names no account reference,
+      // so a sheet without one would only lead to a refund.
+      if (storeAccountRef === "") {
+        throw storeUnavailable();
+      }
       const chosen = (await loadCloudPlans()).find(
         ({ plan }) => plan.basePlanId === basePlanId,
       );
@@ -309,18 +320,64 @@ export function createStoreClient(
                   offerToken: chosen.offerToken,
                 },
               ],
+              obfuscatedAccountId: storeAccountRef,
             },
           },
           type: "subs",
         });
         return "completed";
       } catch (error) {
-        if (errorCodeOf(error) === USER_CANCELLED) {
+        const code = errorCodeOf(error);
+        if (code === USER_CANCELLED) {
           return "cancelled";
+        }
+        if (code === ALREADY_OWNED) {
+          return "already_owned";
         }
         connection = null;
         throw storeUnavailable();
       }
+    },
+
+    // One purchase at a time, so a refusal or a slow answer for one token
+    // never races another. The token goes to the callback and nowhere else:
+    // the summary carries counts only, and a callback that throws is counted,
+    // never rethrown, so its error cannot carry the token out.
+    async handOffSubscriptionPurchases(
+      handOff: StoreHandoffCallback,
+    ): Promise<StoreHandoffSummary> {
+      const purchases = await call(() => getAvailablePurchases());
+      const owed = purchases.filter(
+        (purchase) =>
+          purchase.purchaseState === "purchased" &&
+          !isAcknowledged(purchase) &&
+          productIdsOf(purchase).includes(CLOUD_SUBSCRIPTION_PRODUCT_ID),
+      );
+      const summary: StoreHandoffSummary = {
+        owed: owed.length,
+        handedOver: 0,
+        refused: 0,
+        retryLater: 0,
+      };
+      for (const purchase of owed) {
+        const token = purchase.purchaseToken;
+        let result: StoreHandoffResult = "retry_later";
+        if (typeof token === "string" && token !== "") {
+          try {
+            result = await handOff(token);
+          } catch {
+            result = "retry_later";
+          }
+        }
+        if (result === "handed_over") {
+          summary.handedOver += 1;
+        } else if (result === "refused") {
+          summary.refused += 1;
+        } else {
+          summary.retryLater += 1;
+        }
+      }
+      return summary;
     },
   };
 }

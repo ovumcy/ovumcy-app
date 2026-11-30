@@ -58,6 +58,14 @@ export type ManagedCloudAPIErrorCode =
   | "trial_unavailable"
   // 503 at recovery-key rotation: no sync bridge, nothing was replaced.
   | "sync_not_configured"
+  // Store purchase handoff refusals (POST /account/billing/play/purchases).
+  // 409: the purchase token is bound to another account, or Play still holds
+  // the purchase as pending; 422: Play did not confirm the purchase; 503: the
+  // managed cloud cannot reach Google Play.
+  | "purchase_bound_to_other_account"
+  | "purchase_pending"
+  | "purchase_not_verified"
+  | "billing_provider_unavailable"
   | "network_failed"
   | "invalid_response"
   | "generic";
@@ -174,6 +182,10 @@ export type ManagedCloudBillingSnapshot = {
   // tolerant (mirrors the null-tolerant partner-overview pattern): a missing
   // or malformed offers field yields [], malformed entries are dropped.
   offers: ManagedCloudBillingOffer[];
+  // The managed cloud's opaque per-account reference, passed to the store as
+  // the purchase's account. Accepted only as a UUID, otherwise null; never
+  // derived on the device and never written to the offline-grace cache.
+  storeAccountRef: string | null;
 };
 
 export type ManagedCloudEntitlementToken = {
@@ -317,6 +329,16 @@ export type ManagedCloudAPIClient = {
   >;
   getBillingSnapshot(
     sessionToken: string,
+  ): Promise<
+    | { ok: true; billing: ManagedCloudBillingSnapshot }
+    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+  >;
+  // registerPlayPurchase hands one Google Play subscription purchase token to
+  // the managed cloud, which verifies and acknowledges it and answers with the
+  // billing snapshot. The token goes into the request body only.
+  registerPlayPurchase(
+    sessionToken: string,
+    purchaseToken: string,
   ): Promise<
     | { ok: true; billing: ManagedCloudBillingSnapshot }
     | { ok: false; errorCode: ManagedCloudAPIErrorCode }
@@ -624,6 +646,8 @@ type RawManagedCloudBillingSnapshot = {
   // offers stays `unknown`: the guard never validates it, mapBillingOffers
   // absorbs any malformed shape instead of failing the whole snapshot.
   offers?: unknown;
+  // Validated by mapStoreAccountRef, never by the guard.
+  store_account_ref?: unknown;
 };
 
 type RawManagedCloudEntitlementToken = {
@@ -1034,6 +1058,31 @@ export function createManagedCloudAPIClient(
         },
         isRawManagedCloudBillingSnapshot,
         GRACE_READ,
+      ).then((result) =>
+        result.ok
+          ? { ok: true, billing: mapBillingSnapshot(result.payload) }
+          : { ok: false, errorCode: result.errorCode },
+      );
+    },
+
+    // A write: an unrecognized 5xx stays a transport failure (the purchase may
+    // have been recorded), which the caller retries; the handoff is idempotent
+    // by token.
+    async registerPlayPurchase(sessionToken, purchaseToken) {
+      return requestJSON<RawManagedCloudBillingSnapshot>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/account/billing/play/purchases",
+        {
+          method: "POST",
+          sessionToken,
+          body: {
+            // The only product the handoff takes: CLOUD_SUBSCRIPTION_PRODUCT_ID.
+            product_id: "ovumcy_cloud",
+            purchase_token: purchaseToken,
+          },
+        },
+        isRawManagedCloudBillingSnapshot,
       ).then((result) =>
         result.ok
           ? { ok: true, billing: mapBillingSnapshot(result.payload) }
@@ -1498,6 +1547,10 @@ async function readErrorCode(
       case "totp_secret_failed":
       case "trial_unavailable":
       case "sync_not_configured":
+      case "purchase_bound_to_other_account":
+      case "purchase_pending":
+      case "purchase_not_verified":
+      case "billing_provider_unavailable":
         return payload.error;
       default:
         return unrecognizedErrorCode(response.status, serverFault);
@@ -1957,7 +2010,17 @@ function mapBillingSnapshot(
     },
     activeSubscription: mapActiveSubscription(raw.active_subscription),
     offers: mapBillingOffers(raw.offers),
+    storeAccountRef: mapStoreAccountRef(raw.store_account_ref),
   };
+}
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Only a UUID is passed to the store; anything else (absent from an older
+// server, malformed) reads as "no reference", and no purchase sheet opens.
+function mapStoreAccountRef(raw: unknown): string | null {
+  return typeof raw === "string" && UUID_PATTERN.test(raw) ? raw : null;
 }
 
 // mapBillingOffers is the tolerant boundary for the offers contract: the

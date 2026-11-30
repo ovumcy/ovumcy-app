@@ -2,12 +2,18 @@ import { createDefaultProfileRecord, type ProfileRecord } from "../models/profil
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { STORED_CYCLE_START_REPOINT_TIMEOUT_MS, runAppLaunchTasks } from "./app-launch-tasks";
 import { cleanupStaleExportArtifacts } from "./export-artifact-cleanup";
+import { handOffOwedCloudPurchasesAtLaunch } from "./cloud-purchase-handoff-service";
+import type { SyncSecretStore } from "../security/sync-secret-store";
 
 jest.mock("./export-artifact-cleanup", () => ({
   cleanupStaleExportArtifacts: jest.fn().mockResolvedValue(undefined),
 }));
+jest.mock("./cloud-purchase-handoff-service", () => ({
+  handOffOwedCloudPurchasesAtLaunch: jest.fn().mockResolvedValue(undefined),
+}));
 
 const mockCleanup = jest.mocked(cleanupStaleExportArtifacts);
+const mockLaunchHandoff = jest.mocked(handOffOwedCloudPurchasesAtLaunch);
 
 function createScheduler() {
   return { sync: jest.fn().mockResolvedValue("scheduled") };
@@ -17,6 +23,7 @@ describe("runAppLaunchTasks", () => {
   beforeEach(() => {
     mockCleanup.mockReset();
     mockCleanup.mockResolvedValue(undefined);
+    mockLaunchHandoff.mockClear();
   });
 
   it("sweeps stale export artifacts and rebuilds the reminder schedule once", async () => {
@@ -154,5 +161,46 @@ describe("runAppLaunchTasks", () => {
 
     expect(mockCleanup).toHaveBeenCalledTimes(1);
     expect(scheduler.sync).not.toHaveBeenCalled();
+  });
+
+  it("runs the owed-handoff check after the rebuild under the secret store", async () => {
+    const scheduler = createScheduler();
+    const storage = createLocalAppStorageMock({
+      readProfileRecord: jest.fn().mockResolvedValue({ languageOverride: "en" }),
+    });
+    const secretStore = { readSyncSecrets: jest.fn() } as unknown as SyncSecretStore;
+
+    await runAppLaunchTasks(storage, scheduler, undefined, secretStore);
+
+    expect(mockLaunchHandoff).toHaveBeenCalledTimes(1);
+    expect(mockLaunchHandoff).toHaveBeenCalledWith({ storage, secretStore });
+    expect(mockLaunchHandoff.mock.invocationCallOrder[0]).toBeGreaterThan(
+      scheduler.sync.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("still runs the owed-handoff check when the rebuild fails", async () => {
+    const scheduler = { sync: jest.fn().mockRejectedValue(new Error("scheduler down")) };
+    const storage = createLocalAppStorageMock({
+      readProfileRecord: jest.fn().mockResolvedValue({
+        dailyLogReminderEnabled: true,
+        languageOverride: "en",
+      }),
+    });
+    const secretStore = { readSyncSecrets: jest.fn() } as unknown as SyncSecretStore;
+
+    await runAppLaunchTasks(storage, scheduler, undefined, secretStore).catch(() => undefined);
+
+    expect(mockLaunchHandoff).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs no handoff check without a secret store", async () => {
+    const storage = createLocalAppStorageMock({
+      readProfileRecord: jest.fn().mockResolvedValue({ languageOverride: "en" }),
+    });
+
+    await runAppLaunchTasks(storage, createScheduler());
+
+    expect(mockLaunchHandoff).not.toHaveBeenCalled();
   });
 });

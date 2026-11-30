@@ -1,32 +1,48 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { getCloudPlanCopy } from "../../../i18n/cloud-plan-copy";
-import {
-  loadCloudSubscriptionPlans,
-  purchaseCloudSubscription,
-} from "../../../services/cloud-subscription-service";
+import type { SyncSecretStore } from "../../../security/sync-secret-store";
+import { purchaseCloudSubscription } from "../../../services/cloud-purchase-handoff-service";
+import { loadCloudSubscriptionPlans } from "../../../services/cloud-subscription-service";
+import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
 import { CloudPlanPicker } from "./CloudPlanPicker";
 
 jest.mock("../../../services/cloud-subscription-service", () => ({
   ...jest.requireActual("../../../services/cloud-subscription-service"),
   loadCloudSubscriptionPlans: jest.fn(),
+}));
+jest.mock("../../../services/cloud-purchase-handoff-service", () => ({
+  ...jest.requireActual("../../../services/cloud-purchase-handoff-service"),
   purchaseCloudSubscription: jest.fn(),
 }));
 
 const mockLoadPlans = jest.mocked(loadCloudSubscriptionPlans);
 const mockPurchase = jest.mocked(purchaseCloudSubscription);
 const copy = getCloudPlanCopy("en");
+const storage = { name: "storage" } as unknown as LocalAppStorage;
+const syncSecretStore = { name: "secrets" } as unknown as SyncSecretStore;
 
-async function renderPicker() {
-  const onPurchaseCompleted = jest.fn();
+async function renderPicker(
+  onPurchaseCompleted: jest.Mock = jest.fn(),
+  initialHandoffStatus?: unknown,
+) {
   await render(
     <AppPreferencesTestProvider languageOverride="en">
-      <CloudPlanPicker onPurchaseCompleted={onPurchaseCompleted} />
+      <CloudPlanPicker
+        initialHandoffStatus={initialHandoffStatus}
+        onPurchaseCompleted={onPurchaseCompleted}
+        storage={storage}
+        syncSecretStore={syncSecretStore}
+      />
     </AppPreferencesTestProvider>,
   );
   await act(async () => {});
   return { onPurchaseCompleted };
+}
+
+function isDisabled(testID: string): boolean {
+  return screen.getByTestId(testID).props.accessibilityState.disabled === true;
 }
 
 describe("CloudPlanPicker", () => {
@@ -156,9 +172,89 @@ describe("CloudPlanPicker", () => {
       await fireEvent.press(screen.getByTestId("settings-sync-cloud-plan-yearly"));
     });
 
-    expect(mockPurchase).toHaveBeenCalledWith("yearly");
+    expect(mockPurchase).toHaveBeenCalledWith("yearly", {
+      storage,
+      secretStore: syncSecretStore,
+    });
     expect(onPurchaseCompleted).toHaveBeenCalledTimes(1);
     expect(screen.getByText(copy.purchaseCompleted)).toBeTruthy();
+  });
+
+  it("keeps the plan buttons disabled after a completed sheet until a plan check", async () => {
+    mockLoadPlans.mockResolvedValue([
+      { basePlanId: "monthly", displayPrice: "€3.99", freeTrial: false },
+      { basePlanId: "yearly", displayPrice: "€34.99", freeTrial: false },
+    ]);
+    mockPurchase.mockResolvedValue("completed");
+    await renderPicker(jest.fn().mockResolvedValue("retry_later"));
+    expect(isDisabled("settings-sync-cloud-plan-monthly")).toBe(false);
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("settings-sync-cloud-plan-monthly"));
+    });
+
+    expect(isDisabled("settings-sync-cloud-plan-monthly")).toBe(true);
+    expect(isDisabled("settings-sync-cloud-plan-yearly")).toBe(true);
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("settings-sync-cloud-plan-yearly"));
+    });
+    expect(mockPurchase).toHaveBeenCalledTimes(1);
+  });
+
+  it("points at a plan check when the store says the plan is already owned", async () => {
+    mockLoadPlans.mockResolvedValue([
+      { basePlanId: "yearly", displayPrice: "€34.99", freeTrial: false },
+    ]);
+    mockPurchase.mockResolvedValue("already_owned");
+    const { onPurchaseCompleted } = await renderPicker();
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("settings-sync-cloud-plan-yearly"));
+    });
+
+    expect(screen.getByText(copy.alreadyOwned)).toBeTruthy();
+    expect(onPurchaseCompleted).not.toHaveBeenCalled();
+  });
+
+  it("reports an unconfirmed account instead of opening the sheet", async () => {
+    mockLoadPlans.mockResolvedValue([
+      { basePlanId: "yearly", displayPrice: "€34.99", freeTrial: false },
+    ]);
+    mockPurchase.mockResolvedValue("account_unconfirmed");
+    const { onPurchaseCompleted } = await renderPicker();
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("settings-sync-cloud-plan-yearly"));
+    });
+
+    expect(screen.getByText(copy.accountUnconfirmed)).toBeTruthy();
+    expect(onPurchaseCompleted).not.toHaveBeenCalled();
+    expect(isDisabled("settings-sync-cloud-plan-yearly")).toBe(false);
+  });
+
+  it("reports a purchase bound to another account after the handoff of a completed sheet", async () => {
+    mockLoadPlans.mockResolvedValue([
+      { basePlanId: "yearly", displayPrice: "€34.99", freeTrial: false },
+    ]);
+    mockPurchase.mockResolvedValue("completed");
+    await renderPicker(jest.fn().mockResolvedValue("bound_to_other_account"));
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("settings-sync-cloud-plan-yearly"));
+    });
+
+    expect(screen.getByText(copy.boundToOtherAccount)).toBeTruthy();
+    expect(screen.queryByText(copy.purchaseCompleted)).toBeNull();
+  });
+
+  it("reports a purchase bound to another account from the plan check that mounted it", async () => {
+    mockLoadPlans.mockResolvedValue([
+      { basePlanId: "yearly", displayPrice: "€34.99", freeTrial: false },
+    ]);
+
+    await renderPicker(jest.fn(), "bound_to_other_account");
+
+    expect(screen.getByText(copy.boundToOtherAccount)).toBeTruthy();
   });
 
   it("says nothing on a cancelled sheet and reports an unavailable store", async () => {

@@ -23,6 +23,10 @@ import {
 } from "../../../services/managed-partner-share-service";
 import { syncManagedPartnerSharedProjections } from "../../../services/managed-partner-share-sync-service";
 import { loadManagedPremiumFeatures } from "../../../services/managed-premium-features-service";
+import {
+  handOffCloudPurchases,
+  type CloudPurchaseHandoffStatus,
+} from "../../../services/cloud-purchase-handoff-service";
 import { readDismissedBillingOfferIDs } from "../../../services/offers-service";
 import {
   saveBackupSyncDraft,
@@ -412,6 +416,14 @@ export function useBackupSyncSessionCore({
           }
         }
 
+        // Opening the plan step is a plan check: a store purchase still owed
+        // is handed over. The screen never waits on the store; a handoff that
+        // lands reloads the settings state below, after the first render.
+        // Never throws.
+        const handoff = handOffCloudPurchases({
+          storage,
+          secretStore: syncSecretStore,
+        });
         const loadedState = await loadSettingsScreenState(
           storage,
           syncSecretStore,
@@ -451,6 +463,28 @@ export function useBackupSyncSessionCore({
         // Asked only after the screen renders: the dialog is part of it.
         if (partnerState.needsPartnerShareConsent) {
           void askPartnerShareConsentRef.current(loadedState);
+        }
+        void reloadAfterHandoff(handoff);
+      }
+
+      // Premium follows only the snapshot read after a completed handoff.
+      async function reloadAfterHandoff(
+        handoff: Promise<CloudPurchaseHandoffStatus>,
+      ) {
+        if ((await handoff) !== "handed_over" || !isMounted) {
+          return;
+        }
+        try {
+          const reloadedState = await loadSettingsScreenState(
+            storage,
+            syncSecretStore,
+            effectiveNow,
+          );
+          if (isMounted) {
+            setState(reloadedState);
+          }
+        } catch {
+          // The state already shown stands; the next plan check re-reads.
         }
       }
 

@@ -7,6 +7,7 @@ import { appStorage } from "../src/services/app-bootstrap-service";
 import { runAppLaunchTasks } from "../src/services/app-launch-tasks";
 import { createPlatformLocalReminderScheduler } from "../src/services/platform-local-reminder-scheduler";
 import { useAppScreenProtection } from "../src/security/app-screen-protection";
+import { syncSecretStore } from "../src/sync/app-sync-service";
 import { ConfirmDialogProvider } from "../src/ui/confirm/ConfirmDialogProvider";
 import {
   AppPreferencesProvider,
@@ -26,6 +27,7 @@ export default function RootLayout() {
       appStorage,
       createPlatformLocalReminderScheduler(),
       () => setProfileSettled(true),
+      syncSecretStore,
     ).catch(() => {
       // The profile gate is opened before the rebuild, which is best effort.
     });

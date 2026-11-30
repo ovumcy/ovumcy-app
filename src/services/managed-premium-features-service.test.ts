@@ -128,6 +128,27 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+describe("normalizeManagedBillingCacheRecord — handoff-owed mark", () => {
+  it("keeps the mark only as a literal true, and nothing beside it", () => {
+    expect(
+      normalizeManagedBillingCacheRecord({
+        snapshot: null,
+        dismissedOfferIDs: [],
+        cloudPurchaseHandoffOwed: true,
+      }),
+    ).toEqual({ snapshot: null, dismissedOfferIDs: [], cloudPurchaseHandoffOwed: true });
+    for (const value of ["true", 1, false, null, { token: "x" }]) {
+      expect(
+        normalizeManagedBillingCacheRecord({
+          snapshot: null,
+          dismissedOfferIDs: [],
+          cloudPurchaseHandoffOwed: value,
+        } as never),
+      ).not.toHaveProperty("cloudPurchaseHandoffOwed");
+    }
+  });
+});
+
 describe("loadManagedBillingSnapshot — dead refresh chain", () => {
   it("serves nothing, not even the offline-grace cache, once the session is gone", async () => {
     // An access session past its expiry with a refresh token beside it: the
@@ -498,6 +519,47 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
     });
   });
 
+  it("never writes the store account reference to the offline-grace cache", async () => {
+    const storeAccountRef = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    global.fetch = jest.fn(async () =>
+      jsonResponse({ has_active_plan: false, store_account_ref: storeAccountRef }),
+    ) as unknown as typeof fetch;
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock(MANAGED_SECRETS);
+
+    const live = await loadManagedBillingSnapshotWithSource(
+      storage,
+      secretStore,
+      "managed",
+      undefined,
+      CACHE_NOW,
+    );
+
+    expect(live?.source).toBe("live");
+    expect(live?.billing.storeAccountRef).toBe(storeAccountRef);
+    expect(storage.writeManagedBillingCacheRecord).toHaveBeenCalledTimes(1);
+    expect(
+      JSON.stringify(jest.mocked(storage.writeManagedBillingCacheRecord).mock.calls),
+    ).not.toContain(storeAccountRef);
+
+    // A cached read carries no reference, so no purchase sheet opens on it.
+    mockFailedBillingFetch();
+    const cachedStorage = createLocalAppStorageMock({
+      readManagedBillingCacheRecord: jest
+        .fn()
+        .mockResolvedValue(cachedRecord(FRESH_FETCHED_AT)),
+    });
+    const cached = await loadManagedBillingSnapshotWithSource(
+      cachedStorage,
+      secretStore,
+      "managed",
+      undefined,
+      CACHE_NOW,
+    );
+    expect(cached?.source).toBe("cache");
+    expect(cached?.billing.storeAccountRef).toBeNull();
+  });
+
   it("serves the cached snapshot within the 72h TTL when the billing fetch fails", async () => {
     mockFailedBillingFetch();
     const storage = createLocalAppStorageMock({
@@ -525,6 +587,7 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
       // Server-driven display state fails closed on cached truth.
       activeSubscription: null,
       offers: [],
+      storeAccountRef: null,
     });
   });
 

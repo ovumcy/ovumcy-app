@@ -1,9 +1,11 @@
 import type { StoreClient } from "../billing/store-contract";
 import {
   CLOUD_SUBSCRIPTION_PURCHASE_ENABLED,
+  cloudSubscriptionStore,
   loadCloudSubscriptionPlans,
-  purchaseCloudSubscription,
 } from "./cloud-subscription-service";
+
+jest.mock("../billing/store-client", () => ({ storeClient: { supported: false } }));
 
 function createClient(overrides: Partial<StoreClient> = {}) {
   return {
@@ -18,65 +20,68 @@ function createClient(overrides: Partial<StoreClient> = {}) {
         { basePlanId: "yearly", displayPrice: "€34.99", freeTrial: true },
       ]),
     purchaseSubscription: jest.fn().mockResolvedValue("completed"),
+    handOffSubscriptionPurchases: jest
+      .fn()
+      .mockResolvedValue({ owed: 0, handedOver: 0, refused: 0, retryLater: 0 }),
     ...overrides,
-  };
+  } satisfies StoreClient;
 }
 
 describe("cloud subscription service", () => {
-  it("contacts no store while the purchase affordance is switched off", async () => {
-    expect(CLOUD_SUBSCRIPTION_PURCHASE_ENABLED).toBe(false);
-    const client = createClient();
-
-    await expect(loadCloudSubscriptionPlans({ client })).resolves.toEqual([]);
-    await expect(purchaseCloudSubscription("yearly", { client })).resolves.toBe(
-      "unavailable",
-    );
-    await expect(purchaseCloudSubscription("monthly")).resolves.toBe("unavailable");
-    for (const call of Object.values(client)) {
-      if (typeof call === "function") {
-        expect(call).not.toHaveBeenCalled();
-      }
-    }
+  it("is switched on", () => {
+    expect(CLOUD_SUBSCRIPTION_PURCHASE_ENABLED).toBe(true);
   });
 
-  it("offers nothing and buys nothing where the build has no store", async () => {
+  it("contacts no store while the purchase affordance is switched off", async () => {
+    const client = createClient();
+
+    await expect(loadCloudSubscriptionPlans({ client, enabled: false })).resolves.toEqual([]);
+    expect(cloudSubscriptionStore({ client, enabled: false })).toBeNull();
+    expect(client.loadSubscriptionPlans).not.toHaveBeenCalled();
+  });
+
+  it("contacts nothing where the build has no store", async () => {
     const client = createClient({ supported: false });
 
-    await expect(
-      loadCloudSubscriptionPlans({ client, enabled: true }),
-    ).resolves.toEqual([]);
-    await expect(
-      purchaseCloudSubscription("monthly", { client, enabled: true }),
-    ).resolves.toBe("unavailable");
+    await expect(loadCloudSubscriptionPlans({ client })).resolves.toEqual([]);
+    expect(cloudSubscriptionStore({ client })).toBeNull();
     expect(client.loadSubscriptionPlans).not.toHaveBeenCalled();
-    expect(client.purchaseSubscription).not.toHaveBeenCalled();
   });
 
-  it("passes the store's plans and sheet outcome through once switched on", async () => {
-    const client = createClient();
-
-    await expect(
-      loadCloudSubscriptionPlans({ client, enabled: true }),
-    ).resolves.toEqual([
-      { basePlanId: "yearly", displayPrice: "€34.99", freeTrial: true },
-    ]);
-    await expect(
-      purchaseCloudSubscription("yearly", { client, enabled: true }),
-    ).resolves.toBe("completed");
-    expect(client.purchaseSubscription).toHaveBeenCalledWith("yearly");
+  it("uses the app's own store when none is passed", async () => {
+    // The app's store in this test is a build without one.
+    expect(cloudSubscriptionStore()).toBeNull();
+    await expect(loadCloudSubscriptionPlans()).resolves.toEqual([]);
   });
 
   it("fails closed when the store errors", async () => {
     const client = createClient({
       loadSubscriptionPlans: jest.fn().mockRejectedValue(new Error("store_unavailable")),
-      purchaseSubscription: jest.fn().mockRejectedValue(new Error("store_unavailable")),
     });
 
-    await expect(
-      loadCloudSubscriptionPlans({ client, enabled: true }),
-    ).resolves.toEqual([]);
-    await expect(
-      purchaseCloudSubscription("yearly", { client, enabled: true }),
-    ).resolves.toBe("unavailable");
+    await expect(loadCloudSubscriptionPlans({ client })).resolves.toEqual([]);
+  });
+
+  it("returns the store's plans", async () => {
+    await expect(loadCloudSubscriptionPlans({ client: createClient() })).resolves.toEqual([
+      { basePlanId: "yearly", displayPrice: "€34.99", freeTrial: true },
+    ]);
+  });
+
+  it("hands the handoff service only the two subscription operations", async () => {
+    const client = createClient();
+    const store = cloudSubscriptionStore({ client });
+    const handOff = jest.fn();
+
+    expect(Object.keys(store ?? {}).sort()).toEqual([
+      "handOffSubscriptionPurchases",
+      "purchaseSubscription",
+    ]);
+    await expect(store?.purchaseSubscription("monthly", "ref")).resolves.toBe("completed");
+    await store?.handOffSubscriptionPurchases(handOff);
+    expect(client.purchaseSubscription).toHaveBeenCalledWith("monthly", "ref");
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledWith(handOff);
+    expect(client.purchase).not.toHaveBeenCalled();
+    expect(client.acknowledge).not.toHaveBeenCalled();
   });
 });

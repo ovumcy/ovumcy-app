@@ -22,6 +22,7 @@ function createClient(overrides: Partial<MockStoreClient> = {}): MockStoreClient
     acknowledge: jest.fn().mockResolvedValue(undefined),
     loadSubscriptionPlans: jest.fn(),
     purchaseSubscription: jest.fn(),
+    handOffSubscriptionPurchases: jest.fn(),
     ...overrides,
   };
 }
@@ -50,6 +51,7 @@ describe("purchasePregnancyModule", () => {
     // The contract has no consume operation at all.
     expect(Object.keys(client).sort()).toEqual([
       "acknowledge",
+      "handOffSubscriptionPurchases",
       "listPurchases",
       "loadProduct",
       "loadSubscriptionPlans",

@@ -127,6 +127,7 @@ describe("managed-cloud-api-client", () => {
         },
         activeSubscription: null,
         offers: [],
+        storeAccountRef: null,
       },
     });
 
@@ -261,6 +262,68 @@ describe("managed-cloud-api-client", () => {
     expect(missing.ok && missing.billing.offers).toEqual([]);
     const invalid = await client.getBillingSnapshot("managed-session-1");
     expect(invalid.ok && invalid.billing.offers).toEqual([]);
+  });
+
+  it.each([
+    ["a lowercase UUID", "0f8fad5b-d9cb-469f-a165-70867728950e", "0f8fad5b-d9cb-469f-a165-70867728950e"],
+    ["an uppercase UUID", "0F8FAD5B-D9CB-469F-A165-70867728950E", "0F8FAD5B-D9CB-469F-A165-70867728950E"],
+    ["a login", "owner@example.com", null],
+    ["an internal account id", "acct-test-0001", null],
+    ["a UUID with a trailing newline", "0f8fad5b-d9cb-469f-a165-70867728950e\n", null],
+    ["a braced UUID", "{0f8fad5b-d9cb-469f-a165-70867728950e}", null],
+    ["an empty string", "", null],
+    ["a number", 42, null],
+    ["null", null, null],
+  ])("accepts store_account_ref only as a UUID: %s", async (_name, raw, expected) => {
+    const fetch = jest.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify({ has_active_plan: false, store_account_ref: raw }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8091",
+      fetch as unknown as typeof global.fetch,
+    );
+
+    const result = await client.getBillingSnapshot("managed-session-1");
+    expect(result.ok && result.billing.storeAccountRef).toBe(expected);
+  });
+
+  it("hands a Play purchase over in the request body and maps the answering snapshot", async () => {
+    const fetch = jest
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ has_active_plan: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "purchase_bound_to_other_account" }), {
+          status: 409,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8091",
+      fetch as unknown as typeof global.fetch,
+    );
+
+    const handed = await client.registerPlayPurchase("managed-session-1", "play-token");
+    expect(handed.ok && handed.billing.hasActivePlan).toBe(true);
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:8091/account/billing/play/purchases");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({
+      product_id: "ovumcy_cloud",
+      purchase_token: "play-token",
+    });
+    expect(url).not.toContain("play-token");
+
+    await expect(
+      client.registerPlayPurchase("managed-session-1", "play-token"),
+    ).resolves.toEqual({ ok: false, errorCode: "purchase_bound_to_other_account" });
   });
 
   it("ignores a billing_management block an older server still sends", async () => {

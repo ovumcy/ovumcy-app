@@ -2,6 +2,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Platform } from "react-native";
 
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
+import { getCloudPlanCopy } from "../../../i18n/cloud-plan-copy";
+import * as cloudPurchaseHandoffService from "../../../services/cloud-purchase-handoff-service";
+import * as cloudSubscriptionService from "../../../services/cloud-subscription-service";
 import type { ResolvedBillingOffer } from "../../../services/offers-service";
 import { buildBackupSyncSetupPresentation } from "../../../services/backup-sync-view-service";
 import { buildSettingsViewData } from "../../../services/settings-view-service";
@@ -281,6 +284,67 @@ describe("SettingsSyncSetupSection", () => {
     const retry = await screen.findByTestId("settings-sync-plan-retry-button");
     await fireEvent.press(retry);
     expect(onRetryPlanCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it("reloads and re-enables the plans on Check plan again, showing that check's handoff answer", async () => {
+    const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
+    const props = createBaseProps(viewData);
+    const loadPlans = jest
+      .spyOn(cloudSubscriptionService, "loadCloudSubscriptionPlans")
+      .mockResolvedValue([{ basePlanId: "yearly", displayPrice: "€34.99", freeTrial: false }]);
+    const purchase = jest
+      .spyOn(cloudPurchaseHandoffService, "purchaseCloudSubscription")
+      .mockResolvedValue("completed");
+    const onRetryPlanCheck = jest
+      .fn()
+      .mockResolvedValueOnce("retry_later")
+      .mockResolvedValueOnce("bound_to_other_account");
+
+    await render(
+      <AppPreferencesTestProvider languageOverride="en">
+        <SettingsSyncSetupSection
+          {...props}
+          hasStoredSyncSecrets
+          hasSyncSession
+          onRetryPlanCheck={onRetryPlanCheck}
+          presentation={buildBackupSyncSetupPresentation({
+            hasStoredSyncSecrets: true,
+            hasSyncSession: true,
+            isAuthenticating: false,
+            isPreparing: false,
+            isRecovering: false,
+            isRestoring: false,
+            isSyncing: false,
+            locale: "en",
+            managedPlanStatus: "inactive",
+            notSetLabel: "Not set",
+            preferences: { ...props.preferences, mode: "managed" },
+            syncCapabilities: null,
+            viewData,
+          })}
+        />
+      </AppPreferencesTestProvider>,
+    );
+    const yearly = () => screen.getByTestId("settings-sync-cloud-plan-yearly");
+    await screen.findByTestId("settings-sync-cloud-plan-yearly");
+
+    await act(async () => {
+      await fireEvent.press(yearly());
+    });
+    expect(purchase).toHaveBeenCalledTimes(1);
+    expect(onRetryPlanCheck).toHaveBeenCalledTimes(1);
+    expect(yearly().props.accessibilityState.disabled).toBe(true);
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("settings-sync-plan-retry-button"));
+    });
+
+    expect(onRetryPlanCheck).toHaveBeenCalledTimes(2);
+    expect(loadPlans).toHaveBeenCalledTimes(2);
+    expect(yearly().props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByText(getCloudPlanCopy("en").boundToOtherAccount)).toBeTruthy();
+    loadPlans.mockRestore();
+    purchase.mockRestore();
   });
 
   it("shows the recovery phrase without enabling direct text selection", async () => {

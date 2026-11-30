@@ -1,3 +1,7 @@
+import {
+  handOffCloudPurchases,
+  type CloudPurchaseHandoffStatus,
+} from "../../../services/cloud-purchase-handoff-service";
 import { loadSettingsScreenState } from "../../../services/settings-state-service";
 import {
   dismissBillingOffer,
@@ -24,8 +28,14 @@ export function useBackupSyncManagedPlan(core: BackupSyncSessionCore) {
 
   // Re-fetches the managed billing snapshot on demand so the owner can recover
   // from a transient "could not confirm plan" state without leaving the screen.
-  async function handleRetryPlanCheck() {
+  // Every plan check first hands any store purchase still owed to the managed
+  // cloud; premium follows only the snapshot read after it.
+  async function handleRetryPlanCheck(): Promise<CloudPurchaseHandoffStatus> {
     resetFeedbackMessages();
+    const handoff = await handOffCloudPurchases({
+      storage,
+      secretStore: syncSecretStore,
+    });
     const refreshed = await loadSettingsScreenState(
       storage,
       syncSecretStore,
@@ -33,6 +43,7 @@ export function useBackupSyncManagedPlan(core: BackupSyncSessionCore) {
     );
     setState(refreshed);
     await reloadPartnerAccess(refreshed);
+    return handoff;
   }
 
   async function handleDismissOffer(offerID: string) {

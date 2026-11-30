@@ -19,6 +19,7 @@ const mockRequestPurchase = jest.mocked(requestPurchase);
 const mockFinish = jest.mocked(finishTransaction);
 
 const TOKEN = "play-purchase-token-do-not-leak";
+const ACCOUNT_REF = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
 type RawPurchase = Awaited<ReturnType<typeof getAvailablePurchases>>[number];
 
@@ -474,8 +475,8 @@ describe("store client (native adapter)", () => {
       storeReturns([MONTHLY, MONTHLY_TRIAL, YEARLY]);
       const client = androidClient();
 
-      await expect(client.purchaseSubscription("monthly")).resolves.toBe("completed");
-      await expect(client.purchaseSubscription("yearly")).resolves.toBe("completed");
+      await expect(client.purchaseSubscription("monthly", ACCOUNT_REF)).resolves.toBe("completed");
+      await expect(client.purchaseSubscription("yearly", ACCOUNT_REF)).resolves.toBe("completed");
 
       expect(mockRequestPurchase.mock.calls).toEqual([
         [
@@ -486,6 +487,7 @@ describe("store client (native adapter)", () => {
                 subscriptionOffers: [
                   { sku: "ovumcy_cloud", offerToken: "offer-token-monthly-trial" },
                 ],
+                obfuscatedAccountId: ACCOUNT_REF,
               },
             },
             type: "subs",
@@ -499,6 +501,7 @@ describe("store client (native adapter)", () => {
                 subscriptionOffers: [
                   { sku: "ovumcy_cloud", offerToken: "offer-token-yearly" },
                 ],
+                obfuscatedAccountId: ACCOUNT_REF,
               },
             },
             type: "subs",
@@ -511,7 +514,7 @@ describe("store client (native adapter)", () => {
     it("never opens the sheet for a base plan the store does not return", async () => {
       storeReturns([MONTHLY]);
 
-      await expect(androidClient().purchaseSubscription("yearly")).rejects.toThrow(
+      await expect(androidClient().purchaseSubscription("yearly", ACCOUNT_REF)).rejects.toThrow(
         /^store_unavailable$/,
       );
       expect(mockRequestPurchase).not.toHaveBeenCalled();
@@ -520,14 +523,32 @@ describe("store client (native adapter)", () => {
     it("reports a cancelled subscription sheet as cancelled and a failed one as store unavailable", async () => {
       storeReturns([YEARLY]);
       mockRequestPurchase.mockRejectedValueOnce({ code: "user-cancelled" });
-      await expect(androidClient().purchaseSubscription("yearly")).resolves.toBe(
+      await expect(androidClient().purchaseSubscription("yearly", ACCOUNT_REF)).resolves.toBe(
         "cancelled",
       );
 
       mockRequestPurchase.mockRejectedValueOnce(new Error("debug text from the store"));
-      await expect(androidClient().purchaseSubscription("yearly")).rejects.toThrow(
+      await expect(androidClient().purchaseSubscription("yearly", ACCOUNT_REF)).rejects.toThrow(
         /^store_unavailable$/,
       );
+    });
+
+    it("reports the store's already-owned refusal as already owned, not as a failure", async () => {
+      storeReturns([YEARLY]);
+      mockRequestPurchase.mockRejectedValueOnce({ code: "already-owned" });
+
+      await expect(androidClient().purchaseSubscription("yearly", ACCOUNT_REF)).resolves.toBe(
+        "already_owned",
+      );
+    });
+
+    it("never opens the sheet without an account reference", async () => {
+      storeReturns([YEARLY]);
+
+      await expect(androidClient().purchaseSubscription("yearly", "")).rejects.toThrow(
+        /^store_unavailable$/,
+      );
+      expect(mockRequestPurchase).not.toHaveBeenCalled();
     });
   });
 
@@ -536,5 +557,63 @@ describe("store client (native adapter)", () => {
     await expect(storeClient.listPurchases()).rejects.toThrow(
       /^store_unavailable$/,
     );
+  });
+});
+
+describe("store client: cloud subscription handoff", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockInit.mockResolvedValue(true);
+  });
+
+  function cloudPurchase(overrides: Record<string, unknown> = {}) {
+    return {
+      productId: "ovumcy_cloud",
+      ids: ["ovumcy_cloud"],
+      purchaseState: "purchased",
+      isAcknowledgedAndroid: false,
+      purchaseToken: TOKEN,
+      ...overrides,
+    } as never;
+  }
+
+  it("calls the callback once per purchased, unacknowledged cloud purchase and returns counts only", async () => {
+    mockGetPurchases.mockResolvedValue([
+      cloudPurchase(),
+      cloudPurchase({ purchaseToken: "second", purchaseState: "pending" }),
+      cloudPurchase({ purchaseToken: "third", isAcknowledgedAndroid: true }),
+      cloudPurchase({ purchaseToken: "fourth", productId: "pregnancy_module", ids: ["pregnancy_module"] }),
+    ]);
+    const handOff = jest.fn().mockResolvedValue("handed_over");
+
+    const summary = await createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff);
+
+    expect(handOff.mock.calls).toEqual([[TOKEN]]);
+    expect(summary).toEqual({ owed: 1, handedOver: 1, refused: 0, retryLater: 0 });
+    expect(JSON.stringify(summary)).not.toContain(TOKEN);
+    expect(mockFinish).not.toHaveBeenCalled();
+  });
+
+  it("counts a throwing callback as retry later and never rethrows its error", async () => {
+    mockGetPurchases.mockResolvedValue([cloudPurchase()]);
+    const handOff = jest.fn().mockRejectedValue(new Error(TOKEN));
+
+    await expect(
+      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff),
+    ).resolves.toEqual({ owed: 1, handedOver: 0, refused: 0, retryLater: 1 });
+  });
+
+  it("counts refusals, and a purchase the store gives no token for, without calling back for it", async () => {
+    mockGetPurchases.mockResolvedValue([
+      cloudPurchase(),
+      cloudPurchase({ purchaseToken: undefined }),
+      cloudPurchase({ purchaseToken: "" }),
+    ]);
+    const handOff = jest.fn().mockResolvedValue("refused");
+
+    await expect(
+      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff),
+    ).resolves.toEqual({ owed: 3, handedOver: 0, refused: 1, retryLater: 2 });
+    expect(handOff.mock.calls).toEqual([[TOKEN]]);
   });
 });

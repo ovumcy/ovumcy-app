@@ -17,6 +17,7 @@ function clientWith(
     acknowledge: jest.fn().mockResolvedValue(undefined),
     loadSubscriptionPlans: jest.fn(),
     purchaseSubscription: jest.fn(),
+    handOffSubscriptionPurchases: jest.fn(),
   };
 }
 
