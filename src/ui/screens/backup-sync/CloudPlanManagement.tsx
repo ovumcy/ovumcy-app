@@ -73,7 +73,16 @@ export function CloudPlanManagement({
   }, [mode, storeAvailable]);
 
   if (!storeAvailable) {
-    return null;
+    // No Play page to lead to here, but the payment problem is still said.
+    return mode === "fix_payment" ? (
+      <View style={styles.container} testID="settings-sync-cloud-plan-management">
+        <StatusBanner
+          message={describePaymentProblem(copy, paymentProblem)}
+          testID="settings-sync-cloud-plan-payment-problem"
+          tone="error"
+        />
+      </View>
+    ) : null;
   }
 
   async function handleSwitch() {

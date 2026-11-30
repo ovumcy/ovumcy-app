@@ -272,7 +272,11 @@ export function buildBackupSyncSetupPresentation({
   );
   const playPaymentProblem =
     storePlanManagement === "fix_payment" && activeSubscription
-      ? resolvePlayPaymentProblem(activeSubscription.status, subscriptionDaysRemaining)
+      ? resolvePlayPaymentProblem(
+          activeSubscription.status,
+          managedPlanStatus,
+          subscriptionDaysRemaining,
+        )
       : null;
   // Managed sync follows the server's `sync_allowed` alone, not the plan
   // status; capabilities that are missing or failed to load keep it locked.
@@ -418,16 +422,20 @@ export type PlayPaymentProblem =
   | { kind: "grace"; daysRemaining: number | null }
   | { kind: "hold" };
 
+// Whether premium is still on is the snapshot's answer, never the device
+// clock's: the day count only fills in the grace message.
 export function resolvePlayPaymentProblem(
   status: string,
+  managedPlanStatus: ManagedPlanStatus,
   daysRemaining: number | null,
 ): PlayPaymentProblem {
-  // A grace period whose end has passed no longer keeps premium on, which is
-  // what a hold says.
-  if (status === "past_due" || daysRemaining === 0) {
+  if (status === "past_due" || managedPlanStatus !== "active") {
     return { kind: "hold" };
   }
-  return { kind: "grace", daysRemaining };
+  return {
+    kind: "grace",
+    daysRemaining: daysRemaining !== null && daysRemaining > 0 ? daysRemaining : null,
+  };
 }
 
 // The plan copy is reserved for an account the billing snapshot reports

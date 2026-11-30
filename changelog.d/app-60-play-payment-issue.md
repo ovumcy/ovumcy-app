@@ -6,4 +6,5 @@
   which opens Google Play's subscriptions page. While Google keeps premium on
   for a few more days, the message says how many. In this state the step no
   longer offers "Switch to yearly" or a second purchase of a plan you already
-  have.
+  have, and deleting your account warns that the subscription is still
+  running.
