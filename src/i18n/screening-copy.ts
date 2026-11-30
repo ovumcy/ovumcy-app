@@ -2,26 +2,25 @@ import type { InterfaceLanguage } from "../models/profile";
 import type { WidenLiteral } from "./catalog-types";
 import { resolveCopyLanguage } from "./runtime";
 
-// EPDS mood-screening copy — the MOST sensitive copy surface in the app.
+// Mood-screening copy — the MOST sensitive copy surface in the app.
 // Tone rules (SECURITY.md medical-safety invariant, applied more strictly here):
 // this is a screening check-in, NEVER a diagnosis, verdict, or instruction;
-// calm, warm, non-alarming; no exclamation marks anywhere. The result bands and
-// the urgent-support block are supportive signals, not clinical statements.
+// calm, warm, non-alarming; no exclamation marks anywhere. The result bands are
+// supportive signals, not clinical statements.
 //
-// Instrument: Edinburgh Postnatal Depression Scale (EPDS), Cox J.L., Holden
-// J.M., Sagovsky R. (1987), British Journal of Psychiatry 150, 568-570. The
-// EPDS is reproducible with author/title/source attribution and unmodified
-// wording — `en` uses the published wording verbatim, and `attribution` is
-// surfaced on the intro step.
+// Instrument: Patient Health Questionnaire-9 (PHQ-9), developed by Drs. Robert
+// L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues with an
+// educational grant from Pfizer Inc. — "No permission required to reproduce,
+// translate, display or distribute." Every locale's `intro.instruction` (the
+// stem), `options` and `items` are the OFFICIAL translation published on
+// phqscreeners.com, verbatim (en: English; ru: Russian for Russia; de: German
+// for Germany; fr: French for France; es: Spanish for Spain; it: Italian for
+// Italy) — never edit them as ordinary copy. They keep the official register
+// (es/it formal address) even where the surrounding app copy is informal. The
+// one deviation: de item 3 gains the space the source omits after a comma.
 //
-// ============================ LAUNCH GATE ==================================
-// Validated EPDS translations are LANGUAGE-SPECIFIC and are separate validated
-// instruments, not free translations. The ru/de/fr/es/it item + option strings
-// below are PLACEHOLDERS (best-effort, faithful to the English) and MUST be
-// replaced with the officially validated EPDS translation for each locale
-// before public launch. Only `en` carries the published wording.
-
-// ===========================================================================
+// No EPDS item text ships: stored EPDS responses surface only as
+// date + instrument + score in history.
 
 const screeningCopyEn = {
   // Dashboard offer card. Deliberately gentle-persistent: dismiss is
@@ -29,17 +28,17 @@ const screeningCopyEn = {
   // screening-service.buildScreeningOfferViewData).
   offer: {
     title: "A gentle check-in on how you are feeling",
-    body: "A short, private set of questions about the past week. It is a check-in you can do at your own pace, not a test.",
+    body: "A short, private set of questions about the past two weeks. It is a check-in you can do at your own pace, not a test.",
     ctaLabel: "Start the check-in",
   },
   intro: {
     title: "How you have been feeling",
-    body: "These 10 questions ask how you have felt over the past 7 days. It is a well-known check-in used after birth, not a diagnosis. There are no right or wrong answers.",
+    body: "These 9 questions ask how often, over the last 2 weeks, you have been bothered by some common problems. It is a general depression questionnaire, not a diagnosis. There are no right or wrong answers.",
     instruction:
-      "For each question, choose the answer that comes closest to how you have felt in the past 7 days.",
+      "Over the last 2 weeks, how often have you been bothered by any of the following problems?",
     privacyNote: "Your answers stay on this device, encrypted.",
     attribution:
-      "Edinburgh Postnatal Depression Scale (EPDS): Cox, J.L., Holden, J.M. and Sagovsky, R. (1987), British Journal of Psychiatry 150, 568-570.",
+      "Patient Health Questionnaire (PHQ-9). Developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an educational grant from Pfizer Inc.",
     startCta: "Begin",
   },
   flow: {
@@ -48,139 +47,66 @@ const screeningCopyEn = {
     next: "Next",
     back: "Back",
   },
-  // The 10 published EPDS items. Options are listed in the published DISPLAY
-  // order; the 0-3 score for each option is paired in the service
-  // (EPDS_OPTION_SCORES), so this catalog stays text-only.
+  // Official PHQ-9 response scale, ascending score order (0-3).
+  options: [
+    "Not at all",
+    "Several days",
+    "More than half the days",
+    "Nearly every day",
+  ],
+  // The nine official PHQ-9 items; the stem is intro.instruction.
   items: [
-    {
-      question: "I have been able to laugh and see the funny side of things",
-      options: [
-        "As much as I always could",
-        "Not quite so much now",
-        "Definitely not so much now",
-        "Not at all",
-      ],
-    },
-    {
-      question: "I have looked forward with enjoyment to things",
-      options: [
-        "As much as I ever did",
-        "Rather less than I used to",
-        "Definitely less than I used to",
-        "Hardly at all",
-      ],
-    },
-    {
-      question: "I have blamed myself unnecessarily when things went wrong",
-      options: [
-        "Yes, most of the time",
-        "Yes, some of the time",
-        "Not very often",
-        "No, never",
-      ],
-    },
-    {
-      question: "I have been anxious or worried for no good reason",
-      options: [
-        "No, not at all",
-        "Hardly ever",
-        "Yes, sometimes",
-        "Yes, very often",
-      ],
-    },
-    {
-      question: "I have felt scared or panicky for no very good reason",
-      options: [
-        "Yes, quite a lot",
-        "Yes, sometimes",
-        "No, not much",
-        "No, not at all",
-      ],
-    },
-    {
-      question: "Things have been getting on top of me",
-      options: [
-        "Yes, most of the time I have not been able to cope at all",
-        "Yes, sometimes I have not been coping as well as usual",
-        "No, most of the time I have coped quite well",
-        "No, I have been coping as well as ever",
-      ],
-    },
-    {
-      question: "I have been so unhappy that I have had difficulty sleeping",
-      options: [
-        "Yes, most of the time",
-        "Yes, sometimes",
-        "Not very often",
-        "No, not at all",
-      ],
-    },
-    {
-      question: "I have felt sad or miserable",
-      options: [
-        "Yes, most of the time",
-        "Yes, quite often",
-        "Not very often",
-        "No, not at all",
-      ],
-    },
-    {
-      question: "I have been so unhappy that I have been crying",
-      options: [
-        "Yes, most of the time",
-        "Yes, quite often",
-        "Only occasionally",
-        "No, never",
-      ],
-    },
-    {
-      question: "The thought of harming myself has occurred to me",
-      options: ["Yes, quite often", "Sometimes", "Hardly ever", "Never"],
-    },
+    "Little interest or pleasure in doing things",
+    "Feeling down, depressed, or hopeless",
+    "Trouble falling or staying asleep, or sleeping too much",
+    "Feeling tired or having little energy",
+    "Poor appetite or overeating",
+    "Feeling bad about yourself — or that you are a failure or have let yourself or your family down",
+    "Trouble concentrating on things, such as reading the newspaper or watching television",
+    "Moving or speaking so slowly that other people could have noticed? Or the opposite — being so fidgety or restless that you have been moving around a lot more than usual",
+    "Thoughts that you would be better off dead or of hurting yourself in some way",
   ],
   result: {
     title: "Your check-in",
-    // A neutral, non-numeric-forward summary line. The number is shown small;
-    // the band body carries the message.
-    scoreCaption: (score: number) => `Total ${score} of 30`,
+    scoreCaption: (score: number) => `Total ${score} of 27`,
     disclaimer:
-      "This is a screening check-in, not a diagnosis. Only a clinician can assess how you are feeling. It can help to keep track of how these answers change over time.",
+      "This is a screening check-in, not a diagnosis, and its result can be inaccurate. Only a doctor can assess how you are feeling. It can help to keep track of how these answers change over time.",
     doneCta: "Done",
     saveError:
       "We could not save this check-in, so it will not appear in your history. You can try again later.",
   },
-  // Neutral per-band result copy. Bands are >=10 (elevated) and >=13 (high);
-  // below 10 is lower. Same calm register across all three — "high" is only
-  // slightly firmer, never alarming.
+  // Neutral per-band result copy on the standard PHQ-9 cut-points
+  // (5/10/15/20). Same calm register throughout; no band names a severity.
   bands: {
-    lower: {
+    minimal: {
       title: "Thanks for checking in",
-      body: "Your answers do not suggest anything urgent. Keep checking in with yourself, and reach out to your care team any time something is on your mind.",
+      body: "Your answers do not suggest anything urgent. Keep checking in with yourself, and reach out to your doctor any time something is on your mind.",
     },
-    elevated: {
+    mild: {
+      title: "It may help to keep an eye on this",
+      body: "Some of your answers suggest things have been harder lately. It can help to check in again in a couple of weeks, and to mention it to your doctor or midwife if it continues.",
+    },
+    moderate: {
       title: "It may help to talk this through",
-      body: "Many people with answers in this range find it helpful to talk it through with their midwife, doctor, or health visitor.",
+      body: "Many people with answers in this range find it helpful to talk it through with their doctor, midwife, or health visitor.",
     },
-    high: {
-      title: "Sharing this with your care team could help",
-      body: "We would encourage you to share these answers with your care team soon. Support is available, and you do not have to manage this on your own.",
+    moderatelySevere: {
+      title: "Sharing this with your doctor could help",
+      body: "We would encourage you to share these answers with your doctor soon. Support is available, and you do not have to manage this on your own.",
     },
-  },
-  // Item-10 override block. Rendered inline, visually distinct but calm (not a
-  // red alarm). A richer crisis-support surface with a personal contact is the
-  // NEXT task; this is the interim inline block.
-  urgentSupport: {
-    title: "You deserve support right now",
-    body: "Some of your answers suggest you may be having thoughts of harming yourself. You deserve support right now — please contact your care team, or emergency services if you are in immediate danger.",
+    severe: {
+      title: "Please share this with your doctor soon",
+      body: "We would encourage you to contact your doctor soon and share these answers. Support is available, and you do not have to manage this on your own.",
+    },
   },
   history: {
     title: "Your check-ins",
     empty: "You have no saved check-ins yet.",
-    // Answers never surface in history — date + score only.
-    rowLabel: (date: string, score: number) => `${date} — score ${score} of 30`,
-    // Dashboard row when at least one response exists.
-    lastCheckInLabel: (date: string, score: number) =>
-      `Last check-in: ${date}, score ${score}`,
+    // Answers never surface in history — date, instrument and score only.
+    rowLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `${date} — ${instrument}, score ${score} of ${maxScore}`,
+    lastCheckInLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `Last check-in: ${date}, ${instrument} score ${score} of ${maxScore}`,
     openCta: "See past check-ins",
     backCta: "Back",
   },
@@ -208,29 +134,25 @@ const screeningCopyEn = {
   },
   // Shared safety line shown under the questionnaire and result.
   disclaimer:
-    "This check-in is a general screening tool, not medical advice or a diagnosis. If you are worried about how you feel, contact your doctor, midwife, or health visitor.",
+    "This is a general depression questionnaire, not a diagnosis, and its result can be inaccurate. It does not replace a doctor. If you are worried about how you feel, please see your doctor.",
 } as const;
 
 type ScreeningCopy = WidenLiteral<typeof screeningCopyEn>;
 
-// NOTE (launch gate): every non-en item/option block below is a PLACEHOLDER
-// translation, not the validated EPDS instrument for that locale. Replace per
-// locale before launch.
-
 const screeningCopyRu: ScreeningCopy = {
   offer: {
     title: "Короткий опрос о самочувствии",
-    body: "Несколько личных вопросов о прошедшей неделе. Отвечайте в своём темпе — это опрос, а не тест.",
+    body: "Несколько личных вопросов о последних двух неделях. Отвечайте в своём темпе — это опрос, а не тест.",
     ctaLabel: "Начать опрос",
   },
   intro: {
     title: "Как Вы себя чувствовали",
-    body: "Эти 10 вопросов о том, как Вы себя чувствовали последние 7 дней. Это известный опросник, который используют после родов, а не диагноз. Здесь нет правильных или неправильных ответов.",
+    body: "Эти 9 вопросов о том, как часто за последние 2 недели Вас беспокоили некоторые распространённые проблемы. Это общий опросник о депрессии, а не диагноз. Здесь нет правильных или неправильных ответов.",
     instruction:
-      "Для каждого вопроса выберите ответ, который ближе всего к тому, как Вы чувствовали себя последние 7 дней.",
+      "Как часто за последние 2 недели Вас беспокоили следующие проблемы?",
     privacyNote: "Ваши ответы остаются на этом устройстве, в зашифрованном виде.",
     attribution:
-      "Эдинбургская шкала послеродовой депрессии (EPDS): Cox, J.L., Holden, J.M. и Sagovsky, R. (1987), British Journal of Psychiatry 150, 568-570.",
+      "Опросник по состоянию здоровья-9 (PHQ-9). Разработан докторами Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke и их коллегами в рамках образовательного гранта компании Pfizer Inc.",
     startCta: "Начать",
   },
   flow: {
@@ -239,126 +161,66 @@ const screeningCopyRu: ScreeningCopy = {
     next: "Далее",
     back: "Назад",
   },
+  // Official PHQ-9 response scale, ascending score order (0-3).
+  options: [
+    "Ни разу",
+    "Несколько дней",
+    "Более недели",
+    "Почти каждый день",
+  ],
+  // The nine official PHQ-9 items; the stem is intro.instruction.
   items: [
-    {
-      question: "Я могла смеяться и видеть смешную сторону вещей",
-      options: [
-        "Так же, как всегда",
-        "Сейчас не совсем так",
-        "Определённо намного меньше",
-        "Совсем нет",
-      ],
-    },
-    {
-      question: "Я с радостью ждала предстоящих событий",
-      options: [
-        "Так же, как всегда",
-        "Немного меньше, чем раньше",
-        "Определённо меньше, чем раньше",
-        "Почти совсем нет",
-      ],
-    },
-    {
-      question: "Я без причины винила себя, когда что-то шло не так",
-      options: [
-        "Да, почти всё время",
-        "Да, иногда",
-        "Не очень часто",
-        "Нет, никогда",
-      ],
-    },
-    {
-      question: "Я тревожилась или беспокоилась без веской причины",
-      options: [
-        "Нет, совсем нет",
-        "Почти никогда",
-        "Да, иногда",
-        "Да, очень часто",
-      ],
-    },
-    {
-      question: "Я чувствовала страх или панику без особой причины",
-      options: [
-        "Да, довольно часто",
-        "Да, иногда",
-        "Нет, не очень",
-        "Нет, совсем нет",
-      ],
-    },
-    {
-      question: "Всё стало для меня непосильным",
-      options: [
-        "Да, почти всё время я совсем не справлялась",
-        "Да, иногда я справлялась хуже обычного",
-        "Нет, почти всё время я справлялась неплохо",
-        "Нет, я справлялась так же хорошо, как всегда",
-      ],
-    },
-    {
-      question: "Мне было так плохо, что было трудно спать",
-      options: [
-        "Да, почти всё время",
-        "Да, иногда",
-        "Не очень часто",
-        "Нет, совсем нет",
-      ],
-    },
-    {
-      question: "Я чувствовала грусть или подавленность",
-      options: [
-        "Да, почти всё время",
-        "Да, довольно часто",
-        "Не очень часто",
-        "Нет, совсем нет",
-      ],
-    },
-    {
-      question: "Мне было так плохо, что я плакала",
-      options: [
-        "Да, почти всё время",
-        "Да, довольно часто",
-        "Только изредка",
-        "Нет, никогда",
-      ],
-    },
-    {
-      question: "Мне приходила мысль причинить себе вред",
-      options: ["Да, довольно часто", "Иногда", "Почти никогда", "Никогда"],
-    },
+    "Вам не хотелось ничего делать",
+    "У Вас было плохое настроение, Вы были подавлены или испытывали чувство безысходности",
+    "Вам было трудно заснуть, у Вас был прерывистый сон, или Вы слишком много спали",
+    "Вы были утомлены, или у Вас было мало сил",
+    "У Вас был плохой аппетит, или Вы переедали",
+    "Вы плохо о себе думали: считали себя неудачником (неудачницей), или были в себе разочарованы, или считали, что подвели свою семью",
+    "Вам было трудно сосредоточиться (например, на чтении газеты или на просмотре телепередач)",
+    "Вы двигались или говорили настолько медленно, что окружающие это замечали? Или, наоборот, Вы были настолько суетливы или взбудоражены, что двигались гораздо больше обычного",
+    "Вас посещали мысли о том, что Вам лучше было бы умереть, или о том, чтобы причинить себе какой-нибудь вред",
   ],
   result: {
     title: "Ваш результат",
-    scoreCaption: (score: number) => `Всего ${score} из 30`,
+    scoreCaption: (score: number) => `Всего ${score} из 27`,
     disclaimer:
-      "Это скрининговый опрос, а не диагноз. Оценить Ваше состояние может только специалист. Полезно отслеживать, как эти ответы меняются со временем.",
+      "Это скрининговый опрос, а не диагноз, и его результат может быть неточным. Оценить Ваше состояние может только врач. Полезно отслеживать, как эти ответы меняются со временем.",
     doneCta: "Готово",
     saveError:
       "Не удалось сохранить этот опрос, поэтому он не появится в истории. Можно попробовать позже.",
   },
+  // Neutral per-band result copy on the standard PHQ-9 cut-points
+  // (5/10/15/20). Same calm register throughout; no band names a severity.
   bands: {
-    lower: {
+    minimal: {
       title: "Спасибо, что уделили время",
-      body: "Ваши ответы не указывают на что-то срочное. Продолжайте прислушиваться к себе и обращайтесь к своим врачам всякий раз, когда что-то Вас беспокоит.",
+      body: "Ваши ответы не указывают на что-то срочное. Продолжайте прислушиваться к себе и обращайтесь к врачу всякий раз, когда что-то Вас беспокоит.",
     },
-    elevated: {
+    mild: {
+      title: "Стоит понаблюдать за собой",
+      body: "Некоторые ответы говорят о том, что в последнее время Вам было тяжелее. Можно пройти опрос снова через пару недель, а если так будет продолжаться — рассказать об этом врачу или акушерке.",
+    },
+    moderate: {
       title: "Возможно, стоит это обсудить",
-      body: "Многим с ответами в этом диапазоне помогает обсудить это со своей акушеркой, врачом или патронажной медсестрой.",
+      body: "Многим с ответами в этом диапазоне помогает обсудить это с врачом, акушеркой или патронажной медсестрой.",
     },
-    high: {
-      title: "Поделиться этим с врачами может помочь",
-      body: "Мы советуем поделиться этими ответами со своими врачами в ближайшее время. Поддержка доступна, и Вам не нужно справляться с этим в одиночку.",
+    moderatelySevere: {
+      title: "Поделиться этим с врачом может помочь",
+      body: "Мы советуем в ближайшее время поделиться этими ответами с врачом. Поддержка доступна, и Вам не нужно справляться с этим в одиночку.",
     },
-  },
-  urgentSupport: {
-    title: "Вы заслуживаете поддержки прямо сейчас",
-    body: "Некоторые из Ваших ответов говорят о том, что у Вас могут быть мысли причинить себе вред. Вы заслуживаете поддержки прямо сейчас — пожалуйста, свяжитесь со своими врачами или экстренными службами, если Вам угрожает непосредственная опасность.",
+    severe: {
+      title: "Пожалуйста, покажите это врачу в ближайшее время",
+      body: "Мы советуем в ближайшее время обратиться к врачу и рассказать об этих ответах. Поддержка доступна, и Вам не нужно справляться с этим в одиночку.",
+    },
   },
   history: {
     title: "Ваши опросы",
     empty: "У Вас пока нет сохранённых опросов.",
-    rowLabel: (date: string, score: number) => `${date} — балл ${score} из 30`,
-    lastCheckInLabel: (date: string, score: number) =>
-      `Последний опрос: ${date}, балл ${score}`,
+    // Answers never surface in history — date, instrument and score only.
+    rowLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `${date} — ${instrument}, балл ${score} из ${maxScore}`,
+    lastCheckInLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `Последний опрос: ${date}, ${instrument}, балл ${score} из ${maxScore}`,
     openCta: "Смотреть прошлые опросы",
     backCta: "Назад",
   },
@@ -380,24 +242,25 @@ const screeningCopyRu: ScreeningCopy = {
       failed: "Не удалось удалить сейчас. Попробуйте снова.",
     },
   },
+  // Shared safety line shown under the questionnaire and result.
   disclaimer:
-    "Этот опросник — общий инструмент скрининга, а не медицинский совет или диагноз. Если Вас беспокоит Ваше состояние, обратитесь к врачу, акушерке или патронажной медсестре.",
+    "Это общий опросник о депрессии, а не диагноз, и его результат может быть неточным. Он не заменяет врача. Если Вас беспокоит Ваше состояние, обратитесь к врачу.",
 };
 
 const screeningCopyDe: ScreeningCopy = {
   offer: {
     title: "Ein sanftes Innehalten, wie es Ihnen geht",
-    body: "Eine kurze, private Reihe von Fragen zur vergangenen Woche. Ein Innehalten in Ihrem eigenen Tempo, kein Test.",
+    body: "Eine kurze, private Reihe von Fragen zu den letzten zwei Wochen. Ein Innehalten in Ihrem eigenen Tempo, kein Test.",
     ctaLabel: "Innehalten starten",
   },
   intro: {
     title: "Wie Sie sich gefühlt haben",
-    body: "Diese 10 Fragen betreffen, wie Sie sich in den letzten 7 Tagen gefühlt haben. Es ist ein bekanntes Innehalten nach der Geburt, keine Diagnose. Es gibt keine richtigen oder falschen Antworten.",
+    body: "Diese 9 Fragen betreffen, wie oft Sie sich in den letzten 2 Wochen durch einige häufige Beschwerden beeinträchtigt fühlten. Es ist ein allgemeiner Fragebogen zu Depression, keine Diagnose. Es gibt keine richtigen oder falschen Antworten.",
     instruction:
-      "Wählen Sie bei jeder Frage die Antwort, die dem am nächsten kommt, wie Sie sich in den letzten 7 Tagen gefühlt haben.",
+      "Wie oft fühlten Sie sich im Verlauf der letzten 2 Wochen durch die folgenden Beschwerden beeinträchtigt?",
     privacyNote: "Ihre Antworten bleiben verschlüsselt auf diesem Gerät.",
     attribution:
-      "Edinburgh-Postnatal-Depressionsskala (EPDS): Cox, J.L., Holden, J.M. und Sagovsky, R. (1987), British Journal of Psychiatry 150, 568-570.",
+      "Gesundheitsfragebogen für Patienten (PHQ-9). Entwickelt von Dr. Robert L. Spitzer, Dr. Janet B.W. Williams, Dr. Kurt Kroenke und Kollegen, mit Forschungsbeihilfe von Pfizer Inc.",
     startCta: "Beginnen",
   },
   flow: {
@@ -406,126 +269,66 @@ const screeningCopyDe: ScreeningCopy = {
     next: "Weiter",
     back: "Zurück",
   },
+  // Official PHQ-9 response scale, ascending score order (0-3).
+  options: [
+    "Überhaupt nicht",
+    "An einzelnen Tagen",
+    "An mehr als der Hälfte der Tage",
+    "Beinahe jeden Tag",
+  ],
+  // The nine official PHQ-9 items; the stem is intro.instruction.
   items: [
-    {
-      question: "Ich konnte lachen und die lustige Seite der Dinge sehen",
-      options: [
-        "So viel wie immer",
-        "Jetzt nicht mehr ganz so viel",
-        "Definitiv nicht mehr so viel",
-        "Überhaupt nicht",
-      ],
-    },
-    {
-      question: "Ich habe mich mit Freude auf Dinge gefreut",
-      options: [
-        "So viel wie immer",
-        "Eher weniger als früher",
-        "Definitiv weniger als früher",
-        "Kaum noch",
-      ],
-    },
-    {
-      question: "Ich habe mir unnötig Vorwürfe gemacht, wenn etwas schiefging",
-      options: [
-        "Ja, die meiste Zeit",
-        "Ja, manchmal",
-        "Nicht sehr oft",
-        "Nein, nie",
-      ],
-    },
-    {
-      question: "Ich war ängstlich oder besorgt ohne guten Grund",
-      options: [
-        "Nein, überhaupt nicht",
-        "Kaum jemals",
-        "Ja, manchmal",
-        "Ja, sehr oft",
-      ],
-    },
-    {
-      question: "Ich hatte Angst oder geriet in Panik ohne guten Grund",
-      options: [
-        "Ja, ziemlich oft",
-        "Ja, manchmal",
-        "Nein, nicht sehr",
-        "Nein, überhaupt nicht",
-      ],
-    },
-    {
-      question: "Die Dinge sind mir über den Kopf gewachsen",
-      options: [
-        "Ja, die meiste Zeit konnte ich überhaupt nicht zurechtkommen",
-        "Ja, manchmal kam ich nicht so gut zurecht wie sonst",
-        "Nein, die meiste Zeit kam ich recht gut zurecht",
-        "Nein, ich kam so gut zurecht wie immer",
-      ],
-    },
-    {
-      question: "Ich war so unglücklich, dass ich schlecht schlafen konnte",
-      options: [
-        "Ja, die meiste Zeit",
-        "Ja, manchmal",
-        "Nicht sehr oft",
-        "Nein, überhaupt nicht",
-      ],
-    },
-    {
-      question: "Ich habe mich traurig oder elend gefühlt",
-      options: [
-        "Ja, die meiste Zeit",
-        "Ja, ziemlich oft",
-        "Nicht sehr oft",
-        "Nein, überhaupt nicht",
-      ],
-    },
-    {
-      question: "Ich war so unglücklich, dass ich geweint habe",
-      options: [
-        "Ja, die meiste Zeit",
-        "Ja, ziemlich oft",
-        "Nur gelegentlich",
-        "Nein, nie",
-      ],
-    },
-    {
-      question: "Der Gedanke, mir etwas anzutun, ist mir gekommen",
-      options: ["Ja, ziemlich oft", "Manchmal", "Kaum jemals", "Nie"],
-    },
+    "Wenig Interesse oder Freude an Ihren Tätigkeiten",
+    "Niedergeschlagenheit, Schwermut oder Hoffnungslosigkeit",
+    "Schwierigkeiten, ein- oder durchzuschlafen, oder vermehrter Schlaf",
+    "Müdigkeit oder Gefühl, keine Energie zu haben",
+    "Verminderter Appetit oder übermäßiges Bedürfnis zu essen",
+    "Schlechte Meinung von sich selbst; Gefühl, ein Versager zu sein oder die Familie enttäuscht zu haben",
+    "Schwierigkeiten, sich auf etwas zu konzentrieren, z. B. beim Zeitungslesen oder Fernsehen",
+    "Waren Ihre Bewegungen oder Ihre Sprache so verlangsamt, dass es auch anderen auffallen würde? Oder waren Sie im Gegenteil „zappelig“ oder ruhelos und hatten dadurch einen stärkeren Bewegungsdrang als sonst?",
+    "Gedanken, dass Sie lieber tot wären oder sich Leid zufügen möchten",
   ],
   result: {
     title: "Ihr Innehalten",
-    scoreCaption: (score: number) => `Insgesamt ${score} von 30`,
+    scoreCaption: (score: number) => `Insgesamt ${score} von 27`,
     disclaimer:
-      "Dies ist ein Screening-Innehalten, keine Diagnose. Nur eine Fachperson kann einschätzen, wie es Ihnen geht. Es kann helfen, zu verfolgen, wie sich diese Antworten mit der Zeit verändern.",
+      "Dies ist ein Screening-Innehalten, keine Diagnose, und das Ergebnis kann ungenau sein. Nur eine Ärztin oder ein Arzt kann einschätzen, wie es Ihnen geht. Es kann helfen, zu verfolgen, wie sich diese Antworten mit der Zeit verändern.",
     doneCta: "Fertig",
     saveError:
       "Wir konnten dieses Innehalten nicht speichern, daher erscheint es nicht in Ihrem Verlauf. Sie können es später erneut versuchen.",
   },
+  // Neutral per-band result copy on the standard PHQ-9 cut-points
+  // (5/10/15/20). Same calm register throughout; no band names a severity.
   bands: {
-    lower: {
-      title: "Danke, dass Sie innegehalten haben",
-      body: "Ihre Antworten deuten auf nichts Dringendes hin. Bleiben Sie mit sich in Kontakt und wenden Sie sich jederzeit an Ihr Behandlungsteam, wenn Ihnen etwas auf dem Herzen liegt.",
+    minimal: {
+      title: "Danke fürs Innehalten",
+      body: "Ihre Antworten deuten auf nichts Dringendes hin. Achten Sie weiter auf sich und wenden Sie sich jederzeit an Ihre Ärztin oder Ihren Arzt, wenn Sie etwas beschäftigt.",
     },
-    elevated: {
+    mild: {
+      title: "Es kann helfen, das im Blick zu behalten",
+      body: "Einige Ihrer Antworten deuten darauf hin, dass es zuletzt schwerer war. Es kann helfen, in ein paar Wochen erneut innezuhalten und es Ihrer Ärztin, Ihrem Arzt oder Ihrer Hebamme zu sagen, wenn es anhält.",
+    },
+    moderate: {
       title: "Es kann helfen, darüber zu sprechen",
-      body: "Viele mit Antworten in diesem Bereich finden es hilfreich, mit ihrer Hebamme, Ärztin oder ihrem Arzt darüber zu sprechen.",
+      body: "Vielen Menschen mit Antworten in diesem Bereich hilft es, mit ihrer Ärztin, ihrem Arzt oder ihrer Hebamme darüber zu sprechen.",
     },
-    high: {
-      title: "Dies mit Ihrem Behandlungsteam zu teilen, kann helfen",
-      body: "Wir möchten Sie ermutigen, diese Antworten bald mit Ihrem Behandlungsteam zu teilen. Unterstützung ist verfügbar, und Sie müssen das nicht allein bewältigen.",
+    moderatelySevere: {
+      title: "Es kann helfen, dies ärztlich zu besprechen",
+      body: "Wir möchten Sie ermutigen, diese Antworten bald mit Ihrer Ärztin oder Ihrem Arzt zu teilen. Es gibt Unterstützung, und Sie müssen das nicht allein bewältigen.",
     },
-  },
-  urgentSupport: {
-    title: "Sie verdienen jetzt Unterstützung",
-    body: "Einige Ihrer Antworten deuten darauf hin, dass Sie vielleicht Gedanken haben, sich etwas anzutun. Sie verdienen jetzt Unterstützung — bitte wenden Sie sich an Ihr Behandlungsteam oder an den Notdienst, wenn Sie in unmittelbarer Gefahr sind.",
+    severe: {
+      title: "Bitte sprechen Sie bald mit Ihrer Ärztin oder Ihrem Arzt",
+      body: "Wir möchten Sie ermutigen, sich bald an Ihre Ärztin oder Ihren Arzt zu wenden und diese Antworten zu teilen. Es gibt Unterstützung, und Sie müssen das nicht allein bewältigen.",
+    },
   },
   history: {
     title: "Ihre Momente des Innehaltens",
     empty: "Sie haben noch keine gespeicherten Einträge.",
-    rowLabel: (date: string, score: number) => `${date} — Wert ${score} von 30`,
-    lastCheckInLabel: (date: string, score: number) =>
-      `Letztes Innehalten: ${date}, Wert ${score}`,
+    // Answers never surface in history — date, instrument and score only.
+    rowLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `${date} — ${instrument}, Wert ${score} von ${maxScore}`,
+    lastCheckInLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `Letztes Innehalten: ${date}, ${instrument}-Wert ${score} von ${maxScore}`,
     openCta: "Frühere Einträge ansehen",
     backCta: "Zurück",
   },
@@ -550,24 +353,25 @@ const screeningCopyDe: ScreeningCopy = {
         "Wir konnten das gerade nicht löschen. Bitte versuchen Sie es erneut.",
     },
   },
+  // Shared safety line shown under the questionnaire and result.
   disclaimer:
-    "Dieses Innehalten ist ein allgemeines Screening-Instrument, keine medizinische Beratung oder Diagnose. Wenn Sie sich Sorgen um Ihr Befinden machen, wenden Sie sich an Ihre Ärztin, Ihren Arzt, Ihre Hebamme oder Ihre Nachsorgehebamme.",
+    "Dies ist ein allgemeiner Fragebogen zu Depression, keine Diagnose, und das Ergebnis kann ungenau sein. Er ersetzt keinen Arztbesuch. Wenn Sie sich Sorgen um Ihr Befinden machen, wenden Sie sich bitte an Ihre Ärztin oder Ihren Arzt.",
 };
 
 const screeningCopyFr: ScreeningCopy = {
   offer: {
     title: "Un point tout en douceur sur comment vous allez",
-    body: "Un court ensemble de questions privées sur la semaine passée. Un point à votre rythme, pas un test.",
+    body: "Un court ensemble de questions privées sur les deux dernières semaines. Un point à votre rythme, pas un test.",
     ctaLabel: "Commencer le point",
   },
   intro: {
     title: "Comment vous vous êtes sentie",
-    body: "Ces 10 questions portent sur comment vous vous êtes sentie ces 7 derniers jours. C'est un point connu utilisé après la naissance, pas un diagnostic. Il n'y a pas de bonnes ni de mauvaises réponses.",
+    body: "Ces 9 questions portent sur la fréquence à laquelle, au cours des 2 dernières semaines, vous avez été gênée par certains problèmes courants. C'est un questionnaire général sur la dépression, pas un diagnostic. Il n'y a pas de bonnes ni de mauvaises réponses.",
     instruction:
-      "Pour chaque question, choisissez la réponse qui correspond le mieux à ce que vous avez ressenti ces 7 derniers jours.",
+      "Au cours des 2 dernières semaines, selon quelle fréquence avez-vous été gêné(e) par les problèmes suivants ?",
     privacyNote: "Vos réponses restent sur cet appareil, chiffrées.",
     attribution:
-      "Échelle de dépression postnatale d'Édimbourg (EPDS) : Cox, J.L., Holden, J.M. et Sagovsky, R. (1987), British Journal of Psychiatry 150, 568-570.",
+      "Questionnaire sur la santé du patient (PHQ-9). Développé par les Dr Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke et leurs collègues grâce à une allocation d’études de Pfizer Inc.",
     startCta: "Commencer",
   },
   flow: {
@@ -576,126 +380,66 @@ const screeningCopyFr: ScreeningCopy = {
     next: "Suivant",
     back: "Précédent",
   },
+  // Official PHQ-9 response scale, ascending score order (0-3).
+  options: [
+    "Jamais",
+    "Plusieurs jours",
+    "Plus de la moitié du temps",
+    "Presque tous les jours",
+  ],
+  // The nine official PHQ-9 items; the stem is intro.instruction.
   items: [
-    {
-      question: "J'ai pu rire et voir le bon côté des choses",
-      options: [
-        "Autant que d'habitude",
-        "Pas tout à fait autant maintenant",
-        "Vraiment beaucoup moins maintenant",
-        "Pas du tout",
-      ],
-    },
-    {
-      question: "Je me suis réjouie à l'idée de faire des choses",
-      options: [
-        "Autant que d'habitude",
-        "Plutôt moins qu'avant",
-        "Vraiment moins qu'avant",
-        "Presque pas du tout",
-      ],
-    },
-    {
-      question: "Je me suis reproché sans raison des choses qui allaient mal",
-      options: [
-        "Oui, la plupart du temps",
-        "Oui, parfois",
-        "Pas très souvent",
-        "Non, jamais",
-      ],
-    },
-    {
-      question: "J'ai été anxieuse ou inquiète sans bonne raison",
-      options: [
-        "Non, pas du tout",
-        "Presque jamais",
-        "Oui, parfois",
-        "Oui, très souvent",
-      ],
-    },
-    {
-      question: "J'ai eu peur ou j'ai paniqué sans très bonne raison",
-      options: [
-        "Oui, assez souvent",
-        "Oui, parfois",
-        "Non, pas beaucoup",
-        "Non, pas du tout",
-      ],
-    },
-    {
-      question: "Les choses ont eu tendance à me dépasser",
-      options: [
-        "Oui, la plupart du temps je n'ai pas du tout réussi à faire face",
-        "Oui, parfois je n'ai pas fait face aussi bien que d'habitude",
-        "Non, la plupart du temps j'ai plutôt bien fait face",
-        "Non, j'ai fait face aussi bien que d'habitude",
-      ],
-    },
-    {
-      question: "J'ai été si malheureuse que j'ai eu du mal à dormir",
-      options: [
-        "Oui, la plupart du temps",
-        "Oui, parfois",
-        "Pas très souvent",
-        "Non, pas du tout",
-      ],
-    },
-    {
-      question: "Je me suis sentie triste ou malheureuse",
-      options: [
-        "Oui, la plupart du temps",
-        "Oui, assez souvent",
-        "Pas très souvent",
-        "Non, pas du tout",
-      ],
-    },
-    {
-      question: "J'ai été si malheureuse que j'ai pleuré",
-      options: [
-        "Oui, la plupart du temps",
-        "Oui, assez souvent",
-        "Seulement de temps en temps",
-        "Non, jamais",
-      ],
-    },
-    {
-      question: "L'idée de me faire du mal m'est venue à l'esprit",
-      options: ["Oui, assez souvent", "Parfois", "Presque jamais", "Jamais"],
-    },
+    "Peu d’intérêt ou de plaisir à faire les choses",
+    "Être triste, déprimé(e) ou désespéré(e)",
+    "Difficultés à s’endormir ou à rester endormi(e), ou dormir trop",
+    "Se sentir fatigué(e) ou manquer d’énergie",
+    "Avoir peu d’appétit ou manger trop",
+    "Avoir une mauvaise opinion de soi-même, ou avoir le sentiment d’être nul(le), ou d’avoir déçu sa famille ou s’être déçu(e) soi-même",
+    "Avoir du mal à se concentrer, par exemple, pour lire le journal ou regarder la télévision",
+    "Bouger ou parler si lentement que les autres auraient pu le remarquer. Ou au contraire, être si agité(e) que vous avez eu du mal à tenir en place par rapport à d’habitude",
+    "Penser qu’il vaudrait mieux mourir ou envisager de vous faire du mal d’une manière ou d’une autre",
   ],
   result: {
     title: "Votre point",
-    scoreCaption: (score: number) => `Total ${score} sur 30`,
+    scoreCaption: (score: number) => `Total ${score} sur 27`,
     disclaimer:
-      "Ceci est un point de dépistage, pas un diagnostic. Seul un professionnel peut évaluer comment vous allez. Il peut être utile de suivre l'évolution de ces réponses au fil du temps.",
+      "Ceci est un point de dépistage, pas un diagnostic, et son résultat peut être imprécis. Seul un médecin peut évaluer comment vous allez. Il peut être utile de suivre l'évolution de ces réponses au fil du temps.",
     doneCta: "Terminé",
     saveError:
       "Nous n'avons pas pu enregistrer ce point, il n'apparaîtra donc pas dans votre historique. Vous pouvez réessayer plus tard.",
   },
+  // Neutral per-band result copy on the standard PHQ-9 cut-points
+  // (5/10/15/20). Same calm register throughout; no band names a severity.
   bands: {
-    lower: {
-      title: "Merci d'avoir pris ce moment",
-      body: "Vos réponses ne suggèrent rien d'urgent. Continuez à prendre de vos nouvelles et contactez votre équipe soignante dès que quelque chose vous préoccupe.",
+    minimal: {
+      title: "Merci d'avoir fait le point",
+      body: "Vos réponses ne suggèrent rien d'urgent. Continuez à prendre soin de vous et parlez à votre médecin dès que quelque chose vous préoccupe.",
     },
-    elevated: {
-      title: "En parler pourrait aider",
-      body: "Beaucoup de personnes avec des réponses dans cette plage trouvent utile d'en parler avec leur sage-femme, leur médecin ou leur professionnel de santé.",
+    mild: {
+      title: "Il peut être utile d'y rester attentive",
+      body: "Certaines de vos réponses suggèrent que les choses ont été plus difficiles ces derniers temps. Il peut être utile de refaire le point dans quelques semaines et d'en parler à votre médecin ou à votre sage-femme si cela continue.",
     },
-    high: {
-      title: "Partager cela avec votre équipe soignante pourrait aider",
-      body: "Nous vous encourageons à partager ces réponses avec votre équipe soignante bientôt. Un soutien existe, et vous n'avez pas à gérer cela seule.",
+    moderate: {
+      title: "Il peut être utile d'en parler",
+      body: "Beaucoup de personnes ayant des réponses dans cette plage trouvent utile d'en parler à leur médecin ou à leur sage-femme.",
     },
-  },
-  urgentSupport: {
-    title: "Vous méritez du soutien dès maintenant",
-    body: "Certaines de vos réponses suggèrent que vous pourriez avoir des pensées de vous faire du mal. Vous méritez du soutien dès maintenant — veuillez contacter votre équipe soignante, ou les services d'urgence si vous êtes en danger immédiat.",
+    moderatelySevere: {
+      title: "En parler à votre médecin pourrait aider",
+      body: "Nous vous encourageons à partager bientôt ces réponses avec votre médecin. Du soutien existe, et vous n'avez pas à gérer cela seule.",
+    },
+    severe: {
+      title: "Parlez-en bientôt à votre médecin",
+      body: "Nous vous encourageons à contacter bientôt votre médecin et à lui faire part de ces réponses. Du soutien existe, et vous n'avez pas à gérer cela seule.",
+    },
   },
   history: {
     title: "Vos points",
     empty: "Vous n'avez pas encore de point enregistré.",
-    rowLabel: (date: string, score: number) => `${date} — score ${score} sur 30`,
-    lastCheckInLabel: (date: string, score: number) =>
-      `Dernier point : ${date}, score ${score}`,
+    // Answers never surface in history — date, instrument and score only.
+    rowLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `${date} — ${instrument}, score ${score} sur ${maxScore}`,
+    lastCheckInLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `Dernier point : ${date}, ${instrument} ${score} sur ${maxScore}`,
     openCta: "Voir les points passés",
     backCta: "Retour",
   },
@@ -720,24 +464,25 @@ const screeningCopyFr: ScreeningCopy = {
         "Nous n'avons pas pu supprimer pour le moment. Veuillez réessayer.",
     },
   },
+  // Shared safety line shown under the questionnaire and result.
   disclaimer:
-    "Ce point est un outil de dépistage général, pas un avis médical ni un diagnostic. Si vous êtes inquiète de la façon dont vous vous sentez, contactez votre médecin, votre sage-femme ou votre professionnel de santé.",
+    "Il s'agit d'un questionnaire général sur la dépression, pas d'un diagnostic, et son résultat peut être imprécis. Il ne remplace pas un médecin. Si votre état vous inquiète, consultez votre médecin.",
 };
 
 const screeningCopyEs: ScreeningCopy = {
   offer: {
     title: "Una pausa amable sobre cómo te sientes",
-    body: "Un conjunto breve y privado de preguntas sobre la última semana. Una pausa a tu ritmo, no una prueba.",
+    body: "Un conjunto breve y privado de preguntas sobre las últimas dos semanas. Una pausa a tu ritmo, no una prueba.",
     ctaLabel: "Empezar la pausa",
   },
   intro: {
     title: "Cómo te has sentido",
-    body: "Estas 10 preguntas tratan sobre cómo te has sentido durante los últimos 7 días. Es una pausa conocida que se usa tras el parto, no un diagnóstico. No hay respuestas correctas ni incorrectas.",
+    body: "Estas 9 preguntas tratan sobre con qué frecuencia, durante las últimas 2 semanas, te han molestado algunos problemas frecuentes. Es un cuestionario general sobre depresión, no un diagnóstico. No hay respuestas correctas ni incorrectas.",
     instruction:
-      "En cada pregunta, elige la respuesta que más se acerque a cómo te has sentido en los últimos 7 días.",
+      "Durante las últimas 2 semanas ¿con qué frecuencia le ha molestado alguno de los siguientes problemas?",
     privacyNote: "Tus respuestas se quedan en este dispositivo, cifradas.",
     attribution:
-      "Escala de Depresión Posnatal de Edimburgo (EPDS): Cox, J.L., Holden, J.M. y Sagovsky, R. (1987), British Journal of Psychiatry 150, 568-570.",
+      "Cuestionario de salud del paciente (PHQ-9). Desarrollado por los doctores Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke y colaboradores, con una beca otorgada por Pfizer Inc.",
     startCta: "Empezar",
   },
   flow: {
@@ -746,127 +491,66 @@ const screeningCopyEs: ScreeningCopy = {
     next: "Siguiente",
     back: "Atrás",
   },
+  // Official PHQ-9 response scale, ascending score order (0-3).
+  options: [
+    "Nunca",
+    "Varios días",
+    "Más de la mitad de los días",
+    "Casi cada día",
+  ],
+  // The nine official PHQ-9 items; the stem is intro.instruction.
   items: [
-    {
-      question: "He sido capaz de reír y ver el lado divertido de las cosas",
-      options: [
-        "Tanto como siempre",
-        "Ahora no tanto",
-        "Sin duda mucho menos ahora",
-        "En absoluto",
-      ],
-    },
-    {
-      question: "He mirado las cosas por venir con ilusión",
-      options: [
-        "Tanto como siempre",
-        "Algo menos que antes",
-        "Sin duda menos que antes",
-        "Casi nada",
-      ],
-    },
-    {
-      question: "Me he culpado sin necesidad cuando las cosas salían mal",
-      options: [
-        "Sí, casi siempre",
-        "Sí, a veces",
-        "No muy a menudo",
-        "No, nunca",
-      ],
-    },
-    {
-      question: "He estado nerviosa o preocupada sin un buen motivo",
-      options: [
-        "No, en absoluto",
-        "Casi nunca",
-        "Sí, a veces",
-        "Sí, muy a menudo",
-      ],
-    },
-    {
-      question: "He sentido miedo o pánico sin un motivo muy claro",
-      options: [
-        "Sí, bastante",
-        "Sí, a veces",
-        "No, no mucho",
-        "No, en absoluto",
-      ],
-    },
-    {
-      question: "Las cosas me han estado superando",
-      options: [
-        "Sí, casi siempre no he podido afrontarlas en absoluto",
-        "Sí, a veces no las he afrontado tan bien como de costumbre",
-        "No, casi siempre las he afrontado bastante bien",
-        "No, las he afrontado tan bien como siempre",
-      ],
-    },
-    {
-      question: "Me he sentido tan infeliz que me ha costado dormir",
-      options: [
-        "Sí, casi siempre",
-        "Sí, a veces",
-        "No muy a menudo",
-        "No, en absoluto",
-      ],
-    },
-    {
-      question: "Me he sentido triste o desdichada",
-      options: [
-        "Sí, casi siempre",
-        "Sí, bastante a menudo",
-        "No muy a menudo",
-        "No, en absoluto",
-      ],
-    },
-    {
-      question: "Me he sentido tan infeliz que he estado llorando",
-      options: [
-        "Sí, casi siempre",
-        "Sí, bastante a menudo",
-        "Solo de vez en cuando",
-        "No, nunca",
-      ],
-    },
-    {
-      question: "Se me ha pasado por la cabeza la idea de hacerme daño",
-      options: ["Sí, bastante a menudo", "A veces", "Casi nunca", "Nunca"],
-    },
+    "Poco interés o alegría por hacer cosas",
+    "Sensación de estar decaído/a, deprimido/a o desesperanzado/a",
+    "Problemas para quedarse dormido/a, para seguir durmiendo o dormir demasiado",
+    "Sensación de cansancio o de tener poca energía",
+    "Poco apetito o comer demasiado",
+    "Sentirse mal consigo mismo/a; sentir que es un/a fracasado/a o que ha decepcionado a su familia o a sí mismo/a",
+    "Problemas para concentrarse en algo, como leer el periódico o ver la televisión",
+    "Moverse o hablar tan despacio que los demás pueden haberlo notado. O lo contrario: estar tan inquieto/a o agitado/a que se ha estado moviendo de un lado a otro más de lo habitual",
+    "Pensamientos de que estaría mejor muerto/a o de querer hacerse daño de algún modo",
   ],
   result: {
     title: "Tu pausa",
-    scoreCaption: (score: number) => `Total ${score} de 30`,
+    scoreCaption: (score: number) => `Total ${score} de 27`,
     disclaimer:
-      "Esto es una pausa de cribado, no un diagnóstico. Solo un profesional puede valorar cómo te sientes. Puede ayudar llevar un seguimiento de cómo cambian estas respuestas con el tiempo.",
+      "Esto es una pausa de cribado, no un diagnóstico, y su resultado puede ser impreciso. Solo un médico puede valorar cómo te sientes. Puede ayudar llevar un seguimiento de cómo cambian estas respuestas con el tiempo.",
     doneCta: "Hecho",
     saveError:
       "No pudimos guardar esta pausa, así que no aparecerá en tu historial. Puedes intentarlo de nuevo más tarde.",
   },
+  // Neutral per-band result copy on the standard PHQ-9 cut-points
+  // (5/10/15/20). Same calm register throughout; no band names a severity.
   bands: {
-    lower: {
-      title: "Gracias por tomarte este momento",
-      body: "Tus respuestas no sugieren nada urgente. Sigue prestándote atención y contacta con tu equipo de salud siempre que algo te preocupe.",
+    minimal: {
+      title: "Gracias por hacer esta pausa",
+      body: "Tus respuestas no sugieren nada urgente. Sigue prestándote atención y habla con tu médico siempre que algo te preocupe.",
     },
-    elevated: {
-      title: "Podría ayudar hablarlo",
-      body: "A muchas personas con respuestas en este rango les resulta útil hablarlo con su matrona, su médico o su profesional de salud.",
+    mild: {
+      title: "Puede ayudar prestarle atención",
+      body: "Algunas de tus respuestas sugieren que últimamente las cosas han sido más difíciles. Puede ayudar repetir la pausa en un par de semanas y comentarlo con tu médico o matrona si continúa.",
     },
-    high: {
-      title: "Compartir esto con tu equipo de salud podría ayudar",
-      body: "Te animamos a compartir estas respuestas con tu equipo de salud pronto. Hay apoyo disponible y no tienes que llevar esto sola.",
+    moderate: {
+      title: "Puede ayudar hablarlo",
+      body: "A muchas personas con respuestas en este rango les ayuda hablarlo con su médico o matrona.",
     },
-  },
-  urgentSupport: {
-    title: "Mereces apoyo ahora mismo",
-    body: "Algunas de tus respuestas sugieren que podrías estar teniendo pensamientos de hacerte daño. Mereces apoyo ahora mismo — por favor, contacta con tu equipo de salud, o con los servicios de emergencia si estás en peligro inmediato.",
+    moderatelySevere: {
+      title: "Compartir esto con tu médico podría ayudar",
+      body: "Te animamos a compartir pronto estas respuestas con tu médico. Hay apoyo disponible y no tienes que afrontarlo sola.",
+    },
+    severe: {
+      title: "Por favor, coméntalo pronto con tu médico",
+      body: "Te animamos a contactar pronto con tu médico y compartir estas respuestas. Hay apoyo disponible y no tienes que afrontarlo sola.",
+    },
   },
   history: {
     title: "Tus pausas",
     empty: "Todavía no tienes pausas guardadas.",
-    rowLabel: (date: string, score: number) =>
-      `${date} — puntuación ${score} de 30`,
-    lastCheckInLabel: (date: string, score: number) =>
-      `Última pausa: ${date}, puntuación ${score}`,
+    // Answers never surface in history — date, instrument and score only.
+    rowLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `${date} — ${instrument}, puntuación ${score} de ${maxScore}`,
+    lastCheckInLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `Última pausa: ${date}, ${instrument} ${score} de ${maxScore}`,
     openCta: "Ver pausas anteriores",
     backCta: "Atrás",
   },
@@ -890,24 +574,25 @@ const screeningCopyEs: ScreeningCopy = {
       failed: "No pudimos eliminarlo ahora mismo. Inténtalo de nuevo.",
     },
   },
+  // Shared safety line shown under the questionnaire and result.
   disclaimer:
-    "Esta pausa es una herramienta general de cribado, no un consejo médico ni un diagnóstico. Si te preocupa cómo te sientes, contacta con tu médico, tu matrona o tu profesional de salud.",
+    "Es un cuestionario general sobre depresión, no un diagnóstico, y su resultado puede ser impreciso. No sustituye a un médico. Si te preocupa cómo te sientes, consulta a tu médico.",
 };
 
 const screeningCopyIt: ScreeningCopy = {
   offer: {
     title: "Un momento delicato su come ti senti",
-    body: "Una breve serie di domande private sulla settimana passata. Un momento con i tuoi tempi, non un test.",
+    body: "Una breve serie di domande private sulle ultime due settimane. Un momento con i tuoi tempi, non un test.",
     ctaLabel: "Inizia il momento",
   },
   intro: {
     title: "Come ti sei sentita",
-    body: "Queste 10 domande riguardano come ti sei sentita negli ultimi 7 giorni. È un momento conosciuto usato dopo la nascita, non una diagnosi. Non ci sono risposte giuste o sbagliate.",
+    body: "Queste 9 domande riguardano con quale frequenza, nelle ultime 2 settimane, ti hanno dato fastidio alcuni problemi comuni. È un questionario generale sulla depressione, non una diagnosi. Non ci sono risposte giuste o sbagliate.",
     instruction:
-      "Per ogni domanda, scegli la risposta che più si avvicina a come ti sei sentita negli ultimi 7 giorni.",
+      "Nelle ultime 2 settimane, con quale frequenza le ha dato fastidio ciascuno dei seguenti problemi?",
     privacyNote: "Le tue risposte restano su questo dispositivo, cifrate.",
     attribution:
-      "Scala di Edimburgo per la depressione postnatale (EPDS): Cox, J.L., Holden, J.M. e Sagovsky, R. (1987), British Journal of Psychiatry 150, 568-570.",
+      "Questionario sulla salute del/della paziente (PHQ-9). Elaborato dai dottori Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke e colleghi, con un finanziamento da parte della Pfizer Inc.",
     startCta: "Inizia",
   },
   flow: {
@@ -916,127 +601,66 @@ const screeningCopyIt: ScreeningCopy = {
     next: "Avanti",
     back: "Indietro",
   },
+  // Official PHQ-9 response scale, ascending score order (0-3).
+  options: [
+    "Mai",
+    "Alcuni giorni",
+    "Per più della metà dei giorni",
+    "Quasi ogni giorno",
+  ],
+  // The nine official PHQ-9 items; the stem is intro.instruction.
   items: [
-    {
-      question: "Sono riuscita a ridere e a vedere il lato divertente delle cose",
-      options: [
-        "Quanto sempre",
-        "Ora non proprio così tanto",
-        "Sicuramente molto meno ora",
-        "Per niente",
-      ],
-    },
-    {
-      question: "Ho guardato alle cose con piacere e attesa",
-      options: [
-        "Quanto sempre",
-        "Piuttosto meno di prima",
-        "Sicuramente meno di prima",
-        "Quasi per niente",
-      ],
-    },
-    {
-      question: "Mi sono incolpata senza motivo quando le cose andavano male",
-      options: [
-        "Sì, la maggior parte delle volte",
-        "Sì, a volte",
-        "Non molto spesso",
-        "No, mai",
-      ],
-    },
-    {
-      question: "Sono stata ansiosa o preoccupata senza un valido motivo",
-      options: [
-        "No, per niente",
-        "Quasi mai",
-        "Sì, a volte",
-        "Sì, molto spesso",
-      ],
-    },
-    {
-      question: "Ho avuto paura o sono andata nel panico senza un buon motivo",
-      options: [
-        "Sì, abbastanza",
-        "Sì, a volte",
-        "No, non molto",
-        "No, per niente",
-      ],
-    },
-    {
-      question: "Le cose mi sono sembrate insormontabili",
-      options: [
-        "Sì, la maggior parte delle volte non sono riuscita affatto a farcela",
-        "Sì, a volte non ho gestito bene come al solito",
-        "No, la maggior parte delle volte ho gestito abbastanza bene",
-        "No, ho gestito bene come sempre",
-      ],
-    },
-    {
-      question: "Sono stata così infelice da avere difficoltà a dormire",
-      options: [
-        "Sì, la maggior parte delle volte",
-        "Sì, a volte",
-        "Non molto spesso",
-        "No, per niente",
-      ],
-    },
-    {
-      question: "Mi sono sentita triste o giù di morale",
-      options: [
-        "Sì, la maggior parte delle volte",
-        "Sì, abbastanza spesso",
-        "Non molto spesso",
-        "No, per niente",
-      ],
-    },
-    {
-      question: "Sono stata così infelice da piangere",
-      options: [
-        "Sì, la maggior parte delle volte",
-        "Sì, abbastanza spesso",
-        "Solo ogni tanto",
-        "No, mai",
-      ],
-    },
-    {
-      question: "Mi è venuto in mente il pensiero di farmi del male",
-      options: ["Sì, abbastanza spesso", "A volte", "Quasi mai", "Mai"],
-    },
+    "Scarso interesse o piacere nel fare le cose",
+    "Sentirsi giù, triste o disperato/a",
+    "Problemi ad addormentarsi o a dormire tutta la notte senza svegliarsi, o a dormire troppo",
+    "Sentirsi stanco/a o avere poca energia",
+    "Scarso appetito o mangiare troppo",
+    "Avere una scarsa opinione di sé, o sentirsi un/una fallito/a o aver deluso se stesso/a o i propri familiari",
+    "Difficoltà a concentrarsi su qualcosa, per esempio leggere il giornale o guardare la televisione",
+    "Muoversi o parlare così lentamente da poter essere notato/a da altre persone. O, al contrario, essere così irrequieto/a da muoversi molto più del solito",
+    "Pensare che sarebbe meglio morire o farsi del male in un modo o nell’altro",
   ],
   result: {
     title: "Il tuo momento",
-    scoreCaption: (score: number) => `Totale ${score} su 30`,
+    scoreCaption: (score: number) => `Totale ${score} su 27`,
     disclaimer:
-      "Questo è un momento di screening, non una diagnosi. Solo un professionista può valutare come stai. Può aiutare tenere traccia di come queste risposte cambiano nel tempo.",
+      "Questo è un momento di screening, non una diagnosi, e il risultato può essere impreciso. Solo un medico può valutare come stai. Può aiutare tenere traccia di come queste risposte cambiano nel tempo.",
     doneCta: "Fatto",
     saveError:
       "Non siamo riusciti a salvare questo momento, quindi non comparirà nella cronologia. Puoi riprovare più tardi.",
   },
+  // Neutral per-band result copy on the standard PHQ-9 cut-points
+  // (5/10/15/20). Same calm register throughout; no band names a severity.
   bands: {
-    lower: {
-      title: "Grazie per aver dedicato questo momento",
-      body: "Le tue risposte non suggeriscono nulla di urgente. Continua ad ascoltarti e rivolgiti al tuo team di cura ogni volta che qualcosa ti preoccupa.",
+    minimal: {
+      title: "Grazie per esserti fermata un momento",
+      body: "Le tue risposte non suggeriscono nulla di urgente. Continua ad ascoltarti e rivolgiti al tuo medico ogni volta che qualcosa ti preoccupa.",
     },
-    elevated: {
-      title: "Potrebbe aiutare parlarne",
-      body: "Molte persone con risposte in questo intervallo trovano utile parlarne con la propria ostetrica, il proprio medico o il proprio professionista sanitario.",
+    mild: {
+      title: "Può aiutare tenerlo d'occhio",
+      body: "Alcune delle tue risposte suggeriscono che ultimamente è stato più difficile. Può aiutare ripetere il momento tra un paio di settimane e parlarne con il tuo medico o la tua ostetrica se continua.",
     },
-    high: {
-      title: "Condividere questo con il tuo team di cura potrebbe aiutare",
-      body: "Ti incoraggiamo a condividere presto queste risposte con il tuo team di cura. Il supporto è disponibile e non devi affrontare tutto da sola.",
+    moderate: {
+      title: "Può aiutare parlarne",
+      body: "Molte persone con risposte in questo intervallo trovano utile parlarne con il proprio medico o la propria ostetrica.",
     },
-  },
-  urgentSupport: {
-    title: "Meriti supporto proprio ora",
-    body: "Alcune delle tue risposte suggeriscono che potresti avere pensieri di farti del male. Meriti supporto proprio ora — contatta il tuo team di cura, o i servizi di emergenza se sei in pericolo immediato.",
+    moderatelySevere: {
+      title: "Condividerlo con il tuo medico potrebbe aiutare",
+      body: "Ti incoraggiamo a condividere presto queste risposte con il tuo medico. Il supporto è disponibile e non devi affrontarlo da sola.",
+    },
+    severe: {
+      title: "Per favore, parlane presto con il tuo medico",
+      body: "Ti incoraggiamo a contattare presto il tuo medico e a condividere queste risposte. Il supporto è disponibile e non devi affrontarlo da sola.",
+    },
   },
   history: {
     title: "I tuoi momenti",
     empty: "Non hai ancora momenti salvati.",
-    rowLabel: (date: string, score: number) =>
-      `${date} — punteggio ${score} su 30`,
-    lastCheckInLabel: (date: string, score: number) =>
-      `Ultimo momento: ${date}, punteggio ${score}`,
+    // Answers never surface in history — date, instrument and score only.
+    rowLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `${date} — ${instrument}, punteggio ${score} su ${maxScore}`,
+    lastCheckInLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `Ultimo momento: ${date}, ${instrument} ${score} su ${maxScore}`,
     openCta: "Vedi i momenti passati",
     backCta: "Indietro",
   },
@@ -1060,8 +684,9 @@ const screeningCopyIt: ScreeningCopy = {
       failed: "Non siamo riusciti a eliminare adesso. Riprova.",
     },
   },
+  // Shared safety line shown under the questionnaire and result.
   disclaimer:
-    "Questo momento è uno strumento di screening generale, non un consiglio medico o una diagnosi. Se sei preoccupata per come ti senti, contatta il tuo medico, la tua ostetrica o il tuo professionista sanitario.",
+    "È un questionario generale sulla depressione, non una diagnosi, e il risultato può essere impreciso. Non sostituisce un medico. Se sei preoccupata per come ti senti, rivolgiti al tuo medico.",
 };
 
 const screeningCopyCatalog: Record<InterfaceLanguage, ScreeningCopy> = {

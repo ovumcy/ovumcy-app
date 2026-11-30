@@ -103,7 +103,7 @@ const redFlagCopyEn = {
       body: "A severe headache or changes in your vision in the first weeks after birth.",
     },
     // Neutral by design -- see the file header. A dedicated crisis-support
-    // block (EPDS + emergency resources) is a separate, later task.
+    // block (PHQ-9 screening + emergency resources) is a separate surface.
     mental_health: {
       title: "Finding it hard to cope",
       body: "Feeling unable to cope, hopeless, or having thoughts of harming yourself. You deserve support now — contact your care team or emergency services.",

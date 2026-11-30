@@ -71,7 +71,7 @@ The file is pretty-printed with two-space indentation. Keys are camelCase, in th
 | `pregnancies`                           | Every pregnancy record on the device.                                                                                                                 | No, episodic                       |
 | `kickSessions`, `contractionSessions`   | Kick-count and contraction sessions.                                                                                                                  | Yes, by session date               |
 | `postpartumRecords`                     | Every postpartum record on the device.                                                                                                                | No, episodic                       |
-| `screeningResponses`                    | Mood-screening (EPDS) responses, including the answer vector.                                                                                         | Yes, by completion date            |
+| `screeningResponses`                    | Mood-screening responses (`instrument` `phq9`, or `epds` for check-ins stored before PHQ-9), including the answer vector.                             | Yes, by completion date            |
 
 Not exported: sync credentials and device keys, the premium entitlement state and any recovery phrase. The recovery phrase has its own, separate export.
 

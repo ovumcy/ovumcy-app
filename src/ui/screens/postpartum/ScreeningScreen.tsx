@@ -2,7 +2,8 @@ import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  EPDS_ITEM_COUNT,
+  CURRENT_SCREENING_INSTRUMENT,
+  SCREENING_INSTRUMENT_SPECS,
   createScreeningResponse,
 } from "../../../models/screening";
 import { appStorage } from "../../../services/app-bootstrap-service";
@@ -31,6 +32,9 @@ export type ScreeningScreenProps = {
   initialView?: "questionnaire" | "history";
 };
 
+const QUESTION_COUNT =
+  SCREENING_INSTRUMENT_SPECS[CURRENT_SCREENING_INSTRUMENT].itemCount;
+
 // Index lookup for the one-question-per-step flow. The null fallback is the
 // contract for an out-of-range index; the stepper's own clamping keeps the
 // index in range, so the fallback is exercised directly rather than through
@@ -57,11 +61,11 @@ export function ScreeningScreen({
     initialView === "history" ? "history" : "intro",
   );
   const [questionIndex, setQuestionIndex] = useState(0);
-  // One slot per EPDS item; null until the owner picks an option. Kept ONLY in
+  // One slot per PHQ-9 item; null until the owner picks an option. Kept ONLY in
   // component state and never persisted until finish — a partially answered,
   // then abandoned, mental-health questionnaire must never leave a stored trace.
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
-    new Array<number | null>(EPDS_ITEM_COUNT).fill(null),
+    new Array<number | null>(QUESTION_COUNT).fill(null),
   );
   const [screeningScore, setScreeningScore] = useState<ScreeningScore | null>(
     null,
@@ -185,7 +189,7 @@ export function ScreeningScreen({
     // partial save (comment mirrored from the state: partial mental-health
     // answers must never persist). Back mid-questionnaire steps one question.
     if (questionIndex === 0) {
-      setAnswers(new Array<number | null>(EPDS_ITEM_COUNT).fill(null));
+      setAnswers(new Array<number | null>(QUESTION_COUNT).fill(null));
       setStage("intro");
       return;
     }

@@ -237,7 +237,7 @@ export interface LocalAppStorage {
   // independently. Other tables (day logs, profile, symptoms, pregnancy) are
   // untouched.
   deleteAllPostpartumData(): Promise<void>;
-  // EPDS mood-screening repository. Mental-health screening answers are a
+  // mood-screening repository. Mental-health screening answers are a
   // distinct, more-sensitive data class: the answer vector and derived score
   // live ONLY in the encrypted payload, bound to
   // buildLocalDataAad("screening_responses", id); the sole plaintext is the

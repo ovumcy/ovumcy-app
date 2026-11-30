@@ -125,7 +125,7 @@ export type ExportBackupEnvelope = {
   pregnancies?: PregnancyRecord[];
   kickSessions?: KickCountSession[];
   contractionSessions?: ContractionSession[];
-  // Postpartum + EPDS mood-screening collections (v3+). The export path
+  // Postpartum + mood-screening collections (v3+). The export path
   // always writes both (possibly empty arrays) at formatVersion 3; optional on
   // the type for the same reason as the pregnancy collections above — a v1/v2
   // object stays assignable without inventing keys that were never on disk.

@@ -654,6 +654,34 @@ describe("sync-snapshot-service", () => {
     expect(restored.map((response) => response.id)).toEqual([valid.id]);
   });
 
+  it("restores a PHQ-9 response alongside a stored EPDS one, each on its own shape", async () => {
+    const phq9: ScreeningResponse = {
+      id: "screening-phq9",
+      date: "2026-05-20",
+      instrument: "phq9",
+      answers: [1, 0, 2, 1, 0, 1, 0, 2, 1],
+      score: 0, // stale cache; recomputed from the answers
+      selfHarmFlag: false,
+    };
+    const target = createVolatileWebAppStorage();
+
+    await restoreSyncSnapshot(
+      target,
+      baseSnapshot({ screeningResponses: [sampleScreeningResponse, phq9] }),
+      createDefaultSyncPreferencesRecord(),
+    );
+
+    const restored = await target.listScreeningResponses();
+    expect(
+      restored
+        .map(({ id, instrument, score, selfHarmFlag }) => ({ id, instrument, score, selfHarmFlag }))
+        .sort((left, right) => left.id.localeCompare(right.id)),
+    ).toEqual([
+      { id: "screening-1", instrument: "epds", score: 8, selfHarmFlag: false },
+      { id: "screening-phq9", instrument: "phq9", score: 8, selfHarmFlag: true },
+    ]);
+  });
+
   it("keeps only the first active pregnancy and postpartum record, without attempting the others", async () => {
     const firstActive = sampleActivePregnancy();
     const secondActive = { ...sampleActivePregnancy(), id: "pregnancy-active-2" };

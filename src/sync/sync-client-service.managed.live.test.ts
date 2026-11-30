@@ -381,6 +381,7 @@ describeIfLive("sync-client-service managed live transport", () => {
       modeOfDelivery: "cesarean",
     });
     const screening = createScreeningResponse({
+      instrument: "epds",
       date: "2026-04-04",
       answers: [1, 1, 2, 1, 0, 1, 0, 2, 1, 0],
     });

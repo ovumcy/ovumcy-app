@@ -111,7 +111,7 @@ describe("DashboardOverviewScreen permutations", () => {
       listScreeningResponses: jest.fn().mockResolvedValue([
         createScreeningResponse({
           date: "2026-07-15",
-          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0],
         }),
       ]),
     });
@@ -274,7 +274,7 @@ describe("DashboardOverviewScreen permutations", () => {
       listScreeningResponses: jest.fn().mockResolvedValue([
         createScreeningResponse({
           date: "2026-07-01",
-          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0],
         }),
       ]),
     });

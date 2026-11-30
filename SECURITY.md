@@ -222,15 +222,17 @@ follows from that:
   profile data) untouched; deleting postpartum data clears only `postpartum_records`; deleting
   screening ("check-in") data clears only `screening_responses`. Screening is deleted **only** via its
   own action — never as a side effect of the postpartum or pregnancy delete.
-- **Screening answers never persist partially.** The EPDS questionnaire holds answers in component
+- **Screening answers never persist partially.** The PHQ-9 questionnaire holds answers in component
   state only; a response is written once, on finish. Abandoning the flow at any point — back, dismiss,
   navigating away — discards the in-progress answers rather than persisting a partial record. The
-  history view of past check-ins surfaces the completion date and score only; the per-item answers
+  history view of past check-ins surfaces the completion date, instrument and score only; the per-item answers
   never enter a history view-data shape. On import, the score and self-harm flag are recomputed from
   the answer vector, so a tampered stored score never enters the local record. The questionnaire
   opens only while a postpartum record is active, the only state in which the dashboard offers it:
   a deep link without one, or with an active-record read that fails, goes home with nothing rendered
-  or written. The history of past check-ins stays readable regardless.
+  or written. The history of past check-ins stays readable regardless. New check-ins use PHQ-9 only;
+  responses stored under the earlier EPDS instrument are never migrated, rewritten or deleted and stay
+  readable (validated against their own ten-item shape) in history, export, import and sync.
 - **Never shared, never gated by ownership.** The pregnancy/kick/contraction domain, the postpartum
   domain, and the screening domain are all categorically excluded from partner-share projections (not
   merely redacted — the projection builder never accepts any of these collections as input), and
@@ -244,7 +246,7 @@ follows from that:
   reuses the same selector, not a second key).
 - **Crisis-support content is a hard safety boundary, never gated.** The personal crisis-support
   contact (two additive fields on the local profile, encrypted at rest like the rest of the profile)
-  and the shared crisis-support card that surfaces it — on the EPDS result when the self-harm item is
+  and the shared crisis-support card that surfaces it — on the check-in result when the PHQ-9 self-harm item is
   flagged, and on the postpartum dashboard's standing "Support resources" row — are never gated and
   never read managed billing/entitlement state at all. The surface renders wherever its host renders,
   and no file in it imports premium/entitlement code.
@@ -756,7 +758,8 @@ items) are intentionally excluded — they are reviewed by humans, not by
 | The v13 → v16 upgrade creates the five tables with existing data intact | `upgrades a v13 database through v14/v15/v16, creating the pregnancy, postpartum, and screening tables with existing data intact` in [src/storage/local/sqlite-app-storage.test.ts](src/storage/local/sqlite-app-storage.test.ts) |
 | An abandoned questionnaire persists nothing, and an unanswered item cannot finish one | `persists nothing when the questionnaire is abandoned partway through` in [src/ui/screens/postpartum/ScreeningScreen.test.tsx](src/ui/screens/postpartum/ScreeningScreen.test.tsx), `refuses to finish while any item is unanswered and persists nothing` in [src/ui/screens/postpartum/ScreeningScreen.handlers.test.tsx](src/ui/screens/postpartum/ScreeningScreen.handlers.test.tsx) |
 | The questionnaire opens only while a postpartum record is active: a deep link without one, or with a failed active-record read, goes home and renders or writes nothing; past check-ins stay readable without one | `sends a questionnaire deep link home when %s, rendering and writing nothing`, `keeps past check-ins readable with no active postpartum record` in [src/ui/screens/postpartum/ScreeningScreen.test.tsx](src/ui/screens/postpartum/ScreeningScreen.test.tsx) |
-| The check-in history surfaces date and score only, never the per-item answers | `lists rows newest-first with date and score only (no answers)` in [src/services/screening-service.test.ts](src/services/screening-service.test.ts) |
+| The check-in history surfaces date, instrument and score only, never the per-item answers | `lists rows newest-first with date, instrument and score only (no answers)` in [src/services/screening-service.test.ts](src/services/screening-service.test.ts) |
+| A check-in stored under EPDS stays readable on its own ten-item shape after the switch to PHQ-9, in storage, history and sync restore | `keeps a stored EPDS record readable, unchanged`, `checks the answer count against the record's own instrument` in [src/models/screening.test.ts](src/models/screening.test.ts), `keeps a stored EPDS response readable on its own 0-30 scale` in [src/services/screening-service.test.ts](src/services/screening-service.test.ts), `restores a PHQ-9 response alongside a stored EPDS one, each on its own shape` in [src/sync/sync-snapshot-service.test.ts](src/sync/sync-snapshot-service.test.ts) |
 | An imported screening score / self-harm flag is recomputed from the answers, so a tampered stored score never applies | `recomputes an imported screening's score + selfHarmFlag from its answers (a drifted stored score is corrected, never trusted)` in [src/services/import-service.test.ts](src/services/import-service.test.ts) |
 | **No pregnancy, postpartum, or screening data reaches a partner projection at either access level** | `never leaks pregnancy-mode day fields into the %s projection`, `never leaks postpartum or screening data into the %s projection` in [src/services/partner-shared-projection-service.test.ts](src/services/partner-shared-projection-service.test.ts) |
 | **The crisis-support contact never reaches a partner projection at either access level** | `never leaks the crisis-support contact into the %s projection` in [src/services/partner-shared-projection-service.test.ts](src/services/partner-shared-projection-service.test.ts) |
