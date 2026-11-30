@@ -24,6 +24,7 @@ describe("cloud purchase handoff service on the app's own store", () => {
     const { deps } = createDeps(OWED);
 
     await expect(purchaseCloudSubscription("yearly", deps)).resolves.toBe("unavailable");
+    await expect(switchCloudSubscriptionToYearly(deps)).resolves.toBe("unavailable");
     await expect(handOffCloudPurchases(deps)).resolves.toBe("skipped");
     await expect(handOffOwedCloudPurchasesAtLaunch(deps)).resolves.toBeUndefined();
     expect(mockLoadBilling).not.toHaveBeenCalled();
