@@ -552,7 +552,7 @@ describe("store client (native adapter)", () => {
     });
 
     describe("monthly to yearly plan change", () => {
-      const CLOUD = { productId: "ovumcy_cloud", ids: ["ovumcy_cloud"] };
+      const CLOUD = { productId: "ovumcy_cloud", ids: ["ovumcy_cloud"], isAcknowledgedAndroid: true };
 
       it("replaces the store's cloud purchase with the yearly plan, time-prorated, under the account reference", async () => {
         storeReturns([MONTHLY, YEARLY, YEARLY_TRIAL]);
@@ -591,6 +591,7 @@ describe("store client (native adapter)", () => {
       it.each([
         ["no cloud purchase", [rawPurchase()]],
         ["a pending cloud purchase", [rawPurchase({ ...CLOUD, purchaseState: "pending" })]],
+        ["a cloud purchase not yet acknowledged", [rawPurchase({ ...CLOUD, isAcknowledgedAndroid: false })]],
         ["a cloud purchase without a token", [rawPurchase({ ...CLOUD, purchaseToken: "" })]],
         ["a cloud purchase already on the yearly plan", [rawPurchase({ ...CLOUD, currentPlanId: "yearly" })]],
       ])("opens no sheet for %s", async (_label, purchases) => {

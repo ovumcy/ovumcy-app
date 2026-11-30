@@ -47,9 +47,6 @@ export function CloudPlanManagement({
   const [storeAvailable] = useState(() => cloudSubscriptionStore() !== null);
   const [yearlyPrice, setYearlyPrice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // After a completed sheet the button stays off until a plan check remounts
-  // this component: the snapshot, not the sheet, says the plan changed.
-  const [awaitingPlanCheck, setAwaitingPlanCheck] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const inFlight = useRef(false);
 
@@ -86,8 +83,9 @@ export function CloudPlanManagement({
         secretStore: syncSecretStore,
       });
       if (result === "completed") {
-        setAwaitingPlanCheck(true);
         setFeedback({ tone: "info", message: copy.switchCompleted });
+        // The button stays off through the plan check that follows: the
+        // snapshot, not the sheet, says whether the plan changed.
         await Promise.resolve(onSwitchCompleted()).catch(() => undefined);
       } else if (result === "not_switchable") {
         setFeedback({ tone: "info", message: copy.notSwitchable });
@@ -113,7 +111,7 @@ export function CloudPlanManagement({
       {mode === "switch_to_yearly" && yearlyPrice !== null ? (
         <>
           <AppButton
-            disabled={disabled || busy || awaitingPlanCheck}
+            disabled={disabled || busy}
             label={copy.switchToYearlyLabel(yearlyPrice)}
             onPress={handleSwitch}
             testID="settings-sync-cloud-plan-switch-yearly"

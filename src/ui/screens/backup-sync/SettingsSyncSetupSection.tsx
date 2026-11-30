@@ -620,14 +620,14 @@ export function SettingsSyncSetupSection({
               <CloudPlanPicker
                 disabled={presentation.accountActionsDisabled}
                 initialHandoffStatus={planCheck.status}
-                key={planCheck.generation}
+                key={`picker-${planCheck.generation}`}
                 onPurchaseCompleted={onRetryPlanCheck}
               />
             ) : null}
             {presentation.storePlanManagement !== null ? (
               <CloudPlanManagement
                 disabled={presentation.accountActionsDisabled}
-                key={planCheck.generation}
+                key={`manage-${planCheck.generation}`}
                 mode={presentation.storePlanManagement}
                 onSwitchCompleted={onRetryPlanCheck}
               />
