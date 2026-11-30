@@ -552,9 +552,14 @@ describe("store client (native adapter)", () => {
     });
 
     describe("monthly to yearly plan change", () => {
-      const CLOUD = { productId: "ovumcy_cloud", ids: ["ovumcy_cloud"], isAcknowledgedAndroid: true };
+      const CLOUD = {
+        productId: "ovumcy_cloud",
+        ids: ["ovumcy_cloud"],
+        isAcknowledgedAndroid: true,
+        obfuscatedAccountIdAndroid: ACCOUNT_REF,
+      };
 
-      it("replaces the store's cloud purchase with the yearly plan, time-prorated, under the account reference", async () => {
+      it("replaces the account's cloud purchase with the plain yearly plan, time-prorated, under the account reference", async () => {
         storeReturns([MONTHLY, YEARLY, YEARLY_TRIAL]);
         mockGetPurchases.mockResolvedValue([
           rawPurchase(),
@@ -571,7 +576,7 @@ describe("store client (native adapter)", () => {
                 google: {
                   skus: ["ovumcy_cloud"],
                   subscriptionOffers: [
-                    { sku: "ovumcy_cloud", offerToken: "offer-token-yearly-trial" },
+                    { sku: "ovumcy_cloud", offerToken: "offer-token-yearly" },
                   ],
                   obfuscatedAccountId: ACCOUNT_REF,
                   purchaseToken: TOKEN,
@@ -592,6 +597,8 @@ describe("store client (native adapter)", () => {
         ["no cloud purchase", [rawPurchase()]],
         ["a pending cloud purchase", [rawPurchase({ ...CLOUD, purchaseState: "pending" })]],
         ["a cloud purchase not yet acknowledged", [rawPurchase({ ...CLOUD, isAcknowledgedAndroid: false })]],
+        ["another account's cloud purchase", [rawPurchase({ ...CLOUD, obfuscatedAccountIdAndroid: "6b1d2c9e-0000-4000-8000-000000000000" })]],
+        ["a cloud purchase naming no account", [rawPurchase({ ...CLOUD, obfuscatedAccountIdAndroid: null })]],
         ["a cloud purchase without a token", [rawPurchase({ ...CLOUD, purchaseToken: "" })]],
         ["a cloud purchase already on the yearly plan", [rawPurchase({ ...CLOUD, currentPlanId: "yearly" })]],
       ])("opens no sheet for %s", async (_label, purchases) => {

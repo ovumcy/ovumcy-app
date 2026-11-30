@@ -97,6 +97,11 @@ function planIdOf(purchase: Purchase): unknown {
   return (purchase as { currentPlanId?: unknown }).currentPlanId;
 }
 
+function accountRefOf(purchase: Purchase): unknown {
+  return (purchase as { obfuscatedAccountIdAndroid?: unknown })
+    .obfuscatedAccountIdAndroid;
+}
+
 // Switch at once; the paid, unused rest of the current period is credited as
 // time on the yearly plan (docs/sync-trust-model.md, Plan change).
 const PLAN_CHANGE_REPLACEMENT_MODE = "with-time-proration";
@@ -113,6 +118,8 @@ const INFINITE_RECURRING = 1;
 type ChosenPlan = {
   plan: StoreSubscriptionPlan;
   offerToken: string;
+  // The plain base plan, without a trial; null when the store returned none.
+  baseOfferToken: string | null;
 };
 
 function phasesOf(offer: SubscriptionOffer) {
@@ -160,6 +167,7 @@ function choosePlans(offers: readonly SubscriptionOffer[]): ChosenPlan[] {
           freeTrial: trial !== undefined,
         },
         offerToken: chosen.offerTokenAndroid!,
+        baseOfferToken: base?.offerTokenAndroid ?? null,
       },
     ];
   });
@@ -386,18 +394,22 @@ export function createStoreClient(
         !current ||
         typeof replacedToken !== "string" ||
         replacedToken === "" ||
-        planIdOf(current) === "yearly"
+        planIdOf(current) === "yearly" ||
+        // Another Ovumcy account's purchase on this Google account: replacing
+        // it would charge for a plan the managed cloud refuses to link here.
+        accountRefOf(current) !== storeAccountRef
       ) {
         return "not_switchable";
       }
-      const yearly = (await loadCloudPlans()).find(
+      // A plan change never carries a free-trial offer.
+      const yearlyOfferToken = (await loadCloudPlans()).find(
         ({ plan }) => plan.basePlanId === "yearly",
-      );
-      if (!yearly) {
+      )?.baseOfferToken;
+      if (!yearlyOfferToken) {
         throw storeUnavailable();
       }
       const outcome = await openSubscriptionSheet(
-        yearly.offerToken,
+        yearlyOfferToken,
         storeAccountRef,
         replacedToken,
       );
