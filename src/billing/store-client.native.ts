@@ -355,11 +355,10 @@ export function createStoreClient(
       const owed = cloud.filter(
         (purchase) => purchase.purchaseState === "purchased",
       );
-      // A pending purchase cannot be handed over yet, but it will be owed one
-      // once it settles: it counts as retry later, without a callback.
-      const pending = cloud.filter(
-        (purchase) => purchase.purchaseState === "pending",
-      ).length;
+      // A pending purchase — or one in a state the adapter does not know —
+      // cannot be handed over yet, but may be owed one once it settles: it
+      // counts as retry later, without a callback.
+      const pending = cloud.length - owed.length;
       const summary: StoreHandoffSummary = {
         owed: owed.length + pending,
         handedOver: 0,
