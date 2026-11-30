@@ -49,7 +49,7 @@ This README describes the current `main` branch. The app is an early public alph
 - [Quick Start](#quick-start) · [Screenshots](#screenshots)
 - [Why Ovumcy App](#why-ovumcy-app) · [Features](#features) · [How Predictions Work](#how-predictions-work)
 - [Reminders](#reminders) · [Supported Languages](#supported-languages) · [Tiers](#tiers)
-- [Privacy and Security](#privacy-and-security) · [Accessibility](#accessibility) · [Short FAQ](#short-faq)
+- [Privacy and Security](#privacy-and-security) · [Official Domains](#official-domains) · [Accessibility](#accessibility) · [Short FAQ](#short-faq)
 - [Project Status](#project-status) · [Roadmap](#roadmap)
 - [Architecture](#architecture) · [Tech Stack](#tech-stack) · [Testing and Quality](#testing-and-quality)
 - [Development](#development) · [Documentation](#documentation) · [Related Projects](#related-projects)
@@ -233,6 +233,17 @@ The pregnancy, postpartum, and mood check-in module sits **outside** this ladder
 - Automated checks in GitHub Actions cover a production dependency audit, Trivy filesystem scanning, and CodeQL; Dependabot monitors app dependencies and GitHub Actions.
 
 The threat model, the security invariants, and the claim-to-test enforcement table are in [SECURITY.md](SECURITY.md). If you found a security issue, see its reporting section.
+
+## Official Domains
+
+Ovumcy operates only these domains and their subdomains:
+
+- [ovumcy.com](https://ovumcy.com) — the main site and the self-hosted web tracker
+- [ovumcy.app](https://ovumcy.app) — the mobile app site
+- [ovumcy.cloud](https://ovumcy.cloud) — Ovumcy Cloud, the managed sync service
+- [ovumcy.org](https://ovumcy.org) — redirects to ovumcy.com
+
+The source code lives under [github.com/ovumcy](https://github.com/ovumcy). A site on any other domain is not run by Ovumcy, even if it uses the Ovumcy name. To report one that impersonates Ovumcy, email `security@ovumcy.app` (see [SECURITY.md](SECURITY.md#reporting-a-vulnerability)).
 
 ## Accessibility
 
