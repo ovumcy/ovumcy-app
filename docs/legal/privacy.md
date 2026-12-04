@@ -46,7 +46,8 @@ The app uses Google's billing library for two purchases: the pregnancy & postpar
 bought once, and the Ovumcy Cloud subscription. It starts only where one of them is needed:
 the pregnancy and postpartum start screens, the module's purchase screen, and the home screen
 while a positive pregnancy test is logged and no pregnancy has been started; the Backup & sync
-screen while you are signed in to Ovumcy Cloud; right after you sign in to Ovumcy Cloud; and
+screen while you are signed in to Ovumcy Cloud; right after you create an Ovumcy Cloud account,
+sign in or recover it; and
 at app start while a subscription purchase has not yet reached our server. Once started, it
 talks to the Play Store app on your phone and may send Google diagnostic data about its own
 operation, under Google's privacy policy; the app cannot turn this off. It never receives
@@ -58,7 +59,8 @@ phone whether your store account owns the module each time it needs to know, and
 nothing about this purchase to our servers.
 
 *The Ovumcy Cloud subscription.* You buy it in the app while signed in to Ovumcy Cloud. The
-app gives the library the plan you chose and your account's store reference: a random value
+app gives the library the plan you chose, the earlier purchase when you change plans, and
+your account's store reference: a random value
 our server creates for each account, which is not your account ID and cannot be derived from
 it. Google keeps it with the purchase, so that another account cannot claim the
 purchase. After the purchase, the app sends our server the purchase token Google Play gave it,
@@ -67,7 +69,9 @@ Google about the purchase, and asks again whenever Google notifies it that the s
 changed. Google tells us the subscription's state, product and plan, start and end dates,
 whether it renews, the store reference, whether it is a test purchase, and which earlier
 purchase it replaced. Our server stores a hash of the purchase token, never the token itself,
-with your account, the product, plan, state, end date and when Google confirmed it; your
+with your account, the product, plan, state, end date, whether it is a test purchase, the
+hashes of the purchase it replaced or was replaced by, and when Google confirmed it and we
+acknowledged it; your
 subscription status (see the table above); and, for each notification from Google, only its
 ID and when it arrived. The purchase itself unlocks nothing in the app: only the subscription
 status on our server does.
