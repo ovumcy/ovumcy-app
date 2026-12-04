@@ -131,7 +131,7 @@ Backups of the server database are kept with two other providers; see Retention.
   that renews it. Expired session and reset records are removed daily.
 - **When a subscription ends:** sync stops at once. Your encrypted backup is kept for 60
   days in case you renew, then deleted. Your account stays until you delete it, or until
-  12 months pass without a sign-in (see Accounts nobody signs in to).
+  12 months pass without use (see Accounts nobody signs in to).
 - **Partner sharing:** revoking a partner deletes their copy from the server immediately.
   A record that access was revoked is kept so it cannot be restored by mistake. Anything the
   partner already downloaded may remain on their device. A partner account created only to
@@ -147,8 +147,9 @@ Backups of the server database are kept with two other providers; see Retention.
   Google reported refunded or revoked before any account claimed it names no account and is
   kept without a deletion date. The log entry of a refund we issue names no account either and
   is deleted 3 years after the refund.
-- **Accounts nobody signs in to:** deleted 12 months after the last sign-in, if the account
-  has no active subscription.
+- **Accounts nobody signs in to:** deleted 12 months after the last sign-in or use of a
+  signed-in device, if the account has no active subscription and no access we granted it
+  by hand.
 
 <a id="delete-account"></a>
 ## Deleting your data
@@ -173,8 +174,8 @@ You do not need the app for any of this.
 
 **If you lost both your password and your recovery code.** Nobody can sign in to the account
 any more, and we cannot tell who it belongs to. The server deletes an account automatically
-after 12 months without a sign-in, if it has no active subscription, in the same way as
-above.
+once 12 months pass in which nobody signs in to it or uses a device signed in to it, if it
+has no active subscription and no access we granted it by hand, in the same way as above.
 
 OPEN — Publish only once both pages above answer on ovumcy.cloud (the site leaves holding mode at launch), and once the automatic removal is switched on in production with the 12-month period.
 
