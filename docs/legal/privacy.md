@@ -29,7 +29,7 @@ yourself is controlled by you, not by us.
 | Your device | Everything you enter: periods and cycles, symptoms (including your own symptom names), mood, notes, sexual activity, basal temperature, cervical mucus, ovulation and pregnancy tests, cycle factors, weight, blood pressure, pregnancy, postpartum and screening answers, reminder labels, an optional crisis-support contact, your usage goal and optional age group, and settings | Only you. Record contents are encrypted with a key kept in the device's secure keystore; a few index fields, such as the date of some pregnancy records, are not encrypted |
 | Your device's notification store | Reminder text and its scheduled time. Text is generic unless you choose to show a custom label. The time can reveal predicted dates or a pregnancy | Your operating system |
 | Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID and the label you give it; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
-| Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
+| Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); Google Play purchase records (a hash of each purchase token, with product, plan, state and end date) and a random store reference (see Buying through Google Play); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
 | Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite. At summary level, only a cycle summary computed on your device: current cycle day, next-period estimate, average and last cycle length, average period length and number of logged days, plus your age group and cycle settings; no day-by-day entries. At full level, your age group, cycle settings and last period start, plus day-by-day entries: period days, flow, mood, ovulation tests, cycle factors, symptoms and notes, and also sexual activity, temperature and cervical mucus unless you hide them or turn their tracking off. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
 | Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive the store's order records, never your card details (see Buying through Google Play) |
 
@@ -42,17 +42,40 @@ merchant, takes the payment and handles billing and refunds under its own terms 
 policy. For accounting and tax, Google gives us order records for each purchase; they do not
 include your card details.
 
-The app uses Google's billing library to check and sell the pregnancy & postpartum module. It
-starts only on pregnancy screens: the pregnancy and postpartum start screens, the purchase
-screen, and the home screen while a positive pregnancy test is logged and no pregnancy has
-been started. Once started, it talks to the Play Store app on your phone and may send Google
-diagnostic data about its own operation, under Google's privacy policy; the app cannot turn
-this off. The app gives it only the product ID, with no health data and no account
-identifier. The app stores no purchase record of its own: it asks Google Play on your phone
-whether your store account owns the module each time it needs to know, and sends nothing
-about the purchase to our servers.
+The app uses Google's billing library for two purchases: the pregnancy & postpartum module,
+bought once, and the Ovumcy Cloud subscription. It starts only where one of them is needed:
+the pregnancy and postpartum start screens, the module's purchase screen, and the home screen
+while a positive pregnancy test is logged and no pregnancy has been started; the Backup & sync
+screen while you are signed in to Ovumcy Cloud; right after you sign in to Ovumcy Cloud; and
+at app start while a subscription purchase has not yet reached our server. Once started, it
+talks to the Play Store app on your phone and may send Google diagnostic data about its own
+operation, under Google's privacy policy; the app cannot turn this off. It never receives
+health data.
 
-OPEN — Ovumcy Cloud through Google Play: describe the subscription purchase, what Google tells the account server and what the server stores to check a purchase (the purchase token, the account reference passed to Google) once the server-side purchase check ships.
+*The pregnancy & postpartum module.* The app gives the library only the product ID, with no
+account identifier. The app stores no purchase record of its own: it asks Google Play on your
+phone whether your store account owns the module each time it needs to know, and sends
+nothing about this purchase to our servers.
+
+*The Ovumcy Cloud subscription.* You buy it in the app while signed in to Ovumcy Cloud. The
+app gives the library the plan you chose and your account's store reference: a random value
+our server creates for each account, which is not your account ID and cannot be derived from
+it. Google keeps it with the purchase, so that another account cannot claim the
+purchase. After the purchase, the app sends our server the purchase token Google Play gave it,
+and nothing else about the purchase; the app does not store the token. Our server then asks
+Google about the purchase, and asks again whenever Google notifies it that the subscription
+changed. Google tells us the subscription's state, product and plan, start and end dates,
+whether it renews, the store reference, whether it is a test purchase, and which earlier
+purchase it replaced. Our server stores a hash of the purchase token, never the token itself,
+with your account, the product, plan, state, end date and when Google confirmed it; your
+subscription status (see the table above); and, for each notification from Google, only its
+ID and when it arrived. The purchase itself unlocks nothing in the app: only the subscription
+status on our server does.
+
+If Google reports a purchase refunded or revoked before any account claimed it, we keep the
+hash of its token, with no account link, so that it can never be claimed later. When we refund
+an order ourselves, its Google order number, the time and the reason are written to our
+administration log, which names no account.
 
 **IP addresses.** When you use the app with Ovumcy Cloud or sync, your IP address is used
 briefly, in memory, to limit request rates. The cloud and sync servers keep no access log, so
@@ -115,6 +138,9 @@ Backups of the server database are kept with two other providers; see Retention.
   after 30 days; until then, a deleted account can remain in copies made before the deletion.
 - **Order records:** the order records Google gives us are kept for as long as accounting and
   tax law requires.
+- **Google Play purchases on our server:** deleted with your account. The hash of a token
+  Google reported refunded or revoked before any account claimed it, and the log entry of a
+  refund we issue, name no account and are kept without a deletion date.
 
 <a id="delete-account"></a>
 ## Deleting your data
@@ -127,17 +153,17 @@ Backups of the server database are kept with two other providers; see Retention.
 **Your Ovumcy Cloud account, in the app.** Settings → Backup & sync → *Delete account*.
 Confirm with your device security, then your password, and your two-factor code if it is on.
 The server deletes your account immediately: your account ID, sessions, encrypted
-backup, devices, recovery-key data, subscription records, and partner invites, grants and
+backup, devices, recovery-key data, subscription and Google Play purchase records, and partner invites, grants and
 shared copies. The app then erases its local data. If the server cannot confirm the
 deletion, nothing is deleted and the app tells you.
 
-**Your Ovumcy Cloud account, without the app.** Sign in to your account page on the Ovumcy
-Cloud website with your account ID and password, and your two-factor code if it is on, then
-choose *Delete account*. The server deletes the account as described above, immediately. If you
-lost your password, reset it first on the same website with your account ID and recovery code.
+**Your Ovumcy Cloud account, without the app.** Go to `https://ovumcy.cloud/account/delete`,
+sign in with your account ID and password, and your two-factor code if it is on, then confirm.
+The server deletes the account as described above, immediately. If you lost your password,
+reset it first at `https://ovumcy.cloud/reset-password` with your account ID and recovery code.
 You do not need the app for any of this.
 
-OPEN — Link the account page on ovumcy.cloud here once its delete and password-reset pages are live.
+OPEN — Publish only once both pages above answer on ovumcy.cloud (the site leaves holding mode at launch), and add what happens to an account whose password and recovery code are both lost (automatic removal after a period without sign-in) once that removal is switched on, with its period.
 
 We hold no email or other contact detail for your account, so we cannot check who sends a
 request by email. An email asking us to delete an account is answered with these instructions
