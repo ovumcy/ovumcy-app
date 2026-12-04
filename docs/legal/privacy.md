@@ -130,7 +130,8 @@ Backups of the server database are kept with two other providers; see Retention.
 - **Sessions:** a sign-in lasts up to 30 days, or up to 90 days between uses on a device
   that renews it. Expired session and reset records are removed daily.
 - **When a subscription ends:** sync stops at once. Your encrypted backup is kept for 60
-  days in case you renew, then deleted. Your account stays until you delete it.
+  days in case you renew, then deleted. Your account stays until you delete it, or until
+  12 months pass without a sign-in (see Accounts nobody signs in to).
 - **Partner sharing:** revoking a partner deletes their copy from the server immediately.
   A record that access was revoked is kept so it cannot be restored by mistake. Anything the
   partner already downloaded may remain on their device. A partner account created only to
@@ -143,8 +144,11 @@ Backups of the server database are kept with two other providers; see Retention.
 - **Order records:** the order records Google gives us are kept for as long as accounting and
   tax law requires.
 - **Google Play purchases on our server:** deleted with your account. The hash of a token
-  Google reported refunded or revoked before any account claimed it, and the log entry of a
-  refund we issue, name no account and are kept without a deletion date.
+  Google reported refunded or revoked before any account claimed it names no account and is
+  kept without a deletion date. The log entry of a refund we issue names no account either and
+  is deleted 3 years after the refund.
+- **Accounts nobody signs in to:** deleted 12 months after the last sign-in, if the account
+  has no active subscription.
 
 <a id="delete-account"></a>
 ## Deleting your data
@@ -167,7 +171,12 @@ The server deletes the account as described above, immediately. If you lost your
 reset it first at `https://ovumcy.cloud/reset-password` with your account ID and recovery code.
 You do not need the app for any of this.
 
-OPEN — Publish only once both pages above answer on ovumcy.cloud (the site leaves holding mode at launch), and add what happens to an account whose password and recovery code are both lost (automatic removal after a period without sign-in) once that removal is switched on, with its period.
+**If you lost both your password and your recovery code.** Nobody can sign in to the account
+any more, and we cannot tell who it belongs to. The server deletes an account automatically
+after 12 months without a sign-in, if it has no active subscription, in the same way as
+above.
+
+OPEN — Publish only once both pages above answer on ovumcy.cloud (the site leaves holding mode at launch), and once the automatic removal is switched on in production with the 12-month period.
 
 We hold no email or other contact detail for your account, so we cannot check who sends a
 request by email. An email asking us to delete an account is answered with these instructions
