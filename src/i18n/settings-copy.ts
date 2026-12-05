@@ -193,10 +193,10 @@ const settingsCopyEn = {
       "Screenshots are blocked on supported devices.",
     screenCaptureProtectionStateOff:
       "Screenshots and app previews can be captured on this device.",
-    discardChanges: "Discard changes",
+    discardChanges: "Leave without saving",
     save: "Save interface",
     saveBeforeLeave: "Save and leave",
-    keepEditing: "Keep editing",
+    keepEditing: "Stay",
     themeLight: "Light",
     themeDark: "Dark",
     themeSystem: "System",
@@ -362,9 +362,9 @@ const settingsCopyEn = {
     regenerateAccept: "Create new phrase",
     regenerateDeviceAuthPrompt:
       "Confirm with device security to create a new recovery phrase for this device.",
-    discardChangesLabel: "Discard changes",
+    discardChangesLabel: "Leave without saving",
     saveBeforeLeaveLabel: "Save and leave",
-    keepEditingLabel: "Keep editing",
+    keepEditingLabel: "Stay",
     unsavedPrompt:
       "You have unsaved backup and sync changes. Save them before leaving this screen?",
     prepared: "Recovery phrase created for this device.",
@@ -823,10 +823,10 @@ const settingsCopyDe: SettingsCopy = {
       "Screenshots sind auf unterstützten Geräten blockiert.",
     screenCaptureProtectionStateOff:
       "Screenshots und App-Vorschauen können auf diesem Gerät aufgenommen werden.",
-    discardChanges: "Änderungen verwerfen",
+    discardChanges: "Ohne Speichern verlassen",
     save: "Oberfläche speichern",
     saveBeforeLeave: "Speichern und verlassen",
-    keepEditing: "Weiter bearbeiten",
+    keepEditing: "Bleiben",
     themeLight: "Hell",
     themeDark: "Dunkel",
     themeSystem: "System",
@@ -997,9 +997,9 @@ const settingsCopyDe: SettingsCopy = {
     regenerateAccept: "Neue Phrase erstellen",
     regenerateDeviceAuthPrompt:
       "Bestätigen Sie mit Geräteschutz, um eine neue Wiederherstellungsphrase für dieses Gerät zu erstellen.",
-    discardChangesLabel: "Änderungen verwerfen",
+    discardChangesLabel: "Ohne Speichern verlassen",
     saveBeforeLeaveLabel: "Speichern und verlassen",
-    keepEditingLabel: "Weiter bearbeiten",
+    keepEditingLabel: "Bleiben",
     unsavedPrompt:
       "Sie haben ungespeicherte Änderungen für Backup und Sync. Vor dem Verlassen speichern?",
     prepared: "Die Wiederherstellungsphrase wurde für dieses Gerät erstellt.",
@@ -1494,10 +1494,10 @@ const settingsCopyFr: SettingsCopy = {
       "Les captures d’écran sont bloquées sur les appareils compatibles.",
     screenCaptureProtectionStateOff:
       "Les captures d’écran et aperçus de l’app peuvent être capturés sur cet appareil.",
-    discardChanges: "Annuler les modifications",
+    discardChanges: "Quitter sans enregistrer",
     save: "Enregistrer l'interface",
     saveBeforeLeave: "Enregistrer et quitter",
-    keepEditing: "Continuer la modification",
+    keepEditing: "Rester",
     themeLight: "Clair",
     themeDark: "Sombre",
     themeSystem: "Système",
@@ -1671,9 +1671,9 @@ const settingsCopyFr: SettingsCopy = {
     regenerateAccept: "Créer une nouvelle phrase",
     regenerateDeviceAuthPrompt:
       "Confirmez avec la sécurité de l'appareil pour créer une nouvelle phrase de récupération pour cet appareil.",
-    discardChangesLabel: "Annuler les modifications",
+    discardChangesLabel: "Quitter sans enregistrer",
     saveBeforeLeaveLabel: "Enregistrer et quitter",
-    keepEditingLabel: "Continuer la modification",
+    keepEditingLabel: "Rester",
     unsavedPrompt:
       "Vous avez des modifications de sauvegarde et de sync non enregistrées. Les enregistrer avant de quitter cet écran ?",
     prepared: "La phrase de récupération a été créée pour cet appareil.",
@@ -2164,10 +2164,10 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Скриншоты заблокированы на поддерживаемых устройствах.",
       screenCaptureProtectionStateOff:
         "На этом устройстве можно делать скриншоты и получать превью приложения.",
-      discardChanges: "Не сохранять",
+      discardChanges: "Уйти без сохранения",
       save: "Сохранить интерфейс",
       saveBeforeLeave: "Сохранить и выйти",
-      keepEditing: "Продолжить редактирование",
+      keepEditing: "Остаться",
       themeLight: "Светлая",
       themeDark: "Тёмная",
       themeSystem: "Системная",
@@ -2335,9 +2335,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       regenerateAccept: "Создать новую фразу",
       regenerateDeviceAuthPrompt:
         "Подтвердите защитой устройства создание новой фразы восстановления для этого устройства.",
-      discardChangesLabel: "Не сохранять",
+      discardChangesLabel: "Уйти без сохранения",
       saveBeforeLeaveLabel: "Сохранить и выйти",
-      keepEditingLabel: "Продолжить редактирование",
+      keepEditingLabel: "Остаться",
       unsavedPrompt:
         "Есть несохранённые изменения в резервной копии и синхронизации. Сохранить их перед выходом с экрана?",
       prepared: "Фраза восстановления создана для этого устройства.",
@@ -2795,10 +2795,10 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Las capturas de pantalla están bloqueadas en dispositivos compatibles.",
       screenCaptureProtectionStateOff:
         "Las capturas y vistas previas de la app se pueden capturar en este dispositivo.",
-      discardChanges: "Descartar cambios",
+      discardChanges: "Salir sin guardar",
       save: "Guardar interfaz",
       saveBeforeLeave: "Guardar y salir",
-      keepEditing: "Seguir editando",
+      keepEditing: "Quedarme",
       themeLight: "Claro",
       themeDark: "Oscuro",
       themeSystem: "Sistema",
@@ -2967,9 +2967,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       regenerateAccept: "Crear nueva frase",
       regenerateDeviceAuthPrompt:
         "Confirma con la seguridad del dispositivo para crear una nueva frase de recuperación para este dispositivo.",
-      discardChangesLabel: "Descartar cambios",
+      discardChangesLabel: "Salir sin guardar",
       saveBeforeLeaveLabel: "Guardar y salir",
-      keepEditingLabel: "Seguir editando",
+      keepEditingLabel: "Quedarme",
       unsavedPrompt:
         "Hay cambios de copia y sync sin guardar. ¿Quieres guardarlos antes de salir de esta pantalla?",
       prepared: "La frase de recuperación quedó creada para este dispositivo.",
@@ -3436,10 +3436,10 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Gli screenshot sono bloccati sui dispositivi compatibili.",
       screenCaptureProtectionStateOff:
         "Gli screenshot e le anteprime dell'app possono essere acquisiti su questo dispositivo.",
-      discardChanges: "Annulla modifiche",
+      discardChanges: "Esci senza salvare",
       save: "Salva interfaccia",
       saveBeforeLeave: "Salva ed esci",
-      keepEditing: "Continua a modificare",
+      keepEditing: "Resta",
       themeLight: "Chiaro",
       themeDark: "Scuro",
       themeSystem: "Sistema",
@@ -3608,9 +3608,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       regenerateAccept: "Crea nuova frase",
       regenerateDeviceAuthPrompt:
         "Conferma con la sicurezza del dispositivo per creare una nuova frase di recupero per questo dispositivo.",
-      discardChangesLabel: "Annulla modifiche",
+      discardChangesLabel: "Esci senza salvare",
       saveBeforeLeaveLabel: "Salva ed esci",
-      keepEditingLabel: "Continua a modificare",
+      keepEditingLabel: "Resta",
       unsavedPrompt:
         "Ci sono modifiche a backup & sync non salvate. Vuoi salvarle prima di uscire da questa schermata?",
       prepared: "La frase di recupero è stata creata per questo dispositivo.",

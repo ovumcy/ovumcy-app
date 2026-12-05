@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import {
   Pressable,
@@ -83,6 +84,9 @@ type DashboardOverviewScreenProps = {
   onSaveCrisisContact?:
     | ((contact: { name: string; phone: string }) => void | Promise<void>)
     | undefined;
+  // One-tap light/dark switch, stored at once by the container.
+  isDarkTheme?: boolean;
+  onToggleTheme?: (() => void | Promise<void>) | undefined;
 };
 
 export function DashboardOverviewScreen({
@@ -113,6 +117,8 @@ export function DashboardOverviewScreen({
   onContractionTimerPress,
   crisisSupport,
   onSaveCrisisContact,
+  isDarkTheme = false,
+  onToggleTheme,
 }: DashboardOverviewScreenProps) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -211,6 +217,30 @@ export function DashboardOverviewScreen({
         style={styles.screen}
       >
         <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+          {onToggleTheme ? (
+            <View style={styles.topBar}>
+              <Pressable
+                accessibilityLabel={viewData.darkThemeToggleLabel}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: isDarkTheme }}
+                hitSlop={8}
+                onPress={() => {
+                  void onToggleTheme();
+                }}
+                style={({ pressed }) => [
+                  styles.themeToggle,
+                  pressed ? styles.themeTogglePressed : null,
+                ]}
+                testID="dashboard-theme-toggle"
+              >
+                <Feather
+                  name={isDarkTheme ? "sun" : "moon"}
+                  size={18}
+                  style={styles.themeToggleIcon}
+                />
+              </Pressable>
+            </View>
+          ) : null}
           {isPregnancyMode && viewData.pregnancyDashboard ? (
             <DashboardPregnancyMode
               onBirthPress={onBirthPress}
@@ -317,7 +347,7 @@ export function DashboardOverviewScreen({
               />
               <QuickActionButton
                 active={activeQuickAction === "symptom"}
-                icon="💊"
+                icon="🧾"
                 label={viewData.quickActions.symptom}
                 onPress={() => handleQuickAction("symptom")}
                 testID="dashboard-quick-action-symptom"
@@ -1159,6 +1189,29 @@ const createStyles = (colors: AppThemeColors) =>
       gap: spacing.sm,
       justifyContent: "flex-end",
       marginTop: spacing.xs,
+    },
+    topBar: {
+      alignItems: "center",
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      marginBottom: -spacing.sm,
+    },
+    themeToggle: {
+      alignItems: "center",
+      backgroundColor: colors.surfaceTint,
+      borderColor: colors.lineSoft,
+      borderRadius: 999,
+      borderWidth: 1,
+      height: 44,
+      justifyContent: "center",
+      width: 44,
+    },
+    themeTogglePressed: {
+      backgroundColor: colors.accentSoft,
+      borderColor: colors.accentStrong,
+    },
+    themeToggleIcon: {
+      color: colors.text,
     },
     quickActionsBlock: {
       gap: spacing.xs,

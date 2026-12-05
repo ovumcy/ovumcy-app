@@ -78,6 +78,7 @@ const dashboardCopyEn = {
     startDay === endDay ? `Day ${startDay}` : `Days ${startDay}-${endDay}`,
   todayEditor: "Today journal",
   quickActionsTitle: "Quick actions",
+  darkThemeToggle: "Dark theme",
   quickActions: {
     mood: "Mood",
     period: "Period",
@@ -211,6 +212,7 @@ const dashboardCopyDe: DashboardCopy = {
     startDay === endDay ? `T. ${startDay}` : `T. ${startDay}-${endDay}`,
   todayEditor: "Heutiges Journal",
   quickActionsTitle: "Schnellaktionen",
+  darkThemeToggle: "Dunkles Design",
   quickActions: {
     mood: "Stimmung",
     period: "Periode",
@@ -344,6 +346,7 @@ const dashboardCopyFr: DashboardCopy = {
     startDay === endDay ? `j. ${startDay}` : `j. ${startDay}-${endDay}`,
   todayEditor: "Journal d'aujourd'hui",
   quickActionsTitle: "Actions rapides",
+  darkThemeToggle: "Thème sombre",
   quickActions: {
     mood: "Humeur",
     period: "Règles",
@@ -491,6 +494,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       startDay === endDay ? `д. ${startDay}` : `д. ${startDay}-${endDay}`,
     todayEditor: "Сегодняшний журнал",
     quickActionsTitle: "Быстрые действия",
+    darkThemeToggle: "Тёмная тема",
     quickActions: {
       mood: "Настроение",
       period: "Месячные",
@@ -623,6 +627,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       startDay === endDay ? `d. ${startDay}` : `d. ${startDay}-${endDay}`,
     todayEditor: "Registro de hoy",
     quickActionsTitle: "Acciones rápidas",
+    darkThemeToggle: "Tema oscuro",
     quickActions: {
       mood: "Ánimo",
       period: "Período",
@@ -755,6 +760,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       startDay === endDay ? `g. ${startDay}` : `g. ${startDay}-${endDay}`,
     todayEditor: "Diario di oggi",
     quickActionsTitle: "Azioni rapide",
+    darkThemeToggle: "Tema scuro",
     quickActions: {
       mood: "Umore",
       period: "Ciclo",

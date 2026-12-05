@@ -9,6 +9,10 @@ import { getPostpartumCopy } from "../../i18n/postpartum-copy";
 import { getShellCopy } from "../../i18n/shell-copy";
 import { appStorage } from "../../services/app-bootstrap-service";
 import { sanitizeCrisisContactValues } from "../../services/profile-settings-policy";
+import {
+  resolveQuickToggleTheme,
+  saveQuickToggleTheme,
+} from "../../services/theme-quick-toggle-service";
 import { loadManagedPremiumFeaturesForCurrentSession } from "../../services/managed-premium-features-service";
 import { syncManagedPartnerSharedProjections } from "../../services/managed-partner-share-sync-service";
 import {
@@ -30,6 +34,7 @@ import { endPostpartum } from "../../services/postpartum-mode-service";
 import { isPregnancyPurchaseSupported } from "../../services/pregnancy-purchase-service";
 import { createPlatformLocalReminderScheduler } from "../../services/platform-local-reminder-scheduler";
 import { hasDayLogData } from "../../models/day-log";
+import { resolveScreenCaptureProtectionEnabled } from "../../models/profile";
 import type { SyncSecretStore } from "../../security/sync-secret-store";
 import type { PartnerShareSecretStore } from "../../security/partner-share-secret-store";
 import type { LocalAppStorage } from "../../storage/local/storage-contract";
@@ -66,7 +71,7 @@ export function DashboardScreen({
   reminderScheduler = createPlatformLocalReminderScheduler(),
   syncSecretStore = defaultSyncSecretStore,
 }: DashboardScreenProps) {
-  const { colors, language } = useAppPreferences();
+  const { colors, language, syncProfilePreferences, theme } = useAppPreferences();
   const router = useRouter();
   // The autosave hook below needs the date, and the rollover needs the
   // autosave flush; the ref breaks that cycle.
@@ -380,6 +385,24 @@ export function DashboardScreen({
     await refresh();
   }
 
+  async function handleToggleTheme() {
+    try {
+      const profile = await saveQuickToggleTheme(
+        storage,
+        resolveQuickToggleTheme(theme),
+      );
+      syncProfilePreferences({
+        languageOverride: profile.languageOverride,
+        themeOverride: profile.themeOverride,
+        screenCaptureProtectionEnabled: resolveScreenCaptureProtectionEnabled(
+          profile.screenCaptureProtectionEnabled,
+        ),
+      });
+    } catch {
+      // Not stored → not applied: the switch keeps showing the stored theme.
+    }
+  }
+
   return (
     <DashboardOverviewScreen
       bleedingSafetyHint={resolveBleedingSafetyHint(
@@ -404,6 +427,8 @@ export function DashboardScreen({
         );
       }}
       onSave={saveNow}
+      isDarkTheme={theme === "dark"}
+      onToggleTheme={handleToggleTheme}
       record={state.todayEntry}
       showsSaveAction={hasSaveError}
       statusMessage={status?.message ?? autosaveStatus?.message ?? ""}
