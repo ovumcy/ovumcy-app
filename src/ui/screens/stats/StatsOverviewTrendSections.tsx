@@ -88,7 +88,12 @@ export function StatsOverviewTrendSections({
                 )}
                 baselineValue={viewData.bbtTrend.coverlineValue}
                 emptyLabel={viewData.trendChart?.emptyLabel ?? ""}
-                points={viewData.bbtTrend.points}
+                points={viewData.bbtTrend.points.map((point) => ({
+                  key: point.key,
+                  label: point.label,
+                  value: point.value,
+                  bracketed: point.excludedReason !== null,
+                }))}
                 scaleMode="range"
                 testID="stats-bbt-chart"
                 valueDecimals={1}
@@ -100,6 +105,14 @@ export function StatsOverviewTrendSections({
                   testID="stats-bbt-probable-ovulation"
                 >
                   {viewData.bbtTrend.probableOvulationLabel}
+                </Text>
+              ) : null}
+              {viewData.bbtTrend.excludedNote ? (
+                <Text
+                  style={styles.helperText}
+                  testID="stats-bbt-excluded-note"
+                >
+                  {viewData.bbtTrend.excludedNote}
                 </Text>
               ) : null}
             </FeatureCard>
@@ -186,6 +199,7 @@ function buildChartAccessibilityLabel(
   points: {
     label: string;
     value: number;
+    excludedReason?: string | null;
   }[],
   valueSuffix: string,
   baselineValue?: number | null,
@@ -194,7 +208,11 @@ function buildChartAccessibilityLabel(
   const pointSummary =
     points.length > 0
       ? points
-          .map((point) => `${point.label}: ${point.value}${valueSuffix}`)
+          .map((point) =>
+            point.excludedReason
+              ? `${point.label}: [${point.value}${valueSuffix}] (${point.excludedReason})`
+              : `${point.label}: ${point.value}${valueSuffix}`,
+          )
           .join(". ")
       : "";
   const baselineSummary =

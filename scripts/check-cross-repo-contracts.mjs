@@ -407,7 +407,9 @@ function extractAppBBTRuleConstants(text) {
   const streak = /BBT_ELEVATED_STREAK_DAYS\s*=\s*(\d+)/.exec(text);
   const margin = /BBT_THIRD_DAY_MARGIN_CELSIUS\s*=\s*([\d.]+)/.exec(text);
   const factorsDecl = /BBT_DISTURBANCE_FACTORS[^=]*=\s*\[([^\]]*)\]/.exec(text);
-  if (!window || !streak || !margin || !factorsDecl) {
+  const rangeMin = /MIN_DETECTION_BBT_CELSIUS\s*=\s*([\d.]+)/.exec(text);
+  const rangeMax = /MAX_DETECTION_BBT_CELSIUS\s*=\s*([\d.]+)/.exec(text);
+  if (!window || !streak || !margin || !factorsDecl || !rangeMin || !rangeMax) {
     throw new Error("app BBT detector-rule constants not found");
   }
   const disturbanceFactors = new Set();
@@ -419,6 +421,7 @@ function extractAppBBTRuleConstants(text) {
     streakDays: Number(streak[1]),
     thirdDayMargin: Number(margin[1]),
     disturbanceFactors,
+    detectionRange: [Number(rangeMin[1]), Number(rangeMax[1])],
   };
 }
 
@@ -432,7 +435,9 @@ function extractWebBBTRuleConstants(signalsText, factorText) {
   const window = /bbtCoverlineWindow\s*=\s*(\d+)/.exec(signalsText);
   const streak = /bbtElevatedStreakDays\s*=\s*(\d+)/.exec(signalsText);
   const margin = /bbtThirdDayMarginCelsius\s*=\s*([\d.]+)/.exec(signalsText);
-  if (!window || !streak || !margin) {
+  const rangeMin = /MinDetectionBBTCelsius\s*=\s*([\d.]+)/.exec(signalsText);
+  const rangeMax = /MaxDetectionBBTCelsius\s*=\s*([\d.]+)/.exec(signalsText);
+  if (!window || !streak || !margin || !rangeMin || !rangeMax) {
     throw new Error("web BBT detector-rule constants not found");
   }
   const disturbedFn = /func isBBTDisturbedLog[\s\S]*?\n\}/.exec(signalsText);
@@ -457,6 +462,7 @@ function extractWebBBTRuleConstants(signalsText, factorText) {
     streakDays: Number(streak[1]),
     thirdDayMargin: Number(margin[1]),
     disturbanceFactors,
+    detectionRange: [Number(rangeMin[1]), Number(rangeMax[1])],
   };
 }
 
@@ -749,6 +755,14 @@ const CONTRACTS = [
       if (appRule.thirdDayMargin !== webRule.thirdDayMargin) {
         diffs.push(`third-day margin: app ${appRule.thirdDayMargin} vs web ${webRule.thirdDayMargin}`);
       }
+      if (
+        appRule.detectionRange[0] !== webRule.detectionRange[0] ||
+        appRule.detectionRange[1] !== webRule.detectionRange[1]
+      ) {
+        diffs.push(
+          `detection range: app ${appRule.detectionRange.join("-")} vs web ${webRule.detectionRange.join("-")}`,
+        );
+      }
       if (!setsEqual(appRule.disturbanceFactors, webRule.disturbanceFactors)) {
         diffs.push(
           `disturbance factors: app {${sortedList(appRule.disturbanceFactors).join(", ")}} vs web {${sortedList(webRule.disturbanceFactors).join(", ")}}`,
@@ -756,8 +770,8 @@ const CONTRACTS = [
       }
       const inSync = diffs.length === 0;
       const lines = [
-        `    app rule: ${locate(appRef, app.text, /BBT_COVERLINE_WINDOW/)} = coverline ${appRule.coverlineWindow} / streak ${appRule.streakDays} / margin ${appRule.thirdDayMargin} / exclude {${sortedList(appRule.disturbanceFactors).join(", ")}}`,
-        `    web rule: ${locate(webSignalsRef, webSignals.text, /bbtCoverlineWindow/)} = coverline ${webRule.coverlineWindow} / streak ${webRule.streakDays} / margin ${webRule.thirdDayMargin} / exclude {${sortedList(webRule.disturbanceFactors).join(", ")}}`,
+        `    app rule: ${locate(appRef, app.text, /BBT_COVERLINE_WINDOW/)} = coverline ${appRule.coverlineWindow} / streak ${appRule.streakDays} / margin ${appRule.thirdDayMargin} / range ${appRule.detectionRange.join("-")} / exclude {${sortedList(appRule.disturbanceFactors).join(", ")}}`,
+        `    web rule: ${locate(webSignalsRef, webSignals.text, /bbtCoverlineWindow/)} = coverline ${webRule.coverlineWindow} / streak ${webRule.streakDays} / margin ${webRule.thirdDayMargin} / range ${webRule.detectionRange.join("-")} / exclude {${sortedList(webRule.disturbanceFactors).join(", ")}}`,
       ];
       if (inSync) {
         lines.push(

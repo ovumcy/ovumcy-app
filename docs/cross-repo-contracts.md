@@ -126,12 +126,15 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
 ### 6. Observed-ovulation detector rule — app vs ovumcy-web "3-over-6"
 
 - **Authoritative source:** `ovumcy-web` → `internal/services/cycle_signals.go` (`bbtCoverlineWindow`,
-  `bbtElevatedStreakDays`, `bbtThirdDayMarginCelsius`, and the `models.CycleFactor*` disturbance set resolved
-  from `internal/models/cycle_factor.go`), because web defines the Free-tier detector.
+  `bbtElevatedStreakDays`, `bbtThirdDayMarginCelsius`, `MinDetectionBBTCelsius`/`MaxDetectionBBTCelsius`, and
+  the `models.CycleFactor*` disturbance set resolved from `internal/models/cycle_factor.go`), because web
+  defines the Free-tier detector.
 - **Local copy:** `ovumcy-app` → `src/services/observed-ovulation-service.ts` (`BBT_COVERLINE_WINDOW`,
-  `BBT_ELEVATED_STREAK_DAYS`, `BBT_THIRD_DAY_MARGIN_CELSIUS`, `BBT_DISTURBANCE_FACTORS`).
+  `BBT_ELEVATED_STREAK_DAYS`, `BBT_THIRD_DAY_MARGIN_CELSIUS`, `MIN_DETECTION_BBT_CELSIUS`/
+  `MAX_DETECTION_BBT_CELSIUS`, `BBT_DISTURBANCE_FACTORS`).
 - **How compared:** the governing constants of the two hand-parallel detectors (coverline window, streak
-  length, third-day margin, and the disturbance-factor set) must be identical. The output-level parity is
+  length, third-day margin, the 35.0–37.8 °C detection range, and the disturbance-factor set) must be
+  identical. The output-level parity is
   additionally locked by the shared fixture
   `src/services/__fixtures__/bbt-observed-ovulation-vectors.json`: its `expectedObservedOvulationDate` values
   are authored from web's documented rule, and `src/services/bbt-observed-ovulation-reference.test.ts` asserts

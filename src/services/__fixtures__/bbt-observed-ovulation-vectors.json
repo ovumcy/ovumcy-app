@@ -1,5 +1,5 @@
 {
-  "$comment": "Shared BBT / observed-ovulation golden vectors. Single source of truth for the app detector (src/services/observed-ovulation-service.ts inferObservedOvulationDate / detectSustainedThermalShift) and ovumcy-web's Go detector (internal/services/cycle_signals.go inferObservedOvulationDate). The two detectors are hand-parallel ports of the '3-over-6' rule (coverline = MAX of the 6 preceding undisturbed readings; a shift is 3 calendar-consecutive elevated recorded days, the first two strictly above the coverline and the third at least +0.2 C above it; ovulation = the calendar day before the first elevated day; egg-white fallback = last egg-white day + 1, clamped to stay before the next cycle start; illness / sleep_disruption / alcohol days excluded entirely). expectedObservedOvulationDate is derived from ovumcy-web's documented cycle_signals.go rule (see docs/cross-repo-contracts.md, contract 6); src/services/bbt-observed-ovulation-reference.test.ts asserts the app detector reproduces the same date, and scripts/check-cross-repo-contracts.mjs asserts the rule constants have not drifted between the two repos. A detector-rule change MUST update this file, both detectors, and the reference test in the same change. Each day omits bbt when unmeasured (app record bbt 0 / web BBT nil) and cervicalMucus/cycleFactorKeys when absent. cycleEndDate is the exclusive next-cycle-start boundary. Dates are calendar dates (YYYY-MM-DD), timezone-independent.",
+  "$comment": "Shared BBT / observed-ovulation golden vectors. Single source of truth for the app detector (src/services/observed-ovulation-service.ts inferObservedOvulationDate / detectSustainedThermalShift) and ovumcy-web's Go detector (internal/services/cycle_signals.go inferObservedOvulationDate). The two detectors are hand-parallel ports of the '3-over-6' rule (coverline = MAX of the 6 preceding undisturbed readings; a shift is 3 calendar-consecutive elevated recorded days, the first two strictly above the coverline and the third at least +0.2 C above it; ovulation = the calendar day before the first elevated day; egg-white fallback = last egg-white day + 1, clamped to stay before the next cycle start; illness / sleep_disruption / alcohol days and readings outside the inclusive 35.0-37.8 C detection range excluded entirely). expectedObservedOvulationDate is derived from ovumcy-web's documented cycle_signals.go rule (see docs/cross-repo-contracts.md, contract 6); src/services/bbt-observed-ovulation-reference.test.ts asserts the app detector reproduces the same date, and scripts/check-cross-repo-contracts.mjs asserts the rule constants have not drifted between the two repos. A detector-rule change MUST update this file, both detectors, and the reference test in the same change. Each day omits bbt when unmeasured (app record bbt 0 / web BBT nil) and cervicalMucus/cycleFactorKeys when absent. cycleEndDate is the exclusive next-cycle-start boundary. Dates are calendar dates (YYYY-MM-DD), timezone-independent.",
   "schemaVersion": 1,
   "cases": [
     {
@@ -124,6 +124,96 @@
         { "date": "2026-03-05", "bbt": 36.3 }
       ],
       "expectedObservedOvulationDate": null
+    },
+    {
+      "name": "detection range lower bound is inclusive: 35.00 stays in the series and pushes the early 36.50 spike out of the coverline window",
+      "cycleStartDate": "2026-03-01",
+      "cycleEndDate": "2026-03-29",
+      "days": [
+        { "date": "2026-03-01", "bbt": 36.5 },
+        { "date": "2026-03-02", "bbt": 36.2 },
+        { "date": "2026-03-03", "bbt": 36.2 },
+        { "date": "2026-03-04", "bbt": 36.2 },
+        { "date": "2026-03-05", "bbt": 36.2 },
+        { "date": "2026-03-06", "bbt": 36.2 },
+        { "date": "2026-03-07", "bbt": 35.0 },
+        { "date": "2026-03-08", "bbt": 36.4 },
+        { "date": "2026-03-09", "bbt": 36.45 },
+        { "date": "2026-03-10", "bbt": 36.65 },
+        { "date": "2026-03-11", "bbt": 36.7 }
+      ],
+      "expectedObservedOvulationDate": "2026-03-07"
+    },
+    {
+      "name": "detection range below the lower bound: 34.99 leaves the series, the 36.50 spike stays in the window and the shift starts a day later",
+      "cycleStartDate": "2026-03-01",
+      "cycleEndDate": "2026-03-29",
+      "days": [
+        { "date": "2026-03-01", "bbt": 36.5 },
+        { "date": "2026-03-02", "bbt": 36.2 },
+        { "date": "2026-03-03", "bbt": 36.2 },
+        { "date": "2026-03-04", "bbt": 36.2 },
+        { "date": "2026-03-05", "bbt": 36.2 },
+        { "date": "2026-03-06", "bbt": 36.2 },
+        { "date": "2026-03-07", "bbt": 34.99 },
+        { "date": "2026-03-08", "bbt": 36.4 },
+        { "date": "2026-03-09", "bbt": 36.45 },
+        { "date": "2026-03-10", "bbt": 36.65 },
+        { "date": "2026-03-11", "bbt": 36.7 }
+      ],
+      "expectedObservedOvulationDate": "2026-03-08"
+    },
+    {
+      "name": "detection range upper bound is inclusive: a 37.80 third day confirms the shift",
+      "cycleStartDate": "2026-03-01",
+      "cycleEndDate": "2026-03-29",
+      "days": [
+        { "date": "2026-03-01", "bbt": 37.4 },
+        { "date": "2026-03-02", "bbt": 37.45 },
+        { "date": "2026-03-03", "bbt": 37.4 },
+        { "date": "2026-03-04", "bbt": 37.5 },
+        { "date": "2026-03-05", "bbt": 37.45 },
+        { "date": "2026-03-06", "bbt": 37.4 },
+        { "date": "2026-03-07", "bbt": 37.6 },
+        { "date": "2026-03-08", "bbt": 37.65 },
+        { "date": "2026-03-09", "bbt": 37.8 }
+      ],
+      "expectedObservedOvulationDate": "2026-03-06"
+    },
+    {
+      "name": "detection range above the upper bound: a 37.81 third day leaves the series, so no shift and no observed ovulation",
+      "cycleStartDate": "2026-03-01",
+      "cycleEndDate": "2026-03-29",
+      "days": [
+        { "date": "2026-03-01", "bbt": 37.4 },
+        { "date": "2026-03-02", "bbt": 37.45 },
+        { "date": "2026-03-03", "bbt": 37.4 },
+        { "date": "2026-03-04", "bbt": 37.5 },
+        { "date": "2026-03-05", "bbt": 37.45 },
+        { "date": "2026-03-06", "bbt": 37.4 },
+        { "date": "2026-03-07", "bbt": 37.6 },
+        { "date": "2026-03-08", "bbt": 37.65 },
+        { "date": "2026-03-09", "bbt": 37.81 }
+      ],
+      "expectedObservedOvulationDate": null
+    },
+    {
+      "name": "untagged fever-range reading (38.20) leaves the series, so it cannot lift the coverline over the real shift",
+      "cycleStartDate": "2026-03-01",
+      "cycleEndDate": "2026-03-29",
+      "days": [
+        { "date": "2026-03-01", "bbt": 36.0 },
+        { "date": "2026-03-02", "bbt": 36.0 },
+        { "date": "2026-03-03", "bbt": 38.2 },
+        { "date": "2026-03-04", "bbt": 36.0 },
+        { "date": "2026-03-05", "bbt": 36.0 },
+        { "date": "2026-03-06", "bbt": 36.0 },
+        { "date": "2026-03-07", "bbt": 36.0 },
+        { "date": "2026-03-08", "bbt": 36.4 },
+        { "date": "2026-03-09", "bbt": 36.4 },
+        { "date": "2026-03-10", "bbt": 36.4 }
+      ],
+      "expectedObservedOvulationDate": "2026-03-07"
     }
   ]
 }

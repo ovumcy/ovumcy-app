@@ -48,7 +48,11 @@ import {
   buildStatsSymptomPatterns,
   buildStatsTrendPoints,
 } from "./stats-insights-service";
-import { detectSustainedThermalShift } from "./observed-ovulation-service";
+import {
+  detectSustainedThermalShift,
+  MAX_DETECTION_BBT_CELSIUS,
+  MIN_DETECTION_BBT_CELSIUS,
+} from "./observed-ovulation-service";
 import { buildStatsAdvancedFertility } from "./stats-advanced-fertility-service";
 import {
   buildStatsCompletedCycleList,
@@ -251,7 +255,12 @@ export type StatsViewData = {
       key: string;
       label: string;
       value: number;
+      // Set for a reading the shift detector skips: drawn in brackets with
+      // this reason (ovumcy-web WEB-578).
+      excludedReason: string | null;
     }[];
+    // Explains the brackets, present only when a point is bracketed.
+    excludedNote: string | null;
     // Free-tier baseline signals matching ovumcy-web's owner BBT chart: the
     // coverline (drawn only once a sustained shift is confirmed) and the
     // probable-ovulation caption. These are baseline local analytics, never
@@ -803,7 +812,16 @@ export function buildStatsViewData(
               value: roundTemperature(
                 celsiusToUnit(point.value, profile.temperatureUnit),
               ),
+              excludedReason:
+                point.exclusion === "out_of_range"
+                  ? statsCopy.bbtExcludedOutOfRange
+                  : point.exclusion === "disturbed"
+                    ? statsCopy.bbtExcludedDisturbed
+                    : null,
             })),
+            excludedNote: bbtSeries.some((point) => point.exclusion !== null)
+              ? buildBBTExcludedNote(profile.temperatureUnit, statsCopy)
+              : null,
             coverlineValue: bbtCoverlineValue,
             coverlineLabel: statsCopy.bbtCoverlineLabel,
             probableOvulationLabel: bbtProbableOvulationLabel,
@@ -880,6 +898,23 @@ export function buildStatsViewData(
         }
       : {}),
   };
+}
+
+// The detection range in the chart's unit: Celsius at the tenth the bounds are
+// written in, Fahrenheit at the hundredth so the converted bound is not rounded
+// across a reading the detector keeps (95, 100.04).
+function buildBBTExcludedNote(
+  unit: ProfileRecord["temperatureUnit"],
+  statsCopy: ReturnType<typeof getStatsCopy>,
+): string {
+  const unitLabel =
+    unit === "f" ? statsCopy.bbtUnitFahrenheit : statsCopy.bbtUnitCelsius;
+  const format = (celsius: number) =>
+    `${roundTemperature(celsiusToUnit(celsius, unit))} ${unitLabel}`;
+  return statsCopy.bbtExcludedNote(
+    format(MIN_DETECTION_BBT_CELSIUS),
+    format(MAX_DETECTION_BBT_CELSIUS),
+  );
 }
 
 function buildAdvancedInsightsSection(

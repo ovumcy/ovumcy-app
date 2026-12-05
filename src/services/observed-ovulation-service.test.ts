@@ -3,12 +3,15 @@ import {
   type DayCycleFactorKey,
   type DayLogRecord,
 } from "../models/day-log";
+import { normalizeDayBBT } from "./day-log-policy";
 import {
+  bbtDetectionExclusion,
   detectSustainedThermalShift,
   inferBBTOvulationDate,
   inferEggWhiteOvulationDate,
   inferObservedOvulationDate,
 } from "./observed-ovulation-service";
+import { unitToCelsius } from "./temperature-policy";
 
 function buildBBTRecord(
   date: string,
@@ -39,6 +42,46 @@ function buildGoldenShiftRecords(): DayLogRecord[] {
     buildBBTRecord("2026-03-09", 36.7),
   ];
 }
+
+describe("bbtDetectionExclusion (35.0–37.8 °C detection range)", () => {
+  // Mirrors ovumcy-web TestBBTDetectionRangeBoundsAreInclusive.
+  it.each([
+    [34.99, "out_of_range"],
+    [35.0, null],
+    [37.8, null],
+    [37.81, "out_of_range"],
+    [normalizeDayBBT(unitToCelsius(100.04, "f")), null],
+    [normalizeDayBBT(unitToCelsius(100.1, "f")), "out_of_range"],
+  ])("classifies a stored %s °C reading as %s", (bbt, expected) => {
+    expect(bbtDetectionExclusion(buildBBTRecord("2026-03-01", bbt))).toBe(
+      expected,
+    );
+  });
+
+  it("names the range before a factor tag, and the tag for an in-range reading", () => {
+    expect(
+      bbtDetectionExclusion(buildBBTRecord("2026-03-01", 38.4, ["illness"])),
+    ).toBe("out_of_range");
+    expect(
+      bbtDetectionExclusion(buildBBTRecord("2026-03-01", 36.5, ["illness"])),
+    ).toBe("disturbed");
+    expect(bbtDetectionExclusion(createEmptyDayLogRecord("2026-03-01"))).toBeNull();
+  });
+
+  it("keeps a fever-range run from confirming a shift", () => {
+    const records = [
+      ...["01", "02", "03", "04", "05", "06"].map((day) =>
+        buildBBTRecord(`2026-03-${day}`, 36.2),
+      ),
+      buildBBTRecord("2026-03-07", 37.9),
+      buildBBTRecord("2026-03-08", 38.1),
+      buildBBTRecord("2026-03-09", 38.3),
+    ];
+    expect(
+      inferBBTOvulationDate(records, "2026-03-01", "2026-03-29"),
+    ).toBeNull();
+  });
+});
 
 describe("observed-ovulation-service", () => {
   describe("detectSustainedThermalShift (3-over-6)", () => {
