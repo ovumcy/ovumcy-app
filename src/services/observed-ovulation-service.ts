@@ -19,13 +19,14 @@ const BBT_ELEVATED_STREAK_DAYS = 3;
 const BBT_THIRD_DAY_MARGIN_CELSIUS = 0.2;
 
 // Cycle factors that distort basal temperature independently of ovulation and
-// remove a day from the detection series entirely: a fever or short-sleep
-// reading must neither inflate the coverline (masking a real shift) nor confirm
-// an elevated streak (faking one). This is the only case where daily cycle
-// factors influence a computation.
+// remove a day from the detection series entirely: a fever, short-sleep or
+// alcohol reading must neither inflate the coverline (masking a real shift) nor
+// confirm an elevated streak (faking one). This is the only case where daily
+// cycle factors influence a computation. alcohol joined with ovumcy-web WEB-578.
 const BBT_DISTURBANCE_FACTORS: readonly DayCycleFactorKey[] = [
   "illness",
   "sleep_disruption",
+  "alcohol",
 ];
 
 export type SustainedThermalShift = {
@@ -51,7 +52,7 @@ function isBBTDisturbed(record: DayLogRecord): boolean {
 }
 
 // Detection series: one undisturbed reading per calendar day within the cycle,
-// excluding illness / sleep_disruption days entirely. The latest same-day
+// excluding illness / sleep_disruption / alcohol days entirely. The latest same-day
 // reading wins (matching the chart series). cycleEndDate is exclusive; omit it
 // for the open-ended current, in-progress cycle.
 function collectCycleBBTPoints(

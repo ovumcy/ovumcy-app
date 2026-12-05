@@ -96,6 +96,7 @@ const dayLogCopyEn = {
       travel: { label: "Travel", icon: "✈️" },
       sleep_disruption: { label: "Sleep disruption", icon: "🌙" },
       medication_change: { label: "Medication change", icon: "💊" },
+      alcohol: { label: "Alcohol", icon: "🍷" },
     },
   },
 } as const;
@@ -198,6 +199,7 @@ const dayLogCopyDe: DayLogCopy = {
       travel: { label: "Reise", icon: "✈️" },
       sleep_disruption: { label: "Schlafstörung", icon: "🌙" },
       medication_change: { label: "Medikamentenwechsel", icon: "💊" },
+      alcohol: { label: "Alkohol", icon: "🍷" },
     },
   },
 };
@@ -298,6 +300,7 @@ const dayLogCopyFr: DayLogCopy = {
       travel: { label: "Voyage", icon: "✈️" },
       sleep_disruption: { label: "Sommeil perturbé", icon: "🌙" },
       medication_change: { label: "Changement de traitement", icon: "💊" },
+      alcohol: { label: "Alcool", icon: "🍷" },
     },
   },
 };
@@ -400,6 +403,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
         travel: { label: "Поездка", icon: "✈️" },
         sleep_disruption: { label: "Сбой сна", icon: "🌙" },
         medication_change: { label: "Изменение лекарств", icon: "💊" },
+        alcohol: { label: "Алкоголь", icon: "🍷" },
       },
     },
   },
@@ -499,6 +503,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
         travel: { label: "Viaje", icon: "✈️" },
         sleep_disruption: { label: "Sueño alterado", icon: "🌙" },
         medication_change: { label: "Cambio de medicación", icon: "💊" },
+        alcohol: { label: "Alcohol", icon: "🍷" },
       },
     },
   },
@@ -598,6 +603,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
         travel: { label: "Viaggio", icon: "✈️" },
         sleep_disruption: { label: "Disturbi del sonno", icon: "🌙" },
         medication_change: { label: "Cambio di farmaco", icon: "💊" },
+        alcohol: { label: "Alcol", icon: "🍷" },
       },
     },
   },

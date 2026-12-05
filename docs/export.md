@@ -88,7 +88,7 @@ A `dayLogs` entry has the fields below. Enum values are lowercase strings, exact
 | `cervicalMucus`                              | string              | `none`, `dry`, `moist`, `creamy`, `eggwhite`.                                                                                           |
 | `lhTest`                                     | string              | `none`, `negative`, `high`, `peak`. Web has no LH test.                                                                                 |
 | `pregnancyTest`                              | string              | `none`, `negative`, `positive`.                                                                                                         |
-| `cycleFactorKeys`                            | array of strings    | From `stress`, `illness`, `travel`, `sleep_disruption`, `medication_change`.                                                            |
+| `cycleFactorKeys`                            | array of strings    | From `stress`, `illness`, `travel`, `sleep_disruption`, `medication_change`, `alcohol`.                                                 |
 | `symptomIDs`                                 | array of strings    | Ids into the file's own `symptoms` list.                                                                                                |
 | `notes`                                      | string              | Free text, at most 2000 characters.                                                                                                     |
 | `weightKg`, `bpSystolic`, `bpDiastolic`      | number, optional    | Pregnancy-mode metrics; the key is absent when not logged.                                                                              |

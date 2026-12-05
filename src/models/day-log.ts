@@ -44,6 +44,7 @@ export const DAY_CYCLE_FACTOR_KEYS = [
   "travel",
   "sleep_disruption",
   "medication_change",
+  "alcohol",
 ] as const;
 
 export type DayFlow = (typeof DAY_FLOW_VALUES)[number];

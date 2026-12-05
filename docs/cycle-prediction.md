@@ -218,7 +218,7 @@ retrospectively. Both mirror ovumcy-web (`internal/services/cycle_signals.go`).
 
 - **BBT — the "3-over-6" coverline rule** (`detectSustainedThermalShift`). The
   detection series is one undisturbed reading per calendar day; days tagged
-  `illness` or `sleep_disruption` are excluded entirely, so a fever neither
+  `illness`, `sleep_disruption` or `alcohol` are excluded entirely, so a fever neither
   inflates the coverline nor fakes a rise. The sliding coverline is the
   **maximum** (not the mean) of the 6 immediately preceding recorded
   temperatures. A shift is three calendar-consecutive recorded days: the first
@@ -455,7 +455,7 @@ this repository yet: it is vendored with the file and ignored by the app tests.
 The retrospective observed-ovulation signals (the "3-over-6" BBT detector and
 the cervical-mucus peak-day heuristic) are guarded by
 [`src/services/observed-ovulation-service.test.ts`](../src/services/observed-ovulation-service.test.ts),
-including the illness / sleep_disruption exclusion, the max-coverline behavior,
+including the illness / sleep_disruption / alcohol exclusion, the max-coverline behavior,
 the ovulation = day-before-first-elevated anchor, and the egg-white day-after
 clamp.
 
