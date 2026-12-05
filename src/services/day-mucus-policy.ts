@@ -132,9 +132,3 @@ export function applyDayMucusPatch(
     cervicalMucus: deriveDayCervicalMucus(sensation, appearance),
   };
 }
-
-// The explicit pair for the owner's own export file.
-export function withExplicitDayMucusPair(record: DayLogRecord): DayLogRecord {
-  const [mucusSensation, mucusAppearance] = resolveDayMucusPair(record);
-  return { ...record, mucusSensation, mucusAppearance };
-}
