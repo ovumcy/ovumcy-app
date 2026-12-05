@@ -36,18 +36,27 @@ export function StatsOverviewCompletedCycleListSection({
               row.title,
               row.cycleLengthLabel,
               row.periodLengthLabel,
+              row.noShiftLabel,
             ])}
             accessible
             key={row.key}
             style={styles.panel}
             testID="stats-completed-cycle-row"
           >
-            <Text style={styles.metaLabel}>{row.title}</Text>
+            <View style={styles.metaRow}>
+              <Text style={styles.metaLabel}>{row.title}</Text>
+              {row.noShiftTag ? (
+                <Text style={styles.helperText}>{row.noShiftTag}</Text>
+              ) : null}
+            </View>
             <Text style={styles.rowValue}>{row.cycleLengthLabel}</Text>
             <Text style={styles.helperText}>{row.periodLengthLabel}</Text>
           </View>
         ))}
       </View>
+      {list.noShiftNote ? (
+        <Text style={styles.helperText}>{list.noShiftNote}</Text>
+      ) : null}
     </FeatureCard>
   );
 }

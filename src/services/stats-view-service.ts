@@ -49,6 +49,7 @@ import {
   buildStatsTrendPoints,
 } from "./stats-insights-service";
 import {
+  completedCycleWithoutTemperatureShift,
   detectSustainedThermalShift,
   MAX_DETECTION_BBT_CELSIUS,
   MIN_DETECTION_BBT_CELSIUS,
@@ -102,6 +103,14 @@ export type StatsPremiumLockViewData = {
   ctaLabel: string;
 };
 
+// A history row whose temperatures were recorded densely enough to answer and
+// show no confirmed shift (completedCycleWithoutTemperatureShift), set only
+// while BBT is tracked: a short tag plus the screen-reader sentence.
+export type StatsNoShiftRowFields = {
+  noShiftTag?: string;
+  noShiftLabel?: string;
+};
+
 export type StatsViewData = {
   title: string;
   description: string;
@@ -118,12 +127,14 @@ export type StatsViewData = {
   completedCycleList?: {
     title: string;
     subtitle: string;
-    rows: {
+    // Present when a shown row is tagged "no shift"; explains the tag once.
+    noShiftNote?: string;
+    rows: ({
       key: string;
       title: string;
       cycleLengthLabel: string;
       periodLengthLabel: string;
-    }[];
+    } & StatsNoShiftRowFields)[];
   };
   // Free tier: statements about recorded history (web "What your history
   // shows"). They read no projected date, so prediction suppression keeps them.
@@ -141,13 +152,14 @@ export type StatsViewData = {
     title: string;
     subtitle: string;
     summary: string;
-    rows: {
+    noShiftNote?: string;
+    rows: ({
       key: string;
       title: string;
       cycleLengthLabel: string;
       periodLengthLabel: string;
       comparisonLabel: string;
-    }[];
+    } & StatsNoShiftRowFields)[];
   };
   advancedInsights?: StatsPremiumSectionViewData;
   advancedFertility?: StatsPremiumSectionViewData;
@@ -436,6 +448,8 @@ export function buildStatsViewData(
   const dayLogCopy = getDayLogCopy(locale);
   const localizedSymptomRecords = localizeSymptomRecords(symptomRecords, locale);
   const history = buildCycleHistorySummary(profile, records, now);
+  // History observations, so prediction suppression keeps them.
+  const noShiftStarts = resolveNoShiftCycleStarts(profile, history, records);
 
   if (!history.hasInsights) {
     return {
@@ -477,6 +491,7 @@ export function buildStatsViewData(
         buildStatsCompletedCycleList(history),
         statsCopy,
         locale,
+        noShiftStarts,
       ),
     };
   }
@@ -659,7 +674,12 @@ export function buildStatsViewData(
           personalForecasts: personalForecastsSection,
         }
       : {}),
-    ...buildCompletedCycleListView(completedCycleRows, statsCopy, locale),
+    ...buildCompletedCycleListView(
+      completedCycleRows,
+      statsCopy,
+      locale,
+      noShiftStarts,
+    ),
     ...(historyStatements.length > 0
       ? {
           historyStatements: {
@@ -681,7 +701,9 @@ export function buildStatsViewData(
               extendedReports.minCycleLength,
               extendedReports.maxCycleLength,
             ),
+            ...noShiftNoteField(extendedReports.rows, noShiftStarts, statsCopy),
             rows: extendedReports.rows.map((row) => ({
+              ...noShiftRowFields(row.key, noShiftStarts, statsCopy),
               key: row.key,
               title: statsCopy.extendedReports.rowTitle(
                 formatDisplayDate(row.startDate, locale),
@@ -1263,10 +1285,55 @@ function buildHistoryStatementItem(
   };
 }
 
+// Completed cycles tagged "no shift" on the history lists (web Insights cycle
+// stack), keyed by start date. Read only while BBT is tracked: with the field
+// hidden the lists name no temperature verdict.
+function resolveNoShiftCycleStarts(
+  profile: ProfileRecord,
+  history: ReturnType<typeof buildCycleHistorySummary>,
+  records: readonly DayLogRecord[],
+): ReadonlySet<string> {
+  if (!profile.trackBBT) {
+    return new Set();
+  }
+  return new Set(
+    history.completedCycles
+      .filter((cycle) =>
+        completedCycleWithoutTemperatureShift(
+          records,
+          cycle.startDate,
+          cycle.nextStartDate,
+        ),
+      )
+      .map((cycle) => cycle.startDate),
+  );
+}
+
+function noShiftRowFields(
+  key: string,
+  noShiftStarts: ReadonlySet<string>,
+  statsCopy: ReturnType<typeof getStatsCopy>,
+): StatsNoShiftRowFields {
+  return noShiftStarts.has(key)
+    ? { noShiftTag: statsCopy.noShiftTag, noShiftLabel: statsCopy.noShiftRowLabel }
+    : {};
+}
+
+function noShiftNoteField(
+  rows: readonly { key: string }[],
+  noShiftStarts: ReadonlySet<string>,
+  statsCopy: ReturnType<typeof getStatsCopy>,
+): { noShiftNote?: string } {
+  return rows.some((row) => noShiftStarts.has(row.key))
+    ? { noShiftNote: statsCopy.noShiftNote }
+    : {};
+}
+
 function buildCompletedCycleListView(
   rows: readonly StatsCompletedCycleListRow[],
   statsCopy: ReturnType<typeof getStatsCopy>,
   locale: string,
+  noShiftStarts: ReadonlySet<string>,
 ): Pick<StatsViewData, "completedCycleList"> {
   if (rows.length === 0) {
     return {};
@@ -1275,7 +1342,9 @@ function buildCompletedCycleListView(
     completedCycleList: {
       title: statsCopy.recentCycles,
       subtitle: statsCopy.recentCyclesSubtitle,
+      ...noShiftNoteField(rows, noShiftStarts, statsCopy),
       rows: rows.map((row) => ({
+        ...noShiftRowFields(row.key, noShiftStarts, statsCopy),
         key: row.key,
         title: statsCopy.extendedReports.rowTitle(
           formatDisplayDate(row.startDate, locale),

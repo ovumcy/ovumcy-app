@@ -81,6 +81,11 @@ const statsCopyEn = {
   recentCycles: "Recent cycles",
   recentCyclesSubtitle: "Your latest completed cycles, newest first.",
   noCycleData: "No completed cycle history yet.",
+  noShiftTag: "no shift",
+  noShiftRowLabel:
+    "Temperatures were recorded on most days of this cycle and show no confirmed shift.",
+  noShiftNote:
+    "No shift: temperatures were recorded on most days of that cycle and the shift check found no sustained rise. That cycle is left out of your luteal-phase estimate and its estimated phases are not drawn. This describes your recorded readings only.",
   chartActualLabel: "Actual",
   chartAverageLabel: "Average",
   symptomFrequency: "Symptom frequency",
@@ -409,6 +414,11 @@ const statsCopyDe: StatsCopy = {
   recentCycles: "Letzte Zyklen",
   recentCyclesSubtitle: "Ihre letzten abgeschlossenen Zyklen, neueste zuerst.",
   noCycleData: "Es gibt noch keinen abgeschlossenen Zyklusverlauf.",
+  noShiftTag: "kein Anstieg",
+  noShiftRowLabel:
+    "In diesem Zyklus wurde an den meisten Tagen gemessen; die Temperaturen zeigen keinen bestätigten Anstieg.",
+  noShiftNote:
+    "Kein Anstieg: In diesem Zyklus wurde an den meisten Tagen gemessen, und die Anstiegsprüfung fand keinen anhaltenden Anstieg. Der Zyklus fließt nicht in die Schätzung Ihrer Lutealphase ein, und seine geschätzten Phasen werden nicht gezeichnet. Das beschreibt nur Ihre erfassten Werte.",
   chartActualLabel: "Tatsächlich",
   chartAverageLabel: "Durchschnitt",
   symptomFrequency: "Symptomhäufigkeit",
@@ -739,6 +749,11 @@ const statsCopyFr: StatsCopy = {
   recentCyclesSubtitle:
     "Vos derniers cycles terminés, du plus récent au plus ancien.",
   noCycleData: "Pas encore d'historique de cycles terminés.",
+  noShiftTag: "pas de montée",
+  noShiftRowLabel:
+    "La température a été relevée la plupart des jours de ce cycle et ne montre aucune montée confirmée.",
+  noShiftNote:
+    "Pas de montée : la température a été relevée la plupart des jours de ce cycle et la vérification n'a trouvé aucune montée durable. Ce cycle est exclu de l'estimation de votre phase lutéale et ses phases estimées ne sont pas dessinées. Cela décrit uniquement vos relevés enregistrés.",
   chartActualLabel: "Réel",
   chartAverageLabel: "Moyenne",
   symptomFrequency: "Fréquence des symptômes",
@@ -1067,6 +1082,11 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     recentCycles: "Последние циклы",
     recentCyclesSubtitle: "Ваши последние завершённые циклы, сначала новые.",
     noCycleData: "Пока нет истории завершённых циклов.",
+    noShiftTag: "без подъёма",
+    noShiftRowLabel:
+      "Температура в этом цикле записана в большинство дней и не показывает подтверждённого подъёма.",
+    noShiftNote:
+      "Без подъёма: температура в этом цикле записана в большинство дней, и проверка не нашла устойчивого подъёма. Такой цикл не учитывается в оценке Вашей лютеиновой фазы, и его предполагаемые фазы не рисуются. Это описывает только Ваши записанные значения.",
     chartActualLabel: "Факт",
     chartAverageLabel: "Среднее",
     symptomFrequency: "Частота симптомов",
@@ -1380,6 +1400,11 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     recentCyclesSubtitle:
       "Tus últimos ciclos completados, del más reciente al más antiguo.",
     noCycleData: "Todavía no hay historial de ciclos completos.",
+    noShiftTag: "sin ascenso",
+    noShiftRowLabel:
+      "La temperatura se registró la mayoría de los días de este ciclo y no muestra un ascenso confirmado.",
+    noShiftNote:
+      "Sin ascenso: la temperatura se registró la mayoría de los días de ese ciclo y la comprobación no encontró un ascenso sostenido. Ese ciclo queda fuera de la estimación de tu fase lútea y sus fases estimadas no se dibujan. Esto describe solo tus lecturas registradas.",
     chartActualLabel: "Real",
     chartAverageLabel: "Promedio",
     symptomFrequency: "Frecuencia de síntomas",
@@ -1697,6 +1722,11 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     recentCycles: "Cicli recenti",
     recentCyclesSubtitle: "I tuoi ultimi cicli completati, dal più recente.",
     noCycleData: "Ancora nessuna cronologia di cicli completati.",
+    noShiftTag: "nessun rialzo",
+    noShiftRowLabel:
+      "La temperatura è stata registrata nella maggior parte dei giorni di questo ciclo e non mostra un rialzo confermato.",
+    noShiftNote:
+      "Nessun rialzo: la temperatura è stata registrata nella maggior parte dei giorni di quel ciclo e il controllo non ha trovato un rialzo sostenuto. Quel ciclo è escluso dalla stima della tua fase luteale e le sue fasi stimate non vengono disegnate. Descrive solo le tue misurazioni registrate.",
     chartActualLabel: "Reale",
     chartAverageLabel: "Media",
     symptomFrequency: "Frequenza dei sintomi",

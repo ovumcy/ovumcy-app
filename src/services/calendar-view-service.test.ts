@@ -205,6 +205,49 @@ describe("calendar-view-service", () => {
     ).toBe(true);
   });
 
+  // ovumcy-web 0363bed2: the historical pass shades no window or ovulation for
+  // a completed cycle whose own dense temperature record shows no shift, and
+  // only while BBT is tracked.
+  it("paints no historical window on a completed cycle without a temperature shift", () => {
+    const profile: ProfileRecord = {
+      ...createDefaultProfileRecord(),
+      lastPeriodStart: "2026-02-26",
+      cycleLength: 28,
+      periodLength: 5,
+      showHistoricalPhases: true,
+      trackBBT: true,
+    };
+    const starts = ["2026-01-01", "2026-01-29", "2026-02-26"].map((date) => ({
+      ...createEmptyDayLogRecord(date),
+      isPeriod: true,
+      cycleStart: true,
+      flow: "medium" as const,
+    }));
+    // 19 flat readings over the 28-day cycle Jan 29 → Feb 26: assessable, no shift.
+    const flat = Array.from({ length: 19 }, (_, offset) => ({
+      ...createEmptyDayLogRecord(
+        `2026-${offset < 3 ? "01" : "02"}-${String(offset < 3 ? 29 + offset : offset - 2).padStart(2, "0")}`,
+      ),
+      bbt: 36.2,
+    }));
+    const records = [...starts, ...flat.slice(1)].map((record) =>
+      record.date === "2026-01-29" ? { ...record, bbt: 36.2 } : record,
+    );
+    const markerOn = (owner: ProfileRecord, month: number, date: string) =>
+      buildCalendarViewData(
+        owner,
+        records,
+        new Date(2026, 2, 10),
+        new Date(2026, month, 1),
+        date,
+      ).days.find((day) => day.date === date)?.hasOvulationMarker;
+
+    // The first cycle has no temperatures, so it keeps its estimated day.
+    expect(markerOn(profile, 0, "2026-01-14")).toBe(true);
+    expect(markerOn(profile, 1, "2026-02-11")).toBe(false);
+    expect(markerOn({ ...profile, trackBBT: false }, 1, "2026-02-11")).toBe(true);
+  });
+
   it("opens empty days in direct-edit mode while keeping saved days summary-first", () => {
     const viewData = buildCalendarViewData(
       {

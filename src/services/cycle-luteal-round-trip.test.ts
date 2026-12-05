@@ -422,3 +422,64 @@ describe("the live inference reaches the owner surfaces through the projection",
     expect(advanced?.observedLutealAverageDays).toBe(13);
   });
 });
+
+/**
+ * ovumcy-web noShiftFixture: three completed 28-day cycles and the running
+ * fourth. The first two carry a thermal shift on cycle day 16 (luteal sample
+ * 13); the third carries an egg-white peak on cycle day 10 (fallback sample 17),
+ * optionally an LH peak on cycle day 13, and flat temperatures on its first
+ * `flatDays` days.
+ */
+function noShiftRecords(flatDays: number, withLHPeak = false): DayLogRecord[] {
+  const byDate = new Map(
+    lutealRoundTripRecords("2026-01-01", 28, [15, 15], "bbt").map((record) => [
+      record.date,
+      record,
+    ]),
+  );
+  const patch = (offset: number, fields: Partial<DayLogRecord>) => {
+    const date = formatLocalDate(addDays(new Date(2026, 1, 26), offset));
+    byDate.set(date, {
+      ...(byDate.get(date) ?? createEmptyDayLogRecord(date)),
+      ...fields,
+    });
+  };
+  for (let offset = 0; offset < flatDays; offset += 1) {
+    patch(offset, { bbt: BBT_BASELINE_CELSIUS });
+  }
+  patch(9, { cervicalMucus: "eggwhite" });
+  if (withLHPeak) {
+    patch(12, { lhTest: "peak" });
+  }
+  patch(28, { isPeriod: true, cycleStart: true, flow: "medium" });
+  patch(29, { isPeriod: true, flow: "medium" });
+  return [...byDate.values()].sort((left, right) =>
+    left.date.localeCompare(right.date),
+  );
+}
+
+describe("a completed cycle without a temperature shift gives no luteal sample", () => {
+  const profile = createProfileRecord({ lastPeriodStart: "2026-03-26" });
+  const now = new Date(2026, 2, 28, 9, 0, 0);
+
+  // Mirrors ovumcy-web TestNoShiftCompletedCycleContributesNoLutealSample.
+  it("drops the no-shift cycle from the inferred luteal phase", () => {
+    expect(inferUserLutealPhase(profile, noShiftRecords(19), "2026-03-28")).toBe(13);
+  });
+
+  // Mirrors ovumcy-web TestSparseCompletedCycleKeepsTheEggWhiteFallback.
+  it("keeps the egg-white sample of a sparse cycle (mean of 13, 13, 17)", () => {
+    expect(inferUserLutealPhase(profile, noShiftRecords(18), "2026-03-28")).toBe(14);
+  });
+
+  it("drops the no-shift cycle's LH-peak sample from the observed luteal stats", () => {
+    const sample = (records: DayLogRecord[]) => {
+      const history = buildCycleHistorySummary(profile, records, now);
+      return buildStatsAdvancedFertility(history, records, null);
+    };
+    const dense = sample(noShiftRecords(19, true));
+    expect(dense?.observedLutealSampleCount).toBe(2);
+    expect(dense?.observedLutealAverageDays).toBe(13);
+    expect(sample(noShiftRecords(18, true))?.observedLutealSampleCount).toBe(3);
+  });
+});

@@ -26,7 +26,10 @@ import {
   predictFertileWindow,
   type IrregularFertilityRange,
 } from "./cycle-prediction-policy";
-import { inferBBTOvulationDate } from "./observed-ovulation-service";
+import {
+  completedCycleWithoutTemperatureShift,
+  inferBBTOvulationDate,
+} from "./observed-ovulation-service";
 import {
   buildDayLogEditorViewData,
   type DayLogEditorViewData,
@@ -813,6 +816,8 @@ function buildCalendarPredictionMaps(
         history,
         predictedPeriodLength,
         projection.lutealPhase,
+        records,
+        profile.trackBBT,
       );
     }
     appendConfirmedCurrentCycleOvulationAfterFirstCycle(
@@ -899,6 +904,8 @@ function buildCalendarPredictionMaps(
       history,
       predictedPeriodLength,
       projection.lutealPhase,
+      records,
+      profile.trackBBT,
     );
   }
 
@@ -1047,7 +1054,9 @@ function resolveCalendarBaselineNextPeriodDate(
 // using each cycle's own logged length and the inferred luteal phase. Gated on
 // the owner's showHistoricalPhases preference. The current/anchor cycle keeps its
 // existing predicted-window painting and is not part of history.completedCycles,
-// so there is no double-painting.
+// so there is no double-painting. While BBT is tracked, a cycle whose own
+// temperature record shows no shift gets no inferred window or ovulation (web
+// appendHistoricalCycles, the stats list's "no shift" rule).
 function appendHistoricalCycles(
   preFertile: Set<string>,
   fertilityEdge: Set<string>,
@@ -1056,8 +1065,20 @@ function appendHistoricalCycles(
   history: ReturnType<typeof buildCycleHistorySummary>,
   predictedPeriodLength: number,
   lutealPhase: number,
+  records: readonly DayLogRecord[],
+  trackBBT: boolean,
 ) {
   for (const cycle of history.completedCycles) {
+    if (
+      trackBBT &&
+      completedCycleWithoutTemperatureShift(
+        records,
+        cycle.startDate,
+        cycle.nextStartDate,
+      )
+    ) {
+      continue;
+    }
     appendPredictedWindow(
       preFertile,
       fertilityEdge,

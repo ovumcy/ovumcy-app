@@ -50,6 +50,7 @@ export function StatsOverviewExtendedReportsSection({
               row.comparisonLabel,
               row.cycleLengthLabel,
               row.periodLengthLabel,
+              row.noShiftLabel,
             ])}
             accessible
             key={row.key}
@@ -61,9 +62,17 @@ export function StatsOverviewExtendedReportsSection({
             </View>
             <Text style={styles.rowValue}>{row.cycleLengthLabel}</Text>
             <Text style={styles.helperText}>{row.periodLengthLabel}</Text>
+            {row.noShiftTag ? (
+              <Text style={styles.helperText}>{row.noShiftTag}</Text>
+            ) : null}
           </View>
         ))}
       </View>
+      {viewData.extendedReports.noShiftNote ? (
+        <Text style={styles.helperText}>
+          {viewData.extendedReports.noShiftNote}
+        </Text>
+      ) : null}
     </FeatureCard>
   );
 }
