@@ -102,6 +102,8 @@
     "tmp": "^0.2.6",
     "@stryker-mutator/core": {
       "ajv": "^8.20.0"
-    }
+    },
+    "cross-spawn": "^7.1.2",
+    "ws": "^8.23.1"
   }
 }
