@@ -96,7 +96,9 @@ export function StatsOverviewTrendSections({
                 }))}
                 scaleMode="range"
                 testID="stats-bbt-chart"
-                valueDecimals={1}
+                // Hundredths, the stored grid: one decimal would round a
+                // bracketed 37.81 onto the 37.8 bound the detector keeps.
+                valueDecimals={2}
                 valueSuffix={` ${viewData.bbtTrend.unitLabel}`}
               />
               {viewData.bbtTrend.probableOvulationLabel ? (
