@@ -792,7 +792,7 @@ describe("K EU withdrawal copy — translated, non-empty in 6 locales", () => {
     const copy = getSettingsCopy(lang).account;
     expect(copy.withdrawalTitle.trim().length).toBeGreaterThan(0);
     expect(copy.withdrawalBody).toContain("14");
-    expect(copy.withdrawalBody).toContain("contact@ovumcy.com");
+    expect(copy.withdrawalBody).toContain("contact@ovumcy.app");
   });
 
   it.each(nonEnglish)("%s translates the withdrawal wording", (lang) => {
