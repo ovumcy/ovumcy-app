@@ -90,7 +90,7 @@ const dayLogCopyEn = {
       { value: "dry", label: "Dry" },
       { value: "moist", label: "Moist" },
       { value: "creamy", label: "Creamy" },
-      { value: "eggwhite", label: "Egg white" },
+      { value: "eggwhite", label: "Peak-type" },
     ],
     lhTest: [
       { value: "none", label: "None" },
@@ -206,7 +206,7 @@ const dayLogCopyDe: DayLogCopy = {
       { value: "dry", label: "Trocken" },
       { value: "moist", label: "Feucht" },
       { value: "creamy", label: "Cremig" },
-      { value: "eggwhite", label: "Eiweißartig" },
+      { value: "eggwhite", label: "Höhepunkt-Typ" },
     ],
     lhTest: [
       { value: "none", label: "Kein Test" },
@@ -320,7 +320,7 @@ const dayLogCopyFr: DayLogCopy = {
       { value: "dry", label: "Sèche" },
       { value: "moist", label: "Humide" },
       { value: "creamy", label: "Crémeuse" },
-      { value: "eggwhite", label: "Blanc d'œuf" },
+      { value: "eggwhite", label: "De type pic" },
     ],
     lhTest: [
       { value: "none", label: "Pas de test" },
@@ -436,7 +436,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
         { value: "dry", label: "Сухо" },
         { value: "moist", label: "Влажно" },
         { value: "creamy", label: "Кремообразная" },
-        { value: "eggwhite", label: "Как яичный белок" },
+        { value: "eggwhite", label: "Пикового типа" },
       ],
       lhTest: [
         { value: "none", label: "Нет теста" },
@@ -549,7 +549,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
         { value: "dry", label: "Seco" },
         { value: "moist", label: "Húmedo" },
         { value: "creamy", label: "Cremoso" },
-        { value: "eggwhite", label: "Clara de huevo" },
+        { value: "eggwhite", label: "De tipo pico" },
       ],
       lhTest: [
         { value: "none", label: "Sin test" },
@@ -662,7 +662,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
         { value: "dry", label: "Secco" },
         { value: "moist", label: "Umido" },
         { value: "creamy", label: "Cremoso" },
-        { value: "eggwhite", label: "Albume d'uovo" },
+        { value: "eggwhite", label: "Di tipo picco" },
       ],
       lhTest: [
         { value: "none", label: "Nessun test" },
