@@ -120,6 +120,10 @@ describe("cervical mucus pair (ovumcy-web WEB-586)", () => {
     const cleared = buildNextDayLogRecordPatch(dry, { mucusSensation: "none" });
     expect(resolveDayMucusPair(cleared)).toEqual(["none", "none"]);
     expect(cleared.cervicalMucus).toBe("none");
+
+    const withStretchy = buildNextDayLogRecordPatch(dry, { mucusAppearance: "stretchy" });
+    expect(resolveDayMucusPair(withStretchy)).toEqual(["dry", "stretchy"]);
+    expect(withStretchy.cervicalMucus).toBe("eggwhite");
   });
 
   it("feeds a wet-only day to the ovulation estimate as the peak", () => {
