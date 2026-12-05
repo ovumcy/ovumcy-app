@@ -92,6 +92,9 @@ A `dayLogs` entry has the fields below. Enum values are lowercase strings, exact
 | `symptomIDs`                                 | array of strings    | Ids into the file's own `symptoms` list.                                                                                                |
 | `notes`                                      | string              | Free text, at most 2000 characters.                                                                                                     |
 | `weightKg`, `bpSystolic`, `bpDiastolic`      | number, optional    | Pregnancy-mode metrics; the key is absent when not logged.                                                                              |
+| `cycleNumber`, `cycleDay`                    | integer, optional   | Export-only placement of the day: cycles are numbered from 1 at the first cycle start inside the range, the start day being cycle day 1. Absent before that start: a cycle opened before the range carries no position. Restore ignores both. Same rule as web's `cycle_number`/`cycle_day` (WEB-587). |
+
+A cycle start here is the one the app's cycle history uses: the opening day of a period cluster, or the stored cycle start. It is computed over the whole history, so the range only decides which starts are counted. Web differs: a period day dated after today can open a cycle there, while the app treats future period days as predictions and never as a start.
 
 Web differs: it emits `symptoms` as a fixed object of booleans and custom names as `other_symptoms`. The app keeps ids and the catalog so a restore can rebuild custom symptoms. Pregnancy, postpartum and screening records follow the shapes in `src/models/pregnancy.ts`, `src/models/postpartum.ts` and `src/models/screening.ts`.
 
@@ -104,7 +107,7 @@ Date, Period, Flow, Mood rating, Sex activity, BBT (C) | BBT (F), Cervical mucus
 LH test, Cramps, Headache, Acne, Mood, Bloating, Fatigue, Breast tenderness,
 Back pain, Nausea, Spotting, Irritability, Insomnia, Food cravings, Diarrhea,
 Constipation, Swelling, Cycle factors, Other, Notes, Pregnancy test, Cycle start, Uncertain,
-Weight (kg), BP systolic (mmHg), BP diastolic (mmHg), Kick count
+Weight (kg), BP systolic (mmHg), BP diastolic (mmHg), Kick count, Cycle number, Cycle day
 ```
 
 Cell semantics:
@@ -113,6 +116,7 @@ Cell semantics:
 - Boolean cells (`Period`, the 16 symptom columns, `Cycle start`, `Uncertain`) are `Yes` when set and empty otherwise. Web differs: it writes `Yes`/`No`.
 - `Flow`, `Sex activity`, `Cervical mucus`, `LH test` and `Pregnancy test` carry the lowercase stored value, and are empty for `none`. Web differs: it writes capitalized labels.
 - `Mood rating`, the weight and blood-pressure columns and `Kick count` are empty when unset. `Kick count` is the total of that day's kick-count sessions.
+- `Cycle number` and `Cycle day` place the day in a cycle, by the rule given for the JSON `cycleNumber`/`cycleDay` fields; both are empty before the first cycle start inside the range.
 - `BBT` is empty when not measured. Unlike the JSON export, the CSV converts the stored Celsius value to the account's display unit, rounded to two decimals, and the header says which: `BBT (C)` or `BBT (F)`. Web differs: it always writes Celsius under `BBT (C)`.
 - The 16 symptom columns, the same built-in set as web's, are filled from the day's symptoms by label. `Mood swings` counts as `Mood`. Every other symptom, built-in or custom, is listed by name in `Other`, sorted alphabetically and joined with `; `.
 - `Cycle factors` is a `; `-joined list of the stored lowercase keys, for example `sleep_disruption`. Web writes display labels.
