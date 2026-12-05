@@ -3,6 +3,7 @@ import type {
   ExportBackupEnvelope,
   ExportCSVRow,
   ExportDataSummary,
+  ExportDayLogEntry,
   ExportFormat,
   ExportSymptomFlags,
   ExportRangeValues,
@@ -24,6 +25,7 @@ import {
   MIN_DAY_LOG_DATE,
   selectWholeClustersFrom,
 } from "./cycle-history-records";
+import { collectCycleStartDates } from "./cycle-history-service";
 import type { ExportPDFBuildInput } from "./export-pdf-service";
 import {
   applyExportPreset,
@@ -34,7 +36,11 @@ import {
   type ExportValidationErrorCode,
   validateExportRangeValues,
 } from "./export-policy";
-import { formatLocalDate } from "./profile-settings-policy";
+import {
+  diffCalendarDays,
+  formatLocalDate,
+  parseLocalDate,
+} from "./profile-settings-policy";
 import { withoutStoredCycleStartRepointState } from "./stored-cycle-start-repoint-service";
 import { normalizeSymptomLabelKey } from "./symptom-policy";
 import { celsiusToUnit, roundTemperature } from "./temperature-policy";
@@ -109,6 +115,9 @@ export const EXPORT_CSV_HEADERS = [
   "BP systolic (mmHg)",
   "BP diastolic (mmHg)",
   "Kick count",
+  // ovumcy-web WEB-587 part 2 header names, appended last as on web.
+  "Cycle number",
+  "Cycle day",
 ] as const;
 
 const EXPORT_SYMPTOM_COLUMNS_BY_LABEL: Record<string, keyof ExportSymptomFlags> = {
@@ -225,17 +234,13 @@ export async function buildLocalExportArtifact(
     // reads... exports full pregnancy data regardless" test), so this stays
     // scoped like the other needs* reads above rather than always-fetched.
     const needsActivePregnancy = format === "pdf";
-    // The PDF reads the day logs once, wide enough for both the export range
-    // and the shared cycle history (listCycleHistoryRecords' window), and
-    // derives each from that read below.
+    // The day logs are read once over the whole history and the export range
+    // is cut from that read below: whether a period day opens a cycle depends
+    // on the days around it, so cycle placement (CSV/JSON) and the PDF's
+    // shared cycle history both need what lies before the range.
     const todayValue = formatLocalDate(now);
-    const [dayLogsFrom, dayLogsTo] =
-      format === "pdf"
-        ? [
-            MIN_DAY_LOG_DATE,
-            validation.toDate > todayValue ? validation.toDate : todayValue,
-          ]
-        : [validation.fromDate, validation.toDate];
+    const dayLogsFrom = MIN_DAY_LOG_DATE;
+    const dayLogsTo = validation.toDate > todayValue ? validation.toDate : todayValue;
 
     const [
       profile,
@@ -270,13 +275,19 @@ export async function buildLocalExportArtifact(
         ? storage.readActivePregnancy()
         : Promise.resolve<PregnancyRecord | null>(null),
     ]);
-    const dayLogs =
+    const dayLogs = storedDayLogs.filter(
+      (record) => record.date >= validation.fromDate && record.date <= validation.toDate,
+    );
+    const cycleStarts =
       format === "pdf"
-        ? storedDayLogs.filter(
-            (record) =>
-              record.date >= validation.fromDate && record.date <= validation.toDate,
-          )
-        : storedDayLogs;
+        ? []
+        : collectExportCycleStarts(
+            profile,
+            storedDayLogs,
+            todayValue,
+            validation.fromDate,
+            validation.toDate,
+          );
     const cycleHistoryLogs =
       format === "pdf"
         ? selectWholeClustersFrom(
@@ -305,6 +316,7 @@ export async function buildLocalExportArtifact(
             contractionSessions,
             postpartumRecords,
             screeningResponses,
+            cycleStarts,
             refreshed.state.values,
             refreshed.state.summary,
             now,
@@ -315,6 +327,7 @@ export async function buildLocalExportArtifact(
               symptomRecords,
               dayLogs,
               kickSessions,
+              cycleStarts,
               refreshed.state.values,
               now,
             )
@@ -367,6 +380,7 @@ function buildJSONArtifact(
   contractionSessions: ContractionSession[],
   postpartumRecords: PostpartumRecord[],
   screeningResponses: ScreeningResponse[],
+  cycleStarts: readonly string[],
   values: ExportRangeValues,
   summary: ExportDataSummary,
   now: Date,
@@ -383,7 +397,7 @@ function buildJSONArtifact(
     summary,
     profile: withoutStoredCycleStartRepointState(profile),
     symptoms: symptomRecords,
-    dayLogs,
+    dayLogs: dayLogs.map((record) => withExportCyclePosition(record, cycleStarts)),
     // Pregnancy records are episodic (they can span far beyond the selected
     // day-log range, e.g. an active pregnancy's due date), so unlike dayLogs/
     // kickSessions/contractionSessions they are NOT filtered by the export
@@ -415,6 +429,7 @@ function buildCSVArtifact(
   symptomRecords: SymptomRecord[],
   dayLogs: DayLogRecord[],
   kickSessions: KickCountSession[],
+  cycleStarts: readonly string[],
   values: ExportRangeValues,
   now: Date,
 ): ExportArtifact {
@@ -423,7 +438,7 @@ function buildCSVArtifact(
     symptomRecords,
     profile.temperatureUnit,
     kickSessions,
-  );
+  ).map((row) => withExportCyclePosition(row, cycleStarts));
   const headerLabels: string[] = [...EXPORT_CSV_HEADERS];
   if (profile.temperatureUnit === "f") {
     headerLabels[5] = "BBT (F)";
@@ -556,6 +571,8 @@ export function serializeExportCSV(
         row.bpSystolic > 0 ? String(row.bpSystolic) : "",
         row.bpDiastolic > 0 ? String(row.bpDiastolic) : "",
         row.kickCount > 0 ? String(row.kickCount) : "",
+        row.cycleNumber ? String(row.cycleNumber) : "",
+        row.cycleDay ? String(row.cycleDay) : "",
       ]
         .map(escapeCSVField)
         .join(","),
@@ -563,6 +580,52 @@ export function serializeExportCSV(
   }
 
   return `${lines.join("\n")}\n`;
+}
+
+// The cycle starts that fall inside the export range, ascending (ovumcy-web
+// ExportCycles): numbering begins at the first of them, so a cycle opened
+// before the range carries no position — the range limits what leaves the
+// device, and a cycle day there would date a start the file does not carry.
+export function collectExportCycleStarts(
+  profile: ProfileRecord,
+  records: DayLogRecord[],
+  todayValue: string,
+  fromDate: string,
+  toDate: string,
+): string[] {
+  return collectCycleStartDates(profile, records, todayValue).filter(
+    (start) => start >= fromDate && start <= toDate,
+  );
+}
+
+export function resolveExportCyclePosition(
+  cycleStarts: readonly string[],
+  date: string,
+): { cycleNumber: number; cycleDay: number } | null {
+  let low = 0;
+  let high = cycleStarts.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if ((cycleStarts[middle] ?? "") <= date) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  const start = low > 0 ? parseLocalDate(cycleStarts[low - 1] ?? "") : null;
+  const day = parseLocalDate(date);
+  if (!start || !day) {
+    return null;
+  }
+  return { cycleNumber: low, cycleDay: diffCalendarDays(start, day) + 1 };
+}
+
+function withExportCyclePosition<Row extends ExportCSVRow | ExportDayLogEntry>(
+  row: Row,
+  cycleStarts: readonly string[],
+): Row {
+  const position = resolveExportCyclePosition(cycleStarts, row.date);
+  return position ? { ...row, ...position } : row;
 }
 
 function buildExportSymptomProjection(

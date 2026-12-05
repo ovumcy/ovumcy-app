@@ -323,6 +323,24 @@ describe("import-service apply (additive merge)", () => {
     expect(dayLogs.get("2026-03-12")).toMatchObject({ mood: 4, notes: "ok" });
   });
 
+  it("restores an export's day logs without storing their cycle placement", async () => {
+    const { storage, dayLogs } = createStatefulStorage();
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({
+        dayLogs: [
+          { ...dayLog("2026-03-10", { mood: 3 }), cycleNumber: 2, cycleDay: 9 },
+        ],
+      }),
+    );
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 1, dayLogsRejected: 0 });
+    expect(dayLogs.get("2026-03-10")).toMatchObject({ mood: 3 });
+    expect(dayLogs.get("2026-03-10")).not.toHaveProperty("cycleNumber");
+    expect(dayLogs.get("2026-03-10")).not.toHaveProperty("cycleDay");
+  });
+
   it("never overwrites a date that already has data", async () => {
     const { storage, dayLogs } = createStatefulStorage();
     dayLogs.set(
