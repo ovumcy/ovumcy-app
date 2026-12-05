@@ -642,6 +642,53 @@ describe("StatsScreen", () => {
     expect(screen.getByText(/🤕 .*Headache/)).toBeTruthy();
   });
 
+  describe("logged sex by cycle day", () => {
+    const periodStarts = ["2026-01-01", "2026-01-29", "2026-02-26", "2026-03-26"].map((date) => ({
+      ...createEmptyDayLogRecord(date),
+      isPeriod: true,
+      cycleStart: true,
+    }));
+    const sexDays = [
+      { ...createEmptyDayLogRecord("2026-01-03"), sexActivity: "protected" as const },
+      { ...createEmptyDayLogRecord("2026-02-08"), sexActivity: "unprotected" as const },
+      { ...createEmptyDayLogRecord("2026-03-01"), sexActivity: "protected" as const },
+    ];
+    const renderWith = async (records: ReturnType<typeof createEmptyDayLogRecord>[]) => {
+      await render(
+        <AppPreferencesTestProvider>
+          <StatsScreen
+            now={new Date(2026, 3, 5)}
+            storage={createStorageMock({
+              listDayLogRecordsInRange: jest.fn().mockResolvedValue(records),
+            })}
+          />
+        </AppPreferencesTestProvider>,
+      );
+      await screen.findByTestId("stats-sex-activity");
+    };
+
+    it("renders the buckets with composed accessibility labels", async () => {
+      await renderWith([...periodStarts, ...sexDays]);
+      expect(screen.getByText("Logged sex by cycle day")).toBeTruthy();
+      expect(screen.getByTestId("stats-sex-activity-bucket-days-1").props.accessibilityLabel).toBe(
+        "Days 1–7. 67%. 2 days. Protected: 2 · Unprotected: 0",
+      );
+      expect(screen.getByTestId("stats-sex-activity-bucket-days-8").props.accessibilityLabel).toBe(
+        "Days 8–14. 33%. 1 day. Protected: 0 · Unprotected: 1",
+      );
+    });
+
+    it("renders the empty state below the minimum logged days", async () => {
+      await renderWith([...periodStarts, sexDays[0]!]);
+      expect(
+        screen.getByText(
+          "Not enough logged data yet: this view needs a few completed cycles with sex days marked.",
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByTestId("stats-sex-activity-bucket-days-1")).toBeNull();
+    });
+  });
+
   it("renders the fertile current-phase card (web resolveCyclePhase parity)", async () => {
     // Two completed 28-day cycles (2026-01-01 -> 2026-01-29 -> 2026-02-26)
     // clear the insights gate. "now" = 2026-03-08 is cycle day 11 of the

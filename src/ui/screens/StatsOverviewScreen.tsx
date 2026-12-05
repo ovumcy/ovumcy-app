@@ -20,6 +20,7 @@ import { StatsOverviewCompletedCycleListSection } from "./stats/StatsOverviewCom
 import { StatsOverviewExtendedReportsSection } from "./stats/StatsOverviewExtendedReportsSection";
 import { StatsOverviewHistoryStatementsSection } from "./stats/StatsOverviewHistoryStatementsSection";
 import { StatsOverviewPatternSections } from "./stats/StatsOverviewPatternSections";
+import { StatsOverviewSexActivitySection } from "./stats/StatsOverviewSexActivitySection";
 import { StatsOverviewPremiumSections } from "./stats/StatsOverviewPremiumSections";
 import { StatsOverviewSummarySections } from "./stats/StatsOverviewSummarySections";
 import { StatsOverviewTrendSections } from "./stats/StatsOverviewTrendSections";
@@ -140,6 +141,11 @@ export function StatsOverviewScreen({
                 viewData={viewData}
               />
               <StatsOverviewPatternSections
+                pairWidth={pairWidth}
+                styles={styles}
+                viewData={viewData}
+              />
+              <StatsOverviewSexActivitySection
                 pairWidth={pairWidth}
                 styles={styles}
                 viewData={viewData}
