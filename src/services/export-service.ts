@@ -602,22 +602,13 @@ export function resolveExportCyclePosition(
   cycleStarts: readonly string[],
   date: string,
 ): { cycleNumber: number; cycleDay: number } | null {
-  let low = 0;
-  let high = cycleStarts.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if ((cycleStarts[middle] ?? "") <= date) {
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
-  const start = low > 0 ? parseLocalDate(cycleStarts[low - 1] ?? "") : null;
+  const opened = cycleStarts.filter((start) => start <= date);
+  const start = parseLocalDate(opened[opened.length - 1] ?? "");
   const day = parseLocalDate(date);
   if (!start || !day) {
     return null;
   }
-  return { cycleNumber: low, cycleDay: diffCalendarDays(start, day) + 1 };
+  return { cycleNumber: opened.length, cycleDay: diffCalendarDays(start, day) + 1 };
 }
 
 function withExportCyclePosition<Row extends ExportCSVRow | ExportDayLogEntry>(
