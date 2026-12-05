@@ -226,6 +226,53 @@ describe("observed-ovulation-service", () => {
         )?.shiftStartDate,
       ).toBe("2026-03-08");
     });
+
+    // Parity with ovumcy-web TestAlcoholTaggedReadingLeavesTheDetectionSeriesOnly
+    // (WEB-578 unit 5).
+    it("excludes an alcohol-tagged day the same way", () => {
+      const shift = detectSustainedThermalShift(
+        buildMaskedShiftRecords("alcohol"),
+        "2026-03-01",
+        "2026-03-29",
+      );
+      expect(shift?.shiftStartDate).toBe("2026-03-08");
+      expect(shift?.sampleCount).toBe(9);
+    });
+
+    it.each(["stress", "travel", "medication_change"] as const)(
+      "does not exclude a %s-tagged day: the fever spike still masks the shift",
+      (factor) => {
+        expect(
+          detectSustainedThermalShift(
+            buildMaskedShiftRecords(factor),
+            "2026-03-01",
+            "2026-03-29",
+          ),
+        ).toBeNull();
+      },
+    );
+
+    it("an alcohol-tagged elevated reading cannot confirm a streak", () => {
+      // Ten recorded days: untagged, 03-07..03-09 is the shift. Tagging 03-08
+      // leaves 03-07 and 03-09 non-adjacent and no later 3-day run, so the
+      // tagged reading cannot fake (or complete) the elevated streak.
+      const untagged = [
+        ...buildGoldenShiftRecords(),
+        buildBBTRecord("2026-03-10", 36.75),
+      ];
+      expect(
+        detectSustainedThermalShift(untagged, "2026-03-01", "2026-03-29")
+          ?.shiftStartDate,
+      ).toBe("2026-03-07");
+      const tagged = untagged.map((record) =>
+        record.date === "2026-03-08"
+          ? { ...record, cycleFactorKeys: ["alcohol" as const] }
+          : record,
+      );
+      expect(
+        detectSustainedThermalShift(tagged, "2026-03-01", "2026-03-29"),
+      ).toBeNull();
+    });
   });
 
   describe("inferBBTOvulationDate", () => {

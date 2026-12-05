@@ -141,7 +141,7 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
   max of the 6 preceding undisturbed readings; a shift is 3 calendar-consecutive elevated days, the first two
   strictly above the coverline and the third ≥ +0.2 °C above it; ovulation = the day before the first
   elevated day; egg-white fallback = last egg-white day + 1, clamped before the next cycle start; illness /
-  sleep_disruption excluded). A direct execution of web's unexported Go detector against the fixtures was not
+  sleep_disruption / alcohol excluded). A direct execution of web's unexported Go detector against the fixtures was not
   wired here (it would require adding a harness file to ovumcy-web); the app reference test confirms the app
   side matches the derivation, and this guard keeps web's rule constants pinned to the app's.
 - **Impact of drift:** the app and ovumcy-web would infer a different observed-ovulation date from the same
