@@ -229,6 +229,18 @@ retrospectively. Both mirror ovumcy-web (`internal/services/cycle_signals.go`).
   **probable retrospective signal**, accurate only to **±1–2 days** — treat the
   marker as *indicative, not diagnostic*: prospective studies find BBT alone
   identifies the exact ovulation day imperfectly.
+- **Detection range** (`bbtDetectionExclusion`, web WEB-578). A reading below
+  **35.0 °C** or above **37.8 °C** (inclusive bounds) also leaves the detection
+  series. The input still accepts 34.0–43.0 °C so a typo is caught without
+  refusing a real thermometer value; inside that, a value below 35.0 °C points to
+  a measurement problem and one above 37.8 °C is fever-range and would lift the
+  coverline or count as an elevated day. The bound is compared on the stored
+  hundredth-of-a-degree grid, so a reading entered in °F (95.00–100.04 °F) lands
+  on the same side as its Celsius value. Range wins over a factor tag.
+- **Excluded readings stay visible.** Every reading the detector skips — out of
+  range or on a tagged day — stays on the stats BBT chart, drawn in square
+  brackets (its accessibility label names the reason), and a note under the
+  chart names the range in the chart's unit. Nothing is deleted or rewritten.
 - **Cervical mucus — the peak-day heuristic** (`inferEggWhiteOvulationDate`). The
   last day of fertile-quality (egg-white) mucus is the peak signal; ovulation
   most commonly follows it by about a day, so the estimate is the **day after

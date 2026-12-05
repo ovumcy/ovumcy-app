@@ -195,6 +195,71 @@ describe("buildStatsViewData", () => {
     expect(viewData.advancedFertility).toBeUndefined();
   });
 
+  it("brackets every BBT reading the shift detector skips and names the range in the chart unit", () => {
+    // Mirrors ovumcy-web TestStatsBBTChartBracketsEveryReadingTheDetectorSkips.
+    const records = [
+      createPeriodRecord("2025-12-20"),
+      createPeriodRecord("2026-01-17"),
+      createPeriodRecord("2026-02-14"),
+      createPeriodRecord("2026-03-14", { bbt: 36.2 }),
+      { ...createEmptyDayLogRecord("2026-03-15"), bbt: 34.6 },
+      { ...createEmptyDayLogRecord("2026-03-16"), bbt: 36.25 },
+      {
+        ...createEmptyDayLogRecord("2026-03-17"),
+        bbt: 36.6,
+        cycleFactorKeys: ["sleep_disruption" as const],
+      },
+      { ...createEmptyDayLogRecord("2026-03-18"), bbt: 38.1 },
+      { ...createEmptyDayLogRecord("2026-03-19"), bbt: 36.3 },
+    ];
+    const viewData = buildStatsViewData(
+      createProfileRecord({ trackBBT: true }),
+      records,
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 19),
+    );
+
+    expect(
+      viewData.bbtTrend?.points.map((point) => [point.key, point.excludedReason]),
+    ).toEqual([
+      ["2026-03-14", null],
+      ["2026-03-15", "outside the detection range"],
+      ["2026-03-16", null],
+      ["2026-03-17", "illness, sleep disruption or alcohol"],
+      ["2026-03-18", "outside the detection range"],
+      ["2026-03-19", null],
+    ]);
+    // An excluded reading keeps its value on the chart.
+    expect(viewData.bbtTrend?.points[4]?.value).toBeCloseTo(38.1, 5);
+    expect(viewData.bbtTrend?.excludedNote).toContain("below 35 °C or above 37.8 °C");
+
+    const fahrenheit = buildStatsViewData(
+      createProfileRecord({ trackBBT: true, temperatureUnit: "f" }),
+      records,
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 19),
+    );
+    expect(fahrenheit.bbtTrend?.excludedNote).toContain(
+      "below 95 °F or above 100.04 °F",
+    );
+
+    const clean = buildStatsViewData(
+      createProfileRecord({ trackBBT: true }),
+      records.filter(
+        (record) => !["2026-03-15", "2026-03-17", "2026-03-18"].includes(record.date),
+      ).concat([
+        { ...createEmptyDayLogRecord("2026-03-17"), bbt: 36.3 },
+        { ...createEmptyDayLogRecord("2026-03-18"), bbt: 36.3 },
+      ]),
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 19),
+    );
+    expect(clean.bbtTrend?.points.every((point) => point.excludedReason === null)).toBe(
+      true,
+    );
+    expect(clean.bbtTrend?.excludedNote).toBeNull();
+  });
+
   it("omits the BBT coverline and probable-ovulation caption when no shift is confirmed", () => {
     const viewData = buildStatsViewData(
       createProfileRecord({ trackBBT: true }),

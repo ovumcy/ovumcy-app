@@ -1,5 +1,6 @@
 import type { DayCycleFactorKey, DayLogRecord } from "../models/day-log";
 import type { LocalDateISO } from "../models/profile";
+import type { BBTDetectionExclusion } from "../models/stats";
 import {
   addDays,
   diffCalendarDays,
@@ -29,6 +30,45 @@ const BBT_DISTURBANCE_FACTORS: readonly DayCycleFactorKey[] = [
   "alcohol",
 ];
 
+// Detection range (ovumcy-web WEB-578): a stored reading outside it stays on
+// the chart but never enters the detection series. Narrower than the input
+// range (34.0–43.0 °C, day-log-policy), which only rejects typing errors:
+// below 35.0 °C is a measurement problem, above 37.8 °C is fever-range and
+// would lift the coverline or fake an elevated day. Bounds are inclusive.
+export const MIN_DETECTION_BBT_CELSIUS = 35.0;
+export const MAX_DETECTION_BBT_CELSIUS = 37.8;
+
+// Readings are stored on a hundredth-of-a-degree Celsius grid
+// (normalizeDayBBT); comparing in those integer units keeps a °F entry on the
+// same side of a bound as its Celsius value.
+const BBT_STORED_SCALE = 100;
+
+function bbtStoredUnits(celsius: number): number {
+  return Math.round(celsius * BBT_STORED_SCALE);
+}
+
+// The one decision of which readings the detector skips: the detection series
+// drops them and the stats chart brackets them, so the two cannot disagree.
+// Range first: an out-of-range reading on a tagged day is out of range.
+export function bbtDetectionExclusion(
+  record: DayLogRecord,
+): BBTDetectionExclusion | null {
+  if (record.bbt <= 0) {
+    return null;
+  }
+  const units = bbtStoredUnits(record.bbt);
+  if (
+    units < bbtStoredUnits(MIN_DETECTION_BBT_CELSIUS) ||
+    units > bbtStoredUnits(MAX_DETECTION_BBT_CELSIUS)
+  ) {
+    return "out_of_range";
+  }
+  if (isBBTDisturbed(record)) {
+    return "disturbed";
+  }
+  return null;
+}
+
 export type SustainedThermalShift = {
   // First elevated cycle day of the sustained shift (the streak start), i.e. the
   // thermal-shift day. inferBBTOvulationDate subtracts one day from this to
@@ -51,8 +91,9 @@ function isBBTDisturbed(record: DayLogRecord): boolean {
   );
 }
 
-// Detection series: one undisturbed reading per calendar day within the cycle,
-// excluding illness / sleep_disruption / alcohol days entirely. The latest same-day
+// Detection series: one reading per calendar day within the cycle, excluding
+// every reading bbtDetectionExclusion names (outside 35.0–37.8 °C, or on an
+// illness / sleep_disruption / alcohol day) entirely. The latest same-day
 // reading wins (matching the chart series). cycleEndDate is exclusive; omit it
 // for the open-ended current, in-progress cycle.
 function collectCycleBBTPoints(
@@ -69,7 +110,7 @@ function collectCycleBBTPoints(
       record.bbt <= 0 ||
       record.date < cycleStartDate ||
       (cycleEndDate !== undefined && record.date >= cycleEndDate) ||
-      isBBTDisturbed(record)
+      bbtDetectionExclusion(record) !== null
     ) {
       continue;
     }

@@ -124,6 +124,10 @@ const statsCopyEn = {
     "BBT appears only when you track it. Readings stay local and are shown for the current cycle only.",
   bbtCoverlineLabel: "Coverline",
   bbtProbableOvulationLabel: "Probable ovulation",
+  bbtExcludedOutOfRange: "outside the detection range",
+  bbtExcludedDisturbed: "illness, sleep disruption or alcohol",
+  bbtExcludedNote: (low: string, high: string) =>
+    `Readings in brackets are left out of the temperature-shift check: values below ${low} or above ${high}, and days tagged Illness, Sleep disruption or Alcohol. They stay in your records.`,
   advancedInsights: {
     title: "Advanced insights",
     subtitle: "Premium patterns derived only from your recent local cycle history.",
@@ -457,6 +461,10 @@ const statsCopyDe: StatsCopy = {
     "BBT erscheint nur, wenn Sie sie erfassen. Die Werte bleiben lokal und werden nur für den aktuellen Zyklus angezeigt.",
   bbtCoverlineLabel: "Coverline",
   bbtProbableOvulationLabel: "Wahrscheinlicher Eisprung",
+  bbtExcludedOutOfRange: "außerhalb des Auswertungsbereichs",
+  bbtExcludedDisturbed: "Krankheit, Schlafstörung oder Alkohol",
+  bbtExcludedNote: (low: string, high: string) =>
+    `Werte in Klammern fließen nicht in die Prüfung auf einen Temperaturanstieg ein: Messungen unter ${low} oder über ${high} sowie Tage mit „Krankheit“, „Schlafstörung“ oder „Alkohol“. In Ihren Einträgen bleiben sie erhalten.`,
   advancedInsights: {
     title: "Erweiterte Analysen",
     subtitle: "Premium-Muster nur aus Ihrem lokalen Zyklusverlauf der letzten Zyklen.",
@@ -784,6 +792,10 @@ const statsCopyFr: StatsCopy = {
     "La TB apparaît seulement quand vous la suivez. Les mesures restent locales et ne sont affichées que pour le cycle en cours.",
   bbtCoverlineLabel: "Ligne de couverture",
   bbtProbableOvulationLabel: "Ovulation probable",
+  bbtExcludedOutOfRange: "hors de la plage d'analyse",
+  bbtExcludedDisturbed: "maladie, sommeil perturbé ou alcool",
+  bbtExcludedNote: (low: string, high: string) =>
+    `Les mesures entre crochets ne sont pas prises en compte pour détecter une hausse de température : valeurs inférieures à ${low} ou supérieures à ${high}, et jours marqués « Maladie », « Sommeil perturbé » ou « Alcool ». Elles restent dans vos données.`,
   advancedInsights: {
     title: "Analyses avancées",
     subtitle: "Schémas premium calculés uniquement à partir de votre historique local récent.",
@@ -1097,6 +1109,10 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "БТТ появляется только когда Вы её отслеживаете. Показания остаются локальными и показываются только для текущего цикла.",
     bbtCoverlineLabel: "Покровная линия",
     bbtProbableOvulationLabel: "Вероятная овуляция",
+    bbtExcludedOutOfRange: "вне диапазона проверки",
+    bbtExcludedDisturbed: "болезнь, сбой сна или алкоголь",
+    bbtExcludedNote: (low: string, high: string) =>
+      `Показания в скобках не учитываются при поиске температурного сдвига: значения ниже ${low} или выше ${high} и дни с отметкой «Болезнь», «Сбой сна» или «Алкоголь». В записях они остаются.`,
     advancedInsights: {
       title: "Расширенная аналитика",
       subtitle: "Премиум-паттерны, рассчитанные только по Вашей недавней локальной истории циклов.",
@@ -1410,6 +1426,10 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "La TBC aparece solo cuando la registras. Las lecturas siguen siendo locales y se muestran solo para el ciclo actual.",
     bbtCoverlineLabel: "Línea de cobertura",
     bbtProbableOvulationLabel: "Ovulación probable",
+    bbtExcludedOutOfRange: "fuera del rango de análisis",
+    bbtExcludedDisturbed: "enfermedad, sueño alterado o alcohol",
+    bbtExcludedNote: (low: string, high: string) =>
+      `Las mediciones entre corchetes no se tienen en cuenta para detectar una subida de temperatura: valores por debajo de ${low} o por encima de ${high}, y días marcados con «Enfermedad», «Sueño alterado» o «Alcohol». Siguen en tus registros.`,
     advancedInsights: {
       title: "Análisis avanzados",
       subtitle: "Patrones premium calculados solo a partir de tu historial local reciente.",
@@ -1720,6 +1740,10 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "La BBT appare solo quando la registri. Le rilevazioni restano locali e sono mostrate solo per il ciclo corrente.",
     bbtCoverlineLabel: "Linea di copertura",
     bbtProbableOvulationLabel: "Probabile ovulazione",
+    bbtExcludedOutOfRange: "fuori dall'intervallo di analisi",
+    bbtExcludedDisturbed: "malattia, disturbi del sonno o alcol",
+    bbtExcludedNote: (low: string, high: string) =>
+      `Le rilevazioni tra parentesi quadre non sono considerate per individuare un rialzo della temperatura: valori sotto ${low} o sopra ${high} e giorni segnati come «Malattia», «Disturbi del sonno» o «Alcol». Restano nei tuoi dati.`,
     advancedInsights: {
       title: "Analisi avanzate",
       subtitle: "Pattern premium calcolati solo dalla tua cronologia locale recente.",

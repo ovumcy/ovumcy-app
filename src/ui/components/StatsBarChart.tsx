@@ -8,6 +8,9 @@ export type StatsBarChartPoint = {
   key: string;
   label: string;
   value: number;
+  // Drawn in square brackets with a muted bar: a value kept on the chart that
+  // a computation (the BBT shift detector) left out.
+  bracketed?: boolean;
 };
 
 const BAR_TRACK_HEIGHT = 132;
@@ -89,16 +92,21 @@ export function StatsBarChart({
                   numberOfLines={1}
                   style={styles.valueLabel}
                 >
-                  {formatValue(point.value, valueDecimals, valueSuffix)}
+                  {point.bracketed
+                    ? `[${formatValue(point.value, valueDecimals, valueSuffix)}]`
+                    : formatValue(point.value, valueDecimals, valueSuffix)}
                 </Text>
                 <View style={styles.barTrack}>
                   <View
                     style={[
                         styles.bar,
                       {
-                        backgroundColor: resolvedAccentColor,
+                        backgroundColor: point.bracketed
+                          ? colors.textMuted
+                          : resolvedAccentColor,
                         height: `${Math.min(height, 100)}%`,
                       },
+                      point.bracketed ? styles.barBracketed : null,
                     ]}
                   />
                 </View>
@@ -210,6 +218,9 @@ const createStyles = (colors: AppThemeColors) =>
       borderRadius: 999,
       minHeight: 8,
       width: "100%",
+    },
+    barBracketed: {
+      opacity: 0.45,
     },
     axisLabel: {
       color: colors.textMuted,

@@ -219,6 +219,11 @@ describe("StatsScreen", () => {
           ...createEmptyDayLogRecord("2026-03-22"),
           bbt: 36.7,
         },
+        {
+          // Fever-range: charted in brackets, left out of the shift check.
+          ...createEmptyDayLogRecord("2026-03-23"),
+          bbt: 38.2,
+        },
       ]),
     });
 
@@ -245,6 +250,11 @@ describe("StatsScreen", () => {
     expect(
       screen.getByTestId("stats-bbt-probable-ovulation").props.children,
     ).toContain("Probable ovulation");
+    expect(screen.getByText("[38.2 °C]")).toBeTruthy();
+    expect(screen.getByLabelText(/\[38\.2 °C\] \(outside the detection range\)/)).toBeTruthy();
+    expect(screen.getByTestId("stats-bbt-excluded-note").props.children).toContain(
+      "below 35 °C or above 37.8 °C",
+    );
     expect(screen.getByTestId("stats-factor-context")).toBeTruthy();
     expect(screen.getByLabelText(/Cycle trend/)).toBeTruthy();
     expect(screen.getByLabelText(/Prediction reliability\. Variable pattern\./)).toBeTruthy();

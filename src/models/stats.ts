@@ -231,11 +231,15 @@ export type StatsPhaseSymptomInsight = {
   items: StatsPhaseSymptomInsightItem[];
 };
 
+// Why the shift detector skips a stored reading (bbtDetectionExclusion).
+export type BBTDetectionExclusion = "out_of_range" | "disturbed";
+
 export type StatsBBTPoint = {
   key: LocalDateISO;
   label: string;
   cycleDay: number;
   value: number;
+  exclusion: BBTDetectionExclusion | null;
 };
 
 // History statements (web stats_history_statements.go): sentences about what

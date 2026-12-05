@@ -25,6 +25,7 @@ import {
   calcOvulationDay,
   DEFAULT_LUTEAL_PHASE_DAYS,
 } from "./cycle-prediction-policy";
+import { bbtDetectionExclusion } from "./observed-ovulation-service";
 import {
   addDays,
   diffCalendarDays,
@@ -312,6 +313,8 @@ export function buildStatsBBTSeries(
     label: formatShortDisplayDate(record.date, locale),
     cycleDay: resolveCycleDay(projection.cycleAnchorDate!, record.date),
     value: record.bbt,
+    // Kept on the chart, bracketed, so what the detector skipped stays visible.
+    exclusion: bbtDetectionExclusion(record),
   }));
 }
 
