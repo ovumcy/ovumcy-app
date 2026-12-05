@@ -14,8 +14,10 @@ import type { ExportPDFBuildInput } from "./export-pdf-service";
 import {
   buildLocalExportArtifact,
   buildExportCSVRows,
+  collectExportCycleStarts,
   EXPORT_CSV_HEADERS,
   loadLocalExportState,
+  resolveExportCyclePosition,
   serializeExportCSV,
 } from "./export-service";
 
@@ -410,13 +412,13 @@ describe("export-service", () => {
     expect(lines[0]).toContain("Weight (kg),BP systolic (mmHg),BP diastolic (mmHg),Kick count");
 
     // Fixture rows have no commas/quotes in any field, so a plain split is
-    // safe here; check only the last 4 (new) columns of each row.
+    // safe here; check only the 4 metric columns before the cycle pair.
     const loggedFields = (lines.find((line: string) => line.startsWith("2026-03-05,")) ?? "").split(",");
     const unloggedFields = (lines.find((line: string) => line.startsWith("2026-03-06,")) ?? "").split(",");
 
     // Two kick sessions on 2026-03-05 (5 + 3) sum to 8.
-    expect(loggedFields.slice(-4)).toEqual(["62.5", "118", "76", "8"]);
-    expect(unloggedFields.slice(-4)).toEqual(["", "", "", ""]);
+    expect(loggedFields.slice(-6, -2)).toEqual(["62.5", "118", "76", "8"]);
+    expect(unloggedFields.slice(-6, -2)).toEqual(["", "", "", ""]);
   });
 
   it("builds a PDF artifact through the shared PDF content builder", async () => {
@@ -675,8 +677,8 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     // The web trio must stay in web's order and position (immediately after
     // the shared columns); the pregnancy-mode metrics are app-only and always
     // append AFTER them, so a positional CSV consumer of the shared prefix
-    // never shifts.
-    expect(EXPORT_CSV_HEADERS.slice(-7)).toEqual([
+    // never shifts. Web's cycle pair (WEB-587 part 2) comes last, as on web.
+    expect(EXPORT_CSV_HEADERS.slice(-9)).toEqual([
       "Pregnancy test",
       "Cycle start",
       "Uncertain",
@@ -684,6 +686,8 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
       "BP systolic (mmHg)",
       "BP diastolic (mmHg)",
       "Kick count",
+      "Cycle number",
+      "Cycle day",
     ]);
   });
 
@@ -713,13 +717,16 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     const csv = serializeExportCSV([...EXPORT_CSV_HEADERS], rows, range);
     const [, dataLine] = csv.trim().split("\n");
 
-    expect(dataLine?.split(",").slice(-7)).toEqual([
+    expect(dataLine?.split(",").slice(-9)).toEqual([
       "positive",
       "Yes",
       "Yes",
       // The app-only metric columns stay empty when nothing was recorded.
       "",
       "",
+      "",
+      "",
+      // buildExportCSVRows places no row in a cycle; the artifact does.
       "",
       "",
     ]);
@@ -931,6 +938,118 @@ describe("CSV formula injection neutralization (sanitizeCSVTextCell)", () => {
     expect(notesCSV("Feeling good today")).toContain(",Feeling good today,");
   });
 });
+
+describe("cycle placement (ovumcy-web WEB-587 part 2)", () => {
+  const periodDay = (date: string) => ({
+    ...createEmptyDayLogRecord(date),
+    isPeriod: true,
+    flow: "medium" as const,
+  });
+  // Cycle starts 2026-01-01, 2026-01-29, 2026-02-26 (two-day runs, no marks).
+  const history = [
+    periodDay("2026-01-01"),
+    periodDay("2026-01-02"),
+    { ...createEmptyDayLogRecord("2026-01-20"), mood: 3 },
+    periodDay("2026-01-29"),
+    periodDay("2026-01-30"),
+    { ...createEmptyDayLogRecord("2026-02-10"), mood: 4 },
+    periodDay("2026-02-26"),
+    periodDay("2026-02-27"),
+    { ...createEmptyDayLogRecord("2026-03-03"), mood: 2 },
+  ];
+  const now = new Date(2026, 2, 10, 12);
+
+  async function exportRange(format: "csv" | "json", fromDate: string, toDate: string) {
+    const listDayLogRecordsInRange = jest.fn().mockResolvedValue(history);
+    const storage = createStorageMock({
+      readProfileRecord: jest.fn().mockResolvedValue({
+        ...(await createStorageMock().readProfileRecord()),
+        lastPeriodStart: null,
+      }),
+      listDayLogRecordsInRange,
+      readDayLogSummary: jest.fn().mockResolvedValue({
+        totalEntries: history.length,
+        hasData: true,
+        dateFrom: "2026-01-01",
+        dateTo: "2026-03-03",
+      }),
+    });
+    const result = await buildLocalExportArtifact(
+      storage,
+      {
+        values: { preset: "custom", fromDate, toDate },
+        availableSummary: createEmptyExportSummaryForTest(),
+        summary: createEmptyExportSummaryForTest(),
+        bounds: { minDate: "2026-01-01", maxDate: "2026-03-10" },
+      } as never,
+      format,
+      now,
+    );
+    if (!result.ok || typeof result.artifact.content !== "string") {
+      throw new Error(`expected a ${format} artifact`);
+    }
+    return { content: result.artifact.content, listDayLogRecordsInRange };
+  }
+
+  it("numbers from the first start inside the range and leaves earlier days unplaced", async () => {
+    const { content, listDayLogRecordsInRange } = await exportRange(
+      "csv",
+      "2026-01-20",
+      "2026-03-10",
+    );
+    // The whole history is read: a start just before the range must stay out.
+    expect(listDayLogRecordsInRange).toHaveBeenCalledWith("0001-01-01", "2026-03-10");
+
+    const cells = (date: string) =>
+      (content.split("\n").find((line) => line.startsWith(`${date},`)) ?? "")
+        .split(",")
+        .slice(-2);
+    expect(content.split("\n")[0]?.split(",").slice(-2)).toEqual(["Cycle number", "Cycle day"]);
+    expect(content).not.toContain("2026-01-01,");
+    expect(cells("2026-01-20")).toEqual(["", ""]);
+    expect(cells("2026-01-29")).toEqual(["1", "1"]);
+    expect(cells("2026-02-10")).toEqual(["1", "13"]);
+    expect(cells("2026-02-26")).toEqual(["2", "1"]);
+    expect(cells("2026-03-03")).toEqual(["2", "6"]);
+  });
+
+  it("carries cycleNumber/cycleDay on JSON dayLogs, absent before the first start", async () => {
+    const { content } = await exportRange("json", "2026-01-20", "2026-03-10");
+    const envelope = JSON.parse(content) as {
+      dayLogs: { date: string; cycleNumber?: number; cycleDay?: number }[];
+    };
+    const entry = (date: string) => envelope.dayLogs.find((log) => log.date === date);
+
+    expect(envelope.dayLogs.map((log) => log.date)[0]).toBe("2026-01-20");
+    expect(entry("2026-01-20")).not.toHaveProperty("cycleNumber");
+    expect(entry("2026-01-20")).not.toHaveProperty("cycleDay");
+    expect(entry("2026-02-10")).toMatchObject({ cycleNumber: 1, cycleDay: 13 });
+    expect(entry("2026-03-03")).toMatchObject({ cycleNumber: 2, cycleDay: 6 });
+  });
+
+  it("counts the stored cycle start as a boundary when the range holds it", () => {
+    const profile = { lastPeriodStart: "2026-03-05" } as never;
+    expect(
+      collectExportCycleStarts(profile, history, "2026-03-10", "2026-01-01", "2026-03-10"),
+    ).toEqual(["2026-01-01", "2026-01-29", "2026-02-26", "2026-03-05"]);
+    expect(
+      collectExportCycleStarts(profile, history, "2026-03-10", "2026-01-01", "2026-03-04"),
+    ).toEqual(["2026-01-01", "2026-01-29", "2026-02-26"]);
+  });
+
+  it("resolves positions across month and leap-day boundaries", () => {
+    const starts = ["2028-02-20", "2028-03-19"];
+    expect(resolveExportCyclePosition(starts, "2028-02-19")).toBeNull();
+    expect(resolveExportCyclePosition(starts, "2028-02-20")).toEqual({ cycleNumber: 1, cycleDay: 1 });
+    expect(resolveExportCyclePosition(starts, "2028-03-01")).toEqual({ cycleNumber: 1, cycleDay: 11 });
+    expect(resolveExportCyclePosition(starts, "2028-03-19")).toEqual({ cycleNumber: 2, cycleDay: 1 });
+    expect(resolveExportCyclePosition([], "2028-03-19")).toBeNull();
+  });
+});
+
+function createEmptyExportSummaryForTest() {
+  return { totalEntries: 0, hasData: false, dateFrom: null, dateTo: null };
+}
 
 function createStorageMock(extra: Partial<LocalAppStorage> = {}) {
   const defaultSymptoms = createDefaultSymptomRecords();

@@ -99,6 +99,16 @@ export type ExportCSVRow = {
   bpSystolic: number;
   bpDiastolic: number;
   kickCount: number;
+  cycleNumber?: number;
+  cycleDay?: number;
+};
+
+// A JSON `dayLogs` entry: the stored record plus its place in the cycles the
+// export's range opens (absent before the first of them). Restore ignores the
+// two keys: sanitizeDayLogRecord picks the stored fields by name.
+export type ExportDayLogEntry = DayLogRecord & {
+  cycleNumber?: number;
+  cycleDay?: number;
 };
 
 export type ExportBackupEnvelope = {
@@ -117,7 +127,7 @@ export type ExportBackupEnvelope = {
   summary: ExportDataSummary;
   profile: ProfileRecord;
   symptoms: SymptomRecord[];
-  dayLogs: DayLogRecord[];
+  dayLogs: ExportDayLogEntry[];
   // Pregnancy-mode collections (v2+). The export path always writes all
   // three (possibly empty arrays) at formatVersion 2+; they stay optional on
   // the type only so a v1-shaped object (parsed from an old backup) remains
