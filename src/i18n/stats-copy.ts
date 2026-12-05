@@ -104,6 +104,26 @@ const statsCopyEn = {
   phaseSymptomsEmpty: "No repeated symptom pattern in this phase yet.",
   phaseSymptomsDays: (count: number) =>
     count === 1 ? "1 logged day in this phase" : `${count} logged days in this phase`,
+  sexActivityTitle: "Logged sex by cycle day",
+  sexActivitySubtitle:
+    "Days you marked sex in completed cycles, grouped by cycle day. Only what you logged is counted.",
+  sexActivitySummary: (count: number) =>
+    count === 1 ? "1 logged day in completed cycles" : `${count} logged days in completed cycles`,
+  sexActivityCycles: (count: number) => `Completed cycles: ${count}`,
+  sexActivityDaysRange: (start: number, end: number) => `Days ${start}–${end}`,
+  sexActivityDaysOpen: (start: number) => `Day ${start} and later`,
+  sexActivityBucketDays: (count: number) =>
+    count === 1 ? "1 day" : `${count} days`,
+  sexActivitySplit: (
+    protectedLabel: string,
+    protectedCount: number,
+    unprotectedLabel: string,
+    unprotectedCount: number,
+  ) => `${protectedLabel}: ${protectedCount} · ${unprotectedLabel}: ${unprotectedCount}`,
+  sexActivityNote:
+    "A count of your own entries. It does not estimate the chance of pregnancy and is not a method of contraception.",
+  sexActivityEmpty:
+    "Not enough logged data yet: this view needs a few completed cycles with sex days marked.",
   historyStatementsTitle: "What your history shows",
   historyStatementsSubtitle:
     "Statements drawn from the days you logged. They describe your records, not a cause.",
@@ -437,6 +457,26 @@ const statsCopyDe: StatsCopy = {
     count === 1
       ? "1 erfasster Tag in dieser Phase"
       : `${count} erfasste Tage in dieser Phase`,
+  sexActivityTitle: "Protokollierter Sex nach Zyklustag",
+  sexActivitySubtitle:
+    "Tage, an denen Sie in abgeschlossenen Zyklen Sex markiert haben, nach Zyklustag gruppiert. Gezählt wird nur, was Sie protokolliert haben.",
+  sexActivitySummary: (count: number) =>
+    count === 1 ? "1 protokollierter Tag in abgeschlossenen Zyklen" : `${count} protokollierte Tage in abgeschlossenen Zyklen`,
+  sexActivityCycles: (count: number) => `Abgeschlossene Zyklen: ${count}`,
+  sexActivityDaysRange: (start: number, end: number) => `Tage ${start}–${end}`,
+  sexActivityDaysOpen: (start: number) => `Ab Tag ${start}`,
+  sexActivityBucketDays: (count: number) =>
+    count === 1 ? "1 Tag" : `${count} Tage`,
+  sexActivitySplit: (
+    protectedLabel: string,
+    protectedCount: number,
+    unprotectedLabel: string,
+    unprotectedCount: number,
+  ) => `${protectedLabel}: ${protectedCount} · ${unprotectedLabel}: ${unprotectedCount}`,
+  sexActivityNote:
+    "Eine Zählung Ihrer eigenen Einträge. Sie schätzt keine Schwangerschaftswahrscheinlichkeit und ist keine Verhütungsmethode.",
+  sexActivityEmpty:
+    "Noch nicht genug Daten: Diese Ansicht braucht einige abgeschlossene Zyklen mit markierten Sex-Tagen.",
   historyStatementsTitle: "Was Ihr Verlauf zeigt",
   historyStatementsSubtitle:
     "Aussagen aus den Tagen, die Sie erfasst haben. Sie beschreiben Ihre Einträge, keine Ursache.",
@@ -764,6 +804,26 @@ const statsCopyFr: StatsCopy = {
     count === 1
       ? "1 jour enregistré dans cette phase"
       : `${count} jours enregistrés dans cette phase`,
+  sexActivityTitle: "Rapports enregistrés par jour du cycle",
+  sexActivitySubtitle:
+    "Jours où vous avez noté un rapport dans des cycles terminés, regroupés par jour du cycle. Seul ce que vous avez enregistré est compté.",
+  sexActivitySummary: (count: number) =>
+    count === 1 ? "1 jour enregistré dans des cycles terminés" : `${count} jours enregistrés dans des cycles terminés`,
+  sexActivityCycles: (count: number) => `Cycles terminés : ${count}`,
+  sexActivityDaysRange: (start: number, end: number) => `Jours ${start}–${end}`,
+  sexActivityDaysOpen: (start: number) => `Jour ${start} et après`,
+  sexActivityBucketDays: (count: number) =>
+    count === 1 ? "1 jour" : `${count} jours`,
+  sexActivitySplit: (
+    protectedLabel: string,
+    protectedCount: number,
+    unprotectedLabel: string,
+    unprotectedCount: number,
+  ) => `${protectedLabel} : ${protectedCount} · ${unprotectedLabel} : ${unprotectedCount}`,
+  sexActivityNote:
+    "Un décompte de vos propres saisies. Il n'estime pas la probabilité de grossesse et n'est pas une méthode de contraception.",
+  sexActivityEmpty:
+    "Pas encore assez de données : cette vue nécessite quelques cycles terminés avec des jours de rapport notés.",
   historyStatementsTitle: "Ce que montre votre historique",
   historyStatementsSubtitle:
     "Des constats tirés des jours que vous avez enregistrés. Ils décrivent vos données, pas une cause.",
@@ -1077,6 +1137,26 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     phaseSymptomsSubtitle: "Симптомы, которые Вы чаще всего отмечали в каждой фазе.",
     phaseSymptomsEmpty: "Для этой фазы пока нет повторяющегося паттерна симптомов.",
     phaseSymptomsDays: (count: number) => `${ruRecordedDayPhrase(count)} в этой фазе`,
+    sexActivityTitle: "Отмеченный секс по дням цикла",
+    sexActivitySubtitle:
+      "Дни, когда Вы отмечали секс в завершённых циклах, сгруппированные по дню цикла. Учитывается только то, что Вы записали.",
+    sexActivitySummary: (count: number) =>
+      `${count} ${ruPlural(count, "отмеченный день", "отмеченных дня", "отмеченных дней")} в завершённых циклах`,
+    sexActivityCycles: (count: number) => `Завершённых циклов: ${count}`,
+    sexActivityDaysRange: (start: number, end: number) => `Дни ${start}–${end}`,
+    sexActivityDaysOpen: (start: number) => `День ${start} и далее`,
+    sexActivityBucketDays: (count: number) =>
+      `${count} ${ruPlural(count, "день", "дня", "дней")}`,
+    sexActivitySplit: (
+      protectedLabel: string,
+      protectedCount: number,
+      unprotectedLabel: string,
+      unprotectedCount: number,
+    ) => `${protectedLabel}: ${protectedCount} · ${unprotectedLabel}: ${unprotectedCount}`,
+    sexActivityNote:
+      "Это подсчёт Ваших собственных записей. Он не оценивает вероятность беременности и не является методом контрацепции.",
+    sexActivityEmpty:
+      "Пока недостаточно данных: нужно несколько завершённых циклов с отмеченными днями секса.",
     historyStatementsTitle: "Что показывает Ваша история",
     historyStatementsSubtitle:
       "Наблюдения из отмеченных Вами дней. Они описывают записи, а не причину.",
@@ -1390,6 +1470,26 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       count === 1
         ? "1 día registrado en esta fase"
         : `${count} días registrados en esta fase`,
+    sexActivityTitle: "Relaciones registradas por día del ciclo",
+    sexActivitySubtitle:
+      "Días en los que marcaste relaciones en ciclos completados, agrupados por día del ciclo. Solo cuenta lo que registraste.",
+    sexActivitySummary: (count: number) =>
+      count === 1 ? "1 día registrado en ciclos completados" : `${count} días registrados en ciclos completados`,
+    sexActivityCycles: (count: number) => `Ciclos completados: ${count}`,
+    sexActivityDaysRange: (start: number, end: number) => `Días ${start}–${end}`,
+    sexActivityDaysOpen: (start: number) => `Día ${start} en adelante`,
+    sexActivityBucketDays: (count: number) =>
+      count === 1 ? "1 día" : `${count} días`,
+    sexActivitySplit: (
+      protectedLabel: string,
+      protectedCount: number,
+      unprotectedLabel: string,
+      unprotectedCount: number,
+    ) => `${protectedLabel}: ${protectedCount} · ${unprotectedLabel}: ${unprotectedCount}`,
+    sexActivityNote:
+      "Un recuento de tus propios registros. No estima la probabilidad de embarazo y no es un método anticonceptivo.",
+    sexActivityEmpty:
+      "Aún no hay suficientes datos: esta vista necesita algunos ciclos completados con días de relaciones marcados.",
     historyStatementsTitle: "Lo que muestra tu historial",
     historyStatementsSubtitle:
       "Afirmaciones a partir de los días que registraste. Describen tus registros, no una causa.",
@@ -1700,6 +1800,26 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     phaseSymptomsEmpty: "Ancora nessun pattern di sintomi ripetuto in questa fase.",
     phaseSymptomsDays: (count: number) =>
       count === 1 ? "1 giorno registrato in questa fase" : `${count} giorni registrati in questa fase`,
+    sexActivityTitle: "Rapporti registrati per giorno del ciclo",
+    sexActivitySubtitle:
+      "Giorni in cui hai segnato un rapporto nei cicli completati, raggruppati per giorno del ciclo. Conta solo ciò che hai registrato.",
+    sexActivitySummary: (count: number) =>
+      count === 1 ? "1 giorno registrato nei cicli completati" : `${count} giorni registrati nei cicli completati`,
+    sexActivityCycles: (count: number) => `Cicli completati: ${count}`,
+    sexActivityDaysRange: (start: number, end: number) => `Giorni ${start}–${end}`,
+    sexActivityDaysOpen: (start: number) => `Dal giorno ${start} in poi`,
+    sexActivityBucketDays: (count: number) =>
+      count === 1 ? "1 giorno" : `${count} giorni`,
+    sexActivitySplit: (
+      protectedLabel: string,
+      protectedCount: number,
+      unprotectedLabel: string,
+      unprotectedCount: number,
+    ) => `${protectedLabel}: ${protectedCount} · ${unprotectedLabel}: ${unprotectedCount}`,
+    sexActivityNote:
+      "Un conteggio delle tue registrazioni. Non stima la probabilità di gravidanza e non è un metodo contraccettivo.",
+    sexActivityEmpty:
+      "Dati non ancora sufficienti: questa vista richiede alcuni cicli completati con giorni di rapporto segnati.",
     historyStatementsTitle: "Cosa mostra la tua cronologia",
     historyStatementsSubtitle:
       "Affermazioni basate sui giorni che hai registrato. Descrivono i tuoi dati, non una causa.",

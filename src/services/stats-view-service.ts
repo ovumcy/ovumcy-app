@@ -58,6 +58,7 @@ import { buildStatsExtendedReports } from "./stats-extended-reports-service";
 import { buildStatsHistoryStatements } from "./stats-history-statements-service";
 import { buildStatsPersonalForecasts } from "./stats-personal-forecasts-service";
 import { buildStatsPremiumPhaseInsights } from "./stats-premium-phase-insights-service";
+import { buildStatsSexActivityInsight } from "./stats-sex-activity-insights-service";
 import {
   buildShortLutealHint,
   buildStatsPremiumInsights,
@@ -241,6 +242,26 @@ export type StatsViewData = {
         percentageLabel: string;
       }[];
     }[];
+  };
+  // Free tier (web WEB-599): logged sex days by cycle day over completed
+  // cycles. Absent while the owner hides sex tracking; `insight` is null below
+  // the minimum-data gate. Owner surface only.
+  sexActivity?: {
+    title: string;
+    subtitle: string;
+    emptyLabel: string;
+    insight: {
+      summaryLabel: string;
+      cyclesLabel: string;
+      note: string;
+      buckets: {
+        key: string;
+        rangeLabel: string;
+        percentage: number;
+        totalLabel: string;
+        splitLabel: string;
+      }[];
+    } | null;
   };
   bbtTrend?: {
     title: string;
@@ -784,6 +805,9 @@ export function buildStatsViewData(
         })),
       })),
     },
+    ...(profile.hideSexChip
+      ? {}
+      : { sexActivity: buildSexActivitySection(history, records, statsCopy, dayLogCopy) }),
     ...(bbtSeries.length > 0
       ? {
           bbtTrend: {
@@ -1194,6 +1218,44 @@ function buildAdvancedFertilitySection(
     title: statsCopy.advancedFertility.title,
     subtitle: statsCopy.advancedFertility.subtitle,
     items,
+  };
+}
+
+function buildSexActivitySection(
+  history: ReturnType<typeof buildCycleHistorySummary>,
+  records: readonly DayLogRecord[],
+  statsCopy: ReturnType<typeof getStatsCopy>,
+  dayLogCopy: ReturnType<typeof getDayLogCopy>,
+): NonNullable<StatsViewData["sexActivity"]> {
+  const insight = buildStatsSexActivityInsight(history, records);
+  const labelFor = (value: "protected" | "unprotected") =>
+    dayLogCopy.options.sexActivity.find((option) => option.value === value)?.label ?? value;
+  return {
+    title: statsCopy.sexActivityTitle,
+    subtitle: statsCopy.sexActivitySubtitle,
+    emptyLabel: statsCopy.sexActivityEmpty,
+    insight: insight
+      ? {
+          summaryLabel: statsCopy.sexActivitySummary(insight.totalDays),
+          cyclesLabel: statsCopy.sexActivityCycles(insight.cycleCount),
+          note: statsCopy.sexActivityNote,
+          buckets: insight.buckets.map((bucket) => ({
+            key: `days-${bucket.dayStart}`,
+            rangeLabel:
+              bucket.dayEnd === null
+                ? statsCopy.sexActivityDaysOpen(bucket.dayStart)
+                : statsCopy.sexActivityDaysRange(bucket.dayStart, bucket.dayEnd),
+            percentage: bucket.percentage,
+            totalLabel: statsCopy.sexActivityBucketDays(bucket.total),
+            splitLabel: statsCopy.sexActivitySplit(
+              labelFor("protected"),
+              bucket.protected,
+              labelFor("unprotected"),
+              bucket.unprotected,
+            ),
+          })),
+        }
+      : null,
   };
 }
 
