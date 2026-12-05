@@ -94,7 +94,7 @@ A `dayLogs` entry has the fields below. Enum values are lowercase strings, exact
 | `weightKg`, `bpSystolic`, `bpDiastolic`      | number, optional    | Pregnancy-mode metrics; the key is absent when not logged.                                                                              |
 | `cycleNumber`, `cycleDay`                    | integer, optional   | Export-only placement of the day: cycles are numbered from 1 at the first cycle start inside the range, the start day being cycle day 1. Absent before that start: a cycle opened before the range carries no position. Restore ignores both. Same rule as web's `cycle_number`/`cycle_day` (WEB-587). |
 
-A cycle start here is the one the app's cycle history uses: the opening day of a period cluster, or the stored cycle start. It is computed over the whole history, so the range only decides which starts are counted.
+A cycle start here is the one the app's cycle history uses: the opening day of a period cluster, or the stored cycle start. It is computed over the whole history, so the range only decides which starts are counted. Web differs: a period day dated after today can open a cycle there, while the app treats future period days as predictions and never as a start.
 
 Web differs: it emits `symptoms` as a fixed object of booleans and custom names as `other_symptoms`. The app keeps ids and the catalog so a restore can rebuild custom symptoms. Pregnancy, postpartum and screening records follow the shapes in `src/models/pregnancy.ts`, `src/models/postpartum.ts` and `src/models/screening.ts`.
 
