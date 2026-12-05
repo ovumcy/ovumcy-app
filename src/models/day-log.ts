@@ -25,6 +25,13 @@ export const DAY_CERVICAL_MUCUS_VALUES = [
   "eggwhite",
 ] as const;
 
+// Cervical mucus as two observations (ovumcy-web WEB-586): what is felt and
+// what is seen. cervicalMucus stays, always derived from the pair
+// (day-mucus-policy.ts), so every one-field reader keeps working.
+export const DAY_MUCUS_SENSATION_VALUES = ["none", "dry", "moist", "wet"] as const;
+
+export const DAY_MUCUS_APPEARANCE_VALUES = ["none", "creamy", "stretchy"] as const;
+
 export const DAY_LH_TEST_VALUES = [
   "none",
   "negative",
@@ -50,6 +57,8 @@ export const DAY_CYCLE_FACTOR_KEYS = [
 export type DayFlow = (typeof DAY_FLOW_VALUES)[number];
 export type DaySexActivity = (typeof DAY_SEX_ACTIVITY_VALUES)[number];
 export type DayCervicalMucus = (typeof DAY_CERVICAL_MUCUS_VALUES)[number];
+export type DayMucusSensation = (typeof DAY_MUCUS_SENSATION_VALUES)[number];
+export type DayMucusAppearance = (typeof DAY_MUCUS_APPEARANCE_VALUES)[number];
 export type DayLHTest = (typeof DAY_LH_TEST_VALUES)[number];
 export type DayPregnancyTest = (typeof DAY_PREGNANCY_TEST_VALUES)[number];
 export type DayCycleFactorKey = (typeof DAY_CYCLE_FACTOR_KEYS)[number];
@@ -65,6 +74,11 @@ export type DayLogRecord = {
   sexActivity: DaySexActivity;
   bbt: number;
   cervicalMucus: DayCervicalMucus;
+  // Absent when the pair is exactly what cervicalMucus maps to (every record
+  // written before the split), so readers go through resolveDayMucusPair.
+  // Owner-only: no reduced-trust projection names them.
+  mucusSensation?: DayMucusSensation;
+  mucusAppearance?: DayMucusAppearance;
   lhTest: DayLHTest;
   pregnancyTest: DayPregnancyTest;
   cycleFactorKeys: DayCycleFactorKey[];

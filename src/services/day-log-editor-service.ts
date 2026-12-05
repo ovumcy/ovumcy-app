@@ -2,11 +2,12 @@ import { getDayLogCopy } from "../i18n/day-log-copy";
 import {
   DAY_CYCLE_FACTOR_KEYS,
   createEmptyDayLogRecord,
-  type DayCervicalMucus,
   type DayCycleFactorKey,
   type DayFlow,
   type DayLHTest,
   type DayLogRecord,
+  type DayMucusAppearance,
+  type DayMucusSensation,
   type DayPregnancyTest,
   type DaySexActivity,
   type DaySymptomID,
@@ -20,6 +21,7 @@ import {
   capDayLogNotes,
   sanitizeDayLogRecord,
 } from "./day-log-policy";
+import { applyDayMucusPatch } from "./day-mucus-policy";
 import {
   appendAutoFilledPeriodDays,
   collectAutoFilledPeriodDaysToClear,
@@ -53,6 +55,8 @@ export type DayLogEditorViewData = {
     intimacy: string;
     cervicalMucus: string;
     cervicalMucusExplainer: string;
+    mucusSensation: string;
+    mucusAppearance: string;
     lhTest: string;
     lhTestHint: string;
     pregnancyTest: string;
@@ -89,7 +93,8 @@ export type DayLogEditorViewData = {
     mood: readonly { value: number; label: string; secondaryLabel?: string }[];
     flow: readonly { value: DayFlow; label: string }[];
     sexActivity: readonly { value: DaySexActivity; label: string }[];
-    cervicalMucus: readonly { value: DayCervicalMucus; label: string }[];
+    mucusSensation: readonly { value: DayMucusSensation; label: string }[];
+    mucusAppearance: readonly { value: DayMucusAppearance; label: string }[];
     lhTest: readonly {
       value: DayLHTest;
       label: string;
@@ -325,6 +330,8 @@ export function buildDayLogEditorViewData(
       intimacy: dayLogCopy.intimacy,
       cervicalMucus: dayLogCopy.cervicalMucus,
       cervicalMucusExplainer: dayLogCopy.cervicalMucusExplainer,
+      mucusSensation: dayLogCopy.mucusSensation,
+      mucusAppearance: dayLogCopy.mucusAppearance,
       lhTest: dayLogCopy.lhTest,
       lhTestHint: dayLogCopy.lhTestHint,
       pregnancyTest: dayLogCopy.pregnancyTest,
@@ -361,7 +368,8 @@ export function buildDayLogEditorViewData(
       mood: [...dayLogCopy.options.mood],
       flow: [...dayLogCopy.options.flow],
       sexActivity: [...dayLogCopy.options.sexActivity],
-      cervicalMucus: [...dayLogCopy.options.cervicalMucus],
+      mucusSensation: [...dayLogCopy.options.mucusSensation],
+      mucusAppearance: [...dayLogCopy.options.mucusAppearance],
       lhTest: [...dayLogCopy.options.lhTest],
       pregnancyTest: [...dayLogCopy.options.pregnancyTest],
       cycleFactors: DAY_CYCLE_FACTOR_KEYS.map((value) => ({
@@ -388,7 +396,7 @@ export function buildNextDayLogRecordPatch(
   return {
     ...sanitizeDayLogRecord({
       ...current,
-      ...updates,
+      ...applyDayMucusPatch(current, updates),
       notes,
     }),
     notes,

@@ -36,6 +36,7 @@ import {
   type ExportValidationErrorCode,
   validateExportRangeValues,
 } from "./export-policy";
+import { resolveDayMucusPair } from "./day-mucus-policy";
 import {
   diffCalendarDays,
   formatLocalDate,
@@ -115,6 +116,9 @@ export const EXPORT_CSV_HEADERS = [
   "BP systolic (mmHg)",
   "BP diastolic (mmHg)",
   "Kick count",
+  // ovumcy-web WEB-586 header names, after the columns above as on web.
+  "Mucus sensation",
+  "Mucus appearance",
   // ovumcy-web WEB-587 part 2 header names, appended last as on web.
   "Cycle number",
   "Cycle day",
@@ -500,6 +504,8 @@ export function buildExportCSVRows(
       symptomLookup,
     );
 
+    const [mucusSensation, mucusAppearance] = resolveDayMucusPair(record);
+
     return {
       date: record.date,
       period: record.isPeriod,
@@ -520,6 +526,8 @@ export function buildExportCSVRows(
       bpSystolic: normalizeExportBpSystolic(record.bpSystolic),
       bpDiastolic: normalizeExportBpDiastolic(record.bpDiastolic),
       kickCount: kickCountByDate.get(record.date) ?? 0,
+      mucusSensation: mucusSensation === "none" ? "" : mucusSensation,
+      mucusAppearance: mucusAppearance === "none" ? "" : mucusAppearance,
     };
   });
 }
@@ -571,6 +579,8 @@ export function serializeExportCSV(
         row.bpSystolic > 0 ? String(row.bpSystolic) : "",
         row.bpDiastolic > 0 ? String(row.bpDiastolic) : "",
         row.kickCount > 0 ? String(row.kickCount) : "",
+        row.mucusSensation,
+        row.mucusAppearance,
         row.cycleNumber ? String(row.cycleNumber) : "",
         row.cycleDay ? String(row.cycleDay) : "",
       ]

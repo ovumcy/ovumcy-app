@@ -9,6 +9,7 @@ import {
 
 import type { DayLogRecord } from "../../models/day-log";
 import type { DayLogEditorViewData } from "../../services/day-log-editor-service";
+import { resolveDayMucusPair } from "../../services/day-mucus-policy";
 import {
   formatTemperatureValue,
   roundTemperature,
@@ -211,6 +212,7 @@ export function DayLogEditorCard({
     </View>
   ) : null;
 
+  const [mucusSensation, mucusAppearance] = resolveDayMucusPair(record);
   const cervicalMucusSection = viewData.visibility.showCervicalMucus ? (
     <View
       onLayout={handleSectionLayout("cervicalMucus")}
@@ -220,13 +222,23 @@ export function DayLogEditorCard({
       <Text style={styles.sectionHint}>
         {viewData.labels.cervicalMucusExplainer}
       </Text>
+      <Text style={styles.sectionHint}>{viewData.labels.mucusSensation}</Text>
       <ChoiceGroup
         compact
-        groupLabel={viewData.labels.cervicalMucus}
-        onSelect={(value) => onPatch({ cervicalMucus: value })}
-        options={viewData.options.cervicalMucus}
-        selectedValue={record.cervicalMucus}
-        testIDPrefix="day-log-cervical"
+        groupLabel={viewData.labels.mucusSensation}
+        onSelect={(value) => onPatch({ mucusSensation: value })}
+        options={viewData.options.mucusSensation}
+        selectedValue={mucusSensation}
+        testIDPrefix="day-log-mucus-sensation"
+      />
+      <Text style={styles.sectionHint}>{viewData.labels.mucusAppearance}</Text>
+      <ChoiceGroup
+        compact
+        groupLabel={viewData.labels.mucusAppearance}
+        onSelect={(value) => onPatch({ mucusAppearance: value })}
+        options={viewData.options.mucusAppearance}
+        selectedValue={mucusAppearance}
+        testIDPrefix="day-log-mucus-appearance"
       />
     </View>
   ) : null;

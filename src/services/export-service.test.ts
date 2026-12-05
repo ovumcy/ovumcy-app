@@ -417,8 +417,8 @@ describe("export-service", () => {
     const unloggedFields = (lines.find((line: string) => line.startsWith("2026-03-06,")) ?? "").split(",");
 
     // Two kick sessions on 2026-03-05 (5 + 3) sum to 8.
-    expect(loggedFields.slice(-6, -2)).toEqual(["62.5", "118", "76", "8"]);
-    expect(unloggedFields.slice(-6, -2)).toEqual(["", "", "", ""]);
+    expect(loggedFields.slice(-8, -4)).toEqual(["62.5", "118", "76", "8"]);
+    expect(unloggedFields.slice(-8, -4)).toEqual(["", "", "", ""]);
   });
 
   it("builds a PDF artifact through the shared PDF content builder", async () => {
@@ -677,8 +677,9 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     // The web trio must stay in web's order and position (immediately after
     // the shared columns); the pregnancy-mode metrics are app-only and always
     // append AFTER them, so a positional CSV consumer of the shared prefix
-    // never shifts. Web's cycle pair (WEB-587 part 2) comes last, as on web.
-    expect(EXPORT_CSV_HEADERS.slice(-9)).toEqual([
+    // never shifts. Web's mucus pair (WEB-586) and cycle pair (WEB-587 part 2)
+    // follow, in web's order.
+    expect(EXPORT_CSV_HEADERS.slice(-11)).toEqual([
       "Pregnancy test",
       "Cycle start",
       "Uncertain",
@@ -686,6 +687,8 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
       "BP systolic (mmHg)",
       "BP diastolic (mmHg)",
       "Kick count",
+      "Mucus sensation",
+      "Mucus appearance",
       "Cycle number",
       "Cycle day",
     ]);
@@ -717,13 +720,16 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     const csv = serializeExportCSV([...EXPORT_CSV_HEADERS], rows, range);
     const [, dataLine] = csv.trim().split("\n");
 
-    expect(dataLine?.split(",").slice(-9)).toEqual([
+    expect(dataLine?.split(",").slice(-11)).toEqual([
       "positive",
       "Yes",
       "Yes",
       // The app-only metric columns stay empty when nothing was recorded.
       "",
       "",
+      "",
+      "",
+      // No mucus recorded.
       "",
       "",
       // buildExportCSVRows places no row in a cycle; the artifact does.
