@@ -95,6 +95,15 @@ describe("cervical mucus pair (ovumcy-web WEB-586)", () => {
       day("2026-03-01", { cervicalMucus: "creamy", mucusSensation: "bogus" as never }),
     );
     expect(resolveDayMucusPair(legacyOnly)).toEqual(["none", "creamy"]);
+
+    const wrongTypes = sanitizeDayLogRecord(
+      day("2026-03-01", {
+        cervicalMucus: 7 as never,
+        mucusSensation: 1 as never,
+        mucusAppearance: null as never,
+      }),
+    );
+    expect(wrongTypes).toEqual(day("2026-03-01", {}));
   });
 
   it("keeps the other half when an editor patch names one half", () => {
