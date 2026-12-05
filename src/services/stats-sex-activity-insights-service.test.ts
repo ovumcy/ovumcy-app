@@ -254,7 +254,9 @@ describe("sex activity aggregate import boundary", () => {
   }
 
   function importers(moduleName: string): string[] {
-    const pattern = new RegExp(`from "[./]*(?:services/)?${moduleName}"`);
+    const pattern = new RegExp(
+      `(?:from |require\\(|import\\()"[./]*(?:services/)?${moduleName}"`,
+    );
     return listSourceFiles("src").filter((file) =>
       pattern.test(readFileSync(join(repoRoot, file), "utf8")),
     );
