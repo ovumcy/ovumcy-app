@@ -138,6 +138,7 @@ export type DashboardViewData = {
   // view is a separate screen and never reuses this view-data).
   predictionDisclaimer: string;
   advancedFertilitySummary?: CurrentCycleAdvancedFertilitySummaryViewData;
+  darkThemeToggleLabel: string;
   quickActionsTitle: string;
   quickActions: {
     period: string;
@@ -555,6 +556,7 @@ export function buildDashboardViewData(
           : buildPredictionExplanation(profile, projectedCycle, locale),
     predictionDisclaimer: dashboardCopy.predictionDisclaimer,
     ...(advancedFertilitySummary ? { advancedFertilitySummary } : {}),
+    darkThemeToggleLabel: dashboardCopy.darkThemeToggle,
     quickActionsTitle: dashboardCopy.quickActionsTitle,
     quickActions: {
       period: dashboardCopy.quickActions.period,

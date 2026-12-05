@@ -1,5 +1,5 @@
 import * as React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
 
 import { getBabyWeekCopy } from "../../i18n/baby-week-copy";
@@ -23,6 +23,7 @@ import { loadPregnancyModuleOwned } from "../../services/pregnancy-entitlement-s
 import { isPregnancyPurchaseSupported } from "../../services/pregnancy-purchase-service";
 import { createLocalAppStorageMock } from "../../test/create-local-app-storage-mock";
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
+import { AppPreferencesProvider } from "../providers/AppPreferencesProvider";
 import { createVolatileWebAppStorage } from "../../storage/local/volatile-web-app-storage";
 import { addDays, parseLocalDate } from "../../services/profile-settings-policy";
 import { openConfirmation } from "../confirm/open-confirmation";
@@ -503,6 +504,69 @@ describe("DashboardScreen", () => {
     expect(disclaimer.props.children).toBe(
       "These are estimates, not medical advice or a method of contraception.",
     );
+  });
+
+  it("uses the symptoms list icon on the symptom quick action, not a capsule", async () => {
+    await renderDashboard(createStorageMock());
+
+    const symptomAction = await screen.findByTestId("dashboard-quick-action-symptom");
+    expect(within(symptomAction).getByText("🧾")).toBeTruthy();
+    expect(within(symptomAction).queryByText("💊")).toBeNull();
+  });
+
+  it("stores the one-tap theme switch at once and flips the app theme", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      lastPeriodStart: "2026-03-10",
+      languageOverride: "en",
+      themeOverride: "system",
+      cycleLength: 31,
+    });
+
+    await render(
+      <AppPreferencesProvider storage={storage}>
+        <DashboardScreen now={new Date(2026, 2, 17)} storage={storage} />
+      </AppPreferencesProvider>,
+    );
+
+    const toggle = await screen.findByTestId("dashboard-theme-toggle");
+    expect(toggle.props.accessibilityLabel).toBe("Dark theme");
+    expect(toggle.props.accessibilityState).toEqual({ checked: false });
+
+    await fireEvent.press(toggle);
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("dashboard-theme-toggle").props.accessibilityState,
+      ).toEqual({ checked: true }),
+    );
+    const stored = await storage.readProfileRecord();
+    expect(stored.themeOverride).toBe("dark");
+    expect(stored.cycleLength).toBe(31);
+
+    await fireEvent.press(screen.getByTestId("dashboard-theme-toggle"));
+
+    await waitFor(async () =>
+      expect((await storage.readProfileRecord()).themeOverride).toBe("light"),
+    );
+    expect(
+      screen.getByTestId("dashboard-theme-toggle").props.accessibilityState,
+    ).toEqual({ checked: false });
+  });
+
+  it("keeps the stored theme when the one-tap switch cannot be saved", async () => {
+    const writeProfileRecord = jest.fn().mockRejectedValue(new Error("disk full"));
+    await renderDashboard(createStorageMock({ writeProfileRecord }));
+
+    await fireEvent.press(await screen.findByTestId("dashboard-theme-toggle"));
+
+    await waitFor(() => expect(writeProfileRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ themeOverride: "dark" }),
+    ));
+    expect(
+      screen.getByTestId("dashboard-theme-toggle").props.accessibilityState,
+    ).toEqual({ checked: false });
   });
 
   it("hides notes from the daily editor when the privacy toggle is enabled", async () => {
