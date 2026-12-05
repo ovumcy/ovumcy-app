@@ -227,10 +227,7 @@ export function DashboardOverviewScreen({
                 onPress={() => {
                   void onToggleTheme();
                 }}
-                style={({ pressed }) => [
-                  styles.themeToggle,
-                  pressed ? styles.themeTogglePressed : null,
-                ]}
+                style={styles.themeToggle}
                 testID="dashboard-theme-toggle"
               >
                 <Feather
@@ -1205,10 +1202,6 @@ const createStyles = (colors: AppThemeColors) =>
       height: 44,
       justifyContent: "center",
       width: 44,
-    },
-    themeTogglePressed: {
-      backgroundColor: colors.accentSoft,
-      borderColor: colors.accentStrong,
     },
     themeToggleIcon: {
       color: colors.text,
