@@ -422,6 +422,28 @@ function extractAppBBTRuleConstants(text) {
     thirdDayMargin: Number(margin[1]),
     disturbanceFactors,
     detectionRange: [Number(rangeMin[1]), Number(rangeMax[1])],
+    ...extractBBTAssessableRule(text, "BBT_ASSESSABLE_MIN_READINGS", {
+      BBT_COVERLINE_WINDOW: Number(window[1]),
+      BBT_ELEVATED_STREAK_DAYS: Number(streak[1]),
+    }),
+  };
+}
+
+/**
+ * The assessable-series rule (web bbtSeriesAssessable): the minimum reading
+ * count, declared as a sum of detector constants and resolved through
+ * `terms`, and the density floor `readings * a >= cycleLength * b` as "b/a".
+ * Below it a completed cycle without a shift keeps the egg-white fallback.
+ */
+function extractBBTAssessableRule(text, minName, terms) {
+  const min = new RegExp(`${minName}\\s*=\\s*(\\w+)\\s*\\+\\s*(\\w+)`).exec(text);
+  const density = /readings\s*\*\s*(\d+)\s*>=\s*cycleLength\s*\*\s*(\d+)/.exec(text);
+  if (!min || !density || !(min[1] in terms) || !(min[2] in terms)) {
+    throw new Error(`${minName} or the assessable density floor not found`);
+  }
+  return {
+    assessableMinReadings: terms[min[1]] + terms[min[2]],
+    assessableDensity: `${density[2]}/${density[1]}`,
   };
 }
 
@@ -463,6 +485,10 @@ function extractWebBBTRuleConstants(signalsText, factorText) {
     thirdDayMargin: Number(margin[1]),
     disturbanceFactors,
     detectionRange: [Number(rangeMin[1]), Number(rangeMax[1])],
+    ...extractBBTAssessableRule(signalsText, "bbtAssessableMinReadings", {
+      bbtCoverlineWindow: Number(window[1]),
+      bbtElevatedStreakDays: Number(streak[1]),
+    }),
   };
 }
 
@@ -761,6 +787,14 @@ const CONTRACTS = [
       ) {
         diffs.push(
           `detection range: app ${appRule.detectionRange.join("-")} vs web ${webRule.detectionRange.join("-")}`,
+        );
+      }
+      if (
+        appRule.assessableMinReadings !== webRule.assessableMinReadings ||
+        appRule.assessableDensity !== webRule.assessableDensity
+      ) {
+        diffs.push(
+          `assessable series: app ${appRule.assessableMinReadings} readings on ${appRule.assessableDensity} of days vs web ${webRule.assessableMinReadings} on ${webRule.assessableDensity}`,
         );
       }
       if (!setsEqual(appRule.disturbanceFactors, webRule.disturbanceFactors)) {

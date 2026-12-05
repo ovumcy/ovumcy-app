@@ -276,6 +276,53 @@ export function inferEggWhiteOvulationDate(
   return estimated;
 }
 
+// A completed cycle's detection series is assessable (ovumcy-web
+// bbtSeriesAssessable) when "the detector found no shift" is an answer about
+// the cycle rather than about gaps in the record: at least the detector's own
+// coverline window plus streak in readings, AND readings on at least two thirds
+// of the cycle's days. An engineering heuristic, not a clinical criterion.
+const BBT_ASSESSABLE_MIN_READINGS =
+  BBT_COVERLINE_WINDOW + BBT_ELEVATED_STREAK_DAYS;
+
+export function bbtSeriesAssessable(
+  readings: number,
+  cycleLength: number,
+): boolean {
+  return (
+    readings >= BBT_ASSESSABLE_MIN_READINGS && readings * 3 >= cycleLength * 2
+  );
+}
+
+function completedCycleSeriesAssessable(
+  records: readonly DayLogRecord[],
+  cycleStartDate: LocalDateISO,
+  cycleEndDate: LocalDateISO,
+): boolean {
+  return bbtSeriesAssessable(
+    collectCycleBBTPoints(records, cycleStartDate, cycleEndDate).length,
+    calendarDaysApart(cycleStartDate, cycleEndDate),
+  );
+}
+
+// A completed cycle [cycleStartDate, cycleEndDate) whose assessable detection
+// series shows no confirmed shift. A statement about the recorded
+// temperatures, never a diagnosis: such a cycle contributes no luteal sample
+// and gets no inferred window on the calendar's historical pass.
+export function completedCycleWithoutTemperatureShift(
+  records: readonly DayLogRecord[],
+  cycleStartDate: LocalDateISO,
+  cycleEndDate: LocalDateISO,
+): boolean {
+  return (
+    completedCycleSeriesAssessable(records, cycleStartDate, cycleEndDate) &&
+    detectSustainedThermalShift(records, cycleStartDate, cycleEndDate) === null
+  );
+}
+
+// The detector's day, else the egg-white peak — unless the temperatures were
+// recorded densely enough to answer and answered "no shift": the mucus
+// fallback would then name an ovulation the cycle's own thermal record does
+// not show.
 export function inferObservedOvulationDate(
   records: readonly DayLogRecord[],
   cycleStartDate: LocalDateISO,
@@ -284,6 +331,9 @@ export function inferObservedOvulationDate(
   const bbtDate = inferBBTOvulationDate(records, cycleStartDate, cycleEndDate);
   if (bbtDate) {
     return bbtDate;
+  }
+  if (completedCycleSeriesAssessable(records, cycleStartDate, cycleEndDate)) {
+    return null;
   }
   return inferEggWhiteOvulationDate(records, cycleStartDate, cycleEndDate);
 }

@@ -6,6 +6,7 @@ import {
   calcLutealPhase,
 } from "./cycle-prediction-policy";
 import {
+  completedCycleWithoutTemperatureShift,
   detectSustainedThermalShift,
   inferBBTOvulationDate,
   type SustainedThermalShift,
@@ -88,7 +89,17 @@ export function buildStatsAdvancedFertility(
       cycle.startDate,
       cycle.nextStartDate,
     );
-    const lutealAnchorDate = bbtOvulationDate ?? lastLHPeakSignal?.date ?? null;
+    // A cycle whose dense temperature record shows no shift gives no sample,
+    // as in inferUserLutealPhase: the LH peak would contradict that record.
+    const lutealAnchorDate =
+      bbtOvulationDate ??
+      (completedCycleWithoutTemperatureShift(
+        cycleRecords,
+        cycle.startDate,
+        cycle.nextStartDate,
+      )
+        ? null
+        : (lastLHPeakSignal?.date ?? null));
     if (lutealAnchorDate) {
       // Derived through the prediction's own inverse, so the number rendered
       // here names the same quantity the personalized prediction is trained on.

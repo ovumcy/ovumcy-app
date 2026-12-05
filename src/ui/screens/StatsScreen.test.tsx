@@ -12,7 +12,60 @@ import * as entitlementTokenGateService from "../../services/entitlement-token-g
 import { createLocalAppStorageMock } from "../../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
+import type { StatsViewData } from "../../services/stats-view-service";
+import { lightColors } from "../theme/tokens";
 import { StatsScreen } from "./StatsScreen";
+import { StatsOverviewCompletedCycleListSection } from "./stats/StatsOverviewCompletedCycleListSection";
+import { StatsOverviewExtendedReportsSection } from "./stats/StatsOverviewExtendedReportsSection";
+import { createStatsOverviewStyles } from "./stats/stats-overview-styles";
+
+describe("cycle history 'no shift' tag", () => {
+  const styles = createStatsOverviewStyles(lightColors);
+  const row = {
+    key: "2026-03-23",
+    title: "Started Mar 23",
+    cycleLengthLabel: "Cycle 28 d",
+    periodLengthLabel: "Period 5 d",
+  };
+  const tagged = { noShiftTag: "no shift", noShiftLabel: "No confirmed shift." };
+  const viewData = (withTag: boolean) =>
+    ({
+      completedCycleList: {
+        title: "Recent cycles",
+        subtitle: "Latest",
+        ...(withTag ? { noShiftNote: "Note on the tag." } : {}),
+        rows: [{ ...row, ...(withTag ? tagged : {}) }],
+      },
+      extendedReports: {
+        title: "Extended reports",
+        subtitle: "Compare",
+        summary: "Summary",
+        ...(withTag ? { noShiftNote: "Note on the tag." } : {}),
+        rows: [
+          { ...row, comparisonLabel: "Longer", ...(withTag ? tagged : {}) },
+        ],
+      },
+    }) as unknown as StatsViewData;
+
+  it.each([
+    ["free list", StatsOverviewCompletedCycleListSection],
+    ["extended reports", StatsOverviewExtendedReportsSection],
+  ])("renders the tag, its spoken sentence and the note (%s)", async (_, Section) => {
+    await render(<Section styles={styles} viewData={viewData(true)} />);
+    expect(screen.getByText("no shift")).toBeTruthy();
+    expect(screen.getByText("Note on the tag.")).toBeTruthy();
+    expect(screen.getByLabelText(/No confirmed shift\.$/)).toBeTruthy();
+  });
+
+  it.each([
+    ["free list", StatsOverviewCompletedCycleListSection],
+    ["extended reports", StatsOverviewExtendedReportsSection],
+  ])("renders neither without a tagged row (%s)", async (_, Section) => {
+    await render(<Section styles={styles} viewData={viewData(false)} />);
+    expect(screen.queryByText("no shift")).toBeNull();
+    expect(screen.queryByText("Note on the tag.")).toBeNull();
+  });
+});
 
 const mockUseEffect = React.useEffect;
 const mockPush = jest.fn();

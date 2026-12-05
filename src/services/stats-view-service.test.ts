@@ -857,6 +857,68 @@ describe("buildStatsViewData", () => {
       expect(viewData.predictionExplanation).toBe("");
       expect(viewData.completedCycleList?.rows).toHaveLength(4);
     });
+
+    // ovumcy-web stats cycle stack "no shift" tag: the cycle 03-23 → 04-20
+    // carries 19 flat readings over its 28 days (assessable, no shift).
+    describe("no-shift tag", () => {
+      const records = [
+        ...starts.map((date) => createPeriodRecord(date)),
+        ...Array.from({ length: 18 }, (_, offset) => ({
+          ...createEmptyDayLogRecord(
+            formatLocalDate(addDays(new Date(2026, 2, 24), offset)),
+          ),
+          bbt: 36.2,
+        })),
+      ].map((record) =>
+        record.date === "2026-03-23" ? { ...record, bbt: 36.2 } : record,
+      );
+      const view = (trackBBT: boolean, locale = "en", features = noPremium) =>
+        buildStatsViewData(
+          createProfileRecord({ trackBBT }),
+          records,
+          createDefaultSymptomRecords(),
+          new Date(2026, 5, 20),
+          locale,
+          features,
+        );
+
+      it.each(["en", "de", "fr", "es", "it", "ru"])(
+        "tags only the no-shift row and explains it once (%s)",
+        (locale) => {
+          const list = view(true, locale).completedCycleList;
+          const tagged = list?.rows.filter((row) => row.noShiftTag);
+          expect(tagged?.map((row) => row.key)).toEqual(["2026-03-23"]);
+          expect(tagged?.[0]?.noShiftTag).toBeTruthy();
+          expect(tagged?.[0]?.noShiftLabel).toBeTruthy();
+          expect(list?.noShiftNote).toBeTruthy();
+          if (locale !== "en") {
+            expect(list?.noShiftNote).not.toBe(view(true).completedCycleList?.noShiftNote);
+          }
+        },
+      );
+
+      it("pins the English copy and the Russian capitalised address", () => {
+        expect(view(true).completedCycleList?.rows[1]?.noShiftTag).toBe("no shift");
+        expect(view(true, "ru").completedCycleList?.noShiftNote).toMatch(/Вашей/);
+      });
+
+      it("names no temperature verdict while BBT is not tracked", () => {
+        const list = view(false).completedCycleList;
+        expect(list?.noShiftNote).toBeUndefined();
+        expect(list?.rows.some((row) => row.noShiftTag)).toBe(false);
+      });
+
+      it("tags the extended reports row too", () => {
+        const reports = view(true, "en", { ...noPremium, extendedReports: true })
+          .extendedReports;
+        expect(
+          reports?.rows.filter((row) => row.noShiftTag).map((row) => row.key),
+        ).toEqual(["2026-03-23"]);
+        expect(reports?.noShiftNote).toBeTruthy();
+        expect(view(false, "en", { ...noPremium, extendedReports: true })
+          .extendedReports?.noShiftNote).toBeUndefined();
+      });
+    });
   });
 
   describe("free history statements", () => {

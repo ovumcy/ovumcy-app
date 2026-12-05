@@ -247,6 +247,20 @@ retrospectively. Both mirror ovumcy-web (`internal/services/cycle_signals.go`).
   the last egg-white day** (clamped to stay before the next cycle start). This is
   a coarse, probable signal, weaker than the BBT shift, and is only a fallback
   when no sustained thermal shift is present.
+- **A completed cycle without a shift** (`completedCycleWithoutTemperatureShift`,
+  ovumcy-web `CompletedCycleWithoutTemperatureShift`). When the temperatures
+  were recorded densely enough to answer — at least 9 readings the shift check
+  uses (the 6-reading coverline window plus the 3-day streak), on at least two
+  thirds of the cycle's days (`bbtSeriesAssessable`) — and the check finds
+  **no** shift, the cycle names no observed ovulation: the mucus fallback is not
+  consulted, since it would name an ovulation the cycle's own temperature
+  record does not show. Such a cycle contributes no luteal sample (neither to
+  `inferUserLutealPhase` nor, through an LH peak, to the observed luteal stats).
+  While BBT is tracked, the calendar's historical pass shades no estimated
+  window or ovulation for it, and the stats cycle history (the recent-cycles
+  list and the extended reports) tags it "no shift" with a one-line note. Both
+  thresholds are an engineering heuristic, not a clinical criterion, and the
+  tag describes the readings, never the owner's body.
 
 Neither signal is a *confirmation* of ovulation. The free stats BBT chart draws
 the coverline and a "probable ovulation" marker only once a shift is detected;

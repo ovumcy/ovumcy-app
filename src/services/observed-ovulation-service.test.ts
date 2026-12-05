@@ -6,6 +6,8 @@ import {
 import { normalizeDayBBT } from "./day-log-policy";
 import {
   bbtDetectionExclusion,
+  bbtSeriesAssessable,
+  completedCycleWithoutTemperatureShift,
   detectSustainedThermalShift,
   inferBBTOvulationDate,
   inferEggWhiteOvulationDate,
@@ -456,5 +458,71 @@ describe("observed-ovulation-service", () => {
         inferObservedOvulationDate(records, "2026-03-10", "2026-04-07"),
       ).toBeNull();
     });
+  });
+});
+
+// ovumcy-web WEB-578: a completed cycle whose temperatures were recorded
+// densely enough to answer, and answered "no shift", names no ovulation — not
+// even through the egg-white fallback.
+describe("completed cycle without a temperature shift", () => {
+  // Mirrors ovumcy-web TestBBTSeriesAssessableNeedsBothCountAndDensity.
+  it.each([
+    [8, 12, false],
+    [9, 13, true],
+    [9, 14, false],
+    [19, 28, true],
+    [18, 28, false],
+  ])("bbtSeriesAssessable(%i readings, %i days) is %s", (readings, days, want) => {
+    expect(bbtSeriesAssessable(readings, days)).toBe(want);
+  });
+
+  // A 28-day cycle 2026-03-01..03-28 with flat 36.20 readings on its first
+  // flatDays days and an egg-white peak on 03-10 (fallback ovulation 03-11).
+  function flatCycleRecords(flatDays: number): DayLogRecord[] {
+    const records: DayLogRecord[] = [];
+    for (let day = 1; day <= flatDays; day += 1) {
+      records.push(
+        buildBBTRecord(`2026-03-${String(day).padStart(2, "0")}`, 36.2),
+      );
+    }
+    records.push(buildEggWhiteRecord("2026-03-10"));
+    return records;
+  }
+
+  it("drops the egg-white fallback for 19 flat readings over 28 days", () => {
+    const records = flatCycleRecords(19);
+    expect(
+      completedCycleWithoutTemperatureShift(records, "2026-03-01", "2026-03-29"),
+    ).toBe(true);
+    expect(
+      inferObservedOvulationDate(records, "2026-03-01", "2026-03-29"),
+    ).toBeNull();
+  });
+
+  // Mirrors ovumcy-web TestSparseCompletedCycleKeepsTheEggWhiteFallback.
+  it("keeps the egg-white fallback for 18 flat readings over 28 days", () => {
+    const records = flatCycleRecords(18);
+    expect(
+      completedCycleWithoutTemperatureShift(records, "2026-03-01", "2026-03-29"),
+    ).toBe(false);
+    expect(
+      inferObservedOvulationDate(records, "2026-03-01", "2026-03-29"),
+    ).toBe("2026-03-11");
+  });
+
+  // Mirrors ovumcy-web TestShiftedCycleIsNeverCalledShiftFree: 11 readings over
+  // a 13-day cycle are assessable, and the detector confirms the shift.
+  it("never calls a dense cycle with a confirmed shift shift-free", () => {
+    const records = [
+      ...buildGoldenShiftRecords(),
+      buildBBTRecord("2026-03-10", 36.7),
+      buildBBTRecord("2026-03-11", 36.7),
+    ];
+    expect(
+      completedCycleWithoutTemperatureShift(records, "2026-03-01", "2026-03-14"),
+    ).toBe(false);
+    expect(
+      inferObservedOvulationDate(records, "2026-03-01", "2026-03-14"),
+    ).toBe("2026-03-06");
   });
 });

@@ -131,10 +131,12 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
   defines the Free-tier detector.
 - **Local copy:** `ovumcy-app` → `src/services/observed-ovulation-service.ts` (`BBT_COVERLINE_WINDOW`,
   `BBT_ELEVATED_STREAK_DAYS`, `BBT_THIRD_DAY_MARGIN_CELSIUS`, `MIN_DETECTION_BBT_CELSIUS`/
-  `MAX_DETECTION_BBT_CELSIUS`, `BBT_DISTURBANCE_FACTORS`).
+  `MAX_DETECTION_BBT_CELSIUS`, `BBT_DISTURBANCE_FACTORS`, `BBT_ASSESSABLE_MIN_READINGS` and the
+  density floor in `bbtSeriesAssessable`).
 - **How compared:** the governing constants of the two hand-parallel detectors (coverline window, streak
-  length, third-day margin, the 35.0–37.8 °C detection range, and the disturbance-factor set) must be
-  identical. The output-level parity is
+  length, third-day margin, the 35.0–37.8 °C detection range, the disturbance-factor set, and the
+  assessable-series rule — web `bbtAssessableMinReadings` resolved through the window and streak, plus
+  the two-thirds density floor) must be identical. The output-level parity is
   additionally locked by the shared fixture
   `src/services/__fixtures__/bbt-observed-ovulation-vectors.json`: its `expectedObservedOvulationDate` values
   are authored from web's documented rule, and `src/services/bbt-observed-ovulation-reference.test.ts` asserts
