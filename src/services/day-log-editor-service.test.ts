@@ -57,6 +57,28 @@ describe("day-log-editor-service", () => {
     );
   });
 
+  it("offers the alcohol cycle factor last, localized (ovumcy-web catalog order)", async () => {
+    const state = await loadDayLogEditorState(
+      createStorageMock(),
+      "2026-03-17",
+      "ru",
+    );
+
+    expect(state.viewData.options.cycleFactors.map((option) => option.value)).toEqual([
+      "stress",
+      "illness",
+      "travel",
+      "sleep_disruption",
+      "medication_change",
+      "alcohol",
+    ]);
+    expect(state.viewData.options.cycleFactors.at(-1)).toEqual({
+      value: "alcohol",
+      label: "Алкоголь",
+      icon: "🍷",
+    });
+  });
+
   it("hides pregnancy metrics with no active pregnancy", async () => {
     const state = await loadDayLogEditorState(
       createStorageMock({
