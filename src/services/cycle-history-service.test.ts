@@ -1,6 +1,7 @@
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
 import { completedCycleHistory } from "./__fixtures__/completed-cycles";
+import { sanitizeDayLogRecord } from "./day-log-policy";
 import {
   buildCurrentCycleProjection,
   buildCycleHistorySummary,
@@ -934,6 +935,33 @@ describe("cycle-history-service", () => {
       expect(projection.nextPeriodDate).toBeNull();
       expect(projection.ovulationDate).toBeNull();
     });
+
+    it.each([" POSITIVE ", "Positive", "positive\n"])(
+      "pauses predictions for a stored positive test written as %j",
+      (storedValue) => {
+        const profile = createProfileRecord({ lastPeriodStart: "2026-01-05" });
+        // Every storage and import read goes through sanitizeDayLogRecord.
+        const records = [
+          {
+            ...createEmptyDayLogRecord("2026-01-05"),
+            isPeriod: true,
+            cycleStart: true,
+          },
+          {
+            ...createEmptyDayLogRecord("2026-02-10"),
+            pregnancyTest: storedValue as unknown as "positive",
+          },
+        ].map(sanitizeDayLogRecord);
+        const now = new Date(2026, 1, 12);
+        const history = buildCycleHistorySummary(profile, records, now);
+        const projection = buildCurrentCycleProjection(profile, history, records, now);
+
+        expect(projection.isPregnancyPaused).toBe(true);
+        expect(projection.pregnancyTestDate).toBe("2026-02-10");
+        expect(projection.nextPeriodDate).toBeNull();
+        expect(projection.ovulationDate).toBeNull();
+      },
+    );
 
     it("resumes predictions when a new period is logged after the positive test", () => {
       const profile = createProfileRecord({ lastPeriodStart: "2026-01-05" });

@@ -103,32 +103,39 @@ function stringEntries(value: unknown): string[] {
     : [];
 }
 
+// Imported or decoded values may be padded or mixed-case (" POSITIVE "); an
+// exact match would collapse a positive pregnancy test to "none" and keep
+// predictions running, so the value is trimmed and lower-cased first.
+function matchDayEnumValue<T extends string>(
+  values: readonly T[],
+  value: unknown,
+  fallback: T,
+): T {
+  if (typeof value !== "string") {
+    return fallback;
+  }
+  const canonical = value.trim().toLowerCase();
+  return values.includes(canonical as T) ? (canonical as T) : fallback;
+}
+
 export function normalizeDayFlow(value: string): DayFlow {
-  return DAY_FLOW_VALUES.includes(value as DayFlow) ? (value as DayFlow) : "none";
+  return matchDayEnumValue(DAY_FLOW_VALUES, value, "none");
 }
 
 export function normalizeDaySexActivity(value: string): DaySexActivity {
-  return DAY_SEX_ACTIVITY_VALUES.includes(value as DaySexActivity)
-    ? (value as DaySexActivity)
-    : "none";
+  return matchDayEnumValue(DAY_SEX_ACTIVITY_VALUES, value, "none");
 }
 
 export function normalizeDayCervicalMucus(value: string): DayCervicalMucus {
-  return DAY_CERVICAL_MUCUS_VALUES.includes(value as DayCervicalMucus)
-    ? (value as DayCervicalMucus)
-    : "none";
+  return matchDayEnumValue(DAY_CERVICAL_MUCUS_VALUES, value, "none");
 }
 
 export function normalizeDayLHTest(value: string): DayLHTest {
-  return DAY_LH_TEST_VALUES.includes(value as DayLHTest)
-    ? (value as DayLHTest)
-    : "none";
+  return matchDayEnumValue(DAY_LH_TEST_VALUES, value, "none");
 }
 
 export function normalizeDayPregnancyTest(value: string): DayPregnancyTest {
-  return DAY_PREGNANCY_TEST_VALUES.includes(value as DayPregnancyTest)
-    ? (value as DayPregnancyTest)
-    : "none";
+  return matchDayEnumValue(DAY_PREGNANCY_TEST_VALUES, value, "none");
 }
 
 export function clampDayMood(value: number): number {
