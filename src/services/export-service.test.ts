@@ -415,8 +415,8 @@ describe("export-service", () => {
     const unloggedFields = (lines.find((line: string) => line.startsWith("2026-03-06,")) ?? "").split(",");
 
     // Two kick sessions on 2026-03-05 (5 + 3) sum to 8.
-    expect(loggedFields.slice(-4)).toEqual(["62.5", "118", "76", "8"]);
-    expect(unloggedFields.slice(-4)).toEqual(["", "", "", ""]);
+    expect(loggedFields.slice(-6, -2)).toEqual(["62.5", "118", "76", "8"]);
+    expect(unloggedFields.slice(-6, -2)).toEqual(["", "", "", ""]);
   });
 
   it("builds a PDF artifact through the shared PDF content builder", async () => {
@@ -676,7 +676,8 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     // the shared columns); the pregnancy-mode metrics are app-only and always
     // append AFTER them, so a positional CSV consumer of the shared prefix
     // never shifts.
-    expect(EXPORT_CSV_HEADERS.slice(-7)).toEqual([
+    expect(EXPORT_CSV_HEADERS.slice(-2)).toEqual(["Mucus sensation", "Mucus appearance"]);
+    expect(EXPORT_CSV_HEADERS.slice(-9, -2)).toEqual([
       "Pregnancy test",
       "Cycle start",
       "Uncertain",
@@ -713,7 +714,7 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     const csv = serializeExportCSV([...EXPORT_CSV_HEADERS], rows, range);
     const [, dataLine] = csv.trim().split("\n");
 
-    expect(dataLine?.split(",").slice(-7)).toEqual([
+    expect(dataLine?.split(",").slice(-9, -2)).toEqual([
       "positive",
       "Yes",
       "Yes",

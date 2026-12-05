@@ -99,6 +99,8 @@ export type ExportCSVRow = {
   bpSystolic: number;
   bpDiastolic: number;
   kickCount: number;
+  mucusSensation: string;
+  mucusAppearance: string;
 };
 
 export type ExportBackupEnvelope = {

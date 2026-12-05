@@ -16,7 +16,9 @@ const dayLogCopyEn = {
   intimacy: "Intimacy",
   cervicalMucus: "Cervical mucus",
   cervicalMucusExplainer:
-    "Cervical mucus means vaginal discharge. Egg-white mucus often appears near peak fertility.",
+    "Cervical mucus means vaginal discharge. Note what you feel and what you see. A wet, slippery feeling or clear, stretchy mucus usually appears near peak fertility.",
+  mucusSensation: "Sensation",
+  mucusAppearance: "Appearance",
   lhTest: "LH test",
   lhTestHint: "Optional ovulation strip result for today.",
   pregnancyTest: "Pregnancy test",
@@ -72,6 +74,17 @@ const dayLogCopyEn = {
       { value: "protected", label: "Protected" },
       { value: "unprotected", label: "Unprotected" },
     ],
+    mucusSensation: [
+      { value: "none", label: "Nothing felt" },
+      { value: "dry", label: "Dry" },
+      { value: "moist", label: "Moist" },
+      { value: "wet", label: "Wet / slippery" },
+    ],
+    mucusAppearance: [
+      { value: "none", label: "Nothing seen" },
+      { value: "creamy", label: "Thick / creamy / sticky" },
+      { value: "stretchy", label: "Clear / stretchy" },
+    ],
     cervicalMucus: [
       { value: "none", label: "None" },
       { value: "dry", label: "Dry" },
@@ -117,7 +130,9 @@ const dayLogCopyDe: DayLogCopy = {
   intimacy: "Intimität",
   cervicalMucus: "Zervixschleim",
   cervicalMucusExplainer:
-    "Zervixschleim bedeutet vaginalen Ausfluss. Eiweißartiger Schleim erscheint oft nahe dem Fruchtbarkeitshöhepunkt.",
+    "Zervixschleim bezeichnet vaginalen Ausfluss. Notieren Sie, was Sie spüren und was Sie sehen. Ein nasses, rutschiges Gefühl oder klarer, spinnbarer Schleim erscheint meist in der Nähe der höchsten Fruchtbarkeit.",
+  mucusSensation: "Empfinden",
+  mucusAppearance: "Aussehen",
   lhTest: "LH-Test",
   lhTestHint: "Optionales Ergebnis eines Ovulationstests für heute.",
   pregnancyTest: "Schwangerschaftstest",
@@ -175,6 +190,17 @@ const dayLogCopyDe: DayLogCopy = {
       { value: "protected", label: "Geschützt" },
       { value: "unprotected", label: "Ungeschützt" },
     ],
+    mucusSensation: [
+      { value: "none", label: "Nichts gespürt" },
+      { value: "dry", label: "Trocken" },
+      { value: "moist", label: "Feucht" },
+      { value: "wet", label: "Nass / rutschig" },
+    ],
+    mucusAppearance: [
+      { value: "none", label: "Nichts gesehen" },
+      { value: "creamy", label: "Dick / cremig / klebrig" },
+      { value: "stretchy", label: "Klar / spinnbar" },
+    ],
     cervicalMucus: [
       { value: "none", label: "Keiner" },
       { value: "dry", label: "Trocken" },
@@ -218,7 +244,9 @@ const dayLogCopyFr: DayLogCopy = {
   intimacy: "Intimité",
   cervicalMucus: "Glaire cervicale",
   cervicalMucusExplainer:
-    "La glaire cervicale correspond aux pertes vaginales. Une glaire type blanc d'œuf apparaît souvent près du pic de fertilité.",
+    "La glaire cervicale désigne les pertes vaginales. Notez ce que vous ressentez et ce que vous voyez. Une sensation mouillée et glissante ou une glaire claire et filante apparaît généralement près du pic de fertilité.",
+  mucusSensation: "Sensation",
+  mucusAppearance: "Aspect",
   lhTest: "Test LH",
   lhTestHint: "Résultat optionnel de test d'ovulation pour aujourd'hui.",
   pregnancyTest: "Test de grossesse",
@@ -276,6 +304,17 @@ const dayLogCopyFr: DayLogCopy = {
       { value: "protected", label: "Protégé" },
       { value: "unprotected", label: "Non protégé" },
     ],
+    mucusSensation: [
+      { value: "none", label: "Rien ressenti" },
+      { value: "dry", label: "Sèche" },
+      { value: "moist", label: "Humide" },
+      { value: "wet", label: "Mouillée / glissante" },
+    ],
+    mucusAppearance: [
+      { value: "none", label: "Rien vu" },
+      { value: "creamy", label: "Épaisse / crémeuse / collante" },
+      { value: "stretchy", label: "Claire / filante" },
+    ],
     cervicalMucus: [
       { value: "none", label: "Aucune" },
       { value: "dry", label: "Sèche" },
@@ -321,7 +360,9 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     intimacy: "Близость",
     cervicalMucus: "Цервикальная слизь",
     cervicalMucusExplainer:
-      "Цервикальная слизь означает вагинальные выделения. Выделения как яичный белок часто появляются ближе к пику фертильности.",
+      "Цервикальная слизь — это вагинальные выделения. Отмечайте, что Вы ощущаете и что видите. Мокрое, скользкое ощущение или прозрачная тянущаяся слизь обычно появляются ближе к пику фертильности.",
+    mucusSensation: "Ощущение",
+    mucusAppearance: "Вид",
     lhTest: "ЛГ-тест",
     lhTestHint: "Необязательный результат овуляционного теста за сегодня.",
     pregnancyTest: "Тест на беременность",
@@ -379,6 +420,17 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
         { value: "protected", label: "Защищённый" },
         { value: "unprotected", label: "Незащищённый" },
       ],
+      mucusSensation: [
+        { value: "none", label: "Ничего не ощущается" },
+        { value: "dry", label: "Сухо" },
+        { value: "moist", label: "Влажно" },
+        { value: "wet", label: "Мокро / скользко" },
+      ],
+      mucusAppearance: [
+        { value: "none", label: "Ничего не видно" },
+        { value: "creamy", label: "Густая / кремообразная / липкая" },
+        { value: "stretchy", label: "Прозрачная / тянущаяся" },
+      ],
       cervicalMucus: [
         { value: "none", label: "Нет" },
         { value: "dry", label: "Сухо" },
@@ -421,7 +473,9 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     intimacy: "Intimidad",
     cervicalMucus: "Moco cervical",
     cervicalMucusExplainer:
-      "El moco cervical es el flujo vaginal. El moco tipo clara de huevo suele aparecer cerca del pico fértil.",
+      "El moco cervical es el flujo vaginal. Anota lo que sientes y lo que ves. Una sensación mojada y resbaladiza o un moco transparente y elástico suele aparecer cerca del pico fértil.",
+    mucusSensation: "Sensación",
+    mucusAppearance: "Aspecto",
     lhTest: "Test LH",
     lhTestHint: "Resultado opcional del test de ovulación para hoy.",
     pregnancyTest: "Test de embarazo",
@@ -479,6 +533,17 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
         { value: "protected", label: "Con protección" },
         { value: "unprotected", label: "Sin protección" },
       ],
+      mucusSensation: [
+        { value: "none", label: "No noto nada" },
+        { value: "dry", label: "Seco" },
+        { value: "moist", label: "Húmedo" },
+        { value: "wet", label: "Mojado / resbaladizo" },
+      ],
+      mucusAppearance: [
+        { value: "none", label: "No veo nada" },
+        { value: "creamy", label: "Espeso / cremoso / pegajoso" },
+        { value: "stretchy", label: "Transparente / elástico" },
+      ],
       cervicalMucus: [
         { value: "none", label: "Ninguno" },
         { value: "dry", label: "Seco" },
@@ -521,7 +586,9 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     intimacy: "Intimità",
     cervicalMucus: "Muco cervicale",
     cervicalMucusExplainer:
-      "Il muco cervicale indica le perdite vaginali. Il muco a consistenza di albume d'uovo appare spesso vicino al picco di fertilità.",
+      "Il muco cervicale indica le perdite vaginali. Annota ciò che senti e ciò che vedi. Una sensazione bagnata e scivolosa o un muco trasparente e filante di solito appare vicino al picco di fertilità.",
+    mucusSensation: "Sensazione",
+    mucusAppearance: "Aspetto",
     lhTest: "Test LH",
     lhTestHint: "Risultato facoltativo dello stick di ovulazione per oggi.",
     pregnancyTest: "Test di gravidanza",
@@ -578,6 +645,17 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
         { value: "none", label: "Nessuna" },
         { value: "protected", label: "Protetto" },
         { value: "unprotected", label: "Non protetto" },
+      ],
+      mucusSensation: [
+        { value: "none", label: "Nessuna sensazione" },
+        { value: "dry", label: "Secco" },
+        { value: "moist", label: "Umido" },
+        { value: "wet", label: "Bagnato / scivoloso" },
+      ],
+      mucusAppearance: [
+        { value: "none", label: "Niente di visibile" },
+        { value: "creamy", label: "Denso / cremoso / appiccicoso" },
+        { value: "stretchy", label: "Trasparente / filante" },
       ],
       cervicalMucus: [
         { value: "none", label: "Nessuno" },
