@@ -532,6 +532,7 @@ async function fetchAdminAccountSnapshot(
     method: "GET",
     headers: {
       Authorization: `Bearer ${managedAdminToken}`,
+      "X-Admin-Actor": "managed-live-test",
     },
   });
 
