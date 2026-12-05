@@ -468,7 +468,7 @@ describe("DashboardScreen", () => {
       expect(screen.queryByTestId("day-log-sex-none")).toBeNull();
       expect(screen.queryByText("Intimacy")).toBeNull();
       expect(screen.getByTestId("day-log-bbt-input")).toBeTruthy();
-      expect(screen.getByTestId("day-log-cervical-none")).toBeTruthy();
+      expect(screen.getByTestId("day-log-mucus-sensation-none")).toBeTruthy();
       expect(screen.getByTestId("day-log-notes-input")).toBeTruthy();
       expect(screen.getByTestId("day-log-notes-input").props.placeholder).toBe(
         "Anything you want to remember about today.",
