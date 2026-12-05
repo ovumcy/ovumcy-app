@@ -68,6 +68,48 @@ describe("day-log-policy", () => {
     expect(sanitized).not.toHaveProperty("bpDiastolic");
   });
 
+  it("trims and lower-cases enum values before matching them", () => {
+    const loose = (value: unknown) => value as "none";
+    const sanitized = sanitizeDayLogRecord({
+      ...createEmptyDayLogRecord("2026-03-17"),
+      isPeriod: true,
+      flow: loose(" Heavy "),
+      sexActivity: loose("UNPROTECTED"),
+      cervicalMucus: loose("EggWhite\t"),
+      lhTest: loose(" Peak"),
+      pregnancyTest: loose(" POSITIVE "),
+    });
+
+    expect(sanitized).toMatchObject({
+      flow: "heavy",
+      sexActivity: "unprotected",
+      cervicalMucus: "eggwhite",
+      lhTest: "peak",
+      pregnancyTest: "positive",
+    });
+  });
+
+  it("degrades non-string enum values to none instead of throwing", () => {
+    const loose = (value: unknown) => value as "none";
+    const sanitized = sanitizeDayLogRecord({
+      ...createEmptyDayLogRecord("2026-03-17"),
+      isPeriod: true,
+      flow: loose(3),
+      sexActivity: loose(null),
+      cervicalMucus: loose({}),
+      lhTest: loose(undefined),
+      pregnancyTest: loose(["positive"]),
+    });
+
+    expect(sanitized).toMatchObject({
+      flow: "none",
+      sexActivity: "none",
+      cervicalMucus: "none",
+      lhTest: "none",
+      pregnancyTest: "none",
+    });
+  });
+
   it("keeps settings-driven visibility aligned with the canonical profile contract", () => {
     expect(
       buildDayLogVisibility({
