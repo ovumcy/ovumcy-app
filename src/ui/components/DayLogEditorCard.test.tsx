@@ -362,7 +362,7 @@ describe("DayLogEditorCard field interactions", () => {
     await renderCard();
 
     expect(screen.queryByTestId("day-log-bbt-input")).toBeNull();
-    expect(screen.queryByTestId("day-log-cervical-group")).toBeNull();
+    expect(screen.queryByTestId("day-log-mucus-sensation-group")).toBeNull();
     expect(screen.queryByTestId("day-log-lh-group")).toBeNull();
     expect(screen.getByTestId("day-log-pregnancy-group")).toBeTruthy();
   });
@@ -373,8 +373,11 @@ describe("DayLogEditorCard field interactions", () => {
       premiumOptions: { showLHTests: true },
     });
 
-    await fireEvent.press(screen.getByTestId("day-log-cervical-eggwhite"));
-    expect(onPatch).toHaveBeenLastCalledWith({ cervicalMucus: "eggwhite" });
+    await fireEvent.press(screen.getByTestId("day-log-mucus-sensation-wet"));
+    expect(onPatch).toHaveBeenLastCalledWith({ mucusSensation: "wet" });
+
+    await fireEvent.press(screen.getByTestId("day-log-mucus-appearance-creamy"));
+    expect(onPatch).toHaveBeenLastCalledWith({ mucusAppearance: "creamy" });
 
     await fireEvent.press(screen.getByTestId("day-log-lh-peak"));
     expect(onPatch).toHaveBeenLastCalledWith({ lhTest: "peak" });
@@ -470,9 +473,9 @@ describe("DayLogEditorCard field interactions", () => {
     );
     expect(calendarTree.indexOf("day-log-bbt-input")).toBeGreaterThanOrEqual(0);
     expect(calendarTree.indexOf("day-log-bbt-input")).toBeLessThan(
-      calendarTree.indexOf("day-log-cervical-group"),
+      calendarTree.indexOf("day-log-mucus-sensation-group"),
     );
-    expect(calendarTree.indexOf("day-log-cervical-group")).toBeLessThan(
+    expect(calendarTree.indexOf("day-log-mucus-sensation-group")).toBeLessThan(
       calendarTree.indexOf("day-log-lh-group"),
     );
     expect(calendarTree.indexOf("day-log-lh-group")).toBeLessThan(
@@ -482,7 +485,7 @@ describe("DayLogEditorCard field interactions", () => {
     const dashboardTree = JSON.stringify(
       (await renderCard({ ...overrides, variant: "dashboard" })).toJSON(),
     );
-    expect(dashboardTree.indexOf("day-log-cervical-group")).toBeLessThan(
+    expect(dashboardTree.indexOf("day-log-mucus-sensation-group")).toBeLessThan(
       dashboardTree.indexOf("day-log-lh-group"),
     );
     expect(dashboardTree.indexOf("day-log-lh-group")).toBeLessThan(

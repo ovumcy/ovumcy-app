@@ -85,7 +85,8 @@ A `dayLogs` entry has the fields below. Enum values are lowercase strings, exact
 | `mood`                                       | integer             | Mood rating; `0` means unset.                                                                                                           |
 | `sexActivity`                                | string              | `none`, `protected`, `unprotected`.                                                                                                     |
 | `bbt`                                        | number              | Basal body temperature in Celsius, always, whatever the display unit; `0` means not measured. Accepted range on input is 34 to 43.       |
-| `cervicalMucus`                              | string              | `none`, `dry`, `moist`, `creamy`, `eggwhite`.                                                                                           |
+| `cervicalMucus`                              | string              | `none`, `dry`, `moist`, `creamy`, `eggwhite`. Derived from the pair below: the most fertile quality, so `eggwhite` for peak-type mucus (a `wet` sensation or a `stretchy` appearance), then `creamy`, `moist`, `dry`, `none`. |
+| `mucusSensation`, `mucusAppearance`          | string, optional    | What was felt (`none`, `dry`, `moist`, `wet`) and seen (`none`, `creamy`, `stretchy`). Written only when `cervicalMucus` cannot carry the pair; absent, the pair is `cervicalMucus` mapped: `dry`/`moist` to the sensation, `creamy` to `creamy`, `eggwhite` to `stretchy`. Restore reads an unknown value as absent. Web names them `mucus_sensation`/`mucus_appearance` and always writes them. |
 | `lhTest`                                     | string              | `none`, `negative`, `high`, `peak`. Web has no LH test.                                                                                 |
 | `pregnancyTest`                              | string              | `none`, `negative`, `positive`.                                                                                                         |
 | `cycleFactorKeys`                            | array of strings    | From `stress`, `illness`, `travel`, `sleep_disruption`, `medication_change`, `alcohol`.                                                 |
@@ -107,14 +108,15 @@ Date, Period, Flow, Mood rating, Sex activity, BBT (C) | BBT (F), Cervical mucus
 LH test, Cramps, Headache, Acne, Mood, Bloating, Fatigue, Breast tenderness,
 Back pain, Nausea, Spotting, Irritability, Insomnia, Food cravings, Diarrhea,
 Constipation, Swelling, Cycle factors, Other, Notes, Pregnancy test, Cycle start, Uncertain,
-Weight (kg), BP systolic (mmHg), BP diastolic (mmHg), Kick count, Cycle number, Cycle day
+Weight (kg), BP systolic (mmHg), BP diastolic (mmHg), Kick count, Mucus sensation,
+Mucus appearance, Cycle number, Cycle day
 ```
 
 Cell semantics:
 
 - `Date` is `YYYY-MM-DD`.
 - Boolean cells (`Period`, the 16 symptom columns, `Cycle start`, `Uncertain`) are `Yes` when set and empty otherwise. Web differs: it writes `Yes`/`No`.
-- `Flow`, `Sex activity`, `Cervical mucus`, `LH test` and `Pregnancy test` carry the lowercase stored value, and are empty for `none`. Web differs: it writes capitalized labels.
+- `Flow`, `Sex activity`, `Cervical mucus`, `LH test`, `Pregnancy test`, `Mucus sensation` and `Mucus appearance` carry the lowercase stored value, and are empty for `none`. Web differs: it writes capitalized labels. `Cervical mucus` is derived from the pair, as in the JSON.
 - `Mood rating`, the weight and blood-pressure columns and `Kick count` are empty when unset. `Kick count` is the total of that day's kick-count sessions.
 - `Cycle number` and `Cycle day` place the day in a cycle, by the rule given for the JSON `cycleNumber`/`cycleDay` fields; both are empty before the first cycle start inside the range.
 - `BBT` is empty when not measured. Unlike the JSON export, the CSV converts the stored Celsius value to the account's display unit, rounded to two decimals, and the header says which: `BBT (C)` or `BBT (F)`. Web differs: it always writes Celsius under `BBT (C)`.

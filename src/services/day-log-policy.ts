@@ -16,6 +16,7 @@ import {
   type DaySexActivity,
 } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
+import { sanitizeDayMucusFields } from "./day-mucus-policy";
 import { normalizeDayLogSymptomIDs } from "./symptom-policy";
 
 const MIN_DAY_BBT_CELSIUS = 34;
@@ -82,7 +83,7 @@ export function sanitizeDayLogRecord(record: DayLogRecord): DayLogRecord {
     mood: clampDayMood(record.mood),
     sexActivity: normalizeDaySexActivity(record.sexActivity),
     bbt: normalizeDayBBT(record.bbt),
-    cervicalMucus: normalizeDayCervicalMucus(record.cervicalMucus),
+    ...sanitizeDayMucusFields(record),
     lhTest: normalizeDayLHTest(record.lhTest),
     pregnancyTest: normalizeDayPregnancyTest(record.pregnancyTest),
     cycleFactorKeys: normalizeDayCycleFactorKeys(stringEntries(record.cycleFactorKeys)),
