@@ -303,6 +303,9 @@ describe("StatsScreen", () => {
     expect(
       screen.getByTestId("stats-bbt-probable-ovulation").props.children,
     ).toContain("Probable ovulation");
+    expect(screen.getByTestId("stats-bbt-shift-rule").props.children).toContain(
+      "standard rule",
+    );
     expect(screen.getByText("[38.20 °C]")).toBeTruthy();
     expect(screen.getByLabelText(/\[38\.2 °C\] \(outside the detection range\)/)).toBeTruthy();
     expect(screen.getByTestId("stats-bbt-excluded-note").props.children).toContain(

@@ -416,11 +416,20 @@ function extractAppBBTRuleConstants(text) {
   for (const m of factorsDecl[1].matchAll(/"([a-z_]+)"/g)) {
     disturbanceFactors.add(m[1]);
   }
+  const rulesDecl = /type BBTShiftRule\s*=\s*([^;]*);/.exec(text);
+  if (!rulesDecl) {
+    throw new Error("app BBTShiftRule union not found");
+  }
+  const shiftRules = new Set();
+  for (const m of rulesDecl[1].matchAll(/"([a-z_]+)"/g)) {
+    shiftRules.add(m[1]);
+  }
   return {
     coverlineWindow: Number(window[1]),
     streakDays: Number(streak[1]),
     thirdDayMargin: Number(margin[1]),
     disturbanceFactors,
+    shiftRules,
     detectionRange: [Number(rangeMin[1]), Number(rangeMax[1])],
     ...extractBBTAssessableRule(text, "BBT_ASSESSABLE_MIN_READINGS", {
       BBT_COVERLINE_WINDOW: Number(window[1]),
@@ -479,11 +488,20 @@ function extractWebBBTRuleConstants(signalsText, factorText) {
     }
     disturbanceFactors.add(decl[1]);
   }
+  // The rules that confirm a shift (WEB-578): every BBTShiftRule* value.
+  const shiftRules = new Set();
+  for (const m of signalsText.matchAll(/\bBBTShiftRule[A-Za-z]+\s*=\s*"([a-z_]+)"/g)) {
+    shiftRules.add(m[1]);
+  }
+  if (shiftRules.size === 0) {
+    throw new Error("web BBTShiftRule* constants not found");
+  }
   return {
     coverlineWindow: Number(window[1]),
     streakDays: Number(streak[1]),
     thirdDayMargin: Number(margin[1]),
     disturbanceFactors,
+    shiftRules,
     detectionRange: [Number(rangeMin[1]), Number(rangeMax[1])],
     ...extractBBTAssessableRule(signalsText, "bbtAssessableMinReadings", {
       bbtCoverlineWindow: Number(window[1]),
@@ -802,10 +820,15 @@ const CONTRACTS = [
           `disturbance factors: app {${sortedList(appRule.disturbanceFactors).join(", ")}} vs web {${sortedList(webRule.disturbanceFactors).join(", ")}}`,
         );
       }
+      if (!setsEqual(appRule.shiftRules, webRule.shiftRules)) {
+        diffs.push(
+          `shift rules: app {${sortedList(appRule.shiftRules).join(", ")}} vs web {${sortedList(webRule.shiftRules).join(", ")}}`,
+        );
+      }
       const inSync = diffs.length === 0;
       const lines = [
-        `    app rule: ${locate(appRef, app.text, /BBT_COVERLINE_WINDOW/)} = coverline ${appRule.coverlineWindow} / streak ${appRule.streakDays} / margin ${appRule.thirdDayMargin} / range ${appRule.detectionRange.join("-")} / exclude {${sortedList(appRule.disturbanceFactors).join(", ")}}`,
-        `    web rule: ${locate(webSignalsRef, webSignals.text, /bbtCoverlineWindow/)} = coverline ${webRule.coverlineWindow} / streak ${webRule.streakDays} / margin ${webRule.thirdDayMargin} / range ${webRule.detectionRange.join("-")} / exclude {${sortedList(webRule.disturbanceFactors).join(", ")}}`,
+        `    app rule: ${locate(appRef, app.text, /BBT_COVERLINE_WINDOW/)} = coverline ${appRule.coverlineWindow} / streak ${appRule.streakDays} / margin ${appRule.thirdDayMargin} / range ${appRule.detectionRange.join("-")} / exclude {${sortedList(appRule.disturbanceFactors).join(", ")}} / rules {${sortedList(appRule.shiftRules).join(", ")}}`,
+        `    web rule: ${locate(webSignalsRef, webSignals.text, /bbtCoverlineWindow/)} = coverline ${webRule.coverlineWindow} / streak ${webRule.streakDays} / margin ${webRule.thirdDayMargin} / range ${webRule.detectionRange.join("-")} / exclude {${sortedList(webRule.disturbanceFactors).join(", ")}} / rules {${sortedList(webRule.shiftRules).join(", ")}}`,
       ];
       if (inSync) {
         lines.push(

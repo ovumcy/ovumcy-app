@@ -148,6 +148,11 @@ const statsCopyEn = {
   bbtCaption:
     "BBT appears only when you track it. Readings stay local and are shown for the current cycle only.",
   bbtCoverlineLabel: "Coverline",
+  bbtShiftRule: {
+    standard: "Shift confirmed by the standard rule: three readings above the coverline, the third at least 0.2 °C (0.36 °F) above it.",
+    fourth_reading: "Shift confirmed by the fourth-reading exception: the third reading was less than 0.2 °C (0.36 °F) above the coverline, and a fourth reading above it confirmed the rise.",
+    one_dip: "Shift confirmed by the one-dip exception: one reading inside the rise fell to or below the coverline and was not counted; the next readings stayed above it, the last at least 0.2 °C (0.36 °F) above.",
+  },
   bbtProbableOvulationLabel: "Probable ovulation",
   bbtExcludedOutOfRange: "outside the detection range",
   bbtExcludedDisturbed: "illness, sleep disruption or alcohol",
@@ -510,6 +515,11 @@ const statsCopyDe: StatsCopy = {
   bbtCaption:
     "BBT erscheint nur, wenn Sie sie erfassen. Die Werte bleiben lokal und werden nur für den aktuellen Zyklus angezeigt.",
   bbtCoverlineLabel: "Coverline",
+  bbtShiftRule: {
+    standard: "Anstieg nach der Grundregel bestätigt: drei Werte über der Hilfslinie, der dritte mindestens 0,2 °C (0,36 °F) darüber.",
+    fourth_reading: "Anstieg nach der Ausnahme „vierter Wert“ bestätigt: Der dritte Wert lag weniger als 0,2 °C (0,36 °F) über der Hilfslinie, ein vierter Wert darüber bestätigte den Anstieg.",
+    one_dip: "Anstieg nach der Ausnahme „ein Absinken“ bestätigt: Ein Wert im Anstieg lag auf oder unter der Hilfslinie und wurde nicht gezählt; die folgenden Werte blieben darüber, der letzte mindestens 0,2 °C (0,36 °F).",
+  },
   bbtProbableOvulationLabel: "Wahrscheinlicher Eisprung",
   bbtExcludedOutOfRange: "außerhalb des Auswertungsbereichs",
   bbtExcludedDisturbed: "Krankheit, Schlafstörung oder Alkohol",
@@ -866,6 +876,11 @@ const statsCopyFr: StatsCopy = {
   bbtCaption:
     "La TB apparaît seulement quand vous la suivez. Les mesures restent locales et ne sont affichées que pour le cycle en cours.",
   bbtCoverlineLabel: "Ligne de couverture",
+  bbtShiftRule: {
+    standard: "Montée confirmée par la règle de base : trois relevés au-dessus de la ligne de couverture, le troisième d'au moins 0,2 °C (0,36 °F).",
+    fourth_reading: "Montée confirmée par l'exception du quatrième relevé : le troisième dépassait la ligne de couverture de moins de 0,2 °C (0,36 °F), et un quatrième relevé au-dessus a confirmé la montée.",
+    one_dip: "Montée confirmée par l'exception d'une baisse : un relevé pendant la montée est retombé sur la ligne de couverture ou en dessous et n'a pas été compté ; les suivants sont restés au-dessus, le dernier d'au moins 0,2 °C (0,36 °F).",
+  },
   bbtProbableOvulationLabel: "Ovulation probable",
   bbtExcludedOutOfRange: "hors de la plage d'analyse",
   bbtExcludedDisturbed: "maladie, sommeil perturbé ou alcool",
@@ -1208,6 +1223,11 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtCaption:
       "БТТ появляется только когда Вы её отслеживаете. Показания остаются локальными и показываются только для текущего цикла.",
     bbtCoverlineLabel: "Покровная линия",
+    bbtShiftRule: {
+      standard: "Подъём подтверждён основным правилом: три значения выше покровной линии, третье — не меньше чем на 0,2 °C (0,36 °F).",
+      fourth_reading: "Подъём подтверждён исключением «четвёртое значение»: третье значение было выше покровной линии меньше чем на 0,2 °C (0,36 °F), и подъём подтвердило четвёртое значение выше неё.",
+      one_dip: "Подъём подтверждён исключением «один провал»: одно значение внутри подъёма опустилось до покровной линии или ниже и не учитывалось; следующие остались выше неё, последнее — не меньше чем на 0,2 °C (0,36 °F).",
+    },
     bbtProbableOvulationLabel: "Вероятная овуляция",
     bbtExcludedOutOfRange: "вне диапазона проверки",
     bbtExcludedDisturbed: "болезнь, сбой сна или алкоголь",
@@ -1550,6 +1570,11 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtCaption:
       "La TBC aparece solo cuando la registras. Las lecturas siguen siendo locales y se muestran solo para el ciclo actual.",
     bbtCoverlineLabel: "Línea de cobertura",
+    bbtShiftRule: {
+      standard: "Ascenso confirmado por la regla estándar: tres lecturas por encima de la línea de cobertura, la tercera al menos 0,2 °C (0,36 °F) por encima.",
+      fourth_reading: "Ascenso confirmado por la excepción de la cuarta lectura: la tercera quedó a menos de 0,2 °C (0,36 °F) de la línea de cobertura y una cuarta lectura por encima confirmó el ascenso.",
+      one_dip: "Ascenso confirmado por la excepción de un descenso: una lectura dentro del ascenso quedó en la línea de cobertura o por debajo y no se contó; las siguientes siguieron por encima, la última al menos 0,2 °C (0,36 °F).",
+    },
     bbtProbableOvulationLabel: "Ovulación probable",
     bbtExcludedOutOfRange: "fuera del rango de análisis",
     bbtExcludedDisturbed: "enfermedad, sueño alterado o alcohol",
@@ -1889,6 +1914,11 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtCaption:
       "La BBT appare solo quando la registri. Le rilevazioni restano locali e sono mostrate solo per il ciclo corrente.",
     bbtCoverlineLabel: "Linea di copertura",
+    bbtShiftRule: {
+      standard: "Rialzo confermato dalla regola di base: tre misurazioni sopra la linea di copertura, la terza di almeno 0,2 °C (0,36 °F).",
+      fourth_reading: "Rialzo confermato dall'eccezione della quarta misurazione: la terza superava la linea di copertura di meno di 0,2 °C (0,36 °F) e una quarta misurazione sopra di essa ha confermato il rialzo.",
+      one_dip: "Rialzo confermato dall'eccezione di un calo: una misurazione durante il rialzo è scesa sulla linea di copertura o sotto e non è stata contata; le successive sono rimaste sopra, l'ultima di almeno 0,2 °C (0,36 °F).",
+    },
     bbtProbableOvulationLabel: "Probabile ovulazione",
     bbtExcludedOutOfRange: "fuori dall'intervallo di analisi",
     bbtExcludedDisturbed: "malattia, disturbi del sonno o alcol",

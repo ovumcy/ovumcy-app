@@ -109,6 +109,11 @@ export function StatsOverviewTrendSections({
                   {viewData.bbtTrend.probableOvulationLabel}
                 </Text>
               ) : null}
+              {viewData.bbtTrend.shiftRuleNote ? (
+                <Text style={styles.helperText} testID="stats-bbt-shift-rule">
+                  {viewData.bbtTrend.shiftRuleNote}
+                </Text>
+              ) : null}
               {viewData.bbtTrend.excludedNote ? (
                 <Text
                   style={styles.helperText}

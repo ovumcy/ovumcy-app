@@ -12,12 +12,22 @@ import {
 // (internal/services/cycle_signals.go): the sliding coverline is the MAX of the
 // 6 immediately preceding undisturbed recorded temperatures; a shift is 3
 // calendar-consecutive recorded days, the first two strictly above the
-// coverline and the third at least the third-day margin above it. Max, not
-// mean, so ordinary follicular noise cannot slip past. See
-// docs/cycle-prediction.md.
+// coverline and the third at least the third-day margin above it, or one of
+// the two four-day exceptions (detectSustainedThermalShift). Max, not mean, so
+// ordinary follicular noise cannot slip past. See docs/cycle-prediction.md.
 const BBT_COVERLINE_WINDOW = 6;
 const BBT_ELEVATED_STREAK_DAYS = 3;
 const BBT_THIRD_DAY_MARGIN_CELSIUS = 0.2;
+
+// Which rule confirmed a shift (ovumcy-web WEB-578 BBTShiftRule*). The two
+// exceptions are the published symptothermal ones and never combine; each needs
+// a fourth calendar-consecutive recorded day after the first elevated one.
+//   standard: days 1–3 above the coverline, day 3 at least the margin above.
+//   fourth_reading: days 1–3 above, day 3 short of the margin, day 4 above.
+//   one_dip: day 1 above; exactly one of days 2–3 at or below the coverline
+//     (not counted), the other above; day 4 at least the margin above.
+export type BBTShiftRule = "standard" | "fourth_reading" | "one_dip";
+const BBT_EXCEPTION_STREAK_DAYS = BBT_ELEVATED_STREAK_DAYS + 1;
 
 // Cycle factors that distort basal temperature independently of ovulation and
 // remove a day from the detection series entirely: a fever, short-sleep or
@@ -77,8 +87,11 @@ export type SustainedThermalShift = {
   // Sliding coverline in effect for the detected shift: the MAX of the 6
   // immediately preceding undisturbed recorded temperatures (Celsius).
   coverline: number;
-  // Average rise of the 3-day elevated streak above the coverline (Celsius).
+  // Average rise above the coverline of the readings the confirming rule
+  // counted (Celsius): days 1–3 (standard), 1–4 (fourth_reading), or day 1, the
+  // undipped one of days 2–3 and day 4 (one_dip).
   rise: number;
+  rule: BBTShiftRule;
   // Total undisturbed in-cycle BBT points considered.
   sampleCount: number;
 };
@@ -132,84 +145,111 @@ function calendarDaysApart(from: LocalDateISO, to: LocalDateISO): number {
 
 // Canonical "3-over-6" thermal-shift detector — the single source of truth for
 // the calendar's observed-ovulation marker (via inferBBTOvulationDate), the
-// premium advanced-fertility thermal-shift panel, and the doctor PDF. Returns
-// the first elevated cycle day and the coverline in effect; ovulation itself is
-// the day before (inferBBTOvulationDate).
+// premium advanced-fertility thermal-shift panel, the stats chart, and the
+// doctor PDF. Returns the first elevated cycle day, the coverline in effect and
+// the rule that confirmed the shift; ovulation itself is the day before
+// (inferBBTOvulationDate).
 //
 // The first candidate first-elevated day is the 7th recorded day: a full
 // 6-value coverline window must precede it, and a 3-day elevated streak must
 // follow, so at least 9 undisturbed recorded days are required for any shift.
+// Candidates run in cycle-day order and the first that any rule confirms wins,
+// standard rule first at the same candidate, so an exception at an earlier
+// candidate moves the shift earlier (ovumcy-web detectBBTShift).
 export function detectSustainedThermalShift(
   records: readonly DayLogRecord[],
   cycleStartDate: LocalDateISO,
   cycleEndDate?: LocalDateISO,
 ): SustainedThermalShift | null {
   const points = collectCycleBBTPoints(records, cycleStartDate, cycleEndDate);
+  const cycleDays = points.map((point) =>
+    calendarDaysApart(cycleStartDate, point.date),
+  );
+  // Threshold checks run in stored units, where adding the margin is exact (in
+  // floats 36.2 + 0.2 lands above 36.4).
+  const units = points.map((point) => bbtStoredUnits(point.bbt));
+  const marginUnits = bbtStoredUnits(BBT_THIRD_DAY_MARGIN_CELSIUS);
 
   for (
     let index = BBT_COVERLINE_WINDOW;
     index + BBT_ELEVATED_STREAK_DAYS - 1 < points.length;
     index += 1
   ) {
-    const dayOne = points[index];
-    const dayTwo = points[index + 1];
-    const dayThree = points[index + 2];
-    /* istanbul ignore next -- unreachable: the loop bound guarantees index+2 is
-       an in-range index of the dense points array, so all three are defined;
-       the guard exists only to satisfy noUncheckedIndexedAccess. */
-    if (!dayOne || !dayTwo || !dayThree) {
-      continue;
-    }
-
-    // The elevated streak must fall on strictly consecutive calendar days, so
+    // Every counted day must fall on a strictly consecutive calendar day, so
     // sparse logging cannot fabricate a shift from an isolated spike.
-    if (
-      calendarDaysApart(dayOne.date, dayTwo.date) !== 1 ||
-      calendarDaysApart(dayTwo.date, dayThree.date) !== 1
+    let run = 1;
+    while (
+      run < BBT_EXCEPTION_STREAK_DAYS &&
+      index + run < points.length &&
+      valueAt(cycleDays, index + run) === valueAt(cycleDays, index) + run
     ) {
+      run += 1;
+    }
+    if (run < BBT_ELEVATED_STREAK_DAYS) {
       continue;
     }
 
     // Sliding coverline = MAX of the 6 immediately preceding recorded temps.
-    /* istanbul ignore next -- the ?./?? fallbacks are unreachable: index >=
-       BBT_COVERLINE_WINDOW keeps this index in range of the dense array and
-       collectCycleBBTPoints only admits bbt > 0, so neither the optional chain
-       nor the ?? 0 ever fires; both are compiler-only (noUncheckedIndexedAccess). */
-    let coverline = points[index - BBT_COVERLINE_WINDOW]?.bbt ?? 0;
+    let coverlineIndex = index - BBT_COVERLINE_WINDOW;
     for (
-      let windowIndex = index - BBT_COVERLINE_WINDOW + 1;
+      let windowIndex = coverlineIndex + 1;
       windowIndex < index;
       windowIndex += 1
     ) {
-      /* istanbul ignore next -- windowIndex stays within [index-5, index-1],
-         all in-range indices of the dense array whose bbt is > 0, so the ?./??
-         fallbacks never fire (compiler-only, noUncheckedIndexedAccess). */
-      const value = points[windowIndex]?.bbt ?? 0;
-      if (value > coverline) {
-        coverline = value;
+      if (valueAt(units, windowIndex) > valueAt(units, coverlineIndex)) {
+        coverlineIndex = windowIndex;
       }
     }
+    const coverlineUnits = valueAt(units, coverlineIndex);
+    const above = (offset: number): boolean =>
+      valueAt(units, index + offset) > coverlineUnits;
+    const clears = (offset: number): boolean =>
+      valueAt(units, index + offset) >= coverlineUnits + marginUnits;
 
-    // First two elevated days strictly above the coverline; the third at least
-    // the third-day margin above it.
-    if (dayOne.bbt <= coverline || dayTwo.bbt <= coverline) {
+    if (!above(0)) {
       continue;
     }
-    if (dayThree.bbt < coverline + BBT_THIRD_DAY_MARGIN_CELSIUS) {
+    let counted: readonly number[];
+    let rule: BBTShiftRule;
+    if (above(1) && clears(2)) {
+      rule = "standard";
+      counted = [0, 1, 2];
+    } else if (run < BBT_EXCEPTION_STREAK_DAYS) {
+      continue;
+    } else if (above(1) && above(2) && above(3)) {
+      rule = "fourth_reading";
+      counted = [0, 1, 2, 3];
+    } else if (above(1) !== above(2) && clears(3)) {
+      rule = "one_dip";
+      counted = [0, above(1) ? 1 : 2, 3];
+    } else {
       continue;
     }
 
-    const streakAverage =
-      (dayOne.bbt + dayTwo.bbt + dayThree.bbt) / BBT_ELEVATED_STREAK_DAYS;
+    const coverline = coverlineUnits / BBT_STORED_SCALE;
+    const countedTotal = counted.reduce(
+      (total, offset) => total + valueAt(units, index + offset),
+      0,
+    );
     return {
-      shiftStartDate: dayOne.date,
+      /* istanbul ignore next -- index is inside the loop bound */
+      shiftStartDate: points[index]?.date ?? cycleStartDate,
       coverline,
-      rise: streakAverage - coverline,
+      rise: countedTotal / counted.length / BBT_STORED_SCALE - coverline,
+      rule,
       sampleCount: points.length,
     };
   }
 
   return null;
+}
+
+// noUncheckedIndexedAccess: the detector only indexes inside its loop bounds.
+// A missing value is NaN, which fails every comparison, so the fallback could
+// only ever withhold a shift, never confirm one.
+function valueAt(values: readonly number[], index: number): number {
+  /* istanbul ignore next -- compiler-only fallback; every caller is in range */
+  return values[index] ?? Number.NaN;
 }
 
 export function inferBBTOvulationDate(
