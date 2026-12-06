@@ -46,7 +46,7 @@
     "version": "1.0.0",
     "android": {
       "package": "app.ovumcy.mobile",
-      "versionCode": 5,
+      "versionCode": 6,
       "allowBackup": false,
       "permissions": [
         "com.android.vending.BILLING"
