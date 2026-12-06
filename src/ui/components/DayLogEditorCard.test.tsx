@@ -156,6 +156,10 @@ describe("DayLogEditorCard BBT measurement details", () => {
     expect(screen.queryByTestId("day-log-bbt-details")).toBeNull();
     expect(latest).not.toHaveProperty("bbtTime");
     expect(latest).not.toHaveProperty("newThermometer");
+
+    // A new reading starts without the cleared one's time, in the field too.
+    await fireEvent.changeText(bbtInput(), "36.6");
+    expect(timeInput().props.value).toBe("");
   });
 
   it("shows the stored time of the day it is on, and of the next day after a change", async () => {

@@ -133,10 +133,13 @@ export function DayLogEditorCard({
     onPatch({ bbt: celsius });
   }
 
-  const [bbtTimeKey, setBbtTimeKey] = useState(record.date);
+  // Keyed to the reading's presence too: clearing the reading clears the
+  // stored time, so retyping one must not show the old text.
+  const nextBbtTimeKey = `${record.date}:${record.bbt > 0}`;
+  const [bbtTimeKey, setBbtTimeKey] = useState(nextBbtTimeKey);
   const [bbtTimeText, setBbtTimeText] = useState(record.bbtTime ?? "");
-  if (record.date !== bbtTimeKey) {
-    setBbtTimeKey(record.date);
+  if (nextBbtTimeKey !== bbtTimeKey) {
+    setBbtTimeKey(nextBbtTimeKey);
     setBbtTimeText(record.bbtTime ?? "");
   }
 
