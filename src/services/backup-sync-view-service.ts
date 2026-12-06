@@ -378,8 +378,8 @@ type ManagedPlanStatus = "unknown" | "inactive" | "active";
 
 // What the plan step offers a subscriber whose plan Google Play bills:
 // "fix_payment" while Google Play could not take the payment, whatever the
-// plan status; otherwise, for an active plan only, "switch_to_yearly" (with
-// "Manage subscription") for a monthly plan and "manage" alone for any other.
+// plan status; otherwise "switch_to_yearly" (with "Manage subscription") for an
+// active monthly Play plan and "manage" alone for any other managed session.
 // Every managed session gets at least the plain "Manage subscription" link
 // (Play policy); only a live answer unlocks the switch or the payment fix.
 // The link grants nothing.
