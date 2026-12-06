@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { getStatsCopy } from "../i18n/stats-copy";
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
 import type { CompletedCycleSummary } from "../models/stats";
@@ -224,6 +225,24 @@ describe("buildStatsViewData sex activity section", () => {
 
     const fr = buildStatsViewData(profile(), records, createDefaultSymptomRecords(), NOW, "fr").sexActivity?.insight;
     expect(fr?.buckets[0]?.splitLabel).toBe("Protégé : 2 · Non protégé : 1");
+  });
+
+  it("words singular and plural counts and the open bucket in every interface language", () => {
+    for (const locale of ["en", "de", "es", "fr", "it", "ru"]) {
+      const copy = getStatsCopy(locale);
+      expect(copy.sexActivitySummary(1)).toMatch(/^1 /);
+      expect(copy.sexActivitySummary(5)).toMatch(/^5 /);
+      expect(copy.sexActivitySummary(1)).not.toBe(copy.sexActivitySummary(5).replace(/^5/, "1"));
+      expect(copy.sexActivityBucketDays(1)).toMatch(/^1 /);
+      expect(copy.sexActivityBucketDays(5)).toMatch(/^5 /);
+      expect(copy.sexActivityDaysOpen(29)).toContain("29");
+      expect(copy.sexActivityDaysRange(1, 7)).toMatch(/1–7/);
+      expect(copy.sexActivityCycles(3)).toContain("3");
+      expect(copy.sexActivitySplit("P", 2, "U", 1)).toMatch(/^P ?: 2 · U ?: 1$/);
+      expect(copy.sexActivityNote.length).toBeGreaterThan(0);
+    }
+    expect(getStatsCopy("ru").sexActivityBucketDays(2)).toBe("2 дня");
+    expect(getStatsCopy("de").sexActivityDaysOpen(29)).toBe("Ab Tag 29");
   });
 
   it("has copy in every interface language", () => {
