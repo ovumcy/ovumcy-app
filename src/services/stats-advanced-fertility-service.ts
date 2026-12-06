@@ -205,8 +205,8 @@ function buildObservedLutealConsistency(
 
 // Thermal-shift detection reuses the canonical "3-over-6" primitive (review 1.2
 // / 1.5): a sliding coverline (MAX of the 6 preceding undisturbed temps) plus a
-// 3-day elevated streak clearing the third-day margin, exactly as the calendar
-// marker. A confirmed shift requires the full coverline window; below that the
+// streak confirmed by the standard rule or a four-day exception, exactly as the
+// calendar marker. A confirmed shift requires the full coverline window; below that the
 // primitive returns null and no "confirmed"/"building" state is emitted.
 // cycleEndDate is exclusive; pass undefined for the open-ended current cycle.
 function detectThermalShift(
@@ -225,8 +225,8 @@ function detectThermalShift(
 function toThermalShiftSummary(
   shift: SustainedThermalShift,
 ): StatsThermalShiftSummary {
-  // The detector only emits shifts whose third day clears the coverline by the
-  // third-day margin, so every sustained shift is a confirmed shift. The
+  // The detector only emits shifts one of its rules confirmed, so every
+  // sustained shift is a confirmed shift. The
   // "building" tier in the union type is retained for consumers (e.g.
   // cycle-history-service) but is structurally unreachable here per the
   // no-dead-code rule.
