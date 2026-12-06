@@ -92,6 +92,10 @@ export type SustainedThermalShift = {
   // undipped one of days 2–3 and day 4 (one_dip).
   rise: number;
   rule: BBTShiftRule;
+  // Detection readings from the first elevated day on strictly above the
+  // coverline (ovumcy-web ConfirmedTemperatureShift.ReadingsAboveCoverline): a
+  // dip at or below it is not counted.
+  readingsAboveCoverline: number;
   // Total undisturbed in-cycle BBT points considered.
   sampleCount: number;
 };
@@ -239,6 +243,9 @@ export function detectSustainedThermalShift(
       coverline,
       rise: countedTotal / counted.length / BBT_STORED_SCALE - coverline,
       rule,
+      readingsAboveCoverline: units
+        .slice(index)
+        .filter((value) => value > coverlineUnits).length,
       sampleCount: points.length,
     };
   }
@@ -264,10 +271,12 @@ export function inferBBTOvulationDate(
     cycleStartDate,
     cycleEndDate,
   );
-  if (!shift) {
-    return null;
-  }
+  return shift ? ovulationDateForShift(shift) : null;
+}
 
+export function ovulationDateForShift(
+  shift: Pick<SustainedThermalShift, "shiftStartDate">,
+): LocalDateISO {
   // Ovulation precedes the sustained thermal shift: basal temperature rises the
   // day after ovulation, so the estimate is the calendar day before the first
   // elevated day. The detector requires a full 6-value coverline window, so the

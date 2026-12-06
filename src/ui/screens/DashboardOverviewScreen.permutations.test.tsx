@@ -352,4 +352,36 @@ describe("DashboardOverviewScreen permutations", () => {
       screen.getByTestId("dashboard-pregnancy-entry-card-title"),
     ).toBeTruthy();
   });
+
+  it("renders the temperature-shift banner beside its qualifier, above the disclaimer", async () => {
+    const state = await loadDashboardScreenState(createLocalAppStorageMock(), NOW, "en");
+    const viewData = {
+      ...state.viewData,
+      temperatureShiftBanner: {
+        summary: "Temperature shift confirmed.",
+        qualifier: "An after-the-fact estimate.",
+      },
+    };
+
+    await render(
+      <AppPreferencesTestProvider languageOverride="en">
+        <DashboardOverviewScreen {...baseProps(state)} viewData={viewData} />
+      </AppPreferencesTestProvider>,
+    );
+
+    const banner = screen.getByTestId("dashboard-temperature-shift");
+    expect(banner).toHaveTextContent(
+      "Temperature shift confirmed. An after-the-fact estimate.",
+    );
+    expect(
+      screen.getByTestId("dashboard-temperature-shift-qualifier"),
+    ).toHaveTextContent("An after-the-fact estimate.");
+    const order = screen
+      .getAllByTestId(/^dashboard-(temperature-shift|prediction-disclaimer)$/)
+      .map((node) => node.props.testID as string);
+    expect(order).toEqual([
+      "dashboard-temperature-shift",
+      "dashboard-prediction-disclaimer",
+    ]);
+  });
 });

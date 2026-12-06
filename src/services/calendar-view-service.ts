@@ -41,6 +41,7 @@ import {
   formatLocalDate,
   parseLocalDate,
 } from "./profile-settings-policy";
+import { resolveConfirmedCurrentCycleShift } from "./confirmed-current-cycle-shift";
 import { filterKnownSymptomIDs } from "./symptom-policy";
 import {
   buildCalendarPredictionNotice,
@@ -735,6 +736,20 @@ function buildCalendarPredictionMaps(
   const fertilityPeak = new Set<string>();
   const ovulation = new Set<string>();
   const tentativeOvulation = new Set<string>();
+  // The one gate shared with the dashboard's temperature-shift banner.
+  const appendConfirmedOvulation = () => {
+    const confirmed = resolveConfirmedCurrentCycleShift({
+      profile,
+      projection,
+      completedCycleCount: history.completedCycleCount,
+      records,
+      today,
+      suppressPredictions,
+    });
+    if (confirmed) {
+      ovulation.add(confirmed.ovulationDate);
+    }
+  };
 
   // Same empty-maps treatment as today's pause: no predicted/pre_fertile/
   // fertility_*/ovulation/ovulation_tentative states. Logged facts (period
@@ -768,14 +783,7 @@ function buildCalendarPredictionMaps(
       projection.awaitingIrregularHistory) &&
     anchorDate
   ) {
-    appendConfirmedCurrentCycleOvulationAfterFirstCycle(
-      profile,
-      history,
-      anchorDate,
-      records,
-      today,
-      ovulation,
-    );
+    appendConfirmedOvulation();
     return {
       predictedPeriod,
       preFertile,
@@ -820,14 +828,7 @@ function buildCalendarPredictionMaps(
         profile.trackBBT,
       );
     }
-    appendConfirmedCurrentCycleOvulationAfterFirstCycle(
-      profile,
-      history,
-      anchorDate,
-      records,
-      today,
-      ovulation,
-    );
+    appendConfirmedOvulation();
     return {
       predictedPeriod,
       preFertile,
@@ -910,16 +911,7 @@ function buildCalendarPredictionMaps(
   }
 
   if (fertilitySuppressed) {
-    if (projection.cycleAnchorDate) {
-      appendConfirmedCurrentCycleOvulationAfterFirstCycle(
-        profile,
-        history,
-        projection.cycleAnchorDate,
-        records,
-        today,
-        ovulation,
-      );
-    }
+    appendConfirmedOvulation();
   } else {
     applyCurrentCycleBBTSignal(
       profile,
@@ -976,53 +968,6 @@ function applyCurrentCycleBBTSignal(
 
   ovulation.delete(projection.ovulationDate);
   tentativeOvulation.add(projection.ovulationDate);
-}
-
-// Web ConfirmedOvulationWithheld: a confirmed day is an observation, so it
-// outlives the overdue gate, the stale band and the completed-cycle floor, but
-// not the first-cycle floor (no completed cycle at all).
-function appendConfirmedCurrentCycleOvulationAfterFirstCycle(
-  profile: ProfileRecord,
-  history: ReturnType<typeof buildCycleHistorySummary>,
-  anchorDate: string,
-  records: readonly DayLogRecord[],
-  today: Date,
-  ovulation: Set<string>,
-) {
-  if (history.completedCycleCount < 1) {
-    return;
-  }
-  appendConfirmedCurrentCycleOvulation(profile, anchorDate, records, today, ovulation);
-}
-
-/**
- * App analog of web's ConfirmedCurrentCycleOvulation under a suppressed
- * projection (calendar_days.go): the day before a sustained thermal shift in
- * the running cycle's own temperatures, read up to today. It is an
- * observation, so it survives the stale band and the overdue gate; no window
- * or band comes with it.
- */
-function appendConfirmedCurrentCycleOvulation(
-  profile: ProfileRecord,
-  anchorDate: string,
-  records: readonly DayLogRecord[],
-  today: Date,
-  ovulation: Set<string>,
-) {
-  if (!profile.trackBBT) {
-    return;
-  }
-  // Past the cycle length the anchor always lies before today.
-  const todayValue = formatLocalDate(today);
-  const recordsUpToToday = records.filter((record) => record.date <= todayValue);
-  const confirmed = inferBBTOvulationDate(
-    recordsUpToToday,
-    anchorDate,
-    formatLocalDate(addDays(today, 1)),
-  );
-  if (confirmed) {
-    ovulation.add(confirmed);
-  }
 }
 
 /**

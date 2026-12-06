@@ -41,6 +41,7 @@ import {
   buildPredictionExplanation,
   isPausedTestConcluded,
 } from "./prediction-explanation-service";
+import { resolveConfirmedCurrentCycleShift } from "./confirmed-current-cycle-shift";
 import { filterKnownSymptomIDs } from "./symptom-policy";
 import {
   diffLocalDays,
@@ -137,6 +138,10 @@ export type DashboardViewData = {
   // owner's own-device surface (web gates on {{if .IsOwner}}; the partner shared
   // view is a separate screen and never reuses this view-data).
   predictionDisclaimer: string;
+  // Web dashboard.temperature_shift_* (WEB-578): describes a confirmed thermal
+  // shift after the fact, never a fertility status. Present exactly where the
+  // calendar names the confirmed ovulation day (resolveConfirmedCurrentCycleShift).
+  temperatureShiftBanner?: { summary: string; qualifier: string };
   advancedFertilitySummary?: CurrentCycleAdvancedFertilitySummaryViewData;
   darkThemeToggleLabel: string;
   quickActionsTitle: string;
@@ -504,6 +509,18 @@ export function buildDashboardViewData(
           locale,
         )
       : null;
+  // A birth with no cycle start since may leave the anchor before the
+  // pregnancy, so the running cycle has no temperatures of its own yet.
+  const confirmedShift = postpartumAwaitingCycle
+    ? null
+    : resolveConfirmedCurrentCycleShift({
+        profile,
+        projection: projectedCycle,
+        completedCycleCount: history.completedCycleCount,
+        records: historyRecords,
+        today,
+        suppressPredictions,
+      });
 
   return {
     mode: pregnancySection.mode,
@@ -555,6 +572,18 @@ export function buildDashboardViewData(
           ? dashboardCopy.pregnancyConcludedPausedHint
           : buildPredictionExplanation(profile, projectedCycle, locale),
     predictionDisclaimer: dashboardCopy.predictionDisclaimer,
+    ...(confirmedShift
+      ? {
+          temperatureShiftBanner: {
+            summary: `${dashboardCopy.temperatureShiftConfirmed(
+              formatDisplayDate(confirmedShift.firstHighDate, locale),
+            )} ${dashboardCopy.temperatureShiftReadingsAbove(
+              confirmedShift.readingsAboveCoverline,
+            )}`,
+            qualifier: dashboardCopy.temperatureShiftQualifier,
+          },
+        }
+      : {}),
     ...(advancedFertilitySummary ? { advancedFertilitySummary } : {}),
     darkThemeToggleLabel: dashboardCopy.darkThemeToggle,
     quickActionsTitle: dashboardCopy.quickActionsTitle,
