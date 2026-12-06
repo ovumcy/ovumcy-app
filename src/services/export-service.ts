@@ -373,7 +373,7 @@ export async function buildLocalExportArtifact(
             now,
           )
         : format === "cycles"
-          ? buildCycleSummariesCSVArtifact(cycleSummaries ?? [], now)
+          ? buildCycleSummariesCSVArtifact(cycleSummaries!, now)
           : format === "csv"
           ? buildCSVArtifact(
               profile,

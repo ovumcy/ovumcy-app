@@ -195,6 +195,7 @@ export function SettingsExportSection({
           <BinaryToggleCard
             compact
             description={viewData.includeCyclesHint}
+            disabled={isExporting}
             label={viewData.includeCyclesLabel}
             onValueChange={onIncludeCyclesChange}
             testID="settings-export-include-cycles-toggle"
