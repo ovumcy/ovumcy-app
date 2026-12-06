@@ -197,6 +197,13 @@ describe("stats cycle history (ovumcy-web WEB-587 part 1)", () => {
       today,
     ],
     ["an active pregnancy record", {}, [], { suppressPredictions: true }, today],
+    [
+      "a birth with no cycle start since",
+      {},
+      [],
+      { postpartumBirthDate: "2026-03-16" },
+      today,
+    ],
     ["unpredictable mode", { unpredictableCycle: true }, [], {}, today],
     ["the overdue gate", {}, [], {}, new Date(2026, 4, 10)],
   ])(
