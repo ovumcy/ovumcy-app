@@ -1,30 +1,30 @@
 {
   "$comment": "Compatibility lock for the four Ovumcy repos. Records the peer commit SHAs that this ovumcy-app checkout's cross-repo contracts (scripts/check-cross-repo-contracts.mjs) were validated against, so 'these four SHAs are known-compatible' is explicit instead of implicit. Validate a workspace with `node scripts/check-cross-repo-contracts.mjs --validate-manifest` (needs local sibling checkouts, or set OVUMCY_PEER_ROOT). Peers are pinned EXACTLY; ovumcy-app is pinned by ancestry (its HEAD must be at or after the recorded base, so ongoing app work on the same line still validates). CI runs `--check-manifest-refs`, which verifies this file's shape and that every recorded branch/commit pair still resolves in its repo; it deliberately does not require a pin to be current, so refreshing stays a decision. Refresh the peer SHAs when the contracts are re-validated against newer peer commits. See docs/cross-repo-contracts.md.",
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28",
+  "generatedAt": "2026-12-06",
   "repos": {
     "ovumcy-app": {
       "role": "RN/Expo client (contract checker + manifest live here)",
       "branch": "main",
-      "commit": "62f8363745366065423c213add52f3325ee595c6",
+      "commit": "46d5c30739f70a8097a23c6105baabed83150f23",
       "pin": "ancestor"
     },
     "ovumcy-web": {
       "role": "Go free-tier parity reference (cycle prediction + observed-ovulation authority)",
       "branch": "main",
-      "commit": "e3ac4545b3c7aafc7e0d59a167375f09a2e98906",
+      "commit": "db4fcaab173db74b8819102e9347269b8b603959",
       "pin": "exact"
     },
     "ovumcy-managed": {
       "role": "Go managed cloud (accounts/billing/entitlement/partner routes)",
       "branch": "main",
-      "commit": "b150d69e64a86a1774d0d36aa13c4be9408710f8",
+      "commit": "1fa991d3d8a4c7e5d7f2cc09f0d7f08e312dad0a",
       "pin": "exact"
     },
     "ovumcy-sync-community": {
       "role": "Go zero-knowledge sync transport",
       "branch": "main",
-      "commit": "97cecaefe35e57f9caa28c2895750657a3876f51",
+      "commit": "4a3e3d60d45d9ca2f855e586890974bd59321fd7",
       "pin": "exact"
     }
   }
