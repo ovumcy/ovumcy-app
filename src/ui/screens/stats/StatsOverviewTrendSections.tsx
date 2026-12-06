@@ -143,6 +143,17 @@ export function StatsOverviewTrendSections({
                   {viewData.bbtTrend.shiftRuleNote}
                 </Text>
               ) : null}
+              {viewData.bbtTrend.points.map((point) =>
+                point.measurementNote ? (
+                  <Text
+                    key={point.key}
+                    style={styles.helperText}
+                    testID={`stats-bbt-measurement-note-${point.key}`}
+                  >
+                    {`${point.label}: ${point.measurementNote}`}
+                  </Text>
+                ) : null,
+              )}
               {viewData.bbtTrend.excludedNote ? (
                 <Text
                   style={styles.helperText}
@@ -237,6 +248,7 @@ function buildChartAccessibilityLabel(
     value: number;
     excludedReason?: string | null;
     previousValue?: number | null;
+    measurementNote?: string | null;
   }[],
   valueSuffix: string,
   baselineValue?: number | null,
@@ -247,9 +259,12 @@ function buildChartAccessibilityLabel(
     points.length > 0
       ? points
           .map((point) => {
-            const reading = point.excludedReason
+            const value = point.excludedReason
               ? `${point.label}: [${point.value}${valueSuffix}] (${point.excludedReason})`
               : `${point.label}: ${point.value}${valueSuffix}`;
+            const reading = point.measurementNote
+              ? `${value} (${point.measurementNote})`
+              : value;
             return point.previousValue !== null &&
               point.previousValue !== undefined &&
               previousLabel

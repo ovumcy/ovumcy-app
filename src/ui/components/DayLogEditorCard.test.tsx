@@ -91,6 +91,90 @@ describe("DayLogEditorCard BBT exclusion toggle", () => {
   });
 });
 
+// Web TestNormalizeDayEntryInputKeepsTheDetailsOnlyBesideAReading, editor
+// side: the details sit behind their own setting, appear once a reading is
+// typed, and leave with the reading.
+describe("DayLogEditorCard BBT measurement details", () => {
+  function DetailsHarness({
+    onRecord,
+    trackBBTDetails,
+  }: {
+    onRecord: (record: DayLogRecord) => void;
+    trackBBTDetails: boolean;
+  }) {
+    const viewData = buildDayLogEditorViewData(
+      { ...createDefaultProfileRecord(), trackBBT: true, trackBBTDetails },
+      "2026-05-31",
+      createDefaultSymptomRecords(),
+    );
+    const [record, setRecord] = useState(createEmptyDayLogRecord("2026-05-31"));
+    onRecord(record);
+    return (
+      <DayLogEditorCard
+        entryExists={false}
+        isSaving={false}
+        record={record}
+        statusMessage=""
+        viewData={viewData}
+        onPatch={(updates) =>
+          setRecord((current) => buildNextDayLogRecordPatch(current, updates))
+        }
+        onSave={jest.fn()}
+      />
+    );
+  }
+
+  it("records time, site and a new thermometer beside a reading and clears them with it", async () => {
+    let latest = createEmptyDayLogRecord("2026-05-31");
+    await render(<DetailsHarness onRecord={(record) => (latest = record)} trackBBTDetails />);
+    const timeInput = () => screen.getByTestId("day-log-bbt-time-input");
+
+    expect(screen.queryByTestId("day-log-bbt-details")).toBeNull();
+    await fireEvent.changeText(bbtInput(), "36.5");
+    expect(screen.getByText("Measured at")).toBeTruthy();
+    expect(screen.getByText("Measured where")).toBeTruthy();
+
+    await fireEvent.changeText(timeInput(), "6:4");
+    expect(timeInput().props.value).toBe("6:4");
+    expect(latest).not.toHaveProperty("bbtTime");
+    await fireEvent.changeText(timeInput(), "6:45x");
+    expect(timeInput().props.value).toBe("6:45");
+    expect(latest.bbtTime).toBe("06:45");
+    await fireEvent(timeInput(), "blur");
+    expect(timeInput().props.value).toBe("06:45");
+
+    await fireEvent.press(screen.getByTestId("day-log-bbt-site-axillary"));
+    expect(latest.bbtSite).toBe("axillary");
+    await fireEvent.press(screen.getByTestId("day-log-new-thermometer-toggle"));
+    expect(latest.newThermometer).toBe(true);
+    await fireEvent.press(screen.getByTestId("day-log-bbt-site-none"));
+    expect(latest).not.toHaveProperty("bbtSite");
+
+    await fireEvent.changeText(bbtInput(), "");
+    expect(screen.queryByTestId("day-log-bbt-details")).toBeNull();
+    expect(latest).not.toHaveProperty("bbtTime");
+    expect(latest).not.toHaveProperty("newThermometer");
+  });
+
+  it("shows the stored time of the day it is on, and of the next day after a change", async () => {
+    const profileOverrides = { trackBBT: true, trackBBTDetails: true };
+    const { rerenderWith } = await renderCard({
+      profileOverrides,
+      record: { bbt: 36.5, bbtTime: "06:45" },
+    });
+    expect(screen.getByTestId("day-log-bbt-time-input").props.value).toBe("06:45");
+
+    await rerenderWith({ date: "2026-06-01", profileOverrides, record: { bbt: 36.6 } });
+    expect(screen.getByTestId("day-log-bbt-time-input").props.value).toBe("");
+  });
+
+  it("shows no details while the setting is off", async () => {
+    await render(<DetailsHarness onRecord={() => undefined} trackBBTDetails={false} />);
+    await fireEvent.changeText(bbtInput(), "36.5");
+    expect(screen.queryByTestId("day-log-bbt-details")).toBeNull();
+  });
+});
+
 describe("DayLogEditorCard BBT input", () => {
   it("keeps the raw decimal text instead of reformatting it mid-edit", async () => {
     const { onPatch } = await renderBbtCard();

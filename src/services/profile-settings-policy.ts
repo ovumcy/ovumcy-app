@@ -181,6 +181,7 @@ export function sanitizeTrackingSettingsValues(
 ): TrackingSettingsValues {
   return {
     trackBBT: values.trackBBT,
+    trackBBTDetails: values.trackBBTDetails,
     temperatureUnit: normalizeTemperatureUnit(values.temperatureUnit),
     trackCervicalMucus: values.trackCervicalMucus,
     hideSexChip: values.hideSexChip,

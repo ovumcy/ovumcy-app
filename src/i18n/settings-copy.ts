@@ -75,6 +75,11 @@ const settingsCopyEn = {
       "Shows a basal body temperature field in dashboard and calendar entries.",
     trackBBTStateOn: "Currently visible in dashboard and calendar day editor.",
     trackBBTStateOff: "Currently hidden from new dashboard and calendar entries.",
+    trackBBTDetails: "Show BBT measurement details",
+    trackBBTDetailsHint:
+      "Adds the time of the reading, where it was taken and a new-thermometer marker beside the temperature. Shown while the BBT field is on.",
+    trackBBTDetailsStateOn: "Currently shown beside the temperature in the day editor.",
+    trackBBTDetailsStateOff: "Currently hidden. Details you already saved are kept.",
     trackCervicalMucus: "Show cervical mucus field",
     trackCervicalMucusHint:
       "Shows cervical mucus choices in dashboard and calendar entries.",
@@ -699,6 +704,11 @@ const settingsCopyDe: SettingsCopy = {
       "Derzeit im Dashboard und im Tageseditor des Kalenders sichtbar.",
     trackBBTStateOff:
       "Derzeit in neuen Dashboard- und Kalendereinträgen verborgen.",
+    trackBBTDetails: "Details zur Temperaturmessung anzeigen",
+    trackBBTDetailsHint:
+      "Ergänzt neben der Temperatur die Uhrzeit der Messung, den Messort und eine Markierung für ein neues Thermometer. Sichtbar, solange das BBT-Feld eingeschaltet ist.",
+    trackBBTDetailsStateOn: "Derzeit neben der Temperatur im Tageseditor sichtbar.",
+    trackBBTDetailsStateOff: "Derzeit verborgen. Bereits gespeicherte Angaben bleiben erhalten.",
     trackCervicalMucus: "Zervixschleim-Feld anzeigen",
     trackCervicalMucusHint:
       "Zeigt Auswahlmöglichkeiten für Zervixschleim in Dashboard- und Kalendereinträgen.",
@@ -1369,6 +1379,11 @@ const settingsCopyFr: SettingsCopy = {
       "Actuellement visible dans le tableau de bord et dans l'éditeur journalier du calendrier.",
     trackBBTStateOff:
       "Actuellement masqué dans les nouvelles entrées du tableau de bord et du calendrier.",
+    trackBBTDetails: "Afficher les détails de la mesure de température",
+    trackBBTDetailsHint:
+      "Ajoute à côté de la température l'heure de la mesure, le lieu de mesure et un repère pour un nouveau thermomètre. Affiché tant que le champ TB est activé.",
+    trackBBTDetailsStateOn: "Actuellement affiché à côté de la température dans l'éditeur du jour.",
+    trackBBTDetailsStateOff: "Actuellement masqué. Les détails déjà enregistrés sont conservés.",
     trackCervicalMucus: "Afficher le champ de glaire cervicale",
     trackCervicalMucusHint:
       "Affiche des choix de glaire cervicale dans le tableau de bord et les entrées du calendrier.",
@@ -2039,6 +2054,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Показывает поле базальной температуры на панели и в записях календаря.",
       trackBBTStateOn: "Сейчас видно на панели и в редакторе дня календаря.",
       trackBBTStateOff: "Сейчас скрыто из новых записей на панели и в календаре.",
+      trackBBTDetails: "Показывать подробности измерения температуры",
+      trackBBTDetailsHint:
+        "Добавляет рядом с температурой время измерения, место измерения и отметку о новом термометре. Видно, пока включено поле БТТ.",
+      trackBBTDetailsStateOn: "Сейчас видно рядом с температурой в редакторе дня.",
+      trackBBTDetailsStateOff: "Сейчас скрыто. Уже сохранённые подробности остаются.",
       trackCervicalMucus: "Показывать поле цервикальной слизи",
       trackCervicalMucusHint:
         "Показывает варианты цервикальной слизи на панели и в записях календаря.",
@@ -2670,6 +2690,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Muestra un campo de temperatura basal en el panel y en el calendario.",
       trackBBTStateOn: "Actualmente visible en el panel y en el editor diario del calendario.",
       trackBBTStateOff: "Actualmente oculto de las nuevas entradas del panel y del calendario.",
+      trackBBTDetails: "Mostrar detalles de la medición de temperatura",
+      trackBBTDetailsHint:
+        "Añade junto a la temperatura la hora de la medición, el lugar donde se midió y una marca de termómetro nuevo. Se muestra mientras el campo TBC está activado.",
+      trackBBTDetailsStateOn: "Actualmente visible junto a la temperatura en el editor del día.",
+      trackBBTDetailsStateOff: "Actualmente oculto. Los detalles ya guardados se conservan.",
       trackCervicalMucus: "Mostrar campo de moco cervical",
       trackCervicalMucusHint:
         "Muestra opciones de moco cervical en el panel y en el calendario.",
@@ -3311,6 +3336,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Mostra un campo temperatura basale nel cruscotto e nel calendario.",
       trackBBTStateOn: "Attualmente visibile nel cruscotto e nell'editor giornaliero del calendario.",
       trackBBTStateOff: "Attualmente nascosto dalle nuove voci del cruscotto e del calendario.",
+      trackBBTDetails: "Mostra i dettagli della rilevazione della temperatura",
+      trackBBTDetailsHint:
+        "Aggiunge accanto alla temperatura l'ora della rilevazione, il punto di rilevazione e un segno per un termometro nuovo. Visibile finché il campo BBT è attivo.",
+      trackBBTDetailsStateOn: "Attualmente visibile accanto alla temperatura nell'editor del giorno.",
+      trackBBTDetailsStateOff: "Attualmente nascosto. I dettagli già salvati restano.",
       trackCervicalMucus: "Mostra campo muco cervicale",
       trackCervicalMucusHint:
         "Mostra le opzioni per il muco cervicale nel cruscotto e nel calendario.",

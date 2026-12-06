@@ -14,6 +14,7 @@ import {
   STATS_FACTOR_CONTEXT_WINDOW_DAYS,
   STATS_MINIMUM_PHASE_INSIGHTS_CYCLES,
   type StatsComparisonKind,
+  type StatsBBTPoint,
   type StatsCycleProjection,
   type StatsHistoryStatement,
   type StatsPhase,
@@ -76,6 +77,7 @@ import {
   parseLocalDate,
 } from "./profile-settings-policy";
 import { localizeSymptomRecords } from "./symptom-presentation-service";
+import { buildBBTMeasurementNotes } from "./bbt-measurement-details";
 
 export type StatsTopCardViewData = {
   key: string;
@@ -295,6 +297,10 @@ export type StatsViewData = {
       // The previous completed cycle's reading on this point's cycle day, set
       // only while previousCycle is (ovumcy-web WEB-578 unit 6).
       previousValue: number | null;
+      // How the reading was taken, noted while the owner records the details
+      // (ovumcy-web WEB-578 unit 9): far from the usual time and/or a new
+      // thermometer. Display only: never an input to detection.
+      measurementNote: string | null;
     }[];
     // Explains the brackets, present only when a point is bracketed.
     excludedNote: string | null;
@@ -656,6 +662,10 @@ export function buildStatsViewData(
   const bbtSeries = suppressPredictions
     ? []
     : buildStatsBBTSeries(projection, records, now, locale);
+  const bbtMeasurementNotes =
+    profile.trackBBT && profile.trackBBTDetails === true
+      ? buildBBTMeasurementNoteLabels(bbtSeries, records, statsCopy)
+      : null;
   const bbtPreviousCycleValues = buildStatsBBTPreviousCycleValues(
     history,
     projection,
@@ -885,6 +895,7 @@ export function buildStatsViewData(
                 bbtPreviousCycleValues?.[index] ?? null,
                 profile.temperatureUnit,
               ),
+              measurementNote: bbtMeasurementNotes?.[index] ?? null,
               excludedReason:
                 point.exclusion === "out_of_range"
                   ? statsCopy.bbtExcludedOutOfRange
@@ -1008,6 +1019,29 @@ function buildBBTExcludedNote(
     format(MIN_DETECTION_BBT_CELSIUS),
     format(MAX_DETECTION_BBT_CELSIUS),
   );
+}
+
+// One label per charted reading (web stats table markers), null when the
+// reading carries neither note.
+function buildBBTMeasurementNoteLabels(
+  points: readonly StatsBBTPoint[],
+  records: readonly DayLogRecord[],
+  statsCopy: ReturnType<typeof getStatsCopy>,
+): (string | null)[] {
+  const recordsByDate = new Map(records.map((record) => [record.date, record]));
+  const notes = buildBBTMeasurementNotes(
+    // Every point is one of these records' readings.
+    points.map((point) => recordsByDate.get(point.key)!),
+  );
+  return notes.map((note) => {
+    const parts = [
+      ...(note.farFromUsual
+        ? [statsCopy.bbtFarFromUsual(note.farFromUsual.time, note.farFromUsual.usual)]
+        : []),
+      ...(note.newThermometer ? [statsCopy.bbtNewThermometer] : []),
+    ];
+    return parts.length > 0 ? parts.join("; ") : null;
+  });
 }
 
 function buildAdvancedInsightsSection(

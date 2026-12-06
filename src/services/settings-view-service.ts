@@ -105,6 +105,12 @@ export type SettingsViewData = {
       stateOn: string;
       stateOff: string;
     };
+    trackBBTDetails: {
+      label: string;
+      hint: string;
+      stateOn: string;
+      stateOff: string;
+    };
     trackCervicalMucus: {
       label: string;
       hint: string;
@@ -670,6 +676,12 @@ export function buildSettingsViewData(
         stateOn: settingsCopy.tracking.trackBBTStateOn,
         stateOff: settingsCopy.tracking.trackBBTStateOff,
       },
+      trackBBTDetails: {
+        label: settingsCopy.tracking.trackBBTDetails,
+        hint: settingsCopy.tracking.trackBBTDetailsHint,
+        stateOn: settingsCopy.tracking.trackBBTDetailsStateOn,
+        stateOff: settingsCopy.tracking.trackBBTDetailsStateOff,
+      },
       trackCervicalMucus: {
         label: settingsCopy.tracking.trackCervicalMucus,
         hint: settingsCopy.tracking.trackCervicalMucusHint,
@@ -1147,6 +1159,7 @@ export function createLoadedSettingsState(
     },
     trackingValues: {
       trackBBT: profile.trackBBT,
+      trackBBTDetails: profile.trackBBTDetails === true,
       temperatureUnit: profile.temperatureUnit,
       trackCervicalMucus: profile.trackCervicalMucus,
       hideSexChip: profile.hideSexChip,
@@ -1185,6 +1198,7 @@ export function extractPersistedTrackingValues(
 ): LoadedSettingsState["trackingValues"] {
   return {
     trackBBT: profile.trackBBT,
+    trackBBTDetails: profile.trackBBTDetails === true,
     temperatureUnit: profile.temperatureUnit,
     trackCervicalMucus: profile.trackCervicalMucus,
     hideSexChip: profile.hideSexChip,
@@ -1245,6 +1259,7 @@ export function areTrackingSettingsEqual(
 ): boolean {
   return (
     left.trackBBT === right.trackBBT &&
+    left.trackBBTDetails === right.trackBBTDetails &&
     left.temperatureUnit === right.temperatureUnit &&
     left.trackCervicalMucus === right.trackCervicalMucus &&
     left.hideSexChip === right.hideSexChip &&

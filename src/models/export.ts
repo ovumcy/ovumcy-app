@@ -104,6 +104,11 @@ export type ExportCSVRow = {
   // Only true beside a reading; serialized `Yes` or empty (web `BBT excluded`
   // writes Yes/No).
   bbtExcluded: boolean;
+  // Empty when not recorded and on a day without a reading (web writes the
+  // same; its New thermometer is Yes/No).
+  bbtTime: string;
+  bbtSite: string;
+  newThermometer: boolean;
   cycleNumber?: number;
   cycleDay?: number;
 };

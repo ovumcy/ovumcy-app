@@ -94,6 +94,9 @@ A `dayLogs` entry has the fields below. Enum values are lowercase strings, exact
 | `notes`                                      | string              | Free text, at most 2000 characters.                                                                                                     |
 | `weightKg`, `bpSystolic`, `bpDiastolic`      | number, optional    | Pregnancy-mode metrics; the key is absent when not logged.                                                                              |
 | `bbtExcluded`                                | boolean, optional   | `true` when the owner left that day's reading out of the temperature-shift check; the reading itself stays in `bbt`. Written only as `true` beside a reading, absent otherwise. Restore reads an absent value as counted and drops a `true` beside no reading, so a file written before it existed imports with every reading counted. The CSV column `BBT excluded` is `Yes` under the same rule. Web names it `bbt_excluded` and always writes it. |
+| `bbtTime`                                    | string, optional    | Local wall-clock time the reading was taken, `HH:MM` (`00:00`–`23:59`). Absent when not recorded and always absent beside no reading. Restore reads an absent key, a malformed time or a time beside no reading as not recorded, so a file written before it existed imports with no details. Web names it `bbt_time` and writes `""` for none (WEB-578 unit 9). |
+| `bbtSite`                                    | string, optional    | Where the reading was taken: `oral`, `vaginal`, `rectal` or `axillary`. Absent when not recorded and beside no reading; restore reads an unknown site as not recorded. Web names it `bbt_site` and writes `""` for none. |
+| `newThermometer`                             | boolean, optional   | `true` when the owner marked the reading as the first on a new thermometer. Written only as `true` beside a reading, absent otherwise; restore drops a `true` beside no reading. Web names it `new_thermometer` and always writes it. |
 | `cycleNumber`, `cycleDay`                    | integer, optional   | Export-only placement of the day: cycles are numbered from 1 at the first cycle start inside the range, the start day being cycle day 1. Absent before that start: a cycle opened before the range carries no position. Restore ignores both. Same rule as web's `cycle_number`/`cycle_day` (WEB-587). |
 
 A cycle start here is the one the app's cycle history uses: the opening day of a period cluster, or the stored cycle start. It is computed over the whole history, so the range only decides which starts are counted. Web differs: a period day dated after today can open a cycle there, while the app treats future period days as predictions and never as a start.
@@ -110,13 +113,15 @@ LH test, Cramps, Headache, Acne, Mood, Bloating, Fatigue, Breast tenderness,
 Back pain, Nausea, Spotting, Irritability, Insomnia, Food cravings, Diarrhea,
 Constipation, Swelling, Cycle factors, Other, Notes, Pregnancy test, Cycle start, Uncertain,
 Weight (kg), BP systolic (mmHg), BP diastolic (mmHg), Kick count, Mucus sensation,
-Mucus appearance, Cycle number, Cycle day, BBT excluded
+Mucus appearance, Cycle number, Cycle day, BBT excluded, BBT time, BBT site,
+New thermometer
 ```
 
 Cell semantics:
 
 - `Date` is `YYYY-MM-DD`.
-- Boolean cells (`Period`, the 16 symptom columns, `Cycle start`, `Uncertain`, `BBT excluded`) are `Yes` when set and empty otherwise. Web differs: it writes `Yes`/`No`.
+- Boolean cells (`Period`, the 16 symptom columns, `Cycle start`, `Uncertain`, `BBT excluded`, `New thermometer`) are `Yes` when set and empty otherwise. Web differs: it writes `Yes`/`No`.
+- `BBT time` is `HH:MM` and `BBT site` the same lowercase value as the JSON `bbtSite`; both are empty when nothing was recorded. On a day without a reading the three detail columns are empty. Same order as web's.
 - `Flow`, `Sex activity`, `Cervical mucus`, `LH test`, `Pregnancy test`, `Mucus sensation` and `Mucus appearance` carry the lowercase stored value, and are empty for `none`. Web differs: it writes capitalized labels. `Cervical mucus` is derived from the pair, as in the JSON.
 - `Mood rating`, the weight and blood-pressure columns and `Kick count` are empty when unset. `Kick count` is the total of that day's kick-count sessions.
 - `Cycle number` and `Cycle day` place the day in a cycle, by the rule given for the JSON `cycleNumber`/`cycleDay` fields; both are empty before the first cycle start inside the range.

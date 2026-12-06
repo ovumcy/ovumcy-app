@@ -6,9 +6,11 @@ import {
   type DayLogRecord,
 } from "../models/day-log";
 import { createPregnancyRecord } from "../models/pregnancy";
+import { createDefaultProfileRecord } from "../models/profile";
 import { createDefaultSymptomRecords, type SymptomRecord } from "../models/symptom";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import {
+  buildDayLogEditorViewData,
   buildNextDayLogRecordPatch,
   clearDayLogEditorRecord,
   loadDayLogEditorState,
@@ -28,6 +30,7 @@ describe("day-log-editor-service", () => {
     expect(state.viewData.visibility).toEqual({
       showSexActivity: false,
       showBBT: true,
+      showBBTDetails: false,
       showCervicalMucus: false,
       showLHTest: false,
       showNotes: true,
@@ -35,6 +38,35 @@ describe("day-log-editor-service", () => {
       showPregnancyMetrics: false,
     });
     expect(state.viewData.labels.bbtHint).toContain("°F");
+  });
+
+  // Web settings track_bbt_details: the details show only while the BBT
+  // field shows too, with their labels and the five site choices.
+  it("shows the BBT measurement details only beside the BBT field, with their labels", () => {
+    const build = (trackBBT: boolean, trackBBTDetails: boolean) =>
+      buildDayLogEditorViewData(
+        { ...createDefaultProfileRecord(), trackBBT, trackBBTDetails },
+        "2026-03-17",
+        createDefaultSymptomRecords(),
+      );
+
+    expect(build(true, true).visibility.showBBTDetails).toBe(true);
+    expect(build(false, true).visibility.showBBTDetails).toBe(false);
+    expect(build(true, false).visibility.showBBTDetails).toBe(false);
+    const viewData = build(true, true);
+    expect(viewData.labels).toMatchObject({
+      bbtTime: "Measured at",
+      bbtTimeHint: "Enter the measurement time as HH:MM.",
+      bbtSite: "Measured where",
+      newThermometer: "First reading on a new thermometer",
+    });
+    expect(viewData.options.bbtSite.map((option) => option.value)).toEqual([
+      "none",
+      "oral",
+      "vaginal",
+      "rectal",
+      "axillary",
+    ]);
   });
 
   it("shows LH test controls only when advanced fertility premium is enabled", async () => {

@@ -152,6 +152,7 @@ describe("day-log-policy", () => {
     ).toEqual({
       showSexActivity: false,
       showBBT: true,
+      showBBTDetails: false,
       showCervicalMucus: false,
       showLHTest: false,
       showNotes: false,

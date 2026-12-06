@@ -942,6 +942,7 @@ function sanitizeImportedProfileRecord(candidate: unknown): ProfileRecord | null
     ageGroup: normalizeAgeGroup(String(record.ageGroup ?? "")),
     usageGoal: normalizeUsageGoal(String(record.usageGoal ?? "")),
     trackBBT: record.trackBBT === true,
+    trackBBTDetails: record.trackBBTDetails === true,
     temperatureUnit: normalizeTemperatureUnit(String(record.temperatureUnit ?? "")),
     trackCervicalMucus: record.trackCervicalMucus === true,
     hideSexChip: record.hideSexChip === true,

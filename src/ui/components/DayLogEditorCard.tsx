@@ -9,6 +9,7 @@ import {
 
 import type { DayLogRecord } from "../../models/day-log";
 import type { DayLogEditorViewData } from "../../services/day-log-editor-service";
+import { formatBBTTime, parseTypedBBTTime } from "../../services/bbt-measurement-details";
 import { resolveDayMucusPair } from "../../services/day-mucus-policy";
 import {
   formatTemperatureValue,
@@ -132,6 +133,21 @@ export function DayLogEditorCard({
     onPatch({ bbt: celsius });
   }
 
+  const [bbtTimeKey, setBbtTimeKey] = useState(record.date);
+  const [bbtTimeText, setBbtTimeText] = useState(record.bbtTime ?? "");
+  if (record.date !== bbtTimeKey) {
+    setBbtTimeKey(record.date);
+    setBbtTimeText(record.bbtTime ?? "");
+  }
+
+  // A partial time patches "" (sanitize stores no time) until it parses.
+  function handleBbtTimeChange(value: string) {
+    const sanitized = value.replace(/[^\d:]/g, "");
+    setBbtTimeText(sanitized);
+    const minutes = parseTypedBBTTime(sanitized);
+    onPatch({ bbtTime: minutes === null ? "" : formatBBTTime(minutes) });
+  }
+
   // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic) are genuinely
   // optional -- unlike bbt's 0-sentinel, "no reading" is represented by the
   // key being absent from the record (see models/day-log.ts). Passing the
@@ -220,6 +236,44 @@ export function DayLogEditorCard({
         testID="day-log-bbt-excluded-toggle"
         value={record.bbt > 0 && record.bbtExcluded === true}
       />
+      {viewData.visibility.showBBTDetails && record.bbt > 0 ? (
+        // Kept only beside a reading like the exclusion, so they appear once
+        // one is typed. Hiding them (the setting off) keeps what is stored.
+        <View style={styles.bbtDetails} testID="day-log-bbt-details">
+          <Text style={styles.sectionHint}>{viewData.labels.bbtTime}</Text>
+          <AppTextInput
+            accessibilityHint={viewData.labels.bbtTimeHint}
+            accessibilityLabel={viewData.labels.bbtTime}
+            autoCapitalize="none"
+            autoCorrect={false}
+            inputMode="numeric"
+            keyboardType="numbers-and-punctuation"
+            maxLength={5}
+            onBlur={() => setBbtTimeText(record.bbtTime ?? "")}
+            onChangeText={handleBbtTimeChange}
+            placeholder="07:00"
+            style={styles.input}
+            testID="day-log-bbt-time-input"
+            value={bbtTimeText}
+          />
+          <Text style={styles.sectionHint}>{viewData.labels.bbtSite}</Text>
+          <ChoiceGroup
+            compact
+            groupLabel={viewData.labels.bbtSite}
+            onSelect={(value) => onPatch({ bbtSite: value })}
+            options={viewData.options.bbtSite}
+            selectedValue={record.bbtSite ?? "none"}
+            testIDPrefix="day-log-bbt-site"
+          />
+          <BinaryToggleCard
+            compact
+            label={viewData.labels.newThermometer}
+            onValueChange={(value) => onPatch({ newThermometer: value })}
+            testID="day-log-new-thermometer-toggle"
+            value={record.newThermometer === true}
+          />
+        </View>
+      ) : null}
     </View>
   ) : null;
 
@@ -586,6 +640,9 @@ const createStyles = (colors: AppThemeColors) =>
       color: colors.textMuted,
       fontSize: 14,
       lineHeight: 21,
+    },
+    bbtDetails: {
+      gap: spacing.xs,
     },
     bleedingSafetyHint: {
       backgroundColor: colors.accentSoft,

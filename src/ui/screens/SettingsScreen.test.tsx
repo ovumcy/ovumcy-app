@@ -2476,6 +2476,28 @@ describe("SettingsScreen", () => {
     );
   });
 
+  // Web settings track_bbt_details (WEB-578 unit 9): offered beside the BBT
+  // field only, off by default, saved like every tracking toggle.
+  it("offers the BBT measurement details beside the BBT field only and saves them", async () => {
+    const storage = createSettingsStorageMock();
+
+    await render(<SettingsScreen now={new Date(2026, 2, 17)} section="tracking" storage={storage} />);
+
+    await screen.findByTestId("settings-tracking-section");
+    expect(screen.queryByTestId("settings-toggle-track-bbt-details")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("settings-toggle-track-bbt"));
+    expect(screen.getByText(/Show BBT measurement details$/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("settings-toggle-track-bbt-details"));
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+
+    await waitFor(() =>
+      expect(storage.writeProfileRecord).toHaveBeenCalledWith(
+        expect.objectContaining({ trackBBT: true, trackBBTDetails: true }),
+      ),
+    );
+  });
+
   it("saves the upcoming-period and fertile-window reminder toggles and persists no email-delivery preference", async () => {
     const storage = createSettingsStorageMock();
 

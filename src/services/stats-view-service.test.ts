@@ -274,6 +274,57 @@ describe("buildStatsViewData", () => {
     expect(clean.bbtTrend?.excludedNote).toBeNull();
   });
 
+  // Mirrors ovumcy-web TestStatsPageNotesAReadingFarFromTheUsualTimeAndANewThermometer
+  // and TestOwnerBBTChartAnnotatesOnlyWhileTheDetailsAreRecorded: the notes
+  // follow the setting, and the series and exclusions are the same either way.
+  it("notes a reading far from the usual time and a new thermometer only while the details are recorded", () => {
+    const timed = (date: string, bbt: number, bbtTime: string) => ({
+      ...createEmptyDayLogRecord(date),
+      bbt,
+      bbtTime,
+    });
+    const records = [
+      createPeriodRecord("2025-12-20"),
+      createPeriodRecord("2026-01-17"),
+      createPeriodRecord("2026-02-14"),
+      createPeriodRecord("2026-03-14", { bbt: 36.2, bbtTime: "06:00" }),
+      timed("2026-03-15", 36.25, "06:10"),
+      timed("2026-03-16", 36.2, "06:05"),
+      { ...timed("2026-03-17", 36.3, "08:30"), bbtExcluded: true },
+      { ...createEmptyDayLogRecord("2026-03-18"), bbt: 36.3, newThermometer: true },
+      timed("2026-03-19", 36.25, "06:00"),
+    ];
+    const build = (trackBBTDetails: boolean) =>
+      buildStatsViewData(
+        createProfileRecord({ trackBBT: true, trackBBTDetails }),
+        records,
+        createDefaultSymptomRecords(),
+        new Date(2026, 2, 19),
+      );
+
+    const recorded = build(true);
+    expect(
+      recorded.bbtTrend?.points.map((point) => [point.key, point.measurementNote]),
+    ).toEqual([
+      ["2026-03-14", null],
+      ["2026-03-15", null],
+      ["2026-03-16", null],
+      // Others 06:00, 06:10, 06:05, 06:00: the middle two average to 06:02
+      // (web truncates the half minute).
+      ["2026-03-17", "measured at 08:30, usual 06:02"],
+      ["2026-03-18", "new thermometer"],
+      ["2026-03-19", null],
+    ]);
+    expect(recorded.bbtTrend?.points[3]?.excludedReason).toBe("excluded by you");
+
+    const hidden = build(false);
+    expect(hidden.bbtTrend?.points.every((point) => point.measurementNote === null)).toBe(true);
+    expect(hidden.bbtTrend?.points.map((point) => [point.value, point.excludedReason])).toEqual(
+      recorded.bbtTrend?.points.map((point) => [point.value, point.excludedReason]),
+    );
+    expect(hidden.bbtTrend?.coverlineValue).toBe(recorded.bbtTrend?.coverlineValue);
+  });
+
   it("omits the BBT coverline and probable-ovulation caption when no shift is confirmed", () => {
     const viewData = buildStatsViewData(
       createProfileRecord({ trackBBT: true }),

@@ -781,6 +781,7 @@ describe("settings services", () => {
       ),
       {
         trackBBT: true,
+        trackBBTDetails: true,
         temperatureUnit: "F" as "f",
         trackCervicalMucus: true,
         hideSexChip: true,
@@ -795,6 +796,7 @@ describe("settings services", () => {
       state: expect.objectContaining({
         profile: expect.objectContaining({
           trackBBT: true,
+          trackBBTDetails: true,
           temperatureUnit: "f",
           trackCervicalMucus: true,
           hideSexChip: true,

@@ -116,6 +116,10 @@ export type ProfileRecord = {
   ageGroup: AgeGroup;
   usageGoal: UsageGoal;
   trackBBT: boolean;
+  // The BBT reading's measurement details in the day editor (ovumcy-web
+  // WEB-578 unit 9 track_bbt_details), shown only while trackBBT is on too.
+  // A hide toggle only: turning it off keeps every stored detail.
+  trackBBTDetails?: boolean;
   temperatureUnit: TemperatureUnit;
   trackCervicalMucus: boolean;
   hideSexChip: boolean;
@@ -178,6 +182,7 @@ export type CycleSettingsValues = Pick<
 
 export type TrackingSettingsValues = {
   trackBBT: boolean;
+  trackBBTDetails: boolean;
   temperatureUnit: TemperatureUnit;
   trackCervicalMucus: boolean;
   hideSexChip: boolean;
@@ -327,6 +332,7 @@ export function createDefaultProfileRecord(): ProfileRecord {
     ageGroup: "",
     usageGoal: "health",
     trackBBT: false,
+    trackBBTDetails: false,
     temperatureUnit: DEFAULT_TEMPERATURE_UNIT,
     trackCervicalMucus: false,
     hideSexChip: false,

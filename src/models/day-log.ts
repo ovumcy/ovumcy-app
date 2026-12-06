@@ -45,6 +45,16 @@ export const DAY_PREGNANCY_TEST_VALUES = [
   "positive",
 ] as const;
 
+// Where a BBT reading was taken (ovumcy-web WEB-578 unit 9 bbt_site). "none"
+// is a choice and patch value only: sanitize stores it as an absent key.
+export const DAY_BBT_SITE_VALUES = [
+  "none",
+  "oral",
+  "vaginal",
+  "rectal",
+  "axillary",
+] as const;
+
 export const DAY_CYCLE_FACTOR_KEYS = [
   "stress",
   "illness",
@@ -61,6 +71,7 @@ export type DayMucusSensation = (typeof DAY_MUCUS_SENSATION_VALUES)[number];
 export type DayMucusAppearance = (typeof DAY_MUCUS_APPEARANCE_VALUES)[number];
 export type DayLHTest = (typeof DAY_LH_TEST_VALUES)[number];
 export type DayPregnancyTest = (typeof DAY_PREGNANCY_TEST_VALUES)[number];
+export type DayBBTSite = (typeof DAY_BBT_SITE_VALUES)[number];
 export type DayCycleFactorKey = (typeof DAY_CYCLE_FACTOR_KEYS)[number];
 export type DaySymptomID = SymptomID;
 
@@ -78,6 +89,14 @@ export type DayLogRecord = {
   // reading; absent means counted. Owner-only: no reduced-trust projection
   // names it.
   bbtExcluded?: boolean;
+  // How the reading was taken (ovumcy-web WEB-578 unit 9): local time as
+  // "HH:MM", the site, and the first reading on a new thermometer. Each is
+  // present only beside a reading and only when recorded (newThermometer only
+  // as `true`). Display only: no estimate reads them. Owner-only: no
+  // reduced-trust projection names them.
+  bbtTime?: string;
+  bbtSite?: DayBBTSite;
+  newThermometer?: boolean;
   cervicalMucus: DayCervicalMucus;
   // Absent when the pair is exactly what cervicalMucus maps to (every record
   // written before the split), so readers go through resolveDayMucusPair.
