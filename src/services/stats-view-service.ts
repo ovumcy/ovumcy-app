@@ -78,6 +78,11 @@ import {
 } from "./profile-settings-policy";
 import { localizeSymptomRecords } from "./symptom-presentation-service";
 import { buildBBTMeasurementNotes } from "./bbt-measurement-details";
+import {
+  buildStatsCycleHistory,
+  type StatsCycleHistory,
+  type StatsCycleHistoryRow,
+} from "./stats-cycle-history-service";
 
 export type StatsTopCardViewData = {
   key: string;
@@ -115,6 +120,13 @@ export type StatsNoShiftRowFields = {
   noShiftLabel?: string;
 };
 
+export type StatsCycleHistoryLineKey =
+  | "length"
+  | "shift"
+  | "luteal"
+  | "excluded"
+  | "details";
+
 export type StatsViewData = {
   title: string;
   description: string;
@@ -139,6 +151,20 @@ export type StatsViewData = {
       cycleLengthLabel: string;
       periodLengthLabel: string;
     } & StatsNoShiftRowFields)[];
+  };
+  // Free tier, owner only (web cycle history table): every completed cycle,
+  // newest first. The shift verdict is an observation and stays under
+  // suppression; the luteal line is an estimate and is dropped under it.
+  cycleHistory?: {
+    title: string;
+    subtitle: string;
+    caption: string;
+    bbtNote?: string;
+    rows: {
+      key: string;
+      title: string;
+      lines: { key: StatsCycleHistoryLineKey; label: string; value: string }[];
+    }[];
   };
   // Free tier: statements about recorded history (web "What your history
   // shows"). They read no projected date, so prediction suppression keeps them.
@@ -707,6 +733,18 @@ export function buildStatsViewData(
     }
   }
   const premiumLocks = buildStatsPremiumLocks(premiumFeatures, statsCopy);
+  // Web PredictionsSuppressed (unpredictable mode, the pause, the overdue gate,
+  // an irregular cycle awaiting history), ORed with this screen's own
+  // pregnancy and postpartum signals.
+  const cycleHistory = buildStatsCycleHistory(
+    profile,
+    history,
+    records,
+    suppressPredictions ||
+      overduePredictionsSuppressed ||
+      profile.unpredictableCycle ||
+      projection.awaitingIrregularHistory,
+  );
 
   return {
     title: statsCopy.title,
@@ -734,6 +772,7 @@ export function buildStatsViewData(
       locale,
       noShiftStarts,
     ),
+    ...buildCycleHistoryView(cycleHistory, statsCopy, locale),
     ...(historyStatements.length > 0
       ? {
           historyStatements: {
@@ -1470,6 +1509,91 @@ function noShiftNoteField(
   return rows.some((row) => noShiftStarts.has(row.key))
     ? { noShiftNote: statsCopy.noShiftNote }
     : {};
+}
+
+function cycleHistoryShiftLabel(
+  shift: NonNullable<StatsCycleHistoryRow["shift"]>,
+  copy: ReturnType<typeof getStatsCopy>["cycleHistory"],
+): string {
+  switch (shift.status) {
+    case "confirmed":
+      return shift.rule === "fourth_reading"
+        ? copy.shiftFourthReading
+        : shift.rule === "one_dip"
+          ? copy.shiftOneDip
+          : copy.shiftStandard;
+    case "no_shift":
+      return copy.shiftNone;
+    case "not_assessable":
+      return copy.shiftNotAssessable;
+  }
+}
+
+function buildCycleHistoryView(
+  history: StatsCycleHistory,
+  statsCopy: ReturnType<typeof getStatsCopy>,
+  locale: string,
+): Pick<StatsViewData, "cycleHistory"> {
+  // Built only past the insights gate, so at least three rows exist.
+  const copy = statsCopy.cycleHistory;
+  const noValue = "—";
+  return {
+    cycleHistory: {
+      title: copy.title,
+      subtitle: copy.subtitle,
+      caption: copy.caption,
+      ...(history.showBBT ? { bbtNote: copy.bbtNote } : {}),
+      rows: history.rows.map((row) => {
+        const lines: NonNullable<StatsViewData["cycleHistory"]>["rows"][number]["lines"] = [
+          {
+            key: "length",
+            label: copy.length,
+            value: statsCopy.daysValue(row.cycleLength),
+          },
+        ];
+        if (row.shift) {
+          lines.push({
+            key: "shift",
+            label: copy.shift,
+            value: cycleHistoryShiftLabel(row.shift, copy),
+          });
+          if (history.showLuteal) {
+            lines.push({
+              key: "luteal",
+              label: copy.luteal,
+              value:
+                row.lutealLength === null
+                  ? noValue
+                  : statsCopy.daysValue(row.lutealLength),
+            });
+          }
+          lines.push({
+            key: "excluded",
+            label: copy.excluded,
+            value: String(row.excludedReadings),
+          });
+          if (history.showDetails) {
+            const notes = [
+              ...(row.newThermometerDay !== null
+                ? [copy.newThermometer(row.newThermometerDay)]
+                : []),
+              ...(row.farFromUsualCount ? [copy.farFromUsual(row.farFromUsualCount)] : []),
+            ];
+            lines.push({
+              key: "details",
+              label: copy.details,
+              value: notes.length > 0 ? notes.join("; ") : noValue,
+            });
+          }
+        }
+        return {
+          key: row.startDate,
+          title: `${copy.start}: ${formatDisplayDate(row.startDate, locale)}`,
+          lines,
+        };
+      }),
+    },
+  };
 }
 
 function buildCompletedCycleListView(

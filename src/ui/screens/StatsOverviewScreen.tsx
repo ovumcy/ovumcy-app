@@ -17,6 +17,7 @@ import { resolveBottomContentPadding } from "../layout/bottom-content-padding";
 import { useAppTheme, useThemedStyles } from "../theme/useThemedStyles";
 import { StatsOverviewEmptyState } from "./stats/StatsOverviewEmptyState";
 import { StatsOverviewCompletedCycleListSection } from "./stats/StatsOverviewCompletedCycleListSection";
+import { StatsOverviewCycleHistorySection } from "./stats/StatsOverviewCycleHistorySection";
 import { StatsOverviewExtendedReportsSection } from "./stats/StatsOverviewExtendedReportsSection";
 import { StatsOverviewHistoryStatementsSection } from "./stats/StatsOverviewHistoryStatementsSection";
 import { StatsOverviewPatternSections } from "./stats/StatsOverviewPatternSections";
@@ -132,6 +133,10 @@ export function StatsOverviewScreen({
                 viewData={viewData}
               />
               <StatsOverviewCompletedCycleListSection
+                styles={styles}
+                viewData={viewData}
+              />
+              <StatsOverviewCycleHistorySection
                 styles={styles}
                 viewData={viewData}
               />
