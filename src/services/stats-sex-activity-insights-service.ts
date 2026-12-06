@@ -64,10 +64,8 @@ export function buildStatsSexActivityInsight(
     if (!start || !day) {
       continue;
     }
-    const bucket = buckets[sexActivityBucketIndex(diffCalendarDays(start, day) + 1)];
-    if (!bucket) {
-      continue;
-    }
+    // Buckets reach the longest completed cycle, so every counted day has one.
+    const bucket = buckets[sexActivityBucketIndex(diffCalendarDays(start, day) + 1)]!;
     if (activity === "protected") {
       bucket.protected += 1;
       protectedDays += 1;
