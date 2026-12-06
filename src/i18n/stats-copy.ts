@@ -48,7 +48,7 @@ const statsCopyEn = {
   mucusFertilityTitle: "High fertility",
   mucusFertilityValue: "Mucus signal",
   mucusFertilityDescription: (date: string) =>
-    `Egg-white mucus was logged on ${date}.`,
+    `Peak-type mucus was logged on ${date}.`,
   cycleLengthCard: "Cycle length",
   cycleRange: "Range",
   averageLabel: "Average",
@@ -266,8 +266,8 @@ const statsCopyEn = {
     ovulationConfirmationBuildingValue: "Signals building",
     ovulationConfirmationDescription: (date: string, gapDays: number) =>
       gapDays === 0
-        ? `Egg-white mucus and the latest temperature rise were both logged on ${date}.`
-        : `Egg-white mucus was logged on ${date}, and the latest temperature rise followed ${gapDays} d later.`,
+        ? `Peak-type mucus and the latest temperature rise were both logged on ${date}.`
+        : `Peak-type mucus was logged on ${date}, and the latest temperature rise followed ${gapDays} d later.`,
     ovulationConfirmationConfirmedHint:
       "This usually means ovulation likely happened recently and the fertile window may be closing.",
     ovulationConfirmationBuildingHint:
@@ -408,7 +408,7 @@ const statsCopyDe: StatsCopy = {
   mucusFertilityTitle: "Hohe Fruchtbarkeit",
   mucusFertilityValue: "Schleim-Signal",
   mucusFertilityDescription: (date: string) =>
-    `Eiweißartiger Schleim wurde am ${date} erfasst.`,
+    `Zervixschleim vom Höhepunkt-Typ wurde am ${date} erfasst.`,
   cycleLengthCard: "Zykluslänge",
   cycleRange: "Bereich",
   averageLabel: "Durchschnitt",
@@ -633,8 +633,8 @@ const statsCopyDe: StatsCopy = {
     ovulationConfirmationBuildingValue: "Signale bauen sich auf",
     ovulationConfirmationDescription: (date: string, gapDays: number) =>
       gapDays === 0
-        ? `Eiweißartiger Schleim und der jüngste Temperaturanstieg wurden beide am ${date} erfasst.`
-        : `Eiweißartiger Schleim wurde am ${date} erfasst, und der jüngste Temperaturanstieg folgte ${gapDays} T. später.`,
+        ? `Zervixschleim vom Höhepunkt-Typ und der jüngste Temperaturanstieg wurden beide am ${date} erfasst.`
+        : `Zervixschleim vom Höhepunkt-Typ wurde am ${date} erfasst, und der jüngste Temperaturanstieg folgte ${gapDays} T. später.`,
     ovulationConfirmationConfirmedHint:
       "Das bedeutet meist, dass der Eisprung wahrscheinlich gerade stattgefunden hat und das fruchtbare Fenster sich schließt.",
     ovulationConfirmationBuildingHint:
@@ -767,7 +767,7 @@ const statsCopyFr: StatsCopy = {
   mucusFertilityTitle: "Fertilité élevée",
   mucusFertilityValue: "Signal de glaire",
   mucusFertilityDescription: (date: string) =>
-    `Une glaire type blanc d'œuf a été enregistrée le ${date}.`,
+    `Une glaire de type pic a été enregistrée le ${date}.`,
   cycleLengthCard: "Durée du cycle",
   cycleRange: "Plage",
   averageLabel: "Moyenne",
@@ -994,8 +994,8 @@ const statsCopyFr: StatsCopy = {
     ovulationConfirmationBuildingValue: "Signaux en cours",
     ovulationConfirmationDescription: (date: string, gapDays: number) =>
       gapDays === 0
-        ? `La glaire type blanc d’œuf et la dernière hausse thermique ont été enregistrées le ${date}.`
-        : `Une glaire type blanc d’œuf a été enregistrée le ${date}, puis la dernière hausse thermique a suivi ${gapDays} j plus tard.`,
+        ? `La glaire de type pic et la dernière hausse thermique ont été enregistrées le ${date}.`
+        : `Une glaire de type pic a été enregistrée le ${date}, puis la dernière hausse thermique a suivi ${gapDays} j plus tard.`,
     ovulationConfirmationConfirmedHint:
       "Cela signifie généralement que l’ovulation a probablement eu lieu récemment et que la fenêtre fertile se referme.",
     ovulationConfirmationBuildingHint:
@@ -1127,7 +1127,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     mucusFertilityTitle: "Высокая фертильность",
     mucusFertilityValue: "Сигнал по слизи",
     mucusFertilityDescription: (date: string) =>
-      `Слизь как яичный белок была отмечена ${date}`,
+      `Слизь пикового типа была отмечена ${date}`,
     cycleLengthCard: "Длина цикла",
     cycleRange: "Диапазон",
     averageLabel: "Среднее",
@@ -1341,8 +1341,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       ovulationConfirmationBuildingValue: "Сигналы формируются",
       ovulationConfirmationDescription: (date: string, gapDays: number) =>
         gapDays === 0
-          ? `Слизь типа яичного белка и последний температурный подъём были отмечены в один день: ${date}`
-          : `Слизь типа яичного белка была отмечена ${date}, а последний температурный подъём последовал через ${gapDays} д.`,
+          ? `Слизь пикового типа и последний температурный подъём были отмечены в один день: ${date}`
+          : `Слизь пикового типа была отмечена ${date}, а последний температурный подъём последовал через ${gapDays} д.`,
       ovulationConfirmationConfirmedHint:
         "Обычно это значит, что овуляция, вероятно, уже произошла недавно и фертильное окно может закрываться.",
       ovulationConfirmationBuildingHint:
@@ -1469,7 +1469,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     mucusFertilityTitle: "Alta fertilidad",
     mucusFertilityValue: "Señal por moco",
     mucusFertilityDescription: (date: string) =>
-      `Se registró moco tipo clara de huevo el ${date}.`,
+      `Se registró moco de tipo pico el ${date}.`,
     cycleLengthCard: "Duración del ciclo",
     cycleRange: "Rango",
     averageLabel: "Promedio",
@@ -1688,8 +1688,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       ovulationConfirmationBuildingValue: "Señales en progreso",
       ovulationConfirmationDescription: (date: string, gapDays: number) =>
         gapDays === 0
-          ? `El moco tipo clara de huevo y el último aumento térmico se registraron el mismo día: ${date}.`
-          : `Se registró moco tipo clara de huevo el ${date}, y el último aumento térmico apareció ${gapDays} d después.`,
+          ? `El moco de tipo pico y el último aumento térmico se registraron el mismo día: ${date}.`
+          : `Se registró moco de tipo pico el ${date}, y el último aumento térmico apareció ${gapDays} d después.`,
       ovulationConfirmationConfirmedHint:
         "Esto suele significar que la ovulación probablemente ocurrió hace poco y que la ventana fértil puede estar cerrándose.",
       ovulationConfirmationBuildingHint:
@@ -1817,7 +1817,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     mucusFertilityTitle: "Alta fertilità",
     mucusFertilityValue: "Segnale dal muco",
     mucusFertilityDescription: (date: string) =>
-      `Muco tipo albume d'uovo registrato il ${date}.`,
+      `Muco di tipo picco registrato il ${date}.`,
     cycleLengthCard: "Lunghezza del ciclo",
     cycleRange: "Intervallo",
     averageLabel: "Media",
@@ -2032,8 +2032,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       ovulationConfirmationBuildingValue: "Segnali in progressione",
       ovulationConfirmationDescription: (date: string, gapDays: number) =>
         gapDays === 0
-          ? `Il muco tipo albume d'uovo e l'ultimo rialzo termico sono stati registrati lo stesso giorno: ${date}.`
-          : `Muco tipo albume d'uovo registrato il ${date}, e l'ultimo rialzo termico è seguito ${gapDays} g dopo.`,
+          ? `Il muco di tipo picco e l'ultimo rialzo termico sono stati registrati lo stesso giorno: ${date}.`
+          : `Muco di tipo picco registrato il ${date}, e l'ultimo rialzo termico è seguito ${gapDays} g dopo.`,
       ovulationConfirmationConfirmedHint:
         "Di solito significa che l'ovulazione è probabilmente avvenuta di recente e che la finestra fertile potrebbe chiudersi.",
       ovulationConfirmationBuildingHint:

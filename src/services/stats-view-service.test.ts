@@ -348,10 +348,32 @@ describe("buildStatsViewData", () => {
         expect.objectContaining({
           title: "High fertility",
           value: "Mucus signal",
-          description: "Egg-white mucus was logged on Mar 16.",
+          description: "Peak-type mucus was logged on Mar 16.",
         }),
       ]),
     );
+    // A wet sensation with nothing seen is a peak day too (APP-71): the card
+    // names the peak type, never egg-white mucus the owner did not record.
+    const wetOnly = buildStatsViewData(
+      createProfileRecord({ trackCervicalMucus: true }),
+      [
+        createPeriodRecord("2025-12-20"),
+        createPeriodRecord("2026-01-17"),
+        createPeriodRecord("2026-02-14"),
+        createPeriodRecord("2026-03-14"),
+        {
+          ...createEmptyDayLogRecord("2026-03-16"),
+          cervicalMucus: "eggwhite",
+          mucusSensation: "wet",
+          mucusAppearance: "none",
+        },
+      ],
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 17),
+    );
+    const wetOnlyCard = wetOnly.topCards.find((card) => card.title === "High fertility");
+    expect(wetOnlyCard?.description).toBe("Peak-type mucus was logged on Mar 16.");
+    expect(wetOnlyCard?.description).not.toMatch(/egg-white/i);
     expect(viewData.topCards).not.toEqual(
       expect.arrayContaining([
         expect.objectContaining({

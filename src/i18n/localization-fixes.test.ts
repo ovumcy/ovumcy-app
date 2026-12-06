@@ -924,3 +924,27 @@ describe("stats ageVariabilityHint — criterion as on ovumcy-web", () => {
     },
   );
 });
+
+describe("stats peak mucus copy (APP-71)", () => {
+  // The peak day may be a wet sensation with nothing seen, so no locale
+  // describes it as egg-white mucus (web dashboard.fertility_badge_observed).
+  it.each([
+    ["en", /Peak-type mucus/, /egg-white/i],
+    ["de", /Höhepunkt-Typ/, /Eiweiß/],
+    ["es", /moco de tipo pico/i, /clara de huevo/],
+    ["fr", /glaire de type pic/i, /blanc d.œuf/],
+    ["it", /muco di tipo picco/i, /albume/],
+    ["ru", /пикового типа/, /яичн/],
+  ] as const)("names the peak type in %s", (locale, peak, eggWhite) => {
+    const stats = getStatsCopy(locale);
+    const lines = [
+      stats.mucusFertilityDescription("D"),
+      stats.advancedFertility.ovulationConfirmationDescription("D", 0),
+      stats.advancedFertility.ovulationConfirmationDescription("D", 2),
+    ];
+    for (const line of lines) {
+      expect(line).toMatch(peak);
+      expect(line).not.toMatch(eggWhite);
+    }
+  });
+});
