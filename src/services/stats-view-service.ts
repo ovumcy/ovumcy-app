@@ -1229,7 +1229,7 @@ function buildSexActivitySection(
 ): NonNullable<StatsViewData["sexActivity"]> {
   const insight = buildStatsSexActivityInsight(history, records);
   const labelFor = (value: "protected" | "unprotected") =>
-    dayLogCopy.options.sexActivity.find((option) => option.value === value)?.label ?? value;
+    dayLogCopy.options.sexActivity.find((option) => option.value === value)!.label;
   return {
     title: statsCopy.sexActivityTitle,
     subtitle: statsCopy.sexActivitySubtitle,

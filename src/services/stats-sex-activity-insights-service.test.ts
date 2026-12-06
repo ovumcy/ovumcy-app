@@ -227,6 +227,29 @@ describe("buildStatsViewData sex activity section", () => {
     expect(fr?.buckets[0]?.splitLabel).toBe("Protégé : 2 · Non protégé : 1");
   });
 
+  it("labels the open 29+ bucket once a completed cycle reaches it", () => {
+    const records = [
+      periodStart("2025-12-10"),
+      periodStart("2026-01-14"),
+      periodStart("2026-02-11"),
+      periodStart("2026-03-11"),
+      sexOn("2026-01-09", "protected"),
+      sexOn("2026-01-15", "unprotected"),
+      sexOn("2026-02-12", "protected"),
+    ];
+
+    const insight = buildStatsViewData(profile({ lastPeriodStart: "2026-03-11" }), records, createDefaultSymptomRecords(), NOW)
+      .sexActivity?.insight;
+    expect(insight?.buckets.map((bucket) => bucket.rangeLabel)).toEqual([
+      "Days 1–7",
+      "Days 8–14",
+      "Days 15–21",
+      "Days 22–28",
+      "Day 29 and later",
+    ]);
+    expect(insight?.buckets[4]?.splitLabel).toBe("Protected: 1 · Unprotected: 0");
+  });
+
   it("words singular and plural counts and the open bucket in every interface language", () => {
     for (const locale of ["en", "de", "es", "fr", "it", "ru"]) {
       const copy = getStatsCopy(locale);

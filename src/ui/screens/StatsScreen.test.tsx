@@ -615,6 +615,37 @@ describe("StatsScreen", () => {
       );
     });
 
+    it("renders no panel while sex tracking is hidden", async () => {
+      await render(
+        <AppPreferencesTestProvider>
+          <StatsScreen
+            now={new Date(2026, 3, 5)}
+            storage={createStorageMock({
+              readProfileRecord: jest.fn().mockResolvedValue({
+                lastPeriodStart: "2026-03-26",
+                cycleLength: 28,
+                periodLength: 5,
+                autoPeriodFill: true,
+                irregularCycle: false,
+                unpredictableCycle: false,
+                ageGroup: "",
+                usageGoal: "health",
+                trackBBT: false,
+                temperatureUnit: "c",
+                trackCervicalMucus: false,
+                hideSexChip: true,
+                languageOverride: "en",
+                themeOverride: "light",
+              }),
+              listDayLogRecordsInRange: jest.fn().mockResolvedValue([...periodStarts, ...sexDays]),
+            })}
+          />
+        </AppPreferencesTestProvider>,
+      );
+      await screen.findByTestId("stats-history-statements");
+      expect(screen.queryByTestId("stats-sex-activity")).toBeNull();
+    });
+
     it("renders the empty state below the minimum logged days", async () => {
       await renderWith([...periodStarts, sexDays[0]!]);
       expect(
