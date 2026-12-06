@@ -1,7 +1,9 @@
 import type {
   ExportArtifactContent,
+  ExportArtifactKind,
   ExportBackupEnvelope,
   ExportCSVRow,
+  ExportCycleSummary,
   ExportDataSummary,
   ExportDayLogEntry,
   ExportFormat,
@@ -25,7 +27,11 @@ import {
   MIN_DAY_LOG_DATE,
   selectWholeClustersFrom,
 } from "./cycle-history-records";
-import { collectCycleStartDates } from "./cycle-history-service";
+import {
+  buildCycleHistorySummary,
+  collectCycleStartDates,
+} from "./cycle-history-service";
+import { cycleDayOf, describeCycleTemperatures } from "./cycle-temperature-description";
 import type { ExportPDFBuildInput } from "./export-pdf-service";
 import {
   applyExportPreset,
@@ -37,8 +43,9 @@ import {
   validateExportRangeValues,
 } from "./export-policy";
 import { sanitizeDayBBTDetails } from "./bbt-measurement-details";
-import { resolveDayMucusPair } from "./day-mucus-policy";
+import { dayHasPeakMucus, resolveDayMucusPair } from "./day-mucus-policy";
 import {
+  addDays,
   diffCalendarDays,
   formatLocalDate,
   parseLocalDate,
@@ -55,6 +62,11 @@ export type ExportArtifact = {
 
 export type ExportServiceDependencies = {
   buildPDFContent?: (input: ExportPDFBuildInput) => Promise<Uint8Array>;
+};
+
+export type ExportBuildOptions = {
+  // The JSON export's opt-in cycles section; the cycles CSV always has it.
+  includeCycleSummaries?: boolean;
 };
 
 export type LoadExportStateResult = {
@@ -132,6 +144,19 @@ export const EXPORT_CSV_HEADERS = [
   "BBT time",
   "BBT site",
   "New thermometer",
+] as const;
+
+// ovumcy-web ExportCycleCSVHeaders, in its order.
+export const EXPORT_CYCLE_CSV_HEADERS = [
+  "Cycle",
+  "Start",
+  "Length",
+  "Temperature shift",
+  "Shift rule",
+  "First higher reading (cycle day)",
+  "Excluded readings",
+  "New thermometer (cycle day)",
+  "Last peak-type mucus (cycle day)",
 ] as const;
 
 const EXPORT_SYMPTOM_COLUMNS_BY_LABEL: Record<string, keyof ExportSymptomFlags> = {
@@ -212,9 +237,10 @@ export async function loadLocalExportState(
 export async function buildLocalExportArtifact(
   storage: LocalAppStorage,
   state: LoadedExportState,
-  format: ExportFormat,
+  format: ExportArtifactKind,
   now: Date,
   dependencies: ExportServiceDependencies = {},
+  options: ExportBuildOptions = {},
 ): Promise<BuildExportArtifactResult> {
   const refreshed = await loadLocalExportState(storage, now, state.values);
   const validation = validateExportRangeValues(refreshed.state.values, refreshed.state.bounds);
@@ -302,6 +328,16 @@ export async function buildLocalExportArtifact(
             validation.fromDate,
             validation.toDate,
           );
+    const cycleSummaries =
+      format === "cycles" || (format === "json" && options.includeCycleSummaries === true)
+        ? buildExportCycleSummaries(
+            profile,
+            storedDayLogs,
+            cycleStarts,
+            now,
+            validation.toDate,
+          )
+        : null;
     const cycleHistoryLogs =
       format === "pdf"
         ? selectWholeClustersFrom(
@@ -331,11 +367,14 @@ export async function buildLocalExportArtifact(
             postpartumRecords,
             screeningResponses,
             cycleStarts,
+            cycleSummaries,
             refreshed.state.values,
             refreshed.state.summary,
             now,
           )
-        : format === "csv"
+        : format === "cycles"
+          ? buildCycleSummariesCSVArtifact(cycleSummaries ?? [], now)
+          : format === "csv"
           ? buildCSVArtifact(
               profile,
               symptomRecords,
@@ -395,6 +434,7 @@ function buildJSONArtifact(
   postpartumRecords: PostpartumRecord[],
   screeningResponses: ScreeningResponse[],
   cycleStarts: readonly string[],
+  cycleSummaries: ExportCycleSummary[] | null,
   values: ExportRangeValues,
   summary: ExportDataSummary,
   now: Date,
@@ -429,6 +469,7 @@ function buildJSONArtifact(
     // check-in that fits a date window.
     postpartumRecords,
     screeningResponses,
+    ...(cycleSummaries ? { cycles: cycleSummaries } : {}),
   };
 
   return {
@@ -462,6 +503,18 @@ function buildCSVArtifact(
     filename: buildExportFilename("csv", now),
     mimeType: "text/csv",
     content: serializeExportCSV(headerLabels, rows, values),
+  };
+}
+
+function buildCycleSummariesCSVArtifact(
+  summaries: readonly ExportCycleSummary[],
+  now: Date,
+): ExportArtifact {
+  return {
+    // Under the export prefix, so the boot sweep drops it like every export.
+    filename: `ovumcy-export-cycles-${formatLocalDate(now)}.csv`,
+    mimeType: "text/csv",
+    content: serializeExportCycleSummariesCSV(summaries),
   };
 }
 
@@ -677,6 +730,94 @@ function withExportCyclePosition<Row extends ExportCSVRow | ExportDayLogEntry>(
 ): Row {
   const position = resolveExportCyclePosition(cycleStarts, row.date);
   return position ? { ...row, ...position } : row;
+}
+
+// The completed cycles that open inside the export range and end inside it
+// (ovumcy-web ExportCycles.Summaries), oldest first, numbered as the per-day
+// cycle positions are. The cycles and the shift description are the stats
+// cycle history's; the luteal length is left out, being inferred.
+export function buildExportCycleSummaries(
+  profile: ProfileRecord,
+  records: DayLogRecord[],
+  cycleStarts: readonly string[],
+  now: Date,
+  toDate: string,
+): ExportCycleSummary[] {
+  return buildCycleHistorySummary(profile, records, now).completedCycles.flatMap((cycle) => {
+    const cycleNumber = cycleStarts.indexOf(cycle.startDate) + 1;
+    const lastDay = formatLocalDate(addDays(parseLocalDate(cycle.nextStartDate)!, -1));
+    if (cycleNumber === 0 || lastDay > toDate) {
+      return [];
+    }
+    const described = describeCycleTemperatures(records, cycle);
+    return [
+      {
+        cycle: cycleNumber,
+        start: cycle.startDate,
+        length: cycle.cycleLength,
+        shift: described.shift.status,
+        shiftRule: described.shift.status === "confirmed" ? described.shift.rule : "",
+        firstHighCycleDay: described.firstHighDay ?? 0,
+        excludedReadings: described.excludedReadings,
+        newThermometerCycleDay: described.newThermometerDay ?? 0,
+        lastPeakMucusCycleDay: lastPeakMucusCycleDay(records, cycle),
+      },
+    ];
+  });
+}
+
+function lastPeakMucusCycleDay(
+  records: readonly DayLogRecord[],
+  cycle: { startDate: string; nextStartDate: string },
+): number {
+  return records.reduce(
+    (last, record) =>
+      record.date >= cycle.startDate &&
+      record.date < cycle.nextStartDate &&
+      dayHasPeakMucus(record)
+        ? Math.max(last, cycleDayOf(cycle.startDate, record.date))
+        : last,
+    0,
+  );
+}
+
+const EXPORT_CYCLE_SHIFT_LABELS: Record<ExportCycleSummary["shift"], string> = {
+  confirmed: "Confirmed",
+  no_shift: "None detected",
+  not_assessable: "Not assessable",
+};
+
+const EXPORT_CYCLE_SHIFT_RULE_LABELS: Record<ExportCycleSummary["shiftRule"], string> = {
+  standard: "Standard",
+  fourth_reading: "Fourth reading",
+  one_dip: "One dip",
+  "": "",
+};
+
+export function serializeExportCycleSummariesCSV(
+  summaries: readonly ExportCycleSummary[],
+): string {
+  const cycleDay = (value: number) => (value > 0 ? String(value) : "");
+  // Every cell is a count, a date or a fixed label, so none can open a formula.
+  const lines = [
+    EXPORT_CYCLE_CSV_HEADERS.map(escapeCSVField).join(","),
+    ...summaries.map((summary) =>
+      [
+        String(summary.cycle),
+        summary.start,
+        String(summary.length),
+        EXPORT_CYCLE_SHIFT_LABELS[summary.shift],
+        EXPORT_CYCLE_SHIFT_RULE_LABELS[summary.shiftRule],
+        cycleDay(summary.firstHighCycleDay),
+        String(summary.excludedReadings),
+        cycleDay(summary.newThermometerCycleDay),
+        cycleDay(summary.lastPeakMucusCycleDay),
+      ]
+        .map(escapeCSVField)
+        .join(","),
+    ),
+  ];
+  return `${lines.join("\n")}\n`;
 }
 
 function buildExportSymptomProjection(

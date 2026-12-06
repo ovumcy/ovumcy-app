@@ -7,6 +7,7 @@ import type {
 } from "../../services/settings-view-service";
 import { AppButton } from "./AppButton";
 import { AppTextInput } from "./AppTextInput";
+import { BinaryToggleCard } from "./BinaryToggleCard";
 import { ChoiceGroup } from "./ChoiceGroup";
 import { FeatureCard } from "./FeatureCard";
 import { PremiumLockCard } from "./PremiumLockCard";
@@ -18,10 +19,13 @@ import { useThemedStyles } from "../theme/useThemedStyles";
 type SettingsExportSectionProps = {
   errorMessage: string;
   exportState: LoadedExportState;
+  includeCycleSummaries: boolean;
   isExporting: boolean;
   onCSVExport: () => void | Promise<void>;
+  onCyclesExport: () => void | Promise<void>;
   onFromDatePress: () => void;
   onFromDateChange: (value: string) => void;
+  onIncludeCyclesChange: (value: boolean) => void;
   onJSONExport: () => void | Promise<void>;
   onPDFExport: () => void | Promise<void>;
   onPremiumCTAPress?: (() => void) | undefined;
@@ -37,10 +41,13 @@ type SettingsExportSectionProps = {
 export function SettingsExportSection({
   errorMessage,
   exportState,
+  includeCycleSummaries,
   isExporting,
   onCSVExport,
+  onCyclesExport,
   onFromDatePress,
   onFromDateChange,
+  onIncludeCyclesChange,
   onJSONExport,
   onPDFExport,
   onPremiumCTAPress,
@@ -185,6 +192,15 @@ export function SettingsExportSection({
             />
           ) : null}
 
+          <BinaryToggleCard
+            compact
+            description={viewData.includeCyclesHint}
+            label={viewData.includeCyclesLabel}
+            onValueChange={onIncludeCyclesChange}
+            testID="settings-export-include-cycles-toggle"
+            value={includeCycleSummaries}
+          />
+
           <View style={styles.actionsRow}>
             <AppButton
               disabled={isExporting}
@@ -200,6 +216,15 @@ export function SettingsExportSection({
               testID="settings-export-json-button"
               variant="secondary"
             />
+            {includeCycleSummaries ? (
+              <AppButton
+                disabled={isExporting}
+                label={viewData.cyclesAction}
+                onPress={onCyclesExport}
+                testID="settings-export-cycles-button"
+                variant="secondary"
+              />
+            ) : null}
             <AppButton
               disabled={isExporting || !presentationState.canExportPDF}
               label={viewData.pdfAction}

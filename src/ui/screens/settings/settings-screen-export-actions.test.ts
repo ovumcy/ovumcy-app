@@ -140,3 +140,39 @@ describe("runExportAction: delivery failures", () => {
     },
   );
 });
+
+describe("runExportAction: cycle summaries", () => {
+  beforeEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ["cycles", undefined, () => viewData.export.status.cyclesReady],
+    ["json", { includeCycleSummaries: true }, () => viewData.export.status.jsonReady],
+  ] as const)(
+    "passes the %s export's opt-in through and reports its status",
+    async (format, options, expected) => {
+      const readyState = await loadReadyState();
+      const context = createContext();
+      const prepare = jest
+        .spyOn(settingsScreenService, "prepareSettingsExportArtifact")
+        .mockResolvedValue({
+          ok: true,
+          state: readyState,
+          artifact: { filename: "ovumcy-export-cycles-2026-03-17.csv", mimeType: "text/csv", content: "" },
+        });
+
+      await runExportAction(context, readyState, format, options);
+
+      expect(prepare).toHaveBeenCalledWith(
+        context.storage,
+        readyState,
+        format,
+        now,
+        undefined,
+        options ?? {},
+      );
+      expect(context.setExportStatusMessage).toHaveBeenCalledWith(expected());
+    },
+  );
+});

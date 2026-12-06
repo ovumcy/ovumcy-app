@@ -341,6 +341,32 @@ describe("import-service apply (additive merge)", () => {
     expect(dayLogs.get("2026-03-10")).not.toHaveProperty("cycleDay");
   });
 
+  it("restores a file carrying the opt-in cycle summaries as one without them", async () => {
+    const summary = {
+      cycle: 1,
+      start: "2026-02-01",
+      length: 28,
+      shift: "confirmed",
+      shiftRule: "standard",
+      firstHighCycleDay: 15,
+      excludedReadings: 0,
+      newThermometerCycleDay: 0,
+      lastPeakMucusCycleDay: 13,
+    };
+    const file = envelope({ dayLogs: [dayLog("2026-03-10", { mood: 3 })] });
+    const parsed = parseImportEnvelope(JSON.stringify({ ...file, cycles: [summary] }));
+    if (!parsed.ok) {
+      throw new Error("expected the file to parse");
+    }
+
+    const withCycles = createStatefulStorage();
+    const without = createStatefulStorage();
+    const outcome = await importBackupEnvelope(withCycles.storage, parsed.envelope);
+
+    expect(outcome).toEqual(await importBackupEnvelope(without.storage, file));
+    expect([...withCycles.dayLogs.entries()]).toEqual([...without.dayLogs.entries()]);
+  });
+
   it("never overwrites a date that already has data", async () => {
     const { storage, dayLogs } = createStatefulStorage();
     dayLogs.set(

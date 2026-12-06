@@ -454,10 +454,14 @@ export type SettingsViewData = {
     csvAction: string;
     jsonAction: string;
     pdfAction: string;
+    includeCyclesLabel: string;
+    includeCyclesHint: string;
+    cyclesAction: string;
       status: {
         csvReady: string;
         jsonReady: string;
         pdfReady: string;
+        cyclesReady: string;
       };
     errors: SettingsCopy["export"]["errors"];
   };
@@ -1076,10 +1080,14 @@ export function buildSettingsViewData(
       csvAction: settingsCopy.export.csvAction,
       jsonAction: settingsCopy.export.jsonAction,
       pdfAction: settingsCopy.export.pdfAction,
+      includeCyclesLabel: settingsCopy.export.includeCyclesLabel,
+      includeCyclesHint: settingsCopy.export.includeCyclesHint,
+      cyclesAction: settingsCopy.export.cyclesAction,
       status: {
         csvReady: settingsCopy.export.csvStatus,
         jsonReady: settingsCopy.export.jsonStatus,
         pdfReady: settingsCopy.export.pdfStatus,
+        cyclesReady: settingsCopy.export.cyclesStatus,
       },
       errors: settingsCopy.export.errors,
     },

@@ -4,6 +4,7 @@ Ovumcy exports the owner's data locally, from the **Export data** section of Set
 
 - **JSON** — a full backup envelope: settings, symptom catalog, per-day records and the pregnancy-mode collections. It is the only format the app can restore.
 - **CSV** — one row per logged day, for spreadsheets. Not restorable.
+- **Cycle summaries** — opt-in: one row per completed cycle, as the JSON `cycles` section and as its own CSV file. Not restorable. See [Cycle summaries](#cycle-summaries).
 - **PDF** — a premium doctor report, generated on-device. Not a backup and not restorable. See [SECURITY.md](../SECURITY.md) for its entitlement gate and [sync-trust-model.md](sync-trust-model.md) for where it is built. It is out of scope for the rest of this document.
 
 The ovumcy-web counterpart is a different format, and neither product imports the other's file (see [web-parity-checklist.md](web-parity-checklist.md)). Where web differs in a way a consumer could trip over, a line below says so.
@@ -28,7 +29,7 @@ What the range applies to is stated per collection below. Web differs: its range
 
 ## Delivery and artifact lifecycle
 
-The file is named `ovumcy-export-YYYY-MM-DD.<csv|json|pdf>`, dated by the device's local day. Text formats are UTF-8, with no byte-order mark, and a trailing newline. CSV lines end in `\n`.
+The file is named `ovumcy-export-YYYY-MM-DD.<csv|json|pdf>`, and the cycle summaries file `ovumcy-export-cycles-YYYY-MM-DD.csv`, dated by the device's local day. Web differs: it names the latter `ovumcy-cycles-<date>.csv`; the app keeps the `ovumcy-export-` prefix so the sweep below covers it. Text formats are UTF-8, with no byte-order mark, and a trailing newline. CSV lines end in `\n`.
 
 On Android and iOS the artifact is written into the app cache directory, handed to the share sheet, and deleted in a `finally` block as soon as the share sheet returns, whether the share succeeded or failed. If the process is killed while the sheet is open, that `finally` never runs, so the root layout sweeps the cache at every app start and deletes files whose names start with `ovumcy-export-` or `ovumcy-private-export-` (the latter belongs to the recovery-phrase export). The sweep never touches other cache entries. It also removes the document picker's cache subdirectory, where a JSON import copy can be left behind by a kill. The sweep is best-effort and silent. The web build creates an in-memory blob, triggers the download, and revokes the object URL half a second later; it writes no file and needs no sweep. The behaviour and its tests are listed in [SECURITY.md](../SECURITY.md#export-and-import-artifact-cleanup).
 
@@ -72,6 +73,7 @@ The file is pretty-printed with two-space indentation. Keys are camelCase, in th
 | `kickSessions`, `contractionSessions`   | Kick-count and contraction sessions.                                                                                                                  | Yes, by session date               |
 | `postpartumRecords`                     | Every postpartum record on the device.                                                                                                                | No, episodic                       |
 | `screeningResponses`                    | Mood-screening responses (`instrument` `phq9`, or `epds` for check-ins stored before PHQ-9), including the answer vector.                             | Yes, by completion date            |
+| `cycles`                                | Optional, last: present only when **Include detected cycle summaries** is on, as an array (empty when no cycle qualifies). See [Cycle summaries](#cycle-summaries). Restore ignores it. | Yes, see that section              |
 
 Not exported: sync credentials and device keys, the premium entitlement state and any recovery phrase. The recovery phrase has its own, separate export.
 
@@ -133,6 +135,26 @@ Cell semantics:
 
 Collections that do not fit one row per day are JSON-only: pregnancies, contraction sessions, postpartum records and screening responses. Settings, the symptom catalog and the crisis contact are JSON-only too. The CSV carries no version marker.
 
+## Cycle summaries
+
+An opt-in description of each completed cycle, twin of web's (WEB-587). The **Include detected cycle summaries** switch in the export section is off on every visit and is not stored. While it is on, the JSON export carries a `cycles` section and a **Cycle summaries as CSV** button produces the same rows as their own CSV file; with it off, neither appears and the other files are unchanged. The CSV is delivered, deleted and swept like every export.
+
+A cycle is listed when it opened inside the range and its last day (the day before the next start) is inside it too; oldest first. Completed means the next start is before today, as in the Stats cycle history table, whose cycles and temperature-shift description these rows are. `cycle` is the number the same cycle's days carry in `cycleNumber`. Every value describes recorded days, whatever BBT tracking is set to now: nothing is projected and nothing is summarised across cycles. The table's luteal length is left out, being counted from an estimated ovulation. Partner share and sync never carry them.
+
+| JSON field               | CSV column                         | Notes                                                                                                                                                                 |
+| ------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cycle`                  | `Cycle`                            | The cycle's `cycleNumber`.                                                                                                                                            |
+| `start`                  | `Start`                            | `YYYY-MM-DD`.                                                                                                                                                         |
+| `length`                 | `Length`                           | Days up to the next start.                                                                                                                                            |
+| `shift`                  | `Temperature shift`                | `confirmed`, `no_shift` or `not_assessable` (CSV: `Confirmed`, `None detected`, `Not assessable`): what the temperature-shift check found in the cycle's readings; `not_assessable` when too few were recorded to tell. |
+| `shiftRule`              | `Shift rule`                       | The rule that confirmed the shift: `standard`, `fourth_reading`, `one_dip` (CSV: `Standard`, `Fourth reading`, `One dip`); `""` without one.                         |
+| `firstHighCycleDay`      | `First higher reading (cycle day)` | Cycle day of the shift's first higher reading; `0` (CSV: empty) without a shift.                                                                                      |
+| `excludedReadings`       | `Excluded readings`                | Readings the shift check leaves out, as the Stats table counts them: excluded by the owner, outside 35.0–37.8 °C, or on an illness, sleep-disruption or alcohol day.   |
+| `newThermometerCycleDay` | `New thermometer (cycle day)`      | First reading marked as taken on a new thermometer; `0` / empty when none.                                                                                            |
+| `lastPeakMucusCycleDay`  | `Last peak-type mucus (cycle day)` | Last day recording a `wet` sensation or a `stretchy` appearance; `0` / empty when none.                                                                               |
+
+Web differs: its JSON keys are snake_case (`shift_rule`, `first_high_cycle_day`, …), as the rest of its file is. Every CSV cell is a count, a date or a fixed label, so none needs the formula-injection guard.
+
 ## Import (restore)
 
 The **Restore from backup** section of Settings restores a JSON export made by this app. It is free, offline and runs entirely on the device, in three steps: pick, preview, confirm.
@@ -158,10 +180,10 @@ Rejected as a whole, with nothing written:
 | `app` is not `"ovumcy"`, or `formatVersion` is not `1`, `2` or `3` (this includes a web export) | `unrecognized_format` |
 | More than 20 000 day logs, kick sessions, contraction sessions or screening responses, more than 200 pregnancies or postpartum records | `too_large`           |
 
-A missing collection is read as empty, so a version 1 or 2 file restores as before. CSV files cannot be imported.
+A missing collection is read as empty, so a version 1 or 2 file restores as before. The export-only `cycles` section, like the per-day `cycleNumber`/`cycleDay`, is ignored, so a file with it restores exactly as one without. CSV files cannot be imported.
 
 ## Stability
 
-- The JSON envelope is versioned by `formatVersion`. Version 1 held profile, symptoms and day logs; version 2 added the pregnancy collections; version 3 added postpartum records and screening responses. New collections have so far been introduced under a new version, and the importer keeps reading every earlier version unchanged; optional per-day fields are added without one. Renaming or removing a key, or changing a value vocabulary, is a breaking change and ships with a migration note in `CHANGELOG.md`.
+- The JSON envelope is versioned by `formatVersion`. Version 1 held profile, symptoms and day logs; version 2 added the pregnancy collections; version 3 added postpartum records and screening responses. New collections have so far been introduced under a new version, and the importer keeps reading every earlier version unchanged; optional per-day fields, and the opt-in export-only `cycles` section, are added without one. Renaming or removing a key, or changing a value vocabulary, is a breaking change and ships with a migration note in `CHANGELOG.md`.
 - CSV columns are stable by position. New columns are appended at the end only; existing columns are not reordered or removed. The `BBT` header text follows the display unit by design.
 - A file with an unknown `formatVersion` is refused rather than partly applied, so a newer export never half-restores on an older app.

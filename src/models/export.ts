@@ -19,6 +19,9 @@ export const EXPORT_FORMAT_VALUES = ["csv", "json", "pdf"] as const;
 
 export type ExportPreset = (typeof EXPORT_PRESET_VALUES)[number];
 export type ExportFormat = (typeof EXPORT_FORMAT_VALUES)[number];
+// What one export action produces: a format, or the opt-in cycle summaries
+// CSV.
+export type ExportArtifactKind = ExportFormat | "cycles";
 
 export type ExportRangeValues = {
   preset: ExportPreset;
@@ -156,6 +159,23 @@ export type ExportBackupEnvelope = {
   // sessions) — see export-service.buildJSONArtifact.
   postpartumRecords?: PostpartumRecord[];
   screeningResponses?: ScreeningResponse[];
+  // Opt-in (the export screen's cycle summaries toggle); restore ignores it.
+  cycles?: ExportCycleSummary[];
+};
+
+// One completed cycle of the export's opt-in cycle summaries (ovumcy-web
+// ExportCycleSummary): what the records say about it, without the inferred
+// luteal length. A cycle day of 0 means none.
+export type ExportCycleSummary = {
+  cycle: number;
+  start: LocalDateISO;
+  length: number;
+  shift: "confirmed" | "no_shift" | "not_assessable";
+  shiftRule: "standard" | "fourth_reading" | "one_dip" | "";
+  firstHighCycleDay: number;
+  excludedReadings: number;
+  newThermometerCycleDay: number;
+  lastPeakMucusCycleDay: number;
 };
 
 export type ExportPDFCycleDay = {
