@@ -262,9 +262,11 @@ operation at all.
   external checkout. It is a plain link to Google Play's subscriptions page
   naming only the product id and the app's package name — no account
   reference, login or token — opened by the OS, so it starts no store client.
-  It is shown only while the billing snapshot reports an active
-  `google_play` subscription, or a `google_play` subscription with a payment
-  problem (below).
+  Play policy requires an always-reachable way to manage or cancel, so it is
+  shown under every managed session, whatever the snapshot says (unconfirmed,
+  cached, inactive or non-Play included). It is a link only: it reads no
+  entitlement, and the plan switch and the payment fix stay behind a live
+  snapshot reporting a `google_play` subscription (below).
 
 Plan choice and the store purchase:
 

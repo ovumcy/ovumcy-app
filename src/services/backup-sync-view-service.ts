@@ -380,8 +380,9 @@ type ManagedPlanStatus = "unknown" | "inactive" | "active";
 // "fix_payment" while Google Play could not take the payment, whatever the
 // plan status; otherwise, for an active plan only, "switch_to_yearly" (with
 // "Manage subscription") for a monthly plan and "manage" alone for any other.
-// Only a live answer counts; cached billing truth carries no subscription
-// details and offers nothing.
+// Every managed session gets at least the plain "Manage subscription" link
+// (Play policy); only a live answer unlocks the switch or the payment fix.
+// The link grants nothing.
 export type StorePlanManagement =
   | "switch_to_yearly"
   | "manage"
@@ -400,18 +401,23 @@ export function resolveStorePlanManagement(
     "source" | "billingInterval" | "status"
   > | null,
 ): StorePlanManagement {
+  if (!isManagedWithSession) {
+    return null;
+  }
+  // Play requires an always-reachable way to manage or cancel: any other
+  // answer (unconfirmed, cached, inactive, non-Play) keeps the plain link,
+  // which grants and gates nothing.
   if (
-    !isManagedWithSession ||
     managedPlanStatus === "unknown" ||
     activeSubscription?.source !== "google_play"
   ) {
-    return null;
+    return "manage";
   }
   if (PLAY_PAYMENT_PROBLEM_STATUSES.includes(activeSubscription.status)) {
     return "fix_payment";
   }
   if (managedPlanStatus !== "active") {
-    return null;
+    return "manage";
   }
   return activeSubscription.billingInterval === "month"
     ? "switch_to_yearly"
