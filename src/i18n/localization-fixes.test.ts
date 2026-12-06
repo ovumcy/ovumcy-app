@@ -937,10 +937,13 @@ describe("stats peak mucus copy (APP-71)", () => {
     ["ru", /пикового типа/, /яичн/],
   ] as const)("names the peak type in %s", (locale, peak, eggWhite) => {
     const stats = getStatsCopy(locale);
+    const pdf = getExportPDFCopy(locale);
     const lines = [
       stats.mucusFertilityDescription("D"),
       stats.advancedFertility.ovulationConfirmationDescription("D", 0),
       stats.advancedFertility.ovulationConfirmationDescription("D", 2),
+      pdf.advancedFertilityOvulationDescription("D", 0),
+      pdf.advancedFertilityOvulationDescription("D", 2),
     ];
     for (const line of lines) {
       expect(line).toMatch(peak);
