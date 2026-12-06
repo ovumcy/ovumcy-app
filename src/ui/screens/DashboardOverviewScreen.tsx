@@ -285,6 +285,18 @@ export function DashboardOverviewScreen({
             </Text>
           ) : null}
 
+          {viewData.temperatureShiftBanner ? (
+            <Text style={styles.statusNotice} testID="dashboard-temperature-shift">
+              {viewData.temperatureShiftBanner.summary}{" "}
+              <Text
+                style={styles.helperText}
+                testID="dashboard-temperature-shift-qualifier"
+              >
+                {viewData.temperatureShiftBanner.qualifier}
+              </Text>
+            </Text>
+          ) : null}
+
           <PredictionDisclaimer
             testID="dashboard-prediction-disclaimer"
             text={viewData.predictionDisclaimer}
@@ -1186,6 +1198,11 @@ const createStyles = (colors: AppThemeColors) =>
       gap: spacing.sm,
       justifyContent: "flex-end",
       marginTop: spacing.xs,
+    },
+    statusNotice: {
+      color: colors.text,
+      fontSize: 14,
+      lineHeight: 21,
     },
     topBar: {
       alignItems: "center",

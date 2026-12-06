@@ -20,6 +20,12 @@ const dashboardCopyEn = {
   fertilityAwaitingMoreCycles: (count: number) =>
     `Fertile details wait for ${count} completed ${count === 1 ? "cycle" : "cycles"}. Until then there is too little history behind them to show them.`,
   ovulationApproximate: "(approximate)",
+  temperatureShiftConfirmed: (dateLabel: string) =>
+    `Temperature shift confirmed: the rise in your readings began on ${dateLabel}.`,
+  temperatureShiftReadingsAbove: (count: number) =>
+    `${count} ${count === 1 ? "reading" : "readings"} above the coverline since then.`,
+  temperatureShiftQualifier:
+    "An after-the-fact estimate from your recorded temperatures, not a fertility status.",
   predictionsOff: "Predictions off",
   predictionsApproximateHint:
     "Irregular cycle mode keeps predictions visible, but they should be read as approximate guidance rather than exact dates.",
@@ -151,6 +157,12 @@ const dashboardCopyDe: DashboardCopy = {
   fertilityAwaitingMoreCycles: (count: number) =>
     `Die Fruchtbarkeitsdetails warten auf ${count} ${count === 1 ? "abgeschlossenen Zyklus" : "abgeschlossene Zyklen"}. Bis dahin steht dahinter zu wenig Verlauf, um sie anzuzeigen.`,
   ovulationApproximate: "(ungefähr)",
+  temperatureShiftConfirmed: (dateLabel: string) =>
+    `Temperaturanstieg bestätigt: Er begann am ${dateLabel}.`,
+  temperatureShiftReadingsAbove: (count: number) =>
+    `Seitdem ${count} ${count === 1 ? "Messung" : "Messungen"} über der Hilfslinie.`,
+  temperatureShiftQualifier:
+    "Eine nachträgliche Schätzung aus Ihren aufgezeichneten Temperaturen, kein Fruchtbarkeitsstatus.",
   predictionsOff: "Vorhersagen aus",
   predictionsApproximateHint:
     "Im Modus für unregelmäßige Zyklen bleiben Vorhersagen sichtbar, sollten aber als ungefähre Orientierung statt als exakte Daten gelesen werden.",
@@ -283,6 +295,12 @@ const dashboardCopyFr: DashboardCopy = {
   fertilityAwaitingMoreCycles: (count: number) =>
     `Les détails de fertilité attendent ${count} ${count === 1 ? "cycle terminé" : "cycles terminés"}. D'ici là, ils reposent sur trop peu d'historique pour être affichés.`,
   ovulationApproximate: "(approximatif)",
+  temperatureShiftConfirmed: (dateLabel: string) =>
+    `Montée de température confirmée : elle a commencé le ${dateLabel}.`,
+  temperatureShiftReadingsAbove: (count: number) =>
+    `Depuis, ${count} ${count === 1 ? "relevé" : "relevés"} au-dessus de la ligne de couverture.`,
+  temperatureShiftQualifier:
+    "Une estimation après coup d'après vos températures enregistrées, pas un statut de fertilité.",
   predictionsOff: "Prédictions désactivées",
   predictionsApproximateHint:
     "Le mode cycle irrégulier garde les prédictions visibles, mais elles doivent être lues comme une indication approximative et non comme des dates exactes.",
@@ -429,6 +447,25 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       return `Фертильные детали ждут ${count} ${phrase}. До этого за ними слишком мало истории, чтобы их показывать.`;
     },
     ovulationApproximate: "(приблизительно)",
+    temperatureShiftConfirmed: (dateLabel: string) =>
+      `Температурный подъём подтверждён: он начался ${dateLabel}.`,
+    // Russian plural forms (one / few / many), as web's
+    // dashboard.temperature_shift_readings_above.
+    temperatureShiftReadingsAbove: (count: number) => {
+      const lastDigit = count % 10;
+      const lastTwoDigits = count % 100;
+      const noun =
+        lastDigit === 1 && lastTwoDigits !== 11
+          ? "измерение"
+          : lastDigit >= 2 &&
+              lastDigit <= 4 &&
+              (lastTwoDigits < 12 || lastTwoDigits > 14)
+            ? "измерения"
+            : "измерений";
+      return `С тех пор ${count} ${noun} выше покровной линии.`;
+    },
+    temperatureShiftQualifier:
+      "Это оценка задним числом по Вашим записанным температурам, а не статус фертильности.",
     predictionsOff: "Прогнозы выключены",
     predictionsApproximateHint:
       "В режиме нерегулярного цикла прогнозы остаются видимыми, но их нужно читать как приблизительный ориентир, а не как точные даты.",
@@ -560,6 +597,12 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     fertilityAwaitingMoreCycles: (count: number) =>
       `Los detalles de fertilidad esperan a ${count} ${count === 1 ? "ciclo completado" : "ciclos completados"}. Hasta entonces hay muy poco historial detrás para mostrarlos.`,
     ovulationApproximate: "(aproximada)",
+    temperatureShiftConfirmed: (dateLabel: string) =>
+      `Ascenso de temperatura confirmado: comenzó el ${dateLabel}.`,
+    temperatureShiftReadingsAbove: (count: number) =>
+      `Desde entonces, ${count} ${count === 1 ? "medición" : "mediciones"} por encima de la línea de cobertura.`,
+    temperatureShiftQualifier:
+      "Una estimación a posteriori a partir de tus temperaturas registradas, no un estado de fertilidad.",
     predictionsOff: "Predicciones desactivadas",
     predictionsApproximateHint:
       "El modo de ciclo irregular mantiene visibles las predicciones, pero deben leerse como una guía aproximada y no como fechas exactas.",
@@ -691,6 +734,12 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     fertilityAwaitingMoreCycles: (count: number) =>
       `I dettagli sulla fertilità attendono ${count} ${count === 1 ? "ciclo completato" : "cicli completati"}. Fino ad allora dietro di essi c'è troppo poco storico per mostrarli.`,
     ovulationApproximate: "(approssimativo)",
+    temperatureShiftConfirmed: (dateLabel: string) =>
+      `Rialzo della temperatura confermato: è iniziato il ${dateLabel}.`,
+    temperatureShiftReadingsAbove: (count: number) =>
+      `Da allora, ${count} ${count === 1 ? "misurazione" : "misurazioni"} sopra la linea di copertura.`,
+    temperatureShiftQualifier:
+      "Una stima a posteriori dalle temperature registrate, non uno stato di fertilità.",
     predictionsOff: "Previsioni disattivate",
     predictionsApproximateHint:
       "La modalità ciclo irregolare mantiene visibili le previsioni, ma vanno lette come un'indicazione approssimativa e non come date esatte.",

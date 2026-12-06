@@ -244,6 +244,17 @@ retrospectively. Both mirror ovumcy-web (`internal/services/cycle_signals.go`).
   signal**, accurate only to **±1–2 days** — treat the marker as *indicative,
   not diagnostic*: prospective studies find BBT alone identifies the exact
   ovulation day imperfectly.
+- **Dashboard banner** (web WEB-578). Where the calendar names the running
+  cycle's confirmed ovulation day, the dashboard describes the shift after the
+  fact: the first elevated day and how many detection readings since then are
+  strictly above the coverline (a dip is a reading, not counted). It is worded
+  as an estimate from recorded temperatures, sits above the disclaimer and
+  states no fertility status. Both read one gate,
+  `resolveConfirmedCurrentCycleShift` (web `ConfirmedCurrentCycleShift`):
+  BBT tracking on, a cycle start on or before today, at least one completed
+  cycle, and neither unpredictable mode nor pregnancy suppression; the overdue
+  gate does not withhold it. The dashboard also hides it after a birth with no
+  cycle start since.
 - **Detection range** (`bbtDetectionExclusion`, web WEB-578). A reading below
   **35.0 °C** or above **37.8 °C** (inclusive bounds) also leaves the detection
   series. The input still accepts 34.0–43.0 °C so a typo is caught without
