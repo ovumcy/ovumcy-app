@@ -80,10 +80,10 @@ describe("DayLogEditorCard BBT exclusion toggle", () => {
     expect(latest).not.toHaveProperty("bbtExcluded");
 
     await fireEvent.changeText(bbtInput(), "36.5");
-    expect(toggle().props.accessibilityState).toEqual({ checked: false, disabled: false });
+    expect(toggle().props.accessibilityState).toEqual({ checked: false });
     await fireEvent.press(toggle());
     expect(latest.bbtExcluded).toBe(true);
-    expect(toggle().props.accessibilityState).toEqual({ checked: true, disabled: false });
+    expect(toggle().props.accessibilityState).toEqual({ checked: true });
 
     await fireEvent.changeText(bbtInput(), "");
     expect(latest).not.toHaveProperty("bbtExcluded");

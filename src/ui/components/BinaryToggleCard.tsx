@@ -38,9 +38,11 @@ export function BinaryToggleCard({
     <View style={styles.group}>
       <Pressable
         accessibilityRole="switch"
-        accessibilityState={{ checked: value, disabled }}
+        // Disabled state is added only when set, so every existing toggle
+        // keeps exactly its { checked } accessibility state.
+        accessibilityState={disabled ? { checked: value, disabled } : { checked: value }}
         aria-checked={value}
-        disabled={disabled}
+        {...(disabled ? { disabled } : {})}
         onPress={() => onValueChange(!value)}
         style={({ pressed }) => [
           styles.shell,
