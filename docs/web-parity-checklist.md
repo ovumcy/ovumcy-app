@@ -453,7 +453,15 @@ leftovers: «Вы» throughout, «месячные»/«прогноз» on the c
 terms for two-factor authentication, the recovery-code action, LH and the backup screen, no English
 or slang left in RU strings (#457), the Stats perimenopause hint (`ageVariabilityHint`) worded
 as web `stats.perimenopause_hint` (a 7-day difference that recurs within the next 10 cycles) in
-every locale.
+every locale, the paid-module RU copy (#461), the Insights recent-cycle list from `2` completed
+cycles while the rest stays behind `3` (#462, owner decision GOV-407), the CSV and JSON cycle
+number and cycle day per exported day (#481), the web 2.4.1 settings UX (#483), and the CSV row for
+the stored cycle start: `Cycle start` marked on its day, or a bare row in date order when nothing
+was logged there, inside the export range only (web `WithOnboardingStartRow`).
+
+Still open: the README Tiers trial wording (only the Play 1-month trial) waits on the managed
+store subscription (MNG-55). `cross-repo-manifest.json` pins refreshed 2026-12-06 against web
+`db4fcaab`; all seven contracts in sync.
 
 ## Current App State
 
