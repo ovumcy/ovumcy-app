@@ -16,6 +16,7 @@ type SettingsTrackingSectionProps = {
     value: LoadedSettingsState["trackingValues"]["temperatureUnit"],
   ) => void;
   onTrackBBTChange: (value: boolean) => void;
+  onTrackBBTDetailsChange: (value: boolean) => void;
   onTrackCervicalMucusChange: (value: boolean) => void;
   state: LoadedSettingsState;
   styles: SettingsFlowStyles;
@@ -30,6 +31,7 @@ export function SettingsTrackingSection({
   onHideSexChipChange,
   onTemperatureUnitSelect,
   onTrackBBTChange,
+  onTrackBBTDetailsChange,
   onTrackCervicalMucusChange,
   state,
   styles,
@@ -51,6 +53,20 @@ export function SettingsTrackingSection({
         testID="settings-toggle-track-bbt"
         value={state.trackingValues.trackBBT}
       />
+
+      {/* The details describe a reading, so they show only beside the BBT
+          field; hiding either keeps the stored details. */}
+      {state.trackingValues.trackBBT ? (
+        <BinaryToggleCard
+          description={viewData.tracking.trackBBTDetails.hint}
+          descriptionPosition="below"
+          icon="🕒"
+          label={viewData.tracking.trackBBTDetails.label}
+          onValueChange={onTrackBBTDetailsChange}
+          testID="settings-toggle-track-bbt-details"
+          value={state.trackingValues.trackBBTDetails}
+        />
+      ) : null}
 
       <BinaryToggleCard
         description={viewData.tracking.trackCervicalMucus.hint}

@@ -872,6 +872,9 @@ export function useSettingsScreenController({
       onTrackBBTChange: (value) => {
         applyTrackingUpdates({ trackBBT: value }, { resetExportMessages: true });
       },
+      onTrackBBTDetailsChange: (value) => {
+        applyTrackingUpdates({ trackBBTDetails: value }, { resetExportMessages: true });
+      },
       onTrackCervicalMucusChange: (value) => {
         applyTrackingUpdates(
           { trackCervicalMucus: value },

@@ -6,6 +6,7 @@ import {
   type DayFlow,
   type DayLHTest,
   type DayLogRecord,
+  type DayBBTSite,
   type DayMucusAppearance,
   type DayMucusSensation,
   type DayPregnancyTest,
@@ -64,6 +65,10 @@ export type DayLogEditorViewData = {
     bbt: string;
     bbtHint: string;
     bbtExcluded: string;
+    bbtTime: string;
+    bbtTimeHint: string;
+    bbtSite: string;
+    newThermometer: string;
     weight: string;
     weightUnit: string;
     weightHint: string;
@@ -101,6 +106,7 @@ export type DayLogEditorViewData = {
       label: string;
       secondaryLabel?: string;
     }[];
+    bbtSite: readonly { value: DayBBTSite; label: string }[];
     pregnancyTest: readonly {
       value: DayPregnancyTest;
       label: string;
@@ -340,6 +346,10 @@ export function buildDayLogEditorViewData(
       bbt: dayLogCopy.bbt,
       bbtHint: `${dayLogCopy.bbtHint} ${profile.temperatureUnit === "f" ? "°F" : "°C"}.`,
       bbtExcluded: dayLogCopy.bbtExcluded,
+      bbtTime: dayLogCopy.bbtTime,
+      bbtTimeHint: dayLogCopy.bbtTimeHint,
+      bbtSite: dayLogCopy.bbtSite,
+      newThermometer: dayLogCopy.newThermometer,
       weight: dayLogCopy.weight,
       weightUnit: dayLogCopy.weightUnit,
       weightHint: dayLogCopy.weightHint,
@@ -373,6 +383,7 @@ export function buildDayLogEditorViewData(
       mucusSensation: [...dayLogCopy.options.mucusSensation],
       mucusAppearance: [...dayLogCopy.options.mucusAppearance],
       lhTest: [...dayLogCopy.options.lhTest],
+      bbtSite: [...dayLogCopy.options.bbtSite],
       pregnancyTest: [...dayLogCopy.options.pregnancyTest],
       cycleFactors: DAY_CYCLE_FACTOR_KEYS.map((value) => ({
         value,

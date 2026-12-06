@@ -14,6 +14,7 @@ import {
   type DaySexActivity,
 } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
+import { sanitizeDayBBTDetails } from "./bbt-measurement-details";
 import { sanitizeDayMucusFields } from "./day-mucus-policy";
 import { normalizeDayLogSymptomIDs } from "./symptom-policy";
 
@@ -30,6 +31,7 @@ const MAX_DAY_BP_DIASTOLIC = 150;
 export type DayLogVisibility = {
   showSexActivity: boolean;
   showBBT: boolean;
+  showBBTDetails: boolean;
   showCervicalMucus: boolean;
   showLHTest: boolean;
   showNotes: boolean;
@@ -53,6 +55,7 @@ export function buildDayLogVisibility(
   return {
     showSexActivity: !profile.hideSexChip,
     showBBT: profile.trackBBT,
+    showBBTDetails: profile.trackBBT && profile.trackBBTDetails === true,
     showCervicalMucus: profile.trackCervicalMucus,
     showLHTest: options.showLHTests === true,
     showNotes: profile.hideNotes !== true,
@@ -85,6 +88,7 @@ export function sanitizeDayLogRecord(record: DayLogRecord): DayLogRecord {
     // Kept only beside a reading (web TestBBTExclusionNeedsAReadingOnEveryWritePath):
     // a cleared or missing reading drops the exclusion on every write path.
     ...(bbt > 0 && record.bbtExcluded === true ? { bbtExcluded: true } : {}),
+    ...sanitizeDayBBTDetails(record, bbt),
     ...sanitizeDayMucusFields(record),
     lhTest: normalizeDayLHTest(record.lhTest),
     pregnancyTest: normalizeDayPregnancyTest(record.pregnancyTest),

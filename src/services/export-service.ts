@@ -36,6 +36,7 @@ import {
   type ExportValidationErrorCode,
   validateExportRangeValues,
 } from "./export-policy";
+import { sanitizeDayBBTDetails } from "./bbt-measurement-details";
 import { resolveDayMucusPair } from "./day-mucus-policy";
 import {
   diffCalendarDays,
@@ -126,6 +127,11 @@ export const EXPORT_CSV_HEADERS = [
   // out of the temperature-shift check. Appended last so every positional
   // consumer of the columns above is unaffected.
   "BBT excluded",
+  // ovumcy-web WEB-578 unit 9 header names, appended after BBT excluded as
+  // on web: how the reading was taken.
+  "BBT time",
+  "BBT site",
+  "New thermometer",
 ] as const;
 
 const EXPORT_SYMPTOM_COLUMNS_BY_LABEL: Record<string, keyof ExportSymptomFlags> = {
@@ -531,6 +537,7 @@ export function buildExportCSVRows(
       mucusSensation: mucusSensation === "none" ? "" : mucusSensation,
       mucusAppearance: mucusAppearance === "none" ? "" : mucusAppearance,
       bbtExcluded: record.bbt > 0 && record.bbtExcluded === true,
+      ...exportBBTDetails(record),
     };
   });
 }
@@ -623,6 +630,9 @@ export function serializeExportCSV(
         row.cycleNumber ? String(row.cycleNumber) : "",
         row.cycleDay ? String(row.cycleDay) : "",
         booleanToCSV(row.bbtExcluded),
+        row.bbtTime,
+        row.bbtSite,
+        booleanToCSV(row.newThermometer),
       ]
         .map(escapeCSVField)
         .join(","),
@@ -807,6 +817,18 @@ function buildExportKickCountByDate(
 
 function booleanToCSV(value: boolean): string {
   return value ? "Yes" : "";
+}
+
+// Through the day normaliser, so a detail beside no reading writes nothing.
+function exportBBTDetails(
+  record: DayLogRecord,
+): Pick<ExportCSVRow, "bbtTime" | "bbtSite" | "newThermometer"> {
+  const details = sanitizeDayBBTDetails(record, record.bbt);
+  return {
+    bbtTime: details.bbtTime ?? "",
+    bbtSite: details.bbtSite ?? "",
+    newThermometer: details.newThermometer === true,
+  };
 }
 
 function sanitizeCSVTextCell(value: string): string {

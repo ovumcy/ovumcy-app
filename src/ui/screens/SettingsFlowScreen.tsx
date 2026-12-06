@@ -149,6 +149,7 @@ export type SettingsFlowScreenProps = {
     value: LoadedSettingsState["trackingValues"]["temperatureUnit"],
   ) => void;
   onTrackBBTChange: (value: boolean) => void;
+  onTrackBBTDetailsChange: (value: boolean) => void;
   onTrackCervicalMucusChange: (value: boolean) => void;
   onUpcomingPeriodReminderChange: (value: boolean) => void;
   onUpdateSymptom: (symptomID: SymptomID) => void | Promise<void>;
@@ -248,6 +249,7 @@ export function SettingsFlowScreen({
   onSymptomDraftChange,
   onTemperatureUnitSelect,
   onTrackBBTChange,
+  onTrackBBTDetailsChange,
   onTrackCervicalMucusChange,
   onUpcomingPeriodReminderChange,
   onUpdateSymptom,
@@ -415,6 +417,7 @@ export function SettingsFlowScreen({
               onHideSexChipChange={onHideSexChipChange}
               onTemperatureUnitSelect={onTemperatureUnitSelect}
               onTrackBBTChange={onTrackBBTChange}
+              onTrackBBTDetailsChange={onTrackBBTDetailsChange}
               onTrackCervicalMucusChange={onTrackCervicalMucusChange}
               state={state}
               styles={styles}

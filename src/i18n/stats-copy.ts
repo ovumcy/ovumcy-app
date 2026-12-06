@@ -163,6 +163,8 @@ const statsCopyEn = {
   bbtOverlayNote:
     "The dotted marks show your previous cycle's readings on the same cycle days, for comparison only. They are not a forecast for this cycle.",
   bbtOverlayPreviousLabel: "Previous cycle",
+  bbtFarFromUsual: (time: string, usual: string) => `measured at ${time}, usual ${usual}`,
+  bbtNewThermometer: "new thermometer",
   advancedInsights: {
     title: "Advanced insights",
     subtitle: "Premium patterns derived only from your recent local cycle history.",
@@ -535,6 +537,8 @@ const statsCopyDe: StatsCopy = {
   bbtOverlayNote:
     "Die gepunkteten Markierungen zeigen Ihre Messwerte aus dem vorherigen Zyklus an denselben Zyklustagen, nur zum Vergleich. Sie sind keine Vorhersage für diesen Zyklus.",
   bbtOverlayPreviousLabel: "Vorheriger Zyklus",
+  bbtFarFromUsual: (time: string, usual: string) => `gemessen um ${time}, üblich ${usual}`,
+  bbtNewThermometer: "neues Thermometer",
   advancedInsights: {
     title: "Erweiterte Analysen",
     subtitle: "Premium-Muster nur aus Ihrem lokalen Zyklusverlauf der letzten Zyklen.",
@@ -901,6 +905,8 @@ const statsCopyFr: StatsCopy = {
   bbtOverlayNote:
     "Les repères pointillés montrent vos relevés du cycle précédent aux mêmes jours du cycle, à titre de comparaison uniquement. Ce n'est pas une prévision pour ce cycle.",
   bbtOverlayPreviousLabel: "Cycle précédent",
+  bbtFarFromUsual: (time: string, usual: string) => `mesurée à ${time}, habituellement ${usual}`,
+  bbtNewThermometer: "nouveau thermomètre",
   advancedInsights: {
     title: "Analyses avancées",
     subtitle: "Schémas premium calculés uniquement à partir de votre historique local récent.",
@@ -1253,6 +1259,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtOverlayNote:
       "Точечные отметки — показания предыдущего цикла в те же дни цикла, только для сравнения. Это не прогноз для текущего цикла.",
     bbtOverlayPreviousLabel: "Предыдущий цикл",
+    bbtFarFromUsual: (time: string, usual: string) => `измерено в ${time}, обычно в ${usual}`,
+    bbtNewThermometer: "новый термометр",
     advancedInsights: {
       title: "Расширенная аналитика",
       subtitle: "Премиум-паттерны, рассчитанные только по Вашей недавней локальной истории циклов.",
@@ -1605,6 +1613,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtOverlayNote:
       "Las marcas punteadas muestran tus mediciones del ciclo anterior en los mismos días del ciclo, solo para comparar. No son una previsión para este ciclo.",
     bbtOverlayPreviousLabel: "Ciclo anterior",
+    bbtFarFromUsual: (time: string, usual: string) => `medida a las ${time}, lo habitual ${usual}`,
+    bbtNewThermometer: "termómetro nuevo",
     advancedInsights: {
       title: "Análisis avanzados",
       subtitle: "Patrones premium calculados solo a partir de tu historial local reciente.",
@@ -1954,6 +1964,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtOverlayNote:
       "I segni punteggiati mostrano le tue misurazioni del ciclo precedente negli stessi giorni del ciclo, solo per confronto. Non sono una previsione per questo ciclo.",
     bbtOverlayPreviousLabel: "Ciclo precedente",
+    bbtFarFromUsual: (time: string, usual: string) => `rilevata alle ${time}, di solito ${usual}`,
+    bbtNewThermometer: "termometro nuovo",
     advancedInsights: {
       title: "Analisi avanzate",
       subtitle: "Pattern premium calcolati solo dalla tua cronologia locale recente.",

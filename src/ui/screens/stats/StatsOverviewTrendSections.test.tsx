@@ -24,8 +24,8 @@ function trend(
       unitLabel: "°C",
       valueSuffix: "°C",
       points: [
-        { key: "2026-03-14", label: "Mar 14", value: 36.5, excludedReason: null, previousValue: 36.2 },
-        { key: "2026-03-15", label: "Mar 15", value: 36.45, excludedReason: null, previousValue: null },
+        { key: "2026-03-14", label: "Mar 14", value: 36.5, excludedReason: null, previousValue: 36.2, measurementNote: null },
+        { key: "2026-03-15", label: "Mar 15", value: 36.45, excludedReason: null, previousValue: null, measurementNote: null },
       ],
       excludedNote: null,
       coverlineValue: null,
@@ -100,8 +100,8 @@ describe("BBT chart options (ovumcy-web WEB-578 unit 6)", () => {
         valueSuffix: "°F",
         trimTrailingZeros: true,
         points: [
-          { key: "a", label: "Mar 14", value: 97.6, excludedReason: null, previousValue: null },
-          { key: "b", label: "Mar 15", value: 97.61, excludedReason: "illness", previousValue: null },
+          { key: "a", label: "Mar 14", value: 97.6, excludedReason: null, previousValue: null, measurementNote: null },
+          { key: "b", label: "Mar 15", value: 97.61, excludedReason: "illness", previousValue: null, measurementNote: null },
         ],
       }),
     );
@@ -111,5 +111,37 @@ describe("BBT chart options (ovumcy-web WEB-578 unit 6)", () => {
 
     await renderTrend(trend());
     expect(screen.getByText("36.50 °C")).toBeTruthy();
+  });
+});
+
+describe("BBT measurement notes (ovumcy-web WEB-578 unit 9)", () => {
+  // Web TestStatsPageNotesAReadingFarFromTheUsualTimeAndANewThermometer, the
+  // app's rendering: a line under the chart and the same note in the label.
+  it("lists a noted reading under the chart and in the chart label, and nothing for the others", async () => {
+    await renderTrend(
+      trend({
+        points: [
+          { key: "2026-03-14", label: "Mar 14", value: 36.5, excludedReason: null, previousValue: null, measurementNote: null },
+          {
+            key: "2026-03-15",
+            label: "Mar 15",
+            value: 36.45,
+            excludedReason: "excluded by you",
+            previousValue: null,
+            measurementNote: "measured at 09:30, usual 06:45; new thermometer",
+          },
+        ],
+      }),
+    );
+
+    expect(screen.getByTestId("stats-bbt-measurement-note-2026-03-15")).toHaveTextContent(
+      "Mar 15: measured at 09:30, usual 06:45; new thermometer",
+    );
+    expect(screen.queryByTestId("stats-bbt-measurement-note-2026-03-14")).toBeNull();
+    expect(
+      screen.getByLabelText(
+        /Mar 14: 36\.5 °C\. Mar 15: \[36\.45 °C\] \(excluded by you\) \(measured at 09:30, usual 06:45; new thermometer\)$/,
+      ),
+    ).toBeTruthy();
   });
 });

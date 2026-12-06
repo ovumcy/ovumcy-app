@@ -635,6 +635,37 @@ describe("import-service custom symptom id remap", () => {
   // Web TestBBTExclusionNeedsAReadingOnEveryWritePath, import side: a file
   // carrying the exclusion restores it beside a reading, drops it beside none,
   // and a file written before it existed imports with every reading counted.
+  // Web TestImportReadsTheDetailsAndAPre050FileWithout: a file carrying the
+  // details restores them beside a reading, drops them beside none or when
+  // malformed, and a file written before them imports without any.
+  it("restores the BBT measurement details only beside a reading", async () => {
+    const { storage, dayLogs } = createStatefulStorage();
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({
+        dayLogs: [
+          dayLog("2026-03-12", { bbt: 36.5, bbtTime: "06:45", bbtSite: "vaginal", newThermometer: true }),
+          dayLog("2026-03-13", { isPeriod: true, bbtTime: "06:45", bbtSite: "oral", newThermometer: true }),
+          dayLog("2026-03-14", { bbt: 36.6, bbtTime: "6:45", bbtSite: "ear" as "oral" }),
+          dayLog("2026-03-15", { bbt: 36.6 }),
+        ],
+      }),
+    );
+
+    expect(outcome.dayLogsAdded).toBe(4);
+    expect(dayLogs.get("2026-03-12")).toMatchObject({
+      bbtTime: "06:45",
+      bbtSite: "vaginal",
+      newThermometer: true,
+    });
+    for (const date of ["2026-03-13", "2026-03-14", "2026-03-15"]) {
+      expect(dayLogs.get(date)).not.toHaveProperty("bbtTime");
+      expect(dayLogs.get(date)).not.toHaveProperty("bbtSite");
+      expect(dayLogs.get(date)).not.toHaveProperty("newThermometer");
+    }
+  });
+
   it("restores the BBT exclusion only beside a reading", async () => {
     const { storage, dayLogs } = createStatefulStorage();
 

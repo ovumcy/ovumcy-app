@@ -277,6 +277,22 @@ retrospectively. Both mirror ovumcy-web (`internal/services/cycle_signals.go`).
   range or on a tagged day — stays on the stats BBT chart, drawn in square
   brackets (its accessibility label names the reason), and a note under the
   chart names the range in the chart's unit. Nothing is deleted or rewritten.
+- **Measurement details (opt-in)** (`bbtTime`, `bbtSite`, `newThermometer`,
+  web WEB-578 unit 9). With the "BBT measurement details" tracking setting on
+  (`trackBBTDetails`, off by default, shown beside the BBT field only), the day
+  editor records beside a reading the local time it was taken (`HH:MM`), the
+  site — oral, vaginal, rectal or armpit (axillary); methods treat axillary as
+  the least reliable site — and a "new thermometer" marker for the first reading
+  on a new device. They appear once a reading is typed, and a day without a
+  reading stores none of them. On the stats BBT chart a reading taken far from
+  the usual time carries the note "measured at HH:MM, usual HH:MM"
+  (`buildBBTMeasurementNotes`): the usual time is the median of the times of
+  the chart's **other** timed readings, read around the clock, at least 3 of
+  them are needed, and "far" is 60 minutes or more (23:30 and 00:15 are 45
+  minutes apart). A new-thermometer reading is marked. Both are display only:
+  they never change detection and never exclude a reading (only the owner's
+  exclusion above does), no fertility claim is derived from any detail, and the
+  partner projection carries neither the details nor the setting.
 - **Cervical mucus — the peak-day heuristic** (`inferEggWhiteOvulationDate`). The
   last day of fertile-quality (egg-white) mucus is the peak signal; ovulation
   most commonly follows it by about a day, so the estimate is the **day after

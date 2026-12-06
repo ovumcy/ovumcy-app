@@ -758,6 +758,46 @@ describe("partner-shared-projection-service", () => {
     },
   );
 
+  // How a reading was taken is owner-only too (web WEB-578 unit 9), and so is
+  // the setting that records it: neither a day field nor the profile flag
+  // reaches either access level.
+  it.each(["summary", "full"] as const)(
+    "never ships the BBT measurement details or their setting in the %s projection",
+    (accessLevel) => {
+      const profile = { ...createDefaultProfileRecord(), trackBBT: true, trackBBTDetails: true };
+      const projection = buildPartnerSharedProjectionPayload({
+        accessLevel,
+        dayLogs: [
+          {
+            ...createEmptyDayLogRecord("2026-04-05"),
+            isPeriod: true,
+            cycleStart: true,
+            bbt: 36.7,
+            bbtTime: "06:45",
+            bbtSite: "rectal",
+            newThermometer: true,
+          },
+        ],
+        generatedAt: "2026-04-05T08:00:00.000Z",
+        generation: 1,
+        grantID: "grant-1",
+        ownerAccountID: "owner-1",
+        profile,
+        symptomRecords: createDefaultSymptomRecords(),
+      });
+
+      const shared = projection.dayLogs[0];
+      expect(shared === undefined).toBe(accessLevel === "summary");
+      if (shared) {
+        expect(shared.bbt).toBe(36.7);
+      }
+      const serialized = JSON.stringify(projection);
+      for (const key of ["bbtTime", "bbtSite", "newThermometer", "trackBBTDetails", "06:45", "rectal"]) {
+        expect(serialized).not.toContain(key);
+      }
+    },
+  );
+
   it.each(["summary", "full"] as const)(
     "never leaks cycle-day reminder rules or their labels into the %s projection",
     (accessLevel) => {
