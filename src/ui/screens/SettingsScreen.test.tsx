@@ -664,6 +664,51 @@ describe("SettingsScreen", () => {
     );
   });
 
+  it("reveals the cycle summaries export behind an opt-in that starts off", async () => {
+    const storage = createSettingsStorageMock();
+    const exportDeliveryClient = {
+      deliver: jest.fn().mockResolvedValue({ ok: true }),
+    };
+
+    await render(
+      <SettingsScreen
+        exportDeliveryClient={exportDeliveryClient}
+        now={new Date(2026, 2, 17)}
+        section="data"
+        storage={storage}
+      />,
+    );
+
+    await screen.findByTestId("settings-export-section");
+    const toggle = screen.getByTestId("settings-export-include-cycles-toggle");
+    expect(toggle.props.accessibilityState).toEqual({ checked: false });
+    expect(screen.queryByTestId("settings-export-cycles-button")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("settings-export-json-button"));
+    await waitFor(() => expect(exportDeliveryClient.deliver).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(exportDeliveryClient.deliver.mock.calls[0][0].content)).not.toHaveProperty(
+      "cycles",
+    );
+
+    await fireEvent.press(toggle);
+    await fireEvent.press(screen.getByTestId("settings-export-json-button"));
+    await waitFor(() => expect(exportDeliveryClient.deliver).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(exportDeliveryClient.deliver.mock.calls[1][0].content).cycles).toEqual(
+      expect.any(Array),
+    );
+
+    await fireEvent.press(screen.getByTestId("settings-export-cycles-button"));
+    await waitFor(() =>
+      expect(exportDeliveryClient.deliver).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          filename: "ovumcy-export-cycles-2026-03-17.csv",
+          mimeType: "text/csv",
+        }),
+      ),
+    );
+    expect(await screen.findByText("Cycle summaries CSV is ready.")).toBeTruthy();
+  });
+
   it("prepares a PDF export through the settings flow and hands it to the delivery client", async () => {
     const storage = createSettingsStorageMock();
     const syncSecretStore = createSyncSecretStoreMock({

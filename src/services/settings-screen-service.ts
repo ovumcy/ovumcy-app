@@ -1,4 +1,4 @@
-import type { ExportFormat, ExportRangeValues } from "../models/export";
+import type { ExportArtifactKind, ExportRangeValues } from "../models/export";
 import type {
   CycleSettingsValues,
   InterfaceSettingsValues,
@@ -10,6 +10,7 @@ import { MAX_SYMPTOM_CATALOG_SIZE, type SymptomID } from "../models/symptom";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import {
   type ExportArtifact,
+  type ExportBuildOptions,
   type ExportServiceDependencies,
   buildLocalExportArtifact,
   loadLocalExportState,
@@ -494,9 +495,10 @@ export async function refreshSettingsStateAfterImport(
 export async function prepareSettingsExportArtifact(
   storage: LocalAppStorage,
   currentState: LoadedSettingsState,
-  format: ExportFormat,
+  format: ExportArtifactKind,
   now: Date,
   dependencies: ExportServiceDependencies = {},
+  options: ExportBuildOptions = {},
 ): Promise<
   | {
       ok: true;
@@ -530,6 +532,7 @@ export async function prepareSettingsExportArtifact(
     format,
     now,
     dependencies,
+    options,
   );
   const nextState = createLoadedSettingsState(
     currentState.profile,

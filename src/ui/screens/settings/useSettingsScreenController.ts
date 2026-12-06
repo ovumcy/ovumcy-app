@@ -154,6 +154,8 @@ export function useSettingsScreenController({
   const [effectiveNow] = useState(() => now ?? new Date());
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
+  // Screen state only: the opt-in starts off on every visit.
+  const [includeCycleSummaries, setIncludeCycleSummaries] = useState(false);
   const [isSavingReminders, setIsSavingReminders] = useState(false);
   const [isSavingCycle, setIsSavingCycle] = useState(false);
   const [isSavingInterface, setIsSavingInterface] = useState(false);
@@ -544,6 +546,7 @@ export function useSettingsScreenController({
       interfaceErrorMessage,
       interfaceStatusMessage,
       isClearingData,
+      includeCycleSummaries,
       isExporting,
       isImporting,
       isSavingSettings,
@@ -678,8 +681,17 @@ export function useSettingsScreenController({
         resetExportMessages();
         setShowExportDatePicker("from");
       },
+      onExportCycles: () => {
+        void runExportAction(exportActionContext, readyState, "cycles");
+      },
+      onExportIncludeCyclesChange: (value: boolean) => {
+        resetExportMessages();
+        setIncludeCycleSummaries(value);
+      },
       onExportJSON: () => {
-        void runExportAction(exportActionContext, readyState, "json");
+        void runExportAction(exportActionContext, readyState, "json", {
+          includeCycleSummaries,
+        });
       },
       onExportPDF: () => {
         void runExportAction(exportActionContext, readyState, "pdf");

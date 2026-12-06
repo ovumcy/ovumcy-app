@@ -84,6 +84,7 @@ export type SettingsFlowScreenProps = {
   interfaceErrorMessage: string;
   interfaceStatusMessage: string;
   isClearingData: boolean;
+  includeCycleSummaries: boolean;
   isExporting: boolean;
   isImporting: boolean;
   isSavingSettings: boolean;
@@ -110,6 +111,8 @@ export type SettingsFlowScreenProps = {
   ) => void;
   onExportFromDateChange: (value: string) => void;
   onExportFromDatePress: () => void;
+  onExportCycles: () => void | Promise<void>;
+  onExportIncludeCyclesChange: (value: boolean) => void;
   onExportJSON: () => void | Promise<void>;
   onExportPDF: () => void | Promise<void>;
   onExportPresetSelect: (value: "all" | "30" | "90" | "365") => void;
@@ -192,6 +195,7 @@ export function SettingsFlowScreen({
   interfaceErrorMessage,
   interfaceStatusMessage,
   isClearingData,
+  includeCycleSummaries,
   isExporting,
   isImporting,
   isSavingSettings,
@@ -215,6 +219,8 @@ export function SettingsFlowScreen({
   onExportDatePickerChange,
   onExportFromDateChange,
   onExportFromDatePress,
+  onExportCycles,
+  onExportIncludeCyclesChange,
   onExportJSON,
   onExportPDF,
   onExportPresetSelect,
@@ -493,8 +499,11 @@ export function SettingsFlowScreen({
             <SettingsExportSection
               errorMessage={exportErrorMessage}
               exportState={state.exportState}
+              includeCycleSummaries={includeCycleSummaries}
               isExporting={isExporting}
               onCSVExport={onExportCSV}
+              onCyclesExport={onExportCycles}
+              onIncludeCyclesChange={onExportIncludeCyclesChange}
               onFromDateChange={onExportFromDateChange}
               onFromDatePress={onExportFromDatePress}
               onJSONExport={onExportJSON}

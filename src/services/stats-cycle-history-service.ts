@@ -1,21 +1,13 @@
 import type { DayLogRecord } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
 import type { StatsCycleHistorySummary } from "../models/stats";
-import { buildBBTMeasurementNotes } from "./bbt-measurement-details";
 import { calcLutealPhase } from "./cycle-prediction-policy";
 import {
-  bbtDetectionExclusion,
-  completedCycleWithoutTemperatureShift,
-  detectSustainedThermalShift,
-  ovulationDateForShift,
-  type BBTShiftRule,
-} from "./observed-ovulation-service";
-import { diffCalendarDays, parseLocalDate } from "./profile-settings-policy";
+  describeCycleTemperatures,
+  type CycleTemperatureShift,
+} from "./cycle-temperature-description";
 
-export type StatsCycleHistoryShift =
-  | { status: "confirmed"; rule: BBTShiftRule }
-  | { status: "no_shift" }
-  | { status: "not_assessable" };
+export type StatsCycleHistoryShift = CycleTemperatureShift;
 
 // One completed cycle as recorded (ovumcy-web StatsCycleHistoryRow): history
 // only, no window, no projection, nothing summarised across cycles. The BBT
@@ -66,54 +58,18 @@ export function buildStatsCycleHistory(
     if (!showBBT) {
       return row;
     }
-    const shift = detectSustainedThermalShift(
-      records,
-      cycle.startDate,
-      cycle.nextStartDate,
-    );
-    if (shift) {
-      row.shift = { status: "confirmed", rule: shift.rule };
-      if (showLuteal) {
-        row.lutealLength = calcLutealPhase(
-          cycle.cycleLength,
-          cycleDayOf(cycle.startDate, ovulationDateForShift(shift)),
-        );
-      }
-    } else {
-      row.shift = completedCycleWithoutTemperatureShift(
-        records,
-        cycle.startDate,
-        cycle.nextStartDate,
-      )
-        ? { status: "no_shift" }
-        : { status: "not_assessable" };
+    const described = describeCycleTemperatures(records, cycle);
+    row.shift = described.shift;
+    if (showLuteal && described.firstHighDay !== null) {
+      // Ovulation is estimated as the day before the first higher reading.
+      row.lutealLength = calcLutealPhase(cycle.cycleLength, described.firstHighDay - 1);
     }
-    const readings = records
-      .filter(
-        (record) =>
-          record.bbt > 0 &&
-          record.date >= cycle.startDate &&
-          record.date < cycle.nextStartDate,
-      )
-      .sort((left, right) => left.date.localeCompare(right.date));
-    row.excludedReadings = readings.filter(
-      (record) => bbtDetectionExclusion(record) !== null,
-    ).length;
+    row.excludedReadings = described.excludedReadings;
     if (showDetails) {
-      // The chart's own annotation over the completed cycle, so a note here is
-      // the note the chart would draw for it.
-      const notes = buildBBTMeasurementNotes(readings);
-      const firstNew = notes.findIndex((note) => note.newThermometer);
-      row.newThermometerDay =
-        firstNew >= 0 ? cycleDayOf(cycle.startDate, readings[firstNew]!.date) : null;
-      row.farFromUsualCount = notes.filter((note) => note.farFromUsual).length;
+      row.newThermometerDay = described.newThermometerDay;
+      row.farFromUsualCount = described.farFromUsualCount;
     }
     return row;
   });
   return { rows, showBBT, showDetails, showLuteal };
-}
-
-function cycleDayOf(cycleStartDate: string, date: string): number {
-  // Both are dates of parsed cycle starts and stored day logs.
-  return diffCalendarDays(parseLocalDate(cycleStartDate), parseLocalDate(date)!) + 1;
 }

@@ -1,6 +1,10 @@
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import type { ExportDeliveryClient } from "../../../services/export-delivery";
-import type { ExportServiceDependencies } from "../../../services/export-service";
+import type { ExportArtifactKind } from "../../../models/export";
+import type {
+  ExportBuildOptions,
+  ExportServiceDependencies,
+} from "../../../services/export-service";
 import {
   prepareSettingsExportArtifact,
   refreshSettingsExportState,
@@ -56,7 +60,8 @@ export async function runRefreshExportRangeAction(
 export async function runExportAction(
   context: ExportActionContext,
   readyState: LoadedSettingsState,
-  format: "csv" | "json" | "pdf",
+  format: ExportArtifactKind,
+  options: ExportBuildOptions = {},
 ) {
   const {
     effectiveNow,
@@ -80,6 +85,7 @@ export async function runExportAction(
     format,
     effectiveNow,
     exportServiceDependencies,
+    options,
   );
   setState(result.state);
   if (!result.ok) {
@@ -104,7 +110,9 @@ export async function runExportAction(
       ? viewData.export.status.jsonReady
       : format === "pdf"
         ? viewData.export.status.pdfReady
-        : viewData.export.status.csvReady,
+        : format === "cycles"
+          ? viewData.export.status.cyclesReady
+          : viewData.export.status.csvReady,
   );
   setIsExporting(false);
 }

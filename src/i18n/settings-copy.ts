@@ -528,6 +528,11 @@ const settingsCopyEn = {
     csvStatus: "CSV export is ready.",
     jsonStatus: "JSON backup is ready.",
     pdfStatus: "PDF report is ready.",
+    includeCyclesLabel: "Include detected cycle summaries",
+    includeCyclesHint:
+      "Adds each completed cycle, as the temperature-shift check and your records describe it, to the JSON file and as a separate CSV file. No predictions.",
+    cyclesAction: "Cycle summaries as CSV",
+    cyclesStatus: "Cycle summaries CSV is ready.",
     errors: {
       invalidFromDate: "Use a valid start date.",
       invalidToDate: "Use a valid end date.",
@@ -1190,6 +1195,11 @@ const settingsCopyDe: SettingsCopy = {
     csvStatus: "CSV-Export ist bereit.",
     jsonStatus: "JSON-Backup ist bereit.",
     pdfStatus: "PDF-Bericht ist bereit.",
+    includeCyclesLabel: "Erkannte Zykluszusammenfassungen einbeziehen",
+    includeCyclesHint:
+      "Fügt jeden abgeschlossenen Zyklus, wie ihn die Prüfung des Temperaturanstiegs und deine Einträge beschreiben, der JSON-Datei hinzu und als separate CSV-Datei. Keine Vorhersagen.",
+    cyclesAction: "Zykluszusammenfassungen als CSV",
+    cyclesStatus: "CSV mit Zykluszusammenfassungen ist bereit.",
     errors: {
       ...settingsCopyEn.export.errors,
       invalidFromDate: "Verwenden Sie ein gültiges Startdatum.",
@@ -1871,6 +1881,11 @@ const settingsCopyFr: SettingsCopy = {
     csvStatus: "L'export CSV est prêt.",
     jsonStatus: "La sauvegarde JSON est prête.",
     pdfStatus: "Le rapport PDF est prêt.",
+    includeCyclesLabel: "Inclure les résumés de cycles détectés",
+    includeCyclesHint:
+      "Ajoute chaque cycle terminé, tel que le décrivent la vérification de la hausse de température et vos saisies, au fichier JSON et dans un fichier CSV séparé. Aucune prédiction.",
+    cyclesAction: "Résumés de cycles en CSV",
+    cyclesStatus: "Le CSV des résumés de cycles est prêt.",
     errors: {
       ...settingsCopyEn.export.errors,
       invalidFromDate: "Utilisez une date de début valide.",
@@ -2521,6 +2536,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       csvStatus: "CSV-экспорт готов.",
       jsonStatus: "JSON-копия готова.",
       pdfStatus: "PDF-отчёт готов.",
+      includeCyclesLabel: "Добавить сводки по распознанным циклам",
+      includeCyclesHint:
+        "Добавляет каждый завершённый цикл — так, как его описывают проверка подъёма температуры и ваши записи, — в файл JSON и отдельным файлом CSV. Без прогнозов.",
+      cyclesAction: "Сводки циклов в CSV",
+      cyclesStatus: "CSV со сводками циклов готов.",
       errors: {
         invalidFromDate: "Введите корректную начальную дату.",
         invalidToDate: "Введите корректную конечную дату.",
@@ -3164,6 +3184,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       csvStatus: "La exportación CSV está lista.",
       jsonStatus: "La copia JSON está lista.",
       pdfStatus: "El informe PDF está listo.",
+      includeCyclesLabel: "Incluir resúmenes de ciclos detectados",
+      includeCyclesHint:
+        "Añade cada ciclo completado, tal como lo describen la comprobación del aumento de temperatura y tus registros, al archivo JSON y como un archivo CSV aparte. Sin predicciones.",
+      cyclesAction: "Resúmenes de ciclos como CSV",
+      cyclesStatus: "El CSV de resúmenes de ciclos está listo.",
       errors: {
         invalidFromDate: "Usa una fecha inicial válida.",
         invalidToDate: "Usa una fecha final válida.",
@@ -3810,6 +3835,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       csvStatus: "L'esportazione CSV è pronta.",
       jsonStatus: "La copia JSON è pronta.",
       pdfStatus: "Il report PDF è pronto.",
+      includeCyclesLabel: "Includi i riepiloghi dei cicli rilevati",
+      includeCyclesHint:
+        "Aggiunge ogni ciclo completato, come lo descrivono il controllo del rialzo termico e le tue registrazioni, al file JSON e in un file CSV separato. Nessuna previsione.",
+      cyclesAction: "Riepiloghi dei cicli come CSV",
+      cyclesStatus: "Il CSV dei riepiloghi dei cicli è pronto.",
       errors: {
         invalidFromDate: "Usa una data di inizio valida.",
         invalidToDate: "Usa una data di fine valida.",
