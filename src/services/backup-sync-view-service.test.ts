@@ -1239,18 +1239,23 @@ describe("store plan management in the plan step", () => {
 
   it.each([
     ["no managed session", false, "active", subscription("google_play", "month")],
-    ["no active plan", true, "inactive", subscription("google_play", "month")],
-    ["an unconfirmed plan", true, "unknown", subscription("google_play", "month")],
-    ["cached billing truth, which carries no subscription", true, "active", null],
-    ["a plan Google Play does not bill", true, "active", subscription("trial", "month")],
-    ["a manually granted plan", true, "active", subscription("manual_admin", "year")],
-    ["a Google Play plan that ended", true, "inactive", subscription("google_play", "month", "expired")],
-    ["an unconfirmed plan on hold", true, "unknown", subscription("google_play", "month", "past_due")],
     ["a payment problem with no session", false, "inactive", subscription("google_play", "month", "past_due")],
-    ["a payment problem Google Play does not bill", true, "inactive", subscription("web_checkout", "month", "past_due")],
-    ["a grace period Google Play does not bill", true, "active", subscription("manual_admin", "month", "grace_period")],
   ] as const)("offers nothing for %s", (_label, withSession, status, active) => {
     expect(resolveStorePlanManagement(withSession, status, active)).toBeNull();
+  });
+
+  it.each([
+    ["no active plan", "inactive", subscription("google_play", "month")],
+    ["an unconfirmed plan", "unknown", subscription("google_play", "month")],
+    ["cached billing truth, which carries no subscription", "active", null],
+    ["a plan Google Play does not bill", "active", subscription("trial", "month")],
+    ["a manually granted plan", "active", subscription("manual_admin", "year")],
+    ["a Google Play plan that ended", "inactive", subscription("google_play", "month", "expired")],
+    ["an unconfirmed plan on hold", "unknown", subscription("google_play", "month", "past_due")],
+    ["a payment problem Google Play does not bill", "inactive", subscription("web_checkout", "month", "past_due")],
+    ["a grace period Google Play does not bill", "active", subscription("manual_admin", "month", "grace_period")],
+  ] as const)("keeps the plain store page link for %s", (_label, status, active) => {
+    expect(resolveStorePlanManagement(true, status, active)).toBe("manage");
   });
 
   it.each([
@@ -1337,7 +1342,7 @@ describe("store plan management in the plan step", () => {
       activeSubscription: row("past_due", "web_checkout"),
       managedPlanStatus: "inactive",
     });
-    expect(webHold.storePlanManagement).toBeNull();
+    expect(webHold.storePlanManagement).toBe("manage");
     expect(webHold.playPaymentProblem).toBeNull();
     expect(webHold.planConfirmedInactive).toBe(true);
     expect(webHold.planCountdownMessage).toBe("Premium ends in 3 days");
@@ -1389,6 +1394,6 @@ describe("store plan management in the plan step", () => {
     ).toBeNull();
     expect(
       buildBackupSyncSetupPresentation({ ...base, preferences: managed }).storePlanManagement,
-    ).toBeNull();
+    ).toBe("manage");
   });
 });
