@@ -92,8 +92,6 @@ const dashboardCopyEn = {
     "Optional context tags for things that may affect cycle timing.",
   intimacy: "Intimacy",
   cervicalMucus: "Cervical mucus",
-  cervicalMucusExplainer:
-    "Cervical mucus means vaginal discharge. Egg-white mucus usually appears near peak fertility.",
   bbt: "BBT",
   notes: "Notes",
   manualCycleStart: "Mark new cycle start",
@@ -226,8 +224,6 @@ const dashboardCopyDe: DashboardCopy = {
     "Optionale Kontext-Tags für Dinge, die den Zykluszeitpunkt beeinflussen können.",
   intimacy: "Intimität",
   cervicalMucus: "Zervixschleim",
-  cervicalMucusExplainer:
-    "Zervixschleim bedeutet vaginalen Ausfluss. Eiweißartiger Schleim erscheint oft nahe dem Fruchtbarkeitshöhepunkt.",
   bbt: "BBT",
   notes: "Notizen",
   manualCycleStart: "Neuen Zyklusbeginn markieren",
@@ -360,8 +356,6 @@ const dashboardCopyFr: DashboardCopy = {
     "Étiquettes de contexte facultatives pour les éléments qui peuvent influencer le rythme du cycle.",
   intimacy: "Intimité",
   cervicalMucus: "Glaire cervicale",
-  cervicalMucusExplainer:
-    "La glaire cervicale correspond aux pertes vaginales. Une glaire type blanc d'œuf apparaît souvent près du pic de fertilité.",
   bbt: "TB",
   notes: "Notes",
   manualCycleStart: "Marquer un nouveau début de cycle",
@@ -508,8 +502,6 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Необязательные теги-контекст, которые могут влиять на сроки цикла.",
     intimacy: "Близость",
     cervicalMucus: "Цервикальная слизь",
-    cervicalMucusExplainer:
-      "Цервикальная слизь означает вагинальные выделения. Выделения как яичный белок обычно появляются ближе к пику фертильности.",
     bbt: "БТТ",
     notes: "Заметки",
     manualCycleStart: "Отметить новое начало цикла",
@@ -641,8 +633,6 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Etiquetas opcionales para cosas que pueden afectar el momento del ciclo.",
     intimacy: "Intimidad",
     cervicalMucus: "Moco cervical",
-    cervicalMucusExplainer:
-      "Moco cervical significa flujo vaginal. El moco tipo clara de huevo suele aparecer cerca del pico fértil.",
     bbt: "TBC",
     notes: "Notas",
     manualCycleStart: "Marcar nuevo inicio de ciclo",
@@ -774,8 +764,6 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Tag di contesto facoltativi per elementi che possono influenzare il timing del ciclo.",
     intimacy: "Intimità",
     cervicalMucus: "Muco cervicale",
-    cervicalMucusExplainer:
-      "Il muco cervicale indica le perdite vaginali. Il muco a consistenza di albume d'uovo di solito appare vicino al picco di fertilità.",
     bbt: "BBT",
     notes: "Note",
     manualCycleStart: "Segna inizio nuovo ciclo",

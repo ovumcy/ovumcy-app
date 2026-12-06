@@ -1,13 +1,11 @@
 import {
   createEmptyDayLogRecord,
-  DAY_CERVICAL_MUCUS_VALUES,
   DAY_CYCLE_FACTOR_KEYS,
   DAY_FLOW_VALUES,
   DAY_LH_TEST_VALUES,
   DAY_PREGNANCY_TEST_VALUES,
   DAY_SEX_ACTIVITY_VALUES,
   MAX_DAY_NOTES_LENGTH,
-  type DayCervicalMucus,
   type DayCycleFactorKey,
   type DayFlow,
   type DayLHTest,
@@ -125,10 +123,6 @@ export function normalizeDayFlow(value: string): DayFlow {
 
 export function normalizeDaySexActivity(value: string): DaySexActivity {
   return matchDayEnumValue(DAY_SEX_ACTIVITY_VALUES, value, "none");
-}
-
-export function normalizeDayCervicalMucus(value: string): DayCervicalMucus {
-  return matchDayEnumValue(DAY_CERVICAL_MUCUS_VALUES, value, "none");
 }
 
 export function normalizeDayLHTest(value: string): DayLHTest {
