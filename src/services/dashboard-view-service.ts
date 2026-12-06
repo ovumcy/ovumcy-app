@@ -139,8 +139,9 @@ export type DashboardViewData = {
   // view is a separate screen and never reuses this view-data).
   predictionDisclaimer: string;
   // Web dashboard.temperature_shift_* (WEB-578): describes a confirmed thermal
-  // shift after the fact, never a fertility status. Present exactly where the
-  // calendar names the confirmed ovulation day (resolveConfirmedCurrentCycleShift).
+  // shift after the fact, never a fertility status. Reads the calendar's
+  // confirmed-day gate (resolveConfirmedCurrentCycleShift); the dashboard also
+  // hides it after a birth with no cycle start since.
   temperatureShiftBanner?: { summary: string; qualifier: string };
   advancedFertilitySummary?: CurrentCycleAdvancedFertilitySummaryViewData;
   darkThemeToggleLabel: string;

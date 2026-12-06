@@ -212,9 +212,25 @@ describe("confirmed current-cycle shift (web ConfirmedCurrentCycleShift)", () =>
       "С тех пор 21 измерение выше покровной линии.",
       "С тех пор 22 измерения выше покровной линии.",
     ]);
-    for (const locale of ["de", "es", "fr", "it"]) {
-      const readings = getDashboardCopy(locale).temperatureShiftReadingsAbove;
-      expect(readings(1)).not.toBe(readings(2).replace("2", "1"));
-    }
+    expect(
+      ["de", "es", "fr", "it"].map((locale) => {
+        const readings = getDashboardCopy(locale).temperatureShiftReadingsAbove;
+        return [readings(1), readings(2)];
+      }),
+    ).toEqual([
+      ["Seitdem 1 Messung über der Hilfslinie.", "Seitdem 2 Messungen über der Hilfslinie."],
+      [
+        "Desde entonces, 1 medición por encima de la línea de cobertura.",
+        "Desde entonces, 2 mediciones por encima de la línea de cobertura.",
+      ],
+      [
+        "Depuis, 1 relevé au-dessus de la ligne de couverture.",
+        "Depuis, 2 relevés au-dessus de la ligne de couverture.",
+      ],
+      [
+        "Da allora, 1 misurazione sopra la linea di copertura.",
+        "Da allora, 2 misurazioni sopra la linea di copertura.",
+      ],
+    ]);
   });
 });
