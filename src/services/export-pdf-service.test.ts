@@ -757,6 +757,39 @@ describe("export-pdf-service", () => {
   });
 });
 
+describe("doctor PDF: a dense completed cycle with no temperature shift", () => {
+  it("marks the estimated ovulation, never the egg-white fallback", () => {
+    // 28 flat readings on 28 days: an assessable series that shows no shift,
+    // so the egg-white peak (01-14) gives no observed ovulation (APP-65).
+    const cycleDays: DayLogRecord[] = [];
+    for (let offset = 0; offset < 28; offset += 1) {
+      const date = formatLocalDate(addDays(parseLocalDate("2026-01-01")!, offset));
+      cycleDays.push({
+        ...createEmptyDayLogRecord(date),
+        bbt: 36.3,
+        ...(offset < 5 ? { isPeriod: true } : {}),
+        ...(offset === 0 ? { cycleStart: true } : {}),
+        ...(date === "2026-01-14" ? { cervicalMucus: "eggwhite" as const } : {}),
+      });
+    }
+    const report = buildReport({
+      now: new Date("2026-03-10T10:00:00.000Z"),
+      profile: { ...RICH_HISTORY_PROFILE, lastPeriodStart: "2026-02-26" },
+      symptomRecords: createDefaultSymptomRecords(),
+      dayLogs: [
+        ...cycleDays,
+        { ...createEmptyDayLogRecord("2026-01-29"), isPeriod: true, cycleStart: true },
+        { ...createEmptyDayLogRecord("2026-02-26"), isPeriod: true, cycleStart: true },
+      ],
+    });
+
+    const january = report.calendarDays.filter((day) => day.date.startsWith("2026-01"));
+    expect(january.some((day) => day.isOvulation)).toBe(false);
+    expect(january.find((day) => day.date === "2026-01-15")?.isOvulation).toBe(false);
+    expect(january.some((day) => day.isTentativeOvulation)).toBe(true);
+  });
+});
+
 describe("doctor PDF: recorded pregnancy tests", () => {
   const PROFILE = {
     lastPeriodStart: "2026-03-01",

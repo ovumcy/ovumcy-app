@@ -130,10 +130,10 @@ describe("ru copy follows the web catalog's terms (APP-61 copy audit)", () => {
       "Цикл 1: 1 мар. – 28 мар. (продолжение)",
     );
     expect(pdf.advancedFertilityOvulationDescription("2026-03-12", 0)).toBe(
-      "Слизь типа «яичный белок» и тепловой подъём отмечены 2026-03-12.",
+      "Слизь пикового типа и тепловой подъём отмечены 2026-03-12.",
     );
     expect(pdf.advancedFertilityOvulationDescription("2026-03-12", 2)).toBe(
-      "Слизь типа «яичный белок» 2026-03-12; тепловой подъём через 2 д.",
+      "Слизь пикового типа 2026-03-12; тепловой подъём через 2 д.",
     );
     expect(pdf.extendedReportsRow("3 мар.", 29, 5, "variable")).toBe(
       "3 мар. – цикл 29 д., месячные 5 д. (в пределах обычных колебаний)",

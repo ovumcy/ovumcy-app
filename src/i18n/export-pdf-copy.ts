@@ -66,8 +66,8 @@ const exportPDFCopyEn = {
   advancedFertilityOvulationBuildingValue: "Signals building",
   advancedFertilityOvulationDescription: (mucusDate: string, gapDays: number) =>
     gapDays === 0
-      ? `Egg-white mucus and thermal rise both logged on ${mucusDate}.`
-      : `Egg-white mucus on ${mucusDate}; thermal rise ${gapDays} d later.`,
+      ? `Peak-type mucus and thermal rise both logged on ${mucusDate}.`
+      : `Peak-type mucus on ${mucusDate}; thermal rise ${gapDays} d later.`,
   advancedFertilityLHPeakTitle: "LH peak signal",
   advancedFertilityLHPeakAlignedValue: "Peak + thermal rise",
   advancedFertilityLHPeakLoggedValue: "Peak logged",
@@ -167,8 +167,8 @@ const exportPDFCopyDe: ExportPDFCopy = {
   advancedFertilityOvulationBuildingValue: "Signale aufbauend",
   advancedFertilityOvulationDescription: (mucusDate: string, gapDays: number) =>
     gapDays === 0
-      ? `Eiweißschleim und Temperaturanstieg am ${mucusDate} erfasst.`
-      : `Eiweißschleim am ${mucusDate}; Temperaturanstieg ${gapDays} T. später.`,
+      ? `Schleim vom Höhepunkt-Typ und Temperaturanstieg am ${mucusDate} erfasst.`
+      : `Schleim vom Höhepunkt-Typ am ${mucusDate}; Temperaturanstieg ${gapDays} T. später.`,
   advancedFertilityLHPeakTitle: "LH-Peak-Signal",
   advancedFertilityLHPeakAlignedValue: "Peak + Temperaturanstieg",
   advancedFertilityLHPeakLoggedValue: "Peak erfasst",
@@ -266,8 +266,8 @@ const exportPDFCopyFr: ExportPDFCopy = {
   advancedFertilityOvulationBuildingValue: "Signaux en cours",
   advancedFertilityOvulationDescription: (mucusDate: string, gapDays: number) =>
     gapDays === 0
-      ? `Glaire blanc d'œuf et hausse thermique le ${mucusDate}.`
-      : `Glaire blanc d'œuf le ${mucusDate} ; hausse thermique ${gapDays} j plus tard.`,
+      ? `Glaire de type pic et hausse thermique le ${mucusDate}.`
+      : `Glaire de type pic le ${mucusDate} ; hausse thermique ${gapDays} j plus tard.`,
   advancedFertilityLHPeakTitle: "Signal pic LH",
   advancedFertilityLHPeakAlignedValue: "Pic + hausse thermique",
   advancedFertilityLHPeakLoggedValue: "Pic enregistré",
@@ -367,8 +367,8 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     advancedFertilityOvulationBuildingValue: "Сигналы собираются",
     advancedFertilityOvulationDescription: (mucusDate: string, gapDays: number) =>
       gapDays === 0
-        ? `Слизь типа «яичный белок» и тепловой подъём отмечены ${mucusDate}.`
-        : `Слизь типа «яичный белок» ${mucusDate}; тепловой подъём через ${gapDays} д.`,
+        ? `Слизь пикового типа и тепловой подъём отмечены ${mucusDate}.`
+        : `Слизь пикового типа ${mucusDate}; тепловой подъём через ${gapDays} д.`,
     advancedFertilityLHPeakTitle: "Сигнал пика ЛГ",
     advancedFertilityLHPeakAlignedValue: "Пик + тепловой подъём",
     advancedFertilityLHPeakLoggedValue: "Пик отмечен",
@@ -468,8 +468,8 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     advancedFertilityOvulationBuildingValue: "Señales formándose",
     advancedFertilityOvulationDescription: (mucusDate: string, gapDays: number) =>
       gapDays === 0
-        ? `Moco tipo clara de huevo y subida térmica registrados el ${mucusDate}.`
-        : `Moco clara de huevo el ${mucusDate}; subida térmica ${gapDays} d después.`,
+        ? `Moco de tipo pico y subida térmica registrados el ${mucusDate}.`
+        : `Moco de tipo pico el ${mucusDate}; subida térmica ${gapDays} d después.`,
     advancedFertilityLHPeakTitle: "Señal de pico de LH",
     advancedFertilityLHPeakAlignedValue: "Pico + subida térmica",
     advancedFertilityLHPeakLoggedValue: "Pico registrado",
@@ -569,8 +569,8 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     advancedFertilityOvulationBuildingValue: "Segnali in formazione",
     advancedFertilityOvulationDescription: (mucusDate: string, gapDays: number) =>
       gapDays === 0
-        ? `Muco tipo albume d'uovo e rialzo termico entrambi registrati il ${mucusDate}.`
-        : `Muco tipo albume d'uovo il ${mucusDate}; rialzo termico ${gapDays} g dopo.`,
+        ? `Muco di tipo picco e rialzo termico entrambi registrati il ${mucusDate}.`
+        : `Muco di tipo picco il ${mucusDate}; rialzo termico ${gapDays} g dopo.`,
     advancedFertilityLHPeakTitle: "Segnale di picco LH",
     advancedFertilityLHPeakAlignedValue: "Picco + rialzo termico",
     advancedFertilityLHPeakLoggedValue: "Picco registrato",
