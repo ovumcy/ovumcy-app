@@ -127,15 +127,15 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
 
 - **Authoritative source:** `ovumcy-web` → `internal/services/cycle_signals.go` (`bbtCoverlineWindow`,
   `bbtElevatedStreakDays`, `bbtThirdDayMarginCelsius`, `MinDetectionBBTCelsius`/`MaxDetectionBBTCelsius`, and
-  the `models.CycleFactor*` disturbance set resolved from `internal/models/cycle_factor.go`), because web
-  defines the Free-tier detector.
+  the `models.CycleFactor*` disturbance set resolved from `internal/models/cycle_factor.go`, and the
+  `BBTShiftRule*` values naming the rules that confirm a shift), because web defines the Free-tier detector.
 - **Local copy:** `ovumcy-app` → `src/services/observed-ovulation-service.ts` (`BBT_COVERLINE_WINDOW`,
   `BBT_ELEVATED_STREAK_DAYS`, `BBT_THIRD_DAY_MARGIN_CELSIUS`, `MIN_DETECTION_BBT_CELSIUS`/
-  `MAX_DETECTION_BBT_CELSIUS`, `BBT_DISTURBANCE_FACTORS`, `BBT_ASSESSABLE_MIN_READINGS` and the
-  density floor in `bbtSeriesAssessable`).
+  `MAX_DETECTION_BBT_CELSIUS`, `BBT_DISTURBANCE_FACTORS`, the `BBTShiftRule` union, `BBT_ASSESSABLE_MIN_READINGS`
+  and the density floor in `bbtSeriesAssessable`).
 - **How compared:** the governing constants of the two hand-parallel detectors (coverline window, streak
-  length, third-day margin, the 35.0–37.8 °C detection range, the disturbance-factor set, and the
-  assessable-series rule — web `bbtAssessableMinReadings` resolved through the window and streak, plus
+  length, third-day margin, the 35.0–37.8 °C detection range, the disturbance-factor set, the set of
+  shift rules (standard, fourth_reading, one_dip), and the assessable-series rule — web `bbtAssessableMinReadings` resolved through the window and streak, plus
   the two-thirds density floor) must be identical. The output-level parity is
   additionally locked by the shared fixture
   `src/services/__fixtures__/bbt-observed-ovulation-vectors.json`: its `expectedObservedOvulationDate` values
@@ -144,7 +144,8 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
   cannot drift on one side without failing CI.
 - **How the expected values were derived:** from ovumcy-web's documented `cycle_signals.go` rule (coverline =
   max of the 6 preceding undisturbed readings; a shift is 3 calendar-consecutive elevated days, the first two
-  strictly above the coverline and the third ≥ +0.2 °C above it; ovulation = the day before the first
+  strictly above the coverline and the third ≥ +0.2 °C above it, or one of the two WEB-578 four-day
+  exceptions — fourth reading, one dip — tried after the standard rule at each candidate; ovulation = the day before the first
   elevated day; egg-white fallback = last egg-white day + 1, clamped before the next cycle start; illness /
   sleep_disruption / alcohol excluded). A direct execution of web's unexported Go detector against the fixtures was not
   wired here (it would require adding a harness file to ovumcy-web); the app reference test confirms the app

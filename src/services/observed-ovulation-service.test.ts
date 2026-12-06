@@ -526,3 +526,89 @@ describe("completed cycle without a temperature shift", () => {
     ).toBe("2026-03-06");
   });
 });
+
+// ovumcy-web WEB-578 shift exception rules over a flat 36.20 coverline window on
+// cycle days 1–6; the candidate rise starts on day 7 (2026-03-07). Mirrors web
+// TestBBTShiftRulesNameWhichRuleConfirmed.
+describe("shift exception rules (WEB-578)", () => {
+  function riseRecords(
+    rise: readonly number[],
+    riseStartDay = 7,
+  ): DayLogRecord[] {
+    const day = (cycleDay: number) =>
+      `2026-03-${String(cycleDay).padStart(2, "0")}`;
+    return [
+      ...[1, 2, 3, 4, 5, 6].map((cycleDay) =>
+        buildBBTRecord(day(cycleDay), 36.2),
+      ),
+      ...rise.map((value, offset) =>
+        buildBBTRecord(day(riseStartDay + offset), value),
+      ),
+    ];
+  }
+
+  it.each([
+    ["standard", [36.3, 36.3, 36.4], "standard", "2026-03-07"],
+    ["standard wins over a fourth reading", [36.3, 36.3, 36.4, 36.3], "standard", "2026-03-07"],
+    ["fourth reading above the coverline", [36.3, 36.3, 36.3, 36.25], "fourth_reading", "2026-03-07"],
+    ["fourth reading at the coverline fails", [36.3, 36.3, 36.3, 36.2], null, null],
+    ["dip on day 2", [36.3, 36.2, 36.3, 36.4], "one_dip", "2026-03-07"],
+    ["dip on day 3", [36.3, 36.3, 36.1, 36.4], "one_dip", "2026-03-07"],
+    ["dip needs the margin on day 4", [36.3, 36.2, 36.3, 36.35], null, null],
+    ["two dips fail", [36.3, 36.2, 36.2, 36.5], null, null],
+    ["a dip on the first day is no rise", [36.2, 36.3, 36.3, 36.4], "standard", "2026-03-08"],
+    ["exceptions do not combine", [36.3, 36.2, 36.3, 36.3], null, null],
+  ] as const)("%s", (_name, rise, rule, firstDay) => {
+    const shift = detectSustainedThermalShift(riseRecords(rise), "2026-03-01");
+    if (rule === null) {
+      expect(shift).toBeNull();
+      return;
+    }
+    expect(shift).toMatchObject({ rule, shiftStartDate: firstDay });
+  });
+
+  // web TestBBTShiftExceptionNeedsAConsecutiveFourthDay.
+  it("needs the fourth day calendar-consecutive", () => {
+    const records = [
+      ...riseRecords([36.3, 36.3, 36.3]),
+      buildBBTRecord("2026-03-11", 36.5),
+    ];
+    expect(detectSustainedThermalShift(records, "2026-03-01")).toBeNull();
+  });
+
+  // Integer stored-unit comparison: in floats 36.2 + 0.2 lands above 36.4, so
+  // a third day of exactly 36.40 used to miss the margin.
+  it("counts a third day exactly the margin above the coverline", () => {
+    expect(
+      detectSustainedThermalShift(riseRecords([36.3, 36.3, 36.4]), "2026-03-01"),
+    ).toMatchObject({ rule: "standard", coverline: 36.2 });
+  });
+
+  it("averages the readings the confirming rule counted", () => {
+    const fourth = detectSustainedThermalShift(
+      riseRecords([36.3, 36.3, 36.3, 36.5]),
+      "2026-03-01",
+    );
+    expect(fourth?.rise).toBeCloseTo(0.15, 10);
+    const dip = detectSustainedThermalShift(
+      riseRecords([36.3, 36.1, 36.3, 36.6]),
+      "2026-03-01",
+    );
+    expect(dip).toMatchObject({ rule: "one_dip" });
+    expect(dip?.rise).toBeCloseTo(0.2, 10);
+  });
+
+  it("moves the confirmed ovulation earlier when an exception confirms an earlier candidate", () => {
+    // Fourth reading confirms day 7. Without day 10 no exception can, and the
+    // standard rule first confirms day 11 (coverline 36.30 by then).
+    const records = riseRecords([36.3, 36.3, 36.3, 36.25, 36.5, 36.6, 36.7]);
+    const withoutDayTen = records.filter((record) => record.date !== "2026-03-10");
+    expect(detectSustainedThermalShift(withoutDayTen, "2026-03-01")).toMatchObject({
+      rule: "standard",
+      shiftStartDate: "2026-03-11",
+    });
+    expect(inferBBTOvulationDate(records, "2026-03-01", "2026-03-29")).toBe(
+      "2026-03-06",
+    );
+  });
+});

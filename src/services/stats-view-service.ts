@@ -280,6 +280,9 @@ export type StatsViewData = {
     coverlineValue: number | null;
     coverlineLabel: string;
     probableOvulationLabel: string | null;
+    // Which detector rule confirmed the drawn shift (ovumcy-web WEB-578);
+    // present exactly when the coverline is.
+    shiftRuleNote: string | null;
   };
   topCards: StatsTopCardViewData[];
   cycleOverview?: {
@@ -847,6 +850,9 @@ export function buildStatsViewData(
             coverlineValue: bbtCoverlineValue,
             coverlineLabel: statsCopy.bbtCoverlineLabel,
             probableOvulationLabel: bbtProbableOvulationLabel,
+            shiftRuleNote: bbtCurrentCycleShift
+              ? statsCopy.bbtShiftRule[bbtCurrentCycleShift.rule]
+              : null,
           },
         }
       : {}),

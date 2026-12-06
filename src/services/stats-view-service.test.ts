@@ -191,6 +191,9 @@ describe("buildStatsViewData", () => {
     expect(viewData.bbtTrend?.probableOvulationLabel).toContain(
       "Probable ovulation",
     );
+    expect(viewData.bbtTrend?.shiftRuleNote).toContain(
+      "Shift confirmed by the standard rule",
+    );
     // The advanced-fertility premium section stays absent without the entitlement.
     expect(viewData.advancedFertility).toBeUndefined();
   });
@@ -280,6 +283,45 @@ describe("buildStatsViewData", () => {
     expect(viewData.bbtTrend?.points.length).toBeGreaterThan(0);
     expect(viewData.bbtTrend?.coverlineValue).toBeNull();
     expect(viewData.bbtTrend?.probableOvulationLabel).toBeNull();
+    expect(viewData.bbtTrend?.shiftRuleNote).toBeNull();
+  });
+
+  // ovumcy-web TestStatsPageNamesTheExceptionThatConfirmedTheShift (WEB-578).
+  it.each([
+    ["en", "Shift confirmed by the fourth-reading exception"],
+    ["ru", "Подъём подтверждён исключением «четвёртое значение»"],
+  ] as const)("names the fourth-reading exception that confirmed the drawn shift (%s)", (language, expected) => {
+    const flat = ["15", "16", "17", "18", "19"].map((day) => ({
+      ...createEmptyDayLogRecord(`2026-03-${day}`),
+      bbt: 36.2,
+    }));
+    const rise = (values: readonly number[]) =>
+      values.map((bbt, offset) => ({
+        ...createEmptyDayLogRecord(`2026-03-${20 + offset}`),
+        bbt,
+      }));
+    const build = (values: readonly number[], now: Date) =>
+      buildStatsViewData(
+        createProfileRecord({ trackBBT: true }),
+        [
+          createPeriodRecord("2025-12-20"),
+          createPeriodRecord("2026-01-17"),
+          createPeriodRecord("2026-02-14"),
+          createPeriodRecord("2026-03-14", { bbt: 36.2 }),
+          ...flat,
+          ...rise(values),
+        ],
+        createDefaultSymptomRecords(),
+        now,
+        language,
+      );
+
+    const confirmed = build([36.3, 36.3, 36.3, 36.25], new Date(2026, 2, 24));
+    expect(confirmed.bbtTrend?.shiftRuleNote).toContain(expected);
+    expect(confirmed.bbtTrend?.coverlineValue).toBeCloseTo(36.2, 5);
+
+    const unconfirmed = build([36.3, 36.3, 36.3], new Date(2026, 2, 23));
+    expect(unconfirmed.bbtTrend?.shiftRuleNote).toBeNull();
   });
 
   it("adds a mucus-based fertility insight when egg-white mucus is logged in the current cycle", () => {

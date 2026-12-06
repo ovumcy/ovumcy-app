@@ -222,13 +222,28 @@ retrospectively. Both mirror ovumcy-web (`internal/services/cycle_signals.go`).
   inflates the coverline nor fakes a rise. The sliding coverline is the
   **maximum** (not the mean) of the 6 immediately preceding recorded
   temperatures. A shift is three calendar-consecutive recorded days: the first
-  two strictly above the coverline and the third at least **0.2 °C** above it.
-  Because basal temperature rises the day *after* ovulation, the estimated
-  ovulation date is the calendar day **before** the first elevated day
-  (`inferBBTOvulationDate` = first-elevated − 1). Even a detected shift is a
-  **probable retrospective signal**, accurate only to **±1–2 days** — treat the
-  marker as *indicative, not diagnostic*: prospective studies find BBT alone
-  identifies the exact ovulation day imperfectly.
+  two strictly above the coverline and the third at least **0.2 °C** above it
+  (the standard rule). Two published symptothermal exceptions (web WEB-578)
+  also confirm a shift; each needs a **fourth** calendar-consecutive recorded
+  day, and they never combine:
+  - **Fourth reading** — days 1–3 above the coverline but the third short of
+    the 0.2 °C margin: a fourth day strictly above the coverline confirms.
+  - **One dip** — day 1 above; exactly one of days 2–3 at or below the
+    coverline (not counted), the other above; the fourth day at least 0.2 °C
+    above.
+
+  Candidates run in cycle-day order and the standard rule first, so a shift
+  the standard rule confirmed keeps its day; an exception only finds a shift
+  where none was confirmed, or an earlier one (moving the ovulation estimate
+  and the luteal sample with it). Thresholds are compared on the stored
+  hundredth-of-a-degree grid, where adding the margin is exact. The stats chart
+  names the rule that confirmed the drawn shift. Because basal temperature
+  rises the day *after* ovulation, the estimated ovulation date is the calendar
+  day **before** the first elevated day (`inferBBTOvulationDate` =
+  first-elevated − 1). Even a detected shift is a **probable retrospective
+  signal**, accurate only to **±1–2 days** — treat the marker as *indicative,
+  not diagnostic*: prospective studies find BBT alone identifies the exact
+  ovulation day imperfectly.
 - **Detection range** (`bbtDetectionExclusion`, web WEB-578). A reading below
   **35.0 °C** or above **37.8 °C** (inclusive bounds) also leaves the detection
   series. The input still accepts 34.0–43.0 °C so a typo is caught without
