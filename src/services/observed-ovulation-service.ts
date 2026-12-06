@@ -231,9 +231,11 @@ export function detectSustainedThermalShift(
       (total, offset) => total + valueAt(units, index + offset),
       0,
     );
+    /* istanbul ignore next -- index is inside the loop bound, so the ?./??
+       fallbacks never fire (compiler-only, noUncheckedIndexedAccess). */
+    const shiftStartDate = points[index]?.date ?? cycleStartDate;
     return {
-      /* istanbul ignore next -- index is inside the loop bound */
-      shiftStartDate: points[index]?.date ?? cycleStartDate,
+      shiftStartDate,
       coverline,
       rise: countedTotal / counted.length / BBT_STORED_SCALE - coverline,
       rule,
