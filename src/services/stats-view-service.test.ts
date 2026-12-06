@@ -214,12 +214,19 @@ describe("buildStatsViewData", () => {
       },
       { ...createEmptyDayLogRecord("2026-03-18"), bbt: 38.1 },
       { ...createEmptyDayLogRecord("2026-03-19"), bbt: 36.3 },
+      // Owner exclusion (web WEB-578 unit 7) outranks a factor tag.
+      {
+        ...createEmptyDayLogRecord("2026-03-20"),
+        bbt: 36.4,
+        bbtExcluded: true,
+        cycleFactorKeys: ["alcohol" as const],
+      },
     ];
     const viewData = buildStatsViewData(
       createProfileRecord({ trackBBT: true }),
       records,
       createDefaultSymptomRecords(),
-      new Date(2026, 2, 19),
+      new Date(2026, 2, 20),
     );
 
     expect(
@@ -231,10 +238,13 @@ describe("buildStatsViewData", () => {
       ["2026-03-17", "illness, sleep disruption or alcohol"],
       ["2026-03-18", "outside the detection range"],
       ["2026-03-19", null],
+      ["2026-03-20", "excluded by you"],
     ]);
     // An excluded reading keeps its value on the chart.
     expect(viewData.bbtTrend?.points[4]?.value).toBeCloseTo(38.1, 5);
+    expect(viewData.bbtTrend?.points[6]?.value).toBeCloseTo(36.4, 5);
     expect(viewData.bbtTrend?.excludedNote).toContain("below 35 °C or above 37.8 °C");
+    expect(viewData.bbtTrend?.excludedNote).toContain("readings you excluded yourself");
 
     const fahrenheit = buildStatsViewData(
       createProfileRecord({ trackBBT: true, temperatureUnit: "f" }),
@@ -249,7 +259,8 @@ describe("buildStatsViewData", () => {
     const clean = buildStatsViewData(
       createProfileRecord({ trackBBT: true }),
       records.filter(
-        (record) => !["2026-03-15", "2026-03-17", "2026-03-18"].includes(record.date),
+        (record) =>
+          !["2026-03-15", "2026-03-17", "2026-03-18", "2026-03-20"].includes(record.date),
       ).concat([
         { ...createEmptyDayLogRecord("2026-03-17"), bbt: 36.3 },
         { ...createEmptyDayLogRecord("2026-03-18"), bbt: 36.3 },

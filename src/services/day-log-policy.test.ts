@@ -68,6 +68,26 @@ describe("day-log-policy", () => {
     expect(sanitized).not.toHaveProperty("bpDiastolic");
   });
 
+  // Web TestBBTExclusionNeedsAReadingOnEveryWritePath: sanitize runs on every
+  // write path, so the exclusion is kept only beside a valid reading and is
+  // otherwise an absent key, never `false` and never a non-boolean.
+  it("keeps the BBT exclusion only beside a reading", () => {
+    const day = createEmptyDayLogRecord("2026-03-17");
+    expect(sanitizeDayLogRecord({ ...day, bbt: 36.5, bbtExcluded: true })).toMatchObject({
+      bbt: 36.5,
+      bbtExcluded: true,
+    });
+    for (const record of [
+      { ...day, bbt: 0, bbtExcluded: true },
+      { ...day, bbt: 50, bbtExcluded: true },
+      { ...day, bbt: 36.5, bbtExcluded: false },
+      { ...day, bbt: 36.5, bbtExcluded: "true" as unknown as boolean },
+      { ...day, bbt: 36.5 },
+    ]) {
+      expect(sanitizeDayLogRecord(record)).not.toHaveProperty("bbtExcluded");
+    }
+  });
+
   it("trims and lower-cases enum values before matching them", () => {
     const loose = (value: unknown) => value as "none";
     const sanitized = sanitizeDayLogRecord({

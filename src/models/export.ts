@@ -101,6 +101,8 @@ export type ExportCSVRow = {
   kickCount: number;
   mucusSensation: string;
   mucusAppearance: string;
+  // Only true beside a reading (web `BBT excluded`, Yes/No).
+  bbtExcluded: boolean;
   cycleNumber?: number;
   cycleDay?: number;
 };

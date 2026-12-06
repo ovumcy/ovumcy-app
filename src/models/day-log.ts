@@ -73,6 +73,11 @@ export type DayLogRecord = {
   mood: number;
   sexActivity: DaySexActivity;
   bbt: number;
+  // The owner left this day's reading out of the temperature-shift check
+  // (ovumcy-web WEB-578 bbt_excluded). Present only as `true` beside a
+  // reading; absent means counted. Owner-only: no reduced-trust projection
+  // names it.
+  bbtExcluded?: boolean;
   cervicalMucus: DayCervicalMucus;
   // Absent when the pair is exactly what cervicalMucus maps to (every record
   // written before the split), so readers go through resolveDayMucusPair.

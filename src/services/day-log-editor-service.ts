@@ -63,6 +63,7 @@ export type DayLogEditorViewData = {
     pregnancyTestHint: string;
     bbt: string;
     bbtHint: string;
+    bbtExcluded: string;
     weight: string;
     weightUnit: string;
     weightHint: string;
@@ -338,6 +339,7 @@ export function buildDayLogEditorViewData(
       pregnancyTestHint: dayLogCopy.pregnancyTestHint,
       bbt: dayLogCopy.bbt,
       bbtHint: `${dayLogCopy.bbtHint} ${profile.temperatureUnit === "f" ? "°F" : "°C"}.`,
+      bbtExcluded: dayLogCopy.bbtExcluded,
       weight: dayLogCopy.weight,
       weightUnit: dayLogCopy.weightUnit,
       weightHint: dayLogCopy.weightHint,

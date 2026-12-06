@@ -122,6 +122,10 @@ export const EXPORT_CSV_HEADERS = [
   // ovumcy-web WEB-587 part 2 header names, appended last as on web.
   "Cycle number",
   "Cycle day",
+  // ovumcy-web WEB-578 unit 7 header name: the owner left the day's reading
+  // out of the temperature-shift check. Appended last so every positional
+  // consumer of the columns above is unaffected.
+  "BBT excluded",
 ] as const;
 
 const EXPORT_SYMPTOM_COLUMNS_BY_LABEL: Record<string, keyof ExportSymptomFlags> = {
@@ -526,6 +530,7 @@ export function buildExportCSVRows(
       kickCount: kickCountByDate.get(record.date) ?? 0,
       mucusSensation: mucusSensation === "none" ? "" : mucusSensation,
       mucusAppearance: mucusAppearance === "none" ? "" : mucusAppearance,
+      bbtExcluded: record.bbt > 0 && record.bbtExcluded === true,
     };
   });
 }
@@ -617,6 +622,7 @@ export function serializeExportCSV(
         row.mucusAppearance,
         row.cycleNumber ? String(row.cycleNumber) : "",
         row.cycleDay ? String(row.cycleDay) : "",
+        booleanToCSV(row.bbtExcluded),
       ]
         .map(escapeCSVField)
         .join(","),

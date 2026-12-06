@@ -14,6 +14,7 @@ type BinaryToggleCardProps = {
   testID?: string;
   descriptionPosition?: "inside" | "below";
   compact?: boolean;
+  disabled?: boolean;
 };
 
 export function BinaryToggleCard({
@@ -26,6 +27,7 @@ export function BinaryToggleCard({
   testID,
   descriptionPosition = "inside",
   compact = false,
+  disabled = false,
 }: BinaryToggleCardProps) {
   const styles = useThemedStyles(createStyles);
   const descriptionText = description?.trim() ?? "";
@@ -36,14 +38,16 @@ export function BinaryToggleCard({
     <View style={styles.group}>
       <Pressable
         accessibilityRole="switch"
-        accessibilityState={{ checked: value }}
+        accessibilityState={{ checked: value, disabled }}
         aria-checked={value}
+        disabled={disabled}
         onPress={() => onValueChange(!value)}
         style={({ pressed }) => [
           styles.shell,
           compact ? styles.shellCompact : null,
           value ? styles.shellActive : null,
           pressed ? styles.shellPressed : null,
+          disabled ? styles.shellDisabled : null,
         ]}
         testID={testID}
       >
@@ -116,6 +120,9 @@ const createStyles = (colors: AppThemeColors) =>
   },
   shellPressed: {
     opacity: 0.92,
+  },
+  shellDisabled: {
+    opacity: 0.5,
   },
   copy: {
     flex: 1,

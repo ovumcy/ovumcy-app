@@ -93,6 +93,7 @@ A `dayLogs` entry has the fields below. Enum values are lowercase strings, exact
 | `symptomIDs`                                 | array of strings    | Ids into the file's own `symptoms` list.                                                                                                |
 | `notes`                                      | string              | Free text, at most 2000 characters.                                                                                                     |
 | `weightKg`, `bpSystolic`, `bpDiastolic`      | number, optional    | Pregnancy-mode metrics; the key is absent when not logged.                                                                              |
+| `bbtExcluded`                                | boolean, optional   | `true` when the owner left that day's reading out of the temperature-shift check; the reading itself stays in `bbt`. Written only as `true` beside a reading, absent otherwise. Restore reads an absent value as counted and drops a `true` beside no reading, so a file written before it existed imports with every reading counted. The CSV column `BBT excluded` is `Yes` under the same rule. Web names it `bbt_excluded` and always writes it. |
 | `cycleNumber`, `cycleDay`                    | integer, optional   | Export-only placement of the day: cycles are numbered from 1 at the first cycle start inside the range, the start day being cycle day 1. Absent before that start: a cycle opened before the range carries no position. Restore ignores both. Same rule as web's `cycle_number`/`cycle_day` (WEB-587). |
 
 A cycle start here is the one the app's cycle history uses: the opening day of a period cluster, or the stored cycle start. It is computed over the whole history, so the range only decides which starts are counted. Web differs: a period day dated after today can open a cycle there, while the app treats future period days as predictions and never as a start.
@@ -109,13 +110,13 @@ LH test, Cramps, Headache, Acne, Mood, Bloating, Fatigue, Breast tenderness,
 Back pain, Nausea, Spotting, Irritability, Insomnia, Food cravings, Diarrhea,
 Constipation, Swelling, Cycle factors, Other, Notes, Pregnancy test, Cycle start, Uncertain,
 Weight (kg), BP systolic (mmHg), BP diastolic (mmHg), Kick count, Mucus sensation,
-Mucus appearance, Cycle number, Cycle day
+Mucus appearance, Cycle number, Cycle day, BBT excluded
 ```
 
 Cell semantics:
 
 - `Date` is `YYYY-MM-DD`.
-- Boolean cells (`Period`, the 16 symptom columns, `Cycle start`, `Uncertain`) are `Yes` when set and empty otherwise. Web differs: it writes `Yes`/`No`.
+- Boolean cells (`Period`, the 16 symptom columns, `Cycle start`, `Uncertain`, `BBT excluded`) are `Yes` when set and empty otherwise. Web differs: it writes `Yes`/`No`.
 - `Flow`, `Sex activity`, `Cervical mucus`, `LH test`, `Pregnancy test`, `Mucus sensation` and `Mucus appearance` carry the lowercase stored value, and are empty for `none`. Web differs: it writes capitalized labels. `Cervical mucus` is derived from the pair, as in the JSON.
 - `Mood rating`, the weight and blood-pressure columns and `Kick count` are empty when unset. `Kick count` is the total of that day's kick-count sessions.
 - `Cycle number` and `Cycle day` place the day in a cycle, by the rule given for the JSON `cycleNumber`/`cycleDay` fields; both are empty before the first cycle start inside the range.

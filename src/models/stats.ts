@@ -232,7 +232,7 @@ export type StatsPhaseSymptomInsight = {
 };
 
 // Why the shift detector skips a stored reading (bbtDetectionExclusion).
-export type BBTDetectionExclusion = "out_of_range" | "disturbed";
+export type BBTDetectionExclusion = "out_of_range" | "manual" | "disturbed";
 
 export type StatsBBTPoint = {
   key: LocalDateISO;

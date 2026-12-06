@@ -59,7 +59,10 @@ function bbtStoredUnits(celsius: number): number {
 
 // The one decision of which readings the detector skips: the detection series
 // drops them and the stats chart brackets them, so the two cannot disagree.
-// Range first: an out-of-range reading on a tagged day is out of range.
+// Range first: an out-of-range reading on a tagged day is out of range. The
+// owner's own exclusion (DayLogRecord.bbtExcluded) comes next and outranks a
+// factor tag, as the more direct statement about that reading (web
+// TestBBTOwnerExclusionReasonOrder).
 export function bbtDetectionExclusion(
   record: DayLogRecord,
 ): BBTDetectionExclusion | null {
@@ -72,6 +75,9 @@ export function bbtDetectionExclusion(
     units > bbtStoredUnits(MAX_DETECTION_BBT_CELSIUS)
   ) {
     return "out_of_range";
+  }
+  if (record.bbtExcluded === true) {
+    return "manual";
   }
   if (isBBTDisturbed(record)) {
     return "disturbed";
@@ -109,8 +115,8 @@ function isBBTDisturbed(record: DayLogRecord): boolean {
 }
 
 // Detection series: one reading per calendar day within the cycle, excluding
-// every reading bbtDetectionExclusion names (outside 35.0–37.8 °C, or on an
-// illness / sleep_disruption / alcohol day) entirely. The latest same-day
+// every reading bbtDetectionExclusion names (outside 35.0–37.8 °C, excluded by
+// the owner, or on an illness / sleep_disruption / alcohol day) entirely. The latest same-day
 // reading wins (matching the chart series). cycleEndDate is exclusive; omit it
 // for the open-ended current, in-progress cycle.
 function collectCycleBBTPoints(

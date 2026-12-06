@@ -723,6 +723,41 @@ describe("partner-shared-projection-service", () => {
     },
   );
 
+  // The owner's BBT exclusion is owner-only (web WEB-578 unit 7): the partner
+  // sees the reading, never which ones the owner left out of the shift check.
+  it.each(["summary", "full"] as const)(
+    "never ships the owner's BBT exclusion in the %s projection",
+    (accessLevel) => {
+      const profile = { ...createDefaultProfileRecord(), trackBBT: true };
+      const projection = buildPartnerSharedProjectionPayload({
+        accessLevel,
+        dayLogs: [
+          {
+            ...createEmptyDayLogRecord("2026-04-05"),
+            isPeriod: true,
+            cycleStart: true,
+            bbt: 36.7,
+            bbtExcluded: true,
+          },
+        ],
+        generatedAt: "2026-04-05T08:00:00.000Z",
+        generation: 1,
+        grantID: "grant-1",
+        ownerAccountID: "owner-1",
+        profile,
+        symptomRecords: createDefaultSymptomRecords(),
+      });
+
+      const shared = projection.dayLogs[0];
+      expect(shared === undefined).toBe(accessLevel === "summary");
+      if (shared) {
+        expect(shared.bbt).toBe(36.7);
+        expect(shared).not.toHaveProperty("bbtExcluded");
+      }
+      expect(JSON.stringify(projection)).not.toContain("bbtExcluded");
+    },
+  );
+
   it.each(["summary", "full"] as const)(
     "never leaks cycle-day reminder rules or their labels into the %s projection",
     (accessLevel) => {
