@@ -318,6 +318,44 @@ export function buildStatsBBTSeries(
   }));
 }
 
+// The previous completed cycle's readings laid over the current chart by cycle
+// day (ovumcy-web WEB-578 unit 6), one entry per current point. Mapping onto
+// the current points clips the overlay to days this cycle has charted, so it
+// never reaches past today: past readings drawn ahead would read as a forecast.
+// Readings only — no coverline, marker or verdict — and only when the previous
+// cycle holds as many readings as a chart of its own needs.
+export function buildStatsBBTPreviousCycleValues(
+  history: StatsCycleHistorySummary,
+  projection: StatsCycleProjection,
+  records: readonly DayLogRecord[],
+  points: readonly StatsBBTPoint[],
+): (number | null)[] | null {
+  const anchor = projection.cycleAnchorDate;
+  if (!anchor) {
+    return null;
+  }
+  let previousStart: string | null = null;
+  for (const cycle of history.completedCycles) {
+    if (cycle.startDate < anchor && (previousStart === null || cycle.startDate > previousStart)) {
+      previousStart = cycle.startDate;
+    }
+  }
+  if (previousStart === null) {
+    return null;
+  }
+  const previousByCycleDay = new Map<number, number>();
+  for (const record of records) {
+    if (record.date >= previousStart && record.date < anchor && record.bbt > 0) {
+      previousByCycleDay.set(resolveCycleDay(previousStart, record.date), record.bbt);
+    }
+  }
+  if (previousByCycleDay.size < MIN_CURRENT_CYCLE_BBT_POINTS) {
+    return null;
+  }
+  const values = points.map((point) => previousByCycleDay.get(point.cycleDay) ?? null);
+  return values.some((value) => value !== null) ? values : null;
+}
+
 function buildCompletedCycleBuckets(
   history: StatsCycleHistorySummary,
   records: readonly DayLogRecord[],

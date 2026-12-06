@@ -292,6 +292,16 @@ Neither signal is a *confirmation* of ovulation. The free stats BBT chart draws
 the coverline and a "probable ovulation" marker only once a shift is detected;
 until then there is nothing physiologically meaningful to draw.
 
+An optional switch lays the previous completed cycle's readings over the chart
+as dotted marks, by cycle day (`buildStatsBBTPreviousCycleValues`). Marks sit
+only on the days this cycle has charted, so the overlay never reaches past
+today, and it carries no coverline, marker or shift verdict of its own: a past
+cycle is a comparison, never a forecast for this one. A previous cycle with
+fewer than five readings is not overlaid. The switch starts off and is
+remembered while the app runs, never on the profile (which syncs). In °F every
+reading prints to the hundredth with trailing zeros trimmed; Celsius keeps two
+decimals.
+
 ## Where a cycle starts
 
 Every consumer of a cycle start — the completed-cycle count and lengths, the
