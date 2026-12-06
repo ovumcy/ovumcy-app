@@ -137,6 +137,8 @@ describe("DayLogEditorCard BBT measurement details", () => {
     await fireEvent.changeText(timeInput(), "6:4");
     expect(timeInput().props.value).toBe("6:4");
     expect(latest).not.toHaveProperty("bbtTime");
+    await fireEvent(timeInput(), "blur");
+    expect(timeInput().props.value).toBe("");
     await fireEvent.changeText(timeInput(), "6:45x");
     expect(timeInput().props.value).toBe("6:45");
     expect(latest.bbtTime).toBe("06:45");

@@ -16,4 +16,16 @@ describe("BBT excluded-reading copy", () => {
       expect(copy.bbtExcludedManual).not.toBe(copy.bbtExcludedDisturbed);
     },
   );
+
+  // ovumcy-web WEB-578 unit 9 stats.bbt_far_from_usual / bbt_new_thermometer.
+  it.each(["en", "de", "fr", "ru", "es", "it"])(
+    "%s measurement note carries the reading's time and the usual one",
+    (language) => {
+      const copy = getStatsCopy(language);
+      const note = copy.bbtFarFromUsual("08:30", "06:02");
+      expect(note.indexOf("08:30")).toBeLessThan(note.indexOf("06:02"));
+      expect(note.indexOf("08:30")).toBeGreaterThan(0);
+      expect(copy.bbtNewThermometer.length).toBeGreaterThan(0);
+    },
+  );
 });
