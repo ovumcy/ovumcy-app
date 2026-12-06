@@ -1,9 +1,15 @@
+import { useState } from "react";
 import { type DimensionValue, Text, View } from "react-native";
 
 import type { StatsViewData } from "../../../services/stats-view-service";
+import { BinaryToggleCard } from "../../components/BinaryToggleCard";
 import { FeatureCard } from "../../components/FeatureCard";
 import { StatsBarChart } from "../../components/StatsBarChart";
 import type { AppThemeColors } from "../../theme/tokens";
+import {
+  readBBTOverlayPreference,
+  writeBBTOverlayPreference,
+} from "./bbt-overlay-preference";
 import {
   StatsOverviewInsightEmptyState,
   StatsOverviewSymptomRow,
@@ -27,6 +33,9 @@ export function StatsOverviewTrendSections({
   trendSecondaryWidth,
   viewData,
 }: StatsOverviewTrendSectionsProps) {
+  const [overlayVisible, setOverlayVisible] = useState(readBBTOverlayPreference);
+  const previousCycle = viewData.bbtTrend?.previousCycle ?? null;
+  const showOverlay = previousCycle !== null && overlayVisible;
   return (
     <>
       <View style={styles.sectionGrid}>
@@ -81,10 +90,14 @@ export function StatsOverviewTrendSections({
                 accentColor={colors.accentSecondary}
                 accessibilityLabel={buildChartAccessibilityLabel(
                   viewData.bbtTrend.title,
-                  viewData.bbtTrend.points,
+                  viewData.bbtTrend.points.map((point) => ({
+                    ...point,
+                    previousValue: showOverlay ? point.previousValue : null,
+                  })),
                   ` ${viewData.bbtTrend.unitLabel}`,
                   viewData.bbtTrend.coverlineValue,
                   viewData.bbtTrend.coverlineLabel,
+                  previousCycle?.label,
                 )}
                 baselineValue={viewData.bbtTrend.coverlineValue}
                 emptyLabel={viewData.trendChart?.emptyLabel ?? ""}
@@ -93,14 +106,30 @@ export function StatsOverviewTrendSections({
                   label: point.label,
                   value: point.value,
                   bracketed: point.excludedReason !== null,
+                  overlayValue: showOverlay ? point.previousValue : null,
                 }))}
                 scaleMode="range"
                 testID="stats-bbt-chart"
+                trimTrailingZeros={viewData.bbtTrend.trimTrailingZeros}
                 // Hundredths, the stored grid: one decimal would round a
                 // bracketed 37.81 onto the 37.8 bound the detector keeps.
                 valueDecimals={2}
                 valueSuffix={` ${viewData.bbtTrend.unitLabel}`}
               />
+              {previousCycle ? (
+                <BinaryToggleCard
+                  compact
+                  description={previousCycle.note}
+                  descriptionPosition="below"
+                  label={previousCycle.toggleLabel}
+                  onValueChange={(visible) => {
+                    writeBBTOverlayPreference(visible);
+                    setOverlayVisible(visible);
+                  }}
+                  testID="stats-bbt-overlay-toggle"
+                  value={overlayVisible}
+                />
+              ) : null}
               {viewData.bbtTrend.probableOvulationLabel ? (
                 <Text
                   style={styles.helperText}
@@ -207,19 +236,26 @@ function buildChartAccessibilityLabel(
     label: string;
     value: number;
     excludedReason?: string | null;
+    previousValue?: number | null;
   }[],
   valueSuffix: string,
   baselineValue?: number | null,
   baselineLabel?: string,
+  previousLabel?: string,
 ): string {
   const pointSummary =
     points.length > 0
       ? points
-          .map((point) =>
-            point.excludedReason
+          .map((point) => {
+            const reading = point.excludedReason
               ? `${point.label}: [${point.value}${valueSuffix}] (${point.excludedReason})`
-              : `${point.label}: ${point.value}${valueSuffix}`,
-          )
+              : `${point.label}: ${point.value}${valueSuffix}`;
+            return point.previousValue !== null &&
+              point.previousValue !== undefined &&
+              previousLabel
+              ? `${reading}, ${previousLabel}: ${point.previousValue}${valueSuffix}`
+              : reading;
+          })
           .join(". ")
       : "";
   const baselineSummary =

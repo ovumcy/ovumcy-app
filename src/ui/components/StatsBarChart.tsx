@@ -11,6 +11,9 @@ export type StatsBarChartPoint = {
   // Drawn in square brackets with a muted bar: a value kept on the chart that
   // a computation (the BBT shift detector) left out.
   bracketed?: boolean;
+  // A comparison value drawn as a dotted mark across the bar's track (the
+  // previous cycle's BBT on the same cycle day); it widens the domain.
+  overlayValue?: number | null;
 };
 
 const BAR_TRACK_HEIGHT = 132;
@@ -25,6 +28,7 @@ type StatsBarChartProps = {
   points: StatsBarChartPoint[];
   scaleMode?: "range" | "zero";
   testID?: string;
+  trimTrailingZeros?: boolean;
   valueDecimals?: number;
   valueSuffix: string;
 };
@@ -37,6 +41,7 @@ export function StatsBarChart({
   points,
   scaleMode = "zero",
   testID,
+  trimTrailingZeros = false,
   valueDecimals = 0,
   valueSuffix,
 }: StatsBarChartProps) {
@@ -53,6 +58,11 @@ export function StatsBarChart({
   }
 
   const values = points.map((point) => point.value);
+  for (const point of points) {
+    if (point.overlayValue !== null && point.overlayValue !== undefined) {
+      values.push(point.overlayValue);
+    }
+  }
   if (baselineValue !== null && baselineValue !== undefined) {
     values.push(baselineValue);
   }
@@ -93,10 +103,28 @@ export function StatsBarChart({
                   style={styles.valueLabel}
                 >
                   {point.bracketed
-                    ? `[${formatValue(point.value, valueDecimals, valueSuffix)}]`
-                    : formatValue(point.value, valueDecimals, valueSuffix)}
+                    ? `[${formatValue(point.value, valueDecimals, valueSuffix, trimTrailingZeros)}]`
+                    : formatValue(point.value, valueDecimals, valueSuffix, trimTrailingZeros)}
                 </Text>
                 <View style={styles.barTrack}>
+                  {point.overlayValue !== null &&
+                  point.overlayValue !== undefined ? (
+                    <View
+                      style={[
+                        styles.overlayMark,
+                        {
+                          bottom: `${Math.min(
+                            Math.max(
+                              ((point.overlayValue - minValue) / range) * 100,
+                              0,
+                            ),
+                            100,
+                          )}%`,
+                        },
+                      ]}
+                      testID={testID ? `${testID}-overlay-${point.key}` : undefined}
+                    />
+                  ) : null}
                   <View
                     style={[
                         styles.bar,
@@ -157,9 +185,13 @@ function formatValue(
   value: number,
   decimals: number,
   valueSuffix: string,
+  trimTrailingZeros: boolean,
 ): string {
-  const formatted =
-    decimals > 0 ? value.toFixed(decimals) : Math.round(value).toString();
+  if (decimals <= 0) {
+    return `${Math.round(value).toString()}${valueSuffix}`;
+  }
+  const fixed = value.toFixed(decimals);
+  const formatted = trimTrailingZeros ? String(Number(fixed)) : fixed;
   return `${formatted}${valueSuffix}`;
 }
 
@@ -221,6 +253,15 @@ const createStyles = (colors: AppThemeColors) =>
     },
     barBracketed: {
       opacity: 0.45,
+    },
+    overlayMark: {
+      borderColor: colors.text,
+      borderStyle: "dotted",
+      borderTopWidth: 2,
+      left: 0,
+      position: "absolute",
+      right: 0,
+      zIndex: 1,
     },
     axisLabel: {
       color: colors.textMuted,

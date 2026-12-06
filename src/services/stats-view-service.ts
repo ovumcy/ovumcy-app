@@ -41,6 +41,7 @@ import {
 import type { ManagedCloudPremiumFeatures } from "../sync/managed-cloud-api-client";
 import {
   buildLastCycleSymptomFrequency,
+  buildStatsBBTPreviousCycleValues,
   buildStatsBBTSeries,
   buildStatsPhaseMoodInsights,
   buildStatsPhaseSymptomInsights,
@@ -291,6 +292,9 @@ export type StatsViewData = {
       // Set for a reading the shift detector skips: drawn in brackets with
       // this reason (ovumcy-web WEB-578).
       excludedReason: string | null;
+      // The previous completed cycle's reading on this point's cycle day, set
+      // only while previousCycle is (ovumcy-web WEB-578 unit 6).
+      previousValue: number | null;
     }[];
     // Explains the brackets, present only when a point is bracketed.
     excludedNote: string | null;
@@ -304,6 +308,16 @@ export type StatsViewData = {
     // Which detector rule confirmed the drawn shift (ovumcy-web WEB-578);
     // present exactly when the coverline is.
     shiftRuleNote: string | null;
+    // °F prints to the hundredth with trailing zeros trimmed (ovumcy-web
+    // WEB-578 unit 6); Celsius keeps both decimals.
+    trimTrailingZeros: boolean;
+    // Copy for the opt-in previous-cycle overlay, present only when the
+    // previous cycle has enough readings landing on this chart's days.
+    previousCycle: {
+      toggleLabel: string;
+      note: string;
+      label: string;
+    } | null;
   };
   topCards: StatsTopCardViewData[];
   cycleOverview?: {
@@ -642,6 +656,12 @@ export function buildStatsViewData(
   const bbtSeries = suppressPredictions
     ? []
     : buildStatsBBTSeries(projection, records, now, locale);
+  const bbtPreviousCycleValues = buildStatsBBTPreviousCycleValues(
+    history,
+    projection,
+    records,
+    bbtSeries,
+  );
   // Free-tier BBT baseline (owner decision 2026-07-20): the coverline and
   // probable-ovulation marker are baseline local analytics shown for free,
   // matching ovumcy-web's owner BBT chart — never gated behind managed premium.
@@ -855,11 +875,15 @@ export function buildStatsViewData(
               profile.temperatureUnit === "f"
                 ? statsCopy.bbtUnitFahrenheit
                 : statsCopy.bbtUnitCelsius,
-            points: bbtSeries.map((point) => ({
+            points: bbtSeries.map((point, index) => ({
               key: point.key,
               label: point.label,
               value: roundTemperature(
                 celsiusToUnit(point.value, profile.temperatureUnit),
+              ),
+              previousValue: toChartTemperature(
+                bbtPreviousCycleValues?.[index] ?? null,
+                profile.temperatureUnit,
               ),
               excludedReason:
                 point.exclusion === "out_of_range"
@@ -876,6 +900,14 @@ export function buildStatsViewData(
             probableOvulationLabel: bbtProbableOvulationLabel,
             shiftRuleNote: bbtCurrentCycleShift
               ? statsCopy.bbtShiftRule[bbtCurrentCycleShift.rule]
+              : null,
+            trimTrailingZeros: profile.temperatureUnit === "f",
+            previousCycle: bbtPreviousCycleValues
+              ? {
+                  toggleLabel: statsCopy.bbtOverlayToggle,
+                  note: statsCopy.bbtOverlayNote,
+                  label: statsCopy.bbtOverlayPreviousLabel,
+                }
               : null,
           },
         }
@@ -952,7 +984,14 @@ export function buildStatsViewData(
   };
 }
 
-// The detection range in the chart's unit: Celsius at the tenth the bounds are
+function toChartTemperature(
+  celsius: number | null,
+  unit: ProfileRecord["temperatureUnit"],
+): number | null {
+  return celsius === null ? null : roundTemperature(celsiusToUnit(celsius, unit));
+}
+
+// The detection range in the chart's unit:Celsius at the tenth the bounds are
 // written in, Fahrenheit at the hundredth so the converted bound is not rounded
 // across a reading the detector keeps (95, 100.04).
 function buildBBTExcludedNote(

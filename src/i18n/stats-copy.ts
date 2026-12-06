@@ -158,6 +158,10 @@ const statsCopyEn = {
   bbtExcludedDisturbed: "illness, sleep disruption or alcohol",
   bbtExcludedNote: (low: string, high: string) =>
     `Readings in brackets are left out of the temperature-shift check: values below ${low} or above ${high}, and days tagged Illness, Sleep disruption or Alcohol. They stay in your records.`,
+  bbtOverlayToggle: "Show the previous cycle",
+  bbtOverlayNote:
+    "The dotted marks show your previous cycle's readings on the same cycle days, for comparison only. They are not a forecast for this cycle.",
+  bbtOverlayPreviousLabel: "Previous cycle",
   advancedInsights: {
     title: "Advanced insights",
     subtitle: "Premium patterns derived only from your recent local cycle history.",
@@ -525,6 +529,10 @@ const statsCopyDe: StatsCopy = {
   bbtExcludedDisturbed: "Krankheit, Schlafstörung oder Alkohol",
   bbtExcludedNote: (low: string, high: string) =>
     `Werte in Klammern fließen nicht in die Prüfung auf einen Temperaturanstieg ein: Messungen unter ${low} oder über ${high} sowie Tage mit „Krankheit“, „Schlafstörung“ oder „Alkohol“. In Ihren Einträgen bleiben sie erhalten.`,
+  bbtOverlayToggle: "Vorherigen Zyklus anzeigen",
+  bbtOverlayNote:
+    "Die gepunkteten Markierungen zeigen Ihre Messwerte aus dem vorherigen Zyklus an denselben Zyklustagen, nur zum Vergleich. Sie sind keine Vorhersage für diesen Zyklus.",
+  bbtOverlayPreviousLabel: "Vorheriger Zyklus",
   advancedInsights: {
     title: "Erweiterte Analysen",
     subtitle: "Premium-Muster nur aus Ihrem lokalen Zyklusverlauf der letzten Zyklen.",
@@ -886,6 +894,10 @@ const statsCopyFr: StatsCopy = {
   bbtExcludedDisturbed: "maladie, sommeil perturbé ou alcool",
   bbtExcludedNote: (low: string, high: string) =>
     `Les mesures entre crochets ne sont pas prises en compte pour détecter une hausse de température : valeurs inférieures à ${low} ou supérieures à ${high}, et jours marqués « Maladie », « Sommeil perturbé » ou « Alcool ». Elles restent dans vos données.`,
+  bbtOverlayToggle: "Afficher le cycle précédent",
+  bbtOverlayNote:
+    "Les repères pointillés montrent vos relevés du cycle précédent aux mêmes jours du cycle, à titre de comparaison uniquement. Ce n'est pas une prévision pour ce cycle.",
+  bbtOverlayPreviousLabel: "Cycle précédent",
   advancedInsights: {
     title: "Analyses avancées",
     subtitle: "Schémas premium calculés uniquement à partir de votre historique local récent.",
@@ -1233,6 +1245,10 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtExcludedDisturbed: "болезнь, сбой сна или алкоголь",
     bbtExcludedNote: (low: string, high: string) =>
       `Показания в скобках не учитываются при поиске температурного сдвига: значения ниже ${low} или выше ${high} и дни с отметкой «Болезнь», «Сбой сна» или «Алкоголь». В записях они остаются.`,
+    bbtOverlayToggle: "Показать предыдущий цикл",
+    bbtOverlayNote:
+      "Точечные отметки — показания предыдущего цикла в те же дни цикла, только для сравнения. Это не прогноз для текущего цикла.",
+    bbtOverlayPreviousLabel: "Предыдущий цикл",
     advancedInsights: {
       title: "Расширенная аналитика",
       subtitle: "Премиум-паттерны, рассчитанные только по Вашей недавней локальной истории циклов.",
@@ -1580,6 +1596,10 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtExcludedDisturbed: "enfermedad, sueño alterado o alcohol",
     bbtExcludedNote: (low: string, high: string) =>
       `Las mediciones entre corchetes no se tienen en cuenta para detectar una subida de temperatura: valores por debajo de ${low} o por encima de ${high}, y días marcados con «Enfermedad», «Sueño alterado» o «Alcohol». Siguen en tus registros.`,
+    bbtOverlayToggle: "Mostrar el ciclo anterior",
+    bbtOverlayNote:
+      "Las marcas punteadas muestran tus mediciones del ciclo anterior en los mismos días del ciclo, solo para comparar. No son una previsión para este ciclo.",
+    bbtOverlayPreviousLabel: "Ciclo anterior",
     advancedInsights: {
       title: "Análisis avanzados",
       subtitle: "Patrones premium calculados solo a partir de tu historial local reciente.",
@@ -1924,6 +1944,10 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtExcludedDisturbed: "malattia, disturbi del sonno o alcol",
     bbtExcludedNote: (low: string, high: string) =>
       `Le rilevazioni tra parentesi quadre non sono considerate per individuare un rialzo della temperatura: valori sotto ${low} o sopra ${high} e giorni segnati come «Malattia», «Disturbi del sonno» o «Alcol». Restano nei tuoi dati.`,
+    bbtOverlayToggle: "Mostra il ciclo precedente",
+    bbtOverlayNote:
+      "I segni punteggiati mostrano le tue misurazioni del ciclo precedente negli stessi giorni del ciclo, solo per confronto. Non sono una previsione per questo ciclo.",
+    bbtOverlayPreviousLabel: "Ciclo precedente",
     advancedInsights: {
       title: "Analisi avanzate",
       subtitle: "Pattern premium calcolati solo dalla tua cronologia locale recente.",
