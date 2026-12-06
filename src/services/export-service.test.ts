@@ -18,6 +18,7 @@ import {
   EXPORT_CSV_HEADERS,
   loadLocalExportState,
   resolveExportCyclePosition,
+  withStoredCycleStartRow,
   serializeExportCSV,
 } from "./export-service";
 
@@ -1035,6 +1036,60 @@ describe("cycle placement (ovumcy-web WEB-587 part 2)", () => {
     expect(
       collectExportCycleStarts(profile, history, "2026-03-10", "2026-01-01", "2026-03-04"),
     ).toEqual(["2026-01-01", "2026-01-29", "2026-02-26"]);
+  });
+
+  it("adds a bare row in date order for the stored start, or marks the logged day", () => {
+    const row = (date: string, cycleStart = false) =>
+      buildExportCSVRows([{ ...createEmptyDayLogRecord(date), cycleStart }], [])[0]!;
+    const rows = [row("2026-02-10"), row("2026-03-03", false)];
+
+    const inserted = withStoredCycleStartRow(rows, "2026-02-20");
+    expect(inserted.map((r) => r.date)).toEqual(["2026-02-10", "2026-02-20", "2026-03-03"]);
+    expect(inserted[1]).toMatchObject({ cycleStart: true, period: false, flow: "", notes: "" });
+    expect(withStoredCycleStartRow(rows, "2026-04-01").map((r) => r.date)).toEqual([
+      "2026-02-10",
+      "2026-03-03",
+      "2026-04-01",
+    ]);
+    expect(withStoredCycleStartRow(rows, "2026-03-03")[1]!.cycleStart).toBe(true);
+    expect(withStoredCycleStartRow(rows, "")).toBe(rows);
+  });
+
+  it("writes the stored start's row into the CSV only when the range holds it", async () => {
+    const run = async (fromDate: string, toDate: string) => {
+      const storage = createStorageMock({
+        readProfileRecord: jest.fn().mockResolvedValue({
+          ...(await createStorageMock().readProfileRecord()),
+          lastPeriodStart: "2026-02-20",
+        }),
+        listDayLogRecordsInRange: jest.fn().mockResolvedValue(history),
+        readDayLogSummary: jest.fn().mockResolvedValue({
+          totalEntries: history.length,
+          hasData: true,
+          dateFrom: "2026-01-01",
+          dateTo: "2026-03-03",
+        }),
+      });
+      const result = await buildLocalExportArtifact(
+        storage,
+        {
+          values: { preset: "custom", fromDate, toDate },
+          availableSummary: createEmptyExportSummaryForTest(),
+          summary: createEmptyExportSummaryForTest(),
+          bounds: { minDate: "2026-01-01", maxDate: "2026-03-10" },
+        } as never,
+        "csv",
+        now,
+      );
+      if (!result.ok || typeof result.artifact.content !== "string") {
+        throw new Error("expected a csv artifact");
+      }
+      return result.artifact.content;
+    };
+
+    expect(await run("2026-01-01", "2026-03-10")).toContain("\n2026-02-20,");
+    expect(await run("2026-02-21", "2026-03-10")).not.toContain("2026-02-20,");
+    expect(await run("2026-01-01", "2026-02-19")).not.toContain("2026-02-20,");
   });
 
   it("resolves positions across month and leap-day boundaries", () => {

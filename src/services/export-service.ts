@@ -9,7 +9,7 @@ import type {
   ExportRangeValues,
   LoadedExportState,
 } from "../models/export";
-import type { DayLogRecord } from "../models/day-log";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import type {
   ContractionSession,
   KickCountSession,
@@ -433,11 +433,9 @@ function buildCSVArtifact(
   values: ExportRangeValues,
   now: Date,
 ): ExportArtifact {
-  const rows = buildExportCSVRows(
-    dayLogs,
-    symptomRecords,
-    profile.temperatureUnit,
-    kickSessions,
+  const rows = withStoredCycleStartRow(
+    buildExportCSVRows(dayLogs, symptomRecords, profile.temperatureUnit, kickSessions),
+    storedCycleStart(profile, values),
   ).map((row) => withExportCyclePosition(row, cycleStarts));
   const headerLabels: string[] = [...EXPORT_CSV_HEADERS];
   if (profile.temperatureUnit === "f") {
@@ -522,6 +520,42 @@ export function buildExportCSVRows(
       kickCount: kickCountByDate.get(record.date) ?? 0,
     };
   });
+}
+
+// The stored cycle start (web ExportOnboardingStart): empty when the profile
+// holds none or the range leaves the date out, as a logged day would be.
+function storedCycleStart(profile: ProfileRecord, values: ExportRangeValues): string {
+  const start = profile.lastPeriodStart;
+  if (!start || (values.fromDate && start < values.fromDate)) {
+    return "";
+  }
+  if (values.toDate && start > values.toDate) {
+    return "";
+  }
+  return start;
+}
+
+// Marks cycle start on the stored start's row, adding a bare row (date and
+// cycle start only) in date order when no day was logged there (web
+// WithOnboardingStartRow).
+export function withStoredCycleStartRow(
+  rows: ExportCSVRow[],
+  storedStart: string,
+): ExportCSVRow[] {
+  if (!storedStart) {
+    return rows;
+  }
+  if (rows.some((row) => row.date === storedStart)) {
+    return rows.map((row) => (row.date === storedStart ? { ...row, cycleStart: true } : row));
+  }
+  const [bare] = buildExportCSVRows(
+    [{ ...createEmptyDayLogRecord(storedStart), cycleStart: true }],
+    [],
+  );
+  const position = rows.findIndex((row) => row.date > storedStart);
+  const next = [...rows];
+  next.splice(position === -1 ? next.length : position, 0, bare!);
+  return next;
 }
 
 export function serializeExportCSV(
