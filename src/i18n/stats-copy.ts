@@ -156,8 +156,9 @@ const statsCopyEn = {
   bbtProbableOvulationLabel: "Probable ovulation",
   bbtExcludedOutOfRange: "outside the detection range",
   bbtExcludedDisturbed: "illness, sleep disruption or alcohol",
+  bbtExcludedManual: "excluded by you",
   bbtExcludedNote: (low: string, high: string) =>
-    `Readings in brackets are left out of the temperature-shift check: values below ${low} or above ${high}, and days tagged Illness, Sleep disruption or Alcohol. They stay in your records.`,
+    `Readings in brackets are left out of the temperature-shift check: values below ${low} or above ${high}, days tagged Illness, Sleep disruption or Alcohol, and readings you excluded yourself. They stay in your records.`,
   bbtOverlayToggle: "Show the previous cycle",
   bbtOverlayNote:
     "The dotted marks show your previous cycle's readings on the same cycle days, for comparison only. They are not a forecast for this cycle.",
@@ -527,8 +528,9 @@ const statsCopyDe: StatsCopy = {
   bbtProbableOvulationLabel: "Wahrscheinlicher Eisprung",
   bbtExcludedOutOfRange: "außerhalb des Auswertungsbereichs",
   bbtExcludedDisturbed: "Krankheit, Schlafstörung oder Alkohol",
+  bbtExcludedManual: "von Ihnen ausgeschlossen",
   bbtExcludedNote: (low: string, high: string) =>
-    `Werte in Klammern fließen nicht in die Prüfung auf einen Temperaturanstieg ein: Messungen unter ${low} oder über ${high} sowie Tage mit „Krankheit“, „Schlafstörung“ oder „Alkohol“. In Ihren Einträgen bleiben sie erhalten.`,
+    `Werte in Klammern fließen nicht in die Prüfung auf einen Temperaturanstieg ein: Messungen unter ${low} oder über ${high} sowie Tage mit „Krankheit“, „Schlafstörung“ oder „Alkohol“, und Werte, die Sie selbst ausgeschlossen haben. In Ihren Einträgen bleiben sie erhalten.`,
   bbtOverlayToggle: "Vorherigen Zyklus anzeigen",
   bbtOverlayNote:
     "Die gepunkteten Markierungen zeigen Ihre Messwerte aus dem vorherigen Zyklus an denselben Zyklustagen, nur zum Vergleich. Sie sind keine Vorhersage für diesen Zyklus.",
@@ -892,8 +894,9 @@ const statsCopyFr: StatsCopy = {
   bbtProbableOvulationLabel: "Ovulation probable",
   bbtExcludedOutOfRange: "hors de la plage d'analyse",
   bbtExcludedDisturbed: "maladie, sommeil perturbé ou alcool",
+  bbtExcludedManual: "exclue par vous",
   bbtExcludedNote: (low: string, high: string) =>
-    `Les mesures entre crochets ne sont pas prises en compte pour détecter une hausse de température : valeurs inférieures à ${low} ou supérieures à ${high}, et jours marqués « Maladie », « Sommeil perturbé » ou « Alcool ». Elles restent dans vos données.`,
+    `Les mesures entre crochets ne sont pas prises en compte pour détecter une hausse de température : valeurs inférieures à ${low} ou supérieures à ${high}, jours marqués « Maladie », « Sommeil perturbé » ou « Alcool », et celles que vous avez exclues. Elles restent dans vos données.`,
   bbtOverlayToggle: "Afficher le cycle précédent",
   bbtOverlayNote:
     "Les repères pointillés montrent vos relevés du cycle précédent aux mêmes jours du cycle, à titre de comparaison uniquement. Ce n'est pas une prévision pour ce cycle.",
@@ -1243,8 +1246,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtProbableOvulationLabel: "Вероятная овуляция",
     bbtExcludedOutOfRange: "вне диапазона проверки",
     bbtExcludedDisturbed: "болезнь, сбой сна или алкоголь",
+    bbtExcludedManual: "исключено Вами",
     bbtExcludedNote: (low: string, high: string) =>
-      `Показания в скобках не учитываются при поиске температурного сдвига: значения ниже ${low} или выше ${high} и дни с отметкой «Болезнь», «Сбой сна» или «Алкоголь». В записях они остаются.`,
+      `Показания в скобках не учитываются при поиске температурного сдвига: значения ниже ${low} или выше ${high}, дни с отметкой «Болезнь», «Сбой сна» или «Алкоголь», а также показания, которые Вы исключили сами. В записях они остаются.`,
     bbtOverlayToggle: "Показать предыдущий цикл",
     bbtOverlayNote:
       "Точечные отметки — показания предыдущего цикла в те же дни цикла, только для сравнения. Это не прогноз для текущего цикла.",
@@ -1594,8 +1598,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtProbableOvulationLabel: "Ovulación probable",
     bbtExcludedOutOfRange: "fuera del rango de análisis",
     bbtExcludedDisturbed: "enfermedad, sueño alterado o alcohol",
+    bbtExcludedManual: "excluida por ti",
     bbtExcludedNote: (low: string, high: string) =>
-      `Las mediciones entre corchetes no se tienen en cuenta para detectar una subida de temperatura: valores por debajo de ${low} o por encima de ${high}, y días marcados con «Enfermedad», «Sueño alterado» o «Alcohol». Siguen en tus registros.`,
+      `Las mediciones entre corchetes no se tienen en cuenta para detectar una subida de temperatura: valores por debajo de ${low} o por encima de ${high}, días marcados con «Enfermedad», «Sueño alterado» o «Alcohol», y las que has excluido tú. Siguen en tus registros.`,
     bbtOverlayToggle: "Mostrar el ciclo anterior",
     bbtOverlayNote:
       "Las marcas punteadas muestran tus mediciones del ciclo anterior en los mismos días del ciclo, solo para comparar. No son una previsión para este ciclo.",
@@ -1942,8 +1947,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtProbableOvulationLabel: "Probabile ovulazione",
     bbtExcludedOutOfRange: "fuori dall'intervallo di analisi",
     bbtExcludedDisturbed: "malattia, disturbi del sonno o alcol",
+    bbtExcludedManual: "esclusa da te",
     bbtExcludedNote: (low: string, high: string) =>
-      `Le rilevazioni tra parentesi quadre non sono considerate per individuare un rialzo della temperatura: valori sotto ${low} o sopra ${high} e giorni segnati come «Malattia», «Disturbi del sonno» o «Alcol». Restano nei tuoi dati.`,
+      `Le rilevazioni tra parentesi quadre non sono considerate per individuare un rialzo della temperatura: valori sotto ${low} o sopra ${high}, giorni segnati come «Malattia», «Disturbi del sonno» o «Alcol» e quelle che hai escluso tu. Restano nei tuoi dati.`,
     bbtOverlayToggle: "Mostra il ciclo precedente",
     bbtOverlayNote:
       "I segni punteggiati mostrano le tue misurazioni del ciclo precedente negli stessi giorni del ciclo, solo per confronto. Non sono una previsione per questo ciclo.",

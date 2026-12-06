@@ -209,6 +209,17 @@ export function DayLogEditorCard({
         testID="day-log-bbt-input"
         value={bbtText}
       />
+      {/* The owner's exclusion is kept only beside a reading (sanitize drops
+          it otherwise), so the toggle waits for one; clearing the reading
+          clears it. */}
+      <BinaryToggleCard
+        compact
+        disabled={record.bbt <= 0}
+        label={viewData.labels.bbtExcluded}
+        onValueChange={(value) => onPatch({ bbtExcluded: value })}
+        testID="day-log-bbt-excluded-toggle"
+        value={record.bbt > 0 && record.bbtExcluded === true}
+      />
     </View>
   ) : null;
 

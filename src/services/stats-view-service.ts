@@ -888,7 +888,9 @@ export function buildStatsViewData(
               excludedReason:
                 point.exclusion === "out_of_range"
                   ? statsCopy.bbtExcludedOutOfRange
-                  : point.exclusion === "disturbed"
+                  : point.exclusion === "manual"
+                    ? statsCopy.bbtExcludedManual
+                    : point.exclusion === "disturbed"
                     ? statsCopy.bbtExcludedDisturbed
                     : null,
             })),

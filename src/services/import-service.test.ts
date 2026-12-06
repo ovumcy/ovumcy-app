@@ -632,6 +632,29 @@ describe("import-service custom symptom id remap", () => {
     expect(storedDayLog?.symptomIDs).toEqual([]);
   });
 
+  // Web TestBBTExclusionNeedsAReadingOnEveryWritePath, import side: a file
+  // carrying the exclusion restores it beside a reading, drops it beside none,
+  // and a file written before it existed imports with every reading counted.
+  it("restores the BBT exclusion only beside a reading", async () => {
+    const { storage, dayLogs } = createStatefulStorage();
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({
+        dayLogs: [
+          dayLog("2026-03-12", { bbt: 36.5, bbtExcluded: true }),
+          dayLog("2026-03-13", { isPeriod: true, bbtExcluded: true }),
+          dayLog("2026-03-14", { bbt: 36.6 }),
+        ],
+      }),
+    );
+
+    expect(outcome.dayLogsAdded).toBe(3);
+    expect(dayLogs.get("2026-03-12")?.bbtExcluded).toBe(true);
+    expect(dayLogs.get("2026-03-13")).not.toHaveProperty("bbtExcluded");
+    expect(dayLogs.get("2026-03-14")).not.toHaveProperty("bbtExcluded");
+  });
+
   it("drops non-string symptom ids on their own and keeps preview and apply in agreement", async () => {
     const malformed = {
       ...dayLog("2026-03-12", { isPeriod: true }),

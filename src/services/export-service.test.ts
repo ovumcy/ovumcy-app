@@ -413,13 +413,14 @@ describe("export-service", () => {
     expect(lines[0]).toContain("Weight (kg),BP systolic (mmHg),BP diastolic (mmHg),Kick count");
 
     // Fixture rows have no commas/quotes in any field, so a plain split is
-    // safe here; check only the 4 metric columns before the cycle pair.
+    // safe here; check only the 4 metric columns before the mucus pair, the
+    // cycle pair and BBT excluded.
     const loggedFields = (lines.find((line: string) => line.startsWith("2026-03-05,")) ?? "").split(",");
     const unloggedFields = (lines.find((line: string) => line.startsWith("2026-03-06,")) ?? "").split(",");
 
     // Two kick sessions on 2026-03-05 (5 + 3) sum to 8.
-    expect(loggedFields.slice(-8, -4)).toEqual(["62.5", "118", "76", "8"]);
-    expect(unloggedFields.slice(-8, -4)).toEqual(["", "", "", ""]);
+    expect(loggedFields.slice(-9, -5)).toEqual(["62.5", "118", "76", "8"]);
+    expect(unloggedFields.slice(-9, -5)).toEqual(["", "", "", ""]);
   });
 
   it("builds a PDF artifact through the shared PDF content builder", async () => {
@@ -679,8 +680,8 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     // the shared columns); the pregnancy-mode metrics are app-only and always
     // append AFTER them, so a positional CSV consumer of the shared prefix
     // never shifts. Web's mucus pair (WEB-586) and cycle pair (WEB-587 part 2)
-    // follow, in web's order.
-    expect(EXPORT_CSV_HEADERS.slice(-11)).toEqual([
+    // follow, in web's order, then web's BBT excluded (WEB-578 unit 7) last.
+    expect(EXPORT_CSV_HEADERS.slice(-12)).toEqual([
       "Pregnancy test",
       "Cycle start",
       "Uncertain",
@@ -692,6 +693,7 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
       "Mucus appearance",
       "Cycle number",
       "Cycle day",
+      "BBT excluded",
     ]);
   });
 
@@ -721,7 +723,7 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     const csv = serializeExportCSV([...EXPORT_CSV_HEADERS], rows, range);
     const [, dataLine] = csv.trim().split("\n");
 
-    expect(dataLine?.split(",").slice(-11)).toEqual([
+    expect(dataLine?.split(",").slice(-12)).toEqual([
       "positive",
       "Yes",
       "Yes",
@@ -734,6 +736,32 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
       "",
       "",
       // buildExportCSVRows places no row in a cycle; the artifact does.
+      "",
+      "",
+      // No reading, so nothing is excluded.
+      "",
+    ]);
+  });
+
+  // Web TestBBTExclusionNeedsAReadingOnEveryWritePath, export side: the
+  // column is the last one, Yes only beside a reading, and the JSON entry
+  // carries the stored key only when it is set.
+  it("writes BBT excluded last, Yes only beside a reading and empty otherwise", () => {
+    const rows = buildExportCSVRows(
+      [
+        { ...createEmptyDayLogRecord("2026-03-01"), bbt: 36.5, bbtExcluded: true },
+        { ...createEmptyDayLogRecord("2026-03-02"), bbt: 36.5 },
+        { ...createEmptyDayLogRecord("2026-03-03"), bbtExcluded: true },
+      ],
+      [],
+      "c",
+    );
+    const csv = serializeExportCSV([...EXPORT_CSV_HEADERS], rows, range);
+    const [headerLine, ...dataLines] = csv.trim().split("\n");
+
+    expect(headerLine?.split(",").at(-1)).toBe("BBT excluded");
+    expect(dataLines.map((line) => line.split(",").at(-1))).toEqual([
+      "Yes",
       "",
       "",
     ]);
@@ -750,7 +778,7 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
 
     expect(headerLine?.split(",")).toHaveLength(EXPORT_CSV_HEADERS.length);
     expect(dataLine?.split(",")).toHaveLength(EXPORT_CSV_HEADERS.length);
-    expect(dataLine?.split(",").slice(-3)).toEqual(["", "", ""]);
+    expect(dataLine?.split(",").slice(-4)).toEqual(["", "", "", ""]);
   });
 
   it("writes built-in Swelling to its own column after Constipation, as web does", () => {
@@ -1010,8 +1038,11 @@ describe("cycle placement (ovumcy-web WEB-587 part 2)", () => {
     const cells = (date: string) =>
       (content.split("\n").find((line) => line.startsWith(`${date},`)) ?? "")
         .split(",")
-        .slice(-2);
-    expect(content.split("\n")[0]?.split(",").slice(-2)).toEqual(["Cycle number", "Cycle day"]);
+        .slice(-3, -1);
+    expect(content.split("\n")[0]?.split(",").slice(-3, -1)).toEqual([
+      "Cycle number",
+      "Cycle day",
+    ]);
     expect(content).not.toContain("2026-01-01,");
     expect(cells("2026-01-20")).toEqual(["", ""]);
     expect(cells("2026-01-29")).toEqual(["1", "1"]);

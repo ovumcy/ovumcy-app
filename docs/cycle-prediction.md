@@ -263,6 +263,16 @@ retrospectively. Both mirror ovumcy-web (`internal/services/cycle_signals.go`).
   coverline or count as an elevated day. The bound is compared on the stored
   hundredth-of-a-degree grid, so a reading entered in °F (95.00–100.04 °F) lands
   on the same side as its Celsius value. Range wins over a factor tag.
+- **Owner exclusion** (`bbtExcluded`, web WEB-578 unit 7). The day editor has a
+  "leave this reading out" toggle beside the temperature. A reading the owner
+  excludes leaves the detection series the same way a tagged one does; the stats
+  chart keeps the point, in brackets, with the reason "excluded by you", and the
+  reading stays stored and exported. Range comes first (an out-of-range reading
+  is named out of range), then the owner's exclusion, then a factor tag. The
+  toggle is disabled until a reading is typed, and every write path drops it
+  beside no reading. It only changes which readings the detector evaluates: no
+  fertile or not-fertile status is derived from it, and the partner projection
+  never carries it.
 - **Excluded readings stay visible.** Every reading the detector skips — out of
   range or on a tagged day — stays on the stats BBT chart, drawn in square
   brackets (its accessibility label names the reason), and a note under the

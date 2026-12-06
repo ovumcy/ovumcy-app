@@ -71,6 +71,7 @@ export function sanitizeDayLogRecord(record: DayLogRecord): DayLogRecord {
   const weightKg = normalizeDayWeightKg(record.weightKg);
   const bpSystolic = normalizeDayBpSystolic(record.bpSystolic);
   const bpDiastolic = normalizeDayBpDiastolic(record.bpDiastolic);
+  const bbt = normalizeDayBBT(record.bbt);
 
   return {
     ...createEmptyDayLogRecord(record.date),
@@ -80,7 +81,10 @@ export function sanitizeDayLogRecord(record: DayLogRecord): DayLogRecord {
     flow: isPeriod ? normalizeDayFlow(record.flow) : "none",
     mood: clampDayMood(record.mood),
     sexActivity: normalizeDaySexActivity(record.sexActivity),
-    bbt: normalizeDayBBT(record.bbt),
+    bbt,
+    // Kept only beside a reading (web TestBBTExclusionNeedsAReadingOnEveryWritePath):
+    // a cleared or missing reading drops the exclusion on every write path.
+    ...(bbt > 0 && record.bbtExcluded === true ? { bbtExcluded: true } : {}),
     ...sanitizeDayMucusFields(record),
     lhTest: normalizeDayLHTest(record.lhTest),
     pregnancyTest: normalizeDayPregnancyTest(record.pregnancyTest),

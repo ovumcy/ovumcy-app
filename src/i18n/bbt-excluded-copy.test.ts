@@ -12,6 +12,8 @@ describe("BBT excluded-reading copy", () => {
       expect(note).toContain("37.8 °C");
       expect(copy.bbtExcludedOutOfRange.length).toBeGreaterThan(0);
       expect(copy.bbtExcludedDisturbed.length).toBeGreaterThan(0);
+      expect(copy.bbtExcludedManual.length).toBeGreaterThan(0);
+      expect(copy.bbtExcludedManual).not.toBe(copy.bbtExcludedDisturbed);
     },
   );
 });

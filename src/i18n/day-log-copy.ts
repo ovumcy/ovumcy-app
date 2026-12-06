@@ -26,6 +26,7 @@ const dayLogCopyEn = {
     "Optional home pregnancy test result. A positive result pauses cycle predictions.",
   bbt: "BBT",
   bbtHint: "Enter a basal body temperature reading for today.",
+  bbtExcluded: "Leave this reading out of the temperature-shift check",
   weight: "Weight",
   weightUnit: "kg",
   weightHint: "Optional weight reading for today, while pregnancy tracking is active.",
@@ -140,6 +141,7 @@ const dayLogCopyDe: DayLogCopy = {
     "Optionales Ergebnis eines Heimtests. Bei positivem Ergebnis pausieren die Zyklusvorhersagen.",
   bbt: "BBT",
   bbtHint: "Tragen Sie für heute einen Basaltemperaturwert ein.",
+  bbtExcluded: "Diesen Wert bei der Prüfung auf einen Temperaturanstieg nicht berücksichtigen",
   weight: "Gewicht",
   weightUnit: "kg",
   weightHint:
@@ -254,6 +256,7 @@ const dayLogCopyFr: DayLogCopy = {
     "Résultat optionnel d'un test à domicile. Un résultat positif met en pause les prédictions de cycle.",
   bbt: "TB",
   bbtHint: "Saisissez une température basale pour aujourd'hui.",
+  bbtExcluded: "Ne pas prendre en compte cette mesure pour détecter une hausse de température",
   weight: "Poids",
   weightUnit: "kg",
   weightHint:
@@ -370,6 +373,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
       "Необязательный результат домашнего теста. При положительном результате прогнозы цикла приостанавливаются.",
     bbt: "БТТ",
     bbtHint: "Введите сегодняшнее значение базальной температуры тела.",
+    bbtExcluded: "Не учитывать это показание при поиске температурного сдвига",
     weight: "Вес",
     weightUnit: "кг",
     weightHint:
@@ -483,6 +487,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
       "Resultado opcional de un test casero. Un resultado positivo pausa las predicciones del ciclo.",
     bbt: "TBC",
     bbtHint: "Introduce una lectura de temperatura basal para hoy.",
+    bbtExcluded: "No tener en cuenta esta medición para detectar una subida de temperatura",
     weight: "Peso",
     weightUnit: "kg",
     weightHint:
@@ -596,6 +601,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
       "Risultato facoltativo di un test di gravidanza casalingo. Un risultato positivo sospende le previsioni del ciclo.",
     bbt: "BBT",
     bbtHint: "Inserisci una rilevazione della temperatura basale per oggi.",
+    bbtExcluded: "Non considerare questa rilevazione per individuare un rialzo della temperatura",
     weight: "Peso",
     weightUnit: "kg",
     weightHint:

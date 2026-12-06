@@ -70,6 +70,32 @@ describe("bbtDetectionExclusion (35.0–37.8 °C detection range)", () => {
     expect(bbtDetectionExclusion(createEmptyDayLogRecord("2026-03-01"))).toBeNull();
   });
 
+  // Mirrors ovumcy-web TestBBTOwnerExclusionReasonOrder: range, then the
+  // owner's exclusion, then a factor tag.
+  it("names the owner's exclusion after the range and before a factor tag", () => {
+    const excluded = (bbt: number, factors: DayCycleFactorKey[] = []) => ({
+      ...buildBBTRecord("2026-03-01", bbt, factors),
+      bbtExcluded: true,
+    });
+    expect(bbtDetectionExclusion(excluded(38.4, ["illness"]))).toBe("out_of_range");
+    expect(bbtDetectionExclusion(excluded(36.5, ["alcohol"]))).toBe("manual");
+    expect(bbtDetectionExclusion(excluded(36.5))).toBe("manual");
+    expect(
+      bbtDetectionExclusion({ ...createEmptyDayLogRecord("2026-03-01"), bbtExcluded: true }),
+    ).toBeNull();
+  });
+
+  it("drops an excluded reading from the detection series only", () => {
+    // Six low readings then three high: a shift on 03-07. Excluding the first
+    // high reading leaves the streak two days short.
+    const base = buildGoldenShiftRecords();
+    expect(detectSustainedThermalShift(base, "2026-03-01")).not.toBeNull();
+    const withExclusion = base.map((record) =>
+      record.date === "2026-03-07" ? { ...record, bbtExcluded: true } : record,
+    );
+    expect(detectSustainedThermalShift(withExclusion, "2026-03-01")).toBeNull();
+  });
+
   it("keeps a fever-range run from confirming a shift", () => {
     const records = [
       ...["01", "02", "03", "04", "05", "06"].map((day) =>

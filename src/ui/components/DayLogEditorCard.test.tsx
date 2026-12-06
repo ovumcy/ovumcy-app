@@ -43,6 +43,54 @@ function bbtInput() {
   return screen.getByTestId("day-log-bbt-input");
 }
 
+// Web TestBBTExclusionNeedsAReadingOnEveryWritePath, editor side: the toggle
+// waits for a reading, and clearing the reading clears the exclusion.
+describe("DayLogEditorCard BBT exclusion toggle", () => {
+  function ExclusionHarness({ onRecord }: { onRecord: (record: DayLogRecord) => void }) {
+    const viewData = buildDayLogEditorViewData(
+      { ...createDefaultProfileRecord(), trackBBT: true },
+      "2026-05-31",
+      createDefaultSymptomRecords(),
+    );
+    const [record, setRecord] = useState(createEmptyDayLogRecord("2026-05-31"));
+    onRecord(record);
+    return (
+      <DayLogEditorCard
+        entryExists={false}
+        isSaving={false}
+        record={record}
+        statusMessage=""
+        viewData={viewData}
+        onPatch={(updates) =>
+          setRecord((current) => buildNextDayLogRecordPatch(current, updates))
+        }
+        onSave={jest.fn()}
+      />
+    );
+  }
+
+  it("stays disabled without a reading and is cleared with the reading", async () => {
+    let latest = createEmptyDayLogRecord("2026-05-31");
+    await render(<ExclusionHarness onRecord={(record) => (latest = record)} />);
+    const toggle = () => screen.getByTestId("day-log-bbt-excluded-toggle");
+
+    expect(toggle().props.accessibilityState).toEqual({ checked: false, disabled: true });
+    expect(screen.getByText("Leave this reading out of the temperature-shift check")).toBeTruthy();
+    await fireEvent.press(toggle());
+    expect(latest).not.toHaveProperty("bbtExcluded");
+
+    await fireEvent.changeText(bbtInput(), "36.5");
+    expect(toggle().props.accessibilityState).toEqual({ checked: false, disabled: false });
+    await fireEvent.press(toggle());
+    expect(latest.bbtExcluded).toBe(true);
+    expect(toggle().props.accessibilityState).toEqual({ checked: true, disabled: false });
+
+    await fireEvent.changeText(bbtInput(), "");
+    expect(latest).not.toHaveProperty("bbtExcluded");
+    expect(toggle().props.accessibilityState).toEqual({ checked: false, disabled: true });
+  });
+});
+
 describe("DayLogEditorCard BBT input", () => {
   it("keeps the raw decimal text instead of reformatting it mid-edit", async () => {
     const { onPatch } = await renderBbtCard();
