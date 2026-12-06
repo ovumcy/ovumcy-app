@@ -64,13 +64,13 @@ describe("BBT chart options (ovumcy-web WEB-578 unit 6)", () => {
 
     expect(screen.getByText("Show the previous cycle")).toBeTruthy();
     expect(screen.getByText("Not a forecast.")).toBeTruthy();
-    expect(screen.queryByTestId("stats-bbt-chart-overlay-2026-03-14")).toBeNull();
+    expect(screen.queryByTestId("bar-overlay-2026-03-14")).toBeNull();
     expect(screen.queryByLabelText(/Previous cycle:/)).toBeNull();
 
     await fireEvent.press(screen.getByTestId("stats-bbt-overlay-toggle"));
 
-    expect(screen.getByTestId("stats-bbt-chart-overlay-2026-03-14")).toBeTruthy();
-    expect(screen.queryByTestId("stats-bbt-chart-overlay-2026-03-15")).toBeNull();
+    expect(screen.getByTestId("bar-overlay-2026-03-14")).toBeTruthy();
+    expect(screen.queryByTestId("bar-overlay-2026-03-15")).toBeNull();
     expect(
       screen.getByLabelText(/Mar 14: 36\.5 °C, Previous cycle: 36\.2 °C\. Mar 15: 36\.45 °C$/),
     ).toBeTruthy();
@@ -82,7 +82,7 @@ describe("BBT chart options (ovumcy-web WEB-578 unit 6)", () => {
     await screen.unmount();
 
     await renderTrend(trend());
-    expect(screen.getByTestId("stats-bbt-chart-overlay-2026-03-14")).toBeTruthy();
+    expect(screen.getByTestId("bar-overlay-2026-03-14")).toBeTruthy();
   });
 
   it("offers no switch and draws no overlay without a previous cycle", async () => {
@@ -90,7 +90,7 @@ describe("BBT chart options (ovumcy-web WEB-578 unit 6)", () => {
     await renderTrend(trend({ previousCycle: null }));
 
     expect(screen.queryByTestId("stats-bbt-overlay-toggle")).toBeNull();
-    expect(screen.queryByTestId("stats-bbt-chart-overlay-2026-03-14")).toBeNull();
+    expect(screen.queryByTestId("bar-overlay-2026-03-14")).toBeNull();
   });
 
   it("trims trailing zeros in °F and keeps both Celsius decimals", async () => {

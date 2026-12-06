@@ -122,7 +122,7 @@ export function StatsBarChart({
                           )}%`,
                         },
                       ]}
-                      testID={testID ? `${testID}-overlay-${point.key}` : undefined}
+                      testID={`bar-overlay-${point.key}`}
                     />
                   ) : null}
                   <View
