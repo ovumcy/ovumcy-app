@@ -165,6 +165,28 @@ const statsCopyEn = {
   bbtOverlayPreviousLabel: "Previous cycle",
   bbtFarFromUsual: (time: string, usual: string) => `measured at ${time}, usual ${usual}`,
   bbtNewThermometer: "new thermometer",
+  cycleHistory: {
+    title: "Cycle history",
+    subtitle:
+      "Each completed cycle as you recorded it, newest first. It describes past cycles and predicts nothing.",
+    caption: "Completed cycles: start date, length and what the recorded temperatures showed.",
+    start: "Start",
+    length: "Length",
+    shift: "Temperature shift",
+    luteal: "Luteal phase (estimate)",
+    excluded: "Excluded readings",
+    details: "Measurement notes",
+    shiftStandard: "Confirmed (standard rule)",
+    shiftFourthReading: "Confirmed (fourth-reading exception)",
+    shiftOneDip: "Confirmed (one-dip exception)",
+    shiftNone: "No shift",
+    shiftNotAssessable: "Not assessable (too few readings)",
+    newThermometer: (day: number) => `New thermometer from day ${day}`,
+    farFromUsual: (count: number) =>
+      `${count} ${count === 1 ? "reading" : "readings"} far from the usual time`,
+    bbtNote:
+      "The shift is read by the same check as the temperature chart. The luteal phase counts the days after the estimated ovulation, the day before the first higher reading, and is shown only where a shift was confirmed. Excluded readings stay in your records.",
+  },
   advancedInsights: {
     title: "Advanced insights",
     subtitle: "Premium patterns derived only from your recent local cycle history.",
@@ -539,6 +561,29 @@ const statsCopyDe: StatsCopy = {
   bbtOverlayPreviousLabel: "Vorheriger Zyklus",
   bbtFarFromUsual: (time: string, usual: string) => `gemessen um ${time}, üblich ${usual}`,
   bbtNewThermometer: "neues Thermometer",
+  cycleHistory: {
+    title: "Zyklusverlauf",
+    subtitle:
+      "Jeder abgeschlossene Zyklus so, wie Sie ihn erfasst haben, der neueste zuerst. Er beschreibt vergangene Zyklen und sagt nichts voraus.",
+    caption:
+      "Abgeschlossene Zyklen: Beginn, Länge und was die erfassten Temperaturen zeigten.",
+    start: "Beginn",
+    length: "Länge",
+    shift: "Temperaturanstieg",
+    luteal: "Lutealphase (Schätzung)",
+    excluded: "Ausgeschlossene Messungen",
+    details: "Messhinweise",
+    shiftStandard: "Bestätigt (Standardregel)",
+    shiftFourthReading: "Bestätigt (Ausnahme vierte Messung)",
+    shiftOneDip: "Bestätigt (Ausnahme ein Einbruch)",
+    shiftNone: "Kein Anstieg",
+    shiftNotAssessable: "Nicht auswertbar (zu wenige Messungen)",
+    newThermometer: (day: number) => `Neues Thermometer ab Tag ${day}`,
+    farFromUsual: (count: number) =>
+      `${count} ${count === 1 ? "Messung" : "Messungen"} weit von der üblichen Uhrzeit`,
+    bbtNote:
+      "Der Anstieg wird mit derselben Prüfung gelesen wie das Temperaturdiagramm. Die Lutealphase zählt die Tage nach dem geschätzten Eisprung, dem Tag vor der ersten höheren Messung, und erscheint nur, wo ein Anstieg bestätigt wurde. Ausgeschlossene Messungen bleiben in Ihren Aufzeichnungen.",
+  },
   advancedInsights: {
     title: "Erweiterte Analysen",
     subtitle: "Premium-Muster nur aus Ihrem lokalen Zyklusverlauf der letzten Zyklen.",
@@ -907,6 +952,29 @@ const statsCopyFr: StatsCopy = {
   bbtOverlayPreviousLabel: "Cycle précédent",
   bbtFarFromUsual: (time: string, usual: string) => `mesurée à ${time}, habituellement ${usual}`,
   bbtNewThermometer: "nouveau thermomètre",
+  cycleHistory: {
+    title: "Historique des cycles",
+    subtitle:
+      "Chaque cycle terminé tel que vous l’avez enregistré, du plus récent au plus ancien. Il décrit des cycles passés et ne prédit rien.",
+    caption:
+      "Cycles terminés : date de début, durée et ce que montraient les températures enregistrées.",
+    start: "Début",
+    length: "Durée",
+    shift: "Montée de température",
+    luteal: "Phase lutéale (estimation)",
+    excluded: "Mesures exclues",
+    details: "Notes de mesure",
+    shiftStandard: "Confirmée (règle standard)",
+    shiftFourthReading: "Confirmée (exception de la quatrième mesure)",
+    shiftOneDip: "Confirmée (exception d’un creux)",
+    shiftNone: "Pas de montée",
+    shiftNotAssessable: "Non évaluable (trop peu de mesures)",
+    newThermometer: (day: number) => `Nouveau thermomètre à partir du jour ${day}`,
+    farFromUsual: (count: number) =>
+      `${count} ${count === 1 ? "mesure" : "mesures"} loin de l’heure habituelle`,
+    bbtNote:
+      "La montée est lue par la même vérification que le graphique de température. La phase lutéale compte les jours après l’ovulation estimée, la veille de la première mesure plus haute, et n’apparaît que là où une montée a été confirmée. Les mesures exclues restent dans vos données.",
+  },
   advancedInsights: {
     title: "Analyses avancées",
     subtitle: "Schémas premium calculés uniquement à partir de votre historique local récent.",
@@ -1261,6 +1329,29 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtOverlayPreviousLabel: "Предыдущий цикл",
     bbtFarFromUsual: (time: string, usual: string) => `измерено в ${time}, обычно в ${usual}`,
     bbtNewThermometer: "новый термометр",
+    cycleHistory: {
+      title: "История циклов",
+      subtitle:
+        "Каждый завершённый цикл так, как Вы его записали, сначала последние. Это описание прошлых циклов, а не прогноз.",
+      caption:
+        "Завершённые циклы: дата начала, длительность и что показали записанные температуры.",
+      start: "Начало",
+      length: "Длительность",
+      shift: "Подъём температуры",
+      luteal: "Лютеиновая фаза (оценка)",
+      excluded: "Исключённые измерения",
+      details: "Заметки об измерениях",
+      shiftStandard: "Подтверждён (основное правило)",
+      shiftFourthReading: "Подтверждён (исключение четвёртого измерения)",
+      shiftOneDip: "Подтверждён (исключение одного провала)",
+      shiftNone: "Без подъёма",
+      shiftNotAssessable: "Не оценить (мало измерений)",
+      newThermometer: (day: number) => `Новый термометр с дня ${day}`,
+      farFromUsual: (count: number) =>
+        `${count} ${ruPlural(count, "измерение", "измерения", "измерений")} далеко от обычного времени`,
+      bbtNote:
+        "Подъём определяется той же проверкой, что и на графике БТТ. Лютеиновая фаза — это дни после оценочной овуляции (дня перед первым повышенным измерением); она показана только там, где подъём подтверждён. Исключённые измерения остаются в Ваших записях.",
+    },
     advancedInsights: {
       title: "Расширенная аналитика",
       subtitle: "Премиум-паттерны, рассчитанные только по Вашей недавней локальной истории циклов.",
@@ -1615,6 +1706,29 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtOverlayPreviousLabel: "Ciclo anterior",
     bbtFarFromUsual: (time: string, usual: string) => `medida a las ${time}, lo habitual ${usual}`,
     bbtNewThermometer: "termómetro nuevo",
+    cycleHistory: {
+      title: "Historial de ciclos",
+      subtitle:
+        "Cada ciclo completado tal como lo registraste, del más reciente al más antiguo. Describe ciclos pasados y no predice nada.",
+      caption:
+        "Ciclos completados: fecha de inicio, duración y lo que mostraron las temperaturas registradas.",
+      start: "Inicio",
+      length: "Duración",
+      shift: "Subida de temperatura",
+      luteal: "Fase lútea (estimación)",
+      excluded: "Lecturas excluidas",
+      details: "Notas de medición",
+      shiftStandard: "Confirmada (regla estándar)",
+      shiftFourthReading: "Confirmada (excepción de la cuarta lectura)",
+      shiftOneDip: "Confirmada (excepción de una bajada)",
+      shiftNone: "Sin subida",
+      shiftNotAssessable: "No evaluable (pocas lecturas)",
+      newThermometer: (day: number) => `Termómetro nuevo desde el día ${day}`,
+      farFromUsual: (count: number) =>
+        `${count} ${count === 1 ? "lectura" : "lecturas"} lejos de la hora habitual`,
+      bbtNote:
+        "La subida se lee con la misma comprobación que el gráfico de TBC. La fase lútea cuenta los días tras la ovulación estimada, el día anterior a la primera lectura más alta, y solo se muestra donde se confirmó una subida. Las lecturas excluidas siguen en tus registros.",
+    },
     advancedInsights: {
       title: "Análisis avanzados",
       subtitle: "Patrones premium calculados solo a partir de tu historial local reciente.",
@@ -1966,6 +2080,31 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtOverlayPreviousLabel: "Ciclo precedente",
     bbtFarFromUsual: (time: string, usual: string) => `rilevata alle ${time}, di solito ${usual}`,
     bbtNewThermometer: "termometro nuovo",
+    cycleHistory: {
+      title: "Storico dei cicli",
+      subtitle:
+        "Ogni ciclo concluso come l’hai registrato, dal più recente. Descrive cicli passati e non prevede nulla.",
+      caption:
+        "Cicli conclusi: data di inizio, durata e cosa mostravano le temperature registrate.",
+      start: "Inizio",
+      length: "Durata",
+      shift: "Rialzo termico",
+      luteal: "Fase luteale (stima)",
+      excluded: "Misurazioni escluse",
+      details: "Note di misurazione",
+      shiftStandard: "Confermato (regola standard)",
+      shiftFourthReading: "Confermato (eccezione della quarta misurazione)",
+      shiftOneDip: "Confermato (eccezione di un calo)",
+      shiftNone: "Nessun rialzo",
+      shiftNotAssessable: "Non valutabile (poche misurazioni)",
+      newThermometer: (day: number) => `Nuovo termometro dal giorno ${day}`,
+      farFromUsual: (count: number) =>
+        count === 1
+          ? "1 misurazione lontana dall’orario abituale"
+          : `${count} misurazioni lontane dall’orario abituale`,
+      bbtNote:
+        "Il rialzo è letto con lo stesso controllo del grafico della temperatura. La fase luteale conta i giorni dopo l’ovulazione stimata, il giorno prima della prima misurazione più alta, e compare solo dove un rialzo è stato confermato. Le misurazioni escluse restano nei tuoi dati.",
+    },
     advancedInsights: {
       title: "Analisi avanzate",
       subtitle: "Pattern premium calcolati solo dalla tua cronologia locale recente.",

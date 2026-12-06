@@ -312,7 +312,17 @@ retrospectively. Both mirror ovumcy-web (`internal/services/cycle_signals.go`).
   window or ovulation for it, and the stats cycle history (the recent-cycles
   list and the extended reports) tags it "no shift" with a one-line note. Both
   thresholds are an engineering heuristic, not a clinical criterion, and the
-  tag describes the readings, never the owner's body.
+  tag describes the readings, never the owner's body. The stats cycle history
+  table (`buildStatsCycleHistory`, ovumcy-web WEB-587) states the same verdict
+  for every completed cycle, newest first: shift confirmed and by which rule,
+  no shift, or not assessable, with the count of readings the check skipped.
+  The luteal length of a confirmed cycle is counted from that cycle's estimated
+  ovulation, marked as an estimate and withheld while predictions are
+  suppressed (either pregnancy signal, a birth with no cycle start since,
+  unpredictable mode, the overdue gate). With BBT measurement details on, it
+  also names the first new-thermometer day and how many readings sat far from
+  the usual time, by the chart's own annotation. It describes past cycles only:
+  no window, no projection, no cross-cycle summary, and it is never shared.
 
 Neither signal is a *confirmation* of ovulation. The free stats BBT chart draws
 the coverline and a "probable ovulation" marker only once a shift is detected;
