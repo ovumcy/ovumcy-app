@@ -198,6 +198,68 @@ describe("buildStatsViewData", () => {
     expect(viewData.advancedFertility).toBeUndefined();
   });
 
+  it("withholds the BBT coverline, probable ovulation, thermal shift and reliability card in unpredictable mode, keeping the readings", () => {
+    const records = [
+      createPeriodRecord("2025-12-20"),
+      createPeriodRecord("2026-01-17"),
+      createPeriodRecord("2026-02-14"),
+      createPeriodRecord("2026-03-14", { bbt: 36.3 }),
+      { ...createEmptyDayLogRecord("2026-03-15"), bbt: 36.35 },
+      { ...createEmptyDayLogRecord("2026-03-16"), bbt: 36.3 },
+      { ...createEmptyDayLogRecord("2026-03-17"), bbt: 36.4 },
+      { ...createEmptyDayLogRecord("2026-03-18"), bbt: 36.3 },
+      { ...createEmptyDayLogRecord("2026-03-19"), bbt: 36.35 },
+      { ...createEmptyDayLogRecord("2026-03-20"), bbt: 36.6 },
+      { ...createEmptyDayLogRecord("2026-03-21"), bbt: 36.65 },
+      { ...createEmptyDayLogRecord("2026-03-22"), bbt: 36.7 },
+    ];
+    const premium = {
+      advancedFertility: true,
+      advancedInsights: false,
+      doctorPDF: false,
+      extendedReports: false,
+      partnerAccess: false,
+      reminders: false,
+    };
+    const build = (unpredictableCycle: boolean) =>
+      buildStatsViewData(
+        createProfileRecord({ trackBBT: true, unpredictableCycle }),
+        records,
+        createDefaultSymptomRecords(),
+        new Date(2026, 2, 23),
+        "en",
+        premium,
+      );
+    const hasCard = (
+      viewData: ReturnType<typeof buildStatsViewData>,
+      key: string,
+    ) => viewData.topCards.some((card) => card.key === key);
+    const hasThermalShift = (viewData: ReturnType<typeof buildStatsViewData>) =>
+      (viewData.advancedFertility?.items ?? []).some(
+        (item) => item.key === "thermal-shift",
+      );
+
+    // Control: the same records outside unpredictable mode publish every one.
+    const predicted = build(false);
+    expect(predicted.bbtTrend?.coverlineValue).toBeCloseTo(36.4, 5);
+    expect(predicted.bbtTrend?.probableOvulationLabel).toContain(
+      "Probable ovulation",
+    );
+    expect(predicted.bbtTrend?.shiftRuleNote).not.toBeNull();
+    expect(hasCard(predicted, "prediction-reliability")).toBe(true);
+    expect(hasThermalShift(predicted)).toBe(true);
+
+    const factsOnly = build(true);
+    // Recorded readings stay: they are facts, not an interpretation.
+    expect(factsOnly.bbtTrend?.points).toHaveLength(9);
+    expect(factsOnly.bbtTrend?.coverlineValue).toBeNull();
+    expect(factsOnly.bbtTrend?.probableOvulationLabel).toBeNull();
+    expect(factsOnly.bbtTrend?.shiftRuleNote).toBeNull();
+    expect(hasCard(factsOnly, "prediction-reliability")).toBe(false);
+    expect(hasThermalShift(factsOnly)).toBe(false);
+    expect(hasCard(factsOnly, "facts-only")).toBe(true);
+  });
+
   it("brackets every BBT reading the shift detector skips and names the range in the chart unit", () => {
     // Mirrors ovumcy-web TestStatsBBTChartBracketsEveryReadingTheDetectorSkips.
     const records = [
@@ -1590,6 +1652,13 @@ describe("buildStatsViewData day-log pause prediction suppression", () => {
       ]),
     );
     expect(viewData.personalForecasts).toBeUndefined();
+    // No predictions to grade while paused (ovumcy-web
+    // buildStatsPredictionReliability withholds the card under the pause).
+    expect(viewData.topCards).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "prediction-reliability" }),
+      ]),
+    );
     // The copy split stays: a plain day-log pause keeps its own hint (an
     // active record blanks it — pinned by the suppression describe above).
     expect(viewData.predictionExplanation).toBe(

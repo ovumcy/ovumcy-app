@@ -606,7 +606,13 @@ export function buildStatsViewData(
   // (BBT, mucus, LH, a confirmed ovulation) stay visible past the gate, and the
   // raw cycle day stays as the dashboard shows it. Recorded history is untouched.
   const overduePredictionsSuppressed = projection.cycleDayLooksLong;
-  const reliability = buildStatsReliability(profile, history);
+  // No predictions to grade under suppression or in unpredictable mode
+  // (ovumcy-web buildStatsPredictionReliability / HasPersonalCycleRange); the
+  // overdue gate keeps the card, as on web.
+  const reliability =
+    suppressPredictions || profile.unpredictableCycle
+      ? null
+      : buildStatsReliability(profile, history);
   const factorContext = buildStatsFactorContext(profile, history, records, now);
   const trendPoints = buildStatsTrendPoints(history, locale);
   const symptomFrequency = buildStatsSymptomFrequency(
@@ -661,7 +667,10 @@ export function buildStatsViewData(
         // A null anchor drops the current-cycle fertility signals (thermal
         // shift, LH peak, ovulation confirmation) while keeping the
         // completed-cycle facts (observed luteal, signal coverage).
-        suppressPredictions ? null : projection.cycleAnchorDate,
+        // Unpredictable mode shows recorded facts only, so it drops them too.
+        suppressPredictions || profile.unpredictableCycle
+          ? null
+          : projection.cycleAnchorDate,
       )
     : null;
   const advancedFertilitySection = premiumFertility
@@ -707,9 +716,16 @@ export function buildStatsViewData(
   // Reuse the canonical "3-over-6" detector on the current cycle up to today.
   // (Reaching this point requires history.hasInsights, so a real
   // cycleAnchorDate always exists here; the null check only narrows the type.)
+  // Unpredictable mode withholds the interpretation but keeps the readings
+  // (ovumcy-web buildOwnerCurrentCycleBBTChart via ConfirmedOvulationWithheld);
+  // the overdue gate does not withhold it there either.
   let bbtCurrentCycleShift: ReturnType<typeof detectSustainedThermalShift> =
     null;
-  if (!suppressPredictions && projection.cycleAnchorDate) {
+  if (
+    !suppressPredictions &&
+    !profile.unpredictableCycle &&
+    projection.cycleAnchorDate
+  ) {
     bbtCurrentCycleShift = detectSustainedThermalShift(
       records.filter((record) => record.date <= formatLocalDate(now)),
       projection.cycleAnchorDate,
