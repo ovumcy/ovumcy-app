@@ -1,4 +1,5 @@
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
+import { createPostpartumRecord } from "../models/postpartum";
 import { createPregnancyRecord } from "../models/pregnancy";
 import { createDefaultProfileRecord, type ProfileRecord } from "../models/profile";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
@@ -1734,6 +1735,30 @@ describe("loadCalendarScreenState predictionsSuppressed", () => {
     const state = await loadCalendarScreenState(storage, new Date(2026, 2, 25), "2026-03", "2026-03-25");
 
     expect(state.predictionsSuppressed).toBe(true);
+  });
+
+  it("is set, and paints no prediction, while postpartum awaits a cycle start after the birth; lifts once one follows it", async () => {
+    const load = async (birthDate: string) => {
+      const storage = await storageWithCycleStart();
+      await storage.writePostpartumRecord(createPostpartumRecord({ startedAt: birthDate }));
+      const state = await loadCalendarScreenState(
+        storage,
+        new Date(2026, 2, 25),
+        "2026-03",
+        "2026-03-25",
+      );
+      const painted = state.viewData.days
+        .filter((day) => day.stateKey !== "neutral" && day.stateKey !== "period")
+        .map((day) => day.date);
+      return { suppressed: state.predictionsSuppressed, painted };
+    };
+
+    // The running cycle opens on the birth date itself: no start after it.
+    expect(await load("2026-03-01")).toEqual({ suppressed: true, painted: [] });
+
+    const lifted = await load("2026-02-20");
+    expect(lifted.suppressed).toBe(false);
+    expect(lifted.painted.length).toBeGreaterThan(0);
   });
 
   it("is clear with neither signal", async () => {

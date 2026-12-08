@@ -26,7 +26,6 @@ import {
   buildCycleHistorySummary,
   buildCurrentCycleProjection,
   buildStatsFactorContext,
-  collectCycleStartDates,
   buildStatsReliability,
   hasDataDrivenPredictionSpan,
   resolveDisplayCycleDay,
@@ -36,6 +35,7 @@ import {
   shouldShowLongCycleNotice,
   shouldShowShortCycleNotice,
 } from "./cycle-history-service";
+import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
 import {
   buildPredictionExplanation,
   isPausedTestConcluded,
@@ -590,12 +590,9 @@ export function buildStatsViewData(
   // new event and keeps its own pause wording.
   const birthDate = options.postpartumBirthDate;
   const postpartumAwaitingCycle =
-    birthDate !== undefined &&
     !hasActivePregnancy &&
     !(projection.isPregnancyPaused && !pausedTestConcluded) &&
-    !collectCycleStartDates(profile, records, formatLocalDate(now)).some(
-      (startDate) => startDate > birthDate,
-    );
+    isAwaitingFirstCycleAfterBirth(profile, records, formatLocalDate(now), birthDate);
   const suppressPredictions =
     hasActivePregnancy || projection.isPregnancyPaused || postpartumAwaitingCycle;
   // Overdue gate (projection.cycleDayLooksLong, web PredictionsSuppressed):

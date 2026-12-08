@@ -28,8 +28,8 @@ import {
 import {
   buildCycleHistorySummary,
   buildCurrentCycleProjection,
-  collectCycleStartDates,
 } from "./cycle-history-service";
+import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
 import { listCycleHistoryRecords } from "./cycle-history-records";
 import { calcOvulationDay, predictFertileWindow } from "./cycle-prediction-policy";
 import {
@@ -448,8 +448,11 @@ export function buildDashboardViewData(
   // never reads day-log history itself.
   const hasNewCycleStart =
     activePostpartumRecord !== null &&
-    collectCycleStartDates(profile, historyRecords, todayValue).some(
-      (startDate) => startDate > activePostpartumRecord.startedAt,
+    !isAwaitingFirstCycleAfterBirth(
+      profile,
+      historyRecords,
+      todayValue,
+      activePostpartumRecord.startedAt,
     );
   const pregnancySection = buildPregnancySection(
     projectedCycle,

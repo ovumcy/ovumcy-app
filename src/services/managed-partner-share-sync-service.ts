@@ -166,12 +166,14 @@ async function projectManagedPartnerShares(
     return { skipped: true, syncedCount: 0, reshareRequiredGrantIDs: [] };
   }
 
-  const [profile, symptomRecords, summary, activePregnancy] = await Promise.all([
-    storage.readProfileRecord(),
-    storage.listSymptomRecords(),
-    storage.readDayLogSummary(),
-    storage.readActivePregnancy(),
-  ]);
+  const [profile, symptomRecords, summary, activePregnancy, activePostpartum] =
+    await Promise.all([
+      storage.readProfileRecord(),
+      storage.listSymptomRecords(),
+      storage.readDayLogSummary(),
+      storage.readActivePregnancy(),
+      storage.readActivePostpartum(),
+    ]);
   const dayLogs =
     summary.hasData && summary.dateFrom && summary.dateTo
       ? await storage.listDayLogRecordsInRange(summary.dateFrom, summary.dateTo)
@@ -222,6 +224,9 @@ async function projectManagedPartnerShares(
         // (not-yet-lifted) pause internally, since that signal cannot
         // survive the day-log pregnancyTest redaction.
         suppressPredictions: activePregnancy !== null,
+        ...(activePostpartum
+          ? { postpartumBirthDate: activePostpartum.startedAt }
+          : {}),
       },
     );
 

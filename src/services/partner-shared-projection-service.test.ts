@@ -1047,6 +1047,41 @@ describe("partner-shared-projection-service", () => {
     );
 
     it.each(["summary", "full"] as const)(
+      "suppresses partner predictions while postpartum awaits a cycle start after the birth, and lifts once one follows it (%s access)",
+      (accessLevel) => {
+        const now = new Date("2026-02-10T09:00:00.000Z");
+        const build = (postpartumBirthDate: string) =>
+          buildPartnerSharedProjectionPayload(
+            {
+              accessLevel,
+              dayLogs: completedCycleRecords,
+              generatedAt: now.toISOString(),
+              generation: 1,
+              grantID: "grant-1",
+              ownerAccountID: "owner-1",
+              profile: baseProfile,
+              symptomRecords: [],
+            },
+            { suppressPredictions: false, postpartumBirthDate },
+          );
+
+        // The running cycle opens on the birth date itself: no start after it.
+        const awaiting = build("2026-01-29");
+        expect(awaiting.profile.unpredictableCycle).toBe(true);
+        const awaitingState = buildPartnerSharedReadState(awaiting, now, "en");
+        expect(awaitingState.cycleStatus.state).toBe("facts_only");
+        expect(awaitingState.cycleStatus.nextPeriodDate).toBeNull();
+        expect(awaitingState.cycleStatus.nextPeriodWindowStartDate).toBeNull();
+        expect(awaitingState.cycleStatus.nextPeriodWindowEndDate).toBeNull();
+
+        const lifted = build("2026-01-20");
+        expect(lifted.profile.unpredictableCycle).toBe(false);
+        const liftedState = buildPartnerSharedReadState(lifted, now, "en");
+        expect(liftedState.cycleStatus.nextPeriodDate).toBe("2026-02-26");
+      },
+    );
+
+    it.each(["summary", "full"] as const)(
       "suppresses partner predictions for a day-log pause with no active pregnancy record (%s access)",
       (accessLevel) => {
         const now = new Date("2026-03-05T09:00:00.000Z");

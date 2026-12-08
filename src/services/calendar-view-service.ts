@@ -22,6 +22,7 @@ import {
   buildCycleHistorySummary,
   buildCurrentCycleProjection,
 } from "./cycle-history-service";
+import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
 import {
   predictFertileWindow,
   type IrregularFertilityRange,
@@ -181,8 +182,14 @@ export async function loadCalendarScreenState(
   const rangeEnd = formatLocalDate(addCalendarDays(gridEnd, 70));
   const todayValue = formatLocalDate(today);
 
-  const [profile, dayLogs, selectedRecord, symptomRecords, activePregnancy] =
-    await Promise.all([
+  const [
+    profile,
+    dayLogs,
+    selectedRecord,
+    symptomRecords,
+    activePregnancy,
+    activePostpartum,
+  ] = await Promise.all([
       storage.readProfileRecord(),
       // One read: SQLite decrypts every row on any range read.
       storage.listDayLogRecordsInRange(
@@ -192,6 +199,7 @@ export async function loadCalendarScreenState(
       storage.readDayLogRecord(activeDate),
       storage.listSymptomRecords(),
       storage.readActivePregnancy(),
+      storage.readActivePostpartum(),
     ]);
   const logs = dayLogs.filter(
     (record) => record.date >= rangeStart && record.date <= rangeEnd,
@@ -211,6 +219,14 @@ export async function loadCalendarScreenState(
   };
   const history = buildCycleHistorySummary(profile, historyRecords, today);
   const projection = buildCurrentCycleProjection(profile, history, historyRecords, today);
+  const postpartumAwaitingCycle = isAwaitingFirstCycleAfterBirth(
+    profile,
+    historyRecords,
+    todayValue,
+    activePostpartum?.startedAt,
+  );
+  const predictionsSuppressed =
+    activePregnancy !== null || projection.isPregnancyPaused || postpartumAwaitingCycle;
   const effectiveSelectedRecord = resolveCalendarVisibleRecord(
     profile,
     filteredSelectedRecord,
@@ -254,6 +270,7 @@ export async function loadCalendarScreenState(
       // buildCalendarViewData ORs this with its own projection.isPregnancyPaused
       // check, so this only ever widens suppression, never narrows it.
       suppressPredictions: activePregnancy !== null,
+      postpartumAwaitingCycle,
     },
   );
   const selectedDay =
@@ -269,9 +286,7 @@ export async function loadCalendarScreenState(
           // suppression legs matter: the paused projection deliberately keeps
           // cycleAnchorDate (so pause-mirroring alone would not suppress), and
           // an active record may exist with the day-log pause lifted.
-          activePregnancy !== null || projection.isPregnancyPaused
-            ? null
-            : projection.cycleAnchorDate,
+          predictionsSuppressed ? null : projection.cycleAnchorDate,
           profile.temperatureUnit,
           locale,
           {
@@ -283,7 +298,7 @@ export async function loadCalendarScreenState(
   return {
     records: logs,
     profile,
-    predictionsSuppressed: activePregnancy !== null || projection.isPregnancyPaused,
+    predictionsSuppressed,
     selectedRecord: effectiveSelectedRecord,
     selectedDaySummary: buildCalendarDaySummaryViewData(
       effectiveSelectedRecord,
@@ -319,6 +334,10 @@ export function buildCalendarViewData(
     // projection.isPregnancyPaused below. Defaults to false, so every
     // existing caller/test keeps today's pause-only suppression unchanged.
     suppressPredictions?: boolean;
+    // isAwaitingFirstCycleAfterBirth, resolved by the loader. Empties the
+    // prediction maps like the pause; kept apart from suppressPredictions so
+    // the pregnancy notice is not shown after a birth.
+    postpartumAwaitingCycle?: boolean;
   } = {},
 ): CalendarViewData {
   const calendarCopy = getCalendarCopy(locale);
@@ -336,7 +355,8 @@ export function buildCalendarViewData(
     historyRecords,
     today,
     monthStart,
-    options.suppressPredictions ?? false,
+    (options.suppressPredictions ?? false) ||
+      (options.postpartumAwaitingCycle ?? false),
   );
   const recordsByDay = buildCalendarRecordsByDay(profile, records);
   const firstDayOfWeek = normalizeWeekStartDay(profile.firstDayOfWeek);
