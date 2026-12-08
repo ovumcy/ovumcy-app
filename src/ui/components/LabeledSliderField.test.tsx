@@ -41,6 +41,7 @@ describe("LabeledSliderField accessibility", () => {
 
     slider.props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } });
     slider.props.onAccessibilityAction({ nativeEvent: { actionName: "decrement" } });
+    slider.props.onAccessibilityAction({ nativeEvent: { actionName: "activate" } });
 
     expect(onValueChange.mock.calls).toEqual([[29], [27]]);
   });
