@@ -375,7 +375,14 @@ export async function loadDashboardScreenState(
     historyRecords,
     profile,
     predictionsSuppressed:
-      activePregnancy?.status === "active" || cycleProjection.isPregnancyPaused,
+      activePregnancy?.status === "active" ||
+      cycleProjection.isPregnancyPaused ||
+      isAwaitingFirstCycleAfterBirth(
+        profile,
+        historyRecords,
+        today,
+        activePostpartum?.startedAt,
+      ),
     todayEntry: filteredTodayEntry,
     viewData: buildDashboardViewData(
       profile,

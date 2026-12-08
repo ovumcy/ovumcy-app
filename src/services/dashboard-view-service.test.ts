@@ -1977,6 +1977,28 @@ describe("loadDashboardScreenState predictionsSuppressed", () => {
     expect(state.predictionsSuppressed).toBe(true);
   });
 
+  it("is set while postpartum awaits a cycle start after the birth, and lifts once one follows it", async () => {
+    const load = async (birthDate: string) =>
+      (
+        await loadDashboardScreenState(
+          createLocalAppStorageMock({
+            readProfileRecord: jest.fn().mockResolvedValue(profile),
+            listDayLogRecordsInRange: jest.fn().mockResolvedValue([cycleStart]),
+            readActivePostpartum: jest
+              .fn()
+              .mockResolvedValue(createPostpartumRecord({ startedAt: birthDate })),
+          }),
+          new Date(2026, 2, 25),
+          "en",
+          {},
+          deps,
+        )
+      ).predictionsSuppressed;
+
+    expect(await load("2026-03-01")).toBe(true);
+    expect(await load("2026-02-20")).toBe(false);
+  });
+
   it("is clear with neither signal", async () => {
     const storage = createLocalAppStorageMock({
       readProfileRecord: jest.fn().mockResolvedValue(profile),
