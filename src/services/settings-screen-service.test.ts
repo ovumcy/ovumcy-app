@@ -1299,7 +1299,9 @@ describe("settings services", () => {
       },
     );
 
-    const result = await saveBackupSyncDraft(storage, secretStore, initialState);
+    const result = await saveBackupSyncDraft(storage, secretStore, initialState, {
+      allowStoredSecretReset: true,
+    });
 
     expect(result).toEqual({
       ok: true,

@@ -868,7 +868,9 @@ describe("saveBackupSyncDraft", () => {
       },
     };
 
-    const result = await saveBackupSyncDraft(storage, secretStore, draftState);
+    const result = await saveBackupSyncDraft(storage, secretStore, draftState, {
+      allowStoredSecretReset: true,
+    });
 
     expect(result.ok).toBe(true);
     if (!result.ok) {

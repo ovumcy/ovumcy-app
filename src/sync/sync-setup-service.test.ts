@@ -6,6 +6,7 @@ import {
   loadSyncSetupState,
   prepareSyncSetup,
   saveSyncPreferencesDraft,
+  syncDraftClearsStoredSecrets,
 } from "./sync-setup-service";
 
 describe("sync-setup-service", () => {
@@ -393,6 +394,7 @@ describe("sync-setup-service", () => {
         endpointInput: "192.168.1.20:8080",
       },
       true,
+      { allowStoredSecretReset: true },
     );
 
     expect(result).toEqual({
@@ -687,6 +689,41 @@ describe("sync key and account binding", () => {
     expect(result.ok && result.preferences.accountId).toBeNull();
   });
 
+  it("refuses a material draft that would clear stored secrets without the confirmed reset", async () => {
+    const secrets = createSyncSecretsRecord("Pixel 7", NOW).record;
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock(secrets);
+
+    const result = await saveSyncPreferencesDraft(
+      storage,
+      secretStore,
+      boundManaged,
+      { ...boundManaged, mode: "self_hosted", endpointInput: "https://sync.example.com" },
+      true,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "stored_secret_reset_unconfirmed" });
+    expect(await secretStore.readSyncSecrets()).toEqual(secrets);
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
+
+  it("reports which drafts would clear stored secrets", () => {
+    const toSelfHosted = { ...boundManaged, mode: "self_hosted" as const, endpointInput: "https://sync.example.com" };
+    expect(syncDraftClearsStoredSecrets(boundManaged, toSelfHosted, true)).toBe(true);
+    expect(syncDraftClearsStoredSecrets(boundManaged, toSelfHosted, false)).toBe(false);
+    expect(
+      syncDraftClearsStoredSecrets(boundManaged, { ...boundManaged, deviceLabel: "Pixel 8" }, true),
+    ).toBe(false);
+    expect(
+      syncDraftClearsStoredSecrets(
+        boundManaged,
+        { ...boundManaged, mode: "self_hosted", endpointInput: "ftp://bad" },
+        true,
+      ),
+    ).toBe(false);
+  });
+
   it("unbinds the account when a material draft change clears the keys, and keeps it on a relabel", async () => {
     const secrets = createSyncSecretsRecord("Pixel 7", NOW).record;
 
@@ -696,6 +733,7 @@ describe("sync key and account binding", () => {
       boundManaged,
       { ...boundManaged, mode: "self_hosted", endpointInput: "192.168.1.20:8080" },
       true,
+      { allowStoredSecretReset: true },
     );
     const relabel = await saveSyncPreferencesDraft(
       createLocalAppStorageMock(),

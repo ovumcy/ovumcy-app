@@ -20,6 +20,16 @@ import { createSettingsStorageMock } from "../../../test/create-settings-storage
 import { createSyncSecretStoreMock } from "../../../test/create-sync-secret-store-mock";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import { useBackupSyncSessionCore } from "./useBackupSyncSessionCore";
+import { createSyncSecretsRecord } from "../../../security/sync-crypto";
+import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
+import { openConfirmation } from "../../confirm/open-confirmation";
+
+jest.mock("../../../security/sensitive-action-auth", () => ({
+  requestSensitiveActionChallenge: jest.fn(),
+}));
+jest.mock("../../confirm/open-confirmation", () => ({
+  openConfirmation: jest.fn(),
+}));
 
 // "mock"-prefixed names are required here: babel-plugin-jest-hoist only
 // allows references inside a jest.mock(...) factory when the identifier
@@ -84,6 +94,8 @@ describe("useBackupSyncSessionCore", () => {
     jest.restoreAllMocks();
     clearManagedPartnerInviteToken();
     mockReplace.mockReset();
+    jest.mocked(openConfirmation).mockReset();
+    jest.mocked(requestSensitiveActionChallenge).mockReset();
     mockNavigationDispatch.mockReset();
     mockSearchParams = {};
     mockLinkingURL = null;
@@ -705,7 +717,10 @@ describe("useBackupSyncSessionCore", () => {
         result.current.storage,
         result.current.syncSecretStore,
         dirtyState,
+        {},
       );
+      expect(openConfirmation).not.toHaveBeenCalled();
+      expect(requestSensitiveActionChallenge).not.toHaveBeenCalled();
       expect(result.current.isSavingSyncDraft).toBe(false);
       expect(result.current.state).toEqual(savedState);
       // hasStoredSyncSecrets stayed true on the returned state -- the
@@ -713,6 +728,89 @@ describe("useBackupSyncSessionCore", () => {
       expect(result.current.generatedRecoveryPhrase).toBe("existing phrase");
       expect(result.current.generatedRecoveryCode).toBe("existing code");
       expect(result.current.generatedAccountLogin).toBe("a3f9-0c12-77be-4d01");
+    });
+
+    describe("a draft that removes the stored sync keys", () => {
+      async function renderCoreWithStoredKeys() {
+        const storage = createSettingsStorageMock();
+        const syncSecretStore = createSyncSecretStoreMock(
+          createSyncSecretsRecord("Phone", FIXED_NOW).record,
+        );
+        const clearSpy = jest.spyOn(syncSecretStore, "clearSyncSecrets");
+        const rendered = await renderHook(() =>
+          useBackupSyncSessionCore({ storage, syncSecretStore, now: FIXED_NOW }),
+        );
+        await act(async () => {
+          await flushMicrotasks();
+        });
+        const saved = rendered.result.current.state!.savedSyncPreferences;
+        const keyedState = createLoadedSettingsStateFixture({
+          hasStoredSyncSecrets: true,
+          hasSyncSession: true,
+          savedSyncPreferences: { ...saved, accountId: "acct-1" },
+          syncPreferences: {
+            ...saved,
+            accountId: "acct-1",
+            mode: "self_hosted",
+            endpointInput: "https://sync.example.com",
+          },
+        });
+        await act(async () => {
+          rendered.result.current.setState(keyedState);
+          await flushMicrotasks();
+        });
+        return { ...rendered, clearSpy, syncSecretStore };
+      }
+
+      it("asks for device auth before a mode/endpoint draft save clears stored sync secrets", async () => {
+        jest.mocked(openConfirmation).mockResolvedValue(true);
+        jest
+          .mocked(requestSensitiveActionChallenge)
+          .mockResolvedValue({ ok: false, reason: "failed" });
+        const { result, clearSpy, syncSecretStore } = await renderCoreWithStoredKeys();
+
+        let outcome: unknown = "not-set";
+        await act(async () => {
+          outcome = await result.current.saveSyncDraftIfNeeded("sync");
+        });
+
+        expect(outcome).toBeNull();
+        expect(openConfirmation).toHaveBeenCalledTimes(1);
+        expect(requestSensitiveActionChallenge).toHaveBeenCalledTimes(1);
+        expect(clearSpy).not.toHaveBeenCalled();
+        expect(await syncSecretStore.readSyncSecrets()).not.toBeNull();
+        expect(result.current.errorState).toEqual({ code: "deviceAuthFailed", scope: "sync" });
+        expect(result.current.state?.hasStoredSyncSecrets).toBe(true);
+      });
+
+      it("keeps editing and clears nothing when the confirm dialog is dismissed", async () => {
+        jest.mocked(openConfirmation).mockResolvedValue(false);
+        const { result, clearSpy } = await renderCoreWithStoredKeys();
+
+        let outcome: unknown = "not-set";
+        await act(async () => {
+          outcome = await result.current.saveSyncDraftIfNeeded("local");
+        });
+
+        expect(outcome).toBeNull();
+        expect(requestSensitiveActionChallenge).not.toHaveBeenCalled();
+        expect(clearSpy).not.toHaveBeenCalled();
+        expect(result.current.errorState).toBeNull();
+      });
+
+      it("clears the keys once the user confirms and passes device auth", async () => {
+        jest.mocked(openConfirmation).mockResolvedValue(true);
+        jest.mocked(requestSensitiveActionChallenge).mockResolvedValue({ ok: true });
+        const { result, clearSpy } = await renderCoreWithStoredKeys();
+
+        await act(async () => {
+          await result.current.saveSyncDraftIfNeeded("sync");
+        });
+
+        expect(clearSpy).toHaveBeenCalledTimes(1);
+        expect(result.current.state?.hasStoredSyncSecrets).toBe(false);
+        expect(result.current.state?.savedSyncPreferences.mode).toBe("self_hosted");
+      });
     });
 
     it("clears the revealed recovery phrase and code when the saved result no longer has stored secrets", async () => {

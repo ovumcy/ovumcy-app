@@ -301,6 +301,12 @@ export type SettingsViewData = {
     restorePrompt: string;
     restoreAccept: string;
     restoreDeviceAuthPrompt: string;
+    syncTargetChangePrompt: string;
+    syncTargetChangeAccept: string;
+    syncTargetChangeDeviceAuthPrompt: string;
+    accountChangePrompt: string;
+    accountChangeAccept: string;
+    accountChangeDeviceAuthPrompt: string;
     restoreOlderBackupPrompt: string;
     restoreOlderBackupAccept: string;
     uploadOverBackupPrompt: string;
@@ -904,6 +910,12 @@ export function buildSettingsViewData(
       restorePrompt: settingsCopy.account.restorePrompt,
       restoreAccept: settingsCopy.account.restoreAccept,
       restoreDeviceAuthPrompt: settingsCopy.account.restoreDeviceAuthPrompt,
+      syncTargetChangePrompt: settingsCopy.account.syncTargetChangePrompt,
+      syncTargetChangeAccept: settingsCopy.account.syncTargetChangeAccept,
+      syncTargetChangeDeviceAuthPrompt: settingsCopy.account.syncTargetChangeDeviceAuthPrompt,
+      accountChangePrompt: settingsCopy.account.accountChangePrompt,
+      accountChangeAccept: settingsCopy.account.accountChangeAccept,
+      accountChangeDeviceAuthPrompt: settingsCopy.account.accountChangeDeviceAuthPrompt,
       restoreOlderBackupPrompt: settingsCopy.account.restoreOlderBackupPrompt,
       restoreOlderBackupAccept: settingsCopy.account.restoreOlderBackupAccept,
       uploadOverBackupPrompt: settingsCopy.account.uploadOverBackupPrompt,

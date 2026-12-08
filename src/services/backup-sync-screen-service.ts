@@ -36,8 +36,10 @@ import {
 import {
   prepareSyncSetup,
   saveSyncPreferencesDraft,
+  syncDraftClearsStoredSecrets,
   type PrepareSyncSetupErrorCode,
   type SaveSyncPreferencesDraftErrorCode,
+  type SaveSyncPreferencesDraftOptions,
 } from "../sync/sync-setup-service";
 import { handOffCloudPurchases } from "./cloud-purchase-handoff-service";
 import { loadLocalExportState } from "./export-service";
@@ -133,10 +135,37 @@ export async function prepareBackupSyncSetup(
   };
 }
 
+// The draft on screen would remove this device's sync keys when saved: the
+// caller must confirm + pass device auth before saving with allowStoredSecretReset.
+export function backupSyncDraftClearsStoredSecrets(
+  currentState: LoadedSettingsState,
+): boolean {
+  return syncDraftClearsStoredSecrets(
+    currentState.savedSyncPreferences,
+    currentState.syncPreferences,
+    currentState.hasStoredSyncSecrets,
+  );
+}
+
+// A sign-in or registration may replace this device's sync key: the key is
+// bound to an account already, and register always reaches a new account while
+// login may reach another one. Gated like recreate-keys.
+export function backupSyncConnectMayReplaceKey(
+  currentState: LoadedSettingsState,
+): boolean {
+  const accountId = currentState.savedSyncPreferences.accountId;
+  return (
+    currentState.hasStoredSyncSecrets &&
+    typeof accountId === "string" &&
+    accountId.length > 0
+  );
+}
+
 export async function saveBackupSyncDraft(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
+  options: SaveSyncPreferencesDraftOptions = {},
 ): Promise<
   | {
       ok: true;
@@ -153,6 +182,7 @@ export async function saveBackupSyncDraft(
     currentState.savedSyncPreferences,
     currentState.syncPreferences,
     currentState.hasStoredSyncSecrets,
+    options,
   );
   if (!result.ok) {
     return result;

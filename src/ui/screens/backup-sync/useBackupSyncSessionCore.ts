@@ -29,8 +29,11 @@ import {
 } from "../../../services/cloud-purchase-handoff-service";
 import { readDismissedBillingOfferIDs } from "../../../services/offers-service";
 import {
+  backupSyncDraftClearsStoredSecrets,
   saveBackupSyncDraft,
 } from "../../../services/backup-sync-screen-service";
+import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
+import { openConfirmation } from "../../confirm/open-confirmation";
 import {
   createPlatformExportDeliveryClient,
   type ExportDeliveryClient,
@@ -599,6 +602,35 @@ export function useBackupSyncSessionCore({
     resolve?.(accepted);
   }
 
+  // Explicit confirm, then device auth, before a step that removes or replaces
+  // this device's sync keys. A dismissed dialog or a denied challenge resolves
+  // false and the caller changes nothing.
+  async function confirmSyncKeyRemoval(
+    prompt: { message: string; accept: string; deviceAuthPrompt: string },
+    scope: BackupSyncErrorScope,
+  ): Promise<boolean> {
+    const confirmed = await openConfirmation(
+      prompt.message,
+      prompt.accept,
+      viewData.common.cancelAction,
+    );
+    if (!confirmed) {
+      return false;
+    }
+    const challengeResult = await requestSensitiveActionChallenge(
+      prompt.deviceAuthPrompt,
+    );
+    if (!challengeResult.ok) {
+      if (challengeResult.reason === "unavailable") {
+        setErrorState({ code: "deviceAuthUnavailable", scope });
+      } else if (challengeResult.reason === "failed") {
+        setErrorState({ code: "deviceAuthFailed", scope });
+      }
+      return false;
+    }
+    return true;
+  }
+
   async function saveSyncDraftIfNeeded(scope: BackupSyncErrorScope) {
     if (!state) {
       return null;
@@ -607,8 +639,28 @@ export function useBackupSyncSessionCore({
       return state;
     }
 
+    const clearsStoredSecrets = backupSyncDraftClearsStoredSecrets(state);
+    if (
+      clearsStoredSecrets &&
+      !(await confirmSyncKeyRemoval(
+        {
+          message: viewData.account.syncTargetChangePrompt,
+          accept: viewData.account.syncTargetChangeAccept,
+          deviceAuthPrompt: viewData.account.syncTargetChangeDeviceAuthPrompt,
+        },
+        scope,
+      ))
+    ) {
+      return null;
+    }
+
     setIsSavingSyncDraft(true);
-    const syncResult = await saveBackupSyncDraft(storage, syncSecretStore, state);
+    const syncResult = await saveBackupSyncDraft(
+      storage,
+      syncSecretStore,
+      state,
+      clearsStoredSecrets ? { allowStoredSecretReset: true } : {},
+    );
     setIsSavingSyncDraft(false);
     if (!syncResult.ok) {
       setErrorState({
@@ -697,5 +749,6 @@ export function useBackupSyncSessionCore({
     // Sync-draft
     isSavingSyncDraft,
     saveSyncDraftIfNeeded,
+    confirmSyncKeyRemoval,
   };
 }
