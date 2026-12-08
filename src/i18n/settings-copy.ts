@@ -314,6 +314,18 @@ const settingsCopyEn = {
     restoreAccept: "Restore backup copy",
     restoreDeviceAuthPrompt:
       "Confirm with device security to restore encrypted data from the sync server.",
+    syncTargetChangePrompt:
+      "Changing the sync mode or server removes this device's sync keys and signs it out. Your data stays on this device, and your recovery phrase can still restore the old backup. Continue?",
+    syncTargetChangeAccept:
+      "Change and remove keys",
+    syncTargetChangeDeviceAuthPrompt:
+      "Confirm with device security to remove this device's sync keys.",
+    accountChangePrompt:
+      "This device's sync key belongs to the account it last synced with. Signing in to a different account, or creating a new one, replaces this key and its recovery phrase on this device. Continue?",
+    accountChangeAccept:
+      "Continue",
+    accountChangeDeviceAuthPrompt:
+      "Confirm with device security to sign in with this device's sync key.",
     restoreOlderBackupPrompt:
       "This backup may be older than the data this device last synced, or its age can't be checked. Restoring it may bring back older data and replace newer data on this device. Restore it anyway?",
     restoreOlderBackupAccept: "Restore anyway",
@@ -959,6 +971,18 @@ const settingsCopyDe: SettingsCopy = {
     restoreAccept: "Sicherung wiederherstellen",
     restoreDeviceAuthPrompt:
       "Bestätigen Sie mit Geräteschutz, um verschlüsselte Daten vom Sync-Server wiederherzustellen.",
+    syncTargetChangePrompt:
+      "Wenn Sie den Sync-Modus oder Server ändern, werden die Sync-Schlüssel dieses Geräts entfernt und es wird abgemeldet. Ihre Daten bleiben auf diesem Gerät, und mit Ihrer Wiederherstellungsphrase können Sie die alte Sicherung weiterhin wiederherstellen. Fortfahren?",
+    syncTargetChangeAccept:
+      "Ändern und Schlüssel entfernen",
+    syncTargetChangeDeviceAuthPrompt:
+      "Bestätigen Sie mit Geräteschutz, um die Sync-Schlüssel dieses Geräts zu entfernen.",
+    accountChangePrompt:
+      "Der Sync-Schlüssel dieses Geräts gehört zu dem Konto, mit dem es zuletzt synchronisiert wurde. Wenn Sie sich bei einem anderen Konto anmelden oder ein neues erstellen, werden dieser Schlüssel und seine Wiederherstellungsphrase auf diesem Gerät ersetzt. Fortfahren?",
+    accountChangeAccept:
+      "Fortfahren",
+    accountChangeDeviceAuthPrompt:
+      "Bestätigen Sie mit Geräteschutz, um sich mit dem Sync-Schlüssel dieses Geräts anzumelden.",
     restoreOlderBackupPrompt:
       "Diese Sicherung ist möglicherweise älter als der Stand, den dieses Gerät zuletzt synchronisiert hat, oder ihr Alter lässt sich nicht prüfen. Die Wiederherstellung kann ältere Daten zurückbringen und neuere Daten auf diesem Gerät ersetzen. Trotzdem wiederherstellen?",
     restoreOlderBackupAccept: "Trotzdem wiederherstellen",
@@ -1642,6 +1666,18 @@ const settingsCopyFr: SettingsCopy = {
     restoreAccept: "Restaurer la sauvegarde",
     restoreDeviceAuthPrompt:
       "Confirmez avec la sécurité de l'appareil pour restaurer des données chiffrées depuis le serveur de sync.",
+    syncTargetChangePrompt:
+      "Changer le mode de synchronisation ou le serveur supprime les clés de synchronisation de cet appareil et le déconnecte. Vos données restent sur cet appareil, et votre phrase de récupération permet toujours de restaurer l'ancienne sauvegarde. Continuer ?",
+    syncTargetChangeAccept:
+      "Changer et supprimer les clés",
+    syncTargetChangeDeviceAuthPrompt:
+      "Confirmez avec la sécurité de l'appareil pour supprimer les clés de synchronisation de cet appareil.",
+    accountChangePrompt:
+      "La clé de synchronisation de cet appareil appartient au compte avec lequel il a été synchronisé en dernier. Vous connecter à un autre compte, ou en créer un nouveau, remplace cette clé et sa phrase de récupération sur cet appareil. Continuer ?",
+    accountChangeAccept:
+      "Continuer",
+    accountChangeDeviceAuthPrompt:
+      "Confirmez avec la sécurité de l'appareil pour vous connecter avec la clé de synchronisation de cet appareil.",
     restoreOlderBackupPrompt:
       "Cette sauvegarde est peut-être plus ancienne que les données synchronisées en dernier par cet appareil, ou son ancienneté ne peut pas être vérifiée. La restaurer peut ramener des données plus anciennes et remplacer des données plus récentes sur cet appareil. La restaurer quand même ?",
     restoreOlderBackupAccept: "Restaurer quand même",
@@ -2317,6 +2353,18 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       restoreAccept: "Восстановить копию",
       restoreDeviceAuthPrompt:
         "Подтвердите защитой устройства восстановление зашифрованных данных с сервера синхронизации.",
+      syncTargetChangePrompt:
+        "Смена режима синхронизации или сервера удалит ключи синхронизации на этом устройстве и завершит вход. Ваши данные останутся на устройстве, а фраза восстановления по-прежнему сможет восстановить старую резервную копию. Продолжить?",
+      syncTargetChangeAccept:
+        "Сменить и удалить ключи",
+      syncTargetChangeDeviceAuthPrompt:
+        "Подтвердите защитой устройства удаление ключей синхронизации на этом устройстве.",
+      accountChangePrompt:
+        "Ключ синхронизации этого устройства принадлежит аккаунту, с которым оно синхронизировалось в последний раз. Вход в другой аккаунт или создание нового заменит этот ключ и его фразу восстановления на этом устройстве. Продолжить?",
+      accountChangeAccept:
+        "Продолжить",
+      accountChangeDeviceAuthPrompt:
+        "Подтвердите защитой устройства вход с ключом синхронизации этого устройства.",
       restoreOlderBackupPrompt:
         "Эта копия может быть старше данных, которые это устройство синхронизировало последними, или её возраст нельзя проверить. Восстановление может вернуть старые данные и заменить более новые на этом устройстве. Всё равно восстановить?",
       restoreOlderBackupAccept: "Всё равно восстановить",
@@ -2958,6 +3006,18 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       restoreAccept: "Restaurar instantánea",
       restoreDeviceAuthPrompt:
         "Confirma con la seguridad del dispositivo para restaurar datos cifrados desde el servidor de sync.",
+      syncTargetChangePrompt:
+        "Cambiar el modo de sincronización o el servidor elimina las claves de sincronización de este dispositivo y cierra la sesión. Tus datos se quedan en este dispositivo y tu frase de recuperación aún puede restaurar la copia anterior. ¿Continuar?",
+      syncTargetChangeAccept:
+        "Cambiar y eliminar claves",
+      syncTargetChangeDeviceAuthPrompt:
+        "Confirma con la seguridad del dispositivo para eliminar las claves de sincronización de este dispositivo.",
+      accountChangePrompt:
+        "La clave de sincronización de este dispositivo pertenece a la cuenta con la que se sincronizó por última vez. Iniciar sesión en otra cuenta, o crear una nueva, reemplaza esta clave y su frase de recuperación en este dispositivo. ¿Continuar?",
+      accountChangeAccept:
+        "Continuar",
+      accountChangeDeviceAuthPrompt:
+        "Confirma con la seguridad del dispositivo para iniciar sesión con la clave de sincronización de este dispositivo.",
       restoreOlderBackupPrompt:
         "Esta copia puede ser más antigua que los datos que este dispositivo sincronizó por última vez, o no se puede comprobar su antigüedad. Restaurarla puede traer de vuelta datos antiguos y sustituir datos más recientes de este dispositivo. ¿Restaurarla de todos modos?",
       restoreOlderBackupAccept: "Restaurar de todos modos",
@@ -3609,6 +3669,18 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       restoreAccept: "Ripristina istantanea",
       restoreDeviceAuthPrompt:
         "Conferma con la sicurezza del dispositivo per ripristinare i dati cifrati dal server di sync.",
+      syncTargetChangePrompt:
+        "Cambiare la modalità di sincronizzazione o il server rimuove le chiavi di sincronizzazione di questo dispositivo e lo disconnette. I tuoi dati restano su questo dispositivo e la frase di recupero può ancora ripristinare il backup precedente. Continuare?",
+      syncTargetChangeAccept:
+        "Cambia e rimuovi le chiavi",
+      syncTargetChangeDeviceAuthPrompt:
+        "Conferma con la sicurezza del dispositivo per rimuovere le chiavi di sincronizzazione di questo dispositivo.",
+      accountChangePrompt:
+        "La chiave di sincronizzazione di questo dispositivo appartiene all'account con cui è stato sincronizzato l'ultima volta. Accedere a un altro account, o crearne uno nuovo, sostituisce questa chiave e la sua frase di recupero su questo dispositivo. Continuare?",
+      accountChangeAccept:
+        "Continua",
+      accountChangeDeviceAuthPrompt:
+        "Conferma con la sicurezza del dispositivo per accedere con la chiave di sincronizzazione di questo dispositivo.",
       restoreOlderBackupPrompt:
         "Questo backup potrebbe essere più vecchio dei dati sincronizzati per ultimi da questo dispositivo, oppure non è possibile verificarne l'età. Ripristinarlo può riportare dati più vecchi e sostituire dati più recenti su questo dispositivo. Ripristinarlo comunque?",
       restoreOlderBackupAccept: "Ripristina comunque",

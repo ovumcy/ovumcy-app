@@ -54,7 +54,56 @@ export type PrepareSyncSetupErrorCode =
 export type SaveSyncPreferencesDraftErrorCode =
   | NormalizeSyncEndpointErrorCode
   | "device_label_invalid_length"
+  // A material draft would clear stored sync secrets, and the caller did not
+  // pass the confirm + device-auth result that destructive step needs.
+  | "stored_secret_reset_unconfirmed"
   | "generic";
+
+export type SaveSyncPreferencesDraftOptions = {
+  // Set only after the user confirmed and passed device auth for removing the
+  // stored sync keys; without it a material draft is refused, nothing cleared.
+  allowStoredSecretReset?: boolean;
+};
+
+function resolveDraftNormalizedEndpoint(
+  currentPreferences: SyncPreferencesRecord,
+):
+  | { ok: true; endpoint: string }
+  | { ok: false; errorCode: NormalizeSyncEndpointErrorCode } {
+  if (currentPreferences.mode !== "self_hosted") {
+    return { ok: true, endpoint: MANAGED_SYNC_BASE_URL };
+  }
+  const endpointInput = currentPreferences.endpointInput.trim();
+  if (endpointInput.length === 0) {
+    return { ok: true, endpoint: "" };
+  }
+  const normalizedEndpoint = normalizeSyncEndpoint("self_hosted", endpointInput);
+  if (!normalizedEndpoint.ok) {
+    return normalizedEndpoint;
+  }
+  return { ok: true, endpoint: normalizedEndpoint.endpoint.baseURL };
+}
+
+/**
+ * True when saving `currentPreferences` would clear the stored sync secrets:
+ * secrets exist and the mode or normalized endpoint changes. An endpoint that
+ * does not normalize is refused by the save itself, so it clears nothing.
+ */
+export function syncDraftClearsStoredSecrets(
+  savedPreferences: SyncPreferencesRecord,
+  currentPreferences: SyncPreferencesRecord,
+  hasStoredSecrets: boolean,
+): boolean {
+  if (!hasStoredSecrets) {
+    return false;
+  }
+  const endpoint = resolveDraftNormalizedEndpoint(currentPreferences);
+  return (
+    endpoint.ok &&
+    (savedPreferences.mode !== currentPreferences.mode ||
+      savedPreferences.normalizedEndpoint !== endpoint.endpoint)
+  );
+}
 
 export async function loadSyncSetupState(
   storage: LocalAppStorage,
@@ -201,6 +250,7 @@ export async function saveSyncPreferencesDraft(
   savedPreferences: SyncPreferencesRecord,
   currentPreferences: SyncPreferencesRecord,
   hasStoredSecrets: boolean,
+  options: SaveSyncPreferencesDraftOptions = {},
 ): Promise<
   | {
       ok: true;
@@ -221,18 +271,11 @@ export async function saveSyncPreferencesDraft(
     return { ok: false, errorCode: "device_label_invalid_length" };
   }
 
-  let nextNormalizedEndpoint = MANAGED_SYNC_BASE_URL;
-  if (nextMode === "self_hosted") {
-    if (nextEndpointInput.length > 0) {
-      const normalizedEndpoint = normalizeSyncEndpoint(nextMode, nextEndpointInput);
-      if (!normalizedEndpoint.ok) {
-        return normalizedEndpoint;
-      }
-      nextNormalizedEndpoint = normalizedEndpoint.endpoint.baseURL;
-    } else {
-      nextNormalizedEndpoint = "";
-    }
+  const draftEndpoint = resolveDraftNormalizedEndpoint(currentPreferences);
+  if (!draftEndpoint.ok) {
+    return draftEndpoint;
   }
+  const nextNormalizedEndpoint = draftEndpoint.endpoint;
 
   // The device label is not material: the stored keys, session and rollback
   // floor stay valid under a new label, so a relabel is applied in place.
@@ -241,6 +284,9 @@ export async function saveSyncPreferencesDraft(
     savedPreferences.normalizedEndpoint !== nextNormalizedEndpoint;
 
   const shouldResetPreparedState = hasStoredSecrets && materialChange;
+  if (shouldResetPreparedState && options.allowStoredSecretReset !== true) {
+    return { ok: false, errorCode: "stored_secret_reset_unconfirmed" };
+  }
   const shouldRelabelStoredSecrets =
     hasStoredSecrets &&
     !shouldResetPreparedState &&

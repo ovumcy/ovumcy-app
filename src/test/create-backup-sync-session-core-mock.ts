@@ -163,6 +163,7 @@ export function createBackupSyncSessionCoreMock(
     // Sync-draft
     isSavingSyncDraft: false,
     saveSyncDraftIfNeeded: jest.fn().mockResolvedValue(state),
+    confirmSyncKeyRemoval: jest.fn().mockResolvedValue(true),
   };
 
   return { ...core, ...overrides };

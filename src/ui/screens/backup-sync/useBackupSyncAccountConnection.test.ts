@@ -79,6 +79,34 @@ describe("useBackupSyncAccountConnection", () => {
       expect(result.current.isAuthenticatingSync).toBe(false);
     });
 
+    it.each(["login", "register"] as const)(
+      "sends no %s when the stored key is bound to an account and the key-replace gate is refused",
+      async (mode) => {
+        jest
+          .mocked(backupSyncScreenService.backupSyncConnectMayReplaceKey)
+          .mockReturnValueOnce(true);
+        const core = createBackupSyncSessionCoreMock({
+          confirmSyncKeyRemoval: jest.fn().mockResolvedValue(false),
+        });
+        const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+
+        await act(async () => {
+          await result.current.handleConnectSync(mode);
+        });
+
+        expect(core.confirmSyncKeyRemoval).toHaveBeenCalledWith(
+          expect.objectContaining({
+            message: core.viewData.account.accountChangePrompt,
+            deviceAuthPrompt: core.viewData.account.accountChangeDeviceAuthPrompt,
+          }),
+          "account",
+        );
+        expect(core.ensureDataSharingConsent).not.toHaveBeenCalled();
+        expect(mockConnectBackupSyncAccount).not.toHaveBeenCalled();
+        expect(result.current.isAuthenticatingSync).toBe(false);
+      },
+    );
+
     it("stops without calling the service when the draft cannot be saved", async () => {
       const core = createBackupSyncSessionCoreMock({
         saveSyncDraftIfNeeded: jest.fn().mockResolvedValue(null),

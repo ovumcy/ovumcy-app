@@ -5,6 +5,7 @@ import {
   resolveBackupSyncConnectedStatusMessage,
 } from "../../../services/backup-sync-view-service";
 import {
+  backupSyncConnectMayReplaceKey,
   completeBackupSyncRecoveryTOTPChallenge,
   completeBackupSyncTOTPChallenge,
   connectBackupSyncAccount,
@@ -78,6 +79,20 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
 
     const syncReadyState = await saveSyncDraftIfNeeded("account");
     if (!syncReadyState) {
+      setIsAuthenticatingSync(false);
+      return;
+    }
+    if (
+      backupSyncConnectMayReplaceKey(syncReadyState) &&
+      !(await core.confirmSyncKeyRemoval(
+        {
+          message: viewData.account.accountChangePrompt,
+          accept: viewData.account.accountChangeAccept,
+          deviceAuthPrompt: viewData.account.accountChangeDeviceAuthPrompt,
+        },
+        "account",
+      ))
+    ) {
       setIsAuthenticatingSync(false);
       return;
     }
