@@ -122,6 +122,11 @@ export type ProfileRecord = {
   trackBBTDetails?: boolean;
   temperatureUnit: TemperatureUnit;
   trackCervicalMucus: boolean;
+  // The LH test field in the day editor (ovumcy-web track_lh_test). A free
+  // local setting, off by default; the derived LH-peak insights stay behind
+  // the managed advancedFertility unlock. A hide toggle only: turning it off
+  // keeps every stored LH value.
+  trackLHTest?: boolean;
   hideSexChip: boolean;
   hideNotes?: boolean;
   hideCycleFactors?: boolean;
@@ -185,6 +190,7 @@ export type TrackingSettingsValues = {
   trackBBTDetails: boolean;
   temperatureUnit: TemperatureUnit;
   trackCervicalMucus: boolean;
+  trackLHTest: boolean;
   hideSexChip: boolean;
   hideNotes: boolean;
   hideCycleFactors: boolean;
@@ -335,6 +341,7 @@ export function createDefaultProfileRecord(): ProfileRecord {
     trackBBTDetails: false,
     temperatureUnit: DEFAULT_TEMPERATURE_UNIT,
     trackCervicalMucus: false,
+    trackLHTest: false,
     hideSexChip: false,
     hideNotes: false,
     hideCycleFactors: false,

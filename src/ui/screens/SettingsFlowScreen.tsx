@@ -154,6 +154,7 @@ export type SettingsFlowScreenProps = {
   onTrackBBTChange: (value: boolean) => void;
   onTrackBBTDetailsChange: (value: boolean) => void;
   onTrackCervicalMucusChange: (value: boolean) => void;
+  onTrackLHTestChange: (value: boolean) => void;
   onUpcomingPeriodReminderChange: (value: boolean) => void;
   onUpdateSymptom: (symptomID: SymptomID) => void | Promise<void>;
   onUsageGoalSelect: (value: LoadedSettingsState["cycleValues"]["usageGoal"]) => void;
@@ -257,6 +258,7 @@ export function SettingsFlowScreen({
   onTrackBBTChange,
   onTrackBBTDetailsChange,
   onTrackCervicalMucusChange,
+  onTrackLHTestChange,
   onUpcomingPeriodReminderChange,
   onUpdateSymptom,
   onUsageGoalSelect,
@@ -425,6 +427,7 @@ export function SettingsFlowScreen({
               onTrackBBTChange={onTrackBBTChange}
               onTrackBBTDetailsChange={onTrackBBTDetailsChange}
               onTrackCervicalMucusChange={onTrackCervicalMucusChange}
+              onTrackLHTestChange={onTrackLHTestChange}
               state={state}
               styles={styles}
               trackingStatusMessage={trackingStatusMessage}

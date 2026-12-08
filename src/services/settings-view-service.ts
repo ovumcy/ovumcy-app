@@ -117,6 +117,12 @@ export type SettingsViewData = {
       stateOn: string;
       stateOff: string;
     };
+    trackLHTest: {
+      label: string;
+      hint: string;
+      stateOn: string;
+      stateOff: string;
+    };
     hideSexChip: {
       label: string;
       hint: string;
@@ -699,6 +705,12 @@ export function buildSettingsViewData(
         stateOn: settingsCopy.tracking.trackCervicalMucusStateOn,
         stateOff: settingsCopy.tracking.trackCervicalMucusStateOff,
       },
+      trackLHTest: {
+        label: settingsCopy.tracking.trackLHTest,
+        hint: settingsCopy.tracking.trackLHTestHint,
+        stateOn: settingsCopy.tracking.trackLHTestStateOn,
+        stateOff: settingsCopy.tracking.trackLHTestStateOff,
+      },
       hideSexChip: {
         label: settingsCopy.tracking.hideSexChip,
         hint: settingsCopy.tracking.hideSexChipHint,
@@ -1184,6 +1196,7 @@ export function createLoadedSettingsState(
       trackBBTDetails: profile.trackBBTDetails === true,
       temperatureUnit: profile.temperatureUnit,
       trackCervicalMucus: profile.trackCervicalMucus,
+      trackLHTest: profile.trackLHTest === true,
       hideSexChip: profile.hideSexChip,
       hideNotes: profile.hideNotes === true,
       hideCycleFactors: profile.hideCycleFactors === true,
@@ -1223,6 +1236,7 @@ export function extractPersistedTrackingValues(
     trackBBTDetails: profile.trackBBTDetails === true,
     temperatureUnit: profile.temperatureUnit,
     trackCervicalMucus: profile.trackCervicalMucus,
+    trackLHTest: profile.trackLHTest === true,
     hideSexChip: profile.hideSexChip,
     hideNotes: profile.hideNotes === true,
     hideCycleFactors: profile.hideCycleFactors === true,
@@ -1284,6 +1298,7 @@ export function areTrackingSettingsEqual(
     left.trackBBTDetails === right.trackBBTDetails &&
     left.temperatureUnit === right.temperatureUnit &&
     left.trackCervicalMucus === right.trackCervicalMucus &&
+    left.trackLHTest === right.trackLHTest &&
     left.hideSexChip === right.hideSexChip &&
     left.hideNotes === right.hideNotes &&
     left.hideCycleFactors === right.hideCycleFactors &&

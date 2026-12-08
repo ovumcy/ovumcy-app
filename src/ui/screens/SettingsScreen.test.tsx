@@ -2496,7 +2496,7 @@ describe("SettingsScreen", () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/backup-sync"));
   });
 
-  it("saves the remaining tracking toggles (sex-chip visibility, cycle factors, historical phases, cervical mucus)", async () => {
+  it("saves the remaining tracking toggles (sex-chip visibility, cycle factors, historical phases, cervical mucus, LH test)", async () => {
     const storage = createSettingsStorageMock();
 
     await render(<SettingsScreen now={new Date(2026, 2, 17)} section="tracking" storage={storage} />);
@@ -2507,6 +2507,7 @@ describe("SettingsScreen", () => {
     await fireEvent.press(screen.getByTestId("settings-toggle-hide-cycle-factors"));
     await fireEvent.press(screen.getByTestId("settings-toggle-show-historical-phases"));
     await fireEvent.press(screen.getByTestId("settings-toggle-track-cervical-mucus"));
+    await fireEvent.press(screen.getByTestId("settings-toggle-track-lh-test"));
     await fireEvent.press(screen.getByTestId("settings-save-all-button"));
 
     await waitFor(() =>
@@ -2516,6 +2517,7 @@ describe("SettingsScreen", () => {
           hideCycleFactors: true,
           showHistoricalPhases: true,
           trackCervicalMucus: true,
+          trackLHTest: true,
         }),
       ),
     );

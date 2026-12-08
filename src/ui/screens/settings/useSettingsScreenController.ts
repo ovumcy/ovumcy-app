@@ -894,6 +894,9 @@ export function useSettingsScreenController({
           { resetExportMessages: true },
         );
       },
+      onTrackLHTestChange: (value) => {
+        applyTrackingUpdates({ trackLHTest: value }, { resetExportMessages: true });
+      },
       onUpcomingPeriodReminderChange: (value) => {
         applyReminderUpdates({ upcomingPeriodReminderEnabled: value });
       },

@@ -298,7 +298,9 @@ export async function loadDashboardScreenState(
   now: Date,
   locale = "en",
   options: {
-    showLHTests?: boolean;
+    // The managed advancedFertility unlock: drives only the derived
+    // current-cycle fertility summary. LH entry is the free profile setting.
+    showAdvancedFertility?: boolean;
   } = {},
   deps: {
     loadPregnancyModuleOwned?: () => Promise<boolean>;
@@ -342,10 +344,8 @@ export async function loadDashboardScreenState(
   );
   // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic) reuse the
   // activePregnancy read this function already performs for the pregnancy
-  // dashboard below -- no second storage call, mirroring how showLHTests
-  // threads a premium flag that also isn't part of ProfileRecord.
+  // dashboard below -- no second storage call.
   const editorPremiumOptions = {
-    ...(options.showLHTests === true ? { showLHTests: true as const } : {}),
     ...(activePregnancy ? { showPregnancyMetrics: true as const } : {}),
   };
 
@@ -404,7 +404,7 @@ export async function loadDashboardScreenState(
       now,
       locale,
       {
-        showAdvancedFertilitySummary: options.showLHTests === true,
+        showAdvancedFertilitySummary: options.showAdvancedFertility === true,
         activePregnancy,
         activePostpartum,
         screeningResponses,

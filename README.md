@@ -205,7 +205,8 @@ Ovumcy is layered so each level adds capability without taking anything away fro
 | CSV / JSON export | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | Offline JSON import / restore (additive) | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | Encrypted backup between devices | :x: | :white_check_mark: | :white_check_mark: |
-| Advanced fertility signals (LH, BBT shift, ovulation confirmation) | :x: | :x: | :white_check_mark: |
+| LH test logging (optional field, off by default) | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| Advanced fertility signals (LH peak, BBT shift, ovulation confirmation) | :x: | :x: | :white_check_mark: |
 | Premium cycle insights (weighted average, drift, anomalies, seasonal, short luteal warning) | :x: | :x: | :white_check_mark: |
 | Recent completed cycles list (start, cycle and period length) | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | History statements (cycle-length trend, symptoms that recur in a phase) | :white_check_mark: | :white_check_mark: | :white_check_mark: |

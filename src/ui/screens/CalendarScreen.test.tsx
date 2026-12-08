@@ -513,7 +513,23 @@ describe("CalendarScreen", () => {
     expect(screen.queryByTestId("calendar-day-add-button")).toBeNull();
   });
 
-  it("shows LH test controls when the managed advanced fertility entitlement is active", async () => {
+  it("shows LH test controls from the free setting without any premium entitlement", async () => {
+    const storage = createStorageMock();
+    const profile = await storage.readProfileRecord();
+    storage.readProfileRecord = jest.fn().mockResolvedValue({ ...profile, trackLHTest: true });
+
+    await render(<CalendarScreen now={new Date(2026, 2, 17)} storage={storage} />);
+
+    await waitForCalendarReady();
+    await fireEvent.press(screen.getByTestId("calendar-day-2026-03-13"));
+
+    await screen.findByTestId("day-log-period-toggle");
+
+    expect(screen.getByTestId("day-log-lh-none")).toBeTruthy();
+    expect(screen.getByTestId("day-log-lh-peak")).toBeTruthy();
+  });
+
+  it("hides LH test controls with the setting off even under the advanced fertility entitlement", async () => {
     mockLoadManagedPremiumFeaturesForCurrentSession.mockResolvedValue({
       advancedFertility: true,
       advancedInsights: false,
@@ -530,8 +546,17 @@ describe("CalendarScreen", () => {
 
     await screen.findByTestId("day-log-period-toggle");
 
-    expect(screen.getByTestId("day-log-lh-none")).toBeTruthy();
-    expect(screen.getByTestId("day-log-lh-peak")).toBeTruthy();
+    expect(screen.queryByTestId("day-log-lh-none")).toBeNull();
+  });
+
+  it("keeps the advanced fertility summary locked without the premium entitlement", async () => {
+    const storage = await createAdvancedFertilityStorage();
+
+    await render(<CalendarScreen now={new Date(2026, 3, 6)} storage={storage} />);
+
+    await waitForCalendarReady();
+
+    expect(screen.queryByTestId("calendar-advanced-fertility-summary")).toBeNull();
   });
 
   it("shows a premium advanced fertility summary for current-cycle days when entitlement is active", async () => {

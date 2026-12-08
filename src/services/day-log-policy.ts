@@ -38,13 +38,11 @@ export type DayLogVisibility = {
   showCycleFactors: boolean;
   // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic). Not a profile
   // field like trackBBT -- pregnancy-active status lives in a separate
-  // repository, so it is threaded in as an option exactly like showLHTests
-  // (a premium flag that also isn't part of ProfileRecord).
+  // repository, so it is threaded in as an option.
   showPregnancyMetrics: boolean;
 };
 
 export type DayLogVisibilityOptions = {
-  showLHTests?: boolean;
   showPregnancyMetrics?: boolean;
 };
 
@@ -57,7 +55,8 @@ export function buildDayLogVisibility(
     showBBT: profile.trackBBT,
     showBBTDetails: profile.trackBBT && profile.trackBBTDetails === true,
     showCervicalMucus: profile.trackCervicalMucus,
-    showLHTest: options.showLHTests === true,
+    // A free local setting: no managed unlock gates logging an LH result.
+    showLHTest: profile.trackLHTest === true,
     showNotes: profile.hideNotes !== true,
     showCycleFactors: profile.hideCycleFactors !== true,
     showPregnancyMetrics: options.showPregnancyMetrics === true,

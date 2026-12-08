@@ -90,7 +90,7 @@ A partner never reads the owner's store. The owner's device builds a separate pr
 
 - Every projection carries the owner and grant ids and a shared profile picked field by field: age group, usage goal, cycle and period length, last period start, irregular- and unpredictable-cycle flags, temperature unit, and the BBT, cervical-mucus, sex-chip and notes visibility toggles. The crisis-support contact is never included.
 - `summary` access keeps only period, cycle-start and uncertainty markers on day logs; flow, mood, sex activity, temperature, mucus, LH test, cycle factors, symptoms and notes are neutral defaults.
-- `full` access adds flow, mood, LH test, cycle factors, symptoms and notes, and honours the owner's toggles: sex activity, basal temperature, cervical mucus and notes are blanked when hidden or untracked.
+- `full` access adds flow, mood, LH test, cycle factors, symptoms and notes, and honours the owner's toggles: sex activity, basal temperature, cervical mucus, LH test and notes are blanked when hidden or untracked.
 - The pregnancy test is forced to `none` at every level. Pregnancy, postpartum and screening data, the crisis-support contact, weight and blood-pressure fields are never part of the projection. Predictions are suppressed in the projection while the owner has an active pregnancy record or a pregnancy-test pause, by sharing `unpredictableCycle` as true; the partner then sees the same facts-only view as for an owner who set that flag.
 - The projection is encrypted under a per-grant key before upload; the owner can revoke a grant.
 

@@ -2176,6 +2176,31 @@ describe("import-service profile with untrusted field types", () => {
     },
   );
 
+  it.each([
+    [true, true],
+    ["yes", false],
+    [1, false],
+  ] as const)(
+    "restores the LH test setting %p as %p",
+    async (imported, restored) => {
+      const parsed = parseImportEnvelope(
+        JSON.stringify({
+          app: "ovumcy",
+          formatVersion: 3,
+          profile: { ...createDefaultProfileRecord(), trackLHTest: imported },
+        }),
+      );
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) {
+        return;
+      }
+
+      const { storage, getProfile } = createStatefulStorage();
+      await importBackupEnvelope(storage, parsed.envelope);
+      expect(getProfile()).toMatchObject({ trackLHTest: restored });
+    },
+  );
+
   it("previews a backup where every profile field but one has no primitive value", async () => {
     const profile: Record<string, unknown> = Object.fromEntries(
       Object.keys(createDefaultProfileRecord()).map((key) => [key, unconvertible]),

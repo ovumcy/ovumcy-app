@@ -507,8 +507,7 @@ describe("DayLogEditorCard field interactions", () => {
 
   it("edits cervical mucus and LH test once tracking is enabled", async () => {
     const { onPatch } = await renderCard({
-      profileOverrides: { trackCervicalMucus: true },
-      premiumOptions: { showLHTests: true },
+      profileOverrides: { trackCervicalMucus: true, trackLHTest: true },
     });
 
     await fireEvent.press(screen.getByTestId("day-log-mucus-sensation-wet"));
@@ -603,8 +602,7 @@ describe("DayLogEditorCard field interactions", () => {
 
   it("orders BBT relative to cervical mucus, LH test, and pregnancy test differently per variant", async () => {
     const overrides: RenderCardOptions = {
-      profileOverrides: { trackBBT: true, trackCervicalMucus: true },
-      premiumOptions: { showLHTests: true },
+      profileOverrides: { trackBBT: true, trackCervicalMucus: true, trackLHTest: true },
     };
 
     const calendarTree = JSON.stringify(

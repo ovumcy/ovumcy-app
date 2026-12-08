@@ -958,6 +958,7 @@ function sanitizeImportedProfileRecord(candidate: unknown): ProfileRecord | null
       String(primitiveOrUndefined(record.temperatureUnit) ?? ""),
     ),
     trackCervicalMucus: record.trackCervicalMucus === true,
+    trackLHTest: record.trackLHTest === true,
     hideSexChip: record.hideSexChip === true,
     hideNotes: record.hideNotes === true,
     hideCycleFactors: record.hideCycleFactors === true,

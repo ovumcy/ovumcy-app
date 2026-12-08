@@ -184,6 +184,7 @@ export function sanitizeTrackingSettingsValues(
     trackBBTDetails: values.trackBBTDetails,
     temperatureUnit: normalizeTemperatureUnit(values.temperatureUnit),
     trackCervicalMucus: values.trackCervicalMucus,
+    trackLHTest: values.trackLHTest,
     hideSexChip: values.hideSexChip,
     hideNotes: values.hideNotes,
     hideCycleFactors: values.hideCycleFactors,

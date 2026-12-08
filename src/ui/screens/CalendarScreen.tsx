@@ -94,12 +94,12 @@ export function CalendarScreen({
   const [sessionDismissedNoticeKey, setSessionDismissedNoticeKey] =
     useState<CalendarPredictionNoticeKey | null>(null);
   // Managed billing truth for the one premium gate this screen has
-  // (`showLHTests`), together with the focus revision it was read at. It is
-  // resolved once per focus by the focus effect below and reused by every
-  // local reload, so month and day selection — and day-log saves — stay
-  // offline-only. `null` means "not resolved yet": the first local load waits
-  // for it, so the editor never renders a locked field set that a paying
-  // device immediately replaces. `revision` is what makes a return to the
+  // (`showAdvancedFertility`, the derived fertility summary), together with
+  // the focus revision it was read at. It is resolved once per focus by the
+  // focus effect below and reused by every local reload, so month and day
+  // selection — and day-log saves — stay offline-only. `null` means "not
+  // resolved yet": the first local load waits for it, so the day panel never
+  // renders without a summary that a paying device immediately adds. `revision` is what makes a return to the
   // screen rebuild the local view, since the managed read can legitimately
   // answer with the very same features object (an account-less device gets a
   // shared constant back every time).
@@ -118,7 +118,7 @@ export function CalendarScreen({
       selectedDate,
       language,
       {
-        showLHTests: premiumRead?.features.advancedFertility === true,
+        showAdvancedFertility: premiumRead?.features.advancedFertility === true,
       },
     );
     setState(loadedState);
@@ -195,7 +195,7 @@ export function CalendarScreen({
         selectedDate,
         language,
         {
-          showLHTests: premiumRead.features.advancedFertility,
+          showAdvancedFertility: premiumRead.features.advancedFertility,
         },
       );
       if (!isMounted) {

@@ -345,6 +345,8 @@ that owns the canonical web UX).
     the prediction pause is exported rather than silently dropped
   - symptom columns include `Swelling` after `Constipation` (web `export_service.go`); the
     `LH test` column stays (web adds it, WEB-544)
+  - the LH test field is a free Tracking toggle ("Show LH test field", off by default), as
+    on web (`TrackLHTest`); only the derived LH-peak insights stay Premium
   - summary lines and local data hint
 - Reminders section:
   - appears between tracking and interface

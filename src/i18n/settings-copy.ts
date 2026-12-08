@@ -87,6 +87,13 @@ const settingsCopyEn = {
       "Currently visible in dashboard and calendar day editor.",
     trackCervicalMucusStateOff:
       "Currently hidden from new dashboard and calendar entries.",
+    trackLHTest: "Show LH test field",
+    trackLHTestHint:
+      "Shows LH test choices in dashboard and calendar entries.",
+    trackLHTestStateOn:
+      "Currently visible in dashboard and calendar day editor.",
+    trackLHTestStateOff:
+      "Currently hidden. LH results you already saved are kept.",
     hideSexChip: "Show intimacy section",
     hideSexChipHint:
       "Shows intimacy in new dashboard and calendar entries.",
@@ -736,6 +743,13 @@ const settingsCopyDe: SettingsCopy = {
       "Derzeit im Dashboard und im Tageseditor des Kalenders sichtbar.",
     trackCervicalMucusStateOff:
       "Derzeit in neuen Dashboard- und Kalendereinträgen verborgen.",
+    trackLHTest: "LH-Test-Feld anzeigen",
+    trackLHTestHint:
+      "Zeigt Auswahlmöglichkeiten für den LH-Test in Dashboard- und Kalendereinträgen.",
+    trackLHTestStateOn:
+      "Derzeit im Dashboard und im Tageseditor des Kalenders sichtbar.",
+    trackLHTestStateOff:
+      "Derzeit verborgen. Bereits gespeicherte LH-Ergebnisse bleiben erhalten.",
     hideSexChip: "Intimitätsbereich anzeigen",
     hideSexChipHint:
       "Zeigt Intimität in neuen Dashboard- und Kalendereinträgen an.",
@@ -1431,6 +1445,13 @@ const settingsCopyFr: SettingsCopy = {
       "Actuellement visible dans le tableau de bord et dans l'éditeur journalier du calendrier.",
     trackCervicalMucusStateOff:
       "Actuellement masqué dans les nouvelles entrées du tableau de bord et du calendrier.",
+    trackLHTest: "Afficher le champ de test LH",
+    trackLHTestHint:
+      "Affiche des choix de test LH dans le tableau de bord et les entrées du calendrier.",
+    trackLHTestStateOn:
+      "Actuellement visible dans le tableau de bord et dans l'éditeur journalier du calendrier.",
+    trackLHTestStateOff:
+      "Actuellement masqué. Les résultats LH déjà enregistrés sont conservés.",
     hideSexChip: "Afficher la section intimité",
     hideSexChipHint:
       "Affiche l'intimité dans les nouvelles entrées du tableau de bord et du calendrier.",
@@ -2126,6 +2147,13 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Сейчас видно на панели и в редакторе дня календаря.",
       trackCervicalMucusStateOff:
         "Сейчас скрыто из новых записей на панели и в календаре.",
+      trackLHTest: "Показывать поле ЛГ-теста",
+      trackLHTestHint:
+        "Показывает варианты ЛГ-теста на панели и в записях календаря.",
+      trackLHTestStateOn:
+        "Сейчас видно на панели и в редакторе дня календаря.",
+      trackLHTestStateOff:
+        "Сейчас скрыто. Уже сохранённые результаты ЛГ-теста остаются.",
       hideSexChip: "Показывать раздел близости",
       hideSexChipHint:
         "Показывает раздел близости в новых записях на панели и в календаре.",
@@ -2782,6 +2810,13 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Actualmente visible en el panel y en el editor diario del calendario.",
       trackCervicalMucusStateOff:
         "Actualmente oculto de las nuevas entradas del panel y del calendario.",
+      trackLHTest: "Mostrar campo de test LH",
+      trackLHTestHint:
+        "Muestra opciones de test LH en el panel y en el calendario.",
+      trackLHTestStateOn:
+        "Actualmente visible en el panel y en el editor diario del calendario.",
+      trackLHTestStateOff:
+        "Actualmente oculto. Los resultados LH ya guardados se conservan.",
       hideSexChip: "Mostrar sección de intimidad",
       hideSexChipHint:
         "Muestra la sección de intimidad en nuevas entradas del panel y del calendario.",
@@ -3448,6 +3483,13 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Attualmente visibile nel cruscotto e nell'editor giornaliero del calendario.",
       trackCervicalMucusStateOff:
         "Attualmente nascosto dalle nuove voci del cruscotto e del calendario.",
+      trackLHTest: "Mostra campo test LH",
+      trackLHTestHint:
+        "Mostra le opzioni per il test LH nel cruscotto e nel calendario.",
+      trackLHTestStateOn:
+        "Attualmente visibile nel cruscotto e nell'editor giornaliero del calendario.",
+      trackLHTestStateOff:
+        "Attualmente nascosto. I risultati LH già salvati restano.",
       hideSexChip: "Mostra sezione intimità",
       hideSexChipHint:
         "Mostra la sezione intimità nelle nuove voci del cruscotto e del calendario.",

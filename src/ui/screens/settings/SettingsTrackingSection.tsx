@@ -18,6 +18,7 @@ type SettingsTrackingSectionProps = {
   onTrackBBTChange: (value: boolean) => void;
   onTrackBBTDetailsChange: (value: boolean) => void;
   onTrackCervicalMucusChange: (value: boolean) => void;
+  onTrackLHTestChange: (value: boolean) => void;
   state: LoadedSettingsState;
   styles: SettingsFlowStyles;
   trackingStatusMessage: string;
@@ -33,6 +34,7 @@ export function SettingsTrackingSection({
   onTrackBBTChange,
   onTrackBBTDetailsChange,
   onTrackCervicalMucusChange,
+  onTrackLHTestChange,
   state,
   styles,
   trackingStatusMessage,
@@ -76,6 +78,16 @@ export function SettingsTrackingSection({
         onValueChange={onTrackCervicalMucusChange}
         testID="settings-toggle-track-cervical-mucus"
         value={state.trackingValues.trackCervicalMucus}
+      />
+
+      <BinaryToggleCard
+        description={viewData.tracking.trackLHTest.hint}
+        descriptionPosition="below"
+        icon="🧪"
+        label={viewData.tracking.trackLHTest.label}
+        onValueChange={onTrackLHTestChange}
+        testID="settings-toggle-track-lh-test"
+        value={state.trackingValues.trackLHTest}
       />
 
       <BinaryToggleCard

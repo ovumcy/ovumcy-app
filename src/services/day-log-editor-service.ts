@@ -146,7 +146,7 @@ export type LoadedDayLogEditorState = {
 
 export type DayLogEditorPremiumOptions = Pick<
   DayLogVisibilityOptions,
-  "showLHTests" | "showPregnancyMetrics"
+  "showPregnancyMetrics"
 >;
 
 export async function loadDayLogEditorState(
@@ -166,9 +166,8 @@ export async function loadDayLogEditorState(
     symptomIDs: filterKnownSymptomIDs(symptomRecords, record.symptomIDs),
   };
   // Pregnancy-metric visibility is derived here, alongside every other
-  // visibility input this function already loads -- unlike showLHTests
-  // (a managed-premium flag the caller must supply), active-pregnancy status
-  // is available directly from this same storage contract.
+  // visibility input this function already loads: active-pregnancy status is
+  // available directly from this same storage contract.
   const resolvedPremiumOptions: DayLogEditorPremiumOptions = {
     ...premiumOptions,
     ...(activePregnancy ? { showPregnancyMetrics: true as const } : {}),
