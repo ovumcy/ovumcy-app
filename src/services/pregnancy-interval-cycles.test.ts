@@ -10,6 +10,7 @@ import {
   buildCycleHistorySummary,
   type PregnancySpan,
 } from "./cycle-history-service";
+import { loadCalendarScreenState } from "./calendar-view-service";
 import { loadDashboardScreenState } from "./dashboard-view-service";
 import type { ExportPDFBuildInput } from "./export-pdf-service";
 import {
@@ -295,5 +296,39 @@ describe("pregnancy spans reach the paused loaders and the export", () => {
         pregnancySpans: [{ start: "2026-02-15", end: "2026-11-15" }],
       }),
     );
+  });
+});
+
+describe("postpartum-only evidence (APP-96 review)", () => {
+  // The pregnancy record was deleted and no test was logged: the postpartum
+  // record is the only trace of the birth.
+  async function seedPostpartumOnly(status: "active" | "ended") {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord(profile);
+    for (const record of records.filter((entry) => entry.pregnancyTest !== "positive")) {
+      await storage.writeDayLogRecord(record);
+    }
+    await storage.writePostpartumRecord({
+      ...createPostpartumRecord({ startedAt: "2026-11-15", modeOfDelivery: null }),
+      ...(status === "ended" ? { status: "ended" as const, endedAt: "2026-12-01" } : {}),
+    });
+    return storage;
+  }
+
+  it("reads the birth day on the calendar as on Today", async () => {
+    const storage = await seedPostpartumOnly("active");
+    const listPostpartumRecords = jest.spyOn(storage, "listPostpartumRecords");
+
+    await loadCalendarScreenState(storage, now);
+
+    expect(listPostpartumRecords).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the birth day of an ended postpartum record as a span", async () => {
+    const storage = await seedPostpartumOnly("ended");
+
+    const result = await loadPregnancySpans(storage, records, now);
+
+    expect(result.spans).toEqual([{ start: "2026-11-15", end: "2026-11-15" }]);
   });
 });

@@ -421,11 +421,7 @@ export async function loadManualCycleStartPregnancyContext(
         ...endDates,
         ...postpartumRecords.map((postpartum) => postpartum.startedAt),
       ],
-      pregnancySpans: buildPregnancySpans(
-        pregnancyRecords,
-        postpartumRecords.find((postpartum) => postpartum.status === "active") ?? null,
-        now,
-      ),
+      pregnancySpans: buildPregnancySpans(pregnancyRecords, postpartumRecords, now),
     };
   } catch {
     return { pregnancyEndDates: [], pregnancySpans: [] };
