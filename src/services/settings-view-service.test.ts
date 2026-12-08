@@ -386,6 +386,15 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
     );
   });
 
+  it("words the restored-days result in the singular at exactly one day", () => {
+    expect(
+      buildSettingsImportResultMessage(zeroImportOutcome({ dayLogsAdded: 1 }), importCopy),
+    ).toBe("Restored 1 day (0 already present, 0 ignored).");
+    expect(
+      buildSettingsImportResultMessage(zeroImportOutcome({ dayLogsAdded: 2 }), importCopy),
+    ).toBe("Restored 2 days (0 already present, 0 ignored).");
+  });
+
   it("warns about custom symptoms left out by the catalog limit, in the preview and the result", () => {
     const outcome = zeroImportOutcome({ dayLogsAdded: 1, symptomsOverLimit: 2 });
     const preview = buildSettingsImportPreviewViewData(
