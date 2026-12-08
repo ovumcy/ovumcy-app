@@ -1,4 +1,5 @@
 import type { SyncSecretStore } from "../security/sync-secret-store";
+import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import {
   createManagedCloudAPIClient,
   type ManagedCloudAPIClient,
@@ -87,6 +88,14 @@ export async function settleInFlightManagedRefresh(): Promise<void> {
 /** Keeps any refresh still in flight from reviving the session that ended. */
 export function endManagedSessionRefresh(): void {
   sessionEpoch += 1;
+}
+
+// The server ended the session: the same boundary as a sign-out, minus the
+// sign-out's own bookkeeping. A failed token clear is left to the next one;
+// the cached token can only narrow and is bound to this account.
+async function endExpiredManagedSession(): Promise<void> {
+  endManagedSessionRefresh();
+  await entitlementTokenStore.clearEntitlementToken().catch(() => undefined);
 }
 
 /** Changes whenever a managed session ends on this device. */
@@ -288,6 +297,7 @@ async function runRefreshFlight(
       return { kind: "session", sessionToken, refreshed: false };
     }
     if (epoch === sessionEpoch) {
+      await endExpiredManagedSession();
       await secretStore.writeSyncSecrets(clearManagedSessionFromSecrets(secrets));
     }
     return { kind: "expired" };
@@ -339,6 +349,7 @@ async function exchangeRefreshToken(
     // credentials would only produce repeated failures.
     const fresh = await readRecordStillOnSession(secretStore, tokens.currentSessionToken);
     if (fresh) {
+      await endExpiredManagedSession();
       await secretStore.writeSyncSecrets(clearManagedSessionFromSecrets(fresh));
     }
     return { kind: "expired" };

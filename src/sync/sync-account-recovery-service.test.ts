@@ -14,6 +14,13 @@ import {
   type SyncPreferencesRecord,
 } from "./sync-contract";
 import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
+import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
+import { readManagedSessionEpoch } from "./managed-session-refresh-service";
+
+jest.mock("./app-wipe-scope-secret-stores", () => ({
+  certPinStore: {},
+  entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
+}));
 
 function communityClientMock(
   overrides: Partial<SyncAPIClient> = {},
@@ -912,6 +919,8 @@ describe("sync-account-recovery-service", () => {
       const managedFactory = jest
         .fn()
         .mockReturnValue(managedClientMock({ resetPassword, getSession }));
+      const epochBefore = readManagedSessionEpoch();
+      jest.mocked(entitlementTokenStore.clearEntitlementToken).mockClear();
 
       const result = await resetSyncAccountPassword(
         storage,
@@ -928,6 +937,10 @@ describe("sync-account-recovery-service", () => {
         preferences: expect.objectContaining({ setupStatus: "local_ready" }),
         signedOut: true,
       });
+      // The revoked session takes its entitlement token and any refresh or
+      // mint still in flight with it.
+      expect(readManagedSessionEpoch()).toBeGreaterThan(epochBefore);
+      expect(entitlementTokenStore.clearEntitlementToken).toHaveBeenCalled();
       expect(resetPassword).toHaveBeenCalledWith({
         resetToken: "reset-token-1",
         newPassword: "new password 12345",

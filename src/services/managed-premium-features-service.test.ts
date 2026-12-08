@@ -6,7 +6,10 @@ import {
   createDefaultSyncPreferencesRecord,
   type SyncSecretsRecord,
 } from "../sync/sync-contract";
-import { resetManagedSessionRefreshStateForTests } from "../sync/managed-session-refresh-service";
+import {
+  endManagedSessionRefresh,
+  resetManagedSessionRefreshStateForTests,
+} from "../sync/managed-session-refresh-service";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { normalizeManagedBillingCacheRecord } from "../storage/local/storage-contract";
@@ -467,6 +470,58 @@ describe("loadManagedBillingSnapshot — verified-token overlay", () => {
     });
 
     expect(snapshot?.premiumFeatures).toEqual(FULL_FALSE_FEATURES);
+  });
+
+  // Owner decision (GOV-407 H3): a grant carried only by the token, such as a
+  // gift, gets no offline grace of its own.
+  it("keeps a token-only (gifted) grant closed when the mint fails in transport", async () => {
+    mockManagedFetch({
+      billingFeatures: FULL_FALSE_FEATURES,
+      tokenResponse: jsonResponse({ error: "network_failed" }, 599),
+    });
+    const store = createMemoryEntitlementTokenStore();
+    await store.writeEntitlementToken({ token: GOLDEN_TOKEN });
+
+    const snapshot = await loadManagedBillingSnapshot(
+      createLocalAppStorageMock(),
+      createSyncSecretStoreMock(MANAGED_SECRETS),
+      "managed",
+      gate(store),
+    );
+
+    expect(snapshot?.premiumFeatures).toEqual(FULL_FALSE_FEATURES);
+  });
+
+  it("mints and writes no token when the session ended while the load read its secrets", async () => {
+    const fetchMock = mockManagedFetch({
+      billingFeatures: { ...FULL_FALSE_FEATURES, doctorPDF: true, advancedInsights: true },
+      tokenResponse: jsonResponse({ token: GOLDEN_TOKEN, expires_at: "2025-06-16T17:46:40Z" }),
+    });
+    const secretStore = createSyncSecretStoreMock(MANAGED_SECRETS);
+    const readSecrets = secretStore.readSyncSecrets.bind(secretStore);
+    let firstRead = true;
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+      const secrets = await readSecrets();
+      if (firstRead) {
+        firstRead = false;
+        // A reset or wipe lands after the load's read, before its own clear.
+        endManagedSessionRefresh();
+      }
+      return secrets;
+    });
+    const store = createMemoryEntitlementTokenStore();
+
+    await loadManagedBillingSnapshot(
+      createLocalAppStorageMock(),
+      secretStore,
+      "managed",
+      gate(store),
+    );
+
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).endsWith("/account/entitlements/token")),
+    ).toBe(false);
+    expect(await store.readEntitlementToken()).toBeNull();
   });
 });
 

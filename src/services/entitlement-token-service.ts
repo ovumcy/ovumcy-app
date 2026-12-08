@@ -46,6 +46,10 @@ export type ResolveVerifiedEntitlementsInput = {
   // The managed session bearer token; when absent we can't fetch a fresh token
   // and rely on whatever is cached.
   managedSessionToken: string | null;
+  // The managed session epoch read before the caller read the session secrets
+  // this load runs under; a session that ended since then gets no token
+  // written back. Defaults to the epoch at entry.
+  sessionEpoch?: number;
   // The active managed account id; bound into verification so a token minted
   // for another account is rejected. Empty -> no token is trusted.
   expectedSub: string;
@@ -69,13 +73,14 @@ export async function resolveVerifiedEntitlements(
 ): Promise<VerifiedEntitlementsResult> {
   const publicKeysByKid =
     input.publicKeysByKid ?? resolveEmbeddedEntitlementPublicKeys();
+  const sessionEpoch = input.sessionEpoch ?? readManagedSessionEpoch();
 
   if (input.expectedSub.length === 0) {
     return { status: "unavailable" };
   }
 
   try {
-    const loaded = await loadToken(input);
+    const loaded = await loadToken(input, sessionEpoch);
     if (!loaded) {
       return { status: "unavailable" };
     }
@@ -106,14 +111,17 @@ export async function resolveVerifiedEntitlements(
  */
 async function loadToken(
   input: ResolveVerifiedEntitlementsInput,
+  sessionEpoch: number,
 ): Promise<{ token: string; fresh: boolean } | null> {
   const client =
     input.client ?? createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
 
   if (input.managedSessionToken) {
-    const epoch = readManagedSessionEpoch();
+    if (sessionEpoch !== readManagedSessionEpoch()) {
+      return null;
+    }
     const fetched = await client.getEntitlementToken(input.managedSessionToken);
-    if (epoch !== readManagedSessionEpoch()) {
+    if (sessionEpoch !== readManagedSessionEpoch()) {
       // The session ended while the mint was in flight: its sign-out already
       // cleared the cache, and writing this token back would revive it.
       return null;
