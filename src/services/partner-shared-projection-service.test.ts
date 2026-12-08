@@ -1334,8 +1334,8 @@ describe("partner-shared-projection-service", () => {
 describe("pregnancy intervals in the partner projection (APP-96)", () => {
   // 28-day cycles up to the LMP, a pregnancy ended by a birth on 2026-11-15,
   // then the first period after it on 2026-12-02.
-  const generatedAt = "2026-12-08T12:00:00.000Z";
-  const readAt = new Date("2026-12-08T14:00:00.000Z");
+  const generatedAt = new Date(2026, 11, 8, 12).toISOString();
+  const readAt = new Date(2026, 11, 8, 14);
   const profile = { ...createDefaultProfileRecord(), lastPeriodStart: "2026-12-02" };
   const dayLogs: DayLogRecord[] = [
     "2025-11-23",
