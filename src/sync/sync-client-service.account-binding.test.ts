@@ -24,6 +24,7 @@ import {
   finalizeSyncSessionAfterTOTP,
   listSyncDevices,
   persistGuestPartnerSession,
+  runSyncRestore,
   runSyncUpload,
   upgradeGuestPartnerAccount,
 } from "./sync-client-service";
@@ -954,15 +955,25 @@ describe("a sync run under a session of another account", () => {
     });
   }
 
-  it("uploads nothing with a key bound to another account and ends the sync session", async () => {
+  // The stored record names the key's account; the caller's copy may be stale.
+  function storageBoundTo(accountId: string) {
+    return createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(connectedTo(accountId)),
+    });
+  }
+
+  it.each([
+    ["the caller's copy names it too", "account-a"],
+    ["the caller's copy predates the binding", null],
+  ])("uploads nothing with a key bound to another account and ends the sync session (%s)", async (_label, copyAccountId) => {
     const secretStore = storedSecrets();
     const { createSyncSession, managedClientFactory } = sessionOn("account-b");
     const apiClientFactory = jest.fn();
 
     const result = await runSyncUpload(
-      createLocalAppStorageMock(),
+      storageBoundTo("account-a"),
       secretStore,
-      connectedTo("account-a"),
+      connectedTo(copyAccountId),
       NOW,
       apiClientFactory,
       managedClientFactory,
@@ -974,6 +985,24 @@ describe("a sync run under a session of another account", () => {
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(
       expect.objectContaining({ authSessionToken: null }),
     );
+  });
+
+  it("restores nothing with a key bound to another account, whatever the caller's copy says", async () => {
+    const secretStore = storedSecrets();
+    const { createSyncSession, managedClientFactory } = sessionOn("account-b");
+    const apiClientFactory = jest.fn();
+
+    const result = await runSyncRestore(
+      storageBoundTo("account-a"),
+      secretStore,
+      connectedTo(null),
+      apiClientFactory,
+      managedClientFactory,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "unauthorized" });
+    expect(createSyncSession).not.toHaveBeenCalled();
+    expect(apiClientFactory).not.toHaveBeenCalled();
   });
 
   it.each([
