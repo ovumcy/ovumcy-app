@@ -446,6 +446,73 @@ describe("buildStatsViewData", () => {
     expect(viewData.topCards.length).toBeLessThanOrEqual(4);
   });
 
+  it("drops the mucus fertility card once the current cycle shows a confirmed thermal shift (APP-90)", () => {
+    const records: DayLogRecord[] = [
+      createPeriodRecord("2025-12-20"),
+      createPeriodRecord("2026-01-17"),
+      createPeriodRecord("2026-02-14"),
+      createPeriodRecord("2026-03-14", { bbt: 36.3 }),
+      { ...createEmptyDayLogRecord("2026-03-15"), bbt: 36.35 },
+      { ...createEmptyDayLogRecord("2026-03-16"), bbt: 36.3 },
+      { ...createEmptyDayLogRecord("2026-03-17"), bbt: 36.4 },
+      { ...createEmptyDayLogRecord("2026-03-18"), bbt: 36.3, cervicalMucus: "eggwhite" },
+      { ...createEmptyDayLogRecord("2026-03-19"), bbt: 36.35, cervicalMucus: "eggwhite" },
+      { ...createEmptyDayLogRecord("2026-03-20"), bbt: 36.6 },
+      { ...createEmptyDayLogRecord("2026-03-21"), bbt: 36.65 },
+      { ...createEmptyDayLogRecord("2026-03-22"), bbt: 36.7 },
+    ];
+    const profile = createProfileRecord({ trackBBT: true, trackCervicalMucus: true });
+
+    const beforeShift = buildStatsViewData(
+      profile,
+      records.filter((record) => record.date <= "2026-03-19"),
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 19),
+    );
+    expect(beforeShift.topCards.map((card) => card.key)).toContain("mucus-fertility");
+
+    const afterShift = buildStatsViewData(
+      profile,
+      records,
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 23),
+    );
+    expect(afterShift.bbtTrend?.coverlineValue).toBeCloseTo(36.4, 5);
+    const keys = afterShift.topCards.map((card) => card.key);
+    expect(keys).not.toContain("mucus-fertility");
+    expect(keys).toContain("current-phase");
+  });
+
+  it("drops the mucus fertility card while the shared fertility gate withholds the window (APP-90)", () => {
+    // Day 48 of a 28-day pattern: the overdue gate withholds the fertility half.
+    const profile = createProfileRecord({ trackCervicalMucus: true });
+    const records: DayLogRecord[] = [
+      createPeriodRecord("2025-12-20"),
+      createPeriodRecord("2026-01-17"),
+      createPeriodRecord("2026-02-14"),
+      createPeriodRecord("2026-03-14"),
+      { ...createEmptyDayLogRecord("2026-04-28"), cervicalMucus: "eggwhite" },
+    ];
+    const now = new Date(2026, 4, 1);
+    const projection = buildCurrentCycleProjection(
+      profile,
+      buildCycleHistorySummary(profile, records, now),
+      records,
+      now,
+    );
+    expect(projection.fertilitySuppressed).toBe(true);
+
+    const viewData = buildStatsViewData(
+      profile,
+      records,
+      createDefaultSymptomRecords(),
+      now,
+    );
+
+    expect(viewData.hasInsights).toBe(true);
+    expect(viewData.topCards.map((card) => card.key)).not.toContain("mucus-fertility");
+  });
+
   it("localizes built-in symptom labels in insight sections", () => {
     const viewData = buildStatsViewData(
       createProfileRecord(),

@@ -973,6 +973,7 @@ export function buildStatsViewData(
       locale,
       statsCopy,
       suppressPredictions,
+      bbtCurrentCycleShift !== null,
     ),
     cycleOverview: {
       title: statsCopy.cycleLengthCard,
@@ -1717,6 +1718,7 @@ function buildTopCards(
   locale: string,
   statsCopy: ReturnType<typeof getStatsCopy>,
   suppressPredictions: boolean,
+  thermalShiftConfirmed: boolean,
 ): StatsTopCardViewData[] {
   const cards: StatsTopCardViewData[] = [
     {
@@ -1741,9 +1743,14 @@ function buildTopCards(
   // keeps, which is why the caller ORs the pause into this flag rather than
   // relying on the pause alone. The phase card falls back to the same
   // unknown-phase rendering a genuinely paused projection produces.
-  const mucusFertilityCard = suppressPredictions
-    ? null
-    : buildMucusFertilityCard(projection, records, locale, statsCopy);
+  // The "high fertility" framing is a fertility claim, so it also yields to the
+  // shared fertility gate (web FertilityProjectionSuppressed: overdue, too few
+  // cycles, irregular awaiting history, stale) and to a confirmed current-cycle
+  // thermal shift, after which the fertile window has closed (APP-90).
+  const mucusFertilityCard =
+    suppressPredictions || projection.fertilitySuppressed || thermalShiftConfirmed
+      ? null
+      : buildMucusFertilityCard(projection, records, locale, statsCopy);
 
   if (profile.unpredictableCycle) {
     cards.push({
