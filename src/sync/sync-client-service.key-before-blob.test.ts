@@ -244,6 +244,9 @@ describe("runSyncUpload key-before-blob guard (self-hosted)", () => {
     expect(harness.api.getBlob).toHaveBeenCalledTimes(1);
     expect(harness.putRecoveryKey).toHaveBeenCalledTimes(1);
     expect(harness.putBlob).toHaveBeenCalledTimes(1);
+    expect(harness.putRecoveryKey.mock.invocationCallOrder[0]).toBeLessThan(
+      harness.putBlob.mock.invocationCallOrder[0] ?? 0,
+    );
   });
 
   it("touches no package on a server without recovery support", async () => {
