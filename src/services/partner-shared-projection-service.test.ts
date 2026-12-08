@@ -711,6 +711,9 @@ describe("partner-shared-projection-service", () => {
     "eddBasis",
     "schedulePreset",
     "modeOfDelivery",
+    // The pregnancy span both pins pass: its own dates never reach a partner.
+    "2025-06-01",
+    "2026-03-01",
   ];
 
   it.each(["summary", "full"] as const)(
@@ -735,7 +738,7 @@ describe("partner-shared-projection-service", () => {
         ownerAccountID: "owner-1",
         profile,
         symptomRecords: createDefaultSymptomRecords(),
-      });
+      }, { pregnancySpans: [{ start: "2025-06-01", end: "2026-03-01" }] });
 
       // Structural: the redacted day-log carries none of the owner-only fields.
       // A summary payload ships no day log at all.
@@ -1001,6 +1004,8 @@ describe("partner-shared-projection-service", () => {
     "selfHarmFlag",
     "epds",
     "phq9",
+    "2025-06-01",
+    "2026-03-01",
   ];
 
   it.each(["summary", "full"] as const)(
@@ -1027,7 +1032,7 @@ describe("partner-shared-projection-service", () => {
         ownerAccountID: "owner-1",
         profile,
         symptomRecords: createDefaultSymptomRecords(),
-      });
+      }, { pregnancySpans: [{ start: "2025-06-01", end: "2026-03-01" }] });
 
       // Structural: no postpartum/screening collection ever enters the projection.
       expect(projection).not.toHaveProperty("postpartumRecords");
@@ -1331,96 +1336,117 @@ describe("partner-shared-projection-service", () => {
   });
 });
 
-describe("pregnancy intervals in the partner projection (APP-96)", () => {
+describe("pregnancy-excluded cycles in the partner projection (APP-96)", () => {
   // 28-day cycles up to the LMP, a pregnancy ended by a birth on 2026-11-15,
   // then the first period after it on 2026-12-02.
   const generatedAt = new Date(2026, 11, 8, 12).toISOString();
   const readAt = new Date(2026, 11, 8, 14);
-  const profile = { ...createDefaultProfileRecord(), lastPeriodStart: "2026-12-02" };
+  const profile = {
+    ...createDefaultProfileRecord(),
+    lastPeriodStart: "2026-12-02",
+  };
   const dayLogs: DayLogRecord[] = [
     "2025-11-23",
     "2025-12-21",
     "2026-01-18",
     "2026-02-15",
     "2026-12-02",
-  ].map((date) => ({ ...createEmptyDayLogRecord(date), isPeriod: true, cycleStart: true }));
-  const endedPregnancy = { start: "2026-02-15", end: "2026-11-15" };
+  ].map((date) => ({
+    ...createEmptyDayLogRecord(date),
+    isPeriod: true,
+    cycleStart: true,
+  }));
+  const endedPregnancy = { start: "2026-01-20", end: "2026-11-15" };
   const birthDay = { start: "2026-11-15", end: "2026-11-15" };
 
   function build(
     accessLevel: "full" | "summary",
     pregnancySpans: { start: string; end: string }[],
+    logs: DayLogRecord[] = dayLogs,
+    ownerProfile = profile,
   ) {
     return buildPartnerSharedProjectionPayload(
       {
         accessLevel,
-        dayLogs,
+        dayLogs: logs,
         generatedAt,
         generation: 1,
         grantID: "grant-1",
         ownerAccountID: "owner-1",
-        profile,
+        profile: ownerProfile,
         symptomRecords: [],
       },
       { pregnancySpans },
     );
   }
 
-  it("ships the ended intervals to a full partner as start and end only", () => {
-    const withDetails = { ...endedPregnancy, outcome: "birth", edd: "2026-11-22" };
+  it("ships a full partner only the start of each excluded cycle, never a pregnancy date", () => {
+    const payload = build("full", [endedPregnancy, birthDay]);
 
-    const payload = build("full", [withDetails, birthDay]);
-
-    expect(payload.pregnancyIntervals).toStrictEqual([endedPregnancy, birthDay]);
+    expect(payload.excludedCycleStarts).toStrictEqual([
+      "2026-01-18",
+      "2026-02-15",
+    ]);
     const serialized = JSON.stringify(payload);
-    expect(serialized).not.toContain("outcome");
-    expect(serialized).not.toContain("2026-11-22");
+    expect(serialized).not.toContain(endedPregnancy.start);
+    expect(serialized).not.toContain(endedPregnancy.end);
   });
 
-  it("drops the pregnancy interval from the full partner's recomputed history", () => {
-    const withoutIntervals = buildPartnerSharedReadState(build("full", []), readAt, "en");
-    const withIntervals = buildPartnerSharedReadState(
+  it("drops the excluded cycles from the full partner's recomputed history", () => {
+    const withoutSpans = buildPartnerSharedReadState(
+      build("full", []),
+      readAt,
+      "en",
+    );
+    const withSpans = buildPartnerSharedReadState(
       build("full", [endedPregnancy, birthDay]),
       readAt,
       "en",
     );
 
-    expect(withoutIntervals.summaryMetrics.averageCycleLength).toBeGreaterThan(28);
-    expect(withIntervals.summaryMetrics.averageCycleLength).toBe(28);
-    expect(withIntervals.summaryMetrics.lastCycleLength).toBe(28);
+    expect(withoutSpans.summaryMetrics.averageCycleLength).toBeGreaterThan(28);
+    expect(withSpans.summaryMetrics.averageCycleLength).toBe(28);
+    expect(withSpans.summaryMetrics.lastCycleLength).toBe(28);
   });
 
-  it("never lists a span that reaches the owner's today", () => {
-    const running = { start: "2026-12-02", end: "2026-12-08" };
+  it("ships nothing for an ended pregnancy that excludes no completed cycle yet", () => {
+    const beforeFirstPeriod = dayLogs.filter(
+      (record) => record.date !== "2026-12-02",
+    );
 
-    const payload = build("full", [running]);
-
-    expect(payload).not.toHaveProperty("pregnancyIntervals");
-    expect(build("full", [endedPregnancy, running]).pregnancyIntervals).toStrictEqual([
-      endedPregnancy,
-    ]);
+    expect(
+      build(
+        "full",
+        [{ start: "2026-02-15", end: "2026-11-15" }, birthDay],
+        beforeFirstPeriod,
+        {
+          ...profile,
+          lastPeriodStart: "2026-02-15",
+        },
+      ),
+    ).not.toHaveProperty("excludedCycleStarts");
   });
 
-  it("ships no interval at summary access and drops the interval from the snapshot", () => {
+  it("excludes nothing by a span that reaches the owner's today", () => {
+    const running = { start: "2026-01-20", end: "2026-12-08" };
+
+    expect(build("full", [running])).not.toHaveProperty("excludedCycleStarts");
+  });
+
+  it("ships no excluded start at summary access and drops the cycles from the snapshot", () => {
     const payload = build("summary", [endedPregnancy, birthDay]);
 
-    expect(payload).not.toHaveProperty("pregnancyIntervals");
+    expect(payload).not.toHaveProperty("excludedCycleStarts");
     expect(payload.summarySnapshot?.metrics.averageCycleLength).toBe(28);
-    expect(build("summary", []).summarySnapshot?.metrics.averageCycleLength).toBeGreaterThan(
-      28,
-    );
+    expect(
+      build("summary", []).summarySnapshot?.metrics.averageCycleLength,
+    ).toBeGreaterThan(28);
   });
 
-  it("reads only well-formed intervals from a full payload", () => {
+  it("reads only well-formed excluded starts from a full payload", () => {
     const payload = {
       ...build("full", []),
-      pregnancyIntervals: [
-        null,
-        { start: "2026-02-15" },
-        { start: "2026-11-15", end: "2026-02-15" },
-        { start: "15.02.2026", end: "2026-11-15" },
-        endedPregnancy,
-      ],
+      excludedCycleStarts: [null, 42, "18.01.2026", "2026-01-18", "2026-02-15"],
     } as unknown as Parameters<typeof buildPartnerSharedReadState>[0];
 
     const readState = buildPartnerSharedReadState(payload, readAt, "en");

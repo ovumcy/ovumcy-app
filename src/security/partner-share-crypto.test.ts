@@ -282,18 +282,18 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
     expect(decrypted.generation).toBe(7);
   });
 
-  it("carries pregnancy intervals only inside the ciphertext", () => {
-    const pregnancyIntervals = [{ start: "2026-02-15", end: "2026-11-15" }];
+  it("carries the excluded cycle starts only inside the ciphertext", () => {
+    const excludedCycleStarts = ["2026-01-18", "2026-02-15"];
     const envelope = encryptPartnerSharedProjection(
       keyHex,
-      buildPayload({ accessLevel: "full", pregnancyIntervals }),
+      buildPayload({ accessLevel: "full", excludedCycleStarts }),
     );
 
     const serverVisible = JSON.stringify(envelope) + atob(envelope.ciphertextBase64);
-    expect(serverVisible).not.toContain("2026-02-15");
-    expect(serverVisible).not.toContain("pregnancy");
-    expect(decryptPartnerSharedProjection(keyHex, envelope).pregnancyIntervals).toStrictEqual(
-      pregnancyIntervals,
+    expect(serverVisible).not.toContain("2026-01-18");
+    expect(serverVisible).not.toContain("excludedCycleStarts");
+    expect(decryptPartnerSharedProjection(keyHex, envelope).excludedCycleStarts).toStrictEqual(
+      excludedCycleStarts,
     );
   });
 

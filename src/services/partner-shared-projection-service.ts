@@ -2,7 +2,6 @@ import type { DayCycleFactorKey, DayLogRecord } from "../models/day-log";
 import type {
   PartnerShareAccessLevel,
   PartnerSharedPredictionHint,
-  PartnerSharedPregnancyInterval,
   PartnerSharedProfileRecord,
   PartnerSharedProjectionPayload,
   PartnerSharedReadState,
@@ -186,12 +185,14 @@ export function buildPartnerSharedProjectionPayload(
     sharedProfile.lastPeriodStart = input.profile.lastPeriodStart;
     payload.dayLogs = sharedDayLogs;
     payload.symptomRecords = sharedSymptomRecords;
-    const pregnancyIntervals = pickEndedPregnancyIntervals(
+    const excludedCycleStarts = pickExcludedCycleStarts(
+      buildProjectionProfile(sharedProfile),
+      sharedDayLogs,
+      ownerNow,
       options.pregnancySpans ?? [],
-      formatLocalDate(atLocalDay(ownerNow)),
     );
-    if (pregnancyIntervals.length > 0) {
-      payload.pregnancyIntervals = pregnancyIntervals;
+    if (excludedCycleStarts.length > 0) {
+      payload.excludedCycleStarts = excludedCycleStarts;
     }
     return payload;
   }
@@ -215,43 +216,44 @@ export function buildPartnerSharedProjectionPayload(
   return payload;
 }
 
-// A span that reaches the owner's today is a pregnancy still running (or one
-// ended today); listing it would tell the partner what the redacted
-// pregnancyTest and the forced facts-only shape keep from them.
-function pickEndedPregnancyIntervals(
+// The partner learns only which of the cycle starts it already holds open an
+// excluded interval, never a pregnancy record's own dates. A span reaching the
+// owner's today is a pregnancy still running (or one ended today); excluding
+// by it would tell the partner what the redacted pregnancyTest and the forced
+// facts-only shape keep from them.
+function pickExcludedCycleStarts(
+  sharedProfile: ProfileRecord,
+  sharedDayLogs: DayLogRecord[],
+  ownerNow: Date,
   spans: readonly PregnancySpan[],
-  ownerToday: string,
-): PartnerSharedPregnancyInterval[] {
-  return spans
-    .filter((span) => span.end < ownerToday)
-    .map((span) => ({ start: span.start, end: span.end }));
+): string[] {
+  const ownerToday = formatLocalDate(atLocalDay(ownerNow));
+  const endedSpans = spans.filter((span) => span.end < ownerToday);
+  if (endedSpans.length === 0) {
+    return [];
+  }
+  const kept = new Set(
+    buildCycleHistorySummary(sharedProfile, sharedDayLogs, ownerNow, endedSpans)
+      .completedCycles.map((cycle) => cycle.startDate),
+  );
+  return buildCycleHistorySummary(sharedProfile, sharedDayLogs, ownerNow)
+    .completedCycles.map((cycle) => cycle.startDate)
+    .filter((startDate) => !kept.has(startDate));
 }
 
 const LOCAL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-function readSharedPregnancyIntervals(
-  payload: PartnerSharedProjectionPayload,
-): PregnancySpan[] {
-  if (payload.accessLevel !== "full" || !Array.isArray(payload.pregnancyIntervals)) {
+// Each shipped start becomes a one-day span, which drops exactly the
+// completed cycle opening on that day (see buildCompletedCycleSummaries).
+function readExcludedCycleSpans(payload: PartnerSharedProjectionPayload): PregnancySpan[] {
+  if (payload.accessLevel !== "full" || !Array.isArray(payload.excludedCycleStarts)) {
     return [];
   }
-  const spans: PregnancySpan[] = [];
-  for (const interval of payload.pregnancyIntervals as unknown[]) {
-    if (typeof interval !== "object" || interval === null) {
-      continue;
-    }
-    const { start, end } = interval as { start?: unknown; end?: unknown };
-    if (
-      typeof start === "string" &&
-      typeof end === "string" &&
-      LOCAL_DATE_PATTERN.test(start) &&
-      LOCAL_DATE_PATTERN.test(end) &&
-      start <= end
-    ) {
-      spans.push({ start, end });
-    }
-  }
-  return spans;
+  return (payload.excludedCycleStarts as unknown[])
+    .filter(
+      (date): date is string => typeof date === "string" && LOCAL_DATE_PATTERN.test(date),
+    )
+    .map((date) => ({ start: date, end: date }));
 }
 
 function buildSummarySnapshot(
@@ -416,7 +418,7 @@ export function buildPartnerSharedReadState(
     profile,
     payload.dayLogs,
     now,
-    readSharedPregnancyIntervals(payload),
+    readExcludedCycleSpans(payload),
   );
 
   return {
