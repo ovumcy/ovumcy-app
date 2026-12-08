@@ -96,6 +96,33 @@ describe("DayLogEditorCard out-of-range input", () => {
     expect(latest.bbt).toBe(37);
   });
 
+  it("drops a pending range message when the day changes", async () => {
+    const viewData = buildDayLogEditorViewData(
+      { ...createDefaultProfileRecord(), trackBBT: true },
+      "2026-05-31",
+      createDefaultSymptomRecords(),
+    );
+    const card = (date: string) => (
+      <DayLogEditorCard
+        entryExists
+        isSaving={false}
+        record={{ ...createEmptyDayLogRecord(date), bbt: 36.5 }}
+        statusMessage=""
+        viewData={viewData}
+        onPatch={jest.fn()}
+        onSave={jest.fn()}
+      />
+    );
+    const { rerender } = await render(card("2026-05-31"));
+
+    await fireEvent.changeText(bbtInput(), "45");
+    expect(screen.getByTestId("day-log-bbt-range-error")).toBeTruthy();
+
+    await rerender(card("2026-06-01"));
+    expect(screen.queryByTestId("day-log-bbt-range-error")).toBeNull();
+    expect(bbtInput().props.value).toBe("36.50");
+  });
+
   it("still clears the reading and its details when the field is emptied", async () => {
     let latest = createEmptyDayLogRecord("2026-05-31");
     await render(<RangeHarness initial={storedReading} onRecord={(r) => (latest = r)} />);
