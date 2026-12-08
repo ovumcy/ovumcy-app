@@ -33,8 +33,36 @@ export function LabeledSliderField({
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
 
+  const nudge = (delta: number) => {
+    const next = Math.min(maximumValue, Math.max(minimumValue, value + delta));
+    if (next !== value) {
+      onValueChange(next);
+    }
+  };
+  // The web slider renders a bare role=slider with no keyboard handling, so
+  // arrow keys, Home and End are handled on the wrapper (key events bubble
+  // from the focused slider).
+  const handleKeyDown = (event: {
+    nativeEvent: { key: string };
+    preventDefault?: () => void;
+  }) => {
+    const key = event.nativeEvent.key;
+    if (key === "ArrowRight" || key === "ArrowUp") {
+      nudge(1);
+    } else if (key === "ArrowLeft" || key === "ArrowDown") {
+      nudge(-1);
+    } else if (key === "Home") {
+      nudge(minimumValue - value);
+    } else if (key === "End") {
+      nudge(maximumValue - value);
+    } else {
+      return;
+    }
+    event.preventDefault?.();
+  };
+
   return (
-    <View style={styles.group}>
+    <View onKeyDown={handleKeyDown} style={styles.group}>
       <View style={styles.row}>
         <Text style={[styles.label, compact ? styles.labelCompact : null]}>
           {label}
@@ -49,7 +77,23 @@ export function LabeledSliderField({
         </Text>
       </View>
       <Slider
+        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         accessibilityLabel={label}
+        accessibilityValue={{
+          max: maximumValue,
+          min: minimumValue,
+          now: value,
+        }}
+        aria-valuemax={maximumValue}
+        aria-valuemin={minimumValue}
+        aria-valuenow={value}
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === "increment") {
+            nudge(1);
+          } else if (event.nativeEvent.actionName === "decrement") {
+            nudge(-1);
+          }
+        }}
         maximumTrackTintColor={colors.accentSecondary}
         maximumValue={maximumValue}
         minimumTrackTintColor={colors.accent}
