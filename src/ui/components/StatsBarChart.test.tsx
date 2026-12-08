@@ -8,7 +8,7 @@ function renderChart(numberLocale?: string, bracketed = false) {
     <AppPreferencesTestProvider>
       <StatsBarChart
         emptyLabel="empty"
-        numberLocale={numberLocale}
+        {...(numberLocale ? { numberLocale } : {})}
         points={[{ key: "a", label: "D1", value: 36.3, bracketed }]}
         scaleMode="range"
         valueDecimals={2}
