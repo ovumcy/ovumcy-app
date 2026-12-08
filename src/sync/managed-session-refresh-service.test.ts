@@ -390,6 +390,43 @@ describe("a refresh in flight while the stored record changes", () => {
     expect(stored?.managedAuthSessionToken).toBe("access-2");
   });
 
+  it.each([
+    ["renewed", { ok: true as const }],
+    ["refused", { ok: false as const, errorCode: "unauthorized" as const }],
+  ])(
+    "writes nothing back when a wipe lands while the %s refresh re-reads the record",
+    async (_label, answer) => {
+      const secretStore = createSyncSecretStoreMock();
+      await secretStore.writeSyncSecrets(createSecrets({ managedAuthSessionExpiresAt: DUE }));
+      const read = secretStore.readSyncSecrets.bind(secretStore);
+      const clear = secretStore.clearSyncSecrets.bind(secretStore);
+      let armed = false;
+      jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+        const record = await read();
+        if (armed) {
+          armed = false;
+          endManagedSessionRefresh();
+          await clear();
+        }
+        return record;
+      });
+      const okResult = okRefresh("access-2", "refresh-2");
+      const refreshSession = jest.fn(async () => {
+        armed = true;
+        return answer.ok ? okResult() : answer;
+      });
+
+      const result = await ensureFreshManagedSession(
+        secretStore,
+        NOW,
+        createRefreshingClient(refreshSession as never),
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "session_expired" });
+      await expect(read()).resolves.toBeNull();
+    },
+  );
+
   it("writes nothing when the managed session was cleared meanwhile", async () => {
     const cleared = async (store: Store) => {
       const current = await store.readSyncSecrets();
