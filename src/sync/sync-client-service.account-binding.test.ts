@@ -11,6 +11,7 @@ import {
 } from "./account-change-recovery-phrase";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { SyncAPIClient } from "./sync-api-client";
+import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
 import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
@@ -685,5 +686,87 @@ describe("a key replacement waits for the account-change confirm", () => {
     });
     expect(managed.upgradeGuestAccount).not.toHaveBeenCalled();
     expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
+  });
+});
+
+describe("a wipe during the key-replacement prompt", () => {
+  const wipingYes = () => ({
+    confirmAccountKeyReplacement: jest.fn(async () => {
+      advanceSyncWipeEpoch();
+      return true;
+    }),
+  });
+
+  it("sends no device attach after a self-hosted login", async () => {
+    const community = communityClient("account-b");
+    const result = await connectSyncAccount(
+      createLocalAppStorageMock(),
+      preparedSecretStore(),
+      floorFrom("account-a", "self_hosted"),
+      CREDENTIALS,
+      "login",
+      NOW,
+      jest.fn().mockReturnValue(community),
+      jest.fn(),
+      wipingYes(),
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(community.attachDevice).not.toHaveBeenCalled();
+  });
+
+  it("sends no register", async () => {
+    const managed = { register: jest.fn() } as unknown as ManagedCloudAPIClient;
+    const result = await connectSyncAccount(
+      createLocalAppStorageMock(),
+      preparedSecretStore(),
+      floorFrom("account-a", "managed"),
+      { login: "", password: CREDENTIALS.password },
+      "register",
+      NOW,
+      jest.fn(),
+      jest.fn().mockReturnValue(managed),
+      wipingYes(),
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(managed.register).not.toHaveBeenCalled();
+  });
+
+  it("sends no device attach after a self-hosted TOTP finalize", async () => {
+    const community = communityClient("account-b");
+    const result = await finalizeSyncSessionAfterTOTP(
+      createLocalAppStorageMock(),
+      preparedSecretStore(),
+      floorFrom("account-a", "self_hosted"),
+      { sessionToken: "after-totp", accountID: "account-b" },
+      jest.fn().mockReturnValue(community),
+      jest.fn(),
+      NOW,
+      wipingYes(),
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(community.attachDevice).not.toHaveBeenCalled();
+  });
+
+  it("sends no guest upgrade", async () => {
+    const managed = { upgradeGuestAccount: jest.fn() } as unknown as ManagedCloudAPIClient;
+    const result = await upgradeGuestPartnerAccount(
+      createLocalAppStorageMock(),
+      createSyncSecretStoreMock({
+        ...createSyncSecretsRecord("Pixel 7", NOW).record,
+        managedAuthSessionToken: "guest-session",
+      }),
+      floorFrom("account-a", "managed"),
+      { password: CREDENTIALS.password },
+      () => managed,
+      NOW,
+      wipingYes(),
+    );
+
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.errorCode).toBe("unauthorized");
+    expect(managed.upgradeGuestAccount).not.toHaveBeenCalled();
   });
 });

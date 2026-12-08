@@ -495,6 +495,10 @@ export async function connectSyncAccount(
   ) {
     return { ok: false, errorCode: "account_key_replacement_declined" };
   }
+  // A wipe during the prompt ends the sign-in before the server hears more.
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
   const confirmKeyReplacement = async (keyed: AccountKeyedSecrets): Promise<boolean> =>
     keyed.recoveryPhrase === null ||
     replacementConfirmed ||
@@ -649,6 +653,9 @@ export async function connectSyncAccount(
   const keyed = keySecretsForAccount(secrets, preferences, authResult.auth.accountID, now);
   if (!(await confirmKeyReplacement(keyed))) {
     return failAfterRegister("account_key_replacement_declined");
+  }
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return failAfterRegister("sync_not_prepared");
   }
   const attachDeviceResult = await client.attachDevice(authResult.auth.sessionToken, {
     deviceID: keyed.secrets.device.deviceID,
@@ -862,6 +869,9 @@ export async function finalizeSyncSessionAfterTOTP(
     !(await isAccountKeyReplacementConfirmed(accountKeyReplacementGuard))
   ) {
     return { ok: false, errorCode: "account_key_replacement_declined" };
+  }
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return { ok: false, errorCode: "sync_not_prepared" };
   }
   const attachDeviceResult = await client.attachDevice(input.sessionToken, {
     deviceID: keyed.secrets.device.deviceID,
@@ -1120,6 +1130,9 @@ export async function upgradeGuestPartnerAccount(
     !(await isAccountKeyReplacementConfirmed(accountKeyReplacementGuard))
   ) {
     return { ok: false, errorCode: "account_key_replacement_declined", preferences };
+  }
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return { ok: false, errorCode: "unauthorized", preferences };
   }
 
   const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
