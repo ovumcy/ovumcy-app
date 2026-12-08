@@ -386,6 +386,7 @@ export type SettingsViewData = {
       recoveryKeyRotationConflict: string;
       blobNotFound: string;
       recoveryKeyReplacedOnServer: string;
+      rekeyServerUnsupported: string;
       remoteBackupChanged: string;
       invalidPayload: string;
       networkFailed: string;
@@ -1008,6 +1009,7 @@ export function buildSettingsViewData(
         blobNotFound: settingsCopy.account.errors.blobNotFound,
         recoveryKeyReplacedOnServer:
           settingsCopy.account.errors.recoveryKeyReplacedOnServer,
+        rekeyServerUnsupported: settingsCopy.account.errors.rekeyServerUnsupported,
         remoteBackupChanged: settingsCopy.account.errors.remoteBackupChanged,
         invalidPayload: settingsCopy.account.errors.invalidPayload,
         networkFailed: settingsCopy.account.errors.networkFailed,

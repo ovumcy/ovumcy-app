@@ -604,6 +604,8 @@ export function resolveBackupSyncErrorMessage(
     // Self-hosted only; the managed text speaks of a phrase change.
     case "recovery_key_changed_elsewhere":
       return viewData.errors.recoveryKeyReplacedOnServer;
+    case "rekey_server_unsupported":
+      return viewData.errors.rekeyServerUnsupported;
     case "rate_limited":
       return viewData.errors.rateLimited;
     case "invalid_payload":
