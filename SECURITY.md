@@ -143,10 +143,13 @@ follows from that:
 - **Export and import artifact cleanup.** Generated export files (cycle
   CSV/JSON/PDF and the private recovery-phrase export) are swept from the cache
   directory so they do not linger after sharing. The JSON-import flow's picked
-  backup file — a cache copy created by the document picker — is deleted after
-  the read attempt whether it succeeds or fails, and the picker's cache
+  backup file — on iOS a cache copy created by the document picker — is deleted
+  after the read attempt whether it succeeds or fails, and the picker's cache
   subdirectory is included in the boot sweep so a mid-import process kill
-  cannot leave a health-data backup behind.
+  cannot leave a health-data backup behind. On Android the picked file is read
+  in place, with no cache copy, and is never deleted. The read is bounded: at
+  most one byte past the 10 MiB import cap is read before an oversized file is
+  refused, whatever size its provider reports.
 - **CSV formula-injection neutralization.** Free-text that begins with a
   spreadsheet formula trigger (`=`, `+`, `-`, `@`) is prefixed so exported CSVs
   cannot execute on open, and any cell containing a comma, semicolon, quote, CR
@@ -692,7 +695,7 @@ items) are intentionally excluded — they are reviewed by humans, not by
 | The launch tasks run the stale-artifact sweep on every boot, also when the cycle-start repoint hangs past its timeout, and a failed sweep does not stop the reminder rebuild | `sweeps stale export artifacts and rebuilds the reminder schedule once`, `settles the profile gate, sweeps and rebuilds when the repoint hangs past the timeout`, `still rebuilds the schedule when the artifact sweep fails` in [src/services/app-launch-tasks.test.ts](src/services/app-launch-tasks.test.ts) |
 | Stale Ovumcy export artifacts (cycle and private recovery exports) are removed from the cache; unrelated files are left alone | `removes files whose name matches an Ovumcy export prefix` in [src/services/export-artifact-cleanup.native.test.ts](src/services/export-artifact-cleanup.native.test.ts) |
 | The sweep is resilient: it ignores directory-like entries, returns silently when the cache is absent, and survives a per-file delete failure | `skips entries that lack a delete method (directory-like)`, `returns silently when the cache directory does not exist yet`, `swallows per-file delete failures so a single locked file does not abort the sweep` in [src/services/export-artifact-cleanup.native.test.ts](src/services/export-artifact-cleanup.native.test.ts) |
-| The JSON-import picker's cache copy is deleted after the read attempt — on success, on read failure, and on an oversized file rejected before reading | `returns the file content and deletes the cache copy after a successful read`, `deletes the cache copy even when reading the file fails`, `rejects an oversized file before reading it and still deletes the cache copy` in [src/services/import-file-picker.native.test.ts](src/services/import-file-picker.native.test.ts) |
+| The JSON-import picker's cache copy is deleted after the read attempt — on success, on read failure, and on an oversized file rejected before reading — an Android file read in place is never deleted, and an oversized file is refused after a read bounded at one byte past the cap | `returns the file content and deletes the cache copy after a successful read`, `deletes the cache copy and closes the handle even when reading fails`, `rejects a file the provider reports oversized without opening it, still deleting the copy`, `reads the picked file in place on Android and never deletes it`, `stops reading one byte past the cap when the provider reports no size` in [src/services/import-file-picker.native.test.ts](src/services/import-file-picker.native.test.ts) |
 | The boot sweep also removes the document picker's cache subdirectory (orphaned import copies), without aborting the export sweep on failure | `removes the document-picker cache directory left behind by a killed import`, `leaves the picker directory alone when it does not exist`, `still sweeps export files when the picker-directory delete fails` in [src/services/export-artifact-cleanup.native.test.ts](src/services/export-artifact-cleanup.native.test.ts) |
 
 ### Data-sharing consent before health data leaves the device
