@@ -7,6 +7,7 @@ import {
   type ColorValue,
   type OpaqueColorValue,
   Platform,
+  Text,
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,8 +23,12 @@ import type { SyncSecretStore } from "../../security/sync-secret-store";
 import type { LocalAppStorage } from "../../storage/local/storage-contract";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "../../sync/app-partner-share-service";
 import { syncSecretStore as defaultSyncSecretStore } from "../../sync/app-sync-service";
-import { resolveTabBarContentHeight } from "../layout/tab-bar-metrics";
+import {
+  resolveTabBarContentHeight,
+  TAB_BAR_LABEL_LINE_HEIGHT,
+} from "../layout/tab-bar-metrics";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
+import { fontScale } from "../theme/tokens";
 import { GuardedTabBarButton } from "./GuardedTabBarButton";
 import { TabLeaveGuardProvider } from "./TabLeaveGuardContext";
 
@@ -161,11 +166,27 @@ export function ProtectedTabsLayout({
             paddingHorizontal: 4,
             paddingVertical: 2,
           },
-          tabBarLabelStyle: {
-            fontSize: 11,
-            fontWeight: "700",
-            lineHeight: 13,
-          },
+          // The band only grows to `fontScale.dense`, so the label stops
+          // scaling there and shrinks to fit instead of truncating ("Calend…")
+          // or spilling past the band into the gesture bar.
+          tabBarLabel: ({ children, color }) => (
+            <Text
+              adjustsFontSizeToFit
+              allowFontScaling
+              maxFontSizeMultiplier={fontScale.dense}
+              minimumFontScale={0.75}
+              numberOfLines={1}
+              style={{
+                color,
+                fontSize: 11,
+                fontWeight: "700",
+                lineHeight: TAB_BAR_LABEL_LINE_HEIGHT,
+                textAlign: "center",
+              }}
+            >
+              {children}
+            </Text>
+          ),
           tabBarStyle: {
             backgroundColor: colors.headerBg,
             borderColor: colors.headerBorder,

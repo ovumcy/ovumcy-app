@@ -24,7 +24,15 @@ jest.mock("expo-router", () => {
     screenOptions,
   }: {
     children?: React.ReactNode;
-    screenOptions?: { tabBarStyle?: { height?: number; flexShrink?: number } };
+    screenOptions?: {
+      tabBarStyle?: { height?: number; flexShrink?: number };
+      tabBarLabel?: (props: {
+        children: string;
+        color: string;
+        focused: boolean;
+        position: string;
+      }) => React.ReactNode;
+    };
   }) {
     return mockReact.createElement(
       mockView,
@@ -35,6 +43,12 @@ jest.mock("expo-router", () => {
         accessibilityValue: { now: screenOptions?.tabBarStyle?.height ?? 0 },
         accessibilityHint: String(screenOptions?.tabBarStyle?.flexShrink),
       },
+      screenOptions?.tabBarLabel?.({
+        children: "Sample label",
+        color: "#000",
+        focused: false,
+        position: "below-icon",
+      }),
       children,
     );
   }
@@ -104,6 +118,16 @@ describe("ProtectedTabsLayout", () => {
     const tabs = await screen.findByTestId("protected-tabs");
 
     expect(tabs.props.accessibilityHint).toBe("0");
+  });
+
+  it("caps the tab label's font scale at the band's ceiling and shrinks instead of truncating", async () => {
+    await render(<ProtectedTabsLayout storage={createStorageMock(true)} />);
+
+    const label = await screen.findByText("Sample label");
+
+    expect(label.props.maxFontSizeMultiplier).toBe(1.3);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+    expect(label.props.numberOfLines).toBe(1);
   });
 
   it("labels each tab with its title for screen readers (no leading separator)", async () => {
