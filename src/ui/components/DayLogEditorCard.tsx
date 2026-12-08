@@ -10,6 +10,12 @@ import {
 import type { DayLogRecord } from "../../models/day-log";
 import type { DayLogEditorViewData } from "../../services/day-log-editor-service";
 import { formatBBTTime, parseTypedBBTTime } from "../../services/bbt-measurement-details";
+import {
+  normalizeDayBBT,
+  normalizeDayBpDiastolic,
+  normalizeDayBpSystolic,
+  normalizeDayWeightKg,
+} from "../../services/day-log-policy";
 import { resolveDayMucusPair } from "../../services/day-mucus-policy";
 import {
   formatTemperatureValue,
@@ -122,14 +128,31 @@ export function DayLogEditorCard({
     setBbtText(formatTemperatureValue(record.bbt, temperatureUnit));
   }
 
+  // An out-of-range (or half-typed) value is shown as an error and never
+  // patched: autosave runs per keystroke, and a patch of such a value would
+  // make sanitize store no reading, erasing the saved one and its details.
+  // Only an emptied field clears the reading.
+  const [bbtRangeError, setBbtRangeError] = useState(false);
+  if (bbtRangeError && nextBbtKey !== bbtKey) {
+    setBbtRangeError(false);
+  }
+
   function handleBbtChange(value: string) {
     const sanitized = sanitizeBbtInput(value);
     setBbtText(sanitized);
-    const displayValue = Number(sanitized);
-    const celsius =
-      Number.isFinite(displayValue) && displayValue > 0
-        ? roundTemperature(unitToCelsius(displayValue, temperatureUnit))
-        : 0;
+    if (sanitized === "") {
+      setBbtRangeError(false);
+      onPatch({ bbt: 0 });
+      return;
+    }
+    const celsius = roundTemperature(
+      unitToCelsius(Number(sanitized), temperatureUnit),
+    );
+    if (!(normalizeDayBBT(celsius) > 0)) {
+      setBbtRangeError(true);
+      return;
+    }
+    setBbtRangeError(false);
     onPatch({ bbt: celsius });
   }
 
@@ -170,32 +193,72 @@ export function DayLogEditorCard({
   const [diastolicText, setDiastolicText] = useState(() =>
     formatOptionalInteger(record.bpDiastolic),
   );
+  const [weightRangeError, setWeightRangeError] = useState(false);
+  const [systolicRangeError, setSystolicRangeError] = useState(false);
+  const [diastolicRangeError, setDiastolicRangeError] = useState(false);
   if (record.date !== metricsKey) {
     setMetricsKey(record.date);
     setWeightText(formatOptionalDecimal(record.weightKg));
     setSystolicText(formatOptionalInteger(record.bpSystolic));
     setDiastolicText(formatOptionalInteger(record.bpDiastolic));
+    setWeightRangeError(false);
+    setSystolicRangeError(false);
+    setDiastolicRangeError(false);
+  }
+
+  // Same contract as the BBT field: empty clears (0 maps to an absent key),
+  // an out-of-range value shows an error and leaves the stored value alone.
+  function applyMetricInput(
+    sanitized: string,
+    isInRange: (parsed: number) => boolean,
+    setError: (hasError: boolean) => void,
+    patchKey: "weightKg" | "bpSystolic" | "bpDiastolic",
+  ) {
+    if (sanitized === "") {
+      setError(false);
+      onPatch({ [patchKey]: 0 });
+      return;
+    }
+    const parsed = Number(sanitized);
+    if (!Number.isFinite(parsed) || !isInRange(parsed)) {
+      setError(true);
+      return;
+    }
+    setError(false);
+    onPatch({ [patchKey]: parsed });
   }
 
   function handleWeightChange(value: string) {
     const sanitized = sanitizeWeightInput(value);
     setWeightText(sanitized);
-    const parsed = Number(sanitized);
-    onPatch({ weightKg: Number.isFinite(parsed) && parsed > 0 ? parsed : 0 });
+    applyMetricInput(
+      sanitized,
+      (parsed) => normalizeDayWeightKg(parsed) !== undefined,
+      setWeightRangeError,
+      "weightKg",
+    );
   }
 
   function handleSystolicChange(value: string) {
     const sanitized = sanitizeBpInput(value);
     setSystolicText(sanitized);
-    const parsed = Number(sanitized);
-    onPatch({ bpSystolic: Number.isFinite(parsed) && parsed > 0 ? parsed : 0 });
+    applyMetricInput(
+      sanitized,
+      (parsed) => normalizeDayBpSystolic(parsed) !== undefined,
+      setSystolicRangeError,
+      "bpSystolic",
+    );
   }
 
   function handleDiastolicChange(value: string) {
     const sanitized = sanitizeBpInput(value);
     setDiastolicText(sanitized);
-    const parsed = Number(sanitized);
-    onPatch({ bpDiastolic: Number.isFinite(parsed) && parsed > 0 ? parsed : 0 });
+    applyMetricInput(
+      sanitized,
+      (parsed) => normalizeDayBpDiastolic(parsed) !== undefined,
+      setDiastolicRangeError,
+      "bpDiastolic",
+    );
   }
 
   function handleSectionLayout(key: DayLogEditorSectionKey) {
@@ -221,13 +284,23 @@ export function DayLogEditorCard({
         accessibilityLabel={viewData.labels.bbt}
         inputMode="decimal"
         maxLength={6}
-        onBlur={() => setBbtText(formatTemperatureValue(record.bbt, temperatureUnit))}
+        onBlur={() => {
+          setBbtText(formatTemperatureValue(record.bbt, temperatureUnit));
+          setBbtRangeError(false);
+        }}
         onChangeText={handleBbtChange}
         placeholder="0.00"
         style={styles.input}
         testID="day-log-bbt-input"
         value={bbtText}
       />
+      {bbtRangeError ? (
+        <StatusBanner
+          message={viewData.labels.bbtRangeError}
+          testID="day-log-bbt-range-error"
+          tone="error"
+        />
+      ) : null}
       {/* The owner's exclusion is kept only beside a reading (sanitize drops
           it otherwise), so the toggle waits for one; clearing the reading
           clears it. */}
@@ -514,7 +587,10 @@ export function DayLogEditorCard({
               <AppTextInput
                 inputMode="decimal"
                 maxLength={6}
-                onBlur={() => setWeightText(formatOptionalDecimal(record.weightKg))}
+                onBlur={() => {
+                  setWeightText(formatOptionalDecimal(record.weightKg));
+                  setWeightRangeError(false);
+                }}
                 onChangeText={handleWeightChange}
                 placeholder="0.00"
                 style={[styles.input, styles.metricInput]}
@@ -523,6 +599,13 @@ export function DayLogEditorCard({
               />
               <Text style={styles.metricUnit}>{viewData.labels.weightUnit}</Text>
             </View>
+            {weightRangeError ? (
+              <StatusBanner
+                message={viewData.labels.weightRangeError}
+                testID="day-log-weight-range-error"
+                tone="error"
+              />
+            ) : null}
           </View>
 
           <View style={styles.metricGroup}>
@@ -533,7 +616,10 @@ export function DayLogEditorCard({
                 inputMode="numeric"
                 keyboardType="number-pad"
                 maxLength={3}
-                onBlur={() => setSystolicText(formatOptionalInteger(record.bpSystolic))}
+                onBlur={() => {
+                  setSystolicText(formatOptionalInteger(record.bpSystolic));
+                  setSystolicRangeError(false);
+                }}
                 onChangeText={handleSystolicChange}
                 placeholder={viewData.labels.bloodPressureSystolicPlaceholder}
                 style={[styles.input, styles.metricInput]}
@@ -545,7 +631,10 @@ export function DayLogEditorCard({
                 inputMode="numeric"
                 keyboardType="number-pad"
                 maxLength={3}
-                onBlur={() => setDiastolicText(formatOptionalInteger(record.bpDiastolic))}
+                onBlur={() => {
+                  setDiastolicText(formatOptionalInteger(record.bpDiastolic));
+                  setDiastolicRangeError(false);
+                }}
                 onChangeText={handleDiastolicChange}
                 placeholder={viewData.labels.bloodPressureDiastolicPlaceholder}
                 style={[styles.input, styles.metricInput]}
@@ -554,6 +643,13 @@ export function DayLogEditorCard({
               />
               <Text style={styles.metricUnit}>{viewData.labels.bloodPressureUnit}</Text>
             </View>
+            {systolicRangeError || diastolicRangeError ? (
+              <StatusBanner
+                message={viewData.labels.bloodPressureRangeError}
+                testID="day-log-bp-range-error"
+                tone="error"
+              />
+            ) : null}
           </View>
         </View>
       ) : null}

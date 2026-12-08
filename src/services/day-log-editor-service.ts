@@ -20,8 +20,17 @@ import {
   buildDayLogVisibility,
   type DayLogVisibilityOptions,
   capDayLogNotes,
+  MAX_DAY_BBT_CELSIUS,
+  MAX_DAY_BP_DIASTOLIC,
+  MAX_DAY_BP_SYSTOLIC,
+  MAX_DAY_WEIGHT_KG,
+  MIN_DAY_BBT_CELSIUS,
+  MIN_DAY_BP_DIASTOLIC,
+  MIN_DAY_BP_SYSTOLIC,
+  MIN_DAY_WEIGHT_KG,
   sanitizeDayLogRecord,
 } from "./day-log-policy";
+import { celsiusToUnit } from "./temperature-policy";
 import { applyDayMucusPatch } from "./day-mucus-policy";
 import {
   appendAutoFilledPeriodDays,
@@ -64,6 +73,9 @@ export type DayLogEditorViewData = {
     pregnancyTestHint: string;
     bbt: string;
     bbtHint: string;
+    bbtRangeError: string;
+    weightRangeError: string;
+    bloodPressureRangeError: string;
     bbtExcluded: string;
     bbtTime: string;
     bbtTimeHint: string;
@@ -345,6 +357,18 @@ export function buildDayLogEditorViewData(
       pregnancyTestHint: dayLogCopy.pregnancyTestHint,
       bbt: dayLogCopy.bbt,
       bbtHint: `${dayLogCopy.bbtHint} ${profile.temperatureUnit === "f" ? "°F" : "°C"}.`,
+      bbtRangeError: dayLogCopy.bbtRangeError
+        .replace("{min}", celsiusToUnit(MIN_DAY_BBT_CELSIUS, profile.temperatureUnit).toFixed(1))
+        .replace("{max}", celsiusToUnit(MAX_DAY_BBT_CELSIUS, profile.temperatureUnit).toFixed(1))
+        .replace("{unit}", profile.temperatureUnit === "f" ? "°F" : "°C"),
+      weightRangeError: dayLogCopy.weightRangeError
+        .replace("{min}", String(MIN_DAY_WEIGHT_KG))
+        .replace("{max}", String(MAX_DAY_WEIGHT_KG)),
+      bloodPressureRangeError: dayLogCopy.bloodPressureRangeError
+        .replace("{sysMin}", String(MIN_DAY_BP_SYSTOLIC))
+        .replace("{sysMax}", String(MAX_DAY_BP_SYSTOLIC))
+        .replace("{diaMin}", String(MIN_DAY_BP_DIASTOLIC))
+        .replace("{diaMax}", String(MAX_DAY_BP_DIASTOLIC)),
       bbtExcluded: dayLogCopy.bbtExcluded,
       bbtTime: dayLogCopy.bbtTime,
       bbtTimeHint: dayLogCopy.bbtTimeHint,

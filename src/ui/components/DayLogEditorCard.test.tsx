@@ -552,7 +552,8 @@ describe("DayLogEditorCard field interactions", () => {
 
     await fireEvent.changeText(input, "9");
     expect(input.props.value).toBe("9");
-    expect(onPatch).toHaveBeenLastCalledWith({ bbt: 9 });
+    // Out of range: shown as typed, never patched over the stored reading.
+    expect(onPatch).not.toHaveBeenCalled();
 
     await fireEvent(input, "blur");
     expect(input.props.value).toBe("36.50");

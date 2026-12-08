@@ -26,6 +26,11 @@ const dayLogCopyEn = {
     "Optional home pregnancy test result. A positive result pauses cycle predictions.",
   bbt: "BBT",
   bbtHint: "Enter a basal body temperature reading for today.",
+  bbtRangeError:
+    "Enter a temperature between {min} and {max} {unit}. The saved reading is kept.",
+  weightRangeError: "Enter a weight between {min} and {max} kg. The saved weight is kept.",
+  bloodPressureRangeError:
+    "Systolic must be {sysMin}-{sysMax} and diastolic {diaMin}-{diaMax} mmHg. The saved reading is kept.",
   bbtExcluded: "Leave this reading out of the temperature-shift check",
   bbtTime: "Measured at",
   bbtTimeHint: "Enter the measurement time as HH:MM.",
@@ -152,6 +157,12 @@ const dayLogCopyDe: DayLogCopy = {
     "Optionales Ergebnis eines Heimtests. Bei positivem Ergebnis pausieren die Zyklusvorhersagen.",
   bbt: "BBT",
   bbtHint: "Tragen Sie für heute einen Basaltemperaturwert ein.",
+  bbtRangeError:
+    "Geben Sie eine Temperatur zwischen {min} und {max} {unit} ein. Der gespeicherte Wert bleibt erhalten.",
+  weightRangeError:
+    "Geben Sie ein Gewicht zwischen {min} und {max} kg ein. Der gespeicherte Wert bleibt erhalten.",
+  bloodPressureRangeError:
+    "Systolisch muss {sysMin}-{sysMax} und diastolisch {diaMin}-{diaMax} mmHg betragen. Der gespeicherte Wert bleibt erhalten.",
   bbtExcluded: "Diesen Wert bei der Prüfung auf einen Temperaturanstieg nicht berücksichtigen",
   bbtTime: "Gemessen um",
   bbtTimeHint: "Geben Sie die Messzeit als HH:MM ein.",
@@ -278,6 +289,12 @@ const dayLogCopyFr: DayLogCopy = {
     "Résultat optionnel d'un test à domicile. Un résultat positif met en pause les prédictions de cycle.",
   bbt: "TB",
   bbtHint: "Saisissez une température basale pour aujourd'hui.",
+  bbtRangeError:
+    "Saisissez une température entre {min} et {max} {unit}. La valeur enregistrée est conservée.",
+  weightRangeError:
+    "Saisissez un poids entre {min} et {max} kg. La valeur enregistrée est conservée.",
+  bloodPressureRangeError:
+    "La systolique doit être de {sysMin} à {sysMax} et la diastolique de {diaMin} à {diaMax} mmHg. La valeur enregistrée est conservée.",
   bbtExcluded: "Ne pas prendre en compte cette mesure pour détecter une hausse de température",
   bbtTime: "Mesurée à",
   bbtTimeHint: "Saisissez l’heure de la mesure au format HH:MM.",
@@ -406,6 +423,12 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
       "Необязательный результат домашнего теста. При положительном результате прогнозы цикла приостанавливаются.",
     bbt: "БТТ",
     bbtHint: "Введите сегодняшнее значение базальной температуры тела.",
+    bbtRangeError:
+      "Введите температуру от {min} до {max} {unit}. Сохранённое значение не изменится.",
+    weightRangeError:
+      "Введите вес от {min} до {max} кг. Сохранённое значение не изменится.",
+    bloodPressureRangeError:
+      "Систолическое должно быть {sysMin}-{sysMax}, диастолическое {diaMin}-{diaMax} мм рт. ст. Сохранённое значение не изменится.",
     bbtExcluded: "Не учитывать это показание при поиске температурного сдвига",
     bbtTime: "Время измерения",
     bbtTimeHint: "Укажите время измерения в формате ЧЧ:ММ.",
@@ -531,6 +554,12 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
       "Resultado opcional de un test casero. Un resultado positivo pausa las predicciones del ciclo.",
     bbt: "TBC",
     bbtHint: "Introduce una lectura de temperatura basal para hoy.",
+    bbtRangeError:
+      "Introduce una temperatura entre {min} y {max} {unit}. Se mantiene la lectura guardada.",
+    weightRangeError:
+      "Introduce un peso entre {min} y {max} kg. Se mantiene el valor guardado.",
+    bloodPressureRangeError:
+      "La sistólica debe estar entre {sysMin} y {sysMax} y la diastólica entre {diaMin} y {diaMax} mmHg. Se mantiene el valor guardado.",
     bbtExcluded: "No tener en cuenta esta medición para detectar una subida de temperatura",
     bbtTime: "Medida a las",
     bbtTimeHint: "Introduce la hora de la medición como HH:MM.",
@@ -656,6 +685,12 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
       "Risultato facoltativo di un test di gravidanza casalingo. Un risultato positivo sospende le previsioni del ciclo.",
     bbt: "BBT",
     bbtHint: "Inserisci una rilevazione della temperatura basale per oggi.",
+    bbtRangeError:
+      "Inserisci una temperatura tra {min} e {max} {unit}. Il valore salvato resta invariato.",
+    weightRangeError:
+      "Inserisci un peso tra {min} e {max} kg. Il valore salvato resta invariato.",
+    bloodPressureRangeError:
+      "La sistolica deve essere tra {sysMin} e {sysMax} e la diastolica tra {diaMin} e {diaMax} mmHg. Il valore salvato resta invariato.",
     bbtExcluded: "Non considerare questa rilevazione per individuare un rialzo della temperatura",
     bbtTime: "Rilevata alle",
     bbtTimeHint: "Inserisci l’ora della rilevazione come HH:MM.",
