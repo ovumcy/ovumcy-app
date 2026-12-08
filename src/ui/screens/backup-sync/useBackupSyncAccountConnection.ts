@@ -256,8 +256,16 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         recoveryPhrase: core.recoveryPhraseInputValue,
       },
       effectiveNow,
+      accountKeyReplacementGuard,
     );
     if (!result.ok) {
+      // The spent challenge cannot be resumed; the phrase stays in its field.
+      if (result.errorCode === "account_key_replacement_declined") {
+        setPendingTOTPChallenge(null);
+        setTotpChallengeCode("");
+        setIsRecoveringSync(false);
+        return;
+      }
       setErrorState({
         code: result.errorCode,
         scope: "account",
@@ -326,8 +334,14 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       },
       core.recoveryPhraseInputValue,
       effectiveNow,
+      accountKeyReplacementGuard,
     );
     if (!result.ok) {
+      // The confirm already reported a failed or unavailable device check.
+      if (result.errorCode === "account_key_replacement_declined") {
+        setIsRecoveringSync(false);
+        return;
+      }
       setErrorState({
         code: result.errorCode,
         scope: "account",

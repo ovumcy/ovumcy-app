@@ -660,7 +660,26 @@ describe("useBackupSyncAccountConnection", () => {
         { login: "owner@example.com", password: "hunter2-hunter2" },
         "alpha beta gamma delta epsilon zeta",
         core.effectiveNow,
+        expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
       );
+    });
+
+    it("adds no error and keeps the phrase when the key replacement was declined", async () => {
+      mockRecoverBackupSyncAccess.mockResolvedValue({
+        ok: false,
+        errorCode: "account_key_replacement_declined",
+      });
+      const core = createBackupSyncSessionCoreMock();
+      const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+
+      await act(async () => {
+        await result.current.handleRecoverSync();
+      });
+
+      expect(core.setErrorState).not.toHaveBeenCalled();
+      expect(core.setRecoveryPhraseInputValue).not.toHaveBeenCalled();
+      expect(core.setState).not.toHaveBeenCalled();
+      expect(result.current.isRecoveringSync).toBe(false);
     });
 
     it("surfaces a recovery error with account scope", async () => {
@@ -791,6 +810,7 @@ describe("useBackupSyncAccountConnection", () => {
           core.state!.savedSyncPreferences,
           { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE },
           core.effectiveNow,
+          expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
         );
         expect(core.setState).toHaveBeenCalledWith(recoveredState);
         expect(core.setRecoveryPhraseInputValue).toHaveBeenCalledWith("");
@@ -798,6 +818,25 @@ describe("useBackupSyncAccountConnection", () => {
           core.viewData.account.status.recovered,
         );
         expect(result.current.pendingTOTPChallenge).toBeNull();
+        expect(result.current.isRecoveringSync).toBe(false);
+      });
+
+      it("drops the spent challenge with no error and keeps the phrase when the key replacement was declined", async () => {
+        mockCompleteBackupSyncRecoveryTOTPChallenge.mockResolvedValue({
+          ok: false,
+          errorCode: "account_key_replacement_declined",
+          challengeSpent: true,
+        });
+        const { core, result } = await recoverIntoChallenge();
+        jest.mocked(core.setErrorState).mockClear();
+
+        await act(async () => {
+          await result.current.handleSubmitTOTPChallenge();
+        });
+
+        expect(core.setErrorState).not.toHaveBeenCalled();
+        expect(result.current.pendingTOTPChallenge).toBeNull();
+        expect(core.setRecoveryPhraseInputValue).not.toHaveBeenCalled();
         expect(result.current.isRecoveringSync).toBe(false);
       });
 

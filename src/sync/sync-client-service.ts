@@ -125,6 +125,7 @@ export type SyncRecoverErrorCode =
   | "network_failed"
   // A local wipe landed while the recovery awaited the server.
   | "sync_not_prepared"
+  | "account_key_replacement_declined"
   | "generic";
 
 export type SyncRunErrorCode =
@@ -336,6 +337,27 @@ async function isAccountKeyReplacementConfirmed(
 // account, so they ask before the server acts.
 function isSyncKeyBoundToAccount(preferences: SyncPreferencesRecord): boolean {
   return typeof preferences.accountId === "string" && preferences.accountId.length > 0;
+}
+
+// Recovery adopts the signed-in account's own key, so it drops a key bound to
+// any other account (an unnamed one counts as other). Asked after the phrase
+// opened the package and before the device attach; null means go on.
+async function confirmRecoveryKeyAdoption(
+  preferences: SyncPreferencesRecord,
+  accountId: string | undefined,
+  guard: AccountKeyReplacementGuard | undefined,
+  wipeEpoch: number,
+): Promise<{ ok: false; errorCode: SyncRecoverErrorCode } | null> {
+  if (!isSyncKeyBoundToAccount(preferences) || preferences.accountId === accountId) {
+    return null;
+  }
+  if (!(await isAccountKeyReplacementConfirmed(guard))) {
+    return { ok: false, errorCode: "account_key_replacement_declined" };
+  }
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
+  return null;
 }
 
 // Called right after the keyed secrets are written, so the phrase is held for
@@ -1316,6 +1338,7 @@ export async function recoverSyncAccess(
   now: Date,
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
   | RecoverSyncAccessSuccess
   | {
@@ -1411,6 +1434,7 @@ export async function recoverSyncAccess(
       normalizedRecoveryPhrase,
       now,
       wipeEpoch,
+      accountKeyReplacementGuard,
     );
   }
 
@@ -1447,6 +1471,7 @@ export async function recoverSyncAccess(
     normalizedRecoveryPhrase,
     now,
     wipeEpoch,
+    accountKeyReplacementGuard,
   );
 }
 
@@ -1461,6 +1486,7 @@ async function completeManagedRecovery(
   normalizedRecoveryPhrase: string,
   now: Date,
   wipeEpoch: number,
+  accountKeyReplacementGuard: AccountKeyReplacementGuard | undefined,
 ): Promise<
   | RecoverSyncAccessSuccess
   | {
@@ -1502,6 +1528,16 @@ async function completeManagedRecovery(
       ok: false,
       errorCode: "invalid_recovery_phrase",
     };
+  }
+
+  const adoption = await confirmRecoveryKeyAdoption(
+    preferences,
+    managedAuth.accountID,
+    accountKeyReplacementGuard,
+    wipeEpoch,
+  );
+  if (adoption) {
+    return adoption;
   }
 
   const capabilities = buildManagedCapabilitiesDocument(
@@ -1605,6 +1641,7 @@ export async function finalizeSyncRecoveryAfterTOTP(
   now: Date,
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
   | RecoverSyncAccessSuccess
   | {
@@ -1676,6 +1713,7 @@ export async function finalizeSyncRecoveryAfterTOTP(
       normalizedRecoveryPhrase,
       now,
       wipeEpoch,
+      accountKeyReplacementGuard,
     );
   }
 
@@ -1690,6 +1728,7 @@ export async function finalizeSyncRecoveryAfterTOTP(
     normalizedRecoveryPhrase,
     now,
     wipeEpoch,
+    accountKeyReplacementGuard,
   );
 }
 
@@ -1704,6 +1743,7 @@ async function completeCommunityRecovery(
   normalizedRecoveryPhrase: string,
   now: Date,
   wipeEpoch: number,
+  accountKeyReplacementGuard: AccountKeyReplacementGuard | undefined,
 ): Promise<
   | RecoverSyncAccessSuccess
   | {
@@ -1746,6 +1786,16 @@ async function completeCommunityRecovery(
       ok: false,
       errorCode: "invalid_recovery_phrase",
     };
+  }
+
+  const adoption = await confirmRecoveryKeyAdoption(
+    preferences,
+    accountID,
+    accountKeyReplacementGuard,
+    wipeEpoch,
+  );
+  if (adoption) {
+    return adoption;
   }
 
   const attachDeviceResult = await client.attachDevice(sessionToken, {
