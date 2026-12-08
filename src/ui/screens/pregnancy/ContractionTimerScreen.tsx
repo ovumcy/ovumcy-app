@@ -19,6 +19,7 @@ import {
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { ScreenScaffold } from "../../components/ScreenScaffold";
+import { openPregnancyEnd } from "../../navigation/route-intent";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
 import { ContractionTimerFlowScreen } from "./ContractionTimerFlowScreen";
 
@@ -222,7 +223,7 @@ export function ContractionTimerScreen({
       isSaving={isSaving}
       isTiming={activeContractionStartedAt !== null}
       language={language}
-      onBirthPress={() => router.push("/pregnancy-end?reason=birth")}
+      onBirthPress={() => openPregnancyEnd(router, "birth")}
       onDeleteHistorySession={handleDeleteHistorySession}
       onDiscard={handleDiscard}
       onFinish={handleFinish}

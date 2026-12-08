@@ -10,6 +10,7 @@ import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProv
 import { createLocalAppStorageMock } from "../../../test/create-local-app-storage-mock";
 import { getContractionTimerCopy } from "../../../i18n/contraction-timer-copy";
 import { openConfirmation } from "../../confirm/open-confirmation";
+import { readPregnancyEndIntent } from "../../navigation/route-intent";
 import { ContractionTimerScreen } from "./ContractionTimerScreen";
 
 const mockPush = jest.fn();
@@ -238,7 +239,8 @@ describe("ContractionTimerScreen", () => {
 
     const cta = await screen.findByTestId("contraction-timer-birth-cta");
     await fireEvent.press(cta);
-    expect(mockPush).toHaveBeenCalledWith("/pregnancy-end?reason=birth");
+    expect(mockPush).toHaveBeenCalledWith("/pregnancy-end");
+    expect(readPregnancyEndIntent()).toBe("birth");
   });
 
   it("keeps the current session when the discard confirm is dismissed", async () => {

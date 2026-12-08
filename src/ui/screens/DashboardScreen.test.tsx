@@ -27,6 +27,10 @@ import { AppPreferencesProvider } from "../providers/AppPreferencesProvider";
 import { createVolatileWebAppStorage } from "../../storage/local/volatile-web-app-storage";
 import { addDays, parseLocalDate } from "../../services/profile-settings-policy";
 import { openConfirmation } from "../confirm/open-confirmation";
+import {
+  readPostpartumScreeningIntent,
+  readPregnancyEndIntent,
+} from "../navigation/route-intent";
 import { DashboardScreen } from "./DashboardScreen";
 
 const mockUseEffect = React.useEffect;
@@ -1634,7 +1638,8 @@ describe("DashboardScreen", () => {
 
     const cta = await screen.findByTestId("dashboard-pregnancy-birth-cta");
     await fireEvent.press(cta);
-    expect(mockPush).toHaveBeenCalledWith("/pregnancy-end?reason=birth");
+    expect(mockPush).toHaveBeenCalledWith("/pregnancy-end");
+    expect(readPregnancyEndIntent()).toBe("birth");
   });
 
   it("hides the birth CTA before week 37 but always shows the manage link", async () => {
@@ -2452,8 +2457,10 @@ describe("DashboardScreen postpartum action edges", () => {
 
     await fireEvent.press(await screen.findByTestId("dashboard-screening-offer-button"));
     expect(mockPush).toHaveBeenCalledWith("/postpartum-screening");
+    expect(readPostpartumScreeningIntent()).toBe("questionnaire");
     await fireEvent.press(screen.getByTestId("dashboard-screening-history-link"));
-    expect(mockPush).toHaveBeenCalledWith("/postpartum-screening?view=history");
+    expect(mockPush).toHaveBeenLastCalledWith("/postpartum-screening");
+    expect(readPostpartumScreeningIntent()).toBe("history");
   });
 
   it("surfaces a failed cycle-return end without closing the offer silently", async () => {

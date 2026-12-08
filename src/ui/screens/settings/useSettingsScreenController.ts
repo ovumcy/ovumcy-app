@@ -49,6 +49,7 @@ import {
   entitlementTokenStore as defaultEntitlementTokenStore,
 } from "../../../sync/app-wipe-scope-secret-stores";
 import { openLeaveConfirmation } from "../../confirm/open-confirmation";
+import { openPregnancyEnd } from "../../navigation/route-intent";
 import { useRegisterTabLeaveGuard } from "../../navigation/TabLeaveGuardContext";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
 import type { SettingsFlowScreenProps } from "../SettingsFlowScreen";
@@ -829,7 +830,7 @@ export function useSettingsScreenController({
       },
       onOpenPregnancyManage: () => {
         void confirmPendingSettingsThen(() => {
-          void router.push("/pregnancy-end");
+          openPregnancyEnd(router);
         });
       },
       onOpenSettingsSection: (sectionKey) => {

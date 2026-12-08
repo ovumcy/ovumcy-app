@@ -42,6 +42,10 @@ import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "../..
 import { syncSecretStore as defaultSyncSecretStore } from "../../sync/app-sync-service";
 import { ScreenScaffold } from "../components/ScreenScaffold";
 import { openConfirmation } from "../confirm/open-confirmation";
+import {
+  openPostpartumScreening,
+  openPregnancyEnd,
+} from "../navigation/route-intent";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
 import { runManualCycleStartAction } from "./day-log/run-manual-cycle-start-action";
 import { useDayLogAutosave } from "./day-log/use-day-log-autosave";
@@ -448,14 +452,14 @@ export function DashboardScreen({
           ? () => router.push("/pregnancy-unlock")
           : undefined
       }
-      onBirthPress={() => router.push("/pregnancy-end?reason=birth")}
-      onManagePregnancyPress={() => router.push("/pregnancy-end")}
-      onManagePostpartumPress={() => router.push("/pregnancy-end")}
+      onBirthPress={() => openPregnancyEnd(router, "birth")}
+      onManagePregnancyPress={() => openPregnancyEnd(router)}
+      onManagePostpartumPress={() => openPregnancyEnd(router)}
       onAcceptCycleReturn={handleAcceptCycleReturn}
       isAcceptingCycleReturn={isClosingPostpartum}
-      onStartScreeningPress={() => router.push("/postpartum-screening")}
+      onStartScreeningPress={() => openPostpartumScreening(router)}
       onOpenScreeningHistoryPress={() =>
-        router.push("/postpartum-screening?view=history")
+        openPostpartumScreening(router, "history")
       }
       onKickCounterPress={() => router.push("/kick-counter")}
       onContractionTimerPress={() => router.push("/contraction-timer")}
