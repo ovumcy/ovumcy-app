@@ -511,9 +511,12 @@ function redactDayLogForPartner(
     cervicalMucus: profile.trackCervicalMucus ? record.cervicalMucus : "none",
     lhTest: record.lhTest,
     pregnancyTest: "none",
-    cycleFactorKeys: record.cycleFactorKeys.filter((key) =>
-      PARTNER_SHARED_CYCLE_FACTOR_KEYS.has(key),
-    ),
+    cycleFactorKeys:
+      profile.hideCycleFactors === true
+        ? []
+        : record.cycleFactorKeys.filter((key) =>
+            PARTNER_SHARED_CYCLE_FACTOR_KEYS.has(key),
+          ),
     symptomIDs: record.symptomIDs,
     notes: profile.hideNotes === true ? "" : record.notes,
   };

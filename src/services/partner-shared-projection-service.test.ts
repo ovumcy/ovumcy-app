@@ -758,6 +758,34 @@ describe("partner-shared-projection-service", () => {
     ]);
   });
 
+  it("ships no cycle factor to a full partner while the owner hides cycle factors", () => {
+    const record = {
+      ...createEmptyDayLogRecord("2026-04-05"),
+      isPeriod: true,
+      cycleFactorKeys: ["stress", "alcohol"] as DayLogRecord["cycleFactorKeys"],
+    };
+    const build = (hideCycleFactors: boolean) =>
+      buildPartnerSharedProjectionPayload({
+        accessLevel: "full",
+        dayLogs: [record],
+        generatedAt: "2026-04-05T08:00:00.000Z",
+        generation: 1,
+        grantID: "grant-1",
+        ownerAccountID: "owner-1",
+        profile: { ...createDefaultProfileRecord(), hideCycleFactors },
+        symptomRecords: createDefaultSymptomRecords(),
+      });
+
+    const hidden = build(true);
+    const shown = build(false);
+
+    expect(hidden.dayLogs[0]?.cycleFactorKeys).toEqual([]);
+    expect(JSON.stringify(hidden)).not.toContain("stress");
+    expect(JSON.stringify(hidden)).not.toContain("alcohol");
+    expect(JSON.stringify(hidden)).not.toContain("hideCycleFactors");
+    expect(shown.dayLogs[0]?.cycleFactorKeys).toEqual(["stress", "alcohol"]);
+  });
+
   // The owner's BBT exclusion is owner-only (web WEB-578 unit 7): the partner
   // sees the reading, never which ones the owner left out of the shift check.
   it.each(["summary", "full"] as const)(
