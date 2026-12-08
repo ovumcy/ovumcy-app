@@ -548,6 +548,7 @@ export async function recoverBackupSyncAccess(
   credentials: { login: string; password: string },
   recoveryPhrase: string,
   now: Date,
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
   | {
       ok: true;
@@ -572,6 +573,9 @@ export async function recoverBackupSyncAccess(
     credentials,
     recoveryPhrase,
     now,
+    undefined,
+    undefined,
+    accountKeyReplacementGuard,
   );
   if (!result.ok) {
     return result;
@@ -604,6 +608,7 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
   preferences: SyncPreferencesRecord,
   input: { challengeID: string; code: string; recoveryPhrase: string },
   now: Date,
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
   | {
       ok: true;
@@ -640,6 +645,9 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
         : {}),
     },
     now,
+    undefined,
+    undefined,
+    accountKeyReplacementGuard,
   );
   if (!result.ok) {
     return { ok: false, errorCode: result.errorCode, challengeSpent: true };

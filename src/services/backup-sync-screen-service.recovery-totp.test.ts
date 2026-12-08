@@ -109,6 +109,9 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
         accountID: "account-1",
       },
       NOW,
+      undefined,
+      undefined,
+      undefined,
     );
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -209,6 +212,9 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
         refreshTokenExpiresAt: "2026-04-19T08:05:00.000Z",
       },
       NOW,
+      undefined,
+      undefined,
+      undefined,
     );
     expect(result.ok).toBe(true);
   });
