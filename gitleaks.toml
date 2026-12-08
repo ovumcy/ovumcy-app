@@ -8,22 +8,17 @@
 useDefault = true
 
 [allowlist]
-  # Only the test files that carry a triaged public fixture are allowlisted;
-  # every other test file is scanned like production source, so a real secret
-  # pasted into a new test is still caught. Each file below holds the golden
-  # signed entitlement JWT (pinned to match the Go signer) or a deep-link
-  # query sample, both of which trip generic-api-key; neither is a credential.
-  # A new fixture file is added here deliberately, not by glob.
-  paths = [
-    '''src/security/deep-link-query-parsing\.test\.tsx$''',
-    '''src/security/entitlement-token\.test\.ts$''',
-    '''src/services/managed-premium-features-service\.test\.ts$''',
-    '''src/services/premium-entitlement-unlock\.test\.ts$''',
-  ]
-
-  # Exact-value allowlisting for the golden vector in case it moves out of an
-  # allowlisted file. This is the signature segment of the signed golden JWT —
-  # a public test vector, not a credential; no real secret equals it.
+  # Exact-value allowlisting only: no file is exempt, so a real secret pasted
+  # into any file, a fixture-carrying test included, is still caught. Each
+  # value below is a triaged public fixture that trips generic-api-key, and
+  # none is a credential. A new fixture value is added here deliberately.
   regexes = [
+    # The header segment of the golden signed entitlement JWT (pinned to match
+    # the Go signer), used by the entitlement-token, managed-premium-features
+    # and premium-entitlement-unlock tests.
+    '''^eyJhbGciOiJFZERTQSIsImtpZCI6IjY1YjYwNjczZDZlZDg4NGIiLCJ0eXAiOiJKV1QifQ$''',
+    # The signature segment of the same golden JWT.
     '''aLxva7cu0mWgbcl5QJCnFQFvyC4z5j9GEEuSTnSDomqkC1xccZl3tBaw45_RwaTLlRVQS9qjgRaDO8Nq2w2zBw''',
+    # The deep-link query sample in deep-link-query-parsing.test.tsx.
+    '''^abc-DEF_123\.xyz$''',
   ]
