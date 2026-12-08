@@ -1,4 +1,11 @@
-import { createSyncSecretsRecord } from "../security/sync-crypto";
+import { fromByteArray } from "base64-js";
+
+import { createEmptyDayLogRecord } from "../models/day-log";
+import {
+  buildSyncPayloadAad,
+  createSyncSecretsRecord,
+  encryptSyncPayload,
+} from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
@@ -17,6 +24,7 @@ import {
   upgradeGuestPartnerAccount,
 } from "./sync-client-service";
 import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
+import { encodeSyncSnapshot, SYNC_SNAPSHOT_SCHEMA_VERSION } from "./sync-snapshot-service";
 
 const NOW = new Date("2026-03-20T08:10:00.000Z");
 
@@ -55,6 +63,74 @@ function storageFor(preferences: SyncPreferencesRecord) {
 }
 
 describe("sync flows superseded by a local wipe", () => {
+  it("writes no records after a wipe lands mid-restore", async () => {
+    const preferences = selfHosted({ lastRemoteGeneration: 100 });
+    const storage = storageFor(preferences);
+    const prepared = preparedSecrets();
+    const secretStore = createSyncSecretStoreMock(prepared);
+    const firstDay = { ...createEmptyDayLogRecord("2026-03-10"), mood: 3 };
+    const secondDay = { ...createEmptyDayLogRecord("2026-03-11"), mood: 5 };
+    const snapshotPayload = encodeSyncSnapshot({
+      schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
+      createdAt: "2026-03-20T08:12:00.000Z",
+      bootstrapState: await storage.readBootstrapState(),
+      profile: await storage.readProfileRecord(),
+      symptomRecords: [],
+      dayLogs: [firstDay, secondDay],
+      pregnancies: [],
+      kickSessions: [],
+      contractionSessions: [],
+      postpartumRecords: [],
+      screeningResponses: [],
+    });
+    const ciphertextBytes = new TextEncoder().encode(
+      JSON.stringify(
+        encryptSyncPayload(
+          prepared.masterKeyHex,
+          snapshotPayload,
+          buildSyncPayloadAad(SYNC_SNAPSHOT_SCHEMA_VERSION, 456),
+        ),
+      ),
+    );
+    const api = {
+      getBlob: jest.fn().mockResolvedValue({
+        ok: true,
+        blob: {
+          schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
+          generation: 456,
+          checksumSHA256: "aa",
+          ciphertextBase64: fromByteArray(ciphertextBytes),
+          ciphertextSize: ciphertextBytes.byteLength,
+          updatedAt: "2026-03-20T08:12:00.000Z",
+        },
+      }),
+    } as unknown as SyncAPIClient;
+    jest.mocked(storage.writeDayLogRecord).mockImplementationOnce(async () => {
+      advanceSyncWipeEpoch();
+    });
+    const reminderScheduler = { sync: jest.fn().mockResolvedValue("scheduled") };
+
+    const result = await runSyncRestore(
+      storage,
+      secretStore,
+      preferences,
+      () => api,
+      jest.fn(),
+      reminderScheduler,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeDayLogRecord).toHaveBeenCalledTimes(1);
+    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(firstDay);
+    expect(storage.writePregnancyRecord).not.toHaveBeenCalled();
+    expect(storage.writeScreeningResponse).not.toHaveBeenCalled();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalledWith(
+      expect.anything(),
+      { restoreInProgress: false },
+    );
+    expect(reminderScheduler.sync).not.toHaveBeenCalled();
+  });
+
   it("writes no preferences when a wipe lands during the blob upload", async () => {
     const preferences = selfHosted({ lastRemoteGeneration: 100 });
     const storage = storageFor(preferences);

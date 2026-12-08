@@ -34,6 +34,7 @@ import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
 } from "./sync-contract";
+import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
 export const SYNC_SNAPSHOT_SCHEMA_VERSION = 3;
 
@@ -218,13 +219,35 @@ export function decodeSyncSnapshot(payload: Uint8Array): SyncSnapshotV3 {
   throw new Error("invalid_sync_snapshot");
 }
 
+/**
+ * Thrown when a local wipe lands while a restore is writing: the restore stops
+ * before its next write, so the wiped database receives no further records and
+ * never the final "connected" preferences.
+ */
+export class SyncRestoreSupersededError extends Error {
+  constructor() {
+    super("sync restore superseded by a local wipe");
+    this.name = "SyncRestoreSupersededError";
+  }
+}
+
 export async function restoreSyncSnapshot(
   storage: LocalAppStorage,
   snapshot: SyncSnapshotV3,
   syncPreferences: SyncPreferencesRecord,
   reminderScheduler: LocalReminderScheduler = createPlatformLocalReminderScheduler(),
   retainedPreferences: SyncPreferencesRecord | null = null,
+  wipeEpoch: number | null = null,
 ): Promise<void> {
+  // Checked synchronously right before each write is queued: a wipe advances
+  // the epoch before it queues its own reset, so a write that passed the check
+  // is queued ahead of the reset and erased by it.
+  const ensureNotWiped = () => {
+    if (wipeEpoch !== null && readSyncWipeEpoch() !== wipeEpoch) {
+      throw new SyncRestoreSupersededError();
+    }
+  };
+  ensureNotWiped();
   await storage.clearAllLocalData();
   // The wipe resets the sync preferences, and with them the rollback floor.
   // The floor the device held before the restore is put back first, so a
@@ -232,11 +255,14 @@ export async function restoreSyncSnapshot(
   // preferences (the raised floor) are written only after the data is in.
   // The same write marks the restore in progress, which blocks uploads until
   // the final write below clears it.
+  ensureNotWiped();
   await storage.writeSyncPreferencesRecord(
     retainedPreferences ?? createDefaultSyncPreferencesRecord(),
     { restoreInProgress: true },
   );
+  ensureNotWiped();
   await storage.writeBootstrapState(snapshot.bootstrapState);
+  ensureNotWiped();
   await storage.writeProfileRecord({
     ...snapshot.profile,
     lastPeriodStart: sanitizeRestoredLastPeriodStart(snapshot.profile.lastPeriodStart),
@@ -244,10 +270,12 @@ export async function restoreSyncSnapshot(
   });
 
   for (const symptomRecord of snapshot.symptomRecords) {
+    ensureNotWiped();
     await storage.writeSymptomRecord(symptomRecord);
   }
 
   for (const dayLogRecord of snapshot.dayLogs) {
+    ensureNotWiped();
     await storage.writeDayLogRecord(dayLogRecord);
   }
 
@@ -260,6 +288,7 @@ export async function restoreSyncSnapshot(
     snapshot.pregnancies,
     sanitizePregnancyRecord,
   )) {
+    ensureNotWiped();
     await storage.writePregnancyRecord(record);
   }
 
@@ -267,6 +296,7 @@ export async function restoreSyncSnapshot(
     snapshot.kickSessions,
     sanitizeKickCountSession,
   )) {
+    ensureNotWiped();
     await storage.writeKickSession(session);
   }
 
@@ -274,6 +304,7 @@ export async function restoreSyncSnapshot(
     snapshot.contractionSessions,
     sanitizeContractionSession,
   )) {
+    ensureNotWiped();
     await storage.writeContractionSession(session);
   }
 
@@ -281,6 +312,7 @@ export async function restoreSyncSnapshot(
     snapshot.postpartumRecords,
     sanitizePostpartumRecord,
   )) {
+    ensureNotWiped();
     await storage.writePostpartumRecord(record);
   }
 
@@ -290,11 +322,13 @@ export async function restoreSyncSnapshot(
     snapshot.screeningResponses,
     sanitizeScreeningResponse,
   )) {
+    ensureNotWiped();
     await storage.writeScreeningResponse(response);
   }
 
   // Every data write has landed: only now does the floor rise and the
   // in-progress mark clear.
+  ensureNotWiped();
   await storage.writeSyncPreferencesRecord(syncPreferences, {
     restoreInProgress: false,
   });
@@ -303,6 +337,7 @@ export async function restoreSyncSnapshot(
   // start under the earlier withdrawal rule; re-read it before anything
   // derives from it. Best effort: the profile stays unversioned on failure, so
   // the next launch retries, and the restore itself has already succeeded.
+  ensureNotWiped();
   try {
     await repointLegacyStoredCycleStart(storage, new Date());
   } catch {
