@@ -159,13 +159,15 @@ describe("runSyncUpload key-before-blob guard (self-hosted)", () => {
 
   it("checks the generation against the probed backup before a fresh device replaces the package", async () => {
     const other = createSyncSecretsRecord("Tablet", new Date("2026-03-20T08:00:00.000Z"));
+    // Past the server's 15-minute write ceiling, so the probed generation is not
+    // adopted and the stale check is what stops the upload.
     const harness = setup({
       getRecoveryKey: jest
         .fn()
         .mockResolvedValue({ ok: true, recoveryKey: other.record.wrappedKey }),
       getBlob: jest
         .fn()
-        .mockResolvedValue({ ok: true, blob: remoteBlob(NOW.getTime() + 60_000) }),
+        .mockResolvedValue({ ok: true, blob: remoteBlob(NOW.getTime() + 16 * 60_000) }),
     });
 
     const result = await harness.upload(selfHosted({ lastRemoteGeneration: null }), {
