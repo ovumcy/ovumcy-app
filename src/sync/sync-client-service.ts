@@ -78,6 +78,7 @@ import {
   decodeSyncSnapshot,
   encodeSyncSnapshot,
   restoreSyncSnapshot,
+  SyncRestoreSupersededError,
   SYNC_SNAPSHOT_SCHEMA_VERSION,
 } from "./sync-snapshot-service";
 
@@ -2041,13 +2042,21 @@ export async function runSyncRestore(
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  await restoreSyncSnapshot(
-    storage,
-    snapshot,
-    nextPreferences,
-    reminderScheduler,
-    preferences,
-  );
+  try {
+    await restoreSyncSnapshot(
+      storage,
+      snapshot,
+      nextPreferences,
+      reminderScheduler,
+      preferences,
+      wipeEpoch,
+    );
+  } catch (error) {
+    if (error instanceof SyncRestoreSupersededError) {
+      return { ok: false, errorCode: "sync_not_prepared" };
+    }
+    throw error;
+  }
 
   return { ok: true, preferences: nextPreferences };
 }
