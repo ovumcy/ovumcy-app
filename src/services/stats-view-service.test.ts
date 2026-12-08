@@ -1773,7 +1773,7 @@ describe("buildStatsViewData day-log pause prediction suppression", () => {
     expect(state.viewData.predictionExplanation).toBe(positiveTestHint);
   });
 
-  it("reads no pregnancy records via loadStatsScreenState when the pause is not active", async () => {
+  it("reads the pregnancy records once via loadStatsScreenState when the pause is not active, without the concluded hint", async () => {
     const storage = createVolatileWebAppStorage();
     await storage.writeProfileRecord(activePauseProfile);
     for (const record of activePauseRecords.filter(
@@ -1786,7 +1786,9 @@ describe("buildStatsViewData day-log pause prediction suppression", () => {
 
     const state = await loadStatsScreenState(storage, activePauseNow);
 
-    expect(listPregnancyRecords).not.toHaveBeenCalled();
+    // Read for the cycle spans on every load (APP-96); the ended record still
+    // rewords no hint while nothing is paused.
+    expect(listPregnancyRecords).toHaveBeenCalledTimes(1);
     expect(state.viewData.predictionExplanation).not.toBe(concludedHint);
   });
 });

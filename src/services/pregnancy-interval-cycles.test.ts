@@ -120,16 +120,29 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
   it("reads no pregnancy record without pregnancy evidence", async () => {
     const storage = await seed(false);
     const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
-    const readActivePostpartum = jest.spyOn(storage, "readActivePostpartum");
 
     const result = await loadPregnancySpans(storage, records.filter(
       (record) => record.pregnancyTest !== "positive",
     ), now, { activePregnancy: null, activePostpartum: null });
-    await loadStatsScreenState(storage, now);
 
     expect(result).toEqual({ spans: [], pregnancies: null });
     expect(listPregnancyRecords).not.toHaveBeenCalled();
-    expect(readActivePostpartum).toHaveBeenCalledTimes(1); // the stats loader's own read
+  });
+
+  it("drops the interval from stats for an ended pregnancy with no positive test logged", async () => {
+    const storage = await seed(false);
+    const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
+
+    const state = await loadStatsScreenState(storage, now);
+
+    expect(listPregnancyRecords).toHaveBeenCalledTimes(1);
+    expect(state.records.some((record) => record.pregnancyTest === "positive")).toBe(false);
+    expect(JSON.stringify(state.viewData)).not.toContain("290");
+    expect(
+      buildCycleHistorySummary(profile, state.records, now).completedCycles.map(
+        (cycle) => cycle.cycleLength,
+      ),
+    ).toEqual([28, 28, 28, 290]);
   });
 
   it("reuses a list the caller already read", async () => {

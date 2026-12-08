@@ -423,15 +423,20 @@ export async function loadStatsScreenState(
     reminders: false,
   },
 ): Promise<LoadedStatsState> {
-  const [profile, records, symptomRecords, activePregnancy, activePostpartum] =
+  // The pregnancy list is read on every load, evidence or not: an ended
+  // pregnancy with no positive test in the loaded logs (LMP-dated, or a test
+  // outside the window) still makes its interval no completed cycle.
+  const [profile, records, symptomRecords, activePregnancy, activePostpartum, pregnancies] =
     await Promise.all([
       storage.readProfileRecord(),
       listCycleHistoryRecords(storage, now),
       storage.listSymptomRecords(),
       storage.readActivePregnancy(),
       storage.readActivePostpartum(),
+      storage.listPregnancyRecords(),
     ]);
   const pregnancyRead = await loadPregnancySpans(storage, records, now, {
+    pregnancies,
     activePregnancy,
     activePostpartum,
   });
