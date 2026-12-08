@@ -1,4 +1,5 @@
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
+import type { ExportArtifactKind } from "../models/export";
 import { createPostpartumRecord } from "../models/postpartum";
 import { createPregnancyRecord, type PregnancyRecord } from "../models/pregnancy";
 import type { ProfileRecord } from "../models/profile";
@@ -10,6 +11,12 @@ import {
   type PregnancySpan,
 } from "./cycle-history-service";
 import { loadDashboardScreenState } from "./dashboard-view-service";
+import type { ExportPDFBuildInput } from "./export-pdf-service";
+import {
+  buildLocalExportArtifact,
+  loadLocalExportState,
+  type ExportBuildOptions,
+} from "./export-service";
 import { loadStatsScreenState } from "./stats-view-service";
 
 let defaultProfile: ProfileRecord;
@@ -200,5 +207,93 @@ describe("pregnancy span overlap edges", () => {
       "2026-02-26",
       "2026-03-26",
     ]);
+  });
+});
+
+describe("pregnancy spans reach the paused loaders and the export", () => {
+  // Paused: the positive test follows the last cycle start and no period
+  // follows the birth, so both loaders reread the ended pregnancies.
+  async function seedPaused() {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({ ...profile, lastPeriodStart: "2026-02-15" });
+    for (const record of records.filter((entry) => entry.date < "2026-12-01")) {
+      await storage.writeDayLogRecord(record);
+    }
+    await storage.writePregnancyRecord(birth);
+    return storage;
+  }
+
+  it("reads the pregnancy list once on a paused dashboard load", async () => {
+    const storage = await seedPaused();
+    const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
+
+    await loadDashboardScreenState(storage, now);
+
+    expect(listPregnancyRecords).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the pregnancy list once on a paused stats load", async () => {
+    const storage = await seedPaused();
+    const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
+
+    await loadStatsScreenState(storage, now);
+
+    expect(listPregnancyRecords).toHaveBeenCalledTimes(1);
+  });
+
+  async function exportArtifact(
+    format: ExportArtifactKind,
+    options: ExportBuildOptions = {},
+    buildPDFContent?: (input: ExportPDFBuildInput) => Promise<Uint8Array>,
+  ) {
+    const storage = await seed();
+    const loaded = await loadLocalExportState(storage, now, {
+      preset: "custom",
+      fromDate: "2025-11-23",
+      toDate: "2026-12-08",
+    });
+    const result = await buildLocalExportArtifact(
+      storage,
+      loaded.state,
+      format,
+      now,
+      buildPDFContent ? { buildPDFContent } : {},
+      options,
+    );
+    if (!result.ok) {
+      throw new Error(`expected a ${format} artifact`);
+    }
+    return result.artifact;
+  }
+
+  it("keeps the pregnancy interval out of the cycles CSV", async () => {
+    const artifact = await exportArtifact("cycles");
+
+    const lengths = String(artifact.content)
+      .split("\n")
+      .slice(1)
+      .map((row) => row.split(",")[2]);
+    expect(lengths).toEqual(["28", "28", "28"]);
+  });
+
+  it("keeps the pregnancy interval out of the JSON cycles section", async () => {
+    const artifact = await exportArtifact("json", { includeCycleSummaries: true });
+
+    const envelope = JSON.parse(String(artifact.content)) as {
+      cycles: { length: number }[];
+    };
+    expect(envelope.cycles.map((cycle) => cycle.length)).toEqual([28, 28, 28]);
+  });
+
+  it("hands the pregnancy spans to the PDF builder", async () => {
+    const buildPDFContent = jest.fn(async () => new Uint8Array([1]));
+
+    await exportArtifact("pdf", {}, buildPDFContent);
+
+    expect(buildPDFContent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pregnancySpans: [{ start: "2026-02-15", end: "2026-11-15" }],
+      }),
+    );
   });
 });

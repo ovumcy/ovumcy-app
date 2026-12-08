@@ -10,7 +10,9 @@ import {
   isSpottingRecord,
   repointStoredCycleStart,
   resolveLatestCycleStartAnchorBeforeOrOn,
+  type PregnancySpan,
 } from "./cycle-history-service";
+import { buildPregnancySpans } from "./cycle-history-records";
 import { calcOvulationDay, resolveLutealPhase } from "./cycle-prediction-policy";
 import { sanitizeDayLogRecord } from "./day-log-policy";
 import { appendAutoFilledPeriodDays } from "./period-auto-fill-service";
@@ -69,6 +71,7 @@ export function buildManualCycleStartViewData(
     // resolved them from the shared cycle history.
     predictionsSuppressed?: boolean;
     pregnancyEndDates?: readonly string[];
+    pregnancySpans?: readonly PregnancySpan[];
   } = {},
 ): ManualCycleStartViewData | null {
   const dashboardCopy = getDashboardCopy(locale);
@@ -97,6 +100,7 @@ export function buildManualCycleStartViewData(
     now,
     locale,
     options.pregnancyEndDates ?? [],
+    options.pregnancySpans ?? [],
   );
   const prompts: ManualCycleStartPrompt[] = [];
   // The implantation notice is a prediction: it places the bleed against an
@@ -160,6 +164,7 @@ export async function applyManualCycleStart(
   options: {
     markUncertain: boolean;
     pregnancyEndDates?: readonly string[];
+    pregnancySpans?: readonly PregnancySpan[];
     replaceExisting: boolean;
   },
 ): Promise<ManualCycleStartResult> {
@@ -189,6 +194,7 @@ export async function applyManualCycleStart(
     now,
     locale,
     options.pregnancyEndDates ?? [],
+    options.pregnancySpans ?? [],
   );
 
   if (policy.hasConflict && !options.replaceExisting) {
@@ -309,6 +315,7 @@ function resolveManualCycleStartPolicy(
   now: Date,
   locale: string,
   pregnancyEndDates: readonly string[],
+  pregnancySpans: readonly PregnancySpan[],
 ): ManualCycleStartPolicy {
   const targetDate = parseLocalDate(date);
   if (!targetDate) {
@@ -346,7 +353,13 @@ function resolveManualCycleStartPolicy(
   // which a later pregnancy end makes irrelevant.
   const [implantationGapDays, potentialImplantation] = measuresFromPregnancyEnd
     ? [0, false]
-    : resolvePotentialImplantationGapDays(profile, records, targetDate, previousAnchorValue);
+    : resolvePotentialImplantationGapDays(
+        profile,
+        records,
+        targetDate,
+        previousAnchorValue,
+        pregnancySpans,
+      );
   const conflictDateValue = findCompetingCycleStartDate(records, date);
 
   return {
@@ -389,10 +402,12 @@ function resolveLatestPregnancyEndOnOrBefore(
 // plus every postpartum record's birth date (it outlives a deleted pregnancy
 // record). Read on the mark action only, so a screen load never touches the
 // pregnancy tables. A failed read falls back to the cycle-start reference
-// rather than blocking the mark.
-export async function listManualCycleStartPregnancyEndDates(
+// rather than blocking the mark. The same read yields the pregnancy spans the
+// implantation estimate's cycle history drops intervals by.
+export async function loadManualCycleStartPregnancyContext(
   storage: LocalAppStorage,
-): Promise<string[]> {
+  now: Date,
+): Promise<{ pregnancyEndDates: string[]; pregnancySpans: PregnancySpan[] }> {
   try {
     const [pregnancyRecords, postpartumRecords] = await Promise.all([
       storage.listPregnancyRecords(),
@@ -401,9 +416,19 @@ export async function listManualCycleStartPregnancyEndDates(
     const endDates = pregnancyRecords.flatMap((pregnancy) =>
       pregnancy.status === "ended" && pregnancy.endedAt ? [pregnancy.endedAt] : [],
     );
-    return [...endDates, ...postpartumRecords.map((postpartum) => postpartum.startedAt)];
+    return {
+      pregnancyEndDates: [
+        ...endDates,
+        ...postpartumRecords.map((postpartum) => postpartum.startedAt),
+      ],
+      pregnancySpans: buildPregnancySpans(
+        pregnancyRecords,
+        postpartumRecords.find((postpartum) => postpartum.status === "active") ?? null,
+        now,
+      ),
+    };
   } catch {
-    return [];
+    return { pregnancyEndDates: [], pregnancySpans: [] };
   }
 }
 
@@ -412,6 +437,7 @@ function resolvePotentialImplantationGapDays(
   records: readonly DayLogRecord[],
   targetDate: Date,
   previousStartValue: string | null,
+  pregnancySpans: readonly PregnancySpan[],
 ): [number, boolean] {
   if (!previousStartValue) {
     return [0, false];
@@ -427,6 +453,7 @@ function resolvePotentialImplantationGapDays(
     profile,
     [...filteredRecords],
     addDays(targetDate, -1),
+    pregnancySpans,
   );
   const predictionCycleLength =
     history.medianCycleLength > 0
