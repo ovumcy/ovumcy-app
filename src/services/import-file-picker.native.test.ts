@@ -181,6 +181,16 @@ describe("import-file-picker.native", () => {
     expect(result.status).toBe("picked");
   });
 
+  it("skips the delete when the cache copy is already gone", async () => {
+    mockFileState.exists = false;
+    mockGetDocumentAsync.mockResolvedValue(pickedAsset(64));
+
+    const result = await createPlatformImportFilePickerClient("ios").pick();
+
+    expect(result.status).toBe("picked");
+    expect(mockFileState.delete).not.toHaveBeenCalled();
+  });
+
   it("maps a cancelled picker to a quiet cancelled result", async () => {
     mockGetDocumentAsync.mockResolvedValue({ canceled: true, assets: null });
 
