@@ -279,6 +279,25 @@ async function writeSignedInPreferences(
   return true;
 }
 
+// False when a wipe moved the epoch before or during the write. A wipe whose
+// secret clear finished before this write landed would otherwise leave the
+// written session tokens and key behind, so they are cleared again here.
+async function writeSyncSecretsUnlessWiped(
+  secretStore: SyncSecretStore,
+  record: SyncSecretsRecord,
+  wipeEpoch: number,
+): Promise<boolean> {
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return false;
+  }
+  await secretStore.writeSyncSecrets(record);
+  if (readSyncWipeEpoch() === wipeEpoch) {
+    return true;
+  }
+  await secretStore.clearSyncSecrets();
+  return false;
+}
+
 // The stored record names the account the key serves; the caller's copy may
 // predate a binding, and is the fallback when storage cannot be read.
 async function readKeyAccountPreferences(
@@ -631,12 +650,18 @@ export async function connectSyncAccount(
     await storage.writeManagedBillingCacheRecord(
       createDefaultManagedBillingCacheRecord(),
     );
-    await secretStore.writeSyncSecrets(
-      applyManagedAuthResultToSecrets(
-        { ...keyed.secrets, authSessionToken: null },
-        authResult.auth,
-      ),
-    );
+    if (
+      !(await writeSyncSecretsUnlessWiped(
+        secretStore,
+        applyManagedAuthResultToSecrets(
+          { ...keyed.secrets, authSessionToken: null },
+          authResult.auth,
+        ),
+        wipeEpoch,
+      ))
+    ) {
+      return failAfterWipe();
+    }
     const keyReset = holdNewAccountKeyPhrase(keyed);
 
     const nextPreferences: SyncPreferencesRecord = {
@@ -761,10 +786,18 @@ export async function connectSyncAccount(
   if (!current || readSyncWipeEpoch() !== wipeEpoch) {
     return failAfterRegister("sync_not_prepared");
   }
-  await secretStore.writeSyncSecrets({
-    ...keepManagedSessionOf(keyed.secrets, current),
-    authSessionToken: authResult.auth.sessionToken,
-  });
+  if (
+    !(await writeSyncSecretsUnlessWiped(
+      secretStore,
+      {
+        ...keepManagedSessionOf(keyed.secrets, current),
+        authSessionToken: authResult.auth.sessionToken,
+      },
+      wipeEpoch,
+    ))
+  ) {
+    return failAfterRegister("sync_not_prepared");
+  }
   const keyReset = holdNewAccountKeyPhrase(keyed);
 
   const nextPreferences: SyncPreferencesRecord = {
@@ -906,14 +939,22 @@ export async function finalizeSyncSessionAfterTOTP(
     await storage.writeManagedBillingCacheRecord(
       createDefaultManagedBillingCacheRecord(),
     );
-    await secretStore.writeSyncSecrets({
-      ...keyed.secrets,
-      authSessionToken: null,
-      managedAuthSessionToken: input.sessionToken,
-      managedAuthSessionExpiresAt: input.sessionExpiresAt ?? null,
-      managedRefreshToken: input.refreshToken ?? null,
-      managedRefreshTokenExpiresAt: input.refreshTokenExpiresAt ?? null,
-    });
+    if (
+      !(await writeSyncSecretsUnlessWiped(
+        secretStore,
+        {
+          ...keyed.secrets,
+          authSessionToken: null,
+          managedAuthSessionToken: input.sessionToken,
+          managedAuthSessionExpiresAt: input.sessionExpiresAt ?? null,
+          managedRefreshToken: input.refreshToken ?? null,
+          managedRefreshTokenExpiresAt: input.refreshTokenExpiresAt ?? null,
+        },
+        wipeEpoch,
+      ))
+    ) {
+      return { ok: false, errorCode: "sync_not_prepared" };
+    }
     const keyReset = holdNewAccountKeyPhrase(keyed);
 
     const nextPreferences: SyncPreferencesRecord = {
@@ -985,10 +1026,18 @@ export async function finalizeSyncSessionAfterTOTP(
   if (!current || readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  await secretStore.writeSyncSecrets({
-    ...keepManagedSessionOf(keyed.secrets, current),
-    authSessionToken: input.sessionToken,
-  });
+  if (
+    !(await writeSyncSecretsUnlessWiped(
+      secretStore,
+      {
+        ...keepManagedSessionOf(keyed.secrets, current),
+        authSessionToken: input.sessionToken,
+      },
+      wipeEpoch,
+    ))
+  ) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
   const keyReset = holdNewAccountKeyPhrase(keyed);
 
   const nextPreferences: SyncPreferencesRecord = {
@@ -1106,12 +1155,20 @@ export async function persistGuestPartnerSession(
   await storage.writeManagedBillingCacheRecord(
     createDefaultManagedBillingCacheRecord(),
   );
-  await secretStore.writeSyncSecrets({
-    ...baseSecrets,
-    authSessionToken: null,
-    managedAuthSessionToken: input.sessionToken,
-    ...refreshFields,
-  });
+  if (
+    !(await writeSyncSecretsUnlessWiped(
+      secretStore,
+      {
+        ...baseSecrets,
+        authSessionToken: null,
+        managedAuthSessionToken: input.sessionToken,
+        ...refreshFields,
+      },
+      wipeEpoch,
+    ))
+  ) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
 
   const nextPreferences: SyncPreferencesRecord = {
     // A guest account is always freshly minted, so the floor of the previous
@@ -1358,7 +1415,9 @@ async function bindUpgradedGuestAccount(
   if (currentSecrets) {
     const keyed = keySecretsForAccount(currentSecrets, keyAccount, accountID, now);
     if (keyed.recoveryPhrase !== null) {
-      await secretStore.writeSyncSecrets(keyed.secrets);
+      if (!(await writeSyncSecretsUnlessWiped(secretStore, keyed.secrets, wipeEpoch))) {
+        return null;
+      }
       keyReset = holdNewAccountKeyPhrase(keyed);
     }
   }
@@ -1715,15 +1774,21 @@ async function completeManagedRecovery(
   await storage.writeManagedBillingCacheRecord(
     createDefaultManagedBillingCacheRecord(),
   );
-  await secretStore.writeSyncSecrets(
-    applyManagedAuthResultToSecrets(
-      {
-        ...recoveredSecrets,
-        authSessionToken: syncSessionResult.auth.sessionToken,
-      },
-      managedAuth,
-    ),
-  );
+  if (
+    !(await writeSyncSecretsUnlessWiped(
+      secretStore,
+      applyManagedAuthResultToSecrets(
+        {
+          ...recoveredSecrets,
+          authSessionToken: syncSessionResult.auth.sessionToken,
+        },
+        managedAuth,
+      ),
+      wipeEpoch,
+    ))
+  ) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
 
   const nextPreferences: SyncPreferencesRecord = {
     ...createDefaultSyncPreferencesRecord(),
@@ -1966,10 +2031,15 @@ async function completeCommunityRecovery(
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  await secretStore.writeSyncSecrets({
-    ...recoveredSecrets,
-    authSessionToken: sessionToken,
-  });
+  if (
+    !(await writeSyncSecretsUnlessWiped(
+      secretStore,
+      { ...recoveredSecrets, authSessionToken: sessionToken },
+      wipeEpoch,
+    ))
+  ) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
 
   const nextPreferences: SyncPreferencesRecord = {
     ...createDefaultSyncPreferencesRecord(),
@@ -2776,6 +2846,7 @@ async function readPreparedSyncContext(
       errorCode: SyncRunErrorCode;
     }
 > {
+  const wipeEpoch = readSyncWipeEpoch();
   const normalizedEndpoint = normalizeSyncEndpoint(
     preferences.mode,
     preferences.endpointInput,
@@ -2855,7 +2926,9 @@ async function readPreparedSyncContext(
       ...current,
       authSessionToken: syncSessionResult.auth.sessionToken,
     };
-    await secretStore.writeSyncSecrets(nextSecrets);
+    if (!(await writeSyncSecretsUnlessWiped(secretStore, nextSecrets, wipeEpoch))) {
+      return { ok: false, errorCode: "not_connected" };
+    }
 
     return {
       ok: true,
