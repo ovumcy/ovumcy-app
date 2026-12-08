@@ -916,6 +916,17 @@ function profileFieldsEqual(left: ProfileRecord, right: ProfileRecord): boolean 
 // the day-log path: invalid values fall back to neutral defaults instead of
 // failing the import. Reuses the same normalizers the settings save path
 // applies, so an imported profile can't smuggle in out-of-range values.
+// Only a primitive reaches Number()/String(): a parsed JSON object whose
+// toString and valueOf are not callable makes both throw, which would abort
+// the whole preview instead of defaulting the one field.
+function primitiveOrUndefined(value: unknown): string | number | boolean | undefined {
+  return typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+    ? value
+    : undefined;
+}
+
 function sanitizeImportedProfileRecord(candidate: unknown): ProfileRecord | null {
   if (
     typeof candidate !== "object" ||
@@ -931,19 +942,21 @@ function sanitizeImportedProfileRecord(candidate: unknown): ProfileRecord | null
 
   return {
     lastPeriodStart,
-    cycleLength: clampCycleLength(Number(record.cycleLength)),
-    periodLength: clampPeriodLength(Number(record.periodLength)),
+    cycleLength: clampCycleLength(Number(primitiveOrUndefined(record.cycleLength))),
+    periodLength: clampPeriodLength(Number(primitiveOrUndefined(record.periodLength))),
     autoPeriodFill:
       typeof record.autoPeriodFill === "boolean"
         ? record.autoPeriodFill
         : defaults.autoPeriodFill,
     irregularCycle: record.irregularCycle === true,
     unpredictableCycle: record.unpredictableCycle === true,
-    ageGroup: normalizeAgeGroup(String(record.ageGroup ?? "")),
-    usageGoal: normalizeUsageGoal(String(record.usageGoal ?? "")),
+    ageGroup: normalizeAgeGroup(String(primitiveOrUndefined(record.ageGroup) ?? "")),
+    usageGoal: normalizeUsageGoal(String(primitiveOrUndefined(record.usageGoal) ?? "")),
     trackBBT: record.trackBBT === true,
     trackBBTDetails: record.trackBBTDetails === true,
-    temperatureUnit: normalizeTemperatureUnit(String(record.temperatureUnit ?? "")),
+    temperatureUnit: normalizeTemperatureUnit(
+      String(primitiveOrUndefined(record.temperatureUnit) ?? ""),
+    ),
     trackCervicalMucus: record.trackCervicalMucus === true,
     hideSexChip: record.hideSexChip === true,
     hideNotes: record.hideNotes === true,
@@ -959,10 +972,14 @@ function sanitizeImportedProfileRecord(candidate: unknown): ProfileRecord | null
     // imported profile value so an oversized/hostile field can't smuggle in.
     crisisContactName: normalizeCrisisContactName(record.crisisContactName),
     crisisContactPhone: normalizeCrisisContactPhone(record.crisisContactPhone),
-    reminderTime: normalizeReminderTime(String(record.reminderTime ?? "")),
+    reminderTime: normalizeReminderTime(
+      String(primitiveOrUndefined(record.reminderTime) ?? ""),
+    ),
     // Number(undefined) is NaN, so a backup predating the field lands on the
     // shared default the same way an out-of-range value does.
-    reminderLeadDays: clampReminderLeadDays(Number(record.reminderLeadDays)),
+    reminderLeadDays: clampReminderLeadDays(
+      Number(primitiveOrUndefined(record.reminderLeadDays)),
+    ),
     // Untrusted rule list: bounded, invalid rules dropped, ids and labels
     // re-validated, never copied through as received. A file cannot opt a label
     // onto this device's lock screen: showLabel is re-chosen in Settings.

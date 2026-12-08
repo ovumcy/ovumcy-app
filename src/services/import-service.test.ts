@@ -2128,6 +2128,75 @@ describe("preview and apply agree on a file repeating a date", () => {
   });
 });
 
+describe("import-service profile with untrusted field types", () => {
+  // An object whose toString and valueOf are not callable has no primitive
+  // value: Number() and String() throw on it. JSON can carry one.
+  const unconvertible = { toString: 1, valueOf: 1 };
+  const coercedFields = [
+    "cycleLength",
+    "periodLength",
+    "ageGroup",
+    "usageGoal",
+    "temperatureUnit",
+    "reminderTime",
+    "reminderLeadDays",
+  ] as const;
+
+  it.each(coercedFields)(
+    "previews and restores a backup whose %s has no primitive value, defaulting only that field",
+    async (field) => {
+      const parsed = parseImportEnvelope(
+        JSON.stringify({
+          app: "ovumcy",
+          formatVersion: 3,
+          profile: {
+            ...createDefaultProfileRecord(),
+            hideNotes: true,
+            [field]: unconvertible,
+          },
+        }),
+      );
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) {
+        return;
+      }
+
+      const preview = await previewImportBackupEnvelope(
+        createStatefulStorage().storage,
+        parsed.envelope,
+      );
+      expect(preview.profileRestored).toBe(true);
+
+      const { storage, getProfile } = createStatefulStorage();
+      await importBackupEnvelope(storage, parsed.envelope);
+      expect(getProfile()).toMatchObject({
+        hideNotes: true,
+        [field]: createDefaultProfileRecord()[field],
+      });
+    },
+  );
+
+  it("previews a backup where every profile field but one has no primitive value", async () => {
+    const profile: Record<string, unknown> = Object.fromEntries(
+      Object.keys(createDefaultProfileRecord()).map((key) => [key, unconvertible]),
+    );
+    profile.hideNotes = true;
+    const parsed = parseImportEnvelope(
+      JSON.stringify({ app: "ovumcy", formatVersion: 3, profile }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+
+    const preview = await previewImportBackupEnvelope(
+      createStatefulStorage().storage,
+      parsed.envelope,
+    );
+    expect(preview.profileRestored).toBe(true);
+  });
+});
+
 describe("import-service day logs with untrusted field types", () => {
   it("imports a day whose flags, notes and lists have the wrong types without aborting later days", async () => {
     const { storage, dayLogs } = createStatefulStorage();
