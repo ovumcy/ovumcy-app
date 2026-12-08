@@ -589,6 +589,7 @@ const settingsCopyEn = {
     cancelAction: "Cancel",
     applyingLabel: "Restoring...",
     successTemplate: "Restored %d days (%d already present, %d ignored).",
+    successTemplateOne: "Restored %d day (%d already present, %d ignored).",
     successProfileNote: "Cycle settings were restored from the backup.",
     errors: {
       malformed:
@@ -918,9 +919,9 @@ const settingsCopyDe: SettingsCopy = {
       "Cloud-Sync bleibt gesperrt, bis dieses Konto einen aktiven Ovumcy Cloud-Tarif hat.",
     modeLabel: "Sync-Modus",
     modeManaged: "Ovumcy Cloud",
-    modeSelfHosted: "Self-hosted",
+    modeSelfHosted: "Selbst gehostet",
     managedHint:
-      "Ovumcy Cloud speichert Ihr verschlüsseltes Backup auf unserem gehosteten Dienst. Self-hosted behält Sync auf Ihrem eigenen Server.",
+      "Ovumcy Cloud speichert Ihr verschlüsseltes Backup auf unserem gehosteten Dienst. Selbst gehostet behält Sync auf Ihrem eigenen Server.",
     selfHostedHint:
       "Nutzen Sie einen Host, IP:Port oder eine vollständige URL. Öffentliches http wird abgelehnt; localhost und privates Netzwerk-http sind erlaubt.",
     endpointLabel: "Server-Endpunkt",
@@ -1273,6 +1274,7 @@ const settingsCopyDe: SettingsCopy = {
     cancelAction: "Abbrechen",
     applyingLabel: "Wird wiederhergestellt...",
     successTemplate: "%d Tage wiederhergestellt (%d bereits vorhanden, %d ignoriert).",
+    successTemplateOne: "%d Tag wiederhergestellt (%d bereits vorhanden, %d ignoriert).",
     successProfileNote:
       "Die Zykluseinstellungen wurden aus der Sicherung wiederhergestellt.",
     errors: {
@@ -1612,9 +1614,9 @@ const settingsCopyFr: SettingsCopy = {
       "Le sync cloud reste bloqué tant que ce compte n'a pas un plan Ovumcy Cloud actif.",
     modeLabel: "Mode de sync",
     modeManaged: "Ovumcy Cloud",
-    modeSelfHosted: "Self-hosted",
+    modeSelfHosted: "Auto-hébergé",
     managedHint:
-      "Ovumcy Cloud stocke votre sauvegarde chiffrée sur notre service hébergé. Self-hosted garde le sync sur votre propre serveur.",
+      "Ovumcy Cloud stocke votre sauvegarde chiffrée sur notre service hébergé. Auto-hébergé garde le sync sur votre propre serveur.",
     selfHostedHint:
       "Utilisez un hôte, une IP:port ou une URL complète. Le http public est refusé ; http localhost et réseau privé sont autorisés.",
     endpointLabel: "Point d'accès du serveur",
@@ -1971,6 +1973,7 @@ const settingsCopyFr: SettingsCopy = {
     cancelAction: "Annuler",
     applyingLabel: "Restauration...",
     successTemplate: "%d jours restaurés (%d déjà présents, %d ignorés).",
+    successTemplateOne: "%d jour restauré (%d déjà présents, %d ignorés).",
     successProfileNote:
       "Les réglages de cycle ont été restaurés depuis la sauvegarde.",
     errors: {
@@ -2634,6 +2637,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       cancelAction: "Отмена",
       applyingLabel: "Восстановление...",
       successTemplate: "Восстановлено дней: %d (уже было: %d, отклонено: %d).",
+      successTemplateOne: "Восстановлено дней: %d (уже было: %d, отклонено: %d).",
       successProfileNote: "Настройки цикла восстановлены из копии.",
       errors: {
         malformed:
@@ -2956,9 +2960,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "El sync cloud sigue bloqueado hasta que esta cuenta tenga un plan activo de Ovumcy Cloud.",
       modeLabel: "Modo de sync",
       modeManaged: "Ovumcy Cloud",
-      modeSelfHosted: "Self-hosted",
+      modeSelfHosted: "Autoalojado",
       managedHint:
-        "Ovumcy Cloud guarda tu copia cifrada en nuestro servicio hospedado. Self-hosted mantiene el sync en tu propio servidor.",
+        "Ovumcy Cloud guarda tu copia cifrada en nuestro servicio hospedado. Autoalojado mantiene el sync en tu propio servidor.",
       selfHostedHint:
         "Usa un host, IP:puerto o URL completa. El http público se rechaza; localhost y redes privadas sí se permiten.",
       endpointLabel: "Endpoint del servidor",
@@ -3295,6 +3299,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       cancelAction: "Cancelar",
       applyingLabel: "Restaurando...",
       successTemplate: "Se restauraron %d días (%d ya existentes, %d ignorados).",
+      successTemplateOne: "Se restauró %d día (%d ya existentes, %d ignorados).",
       successProfileNote: "Los ajustes de ciclo se restauraron desde la copia.",
       errors: {
         malformed:
@@ -3619,9 +3624,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Il sync cloud resta bloccato finché questo account non ha un piano Ovumcy Cloud attivo.",
       modeLabel: "Modalità di sync",
       modeManaged: "Ovumcy Cloud",
-      modeSelfHosted: "Self-hosted",
+      modeSelfHosted: "Auto-ospitato",
       managedHint:
-        "Ovumcy Cloud conserva il tuo backup cifrato nel nostro servizio ospitato. Self-hosted mantiene il sync sul tuo server.",
+        "Ovumcy Cloud conserva il tuo backup cifrato nel nostro servizio ospitato. Auto-ospitato mantiene il sync sul tuo server.",
       selfHostedHint:
         "Usa un host, IP:porta o URL completo. L'http pubblico viene rifiutato; localhost e reti private sono consentiti.",
       endpointLabel: "Endpoint del server",
@@ -3959,6 +3964,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       cancelAction: "Annulla",
       applyingLabel: "Ripristino in corso...",
       successTemplate: "Ripristinati %d giorni (%d già presenti, %d ignorati).",
+      successTemplateOne: "Ripristinato %d giorno (%d già presenti, %d ignorati).",
       successProfileNote:
         "Le impostazioni del ciclo sono state ripristinate dal backup.",
       errors: {

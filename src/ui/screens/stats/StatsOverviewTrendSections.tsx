@@ -110,6 +110,7 @@ export function StatsOverviewTrendSections({
                 }))}
                 scaleMode="range"
                 testID="stats-bbt-chart"
+                numberLocale={viewData.bbtTrend.numberLocale}
                 trimTrailingZeros={viewData.bbtTrend.trimTrailingZeros}
                 // Hundredths, the stored grid: one decimal would round a
                 // bracketed 37.81 onto the 37.8 bound the detector keeps.

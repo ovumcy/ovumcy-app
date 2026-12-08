@@ -7,7 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
 
 import type {
   InterfaceLanguage,
@@ -224,6 +224,15 @@ export function AppPreferencesProvider({
     refreshPreferences,
     systemColorScheme,
   ]);
+
+  // Web only: keep <html lang> on the effective UI language so screen readers
+  // pick the right voice. Native has no document, so this is a no-op there.
+  const effectiveLanguage = value.language;
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      document.documentElement.lang = effectiveLanguage;
+    }
+  }, [effectiveLanguage]);
 
   return (
     <AppPreferencesContext.Provider value={value}>

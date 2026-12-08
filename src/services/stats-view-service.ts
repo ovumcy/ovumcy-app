@@ -8,6 +8,7 @@ import type { SymptomRecord } from "../models/symptom";
 import {
   celsiusDeltaToUnit,
   celsiusToUnit,
+  formatLocaleTemperature,
   roundTemperature,
 } from "./temperature-policy";
 import {
@@ -343,6 +344,8 @@ export type StatsViewData = {
     // °F prints to the hundredth with trailing zeros trimmed (ovumcy-web
     // WEB-578 unit 6); Celsius keeps both decimals.
     trimTrailingZeros: boolean;
+    // Locale for the decimal separator of the drawn values (display only).
+    numberLocale: string;
     // Copy for the opt-in previous-cycle overlay, present only when the
     // previous cycle has enough readings landing on this chart's days.
     previousCycle: {
@@ -954,6 +957,7 @@ export function buildStatsViewData(
               ? statsCopy.bbtShiftRule[bbtCurrentCycleShift.rule]
               : null,
             trimTrailingZeros: profile.temperatureUnit === "f",
+            numberLocale: locale,
             previousCycle: bbtPreviousCycleValues
               ? {
                   toggleLabel: statsCopy.bbtOverlayToggle,
@@ -1330,18 +1334,24 @@ function buildAdvancedFertilitySection(
       description:
         premiumFertility.thermalShift.kind === "confirmed"
           ? statsCopy.advancedFertility.thermalShiftConfirmedDescription(
-              celsiusDeltaToUnit(
-                premiumFertility.thermalShift.rise,
-                profile.temperatureUnit,
-              ).toFixed(2),
+              formatLocaleTemperature(
+                celsiusDeltaToUnit(
+                  premiumFertility.thermalShift.rise,
+                  profile.temperatureUnit,
+                ),
+                locale,
+              ),
               unitLabel,
               premiumFertility.thermalShift.sampleCount,
             )
           : statsCopy.advancedFertility.thermalShiftBuildingDescription(
-              celsiusDeltaToUnit(
-                premiumFertility.thermalShift.rise,
-                profile.temperatureUnit,
-              ).toFixed(2),
+              formatLocaleTemperature(
+                celsiusDeltaToUnit(
+                  premiumFertility.thermalShift.rise,
+                  profile.temperatureUnit,
+                ),
+                locale,
+              ),
               unitLabel,
               premiumFertility.thermalShift.sampleCount,
             ),

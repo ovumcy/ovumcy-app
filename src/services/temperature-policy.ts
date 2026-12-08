@@ -24,6 +24,21 @@ export function roundTemperature(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+// Display-only: the locale's decimal separator for a temperature already in
+// the user's unit. Stored values, the day editor input and exports stay on `.`.
+export function formatLocaleTemperature(
+  value: number,
+  locale: string,
+  decimals = 2,
+  trimTrailingZeros = false,
+): string {
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: trimTrailingZeros ? 0 : decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: false,
+  }).format(value);
+}
+
 export function formatTemperatureValue(
   celsius: number,
   unit: TemperatureUnit,
