@@ -18,15 +18,15 @@ import { sanitizeDayBBTDetails } from "./bbt-measurement-details";
 import { sanitizeDayMucusFields } from "./day-mucus-policy";
 import { normalizeDayLogSymptomIDs } from "./symptom-policy";
 
-const MIN_DAY_BBT_CELSIUS = 34;
-const MAX_DAY_BBT_CELSIUS = 43;
+export const MIN_DAY_BBT_CELSIUS = 34;
+export const MAX_DAY_BBT_CELSIUS = 43;
 
-const MIN_DAY_WEIGHT_KG = 30;
-const MAX_DAY_WEIGHT_KG = 250;
-const MIN_DAY_BP_SYSTOLIC = 60;
-const MAX_DAY_BP_SYSTOLIC = 250;
-const MIN_DAY_BP_DIASTOLIC = 40;
-const MAX_DAY_BP_DIASTOLIC = 150;
+export const MIN_DAY_WEIGHT_KG = 30;
+export const MAX_DAY_WEIGHT_KG = 250;
+export const MIN_DAY_BP_SYSTOLIC = 60;
+export const MAX_DAY_BP_SYSTOLIC = 250;
+export const MIN_DAY_BP_DIASTOLIC = 40;
+export const MAX_DAY_BP_DIASTOLIC = 150;
 
 export type DayLogVisibility = {
   showSexActivity: boolean;
