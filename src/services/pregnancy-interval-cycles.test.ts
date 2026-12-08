@@ -137,6 +137,7 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
 
     expect(listPregnancyRecords).toHaveBeenCalledTimes(1);
     expect(state.records.some((record) => record.pregnancyTest === "positive")).toBe(false);
+    expect(state.viewData.cycleOverview?.averageValue).toBe("28 d");
     expect(JSON.stringify(state.viewData)).not.toContain("290");
     expect(
       buildCycleHistorySummary(profile, state.records, now).completedCycles.map(
