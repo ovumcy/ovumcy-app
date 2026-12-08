@@ -17,6 +17,7 @@ import { createDefaultProfileRecord } from "../models/profile";
 import type { BuiltinSymptomID, SymptomRecord } from "../models/symptom";
 import {
   buildCycleHistorySummary,
+  type PregnancySpan,
   buildCurrentCycleProjection,
   resolveDisplayCycleDay,
 } from "./cycle-history-service";
@@ -79,6 +80,9 @@ export function buildPartnerSharedProjectionPayload(
     // cycle start after it the owner's own Today and Stats withhold every
     // prediction, so the partner reads the suppressed shape too.
     postpartumBirthDate?: string;
+    // Intervals overlapping a pregnancy are no completed cycles
+    // (loadPregnancySpans at the sync call site).
+    pregnancySpans?: readonly PregnancySpan[];
   } = {},
 ): PartnerSharedProjectionPayload {
   const sharedDayLogs = input.dayLogs
@@ -109,7 +113,12 @@ export function buildPartnerSharedProjectionPayload(
   // here is what keeps them out; the "prediction suppression for active
   // pregnancy / pregnancy-paused owners" suite pins both halves.
   const ownerNow = new Date(input.generatedAt);
-  const ownerHistory = buildCycleHistorySummary(input.profile, input.dayLogs, ownerNow);
+  const ownerHistory = buildCycleHistorySummary(
+    input.profile,
+    input.dayLogs,
+    ownerNow,
+    options.pregnancySpans,
+  );
   const ownerProjection = buildCurrentCycleProjection(
     input.profile,
     ownerHistory,

@@ -1690,7 +1690,9 @@ describe("buildStatsViewData day-log pause prediction suppression", () => {
       ...createPregnancyRecord({
         edd: "2026-11-25",
         eddBasis: "lmp",
-        lmpDate: "2026-02-18",
+        // The last logged cycle start: an earlier LMP would put the logged
+        // 2026-02-14 cycle inside the pregnancy.
+        lmpDate: "2026-03-14",
         startedAt: "2026-03-20",
       }),
       status: "ended" as const,
@@ -1754,13 +1756,16 @@ describe("buildStatsViewData day-log pause prediction suppression", () => {
 
     expect(state.viewData.predictionExplanation).toBe(postpartumCycleHint);
     expect(state.viewData.bbtTrend).toBeUndefined();
-    expect(listPregnancyRecords).not.toHaveBeenCalled();
+    // Read once, for the pregnancy spans the cycles are filtered by; the hint
+    // takes the postpartum birth date and reads no list of its own.
+    expect(listPregnancyRecords).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the positive-test hint via loadStatsScreenState when a postpartum birth predates the test", async () => {
     const storage = await seedPausedStorage();
+    // The birth falls on the last cycle start, so no completed cycle holds it.
     await storage.writePostpartumRecord(
-      createPostpartumRecord({ startedAt: "2026-03-01" }),
+      createPostpartumRecord({ startedAt: "2026-03-14" }),
     );
 
     const state = await loadStatsScreenState(storage, activePauseNow);

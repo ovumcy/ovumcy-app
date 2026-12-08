@@ -25,11 +25,13 @@ import type { LocalAppStorage } from "../storage/local/storage-contract";
 import {
   cycleHistoryStart,
   MIN_DAY_LOG_DATE,
+  loadPregnancySpans,
   selectWholeClustersFrom,
 } from "./cycle-history-records";
 import {
   buildCycleHistorySummary,
   collectCycleStartDates,
+  type PregnancySpan,
 } from "./cycle-history-service";
 import { cycleDayOf, describeCycleTemperatures } from "./cycle-temperature-description";
 import type { ExportPDFBuildInput } from "./export-pdf-service";
@@ -332,16 +334,33 @@ export async function buildLocalExportArtifact(
             validation.fromDate,
             validation.toDate,
           );
-    const cycleSummaries =
-      format === "cycles" || (format === "json" && options.includeCycleSummaries === true)
-        ? buildExportCycleSummaries(
-            profile,
-            storedDayLogs,
-            cycleStarts,
-            now,
-            validation.toDate,
-          )
-        : null;
+    const needsCycleSummaries =
+      format === "cycles" || (format === "json" && options.includeCycleSummaries === true);
+    const pregnancySpans =
+      needsCycleSummaries || format === "pdf"
+        ? (
+            await loadPregnancySpans(storage, storedDayLogs, now, {
+              pregnancies: needsPregnancies ? pregnancies : undefined,
+              postpartumRecords: needsPostpartum ? postpartumRecords : undefined,
+              activePregnancy: needsActivePregnancy ? activePregnancy : undefined,
+              activePostpartum: needsActivePregnancy
+                ? activePostpartum
+                : needsPostpartum
+                  ? (postpartumRecords.find((record) => record.status === "active") ?? null)
+                  : undefined,
+            })
+          ).spans
+        : [];
+    const cycleSummaries = needsCycleSummaries
+      ? buildExportCycleSummaries(
+          profile,
+          storedDayLogs,
+          cycleStarts,
+          now,
+          validation.toDate,
+          pregnancySpans,
+        )
+      : null;
     const cycleHistoryLogs =
       format === "pdf"
         ? selectWholeClustersFrom(
@@ -397,6 +416,7 @@ export async function buildLocalExportArtifact(
               dependencies.buildPDFContent ?? defaultBuildPDFContent,
               activePregnancy !== null,
               activePostpartum?.startedAt,
+              pregnancySpans,
             );
 
     return {
@@ -532,6 +552,7 @@ async function buildPDFArtifact(
   buildPDFContent: (input: ExportPDFBuildInput) => Promise<Uint8Array>,
   suppressPredictions: boolean,
   postpartumBirthDate: string | undefined,
+  pregnancySpans: readonly PregnancySpan[],
 ): Promise<ExportArtifact> {
   const content = await buildPDFContent({
     now,
@@ -541,6 +562,7 @@ async function buildPDFArtifact(
     symptomRecords,
     suppressPredictions,
     ...(postpartumBirthDate !== undefined ? { postpartumBirthDate } : {}),
+    pregnancySpans,
   });
 
   return {
@@ -749,8 +771,14 @@ export function buildExportCycleSummaries(
   cycleStarts: readonly string[],
   now: Date,
   toDate: string,
+  pregnancySpans: readonly PregnancySpan[] = [],
 ): ExportCycleSummary[] {
-  return buildCycleHistorySummary(profile, records, now).completedCycles.flatMap((cycle) => {
+  return buildCycleHistorySummary(
+    profile,
+    records,
+    now,
+    pregnancySpans,
+  ).completedCycles.flatMap((cycle) => {
     const cycleNumber = cycleStarts.indexOf(cycle.startDate) + 1;
     const lastDay = formatLocalDate(addDays(parseLocalDate(cycle.nextStartDate)!, -1));
     if (cycleNumber === 0 || lastDay > toDate) {

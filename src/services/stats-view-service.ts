@@ -21,7 +21,8 @@ import {
   type StatsPhase,
 } from "../models/stats";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
-import { listCycleHistoryRecords } from "./cycle-history-records";
+import { listCycleHistoryRecords, loadPregnancySpans } from "./cycle-history-records";
+import type { PregnancySpan } from "./cycle-history-service";
 import {
   buildCycleHistorySummary,
   buildCurrentCycleProjection,
@@ -426,6 +427,11 @@ export async function loadStatsScreenState(
       storage.readActivePregnancy(),
       storage.readActivePostpartum(),
     ]);
+  const pregnancyRead = await loadPregnancySpans(storage, records, now, {
+    activePregnancy,
+    activePostpartum,
+  });
+  const pregnancySpans = pregnancyRead.spans;
   // Ended pregnancies only reword the pause hint, so the record list is read
   // only in the state the dashboard reads it in: paused, with no active
   // pregnancy or postpartum record. An active postpartum record stands in with
@@ -437,12 +443,14 @@ export async function loadStatsScreenState(
     !activePregnancy &&
     buildCurrentCycleProjection(
       profile,
-      buildCycleHistorySummary(profile, records, now),
+      buildCycleHistorySummary(profile, records, now, pregnancySpans),
       records,
       now,
     ).isPregnancyPaused
   ) {
-    endedPregnancies = (await storage.listPregnancyRecords()).filter(
+    endedPregnancies = (
+      pregnancyRead.pregnancies ?? (await storage.listPregnancyRecords())
+    ).filter(
       (record) => record.status === "ended",
     );
   }
@@ -467,6 +475,7 @@ export async function loadStatsScreenState(
         // loadCalendarScreenState.
         suppressPredictions: activePregnancy !== null,
         endedPregnancies,
+        pregnancySpans,
         ...(activePostpartum
           ? { postpartumBirthDate: activePostpartum.startedAt }
           : {}),
@@ -513,6 +522,9 @@ export function buildStatsViewData(
     // The active postpartum record's birth date. With no cycle start logged
     // after it, suppression widens as on the dashboard; never narrows it.
     postpartumBirthDate?: string;
+    // Intervals overlapping a pregnancy are no completed cycles
+    // (loadPregnancySpans).
+    pregnancySpans?: readonly PregnancySpan[];
   } = {},
 ): StatsViewData {
   const hasActivePregnancy = options.suppressPredictions ?? false;
@@ -520,7 +532,7 @@ export function buildStatsViewData(
   const dashboardCopy = getDashboardCopy(locale);
   const dayLogCopy = getDayLogCopy(locale);
   const localizedSymptomRecords = localizeSymptomRecords(symptomRecords, locale);
-  const history = buildCycleHistorySummary(profile, records, now);
+  const history = buildCycleHistorySummary(profile, records, now, options.pregnancySpans);
   // History observations, so prediction suppression keeps them.
   const noShiftStarts = resolveNoShiftCycleStarts(profile, history, records);
 

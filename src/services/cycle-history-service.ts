@@ -41,12 +41,17 @@ import {
 } from "../models/stats";
 import { addDays, atLocalDay, diffCalendarDays, formatLocalDate, parseLocalDate } from "./profile-settings-policy";
 
+// A pregnancy's calendar days, both ends inclusive (see buildPregnancySpans in
+// cycle-history-records.ts). A cycle interval overlapping one is not a cycle.
+export type PregnancySpan = { start: LocalDateISO; end: LocalDateISO };
+
 export function buildCycleHistorySummary(
   profile: ProfileRecord,
   records: DayLogRecord[],
   now: Date,
+  pregnancySpans: readonly PregnancySpan[] = [],
 ): StatsCycleHistorySummary {
-  const completedCycles = buildCompletedCycleSummaries(profile, records, now);
+  const completedCycles = buildCompletedCycleSummaries(profile, records, now, pregnancySpans);
   const lengths = completedCycles.map((cycle) => cycle.cycleLength);
   const recentCycleLengths = tailInts(lengths, STATS_CYCLE_PREDICTION_WINDOW);
   const completedCycleCount = completedCycles.length;
@@ -1116,6 +1121,7 @@ function buildCompletedCycleSummaries(
   profile: ProfileRecord,
   records: DayLogRecord[],
   now: Date,
+  pregnancySpans: readonly PregnancySpan[],
 ): CompletedCycleSummary[] {
   const todayValue = formatLocalDate(atLocalDay(now));
   const starts = collectCycleStartDates(profile, records, todayValue);
@@ -1145,6 +1151,16 @@ function buildCompletedCycleSummaries(
 
     const cycleLength = diffCalendarDays(start, nextStart);
     if (cycleLength <= 0) {
+      continue;
+    }
+    // An interval holding pregnancy days is no cycle: the first period after
+    // a birth would otherwise read the pregnancy as one ~290-day cycle. The
+    // cycle ending exactly on the LMP stays (its next start is the span start).
+    if (
+      pregnancySpans.some(
+        (span) => startDate <= span.end && nextStartDate > span.start,
+      )
+    ) {
       continue;
     }
 

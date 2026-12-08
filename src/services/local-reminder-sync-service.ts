@@ -2,7 +2,7 @@ import { resolveEffectiveLanguage } from "../i18n/runtime";
 import type { ProfileRecord } from "../models/profile";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { normalizeCycleDayReminders } from "./cycle-day-reminder-policy";
-import { listCycleHistoryRecords } from "./cycle-history-records";
+import { listCycleHistoryRecords, loadPregnancySpans } from "./cycle-history-records";
 import {
   buildLocalReminderPlans,
   type LocalReminderPlan,
@@ -127,6 +127,16 @@ async function loadLocalReminderPlans(
         storage.readActivePostpartum(),
       ])
     : [null, null];
+  // Only the plans gated above read cycle history, so the spans ride the same
+  // flag.
+  const pregnancySpans = needsPregnancyState
+    ? (
+        await loadPregnancySpans(storage, records, now, {
+          activePregnancy,
+          activePostpartum,
+        })
+      ).spans
+    : [];
   return buildLocalReminderPlans(
     profile,
     records,
@@ -135,6 +145,7 @@ async function loadLocalReminderPlans(
     undefined,
     activePregnancy,
     activePostpartum?.startedAt ?? null,
+    pregnancySpans,
   );
 }
 
