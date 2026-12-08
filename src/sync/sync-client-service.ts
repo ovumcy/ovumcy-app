@@ -260,17 +260,33 @@ async function writeSignedInPreferences(
   nextPreferences: SyncPreferencesRecord,
   preferences: SyncPreferencesRecord,
   accountId: string | null | undefined,
-): Promise<void> {
+  wipeEpoch: number,
+): Promise<boolean> {
   // The stored record, not the caller's copy, holds the account the mark was
   // raised under; the copy is the fallback when storage cannot be read.
   const stored =
     (await storage.readSyncPreferencesRecord().catch(() => null)) ?? preferences;
+  // False when a wipe landed during the read: the reset store stays empty.
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return false;
+  }
   const options = restoreMarkWriteOptions(stored, accountId);
   if (options) {
     await storage.writeSyncPreferencesRecord(nextPreferences, options);
   } else {
     await storage.writeSyncPreferencesRecord(nextPreferences);
   }
+  return true;
+}
+
+// The stored record names the account the key serves; the caller's copy may
+// predate a binding, and is the fallback when storage cannot be read.
+async function readKeyAccountPreferences(
+  storage: LocalAppStorage,
+  preferences: SyncPreferencesRecord,
+): Promise<SyncPreferencesRecord> {
+  const stored = await storage.readSyncPreferencesRecord().catch(() => null);
+  return stored !== null && isSyncKeyBoundToAccount(stored) ? stored : preferences;
 }
 
 type AccountKeyedSecrets = {
@@ -590,19 +606,22 @@ export async function connectSyncAccount(
     if (!(await confirmKeyReplacement(keyed))) {
       return { ok: false, errorCode: "account_key_replacement_declined" };
     }
-    if (readSyncWipeEpoch() !== wipeEpoch) {
-      // A register has already created the account: its recovery code and
-      // Account ID are issued once, so they still reach the caller.
+    // A register has already created the account: its recovery code and
+    // Account ID are issued once, so they still reach the caller.
+    const failAfterWipe = () => {
       const { recoveryCode, login: issuedLogin } = authResult.auth;
       if (!recoveryCode) {
-        return { ok: false, errorCode: "sync_not_prepared" };
+        return { ok: false as const, errorCode: "sync_not_prepared" as const };
       }
       return {
-        ok: false,
-        errorCode: "sync_not_prepared",
+        ok: false as const,
+        errorCode: "sync_not_prepared" as const,
         recoveryCode,
         ...(issuedLogin.length > 0 ? { accountLogin: issuedLogin } : {}),
       };
+    };
+    if (readSyncWipeEpoch() !== wipeEpoch) {
+      return failAfterWipe();
     }
     // New managed session (possibly a different account): drop billing-cache
     // state derived under the previous session BEFORE the new session is
@@ -630,7 +649,17 @@ export async function connectSyncAccount(
       guestSessionExpiresAt: null,
       guestSessionRenewable: false,
     };
-    await writeSignedInPreferences(storage, nextPreferences, preferences, authResult.auth.accountID);
+    if (
+      !(await writeSignedInPreferences(
+        storage,
+        nextPreferences,
+        preferences,
+        authResult.auth.accountID,
+        wipeEpoch,
+      ))
+    ) {
+      return failAfterWipe();
+    }
     await discardPreviousSessionBillingCache(storage);
 
     const success: {
@@ -747,7 +776,17 @@ export async function connectSyncAccount(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
-  await writeSignedInPreferences(storage, nextPreferences, preferences, authResult.auth.accountID);
+  if (
+    !(await writeSignedInPreferences(
+      storage,
+      nextPreferences,
+      preferences,
+      authResult.auth.accountID,
+      wipeEpoch,
+    ))
+  ) {
+    return failAfterRegister("sync_not_prepared");
+  }
 
   const success: {
     ok: true;
@@ -887,7 +926,17 @@ export async function finalizeSyncSessionAfterTOTP(
       guestSessionExpiresAt: null,
       guestSessionRenewable: false,
     };
-    await writeSignedInPreferences(storage, nextPreferences, preferences, sessionResult.session.accountID);
+    if (
+      !(await writeSignedInPreferences(
+        storage,
+        nextPreferences,
+        preferences,
+        sessionResult.session.accountID,
+        wipeEpoch,
+      ))
+    ) {
+      return { ok: false, errorCode: "sync_not_prepared" };
+    }
     await discardPreviousSessionBillingCache(storage);
 
     return {
@@ -951,7 +1000,11 @@ export async function finalizeSyncSessionAfterTOTP(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
-  await writeSignedInPreferences(storage, nextPreferences, preferences, input.accountID);
+  if (
+    !(await writeSignedInPreferences(storage, nextPreferences, preferences, input.accountID, wipeEpoch))
+  ) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
 
   return {
     ok: true,
@@ -1179,7 +1232,7 @@ export async function upgradeGuestPartnerAccount(
   // The upgrade cannot be undone, so a key bound to another account is
   // confirmed for replacement before the server is asked.
   if (
-    isSyncKeyBoundToAccount(preferences) &&
+    isSyncKeyBoundToAccount(await readKeyAccountPreferences(storage, preferences)) &&
     !(await isAccountKeyReplacementConfirmed(accountKeyReplacementGuard))
   ) {
     return { ok: false, errorCode: "account_key_replacement_declined", preferences };
@@ -1297,12 +1350,13 @@ async function bindUpgradedGuestAccount(
   // Re-read: the call may have renewed the session, and keySecretsForAccount
   // carries the record's tokens over.
   const currentSecrets = await secretStore.readSyncSecrets();
+  const keyAccount = await readKeyAccountPreferences(storage, preferences);
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return null;
   }
   let keyReset: { accountKeyReset?: true } = {};
   if (currentSecrets) {
-    const keyed = keySecretsForAccount(currentSecrets, preferences, accountID, now);
+    const keyed = keySecretsForAccount(currentSecrets, keyAccount, accountID, now);
     if (keyed.recoveryPhrase !== null) {
       await secretStore.writeSyncSecrets(keyed.secrets);
       keyReset = holdNewAccountKeyPhrase(keyed);
@@ -1314,10 +1368,12 @@ async function bindUpgradedGuestAccount(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
-  if (readSyncWipeEpoch() !== wipeEpoch) {
+  if (
+    readSyncWipeEpoch() !== wipeEpoch ||
+    !(await writeSignedInPreferences(storage, nextPreferences, preferences, accountID, wipeEpoch))
+  ) {
     return null;
   }
-  await writeSignedInPreferences(storage, nextPreferences, preferences, accountID);
   return { preferences: nextPreferences, keyReset };
 }
 
@@ -1687,7 +1743,17 @@ async function completeManagedRecovery(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
-  await writeSignedInPreferences(storage, nextPreferences, preferences, managedAuth.accountID);
+  if (
+    !(await writeSignedInPreferences(
+      storage,
+      nextPreferences,
+      preferences,
+      managedAuth.accountID,
+      wipeEpoch,
+    ))
+  ) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
   await discardPreviousSessionBillingCache(storage);
 
   return {
@@ -1922,7 +1988,9 @@ async function completeCommunityRecovery(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
-  await writeSignedInPreferences(storage, nextPreferences, preferences, accountID);
+  if (!(await writeSignedInPreferences(storage, nextPreferences, preferences, accountID, wipeEpoch))) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
 
   return {
     ok: true,

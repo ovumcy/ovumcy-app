@@ -8,6 +8,7 @@ import {
 } from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { wipeOnSignedInRead } from "../test/wipe-on-signed-in-read";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { SyncAPIClient } from "./sync-api-client";
 import {
@@ -360,15 +361,30 @@ describe("unfinished-restore mark across an account change", () => {
 });
 
 describe("guest upgrade binds the key to the upgraded account", () => {
-  function upgradeWith(storedAccountId: string | null) {
-    const preferences: SyncPreferencesRecord = {
+  function upgradeWith(
+    storedAccountId: string | null,
+    options: {
+      callerAccountId?: string | null;
+      storedUnreadable?: boolean;
+      guard?: { confirmAccountKeyReplacement: () => Promise<boolean> };
+    } = {},
+  ) {
+    const stored: SyncPreferencesRecord = {
       ...createDefaultSyncPreferencesRecord(),
       mode: "managed",
       setupStatus: "connected",
       accountId: storedAccountId,
       guestSessionExpiresAt: "2026-04-20T08:00:00.000Z",
     };
-    const storage = storageFor(preferences);
+    const preferences: SyncPreferencesRecord =
+      options.callerAccountId === undefined
+        ? stored
+        : { ...stored, accountId: options.callerAccountId };
+    const storage = options.storedUnreadable
+      ? createLocalAppStorageMock({
+          readSyncPreferencesRecord: jest.fn().mockRejectedValue(new Error("unreadable")),
+        })
+      : storageFor(stored);
     const secrets = preparedSecrets({ authSessionToken: null, managedAuthSessionToken: "guest" });
     const secretStore = createSyncSecretStoreMock(secrets);
     const managed = {
@@ -381,6 +397,7 @@ describe("guest upgrade binds the key to the upgraded account", () => {
       storage,
       secretStore,
       secrets,
+      managed,
       run: () =>
         upgradeGuestPartnerAccount(
           storage,
@@ -389,10 +406,45 @@ describe("guest upgrade binds the key to the upgraded account", () => {
           { password: "correct horse battery" },
           () => managed,
           NOW,
-          acceptKeyReplacement,
+          options.guard ?? acceptKeyReplacement,
         ),
     };
   }
+
+  it("asks before the request when only the stored record names the key's account", async () => {
+    const guard = { confirmAccountKeyReplacement: jest.fn().mockResolvedValue(false) };
+    const harness = upgradeWith("acct-previous-owner", { callerAccountId: null, guard });
+
+    const result = await harness.run();
+
+    expect(result).toMatchObject({ ok: false, errorCode: "account_key_replacement_declined" });
+    expect(guard.confirmAccountKeyReplacement).toHaveBeenCalledTimes(1);
+    expect(harness.managed.upgradeGuestAccount).not.toHaveBeenCalled();
+  });
+
+  it("replaces the key the stored record binds, whatever the caller's copy says", async () => {
+    const harness = upgradeWith("acct-previous-owner", { callerAccountId: null });
+
+    const result = await harness.run();
+
+    expect(result).toMatchObject({ ok: true, accountKeyReset: true });
+    const stored = await harness.secretStore.readSyncSecrets();
+    expect(stored?.masterKeyHex).not.toBe(harness.secrets.masterKeyHex);
+  });
+
+  it("falls back to the caller's copy when the stored record is unreadable", async () => {
+    const guard = { confirmAccountKeyReplacement: jest.fn().mockResolvedValue(false) };
+    const harness = upgradeWith(null, {
+      callerAccountId: "acct-previous-owner",
+      storedUnreadable: true,
+      guard,
+    });
+
+    const result = await harness.run();
+
+    expect(result).toMatchObject({ ok: false, errorCode: "account_key_replacement_declined" });
+    expect(harness.managed.upgradeGuestAccount).not.toHaveBeenCalled();
+  });
 
   it("replaces a key last used with another account and reports the reset", async () => {
     const harness = upgradeWith("acct-previous-owner");
@@ -730,5 +782,167 @@ describe("guest upgrade superseded by a local wipe after the request", () => {
 
     expect(result).toMatchObject({ ok: false, errorCode: "unauthorized" });
     expect(harness.storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("writes no preferences when a wipe lands during the stored-record read before the write", async () => {
+    const harness = guestHarness();
+    wipeOnSignedInRead(harness.storage, harness.secretStore, {
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "managed",
+      accountId: "acct-previous-owner",
+    });
+
+    const result = await harness.run();
+
+    expect(result).toMatchObject({ ok: false, errorCode: "unauthorized" });
+    expect(harness.storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+});
+
+describe("a wipe during the signed-in preferences write's stored read", () => {
+  const managedPreferences = (): SyncPreferencesRecord => ({
+    ...createDefaultSyncPreferencesRecord(),
+    mode: "managed",
+    setupStatus: "local_ready",
+  });
+  const managedAuth = {
+    accountID: "acct-1",
+    login: "a3f9-0c12-77be-4d01",
+    sessionToken: "managed-1",
+    sessionExpiresAt: "",
+  };
+
+  function harness(preferences: SyncPreferencesRecord) {
+    const storage = storageFor(preferences);
+    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null }));
+    wipeOnSignedInRead(storage, secretStore, preferences);
+    return { storage, secretStore };
+  }
+
+  it("leaves a managed sign-in's preferences unwritten", async () => {
+    const { storage, secretStore } = harness(managedPreferences());
+    const managed = {
+      login: jest.fn().mockResolvedValue({ ok: true, auth: managedAuth }),
+    } as unknown as ManagedCloudAPIClient;
+
+    const result = await connectSyncAccount(
+      storage,
+      secretStore,
+      managedPreferences(),
+      { login: managedAuth.login, password: "correct horse battery" },
+      "login",
+      NOW,
+      jest.fn(),
+      () => managed,
+      acceptKeyReplacement,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("still hands back a managed register's recovery code", async () => {
+    const { storage, secretStore } = harness(managedPreferences());
+    const managed = {
+      register: jest.fn().mockResolvedValue({
+        ok: true,
+        auth: { ...managedAuth, recoveryCode: "recovery-code-1" },
+      }),
+    } as unknown as ManagedCloudAPIClient;
+
+    const result = await connectSyncAccount(
+      storage,
+      secretStore,
+      managedPreferences(),
+      { login: "", password: "correct horse battery" },
+      "register",
+      NOW,
+      jest.fn(),
+      () => managed,
+      acceptKeyReplacement,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      errorCode: "sync_not_prepared",
+      recoveryCode: "recovery-code-1",
+      accountLogin: managedAuth.login,
+    });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("leaves a self-hosted sign-in's preferences unwritten", async () => {
+    const preferences = selfHosted({ setupStatus: "local_ready" });
+    const { storage, secretStore } = harness(preferences);
+    const api = {
+      login: jest.fn().mockResolvedValue({
+        ok: true,
+        auth: { accountID: "acct-1", sessionToken: "session-2" },
+      }),
+      getCapabilities: jest.fn().mockResolvedValue({ ok: true, capabilities: CAPABILITIES }),
+      attachDevice: jest.fn().mockResolvedValue({ ok: true }),
+    } as unknown as SyncAPIClient;
+
+    const result = await connectSyncAccount(
+      storage,
+      secretStore,
+      preferences,
+      { login: "owner", password: "correct horse battery" },
+      "login",
+      NOW,
+      () => api,
+      undefined,
+      acceptKeyReplacement,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("leaves a managed TOTP finalize's preferences unwritten", async () => {
+    const { storage, secretStore } = harness(managedPreferences());
+    const managed = {
+      getSession: jest.fn().mockResolvedValue({
+        ok: true,
+        session: { accountID: "acct-1", entitlement: { syncAllowed: true } },
+      }),
+    } as unknown as ManagedCloudAPIClient;
+
+    const result = await finalizeSyncSessionAfterTOTP(
+      storage,
+      secretStore,
+      managedPreferences(),
+      { sessionToken: "managed-after-totp" },
+      jest.fn(),
+      () => managed,
+      NOW,
+      acceptKeyReplacement,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("leaves a self-hosted TOTP finalize's preferences unwritten", async () => {
+    const preferences = selfHosted({ setupStatus: "local_ready" });
+    const { storage, secretStore } = harness(preferences);
+    const api = {
+      getCapabilities: jest.fn().mockResolvedValue({ ok: true, capabilities: CAPABILITIES }),
+      attachDevice: jest.fn().mockResolvedValue({ ok: true }),
+    } as unknown as SyncAPIClient;
+
+    const result = await finalizeSyncSessionAfterTOTP(
+      storage,
+      secretStore,
+      preferences,
+      { sessionToken: "session-2", accountID: "acct-1" },
+      () => api,
+      jest.fn(),
+      NOW,
+      acceptKeyReplacement,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 });
