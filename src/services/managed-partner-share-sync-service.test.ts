@@ -1,5 +1,6 @@
 import { createEmptyDayLogRecord } from "../models/day-log";
 import type { PartnerSharedProjectionPayload } from "../models/partner-share";
+import { createPostpartumRecord } from "../models/postpartum";
 import {
   PartnerShareStoreClearedError,
   type PartnerShareSecretStore,
@@ -116,6 +117,7 @@ describe("syncManagedPartnerSharedProjections", () => {
     async function pushOneGrant(
       listedLevel: "summary" | "full",
       grantKey: { sourceInviteID: string; accessLevel?: "summary" | "full" },
+      postpartumBirthDate: string | null = null,
     ) {
       jest.spyOn(syncSetupService, "loadSyncSetupState").mockResolvedValue({
         hasAuthSession: true,
@@ -174,6 +176,13 @@ describe("syncManagedPartnerSharedProjections", () => {
             notes: "private note",
           },
         ]),
+        readActivePostpartum: jest
+          .fn()
+          .mockResolvedValue(
+            postpartumBirthDate === null
+              ? null
+              : createPostpartumRecord({ startedAt: postpartumBirthDate }),
+          ),
       });
 
       await syncManagedPartnerSharedProjections(
@@ -208,6 +217,22 @@ describe("syncManagedPartnerSharedProjections", () => {
       expect(projection.accessLevel).toBe("summary");
       expect(projection.dayLogs).toEqual([]);
     });
+
+    it.each([
+      // The only cycle start is the birth date itself: no start after it.
+      ["2026-03-10", true],
+      ["2026-03-01", false],
+    ])(
+      "threads the active postpartum record (birth %s) into the projection's suppression",
+      async (birthDate, suppressed) => {
+        const projection = await pushOneGrant(
+          "full",
+          { sourceInviteID: "invite-1", accessLevel: "full" },
+          birthDate,
+        );
+        expect(projection.profile.unpredictableCycle).toBe(suppressed);
+      },
+    );
 
     it("builds a summary projection from a legacy key record with no pinned level", async () => {
       const projection = await pushOneGrant("full", { sourceInviteID: "invite-1" });

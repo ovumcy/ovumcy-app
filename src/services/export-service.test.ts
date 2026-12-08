@@ -4,7 +4,7 @@ import type {
   KickCountSession,
   PregnancyRecord,
 } from "../models/pregnancy";
-import type { PostpartumRecord } from "../models/postpartum";
+import { createPostpartumRecord, type PostpartumRecord } from "../models/postpartum";
 import type { ScreeningResponse } from "../models/screening";
 import { createDefaultSymptomRecords } from "../models/symptom";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
@@ -479,6 +479,31 @@ describe("export-service", () => {
     expect(storage.readActivePregnancy).toHaveBeenCalled();
     expect(buildPDFContent).toHaveBeenCalledWith(
       expect.objectContaining({ suppressPredictions: true }),
+    );
+  });
+
+  it("threads the active postpartum birth date into the PDF content builder", async () => {
+    const storage = createStorageMock({
+      readActivePostpartum: jest
+        .fn()
+        .mockResolvedValue(createPostpartumRecord({ startedAt: "2026-03-01" })),
+    });
+    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
+    if (loaded.errorCode) {
+      throw new Error(`unexpected export error ${loaded.errorCode}`);
+    }
+
+    const buildPDFContent = jest.fn().mockResolvedValue(new Uint8Array([0x25]));
+    await buildLocalExportArtifact(
+      storage,
+      loaded.state,
+      "pdf",
+      new Date("2026-03-18T10:00:00.000Z"),
+      { buildPDFContent },
+    );
+
+    expect(buildPDFContent).toHaveBeenCalledWith(
+      expect.objectContaining({ postpartumBirthDate: "2026-03-01" }),
     );
   });
 
