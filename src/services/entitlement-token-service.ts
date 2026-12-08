@@ -20,10 +20,11 @@ import { MANAGED_CLOUD_AUTH_BASE_URL } from "../sync/sync-contract";
  *       request.
  *     - On a transport failure (network failure / server temporarily
  *       unavailable): keep the cached token (the offline grace — the signed
- *       24h `exp` is the authoritative window) and verify that instead. Any
- *       other refusal yields no token.
+ *       24h `exp` bounds it) and verify that instead, reported as not
+ *       fresh: the caller lets it narrow, never unlock. Any other refusal
+ *       yields no token.
  *  2. Verify the chosen token against the embedded public keys + `now` +
- *     `expectedSub` (the active managed account id). Only a token that passes
+ *     `expectedSub` (the active managed account id; empty -> no token). Only a token that passes
  *     verification yields entitlements; an expired token re-locks (the verifier
  *     rejects `exp <= now`), and the caller then falls back to the snapshot.
  *
@@ -33,8 +34,11 @@ import { MANAGED_CLOUD_AUTH_BASE_URL } from "../sync/sync-contract";
  * empty: that is the issuer's answer (no local premium), not a missing token.
  */
 
+// `fresh` is true only for a token minted in this load. A cached token is
+// pre-lapse evidence at best: the caller may let it narrow a feature, never
+// widen one over the billing answer.
 export type VerifiedEntitlementsResult =
-  | { status: "verified"; entitlements: ReadonlySet<string> }
+  | { status: "verified"; entitlements: ReadonlySet<string>; fresh: boolean }
   | { status: "unavailable" };
 
 export type ResolveVerifiedEntitlementsInput = {
@@ -43,8 +47,8 @@ export type ResolveVerifiedEntitlementsInput = {
   // and rely on whatever is cached.
   managedSessionToken: string | null;
   // The active managed account id; bound into verification so a token minted
-  // for another account is rejected. Omitted -> no sub binding.
-  expectedSub?: string;
+  // for another account is rejected. Empty -> no token is trusted.
+  expectedSub: string;
   now: number;
   // Injected for tests; defaults to the real managed client against the
   // configured base URL.
@@ -66,25 +70,29 @@ export async function resolveVerifiedEntitlements(
   const publicKeysByKid =
     input.publicKeysByKid ?? resolveEmbeddedEntitlementPublicKeys();
 
+  if (input.expectedSub.length === 0) {
+    return { status: "unavailable" };
+  }
+
   try {
-    const token = await loadToken(input);
-    if (!token) {
+    const loaded = await loadToken(input);
+    if (!loaded) {
       return { status: "unavailable" };
     }
 
-    const verifyOptions: Parameters<typeof verifyEntitlementToken>[1] = {
+    const result = verifyEntitlementToken(loaded.token, {
       publicKeysByKid,
       now: input.now,
-    };
-    if (input.expectedSub !== undefined) {
-      verifyOptions.expectedSub = input.expectedSub;
-    }
-
-    const result = verifyEntitlementToken(token, verifyOptions);
+      expectedSub: input.expectedSub,
+    });
     if (!result.valid) {
       return { status: "unavailable" };
     }
-    return { status: "verified", entitlements: new Set(result.entitlements) };
+    return {
+      status: "verified",
+      entitlements: new Set(result.entitlements),
+      fresh: loaded.fresh,
+    };
   } catch {
     // Defensive: any unexpected error must not break the gate; fall back.
     return { status: "unavailable" };
@@ -98,7 +106,7 @@ export async function resolveVerifiedEntitlements(
  */
 async function loadToken(
   input: ResolveVerifiedEntitlementsInput,
-): Promise<string | null> {
+): Promise<{ token: string; fresh: boolean } | null> {
   const client =
     input.client ?? createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
 
@@ -113,7 +121,7 @@ async function loadToken(
     if (fetched.ok) {
       // Cache for offline use; the signed exp bounds how long it stays useful.
       await input.store.writeEntitlementToken({ token: fetched.result.token });
-      return fetched.result.token;
+      return { token: fetched.result.token, fresh: true };
     }
     // Only a transport failure (no response, or the server's own temporary
     // unavailability) falls through to the cached token (offline grace). Any
@@ -133,6 +141,6 @@ async function loadToken(
   }
 
   const cached = await input.store.readEntitlementToken();
-  return cached?.token ?? null;
+  return cached ? { token: cached.token, fresh: false } : null;
 }
 

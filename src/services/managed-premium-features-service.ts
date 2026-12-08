@@ -40,14 +40,15 @@ export type EntitlementTokenGate = {
   now: number;
   // The active managed account id, bound into verification so a token minted
   // for another account is rejected.
-  expectedSub?: string;
+  expectedSub: string;
 };
 
 /**
  * Overlays a verified token's entitlements onto the two token-gated features.
  *
- * Rollout phase 1 fallback contract: when a valid token is present, it is
- * authoritative for `doctorPDF` / `advancedInsights`; when no valid token is
+ * Rollout phase 1 fallback contract: a valid token minted in this load is
+ * authoritative for `doctorPDF` / `advancedInsights`; a valid cached token
+ * only narrows the snapshot booleans; when no valid token is
  * present (no gate passed, no endpoint, offline with an expired cache, tamper,
  * unknown kid, …) the original snapshot booleans stand unchanged. Server-gated
  * features are never touched.
@@ -65,7 +66,7 @@ async function applyEntitlementTokenOverlay(
     store: gate.store,
     managedSessionToken,
     now: gate.now,
-    ...(gate.expectedSub !== undefined ? { expectedSub: gate.expectedSub } : {}),
+    expectedSub: gate.expectedSub,
   });
 
   // No valid token -> leave the snapshot booleans exactly as they were. A
@@ -75,11 +76,15 @@ async function applyEntitlementTokenOverlay(
     return features;
   }
 
+  // Only a token minted in this load may unlock. A cached one (the mint failed
+  // in transport) can only narrow: over a live or cached billing denial it
+  // would otherwise reopen features the plan no longer carries.
   const overlaid = { ...features };
   for (const [entitlement, feature] of Object.entries(
     TOKEN_GATED_FEATURE_BY_ENTITLEMENT,
   )) {
-    overlaid[feature] = verified.entitlements.has(entitlement);
+    const granted = verified.entitlements.has(entitlement);
+    overlaid[feature] = verified.fresh ? granted : features[feature] && granted;
   }
   return overlaid;
 }

@@ -144,6 +144,38 @@ describe("resolveVerifiedEntitlements", () => {
     });
 
     expect(result.status).toBe("verified");
+    expect(result.status === "verified" ? result.fresh : null).toBe(false);
     expect(await store.readEntitlementToken()).toEqual({ token: cached });
+  });
+
+  it("marks only a token minted in this load as fresh", async () => {
+    const result = await resolveVerifiedEntitlements({
+      store: createMemoryStore(),
+      managedSessionToken: "session-1",
+      expectedSub: SUB,
+      now: NOW,
+      client: clientAnswering({ ok: true, token: signToken(["doctor_pdf"]) }),
+      publicKeysByKid: PUBLIC_KEYS,
+    });
+
+    expect(result.status === "verified" ? result.fresh : null).toBe(true);
+  });
+
+  it("trusts no token, minted or cached, without an expected account id", async () => {
+    const store = createMemoryStore();
+    await store.writeEntitlementToken({ token: signToken(["doctor_pdf"]) });
+    const client = clientAnswering({ ok: true, token: signToken(["doctor_pdf"]) });
+
+    const result = await resolveVerifiedEntitlements({
+      store,
+      managedSessionToken: "session-1",
+      expectedSub: "",
+      now: NOW,
+      client,
+      publicKeysByKid: PUBLIC_KEYS,
+    });
+
+    expect(result).toEqual({ status: "unavailable" });
+    expect(client.getEntitlementToken).not.toHaveBeenCalled();
   });
 });
