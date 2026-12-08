@@ -2161,7 +2161,47 @@ describe("upgradeGuestPartnerAccount", () => {
     });
   });
 
-  it("clears the local guest marker on account_not_guest when the session cannot be read", async () => {
+  it.each([
+    ["network_failed", "network_failed"],
+    ["rate_limited", "rate_limited"],
+    ["totp_not_configured", "generic"],
+  ])(
+    "keeps the guest marker and the retry when account_not_guest's session read fails with %s",
+    async (sessionErrorCode, expectedErrorCode) => {
+      const storage = createLocalAppStorageMock();
+      const secretStore = createSyncSecretStoreMock({
+        ...createSyncSecretsRecord("Pixel 7", new Date("2026-04-05T08:00:00.000Z")).record,
+        managedAuthSessionToken: "guest-session-1",
+      });
+      jest.spyOn(secretStore, "writeSyncSecrets");
+      const managedClientFactory = jest.fn().mockReturnValue(
+        createManagedClientMock({
+          upgradeGuestAccount: jest
+            .fn()
+            .mockResolvedValue({ ok: false, errorCode: "account_not_guest" }),
+          getSession: jest.fn().mockResolvedValue({ ok: false, errorCode: sessionErrorCode }),
+        }),
+      );
+
+      const result = await upgradeGuestPartnerAccount(
+        storage,
+        secretStore,
+        guestPreferences,
+        { password: "very secure password 12345" },
+        managedClientFactory,
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        errorCode: expectedErrorCode,
+        preferences: guestPreferences,
+      });
+      expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+      expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
+    },
+  );
+
+  it("clears the local guest marker on account_not_guest once the session's account is read", async () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock({
       ...createSyncSecretsRecord("Pixel 7", new Date("2026-04-05T08:00:00.000Z")).record,
@@ -2172,7 +2212,22 @@ describe("upgradeGuestPartnerAccount", () => {
         upgradeGuestAccount: jest
           .fn()
           .mockResolvedValue({ ok: false, errorCode: "account_not_guest" }),
-        getSession: jest.fn().mockResolvedValue({ ok: false, errorCode: "network_failed" }),
+        getSession: jest.fn().mockResolvedValue({
+          ok: true,
+          session: {
+            accountID: "guest-account-1",
+            login: "a3f9-0c12-77be-4d01",
+            sessionExpiresAt: "2026-05-05T08:00:00.000Z",
+            entitlement: {
+              syncAllowed: false,
+              source: "manual",
+              updatedAt: "2026-04-05T08:00:00.000Z",
+              effectiveAt: "2026-04-05T08:00:00.000Z",
+              explanation: "",
+            },
+            twoFactorEnabled: false,
+          },
+        }),
       }),
     );
 
@@ -2184,15 +2239,13 @@ describe("upgradeGuestPartnerAccount", () => {
       managedClientFactory,
     );
 
-    expect(result).toEqual({
-      ok: false,
-      errorCode: "account_not_guest",
-      preferences: { ...guestPreferences, guestSessionExpiresAt: null },
-    });
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith({
+    const cleared = {
       ...guestPreferences,
+      accountId: "guest-account-1",
       guestSessionExpiresAt: null,
-    });
+    };
+    expect(result).toEqual({ ok: false, errorCode: "account_not_guest", preferences: cleared });
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(cleared);
   });
 
   it.each([
