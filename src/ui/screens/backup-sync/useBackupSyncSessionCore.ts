@@ -193,6 +193,7 @@ export function useBackupSyncSessionCore({
   const shellCopy = getShellCopy(language);
   const partnerCopy = getPartnerCopy(language);
   const viewData = buildSettingsViewData(effectiveNow, language);
+  const readCurrentTime = useCallback(() => now ?? new Date(), [now]);
   const isSyncDirty = buildBackupSyncDirtyState(state);
 
   function captureInboundInvite(inviteToken: string, inviteSecretHex: string) {
@@ -705,6 +706,7 @@ export function useBackupSyncSessionCore({
     dataSharingConsentChangeCount,
     // Root state
     effectiveNow,
+    readCurrentTime,
     isLoading,
     isPartnerInviteReplaced,
     state,

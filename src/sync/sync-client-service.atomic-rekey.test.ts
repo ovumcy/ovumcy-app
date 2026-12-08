@@ -136,6 +136,38 @@ describe("runSyncUpload with PUT /sync/rekey (self-hosted)", () => {
     expect(harness.putBlob).not.toHaveBeenCalled();
   });
 
+  it("seals a generation above a probed blob stamped at the same clock, as after new keys while connected", async () => {
+    const harness = setup({
+      getBlob: jest.fn().mockResolvedValue({ ok: true, blob: storedBlob(NOW.getTime()) }),
+    });
+
+    const result = await harness.upload(selfHosted({ lastRemoteGeneration: null }), {
+      confirm: true,
+      stepUp: STEP_UP,
+    });
+
+    expect(result.ok).toBe(true);
+    const input = harness.rekey.mock.calls[0][1];
+    expect(input.expectedGeneration).toBe(NOW.getTime());
+    expect(input.blob.generation).toBe(NOW.getTime() + 1);
+  });
+
+  it("ignores a probed generation further ahead than the server's write ceiling", async () => {
+    const farAhead = NOW.getTime() + 60 * 60 * 1000;
+    const harness = setup({
+      getBlob: jest.fn().mockResolvedValue({ ok: true, blob: storedBlob(farAhead) }),
+    });
+
+    const result = await harness.upload(selfHosted({ lastRemoteGeneration: null }), {
+      confirm: true,
+      stepUp: STEP_UP,
+    });
+
+    expect(result).toEqual({ ok: false, errorCode: "stale_generation" });
+    expect(harness.rekey).not.toHaveBeenCalled();
+    expect(harness.putBlob).not.toHaveBeenCalled();
+  });
+
   it("expects its own floor on a synced device storing a missing package", async () => {
     const harness = setup({
       getRecoveryKey: jest

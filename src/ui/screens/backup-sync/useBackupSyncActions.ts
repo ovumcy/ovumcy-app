@@ -124,7 +124,9 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       storage,
       syncSecretStore,
       syncReadyState,
-      effectiveNow,
+      // The upload's generation orders backups across devices: the time of
+      // this tap, never the screen's mount-time clock.
+      core.readCurrentTime(),
       {
         // Destructive gate: fresh install about to overwrite an existing
         // server backup. Dialog dismissal resolves false = do NOT upload.

@@ -115,6 +115,7 @@ export function createBackupSyncSessionCoreMock(
     dataSharingConsentChangeCount: 0,
     // Root state
     effectiveNow,
+    readCurrentTime: jest.fn(() => effectiveNow),
     isLoading: false,
     isPartnerInviteReplaced: false,
     state,
