@@ -340,7 +340,8 @@ function isSyncKeyBoundToAccount(preferences: SyncPreferencesRecord): boolean {
 }
 
 // A key used before the account binding existed names no account, so a
-// connection or a sync it served counts as another account's.
+// connection or a sync it served counts as another account's. A guest session
+// is the exception: its minted key encrypted nothing, a guest cannot sync.
 function mayServeAnotherAccount(
   preferences: SyncPreferencesRecord,
   accountId: string | undefined,
@@ -349,7 +350,8 @@ function mayServeAnotherAccount(
     return preferences.accountId !== accountId;
   }
   return (
-    preferences.setupStatus === "connected" ||
+    (preferences.setupStatus === "connected" &&
+      preferences.guestSessionExpiresAt === null) ||
     preferences.lastRemoteGeneration !== null ||
     preferences.lastSyncedAt !== null
   );
