@@ -20,7 +20,8 @@ export function AppShellBackground() {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={StyleSheet.absoluteFill}
+      style={styles.root}
+      testID="app-shell-background"
     >
       <View
         style={[
@@ -61,6 +62,12 @@ export function AppShellBackground() {
 }
 
 const styles = StyleSheet.create({
+  // The glows deliberately hang off the screen edge; without clipping here
+  // they widen the web document by 72px on every route outside the tab shell.
+  root: {
+    ...StyleSheet.absoluteFill,
+    overflow: "hidden",
+  },
   glow: {
     borderRadius: 9999,
     position: "absolute",

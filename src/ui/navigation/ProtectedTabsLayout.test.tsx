@@ -24,7 +24,7 @@ jest.mock("expo-router", () => {
     screenOptions,
   }: {
     children?: React.ReactNode;
-    screenOptions?: { tabBarStyle?: { height?: number } };
+    screenOptions?: { tabBarStyle?: { height?: number; flexShrink?: number } };
   }) {
     return mockReact.createElement(
       mockView,
@@ -33,6 +33,7 @@ jest.mock("expo-router", () => {
         // Surfaces the tab-bar geometry the layout computed so the font-scale
         // behaviour is assertable without a real navigator.
         accessibilityValue: { now: screenOptions?.tabBarStyle?.height ?? 0 },
+        accessibilityHint: String(screenOptions?.tabBarStyle?.flexShrink),
       },
       children,
     );
@@ -95,6 +96,14 @@ describe("ProtectedTabsLayout", () => {
     expect(screen.getByTestId("protected-tab-calendar")).toBeTruthy();
     expect(screen.getByTestId("protected-tab-stats")).toBeTruthy();
     expect(screen.getByTestId("protected-tab-settings")).toBeTruthy();
+  });
+
+  it("keeps the tab bar from shrinking below its band on web", async () => {
+    await render(<ProtectedTabsLayout storage={createStorageMock(true)} />);
+
+    const tabs = await screen.findByTestId("protected-tabs");
+
+    expect(tabs.props.accessibilityHint).toBe("0");
   });
 
   it("labels each tab with its title for screen readers (no leading separator)", async () => {
