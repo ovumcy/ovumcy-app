@@ -232,11 +232,15 @@ function pickExcludedCycleStarts(
   if (endedSpans.length === 0) {
     return [];
   }
+  // A cycle whose next start is today completes on the partner's next day,
+  // before any later push: judge completion as of tomorrow.
+  const completionNow = atLocalDay(ownerNow);
+  completionNow.setDate(completionNow.getDate() + 1);
   const kept = new Set(
-    buildCycleHistorySummary(sharedProfile, sharedDayLogs, ownerNow, endedSpans)
+    buildCycleHistorySummary(sharedProfile, sharedDayLogs, completionNow, endedSpans)
       .completedCycles.map((cycle) => cycle.startDate),
   );
-  return buildCycleHistorySummary(sharedProfile, sharedDayLogs, ownerNow)
+  return buildCycleHistorySummary(sharedProfile, sharedDayLogs, completionNow)
     .completedCycles.map((cycle) => cycle.startDate)
     .filter((startDate) => !kept.has(startDate));
 }

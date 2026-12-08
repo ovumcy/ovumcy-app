@@ -1427,6 +1427,27 @@ describe("pregnancy-excluded cycles in the partner projection (APP-96)", () => {
     ).not.toHaveProperty("excludedCycleStarts");
   });
 
+  it("excludes the pregnancy cycle in a push made on the first period after it", () => {
+    const payload = buildPartnerSharedProjectionPayload(
+      {
+        accessLevel: "full",
+        dayLogs,
+        generatedAt: new Date(2026, 11, 2, 9).toISOString(),
+        generation: 1,
+        grantID: "grant-1",
+        ownerAccountID: "owner-1",
+        profile,
+        symptomRecords: [],
+      },
+      { pregnancySpans: [endedPregnancy, birthDay] },
+    );
+
+    const readNextDay = buildPartnerSharedReadState(payload, new Date(2026, 11, 3, 9), "en");
+
+    expect(payload.excludedCycleStarts).toStrictEqual(["2026-01-18", "2026-02-15"]);
+    expect(readNextDay.summaryMetrics.averageCycleLength).toBe(28);
+  });
+
   it("excludes nothing by a span that reaches the owner's today", () => {
     const running = { start: "2026-01-20", end: "2026-12-08" };
 
