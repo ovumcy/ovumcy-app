@@ -147,10 +147,10 @@ export function backupSyncDraftClearsStoredSecrets(
   );
 }
 
-// A sign-in or registration may replace this device's sync key: the key is
-// bound to an account already, and register always reaches a new account while
-// login may reach another one. Gated like recreate-keys.
-export function backupSyncConnectMayReplaceKey(
+// A registration replaces this device's sync key when the key is bound to an
+// account already: register always reaches a new account. Gated like
+// recreate-keys. A sign-in may reach the same account, so it is not gated here.
+export function backupSyncRegisterReplacesKey(
   currentState: LoadedSettingsState,
 ): boolean {
   const accountId = currentState.savedSyncPreferences.accountId;

@@ -783,6 +783,29 @@ describe("useBackupSyncSessionCore", () => {
         expect(result.current.state?.hasStoredSyncSecrets).toBe(true);
       });
 
+      it.each([
+        ["unavailable", { code: "deviceAuthUnavailable", scope: "sync" }],
+        ["cancelled", null],
+      ] as const)(
+        "clears nothing when device auth is %s",
+        async (reason, expectedError) => {
+          jest.mocked(openConfirmation).mockResolvedValue(true);
+          jest
+            .mocked(requestSensitiveActionChallenge)
+            .mockResolvedValue({ ok: false, reason });
+          const { result, clearSpy } = await renderCoreWithStoredKeys();
+
+          let outcome: unknown = "not-set";
+          await act(async () => {
+            outcome = await result.current.saveSyncDraftIfNeeded("sync");
+          });
+
+          expect(outcome).toBeNull();
+          expect(clearSpy).not.toHaveBeenCalled();
+          expect(result.current.errorState).toEqual(expectedError);
+        },
+      );
+
       it("keeps editing and clears nothing when the confirm dialog is dismissed", async () => {
         jest.mocked(openConfirmation).mockResolvedValue(false);
         const { result, clearSpy } = await renderCoreWithStoredKeys();

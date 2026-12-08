@@ -28,6 +28,7 @@ import {
   prepareBackupSyncSetup,
   recoverBackupSyncAccess,
   restoreBackupSyncSnapshot,
+  backupSyncRegisterReplacesKey,
   saveBackupSyncDraft,
   uploadBackupSyncSnapshot,
   upgradeBackupSyncGuestAccount,
@@ -2110,4 +2111,24 @@ describe("account key reset hand-off to the screen", () => {
 
     expect(result.ok && result.accountKeyReset).toBe(reset ? true : undefined);
   });
+});
+
+describe("backupSyncRegisterReplacesKey", () => {
+  const bound = createDefaultSyncPreferencesRecord();
+
+  it.each([
+    [true, "acct-1", true],
+    [false, "acct-1", false],
+    [true, "", false],
+    [true, null, false],
+  ] as const)(
+    "with stored secrets %s and account %j answers %s",
+    (hasStoredSyncSecrets, accountId, expected) => {
+      const state = {
+        hasStoredSyncSecrets,
+        savedSyncPreferences: { ...bound, accountId },
+      } as unknown as Parameters<typeof backupSyncRegisterReplacesKey>[0];
+      expect(backupSyncRegisterReplacesKey(state)).toBe(expected);
+    },
+  );
 });
