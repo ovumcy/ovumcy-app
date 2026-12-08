@@ -706,6 +706,34 @@ describe("upgradeBackupSyncGuestAccount", () => {
     }
   });
 
+  it.each([
+    ["a replaced key", true],
+    ["a kept key", false],
+  ])("passes an account_not_guest key reset on for %s", async (_label, reset) => {
+    const { storage, secretStore, state } = await loadGuestState();
+    const upgrade = jest
+      .spyOn(syncClientService, "upgradeGuestPartnerAccount")
+      .mockResolvedValue({
+        ok: false,
+        errorCode: "account_not_guest",
+        preferences: { ...GUEST_SYNC_PREFERENCES, guestSessionExpiresAt: null },
+        ...(reset ? { accountKeyReset: true as const } : {}),
+      });
+    try {
+      const result = await upgradeBackupSyncGuestAccount(
+        storage,
+        secretStore,
+        state,
+        { password: "very secure password 12345" },
+        new Date("2026-04-05T09:30:00.000Z"),
+      );
+
+      expect(!result.ok && result.accountKeyReset).toBe(reset ? true : undefined);
+    } finally {
+      upgrade.mockRestore();
+    }
+  });
+
   it("clears the guest marker on account_not_guest so the CTA hides even though the call failed", async () => {
     const { storage, secretStore, state } = await loadGuestState();
 
