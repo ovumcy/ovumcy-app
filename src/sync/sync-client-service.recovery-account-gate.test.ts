@@ -285,6 +285,21 @@ describe("a phrase recovery onto a key that names no account", () => {
     }
   });
 
+  it("asks nothing for the key a guest accept minted", async () => {
+    for (const [mode, path] of PATHS) {
+      const guard = answering(false);
+      const { result } = await recover(path, mode, null, guard, undefined, {
+        preferences: {
+          setupStatus: "connected",
+          guestSessionExpiresAt: "2026-03-27T08:05:00.000Z",
+        },
+      });
+
+      expect(result.ok).toBe(true);
+      expect(guard.confirmAccountKeyReplacement).not.toHaveBeenCalled();
+    }
+  });
+
   it("asks first when the stored record was bound to another account after the caller's copy", async () => {
     for (const [mode, path] of PATHS) {
       const guard = answering(false);
