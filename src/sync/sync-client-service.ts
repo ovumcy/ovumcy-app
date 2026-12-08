@@ -339,16 +339,38 @@ function isSyncKeyBoundToAccount(preferences: SyncPreferencesRecord): boolean {
   return typeof preferences.accountId === "string" && preferences.accountId.length > 0;
 }
 
-// Recovery adopts the signed-in account's own key, so it drops a key bound to
-// any other account (an unnamed one counts as other). Asked after the phrase
-// opened the package and before the device attach; null means go on.
+// A key used before the account binding existed names no account, so a
+// connection or a sync it served counts as another account's.
+function mayServeAnotherAccount(
+  preferences: SyncPreferencesRecord,
+  accountId: string | undefined,
+): boolean {
+  if (isSyncKeyBoundToAccount(preferences)) {
+    return preferences.accountId !== accountId;
+  }
+  return (
+    preferences.setupStatus === "connected" ||
+    preferences.lastRemoteGeneration !== null ||
+    preferences.lastSyncedAt !== null
+  );
+}
+
+// Recovery adopts the signed-in account's own key, so it drops a key that may
+// serve any other account (an unnamed one counts as other). Asked after the
+// phrase opened the package and before the device attach; null means go on.
+// The stored record is read too: the caller's copy may predate a sign-in.
 async function confirmRecoveryKeyAdoption(
+  storage: LocalAppStorage,
   preferences: SyncPreferencesRecord,
   accountId: string | undefined,
   guard: AccountKeyReplacementGuard | undefined,
   wipeEpoch: number,
 ): Promise<{ ok: false; errorCode: SyncRecoverErrorCode } | null> {
-  if (!isSyncKeyBoundToAccount(preferences) || preferences.accountId === accountId) {
+  const stored = await storage.readSyncPreferencesRecord().catch(() => null);
+  if (
+    !mayServeAnotherAccount(preferences, accountId) &&
+    (stored === null || !mayServeAnotherAccount(stored, accountId))
+  ) {
     return null;
   }
   if (!(await isAccountKeyReplacementConfirmed(guard))) {
@@ -1531,6 +1553,7 @@ async function completeManagedRecovery(
   }
 
   const adoption = await confirmRecoveryKeyAdoption(
+    storage,
     preferences,
     managedAuth.accountID,
     accountKeyReplacementGuard,
@@ -1789,6 +1812,7 @@ async function completeCommunityRecovery(
   }
 
   const adoption = await confirmRecoveryKeyAdoption(
+    storage,
     preferences,
     accountID,
     accountKeyReplacementGuard,
