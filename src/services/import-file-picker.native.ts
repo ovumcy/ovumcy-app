@@ -1,5 +1,6 @@
 import * as DocumentPicker from "expo-document-picker";
-import { File } from "expo-file-system";
+import { File, FileMode } from "expo-file-system";
+import { Platform } from "react-native";
 
 import type {
   ImportFilePickerClient,
@@ -7,7 +8,48 @@ import type {
 } from "./import-file-picker";
 import { MAX_IMPORT_FILE_BYTES } from "./import-limits";
 
-export function createPlatformImportFilePickerClient(): ImportFilePickerClient {
+const READ_CHUNK_BYTES = 1024 * 1024;
+
+// Reads at most MAX_IMPORT_FILE_BYTES + 1 bytes, so an oversized file is
+// refused after a bounded read whatever size its provider reports; null =
+// over the cap.
+async function readCappedText(file: File): Promise<string | null> {
+  const handle = file.open(FileMode.ReadOnly);
+  try {
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const chunk = await handle.readBytes(
+        Math.min(READ_CHUNK_BYTES, MAX_IMPORT_FILE_BYTES + 1 - total),
+      );
+      if (chunk.length === 0) {
+        break;
+      }
+      total += chunk.length;
+      if (total > MAX_IMPORT_FILE_BYTES) {
+        return null;
+      }
+      chunks.push(chunk);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return new TextDecoder().decode(bytes);
+  } finally {
+    handle.close();
+  }
+}
+
+export function createPlatformImportFilePickerClient(
+  platformOS: string = Platform.OS,
+): ImportFilePickerClient {
+  // Android reads the picked content:// URI in place: a cache copy would
+  // first copy a file of any size to disk before the cap could refuse it. iOS
+  // hands over a security-scoped copy either way, so it keeps the cache copy.
+  const copyToCache = platformOS !== "android";
   return {
     async pick(): Promise<ImportFilePickResult> {
       let result: DocumentPicker.DocumentPickerResult;
@@ -16,7 +58,7 @@ export function createPlatformImportFilePickerClient(): ImportFilePickerClient {
           // Restrict to JSON documents; content is still shape-validated by
           // parseImportEnvelope, so the mime filter is UX, not a trust boundary.
           type: ["application/json", "text/json"],
-          copyToCacheDirectory: true,
+          copyToCacheDirectory: copyToCache,
           multiple: false,
         });
       } catch {
@@ -32,33 +74,33 @@ export function createPlatformImportFilePickerClient(): ImportFilePickerClient {
         return { status: "failed", errorCode: "read_failed" };
       }
 
-      // copyToCacheDirectory places a copy of the picked backup in the app
-      // cache. That copy is a transient sensitive artifact (health data) and
-      // must not outlive this attempt — delete it whether the read succeeds
-      // or fails. A process kill in between is covered by the boot sweep in
-      // export-artifact-cleanup.
-      let cacheCopy: File | null = null;
+      // A cache copy is a transient sensitive artifact (health data) and must
+      // not outlive this attempt — delete it whether the read succeeds or
+      // fails; a process kill in between is covered by the boot sweep in
+      // export-artifact-cleanup. Without a copy the URI is the owner's own
+      // file and is never deleted.
+      let picked: File | null = null;
       try {
-        cacheCopy = new File(asset.uri);
-        // The cached copy is what gets read, so its own size always counts;
-        // the picker's reported size is provider metadata that can understate
-        // it and only ever tightens the check.
-        const sizeInBytes = Math.max(
-          cacheCopy.size,
-          typeof asset.size === "number" ? asset.size : 0,
-        );
-        if (!Number.isFinite(sizeInBytes) || sizeInBytes > MAX_IMPORT_FILE_BYTES) {
+        // Provider metadata can understate the size, so it only ever tightens
+        // the check; the capped read is the bound.
+        if (typeof asset.size === "number" && asset.size > MAX_IMPORT_FILE_BYTES) {
           return { status: "failed", errorCode: "too_large" };
         }
-
-        const content = await cacheCopy.text();
+        picked = new File(asset.uri);
+        const content = await readCappedText(picked);
+        if (content === null) {
+          return { status: "failed", errorCode: "too_large" };
+        }
         return { status: "picked", content };
       } catch {
         return { status: "failed", errorCode: "read_failed" };
       } finally {
-        if (cacheCopy?.exists) {
+        if (copyToCache) {
           try {
-            cacheCopy.delete();
+            const cacheCopy = picked ?? new File(asset.uri);
+            if (cacheCopy.exists) {
+              cacheCopy.delete();
+            }
           } catch {
             // Best-effort: the boot sweep removes leftover picker copies.
           }

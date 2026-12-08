@@ -5,9 +5,12 @@ import { MAX_IMPORT_FILE_BYTES } from "./import-limits";
 
 const mockFileState = {
   exists: false,
-  size: 0,
-  uri: "file:///cache/DocumentPicker/copy.json",
-  text: jest.fn<Promise<string>, []>(),
+  bytes: new Uint8Array(0),
+  offset: 0,
+  bytesRead: 0,
+  readError: null as Error | null,
+  open: jest.fn(),
+  close: jest.fn(),
   delete: jest.fn(() => {
     mockFileState.exists = false;
   }),
@@ -18,17 +21,29 @@ jest.mock("expo-document-picker", () => ({
 }));
 
 jest.mock("expo-file-system", () => ({
+  FileMode: { ReadOnly: "r" },
   File: jest.fn().mockImplementation(() => ({
     get exists() {
       return mockFileState.exists;
     },
-    get size() {
-      return mockFileState.size;
+    open: (mode: string) => {
+      mockFileState.open(mode);
+      return {
+        readBytes: (length: number) => {
+          if (mockFileState.readError) {
+            return Promise.reject(mockFileState.readError);
+          }
+          const chunk = mockFileState.bytes.slice(
+            mockFileState.offset,
+            mockFileState.offset + length,
+          );
+          mockFileState.offset += chunk.length;
+          mockFileState.bytesRead += chunk.length;
+          return Promise.resolve(chunk);
+        },
+        close: mockFileState.close,
+      };
     },
-    get uri() {
-      return mockFileState.uri;
-    },
-    text: mockFileState.text,
     delete: mockFileState.delete,
   })),
 }));
@@ -41,7 +56,7 @@ function pickedAsset(size?: number) {
     assets: [
       {
         name: "backup.json",
-        uri: mockFileState.uri,
+        uri: "file:///cache/DocumentPicker/copy.json",
         lastModified: 0,
         ...(size === undefined ? {} : { size }),
       },
@@ -49,22 +64,27 @@ function pickedAsset(size?: number) {
   };
 }
 
+function setContent(text: string) {
+  mockFileState.bytes = new TextEncoder().encode(text);
+}
+
 describe("import-file-picker.native", () => {
   beforeEach(() => {
     mockGetDocumentAsync.mockReset();
     mockFileState.exists = true;
-    mockFileState.size = 64;
-    mockFileState.text.mockReset();
-    mockFileState.delete.mockReset();
-    mockFileState.delete.mockImplementation(() => {
-      mockFileState.exists = false;
-    });
+    mockFileState.offset = 0;
+    mockFileState.bytesRead = 0;
+    mockFileState.readError = null;
+    setContent('{"app":"ovumcy"}');
+    mockFileState.open.mockReset();
+    mockFileState.close.mockReset();
+    mockFileState.delete.mockClear();
   });
 
-  it("restricts the picker to JSON documents and a single cache copy", async () => {
+  it("restricts the picker to JSON documents and a single cache copy on iOS", async () => {
     mockGetDocumentAsync.mockResolvedValue({ canceled: true, assets: null });
 
-    await createPlatformImportFilePickerClient().pick();
+    await createPlatformImportFilePickerClient("ios").pick();
 
     expect(mockGetDocumentAsync).toHaveBeenCalledWith({
       type: ["application/json", "text/json"],
@@ -73,67 +93,98 @@ describe("import-file-picker.native", () => {
     });
   });
 
+  it("reads the picked file in place on Android and never deletes it", async () => {
+    mockGetDocumentAsync.mockResolvedValue(pickedAsset(64));
+
+    const result = await createPlatformImportFilePickerClient("android").pick();
+
+    expect(mockGetDocumentAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ copyToCacheDirectory: false }),
+    );
+    expect(result).toEqual({ status: "picked", content: '{"app":"ovumcy"}' });
+    expect(mockFileState.open).toHaveBeenCalledWith("r");
+    expect(mockFileState.close).toHaveBeenCalledTimes(1);
+    expect(mockFileState.delete).not.toHaveBeenCalled();
+  });
+
   it("returns the file content and deletes the cache copy after a successful read", async () => {
     mockGetDocumentAsync.mockResolvedValue(pickedAsset(64));
-    mockFileState.text.mockResolvedValue('{"app":"ovumcy"}');
 
-    const result = await createPlatformImportFilePickerClient().pick();
+    const result = await createPlatformImportFilePickerClient("ios").pick();
 
     expect(result).toEqual({ status: "picked", content: '{"app":"ovumcy"}' });
+    expect(mockFileState.close).toHaveBeenCalledTimes(1);
     expect(mockFileState.delete).toHaveBeenCalledTimes(1);
     expect(mockFileState.exists).toBe(false);
   });
 
-  it("deletes the cache copy even when reading the file fails", async () => {
-    mockGetDocumentAsync.mockResolvedValue(pickedAsset(64));
-    mockFileState.text.mockRejectedValue(new Error("io failure"));
+  it("reassembles a file read over several chunks", async () => {
+    const text = `"${"a".repeat(1024 * 1024 + 512)}"`;
+    setContent(text);
+    mockGetDocumentAsync.mockResolvedValue(pickedAsset());
 
-    const result = await createPlatformImportFilePickerClient().pick();
+    const result = await createPlatformImportFilePickerClient("android").pick();
+
+    expect(result).toEqual({ status: "picked", content: text });
+  });
+
+  it("deletes the cache copy and closes the handle even when reading fails", async () => {
+    mockGetDocumentAsync.mockResolvedValue(pickedAsset(64));
+    mockFileState.readError = new Error("io failure");
+
+    const result = await createPlatformImportFilePickerClient("ios").pick();
 
     expect(result).toEqual({ status: "failed", errorCode: "read_failed" });
+    expect(mockFileState.close).toHaveBeenCalledTimes(1);
     expect(mockFileState.delete).toHaveBeenCalledTimes(1);
     expect(mockFileState.exists).toBe(false);
   });
 
-  it("rejects an oversized file before reading it and still deletes the cache copy", async () => {
-    mockGetDocumentAsync.mockResolvedValue(
-      pickedAsset(MAX_IMPORT_FILE_BYTES + 1),
-    );
+  it("rejects a file the provider reports oversized without opening it, still deleting the copy", async () => {
+    mockGetDocumentAsync.mockResolvedValue(pickedAsset(MAX_IMPORT_FILE_BYTES + 1));
 
-    const result = await createPlatformImportFilePickerClient().pick();
+    const result = await createPlatformImportFilePickerClient("ios").pick();
 
     expect(result).toEqual({ status: "failed", errorCode: "too_large" });
-    expect(mockFileState.text).not.toHaveBeenCalled();
+    expect(mockFileState.open).not.toHaveBeenCalled();
     expect(mockFileState.delete).toHaveBeenCalledTimes(1);
     expect(mockFileState.exists).toBe(false);
   });
 
-  it("falls back to the cache copy's own size when the picker reports none", async () => {
+  it("stops reading one byte past the cap when the provider reports no size", async () => {
+    mockFileState.bytes = new Uint8Array(MAX_IMPORT_FILE_BYTES + 4096);
     mockGetDocumentAsync.mockResolvedValue(pickedAsset());
-    mockFileState.size = MAX_IMPORT_FILE_BYTES + 1;
 
-    const result = await createPlatformImportFilePickerClient().pick();
+    const result = await createPlatformImportFilePickerClient("android").pick();
 
     expect(result).toEqual({ status: "failed", errorCode: "too_large" });
-    expect(mockFileState.text).not.toHaveBeenCalled();
+    expect(mockFileState.bytesRead).toBe(MAX_IMPORT_FILE_BYTES + 1);
+    expect(mockFileState.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an oversized file even when the provider understates its size", async () => {
+    mockFileState.bytes = new Uint8Array(MAX_IMPORT_FILE_BYTES + 1);
+    mockGetDocumentAsync.mockResolvedValue(pickedAsset(64));
+
+    const result = await createPlatformImportFilePickerClient("ios").pick();
+
+    expect(result).toEqual({ status: "failed", errorCode: "too_large" });
     expect(mockFileState.delete).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects an oversized cache copy even when the picker reports a small size", async () => {
-    mockGetDocumentAsync.mockResolvedValue(pickedAsset(64));
-    mockFileState.size = MAX_IMPORT_FILE_BYTES + 1;
+  it("accepts a file of exactly the cap", async () => {
+    mockFileState.bytes = new Uint8Array(MAX_IMPORT_FILE_BYTES).fill(0x20);
+    mockGetDocumentAsync.mockResolvedValue(pickedAsset(MAX_IMPORT_FILE_BYTES));
 
-    const result = await createPlatformImportFilePickerClient().pick();
+    const result = await createPlatformImportFilePickerClient("android").pick();
 
-    expect(result).toEqual({ status: "failed", errorCode: "too_large" });
-    expect(mockFileState.text).not.toHaveBeenCalled();
-    expect(mockFileState.delete).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe("picked");
   });
 
   it("maps a cancelled picker to a quiet cancelled result", async () => {
     mockGetDocumentAsync.mockResolvedValue({ canceled: true, assets: null });
 
-    const result = await createPlatformImportFilePickerClient().pick();
+    const result = await createPlatformImportFilePickerClient("ios").pick();
 
     expect(result).toEqual({ status: "cancelled" });
     expect(mockFileState.delete).not.toHaveBeenCalled();

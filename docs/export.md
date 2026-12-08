@@ -159,7 +159,7 @@ Web differs: its JSON keys are snake_case (`shift_rule`, `first_high_cycle_day`,
 
 The **Restore from backup** section of Settings restores a JSON export made by this app. It is free, offline and runs entirely on the device, in three steps: pick, preview, confirm.
 
-1. **Pick.** The system document picker offers JSON files. A file over 10 MiB is refused before it is read; on native the size of the cached copy decides, whatever size the picker reports. The picker's cache copy is deleted after the read attempt, whatever its outcome.
+1. **Pick.** The system document picker offers JSON files. A file over 10 MiB is refused: on native at most one byte past the cap is read, whatever the picker reports. Android reads the picked file in place; iOS reads the picker's cache copy, which is deleted after the read attempt, whatever its outcome.
 2. **Preview.** The file is parsed and a dry run counts what the restore would do, per category, without writing anything. The backup range shown is read from the day logs in the file, never from its own summary block. The preview and the apply share one code path.
 3. **Confirm.** Only after an explicit confirmation is the file applied. The dry run is repeated first: if the device changed since the preview and the counts differ, nothing is written, the preview shows the new counts and asks for a fresh confirmation.
 
