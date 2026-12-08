@@ -122,14 +122,23 @@ async function recover(
   boundTo: string | null,
   guard: Guard | undefined,
   phrase?: string,
+  options: {
+    preferences?: Partial<SyncPreferencesRecord>;
+    stored?: Partial<SyncPreferencesRecord>;
+  } = {},
 ) {
   const account = serverAccount();
   const previous = createSyncSecretsRecord("Pixel 7", NOW).record;
   const secretStore = createSyncSecretStoreMock(previous);
   jest.spyOn(secretStore, "writeSyncSecrets");
   const storage = createLocalAppStorageMock();
+  if (options.stored) {
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValue({ ...preferencesBoundTo(boundTo, mode), ...options.stored });
+  }
   const community = communityClient(account);
-  const preferences = preferencesBoundTo(boundTo, mode);
+  const preferences = { ...preferencesBoundTo(boundTo, mode), ...options.preferences };
   const recoveryPhrase = phrase ?? account.recoveryPhrase;
   const apiFactory = jest.fn().mockReturnValue(community);
   const managedFactory = jest.fn().mockReturnValue(managedClient());
@@ -256,4 +265,35 @@ describe("a phrase recovery onto a key bound to another account", () => {
       expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("a phrase recovery onto a key that names no account", () => {
+  it.each([
+    ["connected before the account binding existed", { setupStatus: "connected" as const }],
+    ["holding a rollback floor", { lastRemoteGeneration: 1_700_000_000_000 }],
+    ["synced before", { lastSyncedAt: "2026-03-19T08:00:00.000Z" }],
+  ])("asks first when the key was %s", async (_label, used) => {
+    for (const [mode, path] of PATHS) {
+      const guard = answering(false);
+      const { result, community } = await recover(path, mode, null, guard, undefined, {
+        preferences: used,
+      });
+
+      expect(result).toEqual({ ok: false, errorCode: "account_key_replacement_declined" });
+      expect(guard.confirmAccountKeyReplacement).toHaveBeenCalledTimes(1);
+      expect(community.attachDevice).not.toHaveBeenCalled();
+    }
+  });
+
+  it("asks first when the stored record was bound to another account after the caller's copy", async () => {
+    for (const [mode, path] of PATHS) {
+      const guard = answering(false);
+      const { result, community } = await recover(path, mode, null, guard, undefined, {
+        stored: { accountId: "account-a", setupStatus: "connected" },
+      });
+
+      expect(result).toEqual({ ok: false, errorCode: "account_key_replacement_declined" });
+      expect(community.attachDevice).not.toHaveBeenCalled();
+    }
+  });
 });
