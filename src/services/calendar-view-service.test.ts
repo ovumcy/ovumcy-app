@@ -526,7 +526,7 @@ describe("calendar-view-service", () => {
     );
   });
 
-  it("keeps the predicted ovulation day confirmed when BBT shows a sustained thermal shift", () => {
+  it("moves the current ovulation day and fertile window onto a sustained thermal shift", () => {
     const profile = {
       lastPeriodStart: "2026-03-10",
       cycleLength: 28,
@@ -545,8 +545,10 @@ describe("calendar-view-service", () => {
       dismissedCalendarPredictionNoticeKey: null,
     } as const;
     // A canonical "3-over-6" shift: six coverline days at 36.4 then a 3-day
-    // elevated streak 03-16..03-18. The detected shift keeps the predicted
-    // ovulation day firm (not demoted to tentative).
+    // elevated streak 03-16..03-18, so the shift confirms ovulation on 03-15.
+    // The solid marker and the window follow it (ovumcy-web
+    // ResolveConfirmedCycleStats): [03-10, 03-15] clamped to the cycle start,
+    // and the projected 03-23 keeps neither a solid nor a tentative marker.
     const records = [
       ...completedCycleHistory({ currentStart: "2026-03-10" }),
       {
@@ -574,13 +576,23 @@ describe("calendar-view-service", () => {
       "2026-03-18",
     );
 
-    const ovulationDay = viewData.days.find(
-      (day) => day.date === "2026-03-23",
+    const stateOf = (date: string) =>
+      viewData.days.find((day) => day.date === date)?.stateKey;
+    const currentCycle = Array.from({ length: 19 }, (_, offset) =>
+      `2026-03-${String(10 + offset).padStart(2, "0")}`,
     );
-    expect(ovulationDay).toEqual(
+    expect(currentCycle.map((date) => [date, stateOf(date)])).toEqual([
+      ["2026-03-10", "period"],
+      ["2026-03-11", "fertility_edge"],
+      ["2026-03-12", "fertility_edge"],
+      ["2026-03-13", "fertility_peak"],
+      ["2026-03-14", "fertility_peak"],
+      ["2026-03-15", "ovulation"],
+      ...currentCycle.slice(6).map((date) => [date, "neutral"]),
+    ]);
+    expect(viewData.days.find((day) => day.date === "2026-03-23")).toEqual(
       expect.objectContaining({
-        stateKey: "ovulation",
-        hasOvulationMarker: true,
+        hasOvulationMarker: false,
         hasTentativeOvulationMarker: false,
       }),
     );

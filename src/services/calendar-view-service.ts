@@ -26,10 +26,7 @@ import {
   predictFertileWindow,
   type IrregularFertilityRange,
 } from "./cycle-prediction-policy";
-import {
-  completedCycleWithoutTemperatureShift,
-  inferBBTOvulationDate,
-} from "./observed-ovulation-service";
+import { completedCycleWithoutTemperatureShift } from "./observed-ovulation-service";
 import {
   buildDayLogEditorViewData,
   type DayLogEditorViewData,
@@ -38,6 +35,7 @@ import {
   addDays,
   atLocalDay,
   diffCalendarDays,
+  diffLocalDays,
   formatLocalDate,
   parseLocalDate,
 } from "./profile-settings-policy";
@@ -737,8 +735,8 @@ function buildCalendarPredictionMaps(
   const ovulation = new Set<string>();
   const tentativeOvulation = new Set<string>();
   // The one gate shared with the dashboard's temperature-shift banner.
-  const appendConfirmedOvulation = () => {
-    const confirmed = resolveConfirmedCurrentCycleShift({
+  const resolveConfirmedShift = () =>
+    resolveConfirmedCurrentCycleShift({
       profile,
       projection,
       completedCycleCount: history.completedCycleCount,
@@ -746,6 +744,8 @@ function buildCalendarPredictionMaps(
       today,
       suppressPredictions,
     });
+  const appendConfirmedOvulation = () => {
+    const confirmed = resolveConfirmedShift();
     if (confirmed) {
       ovulation.add(confirmed.ovulationDate);
     }
@@ -852,11 +852,40 @@ function buildCalendarPredictionMaps(
   // its fertility as a range instead, so no cycle is chained there.
   const chainedFertilityCycles = profile.irregularCycle ? 0 : 1;
 
+  // Web ResolveConfirmedCycleStats: a thermal shift the owner's temperatures
+  // confirm moves the CURRENT cycle's ovulation day and window onto the day the
+  // detector names, so the grid never shades the projected window beside a
+  // confirmed marker days away. Chained cycles keep the model's arithmetic.
+  const confirmedOvulationDate =
+    fertilitySuppressed || !projection.cycleAnchorDate
+      ? null
+      : (resolveConfirmedShift()?.ovulationDate ?? null);
+
   if (projection.cycleAnchorDate) {
     // Web parity (calendar_days.go appendCurrentBaselinePeriod/PreFertile): the
-    // logged-anchor cycle is always painted from the ORIGINAL anchor.
-    appendPredictedPeriod(predictedPeriod, projection.cycleAnchorDate, predictedPeriodLength);
-    if (!fertilitySuppressed) {
+    // logged-anchor cycle is always painted from the ORIGINAL anchor, its
+    // period narrowed off a confirmed day so a band never shades that cell.
+    appendPredictedPeriod(
+      predictedPeriod,
+      projection.cycleAnchorDate,
+      confirmedOvulationDate
+        ? Math.min(
+            predictedPeriodLength,
+            diffLocalDays(projection.cycleAnchorDate, confirmedOvulationDate),
+          )
+        : predictedPeriodLength,
+    );
+    if (confirmedOvulationDate) {
+      appendConfirmedWindow(
+        preFertile,
+        fertilityEdge,
+        fertilityPeak,
+        ovulation,
+        projection.cycleAnchorDate,
+        predictedPeriodLength,
+        confirmedOvulationDate,
+      );
+    } else if (!fertilitySuppressed) {
       appendPredictedWindow(
         preFertile,
         fertilityEdge,
@@ -916,8 +945,8 @@ function buildCalendarPredictionMaps(
     applyCurrentCycleBBTSignal(
       profile,
       projection,
-      records,
       today,
+      confirmedOvulationDate,
       ovulation,
       tentativeOvulation,
     );
@@ -936,8 +965,8 @@ function buildCalendarPredictionMaps(
 function applyCurrentCycleBBTSignal(
   profile: ProfileRecord,
   projection: ReturnType<typeof buildCurrentCycleProjection>,
-  records: readonly DayLogRecord[],
   today: Date,
+  confirmedOvulationDate: string | null,
   ovulation: Set<string>,
   tentativeOvulation: Set<string>,
 ) {
@@ -955,19 +984,46 @@ function applyCurrentCycleBBTSignal(
     return;
   }
 
-  const recordsUpToToday = records.filter((record) => record.date <= todayValue);
-  const bbtSignal = inferBBTOvulationDate(
-    recordsUpToToday,
-    projection.cycleAnchorDate,
-    projection.nextPeriodDate,
-  );
-
-  if (bbtSignal) {
+  // Web appendCurrentCycleBBTSignal: a confirmed shift supersedes the
+  // projected day rather than keeping it solid beside the confirmed one.
+  ovulation.delete(projection.ovulationDate);
+  if (confirmedOvulationDate) {
+    ovulation.add(confirmedOvulationDate);
     return;
   }
-
-  ovulation.delete(projection.ovulationDate);
   tentativeOvulation.add(projection.ovulationDate);
+}
+
+// Web statsWithConfirmedOvulation on the grid: the window keeps the
+// projection's arithmetic, [day-5, day] clamped to the cycle start.
+function appendConfirmedWindow(
+  preFertile: Set<string>,
+  fertilityEdge: Set<string>,
+  fertilityPeak: Set<string>,
+  ovulation: Set<string>,
+  cycleStartDate: string,
+  periodLength: number,
+  confirmedOvulationDate: string,
+) {
+  const confirmedDay = parseLocalDate(confirmedOvulationDate);
+  /* istanbul ignore next -- the shift detector only returns parseable dates */
+  if (!confirmedDay) {
+    return;
+  }
+  const windowStart = formatLocalDate(addDays(confirmedDay, -5));
+  // The clamp cannot fire today: the detector's earliest confirmed day is
+  // cycle day 6, whose day-5 is the start itself. Kept as the invariant.
+  /* istanbul ignore next */
+  const fertilityStart = windowStart < cycleStartDate ? cycleStartDate : windowStart;
+  appendPreFertile(preFertile, cycleStartDate, periodLength, fertilityStart);
+  appendFertilityWindow(
+    fertilityEdge,
+    fertilityPeak,
+    ovulation,
+    fertilityStart,
+    confirmedOvulationDate,
+    confirmedOvulationDate,
+  );
 }
 
 /**
