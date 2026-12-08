@@ -228,7 +228,13 @@ describe("settings view service", () => {
 
     expect(presentationState.exportSection.supportsNativeDatePicker).toBe(false);
     expect(presentationState.exportSection.summaryTotalLabel).toContain("3");
-    expect(presentationState.exportSection.summaryRangeLabel).toContain("2026-03-01");
+    // Each hyphen carries word joiners so a narrow line cannot break inside a date.
+    expect(presentationState.exportSection.summaryRangeLabel).toContain(
+      "2026⁠-⁠03⁠-⁠01",
+    );
+    expect(
+      presentationState.exportSection.summaryRangeLabel.replace(/⁠/g, ""),
+    ).toContain("2026-03-01");
     expect(presentationState.symptomsState.archived).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

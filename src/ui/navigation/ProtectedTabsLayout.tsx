@@ -171,6 +171,9 @@ export function ProtectedTabsLayout({
             borderColor: colors.headerBorder,
             borderTopWidth: 1,
             height: tabBarHeight,
+            // On web the bar is a flex child of a column with tall scene
+            // content; without this it shrinks to ~49px and clips its labels.
+            flexShrink: 0,
             paddingBottom: tabBarBottomPadding,
             paddingHorizontal: 8,
             paddingTop: 6,

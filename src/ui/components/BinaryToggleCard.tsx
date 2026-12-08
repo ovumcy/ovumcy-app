@@ -47,6 +47,7 @@ export function BinaryToggleCard({
         style={({ pressed }) => [
           styles.shell,
           compact ? styles.shellCompact : null,
+          showDescription && showDescriptionInside ? styles.shellMultiline : null,
           value ? styles.shellActive : null,
           pressed ? styles.shellPressed : null,
           disabled ? styles.shellDisabled : null,
@@ -115,6 +116,12 @@ const createStyles = (colors: AppThemeColors) =>
     minHeight: 40,
     paddingHorizontal: 10,
     paddingVertical: 5,
+  },
+  // A full pill radius cuts into wrapped text; multi-line cards get a corner
+  // radius the text block fits inside.
+  shellMultiline: {
+    borderRadius: 20,
+    paddingHorizontal: 14,
   },
   shellActive: {
     backgroundColor: colors.toggleCardActiveBg,

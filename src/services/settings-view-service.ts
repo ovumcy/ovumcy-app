@@ -1821,7 +1821,16 @@ function buildSummaryRangeLabel(
     return emptyTemplate;
   }
 
-  return formatTemplate(template, [fromValue, toValue]);
+  return formatTemplate(template, [
+    keepDateTogether(fromValue),
+    keepDateTogether(toValue),
+  ]);
+}
+
+// U+2060 WORD JOINER beside each hyphen stops a narrow line from breaking
+// inside a date ("2026-05-15 to 2026-" / "12-06"); it is invisible.
+function keepDateTogether(value: string): string {
+  return value.replace(/-/g, "⁠-⁠");
 }
 
 function resolveSummaryDateValue(

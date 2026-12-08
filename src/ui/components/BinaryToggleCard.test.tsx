@@ -6,6 +6,35 @@ import { darkColors } from "../theme/tokens";
 import { BinaryToggleCard } from "./BinaryToggleCard";
 
 describe("BinaryToggleCard", () => {
+  it("drops the pill radius when a description makes the card multi-line", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <BinaryToggleCard
+          compact
+          description="A long hint that wraps onto several lines on a narrow screen."
+          label="Include detected cycle summaries"
+          onValueChange={() => {}}
+          testID="with-description"
+          value={false}
+        />
+        <BinaryToggleCard
+          label="Short"
+          onValueChange={() => {}}
+          testID="label-only"
+          value={false}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    const multiline = StyleSheet.flatten(
+      (await screen.findByTestId("with-description")).props.style,
+    );
+    const pill = StyleSheet.flatten(screen.getByTestId("label-only").props.style);
+
+    expect(multiline.borderRadius).toBeLessThan(999);
+    expect(pill.borderRadius).toBe(999);
+  });
+
   it("uses dark-theme active colors instead of the light washed-out shell", async () => {
     await render(
       <AppPreferencesTestProvider themeOverride="dark">
