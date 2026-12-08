@@ -1,5 +1,6 @@
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
+import { readManagedSessionEpoch } from "./managed-session-refresh-service";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import {
@@ -350,7 +351,7 @@ describe("sync-setup-service", () => {
     expect(await secretStore.readSyncSecrets()).toBeNull();
   });
 
-  it("clears prepared sync secrets when saved sync preferences change materially", async () => {
+  it("clears prepared sync secrets, the entitlement token and the managed session when saved sync preferences change materially", async () => {
     const savedPreferences = {
       ...createDefaultSyncPreferencesRecord(),
       mode: "managed" as const,
@@ -384,6 +385,9 @@ describe("sync-setup-service", () => {
       managedRefreshTokenExpiresAt: null,
     });
 
+    const entitlementTokenStore = { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) };
+    const epochBefore = readManagedSessionEpoch();
+
     const result = await saveSyncPreferencesDraft(
       storage,
       secretStore,
@@ -394,7 +398,7 @@ describe("sync-setup-service", () => {
         endpointInput: "192.168.1.20:8080",
       },
       true,
-      { allowStoredSecretReset: true },
+      { allowStoredSecretReset: true, entitlementTokenStore },
     );
 
     expect(result).toEqual({
@@ -407,6 +411,8 @@ describe("sync-setup-service", () => {
       hasStoredSecrets: false,
     });
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
+    expect(entitlementTokenStore.clearEntitlementToken).toHaveBeenCalledTimes(1);
+    expect(readManagedSessionEpoch()).toBe(epochBefore + 1);
     // The cleared secrets end the backup relationship, unfinished-restore mark included.
     expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
       expect.objectContaining({ lastRemoteGeneration: null }),

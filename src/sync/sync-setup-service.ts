@@ -1,3 +1,4 @@
+import type { EntitlementTokenStore } from "../security/entitlement-token-store";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 // isGuestPartnerAccount is a pure predicate over SyncPreferencesRecord (see
@@ -9,6 +10,8 @@ import { createSyncSecretsRecord } from "../security/sync-crypto";
 // already imports a pure services-layer helper the same way.
 import { isGuestPartnerAccount } from "../services/backup-sync-view-service";
 import { clearAccountChangeRecoveryPhrase } from "./account-change-recovery-phrase";
+import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
+import { endManagedSessionRefresh } from "./managed-session-refresh-service";
 import { isSyncDeviceLabelLengthValid } from "./sync-input-limits";
 import {
   createDefaultManagedBillingCacheRecord,
@@ -63,6 +66,7 @@ export type SaveSyncPreferencesDraftOptions = {
   // Set only after the user confirmed and passed device auth for removing the
   // stored sync keys; without it a material draft is refused, nothing cleared.
   allowStoredSecretReset?: boolean;
+  entitlementTokenStore?: Pick<EntitlementTokenStore, "clearEntitlementToken">;
 };
 
 function resolveDraftNormalizedEndpoint(
@@ -319,6 +323,10 @@ export async function saveSyncPreferencesDraft(
   try {
     if (shouldResetPreparedState) {
       clearAccountChangeRecoveryPhrase();
+      // The reset ends any managed session with the keys: a refresh in flight
+      // must not revive it, and its entitlement token must not outlive it.
+      endManagedSessionRefresh();
+      await (options.entitlementTokenStore ?? defaultEntitlementTokenStore).clearEntitlementToken();
       await secretStore.clearSyncSecrets();
       // Clearing sync secrets ends the managed session context (mode switch or
       // endpoint change): purge the billing-snapshot cache alongside, per the

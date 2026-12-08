@@ -337,30 +337,34 @@ describe("loadManagedBillingSnapshot — verified-token overlay", () => {
     });
   });
 
-  it("honors a cached non-expired token offline when the endpoint is unavailable", async () => {
+  it.each([
+    ["no answer", jsonResponse({ error: "network_failed" }, 599)],
+    ["temporary unavailability", jsonResponse({ error: "entitlements_unavailable" }, 503)],
+  ])(
+    "never lets a cached token reopen features over a live billing denial when the mint gets %s",
+    async (_label, tokenResponse) => {
+      mockManagedFetch({ billingFeatures: FULL_FALSE_FEATURES, tokenResponse });
+      const store = createMemoryEntitlementTokenStore();
+      await store.writeEntitlementToken({ token: GOLDEN_TOKEN });
+
+      const snapshot = await loadManagedBillingSnapshot(
+        createLocalAppStorageMock(),
+        createSyncSecretStoreMock(MANAGED_SECRETS),
+        "managed",
+        gate(store),
+      );
+
+      expect(snapshot?.premiumFeatures.doctorPDF).toBe(false);
+      expect(snapshot?.premiumFeatures.advancedInsights).toBe(false);
+      // Kept for the offline grace of a plan that is still paid.
+      expect(await store.readEntitlementToken()).toEqual({ token: GOLDEN_TOKEN });
+    },
+  );
+
+  it("keeps a live grant when the mint fails in transport and the cached token agrees", async () => {
     mockManagedFetch({
-      billingFeatures: FULL_FALSE_FEATURES,
+      billingFeatures: { ...FULL_FALSE_FEATURES, doctorPDF: true, advancedInsights: true },
       tokenResponse: jsonResponse({ error: "network_failed" }, 599),
-    });
-    const secretStore = createSyncSecretStoreMock(MANAGED_SECRETS);
-    const store = createMemoryEntitlementTokenStore();
-    await store.writeEntitlementToken({ token: GOLDEN_TOKEN });
-
-    const snapshot = await loadManagedBillingSnapshot(
-      createLocalAppStorageMock(),
-      secretStore,
-      "managed",
-      gate(store),
-    );
-
-    expect(snapshot?.premiumFeatures.doctorPDF).toBe(true);
-    expect(snapshot?.premiumFeatures.advancedInsights).toBe(true);
-  });
-
-  it("honors a cached token when the server reports temporary unavailability", async () => {
-    mockManagedFetch({
-      billingFeatures: FULL_FALSE_FEATURES,
-      tokenResponse: jsonResponse({ error: "entitlements_unavailable" }, 503),
     });
     const store = createMemoryEntitlementTokenStore();
     await store.writeEntitlementToken({ token: GOLDEN_TOKEN });
@@ -373,6 +377,7 @@ describe("loadManagedBillingSnapshot — verified-token overlay", () => {
     );
 
     expect(snapshot?.premiumFeatures.doctorPDF).toBe(true);
+    expect(snapshot?.premiumFeatures.advancedInsights).toBe(true);
   });
 
   it.each([
@@ -414,7 +419,7 @@ describe("loadManagedBillingSnapshot — verified-token overlay", () => {
     });
     jest
       .spyOn(entitlementTokenService, "resolveVerifiedEntitlements")
-      .mockResolvedValue({ status: "verified", entitlements: new Set() });
+      .mockResolvedValue({ status: "verified", entitlements: new Set(), fresh: true });
 
     const snapshot = await loadManagedBillingSnapshot(
       createLocalAppStorageMock(),
@@ -558,6 +563,40 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
     );
     expect(cached?.source).toBe("cache");
     expect(cached?.billing.storeAccountRef).toBeNull();
+  });
+
+  it.each([
+    [
+      "a cached grant stands only where the cached token agrees",
+      { ...FULL_FALSE_FEATURES, doctorPDF: true, reminders: true },
+      { doctorPDF: true, advancedInsights: false },
+    ],
+    [
+      "a cached denial is never reopened by a pre-lapse token",
+      FULL_FALSE_FEATURES,
+      { doctorPDF: false, advancedInsights: false },
+    ],
+  ])("offline with a cached token: %s", async (_label, cachedFeatures, expected) => {
+    mockFailedBillingFetch();
+    const storage = createLocalAppStorageMock({
+      readManagedBillingCacheRecord: jest.fn().mockResolvedValue({
+        ...cachedRecord(FRESH_FETCHED_AT),
+        snapshot: { ...cachedRecord(FRESH_FETCHED_AT).snapshot, premiumFeatures: cachedFeatures },
+      }),
+    });
+    const store = createMemoryEntitlementTokenStore();
+    await store.writeEntitlementToken({ token: GOLDEN_TOKEN });
+
+    const snapshot = await loadManagedBillingSnapshot(
+      storage,
+      createSyncSecretStoreMock(MANAGED_SECRETS),
+      "managed",
+      { store, now: GOLDEN_NOW, expectedSub: GOLDEN_SUB },
+      CACHE_NOW,
+    );
+
+    expect(snapshot?.premiumFeatures.doctorPDF).toBe(expected.doctorPDF);
+    expect(snapshot?.premiumFeatures.advancedInsights).toBe(expected.advancedInsights);
   });
 
   it("serves the cached snapshot within the 72h TTL when the billing fetch fails", async () => {
