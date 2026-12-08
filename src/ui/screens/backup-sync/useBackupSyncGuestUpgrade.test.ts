@@ -210,6 +210,7 @@ describe("useBackupSyncGuestUpgrade", () => {
         core.state,
         { password: PASSWORD },
         core.effectiveNow,
+        expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
       );
       expect(core.setState).toHaveBeenCalledWith(nextState);
       expect(result.current.isFormOpen).toBe(false);
@@ -239,6 +240,34 @@ describe("useBackupSyncGuestUpgrade", () => {
       });
 
       expect(core.setAccountChangeRecoveryPhrase).toHaveBeenCalledWith("reveal");
+    });
+
+    it("routes the key-replacement guard through the account-change confirm and adds no error when declined", async () => {
+      mockUpgradeBackupSyncGuestAccount.mockResolvedValue({
+        ok: false,
+        errorCode: "account_key_replacement_declined",
+        state: createLoadedSettingsStateFixture({ hasSyncSession: true }),
+      });
+      const core = createBackupSyncSessionCoreMock({
+        confirmSyncKeyRemoval: jest.fn().mockResolvedValue(false),
+      });
+      const { result } = await renderHook(() => useBackupSyncGuestUpgrade(core));
+
+      await act(() => {
+        result.current.setPasswordValue(PASSWORD);
+      });
+      await act(async () => {
+        await result.current.handleSubmitUpgrade();
+      });
+
+      const guard = mockUpgradeBackupSyncGuestAccount.mock.calls[0]?.[5];
+      await expect(guard?.confirmAccountKeyReplacement()).resolves.toBe(false);
+      expect(core.confirmSyncKeyRemoval).toHaveBeenCalledWith(
+        expect.objectContaining({ message: core.viewData.account.accountChangePrompt }),
+        "account",
+      );
+      expect(result.current.formErrorMessage).toBe("");
+      expect(result.current.isSubmitting).toBe(false);
     });
 
     it("keeps the form open on a recoverable failure so the owner can retry", async () => {

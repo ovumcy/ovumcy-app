@@ -79,11 +79,13 @@ describe("useBackupSyncAccountConnection", () => {
       expect(result.current.isAuthenticatingSync).toBe(false);
     });
 
-    it("sends no register when the stored key is bound to an account and the key-replace gate is refused", async () => {
-        const mode = "register" as const;
-        jest
-          .mocked(backupSyncScreenService.backupSyncRegisterReplacesKey)
-          .mockReturnValueOnce(true);
+    it.each(["register", "login"] as const)(
+      "hands the %s a key-replacement guard that runs the account-change confirm",
+      async (mode) => {
+        mockConnectBackupSyncAccount.mockResolvedValue({
+          ok: false,
+          errorCode: "invalid_credentials",
+        });
         const core = createBackupSyncSessionCoreMock({
           confirmSyncKeyRemoval: jest.fn().mockResolvedValue(false),
         });
@@ -93,6 +95,9 @@ describe("useBackupSyncAccountConnection", () => {
           await result.current.handleConnectSync(mode);
         });
 
+        expect(core.confirmSyncKeyRemoval).not.toHaveBeenCalled();
+        const guard = mockConnectBackupSyncAccount.mock.calls[0]?.[6];
+        await expect(guard?.confirmAccountKeyReplacement()).resolves.toBe(false);
         expect(core.confirmSyncKeyRemoval).toHaveBeenCalledWith(
           expect.objectContaining({
             message: core.viewData.account.accountChangePrompt,
@@ -100,28 +105,23 @@ describe("useBackupSyncAccountConnection", () => {
           }),
           "account",
         );
-        expect(core.ensureDataSharingConsent).not.toHaveBeenCalled();
-        expect(mockConnectBackupSyncAccount).not.toHaveBeenCalled();
-        expect(result.current.isAuthenticatingSync).toBe(false);
-    });
+      },
+    );
 
-    it("asks no key-replace gate for a sign-in, which may reach the same account", async () => {
-      jest
-        .mocked(backupSyncScreenService.backupSyncRegisterReplacesKey)
-        .mockReturnValue(true);
-      mockConnectBackupSyncAccount.mockResolvedValue({ ok: false, errorCode: "invalid_credentials" });
-      const core = createBackupSyncSessionCoreMock({
-        confirmSyncKeyRemoval: jest.fn().mockResolvedValue(false),
+    it("adds no error of its own when the key replacement was declined", async () => {
+      mockConnectBackupSyncAccount.mockResolvedValue({
+        ok: false,
+        errorCode: "account_key_replacement_declined",
       });
+      const core = createBackupSyncSessionCoreMock();
       const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
 
       await act(async () => {
         await result.current.handleConnectSync("login");
       });
 
-      expect(core.confirmSyncKeyRemoval).not.toHaveBeenCalled();
-      expect(mockConnectBackupSyncAccount).toHaveBeenCalledTimes(1);
-      jest.mocked(backupSyncScreenService.backupSyncRegisterReplacesKey).mockReset();
+      expect(core.setErrorState).not.toHaveBeenCalled();
+      expect(result.current.isAuthenticatingSync).toBe(false);
     });
 
     it("stops without calling the service when the draft cannot be saved", async () => {
@@ -164,6 +164,7 @@ describe("useBackupSyncAccountConnection", () => {
         { login: "owner@example.com", password: "hunter2-hunter2" },
         "register",
         core.effectiveNow,
+        expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
       );
     });
 
@@ -471,7 +472,29 @@ describe("useBackupSyncAccountConnection", () => {
         core.state!.syncPreferences,
         { challengeID: "challenge-1", code: "123456" },
         core.effectiveNow,
+        expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
       );
+    });
+
+    it("drops the spent challenge with no error of its own when the key replacement was declined", async () => {
+      const { core, result } = await renderHookWithPendingChallenge();
+      mockCompleteBackupSyncTOTPChallenge.mockResolvedValue({
+        ok: false,
+        errorCode: "account_key_replacement_declined",
+      });
+      jest.mocked(core.setErrorState).mockClear();
+
+      await act(() => {
+        result.current.setTotpChallengeCode("123456");
+      });
+      await act(async () => {
+        await result.current.handleSubmitTOTPChallenge();
+      });
+
+      expect(core.setErrorState).not.toHaveBeenCalled();
+      expect(result.current.pendingTOTPChallenge).toBeNull();
+      expect(result.current.totpChallengeCode).toBe("");
+      expect(result.current.isAuthenticatingSync).toBe(false);
     });
 
     it("offers the new phrase's reveal after a TOTP sign-in that replaced the sync key", async () => {
