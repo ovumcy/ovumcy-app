@@ -1454,6 +1454,22 @@ describe("pregnancy-excluded cycles in the partner projection (APP-96)", () => {
     expect(build("full", [running])).not.toHaveProperty("excludedCycleStarts");
   });
 
+  it("changes no partner figure when a pregnancy ends before any later period", () => {
+    // An LMP a day before the logged start reaches into the previous cycle.
+    const lmpBeforeStart = { start: "2026-02-14", end: "2026-12-07" };
+    const beforeFirstPeriod = dayLogs.filter((record) => record.date !== "2026-12-02");
+    const storedStart = { ...profile, lastPeriodStart: "2026-02-15" };
+
+    const running = build("full", [{ ...lmpBeforeStart, end: "2026-12-08" }], beforeFirstPeriod, storedStart);
+    const ended = build("full", [lmpBeforeStart], beforeFirstPeriod, storedStart);
+    const summaryRunning = build("summary", [{ ...lmpBeforeStart, end: "2026-12-08" }], beforeFirstPeriod, storedStart);
+    const summaryNone = build("summary", [], beforeFirstPeriod, storedStart);
+
+    expect(running).not.toHaveProperty("excludedCycleStarts");
+    expect(ended).not.toHaveProperty("excludedCycleStarts");
+    expect(summaryRunning.summarySnapshot?.metrics).toStrictEqual(summaryNone.summarySnapshot?.metrics);
+  });
+
   it("ships no excluded start at summary access and drops the cycles from the snapshot", () => {
     const payload = build("summary", [endedPregnancy, birthDay]);
 

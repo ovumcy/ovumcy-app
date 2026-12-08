@@ -185,11 +185,29 @@ export function buildPartnerSharedProjectionPayload(
     sharedProfile.lastPeriodStart = input.profile.lastPeriodStart;
     payload.dayLogs = sharedDayLogs;
     payload.symptomRecords = sharedSymptomRecords;
+  }
+  const partnerProfile: ProfileRecord = {
+    ...createDefaultProfileRecord(),
+    ...sharedProfile,
+    lastPeriodStart: input.profile.lastPeriodStart,
+  };
+  // A cycle whose next start is today completes on the partner's next day,
+  // before any later push: judge completion as of tomorrow.
+  const completionNow = atLocalDay(ownerNow);
+  completionNow.setDate(completionNow.getDate() + 1);
+  const partnerSpans = selectPartnerVisibleSpans(
+    partnerProfile,
+    sharedDayLogs,
+    completionNow,
+    options.pregnancySpans ?? [],
+  );
+
+  if (input.accessLevel === "full") {
     const excludedCycleStarts = pickExcludedCycleStarts(
-      buildProjectionProfile(sharedProfile),
+      partnerProfile,
       sharedDayLogs,
-      ownerNow,
-      options.pregnancySpans ?? [],
+      completionNow,
+      partnerSpans,
     );
     if (excludedCycleStarts.length > 0) {
       payload.excludedCycleStarts = excludedCycleStarts;
@@ -203,44 +221,54 @@ export function buildPartnerSharedProjectionPayload(
   // from the same redacted logs and shared profile a full-level partner
   // would recompute from.
   payload.summarySnapshot = buildSummarySnapshot(
-    {
-      ...createDefaultProfileRecord(),
-      ...sharedProfile,
-      lastPeriodStart: input.profile.lastPeriodStart,
-    },
+    partnerProfile,
     sharedDayLogs,
     ownerNow,
     suppressPredictions,
-    options.pregnancySpans ?? [],
+    partnerSpans,
   );
   return payload;
 }
 
-// The partner learns only which of the cycle starts it already holds open an
-// excluded interval, never a pregnancy record's own dates. A span reaching the
-// owner's today is a pregnancy still running (or one ended today); excluding
-// by it would tell the partner what the redacted pregnancyTest and the forced
-// facts-only shape keep from them.
-function pickExcludedCycleStarts(
-  sharedProfile: ProfileRecord,
+// The spans a partner-facing figure may honour: only a pregnancy that ended
+// before a cycle start the partner already holds. Anything earlier -- a span
+// still running, one ended today, one with no period logged after it -- would
+// change partner figures at a moment the partner sees nothing else change,
+// telling them what the redacted pregnancyTest and the forced facts-only shape
+// keep from them.
+function selectPartnerVisibleSpans(
+  partnerProfile: ProfileRecord,
   sharedDayLogs: DayLogRecord[],
-  ownerNow: Date,
+  completionNow: Date,
   spans: readonly PregnancySpan[],
-): string[] {
-  const ownerToday = formatLocalDate(atLocalDay(ownerNow));
-  const endedSpans = spans.filter((span) => span.end < ownerToday);
-  if (endedSpans.length === 0) {
+): PregnancySpan[] {
+  if (spans.length === 0) {
     return [];
   }
-  // A cycle whose next start is today completes on the partner's next day,
-  // before any later push: judge completion as of tomorrow.
-  const completionNow = atLocalDay(ownerNow);
-  completionNow.setDate(completionNow.getDate() + 1);
+  const sharedStarts = buildCycleHistorySummary(
+    partnerProfile,
+    sharedDayLogs,
+    completionNow,
+  ).completedCycles.map((cycle) => cycle.nextStartDate);
+  return spans.filter((span) => sharedStarts.some((start) => start > span.end));
+}
+
+// The partner learns only which of the cycle starts it already holds open an
+// excluded interval, never a pregnancy record's own dates.
+function pickExcludedCycleStarts(
+  partnerProfile: ProfileRecord,
+  sharedDayLogs: DayLogRecord[],
+  completionNow: Date,
+  spans: readonly PregnancySpan[],
+): string[] {
+  if (spans.length === 0) {
+    return [];
+  }
   const kept = new Set(
-    buildCycleHistorySummary(sharedProfile, sharedDayLogs, completionNow, endedSpans)
+    buildCycleHistorySummary(partnerProfile, sharedDayLogs, completionNow, spans)
       .completedCycles.map((cycle) => cycle.startDate),
   );
-  return buildCycleHistorySummary(sharedProfile, sharedDayLogs, completionNow)
+  return buildCycleHistorySummary(partnerProfile, sharedDayLogs, completionNow)
     .completedCycles.map((cycle) => cycle.startDate)
     .filter((startDate) => !kept.has(startDate));
 }
