@@ -737,12 +737,31 @@ describe("upgradeBackupSyncGuestAccount", () => {
   it("clears the guest marker on account_not_guest so the CTA hides even though the call failed", async () => {
     const { storage, secretStore, state } = await loadGuestState();
 
-    global.fetch = jest.fn().mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: "account_not_guest" }), {
-        status: 409,
-        headers: { "Content-Type": "application/json" },
-      }),
-    ) as typeof fetch;
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "account_not_guest" }), {
+          status: 409,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            account_id: "guest-account-1",
+            login: "a3f9-0c12-77be-4d01",
+            session_expires_at: "2026-05-05T08:00:00.000Z",
+            sync_entitlement: {
+              sync_allowed: false,
+              source: "manual",
+              updated_at: "2026-04-05T08:00:00.000Z",
+              effective_at: "2026-04-05T08:00:00.000Z",
+              explanation: "",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ) as typeof fetch;
 
     const result = await upgradeBackupSyncGuestAccount(
       storage,
@@ -758,6 +777,7 @@ describe("upgradeBackupSyncGuestAccount", () => {
     }
     expect(result.errorCode).toBe("account_not_guest");
     expect(result.state.syncPreferences.guestSessionExpiresAt).toBeNull();
+    expect(result.state.syncPreferences.accountId).toBe("guest-account-1");
   });
 
   it("drops the sync session from the returned state when a refused upgrade ended a non-renewable guest session", async () => {

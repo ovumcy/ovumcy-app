@@ -1151,9 +1151,11 @@ export type UpgradeGuestPartnerAccountResult =
  * was already upgraded (on this device or another one) or was never a
  * guest in the first place — a benign convergence with server truth, not a
  * failure worth retrying, so the local marker is brought in line with it
- * right away instead of lingering until the next reload. When the session's
- * account can be read, the device also binds to it exactly as on a success,
- * so a retry after a lost success reply does not leave the old key bound.
+ * right away instead of lingering until the next reload. The device binds to
+ * the session's account exactly as on a success, so a retry after a lost
+ * success reply does not leave the old key bound; when that account cannot
+ * be read, nothing is written and the session read's error is returned, so
+ * the retry stays offered.
  *
  * A success binds the device to the upgraded account like a sign-in: a key
  * last used with another account is replaced (its phrase goes to the gated
@@ -1207,47 +1209,46 @@ export async function upgradeGuestPartnerAccount(
     if (result.errorCode === "account_not_guest") {
       // A retry after a lost reply to an upgrade that landed: the session now
       // belongs to the upgraded account, so the device binds to it as on a
-      // success. Without the session's account the marker alone is cleared.
+      // success.
       const sessionResult = await callWithManagedSession(
         secretStore,
         (sessionToken) => managedClient.getSession(sessionToken),
         { managedClientFactory },
       );
-      if (
-        readSyncWipeEpoch() !== wipeEpoch ||
-        (!sessionResult.ok && isManagedSessionEnded(sessionResult.errorCode))
-      ) {
+      if (readSyncWipeEpoch() !== wipeEpoch) {
         return { ok: false, errorCode: "unauthorized", preferences };
       }
-      if (sessionResult.ok) {
-        const bound = await bindUpgradedGuestAccount(
-          storage,
-          secretStore,
-          preferences,
-          sessionResult.session.accountID,
-          now,
-          wipeEpoch,
-        );
-        if (bound === null) {
+      // Clearing the marker without the binding would hide the retry for good
+      // and leave the old key bound, so an unread session keeps both as they are.
+      if (!sessionResult.ok) {
+        if (isManagedSessionEnded(sessionResult.errorCode)) {
           return { ok: false, errorCode: "unauthorized", preferences };
         }
         return {
           ok: false,
-          errorCode: "account_not_guest",
-          preferences: bound.preferences,
-          ...bound.keyReset,
+          errorCode: mapManagedSessionCallError(
+            sessionResult.errorCode,
+            mapUpgradeGuestPartnerAccountAPIError,
+          ),
+          preferences,
         };
       }
-      const clearedPreferences: SyncPreferencesRecord = {
-        ...preferences,
-        guestSessionExpiresAt: null,
-        guestSessionRenewable: false,
-      };
-      await storage.writeSyncPreferencesRecord(clearedPreferences);
+      const bound = await bindUpgradedGuestAccount(
+        storage,
+        secretStore,
+        preferences,
+        sessionResult.session.accountID,
+        now,
+        wipeEpoch,
+      );
+      if (bound === null) {
+        return { ok: false, errorCode: "unauthorized", preferences };
+      }
       return {
         ok: false,
         errorCode: "account_not_guest",
-        preferences: clearedPreferences,
+        preferences: bound.preferences,
+        ...bound.keyReset,
       };
     }
 
