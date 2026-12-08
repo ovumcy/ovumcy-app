@@ -505,6 +505,29 @@ describe("partner-shared-projection-service", () => {
     expect(readState.recentRows[0]?.lhTest).not.toBe("");
   });
 
+  // A sync restore spreads the decrypted snapshot profile without coercing it.
+  it.each(["true", 1, {}])(
+    "shares no LH result when a restored trackLHTest is %p, not true",
+    (value) => {
+      const projection = buildPartnerSharedProjectionPayload({
+        accessLevel: "full",
+        dayLogs: [
+          { ...createEmptyDayLogRecord("2026-04-05"), isPeriod: true, lhTest: "peak" },
+        ],
+        generatedAt: "2026-04-05T08:00:00.000Z",
+        generation: 1,
+        grantID: "grant-1",
+        ownerAccountID: "owner-1",
+        profile: {
+          ...createDefaultProfileRecord(),
+          trackLHTest: value as unknown as boolean,
+        },
+        symptomRecords: createDefaultSymptomRecords(),
+      });
+      expect(projection.dayLogs[0]?.lhTest).toBe("none");
+    },
+  );
+
   it("builds shared read metrics from the redacted projection", () => {
     const profile = {
       ...createDefaultProfileRecord(),

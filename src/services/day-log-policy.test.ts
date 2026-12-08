@@ -169,6 +169,18 @@ describe("day-log-policy", () => {
     ).toBe(true);
   });
 
+  // A sync restore spreads the decrypted snapshot profile without coercing it.
+  it.each(["true", 1, {}])(
+    "keeps the LH test field hidden when a restored trackLHTest is %p, not true",
+    (value) => {
+      const profile = {
+        ...createDefaultProfileRecord(),
+        trackLHTest: value as unknown as boolean,
+      };
+      expect(buildDayLogVisibility(profile).showLHTest).toBe(false);
+    },
+  );
+
   it("hides cycle factors only when the owner disables them", () => {
     expect(
       buildDayLogVisibility(createDefaultProfileRecord()).showCycleFactors,
