@@ -1,6 +1,7 @@
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { wipeOnSignedInRead } from "../test/wipe-on-signed-in-read";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { SyncAPIClient } from "./sync-api-client";
 import {
@@ -125,6 +126,7 @@ async function recover(
   options: {
     preferences?: Partial<SyncPreferencesRecord>;
     stored?: Partial<SyncPreferencesRecord>;
+    wipeOnSignedInRead?: boolean;
   } = {},
 ) {
   const account = serverAccount();
@@ -136,6 +138,9 @@ async function recover(
     jest
       .mocked(storage.readSyncPreferencesRecord)
       .mockResolvedValue({ ...preferencesBoundTo(boundTo, mode), ...options.stored });
+  }
+  if (options.wipeOnSignedInRead) {
+    wipeOnSignedInRead(storage, secretStore, preferencesBoundTo(boundTo, mode));
   }
   const community = communityClient(account);
   const preferences = { ...preferencesBoundTo(boundTo, mode), ...options.preferences };
@@ -310,5 +315,16 @@ describe("a phrase recovery onto a key that names no account", () => {
       expect(result).toEqual({ ok: false, errorCode: "account_key_replacement_declined" });
       expect(community.attachDevice).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe("a phrase recovery superseded by a wipe during the preferences write's stored read", () => {
+  it.each(PATHS)("%s %s recovery leaves the preferences unwritten", async (mode, path) => {
+    const { result, storage } = await recover(path, mode, null, answering(true), undefined, {
+      wipeOnSignedInRead: true,
+    });
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 });
