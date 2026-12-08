@@ -1801,7 +1801,7 @@ export async function runSyncUpload(
 
   const snapshot = await buildSyncSnapshot(storage, now);
   const payload = encodeSyncSnapshot(snapshot);
-  const generation = nextRemoteGeneration(preferences, now);
+  const generation = nextRemoteGeneration(preferences, now, remoteBlob?.generation);
   if (!isValidSyncGeneration(generation)) {
     return { ok: false, errorCode: "stale_generation" };
   }
@@ -2637,13 +2637,28 @@ function nextRollbackFloor(
   return rollbackFloor ?? Math.min(reportedGeneration, Date.now());
 }
 
+// How far ahead of this device's clock a probed server generation may pull the
+// next one: the server's own write ceiling. A larger value is ignored, so a
+// hostile server cannot inflate the floor this device seals.
+const PROBED_GENERATION_AHEAD_LIMIT_MS = 15 * 60 * 1000;
+
 function nextRemoteGeneration(
   preferences: SyncPreferencesRecord,
   now: Date,
+  probedRemoteGeneration?: number,
 ): number {
   const nowGeneration = now.getTime();
   const floor = readRollbackFloor(preferences);
-  return floor === null ? nowGeneration : Math.max(nowGeneration, floor + 1);
+  let generation = floor === null ? nowGeneration : Math.max(nowGeneration, floor + 1);
+  // With no floor (new keys while connected, a fresh install) the probed blob
+  // is the only ordering reference: a write at or below it is refused.
+  if (
+    isValidSyncGeneration(probedRemoteGeneration) &&
+    probedRemoteGeneration + 1 <= nowGeneration + PROBED_GENERATION_AHEAD_LIMIT_MS
+  ) {
+    generation = Math.max(generation, probedRemoteGeneration + 1);
+  }
+  return generation;
 }
 
 type BlobPutInput = Parameters<SyncAPIClient["putBlob"]>[1];

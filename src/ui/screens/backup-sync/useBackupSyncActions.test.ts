@@ -98,6 +98,22 @@ describe("useBackupSyncActions", () => {
       expect(result.current.isSyncingNow).toBe(false);
     });
 
+    it("uploads with the time of the tap, not the screen's mount-time clock", async () => {
+      const tapTime = new Date("2026-03-20T08:04:00.000Z");
+      const core = createBackupSyncSessionCoreMock({
+        readCurrentTime: jest.fn(() => tapTime),
+      });
+      mockUploadBackupSyncSnapshot.mockResolvedValue({ ok: true, state: core.state! });
+      const { result } = await renderHook(() => useBackupSyncActions(core));
+
+      await act(async () => {
+        await result.current.handleSyncNow();
+      });
+
+      expect(mockUploadBackupSyncSnapshot.mock.calls[0]?.[3]).toBe(tapTime);
+      expect(tapTime).not.toEqual(core.effectiveNow);
+    });
+
     it("wires the destructive overwrite guard to the shared confirm dialog with the expected copy", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockUploadBackupSyncSnapshot.mockImplementation(
