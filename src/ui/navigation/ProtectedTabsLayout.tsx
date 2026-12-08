@@ -178,6 +178,10 @@ export function ProtectedTabsLayout({
               numberOfLines={1}
               style={{
                 color,
+                // The item's 28pt icon box plus React Navigation's 5pt item
+                // padding leave less than one line; on web the single-line
+                // label would shrink to ~7px and clip its lower half.
+                flexShrink: 0,
                 fontSize: 11,
                 fontWeight: "700",
                 lineHeight: TAB_BAR_LABEL_LINE_HEIGHT,

@@ -130,6 +130,14 @@ describe("ProtectedTabsLayout", () => {
     expect(label.props.numberOfLines).toBe(1);
   });
 
+  it("keeps the tab label from shrinking below its line height on web", async () => {
+    await render(<ProtectedTabsLayout storage={createStorageMock(true)} />);
+
+    const label = await screen.findByText("Sample label");
+
+    expect(label).toHaveStyle({ flexShrink: 0, lineHeight: 13 });
+  });
+
   it("labels each tab with its title for screen readers (no leading separator)", async () => {
     await render(<ProtectedTabsLayout storage={createStorageMock(true)} />);
 
