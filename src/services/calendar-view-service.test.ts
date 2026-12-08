@@ -1737,7 +1737,7 @@ describe("loadCalendarScreenState predictionsSuppressed", () => {
     expect(state.predictionsSuppressed).toBe(true);
   });
 
-  it("is set, and paints no prediction, while postpartum awaits a cycle start after the birth; lifts once one follows it", async () => {
+  it("is set, and paints no prediction, while postpartum awaits a cycle start after the birth, and lifts once one follows it", async () => {
     const load = async (birthDate: string) => {
       const storage = await storageWithCycleStart();
       await storage.writePostpartumRecord(createPostpartumRecord({ startedAt: birthDate }));
