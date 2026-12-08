@@ -206,7 +206,7 @@ const createStyles = (colors: AppThemeColors) =>
       width: 160,
     },
     tapCount: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 48,
       fontWeight: "800",
       lineHeight: 52,

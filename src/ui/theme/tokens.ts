@@ -10,6 +10,10 @@ export const lightColors = {
   accent: "#d4a574",
   accentSecondary: "#e8c4a8",
   accentStrong: "#ba8350",
+  // Amber for TEXT: `accentStrong` is 3.26:1 on white and 2.56:1 on
+  // `accentSoft`, under the 4.5:1 floor; this shade clears it on every
+  // surface and tint amber text sits on. Fills and borders keep `accentStrong`.
+  accentText: "#8a5a2b",
   accentSoft: "#f4e1cd",
   // Fixed (non-themed) dark brown for text/icons on top of accent-colored
   // buttons. White text on `accent` measures ~2.2:1 (WCAG AA needs 4.5:1
@@ -94,6 +98,7 @@ export const darkColors = {
   accent: "#d2935c",
   accentSecondary: "#a87a57",
   accentStrong: "#f0b57f",
+  accentText: "#f0b57f",
   accentSoft: "#433024",
   // Same fixed shade as light theme — see the comment on lightColors.
   accentContrastText: "#3d2a1a",

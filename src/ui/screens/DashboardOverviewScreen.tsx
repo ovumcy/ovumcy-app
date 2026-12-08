@@ -1072,7 +1072,7 @@ const createStyles = (colors: AppThemeColors) =>
       fontSize: 13,
     },
     pregnancyTrimester: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 15,
       fontWeight: "700",
     },
@@ -1135,7 +1135,7 @@ const createStyles = (colors: AppThemeColors) =>
       justifyContent: "space-between",
     },
     redFlagsToggleLabel: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       flexShrink: 1,
       fontSize: 13,
       fontWeight: "700",
@@ -1158,7 +1158,7 @@ const createStyles = (colors: AppThemeColors) =>
       textDecorationLine: "underline",
     },
     pregnancyEntryEyebrow: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 11,
       fontWeight: "800",
       letterSpacing: 1.1,
