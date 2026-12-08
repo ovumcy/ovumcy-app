@@ -30,7 +30,11 @@ import {
   buildCurrentCycleProjection,
 } from "./cycle-history-service";
 import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
-import { listCycleHistoryRecords, loadPregnancySpans } from "./cycle-history-records";
+import {
+  listCycleHistoryRecords,
+  loadPregnancySpans,
+  readPregnancyRecordsAfterSpans,
+} from "./cycle-history-records";
 import { calcOvulationDay, predictFertileWindow } from "./cycle-prediction-policy";
 import {
   buildDashboardCycleRibbon,
@@ -368,7 +372,7 @@ export async function loadDashboardScreenState(
       // and the ownership check splits locked/unlocked. A plain cycle-mode
       // load makes neither call.
       const [records, unlocked] = await Promise.all([
-        pregnancyRead.pregnancies ?? storage.listPregnancyRecords(),
+        readPregnancyRecordsAfterSpans(storage, pregnancyRead),
         loadUnlock(),
       ]);
       endedPregnancyRecords = records.filter(
