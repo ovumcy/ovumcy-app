@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 
 import { formatLocaleTemperature } from "../../services/temperature-policy";
 import type { AppThemeColors } from "../theme/tokens";
@@ -20,6 +20,12 @@ export type StatsBarChartPoint = {
 const BAR_TRACK_HEIGHT = 132;
 const AXIS_LABEL_OFFSET = 28;
 const CHART_PADDING = spacing.md;
+// Columns on a 320dp phone are ~34dp wide at 6 points and shrink from there;
+// a "36.31" label needs ~34dp, so more points than this stand their labels up.
+const MAX_HORIZONTAL_LABEL_POINTS = 6;
+// Generous per-glyph width of the 12dp bold value label, and its line height.
+const VALUE_LABEL_CHAR_WIDTH = 7.5;
+const VALUE_LABEL_LINE_HEIGHT = 16;
 
 type StatsBarChartProps = {
   accentColor?: string;
@@ -50,6 +56,7 @@ export function StatsBarChart({
 }: StatsBarChartProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
+  const { fontScale: osFontScale } = useWindowDimensions();
   const resolvedAccentColor = accentColor ?? colors.accentStrong;
 
   if (points.length === 0) {
@@ -69,6 +76,30 @@ export function StatsBarChart({
   if (baselineValue !== null && baselineValue !== undefined) {
     values.push(baselineValue);
   }
+
+  const labelByKey = new Map(
+    points.map((point) => {
+      const text = formatValue(
+        point.value,
+        valueDecimals,
+        valueSuffix,
+        trimTrailingZeros,
+        numberLocale,
+      );
+      return [point.key, point.bracketed ? `[${text}]` : text] as const;
+    }),
+  );
+  // Past a handful of columns a horizontal label wider than its column is cut
+  // to "3." / "36…", so the labels stand on end in a box sized for the longest.
+  const rotateValueLabels = points.length > MAX_HORIZONTAL_LABEL_POINTS;
+  const textScale = Math.min(Math.max(osFontScale, 1), fontScale.dense);
+  const longestLabel = Math.max(
+    ...Array.from(labelByKey.values(), (text) => text.length),
+  );
+  const rotatedLabelLength = Math.ceil(
+    longestLabel * VALUE_LABEL_CHAR_WIDTH * textScale,
+  );
+  const rotatedLabelThickness = Math.ceil(VALUE_LABEL_LINE_HEIGHT * textScale);
 
   const { minValue, range } = resolveDomain(values, scaleMode);
   const baselineOffset =
@@ -100,15 +131,41 @@ export function StatsBarChart({
 
             return (
               <View key={point.key} style={styles.column}>
-                <Text
-                  maxFontSizeMultiplier={fontScale.dense}
-                  numberOfLines={1}
-                  style={styles.valueLabel}
-                >
-                  {point.bracketed
-                    ? `[${formatValue(point.value, valueDecimals, valueSuffix, trimTrailingZeros, numberLocale)}]`
-                    : formatValue(point.value, valueDecimals, valueSuffix, trimTrailingZeros, numberLocale)}
-                </Text>
+                {rotateValueLabels ? (
+                  <View
+                    style={{
+                      height: rotatedLabelLength,
+                      width: rotatedLabelThickness,
+                    }}
+                  >
+                    <Text
+                      maxFontSizeMultiplier={fontScale.dense}
+                      numberOfLines={1}
+                      style={[
+                        styles.valueLabel,
+                        styles.valueLabelRotated,
+                        {
+                          height: rotatedLabelThickness,
+                          left: (rotatedLabelThickness - rotatedLabelLength) / 2,
+                          top: (rotatedLabelLength - rotatedLabelThickness) / 2,
+                          width: rotatedLabelLength,
+                        },
+                      ]}
+                      testID={`bar-value-${point.key}`}
+                    >
+                      {labelByKey.get(point.key)}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text
+                    maxFontSizeMultiplier={fontScale.dense}
+                    numberOfLines={1}
+                    style={styles.valueLabel}
+                    testID={`bar-value-${point.key}`}
+                  >
+                    {labelByKey.get(point.key)}
+                  </Text>
+                )}
                 <View style={styles.barTrack}>
                   {point.overlayValue !== null &&
                   point.overlayValue !== undefined ? (
@@ -243,6 +300,11 @@ const createStyles = (colors: AppThemeColors) =>
       color: colors.textMuted,
       fontSize: 12,
       fontWeight: "700",
+    },
+    valueLabelRotated: {
+      position: "absolute",
+      textAlign: "center",
+      transform: [{ rotate: "-90deg" }],
     },
     barTrack: {
       backgroundColor: colors.surfaceMuted,
