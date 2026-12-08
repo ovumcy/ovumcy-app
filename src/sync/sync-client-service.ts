@@ -101,6 +101,9 @@ export type SyncConnectErrorCode =
   | "too_many_devices"
   | "rate_limited"
   | "network_failed"
+  // The sign-in would replace a key bound to another account, and the
+  // replacement was not confirmed; nothing was stored.
+  | "account_key_replacement_declined"
   | "generic";
 
 export type SyncRecoverErrorCode =
@@ -314,6 +317,27 @@ function keySecretsForAccount(
   };
 }
 
+export type AccountKeyReplacementGuard = {
+  // Confirm plus device auth. Resolving false (the safe dismissal answer)
+  // leaves the stored key and session untouched.
+  confirmAccountKeyReplacement: () => Promise<boolean>;
+};
+
+// Without a guard a replacement is refused: no caller may replace a key
+// bound to another account unasked.
+async function isAccountKeyReplacementConfirmed(
+  guard: AccountKeyReplacementGuard | undefined,
+): Promise<boolean> {
+  return guard ? (await guard.confirmAccountKeyReplacement()) === true : false;
+}
+
+// A key bound to an account is replaced by any account the device has not
+// synced with; registration and the guest upgrade always reach such an
+// account, so they ask before the server acts.
+function isSyncKeyBoundToAccount(preferences: SyncPreferencesRecord): boolean {
+  return typeof preferences.accountId === "string" && preferences.accountId.length > 0;
+}
+
 // Called right after the keyed secrets are written, so the phrase is held for
 // exactly the key the device now uses.
 function holdNewAccountKeyPhrase(keyed: AccountKeyedSecrets): { accountKeyReset?: true } {
@@ -408,6 +432,7 @@ export async function connectSyncAccount(
   now: Date,
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<ConnectSyncAccountResult> {
   // A managed registration carries no identifier: the server generates the
   // Account ID. Every other path needs the typed login, and a managed sign-in
@@ -462,6 +487,18 @@ export async function connectSyncAccount(
   if (!secrets) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
+  // A declined registration must not create the account, so it asks first.
+  const replacementConfirmed = mode === "register" && isSyncKeyBoundToAccount(preferences);
+  if (
+    replacementConfirmed &&
+    !(await isAccountKeyReplacementConfirmed(accountKeyReplacementGuard))
+  ) {
+    return { ok: false, errorCode: "account_key_replacement_declined" };
+  }
+  const confirmKeyReplacement = async (keyed: AccountKeyedSecrets): Promise<boolean> =>
+    keyed.recoveryPhrase === null ||
+    replacementConfirmed ||
+    (await isAccountKeyReplacementConfirmed(accountKeyReplacementGuard));
 
   if (preferences.mode === "managed") {
     const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
@@ -500,6 +537,9 @@ export async function connectSyncAccount(
       authResult.auth.accountID,
       now,
     );
+    if (!(await confirmKeyReplacement(keyed))) {
+      return { ok: false, errorCode: "account_key_replacement_declined" };
+    }
     if (readSyncWipeEpoch() !== wipeEpoch) {
       // A register has already created the account: its recovery code and
       // Account ID are issued once, so they still reach the caller.
@@ -607,6 +647,9 @@ export async function connectSyncAccount(
   }
 
   const keyed = keySecretsForAccount(secrets, preferences, authResult.auth.accountID, now);
+  if (!(await confirmKeyReplacement(keyed))) {
+    return failAfterRegister("account_key_replacement_declined");
+  }
   const attachDeviceResult = await client.attachDevice(authResult.auth.sessionToken, {
     deviceID: keyed.secrets.device.deviceID,
     deviceLabel: keyed.secrets.device.deviceLabel,
@@ -706,6 +749,7 @@ export async function finalizeSyncSessionAfterTOTP(
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
   now: Date = new Date(),
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
   | {
       ok: true;
@@ -756,6 +800,12 @@ export async function finalizeSyncSessionAfterTOTP(
       sessionResult.session.accountID,
       now,
     );
+    if (
+      keyed.recoveryPhrase !== null &&
+      !(await isAccountKeyReplacementConfirmed(accountKeyReplacementGuard))
+    ) {
+      return { ok: false, errorCode: "account_key_replacement_declined" };
+    }
     if (readSyncWipeEpoch() !== wipeEpoch) {
       return { ok: false, errorCode: "sync_not_prepared" };
     }
@@ -807,6 +857,12 @@ export async function finalizeSyncSessionAfterTOTP(
   }
 
   const keyed = keySecretsForAccount(secrets, preferences, input.accountID, now);
+  if (
+    keyed.recoveryPhrase !== null &&
+    !(await isAccountKeyReplacementConfirmed(accountKeyReplacementGuard))
+  ) {
+    return { ok: false, errorCode: "account_key_replacement_declined" };
+  }
   const attachDeviceResult = await client.attachDevice(input.sessionToken, {
     deviceID: keyed.secrets.device.deviceID,
     deviceLabel: keyed.secrets.device.deviceLabel,
@@ -990,6 +1046,7 @@ export type UpgradeGuestPartnerAccountErrorCode =
   | "registration_failed"
   | "rate_limited"
   | "network_failed"
+  | "account_key_replacement_declined"
   | "generic";
 
 export type UpgradeGuestPartnerAccountResult =
@@ -1049,11 +1106,20 @@ export async function upgradeGuestPartnerAccount(
   input: { password: string },
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
   now: Date = new Date(),
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<UpgradeGuestPartnerAccountResult> {
   const wipeEpoch = readSyncWipeEpoch();
   const secrets = await secretStore.readSyncSecrets();
   if (!secrets?.managedAuthSessionToken) {
     return { ok: false, errorCode: "unauthorized", preferences };
+  }
+  // The upgrade cannot be undone, so a key bound to another account is
+  // confirmed for replacement before the server is asked.
+  if (
+    isSyncKeyBoundToAccount(preferences) &&
+    !(await isAccountKeyReplacementConfirmed(accountKeyReplacementGuard))
+  ) {
+    return { ok: false, errorCode: "account_key_replacement_declined", preferences };
   }
 
   const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);

@@ -5,7 +5,6 @@ import {
   resolveBackupSyncConnectedStatusMessage,
 } from "../../../services/backup-sync-view-service";
 import {
-  backupSyncRegisterReplacesKey,
   completeBackupSyncRecoveryTOTPChallenge,
   completeBackupSyncTOTPChallenge,
   connectBackupSyncAccount,
@@ -69,6 +68,18 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
   } | null>(null);
   const [totpChallengeCode, setTotpChallengeCode] = useState("");
 
+  const accountKeyReplacementGuard = {
+    confirmAccountKeyReplacement: () =>
+      core.confirmSyncKeyRemoval(
+        {
+          message: viewData.account.accountChangePrompt,
+          accept: viewData.account.accountChangeAccept,
+          deviceAuthPrompt: viewData.account.accountChangeDeviceAuthPrompt,
+        },
+        "account",
+      ),
+  };
+
   async function handleConnectSync(mode: "register" | "login") {
     if (!state) {
       return;
@@ -79,21 +90,6 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
 
     const syncReadyState = await saveSyncDraftIfNeeded("account");
     if (!syncReadyState) {
-      setIsAuthenticatingSync(false);
-      return;
-    }
-    if (
-      mode === "register" &&
-      backupSyncRegisterReplacesKey(syncReadyState) &&
-      !(await core.confirmSyncKeyRemoval(
-        {
-          message: viewData.account.accountChangePrompt,
-          accept: viewData.account.accountChangeAccept,
-          deviceAuthPrompt: viewData.account.accountChangeDeviceAuthPrompt,
-        },
-        "account",
-      ))
-    ) {
       setIsAuthenticatingSync(false);
       return;
     }
@@ -118,8 +114,14 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       },
       mode,
       effectiveNow,
+      accountKeyReplacementGuard,
     );
     if (!result.ok) {
+      // The confirm already reported a failed or unavailable device check.
+      if (result.errorCode === "account_key_replacement_declined") {
+        setIsAuthenticatingSync(false);
+        return;
+      }
       if (result.recoveryCode) {
         core.setGeneratedRecoveryCode(result.recoveryCode);
         core.setGeneratedAccountLogin(result.accountLogin ?? "");
@@ -201,8 +203,16 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         code: totpChallengeCode,
       },
       effectiveNow,
+      accountKeyReplacementGuard,
     );
     if (!result.ok) {
+      // The spent challenge cannot be resumed; the owner signs in again.
+      if (result.errorCode === "account_key_replacement_declined") {
+        setPendingTOTPChallenge(null);
+        setTotpChallengeCode("");
+        setIsAuthenticatingSync(false);
+        return;
+      }
       setErrorState({
         code: result.errorCode,
         scope: "account",

@@ -104,6 +104,17 @@ export function useBackupSyncGuestUpgrade(core: BackupSyncSessionCore) {
       state,
       { password: passwordValue },
       effectiveNow,
+      {
+        confirmAccountKeyReplacement: () =>
+          core.confirmSyncKeyRemoval(
+            {
+              message: core.viewData.account.accountChangePrompt,
+              accept: core.viewData.account.accountChangeAccept,
+              deviceAuthPrompt: core.viewData.account.accountChangeDeviceAuthPrompt,
+            },
+            "account",
+          ),
+      },
     );
 
     // Applies on both branches: even a failed upgrade can legitimately
@@ -112,6 +123,11 @@ export function useBackupSyncGuestUpgrade(core: BackupSyncSessionCore) {
     setState(result.state);
 
     if (!result.ok) {
+      // The confirm already reported a failed or unavailable device check.
+      if (result.errorCode === "account_key_replacement_declined") {
+        setIsSubmitting(false);
+        return;
+      }
       setFormErrorMessage(resolveGuestUpgradeErrorMessage(result.errorCode, partnerCopy));
       setIsSubmitting(false);
       // account_not_guest means the CTA is about to disappear on its own

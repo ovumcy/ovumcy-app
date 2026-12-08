@@ -11,6 +11,7 @@ import {
   runSyncRestore,
   runSyncUpload,
   upgradeGuestPartnerAccount,
+  type AccountKeyReplacementGuard,
   type RestoreOlderBackupGuard,
   type SyncConnectErrorCode,
   type SyncRecoverErrorCode,
@@ -147,19 +148,6 @@ export function backupSyncDraftClearsStoredSecrets(
   );
 }
 
-// A registration replaces this device's sync key when the key is bound to an
-// account already: register always reaches a new account. Gated like
-// recreate-keys. A sign-in may reach the same account, so it is not gated here.
-export function backupSyncRegisterReplacesKey(
-  currentState: LoadedSettingsState,
-): boolean {
-  const accountId = currentState.savedSyncPreferences.accountId;
-  return (
-    currentState.hasStoredSyncSecrets &&
-    typeof accountId === "string" &&
-    accountId.length > 0
-  );
-}
 
 export async function saveBackupSyncDraft(
   storage: LocalAppStorage,
@@ -211,6 +199,7 @@ export async function connectBackupSyncAccount(
   credentials: { login: string; password: string },
   mode: "register" | "login",
   now: Date,
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
   | {
       ok: true;
@@ -255,6 +244,9 @@ export async function connectBackupSyncAccount(
     credentials,
     mode,
     now,
+    undefined,
+    undefined,
+    accountKeyReplacementGuard,
   );
   if (!result.ok) {
     return result;
@@ -410,6 +402,7 @@ export async function upgradeBackupSyncGuestAccount(
   currentState: LoadedSettingsState,
   input: { password: string },
   now: Date,
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
   | {
       ok: true;
@@ -431,6 +424,7 @@ export async function upgradeBackupSyncGuestAccount(
     input,
     undefined,
     now,
+    accountKeyReplacementGuard,
   );
 
   const nextState = createLoadedSettingsState(
@@ -480,6 +474,7 @@ export async function completeBackupSyncTOTPChallenge(
   preferences: SyncPreferencesRecord,
   input: { challengeID: string; code: string },
   now: Date,
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
   | {
       ok: true;
@@ -515,6 +510,7 @@ export async function completeBackupSyncTOTPChallenge(
     undefined,
     undefined,
     now,
+    accountKeyReplacementGuard,
   );
   if (!finalizeResult.ok) {
     return { ok: false, errorCode: finalizeResult.errorCode };

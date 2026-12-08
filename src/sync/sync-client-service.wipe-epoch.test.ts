@@ -28,6 +28,9 @@ import { encodeSyncSnapshot, SYNC_SNAPSHOT_SCHEMA_VERSION } from "./sync-snapsho
 
 const NOW = new Date("2026-03-20T08:10:00.000Z");
 
+// The account-change confirm and device check, answered yes.
+const acceptKeyReplacement = { confirmAccountKeyReplacement: async () => true };
+
 const CAPABILITIES: SyncCapabilityDocument = {
   mode: "self_hosted",
   syncEnabled: true,
@@ -253,6 +256,8 @@ describe("sync flows superseded by a local wipe", () => {
       "login",
       NOW,
       () => api,
+      undefined,
+      acceptKeyReplacement,
     );
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
@@ -304,6 +309,7 @@ describe("unfinished-restore mark across an account change", () => {
           () => api,
           jest.fn(),
           NOW,
+          acceptKeyReplacement,
         ),
     };
   }
@@ -345,6 +351,7 @@ describe("unfinished-restore mark across an account change", () => {
       () => api,
       jest.fn(),
       NOW,
+      acceptKeyReplacement,
     );
 
     const write = storage.writeSyncPreferencesRecord as jest.Mock;
@@ -382,6 +389,7 @@ describe("guest upgrade binds the key to the upgraded account", () => {
           { password: "correct horse battery" },
           () => managed,
           NOW,
+          acceptKeyReplacement,
         ),
     };
   }
@@ -431,6 +439,7 @@ describe("guest upgrade binds the key to the upgraded account", () => {
       { password: "correct horse battery" },
       () => managed,
       NOW,
+      acceptKeyReplacement,
     );
 
     expect(result).toMatchObject({ ok: false, errorCode: "unauthorized" });
@@ -469,6 +478,7 @@ describe("sign-in flows superseded by a local wipe", () => {
       NOW,
       jest.fn(),
       () => managed,
+      acceptKeyReplacement,
     );
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
@@ -506,6 +516,7 @@ describe("sign-in flows superseded by a local wipe", () => {
       NOW,
       jest.fn(),
       () => managed,
+      acceptKeyReplacement,
     );
 
     expect(result).toEqual({
@@ -546,6 +557,7 @@ describe("sign-in flows superseded by a local wipe", () => {
       NOW,
       jest.fn(),
       () => managed,
+      acceptKeyReplacement,
     );
 
     expect(result).toEqual({
@@ -574,6 +586,7 @@ describe("sign-in flows superseded by a local wipe", () => {
       jest.fn(),
       () => managed,
       NOW,
+      acceptKeyReplacement,
     );
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
@@ -603,6 +616,7 @@ describe("sign-in flows superseded by a local wipe", () => {
       () => api,
       jest.fn(),
       NOW,
+      acceptKeyReplacement,
     );
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
@@ -628,6 +642,7 @@ describe("sign-in flows superseded by a local wipe", () => {
       () => api,
       jest.fn(),
       NOW,
+      acceptKeyReplacement,
     );
 
     expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
@@ -664,6 +679,7 @@ describe("guest upgrade superseded by a local wipe after the request", () => {
         { password: "correct horse battery" },
         () => managed,
         NOW,
+        acceptKeyReplacement,
       );
     return { storage, secretStore, managed, run };
   }

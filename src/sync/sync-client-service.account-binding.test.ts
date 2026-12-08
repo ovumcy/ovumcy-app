@@ -22,9 +22,13 @@ import {
   disconnectSyncAccount,
   finalizeSyncSessionAfterTOTP,
   persistGuestPartnerSession,
+  upgradeGuestPartnerAccount,
 } from "./sync-client-service";
 
 const NOW = new Date("2026-03-20T08:05:00.000Z");
+
+// The account-change confirm and device check, answered yes.
+const acceptKeyReplacement = { confirmAccountKeyReplacement: async () => true };
 const CREDENTIALS = { login: "a3f9-0c12-77be-4d01", password: "correct horse battery staple" };
 
 // A device that uploaded under account A and then disconnected: the floor and
@@ -150,6 +154,7 @@ describe("sign-in binds the rollback floor to the account", () => {
         NOW,
         jest.fn().mockReturnValue(communityClient("account-b")),
         jest.fn().mockReturnValue(managedClient("account-b")),
+        acceptKeyReplacement,
       );
 
       expect(result.ok && "preferences" in result && result.preferences).toMatchObject({
@@ -177,6 +182,7 @@ describe("sign-in binds the rollback floor to the account", () => {
         NOW,
         jest.fn().mockReturnValue(communityClient("account-a")),
         jest.fn().mockReturnValue(managedClient("account-a")),
+        acceptKeyReplacement,
       );
 
       expect(result.ok && "preferences" in result && result.preferences).toMatchObject({
@@ -195,6 +201,8 @@ describe("sign-in binds the rollback floor to the account", () => {
       { sessionToken: "managed-after-totp" },
       jest.fn(),
       jest.fn().mockReturnValue(managedClient("account-b")),
+      undefined,
+      acceptKeyReplacement,
     );
 
     expect(result.ok && result.preferences).toMatchObject({
@@ -210,6 +218,9 @@ describe("sign-in binds the rollback floor to the account", () => {
       floorFrom("account-a", "self_hosted"),
       { sessionToken: "community-after-totp", accountID: "account-a" },
       jest.fn().mockReturnValue(communityClient("account-a")),
+      undefined,
+      undefined,
+      acceptKeyReplacement,
     );
     const noAccount = await finalizeSyncSessionAfterTOTP(
       createLocalAppStorageMock(),
@@ -217,6 +228,9 @@ describe("sign-in binds the rollback floor to the account", () => {
       floorFrom("account-a", "self_hosted"),
       { sessionToken: "community-after-totp" },
       jest.fn().mockReturnValue(communityClient("account-a")),
+      undefined,
+      undefined,
+      acceptKeyReplacement,
     );
 
     expect(sameAccount.ok && sameAccount.preferences).toMatchObject({
@@ -328,6 +342,7 @@ describe("a sign-in to another account replaces the sync key", () => {
         NOW,
         jest.fn().mockReturnValue(community),
         jest.fn().mockReturnValue(managedClient("account-b")),
+        acceptKeyReplacement,
       );
 
       expect(result).toMatchObject({ ok: true, accountKeyReset: true });
@@ -362,6 +377,8 @@ describe("a sign-in to another account replaces the sync key", () => {
       "register",
       NOW,
       jest.fn().mockReturnValue(community),
+      undefined,
+      acceptKeyReplacement,
     );
 
     const stored = await secretStore.readSyncSecrets();
@@ -390,6 +407,7 @@ describe("a sign-in to another account replaces the sync key", () => {
       NOW,
       jest.fn(),
       jest.fn().mockReturnValue(managedClient(signedIn)),
+      acceptKeyReplacement,
     );
 
     expect(result).not.toHaveProperty("accountKeyReset");
@@ -415,6 +433,8 @@ describe("a sign-in to another account replaces the sync key", () => {
       "login",
       NOW,
       jest.fn().mockReturnValue(community),
+      undefined,
+      acceptKeyReplacement,
     );
 
     expect(result.ok).toBe(false);
@@ -434,6 +454,7 @@ describe("a sign-in to another account replaces the sync key", () => {
       jest.fn(),
       jest.fn().mockReturnValue(managedClient("account-b")),
       NOW,
+      acceptKeyReplacement,
     );
 
     expect(result).toMatchObject({ ok: true, accountKeyReset: true });
@@ -456,6 +477,7 @@ describe("a sign-in to another account replaces the sync key", () => {
       jest.fn().mockReturnValue(community),
       jest.fn(),
       NOW,
+      acceptKeyReplacement,
     );
 
     expect(result).toMatchObject({ ok: true, accountKeyReset: true });
@@ -481,5 +503,187 @@ describe("a sign-in to another account replaces the sync key", () => {
     const after = await secretStore.readSyncSecrets();
     expect(after?.masterKeyHex).toBe(previous.masterKeyHex);
     expect(after?.recoveryPhraseUnrevealed).toBeUndefined();
+  });
+});
+
+describe("a key replacement waits for the account-change confirm", () => {
+  function declining() {
+    return { confirmAccountKeyReplacement: jest.fn().mockResolvedValue(false) };
+  }
+
+  it.each([
+    ["managed", "declined", declining()],
+    ["self_hosted", "declined", declining()],
+    ["managed", "unguarded", undefined],
+    ["self_hosted", "unguarded", undefined],
+  ] as const)(
+    "a %s login to another account, %s, stores nothing and attaches no device",
+    async (mode, _label, guard) => {
+      const previous = createSyncSecretsRecord("Pixel 7", NOW).record;
+      const secretStore = createSyncSecretStoreMock(previous);
+      jest.spyOn(secretStore, "writeSyncSecrets");
+      const storage = createLocalAppStorageMock();
+      const community = communityClient("account-b");
+
+      const result = await connectSyncAccount(
+        storage,
+        secretStore,
+        floorFrom("account-a", mode),
+        CREDENTIALS,
+        "login",
+        NOW,
+        jest.fn().mockReturnValue(community),
+        jest.fn().mockReturnValue(managedClient("account-b")),
+        guard,
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "account_key_replacement_declined" });
+      if (guard) {
+        expect(guard.confirmAccountKeyReplacement).toHaveBeenCalledTimes(1);
+      }
+      expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
+      expect(await secretStore.readSyncSecrets()).toEqual(previous);
+      expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+      expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+      expect(community.attachDevice).not.toHaveBeenCalled();
+      expect(await readPendingAccountChangeRecoveryPhrase(secretStore)).toBeNull();
+    },
+  );
+
+  it.each(["managed", "self_hosted"] as const)(
+    "a %s login to the same account asks nothing",
+    async (mode) => {
+      const guard = declining();
+      const result = await connectSyncAccount(
+        createLocalAppStorageMock(),
+        preparedSecretStore(),
+        floorFrom("account-a", mode),
+        CREDENTIALS,
+        "login",
+        NOW,
+        jest.fn().mockReturnValue(communityClient("account-a")),
+        jest.fn().mockReturnValue(managedClient("account-a")),
+        guard,
+      );
+
+      expect(result.ok).toBe(true);
+      expect(guard.confirmAccountKeyReplacement).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["managed", "self_hosted"] as const)(
+    "a declined %s register on a bound key never reaches the server",
+    async (mode) => {
+      const guard = declining();
+      const community = { register: jest.fn() } as unknown as SyncAPIClient;
+      const managed = { register: jest.fn() } as unknown as ManagedCloudAPIClient;
+      const secretStore = preparedSecretStore();
+      jest.spyOn(secretStore, "writeSyncSecrets");
+
+      const result = await connectSyncAccount(
+        createLocalAppStorageMock(),
+        secretStore,
+        floorFrom("account-a", mode),
+        CREDENTIALS,
+        "register",
+        NOW,
+        jest.fn().mockReturnValue(community),
+        jest.fn().mockReturnValue(managed),
+        guard,
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "account_key_replacement_declined" });
+      expect(community.register).not.toHaveBeenCalled();
+      expect(managed.register).not.toHaveBeenCalled();
+      expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
+    },
+  );
+
+  it("asks once for a confirmed register on a bound key", async () => {
+    const guard = { confirmAccountKeyReplacement: jest.fn().mockResolvedValue(true) };
+    const managed = {
+      register: jest.fn().mockResolvedValue({
+        ok: true,
+        auth: {
+          accountID: "account-b",
+          login: "b111-2222-3333-4444",
+          sessionToken: "managed-session",
+          sessionExpiresAt: "2026-03-20T20:00:00.000Z",
+          recoveryCode: "rc-1",
+          entitlement: entitlement(),
+        },
+      }),
+    } as unknown as ManagedCloudAPIClient;
+
+    const result = await connectSyncAccount(
+      createLocalAppStorageMock(),
+      preparedSecretStore(),
+      floorFrom("account-a", "managed"),
+      { login: "", password: CREDENTIALS.password },
+      "register",
+      NOW,
+      jest.fn(),
+      jest.fn().mockReturnValue(managed),
+      guard,
+    );
+
+    expect(result.ok && "accountKeyReset" in result && result.accountKeyReset).toBe(true);
+    expect(guard.confirmAccountKeyReplacement).toHaveBeenCalledTimes(1);
+    clearAccountChangeRecoveryPhrase();
+  });
+
+  it.each(["managed", "self_hosted"] as const)(
+    "a declined %s TOTP finalize to another account stores nothing",
+    async (mode) => {
+      const guard = declining();
+      const secretStore = preparedSecretStore();
+      jest.spyOn(secretStore, "writeSyncSecrets");
+      const storage = createLocalAppStorageMock();
+      const community = communityClient("account-b");
+
+      const result = await finalizeSyncSessionAfterTOTP(
+        storage,
+        secretStore,
+        floorFrom("account-a", mode),
+        { sessionToken: "after-totp", accountID: "account-b" },
+        jest.fn().mockReturnValue(community),
+        jest.fn().mockReturnValue(managedClient("account-b")),
+        NOW,
+        guard,
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "account_key_replacement_declined" });
+      expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
+      expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+      expect(community.attachDevice).not.toHaveBeenCalled();
+    },
+  );
+
+  it("a declined guest upgrade on a key bound to another account never reaches the server", async () => {
+    const guard = declining();
+    const managed = { upgradeGuestAccount: jest.fn() } as unknown as ManagedCloudAPIClient;
+    const secretStore = createSyncSecretStoreMock({
+      ...createSyncSecretsRecord("Pixel 7", NOW).record,
+      managedAuthSessionToken: "guest-session",
+    });
+    jest.spyOn(secretStore, "writeSyncSecrets");
+
+    const result = await upgradeGuestPartnerAccount(
+      createLocalAppStorageMock(),
+      secretStore,
+      floorFrom("account-a", "managed"),
+      { password: CREDENTIALS.password },
+      () => managed,
+      NOW,
+      guard,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      errorCode: "account_key_replacement_declined",
+      preferences: floorFrom("account-a", "managed"),
+    });
+    expect(managed.upgradeGuestAccount).not.toHaveBeenCalled();
+    expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
   });
 });
