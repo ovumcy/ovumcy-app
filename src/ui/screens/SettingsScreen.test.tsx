@@ -1601,7 +1601,7 @@ describe("SettingsScreen", () => {
 
     await screen.findByTestId("settings-import-status-banner");
     expect(
-      screen.getByText("Restored 1 days (1 already present, 0 ignored)."),
+      screen.getByText("Restored 1 day (1 already present, 0 ignored)."),
     ).toBeTruthy();
     expect(storage.writeDayLogRecord).toHaveBeenCalledTimes(1);
     expect(storage.writeDayLogRecord).toHaveBeenCalledWith(

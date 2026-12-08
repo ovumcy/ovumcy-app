@@ -1,9 +1,18 @@
 import {
   celsiusDeltaToUnit,
   celsiusToUnit,
+  formatLocaleTemperature,
   formatTemperatureValue,
   unitToCelsius,
 } from "./temperature-policy";
+
+describe("formatLocaleTemperature", () => {
+  it("uses the locale decimal separator and keeps both decimals", () => {
+    expect(formatLocaleTemperature(36.3, "ru")).toBe("36,30");
+    expect(formatLocaleTemperature(36.3, "en")).toBe("36.30");
+    expect(formatLocaleTemperature(98.6, "de", 2, true)).toBe("98,6");
+  });
+});
 
 describe("temperature-policy", () => {
   it("returns Celsius unchanged for the Celsius unit", () => {

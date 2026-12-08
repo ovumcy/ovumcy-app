@@ -1161,10 +1161,10 @@ function formatDisplayDateRange(
   endValue: string,
   locale: string,
 ): string {
-  return `${formatDisplayDate(startValue, locale)} - ${formatDisplayDate(
-    endValue,
-    locale,
-  )}`;
+  return getDashboardCopy(locale).ovulationRange(
+    formatDisplayDate(startValue, locale),
+    formatDisplayDate(endValue, locale),
+  );
 }
 
 function clampPercent(value: number): number {

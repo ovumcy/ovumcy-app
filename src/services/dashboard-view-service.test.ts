@@ -373,7 +373,7 @@ describe("dashboard-view-service", () => {
     expect(viewData.cycleHero).toEqual(
       expect.objectContaining({
         state: "approximate",
-        caption: "Next period: Apr 13 - Apr 15",
+        caption: "Next period: Apr 13 — Apr 15",
       }),
     );
   });
@@ -473,7 +473,7 @@ describe("dashboard-view-service", () => {
     expect(viewData.cycleHero).toEqual(
       expect.objectContaining({
         state: "approximate",
-        caption: "Next period: Apr 13 - Apr 15",
+        caption: "Next period: Apr 13 — Apr 15",
       }),
     );
   });

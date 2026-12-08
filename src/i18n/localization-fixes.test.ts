@@ -14,6 +14,30 @@ import { selectTOTPCopy } from "./totp-copy";
 import { getReminderCopy } from "./reminder-copy";
 import { selectAccountSecurityCopy } from "./account-security-copy";
 
+describe("APP-80 copy polish", () => {
+  it("translates the self-hosted sync mode label outside English", () => {
+    expect(getSettingsCopy("de").account.modeSelfHosted).toBe("Selbst gehostet");
+    expect(getSettingsCopy("fr").account.modeSelfHosted).toBe("Auto-hébergé");
+    expect(getSettingsCopy("es").account.modeSelfHosted).toBe("Autoalojado");
+    expect(getSettingsCopy("it").account.modeSelfHosted).toBe("Auto-ospitato");
+  });
+
+  it("uses one ru abbreviation for basal body temperature", () => {
+    expect(JSON.stringify(getStatsCopy("ru"))).not.toMatch(/БТ(?!Т)/);
+  });
+
+  it.each(["en", "de", "fr", "ru", "es", "it"])(
+    "has a singular import status template for %s",
+    (locale) => {
+      const copy = getSettingsCopy(locale).import;
+      expect(copy.successTemplateOne).toContain("%d");
+      if (locale !== "ru") {
+        expect(copy.successTemplateOne).not.toBe(copy.successTemplate);
+      }
+    },
+  );
+});
+
 // ── A. Russian count grammar ───────────────────────────────────────────────
 
 describe("A1 dashboard-copy ru cycleHeroRegular — canonical hyphen pattern", () => {

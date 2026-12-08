@@ -87,6 +87,25 @@ describe("AppPreferencesProvider", () => {
     expect(await renderLanguageProbe("en")).toBe("en");
   });
 
+  it("sets <html lang> to the effective language on web only", async () => {
+    const root = { lang: "en" };
+    const originalDocument = (globalThis as { document?: unknown }).document;
+    (globalThis as { document?: unknown }).document = { documentElement: root };
+    try {
+      mockDeviceLocale("ru-RU");
+      jest.replaceProperty(ReactNative.Platform, "OS", "web");
+      expect(await renderLanguageProbe(null)).toBe("ru");
+      expect(root.lang).toBe("ru");
+
+      root.lang = "en";
+      jest.replaceProperty(ReactNative.Platform, "OS", "ios");
+      expect(await renderLanguageProbe(null)).toBe("ru");
+      expect(root.lang).toBe("en");
+    } finally {
+      (globalThis as { document?: unknown }).document = originalDocument;
+    }
+  });
+
   it("falls back to English when the device language is unsupported", async () => {
     mockDeviceLocale("ja-JP");
 

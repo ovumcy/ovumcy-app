@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
+import { formatLocaleTemperature } from "../../services/temperature-policy";
 import type { AppThemeColors } from "../theme/tokens";
 import { fontScale, spacing } from "../theme/tokens";
 import { useAppTheme, useThemedStyles } from "../theme/useThemedStyles";
@@ -28,6 +29,7 @@ type StatsBarChartProps = {
   points: StatsBarChartPoint[];
   scaleMode?: "range" | "zero";
   testID?: string;
+  numberLocale?: string;
   trimTrailingZeros?: boolean;
   valueDecimals?: number;
   valueSuffix: string;
@@ -40,6 +42,7 @@ export function StatsBarChart({
   emptyLabel,
   points,
   scaleMode = "zero",
+  numberLocale,
   testID,
   trimTrailingZeros = false,
   valueDecimals = 0,
@@ -103,8 +106,8 @@ export function StatsBarChart({
                   style={styles.valueLabel}
                 >
                   {point.bracketed
-                    ? `[${formatValue(point.value, valueDecimals, valueSuffix, trimTrailingZeros)}]`
-                    : formatValue(point.value, valueDecimals, valueSuffix, trimTrailingZeros)}
+                    ? `[${formatValue(point.value, valueDecimals, valueSuffix, trimTrailingZeros, numberLocale)}]`
+                    : formatValue(point.value, valueDecimals, valueSuffix, trimTrailingZeros, numberLocale)}
                 </Text>
                 <View style={styles.barTrack}>
                   {point.overlayValue !== null &&
@@ -186,9 +189,13 @@ function formatValue(
   decimals: number,
   valueSuffix: string,
   trimTrailingZeros: boolean,
+  numberLocale: string | undefined,
 ): string {
   if (decimals <= 0) {
     return `${Math.round(value).toString()}${valueSuffix}`;
+  }
+  if (numberLocale) {
+    return `${formatLocaleTemperature(value, numberLocale, decimals, trimTrailingZeros)}${valueSuffix}`;
   }
   const fixed = value.toFixed(decimals);
   const formatted = trimTrailingZeros ? String(Number(fixed)) : fixed;

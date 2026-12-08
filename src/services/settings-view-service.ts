@@ -1717,11 +1717,16 @@ export function buildSettingsImportResultMessage(
   outcome: ImportOutcome,
   viewData: SettingsViewData["import"],
 ): string {
-  const base = formatTemplate(viewData.successTemplate, [
-    String(outcome.dayLogsAdded),
-    String(outcome.dayLogsSkipped),
-    String(outcome.dayLogsRejected),
-  ]);
+  const base = formatTemplate(
+    outcome.dayLogsAdded === 1
+      ? viewData.successTemplateOne
+      : viewData.successTemplate,
+    [
+      String(outcome.dayLogsAdded),
+      String(outcome.dayLogsSkipped),
+      String(outcome.dayLogsRejected),
+    ],
+  );
 
   const notes = [
     base,
