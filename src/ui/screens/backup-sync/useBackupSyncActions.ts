@@ -44,7 +44,6 @@ export type RecoveryKeyStepUpPrompt = {
  */
 export function useBackupSyncActions(core: BackupSyncSessionCore) {
   const {
-    effectiveNow,
     reloadPartnerAccess,
     resetFeedbackMessages,
     saveSyncDraftIfNeeded,
@@ -264,7 +263,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       storage,
       syncSecretStore,
       state,
-      effectiveNow,
+      core.readCurrentTime(),
       {
         // Rollback gate: the server's blob may be older than what this device
         // last synced. Dialog dismissal resolves false = do NOT restore.
