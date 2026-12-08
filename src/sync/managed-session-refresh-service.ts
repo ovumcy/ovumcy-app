@@ -91,10 +91,16 @@ export function endManagedSessionRefresh(): void {
 }
 
 // The server ended the session: the same boundary as a sign-out, minus the
-// sign-out's own bookkeeping. A failed token clear is left to the next one;
-// the cached token can only narrow and is bound to this account.
-async function endExpiredManagedSession(): Promise<void> {
+// sign-out's own bookkeeping. The epoch moves before any await, so nothing
+// lands between the caller's record check and its write; a failed token clear
+// is left to the next one (the cached token can only narrow and is bound to
+// this account).
+async function clearExpiredManagedSession(
+  secretStore: SyncSecretStore,
+  secrets: SyncSecretsRecord,
+): Promise<void> {
   endManagedSessionRefresh();
+  await secretStore.writeSyncSecrets(clearManagedSessionFromSecrets(secrets));
   await entitlementTokenStore.clearEntitlementToken().catch(() => undefined);
 }
 
@@ -297,8 +303,7 @@ async function runRefreshFlight(
       return { kind: "session", sessionToken, refreshed: false };
     }
     if (epoch === sessionEpoch) {
-      await endExpiredManagedSession();
-      await secretStore.writeSyncSecrets(clearManagedSessionFromSecrets(secrets));
+      await clearExpiredManagedSession(secretStore, secrets);
     }
     return { kind: "expired" };
   }
@@ -349,8 +354,7 @@ async function exchangeRefreshToken(
     // credentials would only produce repeated failures.
     const fresh = await readRecordStillOnSession(secretStore, tokens.currentSessionToken);
     if (fresh) {
-      await endExpiredManagedSession();
-      await secretStore.writeSyncSecrets(clearManagedSessionFromSecrets(fresh));
+      await clearExpiredManagedSession(secretStore, fresh);
     }
     return { kind: "expired" };
   }
