@@ -1,7 +1,66 @@
 import type { DayLogRecord } from "../models/day-log";
+import type { PostpartumRecord } from "../models/postpartum";
+import type { PregnancyRecord } from "../models/pregnancy";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
-import { resolvePregnancyPause } from "./cycle-history-service";
+import { resolvePregnancyPause, type PregnancySpan } from "./cycle-history-service";
 import { diffLocalDays, formatLocalDate } from "./profile-settings-policy";
+
+// Every pregnancy record, active or ended, spans [min(lmpDate, startedAt),
+// endedAt ?? today]. The EDD-derived start is never used: ultrasound dating can
+// reach into the previous cycle. Every postpartum record, active or ended, adds
+// its birth day, which covers a birth whose pregnancy record was deleted.
+export function buildPregnancySpans(
+  pregnancies: readonly PregnancyRecord[],
+  postpartumRecords: readonly PostpartumRecord[],
+  now: Date,
+): PregnancySpan[] {
+  const todayValue = formatLocalDate(now);
+  const spans = pregnancies.map((pregnancy) => ({
+    start:
+      pregnancy.lmpDate !== null && pregnancy.lmpDate < pregnancy.startedAt
+        ? pregnancy.lmpDate
+        : pregnancy.startedAt,
+    end: pregnancy.endedAt ?? todayValue,
+  }));
+  for (const postpartum of postpartumRecords) {
+    spans.push({ start: postpartum.startedAt, end: postpartum.startedAt });
+  }
+  return spans;
+}
+
+// The pregnancy spans a cycle reader drops intervals by. Pregnancy and
+// postpartum records are read only on evidence of a pregnancy -- a positive
+// test in `records`, or an active pregnancy/postpartum record the caller
+// already read -- so a plain cycle-mode load never touches those tables. Pass
+// what the caller has already read (`undefined` = not read) so nothing is read
+// twice; `pregnancies` hands the list back (null = not read) for the caller's
+// own later use.
+export async function loadPregnancySpans(
+  storage: LocalAppStorage,
+  records: readonly DayLogRecord[],
+  now: Date,
+  known: {
+    pregnancies?: readonly PregnancyRecord[] | undefined;
+    postpartumRecords?: readonly PostpartumRecord[] | undefined;
+    activePregnancy?: PregnancyRecord | null | undefined;
+    activePostpartum?: PostpartumRecord | null | undefined;
+  } = {},
+): Promise<{ spans: PregnancySpan[]; pregnancies: readonly PregnancyRecord[] | null }> {
+  if (!known.pregnancies) {
+    const hasEvidence =
+      Boolean(known.activePregnancy) ||
+      Boolean(known.activePostpartum) ||
+      records.some((record) => record.pregnancyTest === "positive");
+    if (!hasEvidence) {
+      return { spans: [], pregnancies: null };
+    }
+  }
+  const [pregnancies, postpartumRecords] = await Promise.all([
+    known.pregnancies ?? storage.listPregnancyRecords(),
+    known.postpartumRecords ?? storage.listPostpartumRecords(),
+  ]);
+  return { spans: buildPregnancySpans(pregnancies, postpartumRecords, now), pregnancies };
+}
 
 export const MIN_DAY_LOG_DATE = "0001-01-01";
 const MAX_DAY_LOG_DATE = "9999-12-31";

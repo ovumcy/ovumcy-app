@@ -22,6 +22,7 @@ import {
   buildCurrentCycleProjection,
   buildCycleHistorySummary,
   inferUserLutealPhase,
+  type PregnancySpan,
 } from "./cycle-history-service";
 import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
 import {
@@ -112,6 +113,9 @@ export type ExportPDFBuildInput = {
   // after it the same current-cycle gate closes (isAwaitingFirstCycleAfterBirth
   // over cycleHistoryLogs).
   postpartumBirthDate?: string;
+  // Intervals overlapping a pregnancy are no completed cycles, in the listed
+  // cycles and in the projection alike.
+  pregnancySpans?: readonly PregnancySpan[];
 };
 
 type ExportPDFLayoutContext = {
@@ -177,11 +181,12 @@ export function buildExportPDFReport({
   symptomRecords,
   suppressPredictions = false,
   postpartumBirthDate,
+  pregnancySpans = [],
 }: ExportPDFBuildInput): ExportPDFReport {
   const language = resolveEffectiveLanguage(profile.languageOverride);
   const dayLogLabels = getDayLogCopy(language);
   const sortedDayLogs = [...dayLogs].sort((left, right) => left.date.localeCompare(right.date));
-  const history = buildCycleHistorySummary(profile, sortedDayLogs, now);
+  const history = buildCycleHistorySummary(profile, sortedDayLogs, now, pregnancySpans);
   const completedCycles = history.completedCycles.slice(-MAX_EXPORT_PDF_CYCLES);
   const symptomLookup = new Map(symptomRecords.map((record) => [record.id, record]));
   const completedCycleEntries = new Set<string>();
@@ -218,7 +223,7 @@ export function buildExportPDFReport({
   );
   const projection = buildCurrentCycleProjection(
     profile,
-    buildCycleHistorySummary(profile, sortedHistoryLogs, now),
+    buildCycleHistorySummary(profile, sortedHistoryLogs, now, pregnancySpans),
     sortedHistoryLogs,
     now,
   );

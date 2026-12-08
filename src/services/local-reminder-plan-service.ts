@@ -9,6 +9,7 @@ import { getReminderCopy } from "../i18n/reminder-copy";
 import {
   buildCurrentCycleProjection,
   buildCycleHistorySummary,
+  type PregnancySpan,
   isCycleStartSettled,
   resolveOverdueCycleLength,
 } from "./cycle-history-service";
@@ -71,6 +72,8 @@ export function buildLocalReminderPlans(
   activePregnancy: PregnancyRecord | null = null,
   // The active postpartum record's startedAt (the birth), or null.
   postpartumBirthDate: string | null = null,
+  // Intervals overlapping a pregnancy are no completed cycles.
+  pregnancySpans: readonly PregnancySpan[] = [],
 ): LocalReminderPlan[] {
   // One resolved zone, stamped on every plan and used to turn calendar days
   // into concrete instants. Defaults to the device zone.
@@ -142,7 +145,7 @@ export function buildLocalReminderPlans(
   }
 
   const mutableRecords = [...records];
-  const history = buildCycleHistorySummary(profile, mutableRecords, now);
+  const history = buildCycleHistorySummary(profile, mutableRecords, now, pregnancySpans);
   const projection = buildCurrentCycleProjection(profile, history, mutableRecords, now);
 
   // After a positive pregnancy test (with no later period), cycle predictions

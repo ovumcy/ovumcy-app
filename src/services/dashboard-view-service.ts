@@ -30,7 +30,7 @@ import {
   buildCurrentCycleProjection,
 } from "./cycle-history-service";
 import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
-import { listCycleHistoryRecords } from "./cycle-history-records";
+import { listCycleHistoryRecords, loadPregnancySpans } from "./cycle-history-records";
 import { calcOvulationDay, predictFertileWindow } from "./cycle-prediction-policy";
 import {
   buildDashboardCycleRibbon,
@@ -326,7 +326,16 @@ export async function loadDashboardScreenState(
     ...todayEntry,
     symptomIDs: filterKnownSymptomIDs(symptomRecords, todayEntry.symptomIDs),
   };
-  const history = buildCycleHistorySummary(profile, historyRecords, now);
+  const pregnancyRead = await loadPregnancySpans(storage, historyRecords, now, {
+    activePregnancy,
+    activePostpartum,
+  });
+  const history = buildCycleHistorySummary(
+    profile,
+    historyRecords,
+    now,
+    pregnancyRead.spans,
+  );
   // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic) reuse the
   // activePregnancy read this function already performs for the pregnancy
   // dashboard below -- no second storage call, mirroring how showLHTests
@@ -359,7 +368,7 @@ export async function loadDashboardScreenState(
       // and the ownership check splits locked/unlocked. A plain cycle-mode
       // load makes neither call.
       const [records, unlocked] = await Promise.all([
-        storage.listPregnancyRecords(),
+        pregnancyRead.pregnancies ?? storage.listPregnancyRecords(),
         loadUnlock(),
       ]);
       endedPregnancyRecords = records.filter(

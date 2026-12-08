@@ -1,0 +1,204 @@
+import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
+import { createPostpartumRecord } from "../models/postpartum";
+import { createPregnancyRecord, type PregnancyRecord } from "../models/pregnancy";
+import type { ProfileRecord } from "../models/profile";
+import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
+import { buildPregnancySpans, loadPregnancySpans } from "./cycle-history-records";
+import {
+  buildCurrentCycleProjection,
+  buildCycleHistorySummary,
+  type PregnancySpan,
+} from "./cycle-history-service";
+import { loadDashboardScreenState } from "./dashboard-view-service";
+import { loadStatsScreenState } from "./stats-view-service";
+
+let defaultProfile: ProfileRecord;
+beforeAll(async () => {
+  defaultProfile = await createVolatileWebAppStorage().readProfileRecord();
+});
+function createProfileRecord(overrides: Partial<ProfileRecord>): ProfileRecord {
+  return { ...defaultProfile, cycleLength: 28, periodLength: 5, ...overrides };
+}
+
+function period(date: string): DayLogRecord {
+  return { ...createEmptyDayLogRecord(date), isPeriod: true, cycleStart: true };
+}
+
+// 28-day cycles up to the LMP, a pregnancy ended by a birth on 2026-11-15,
+// then the first period after it on 2026-12-02.
+const now = new Date(2026, 11, 8, 12);
+let profile: ProfileRecord;
+beforeAll(() => {
+  profile = createProfileRecord({ lastPeriodStart: "2026-12-02" });
+});
+const records: DayLogRecord[] = [
+  period("2025-11-23"),
+  period("2025-12-21"),
+  period("2026-01-18"),
+  period("2026-02-15"),
+  { ...createEmptyDayLogRecord("2026-03-15"), pregnancyTest: "positive" },
+  period("2026-12-02"),
+];
+const birth: PregnancyRecord = {
+  ...createPregnancyRecord({
+    edd: "2026-11-22",
+    eddBasis: "lmp",
+    lmpDate: "2026-02-15",
+    startedAt: "2026-03-20",
+  }),
+  status: "ended",
+  endedAt: "2026-11-15",
+  endReason: "birth" as PregnancyRecord["endReason"],
+};
+
+async function seed(withPositiveTest = true) {
+  const storage = createVolatileWebAppStorage();
+  await storage.writeProfileRecord(profile);
+  for (const record of records) {
+    if (withPositiveTest || record.pregnancyTest !== "positive") {
+      await storage.writeDayLogRecord(record);
+    }
+  }
+  await storage.writePregnancyRecord(birth);
+  return storage;
+}
+
+describe("a pregnancy interval is no completed cycle (APP-96)", () => {
+  it("drops the ~290-day interval from stats and keeps the 28-day cycles", async () => {
+    const storage = await seed();
+
+    const state = await loadStatsScreenState(storage, now);
+    const spans = (await loadPregnancySpans(storage, state.records, now)).spans;
+    const history = buildCycleHistorySummary(profile, state.records, now, spans);
+
+    expect(history.completedCycles.map((cycle) => cycle.cycleLength)).toEqual([28, 28, 28]);
+    expect(JSON.stringify(state.viewData)).not.toContain("290");
+    // Control: without the spans the defect reproduces.
+    expect(
+      buildCycleHistorySummary(profile, state.records, now).completedCycles.map(
+        (cycle) => cycle.cycleLength,
+      ),
+    ).toEqual([28, 28, 28, 290]);
+  });
+
+  it("shows no next-period range on the dashboard after the birth", async () => {
+    const storage = await seed();
+    const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
+
+    const state = await loadDashboardScreenState(storage, now);
+    const spans = (await loadPregnancySpans(storage, state.historyRecords, now)).spans;
+    const fixed = buildCurrentCycleProjection(
+      profile,
+      buildCycleHistorySummary(profile, state.historyRecords, now, spans),
+      state.historyRecords,
+      now,
+    );
+    const defective = buildCurrentCycleProjection(
+      profile,
+      buildCycleHistorySummary(profile, state.historyRecords, now),
+      state.historyRecords,
+      now,
+    );
+
+    expect(listPregnancyRecords).toHaveBeenCalled();
+    expect(fixed.nextPeriodWindowStartDate).toBe(fixed.nextPeriodWindowEndDate);
+    expect(defective.nextPeriodWindowStartDate).not.toBe(defective.nextPeriodWindowEndDate);
+  });
+
+  it("reads no pregnancy record without pregnancy evidence", async () => {
+    const storage = await seed(false);
+    const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
+    const readActivePostpartum = jest.spyOn(storage, "readActivePostpartum");
+
+    const result = await loadPregnancySpans(storage, records.filter(
+      (record) => record.pregnancyTest !== "positive",
+    ), now, { activePregnancy: null, activePostpartum: null });
+    await loadStatsScreenState(storage, now);
+
+    expect(result).toEqual({ spans: [], pregnancies: null });
+    expect(listPregnancyRecords).not.toHaveBeenCalled();
+    expect(readActivePostpartum).toHaveBeenCalledTimes(1); // the stats loader's own read
+  });
+
+  it("reuses a list the caller already read", async () => {
+    const storage = await seed(false);
+    const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
+
+    const result = await loadPregnancySpans(storage, [], now, {
+      pregnancies: [birth],
+      activePostpartum: null,
+    });
+
+    expect(listPregnancyRecords).not.toHaveBeenCalled();
+    expect(result.spans).toEqual([{ start: "2026-02-15", end: "2026-11-15" }]);
+  });
+});
+
+describe("pregnancy span overlap edges", () => {
+  const cycles: DayLogRecord[] = [
+    period("2026-01-01"),
+    period("2026-01-29"),
+    period("2026-02-26"),
+    period("2026-03-26"),
+    period("2026-04-23"),
+  ];
+  const lengthsWith = (spans: PregnancySpan[]) =>
+    buildCycleHistorySummary(createProfileRecord({ lastPeriodStart: "2026-04-23" }), cycles, new Date(2026, 4, 1, 12), spans)
+      .completedCycles.map((cycle) => cycle.startDate);
+
+  it("keeps the cycle that ends exactly on the LMP", () => {
+    expect(lengthsWith([{ start: "2026-02-26", end: "2026-03-10" }])).toEqual([
+      "2026-01-01",
+      "2026-01-29",
+      "2026-03-26",
+    ]);
+  });
+
+  it("drops the interval of a loss and keeps the cycles around it", () => {
+    const loss: PregnancyRecord = {
+      ...createPregnancyRecord({
+        edd: "2026-11-01",
+        eddBasis: "lmp",
+        lmpDate: null,
+        startedAt: "2026-02-05",
+      }),
+      status: "ended",
+      endedAt: "2026-02-20",
+    };
+    expect(lengthsWith(buildPregnancySpans([loss], [], now))).toEqual([
+      "2026-01-01",
+      "2026-02-26",
+      "2026-03-26",
+    ]);
+  });
+
+  it("runs an active pregnancy up to today and starts at the earlier of LMP and start", () => {
+    const active = createPregnancyRecord({
+      edd: "2026-12-01",
+      eddBasis: "ultrasound",
+      lmpDate: "2026-03-30",
+      startedAt: "2026-03-28",
+    });
+    expect(buildPregnancySpans([active], [], new Date(2026, 4, 1, 12))).toEqual([
+      { start: "2026-03-28", end: "2026-05-01" },
+    ]);
+    expect(lengthsWith(buildPregnancySpans([active], [], new Date(2026, 4, 1, 12)))).toEqual(
+      ["2026-01-01", "2026-01-29", "2026-02-26"],
+    );
+  });
+
+  it("drops the interval holding the birth day of a postpartum-only record", () => {
+    const postpartum = createPostpartumRecord({
+      startedAt: "2026-02-10",
+      modeOfDelivery: null,
+    });
+    expect(buildPregnancySpans([], [postpartum], now)).toEqual([
+      { start: "2026-02-10", end: "2026-02-10" },
+    ]);
+    expect(lengthsWith(buildPregnancySpans([], [postpartum], now))).toEqual([
+      "2026-01-01",
+      "2026-02-26",
+      "2026-03-26",
+    ]);
+  });
+});

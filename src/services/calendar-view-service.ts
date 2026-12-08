@@ -16,6 +16,7 @@ import type { LocalAppStorage } from "../storage/local/storage-contract";
 import {
   MIN_DAY_LOG_DATE,
   cycleHistoryStart,
+  loadPregnancySpans,
   selectWholeClustersFrom,
 } from "./cycle-history-records";
 import {
@@ -217,7 +218,13 @@ export async function loadCalendarScreenState(
     ...selectedRecord,
     symptomIDs: filterKnownSymptomIDs(symptomRecords, selectedRecord.symptomIDs),
   };
-  const history = buildCycleHistorySummary(profile, historyRecords, today);
+  const { spans: pregnancySpans } = await loadPregnancySpans(
+    storage,
+    historyRecords,
+    today,
+    { activePregnancy, activePostpartum },
+  );
+  const history = buildCycleHistorySummary(profile, historyRecords, today, pregnancySpans);
   const projection = buildCurrentCycleProjection(profile, history, historyRecords, today);
   const postpartumAwaitingCycle = isAwaitingFirstCycleAfterBirth(
     profile,

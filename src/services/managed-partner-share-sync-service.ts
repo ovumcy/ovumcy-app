@@ -20,6 +20,7 @@ import {
   resetManagedPartnerProjectionPushBackoff,
 } from "./managed-partner-projection-backoff";
 import { buildPartnerSharedProjectionPayload } from "./partner-shared-projection-service";
+import { loadPregnancySpans } from "./cycle-history-records";
 import { loadSyncSetupState } from "../sync/sync-setup-service";
 
 type ManagedPartnerProjectionSyncResult = {
@@ -178,6 +179,10 @@ async function projectManagedPartnerShares(
     summary.hasData && summary.dateFrom && summary.dateTo
       ? await storage.listDayLogRecordsInRange(summary.dateFrom, summary.dateTo)
       : [];
+  const { spans: pregnancySpans } = await loadPregnancySpans(storage, dayLogs, now, {
+    activePregnancy,
+    activePostpartum,
+  });
 
   let syncedCount = 0;
   const reshareRequiredGrantIDs: string[] = [];
@@ -217,6 +222,7 @@ async function projectManagedPartnerShares(
         symptomRecords,
       },
       {
+        pregnancySpans,
         // Mirrors the stats/calendar suppressPredictions pattern: an ACTIVE pregnancy
         // record must suppress partner-facing predictions even when the
         // day-log pause itself has already been lifted by a later period
