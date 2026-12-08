@@ -62,6 +62,15 @@ export async function loadPregnancySpans(
   return { spans: buildPregnancySpans(pregnancies, postpartumRecords, now), pregnancies };
 }
 
+// The pregnancy-record list for a caller that already ran loadPregnancySpans:
+// the list it read, or a read now when the spans load had no evidence.
+export function readPregnancyRecordsAfterSpans(
+  storage: LocalAppStorage,
+  read: { pregnancies: readonly PregnancyRecord[] | null },
+): Promise<readonly PregnancyRecord[]> {
+  return read.pregnancies ? Promise.resolve(read.pregnancies) : storage.listPregnancyRecords();
+}
+
 export const MIN_DAY_LOG_DATE = "0001-01-01";
 const MAX_DAY_LOG_DATE = "9999-12-31";
 const CYCLE_HISTORY_YEARS = 2;

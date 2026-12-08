@@ -343,11 +343,7 @@ export async function buildLocalExportArtifact(
               pregnancies: needsPregnancies ? pregnancies : undefined,
               postpartumRecords: needsPostpartum ? postpartumRecords : undefined,
               activePregnancy: needsActivePregnancy ? activePregnancy : undefined,
-              activePostpartum: needsActivePregnancy
-                ? activePostpartum
-                : needsPostpartum
-                  ? (postpartumRecords.find((record) => record.status === "active") ?? null)
-                  : undefined,
+              activePostpartum: needsActivePregnancy ? activePostpartum : undefined,
             })
           ).spans
         : [];
@@ -771,7 +767,7 @@ export function buildExportCycleSummaries(
   cycleStarts: readonly string[],
   now: Date,
   toDate: string,
-  pregnancySpans: readonly PregnancySpan[] = [],
+  pregnancySpans: readonly PregnancySpan[],
 ): ExportCycleSummary[] {
   return buildCycleHistorySummary(
     profile,

@@ -4,7 +4,11 @@ import { createPostpartumRecord } from "../models/postpartum";
 import { createPregnancyRecord, type PregnancyRecord } from "../models/pregnancy";
 import type { ProfileRecord } from "../models/profile";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
-import { buildPregnancySpans, loadPregnancySpans } from "./cycle-history-records";
+import {
+  buildPregnancySpans,
+  loadPregnancySpans,
+  readPregnancyRecordsAfterSpans,
+} from "./cycle-history-records";
 import {
   buildCurrentCycleProjection,
   buildCycleHistorySummary,
@@ -139,6 +143,16 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
 
     expect(listPregnancyRecords).not.toHaveBeenCalled();
     expect(result.spans).toEqual([{ start: "2026-02-15", end: "2026-11-15" }]);
+  });
+
+  it("hands a later reader the list the spans load read, else reads it", async () => {
+    const storage = await seed(false);
+    const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
+
+    expect(await readPregnancyRecordsAfterSpans(storage, { pregnancies: [birth] })).toEqual([birth]);
+    expect(listPregnancyRecords).not.toHaveBeenCalled();
+    await readPregnancyRecordsAfterSpans(storage, { pregnancies: null });
+    expect(listPregnancyRecords).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -21,7 +21,11 @@ import {
   type StatsPhase,
 } from "../models/stats";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
-import { listCycleHistoryRecords, loadPregnancySpans } from "./cycle-history-records";
+import {
+  listCycleHistoryRecords,
+  loadPregnancySpans,
+  readPregnancyRecordsAfterSpans,
+} from "./cycle-history-records";
 import type { PregnancySpan } from "./cycle-history-service";
 import {
   buildCycleHistorySummary,
@@ -449,7 +453,7 @@ export async function loadStatsScreenState(
     ).isPregnancyPaused
   ) {
     endedPregnancies = (
-      pregnancyRead.pregnancies ?? (await storage.listPregnancyRecords())
+      await readPregnancyRecordsAfterSpans(storage, pregnancyRead)
     ).filter(
       (record) => record.status === "ended",
     );
