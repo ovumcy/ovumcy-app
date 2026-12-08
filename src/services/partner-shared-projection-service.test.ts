@@ -1330,3 +1330,101 @@ describe("partner-shared-projection-service", () => {
     );
   });
 });
+
+describe("pregnancy intervals in the partner projection (APP-96)", () => {
+  // 28-day cycles up to the LMP, a pregnancy ended by a birth on 2026-11-15,
+  // then the first period after it on 2026-12-02.
+  const generatedAt = "2026-12-08T12:00:00.000Z";
+  const readAt = new Date("2026-12-08T14:00:00.000Z");
+  const profile = { ...createDefaultProfileRecord(), lastPeriodStart: "2026-12-02" };
+  const dayLogs: DayLogRecord[] = [
+    "2025-11-23",
+    "2025-12-21",
+    "2026-01-18",
+    "2026-02-15",
+    "2026-12-02",
+  ].map((date) => ({ ...createEmptyDayLogRecord(date), isPeriod: true, cycleStart: true }));
+  const endedPregnancy = { start: "2026-02-15", end: "2026-11-15" };
+  const birthDay = { start: "2026-11-15", end: "2026-11-15" };
+
+  function build(
+    accessLevel: "full" | "summary",
+    pregnancySpans: { start: string; end: string }[],
+  ) {
+    return buildPartnerSharedProjectionPayload(
+      {
+        accessLevel,
+        dayLogs,
+        generatedAt,
+        generation: 1,
+        grantID: "grant-1",
+        ownerAccountID: "owner-1",
+        profile,
+        symptomRecords: [],
+      },
+      { pregnancySpans },
+    );
+  }
+
+  it("ships the ended intervals to a full partner as start and end only", () => {
+    const withDetails = { ...endedPregnancy, outcome: "birth", edd: "2026-11-22" };
+
+    const payload = build("full", [withDetails, birthDay]);
+
+    expect(payload.pregnancyIntervals).toStrictEqual([endedPregnancy, birthDay]);
+    const serialized = JSON.stringify(payload);
+    expect(serialized).not.toContain("outcome");
+    expect(serialized).not.toContain("2026-11-22");
+  });
+
+  it("drops the pregnancy interval from the full partner's recomputed history", () => {
+    const withoutIntervals = buildPartnerSharedReadState(build("full", []), readAt, "en");
+    const withIntervals = buildPartnerSharedReadState(
+      build("full", [endedPregnancy, birthDay]),
+      readAt,
+      "en",
+    );
+
+    expect(withoutIntervals.summaryMetrics.averageCycleLength).toBeGreaterThan(28);
+    expect(withIntervals.summaryMetrics.averageCycleLength).toBe(28);
+    expect(withIntervals.summaryMetrics.lastCycleLength).toBe(28);
+  });
+
+  it("never lists a span that reaches the owner's today", () => {
+    const running = { start: "2026-12-02", end: "2026-12-08" };
+
+    const payload = build("full", [running]);
+
+    expect(payload).not.toHaveProperty("pregnancyIntervals");
+    expect(build("full", [endedPregnancy, running]).pregnancyIntervals).toStrictEqual([
+      endedPregnancy,
+    ]);
+  });
+
+  it("ships no interval at summary access and drops the interval from the snapshot", () => {
+    const payload = build("summary", [endedPregnancy, birthDay]);
+
+    expect(payload).not.toHaveProperty("pregnancyIntervals");
+    expect(payload.summarySnapshot?.metrics.averageCycleLength).toBe(28);
+    expect(build("summary", []).summarySnapshot?.metrics.averageCycleLength).toBeGreaterThan(
+      28,
+    );
+  });
+
+  it("reads only well-formed intervals from a full payload", () => {
+    const payload = {
+      ...build("full", []),
+      pregnancyIntervals: [
+        null,
+        { start: "2026-02-15" },
+        { start: "2026-11-15", end: "2026-02-15" },
+        { start: "15.02.2026", end: "2026-11-15" },
+        endedPregnancy,
+      ],
+    } as unknown as Parameters<typeof buildPartnerSharedReadState>[0];
+
+    const readState = buildPartnerSharedReadState(payload, readAt, "en");
+
+    expect(readState.summaryMetrics.averageCycleLength).toBe(28);
+  });
+});

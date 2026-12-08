@@ -2,6 +2,7 @@ import type { DayCycleFactorKey, DayLogRecord } from "../models/day-log";
 import type {
   PartnerShareAccessLevel,
   PartnerSharedPredictionHint,
+  PartnerSharedPregnancyInterval,
   PartnerSharedProfileRecord,
   PartnerSharedProjectionPayload,
   PartnerSharedReadState,
@@ -185,6 +186,13 @@ export function buildPartnerSharedProjectionPayload(
     sharedProfile.lastPeriodStart = input.profile.lastPeriodStart;
     payload.dayLogs = sharedDayLogs;
     payload.symptomRecords = sharedSymptomRecords;
+    const pregnancyIntervals = pickEndedPregnancyIntervals(
+      options.pregnancySpans ?? [],
+      formatLocalDate(atLocalDay(ownerNow)),
+    );
+    if (pregnancyIntervals.length > 0) {
+      payload.pregnancyIntervals = pregnancyIntervals;
+    }
     return payload;
   }
 
@@ -202,8 +210,48 @@ export function buildPartnerSharedProjectionPayload(
     sharedDayLogs,
     ownerNow,
     suppressPredictions,
+    options.pregnancySpans ?? [],
   );
   return payload;
+}
+
+// A span that reaches the owner's today is a pregnancy still running (or one
+// ended today); listing it would tell the partner what the redacted
+// pregnancyTest and the forced facts-only shape keep from them.
+function pickEndedPregnancyIntervals(
+  spans: readonly PregnancySpan[],
+  ownerToday: string,
+): PartnerSharedPregnancyInterval[] {
+  return spans
+    .filter((span) => span.end < ownerToday)
+    .map((span) => ({ start: span.start, end: span.end }));
+}
+
+const LOCAL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function readSharedPregnancyIntervals(
+  payload: PartnerSharedProjectionPayload,
+): PregnancySpan[] {
+  if (payload.accessLevel !== "full" || !Array.isArray(payload.pregnancyIntervals)) {
+    return [];
+  }
+  const spans: PregnancySpan[] = [];
+  for (const interval of payload.pregnancyIntervals as unknown[]) {
+    if (typeof interval !== "object" || interval === null) {
+      continue;
+    }
+    const { start, end } = interval as { start?: unknown; end?: unknown };
+    if (
+      typeof start === "string" &&
+      typeof end === "string" &&
+      LOCAL_DATE_PATTERN.test(start) &&
+      LOCAL_DATE_PATTERN.test(end) &&
+      start <= end
+    ) {
+      spans.push({ start, end });
+    }
+  }
+  return spans;
 }
 
 function buildSummarySnapshot(
@@ -211,11 +259,13 @@ function buildSummarySnapshot(
   sharedDayLogs: readonly DayLogRecord[],
   ownerNow: Date,
   suppressPredictions: boolean,
+  pregnancySpans: readonly PregnancySpan[],
 ): PartnerSharedSummarySnapshot {
   const { history, projection, state, explanationKind } = resolvePartnerCycleStatus(
     profile,
     [...sharedDayLogs],
     ownerNow,
+    pregnancySpans,
   );
   const metrics = {
     averageCycleLength: history.averageCycleLength,
@@ -270,8 +320,9 @@ function resolvePartnerCycleStatus(
   profile: ProfileRecord,
   dayLogs: DayLogRecord[],
   now: Date,
+  pregnancySpans: readonly PregnancySpan[],
 ) {
-  const history = buildCycleHistorySummary(profile, dayLogs, now);
+  const history = buildCycleHistorySummary(profile, dayLogs, now, pregnancySpans);
   const projection = buildCurrentCycleProjection(profile, history, dayLogs, now);
   const state: PartnerSharedReadState["cycleStatus"]["state"] = profile.unpredictableCycle
     ? "facts_only"
@@ -365,6 +416,7 @@ export function buildPartnerSharedReadState(
     profile,
     payload.dayLogs,
     now,
+    readSharedPregnancyIntervals(payload),
   );
 
   return {

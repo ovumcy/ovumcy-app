@@ -85,6 +85,15 @@ export type PartnerSharedProjectionPayload = {
   // Additive, summary level only. A payload without it (older owner build, or
   // full level) is read by recomputing from `profile` and `dayLogs`.
   summarySnapshot?: PartnerSharedSummarySnapshot;
+  // Additive, full level only: the owner's ended pregnancy intervals, dates
+  // only, so the partner's recomputed history drops the cycles they hold. A
+  // span that reaches the owner's today (a running pregnancy) is never listed.
+  pregnancyIntervals?: PartnerSharedPregnancyInterval[];
+};
+
+export type PartnerSharedPregnancyInterval = {
+  start: LocalDateISO;
+  end: LocalDateISO;
 };
 
 export type PartnerSharedProjectionEnvelope = {

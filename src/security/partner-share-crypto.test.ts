@@ -282,6 +282,21 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
     expect(decrypted.generation).toBe(7);
   });
 
+  it("carries pregnancy intervals only inside the ciphertext", () => {
+    const pregnancyIntervals = [{ start: "2026-02-15", end: "2026-11-15" }];
+    const envelope = encryptPartnerSharedProjection(
+      keyHex,
+      buildPayload({ accessLevel: "full", pregnancyIntervals }),
+    );
+
+    const serverVisible = JSON.stringify(envelope) + atob(envelope.ciphertextBase64);
+    expect(serverVisible).not.toContain("2026-02-15");
+    expect(serverVisible).not.toContain("pregnancy");
+    expect(decryptPartnerSharedProjection(keyHex, envelope).pregnancyIntervals).toStrictEqual(
+      pregnancyIntervals,
+    );
+  });
+
   it("rejects a payload whose generation is below the floor (F5 defense-in-depth)", () => {
     for (const badGeneration of [0, -1, INITIAL_GENERATION - 1]) {
       const envelope = encryptPartnerSharedProjection(
