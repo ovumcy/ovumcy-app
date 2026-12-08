@@ -1,3 +1,4 @@
+import { AndroidConfig } from "expo/config-plugins";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -219,5 +220,52 @@ describe("Android backup and device-to-device transfer exclusion", () => {
       "expo-secure-store",
       { configureAndroidBackup: false },
     ]);
+  });
+});
+
+describe("Android release permissions", () => {
+  // Declared by library manifests or the prebuild template, used by no code path:
+  // expo-screen-capture's screenshot listener (FLAG_SECURE needs no permission),
+  // expo-file-system's legacy external storage, the template's overlay permission,
+  // and FCM receive (reminders are local notifications only).
+  const UNUSED_PERMISSIONS = [
+    "android.permission.READ_MEDIA_IMAGES",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.DETECT_SCREEN_CAPTURE",
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "com.google.android.c2dm.permission.RECEIVE",
+  ];
+
+  function blockedPermissions(): string[] {
+    return (appJson.expo.android as { blockedPermissions?: string[] }).blockedPermissions ?? [];
+  }
+
+  it("blocks every unused library permission from the merged manifest", () => {
+    expect([...blockedPermissions()].sort()).toEqual([...UNUSED_PERMISSIONS].sort());
+  });
+
+  it("marks each blocked permission for removal at manifest merge, leaving billing requested", () => {
+    const manifest = {
+      manifest: {
+        $: { "xmlns:android": "http://schemas.android.com/apk/res/android" },
+        "uses-permission": [
+          { $: { "android:name": "com.android.vending.BILLING" } },
+          { $: { "android:name": "android.permission.SYSTEM_ALERT_WINDOW" } },
+        ],
+      },
+    };
+
+    const result = AndroidConfig.Permissions.addBlockedPermissions(
+      manifest as never,
+      blockedPermissions(),
+    ) as unknown as { manifest: { "uses-permission": { $: Record<string, string> }[] } };
+
+    const entries = result.manifest["uses-permission"].map((entry) => entry.$);
+    for (const permission of UNUSED_PERMISSIONS) {
+      expect(entries).toContainEqual({ "android:name": permission, "tools:node": "remove" });
+    }
+    expect(entries).toContainEqual({ "android:name": "com.android.vending.BILLING" });
+    expect(appJson.expo.android.permissions).toEqual(["com.android.vending.BILLING"]);
   });
 });
