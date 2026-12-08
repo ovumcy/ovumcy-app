@@ -79,11 +79,10 @@ describe("useBackupSyncAccountConnection", () => {
       expect(result.current.isAuthenticatingSync).toBe(false);
     });
 
-    it.each(["login", "register"] as const)(
-      "sends no %s when the stored key is bound to an account and the key-replace gate is refused",
-      async (mode) => {
+    it("sends no register when the stored key is bound to an account and the key-replace gate is refused", async () => {
+        const mode = "register" as const;
         jest
-          .mocked(backupSyncScreenService.backupSyncConnectMayReplaceKey)
+          .mocked(backupSyncScreenService.backupSyncRegisterReplacesKey)
           .mockReturnValueOnce(true);
         const core = createBackupSyncSessionCoreMock({
           confirmSyncKeyRemoval: jest.fn().mockResolvedValue(false),
@@ -104,8 +103,26 @@ describe("useBackupSyncAccountConnection", () => {
         expect(core.ensureDataSharingConsent).not.toHaveBeenCalled();
         expect(mockConnectBackupSyncAccount).not.toHaveBeenCalled();
         expect(result.current.isAuthenticatingSync).toBe(false);
-      },
-    );
+    });
+
+    it("asks no key-replace gate for a sign-in, which may reach the same account", async () => {
+      jest
+        .mocked(backupSyncScreenService.backupSyncRegisterReplacesKey)
+        .mockReturnValue(true);
+      mockConnectBackupSyncAccount.mockResolvedValue({ ok: false, errorCode: "invalid_credentials" });
+      const core = createBackupSyncSessionCoreMock({
+        confirmSyncKeyRemoval: jest.fn().mockResolvedValue(false),
+      });
+      const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+
+      await act(async () => {
+        await result.current.handleConnectSync("login");
+      });
+
+      expect(core.confirmSyncKeyRemoval).not.toHaveBeenCalled();
+      expect(mockConnectBackupSyncAccount).toHaveBeenCalledTimes(1);
+      jest.mocked(backupSyncScreenService.backupSyncRegisterReplacesKey).mockReset();
+    });
 
     it("stops without calling the service when the draft cannot be saved", async () => {
       const core = createBackupSyncSessionCoreMock({

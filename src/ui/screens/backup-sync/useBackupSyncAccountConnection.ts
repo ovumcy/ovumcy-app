@@ -5,7 +5,7 @@ import {
   resolveBackupSyncConnectedStatusMessage,
 } from "../../../services/backup-sync-view-service";
 import {
-  backupSyncConnectMayReplaceKey,
+  backupSyncRegisterReplacesKey,
   completeBackupSyncRecoveryTOTPChallenge,
   completeBackupSyncTOTPChallenge,
   connectBackupSyncAccount,
@@ -83,7 +83,8 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       return;
     }
     if (
-      backupSyncConnectMayReplaceKey(syncReadyState) &&
+      mode === "register" &&
+      backupSyncRegisterReplacesKey(syncReadyState) &&
       !(await core.confirmSyncKeyRemoval(
         {
           message: viewData.account.accountChangePrompt,
