@@ -225,14 +225,13 @@ describe("Android backup and device-to-device transfer exclusion", () => {
 
 describe("Android release permissions", () => {
   // Declared by library manifests or the prebuild template, used by no code path:
-  // expo-screen-capture's screenshot listener (FLAG_SECURE needs no permission),
-  // expo-file-system's legacy external storage, the template's overlay permission,
-  // and FCM receive (reminders are local notifications only).
+  // expo-screen-capture's pre-Android-14 screenshot listener, expo-file-system's
+  // legacy external storage, the template's overlay permission, and FCM receive
+  // (reminders are local notifications only).
   const UNUSED_PERMISSIONS = [
     "android.permission.READ_MEDIA_IMAGES",
     "android.permission.READ_EXTERNAL_STORAGE",
     "android.permission.WRITE_EXTERNAL_STORAGE",
-    "android.permission.DETECT_SCREEN_CAPTURE",
     "android.permission.SYSTEM_ALERT_WINDOW",
     "com.google.android.c2dm.permission.RECEIVE",
   ];
@@ -243,6 +242,13 @@ describe("Android release permissions", () => {
 
   it("blocks every unused library permission from the merged manifest", () => {
     expect([...blockedPermissions()].sort()).toEqual([...UNUSED_PERMISSIONS].sort());
+  });
+
+  it("keeps DETECT_SCREEN_CAPTURE, which the FLAG_SECURE module needs to start on Android 14+", () => {
+    // expo-screen-capture registers Activity.registerScreenCaptureCallback in its
+    // module OnCreate on API 34+; without this permission that call throws and
+    // the module that sets FLAG_SECURE fails to initialise.
+    expect(blockedPermissions()).not.toContain("android.permission.DETECT_SCREEN_CAPTURE");
   });
 
   it("marks each blocked permission for removal at manifest merge, leaving billing requested", () => {
