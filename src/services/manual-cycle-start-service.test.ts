@@ -8,7 +8,7 @@ import { completedCycleHistory } from "./__fixtures__/completed-cycles";
 import {
   applyManualCycleStart,
   buildManualCycleStartViewData,
-  listManualCycleStartPregnancyEndDates,
+  loadManualCycleStartPregnancyContext,
 } from "./manual-cycle-start-service";
 
 function createProfileRecord(
@@ -873,10 +873,16 @@ describe("short-gap check after a pregnancy ends", () => {
         .mockResolvedValue([createPostpartumRecord({ startedAt: "2026-06-02" })]),
     });
 
-    await expect(listManualCycleStartPregnancyEndDates(storage)).resolves.toEqual([
-      "2026-06-01",
-      "2026-06-02",
-    ]);
+    await expect(
+      loadManualCycleStartPregnancyContext(storage, new Date(2026, 6, 1)),
+    ).resolves.toEqual({
+      pregnancyEndDates: ["2026-06-01", "2026-06-02"],
+      pregnancySpans: [
+        { start: "2025-09-15", end: "2026-06-01" },
+        { start: "2026-04-01", end: "2026-07-01" },
+        { start: "2026-06-02", end: "2026-06-02" },
+      ],
+    });
   });
 
   it("falls back to no pregnancy end dates when the read fails", async () => {
@@ -884,6 +890,37 @@ describe("short-gap check after a pregnancy ends", () => {
       listPregnancyRecords: jest.fn().mockRejectedValue(new Error("locked")),
     });
 
-    await expect(listManualCycleStartPregnancyEndDates(storage)).resolves.toEqual([]);
+    await expect(
+      loadManualCycleStartPregnancyContext(storage, new Date(2026, 6, 1)),
+    ).resolves.toEqual({ pregnancyEndDates: [], pregnancySpans: [] });
+  });
+});
+
+describe("manual cycle start after a pregnancy (APP-96)", () => {
+  // Cycles of 28, 28 and 35 days up to the LMP, a birth, then the first period
+  // after it. The ~289-day pregnancy interval would lift the median to 31.5.
+  const profile = createProfileRecord({ lastPeriodStart: "2025-01-15" });
+  const records = ["2024-01-01", "2024-01-29", "2024-02-26", "2024-04-01", "2025-01-15"].map(
+    (date) => ({ ...createEmptyDayLogRecord(date), isPeriod: true, cycleStart: true }),
+  );
+  const draftRecord = { ...createEmptyDayLogRecord("2025-02-04"), isPeriod: true };
+  const now = new Date(2025, 1, 4, 12);
+
+  it("estimates the implantation window without the pregnancy interval", () => {
+    const pregnancySpans = [{ start: "2024-04-01", end: "2024-12-20" }];
+
+    // Median 28: ovulation 2025-01-28, the bleed 7 days later is in the window.
+    expect(
+      buildManualCycleStartViewData(profile, records, draftRecord, now, "en", {
+        pregnancyEndDates: ["2024-12-20"],
+        pregnancySpans,
+      })?.notices.implantation,
+    ).toBe(getDashboardCopy("en").implantationWarning);
+    // Control: counting the pregnancy as a cycle moves the estimate past it.
+    expect(
+      buildManualCycleStartViewData(profile, records, draftRecord, now, "en", {
+        pregnancyEndDates: ["2024-12-20"],
+      })?.notices.implantation,
+    ).toBeUndefined();
   });
 });

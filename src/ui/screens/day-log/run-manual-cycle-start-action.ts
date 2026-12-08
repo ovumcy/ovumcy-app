@@ -3,7 +3,7 @@ import type { ProfileRecord } from "../../../models/profile";
 import {
   applyManualCycleStart,
   buildManualCycleStartViewData,
-  listManualCycleStartPregnancyEndDates,
+  loadManualCycleStartPregnancyContext,
   type ManualCycleStartViewData,
 } from "../../../services/manual-cycle-start-service";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
@@ -44,13 +44,15 @@ export async function runManualCycleStartAction({
   let replaceExisting = false;
   let markUncertain = false;
 
-  // The screen's view data is built without pregnancy end dates (a screen
+  // The screen's view data is built without the pregnancy records (a screen
   // load never reads the pregnancy tables), so the prompts are rebuilt here
   // with them, and apply checks the same input.
-  const pregnancyEndDates = await listManualCycleStartPregnancyEndDates(storage);
+  const { pregnancyEndDates, pregnancySpans } =
+    await loadManualCycleStartPregnancyContext(storage, now);
   const prompts =
     buildManualCycleStartViewData(profile, records, record, now, locale, {
       pregnancyEndDates,
+      pregnancySpans,
     })?.prompts ?? manualCycleStart.prompts;
 
   for (const prompt of prompts) {
@@ -81,6 +83,7 @@ export async function runManualCycleStartAction({
     {
       markUncertain,
       pregnancyEndDates,
+      pregnancySpans,
       replaceExisting,
     },
   );
