@@ -62,72 +62,115 @@ function storageFor(preferences: SyncPreferencesRecord) {
   });
 }
 
+const FIRST_DAY = { ...createEmptyDayLogRecord("2026-03-10"), mood: 3 };
+const SECOND_DAY = { ...createEmptyDayLogRecord("2026-03-11"), mood: 5 };
+
+async function setupRestore() {
+  const preferences = selfHosted({ lastRemoteGeneration: 100 });
+  const storage = storageFor(preferences);
+  const prepared = preparedSecrets();
+  const secretStore = createSyncSecretStoreMock(prepared);
+  const snapshotPayload = encodeSyncSnapshot({
+    schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
+    createdAt: "2026-03-20T08:12:00.000Z",
+    bootstrapState: await storage.readBootstrapState(),
+    profile: await storage.readProfileRecord(),
+    symptomRecords: [],
+    dayLogs: [FIRST_DAY, SECOND_DAY],
+    pregnancies: [],
+    kickSessions: [],
+    contractionSessions: [],
+    postpartumRecords: [],
+    screeningResponses: [],
+  });
+  const ciphertextBytes = new TextEncoder().encode(
+    JSON.stringify(
+      encryptSyncPayload(
+        prepared.masterKeyHex,
+        snapshotPayload,
+        buildSyncPayloadAad(SYNC_SNAPSHOT_SCHEMA_VERSION, 456),
+      ),
+    ),
+  );
+  const api = {
+    getBlob: jest.fn().mockResolvedValue({
+      ok: true,
+      blob: {
+        schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
+        generation: 456,
+        checksumSHA256: "aa",
+        ciphertextBase64: fromByteArray(ciphertextBytes),
+        ciphertextSize: ciphertextBytes.byteLength,
+        updatedAt: "2026-03-20T08:12:00.000Z",
+      },
+    }),
+  } as unknown as SyncAPIClient;
+  const reminderScheduler = { sync: jest.fn().mockResolvedValue("scheduled") };
+  const restore = () =>
+    runSyncRestore(storage, secretStore, preferences, () => api, jest.fn(), reminderScheduler);
+  return { storage, reminderScheduler, restore };
+}
+
 describe("sync flows superseded by a local wipe", () => {
   it("writes no records after a wipe lands mid-restore", async () => {
-    const preferences = selfHosted({ lastRemoteGeneration: 100 });
-    const storage = storageFor(preferences);
-    const prepared = preparedSecrets();
-    const secretStore = createSyncSecretStoreMock(prepared);
-    const firstDay = { ...createEmptyDayLogRecord("2026-03-10"), mood: 3 };
-    const secondDay = { ...createEmptyDayLogRecord("2026-03-11"), mood: 5 };
-    const snapshotPayload = encodeSyncSnapshot({
-      schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
-      createdAt: "2026-03-20T08:12:00.000Z",
-      bootstrapState: await storage.readBootstrapState(),
-      profile: await storage.readProfileRecord(),
-      symptomRecords: [],
-      dayLogs: [firstDay, secondDay],
-      pregnancies: [],
-      kickSessions: [],
-      contractionSessions: [],
-      postpartumRecords: [],
-      screeningResponses: [],
-    });
-    const ciphertextBytes = new TextEncoder().encode(
-      JSON.stringify(
-        encryptSyncPayload(
-          prepared.masterKeyHex,
-          snapshotPayload,
-          buildSyncPayloadAad(SYNC_SNAPSHOT_SCHEMA_VERSION, 456),
-        ),
-      ),
-    );
-    const api = {
-      getBlob: jest.fn().mockResolvedValue({
-        ok: true,
-        blob: {
-          schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
-          generation: 456,
-          checksumSHA256: "aa",
-          ciphertextBase64: fromByteArray(ciphertextBytes),
-          ciphertextSize: ciphertextBytes.byteLength,
-          updatedAt: "2026-03-20T08:12:00.000Z",
-        },
-      }),
-    } as unknown as SyncAPIClient;
+    const { storage, reminderScheduler, restore } = await setupRestore();
     jest.mocked(storage.writeDayLogRecord).mockImplementationOnce(async () => {
       advanceSyncWipeEpoch();
     });
-    const reminderScheduler = { sync: jest.fn().mockResolvedValue("scheduled") };
 
-    const result = await runSyncRestore(
-      storage,
-      secretStore,
-      preferences,
-      () => api,
-      jest.fn(),
-      reminderScheduler,
-    );
+    const result = await restore();
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
     expect(storage.writeDayLogRecord).toHaveBeenCalledTimes(1);
-    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(firstDay);
+    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(FIRST_DAY);
     expect(storage.writePregnancyRecord).not.toHaveBeenCalled();
     expect(storage.writeScreeningResponse).not.toHaveBeenCalled();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalledWith(
       expect.anything(),
       { restoreInProgress: false },
     );
+    expect(reminderScheduler.sync).not.toHaveBeenCalled();
+  });
+
+  it("writes no connected preferences when a wipe lands during the last record write", async () => {
+    const { storage, reminderScheduler, restore } = await setupRestore();
+    jest
+      .mocked(storage.writeDayLogRecord)
+      .mockImplementationOnce(async () => undefined)
+      .mockImplementationOnce(async () => {
+        advanceSyncWipeEpoch();
+      });
+
+    const result = await restore();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeDayLogRecord).toHaveBeenCalledTimes(2);
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalledWith(
+      expect.anything(),
+      { restoreInProgress: false },
+    );
+    expect(reminderScheduler.sync).not.toHaveBeenCalled();
+  });
+
+  it("neither repoints the profile nor rebuilds reminders when a wipe lands during the repoint", async () => {
+    const { storage, reminderScheduler, restore } = await setupRestore();
+    const { storedCycleStartRepointVersion: _version, ...unversionedProfile } =
+      await storage.readProfileRecord();
+    jest
+      .mocked(storage.writeSyncPreferencesRecord)
+      .mockImplementation(async (_record, options) => {
+        if (options?.restoreInProgress === false) {
+          jest.mocked(storage.readProfileRecord).mockImplementationOnce(async () => {
+            advanceSyncWipeEpoch();
+            return unversionedProfile;
+          });
+        }
+      });
+
+    const result = await restore();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeProfileRecord).toHaveBeenCalledTimes(1);
     expect(reminderScheduler.sync).not.toHaveBeenCalled();
   });
 

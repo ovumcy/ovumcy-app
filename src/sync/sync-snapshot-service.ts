@@ -339,7 +339,11 @@ export async function restoreSyncSnapshot(
   // the next launch retries, and the restore itself has already succeeded.
   ensureNotWiped();
   try {
-    await repointLegacyStoredCycleStart(storage, new Date());
+    await repointLegacyStoredCycleStart(
+      storage,
+      new Date(),
+      () => wipeEpoch === null || readSyncWipeEpoch() === wipeEpoch,
+    );
   } catch {
     // Retried at the next launch.
   }
@@ -347,7 +351,9 @@ export async function restoreSyncSnapshot(
   // The applied snapshot replaced every reminder-plan input (profile toggles,
   // day logs, pregnancy records), so the OS schedule built from the previous
   // data is stale. Best effort: the rebuild never throws, and a failed one
-  // must not undo a restore that has already succeeded.
+  // must not undo a restore that has already succeeded. A wipe that landed
+  // during the repoint owns the reminder rebuild instead.
+  ensureNotWiped();
   await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler);
 }
 
