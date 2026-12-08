@@ -22,7 +22,9 @@ import {
   connectSyncAccount,
   disconnectSyncAccount,
   finalizeSyncSessionAfterTOTP,
+  listSyncDevices,
   persistGuestPartnerSession,
+  runSyncUpload,
   upgradeGuestPartnerAccount,
 } from "./sync-client-service";
 
@@ -920,5 +922,76 @@ describe("a wipe during the key-replacement prompt", () => {
     expect(result.ok).toBe(false);
     expect(!result.ok && result.errorCode).toBe("unauthorized");
     expect(managed.upgradeGuestAccount).not.toHaveBeenCalled();
+  });
+});
+
+describe("a sync run under a session of another account", () => {
+  function connectedTo(accountId: string | null): SyncPreferencesRecord {
+    return {
+      ...floorFrom(accountId, "managed"),
+      setupStatus: "connected",
+    };
+  }
+
+  function sessionOn(accountID: string) {
+    const createSyncSession = jest.fn().mockResolvedValue({
+      ok: true,
+      auth: {
+        accountID,
+        sessionToken: "sync-session",
+        sessionExpiresAt: "2026-03-20T20:00:00.000Z",
+      },
+    });
+    const managed = { ...managedClient(accountID), createSyncSession };
+    return { createSyncSession, managedClientFactory: jest.fn().mockReturnValue(managed) };
+  }
+
+  function storedSecrets() {
+    return createSyncSecretStoreMock({
+      ...createSyncSecretsRecord("Pixel 7", NOW).record,
+      authSessionToken: "stale-sync-session",
+      managedAuthSessionToken: "managed-session",
+    });
+  }
+
+  it("uploads nothing with a key bound to another account and ends the sync session", async () => {
+    const secretStore = storedSecrets();
+    const { createSyncSession, managedClientFactory } = sessionOn("account-b");
+    const apiClientFactory = jest.fn();
+
+    const result = await runSyncUpload(
+      createLocalAppStorageMock(),
+      secretStore,
+      connectedTo("account-a"),
+      NOW,
+      apiClientFactory,
+      managedClientFactory,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "unauthorized" });
+    expect(createSyncSession).not.toHaveBeenCalled();
+    expect(apiClientFactory).not.toHaveBeenCalled();
+    await expect(secretStore.readSyncSecrets()).resolves.toEqual(
+      expect.objectContaining({ authSessionToken: null }),
+    );
+  });
+
+  it.each([
+    ["the key's own account", "account-a"],
+    ["a key that names no account", null],
+  ])("proceeds under %s", async (_label, accountId) => {
+    const { createSyncSession, managedClientFactory } = sessionOn("account-a");
+    const listDevices = jest.fn().mockResolvedValue({ ok: true, devices: [] });
+
+    const result = await listSyncDevices(
+      storedSecrets(),
+      connectedTo(accountId),
+      jest.fn().mockReturnValue({ listDevices }),
+      managedClientFactory,
+    );
+
+    expect(result.ok).toBe(true);
+    expect(createSyncSession).toHaveBeenCalled();
+    expect(listDevices).toHaveBeenCalledWith("sync-session");
   });
 });

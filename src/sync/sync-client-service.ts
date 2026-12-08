@@ -2721,6 +2721,17 @@ async function readPreparedSyncContext(
       await clearSyncSessionToken(secretStore);
       return { ok: false, errorCode: "sync_not_allowed" };
     }
+    // The stored key serves preferences.accountId (a guest upgrade whose reply
+    // was lost could leave it on the pre-upgrade account). It never syncs under
+    // another account's session: the session ends, and signing back in
+    // replaces the key behind the account-change confirm.
+    if (
+      preferences.accountId !== null &&
+      preferences.accountId !== sessionResult.session.accountID
+    ) {
+      await clearSyncSessionToken(secretStore);
+      return { ok: false, errorCode: "unauthorized" };
+    }
 
     const minted = { underSessionToken: "" };
     const syncSessionResult = await callWithManagedSession(
