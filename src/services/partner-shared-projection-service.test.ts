@@ -764,10 +764,14 @@ describe("partner-shared-projection-service", () => {
       isPeriod: true,
       cycleFactorKeys: ["stress", "alcohol"] as DayLogRecord["cycleFactorKeys"],
     };
+    const factorsOnly = {
+      ...createEmptyDayLogRecord("2026-04-06"),
+      cycleFactorKeys: ["travel"] as DayLogRecord["cycleFactorKeys"],
+    };
     const build = (hideCycleFactors: boolean) =>
       buildPartnerSharedProjectionPayload({
         accessLevel: "full",
-        dayLogs: [record],
+        dayLogs: [record, factorsOnly],
         generatedAt: "2026-04-05T08:00:00.000Z",
         generation: 1,
         grantID: "grant-1",
@@ -779,11 +783,15 @@ describe("partner-shared-projection-service", () => {
     const hidden = build(true);
     const shown = build(false);
 
+    // A day whose only entry is a hidden factor is not shared as an empty row.
+    expect(hidden.dayLogs.map((day) => day.date)).toEqual(["2026-04-05"]);
     expect(hidden.dayLogs[0]?.cycleFactorKeys).toEqual([]);
     expect(JSON.stringify(hidden)).not.toContain("stress");
+    expect(JSON.stringify(hidden)).not.toContain("travel");
     expect(JSON.stringify(hidden)).not.toContain("alcohol");
     expect(JSON.stringify(hidden)).not.toContain("hideCycleFactors");
     expect(shown.dayLogs[0]?.cycleFactorKeys).toEqual(["stress", "alcohol"]);
+    expect(shown.dayLogs[1]?.cycleFactorKeys).toEqual(["travel"]);
   });
 
   // The owner's BBT exclusion is owner-only (web WEB-578 unit 7): the partner
