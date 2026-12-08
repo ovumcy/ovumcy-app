@@ -1,4 +1,4 @@
-import type { DayLogRecord } from "../models/day-log";
+import type { DayCycleFactorKey, DayLogRecord } from "../models/day-log";
 import type {
   PartnerShareAccessLevel,
   PartnerSharedPredictionHint,
@@ -511,11 +511,25 @@ function redactDayLogForPartner(
     cervicalMucus: profile.trackCervicalMucus ? record.cervicalMucus : "none",
     lhTest: record.lhTest,
     pregnancyTest: "none",
-    cycleFactorKeys: record.cycleFactorKeys,
+    cycleFactorKeys: record.cycleFactorKeys.filter((key) =>
+      PARTNER_SHARED_CYCLE_FACTOR_KEYS.has(key),
+    ),
     symptomIDs: record.symptomIDs,
     notes: profile.hideNotes === true ? "" : record.notes,
   };
 }
+
+// The cycle factors a full-access partner sees, one reviewed line each: a key
+// added to DAY_CYCLE_FACTOR_KEYS stays owner-only until it is listed here.
+const PARTNER_SHARED_CYCLE_FACTOR_KEYS: ReadonlySet<DayCycleFactorKey> = new Set<DayCycleFactorKey>([
+  "stress",
+  "illness",
+  "travel",
+  "sleep_disruption",
+  "medication_change",
+  // Lifestyle data beyond cycle context; kept visible by decision (GOV-407, 2026-12-06).
+  "alcohol",
+]);
 
 // Explicit field-pick, never a spread: only the fields the partner read path
 // uses leave the device. Slug, icon, colour, archive flag and sort order are

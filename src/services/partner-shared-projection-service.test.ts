@@ -4,7 +4,7 @@ import {
 } from "./partner-shared-projection-service";
 import { buildCycleHistorySummary, buildCurrentCycleProjection } from "./cycle-history-service";
 import { createDefaultProfileRecord } from "../models/profile";
-import { createEmptyDayLogRecord } from "../models/day-log";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import { createDefaultSymptomRecords } from "../models/symptom";
 import * as predictionExplanationService from "./prediction-explanation-service";
 
@@ -722,6 +722,41 @@ describe("partner-shared-projection-service", () => {
       }
     },
   );
+
+  it("ships every reviewed cycle factor, alcohol included, and drops an unlisted key to a full partner", () => {
+    const record = {
+      ...createEmptyDayLogRecord("2026-04-05"),
+      cycleFactorKeys: [
+        "stress",
+        "illness",
+        "travel",
+        "sleep_disruption",
+        "medication_change",
+        "alcohol",
+        "future_factor",
+      ] as DayLogRecord["cycleFactorKeys"],
+    };
+
+    const projection = buildPartnerSharedProjectionPayload({
+      accessLevel: "full",
+      dayLogs: [record],
+      generatedAt: "2026-04-05T08:00:00.000Z",
+      generation: 1,
+      grantID: "grant-1",
+      ownerAccountID: "owner-1",
+      profile: createDefaultProfileRecord(),
+      symptomRecords: createDefaultSymptomRecords(),
+    });
+
+    expect(projection.dayLogs[0]?.cycleFactorKeys).toEqual([
+      "stress",
+      "illness",
+      "travel",
+      "sleep_disruption",
+      "medication_change",
+      "alcohol",
+    ]);
+  });
 
   // The owner's BBT exclusion is owner-only (web WEB-578 unit 7): the partner
   // sees the reading, never which ones the owner left out of the shift check.
