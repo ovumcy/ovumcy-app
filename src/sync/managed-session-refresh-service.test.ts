@@ -5,11 +5,17 @@ import {
   clearManagedSessionFromSecrets,
   endManagedSessionRefresh,
   ensureFreshManagedSession,
+  readManagedSessionEpoch,
   renewRejectedManagedSession,
   settleInFlightManagedRefresh,
   resetManagedSessionRefreshStateForTests,
 } from "./managed-session-refresh-service";
 import type { SyncSecretsRecord } from "./sync-contract";
+import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
+
+jest.mock("./app-wipe-scope-secret-stores", () => ({
+  entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
+}));
 
 const NOW = new Date("2026-07-21T12:00:00.000Z");
 
@@ -227,6 +233,8 @@ describe("ensureFreshManagedSession", () => {
       ok: false as const,
       errorCode: "unauthorized" as const,
     }));
+    const epochBefore = readManagedSessionEpoch();
+    jest.mocked(entitlementTokenStore.clearEntitlementToken).mockClear();
 
     const result = await ensureFreshManagedSession(
       secretStore,
@@ -235,6 +243,10 @@ describe("ensureFreshManagedSession", () => {
     );
 
     expect(result).toEqual({ ok: false, errorCode: "session_expired" });
+    // The server ended the session: an entitlement mint in flight must not
+    // write its token back, and the cached one goes with the session.
+    expect(readManagedSessionEpoch()).toBe(epochBefore + 1);
+    expect(entitlementTokenStore.clearEntitlementToken).toHaveBeenCalledTimes(1);
 
     const stored = await secretStore.readSyncSecrets();
     expect(stored?.managedAuthSessionToken).toBeNull();
@@ -676,6 +688,8 @@ describe("renewRejectedManagedSession", () => {
       managedRefreshTokenExpiresAt: null,
     });
     const refreshSession = okRefresh("access-2", "refresh-2");
+    const epochBefore = readManagedSessionEpoch();
+    jest.mocked(entitlementTokenStore.clearEntitlementToken).mockClear();
 
     await expect(
       renewRejectedManagedSession(
@@ -686,6 +700,8 @@ describe("renewRejectedManagedSession", () => {
     ).resolves.toEqual({ ok: false, errorCode: "session_expired" });
     expect(refreshSession).not.toHaveBeenCalled();
     expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBeNull();
+    expect(readManagedSessionEpoch()).toBe(epochBefore + 1);
+    expect(entitlementTokenStore.clearEntitlementToken).toHaveBeenCalledTimes(1);
   });
 
   it("reports no session when the device holds none", async () => {

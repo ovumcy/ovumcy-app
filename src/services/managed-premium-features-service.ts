@@ -8,7 +8,10 @@ import {
   type ManagedCloudBillingSnapshot,
   type ManagedCloudPremiumFeatures,
 } from "../sync/managed-cloud-api-client";
-import { ensureFreshManagedSession } from "../sync/managed-session-refresh-service";
+import {
+  ensureFreshManagedSession,
+  readManagedSessionEpoch,
+} from "../sync/managed-session-refresh-service";
 import { MANAGED_CLOUD_AUTH_BASE_URL, type SyncMode } from "../sync/sync-contract";
 import { loadSyncSetupState } from "../sync/sync-setup-service";
 import { buildEntitlementTokenGate } from "./entitlement-token-gate-service";
@@ -57,6 +60,7 @@ async function applyEntitlementTokenOverlay(
   features: ManagedCloudPremiumFeatures,
   gate: EntitlementTokenGate | undefined,
   managedSessionToken: string | null,
+  sessionEpoch: number,
 ): Promise<ManagedCloudPremiumFeatures> {
   if (!gate) {
     return features;
@@ -65,6 +69,7 @@ async function applyEntitlementTokenOverlay(
   const verified = await resolveVerifiedEntitlements({
     store: gate.store,
     managedSessionToken,
+    sessionEpoch,
     now: gate.now,
     expectedSub: gate.expectedSub,
   });
@@ -329,6 +334,9 @@ async function loadManagedBillingSnapshotOnce(
   now: Date,
   options: ManagedBillingLoadOptions,
 ): Promise<ManagedBillingSnapshotResult | null | typeof SESSION_CHANGED> {
+  // Read before the secrets: a session that ends after this point (sign-out,
+  // reset, wipe) must not get this load's entitlement token written back.
+  const sessionEpoch = readManagedSessionEpoch();
   const secrets = await secretStore.readSyncSecrets();
   if (!secrets?.managedAuthSessionToken) {
     // No session, no grace: the cache is only ever served underneath a
@@ -392,6 +400,7 @@ async function loadManagedBillingSnapshotOnce(
     billing.premiumFeatures,
     tokenGate,
     session.sessionToken,
+    sessionEpoch,
   );
 
   if (!(await isManagedSessionStillCurrent(secretStore, session.sessionToken))) {
