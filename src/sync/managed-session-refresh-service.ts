@@ -339,7 +339,11 @@ async function exchangeRefreshToken(
   if (result.ok) {
     // The record is re-read after the await: anything else that changed it in
     // the meantime (a recovery package, a sync session) must survive.
-    const fresh = await readRecordStillOnSession(secretStore, tokens.currentSessionToken);
+    const fresh = await readRecordStillOnSession(
+      secretStore,
+      tokens.currentSessionToken,
+      epoch,
+    );
     if (!fresh) {
       return { kind: "expired" };
     }
@@ -352,7 +356,11 @@ async function exchangeRefreshToken(
   if (result.errorCode === "unauthorized") {
     // The server has already revoked this token's whole family; keeping the
     // credentials would only produce repeated failures.
-    const fresh = await readRecordStillOnSession(secretStore, tokens.currentSessionToken);
+    const fresh = await readRecordStillOnSession(
+      secretStore,
+      tokens.currentSessionToken,
+      epoch,
+    );
     if (fresh) {
       await clearExpiredManagedSession(secretStore, fresh);
     }
@@ -365,12 +373,17 @@ async function exchangeRefreshToken(
 }
 
 // The stored record, only while it still holds the managed session the refresh
-// started from. A cleared or replaced session is not this refresh's to write.
+// started from. A cleared or replaced session is not this refresh's to write,
+// nor is one that ended (a sign-out or wipe moves the epoch) during the read.
 async function readRecordStillOnSession(
   secretStore: SyncSecretStore,
   sessionToken: string,
+  epoch: number,
 ): Promise<SyncSecretsRecord | null> {
   const fresh = await secretStore.readSyncSecrets();
+  if (epoch !== sessionEpoch) {
+    return null;
+  }
   return fresh?.managedAuthSessionToken === sessionToken ? fresh : null;
 }
 
