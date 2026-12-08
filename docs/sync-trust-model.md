@@ -148,11 +148,10 @@ Door rules:
   features come only from the subscription, and its entitlement is read under a
   managed session: paying needs no account, turning premium on does.
 - The pregnancy module is not welded to an account: the one-time door must work
-  with no account at all. Signed EdDSA entitlement tokens (the
-  implemented-but-dormant overlay documented in `SECURITY.md`) back **only
-  portable / gifted premium grants** — they are not the primary premium path,
-  and the signing key is not activated yet, so no production token verifies
-  today.
+  with no account at all. Signed EdDSA entitlement tokens (the overlay
+  documented in `SECURITY.md`, live once the managed deploy issues tokens)
+  back **only portable / gifted premium grants** — they are not the primary
+  premium path, and a cached token can only narrow what billing grants.
 - Store-native mechanics stay store-native: discounts, intro pricing and the
   free trial (a store intro offer, enforced once per store account by the
   store), month→year upsell, renewal, cancellation, refunds. The app never
@@ -168,7 +167,7 @@ Door rules:
   bring-your-own-server, no store SKU, orthogonal to these doors.
 
 Current state vs target: today every premium surface reads the managed billing
-snapshot, the token overlay is dormant (`SECURITY.md`, Accepted Residual
+snapshot, the token overlay waits on the managed deploy (`SECURITY.md`, Accepted Residual
 Risks), and the subscription is bought through the plan step, which hands the
 purchase over to the managed cloud (see the subscription door below). The one-time door is
 implemented for Google Play (`src/billing`, `pregnancy-purchase-service`, the
