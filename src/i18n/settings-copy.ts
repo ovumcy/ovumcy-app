@@ -430,6 +430,8 @@ const settingsCopyEn = {
       blobNotFound: "No encrypted backup copy exists on this server yet.",
       recoveryKeyReplacedOnServer:
         "Another device replaced this account's recovery key on your sync server, so the key on this device no longer matches. Disconnect, then sign back in with the account's current recovery phrase.",
+      rekeyServerUnsupported:
+        "Your sync server is too old to replace this account's recovery key safely, so nothing was uploaded and your backup is unchanged. Update the sync server, then try again.",
       remoteBackupChanged:
         "The backup on the server was changed by another device. Restore it first, then upload again.",
       invalidPayload:
@@ -1099,6 +1101,8 @@ const settingsCopyDe: SettingsCopy = {
         "Auf diesem Server gibt es noch keine verschlüsselte Sicherungskopie.",
       recoveryKeyReplacedOnServer:
         "Ein anderes Gerät hat den Wiederherstellungsschlüssel dieses Kontos auf Ihrem Sync-Server ersetzt, der Schlüssel auf diesem Gerät passt nicht mehr. Trennen Sie die Verbindung und melden Sie sich mit der aktuellen Wiederherstellungsphrase des Kontos wieder an.",
+      rekeyServerUnsupported:
+        "Ihr Sync-Server ist zu alt, um den Wiederherstellungsschlüssel dieses Kontos sicher zu ersetzen, daher wurde nichts hochgeladen und Ihre Sicherung ist unverändert. Aktualisieren Sie den Sync-Server und versuchen Sie es erneut.",
       remoteBackupChanged:
         "Die Sicherung auf dem Server wurde von einem anderen Gerät geändert. Stellen Sie sie zuerst wieder her und laden Sie dann erneut hoch.",
       invalidPayload:
@@ -1798,6 +1802,8 @@ const settingsCopyFr: SettingsCopy = {
         "Aucune copie de sauvegarde chiffrée n'existe encore sur ce serveur.",
       recoveryKeyReplacedOnServer:
         "Un autre appareil a remplacé la clé de récupération de ce compte sur votre serveur de sync, et la clé de cet appareil ne correspond plus. Déconnectez-vous, puis reconnectez-vous avec la phrase de récupération actuelle du compte.",
+      rekeyServerUnsupported:
+        "Votre serveur de sync est trop ancien pour remplacer la clé de récupération de ce compte en toute sécurité : rien n'a été envoyé et votre sauvegarde est inchangée. Mettez à jour le serveur de sync, puis réessayez.",
       remoteBackupChanged:
         "La sauvegarde sur le serveur a été modifiée par un autre appareil. Restaurez-la d'abord, puis envoyez à nouveau.",
       invalidPayload:
@@ -2476,6 +2482,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "На этом сервере ещё нет зашифрованной резервной копии.",
         recoveryKeyReplacedOnServer:
           "Другое устройство заменило ключ восстановления аккаунта на Вашем сервере синхронизации, и ключ на этом устройстве больше не подходит. Отключитесь и войдите снова с текущей фразой восстановления аккаунта.",
+        rekeyServerUnsupported:
+          "Ваш сервер синхронизации слишком старый, чтобы безопасно заменить ключ восстановления аккаунта, поэтому ничего не отправлено и резервная копия не изменилась. Обновите сервер синхронизации и повторите попытку.",
         remoteBackupChanged:
           "Резервную копию на сервере изменило другое устройство. Сначала восстановите её, затем загрузите снова.",
         invalidPayload:
@@ -3136,6 +3144,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Todavía no existe una copia de respaldo cifrada en este servidor.",
         recoveryKeyReplacedOnServer:
           "Otro dispositivo reemplazó la clave de recuperación de esta cuenta en tu servidor de sync, y la clave de este dispositivo ya no coincide. Desconéctate y vuelve a entrar con la frase de recuperación actual de la cuenta.",
+        rekeyServerUnsupported:
+          "Tu servidor de sync es demasiado antiguo para reemplazar con seguridad la clave de recuperación de esta cuenta, así que no se subió nada y tu copia de respaldo no cambió. Actualiza el servidor de sync y vuelve a intentarlo.",
         remoteBackupChanged:
           "Otro dispositivo cambió la copia de respaldo del servidor. Restáurala primero y luego vuelve a subirla.",
         invalidPayload:
@@ -3800,6 +3810,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Non esiste ancora un backup cifrato su questo server.",
         recoveryKeyReplacedOnServer:
           "Un altro dispositivo ha sostituito la chiave di recupero di questo account sul tuo server di sync, e la chiave su questo dispositivo non corrisponde più. Disconnettiti, poi accedi di nuovo con la frase di recupero attuale dell'account.",
+        rekeyServerUnsupported:
+          "Il tuo server di sync è troppo vecchio per sostituire in sicurezza la chiave di recupero di questo account, quindi non è stato caricato nulla e il tuo backup è invariato. Aggiorna il server di sync, poi riprova.",
         remoteBackupChanged:
           "Il backup sul server è stato modificato da un altro dispositivo. Ripristinalo prima, poi caricalo di nuovo.",
         invalidPayload:

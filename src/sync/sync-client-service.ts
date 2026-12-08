@@ -153,6 +153,9 @@ export type SyncRunErrorCode =
   // Self-hosted: this device has uploaded under its key before, and the
   // server now stores a different package, so another device replaced it.
   | "recovery_key_changed_elsewhere"
+  // Self-hosted: the upload would replace a different stored package, and the
+  // server lacks PUT /sync/rekey, so package and blob cannot land together.
+  | "rekey_server_unsupported"
   // The encrypted snapshot exceeds the server's advertised maxBlobBytes.
   | "backup_too_large"
   | "rate_limited"
@@ -1851,7 +1854,10 @@ export async function runSyncUpload(
         );
   if (!syncedRecoveryKey.ok) {
     const errorCode = syncedRecoveryKey.errorCode;
-    if (errorCode === "recovery_key_changed_elsewhere") {
+    if (
+      errorCode === "recovery_key_changed_elsewhere" ||
+      errorCode === "rekey_server_unsupported"
+    ) {
       return { ok: false, errorCode };
     }
     return {
@@ -1897,14 +1903,6 @@ export async function runSyncUpload(
     const blobErrorCode = putBlobResult.errorCode;
     if (blobErrorCode !== "remote_backup_changed" && isRecoveryKeyStepUpCode(blobErrorCode)) {
       return { ok: false, errorCode: blobErrorCode };
-    }
-    if (syncedRecoveryKey.replacedPackage && isDefinitiveBlobRefusal(blobErrorCode)) {
-      await putBackReplacedRecoveryKey(
-        client,
-        prepared.secrets.authSessionToken,
-        syncedRecoveryKey.replacedPackage,
-        recoveryKeyStepUp,
-      );
     }
     if (blobErrorCode === "remote_backup_changed") {
       return { ok: false, errorCode: "remote_backup_changed" };
@@ -3041,9 +3039,11 @@ function mapRecoveryKeyWriteError(
  * never leaves the old backup under a package that wraps a new key. An
  * unchanged package is not rewritten. A different stored package is
  * replaced only by a device that has not uploaded under its key yet (the
- * fresh-install overwrite confirm and the step-up still gate it); a device
- * that has uploaded holds the key it published, so a different package there
- * was replaced elsewhere and must be recovered, not overwritten.
+ * fresh-install overwrite confirm and the step-up still gate it), and only
+ * through PUT /sync/rekey: a package written ahead of a blob the server then
+ * refuses would leave the old backup under a package that wraps a new key. A
+ * device that has uploaded holds the key it published, so a different
+ * package there was replaced elsewhere and must be recovered, not overwritten.
  */
 async function syncRecoveryKeyBeforeBlob(
   client: SyncAPIClient,
@@ -3058,26 +3058,26 @@ async function syncRecoveryKeyBeforeBlob(
   },
   stepUp?: SyncRecoveryKeyStepUp,
 ): Promise<
-  // replacedPackage: the different package this call overwrote, if any.
-  | { ok: true; replacedPackage: SyncSecretsRecord["wrappedKey"] | null }
+  | { ok: true }
   // The package is still to be written, with the blob, via PUT /sync/rekey.
-  | { ok: true; replacedPackage: null; rekeyExpectedGeneration: number }
+  | { ok: true; rekeyExpectedGeneration: number }
   | {
       ok: false;
       errorCode:
         | SyncAPIErrorCode
         | RecoveryKeyStepUpErrorCode
-        | "recovery_key_changed_elsewhere";
+        | "recovery_key_changed_elsewhere"
+        | "rekey_server_unsupported";
     }
 > {
   if (!capabilities.recoverySupported) {
-    return { ok: true, replacedPackage: null };
+    return { ok: true };
   }
 
   const stored = await client.getRecoveryKey(sessionToken);
   if (stored.ok) {
     if (isSameRecoveryKeyPackage(stored.recoveryKey, wrappedKey)) {
-      return { ok: true, replacedPackage: null };
+      return { ok: true };
     }
     if (upload.rollbackFloor !== null) {
       return { ok: false, errorCode: "recovery_key_changed_elsewhere" };
@@ -3103,12 +3103,14 @@ async function syncRecoveryKeyBeforeBlob(
     // does, so a blob another device wrote since is refused, not replaced.
     return {
       ok: true,
-      replacedPackage: null,
       rekeyExpectedGeneration:
         upload.remoteBlob === undefined && upload.rollbackFloor !== null
           ? upload.rollbackFloor
           : (remoteBlob?.generation ?? 0),
     };
+  }
+  if (stored.ok) {
+    return { ok: false, errorCode: "rekey_server_unsupported" };
   }
 
   const written = await syncRecoveryKeyIfSupported(
@@ -3121,40 +3123,7 @@ async function syncRecoveryKeyBeforeBlob(
   if (!written.ok) {
     return written;
   }
-  return { ok: true, replacedPackage: stored.ok ? stored.recoveryKey : null };
-}
-
-// A refusal the server answered for the blob itself: the blob did not land,
-// so the package replaced for it would orphan the backup still stored. A
-// network failure, a 5xx or an unmapped answer may hide a blob that landed,
-// so the new package stays and a retry heals it.
-function isDefinitiveBlobRefusal(errorCode: SyncAPIErrorCode | "remote_backup_changed"): boolean {
-  // A stale_generation answer never reaches here: the put reconciles it into
-  // remote_backup_changed or into the blob read's own failure.
-  switch (errorCode) {
-    case "remote_backup_changed":
-    case "invalid_blob":
-    case "unauthorized":
-    case "sync_disabled":
-      return true;
-    default:
-      return false;
-  }
-}
-
-// Best effort: a refusal (a spent TOTP step-up code is refused as a replay)
-// or a failure leaves the new package in place.
-async function putBackReplacedRecoveryKey(
-  client: SyncAPIClient,
-  sessionToken: string,
-  replacedPackage: SyncSecretsRecord["wrappedKey"],
-  stepUp: SyncRecoveryKeyStepUp | undefined,
-): Promise<void> {
-  try {
-    await client.putRecoveryKey(sessionToken, replacedPackage, stepUp);
-  } catch {
-    // Nothing further to undo.
-  }
+  return { ok: true };
 }
 
 // Mirrors the server's normalisation before its whole-package no-op check.
@@ -3179,14 +3148,14 @@ async function putRecoveryKeyWithoutStepUp(
   capabilities: SyncCapabilityDocument,
   wrappedKey: SyncSecretsRecord["wrappedKey"],
 ): Promise<
-  { ok: true; replacedPackage: null } | { ok: false; errorCode: SyncAPIErrorCode }
+  { ok: true } | { ok: false; errorCode: SyncAPIErrorCode }
 > {
   if (!capabilities.recoverySupported) {
-    return { ok: true, replacedPackage: null };
+    return { ok: true };
   }
   const result = await client.putRecoveryKey(sessionToken, wrappedKey);
   return result.ok
-    ? { ok: true, replacedPackage: null }
+    ? { ok: true }
     : { ok: false, errorCode: result.errorCode };
 }
 

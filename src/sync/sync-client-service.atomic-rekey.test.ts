@@ -340,4 +340,30 @@ describe("runSyncUpload with PUT /sync/rekey (self-hosted)", () => {
     expect(harness.putRecoveryKey).toHaveBeenCalledTimes(1);
     expect(harness.putBlob).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["no stored blob", { ok: false, errorCode: "blob_not_found" }],
+    ["a stored blob", { ok: true, blob: storedBlob(1000) }],
+  ])(
+    "refuses to replace a different stored package on a server without rekey, with %s, writing nothing",
+    async (_label, blobRead) => {
+      const harness = setup({
+        getCapabilities: jest.fn().mockResolvedValue({
+          ok: true,
+          capabilities: capabilities({ atomicRekey: false }),
+        }),
+        getBlob: jest.fn().mockResolvedValue(blobRead),
+      });
+
+      const result = await harness.upload(selfHosted({ lastRemoteGeneration: null }), {
+        confirm: true,
+        stepUp: STEP_UP,
+      });
+
+      expect(result).toEqual({ ok: false, errorCode: "rekey_server_unsupported" });
+      expect(harness.putRecoveryKey).not.toHaveBeenCalled();
+      expect(harness.putBlob).not.toHaveBeenCalled();
+      expect(harness.rekey).not.toHaveBeenCalled();
+    },
+  );
 });

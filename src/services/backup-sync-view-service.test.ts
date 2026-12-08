@@ -381,6 +381,13 @@ describe("backup sync view service", () => {
     );
   });
 
+  it("asks for a server update when an older server cannot take a rekey", () => {
+    const viewData = buildSettingsViewData(new Date(2026, 2, 22), "en");
+    const message = resolveBackupSyncErrorMessage("rekey_server_unsupported", viewData.account);
+    expect(message).toBe(viewData.account.errors.rekeyServerUnsupported);
+    expect(message).not.toBe(viewData.account.errors.saveFailed);
+  });
+
   it("asks to wait on rate_limited instead of the generic failure", () => {
     const viewData = buildSettingsViewData(new Date(2026, 2, 22), "ru");
     const message = resolveBackupSyncErrorMessage("rate_limited", viewData.account);

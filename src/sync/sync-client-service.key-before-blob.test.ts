@@ -200,29 +200,6 @@ describe("runSyncUpload key-before-blob guard (self-hosted)", () => {
     expect(harness.putBlob).not.toHaveBeenCalled();
   });
 
-  it("keeps the intentional replacement: confirmed fresh device, step-up, then the blob", async () => {
-    const other = createSyncSecretsRecord("Tablet", new Date("2026-03-20T08:00:00.000Z"));
-    const harness = setup({
-      getRecoveryKey: jest
-        .fn()
-        .mockResolvedValue({ ok: true, recoveryKey: other.record.wrappedKey }),
-      getBlob: jest.fn().mockResolvedValue({ ok: true, blob: remoteBlob(1000) }),
-    });
-
-    const result = await harness.upload(selfHosted({ lastRemoteGeneration: null }), {
-      confirm: true,
-      stepUp: { currentPassword: "owner password" },
-    });
-
-    expect(result.ok).toBe(true);
-    expect(harness.putRecoveryKey).toHaveBeenCalledWith("session-1", harness.wrappedKey, {
-      currentPassword: "owner password",
-    });
-    expect(harness.putRecoveryKey.mock.invocationCallOrder[0]).toBeLessThan(
-      harness.putBlob.mock.invocationCallOrder[0] ?? 0,
-    );
-  });
-
   it("fails closed when the stored package cannot be read", async () => {
     const harness = setup({
       getRecoveryKey: jest.fn().mockResolvedValue({ ok: false, errorCode: "network_failed" }),
