@@ -509,7 +509,10 @@ function redactDayLogForPartner(
     sexActivity: profile.hideSexChip ? "none" : record.sexActivity,
     bbt: profile.trackBBT ? record.bbt : 0,
     cervicalMucus: profile.trackCervicalMucus ? record.cervicalMucus : "none",
-    lhTest: record.lhTest,
+    // Gated like BBT and mucus: a field the owner hides is not shared. The
+    // flag itself stays out of the shared profile; the partner renders the
+    // value it receives.
+    lhTest: profile.trackLHTest === true ? record.lhTest : "none",
     pregnancyTest: "none",
     cycleFactorKeys: record.cycleFactorKeys.filter((key) =>
       PARTNER_SHARED_CYCLE_FACTOR_KEYS.has(key),

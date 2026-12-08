@@ -104,7 +104,7 @@ export function DashboardScreen({
       runLocalFirstPass({
         loadLocal: (premiumFeatures) =>
           loadDashboardScreenState(storage, effectiveNow, language, {
-            showLHTests: premiumFeatures.advancedFertility,
+            showAdvancedFertility: premiumFeatures.advancedFertility,
           }),
         loadPremium: () =>
           loadManagedPremiumFeaturesForCurrentSession(storage, syncSecretStore),

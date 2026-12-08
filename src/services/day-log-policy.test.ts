@@ -161,6 +161,14 @@ describe("day-log-policy", () => {
     });
   });
 
+  it("shows the LH test field from the free profile setting alone", () => {
+    expect(buildDayLogVisibility(createDefaultProfileRecord()).showLHTest).toBe(false);
+    expect(
+      buildDayLogVisibility({ ...createDefaultProfileRecord(), trackLHTest: true })
+        .showLHTest,
+    ).toBe(true);
+  });
+
   it("hides cycle factors only when the owner disables them", () => {
     expect(
       buildDayLogVisibility(createDefaultProfileRecord()).showCycleFactors,

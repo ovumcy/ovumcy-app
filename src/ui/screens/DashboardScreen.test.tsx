@@ -601,7 +601,20 @@ describe("DashboardScreen", () => {
     expect(screen.queryByTestId("day-log-notes-input")).toBeNull();
   });
 
-  it("shows LH test controls when the managed advanced fertility entitlement is active", async () => {
+  it("shows LH test controls from the free setting without any premium entitlement", async () => {
+    const storage = createStorageMock();
+    const profile = await storage.readProfileRecord();
+    storage.readProfileRecord = jest.fn().mockResolvedValue({ ...profile, trackLHTest: true });
+
+    await renderDashboard(storage);
+
+    await screen.findByTestId("day-log-period-toggle");
+
+    expect(screen.getByTestId("day-log-lh-none")).toBeTruthy();
+    expect(screen.getByTestId("day-log-lh-peak")).toBeTruthy();
+  });
+
+  it("hides LH test controls with the setting off even under the advanced fertility entitlement", async () => {
     mockLoadManagedPremiumFeaturesForCurrentSession.mockResolvedValue({
       advancedFertility: true,
       advancedInsights: false,
@@ -615,8 +628,7 @@ describe("DashboardScreen", () => {
 
     await screen.findByTestId("day-log-period-toggle");
 
-    expect(screen.getByTestId("day-log-lh-none")).toBeTruthy();
-    expect(screen.getByTestId("day-log-lh-peak")).toBeTruthy();
+    expect(screen.queryByTestId("day-log-lh-none")).toBeNull();
   });
 
   it("renders the local dashboard before managed premium resolves, then applies the unlock", async () => {
@@ -634,10 +646,10 @@ describe("DashboardScreen", () => {
       }),
     );
 
-    await renderDashboard(createStorageMock());
+    await renderDashboard(await createAdvancedFertilityStorage(), new Date(2026, 3, 6));
 
     await screen.findByTestId("day-log-period-toggle");
-    expect(screen.queryByTestId("day-log-lh-none")).toBeNull();
+    expect(screen.queryByTestId("dashboard-advanced-fertility-summary")).toBeNull();
 
     await act(async () => {
       resolvePremium({
@@ -650,7 +662,7 @@ describe("DashboardScreen", () => {
       });
     });
 
-    expect(await screen.findByTestId("day-log-lh-none")).toBeTruthy();
+    expect(await screen.findByTestId("dashboard-advanced-fertility-summary")).toBeTruthy();
   });
 
   it("keeps an unsaved day-log edit when the premium answer arrives after it", async () => {
@@ -667,9 +679,9 @@ describe("DashboardScreen", () => {
         resolvePremium = resolve;
       }),
     );
-    const storage = createStorageMock();
+    const storage = await createAdvancedFertilityStorage();
 
-    await renderDashboard(storage, new Date(2026, 2, 17), "en", 60_000);
+    await renderDashboard(storage, new Date(2026, 3, 6), "en", 60_000);
 
     await fireEvent.press(await screen.findByTestId("day-log-period-toggle"));
     expect(screen.getByTestId("day-log-period-toggle").props.accessibilityState).toEqual(
@@ -687,7 +699,7 @@ describe("DashboardScreen", () => {
       });
     });
 
-    expect(await screen.findByTestId("day-log-lh-none")).toBeTruthy();
+    expect(await screen.findByTestId("dashboard-advanced-fertility-summary")).toBeTruthy();
     expect(screen.getByTestId("day-log-period-toggle").props.accessibilityState).toEqual(
       expect.objectContaining({ checked: true }),
     );

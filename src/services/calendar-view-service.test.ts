@@ -1649,7 +1649,7 @@ describe("selected-day advanced fertility summary suppression (loadCalendarScree
       "2026-03",
       "2026-03-16",
       "en",
-      { showLHTests: true },
+      { showAdvancedFertility: true },
     );
 
     expect(state.selectedDaySummary.advancedFertilitySummary).not.toBeNull();
@@ -1672,7 +1672,7 @@ describe("selected-day advanced fertility summary suppression (loadCalendarScree
       "2026-03",
       "2026-03-16",
       "en",
-      { showLHTests: true },
+      { showAdvancedFertility: true },
     );
 
     expect(state.selectedDaySummary.advancedFertilitySummary).toBeNull();
@@ -1691,10 +1691,40 @@ describe("selected-day advanced fertility summary suppression (loadCalendarScree
       "2026-03",
       "2026-03-16",
       "en",
-      { showLHTests: true },
+      { showAdvancedFertility: true },
     );
 
     expect(state.selectedDaySummary.advancedFertilitySummary).toBeNull();
+  });
+
+  it("shows the LH field from the free setting while the derived summary stays premium", async () => {
+    const storage = await seedFertilitySignalStorage();
+    await storage.writeProfileRecord({ ...summaryProfile, trackLHTest: true });
+
+    const state = await loadCalendarScreenState(
+      storage,
+      summaryNow,
+      "2026-03",
+      "2026-03-16",
+      "en",
+    );
+
+    expect(state.editorViewData.visibility.showLHTest).toBe(true);
+    expect(state.selectedDaySummary.advancedFertilitySummary).toBeNull();
+  });
+
+  it("hides the LH field with the setting off even under the premium unlock", async () => {
+    const state = await loadCalendarScreenState(
+      await seedFertilitySignalStorage(),
+      summaryNow,
+      "2026-03",
+      "2026-03-16",
+      "en",
+      { showAdvancedFertility: true },
+    );
+
+    expect(state.editorViewData.visibility.showLHTest).toBe(false);
+    expect(state.selectedDaySummary.advancedFertilitySummary).not.toBeNull();
   });
 });
 

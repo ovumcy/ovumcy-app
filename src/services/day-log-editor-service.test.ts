@@ -69,14 +69,17 @@ describe("day-log-editor-service", () => {
     ]);
   });
 
-  it("shows LH test controls only when advanced fertility premium is enabled", async () => {
+  it("shows LH test controls from the free profile setting, with no premium option", async () => {
+    const profile = {
+      ...createDefaultProfileRecord(),
+      trackLHTest: true,
+    };
     const state = await loadDayLogEditorState(
-      createStorageMock(),
+      createStorageMock({
+        readProfileRecord: jest.fn().mockResolvedValue(profile),
+      }),
       "2026-03-17",
       "en",
-      {
-        showLHTests: true,
-      },
     );
 
     expect(state.viewData.visibility.showLHTest).toBe(true);

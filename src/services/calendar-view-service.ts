@@ -171,7 +171,9 @@ export async function loadCalendarScreenState(
   selectedDate?: string,
   locale = "en",
   options: {
-    showLHTests?: boolean;
+    // The managed advancedFertility unlock: drives only the derived
+    // current-cycle fertility summary. LH entry is the free profile setting.
+    showAdvancedFertility?: boolean;
   } = {},
 ): Promise<LoadedCalendarState> {
   const today = atLocalDay(now);
@@ -244,7 +246,6 @@ export async function loadCalendarScreenState(
   // the calendar editor and the dashboard editor gate the weight/BP fields
   // identically (the calendar is the only editor reachable in pregnancy mode).
   const editorPremiumOptions = {
-    ...(options.showLHTests === true ? { showLHTests: true as const } : {}),
     ...(activePregnancy ? { showPregnancyMetrics: true as const } : {}),
   };
   const editorViewData = buildDayLogEditorViewData(
@@ -283,7 +284,7 @@ export async function loadCalendarScreenState(
   const selectedDay =
     viewData.days.find((day) => day.date === activeDate) ?? null;
   const advancedFertilitySummary =
-    options.showLHTests === true
+    options.showAdvancedFertility === true
       ? buildCurrentCycleAdvancedFertilitySummary(
           history,
           historyRecords,

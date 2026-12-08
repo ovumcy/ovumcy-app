@@ -426,6 +426,7 @@ describe("partner-shared-projection-service", () => {
       hideSexChip: true,
       trackBBT: false,
       trackCervicalMucus: false,
+      trackLHTest: true,
     };
     const record = {
       ...createEmptyDayLogRecord("2026-04-05"),
@@ -466,6 +467,42 @@ describe("partner-shared-projection-service", () => {
     expect(projection.symptomRecords).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "cramps" })]),
     );
+  });
+
+  it("shares the LH result only while the owner shows the LH field, never the setting itself", () => {
+    const record = {
+      ...createEmptyDayLogRecord("2026-04-05"),
+      isPeriod: true,
+      lhTest: "peak" as const,
+    };
+    const build = (trackLHTest: boolean) =>
+      buildPartnerSharedProjectionPayload({
+        accessLevel: "full",
+        dayLogs: [record],
+        generatedAt: "2026-04-05T08:00:00.000Z",
+        generation: 1,
+        grantID: "grant-1",
+        ownerAccountID: "owner-1",
+        profile: { ...createDefaultProfileRecord(), trackLHTest },
+        symptomRecords: createDefaultSymptomRecords(),
+      });
+
+    const hidden = build(false);
+    const shown = build(true);
+
+    expect(hidden.dayLogs[0]?.lhTest).toBe("none");
+    expect(shown.dayLogs[0]?.lhTest).toBe("peak");
+    expect(Object.keys(shown.profile)).not.toContain("trackLHTest");
+    expect(Object.keys(hidden.profile)).not.toContain("trackLHTest");
+    expect(JSON.stringify(shown)).not.toContain("trackLHTest");
+
+    // The partner renders the value it was sent; its rebuilt profile never
+    // carries the owner's setting.
+    const readState = buildPartnerSharedReadState(
+      shown,
+      new Date("2026-04-06T08:00:00.000Z"),
+    );
+    expect(readState.recentRows[0]?.lhTest).not.toBe("");
   });
 
   it("builds shared read metrics from the redacted projection", () => {
