@@ -2975,8 +2975,8 @@ describe("BackupSyncScreen", () => {
     // Fetch mock for the initial focus-load only (getSession, billing,
     // partner access) — matches the "does not bounce a guest back to
     // onboarding" fixture above. Each test that submits the upgrade form
-    // swaps global.fetch to a dedicated single-call mock afterward, since
-    // POST /account/upgrade is the only network call the submit path makes.
+    // swaps global.fetch to a dedicated mock of the submit path's calls:
+    // POST /account/upgrade, plus GET /auth/session on account_not_guest.
     function createGuestLoadFetchMock(guestSessionExpiresAt: string): typeof fetch {
       return jest.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
@@ -3228,9 +3228,24 @@ describe("BackupSyncScreen", () => {
         "very secure password 12345",
       );
 
-      global.fetch = jest.fn().mockResolvedValueOnce(
-        createJSONResponse({ error: "account_not_guest" }, 409),
-      ) as unknown as typeof fetch;
+      // account_not_guest reads the session to bind the device to its account.
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce(createJSONResponse({ error: "account_not_guest" }, 409))
+        .mockResolvedValueOnce(
+          createJSONResponse({
+            account_id: "guest-account-1",
+            login: "a3f9-0c12-77be-4d01",
+            session_expires_at: "2026-05-05T08:00:00.000Z",
+            sync_entitlement: {
+              sync_allowed: false,
+              source: "none",
+              updated_at: "2026-04-05T08:00:00.000Z",
+              effective_at: "2026-04-05T08:00:00.000Z",
+              explanation: "upgraded",
+            },
+          }),
+        ) as unknown as typeof fetch;
 
       await fireEvent.press(screen.getByTestId("backup-sync-guest-upgrade-submit-button"));
 
