@@ -326,6 +326,31 @@ describe("useBackupSyncGuestUpgrade", () => {
       );
       expect(result.current.isFormOpen).toBe(false);
       expect(result.current.passwordValue).toBe("");
+      expect(core.setAccountChangeRecoveryPhrase).not.toHaveBeenCalled();
+    });
+
+    it("offers the new phrase when binding the already upgraded account replaced the key", async () => {
+      mockUpgradeBackupSyncGuestAccount.mockResolvedValue({
+        ok: false,
+        errorCode: "account_not_guest",
+        state: createLoadedSettingsStateFixture(),
+        accountKeyReset: true,
+      });
+      const core = createBackupSyncSessionCoreMock();
+      const { result } = await renderHook(() => useBackupSyncGuestUpgrade(core));
+
+      await act(async () => {
+        await result.current.handleTapKeepAccess();
+      });
+      await act(() => {
+        result.current.setPasswordValue(PASSWORD);
+      });
+      await act(async () => {
+        await result.current.handleSubmitUpgrade();
+      });
+
+      expect(result.current.isFormOpen).toBe(false);
+      expect(core.setAccountChangeRecoveryPhrase).toHaveBeenCalledWith("reveal");
     });
   });
 

@@ -767,6 +767,35 @@ describe("a guest upgrade retried after its success reply was lost", () => {
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(before);
   });
 
+  it("writes nothing when a wipe lands while the keyed secrets are read", async () => {
+    const managed = alreadyUpgraded("account-b");
+    const storage = createLocalAppStorageMock();
+    const secretStore = guestSecretStore();
+    const read = secretStore.readSyncSecrets.bind(secretStore);
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+      const secrets = await read();
+      if ((managed.getSession as jest.Mock).mock.results.length > 0) {
+        advanceSyncWipeEpoch();
+      }
+      return secrets;
+    });
+    jest.spyOn(secretStore, "writeSyncSecrets");
+
+    const result = await upgradeGuestPartnerAccount(
+      storage,
+      secretStore,
+      floorFrom("account-a", "managed"),
+      { password: CREDENTIALS.password },
+      () => managed,
+      NOW,
+      acceptKeyReplacement,
+    );
+
+    expect(!result.ok && result.errorCode).toBe("unauthorized");
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
+  });
+
   it("writes nothing when a wipe lands during the session read", async () => {
     const managed = alreadyUpgraded("account-b");
     (managed.getSession as jest.Mock).mockImplementation(async () => {
