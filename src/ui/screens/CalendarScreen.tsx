@@ -99,8 +99,8 @@ export function CalendarScreen({
   // focus effect below and reused by every local reload, so month and day
   // selection — and day-log saves — stay offline-only. `null` means "not
   // resolved yet": the first local load waits for it, so the day panel never
-  // renders without a summary that a paying device immediately adds. `revision` is what makes a return to the
-  // screen rebuild the local view, since the managed read can legitimately
+  // renders without a summary that a paying device immediately adds.
+  // `revision` is what makes a return to the screen rebuild the local view, since the managed read can legitimately
   // answer with the very same features object (an account-less device gets a
   // shared constant back every time).
   const [premiumRead, setPremiumRead] = useState<{
