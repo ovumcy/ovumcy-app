@@ -1,6 +1,7 @@
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { wipeOnSecretsWrite } from "../test/wipe-on-secrets-write";
 import { wipeOnSignedInRead } from "../test/wipe-on-signed-in-read";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { SyncAPIClient } from "./sync-api-client";
@@ -127,11 +128,15 @@ async function recover(
     preferences?: Partial<SyncPreferencesRecord>;
     stored?: Partial<SyncPreferencesRecord>;
     wipeOnSignedInRead?: boolean;
+    wipeOnSecretsWrite?: boolean;
   } = {},
 ) {
   const account = serverAccount();
   const previous = createSyncSecretsRecord("Pixel 7", NOW).record;
   const secretStore = createSyncSecretStoreMock(previous);
+  if (options.wipeOnSecretsWrite) {
+    wipeOnSecretsWrite(secretStore);
+  }
   jest.spyOn(secretStore, "writeSyncSecrets");
   const storage = createLocalAppStorageMock();
   if (options.stored) {
@@ -325,6 +330,18 @@ describe("a phrase recovery superseded by a wipe during the preferences write's 
     });
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+});
+
+describe("a phrase recovery superseded by a wipe during the secrets write", () => {
+  it.each(PATHS)("%s %s recovery leaves no secrets or preferences behind", async (mode, path) => {
+    const { result, secretStore, storage } = await recover(path, mode, null, answering(true), undefined, {
+      wipeOnSecretsWrite: true,
+    });
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 });
