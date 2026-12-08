@@ -796,6 +796,25 @@ describe("a guest upgrade retried after its success reply was lost", () => {
     expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
   });
 
+  it("reports the ended session when the session read finds it gone", async () => {
+    const managed = alreadyUpgraded("account-b");
+    (managed.getSession as jest.Mock).mockResolvedValue({ ok: false, errorCode: "unauthorized" });
+    const storage = createLocalAppStorageMock();
+
+    const result = await upgradeGuestPartnerAccount(
+      storage,
+      guestSecretStore(),
+      floorFrom("account-a", "managed"),
+      { password: CREDENTIALS.password },
+      () => managed,
+      NOW,
+      acceptKeyReplacement,
+    );
+
+    expect(!result.ok && result.errorCode).toBe("unauthorized");
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
   it("writes nothing when a wipe lands during the session read", async () => {
     const managed = alreadyUpgraded("account-b");
     (managed.getSession as jest.Mock).mockImplementation(async () => {

@@ -1213,7 +1213,10 @@ export async function upgradeGuestPartnerAccount(
         (sessionToken) => managedClient.getSession(sessionToken),
         { managedClientFactory },
       );
-      if (readSyncWipeEpoch() !== wipeEpoch) {
+      if (
+        readSyncWipeEpoch() !== wipeEpoch ||
+        (!sessionResult.ok && isManagedSessionEnded(sessionResult.errorCode))
+      ) {
         return { ok: false, errorCode: "unauthorized", preferences };
       }
       if (sessionResult.ok) {
