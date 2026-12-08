@@ -1677,9 +1677,9 @@ function sameLocalDay(left: Date, right: Date): boolean {
 // anchor reads, so a lifted pause always leaves the anchor after the positive
 // test. A start on the positive test's own day does not lift it: the positive
 // result wins ties. Follows ovumcy-web ResolvePregnancyPause.
-function resolvePregnancyPause(
-  profile: ProfileRecord,
-  records: DayLogRecord[],
+export function resolvePregnancyPause(
+  profile: Pick<ProfileRecord, "lastPeriodStart">,
+  records: readonly DayLogRecord[],
   todayValue: string,
 ): string | null {
   let latestPositive: string | null = null;
@@ -1824,8 +1824,8 @@ function rowAlwaysWithdrawsStoredCycleStart(record: DayLogRecord): boolean {
 // date, an un-ticked period row, a cleared day, an imported row) repoints it
 // instead.
 function buildObservedPeriodClusters(
-  profile: ProfileRecord,
-  records: DayLogRecord[],
+  profile: Pick<ProfileRecord, "lastPeriodStart">,
+  records: readonly DayLogRecord[],
   todayValue: string,
 ): ObservedPeriodCluster[] {
   const periodDays: PeriodClusterDay[] = [];
