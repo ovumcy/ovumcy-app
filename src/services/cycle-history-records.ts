@@ -1,8 +1,10 @@
 import type { DayLogRecord } from "../models/day-log";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { resolvePregnancyPause } from "./cycle-history-service";
 import { diffLocalDays, formatLocalDate } from "./profile-settings-policy";
 
 export const MIN_DAY_LOG_DATE = "0001-01-01";
+const MAX_DAY_LOG_DATE = "9999-12-31";
 const CYCLE_HISTORY_YEARS = 2;
 // buildObservedPeriodClusters keeps two period days in one cluster while
 // fewer than five clear days lie between them.
@@ -27,11 +29,17 @@ export async function listCycleHistoryRecords(
 }
 
 // Records dated on or after `from`, plus the earlier ones back to the start of
-// a period cluster that `from` cuts. `records` is sorted by date.
+// a period cluster that `from` cuts, and back to a positive pregnancy test
+// `from` cuts while no cycle boundary follows it: the pause holds until a later
+// cycle start, however old the test. `records` is sorted by date and ends today.
 export function selectWholeClustersFrom(
   records: readonly DayLogRecord[],
-  from: string,
+  windowStart: string,
 ): DayLogRecord[] {
+  // The stored start is left out: it can only lift the pause, so without it the
+  // window reaches back at least as far as the pause needs.
+  const pausedSince = resolvePregnancyPause({ lastPeriodStart: null }, records, MAX_DAY_LOG_DATE);
+  const from = pausedSince && pausedSince < windowStart ? pausedSince : windowStart;
   const firstInWindow = records.findIndex((record) => record.date >= from);
   if (firstInWindow < 0) {
     return [];

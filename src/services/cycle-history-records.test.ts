@@ -3,7 +3,11 @@ import { createDefaultProfileRecord, type ProfileRecord } from "../models/profil
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { loadCalendarScreenState } from "./calendar-view-service";
 import { listCycleHistoryRecords, selectWholeClustersFrom } from "./cycle-history-records";
-import { collectCycleStartDates } from "./cycle-history-service";
+import {
+  buildCurrentCycleProjection,
+  buildCycleHistorySummary,
+  collectCycleStartDates,
+} from "./cycle-history-service";
 import { loadDashboardScreenState } from "./dashboard-view-service";
 import { loadStatsScreenState } from "./stats-view-service";
 
@@ -82,6 +86,36 @@ describe("selectWholeClustersFrom", () => {
 
     expect(dates(selectWholeClustersFrom(records, "2024-06-20"))).toEqual(["2024-06-20"]);
   });
+
+  it("reaches back to a positive test the bound cuts while no cycle boundary follows it", () => {
+    const records = [
+      period("2024-01-02", { cycleStart: true }),
+      { ...createEmptyDayLogRecord("2024-02-10"), pregnancyTest: "positive" as const },
+      { ...createEmptyDayLogRecord("2024-05-01"), notes: "x" },
+      period("2024-07-01", { flow: "spotting" }),
+      period(TODAY),
+    ];
+
+    expect(dates(selectWholeClustersFrom(records, "2024-06-20"))).toEqual([
+      "2024-02-10",
+      "2024-05-01",
+      "2024-07-01",
+      TODAY,
+    ]);
+  });
+
+  it("does not reach back to a positive test a later cycle start already lifted", () => {
+    const records = [
+      { ...createEmptyDayLogRecord("2024-02-10"), pregnancyTest: "positive" as const },
+      period("2024-07-01", { cycleStart: true }),
+      period("2024-07-02"),
+    ];
+
+    expect(dates(selectWholeClustersFrom(records, "2024-06-20"))).toEqual([
+      "2024-07-01",
+      "2024-07-02",
+    ]);
+  });
 });
 
 describe("shared cycle history across surfaces", () => {
@@ -106,6 +140,32 @@ describe("shared cycle history across surfaces", () => {
     expect(collectCycleStartDates(profile, dashboard.historyRecords, TODAY)).toEqual(allStarts);
     expect(collectCycleStartDates(profile, stats.records, TODAY)).toEqual(allStarts);
     expect(collectCycleStartDates(profile, history, TODAY)).toEqual(allStarts);
+  });
+
+  it("keeps a positive test older than the two-year bound pausing every surface until a later cycle start", async () => {
+    // The test is older than the bound and nothing after it opens a cycle: a
+    // spotting run and one fresh bleeding day today (no boundary for the pause).
+    const records = [
+      period("2024-01-02", { cycleStart: true }),
+      period("2024-01-03"),
+      { ...createEmptyDayLogRecord("2024-02-10"), pregnancyTest: "positive" as const },
+      period("2025-03-01", { flow: "spotting", cycleStart: true }),
+      period("2025-03-02", { flow: "spotting" }),
+      period(TODAY),
+    ];
+    const storage = await seed({ lastPeriodStart: "2024-01-02" }, records);
+    const profile = await storage.readProfileRecord();
+
+    const dashboard = await loadDashboardScreenState(storage, NOW);
+    const stats = await loadStatsScreenState(storage, NOW);
+    const history = await listCycleHistoryRecords(storage, NOW);
+
+    for (const surfaceRecords of [dashboard.historyRecords, stats.records, history]) {
+      const summary = buildCycleHistorySummary(profile, surfaceRecords, NOW);
+      const projection = buildCurrentCycleProjection(profile, summary, surfaceRecords, NOW);
+      expect(dates(surfaceRecords)).toContain("2024-02-10");
+      expect(projection.isPregnancyPaused).toBe(true);
+    }
   });
 
   it("paints a month paged past the grid window from the shared history", async () => {
