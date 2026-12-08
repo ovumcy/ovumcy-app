@@ -415,6 +415,7 @@ export async function upgradeBackupSyncGuestAccount(
       ok: false;
       errorCode: UpgradeGuestPartnerAccountErrorCode;
       state: LoadedSettingsState;
+      accountKeyReset?: true;
     }
 > {
   const result = await upgradeGuestPartnerAccount(
@@ -443,7 +444,12 @@ export async function upgradeBackupSyncGuestAccount(
   );
 
   if (!result.ok) {
-    return { ok: false, errorCode: result.errorCode, state: nextState };
+    return {
+      ok: false,
+      errorCode: result.errorCode,
+      state: nextState,
+      ...(result.accountKeyReset ? { accountKeyReset: true as const } : {}),
+    };
   }
 
   return {
