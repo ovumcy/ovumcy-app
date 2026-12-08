@@ -12,6 +12,7 @@ import {
   isCycleStartSettled,
   resolveOverdueCycleLength,
 } from "./cycle-history-service";
+import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
 import type {
   StatsCycleHistorySummary,
   StatsCycleProjection,
@@ -68,6 +69,8 @@ export function buildLocalReminderPlans(
   // Null means no active pregnancy record: no kick_count plan is produced and
   // no record-based suppression applies.
   activePregnancy: PregnancyRecord | null = null,
+  // The active postpartum record's startedAt (the birth), or null.
+  postpartumBirthDate: string | null = null,
 ): LocalReminderPlan[] {
   // One resolved zone, stamped on every plan and used to turn calendar days
   // into concrete instants. Defaults to the device zone.
@@ -158,10 +161,18 @@ export function buildLocalReminderPlans(
   // fertile window recomputed from the anchor must not outlive that. The gate
   // is read from the projection, never recomputed here, so a change to its
   // length reaches this surface unchanged.
+  // Postpartum with no cycle start after the birth silences them the same way:
+  // the projection may still be anchored before the pregnancy.
   if (
     projection.isPregnancyPaused ||
     projection.cycleDayLooksLong ||
-    activePregnancy?.status === "active"
+    activePregnancy?.status === "active" ||
+    isAwaitingFirstCycleAfterBirth(
+      profile,
+      mutableRecords,
+      formatLocalDate(now),
+      postpartumBirthDate,
+    )
   ) {
     return plans;
   }

@@ -211,6 +211,31 @@ describe("local-reminder-plan-service", () => {
   // pause cannot be relied on during an active pregnancy — a period logged
   // mid-pregnancy lifts it, and a pregnancy dated from an LMP/ultrasound never
   // sets it at all. Neither of those may repaint period/fertile reminders.
+  it("suppresses period and fertile reminders while postpartum awaits a cycle start after the birth, and lifts once one follows it", () => {
+    const profile = {
+      ...createDefaultProfileRecord(),
+      dailyLogReminderEnabled: true,
+      upcomingPeriodReminderEnabled: true,
+      fertileWindowReminderEnabled: true,
+      cycleLength: 28,
+      reminderTime: "20:00",
+    };
+    const now = new Date(2026, 2, 12, 10, 0, 0, 0);
+    const records = [
+      ...completedCycleHistory({ currentStart: "2026-03-05" }),
+      { ...createEmptyDayLogRecord("2026-03-05"), isPeriod: true, cycleStart: true },
+    ];
+    const kinds = (birthDate: string | null) =>
+      buildLocalReminderPlans(profile, records, now, "en", undefined, null, birthDate).map(
+        (plan) => plan.kind,
+      );
+
+    // The running cycle opens on the birth date itself: no start after it.
+    expect(kinds("2026-03-05")).toEqual(["daily_log"]);
+    expect(kinds("2026-03-04")).toEqual(["daily_log", "upcoming_period", "fertile_window"]);
+    expect(kinds(null)).toEqual(["daily_log", "upcoming_period", "fertile_window"]);
+  });
+
   it("suppresses period and fertile reminders for an active pregnancy record with no day-log pause", () => {
     const profile = {
       ...createDefaultProfileRecord(),

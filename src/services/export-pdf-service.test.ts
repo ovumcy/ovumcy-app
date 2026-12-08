@@ -1081,6 +1081,32 @@ describe("doctor PDF: recorded pregnancy tests", () => {
       expect(report.cycles[0]?.startDate).toBe("2026-01-01");
     });
 
+    it("suppresses the current-cycle signals while postpartum awaits a cycle start after the birth, and lifts once one follows it", () => {
+      // The running cycle opens on the birth date itself (bleeding logged as a
+      // period that day): no start strictly after the birth.
+      const awaiting = buildReport({
+        now,
+        dayLogs,
+        profile: pdfProfile,
+        symptomRecords: [],
+        postpartumBirthDate: "2026-02-01",
+      });
+      expect(awaiting.advancedFertility).toEqual([]);
+      expect(awaiting.cycles).toHaveLength(1);
+      expect(awaiting.cycles[0]?.startDate).toBe("2026-01-01");
+
+      const lifted = buildReport({
+        now,
+        dayLogs,
+        profile: pdfProfile,
+        symptomRecords: [],
+        postpartumBirthDate: "2026-01-20",
+      });
+      expect(lifted.advancedFertility).toEqual(
+        expect.arrayContaining([expect.objectContaining({ key: "lh-peak" })]),
+      );
+    });
+
     // Retrospective fertile / tentative-ovulation markers on completed cycles
     // stay in the doctor PDF during an active pregnancy; none may fall on or
     // after the latest cycle start, where the suppressed current cycle runs.

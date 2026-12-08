@@ -292,6 +292,7 @@ export async function buildLocalExportArtifact(
       postpartumRecords,
       allScreeningResponses,
       activePregnancy,
+      activePostpartum,
     ] = await Promise.all([
       storage.readProfileRecord(),
       storage.listSymptomRecords(),
@@ -314,6 +315,9 @@ export async function buildLocalExportArtifact(
       needsActivePregnancy
         ? storage.readActivePregnancy()
         : Promise.resolve<PregnancyRecord | null>(null),
+      needsActivePregnancy
+        ? storage.readActivePostpartum()
+        : Promise.resolve<PostpartumRecord | null>(null),
     ]);
     const dayLogs = storedDayLogs.filter(
       (record) => record.date >= validation.fromDate && record.date <= validation.toDate,
@@ -392,6 +396,7 @@ export async function buildLocalExportArtifact(
               now,
               dependencies.buildPDFContent ?? defaultBuildPDFContent,
               activePregnancy !== null,
+              activePostpartum?.startedAt,
             );
 
     return {
@@ -526,6 +531,7 @@ async function buildPDFArtifact(
   now: Date,
   buildPDFContent: (input: ExportPDFBuildInput) => Promise<Uint8Array>,
   suppressPredictions: boolean,
+  postpartumBirthDate: string | undefined,
 ): Promise<ExportArtifact> {
   const content = await buildPDFContent({
     now,
@@ -534,6 +540,7 @@ async function buildPDFArtifact(
     profile,
     symptomRecords,
     suppressPredictions,
+    ...(postpartumBirthDate !== undefined ? { postpartumBirthDate } : {}),
   });
 
   return {

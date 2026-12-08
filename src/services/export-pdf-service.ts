@@ -23,6 +23,7 @@ import {
   buildCycleHistorySummary,
   inferUserLutealPhase,
 } from "./cycle-history-service";
+import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
 import {
   predictCycleWindow,
   resolveLutealPhase,
@@ -107,6 +108,10 @@ export type ExportPDFBuildInput = {
   // itself, so a false here still suppresses for a paused owner. Defaults
   // to false, so a caller without the record keeps pause-driven suppression.
   suppressPredictions?: boolean;
+  // The active postpartum record's startedAt (the birth). With no cycle start
+  // after it the same current-cycle gate closes (isAwaitingFirstCycleAfterBirth
+  // over cycleHistoryLogs).
+  postpartumBirthDate?: string;
 };
 
 type ExportPDFLayoutContext = {
@@ -171,6 +176,7 @@ export function buildExportPDFReport({
   profile,
   symptomRecords,
   suppressPredictions = false,
+  postpartumBirthDate,
 }: ExportPDFBuildInput): ExportPDFReport {
   const language = resolveEffectiveLanguage(profile.languageOverride);
   const dayLogLabels = getDayLogCopy(language);
@@ -227,7 +233,14 @@ export function buildExportPDFReport({
     // (the caller's flag) OR the un-lifted day-log pause — the paused
     // projection deliberately keeps its anchor, so the flag alone would let
     // a paused owner's PDF keep printing current-cycle fertility signals.
-    suppressPredictions || projection.isPregnancyPaused
+    suppressPredictions ||
+      projection.isPregnancyPaused ||
+      isAwaitingFirstCycleAfterBirth(
+        profile,
+        sortedHistoryLogs,
+        todayValue,
+        postpartumBirthDate,
+      )
       ? null
       : projection.cycleAnchorDate,
   );

@@ -121,9 +121,12 @@ async function loadLocalReminderPlans(
     profile.upcomingPeriodReminderEnabled === true ||
     profile.fertileWindowReminderEnabled === true ||
     hasCycleDayReminderRules(profile);
-  const activePregnancy = needsPregnancyState
-    ? await storage.readActivePregnancy()
-    : null;
+  const [activePregnancy, activePostpartum] = needsPregnancyState
+    ? await Promise.all([
+        storage.readActivePregnancy(),
+        storage.readActivePostpartum(),
+      ])
+    : [null, null];
   return buildLocalReminderPlans(
     profile,
     records,
@@ -131,6 +134,7 @@ async function loadLocalReminderPlans(
     locale,
     undefined,
     activePregnancy,
+    activePostpartum?.startedAt ?? null,
   );
 }
 

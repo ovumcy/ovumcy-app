@@ -25,6 +25,7 @@ import {
   buildPredictionExplanationText,
   resolvePredictionExplanationKind,
 } from "./prediction-explanation-service";
+import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
 import { buildExportCSVRows } from "./export-service";
 import { atLocalDay, diffLocalDays, formatLocalDate } from "./profile-settings-policy";
 import { getSymptomDisplayLabel } from "./symptom-presentation-service";
@@ -74,6 +75,10 @@ export function buildPartnerSharedProjectionPayload(
     // its own. Defaults to false, so every existing caller/test keeps
     // today's behavior unchanged.
     suppressPredictions?: boolean;
+    // The owner's active postpartum record's startedAt (the birth). With no
+    // cycle start after it the owner's own Today and Stats withhold every
+    // prediction, so the partner reads the suppressed shape too.
+    postpartumBirthDate?: string;
   } = {},
 ): PartnerSharedProjectionPayload {
   const sharedDayLogs = input.dayLogs
@@ -114,6 +119,12 @@ export function buildPartnerSharedProjectionPayload(
   const suppressPredictions =
     (options.suppressPredictions ?? false) ||
     ownerProjection.isPregnancyPaused ||
+    isAwaitingFirstCycleAfterBirth(
+      input.profile,
+      input.dayLogs,
+      formatLocalDate(atLocalDay(ownerNow)),
+      options.postpartumBirthDate,
+    ) ||
     // An irregular cycle with fewer than three completed cycles names no date
     // at all (web PredictionsSuppressed), the next period included.
     ownerProjection.awaitingIrregularHistory;
