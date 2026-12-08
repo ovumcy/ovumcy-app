@@ -2161,7 +2161,7 @@ describe("upgradeGuestPartnerAccount", () => {
     });
   });
 
-  it("clears the local guest marker on account_not_guest even though the call failed", async () => {
+  it("clears the local guest marker on account_not_guest when the session cannot be read", async () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock({
       ...createSyncSecretsRecord("Pixel 7", new Date("2026-04-05T08:00:00.000Z")).record,
@@ -2172,6 +2172,7 @@ describe("upgradeGuestPartnerAccount", () => {
         upgradeGuestAccount: jest
           .fn()
           .mockResolvedValue({ ok: false, errorCode: "account_not_guest" }),
+        getSession: jest.fn().mockResolvedValue({ ok: false, errorCode: "network_failed" }),
       }),
     );
 

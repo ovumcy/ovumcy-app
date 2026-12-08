@@ -689,6 +689,110 @@ describe("a key replacement waits for the account-change confirm", () => {
   });
 });
 
+describe("a guest upgrade retried after its success reply was lost", () => {
+  function alreadyUpgraded(accountID: string): ManagedCloudAPIClient {
+    return {
+      ...managedClient(accountID),
+      upgradeGuestAccount: jest
+        .fn()
+        .mockResolvedValue({ ok: false, errorCode: "account_not_guest" }),
+    } as unknown as ManagedCloudAPIClient;
+  }
+
+  function guestSecretStore() {
+    return createSyncSecretStoreMock({
+      ...createSyncSecretsRecord("Pixel 7", NOW).record,
+      managedAuthSessionToken: "guest-session",
+    });
+  }
+
+  afterEach(() => {
+    clearAccountChangeRecoveryPhrase();
+  });
+
+  it("replaces a key bound to another account and binds to the upgraded one", async () => {
+    const secretStore = guestSecretStore();
+    const before = await secretStore.readSyncSecrets();
+    const storage = createLocalAppStorageMock();
+    const preferences = {
+      ...floorFrom("account-a", "managed"),
+      guestSessionExpiresAt: "2026-04-05T08:00:00.000Z",
+    };
+
+    const result = await upgradeGuestPartnerAccount(
+      storage,
+      secretStore,
+      preferences,
+      { password: CREDENTIALS.password },
+      () => alreadyUpgraded("account-b"),
+      NOW,
+      acceptKeyReplacement,
+    );
+
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.errorCode).toBe("account_not_guest");
+    expect(!result.ok && result.accountKeyReset).toBe(true);
+    expect(result.preferences).toMatchObject({
+      accountId: "account-b",
+      lastRemoteGeneration: null,
+      guestSessionExpiresAt: null,
+      guestSessionRenewable: false,
+    });
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(result.preferences);
+    const after = await secretStore.readSyncSecrets();
+    expect(after?.masterKeyHex).not.toBe(before?.masterKeyHex);
+    expect(after?.device.deviceID).not.toBe(before?.device.deviceID);
+    expect(after?.managedAuthSessionToken).toBe("guest-session");
+    expect(await readPendingAccountChangeRecoveryPhrase(secretStore)).not.toBeNull();
+  });
+
+  it("keeps a key bound to no account and binds it to the upgraded one", async () => {
+    const secretStore = guestSecretStore();
+    const before = await secretStore.readSyncSecrets();
+    jest.spyOn(secretStore, "writeSyncSecrets");
+
+    const result = await upgradeGuestPartnerAccount(
+      createLocalAppStorageMock(),
+      secretStore,
+      floorFrom(null, "managed"),
+      { password: CREDENTIALS.password },
+      () => alreadyUpgraded("account-b"),
+      NOW,
+    );
+
+    expect(!result.ok && result.errorCode).toBe("account_not_guest");
+    expect(!result.ok && result.accountKeyReset).toBeFalsy();
+    expect(result.preferences.accountId).toBe("account-b");
+    expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
+    await expect(secretStore.readSyncSecrets()).resolves.toEqual(before);
+  });
+
+  it("writes nothing when a wipe lands during the session read", async () => {
+    const managed = alreadyUpgraded("account-b");
+    (managed.getSession as jest.Mock).mockImplementation(async () => {
+      advanceSyncWipeEpoch();
+      return { ok: false, errorCode: "network_failed" };
+    });
+    const storage = createLocalAppStorageMock();
+    const secretStore = guestSecretStore();
+    jest.spyOn(secretStore, "writeSyncSecrets");
+
+    const result = await upgradeGuestPartnerAccount(
+      storage,
+      secretStore,
+      floorFrom("account-a", "managed"),
+      { password: CREDENTIALS.password },
+      () => managed,
+      NOW,
+      acceptKeyReplacement,
+    );
+
+    expect(!result.ok && result.errorCode).toBe("unauthorized");
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
+  });
+});
+
 describe("a wipe during the key-replacement prompt", () => {
   const wipingYes = () => ({
     confirmAccountKeyReplacement: jest.fn(async () => {

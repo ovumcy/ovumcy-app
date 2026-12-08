@@ -136,6 +136,9 @@ export function useBackupSyncGuestUpgrade(core: BackupSyncSessionCore) {
       if (result.errorCode === "account_not_guest") {
         setIsFormOpen(false);
         setPasswordValue("");
+        if (result.accountKeyReset) {
+          core.setAccountChangeRecoveryPhrase("reveal");
+        }
       }
       return;
     }
