@@ -365,6 +365,8 @@ describe("useBackupSyncSessionCore", () => {
       expect(result.current.effectiveNow).toBeInstanceOf(Date);
       expect(result.current.effectiveNow.getTime()).toBeGreaterThanOrEqual(before);
       expect(result.current.effectiveNow.getTime()).toBeLessThanOrEqual(after);
+      const readAt = Date.now();
+      expect(result.current.readCurrentTime().getTime()).toBeGreaterThanOrEqual(readAt);
 
       // Both defaults are read synchronously off the initializer -- no need
       // for the background focus-load to settle before tearing down.
@@ -384,6 +386,7 @@ describe("useBackupSyncSessionCore", () => {
 
       expect(result.current.exportDeliveryClient).toBeTruthy();
       expect(typeof result.current.exportDeliveryClient.deliver).toBe("function");
+      expect(result.current.readCurrentTime()).toBe(FIXED_NOW);
 
       await unmount();
       await act(async () => {
