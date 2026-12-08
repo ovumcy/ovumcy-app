@@ -1981,6 +1981,7 @@ export async function runSyncUpload(
     preferences,
     apiClientFactory,
     managedClientFactory,
+    storedPreferences.accountId,
   );
   if (!prepared.ok) {
     return prepared;
@@ -2165,11 +2166,16 @@ export async function runSyncRestore(
     }
 > {
   const wipeEpoch = readSyncWipeEpoch();
+  // The stored record holds the account the key serves; the caller's copy
+  // may predate a binding.
+  const storedPreferences =
+    (await storage.readSyncPreferencesRecord().catch(() => null)) ?? preferences;
   const prepared = await readPreparedSyncContext(
     secretStore,
     preferences,
     apiClientFactory,
     managedClientFactory,
+    storedPreferences.accountId,
   );
   if (!prepared.ok) {
     return prepared;
@@ -2670,6 +2676,9 @@ async function readPreparedSyncContext(
   preferences: SyncPreferencesRecord,
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
+  // The account the stored key serves; upload and restore pass the stored
+  // record's, which a caller's stale copy cannot hide.
+  boundAccountId: string | null = preferences.accountId,
 ): Promise<
   | {
       ok: true;
@@ -2721,14 +2730,11 @@ async function readPreparedSyncContext(
       await clearSyncSessionToken(secretStore);
       return { ok: false, errorCode: "sync_not_allowed" };
     }
-    // The stored key serves preferences.accountId (a guest upgrade whose reply
-    // was lost could leave it on the pre-upgrade account). It never syncs under
-    // another account's session: the session ends, and signing back in
-    // replaces the key behind the account-change confirm.
-    if (
-      preferences.accountId !== null &&
-      preferences.accountId !== sessionResult.session.accountID
-    ) {
+    // A guest upgrade whose reply was lost could leave the key bound to the
+    // pre-upgrade account. It never syncs under another account's session:
+    // the session ends, and signing back in replaces the key behind the
+    // account-change confirm.
+    if (boundAccountId !== null && boundAccountId !== sessionResult.session.accountID) {
       await clearSyncSessionToken(secretStore);
       return { ok: false, errorCode: "unauthorized" };
     }
