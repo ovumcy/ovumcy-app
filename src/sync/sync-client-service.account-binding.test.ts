@@ -1005,6 +1005,26 @@ describe("a sync run under a session of another account", () => {
     expect(apiClientFactory).not.toHaveBeenCalled();
   });
 
+  it("restores nothing under another account when the stored record cannot be read, by the caller's copy", async () => {
+    const { createSyncSession, managedClientFactory } = sessionOn("account-b");
+    const apiClientFactory = jest.fn();
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockRejectedValue(new Error("read failed")),
+    });
+
+    const result = await runSyncRestore(
+      storage,
+      storedSecrets(),
+      connectedTo("account-a"),
+      apiClientFactory,
+      managedClientFactory,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "unauthorized" });
+    expect(createSyncSession).not.toHaveBeenCalled();
+    expect(apiClientFactory).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["the key's own account", "account-a"],
     ["a key that names no account", null],
