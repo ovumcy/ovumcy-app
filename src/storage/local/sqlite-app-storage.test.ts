@@ -1540,6 +1540,7 @@ describe("sqlite-app-storage", () => {
           reminders: true,
         },
         fetchedAt: "2026-07-01T10:00:00.000Z",
+        sessionTag: "session-tag-1",
       },
       dismissedOfferIDs: ["offer-1", "offer-2"],
     };
@@ -1554,6 +1555,7 @@ describe("sqlite-app-storage", () => {
     expect(storedPayload).not.toContain("hasActivePlan");
     expect(storedPayload).not.toContain("offer-1");
     expect(storedPayload).not.toContain("2026-07-01");
+    expect(storedPayload).not.toContain("session-tag-1");
   });
 
   it("wipes the managed billing cache on destructive local reset and reseeds the default", async () => {

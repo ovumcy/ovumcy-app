@@ -178,6 +178,10 @@ describe("ensureFreshManagedSession", () => {
     const current = createSecrets({ managedSessionTag: "session-tag-1" });
 
     expect(keepManagedSessionOf(stale, current).managedSessionTag).toBe("session-tag-1");
+    expect(
+      keepManagedSessionOf(createSecrets({ managedSessionTag: "stale-tag" }), createSecrets())
+        .managedSessionTag,
+    ).toBeUndefined();
     expect(managedSessionTagOf(current)).toEqual({ managedSessionTag: "session-tag-1" });
     expect(managedSessionTagOf(createSecrets())).toEqual({});
     expect(managedSessionTagOf(null)).toEqual({});
@@ -607,8 +611,12 @@ describe("managed session secret helpers", () => {
     expect(applied.managedRefreshTokenExpiresAt).toBeNull();
   });
 
-  it("drops every managed credential at once", () => {
-    const cleared = clearManagedSessionFromSecrets(createSecrets());
+  it("drops every managed credential and the session tag at once", () => {
+    const cleared = clearManagedSessionFromSecrets(
+      createSecrets({ managedSessionTag: "session-tag-1" }),
+    );
+
+    expect(cleared.managedSessionTag).toBeUndefined();
 
     expect(cleared.managedAuthSessionToken).toBeNull();
     expect(cleared.managedAuthSessionExpiresAt).toBeNull();
