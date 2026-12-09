@@ -251,6 +251,55 @@ describe("managed-partner-share-service", () => {
   });
 
   describe("reconcileManagedPartnerShareKeys", () => {
+    it("keeps an unlisted pending key stored after the listing began and drops older ones", async () => {
+      const store = createPartnerShareSecretStoreMock();
+      const listingStartedAt = new Date("2026-04-05T07:59:00.000Z");
+      await store.mutatePartnerShareSecrets((record) => {
+        for (const id of ["invite-new", "invite-old", "invite-legacy"]) {
+          record.pendingInviteKeysByInviteID[id] = "ab".repeat(32);
+          record.pendingInviteAccessLevelsByInviteID[id] = "summary";
+        }
+        record.pendingInviteCreatedAtISOByInviteID["invite-new"] =
+          "2026-04-05T07:59:30.000Z";
+        record.pendingInviteCreatedAtISOByInviteID["invite-old"] =
+          "2026-04-05T07:58:00.000Z";
+      });
+
+      const reconciled = await reconcileManagedPartnerShareKeys(
+        store,
+        { owned: { invites: [], grants: [] }, sharedWithMe: [] },
+        NOW,
+        undefined,
+        listingStartedAt,
+      );
+
+      expect(Object.keys(reconciled.pendingInviteKeysByInviteID)).toEqual(["invite-new"]);
+      expect(reconciled.pendingInviteAccessLevelsByInviteID["invite-new"]).toBe("summary");
+      expect(reconciled.pendingInviteCreatedAtISOByInviteID["invite-old"]).toBeUndefined();
+
+      const withoutStart = await reconcileManagedPartnerShareKeys(
+        store,
+        { owned: { invites: [], grants: [] }, sharedWithMe: [] },
+        NOW,
+      );
+      expect(withoutStart.pendingInviteKeysByInviteID).toEqual({});
+    });
+
+    it("stamps a freshly issued pending key with its storage time", async () => {
+      const store = createPartnerShareSecretStoreMock();
+      await storeIssuedManagedPartnerInviteKey(
+        store,
+        {
+          invite: buildInviteFixture(),
+          inviteURL: `https://invite.ovumcy.cloud/backup-sync?invite_token=${INVITE_TOKEN}`,
+        },
+        "summary",
+      );
+      const secrets = await store.readPartnerShareSecrets();
+      const stamp = secrets.pendingInviteCreatedAtISOByInviteID["invite-1"] ?? "";
+      expect(Number.isFinite(Date.parse(stamp))).toBe(true);
+    });
+
     it("rotates pending invite keys into per-grant subkeys and clears K_invite", async () => {
       const partnerShareSecretStore = createPartnerShareSecretStoreMock();
 

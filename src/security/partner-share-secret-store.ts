@@ -52,6 +52,10 @@ export type PartnerShareSecretsRecord = {
   // grant key record at reconcile. Kept beside (not inside) the key map so
   // an older build reading this record still finds every pending key.
   pendingInviteAccessLevelsByInviteID: Record<string, PartnerShareAccessLevel>;
+  // When each pending key was stored (ISO). Reconcile keeps a key stored after
+  // its invite listing was requested, since that listing cannot know the invite.
+  // Absent for a key written before the field existed: it counts as old.
+  pendingInviteCreatedAtISOByInviteID: Record<string, string>;
   consumedInviteIDs: Record<string, PartnerShareConsumedInviteRecord>;
   // Owner-side monotonic counter, one per grant. Incremented before
   // every projection upload and embedded inside the AEAD-protected
@@ -137,6 +141,7 @@ export function createEmptyPartnerShareSecretsRecord(): PartnerShareSecretsRecor
     grantKeysByGrantID: createPartnerShareIDMap(),
     pendingInviteKeysByInviteID: createPartnerShareIDMap(),
     pendingInviteAccessLevelsByInviteID: createPartnerShareIDMap(),
+    pendingInviteCreatedAtISOByInviteID: createPartnerShareIDMap(),
     consumedInviteIDs: createPartnerShareIDMap(),
     ownerGenerationByGrantID: createPartnerShareIDMap(),
     partnerLastSeenGenerationByGrantID: createPartnerShareIDMap(),
@@ -202,6 +207,7 @@ export function createPartnerShareSecretStore(
         grantKeysByGrantID: unknown;
         pendingInviteKeysByInviteID: unknown;
         pendingInviteAccessLevelsByInviteID: unknown;
+        pendingInviteCreatedAtISOByInviteID: unknown;
         consumedInviteIDs: unknown;
         ownerGenerationByGrantID: unknown;
         partnerLastSeenGenerationByGrantID: unknown;
@@ -214,6 +220,9 @@ export function createPartnerShareSecretStore(
         ),
         pendingInviteAccessLevelsByInviteID: normalizeAccessLevelsMap(
           parsed.pendingInviteAccessLevelsByInviteID,
+        ),
+        pendingInviteCreatedAtISOByInviteID: normalizeSecretsMap(
+          parsed.pendingInviteCreatedAtISOByInviteID,
         ),
         consumedInviteIDs: normalizeConsumedInvitesMap(parsed.consumedInviteIDs),
         ownerGenerationByGrantID: normalizeGenerationsMap(
@@ -243,6 +252,9 @@ export function createPartnerShareSecretStore(
         ),
         pendingInviteAccessLevelsByInviteID: normalizeAccessLevelsMap(
           record.pendingInviteAccessLevelsByInviteID,
+        ),
+        pendingInviteCreatedAtISOByInviteID: normalizeSecretsMap(
+          record.pendingInviteCreatedAtISOByInviteID,
         ),
         consumedInviteIDs: normalizeConsumedInvitesMap(record.consumedInviteIDs),
         ownerGenerationByGrantID: normalizeGenerationsMap(

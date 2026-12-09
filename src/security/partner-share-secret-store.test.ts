@@ -133,6 +133,7 @@ describe("partner-share-secret-store", () => {
         },
         pendingInviteKeysByInviteID: { invite_2: "bb".repeat(32) },
         pendingInviteAccessLevelsByInviteID: {},
+        pendingInviteCreatedAtISOByInviteID: { invite_2: "2026-05-01T00:00:00.000Z" },
         consumedInviteIDs: {
           invite_1: { grantID: "grant_1", consumedAtISO: "2026-05-01T00:00:00.000Z" },
         },
