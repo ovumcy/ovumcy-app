@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 import { selectAboutCopy } from "../i18n/about-copy";
 import { selectAccountSecurityCopy } from "../i18n/account-security-copy";
 import { APP_LANGUAGE_LABELS, resolveCopyLanguage } from "../i18n/runtime";
@@ -377,6 +379,7 @@ export type SettingsViewData = {
       invalidEndpoint: string;
       unsupportedScheme: string;
       insecurePublicHttp: string;
+      cleartextNotPermitted: string;
       invalidRegistrationInput: string;
       registrationFailed: string;
       invalidCredentials: string;
@@ -881,7 +884,10 @@ export function buildSettingsViewData(
         { value: "self_hosted", label: settingsCopy.account.modeSelfHosted },
       ],
       managedHint: settingsCopy.account.managedHint,
-      selfHostedHint: settingsCopy.account.selfHostedHint,
+      selfHostedHint:
+        Platform.OS === "android"
+          ? settingsCopy.account.selfHostedHintAndroid
+          : settingsCopy.account.selfHostedHint,
       endpointLabel: settingsCopy.account.endpointLabel,
       endpointHint: settingsCopy.account.endpointHint,
       endpointPlaceholder: settingsCopy.account.endpointPlaceholder,
@@ -998,6 +1004,7 @@ export function buildSettingsViewData(
         invalidEndpoint: settingsCopy.account.errors.invalidEndpoint,
         unsupportedScheme: settingsCopy.account.errors.unsupportedScheme,
         insecurePublicHttp: settingsCopy.account.errors.insecurePublicHttp,
+        cleartextNotPermitted: settingsCopy.account.errors.cleartextNotPermitted,
         invalidRegistrationInput:
           settingsCopy.account.errors.invalidRegistrationInput,
         registrationFailed: settingsCopy.account.errors.registrationFailed,

@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 import { createEmptyDayLogRecord } from "../models/day-log";
 import type { ExportBackupEnvelope } from "../models/export";
 import { createDefaultProfileRecord } from "../models/profile";
@@ -627,4 +629,45 @@ describe("buildSettingsSyncSummary (managed status)", () => {
     expect(summary.statusMessage).toBe(account.planActive);
     expect(summary.statusTone).toBe("success");
   });
+});
+
+describe("buildSettingsViewData self-hosted endpoint hint", () => {
+  const originalOS = Platform.OS;
+
+  afterEach(() => {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: originalOS });
+  });
+
+  it("tells Android users the self-hosted server must use https", () => {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    const viewData = buildSettingsViewData(new Date(2026, 2, 22), "en");
+
+    expect(viewData.account.selfHostedHint).toContain("must use https");
+    expect(viewData.account.selfHostedHint).not.toContain("private-network http");
+  });
+
+  it("keeps the private-network http hint off Android", () => {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
+    const viewData = buildSettingsViewData(new Date(2026, 2, 22), "en");
+
+    expect(viewData.account.selfHostedHint).toContain("private-network http are allowed");
+  });
+
+  it.each(["en", "de", "fr", "ru", "es", "it"] as const)(
+    "has a distinct Android hint and cleartext error in %s",
+    (language) => {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+      const androidHint = buildSettingsViewData(new Date(2026, 2, 22), language).account
+        .selfHostedHint;
+      Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
+      const viewData = buildSettingsViewData(new Date(2026, 2, 22), language);
+
+      expect(androidHint.trim()).not.toBe("");
+      expect(androidHint).not.toBe(viewData.account.selfHostedHint);
+      expect(viewData.account.errors.cleartextNotPermitted.trim()).not.toBe("");
+      expect(viewData.account.errors.cleartextNotPermitted).not.toBe(
+        viewData.account.errors.insecurePublicHttp,
+      );
+    },
+  );
 });

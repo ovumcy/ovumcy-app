@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 import {
   MANAGED_SYNC_BASE_URL,
   type NormalizedSyncEndpoint,
@@ -8,7 +10,17 @@ export type NormalizeSyncEndpointErrorCode =
   | "endpoint_required"
   | "invalid_endpoint"
   | "unsupported_scheme"
-  | "insecure_public_http";
+  | "insecure_public_http"
+  | "cleartext_not_permitted";
+
+// Mirrors DEV_CLEARTEXT_HOSTS in plugins/withAndroidNetworkSecurityConfig.js:
+// the only hosts an Android build's network security config can ever exempt
+// from its cleartext ban (debug variant and the `local` EAS profile only).
+const ANDROID_CLEARTEXT_HOSTS: readonly string[] = [
+  "10.0.2.2",
+  "127.0.0.1",
+  "localhost",
+];
 
 // NormalizeSyncEndpointOptions carries side-channel state that the policy
 // layer threads into the resulting `NormalizedSyncEndpoint` without itself
@@ -19,6 +31,7 @@ export type NormalizeSyncEndpointErrorCode =
 // constants on its own.
 export type NormalizeSyncEndpointOptions = {
   pinnedSPKIFingerprints?: readonly string[] | null;
+  platform?: string;
 };
 
 export function normalizeSyncEndpoint(
@@ -84,7 +97,8 @@ export function normalizeSyncEndpoint(
     };
   }
 
-  const normalizedInput = ensureEndpointScheme(trimmed);
+  const isAndroid = (options?.platform ?? Platform.OS) === "android";
+  const normalizedInput = ensureEndpointScheme(trimmed, isAndroid);
 
   let parsed: URL;
   try {
@@ -111,6 +125,15 @@ export function normalizeSyncEndpoint(
     return {
       ok: false,
       errorCode: "insecure_public_http",
+    };
+  }
+
+  // Android ships with cleartext off at the OS layer, so an http endpoint to
+  // any other host would save and then fail on every connect.
+  if (!isSecure && isAndroid && !ANDROID_CLEARTEXT_HOSTS.includes(host)) {
+    return {
+      ok: false,
+      errorCode: "cleartext_not_permitted",
     };
   }
 
@@ -173,14 +196,16 @@ function resolveManagedPinSet(): readonly string[] | null {
   return null;
 }
 
-function ensureEndpointScheme(input: string): string {
+function ensureEndpointScheme(input: string, isAndroid: boolean): string {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) {
     return input;
   }
 
-  return isLocalNetworkHost(extractHostCandidate(input))
-    ? `http://${input}`
-    : `https://${input}`;
+  const host = extractHostCandidate(input);
+  const defaultsToHttp = isAndroid
+    ? ANDROID_CLEARTEXT_HOSTS.includes(host)
+    : isLocalNetworkHost(host);
+  return defaultsToHttp ? `http://${input}` : `https://${input}`;
 }
 
 function extractHostCandidate(input: string): string {

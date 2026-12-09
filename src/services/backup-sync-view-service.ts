@@ -566,6 +566,8 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.unsupportedScheme;
     case "insecure_public_http":
       return viewData.errors.insecurePublicHttp;
+    case "cleartext_not_permitted":
+      return viewData.errors.cleartextNotPermitted;
     case "invalid_registration_input":
       return viewData.errors.invalidRegistrationInput;
     case "registration_failed":
@@ -716,6 +718,7 @@ export function resolveBackupSyncErrorPresentation(
     case "invalid_endpoint":
     case "unsupported_scheme":
     case "insecure_public_http":
+    case "cleartext_not_permitted":
       return {
         ...emptyPresentation,
         endpointMessage: message,
