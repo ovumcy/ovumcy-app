@@ -2163,10 +2163,6 @@ export async function runSyncUpload(
     };
   }
 
-  if (readSyncWipeEpoch() !== wipeEpoch) {
-    return { ok: false, errorCode: "sync_not_prepared" };
-  }
-
   const blobInput: BlobPutInput = {
     schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
     generation,
@@ -2178,6 +2174,13 @@ export async function runSyncUpload(
     typeof syncedRecoveryKey.rekeyExpectedGeneration === "number"
       ? syncedRecoveryKey.rekeyExpectedGeneration
       : undefined;
+  // Only the atomic rekey has written nothing yet. On the other paths the
+  // package may already be on the server, and its blob (sealed before any
+  // wipe) must follow, or the new key's package would sit beside the old
+  // key's blob and the phrase could no longer open the backup.
+  if (rekeyExpectedGeneration !== undefined && readSyncWipeEpoch() !== wipeEpoch) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
   const putBlobResult =
     rekeyExpectedGeneration !== undefined
       ? await rekeyComparingGeneration(

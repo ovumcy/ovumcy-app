@@ -948,13 +948,13 @@ describe("a wipe during the signed-in preferences write's stored read", () => {
 });
 
 describe("sync upload superseded by a local wipe before its network writes", () => {
-  async function setupUpload() {
+  async function setupUpload(capabilities: SyncCapabilityDocument = CAPABILITIES) {
     const preferences = selfHosted({ lastRemoteGeneration: 100 });
     const storage = storageFor(preferences);
     const secretStore = createSyncSecretStoreMock(preparedSecrets());
     const secrets = await secretStore.readSyncSecrets();
     const api = {
-      getCapabilities: jest.fn().mockResolvedValue({ ok: true, capabilities: CAPABILITIES }),
+      getCapabilities: jest.fn().mockResolvedValue({ ok: true, capabilities }),
       getRecoveryKey: jest.fn().mockResolvedValue({ ok: true, recoveryKey: secrets!.wrappedKey }),
       getBlob: jest.fn(),
       putRecoveryKey: jest.fn(),
@@ -1021,15 +1021,44 @@ describe("sync upload superseded by a local wipe before its network writes", () 
     expect(api.putRecoveryKey).not.toHaveBeenCalled();
   });
 
-  it("puts no blob when a wipe lands during the key package sync", async () => {
-    const { storage, api, upload } = await setupUpload();
-    const recoveryKey = await api.getRecoveryKey();
+  it("sends no atomic rekey when a wipe lands during the key package read", async () => {
+    const { storage, api, upload } = await setupUpload({ ...CAPABILITIES, atomicRekey: true });
+    api.getBlob.mockResolvedValue({ ok: false, errorCode: "blob_not_found" });
     api.getRecoveryKey.mockImplementationOnce(async () => {
       advanceSyncWipeEpoch();
-      return recoveryKey;
+      return { ok: false, errorCode: "recovery_package_not_found" };
     });
 
     expectNoNetworkWrite(await upload(), api, storage);
     expect(api.getRecoveryKey).toHaveBeenCalled();
+    expect(api.putRecoveryKey).not.toHaveBeenCalled();
+  });
+
+  it("lets the blob follow a key package written before a wipe landed", async () => {
+    const { storage, api, upload } = await setupUpload();
+    api.getBlob.mockResolvedValue({ ok: false, errorCode: "blob_not_found" });
+    api.getRecoveryKey.mockResolvedValue({ ok: false, errorCode: "recovery_package_not_found" });
+    api.putRecoveryKey.mockImplementationOnce(async () => {
+      advanceSyncWipeEpoch();
+      return { ok: true };
+    });
+    api.putBlob.mockImplementation(async (_token: string, input: { generation: number }) => ({
+      ok: true,
+      blob: {
+        schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
+        generation: input.generation,
+        checksumSHA256: "00",
+        ciphertextBase64: "",
+        ciphertextSize: 0,
+        updatedAt: NOW.toISOString(),
+      },
+    }));
+
+    const result = await upload();
+
+    expect(api.putRecoveryKey).toHaveBeenCalledTimes(1);
+    expect(api.putBlob).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 });
