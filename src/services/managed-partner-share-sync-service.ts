@@ -198,9 +198,16 @@ async function projectManagedPartnerShares(
       reshareRequiredGrantIDs.push(grant.id);
       continue;
     }
-    // No local key: the grant is keyed on another owner device, so a
-    // projection built here could never be encrypted for it.
-    if (!partnerShareSecrets.grantKeysByGrantID[grant.id]) {
+    // No local owner key for this account: the grant is keyed on another
+    // owner device (or the key is a received one), so a projection built here
+    // could never be encrypted for it and must not spend a generation.
+    const ownerGrantKey = partnerShareSecrets.grantKeysByGrantID[grant.id];
+    if (
+      !ownerGrantKey ||
+      ownerGrantKey.role === "partner" ||
+      (ownerGrantKey.accountID !== undefined &&
+        ownerGrantKey.accountID !== grant.ownerAccountID.trim())
+    ) {
       continue;
     }
     // Reserve the next monotonic generation BEFORE building the payload so
