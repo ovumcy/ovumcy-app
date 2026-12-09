@@ -1463,18 +1463,29 @@ describe("sync-api-client", () => {
     });
 
     it("refuses an over-cap body that declares no Content-Length", async () => {
-      const response = new Response(capabilitiesBody, { status: 200 });
-      response.headers.delete("content-length");
-      jest.spyOn(response, "text").mockResolvedValue("x".repeat(CAP + 1));
+      const chunk = new Uint8Array(1 << 20);
+      let sent = 0;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          sent += 1;
+          controller.enqueue(chunk);
+        },
+      });
+      let signal: AbortSignal | undefined;
       const client = createSyncAPIClient(
         "https://sync.ovumcy.cloud",
-        jest.fn().mockResolvedValue(response) as unknown as typeof fetch,
+        jest.fn(async (_url: string, init: RequestInit) => {
+          signal = init.signal ?? undefined;
+          return new Response(body, { status: 200 });
+        }) as unknown as typeof fetch,
       );
 
       await expect(client.getCapabilities("session-1")).resolves.toEqual({
         ok: false,
         errorCode: "network_failed",
       });
+      expect(signal?.aborted).toBe(true);
+      expect(sent).toBeLessThanOrEqual((CAP >> 20) + 2);
     });
 
     it("still parses a body within the cap", async () => {

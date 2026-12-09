@@ -1942,6 +1942,26 @@ describe("managed-cloud-api-client", () => {
     ).resolves.toEqual({ ok: false, errorCode: "network_failed" });
   });
 
+  it("refuses an oversize response body as a transport failure and aborts the request", async () => {
+    let signal: AbortSignal | undefined;
+    const fetch = jest.fn(async (_url: string, init: RequestInit) => {
+      signal = init.signal ?? undefined;
+      return new Response("{}", {
+        status: 200,
+        headers: { "Content-Type": "application/json", "Content-Length": String((64 << 20) + 1) },
+      });
+    });
+    const client = createManagedCloudAPIClient(
+      "https://managed.example/",
+      fetch as unknown as typeof globalThis.fetch,
+    );
+
+    await expect(
+      client.getEntitlementToken("managed-session-1"),
+    ).resolves.toEqual({ ok: false, errorCode: "network_failed" });
+    expect(signal?.aborted).toBe(true);
+  });
+
   it("maps a 403 entitlements_unavailable body to generic, a refusal rather than a transport failure", async () => {
     const fetch = jest.fn().mockResolvedValueOnce(
       new Response(JSON.stringify({ error: "entitlements_unavailable" }), {

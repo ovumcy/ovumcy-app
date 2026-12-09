@@ -33,6 +33,7 @@ import {
 } from "./managed-session-call";
 import type { EntitlementTokenStore } from "../security/entitlement-token-store";
 import { holdAccountChangeRecoveryPhrase } from "./account-change-recovery-phrase";
+import { exceedsBlobUploadLimit } from "./bounded-response-body";
 import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
@@ -2170,8 +2171,7 @@ export async function runSyncUpload(
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  // The server refuses a blob over its limit only after the package write.
-  if (capabilities.maxBlobBytes > 0 && ciphertextBytes.length > capabilities.maxBlobBytes) {
+  if (exceedsBlobUploadLimit(ciphertextBytes.length, capabilities.maxBlobBytes)) {
     return { ok: false, errorCode: "backup_too_large" };
   }
 
