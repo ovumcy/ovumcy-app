@@ -35,7 +35,7 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
     noFloorHint:
       "Restore or upload a backup first. Then you can change the recovery phrase.",
     confirmPrompt:
-      "Create a new recovery phrase for your Ovumcy Cloud account? Your backup and your other devices keep working. The current phrase stops working for recovery once the new one is confirmed.",
+      "Create a new recovery phrase for your Ovumcy Cloud account? Your backup stays as it is. Your other devices stop uploading until you enter the new phrase on them. The current phrase stops working for recovery once the new one is confirmed.",
     confirmAccept: "Change phrase",
     deviceAuthPrompt: "Confirm it's you to change the recovery phrase",
     rotatedStatus: "Your new recovery phrase is active. Write it down now.",
@@ -61,7 +61,7 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
     noFloorHint:
       "Stellen Sie zuerst ein Backup wieder her oder laden Sie eines hoch. Danach können Sie die Wiederherstellungsphrase ändern.",
     confirmPrompt:
-      "Eine neue Wiederherstellungsphrase für Ihr Ovumcy-Cloud-Konto erstellen? Ihr Backup und Ihre anderen Geräte funktionieren weiter. Die aktuelle Phrase gilt nicht mehr für die Wiederherstellung, sobald die neue bestätigt ist.",
+      "Eine neue Wiederherstellungsphrase für Ihr Ovumcy-Cloud-Konto erstellen? Ihr Backup bleibt erhalten. Ihre anderen Geräte laden erst wieder hoch, wenn Sie dort die neue Phrase eingeben. Die aktuelle Phrase gilt nicht mehr für die Wiederherstellung, sobald die neue bestätigt ist.",
     confirmAccept: "Phrase ändern",
     deviceAuthPrompt: "Bestätigen Sie, dass Sie es sind, um die Wiederherstellungsphrase zu ändern",
     rotatedStatus: "Ihre neue Wiederherstellungsphrase ist aktiv. Notieren Sie sie jetzt.",
@@ -87,7 +87,7 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
     noFloorHint:
       "Restaurez ou envoyez d'abord une sauvegarde. Vous pourrez ensuite changer la phrase de récupération.",
     confirmPrompt:
-      "Créer une nouvelle phrase de récupération pour votre compte Ovumcy Cloud ? Votre sauvegarde et vos autres appareils continuent de fonctionner. La phrase actuelle ne permet plus la récupération dès que la nouvelle est confirmée.",
+      "Créer une nouvelle phrase de récupération pour votre compte Ovumcy Cloud ? Votre sauvegarde est conservée. Vos autres appareils n'envoient plus de sauvegarde tant que vous n'y avez pas saisi la nouvelle phrase. La phrase actuelle ne permet plus la récupération dès que la nouvelle est confirmée.",
     confirmAccept: "Changer la phrase",
     deviceAuthPrompt: "Confirmez votre identité pour changer la phrase de récupération",
     rotatedStatus: "Votre nouvelle phrase de récupération est active. Notez-la maintenant.",
@@ -113,7 +113,7 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
     noFloorHint:
       "Сначала восстановите или загрузите резервную копию. После этого можно сменить фразу восстановления.",
     confirmPrompt:
-      "Создать новую фразу восстановления для аккаунта Ovumcy Cloud? Резервная копия и другие устройства продолжат работать. Текущая фраза перестанет подходить для восстановления, как только новая будет подтверждена.",
+      "Создать новую фразу восстановления для аккаунта Ovumcy Cloud? Резервная копия сохранится. Другие устройства перестанут выгружать данные, пока Вы не введёте на них новую фразу. Текущая фраза перестанет подходить для восстановления, как только новая будет подтверждена.",
     confirmAccept: "Сменить фразу",
     deviceAuthPrompt: "Подтвердите, что это Вы, чтобы сменить фразу восстановления",
     rotatedStatus: "Новая фраза восстановления активна. Запишите её сейчас.",
@@ -139,7 +139,7 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
     noFloorHint:
       "Primero restaura o sube una copia de seguridad. Después podrás cambiar la frase de recuperación.",
     confirmPrompt:
-      "¿Crear una nueva frase de recuperación para tu cuenta de Ovumcy Cloud? Tu copia de seguridad y tus otros dispositivos siguen funcionando. La frase actual deja de servir para recuperar la cuenta en cuanto se confirme la nueva.",
+      "¿Crear una nueva frase de recuperación para tu cuenta de Ovumcy Cloud? Tu copia de seguridad se conserva. Tus otros dispositivos dejan de subir datos hasta que introduzcas en ellos la nueva frase. La frase actual deja de servir para recuperar la cuenta en cuanto se confirme la nueva.",
     confirmAccept: "Cambiar frase",
     deviceAuthPrompt: "Confirma que eres tú para cambiar la frase de recuperación",
     rotatedStatus: "Tu nueva frase de recuperación está activa. Anótala ahora.",
@@ -165,7 +165,7 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
     noFloorHint:
       "Prima ripristina o carica un backup. Poi potrai cambiare la frase di recupero.",
     confirmPrompt:
-      "Creare una nuova frase di recupero per il tuo account Ovumcy Cloud? Il backup e gli altri dispositivi continuano a funzionare. La frase attuale non vale più per il recupero non appena la nuova è confermata.",
+      "Creare una nuova frase di recupero per il tuo account Ovumcy Cloud? Il backup resta com'è. Gli altri dispositivi smettono di caricare dati finché non vi inserisci la nuova frase. La frase attuale non vale più per il recupero non appena la nuova è confermata.",
     confirmAccept: "Cambia frase",
     deviceAuthPrompt: "Conferma la tua identità per cambiare la frase di recupero",
     rotatedStatus: "La nuova frase di recupero è attiva. Annotala ora.",
@@ -191,7 +191,7 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
     noFloorHint:
       "Gendan eller upload først en backup. Derefter kan du skifte gendannelsesfrasen.",
     confirmPrompt:
-      "Vil du oprette en ny gendannelsesfrase til din Ovumcy Cloud-konto? Din backup og dine andre enheder fortsætter med at virke. Den nuværende frase virker ikke længere til gendannelse, når den nye er bekræftet.",
+      "Vil du oprette en ny gendannelsesfrase til din Ovumcy Cloud-konto? Din backup bevares. Dine andre enheder holder op med at uploade, indtil du indtaster den nye frase på dem. Den nuværende frase virker ikke længere til gendannelse, når den nye er bekræftet.",
     confirmAccept: "Skift frase",
     deviceAuthPrompt: "Bekræft, at det er dig, for at skifte gendannelsesfrasen",
     rotatedStatus: "Din nye gendannelsesfrase er aktiv. Skriv den ned nu.",
