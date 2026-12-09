@@ -12,6 +12,8 @@ import {
   buildAccountDeletionViewModel,
   deleteOvumcyAccount,
   finishLocalAccountDeletion,
+  isDeleteOutcomeUnknown,
+  type DeleteOvumcyAccountResult,
 } from "./account-deletion-service";
 import type {
   ManagedCloudActiveSubscription,
@@ -345,7 +347,7 @@ describe("deleteOvumcyAccount", () => {
       managedClientFactory,
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "invalid_current_password" });
+    expect(result).toEqual({ ok: false, errorCode: "invalid_current_password", deleteSent: true });
     await expect(secretStore.readSyncSecrets()).resolves.not.toBeNull();
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
   });
@@ -449,7 +451,7 @@ describe("deleteOvumcyAccount", () => {
       managedClientFactory,
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "network_failed" });
+    expect(result).toEqual({ ok: false, errorCode: "network_failed", deleteSent: true });
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
     // Secrets must survive an aborted deletion exactly as they were.
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(
@@ -490,7 +492,7 @@ describe("deleteOvumcyAccount", () => {
       apiClientFactory,
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "unauthorized" });
+    expect(result).toEqual({ ok: false, errorCode: "unauthorized", deleteSent: true });
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(
       expect.objectContaining({ authSessionToken: "session-1" }),
@@ -755,10 +757,28 @@ describe("deleteOvumcyAccount", () => {
         scheduler,
       );
 
-      expect(result).toEqual({ ok: false, errorCode: "network_failed" });
+      expect(result).toEqual({ ok: false, errorCode: "network_failed", deleteSent: true });
       expect(storage.clearAllLocalData).not.toHaveBeenCalled();
       expect(scheduler.sync).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("isDeleteOutcomeUnknown", () => {
+  it.each(["network_failed", "server_busy", "generic"] as const)(
+    "reads a sent DELETE that failed with %s as possibly landed",
+    (errorCode) => {
+      expect(isDeleteOutcomeUnknown({ ok: false, errorCode, deleteSent: true })).toBe(true);
+    },
+  );
+
+  it.each<[string, DeleteOvumcyAccountResult]>([
+    ["a success", { ok: true }],
+    ["a failure before any DELETE", { ok: false, errorCode: "network_failed" }],
+    ["a refused password", { ok: false, errorCode: "invalid_current_password", deleteSent: true }],
+    ["a dead session", { ok: false, errorCode: "unauthorized", deleteSent: true }],
+  ])("never reads %s as possibly landed", (_name, result) => {
+    expect(isDeleteOutcomeUnknown(result)).toBe(false);
   });
 });
 

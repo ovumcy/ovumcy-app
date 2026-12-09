@@ -900,6 +900,110 @@ describe("useBackupSyncAccountDeletion", () => {
     });
   });
 
+  describe("a DELETE whose reply was lost", () => {
+    const mockFinishLocalAccountDeletion = jest.mocked(
+      accountDeletionService.finishLocalAccountDeletion,
+    );
+    const actualService = jest.requireActual<typeof accountDeletionService>(
+      "../../../sync/account-deletion-service",
+    );
+
+    beforeEach(() => {
+      jest
+        .mocked(accountDeletionService.isDeleteOutcomeUnknown)
+        .mockImplementation(actualService.isDeleteOutcomeUnknown);
+      mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
+    });
+
+    async function attempt(
+      result: { current: ReturnType<typeof useBackupSyncAccountDeletion> },
+      outcome: accountDeletionService.DeleteOvumcyAccountResult,
+    ) {
+      mockDeleteOvumcyAccount.mockResolvedValueOnce(outcome);
+      await act(async () => {
+        await result.current.handleDeleteAccount();
+      });
+      await submitStepUp(result);
+    }
+
+    it("asks to delete this device's data, then opens the local reset, when the retry reads unauthorized", async () => {
+      const core = createCore();
+      mockOpenConfirmation.mockResolvedValue(true);
+      const { result } = await renderHook(() => useBackupSyncAccountDeletion(core));
+
+      await attempt(result, { ok: false, errorCode: "network_failed", deleteSent: true });
+      mockOpenConfirmation.mockClear();
+      await attempt(result, { ok: false, errorCode: "unauthorized", deleteSent: true });
+
+      expect(mockOpenConfirmation).toHaveBeenLastCalledWith(
+        core.viewData.account.deleteAccountMaybeDeletedPrompt,
+        core.viewData.account.deleteAccountMaybeDeletedAccept,
+        core.viewData.common.cancelAction,
+      );
+      expect(core.router.push).toHaveBeenCalledWith("/settings/danger");
+      expect(mockFinishLocalAccountDeletion).not.toHaveBeenCalled();
+      expect(core.storage.clearAllLocalData).not.toHaveBeenCalled();
+      expect(core.router.replace).not.toHaveBeenCalled();
+      expect(result.current.isDeletingAccount).toBe(false);
+    });
+
+    it("keeps the data and reports unauthorized when that question is dismissed", async () => {
+      const core = createCore();
+      mockOpenConfirmation.mockResolvedValue(true);
+      const { result } = await renderHook(() => useBackupSyncAccountDeletion(core));
+
+      await attempt(result, { ok: false, errorCode: "server_busy", deleteSent: true });
+      mockOpenConfirmation.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      await attempt(result, { ok: false, errorCode: "unauthorized" });
+
+      expect(core.router.push).not.toHaveBeenCalled();
+      expect(mockFinishLocalAccountDeletion).not.toHaveBeenCalled();
+      expect(core.setErrorState).toHaveBeenLastCalledWith({
+        code: "unauthorized",
+        scope: "delete_account",
+      });
+    });
+
+    it.each<[string, accountDeletionService.DeleteOvumcyAccountResult]>([
+      ["no DELETE was sent", { ok: false, errorCode: "network_failed" }],
+      [
+        "the DELETE got a settling refusal",
+        { ok: false, errorCode: "invalid_current_password", deleteSent: true },
+      ],
+    ])("never asks when %s before the unauthorized retry", async (_name, first) => {
+      const core = createCore();
+      mockOpenConfirmation.mockResolvedValue(true);
+      const { result } = await renderHook(() => useBackupSyncAccountDeletion(core));
+
+      await attempt(result, first);
+      await attempt(result, { ok: false, errorCode: "unauthorized" });
+
+      expect(mockOpenConfirmation).not.toHaveBeenCalledWith(
+        core.viewData.account.deleteAccountMaybeDeletedPrompt,
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(core.router.push).not.toHaveBeenCalled();
+    });
+
+    it("never asks on a reloaded or switched state", async () => {
+      const core = createCore();
+      mockOpenConfirmation.mockResolvedValue(true);
+      const { result, rerender } = await renderHook(
+        (props: { core: typeof core }) => useBackupSyncAccountDeletion(props.core),
+        { initialProps: { core } },
+      );
+
+      await attempt(result, { ok: false, errorCode: "network_failed", deleteSent: true });
+      const next = createCore();
+      await rerender({ core: next });
+      await attempt(result, { ok: false, errorCode: "unauthorized" });
+
+      expect(next.router.push).not.toHaveBeenCalled();
+      expect(core.router.push).not.toHaveBeenCalled();
+    });
+  });
+
   describe("self-hosted step-up", () => {
     function createSelfHostedCore(
       hasSyncSession = true,
