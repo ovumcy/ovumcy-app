@@ -17,6 +17,7 @@ import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type WrappedSyncKeyMetadata,
 } from "./sync-contract";
+import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
 
@@ -113,6 +114,7 @@ export async function rotateManagedRecoveryPhrase(
   | { ok: true; recoveryPhrase: string }
   | { ok: false; errorCode: ManagedRecoveryRotationErrorCode }
 > {
+  const wipeEpoch = readSyncWipeEpoch();
   const session = await ensureFreshManagedSession(secretStore, now, managedClientFactory);
   if (!session.ok) {
     return {
@@ -153,11 +155,15 @@ export async function rotateManagedRecoveryPhrase(
     }
     pending.serverHoldsNoPackage = true;
     const current = await secretStore.readSyncSecrets();
-    if (current) {
-      await secretStore.writeSyncSecrets({
-        ...current,
-        authSessionToken: provisioned.auth.sessionToken,
-      });
+    if (
+      current &&
+      !(await writeSyncSecretsUnlessWiped(
+        secretStore,
+        { ...current, authSessionToken: provisioned.auth.sessionToken },
+        wipeEpoch,
+      ))
+    ) {
+      return { ok: false, errorCode: "not_connected" };
     }
     // The server checked the code before it looked for the sync account, so
     // a code is spent; only a password-only step-up can be resent as is.
@@ -185,10 +191,14 @@ export async function rotateManagedRecoveryPhrase(
     if (!latest || masterKeyTag(latest.masterKeyHex) !== pending.masterKeyTag) {
       return { ok: false, errorCode: "generic" };
     }
-    await secretStore.writeSyncSecrets({
-      ...latest,
-      wrappedKey: pending.recoveryKeyPackage,
-    });
+    const adopted = await writeSyncSecretsUnlessWiped(
+      secretStore,
+      { ...latest, wrappedKey: pending.recoveryKeyPackage },
+      wipeEpoch,
+    );
+    if (!adopted) {
+      return { ok: false, errorCode: "not_connected" };
+    }
   } catch {
     return { ok: false, errorCode: "rotation_unconfirmed" };
   }

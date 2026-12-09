@@ -4,6 +4,7 @@ import {
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { wipeOnSecretsWrite } from "../test/wipe-on-secrets-write";
 import type {
   ManagedCloudAPIClient,
   ManagedCloudAPIErrorCode,
@@ -438,6 +439,35 @@ describe("rotateManagedRecoveryPhrase", () => {
     expect(result).toEqual({ ok: false, errorCode: "totp_fresh_code_required" });
     expect(replaceRecoveryKey).toHaveBeenCalledTimes(1);
     expect((await store.readSyncSecrets())?.wrappedKey).toEqual(secrets.wrappedKey);
+  });
+
+  it("keeps no secrets when a wipe lands while the confirmed package is adopted", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const { factory } = createClient([{ ok: true }]);
+    await prepareManagedRecoveryRotationCandidate(store);
+    wipeOnSecretsWrite(store);
+
+    await expect(
+      rotateManagedRecoveryPhrase(store, { currentPassword: PASSWORD }, NOW, factory),
+    ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
+    await expect(store.readSyncSecrets()).resolves.toBeNull();
+  });
+
+  it("keeps no secrets when a wipe lands while the provisioned session is stored", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const { factory, replaceRecoveryKey } = createClient([
+      { ok: false, errorCode: "sync_account_not_found" },
+    ]);
+    await prepareManagedRecoveryRotationCandidate(store);
+    wipeOnSecretsWrite(store);
+
+    await expect(
+      rotateManagedRecoveryPhrase(store, { currentPassword: PASSWORD }, NOW, factory),
+    ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
+    expect(replaceRecoveryKey).toHaveBeenCalledTimes(1);
+    await expect(store.readSyncSecrets()).resolves.toBeNull();
   });
 
   it("reports an unconfirmed rotation when the local write fails after the 200", async () => {

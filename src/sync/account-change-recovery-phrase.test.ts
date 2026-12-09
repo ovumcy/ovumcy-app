@@ -1,5 +1,6 @@
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { wipeOnSecretsWrite } from "../test/wipe-on-secrets-write";
 import {
   acknowledgeAccountChangeRecoveryPhrase,
   clearAccountChangeRecoveryPhrase,
@@ -84,6 +85,17 @@ describe("account-change recovery phrase", () => {
     await expect(loadAccountChangeRecoveryPhraseState(secretStore)).resolves.toBe("none");
     holdAccountChangeRecoveryPhrase(phrase, secrets.masterKeyHex);
     await expect(readPendingAccountChangeRecoveryPhrase(secretStore)).resolves.toBeNull();
+  });
+
+  it("leaves no secrets behind when a wipe lands during the acknowledgement write", async () => {
+    const { secrets, phrase } = replacedKey();
+    const secretStore = createSyncSecretStoreMock(secrets);
+    holdAccountChangeRecoveryPhrase(phrase, secrets.masterKeyHex);
+    wipeOnSecretsWrite(secretStore);
+
+    await acknowledgeAccountChangeRecoveryPhrase(secretStore);
+
+    await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
   });
 
   it("writes nothing on an acknowledgement for a key without the flag", async () => {

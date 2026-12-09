@@ -3,6 +3,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { SyncSecretsRecord } from "./sync-contract";
+import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 type PendingPhrase = {
   recoveryPhrase: string;
@@ -67,12 +68,13 @@ export async function acknowledgeAccountChangeRecoveryPhrase(
   secretStore: SyncSecretStore,
 ): Promise<void> {
   pending = null;
+  const wipeEpoch = readSyncWipeEpoch();
   const secrets = await readSecretsOrNull(secretStore);
   if (!secrets?.recoveryPhraseUnrevealed) {
     return;
   }
   const { recoveryPhraseUnrevealed: _settled, ...rest } = secrets;
-  await secretStore.writeSyncSecrets(rest);
+  await writeSyncSecretsUnlessWiped(secretStore, rest, wipeEpoch);
 }
 
 export function clearAccountChangeRecoveryPhrase(): void {
