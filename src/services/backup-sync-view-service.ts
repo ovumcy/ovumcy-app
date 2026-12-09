@@ -625,7 +625,7 @@ export function resolveBackupSyncErrorMessage(
     case "recovery_export_failed":
       return viewData.errors.recoveryExportFailed;
     case "stale_generation":
-      return viewData.errors.syncFailed;
+      return viewData.errors.staleGeneration;
     case "sync_purge_unavailable":
       return viewData.errors.deleteAccountCleanupUnavailable;
     case "server_erased_local_incomplete":

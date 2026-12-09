@@ -799,7 +799,7 @@ describe("backup sync view service", () => {
         viewData.account.errors.recoveryExportUnavailable,
       ],
       ["recovery_export_failed", viewData.account.errors.recoveryExportFailed],
-      ["stale_generation", viewData.account.errors.syncFailed],
+      ["stale_generation", viewData.account.errors.staleGeneration],
       [
         "sync_purge_unavailable",
         viewData.account.errors.deleteAccountCleanupUnavailable,
