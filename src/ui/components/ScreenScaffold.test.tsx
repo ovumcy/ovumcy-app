@@ -3,7 +3,42 @@ import type { KeyboardEvent } from "react-native";
 import { Dimensions, Keyboard, Platform, StyleSheet, Text, TextInput } from "react-native";
 
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
-import { ScreenScaffold } from "./ScreenScaffold";
+import { ScreenScaffold, scrollChildIntoView } from "./ScreenScaffold";
+
+describe("scrollChildIntoView", () => {
+  type Instance = Parameters<typeof scrollChildIntoView>[1];
+  type Scroll = Parameters<typeof scrollChildIntoView>[0];
+
+  function createChild(y: number) {
+    return {
+      measureLayout: jest.fn((_relativeTo: unknown, onSuccess: (x: number, y: number) => void) => {
+        onSuccess(0, y);
+      }),
+    };
+  }
+
+  it("scrolls to the child's offset inside the content", () => {
+    const scrollView = { scrollTo: jest.fn() };
+    const content = {};
+    const child = createChild(480);
+
+    scrollChildIntoView(scrollView as unknown as Scroll, content as Instance, child as unknown as Instance);
+
+    expect(child.measureLayout).toHaveBeenCalledWith(content, expect.any(Function));
+    expect(scrollView.scrollTo).toHaveBeenCalledWith({ y: 480, animated: true });
+  });
+
+  it("does nothing while a ref has not attached", () => {
+    const scrollView = { scrollTo: jest.fn() };
+    const child = createChild(480);
+
+    scrollChildIntoView(scrollView as unknown as Scroll, null, child as unknown as Instance);
+    scrollChildIntoView(scrollView as unknown as Scroll, {} as Instance, null);
+
+    expect(child.measureLayout).not.toHaveBeenCalled();
+    expect(scrollView.scrollTo).not.toHaveBeenCalled();
+  });
+});
 
 describe("ScreenScaffold", () => {
   afterEach(() => {

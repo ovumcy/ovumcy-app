@@ -25,7 +25,7 @@ import type {
 import { DataSharingConsentDialog } from "./backup-sync/DataSharingConsentDialog";
 import { DataSharingConsentWithdrawalSection } from "./backup-sync/DataSharingConsentWithdrawalSection";
 import { AppButton } from "../components/AppButton";
-import { ScreenScaffold } from "../components/ScreenScaffold";
+import { ScreenScaffold, scrollChildIntoView } from "../components/ScreenScaffold";
 import { InlineBackButton } from "../components/InlineBackButton";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
 import { SettingsSyncSetupSection } from "./backup-sync/SettingsSyncSetupSection";
@@ -320,13 +320,7 @@ export function BackupSyncFlowScreen({
     setAccountFocusRequest((request) => request + 1);
   }
   function revealAccountStep(accountStep: HostInstance | null) {
-    const content = scrollContentRef.current;
-    if (!accountStep || !content) {
-      return;
-    }
-    accountStep.measureLayout(content, (_x, y) => {
-      scrollViewRef.current?.scrollTo({ y, animated: true });
-    });
+    scrollChildIntoView(scrollViewRef.current, scrollContentRef.current, accountStep);
   }
   const partnerSection = shouldShowPartnerSection ? (
     <SettingsPartnerAccessSection

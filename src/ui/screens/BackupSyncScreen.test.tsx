@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 
 import { getDeviceCopy } from "../../i18n/device-copy";
 import { getPartnerCopy } from "../../i18n/partner-copy";
@@ -1483,6 +1483,31 @@ describe("BackupSyncScreen", () => {
 
     await screen.findByTestId("settings-sync-account-step");
     expect(screen.queryByTestId("settings-partner-accept-card")).toBeNull();
+  });
+
+  it("scrolls the sign-in step into view when 'Sign in to accept' is pressed", async () => {
+    mockSearchParams = { invite_token: "invite-token-guest-fixture-padding", "#": MOCK_INVITE_FRAGMENT };
+    const measureLayout = jest
+      .spyOn((View as unknown as { prototype: { measureLayout: (...args: unknown[]) => void } }).prototype, "measureLayout")
+      .mockImplementation((_relativeTo: unknown, onSuccess: unknown) => {
+        (onSuccess as (x: number, y: number) => void)(0, 640);
+      });
+
+    try {
+      await render(
+        <BackupSyncScreen
+          now={new Date(2026, 2, 20)}
+          storage={createSettingsStorageMock()}
+          syncSecretStore={createSyncSecretStoreMock()}
+        />,
+      );
+
+      await fireEvent.press(await screen.findByTestId("settings-partner-signin-to-accept-button"));
+
+      expect(measureLayout).toHaveBeenCalledWith(expect.anything(), expect.any(Function));
+    } finally {
+      measureLayout.mockRestore();
+    }
   });
 
   describe("onboarding bypass for a guest partner invite (issue #118)", () => {
