@@ -61,7 +61,8 @@ follows from that:
   table. The reset needs a well-formed envelope that fails
   authentication and none that authenticates, or a stored key that cannot be a
   32-byte key — a damaged or swapped row among rows that authenticate never
-  wipes the rest (hydrate deletes each such row); a SQLite read error
+  wipes the rest (hydrate deletes such a day-log or symptom row; other tables
+  skip it at read); a SQLite read error
   propagates and an unparseable envelope is skipped, so neither wipes anything.
   The wipe of every local table runs in one transaction, and the replacement
   key is written only after it commits.
