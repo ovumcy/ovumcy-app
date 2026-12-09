@@ -299,6 +299,7 @@ type RawSyncCapabilityDocument = {
   max_devices: number;
   max_blob_bytes: number;
   atomic_rekey?: boolean;
+  blob_create_if_absent?: boolean;
 };
 
 type RawRekeyResult = {
@@ -1155,7 +1156,9 @@ function isRawSyncCapabilities(value: unknown): value is RawSyncCapabilityDocume
     typeof value.advanced_cloud_insights === "boolean" &&
     typeof value.max_devices === "number" &&
     typeof value.max_blob_bytes === "number" &&
-    (value.atomic_rekey === undefined || typeof value.atomic_rekey === "boolean")
+    (value.atomic_rekey === undefined || typeof value.atomic_rekey === "boolean") &&
+    (value.blob_create_if_absent === undefined ||
+      typeof value.blob_create_if_absent === "boolean")
   );
 }
 
@@ -1243,6 +1246,7 @@ function mapSyncCapabilities(
     maxDevices: raw.max_devices,
     maxBlobBytes: raw.max_blob_bytes,
     ...(raw.atomic_rekey === true ? { atomicRekey: true } : {}),
+    ...(raw.blob_create_if_absent === true ? { blobCreateIfAbsent: true } : {}),
   };
 }
 

@@ -1393,7 +1393,10 @@ describe("sync-api-client", () => {
     ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
   });
 
-  it("reports atomicRekey only when the capability document says true", async () => {
+  it.each([
+    ["atomic_rekey", "atomicRekey"],
+    ["blob_create_if_absent", "blobCreateIfAbsent"],
+  ] as const)("reports %s only when the capability document says true", async (wire, field) => {
     const document = {
       mode: "self_hosted",
       sync_enabled: true,
@@ -1411,9 +1414,9 @@ describe("sync-api-client", () => {
       });
     const fetchMock = jest
       .fn()
-      .mockResolvedValueOnce(respond({ ...document, atomic_rekey: true }))
-      .mockResolvedValueOnce(respond({ ...document, atomic_rekey: false }))
-      .mockResolvedValueOnce(respond({ ...document, atomic_rekey: "yes" }));
+      .mockResolvedValueOnce(respond({ ...document, [wire]: true }))
+      .mockResolvedValueOnce(respond({ ...document, [wire]: false }))
+      .mockResolvedValueOnce(respond({ ...document, [wire]: "yes" }));
     const client = createSyncAPIClient(
       "http://127.0.0.1:8080",
       fetchMock as jest.MockedFunction<typeof fetch>,
@@ -1423,8 +1426,8 @@ describe("sync-api-client", () => {
     const declined = await client.getCapabilities("session-1");
     const malformed = await client.getCapabilities("session-1");
 
-    expect(offered.ok && offered.capabilities.atomicRekey).toBe(true);
-    expect(declined.ok && declined.capabilities).not.toHaveProperty("atomicRekey");
+    expect(offered.ok && offered.capabilities[field]).toBe(true);
+    expect(declined.ok && declined.capabilities).not.toHaveProperty(field);
     expect(malformed).toEqual({ ok: false, errorCode: "invalid_response" });
   });
 });
