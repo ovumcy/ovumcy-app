@@ -235,11 +235,14 @@ release predates SQLite.
 ### Key mismatch reset
 
 `resolveLocalDataKey` (`sqlite-local-data-key.ts`) reads the key from secure
-storage and canary-decrypts the first well-formed payload in `bootstrap_state`,
-then `profile_settings`, one day log, one symptom, and then one row of every
-other encrypted table (sync preferences, the managed billing cache, and the
-pregnancy, kick, contraction, postpartum and screening tables); any one that
-authenticates proves the key. If authentication fails (for example the database was
+storage and canary-decrypts the first payload in `bootstrap_state`,
+then `profile_settings`, and every other encrypted table (day logs, symptoms,
+sync preferences, the managed billing cache, and the pregnancy, kick,
+contraction, postpartum and screening tables); when a table's first row does
+not authenticate, up to four more rows after it and four from its end are read
+before any verdict. Any one row that authenticates proves the key, and a row
+that fails among rows that authenticate never wipes. If no probed row
+authenticates and one fails authentication (for example the database was
 restored without the key, or the key was regenerated), or the stored key is not
 a 32-byte hex key, it wipes every local table with `wipeLocalAppTables` in one
 transaction, then generates and stores a new key, and continues. An unparseable
