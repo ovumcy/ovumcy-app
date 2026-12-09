@@ -168,15 +168,19 @@ describe("useBackupSyncSessionCore partner-access pre-check", () => {
       partnerAccess: true,
       reminders: false,
     });
-    jest.spyOn(managedPartnerAccessService, "loadManagedPartnerAccess").mockResolvedValue({
-      ok: true,
-      value: {
-        owned: {
-          invites: [],
-          grants: [{ id: "grant-1", ownerAccountID: "owner-1", revokedAt: null, sourceInviteID: "invite-1" } as never],
+    let listingRequestedAt = Number.NaN;
+    jest.spyOn(managedPartnerAccessService, "loadManagedPartnerAccess").mockImplementation(async () => {
+      listingRequestedAt = Date.now();
+      return {
+        ok: true,
+        value: {
+          owned: {
+            invites: [],
+            grants: [{ id: "grant-1", ownerAccountID: "owner-1", revokedAt: null, sourceInviteID: "invite-1" } as never],
+          },
+          sharedWithMe: [],
         },
-        sharedWithMe: [],
-      },
+      };
     });
     const reconcileSpy = jest
       .spyOn(managedPartnerShareService, "reconcileManagedPartnerShareKeys")
@@ -196,8 +200,13 @@ describe("useBackupSyncSessionCore partner-access pre-check", () => {
         expect.anything(),
         FIXED_NOW,
         5,
+        expect.any(Date),
       ),
     );
+    // Captured before the listing request, so a key issued while it is in
+    // flight survives the reconcile sweep.
+    const listingStartedAt = reconcileSpy.mock.calls[0]?.[4] as Date;
+    expect(listingStartedAt.getTime()).toBeLessThanOrEqual(listingRequestedAt);
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(pushSpy).not.toHaveBeenCalled();
     expect(result.current.partnerOverview).toBeNull();
