@@ -446,3 +446,70 @@ describe("sync-endpoint-policy managed base URL scheme", () => {
     });
   });
 });
+
+describe("sync-endpoint-policy on Android native", () => {
+  const android = { platform: "android" };
+
+  it.each([
+    "http://192.168.1.20:8080",
+    "http://10.0.0.5",
+    "http://nas.local",
+    "http://[::1]:8080",
+  ])("refuses cleartext to a private host on Android: %s", (input) => {
+    expect(normalizeSyncEndpoint("self_hosted", input, android)).toEqual({
+      ok: false,
+      errorCode: "cleartext_not_permitted",
+    });
+  });
+
+  it.each([
+    ["192.168.1.20:8080", "https://192.168.1.20:8080"],
+    ["nas.local", "https://nas.local"],
+  ])("defaults a scheme-less private host to https on Android: %s", (input, baseURL) => {
+    expect(normalizeSyncEndpoint("self_hosted", input, android)).toEqual({
+      ok: true,
+      endpoint: expect.objectContaining({ baseURL, isSecure: true }),
+    });
+  });
+
+  it.each([
+    ["http://10.0.2.2:8080", "http://10.0.2.2:8080"],
+    ["127.0.0.1:8080", "http://127.0.0.1:8080"],
+    ["localhost:8080", "http://localhost:8080"],
+  ])("keeps http to the emulator and loopback dev hosts on Android: %s", (input, baseURL) => {
+    expect(normalizeSyncEndpoint("self_hosted", input, android)).toEqual({
+      ok: true,
+      endpoint: expect.objectContaining({ baseURL, isSecure: false }),
+    });
+  });
+
+  it("still reports public http as insecure_public_http on Android", () => {
+    expect(
+      normalizeSyncEndpoint("self_hosted", "http://example.com", android),
+    ).toEqual({ ok: false, errorCode: "insecure_public_http" });
+  });
+
+  it("reads Platform.OS when no platform option is passed", () => {
+    const { Platform } = jest.requireActual<typeof import("react-native")>("react-native");
+    const originalOS = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    try {
+      expect(
+        normalizeSyncEndpoint("self_hosted", "http://192.168.1.20:8080"),
+      ).toEqual({ ok: false, errorCode: "cleartext_not_permitted" });
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOS });
+    }
+  });
+
+  it("keeps private-network http off Android", () => {
+    expect(
+      normalizeSyncEndpoint("self_hosted", "http://192.168.1.20:8080", {
+        platform: "ios",
+      }),
+    ).toEqual({
+      ok: true,
+      endpoint: expect.objectContaining({ isSecure: false, isLocalNetwork: true }),
+    });
+  });
+});

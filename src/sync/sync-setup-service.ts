@@ -42,6 +42,7 @@ export type PrepareSyncSetupErrorCode =
   | "invalid_endpoint"
   | "unsupported_scheme"
   | "insecure_public_http"
+  | "cleartext_not_permitted"
   | "device_label_required"
   | "device_label_invalid_length"
   // Defense-in-depth: a guest partner session must never receive a real

@@ -168,6 +168,9 @@ follows from that:
   (parsing the host as a literal IPv4 and bucketing by octet, never
   prefix-matching the hostname) as defense in depth, so an `http://` sync/managed
   endpoint is refused before a request goes out regardless of the OS layer.
+  On Android native the policy also refuses `http://` to every host but those
+  three dev addresses (`cleartext_not_permitted`), and a scheme-less private
+  address defaults to `https`, so an endpoint the OS would block never saves.
 - **Managed hosts pinned to the Let's Encrypt roots (Android and iOS).**
   `managed.ovumcy.cloud` and `sync.ovumcy.cloud` are pinned to the SPKI SHA-256
   of the four ISRG root keys (X1, X2, YR, YE) — CA roots only, never a leaf or an
@@ -904,7 +907,8 @@ pregnancy never sets it, so neither signal ever covers the other.
 | Claim | Enforced by |
 | --- | --- |
 | The endpoint policy treats a host as private network only when it parses as a literal IPv4 in a private range, never by prefix-matching the hostname, so an FQDN that begins with private octets gets https by default and an explicit `http://` to it is refused; link-local addresses get no cleartext and an out-of-range octet fails closed | `rejects bare http on private-octet-prefixed FQDN %s`, `rejects explicit http on a private-octet-prefixed FQDN`, `rejects insecure public http for link-local (169.254.0.0/16) addresses`, `fails closed to invalid_endpoint for an out-of-range IPv4 octet` in [src/sync/sync-endpoint-policy.test.ts](src/sync/sync-endpoint-policy.test.ts) |
-| The managed cloud-auth base URL gets the self-hosted scheme rule: https, or plaintext http only to a local-network host; any other base URL sends no request and fails as `network_failed` | `%s sends no request and fails closed`, `sends requests to permitted base URL %j` in [src/sync/managed-cloud-api-client.base-url.test.ts](src/sync/managed-cloud-api-client.base-url.test.ts) |
+| On Android native a self-hosted endpoint takes plaintext http only to `10.0.2.2`, `127.0.0.1` or `localhost` (the hosts the network security config can exempt); http to any other private host is refused as `cleartext_not_permitted`, a scheme-less private address defaults to https, and the Android settings hint says https is required | `refuses cleartext to a private host on Android: %s`, `defaults a scheme-less private host to https on Android: %s`, `keeps http to the emulator and loopback dev hosts on Android: %s`, `reads Platform.OS when no platform option is passed` in [src/sync/sync-endpoint-policy.test.ts](src/sync/sync-endpoint-policy.test.ts); `tells Android users the self-hosted server must use https` in [src/services/settings-view-service.test.ts](src/services/settings-view-service.test.ts) |
+| The managed cloud-auth base URL gets the self-hosted scheme rule: https, or plaintext http only to a local-network host (on Android, only to the three dev hosts); any other base URL sends no request and fails as `network_failed` | `%s sends no request and fails closed`, `sends requests to permitted base URL %j` in [src/sync/managed-cloud-api-client.base-url.test.ts](src/sync/managed-cloud-api-client.base-url.test.ts) |
 
 ### Policy / Planned (human-reviewed, not in the matrix)
 

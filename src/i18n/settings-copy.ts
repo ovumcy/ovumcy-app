@@ -276,6 +276,8 @@ const settingsCopyEn = {
       "Ovumcy Cloud stores your encrypted backup on our hosted service. Self-hosted keeps sync on your own server.",
     selfHostedHint:
       "Use a host, IP:port, or full URL. Public http is rejected; localhost and private-network http are allowed.",
+    selfHostedHintAndroid:
+      "Use a host, IP:port, or full URL. On Android the server must use https; a host without a scheme gets https.",
     endpointLabel: "Server endpoint",
     endpointHint: "Required only for self-hosted sync.",
     endpointPlaceholder: "sync.example.com or 192.168.1.20:8080",
@@ -415,6 +417,7 @@ const settingsCopyEn = {
       invalidEndpoint: "Enter a valid host, IP address, or full URL.",
       unsupportedScheme: "Only https and approved local-network http endpoints are supported.",
       insecurePublicHttp: "Public sync endpoints must use https.",
+      cleartextNotPermitted: "On Android, the sync server must use https.",
       invalidRegistrationInput: "Use a valid login and a stronger password.",
       registrationFailed: "Unable to create a sync account with these details.",
       invalidCredentials: "Invalid login or password.",
@@ -940,6 +943,8 @@ const settingsCopyDe: SettingsCopy = {
       "Ovumcy Cloud speichert Ihr verschlüsseltes Backup auf unserem gehosteten Dienst. Selbst gehostet behält Sync auf Ihrem eigenen Server.",
     selfHostedHint:
       "Nutzen Sie einen Host, IP:Port oder eine vollständige URL. Öffentliches http wird abgelehnt; localhost und privates Netzwerk-http sind erlaubt.",
+    selfHostedHintAndroid:
+      "Nutzen Sie einen Host, IP:Port oder eine vollständige URL. Unter Android muss der Server https verwenden; ein Host ohne Schema erhält https.",
     endpointLabel: "Server-Endpunkt",
     endpointHint: "Nur für self-hosted Sync erforderlich.",
     endpointPlaceholder: "sync.example.com oder 192.168.1.20:8080",
@@ -1087,6 +1092,7 @@ const settingsCopyDe: SettingsCopy = {
         "Nur https und zugelassene lokale http-Endpunkte werden unterstützt.",
       insecurePublicHttp:
         "Öffentliche Sync-Endpunkte müssen https verwenden.",
+      cleartextNotPermitted: "Unter Android muss der Sync-Server https verwenden.",
       invalidRegistrationInput:
         "Nutzen Sie einen gültigen Login und ein stärkeres Passwort.",
       registrationFailed:
@@ -1644,6 +1650,8 @@ const settingsCopyFr: SettingsCopy = {
       "Ovumcy Cloud stocke votre sauvegarde chiffrée sur notre service hébergé. Auto-hébergé garde le sync sur votre propre serveur.",
     selfHostedHint:
       "Utilisez un hôte, une IP:port ou une URL complète. Le http public est refusé ; http localhost et réseau privé sont autorisés.",
+    selfHostedHintAndroid:
+      "Utilisez un hôte, une IP:port ou une URL complète. Sur Android, le serveur doit utiliser https ; un hôte sans schéma reçoit https.",
     endpointLabel: "Point d'accès du serveur",
     endpointHint: "Nécessaire seulement pour le sync self-hosted.",
     endpointPlaceholder: "sync.example.com ou 192.168.1.20:8080",
@@ -1795,6 +1803,7 @@ const settingsCopyFr: SettingsCopy = {
         "Seuls https et les endpoints http approuvés pour le réseau local sont pris en charge.",
       insecurePublicHttp:
         "Les endpoints publics de sync doivent utiliser https.",
+      cleartextNotPermitted: "Sur Android, le serveur de sync doit utiliser https.",
       invalidRegistrationInput:
         "Utilisez un identifiant valide et un mot de passe plus robuste.",
       registrationFailed:
@@ -2345,6 +2354,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Ovumcy Cloud хранит Вашу зашифрованную копию в нашем облачном сервисе. «Свой сервер» оставляет синхронизацию на Вашем сервере.",
       selfHostedHint:
         "Укажите адрес сервера, IP:порт или полный URL. Публичный http отклоняется; localhost и http в локальной сети разрешены.",
+      selfHostedHintAndroid:
+        "Укажите адрес сервера, IP:порт или полный URL. На Android сервер должен работать по https; адрес без схемы получает https.",
       endpointLabel: "Адрес сервера",
       endpointHint: "Нужен только для синхронизации со своим сервером.",
       endpointPlaceholder: "sync.example.com или 192.168.1.20:8080",
@@ -2485,6 +2496,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         unsupportedScheme:
           "Поддерживаются только https и разрешённые адреса http в локальной сети.",
         insecurePublicHttp: "Публичные серверы синхронизации должны использовать https.",
+        cleartextNotPermitted: "На Android сервер синхронизации должен работать по https.",
         invalidRegistrationInput:
           "Используйте корректное имя для входа и более надёжный пароль.",
         registrationFailed: "Не удалось создать аккаунт синхронизации с этими данными.",
@@ -3008,6 +3020,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Ovumcy Cloud guarda tu copia cifrada en nuestro servicio hospedado. Autoalojado mantiene el sync en tu propio servidor.",
       selfHostedHint:
         "Usa un host, IP:puerto o URL completa. El http público se rechaza; localhost y redes privadas sí se permiten.",
+      selfHostedHintAndroid:
+        "Usa un host, IP:puerto o URL completa. En Android el servidor debe usar https; un host sin esquema usa https.",
       endpointLabel: "Endpoint del servidor",
       endpointHint: "Solo es necesario para sync self-hosted.",
       endpointPlaceholder: "sync.example.com o 192.168.1.20:8080",
@@ -3151,6 +3165,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         unsupportedScheme:
           "Solo se admiten https y endpoints http aprobados para red local.",
         insecurePublicHttp: "Los endpoints públicos de sync deben usar https.",
+        cleartextNotPermitted: "En Android, el servidor de sync debe usar https.",
         invalidRegistrationInput:
           "Usa un login válido y una contraseña más fuerte.",
         registrationFailed:
@@ -3681,6 +3696,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Ovumcy Cloud conserva il tuo backup cifrato nel nostro servizio ospitato. Auto-ospitato mantiene il sync sul tuo server.",
       selfHostedHint:
         "Usa un host, IP:porta o URL completo. L'http pubblico viene rifiutato; localhost e reti private sono consentiti.",
+      selfHostedHintAndroid:
+        "Usa un host, IP:porta o URL completo. Su Android il server deve usare https; un host senza schema usa https.",
       endpointLabel: "Endpoint del server",
       endpointHint: "Necessario solo per il sync self-hosted.",
       endpointPlaceholder: "sync.example.com o 192.168.1.20:8080",
@@ -3824,6 +3841,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         unsupportedScheme:
           "Sono supportati solo https e gli endpoint http approvati per la rete locale.",
         insecurePublicHttp: "Gli endpoint pubblici di sync devono usare https.",
+        cleartextNotPermitted: "Su Android il server di sync deve usare https.",
         invalidRegistrationInput:
           "Usa un login valido e una password più robusta.",
         registrationFailed:
