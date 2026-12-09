@@ -526,6 +526,43 @@ describe("acceptBackupSyncPartnerInviteAsGuest", () => {
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
+
+  it("writes no guest session over a managed session that signed in while the accept was in flight", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock();
+    const initialState = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 3, 5),
+    );
+    const signedInElsewhere: SyncSecretsRecord = {
+      ...createSyncSecretsRecord("Pixel 7", new Date("2026-04-05T08:00:00.000Z")).record,
+      managedAuthSessionToken: "owner-session-1",
+      managedAuthSessionExpiresAt: "2026-04-12T00:00:00.000Z",
+      managedRefreshToken: "owner-refresh-1",
+      managedRefreshTokenExpiresAt: "2026-07-05T00:00:00.000Z",
+    };
+    global.fetch = jest.fn().mockImplementationOnce(async () => {
+      await secretStore.writeSyncSecrets(signedInElsewhere);
+      return new Response(JSON.stringify(GUEST_ACCEPT_RESPONSE), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    const result = await acceptBackupSyncPartnerInviteAsGuest(
+      storage,
+      secretStore,
+      initialState,
+      "invite-token-9-fixture-padding",
+      new Date(2026, 3, 5),
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    await expect(secretStore.readSyncSecrets()).resolves.toEqual(signedInElsewhere);
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
 });
 
 describe("upgradeBackupSyncGuestAccount", () => {

@@ -3,6 +3,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigation } from "expo-router/react-navigation";
 
+import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
 import { getShellCopy } from "../../../i18n/shell-copy";
 import { getPartnerCopy } from "../../../i18n/partner-copy";
 import { appStorage, readHasCompletedOnboarding } from "../../../services/app-bootstrap-service";
@@ -446,8 +447,9 @@ export function useBackupSyncSessionCore({
 
         setState(loadedState);
         // A confirmed managed rotation the user has not acknowledged is shown
-        // again: the server already retired the old phrase.
-        setGeneratedRecoveryPhrase(peekUnacknowledgedManagedRecoveryPhrase() ?? "");
+        // again once the device challenge passes (below): the server already
+        // retired the old phrase, but the reveal stays behind device auth.
+        setGeneratedRecoveryPhrase("");
         setAccountChangeRecoveryPhrase(accountChangePhraseState);
         setGeneratedRecoveryCode("");
         setGeneratedAccountLogin("");
@@ -466,11 +468,34 @@ export function useBackupSyncSessionCore({
         setPartnerErrorMessage(partnerState.errorMessage);
         setDismissedOfferIDs(dismissedIDs);
         setIsLoading(false);
+        if (peekUnacknowledgedManagedRecoveryPhrase() !== null) {
+          void revealPendingManagedPhrase();
+        }
         // Asked only after the screen renders: the dialog is part of it.
         if (partnerState.needsPartnerShareConsent) {
           void askPartnerShareConsentRef.current(loadedState);
         }
         void reloadAfterHandoff(handoff);
+      }
+
+      // A failed or cancelled challenge leaves the phrase unrevealed and still
+      // pending, so the next load asks again.
+      async function revealPendingManagedPhrase() {
+        const challengeResult = await requestSensitiveActionChallenge(
+          selectAccountChangeRecoveryCopy(language).deviceAuthPrompt,
+        );
+        if (!isMounted) {
+          return;
+        }
+        if (!challengeResult.ok) {
+          if (challengeResult.reason === "unavailable") {
+            setErrorState({ code: "deviceAuthUnavailable", scope: "local" });
+          } else if (challengeResult.reason === "failed") {
+            setErrorState({ code: "deviceAuthFailed", scope: "local" });
+          }
+          return;
+        }
+        setGeneratedRecoveryPhrase(peekUnacknowledgedManagedRecoveryPhrase() ?? "");
       }
 
       // Premium follows only the snapshot read after a completed handoff.

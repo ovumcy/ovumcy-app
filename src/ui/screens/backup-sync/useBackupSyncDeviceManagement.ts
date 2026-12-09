@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 
 import { getDeviceCopy } from "../../../i18n/device-copy";
 import { selectRecoveryKeyStepUpCopy } from "../../../i18n/recovery-key-stepup-copy";
+import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { buildSignedOutBackupSyncState } from "../../../services/backup-sync-screen-service";
 import {
   buildBackupSyncDeviceListView,
@@ -35,6 +36,7 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
   const {
     language,
     setAccountStatusMessage,
+    setPendingPartnerInviteToken,
     setState,
     state,
     storage,
@@ -229,6 +231,10 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
       // out, the device section is hidden, so the notice goes to the account
       // banner that stays on screen.
       setDeviceListItems(null);
+      // Like every other sign-out: a buffered invite must not be redeemed
+      // under the next account on this device.
+      clearManagedPartnerInviteToken();
+      setPendingPartnerInviteToken("");
       setState(buildSignedOutBackupSyncState(forState, result.preferences));
       setAccountStatusMessage(deviceCopy.statusRemovedSignedOut);
       return;

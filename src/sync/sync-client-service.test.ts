@@ -1902,6 +1902,110 @@ describe("finalizeSyncSessionAfterTOTP", () => {
   });
 });
 
+describe("persistGuestPartnerSession session fence", () => {
+  const GUEST = {
+    sessionToken: "guest-session-1",
+    sessionExpiresAt: "2026-05-05T08:00:00.000Z",
+  };
+  const NOW_FIXED = new Date("2026-04-05T08:00:00.000Z");
+
+  async function storeWithManagedToken(token: string | null) {
+    const secretStore = createSyncSecretStoreMock(null);
+    await secretStore.writeSyncSecrets({
+      ...createSyncSecretsRecord("Pixel 7", NOW_FIXED).record,
+      managedAuthSessionToken: token,
+    });
+    return secretStore;
+  }
+
+  it("writes nothing when the store holds a session that was not there at the start", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = await storeWithManagedToken("owner-session");
+
+    const result = await persistGuestPartnerSession(
+      storage,
+      secretStore,
+      createDefaultSyncPreferencesRecord(),
+      GUEST,
+      NOW_FIXED,
+      undefined,
+      null,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+      "owner-session",
+    );
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when a different session replaced the one held at the start", async () => {
+    const secretStore = await storeWithManagedToken("second-session");
+
+    const result = await persistGuestPartnerSession(
+      createLocalAppStorageMock(),
+      secretStore,
+      createDefaultSyncPreferencesRecord(),
+      GUEST,
+      NOW_FIXED,
+      undefined,
+      "first-session",
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+      "second-session",
+    );
+  });
+
+  it("writes nothing when the session appears during the billing-cache write", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = await storeWithManagedToken(null);
+    jest.mocked(storage.writeManagedBillingCacheRecord).mockImplementationOnce(async () => {
+      await secretStore.writeSyncSecrets({
+        ...createSyncSecretsRecord("Pixel 7", NOW_FIXED).record,
+        managedAuthSessionToken: "owner-session",
+      });
+    });
+
+    const result = await persistGuestPartnerSession(
+      storage,
+      secretStore,
+      createDefaultSyncPreferencesRecord(),
+      GUEST,
+      NOW_FIXED,
+      undefined,
+      null,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+      "owner-session",
+    );
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("still writes the guest session over the session the accept started with", async () => {
+    const secretStore = await storeWithManagedToken("first-session");
+
+    const result = await persistGuestPartnerSession(
+      createLocalAppStorageMock(),
+      secretStore,
+      createDefaultSyncPreferencesRecord(),
+      GUEST,
+      NOW_FIXED,
+      undefined,
+      "first-session",
+    );
+
+    expect(result.ok).toBe(true);
+    expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+      "guest-session-1",
+    );
+  });
+});
+
 describe("persistGuestPartnerSession", () => {
   it("generates a fresh SyncSecretsRecord on a device with no prior secrets and forces managed/connected preferences", async () => {
     const storage = createLocalAppStorageMock();

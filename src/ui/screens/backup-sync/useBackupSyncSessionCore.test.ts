@@ -876,8 +876,9 @@ describe("useBackupSyncSessionCore", () => {
       expect(result.current.state).toEqual(savedState);
     });
 
-    it("shows an unacknowledged managed phrase again on every load until it is acknowledged", async () => {
-      const peekSpy = jest
+    it("shows an unacknowledged managed phrase again on every load once the device challenge passes", async () => {
+      jest.mocked(requestSensitiveActionChallenge).mockResolvedValue({ ok: true });
+      jest
         .spyOn(managedRecoveryRotationService, "peekUnacknowledgedManagedRecoveryPhrase")
         .mockReturnValue("rotated phrase");
 
@@ -887,7 +888,44 @@ describe("useBackupSyncSessionCore", () => {
 
       const second = await renderLoadedCore();
       expect(second.result.current.generatedRecoveryPhrase).toBe("rotated phrase");
-      expect(peekSpy).toHaveBeenCalledTimes(2);
+      expect(requestSensitiveActionChallenge).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ["cancelled", null],
+      ["failed", "deviceAuthFailed"],
+      ["unavailable", "deviceAuthUnavailable"],
+    ] as const)(
+      "keeps an unacknowledged managed phrase unrevealed and pending when the device challenge is %s",
+      async (reason, errorCode) => {
+        jest
+          .mocked(requestSensitiveActionChallenge)
+          .mockResolvedValue({ ok: false, reason });
+        const acknowledgeSpy = jest.spyOn(
+          managedRecoveryRotationService,
+          "acknowledgeManagedRecoveryPhrase",
+        );
+        jest
+          .spyOn(managedRecoveryRotationService, "peekUnacknowledgedManagedRecoveryPhrase")
+          .mockReturnValue("rotated phrase");
+
+        const { result } = await renderLoadedCore();
+
+        expect(requestSensitiveActionChallenge).toHaveBeenCalledTimes(1);
+        expect(result.current.generatedRecoveryPhrase).toBe("");
+        expect(result.current.errorState?.code ?? null).toBe(errorCode);
+        expect(acknowledgeSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it("asks for no device challenge when no managed phrase is pending", async () => {
+      jest
+        .spyOn(managedRecoveryRotationService, "peekUnacknowledgedManagedRecoveryPhrase")
+        .mockReturnValue(null);
+
+      await renderLoadedCore();
+
+      expect(requestSensitiveActionChallenge).not.toHaveBeenCalled();
     });
 
     it.each(["reveal", "replace"] as const)(

@@ -1045,6 +1045,19 @@ export async function finalizeSyncSessionAfterTOTP(
   };
 }
 
+// True when the store holds a managed session other than the one a guest
+// accept started with. No capture (undefined) means no check.
+function managedSessionAppearedSince(
+  secrets: SyncSecretsRecord | null,
+  tokenAtStart: string | null | undefined,
+): boolean {
+  if (tokenAtStart === undefined) {
+    return false;
+  }
+  const current = secrets?.managedAuthSessionToken ?? null;
+  return current !== null && current !== tokenAtStart;
+}
+
 /**
  * persistGuestPartnerSession persists the session minted by the
  * unauthenticated guest-partner-accept endpoint using the same mechanics as
@@ -1093,6 +1106,11 @@ export async function persistGuestPartnerSession(
   now: Date,
   // Captured by the caller before the accept request went out.
   wipeEpoch: number = readSyncWipeEpoch(),
+  // The managed session token the device held when the accept started (null
+  // for none), also captured before the request. A different token in the
+  // store now belongs to a session that appeared meanwhile, which a guest
+  // accept never replaces. Left undefined, no such check is made.
+  sessionTokenAtStart?: string | null,
 ): Promise<
   | {
       ok: true;
@@ -1102,6 +1120,9 @@ export async function persistGuestPartnerSession(
   | { ok: false; errorCode: "sync_not_prepared" }
 > {
   const existingSecrets = await secretStore.readSyncSecrets();
+  if (managedSessionAppearedSince(existingSecrets, sessionTokenAtStart)) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
   const baseSecrets: SyncSecretsRecord =
     existingSecrets ?? createSyncSecretsRecord("", now).record;
 
@@ -1137,6 +1158,14 @@ export async function persistGuestPartnerSession(
   await storage.writeManagedBillingCacheRecord(
     createDefaultManagedBillingCacheRecord(),
   );
+  // Read again after the awaits above: a sign-in that landed in the meantime
+  // owns the record now, and its session is not this accept's to replace.
+  if (
+    sessionTokenAtStart !== undefined &&
+    managedSessionAppearedSince(await secretStore.readSyncSecrets(), sessionTokenAtStart)
+  ) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
   if (
     !(await writeSyncSecretsUnlessWiped(
       secretStore,

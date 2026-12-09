@@ -4,7 +4,10 @@ import type {
   ManagedCloudAPIErrorCode,
 } from "./managed-cloud-api-client";
 import { callWithManagedSession } from "./managed-session-call";
-import { resetManagedSessionRefreshStateForTests } from "./managed-session-refresh-service";
+import {
+  endManagedSessionRefresh,
+  resetManagedSessionRefreshStateForTests,
+} from "./managed-session-refresh-service";
 import type { SyncSecretsRecord } from "./sync-contract";
 
 const NOW = new Date("2026-07-21T12:00:00.000Z");
@@ -208,6 +211,80 @@ describe("callWithManagedSession", () => {
       callWithManagedSession(createSyncSecretStoreMock(), call),
     ).resolves.toEqual({ ok: false, errorCode: "no_session" });
     expect(call).not.toHaveBeenCalled();
+  });
+
+  describe("a sign-out and a sign-in to another account during the call", () => {
+    const ACCOUNT_B = createSecrets({
+      managedAuthSessionToken: "access-b",
+      managedRefreshToken: "refresh-b",
+    });
+
+    it("fails as the original 401 and never retries with the other account's token", async () => {
+      const secretStore = await storeWith();
+      const { refreshSession, managedClientFactory } = refreshAnswering({
+        ok: true,
+        sessionToken: "access-2",
+      });
+      const call = jest.fn(async (): Promise<CallResult> => {
+        endManagedSessionRefresh();
+        await secretStore.writeSyncSecrets(ACCOUNT_B);
+        return UNAUTHORIZED;
+      });
+
+      await expect(
+        callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory }),
+      ).resolves.toEqual(UNAUTHORIZED);
+      expect(call.mock.calls).toEqual([["access-1"]]);
+      expect(refreshSession).not.toHaveBeenCalled();
+      expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+        "access-b",
+      );
+    });
+
+    it("fails as the original 401 when the account switches while the renewal reads the record", async () => {
+      const secretStore = await storeWith();
+      const { refreshSession, managedClientFactory } = refreshAnswering({
+        ok: true,
+        sessionToken: "access-2",
+      });
+      const realRead = secretStore.readSyncSecrets.bind(secretStore);
+      let switchOnNextRead = false;
+      jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+        if (switchOnNextRead) {
+          switchOnNextRead = false;
+          endManagedSessionRefresh();
+          await secretStore.writeSyncSecrets(ACCOUNT_B);
+        }
+        return realRead();
+      });
+      const call = jest.fn(async (): Promise<CallResult> => {
+        switchOnNextRead = true;
+        return UNAUTHORIZED;
+      });
+
+      await expect(
+        callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory }),
+      ).resolves.toEqual(UNAUTHORIZED);
+      expect(call.mock.calls).toEqual([["access-1"]]);
+      expect(refreshSession).not.toHaveBeenCalled();
+    });
+
+    it("still retries with the renewed token when the session never ended", async () => {
+      const secretStore = await storeWith();
+      const { managedClientFactory } = refreshAnswering({
+        ok: true,
+        sessionToken: "access-2",
+      });
+      const call = jest
+        .fn<Promise<CallResult>, [string]>()
+        .mockResolvedValueOnce(UNAUTHORIZED)
+        .mockResolvedValueOnce({ ok: true, value: "v" });
+
+      await expect(
+        callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory }),
+      ).resolves.toEqual({ ok: true, value: "v" });
+      expect(call.mock.calls).toEqual([["access-1"], ["access-2"]]);
+    });
   });
 
   it("renews a session near expiry before the first call", async () => {

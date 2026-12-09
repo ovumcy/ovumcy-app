@@ -331,11 +331,14 @@ export async function acceptBackupSyncPartnerInviteAsGuest(
     }
   | {
       ok: false;
-      // sync_not_prepared: a local wipe landed while the accept was in flight.
+      // sync_not_prepared: a local wipe landed, or a managed session
+      // appeared, while the accept was in flight.
       errorCode: ManagedCloudAPIErrorCode | "sync_not_prepared";
     }
 > {
   const wipeEpoch = readSyncWipeEpoch();
+  const sessionTokenAtStart =
+    (await secretStore.readSyncSecrets())?.managedAuthSessionToken ?? null;
   const acceptResult = await acceptManagedPartnerInviteAsGuest(inviteToken);
   if (!acceptResult.ok) {
     return acceptResult;
@@ -357,6 +360,7 @@ export async function acceptBackupSyncPartnerInviteAsGuest(
     },
     now,
     wipeEpoch,
+    sessionTokenAtStart,
   );
   if (!persisted.ok) {
     return persisted;
