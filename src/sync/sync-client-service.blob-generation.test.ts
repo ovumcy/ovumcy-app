@@ -53,6 +53,7 @@ function echo(input: PutInput, updatedAt = "2026-03-20T08:10:00.5Z"): SyncBlobRe
 function setup(
   putBlob: jest.Mock,
   getBlob: jest.Mock = jest.fn().mockResolvedValue({ ok: false, errorCode: "blob_not_found" }),
+  capabilityFlags: { atomicRekey?: true; blobCreateIfAbsent?: true } = {},
 ) {
   const storage = createLocalAppStorageMock();
   const secretStore = createSyncSecretStoreMock({
@@ -71,6 +72,7 @@ function setup(
         advancedCloudInsights: false,
         maxDevices: 5,
         maxBlobBytes: 16 << 20,
+        ...capabilityFlags,
       },
     }),
     getBlob,
@@ -117,7 +119,7 @@ describe("runSyncUpload expected_generation", () => {
     expect(putArg(putBlob, 0).expectedGeneration).toBe(777);
   });
 
-  it("sends no expected generation when the server holds no backup", async () => {
+  it("sends no expected generation on an empty account of a server without create-if-absent", async () => {
     const putBlob = jest.fn(async (_token: string, input: PutInput) => ({
       ok: true,
       blob: echo(input),
@@ -127,6 +129,58 @@ describe("runSyncUpload expected_generation", () => {
     await upload(selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null }));
 
     expect(putArg(putBlob, 0)).not.toHaveProperty("expectedGeneration");
+  });
+
+  it("sends expected generation 0 on an empty account when the server creates only if absent", async () => {
+    const putBlob = jest.fn(async (_token: string, input: PutInput) => ({
+      ok: true,
+      blob: echo(input),
+    }));
+    const { upload } = setup(putBlob, undefined, { blobCreateIfAbsent: true });
+
+    const result = await upload(selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null }));
+
+    expect(result.ok).toBe(true);
+    expect(putArg(putBlob, 0).expectedGeneration).toBe(0);
+  });
+
+  it("lets the second of two first writers on an empty account reconcile, not replace", async () => {
+    let stored: SyncBlobRecord | null = null;
+    const putBlob = jest.fn(async (_token: string, input: PutInput) => {
+      if (input.expectedGeneration === 0 && stored !== null) {
+        return { ok: false, errorCode: "stale_generation" };
+      }
+      stored = echo(input);
+      return { ok: true, blob: stored };
+    });
+    // Both devices probe before either writes, so both see no backup.
+    const probes: (() => void)[] = [];
+    const getBlob = jest.fn(async () => {
+      if (probes.length < 2) {
+        await new Promise<void>((resolve) => probes.push(resolve));
+        return { ok: false, errorCode: "blob_not_found" };
+      }
+      return stored ? { ok: true, blob: stored } : { ok: false, errorCode: "blob_not_found" };
+    });
+    const first = setup(putBlob, getBlob, { blobCreateIfAbsent: true });
+    const second = setup(putBlob, getBlob, { blobCreateIfAbsent: true });
+    const neverSynced = selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null });
+
+    const firstUpload = first.upload(neverSynced);
+    const secondUpload = second.upload(neverSynced);
+    while (probes.length < 2) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    probes[0]!();
+    const firstResult = await firstUpload;
+    const firstStored = stored;
+    probes[1]!();
+    const secondResult = await secondUpload;
+
+    expect(firstResult.ok).toBe(true);
+    expect(secondResult).toEqual({ ok: false, errorCode: "remote_backup_changed" });
+    expect(stored).toBe(firstStored);
+    expect(second.storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
   it("sends no expected generation when the stored floor is unreadable", async () => {
@@ -158,6 +212,24 @@ describe("runSyncUpload expected_generation", () => {
     expect(putArg(putBlob, 1)).not.toHaveProperty("expectedGeneration");
     expect(putArg(putBlob, 1).generation).toBe(putArg(putBlob, 0).generation);
   });
+
+  it.each([
+    ["atomic rekey", { atomicRekey: true as const }],
+    ["create-if-absent", { blobCreateIfAbsent: true as const }],
+  ])(
+    "keeps the precondition on invalid_json from a server that offers %s",
+    async (_name, flags) => {
+      const putBlob = jest.fn().mockResolvedValue({ ok: false, errorCode: "invalid_json" });
+      const { storage, upload } = setup(putBlob, undefined, flags);
+
+      const result = await upload();
+
+      expect(result.ok).toBe(false);
+      expect(putBlob).toHaveBeenCalledTimes(1);
+      expect(putArg(putBlob, 0).expectedGeneration).toBe(FLOOR);
+      expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    },
+  );
 
   it("refuses to overwrite a backup another device uploaded", async () => {
     const putBlob = jest.fn().mockResolvedValue({ ok: false, errorCode: "stale_generation" });

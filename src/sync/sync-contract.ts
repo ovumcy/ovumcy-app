@@ -283,6 +283,9 @@ export type SyncCapabilityDocument = {
   maxBlobBytes: number;
   // PUT /sync/rekey is offered; absent on servers that predate it.
   atomicRekey?: boolean;
+  // PUT /sync/blob takes `expected_generation: 0` as "only while no blob is
+  // stored"; servers that predate it refuse 0 with invalid_blob.
+  blobCreateIfAbsent?: boolean;
 };
 
 export type SyncDeviceRecord = {

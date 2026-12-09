@@ -2246,10 +2246,9 @@ export async function runSyncUpload(
           client,
           prepared.secrets.authSessionToken,
           blobInput,
-          remoteBlob === undefined
-            ? (readRollbackFloor(preferences) ?? undefined)
-            : (remoteBlob?.generation ?? undefined),
+          expectedBlobGeneration(remoteBlob, readRollbackFloor(preferences), capabilities),
           preferences.lastSyncedAt,
+          capabilities,
         );
   if (!putBlobResult.ok) {
     const blobErrorCode = putBlobResult.errorCode;
@@ -3054,6 +3053,25 @@ function nextRemoteGeneration(
 
 type BlobPutInput = Parameters<SyncAPIClient["putBlob"]>[1];
 
+// The precondition for a plain blob PUT. Unprobed (undefined): the device's
+// rollback floor. Probed: the stored generation, or, on an empty account, 0 =
+// "only while none is stored" where the server offers it, so a second device
+// racing the first upload gets 409 instead of replacing it. A server without
+// `blobCreateIfAbsent` refuses 0 as invalid_blob, so it gets none.
+function expectedBlobGeneration(
+  remoteBlob: SyncBlobRecord | null | undefined,
+  rollbackFloor: number | null,
+  capabilities: Pick<SyncCapabilityDocument, "blobCreateIfAbsent">,
+): number | undefined {
+  if (remoteBlob === undefined) {
+    return rollbackFloor ?? undefined;
+  }
+  if (remoteBlob !== null) {
+    return remoteBlob.generation;
+  }
+  return capabilities.blobCreateIfAbsent === true ? 0 : undefined;
+}
+
 /**
  * Writes the blob only while the server still stores the generation this
  * device last read or wrote, so another device's newer backup is never
@@ -3066,7 +3084,10 @@ type BlobPutInput = Parameters<SyncAPIClient["putBlob"]>[1];
  * - anything else came from another device: refuse with
  *   `remote_backup_changed`.
  * A server that predates `expected_generation` rejects the unknown field
- * with 400 invalid_json; the write is retried once without it.
+ * with 400 invalid_json; the write is retried once without it, but only when
+ * the capabilities do not show a server that knows the field (`atomicRekey`,
+ * `blobCreateIfAbsent`): there an invalid_json has another cause, and the
+ * retry would drop the precondition.
  */
 async function putBlobComparingGeneration(
   client: SyncAPIClient,
@@ -3074,6 +3095,7 @@ async function putBlobComparingGeneration(
   input: BlobPutInput,
   expectedGeneration: number | undefined,
   lastSyncedAt: string | null,
+  capabilities: Pick<SyncCapabilityDocument, "atomicRekey" | "blobCreateIfAbsent">,
 ): Promise<
   | { ok: true; blob: SyncBlobRecord }
   | SyncAPIFailure
@@ -3086,7 +3108,13 @@ async function putBlobComparingGeneration(
   if (first.ok) {
     return first;
   }
-  if (first.errorCode === "invalid_json" && expectedGeneration !== undefined) {
+  const serverKnowsPrecondition =
+    capabilities.atomicRekey === true || capabilities.blobCreateIfAbsent === true;
+  if (
+    first.errorCode === "invalid_json" &&
+    expectedGeneration !== undefined &&
+    !serverKnowsPrecondition
+  ) {
     const legacy = await client.putBlob(sessionToken, input);
     if (legacy.ok || legacy.errorCode !== "stale_generation") {
       return reconcileAmbiguousPut(client, sessionToken, input, legacy);
