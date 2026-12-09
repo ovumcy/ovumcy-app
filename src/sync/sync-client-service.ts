@@ -3148,7 +3148,14 @@ async function putBlobComparingGeneration(
     if (legacy.ok || legacy.errorCode !== "stale_generation") {
       return reconcileAmbiguousPut(client, sessionToken, input, legacy);
     }
-    return reconcileStalePut(client, sessionToken, input, undefined, lastSyncedAt);
+    return reconcileStalePut(
+      client,
+      sessionToken,
+      input,
+      undefined,
+      lastSyncedAt,
+      capabilities,
+    );
   }
   if (first.errorCode !== "stale_generation") {
     return reconcileAmbiguousPut(client, sessionToken, input, first);
@@ -3159,6 +3166,7 @@ async function putBlobComparingGeneration(
     input,
     expectedGeneration,
     lastSyncedAt,
+    capabilities,
   );
 }
 
@@ -3208,6 +3216,7 @@ async function reconcileStalePut(
   input: BlobPutInput,
   expectedGeneration: number | undefined,
   lastSyncedAt: string | null,
+  capabilities: Pick<SyncCapabilityDocument, "blobCreateIfAbsent">,
 ): Promise<
   | { ok: true; blob: SyncBlobRecord }
   | SyncAPIFailure
@@ -3215,6 +3224,21 @@ async function reconcileStalePut(
 > {
   const stored = await client.getBlob(sessionToken);
   if (!stored.ok) {
+    // The server lost the blob this device's floor names (a purged and
+    // re-created account, a store restored empty): that precondition can
+    // never match again, so write once as a first upload would.
+    if (stored.errorCode === "blob_not_found" && expectedGeneration !== undefined) {
+      const created = await client.putBlob(
+        sessionToken,
+        capabilities.blobCreateIfAbsent === true
+          ? { ...input, expectedGeneration: 0 }
+          : input,
+      );
+      if (created.ok || created.errorCode !== "stale_generation") {
+        return reconcileAmbiguousPut(client, sessionToken, input, created);
+      }
+      return { ok: false, errorCode: "remote_backup_changed" };
+    }
     // The remote state is unknown, not proven to be another device's.
     return stored;
   }
@@ -3542,10 +3566,14 @@ async function syncRecoveryKeyBeforeBlob(
   if (capabilities.atomicRekey === true) {
     // A device that has synced expects its own floor, as a plain blob PUT
     // does, so a blob another device wrote since is refused, not replaced.
+    // A server found holding no blob gets 0, "only while none is stored":
+    // the floor would name a blob it lost and be refused on every attempt.
     return {
       ok: true,
       rekeyExpectedGeneration:
-        upload.remoteBlob === undefined && upload.rollbackFloor !== null
+        upload.remoteBlob === undefined &&
+        upload.rollbackFloor !== null &&
+        remoteBlob !== null
           ? upload.rollbackFloor
           : (remoteBlob?.generation ?? 0),
     };

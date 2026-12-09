@@ -246,6 +246,67 @@ describe("runSyncUpload expected_generation", () => {
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["without create-if-absent, with no precondition", {}, undefined],
+    ["with create-if-absent, only while none is stored", { blobCreateIfAbsent: true as const }, 0],
+  ])(
+    "writes once more, %s, when the server lost the blob the floor names",
+    async (_name, flags, retriedExpectation) => {
+      const putBlob = jest
+        .fn()
+        .mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" })
+        .mockImplementationOnce(async (_token: string, input: PutInput) => ({
+          ok: true,
+          blob: echo(input),
+        }));
+      const { storage, upload } = setup(putBlob, undefined, flags);
+
+      const result = await upload();
+
+      expect(result.ok).toBe(true);
+      expect(putBlob).toHaveBeenCalledTimes(2);
+      expect(putArg(putBlob, 0).expectedGeneration).toBe(FLOOR);
+      expect(putArg(putBlob, 1).expectedGeneration).toBe(retriedExpectation);
+      expect(putArg(putBlob, 1).checksumSHA256).toBe(putArg(putBlob, 0).checksumSHA256);
+      const written = jest.mocked(storage.writeSyncPreferencesRecord).mock.calls[0]![0];
+      expect(written.lastRemoteGeneration).toBe(putArg(putBlob, 1).generation);
+      expect(written.lastRemoteGeneration).toBeGreaterThan(FLOOR);
+    },
+  );
+
+  it("refuses, writing no floor, when another device creates the backup before the re-create", async () => {
+    const putBlob = jest.fn().mockResolvedValue({ ok: false, errorCode: "stale_generation" });
+    const { storage, upload } = setup(putBlob, undefined, { blobCreateIfAbsent: true });
+
+    expect(await upload()).toEqual({ ok: false, errorCode: "remote_backup_changed" });
+    expect(putBlob).toHaveBeenCalledTimes(2);
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("passes a non-stale failure of the re-create through", async () => {
+    const putBlob = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" })
+      .mockResolvedValueOnce({ ok: false, errorCode: "network_failed" });
+    const { storage, upload } = setup(putBlob);
+
+    expect(await upload()).toEqual({ ok: false, errorCode: "network_failed" });
+    expect(putBlob).toHaveBeenCalledTimes(2);
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("does not re-create after an older server's field-less retry finds no blob", async () => {
+    const putBlob = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, errorCode: "invalid_json" })
+      .mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" });
+    const { storage, upload } = setup(putBlob);
+
+    expect(await upload()).toEqual({ ok: false, errorCode: "blob_not_found" });
+    expect(putBlob).toHaveBeenCalledTimes(2);
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
   it("reports the read failure, not another device, when the stored backup cannot be read after a 409", async () => {
     const putBlob = jest.fn().mockResolvedValue({ ok: false, errorCode: "stale_generation" });
     const getBlob = jest.fn().mockResolvedValue({ ok: false, errorCode: "network_failed" });

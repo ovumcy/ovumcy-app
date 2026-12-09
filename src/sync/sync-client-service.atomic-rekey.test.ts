@@ -185,6 +185,23 @@ describe("runSyncUpload with PUT /sync/rekey (self-hosted)", () => {
     expect(result).toEqual({ ok: false, errorCode: "remote_backup_changed" });
   });
 
+  it("expects no stored blob on a synced device whose server lost both package and blob", async () => {
+    const harness = setup({
+      getRecoveryKey: jest
+        .fn()
+        .mockResolvedValue({ ok: false, errorCode: "recovery_package_not_found" }),
+    });
+
+    const result = await harness.upload(selfHosted({ lastRemoteGeneration: 100 }), {
+      stepUp: STEP_UP,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(harness.rekey).toHaveBeenCalledTimes(1);
+    expect(harness.rekey.mock.calls[0][1].expectedGeneration).toBe(0);
+    expect(harness.putBlob).not.toHaveBeenCalled();
+  });
+
   it("uploads an unchanged package's blob with a plain put", async () => {
     const harness = setup({});
     (harness.api.getRecoveryKey as jest.Mock).mockResolvedValue({
