@@ -90,7 +90,7 @@ describe("sync-setup-service", () => {
     expect(await secretStore.readSyncSecrets()).toEqual(result.secrets);
   });
 
-  it("preserves an existing managed cloud session when recreating local sync keys", async () => {
+  it("preserves an existing managed cloud session and its session tag when recreating local sync keys", async () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock();
     await secretStore.writeSyncSecrets({
@@ -114,6 +114,7 @@ describe("sync-setup-service", () => {
       managedAuthSessionExpiresAt: null,
       managedRefreshToken: null,
       managedRefreshTokenExpiresAt: null,
+      managedSessionTag: "session-tag-1",
     });
 
     const result = await prepareSyncSetup(
@@ -136,6 +137,7 @@ describe("sync-setup-service", () => {
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(
       expect.objectContaining({
         managedAuthSessionToken: "managed-session-1",
+        managedSessionTag: "session-tag-1",
       }),
     );
   });
