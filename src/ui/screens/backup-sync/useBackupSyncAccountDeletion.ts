@@ -296,6 +296,15 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
     }
     if (isDeleteOutcomeUnknown(result)) {
       deleteOutcomeUnknownForStateRef.current = forState;
+    } else if (
+      !result.ok &&
+      result.deleteSent === true &&
+      result.errorCode !== "unauthorized"
+    ) {
+      // The server judged this DELETE (a refused password, a rate limit): the
+      // account answered, so a later `unauthorized` is a session, not a gone
+      // account.
+      deleteOutcomeUnknownForStateRef.current = null;
     }
     if (
       !result.ok &&
