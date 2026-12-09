@@ -98,6 +98,7 @@ import {
 export type { LocalAppDatabase } from "./sqlite-schema-migrations";
 
 const DATABASE_NAME = "ovumcy-local.db";
+const SECURE_DELETE_PRAGMA = "PRAGMA secure_delete = ON;";
 
 type BootstrapStateRow = {
   has_completed_onboarding: number;
@@ -1187,6 +1188,13 @@ async function hydrateLocalAppDatabase(
   };
 
   try {
+    // Before any statement that can delete: freed pages are overwritten with
+    // zeros, so the restore wipe (which keeps the local-data key) and every
+    // other delete leave no ciphertext the kept key could still open. The
+    // setting is per connection, so every (re)open sets it again.
+    await withStorageOperationLabel("sqlite/hydrate/secureDelete", () =>
+      database.execAsync(SECURE_DELETE_PRAGMA),
+    );
     await withStorageOperationLabel("sqlite/hydrate/schema", () =>
       ensureLocalAppSchema(database),
     );
