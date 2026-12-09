@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 
 import { getShellCopy } from "../../../i18n/shell-copy";
@@ -155,6 +155,7 @@ export function useSettingsScreenController({
   const [effectiveNow] = useState(() => now ?? new Date());
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
+  const exportInFlight = useRef(false);
   // Screen state only: the opt-in starts off on every visit.
   const [includeCycleSummaries, setIncludeCycleSummaries] = useState(false);
   const [isSavingReminders, setIsSavingReminders] = useState(false);
@@ -482,6 +483,7 @@ export function useSettingsScreenController({
   const exportActionContext = {
     effectiveNow,
     exportDeliveryClient,
+    exportInFlight,
     exportServiceDependencies,
     resetExportMessages,
     setExportErrorMessage,
