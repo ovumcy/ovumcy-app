@@ -946,3 +946,90 @@ describe("a wipe during the signed-in preferences write's stored read", () => {
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 });
+
+describe("sync upload superseded by a local wipe before its network writes", () => {
+  async function setupUpload() {
+    const preferences = selfHosted({ lastRemoteGeneration: 100 });
+    const storage = storageFor(preferences);
+    const secretStore = createSyncSecretStoreMock(preparedSecrets());
+    const secrets = await secretStore.readSyncSecrets();
+    const api = {
+      getCapabilities: jest.fn().mockResolvedValue({ ok: true, capabilities: CAPABILITIES }),
+      getRecoveryKey: jest.fn().mockResolvedValue({ ok: true, recoveryKey: secrets!.wrappedKey }),
+      getBlob: jest.fn(),
+      putRecoveryKey: jest.fn(),
+      rekey: jest.fn(),
+      putBlob: jest.fn(),
+    };
+    const upload = () =>
+      runSyncUpload(
+        storage,
+        secretStore,
+        preferences,
+        NOW,
+        () => api as unknown as SyncAPIClient,
+        jest.fn(),
+      );
+    return { storage, secretStore, api, upload };
+  }
+
+  function expectNoNetworkWrite(
+    result: Awaited<ReturnType<typeof runSyncUpload>>,
+    api: Awaited<ReturnType<typeof setupUpload>>["api"],
+    storage: Awaited<ReturnType<typeof setupUpload>>["storage"],
+  ) {
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(api.putBlob).not.toHaveBeenCalled();
+    expect(api.rekey).not.toHaveBeenCalled();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  }
+
+  it("puts no blob when a wipe lands while the sync context is read", async () => {
+    const { storage, secretStore, api, upload } = await setupUpload();
+    const readSecrets = secretStore.readSyncSecrets.bind(secretStore);
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementationOnce(async () => {
+      advanceSyncWipeEpoch();
+      return readSecrets();
+    });
+
+    expectNoNetworkWrite(await upload(), api, storage);
+    expect(api.putRecoveryKey).not.toHaveBeenCalled();
+  });
+
+  it("puts no blob when a wipe lands during the snapshot read", async () => {
+    const { storage, api, upload } = await setupUpload();
+    const readDayLogSummary = jest.mocked(storage.readDayLogSummary).getMockImplementation();
+    jest.mocked(storage.readDayLogSummary).mockImplementationOnce(async () => {
+      advanceSyncWipeEpoch();
+      return readDayLogSummary!();
+    });
+
+    expectNoNetworkWrite(await upload(), api, storage);
+    expect(api.getCapabilities).not.toHaveBeenCalled();
+    expect(api.putRecoveryKey).not.toHaveBeenCalled();
+  });
+
+  it("writes neither the key package nor the blob when a wipe lands during the capabilities read", async () => {
+    const { storage, api, upload } = await setupUpload();
+    api.getCapabilities.mockImplementationOnce(async () => {
+      advanceSyncWipeEpoch();
+      return { ok: true, capabilities: CAPABILITIES };
+    });
+
+    expectNoNetworkWrite(await upload(), api, storage);
+    expect(api.getRecoveryKey).not.toHaveBeenCalled();
+    expect(api.putRecoveryKey).not.toHaveBeenCalled();
+  });
+
+  it("puts no blob when a wipe lands during the key package sync", async () => {
+    const { storage, api, upload } = await setupUpload();
+    const recoveryKey = await api.getRecoveryKey();
+    api.getRecoveryKey.mockImplementationOnce(async () => {
+      advanceSyncWipeEpoch();
+      return recoveryKey;
+    });
+
+    expectNoNetworkWrite(await upload(), api, storage);
+    expect(api.getRecoveryKey).toHaveBeenCalled();
+  });
+});
