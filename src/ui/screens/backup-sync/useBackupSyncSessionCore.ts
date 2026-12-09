@@ -304,6 +304,7 @@ export function useBackupSyncSessionCore({
         { liveOnly: true },
       );
 
+      const listingStartedAt = new Date();
       const partnerResult = await loadManagedPartnerAccess(
         syncSecretStore,
         loadedState.syncPreferences.mode,
@@ -328,6 +329,7 @@ export function useBackupSyncSessionCore({
           partnerResult.value,
           effectiveNow,
           clearEpoch,
+          listingStartedAt,
         );
       } catch (error) {
         // Cleared (disconnect, local reset) while the listing was in flight:
