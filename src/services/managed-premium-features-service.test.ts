@@ -21,6 +21,7 @@ import {
   loadManagedBillingSnapshotWithSource,
   loadManagedPremiumFeatures,
   loadManagedPremiumFeaturesForCurrentSession,
+  persistManagedBillingSnapshotCache,
   type EntitlementTokenGate,
 } from "./managed-premium-features-service";
 
@@ -1367,6 +1368,31 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
     const writes = jest.mocked(storage.writeManagedBillingCacheRecord).mock.calls;
     expect(writes).toHaveLength(1);
     expect(writes[0]?.[0].snapshot?.sessionTag).toBe("session-tag-b");
+  });
+
+  it("writes nothing when the session tag moved after the load's final session check", async () => {
+    const secretStore = createSyncSecretStoreMock({
+      ...MANAGED_SECRETS,
+      managedSessionTag: "session-tag-b",
+    });
+    const storage = createLocalAppStorageMock();
+
+    await persistManagedBillingSnapshotCache(
+      storage,
+      secretStore,
+      {
+        hasActivePlan: true,
+        activeSubscription: null,
+        premiumFeatures: { ...FULL_FALSE_FEATURES, doctorPDF: true },
+        offers: [],
+        storeAccountRef: null,
+      },
+      CACHE_NOW,
+      "session-tag-1",
+    );
+
+    expect(storage.readManagedBillingCacheRecord).not.toHaveBeenCalled();
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
   });
 
   it("keeps an offer dismissal that lands while the session tag is read", async () => {
