@@ -379,17 +379,21 @@ function extractAppManagedRoutes(text) {
   return routes;
 }
 
-/** The set of routes the managed server registers in its mux (method + path). */
+/**
+ * The routes managed serves on its public listener (method + path). Only
+ * `s.public(...)` counts: `s.operator(...)` routes live on the operator
+ * listener, so an app call to one is a 404 in production.
+ */
 function extractManagedServerRoutes(text) {
   const routes = new Set();
   for (const match of text.matchAll(
-    /HandleFunc\(\s*"(GET|POST|PUT|DELETE)\s+([^"]+)"/g,
+    /\bs\.public\(\s*"(GET|POST|PUT|DELETE)\s+([^"]+)"/g,
   )) {
     routes.add(`${match[1]} ${normalizeRoutePath(match[2])}`);
   }
   if (routes.size === 0) {
     throw new Error(
-      'no s.mux.HandleFunc("METHOD /path", ...) registrations found in server.go',
+      'no s.public("METHOD /path", ...) registrations found in server.go',
     );
   }
   return routes;
@@ -751,7 +755,7 @@ const CONTRACTS = [
       const inSync = missing.length === 0;
       const lines = [
         `    app client:  ${locate(appRef, app.text, /request(?:AuthResult|JSON|NoPayload)/)} calls ${appRoutes.size} managed route(s)`,
-        `    managed mux: ${locate(managedRef, managed.text, /HandleFunc\(/)} registers ${managedRoutes.size} route(s)`,
+        `    managed public: ${locate(managedRef, managed.text, /\bs\.public\(/)} registers ${managedRoutes.size} route(s)`,
       ];
       if (inSync) {
         lines.push(`    all client routes are served: ${sortedList(appRoutes).join(", ")}`);
