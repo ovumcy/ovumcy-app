@@ -74,13 +74,22 @@ export async function callWithManagedSession<R extends ManagedCallResult>(
   );
   if (renewed.ok) {
     // Checked again after the renewal, which may have read another account's
-    // record. A failed renewal is left alone: its own clear moves the epoch.
+    // record.
     if (readManagedSessionEpoch() !== epoch) {
       return first;
     }
     return call(renewed.sessionToken);
   }
   if (renewed.errorCode === "refresh_unavailable") {
+    return first;
+  }
+  // The renewal also reports an expiry when the session ended under it
+  // without its own clear. If another session is stored by now, that one is
+  // live, and callers answer session_expired by clearing whatever is stored.
+  if (
+    readManagedSessionEpoch() !== epoch &&
+    (await secretStore.readSyncSecrets())?.managedAuthSessionToken
+  ) {
     return first;
   }
   return { ok: false, errorCode: renewed.errorCode };

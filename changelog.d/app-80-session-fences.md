@@ -6,8 +6,7 @@
 - **A partner invite accepted as a guest no longer overwrites a session you signed in to meanwhile.**
 - **A recovery phrase you have not yet confirmed is shown again only after you unlock the device.**
   Opening Backup & Sync used to reveal it straight away.
-- **Removing this device from the device list now clears a pending partner invite**, like every other
-  sign-out.
+- **Removing this device from the device list now clears a pending partner invite** when that signs this device out.
 
 ### Fixed
 
