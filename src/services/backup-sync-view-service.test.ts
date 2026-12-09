@@ -929,6 +929,29 @@ describe("backup sync view service", () => {
       }
     });
 
+    // APP-104: a missing device lock must name the action it blocked, not
+    // "recreating local sync keys" for every gated action.
+    it("names the blocked action when device security is unavailable", () => {
+      for (const locale of ["en", "de", "fr", "ru", "es", "it", "da"] as const) {
+        const viewData = buildSettingsViewData(new Date(2026, 2, 22), locale).account;
+        const errors = viewData.errors;
+        const perAction = [
+          ["deviceAuthUnavailableRestore", "sync", "syncMessage", errors.deviceAuthUnavailableRestore],
+          ["deviceAuthUnavailableDisconnect", "sync", "syncMessage", errors.deviceAuthUnavailableDisconnect],
+          ["deviceAuthUnavailableDeleteAccount", "delete_account", "deleteAccountMessage", errors.deviceAuthUnavailableDeleteAccount],
+          ["deviceAuthUnavailableRecreateKeys", "local", "localMessage", errors.deviceAuthUnavailableRecreateKeys],
+          ["deviceAuthUnavailable", "local", "localMessage", errors.deviceAuthUnavailable],
+        ] as const;
+
+        for (const [code, scope, field, message] of perAction) {
+          expect(resolveBackupSyncErrorPresentation(code, scope, viewData)[field]).toBe(message);
+        }
+        const messages = perAction.map(([, , , message]) => message);
+        expect(new Set(messages).size).toBe(messages.length);
+        expect(messages.every((message) => message.length > 0)).toBe(true);
+      }
+    });
+
     it("falls back to the generic delete-account failure message for any other code", () => {
       const viewData = buildSettingsViewData(new Date(2026, 2, 22), "en");
 

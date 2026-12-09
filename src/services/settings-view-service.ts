@@ -403,6 +403,10 @@ export type SettingsViewData = {
       recoveryExportUnavailable: string;
       recoveryExportFailed: string;
       deviceAuthUnavailable: string;
+      deviceAuthUnavailableRecreateKeys: string;
+      deviceAuthUnavailableRestore: string;
+      deviceAuthUnavailableDisconnect: string;
+      deviceAuthUnavailableDeleteAccount: string;
       deviceAuthFailed: string;
       saveFailed: string;
       syncFailed: string;
@@ -1039,6 +1043,14 @@ export function buildSettingsViewData(
           settingsCopy.account.errors.recoveryExportUnavailable,
         recoveryExportFailed: settingsCopy.account.errors.recoveryExportFailed,
         deviceAuthUnavailable: settingsCopy.account.errors.deviceAuthUnavailable,
+        deviceAuthUnavailableRecreateKeys:
+          settingsCopy.account.errors.deviceAuthUnavailableRecreateKeys,
+        deviceAuthUnavailableRestore:
+          settingsCopy.account.errors.deviceAuthUnavailableRestore,
+        deviceAuthUnavailableDisconnect:
+          settingsCopy.account.errors.deviceAuthUnavailableDisconnect,
+        deviceAuthUnavailableDeleteAccount:
+          settingsCopy.account.errors.deviceAuthUnavailableDeleteAccount,
         deviceAuthFailed: settingsCopy.account.errors.deviceAuthFailed,
         saveFailed: settingsCopy.account.errors.saveFailed,
         syncFailed: settingsCopy.account.errors.syncFailed,

@@ -617,6 +617,14 @@ export function resolveBackupSyncErrorMessage(
     case "deviceAuthUnavailable":
     case "device_auth_unavailable":
       return viewData.errors.deviceAuthUnavailable;
+    case "deviceAuthUnavailableRecreateKeys":
+      return viewData.errors.deviceAuthUnavailableRecreateKeys;
+    case "deviceAuthUnavailableRestore":
+      return viewData.errors.deviceAuthUnavailableRestore;
+    case "deviceAuthUnavailableDisconnect":
+      return viewData.errors.deviceAuthUnavailableDisconnect;
+    case "deviceAuthUnavailableDeleteAccount":
+      return viewData.errors.deviceAuthUnavailableDeleteAccount;
     case "deviceAuthFailed":
     case "device_auth_failed":
       return viewData.errors.deviceAuthFailed;
@@ -659,6 +667,7 @@ const DELETE_ACCOUNT_PASS_THROUGH_CODES: ReadonlySet<string> = new Set([
   "sync_purge_unavailable",
   "server_erased_local_incomplete",
   "deviceAuthUnavailable",
+  "deviceAuthUnavailableDeleteAccount",
   "deviceAuthFailed",
 ]);
 

@@ -452,7 +452,15 @@ const settingsCopyEn = {
       recoveryExportFailed:
         "The recovery phrase could not be exported right now. Please try again.",
       deviceAuthUnavailable:
+        "Set up a device passcode or biometrics on this device to continue.",
+      deviceAuthUnavailableRecreateKeys:
         "Set up a device passcode or biometrics before recreating local sync keys.",
+      deviceAuthUnavailableRestore:
+        "Set up a device passcode or biometrics before restoring data from the sync server.",
+      deviceAuthUnavailableDisconnect:
+        "Set up a device passcode or biometrics before disconnecting this device from the sync server.",
+      deviceAuthUnavailableDeleteAccount:
+        "Set up a device passcode or biometrics before deleting your account.",
       deviceAuthFailed:
         "Unable to confirm device security right now. Please try again.",
       saveFailed: "Unable to prepare encrypted sync right now. Please try again.",
@@ -1136,7 +1144,15 @@ const settingsCopyDe: SettingsCopy = {
       recoveryExportFailed:
         "Die Wiederherstellungsphrase konnte gerade nicht exportiert werden. Bitte versuchen Sie es erneut.",
       deviceAuthUnavailable:
+        "Richten Sie auf diesem Gerät zuerst einen Code oder Biometrie ein, um fortzufahren.",
+      deviceAuthUnavailableRecreateKeys:
         "Richten Sie auf diesem Gerät zuerst einen Code oder Biometrie ein, bevor Sie lokale Sync-Schlüssel neu erstellen.",
+      deviceAuthUnavailableRestore:
+        "Richten Sie auf diesem Gerät zuerst einen Code oder Biometrie ein, bevor Sie Daten vom Sync-Server wiederherstellen.",
+      deviceAuthUnavailableDisconnect:
+        "Richten Sie auf diesem Gerät zuerst einen Code oder Biometrie ein, bevor Sie dieses Gerät vom Sync-Server trennen.",
+      deviceAuthUnavailableDeleteAccount:
+        "Richten Sie auf diesem Gerät zuerst einen Code oder Biometrie ein, bevor Sie Ihr Konto löschen.",
       deviceAuthFailed:
         "Der Geräteschutz konnte gerade nicht bestätigt werden. Bitte versuchen Sie es erneut.",
       saveFailed:
@@ -1849,7 +1865,15 @@ const settingsCopyFr: SettingsCopy = {
       recoveryExportFailed:
         "La phrase de récupération n'a pas pu être exportée pour le moment. Réessayez.",
       deviceAuthUnavailable:
+        "Configurez un code ou la biométrie sur cet appareil pour continuer.",
+      deviceAuthUnavailableRecreateKeys:
         "Configurez un code ou la biométrie sur cet appareil avant de recréer les clés locales de sync.",
+      deviceAuthUnavailableRestore:
+        "Configurez un code ou la biométrie sur cet appareil avant de restaurer des données depuis le serveur de sync.",
+      deviceAuthUnavailableDisconnect:
+        "Configurez un code ou la biométrie sur cet appareil avant de le déconnecter du serveur de sync.",
+      deviceAuthUnavailableDeleteAccount:
+        "Configurez un code ou la biométrie sur cet appareil avant de supprimer votre compte.",
       deviceAuthFailed:
         "Impossible de confirmer la sécurité de l'appareil pour le moment. Réessayez.",
       saveFailed:
@@ -2535,7 +2559,15 @@ const settingsCopyDa: SettingsCopy = {
       recoveryExportFailed:
         "Gendannelsesfrasen kunne ikke eksporteres lige nu. Prøv igen.",
       deviceAuthUnavailable:
+        "Opsæt en adgangskode eller biometri på enheden for at fortsætte.",
+      deviceAuthUnavailableRecreateKeys:
         "Opsæt en adgangskode eller biometri på enheden, før du genopretter lokale synkroniseringsnøgler.",
+      deviceAuthUnavailableRestore:
+        "Opsæt en adgangskode eller biometri på enheden, før du gendanner data fra synkroniseringsserveren.",
+      deviceAuthUnavailableDisconnect:
+        "Opsæt en adgangskode eller biometri på enheden, før du afbryder den fra synkroniseringsserveren.",
+      deviceAuthUnavailableDeleteAccount:
+        "Opsæt en adgangskode eller biometri på enheden, før du sletter din konto.",
       deviceAuthFailed:
         "Enhedssikkerheden kunne ikke bekræftes lige nu. Prøv igen.",
       saveFailed:
@@ -3211,7 +3243,15 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         recoveryExportFailed:
           "Сейчас не удалось экспортировать фразу восстановления. Попробуйте ещё раз.",
         deviceAuthUnavailable:
+          "Чтобы продолжить, настройте блокировку экрана или биометрию на устройстве.",
+        deviceAuthUnavailableRecreateKeys:
           "Перед пересозданием локальных ключей синхронизации настройте блокировку экрана или биометрию на устройстве.",
+        deviceAuthUnavailableRestore:
+          "Перед восстановлением данных с сервера синхронизации настройте блокировку экрана или биометрию на устройстве.",
+        deviceAuthUnavailableDisconnect:
+          "Перед отключением устройства от сервера синхронизации настройте блокировку экрана или биометрию на устройстве.",
+        deviceAuthUnavailableDeleteAccount:
+          "Перед удалением аккаунта настройте блокировку экрана или биометрию на устройстве.",
         deviceAuthFailed:
           "Сейчас не удалось подтвердить защиту устройства. Попробуйте ещё раз.",
         saveFailed:
@@ -3886,7 +3926,15 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         recoveryExportFailed:
           "No se pudo exportar la frase de recuperación ahora mismo. Inténtalo de nuevo.",
         deviceAuthUnavailable:
+          "Configura un código o biometría en este dispositivo para continuar.",
+        deviceAuthUnavailableRecreateKeys:
           "Configura un código o biometría en este dispositivo antes de recrear las claves locales de sync.",
+        deviceAuthUnavailableRestore:
+          "Configura un código o biometría en este dispositivo antes de restaurar datos desde el servidor de sync.",
+        deviceAuthUnavailableDisconnect:
+          "Configura un código o biometría en este dispositivo antes de desconectarlo del servidor de sync.",
+        deviceAuthUnavailableDeleteAccount:
+          "Configura un código o biometría en este dispositivo antes de eliminar tu cuenta.",
         deviceAuthFailed:
           "No se pudo confirmar la seguridad del dispositivo ahora mismo. Inténtalo de nuevo.",
         saveFailed:
@@ -4564,7 +4612,15 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         recoveryExportFailed:
           "Impossibile esportare la frase di recupero in questo momento. Riprova.",
         deviceAuthUnavailable:
+          "Imposta un codice o la biometria su questo dispositivo per continuare.",
+        deviceAuthUnavailableRecreateKeys:
           "Imposta un codice o la biometria su questo dispositivo prima di ricreare le chiavi locali di sync.",
+        deviceAuthUnavailableRestore:
+          "Imposta un codice o la biometria su questo dispositivo prima di ripristinare i dati dal server di sync.",
+        deviceAuthUnavailableDisconnect:
+          "Imposta un codice o la biometria su questo dispositivo prima di disconnetterlo dal server di sync.",
+        deviceAuthUnavailableDeleteAccount:
+          "Imposta un codice o la biometria su questo dispositivo prima di eliminare il tuo account.",
         deviceAuthFailed:
           "Impossibile confermare la sicurezza del dispositivo in questo momento. Riprova.",
         saveFailed:

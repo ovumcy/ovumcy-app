@@ -79,9 +79,12 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
     [language],
   );
 
-  function reportDeviceAuthFailure(reason: string) {
+  function reportDeviceAuthFailure(
+    reason: string,
+    unavailableCode = "deviceAuthUnavailable",
+  ) {
     if (reason === "unavailable") {
-      setErrorState({ code: "deviceAuthUnavailable", scope: "local" });
+      setErrorState({ code: unavailableCode, scope: "local" });
     } else if (reason === "failed") {
       setErrorState({ code: "deviceAuthFailed", scope: "local" });
     }
@@ -146,7 +149,10 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
           : viewData.account.regenerateDeviceAuthPrompt,
       );
       if (!challengeResult.ok) {
-        reportDeviceAuthFailure(challengeResult.reason);
+        reportDeviceAuthFailure(
+          challengeResult.reason,
+          rotates ? "deviceAuthUnavailable" : "deviceAuthUnavailableRecreateKeys",
+        );
         return;
       }
     }
