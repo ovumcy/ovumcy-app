@@ -9,6 +9,7 @@ import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type SyncSecretsRecord,
 } from "./sync-contract";
+import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 export type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
 
@@ -94,13 +95,23 @@ export function endManagedSessionRefresh(): void {
 // sign-out's own bookkeeping. The epoch moves before any await, so nothing
 // lands between the caller's record check and its write; a failed token clear
 // is left to the next one (the cached token can only narrow and is bound to
-// this account).
+// this account). A wipe since `wipeEpoch` owns the record: the clear writes
+// nothing, or the key it keeps would outlive the wipe.
 async function clearExpiredManagedSession(
   secretStore: SyncSecretStore,
   secrets: SyncSecretsRecord,
+  wipeEpoch: number,
 ): Promise<void> {
   endManagedSessionRefresh();
-  await secretStore.writeSyncSecrets(clearManagedSessionFromSecrets(secrets));
+  if (
+    !(await writeSyncSecretsUnlessWiped(
+      secretStore,
+      clearManagedSessionFromSecrets(secrets),
+      wipeEpoch,
+    ))
+  ) {
+    return;
+  }
   await entitlementTokenStore.clearEntitlementToken().catch(() => undefined);
 }
 
@@ -286,6 +297,7 @@ async function runRefreshFlight(
   managedClientFactory: ManagedCloudAPIClientFactory,
 ): Promise<RefreshFlightOutcome> {
   const epoch = sessionEpoch;
+  const wipeEpoch = readSyncWipeEpoch();
   const secrets = await secretStore.readSyncSecrets();
   const sessionToken = secrets?.managedAuthSessionToken;
   if (!secrets || !sessionToken) {
@@ -303,7 +315,7 @@ async function runRefreshFlight(
       return { kind: "session", sessionToken, refreshed: false };
     }
     if (epoch === sessionEpoch) {
-      await clearExpiredManagedSession(secretStore, secrets);
+      await clearExpiredManagedSession(secretStore, secrets, wipeEpoch);
     }
     return { kind: "expired" };
   }
@@ -318,7 +330,7 @@ async function runRefreshFlight(
   return exchangeRefreshToken(
     secretStore,
     { refreshToken, currentSessionToken: sessionToken },
-    epoch,
+    { session: epoch, wipe: wipeEpoch },
     managedClientFactory,
   );
 }
@@ -326,9 +338,10 @@ async function runRefreshFlight(
 async function exchangeRefreshToken(
   secretStore: SyncSecretStore,
   tokens: { refreshToken: string; currentSessionToken: string },
-  epoch: number,
+  epochs: { session: number; wipe: number },
   managedClientFactory: ManagedCloudAPIClientFactory,
 ): Promise<RefreshFlightOutcome> {
+  const epoch = epochs.session;
   const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
   const result = await client.refreshSession(tokens.refreshToken);
 
@@ -347,9 +360,15 @@ async function exchangeRefreshToken(
     if (!fresh) {
       return { kind: "expired" };
     }
-    await secretStore.writeSyncSecrets(
-      applyManagedAuthResultToSecrets(fresh, result.auth),
-    );
+    if (
+      !(await writeSyncSecretsUnlessWiped(
+        secretStore,
+        applyManagedAuthResultToSecrets(fresh, result.auth),
+        epochs.wipe,
+      ))
+    ) {
+      return { kind: "expired" };
+    }
     return { kind: "session", sessionToken: result.auth.sessionToken, refreshed: true };
   }
 
@@ -362,7 +381,7 @@ async function exchangeRefreshToken(
       epoch,
     );
     if (fresh) {
-      await clearExpiredManagedSession(secretStore, fresh);
+      await clearExpiredManagedSession(secretStore, fresh, epochs.wipe);
     }
     return { kind: "expired" };
   }

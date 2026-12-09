@@ -12,6 +12,7 @@ import {
 } from "./managed-session-refresh-service";
 import type { SyncSecretsRecord } from "./sync-contract";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
+import { runSyncWipe } from "./sync-wipe-epoch";
 
 jest.mock("./app-wipe-scope-secret-stores", () => ({
   entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
@@ -942,5 +943,42 @@ describe("refresh flights that see a different record than their caller", () => 
 
     expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe("access-2");
     await pending;
+  });
+});
+
+describe("a refresh that starts while a local wipe runs", () => {
+  beforeEach(() => {
+    resetManagedSessionRefreshStateForTests();
+  });
+
+  it("writes no renewed session after the wipe's secret clear", async () => {
+    const secretStore = createSyncSecretStoreMock();
+    const preWipe = createSecrets({ managedAuthSessionExpiresAt: "2026-07-21T12:01:00.000Z" });
+    await secretStore.writeSyncSecrets(preWipe);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const okResult = okRefresh("access-2", "refresh-2");
+    const factory = createRefreshingClient(
+      jest.fn(async () => {
+        await gate;
+        return okResult();
+      }) as never,
+    );
+
+    const result = await runSyncWipe(async () => {
+      endManagedSessionRefresh();
+      const pending = ensureFreshManagedSession(secretStore, NOW, factory);
+      await new Promise((resolve) => setImmediate(resolve));
+      await secretStore.clearSyncSecrets();
+      // The refresh's re-read started before the wipe's sync-secret clear.
+      jest.spyOn(secretStore, "readSyncSecrets").mockResolvedValueOnce(preWipe);
+      release();
+      return pending;
+    });
+
+    expect(result.ok).toBe(false);
+    await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
   });
 });
