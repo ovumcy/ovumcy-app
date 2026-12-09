@@ -5,10 +5,13 @@ import {
   clearManagedSessionFromSecrets,
   endManagedSessionRefresh,
   ensureFreshManagedSession,
+  keepManagedSessionOf,
+  managedSessionTagOf,
   readManagedSessionEpoch,
   renewRejectedManagedSession,
   settleInFlightManagedRefresh,
   resetManagedSessionRefreshStateForTests,
+  withNewManagedSessionTag,
 } from "./managed-session-refresh-service";
 import type { SyncSecretsRecord } from "./sync-contract";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
@@ -147,6 +150,46 @@ describe("ensureFreshManagedSession", () => {
     expect(stored?.managedAuthSessionToken).toBe("access-2");
     expect(stored?.managedRefreshToken).toBe("refresh-2");
     expect(stored?.masterKeyHex).toBe("aa");
+  });
+
+  it("keeps the session tag when a refresh rotates the tokens", async () => {
+    const secretStore = createSyncSecretStoreMock();
+    await secretStore.writeSyncSecrets(
+      createSecrets({
+        managedAuthSessionExpiresAt: "2026-07-21T12:01:00.000Z",
+        managedSessionTag: "session-tag-1",
+      }),
+    );
+
+    const result = await ensureFreshManagedSession(
+      secretStore,
+      NOW,
+      createRefreshingClient(okRefresh("access-2", "refresh-2") as never),
+    );
+
+    expect(result).toEqual({ ok: true, sessionToken: "access-2", refreshed: true });
+    const stored = await secretStore.readSyncSecrets();
+    expect(stored?.managedAuthSessionToken).toBe("access-2");
+    expect(stored?.managedSessionTag).toBe("session-tag-1");
+  });
+
+  it("carries the session tag of the record it keeps the session of", () => {
+    const stale = createSecrets({ managedAuthSessionToken: "access-0" });
+    const current = createSecrets({ managedSessionTag: "session-tag-1" });
+
+    expect(keepManagedSessionOf(stale, current).managedSessionTag).toBe("session-tag-1");
+    expect(managedSessionTagOf(current)).toEqual({ managedSessionTag: "session-tag-1" });
+    expect(managedSessionTagOf(createSecrets())).toEqual({});
+    expect(managedSessionTagOf(null)).toEqual({});
+  });
+
+  it("mints a different tag for every new session", () => {
+    const first = withNewManagedSessionTag(createSecrets()).managedSessionTag;
+    const second = withNewManagedSessionTag(createSecrets()).managedSessionTag;
+
+    expect(first).toMatch(/^[0-9a-f]{32}$/);
+    expect(second).toMatch(/^[0-9a-f]{32}$/);
+    expect(first).not.toBe(second);
   });
 
   it("shares one exchange between concurrent callers", async () => {

@@ -57,6 +57,7 @@ const MANAGED_SECRETS: SyncSecretsRecord = {
   managedAuthSessionExpiresAt: null,
   managedRefreshToken: null,
   managedRefreshTokenExpiresAt: null,
+  managedSessionTag: "session-tag-1",
 };
 
 const originalFetch = global.fetch;
@@ -540,6 +541,7 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
           reminders: true,
         },
         fetchedAt,
+        sessionTag: "session-tag-1",
       },
       dismissedOfferIDs: ["offer-1"],
     };
@@ -574,6 +576,7 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
         hasActivePlan: true,
         premiumFeatures: { ...FULL_FALSE_FEATURES, doctorPDF: true },
         fetchedAt: CACHE_NOW.toISOString(),
+        sessionTag: "session-tag-1",
       },
       dismissedOfferIDs: [],
     });
@@ -760,6 +763,7 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
             reminders: true,
           },
           fetchedAt: FRESH_FETCHED_AT,
+          sessionTag: "session-tag-1",
         },
         dismissedOfferIDs: [],
       }),
@@ -1186,6 +1190,159 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
     await expect(
       loadManagedBillingSnapshot(storage, secretStore, "managed", undefined, CACHE_NOW),
     ).resolves.toBeNull();
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
+
+  // A billing cache kept in memory, round-tripped through the normalizer as the
+  // encrypted table does.
+  function statefulCacheStorage(
+    onSnapshotWrite: () => Promise<void> = async () => {},
+  ) {
+    let stored: unknown = { snapshot: null, dismissedOfferIDs: [] };
+    const storage = createLocalAppStorageMock({
+      readManagedBillingCacheRecord: jest.fn(async () =>
+        normalizeManagedBillingCacheRecord(JSON.parse(JSON.stringify(stored))),
+      ),
+      writeManagedBillingCacheRecord: jest.fn(async (record) => {
+        if (record.snapshot) {
+          await onSnapshotWrite();
+        }
+        stored = record;
+      }),
+    });
+    return { storage, read: () => normalizeManagedBillingCacheRecord(stored) };
+  }
+
+  const SESSION_B: SyncSecretsRecord = {
+    ...MANAGED_SECRETS,
+    managedAuthSessionToken: "managed-session-b",
+    managedSessionTag: "session-tag-b",
+  };
+
+  it("never serves a snapshot a previous session's load wrote after the next session's resets", async () => {
+    mockManagedFetch({
+      billingFeatures: { ...FULL_FALSE_FEATURES, doctorPDF: true },
+      tokenResponse: null,
+    });
+    const secretStore = createSyncSecretStoreMock(MANAGED_SECRETS);
+    let establishedB = false;
+    const { storage, read } = statefulCacheStorage(async () => {
+      // Session B is established (reset, store, reset) after session A's load
+      // passed every check and before its cache write lands.
+      if (establishedB) {
+        return;
+      }
+      establishedB = true;
+      await storage.writeManagedBillingCacheRecord({ snapshot: null, dismissedOfferIDs: [] });
+      await secretStore.writeSyncSecrets(SESSION_B);
+      await storage.writeManagedBillingCacheRecord({ snapshot: null, dismissedOfferIDs: [] });
+    });
+
+    const live = await loadManagedBillingSnapshotWithSource(
+      storage,
+      secretStore,
+      "managed",
+      undefined,
+      CACHE_NOW,
+    );
+    expect(live?.source).toBe("live");
+    expect(establishedB).toBe(true);
+    // The late write did land, under session A's tag.
+    expect(read().snapshot?.premiumFeatures.doctorPDF).toBe(true);
+    expect(read().snapshot?.sessionTag).toBe("session-tag-1");
+
+    mockFailedBillingFetch();
+    await expect(
+      loadManagedBillingSnapshotWithSource(storage, secretStore, "managed", undefined, CACHE_NOW),
+    ).resolves.toBeNull();
+  });
+
+  it("serves the grace across a refresh rotation that kept the session tag", async () => {
+    mockManagedFetch({
+      billingFeatures: { ...FULL_FALSE_FEATURES, doctorPDF: true },
+      tokenResponse: null,
+    });
+    const secretStore = createSyncSecretStoreMock(MANAGED_SECRETS);
+    const { storage } = statefulCacheStorage();
+    await loadManagedBillingSnapshot(storage, secretStore, "managed", undefined, CACHE_NOW);
+    await secretStore.writeSyncSecrets({
+      ...MANAGED_SECRETS,
+      managedAuthSessionToken: "managed-session-rotated",
+    });
+
+    mockFailedBillingFetch();
+    const cached = await loadManagedBillingSnapshotWithSource(
+      storage,
+      secretStore,
+      "managed",
+      undefined,
+      CACHE_NOW,
+    );
+
+    expect(cached?.source).toBe("cache");
+    expect(cached?.billing.premiumFeatures.doctorPDF).toBe(true);
+  });
+
+  it("never serves a cached snapshot that carries no session tag", async () => {
+    mockFailedBillingFetch();
+    const { sessionTag: _tag, ...legacySnapshot } = cachedRecord(FRESH_FETCHED_AT).snapshot;
+    const legacy = normalizeManagedBillingCacheRecord({
+      ...cachedRecord(FRESH_FETCHED_AT),
+      snapshot: legacySnapshot,
+    });
+    expect(legacy.snapshot?.fetchedAt).toBe(FRESH_FETCHED_AT);
+    const storage = createLocalAppStorageMock({
+      readManagedBillingCacheRecord: jest.fn().mockResolvedValue(legacy),
+    });
+
+    await expect(
+      loadManagedBillingSnapshot(
+        storage,
+        createSyncSecretStoreMock(MANAGED_SECRETS),
+        "managed",
+        undefined,
+        CACHE_NOW,
+      ),
+    ).resolves.toBeNull();
+    expect(storage.readManagedBillingCacheRecord).toHaveBeenCalled();
+  });
+
+  it("caches nothing when the session tag moved while the fetch was in flight", async () => {
+    const secretStore = createSyncSecretStoreMock(MANAGED_SECRETS);
+    global.fetch = jest.fn(async () => {
+      // Same bearer, so only the tag tells the sessions apart.
+      await secretStore.writeSyncSecrets({ ...MANAGED_SECRETS, managedSessionTag: "session-tag-b" });
+      return jsonResponse({ has_active_plan: true, premium_features: { doctor_pdf: true } });
+    }) as unknown as typeof fetch;
+    const storage = createLocalAppStorageMock();
+
+    const live = await loadManagedBillingSnapshotWithSource(
+      storage,
+      secretStore,
+      "managed",
+      undefined,
+      CACHE_NOW,
+    );
+
+    expect(live?.source).toBe("live");
+    expect(storage.readManagedBillingCacheRecord).toHaveBeenCalled();
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
+
+  it("caches nothing under a session that predates the session tag", async () => {
+    mockManagedFetch({ billingFeatures: FULL_FALSE_FEATURES, tokenResponse: null });
+    const { managedSessionTag: _tag, ...legacySecrets } = MANAGED_SECRETS;
+    const storage = createLocalAppStorageMock();
+
+    const live = await loadManagedBillingSnapshotWithSource(
+      storage,
+      createSyncSecretStoreMock(legacySecrets),
+      "managed",
+      undefined,
+      CACHE_NOW,
+    );
+
+    expect(live?.source).toBe("live");
     expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
   });
 });

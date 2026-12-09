@@ -11,7 +11,10 @@ import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { isGuestPartnerAccount } from "../services/backup-sync-view-service";
 import { clearAccountChangeRecoveryPhrase } from "./account-change-recovery-phrase";
 import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
-import { endManagedSessionRefresh } from "./managed-session-refresh-service";
+import {
+  endManagedSessionRefresh,
+  managedSessionTagOf,
+} from "./managed-session-refresh-service";
 import { isSyncDeviceLabelLengthValid } from "./sync-input-limits";
 import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 import {
@@ -216,6 +219,7 @@ export async function prepareSyncSetup(
       managedRefreshToken: existingSecrets?.managedRefreshToken ?? null,
       managedRefreshTokenExpiresAt:
         existingSecrets?.managedRefreshTokenExpiresAt ?? null,
+      ...managedSessionTagOf(existingSecrets),
     };
     // A wipe during the reads must not get the pre-wipe session back.
     if (!(await writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch))) {

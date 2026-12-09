@@ -34,6 +34,9 @@ export type ManagedBillingCachedSnapshot = {
   // Latest device-clock instant at which the cache was served; a clock found
   // well behind it means the clock was wound back, and the cache is refused.
   lastServedAt?: string;
+  // The managed session tag the snapshot was fetched under; a snapshot
+  // without one, or with another session's, is never served.
+  sessionTag?: string;
 };
 
 export type ManagedBillingCacheRecord = {
@@ -103,6 +106,9 @@ function normalizeManagedBillingCachedSnapshot(
     fetchedAt: snapshot.fetchedAt,
     ...(typeof snapshot.lastServedAt === "string" && snapshot.lastServedAt.length > 0
       ? { lastServedAt: snapshot.lastServedAt }
+      : {}),
+    ...(typeof snapshot.sessionTag === "string" && snapshot.sessionTag.length > 0
+      ? { sessionTag: snapshot.sessionTag }
       : {}),
   };
 }

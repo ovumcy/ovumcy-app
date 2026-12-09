@@ -1,3 +1,4 @@
+import { createManagedSessionTag } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import {
@@ -266,7 +267,28 @@ export function keepManagedSessionOf(
     managedAuthSessionExpiresAt: current.managedAuthSessionExpiresAt,
     managedRefreshToken: current.managedRefreshToken,
     managedRefreshTokenExpiresAt: current.managedRefreshTokenExpiresAt,
+    ...managedSessionTagOf(current),
   };
+}
+
+/**
+ * withNewManagedSessionTag marks `secrets` as a newly established managed
+ * session. Every session establish (not a refresh rotation) goes through it,
+ * so a billing snapshot cached under any earlier session never matches.
+ */
+export function withNewManagedSessionTag(
+  secrets: SyncSecretsRecord,
+): SyncSecretsRecord {
+  return { ...secrets, managedSessionTag: createManagedSessionTag() };
+}
+
+// The session tag of `current`, for a record rebuilt around its session.
+export function managedSessionTagOf(
+  current: SyncSecretsRecord | null | undefined,
+): { managedSessionTag?: string } {
+  return current?.managedSessionTag
+    ? { managedSessionTag: current.managedSessionTag }
+    : {};
 }
 
 /** Test seam: drops the shared in-flight refresh between cases. */
