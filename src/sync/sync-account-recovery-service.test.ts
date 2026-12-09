@@ -759,6 +759,8 @@ describe("sync-account-recovery-service", () => {
         );
         expect(writeSecrets).toHaveBeenCalledTimes(stage === "write" ? 1 : 0);
         expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+        // A wipe whose clear ran before the write landed leaves nothing behind.
+        if (stage === "write") await expect(realRead()).resolves.toBeNull();
       },
     );
 

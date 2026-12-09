@@ -27,7 +27,7 @@ import {
 } from "./sync-endpoint-policy";
 import { isPasswordTooLong, isPasswordTooShort } from "./password-policy";
 import { isTOTPCodeFormat } from "./sync-totp-service";
-import { readSyncWipeEpoch } from "./sync-wipe-epoch";
+import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 export type ChangeSyncPasswordErrorCode =
   | NormalizeSyncEndpointErrorCode
@@ -375,11 +375,15 @@ export async function resetSyncAccountPassword(
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return afterWipe();
   }
-  if (secrets) {
-    await secretStore.writeSyncSecrets({
-      ...clearManagedSessionFromSecrets(secrets),
-      authSessionToken: null,
-    });
+  if (
+    secrets &&
+    !(await writeSyncSecretsUnlessWiped(
+      secretStore,
+      { ...clearManagedSessionFromSecrets(secrets), authSessionToken: null },
+      wipeEpoch,
+    ))
+  ) {
+    return afterWipe();
   }
 
   let nextPreferences = preferences;

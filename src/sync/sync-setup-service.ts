@@ -13,6 +13,7 @@ import { clearAccountChangeRecoveryPhrase } from "./account-change-recovery-phra
 import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import { endManagedSessionRefresh } from "./managed-session-refresh-service";
 import { isSyncDeviceLabelLengthValid } from "./sync-input-limits";
+import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 import {
   createDefaultManagedBillingCacheRecord,
   type LocalAppStorage,
@@ -189,6 +190,7 @@ export async function prepareSyncSetup(
     lastSyncedAt: null,
   };
 
+  const wipeEpoch = readSyncWipeEpoch();
   try {
     const [existingSecrets, savedPreferences] = await Promise.all([
       secretStore.readSyncSecrets(),
@@ -215,7 +217,10 @@ export async function prepareSyncSetup(
       managedRefreshTokenExpiresAt:
         existingSecrets?.managedRefreshTokenExpiresAt ?? null,
     };
-    await secretStore.writeSyncSecrets(secrets);
+    // A wipe during the reads must not get the pre-wipe session back.
+    if (!(await writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch))) {
+      return { ok: false, errorCode: "generic" };
+    }
     // A new key serves the account of the session it keeps; with no session
     // left it is bound to none yet, so the next sign-in, to any account,
     // keeps it and the phrase revealed below stays the one that opens it. Only
@@ -321,6 +326,7 @@ export async function saveSyncPreferencesDraft(
       : savedPreferences.guestSessionExpiresAt,
   };
 
+  const wipeEpoch = readSyncWipeEpoch();
   try {
     if (shouldResetPreparedState) {
       clearAccountChangeRecoveryPhrase();
@@ -339,11 +345,18 @@ export async function saveSyncPreferencesDraft(
       // Only the local device identity is relabelled; no server device
       // record is renamed here.
       const storedSecrets = await secretStore.readSyncSecrets();
-      if (storedSecrets) {
-        await secretStore.writeSyncSecrets({
-          ...storedSecrets,
-          device: { ...storedSecrets.device, deviceLabel: nextDeviceLabel },
-        });
+      if (
+        storedSecrets &&
+        !(await writeSyncSecretsUnlessWiped(
+          secretStore,
+          {
+            ...storedSecrets,
+            device: { ...storedSecrets.device, deviceLabel: nextDeviceLabel },
+          },
+          wipeEpoch,
+        ))
+      ) {
+        return { ok: false, errorCode: "generic" };
       }
     }
     // Cleared secrets end the old backup relationship along with the floor;
@@ -366,6 +379,10 @@ export async function saveSyncPreferencesDraft(
           endedPurposes,
         );
       }
+    }
+    // A wipe since the start leaves the reset store; the draft must not refill it.
+    if (readSyncWipeEpoch() !== wipeEpoch) {
+      return { ok: false, errorCode: "generic" };
     }
     await storage.writeSyncPreferencesRecord(
       nextPreferences,
