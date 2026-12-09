@@ -22,6 +22,7 @@ import {
   loadLocalExportState,
   type ExportBuildOptions,
 } from "./export-service";
+import { syncLocalReminderSchedule } from "./local-reminder-sync-service";
 import { loadStatsScreenState } from "./stats-view-service";
 
 let defaultProfile: ProfileRecord;
@@ -80,7 +81,7 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
     const storage = await seed();
 
     const state = await loadStatsScreenState(storage, now);
-    const spans = (await loadPregnancySpans(storage, state.records, now)).spans;
+    const spans = (await loadPregnancySpans(storage, state.records, now, "always")).spans;
     const history = buildCycleHistorySummary(profile, state.records, now, spans);
 
     expect(history.completedCycles.map((cycle) => cycle.cycleLength)).toEqual([28, 28, 28]);
@@ -98,7 +99,7 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
     const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
 
     const state = await loadDashboardScreenState(storage, now);
-    const spans = (await loadPregnancySpans(storage, state.historyRecords, now)).spans;
+    const spans = (await loadPregnancySpans(storage, state.historyRecords, now, "always")).spans;
     const fixed = buildCurrentCycleProjection(
       profile,
       buildCycleHistorySummary(profile, state.historyRecords, now, spans),
@@ -117,16 +118,29 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
     expect(defective.nextPeriodWindowStartDate).not.toBe(defective.nextPeriodWindowEndDate);
   });
 
-  it("reads no pregnancy record without pregnancy evidence", async () => {
+  it("reads no pregnancy record without pregnancy evidence on the evidence gate", async () => {
     const storage = await seed(false);
     const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
 
     const result = await loadPregnancySpans(storage, records.filter(
       (record) => record.pregnancyTest !== "positive",
-    ), now, { activePregnancy: null, activePostpartum: null });
+    ), now, "on_evidence", { activePregnancy: null, activePostpartum: null });
 
     expect(result).toEqual({ spans: [], pregnancies: null });
     expect(listPregnancyRecords).not.toHaveBeenCalled();
+  });
+
+  it("reads the pregnancy records without pregnancy evidence when told to always read", async () => {
+    const storage = await seed(false);
+
+    const result = await loadPregnancySpans(storage, records.filter(
+      (record) => record.pregnancyTest !== "positive",
+    ), now, "always", { activePregnancy: null, activePostpartum: null });
+
+    expect(result).toEqual({
+      spans: [{ start: "2026-02-15", end: "2026-11-15" }],
+      pregnancies: [birth],
+    });
   });
 
   it("drops the interval from stats for an ended pregnancy with no positive test logged", async () => {
@@ -150,7 +164,7 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
     const storage = await seed(false);
     const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
 
-    const result = await loadPregnancySpans(storage, [], now, {
+    const result = await loadPregnancySpans(storage, [], now, "always", {
       pregnancies: [birth],
       activePostpartum: null,
     });
@@ -167,6 +181,54 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
     expect(listPregnancyRecords).not.toHaveBeenCalled();
     await readPregnancyRecordsAfterSpans(storage, { pregnancies: null });
     expect(listPregnancyRecords).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The positive test (2026-03-15) is followed by a later cycle start, so it
+// holds no pause: an owner surface must read the same with or without it.
+describe("owner surfaces drop the interval with no positive test logged (GOV-407)", () => {
+  async function both<T>(load: (storage: Awaited<ReturnType<typeof seed>>) => Promise<T>) {
+    return { withTest: await load(await seed(true)), withoutTest: await load(await seed(false)) };
+  }
+
+  it("shows Today the same next-period date as with the test", async () => {
+    const { withTest, withoutTest } = await both((storage) =>
+      loadDashboardScreenState(storage, now),
+    );
+
+    expect(JSON.stringify(withoutTest.viewData)).not.toContain("shown as a range");
+    expect(withoutTest.viewData.cycleHero).toEqual(withTest.viewData.cycleHero);
+  });
+
+  it("reads the ended pregnancy on the calendar and paints the month as with the test", async () => {
+    const reads: number[] = [];
+    const { withTest, withoutTest } = await both(async (storage) => {
+      const listPregnancyRecords = jest.spyOn(storage, "listPregnancyRecords");
+      const state = await loadCalendarScreenState(storage, now, "2027-01");
+      reads.push(listPregnancyRecords.mock.calls.length);
+      return state;
+    });
+
+    expect(reads).toEqual([1, 1]);
+    expect(withoutTest.viewData).toEqual(withTest.viewData);
+  });
+
+  it("plans the period reminder the same as with the test", async () => {
+    const plansFor = async (storage: Awaited<ReturnType<typeof seed>>) => {
+      await storage.writeProfileRecord({ ...profile, upcomingPeriodReminderEnabled: true });
+      const sync = jest.fn(async (_plans: readonly unknown[]) => "scheduled" as const);
+      await syncLocalReminderSchedule(
+        storage,
+        { sync },
+        await storage.readProfileRecord(),
+        { now },
+      );
+      return sync.mock.calls[0]?.[0];
+    };
+    const { withTest, withoutTest } = await both(plansFor);
+
+    expect(withoutTest).toEqual(withTest);
+    expect(withoutTest).not.toEqual([]);
   });
 });
 
@@ -355,7 +417,7 @@ describe("postpartum-only evidence (APP-96 review)", () => {
   it("keeps the birth day of an ended postpartum record as a span", async () => {
     const storage = await seedPostpartumOnly("ended");
 
-    const result = await loadPregnancySpans(storage, records, now);
+    const result = await loadPregnancySpans(storage, records, now, "always");
 
     expect(result.spans).toEqual([{ start: "2026-11-15", end: "2026-11-15" }]);
   });

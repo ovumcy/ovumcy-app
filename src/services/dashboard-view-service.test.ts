@@ -1703,8 +1703,8 @@ describe("loadDashboardScreenState pregnancy mode", () => {
     expect(loadPregnancyModuleOwned).not.toHaveBeenCalled();
     expect(state.viewData.mode).toBe("cycle");
     expect(state.viewData.pregnancyEntryCard).toBeUndefined();
-    // The pregnancy-record list is an extra read reserved for the paused state.
-    expect(storage.listPregnancyRecords).not.toHaveBeenCalled();
+    // The pregnancy-record list is read once for the cycle spans (GOV-407).
+    expect(storage.listPregnancyRecords).toHaveBeenCalledTimes(1);
   });
 
   it("suppresses the entry card when an ended record covers the paused positive test", async () => {

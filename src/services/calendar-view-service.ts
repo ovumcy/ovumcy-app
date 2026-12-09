@@ -224,6 +224,7 @@ export async function loadCalendarScreenState(
     storage,
     historyRecords,
     today,
+    "always",
     { activePregnancy, activePostpartum },
   );
   const history = buildCycleHistorySummary(profile, historyRecords, today, pregnancySpans);

@@ -435,7 +435,7 @@ export async function loadStatsScreenState(
       storage.readActivePostpartum(),
       storage.listPregnancyRecords(),
     ]);
-  const pregnancyRead = await loadPregnancySpans(storage, records, now, {
+  const pregnancyRead = await loadPregnancySpans(storage, records, now, "always", {
     pregnancies,
     activePregnancy,
     activePostpartum,

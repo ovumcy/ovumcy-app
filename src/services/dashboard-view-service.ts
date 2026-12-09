@@ -332,7 +332,7 @@ export async function loadDashboardScreenState(
     ...todayEntry,
     symptomIDs: filterKnownSymptomIDs(symptomRecords, todayEntry.symptomIDs),
   };
-  const pregnancyRead = await loadPregnancySpans(storage, historyRecords, now, {
+  const pregnancyRead = await loadPregnancySpans(storage, historyRecords, now, "always", {
     activePregnancy,
     activePostpartum,
   });
