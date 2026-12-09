@@ -32,6 +32,9 @@ import { fontScale } from "../theme/tokens";
 import { GuardedTabBarButton } from "./GuardedTabBarButton";
 import { TabLeaveGuardProvider } from "./TabLeaveGuardContext";
 
+// Below this width "Einstellungen" (70px at 11px bold) no longer fits its tab.
+const NARROW_WEB_TAB_BAR_WIDTH = 375;
+
 // The tab bar hands icons a React Native ColorValue, which also admits null and
 // numbers; Feather accepts only a string or a platform (opaque) colour.
 function featherColor(color: ColorValue): string | OpaqueColorValue | undefined {
@@ -57,7 +60,11 @@ export function ProtectedTabsLayout({
 }: ProtectedTabsLayoutProps) {
   const { colors, language } = useAppPreferences();
   const insets = useSafeAreaInsets();
-  const { fontScale: osFontScale } = useWindowDimensions();
+  const { fontScale: osFontScale, width: windowWidth } = useWindowDimensions();
+  // RN-web ignores `adjustsFontSizeToFit`, so on a narrow web viewport the
+  // longest labels ("Einstellungen", "Календарь") would ellipsize at 11px.
+  const isNarrowWebTabBar =
+    Platform.OS === "web" && windowWidth < NARROW_WEB_TAB_BAR_WIDTH;
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<
     boolean | null
   >(null);
@@ -163,7 +170,7 @@ export function ProtectedTabsLayout({
           },
           tabBarItemStyle: {
             minHeight: 44,
-            paddingHorizontal: 4,
+            paddingHorizontal: isNarrowWebTabBar ? 0 : 4,
             paddingVertical: 2,
           },
           // The band only grows to `fontScale.dense`, so the label stops
@@ -182,7 +189,7 @@ export function ProtectedTabsLayout({
                 // padding leave less than one line; on web the single-line
                 // label would shrink to ~7px and clip its lower half.
                 flexShrink: 0,
-                fontSize: 11,
+                fontSize: isNarrowWebTabBar ? 10 : 11,
                 fontWeight: "700",
                 lineHeight: TAB_BAR_LABEL_LINE_HEIGHT,
                 textAlign: "center",
