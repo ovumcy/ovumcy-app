@@ -2347,6 +2347,8 @@ const settingsCopyDa: SettingsCopy = {
       "Ovumcy Cloud gemmer din krypterede backup på vores hostede tjeneste. Selvhostet holder synkroniseringen på din egen server.",
     selfHostedHint:
       "Brug en vært, IP:port eller en fuld URL. Offentlig http afvises. Localhost og http på private netværk er tilladt.",
+    selfHostedHintAndroid:
+      "Brug en vært, IP:port eller en fuld URL. På Android skal serveren bruge https. En privat adresse uden skema får https.",
     endpointLabel: "Serveradresse",
     endpointHint: "Kun nødvendig ved selvhostet synkronisering.",
     endpointPlaceholder: "sync.example.com eller 192.168.1.20:8080",
@@ -2490,6 +2492,7 @@ const settingsCopyDa: SettingsCopy = {
       unsupportedScheme:
         "Kun https og godkendt http på lokale netværk understøttes.",
       insecurePublicHttp: "Offentlige synkroniseringsadresser skal bruge https.",
+      cleartextNotPermitted: "På Android skal synkroniseringsserveren bruge https.",
       invalidRegistrationInput: "Brug et gyldigt login og en stærkere adgangskode.",
       registrationFailed:
         "Der kunne ikke oprettes en synkroniseringskonto med disse oplysninger.",
