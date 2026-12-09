@@ -981,4 +981,33 @@ describe("a refresh that starts while a local wipe runs", () => {
     expect(result.ok).toBe(false);
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
   });
+
+  it("leaves a dead chain's session clear to the wipe that started meanwhile", async () => {
+    const secretStore = createSyncSecretStoreMock();
+    const preWipe = createSecrets({ managedAuthSessionExpiresAt: "2026-07-21T12:01:00.000Z" });
+    await secretStore.writeSyncSecrets(preWipe);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const factory = createRefreshingClient(
+      jest.fn(async () => {
+        await gate;
+        return { ok: false as const, errorCode: "unauthorized" as const };
+      }) as never,
+    );
+    jest.mocked(entitlementTokenStore.clearEntitlementToken).mockClear();
+    const writeSpy = jest.spyOn(secretStore, "writeSyncSecrets");
+
+    const pending = ensureFreshManagedSession(secretStore, NOW, factory);
+    await new Promise((resolve) => setImmediate(resolve));
+    const result = await runSyncWipe(async () => {
+      release();
+      return pending;
+    });
+
+    expect(result).toEqual({ ok: false, errorCode: "session_expired" });
+    expect(writeSpy).not.toHaveBeenCalled();
+    expect(entitlementTokenStore.clearEntitlementToken).not.toHaveBeenCalled();
+  });
 });
