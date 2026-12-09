@@ -1,4 +1,5 @@
 import { createSyncSecretsRecord } from "../security/sync-crypto";
+import { clearWipeScopeSecrets } from "../security/wipe-scope-secrets";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { wipeOnSecretsWrite } from "../test/wipe-on-secrets-write";
@@ -331,5 +332,44 @@ describe("a wipe landing while a local session clear rewrites the secrets", () =
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
     expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
+});
+
+describe("a local session clear that read the secrets while a wipe ran", () => {
+  it("writes nothing between the wipe's secret clear and its end", async () => {
+    const preferences = managedPreferences({ setupStatus: "connected" });
+    const { storage, secretStore } = harness(preferences, { managedAuthSessionToken: "managed-1" });
+    const preWipe = await secretStore.readSyncSecrets();
+    let atGate!: () => void;
+    const reachedGate = new Promise<void>((resolve) => {
+      atGate = resolve;
+    });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const wipe = clearWipeScopeSecrets(secretStore, {
+      certPinStore: { clearAll: jest.fn().mockResolvedValue(undefined) },
+      entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
+      partnerShareSecretStore: {
+        clearPartnerShareSecrets: jest.fn().mockImplementation(() => {
+          atGate();
+          return gate;
+        }),
+      },
+    });
+    await reachedGate;
+    // The session clear's read started before the wipe's sync-secret clear.
+    jest.spyOn(secretStore, "readSyncSecrets").mockResolvedValueOnce(preWipe);
+
+    const result = await clearLocalSyncSession(storage, secretStore, preferences, {
+      clearEntitlementToken: jest.fn().mockResolvedValue(undefined),
+    });
+    release();
+    await wipe;
+
+    expect(result).toEqual(createDefaultSyncPreferencesRecord());
+    await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 });

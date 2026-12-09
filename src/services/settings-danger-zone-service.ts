@@ -5,7 +5,7 @@ import {
   type WipeScopeSecretStores,
 } from "../security/wipe-scope-secrets";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
-import { advanceSyncWipeEpoch } from "../sync/sync-wipe-epoch";
+import { runSyncWipe } from "../sync/sync-wipe-epoch";
 
 export const CLEAR_LOCAL_DATA_CONFIRMATION = "CLEAR";
 
@@ -31,22 +31,24 @@ export async function clearAllLocalSettingsData(
       errorCode: "generic";
     }
 > {
-  // Before the database reset: a sync answer arriving while it runs must
-  // already see the wipe, or it writes into the reset database.
-  advanceSyncWipeEpoch();
-  let storageCleared = true;
-  try {
-    await storage.clearAllLocalData();
-  } catch {
-    storageCleared = false;
-  }
+  // One wipe from before the database reset to after the secret clears: a sync
+  // answer arriving, or a flow starting, while either runs must already see it.
+  const { storageCleared, secretsCleared } = await runSyncWipe(async () => {
+    let storageOk = true;
+    try {
+      await storage.clearAllLocalData();
+    } catch {
+      storageOk = false;
+    }
 
-  let secretsCleared = true;
-  try {
-    await clearWipeScopeSecrets(secretStore, wipeScopeSecretStores);
-  } catch {
-    secretsCleared = false;
-  }
+    let secretsOk = true;
+    try {
+      await clearWipeScopeSecrets(secretStore, wipeScopeSecretStores);
+    } catch {
+      secretsOk = false;
+    }
+    return { storageCleared: storageOk, secretsCleared: secretsOk };
+  });
   clearManagedPartnerInviteToken();
 
   return storageCleared && secretsCleared

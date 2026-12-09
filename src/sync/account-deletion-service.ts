@@ -31,6 +31,7 @@ import {
   type SyncMode,
   type SyncPreferencesRecord,
 } from "./sync-contract";
+import { runSyncWipe } from "./sync-wipe-epoch";
 
 const UNBILLED_TRIAL_SOURCES: ReadonlySet<string> = new Set(["trial", "manual_admin"]);
 // A failed renewal the store is still retrying (grace period, account hold):
@@ -278,21 +279,25 @@ export async function finishLocalAccountDeletion(
 ): Promise<{ ok: true } | { ok: false; errorCode: "generic" }> {
   // Session boundary: same buffer cleared on disconnect and mode-switch
   // must not survive account deletion either. Secrets first, then the local
-  // database, which is wiped even when a secret clear failed.
-  let secretsCleared = true;
-  try {
-    await clearWipeScopeSecrets(secretStore, wipeScopeSecretStores);
-  } catch {
-    secretsCleared = false;
-  }
-  clearManagedPartnerInviteToken();
+  // database, which is wiped even when a secret clear failed. Both run as one
+  // wipe, so no sync flow writes into the database between them.
+  const { secretsCleared, localDataCleared } = await runSyncWipe(async () => {
+    let secretsOk = true;
+    try {
+      await clearWipeScopeSecrets(secretStore, wipeScopeSecretStores);
+    } catch {
+      secretsOk = false;
+    }
+    clearManagedPartnerInviteToken();
 
-  let localDataCleared = true;
-  try {
-    await storage.clearAllLocalData();
-  } catch {
-    localDataCleared = false;
-  }
+    let localDataOk = true;
+    try {
+      await storage.clearAllLocalData();
+    } catch {
+      localDataOk = false;
+    }
+    return { secretsCleared: secretsOk, localDataCleared: localDataOk };
+  });
 
   // Best effort and never throws: a partly failed wipe may still have removed
   // the history the reminders were planned from.
