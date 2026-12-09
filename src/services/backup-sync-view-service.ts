@@ -652,6 +652,16 @@ export function resolveBackupSyncConnectedStatusMessage(
   return resolveManagedSyncBlockedMessage(planStatus, state.syncCapabilities, viewData);
 }
 
+const DELETE_ACCOUNT_PASS_THROUGH_CODES: ReadonlySet<string> = new Set([
+  "not_connected",
+  "unauthorized",
+  "network_failed",
+  "sync_purge_unavailable",
+  "server_erased_local_incomplete",
+  "deviceAuthUnavailable",
+  "deviceAuthFailed",
+]);
+
 export function resolveBackupSyncErrorPresentation(
   errorCode: string | null | undefined,
   scope: BackupSyncErrorScope | null | undefined,
@@ -693,17 +703,14 @@ export function resolveBackupSyncErrorPresentation(
   // the deletion on purpose (it cannot confirm the synced data would be
   // erased too), the account is fully intact, and the owner should retry
   // later — the generic "unable to delete" copy would hide all of that.
+  // The device-auth codes pass through too: a retry cannot succeed without
+  // device security, so the generic copy would loop the owner (APP-105).
   if (scope === "delete_account") {
     return {
       ...emptyPresentation,
-      deleteAccountMessage:
-        errorCode === "not_connected" ||
-        errorCode === "unauthorized" ||
-        errorCode === "network_failed" ||
-        errorCode === "sync_purge_unavailable" ||
-        errorCode === "server_erased_local_incomplete"
-          ? message
-          : viewData.errors.deleteAccountFailed,
+      deleteAccountMessage: DELETE_ACCOUNT_PASS_THROUGH_CODES.has(errorCode)
+        ? message
+        : viewData.errors.deleteAccountFailed,
     };
   }
 

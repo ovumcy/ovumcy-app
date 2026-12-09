@@ -898,6 +898,37 @@ describe("backup sync view service", () => {
       }
     });
 
+    // APP-105: without device security the delete can never succeed, so the
+    // banner must name the cause instead of the generic "please try again".
+    it("names the device-security cause in the delete-account banner", () => {
+      for (const locale of ["en", "de", "fr", "ru", "es", "it", "da"] as const) {
+        const viewData = buildSettingsViewData(new Date(2026, 2, 22), locale);
+
+        const unavailable = resolveBackupSyncErrorPresentation(
+          "deviceAuthUnavailable",
+          "delete_account",
+          viewData.account,
+        );
+        const failed = resolveBackupSyncErrorPresentation(
+          "deviceAuthFailed",
+          "delete_account",
+          viewData.account,
+        );
+
+        expect(unavailable.deleteAccountMessage).toBe(
+          viewData.account.errors.deviceAuthUnavailable,
+        );
+        expect(failed.deleteAccountMessage).toBe(
+          viewData.account.errors.deviceAuthFailed,
+        );
+        expect(unavailable.deleteAccountMessage).not.toBe(
+          viewData.account.errors.deleteAccountFailed,
+        );
+        expect(unavailable.accountMessage).toBe("");
+        expect(unavailable.syncMessage).toBe("");
+      }
+    });
+
     it("falls back to the generic delete-account failure message for any other code", () => {
       const viewData = buildSettingsViewData(new Date(2026, 2, 22), "en");
 
