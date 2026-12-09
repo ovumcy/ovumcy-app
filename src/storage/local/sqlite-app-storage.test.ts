@@ -1219,12 +1219,17 @@ describe("sqlite-app-storage", () => {
   describe("a sync restore's wipe", () => {
     function createRestoreWipeStorage() {
       let failSource: string | undefined;
+      let failRollback = false;
       const inspected = createInspectableFakeDatabase();
       const executed: string[] = [];
       const database: LocalAppDatabase = {
         ...inspected.database,
         execAsync: (source) => {
           executed.push(source);
+          if (failRollback && source === "ROLLBACK;") {
+            failRollback = false;
+            return Promise.reject(new Error("simulated rollback failure"));
+          }
           return inspected.database.execAsync(source);
         },
         getFirstAsync: <T,>(source: string, ...params: unknown[]) =>
@@ -1254,6 +1259,9 @@ describe("sqlite-app-storage", () => {
         executed,
         failOn: (source: string) => {
           failSource = source;
+        },
+        failNextRollback: () => {
+          failRollback = true;
         },
         localDataKeyStore,
         storage,
@@ -1319,6 +1327,22 @@ describe("sqlite-app-storage", () => {
       // rather than committed.
       expect(executed).toContain("ROLLBACK;");
       expect(executed).not.toContain("COMMIT;");
+    });
+
+    it("rolls back a restore wipe left open by a failed ROLLBACK before the next operation", async () => {
+      const { executed, failNextRollback, failOn, storage } = createRestoreWipeStorage();
+      await storage.readBootstrapState();
+      failOn("INSERT INTO sync_preferences");
+      failNextRollback();
+      await expect(
+        storage.clearAllLocalData({ restoreSyncPreferences: retained }),
+      ).rejects.toThrow("simulated kill");
+      failOn("never matches any statement");
+      executed.length = 0;
+
+      await storage.readBootstrapState();
+
+      expect(executed[0]).toBe("ROLLBACK;");
     });
 
     it("rotates the key and resets the preferences on a plain wipe", async () => {
