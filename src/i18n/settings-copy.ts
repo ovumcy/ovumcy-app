@@ -277,7 +277,7 @@ const settingsCopyEn = {
     selfHostedHint:
       "Use a host, IP:port, or full URL. Public http is rejected; localhost and private-network http are allowed.",
     selfHostedHintAndroid:
-      "Use a host, IP:port, or full URL. On Android the server must use https; a host without a scheme gets https.",
+      "Use a host, IP:port, or full URL. On Android the server must use https; a private address without a scheme gets https.",
     endpointLabel: "Server endpoint",
     endpointHint: "Required only for self-hosted sync.",
     endpointPlaceholder: "sync.example.com or 192.168.1.20:8080",
@@ -944,7 +944,7 @@ const settingsCopyDe: SettingsCopy = {
     selfHostedHint:
       "Nutzen Sie einen Host, IP:Port oder eine vollständige URL. Öffentliches http wird abgelehnt; localhost und privates Netzwerk-http sind erlaubt.",
     selfHostedHintAndroid:
-      "Nutzen Sie einen Host, IP:Port oder eine vollständige URL. Unter Android muss der Server https verwenden; ein Host ohne Schema erhält https.",
+      "Nutzen Sie einen Host, IP:Port oder eine vollständige URL. Unter Android muss der Server https verwenden; eine private Adresse ohne Schema erhält https.",
     endpointLabel: "Server-Endpunkt",
     endpointHint: "Nur für self-hosted Sync erforderlich.",
     endpointPlaceholder: "sync.example.com oder 192.168.1.20:8080",
@@ -1651,7 +1651,7 @@ const settingsCopyFr: SettingsCopy = {
     selfHostedHint:
       "Utilisez un hôte, une IP:port ou une URL complète. Le http public est refusé ; http localhost et réseau privé sont autorisés.",
     selfHostedHintAndroid:
-      "Utilisez un hôte, une IP:port ou une URL complète. Sur Android, le serveur doit utiliser https ; un hôte sans schéma reçoit https.",
+      "Utilisez un hôte, une IP:port ou une URL complète. Sur Android, le serveur doit utiliser https ; une adresse privée sans schéma reçoit https.",
     endpointLabel: "Point d'accès du serveur",
     endpointHint: "Nécessaire seulement pour le sync self-hosted.",
     endpointPlaceholder: "sync.example.com ou 192.168.1.20:8080",
@@ -2355,7 +2355,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       selfHostedHint:
         "Укажите адрес сервера, IP:порт или полный URL. Публичный http отклоняется; localhost и http в локальной сети разрешены.",
       selfHostedHintAndroid:
-        "Укажите адрес сервера, IP:порт или полный URL. На Android сервер должен работать по https; адрес без схемы получает https.",
+        "Укажите адрес сервера, IP:порт или полный URL. На Android сервер должен работать по https; частный адрес без схемы получает https.",
       endpointLabel: "Адрес сервера",
       endpointHint: "Нужен только для синхронизации со своим сервером.",
       endpointPlaceholder: "sync.example.com или 192.168.1.20:8080",
@@ -3021,7 +3021,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       selfHostedHint:
         "Usa un host, IP:puerto o URL completa. El http público se rechaza; localhost y redes privadas sí se permiten.",
       selfHostedHintAndroid:
-        "Usa un host, IP:puerto o URL completa. En Android el servidor debe usar https; un host sin esquema usa https.",
+        "Usa un host, IP:puerto o URL completa. En Android el servidor debe usar https; una dirección privada sin esquema usa https.",
       endpointLabel: "Endpoint del servidor",
       endpointHint: "Solo es necesario para sync self-hosted.",
       endpointPlaceholder: "sync.example.com o 192.168.1.20:8080",
@@ -3697,7 +3697,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       selfHostedHint:
         "Usa un host, IP:porta o URL completo. L'http pubblico viene rifiutato; localhost e reti private sono consentiti.",
       selfHostedHintAndroid:
-        "Usa un host, IP:porta o URL completo. Su Android il server deve usare https; un host senza schema usa https.",
+        "Usa un host, IP:porta o URL completo. Su Android il server deve usare https; un indirizzo privato senza schema usa https.",
       endpointLabel: "Endpoint del server",
       endpointHint: "Necessario solo per il sync self-hosted.",
       endpointPlaceholder: "sync.example.com o 192.168.1.20:8080",

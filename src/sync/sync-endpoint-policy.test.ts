@@ -391,12 +391,12 @@ describe("sync-endpoint-policy managed base URL scheme", () => {
     jest.resetModules();
   });
 
-  function normalizeManagedWithBaseURL(baseURL: string) {
+  function normalizeManagedWithBaseURL(baseURL: string, platform?: string) {
     process.env.EXPO_PUBLIC_OVUMCY_SYNC_BASE_URL = baseURL;
     jest.resetModules();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const policy = require("./sync-endpoint-policy") as typeof import("./sync-endpoint-policy");
-    return policy.normalizeSyncEndpoint("managed", "");
+    return policy.normalizeSyncEndpoint("managed", "", platform ? { platform } : undefined);
   }
 
   it("refuses a public plaintext http managed base URL", () => {
@@ -430,6 +430,20 @@ describe("sync-endpoint-policy managed base URL scheme", () => {
     expect(normalizeManagedWithBaseURL("not a url")).toEqual({
       ok: false,
       errorCode: "invalid_endpoint",
+    });
+  });
+
+  it("refuses a LAN plaintext managed base URL on Android", () => {
+    expect(normalizeManagedWithBaseURL("http://192.168.1.5:8080", "android")).toEqual({
+      ok: false,
+      errorCode: "cleartext_not_permitted",
+    });
+  });
+
+  it("keeps the emulator-host plaintext managed base URL on Android", () => {
+    expect(normalizeManagedWithBaseURL("http://10.0.2.2:8080", "android")).toEqual({
+      ok: true,
+      endpoint: expect.objectContaining({ isSecure: false, host: "10.0.2.2" }),
     });
   });
 
