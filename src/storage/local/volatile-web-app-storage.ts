@@ -47,6 +47,7 @@ import {
 import { sanitizeDayLogRecord } from "../../services/day-log-policy";
 import { normalizeAgeGroup } from "../../services/profile-settings-policy";
 import type {
+  ClearAllLocalDataOptions,
   DayLogChangeSet,
   LocalAppStorage,
   LocalBootstrapState,
@@ -108,8 +109,21 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
       };
     },
 
-    async clearAllLocalData(): Promise<void> {
-      state = createDefaultVolatileWebStorageState();
+    async clearAllLocalData(options?: ClearAllLocalDataOptions): Promise<void> {
+      const fresh = createDefaultVolatileWebStorageState();
+      // One assignment: the reset and the restore mark land together.
+      state = options?.restoreSyncPreferences
+        ? {
+            ...fresh,
+            syncPreferencesRecord: mergeSyncPreferencesRecord(
+              // The wipe ends any data-sharing consent; the record's copy is not carried.
+              withDataSharingConsent(
+                { ...options.restoreSyncPreferences, restoreInProgress: true },
+                undefined,
+              ),
+            ),
+          }
+        : fresh;
     },
 
     async readProfileRecord(): Promise<ProfileRecord> {

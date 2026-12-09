@@ -69,6 +69,7 @@ import {
   readAsyncStorageProfileRecord,
 } from "./async-storage-app-storage";
 import type {
+  ClearAllLocalDataOptions,
   DayLogChangeSet,
   LocalAppStorage,
   LocalBootstrapState,
@@ -372,7 +373,54 @@ export function createSQLiteAppStorage(
     );
   }
 
-  async function clearAllLocalDataInternal(): Promise<void> {
+  // A sync restore's wipe. The sync preferences row (the retained floor, marked
+  // restore-in-progress) is written inside the wipe's own transaction, so a
+  // kill leaves either the old data or the marked row, never an empty device
+  // with no mark. The local-data key stays: swapping it is a second durable
+  // step that cannot commit together with the wipe, and a kill between the two
+  // would read as a key mismatch and reset the marked row away. The rest of
+  // the seed follows the commit; hydrate completes it if the app dies first.
+  async function clearForSyncRestoreInternal(
+    retained: SyncPreferencesRecord,
+  ): Promise<void> {
+    await waitForResetBarrier();
+    const releaseBarrier = beginResetBarrier();
+    try {
+      const database = await getOrCreateHydratedDatabase();
+      const localDataKey = await getLocalDataKey(database);
+      await wipeLocalAppTables(
+        database,
+        () => {
+          danglingTransactionDatabase = database;
+        },
+        () =>
+          upsertSyncPreferencesRecord(
+            database,
+            // The wipe ends any data-sharing consent; the record's copy is not carried.
+            withDataSharingConsent(
+              { ...retained, restoreInProgress: true },
+              undefined,
+            ),
+            localDataKey,
+          ),
+      );
+      await legacyStorageSource.clear();
+      await ensureSeedRows(database, localDataKey);
+    } catch (error) {
+      hydratedDatabasePromise = null;
+      localDataKeyPromise = null;
+      throw error;
+    } finally {
+      releaseBarrier();
+    }
+  }
+
+  async function clearAllLocalDataInternal(
+    options?: ClearAllLocalDataOptions,
+  ): Promise<void> {
+    if (options?.restoreSyncPreferences) {
+      return clearForSyncRestoreInternal(options.restoreSyncPreferences);
+    }
     await waitForResetBarrier();
     const releaseBarrier = beginResetBarrier();
     try {
@@ -982,8 +1030,8 @@ export function createSQLiteAppStorage(
     writeBootstrapState(state) {
       return enqueueStorageOperation(() => writeBootstrapStateInternal(state));
     },
-    clearAllLocalData() {
-      return enqueueStorageOperation(() => clearAllLocalDataInternal());
+    clearAllLocalData(options?: ClearAllLocalDataOptions) {
+      return enqueueStorageOperation(() => clearAllLocalDataInternal(options));
     },
     readProfileRecord() {
       return enqueueStorageOperation(() => readProfileRecordInternal());

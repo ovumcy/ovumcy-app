@@ -247,9 +247,12 @@ const LOCAL_APP_TABLES = [
 
 // One transaction: a kill mid-wipe rolls back to the pre-wipe state instead
 // of leaving some tables emptied and others holding stale ciphertext.
+// `afterWipe` runs inside the same transaction, so what it writes commits with
+// the wipe or not at all.
 export async function wipeLocalAppTables(
   database: LocalAppDatabase,
   onRollbackFailed?: () => void,
+  afterWipe?: () => Promise<void>,
 ): Promise<void> {
   await runLocalDataTransaction(
     database,
@@ -257,6 +260,7 @@ export async function wipeLocalAppTables(
       for (const table of LOCAL_APP_TABLES) {
         await database.runAsync(`DELETE FROM ${table};`);
       }
+      await afterWipe?.();
     },
     onRollbackFailed,
   );

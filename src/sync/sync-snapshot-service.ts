@@ -248,18 +248,18 @@ export async function restoreSyncSnapshot(
     }
   };
   ensureNotWiped();
-  await storage.clearAllLocalData();
   // The wipe resets the sync preferences, and with them the rollback floor.
-  // The floor the device held before the restore is put back first, so a
-  // write that fails partway leaves the floor where it was; the restored
+  // The floor the device held before the restore goes back in the wipe itself:
+  // the storage commits the wipe and a sync preferences row holding that floor,
+  // marked restore-in-progress, as one step. A kill at any instant therefore
+  // leaves either the old data or the marked floor, never an empty device with
+  // no mark; the mark blocks uploads until the final write below clears it, and
+  // a write that fails partway leaves the floor where it was. The restored
   // preferences (the raised floor) are written only after the data is in.
-  // The same write marks the restore in progress, which blocks uploads until
-  // the final write below clears it.
-  ensureNotWiped();
-  await storage.writeSyncPreferencesRecord(
-    retainedPreferences ?? createDefaultSyncPreferencesRecord(),
-    { restoreInProgress: true },
-  );
+  await storage.clearAllLocalData({
+    restoreSyncPreferences:
+      retainedPreferences ?? createDefaultSyncPreferencesRecord(),
+  });
   ensureNotWiped();
   await storage.writeBootstrapState(snapshot.bootstrapState);
   ensureNotWiped();

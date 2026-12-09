@@ -855,9 +855,154 @@ describe("restoreSyncSnapshot reminder rebuild", () => {
       }),
     ).rejects.toThrow("disk full");
 
-    expect(jest.mocked(storage.writeSyncPreferencesRecord).mock.calls).toEqual([
-      [createDefaultSyncPreferencesRecord(), { restoreInProgress: true }],
+    // The mark rides the wipe itself, with the floor the device held.
+    expect(jest.mocked(storage.clearAllLocalData).mock.calls).toEqual([
+      [{ restoreSyncPreferences: createDefaultSyncPreferencesRecord() }],
     ]);
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("hands the retained floor to the wipe, never to a write after it", async () => {
+    const storage = createLocalAppStorageMock();
+    const retained = {
+      ...createDefaultSyncPreferencesRecord(),
+      lastRemoteGeneration: 100,
+    };
+
+    await restoreSyncSnapshot(
+      storage,
+      baseSnapshot(),
+      { ...retained, lastRemoteGeneration: 200 },
+      { sync: jest.fn().mockResolvedValue("scheduled") },
+      retained,
+    );
+
+    expect(jest.mocked(storage.clearAllLocalData).mock.calls).toEqual([
+      [{ restoreSyncPreferences: retained }],
+    ]);
+    expect(jest.mocked(storage.writeSyncPreferencesRecord).mock.calls).toEqual([
+      [{ ...retained, lastRemoteGeneration: 200 }, { restoreInProgress: false }],
+    ]);
+  });
+
+  describe("a kill at any step of the restore", () => {
+    const OLD_DAY = "2026-01-05";
+    const retained = {
+      ...createDefaultSyncPreferencesRecord(),
+      lastRemoteGeneration: 100,
+    };
+    const restored = { ...retained, lastRemoteGeneration: 200 };
+
+    async function seedDeviceWithData() {
+      const target = createVolatileWebAppStorage();
+      await target.writeSyncPreferencesRecord(retained);
+      await target.writeDayLogRecord({
+        ...createEmptyDayLogRecord(OLD_DAY),
+        isPeriod: true,
+      });
+      return target;
+    }
+
+    // Every storage call is a step; the kill lands right before step `killAt`,
+    // so nothing of that step reaches disk. Returns how many steps ran.
+    async function restoreKilledBefore(
+      target: Awaited<ReturnType<typeof seedDeviceWithData>>,
+      killAt: number,
+    ): Promise<{ steps: number; killed: boolean }> {
+      let steps = 0;
+      const killable = Object.fromEntries(
+        Object.entries(target).map(([name, member]) => [
+          name,
+          typeof member === "function"
+            ? (...args: unknown[]) => {
+                if (steps === killAt) {
+                  steps += 1;
+                  throw new Error("process killed");
+                }
+                steps += 1;
+                return (member as (...a: unknown[]) => unknown)(...args);
+              }
+            : member,
+        ]),
+      ) as typeof target;
+      let killed = false;
+      try {
+        await restoreSyncSnapshot(
+          killable,
+          baseSnapshot({
+            dayLogs: [{ ...createEmptyDayLogRecord("2026-02-02"), isPeriod: true }],
+          }),
+          restored,
+          { sync: jest.fn().mockResolvedValue("scheduled") },
+          retained,
+        );
+      } catch (error) {
+        killed = (error as Error).message === "process killed";
+        if (!killed) {
+          throw error;
+        }
+      }
+      return { steps, killed };
+    }
+
+    it("leaves the old data or the marked floor, never an empty device with no mark", async () => {
+      const { steps } = await restoreKilledBefore(await seedDeviceWithData(), -1);
+      expect(steps).toBeGreaterThan(4);
+
+      let killedRuns = 0;
+      for (let killAt = 0; killAt < steps; killAt += 1) {
+        const target = await seedDeviceWithData();
+        const { killed } = await restoreKilledBefore(target, killAt);
+        killedRuns += killed ? 1 : 0;
+
+        const preferences = await target.readSyncPreferencesRecord();
+        const oldDataIntact =
+          (await target.readDayLogRecord(OLD_DAY)).isPeriod === true;
+        const marked = preferences.restoreInProgress === true;
+        const label = `kill before step ${killAt}`;
+
+        if (marked) {
+          // The marked state keeps the floor the restore must not lower.
+          expect([label, preferences.lastRemoteGeneration]).toEqual([label, 100]);
+        } else if (oldDataIntact) {
+          expect([label, preferences.lastRemoteGeneration]).toEqual([label, 100]);
+        } else {
+          // Neither: only a finished restore may look like this.
+          expect([label, preferences.lastRemoteGeneration]).toEqual([label, 200]);
+        }
+      }
+      expect(killedRuns).toBeGreaterThan(4);
+    });
+
+    it("marks the device when the kill lands right after the wipe", async () => {
+      const target = await seedDeviceWithData();
+      // Step 0 is the wipe; step 1 is whatever the restore does next.
+      await restoreKilledBefore(target, 1);
+
+      await expect(target.readSyncPreferencesRecord()).resolves.toMatchObject({
+        lastRemoteGeneration: 100,
+        restoreInProgress: true,
+      });
+      expect((await target.readDayLogRecord(OLD_DAY)).isPeriod).toBe(false);
+    });
+
+    it("keeps the mark through a kill after the wipe and clears it once a retry completes", async () => {
+      const target = await seedDeviceWithData();
+      await restoreKilledBefore(target, 3);
+
+      await restoreSyncSnapshot(
+        target,
+        baseSnapshot(),
+        restored,
+        { sync: jest.fn().mockResolvedValue("scheduled") },
+        { ...retained, restoreInProgress: true },
+      );
+
+      await expect(target.readSyncPreferencesRecord()).resolves.toMatchObject({
+        lastRemoteGeneration: 200,
+        restoreInProgress: false,
+      });
+    });
   });
 
   it("keeps a successful restore when the rebuild itself fails", async () => {

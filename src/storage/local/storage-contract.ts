@@ -174,10 +174,18 @@ export type SyncPreferencesWriteOptions = {
   dataSharingConsent?: DataSharingConsentRecord;
 };
 
+export type ClearAllLocalDataOptions = {
+  // Set only by a sync restore. The wipe then commits together with a sync
+  // preferences row holding this record marked restore-in-progress, and keeps
+  // the local-data key, so no instant after the wipe is an empty device with no
+  // mark. Without it the wipe resets the sync preferences and rotates the key.
+  restoreSyncPreferences?: SyncPreferencesRecord;
+};
+
 export interface LocalAppStorage {
   readBootstrapState(): Promise<LocalBootstrapState>;
   writeBootstrapState(state: LocalBootstrapState): Promise<void>;
-  clearAllLocalData(): Promise<void>;
+  clearAllLocalData(options?: ClearAllLocalDataOptions): Promise<void>;
   readProfileRecord(): Promise<ProfileRecord>;
   writeProfileRecord(record: ProfileRecord): Promise<void>;
   readSyncPreferencesRecord(): Promise<SyncPreferencesRecord>;

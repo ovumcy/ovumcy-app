@@ -5575,17 +5575,25 @@ describe("snapshot AAD across devices", () => {
         );
 
       await expect(run(storage)).rejects.toThrow("disk full");
-      const written = jest.mocked(storage.writeSyncPreferencesRecord).mock.calls.map(
-        ([record]) => record.lastRemoteGeneration,
-      );
-      expect(written).toEqual([floor]);
+      // The old floor goes in with the wipe itself; no write raises it.
+      expect(
+        jest.mocked(storage.clearAllLocalData).mock.calls.map(
+          ([options]) => options?.restoreSyncPreferences?.lastRemoteGeneration,
+        ),
+      ).toEqual([floor]);
+      expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
 
       const ok = createLocalAppStorageMock();
       await expect(run(ok)).resolves.toMatchObject({ ok: true });
+      expect(
+        jest.mocked(ok.clearAllLocalData).mock.calls.map(
+          ([options]) => options?.restoreSyncPreferences?.lastRemoteGeneration,
+        ),
+      ).toEqual([floor]);
       const okWritten = jest.mocked(ok.writeSyncPreferencesRecord).mock.calls.map(
         ([record]) => record.lastRemoteGeneration,
       );
-      expect(okWritten).toEqual([floor, blob.generation]);
+      expect(okWritten).toEqual([blob.generation]);
       expect(
         jest.mocked(ok.writeSyncPreferencesRecord).mock.invocationCallOrder.at(-1),
       ).toBeGreaterThan(
