@@ -74,6 +74,16 @@ export function normalizeSyncEndpoint(
         errorCode: "insecure_public_http",
       };
     }
+    if (
+      !managedIsSecure &&
+      (options?.platform ?? Platform.OS) === "android" &&
+      !ANDROID_CLEARTEXT_HOSTS.includes(managedHost)
+    ) {
+      return {
+        ok: false,
+        errorCode: "cleartext_not_permitted",
+      };
+    }
     return {
       ok: true,
       endpoint: {
