@@ -49,6 +49,7 @@ function createKeyResolutionFakeDatabase(seed?: {
   const encryptedRows = [...(seed?.encryptedRows ?? [])];
   const deletedTables: string[] = [];
   const statements: string[] = [];
+  const queries: string[] = [];
 
   const database: LocalAppDatabase = {
     async execAsync(source: string) {
@@ -63,6 +64,7 @@ function createKeyResolutionFakeDatabase(seed?: {
         throw seed.failReadsWith;
       }
       if (source.includes("encrypted_payload IS NOT NULL")) {
+        queries.push(source);
         const tableName = /FROM (\w+)/.exec(source)?.[1] ?? "";
         const row = encryptedRows.find((entry) => entry.table === tableName);
         return row
@@ -71,8 +73,23 @@ function createKeyResolutionFakeDatabase(seed?: {
       }
       return null;
     },
-    async getAllAsync<T>(): Promise<T[]> {
-      return [];
+    // The widened canary sample: `ORDER BY rowid [DESC] LIMIT n [OFFSET m]`
+    // over the seeded rows of one table, in insertion order.
+    async getAllAsync<T>(source: string): Promise<T[]> {
+      if (seed?.failReadsWith) {
+        throw seed.failReadsWith;
+      }
+      queries.push(source);
+      const tableName = /FROM (\w+)/.exec(source)?.[1] ?? "";
+      const limit = Number(/LIMIT (\d+)/.exec(source)?.[1] ?? Number.MAX_SAFE_INTEGER);
+      const offset = Number(/OFFSET (\d+)/.exec(source)?.[1] ?? 0);
+      const rows = encryptedRows
+        .filter((entry) => entry.table === tableName)
+        .map((row) => ({ encrypted_payload: row.payload, row_key: row.rowKey }));
+      if (source.includes("ORDER BY rowid DESC")) {
+        rows.reverse();
+      }
+      return rows.slice(offset, offset + limit) as T[];
     },
     async runAsync(source: string) {
       statements.push(source);
@@ -92,7 +109,7 @@ function createKeyResolutionFakeDatabase(seed?: {
     },
   };
 
-  return { database, deletedTables, encryptedRows, statements };
+  return { database, deletedTables, encryptedRows, queries, statements };
 }
 
 function createFakeLocalDataKeyStore(
@@ -347,6 +364,140 @@ describe("sqlite-local-data-key", () => {
 
       expect(fake.deletedTables).toHaveLength(ALL_LOCAL_APP_TABLES.length);
       expect(resolvedKey).toMatch(/^[0-9a-f]{64}$/);
+    });
+  });
+
+  describe("canary sample within one table", () => {
+    const rightKey = "a".repeat(64);
+    const wrongKey = "b".repeat(64);
+    const keyedTables = [
+      { table: "day_logs", aadTable: "day_log" },
+      { table: "symptoms", aadTable: "symptom" },
+      { table: "pregnancy_records", aadTable: "pregnancy_records" },
+      { table: "kick_sessions", aadTable: "kick_sessions" },
+      { table: "contraction_sessions", aadTable: "contraction_sessions" },
+      { table: "postpartum_records", aadTable: "postpartum_records" },
+      { table: "screening_responses", aadTable: "screening_responses" },
+    ];
+
+    function row(
+      table: string,
+      aadTable: string,
+      rowKey: string,
+      key: string,
+      aadRowKey = rowKey,
+    ): EncryptedRowSeed {
+      return {
+        table,
+        rowKey,
+        payload: encryptLocalDataRecord(key, { ok: true }, buildLocalDataAad(aadTable, aadRowKey)),
+      };
+    }
+
+    // A row swapped in from another row is well formed under the right key and
+    // fails authentication only because its AAD names a different row.
+    function swapped(table: string, aadTable: string, rowKey: string): EncryptedRowSeed {
+      return row(table, aadTable, rowKey, rightKey, "somewhere-else");
+    }
+
+    it.each(keyedTables)(
+      "keeps the key and wipes nothing when the first $table row is swapped but the next rows authenticate",
+      async ({ table, aadTable }) => {
+        const keyStore = createFakeLocalDataKeyStore(rightKey);
+        const fake = createKeyResolutionFakeDatabase({
+          encryptedRows: [
+            swapped(table, aadTable, "r1"),
+            row(table, aadTable, "r2", rightKey),
+            row(table, aadTable, "r3", rightKey),
+          ],
+        });
+
+        await expect(resolveLocalDataKey(fake.database, keyStore)).resolves.toBe(rightKey);
+        expect(fake.deletedTables).toEqual([]);
+        expect(keyStore.writeLocalDataKey).not.toHaveBeenCalled();
+      },
+    );
+
+    it("keeps the key when only the last row authenticates behind a run of damaged rows", async () => {
+      const keyStore = createFakeLocalDataKeyStore(rightKey);
+      const damaged = Array.from({ length: 7 }, (_unused, index) =>
+        swapped("day_logs", "day_log", `d${index}`),
+      );
+      const fake = createKeyResolutionFakeDatabase({
+        encryptedRows: [...damaged, row("day_logs", "day_log", "d-last", rightKey)],
+      });
+
+      await expect(resolveLocalDataKey(fake.database, keyStore)).resolves.toBe(rightKey);
+      expect(fake.deletedTables).toEqual([]);
+    });
+
+    it("wipes when every sampled row of a table fails authentication under the stored key", async () => {
+      const keyStore = createFakeLocalDataKeyStore(wrongKey);
+      const fake = createKeyResolutionFakeDatabase({
+        encryptedRows: Array.from({ length: 6 }, (_unused, index) =>
+          row("day_logs", "day_log", `d${index}`, rightKey),
+        ),
+      });
+
+      const resolvedKey = await resolveLocalDataKey(fake.database, keyStore);
+
+      expect(fake.deletedTables).toHaveLength(ALL_LOCAL_APP_TABLES.length);
+      expect(resolvedKey).not.toBe(wrongKey);
+      expect(keyStore.writeLocalDataKey).toHaveBeenCalledWith(resolvedKey);
+    });
+
+    it("wipes when the first row is unparseable and the rest of the sample fails authentication", async () => {
+      const keyStore = createFakeLocalDataKeyStore(wrongKey);
+      const fake = createKeyResolutionFakeDatabase({
+        encryptedRows: [
+          { table: "day_logs", rowKey: "d0", payload: "{truncated" },
+          row("day_logs", "day_log", "d1", rightKey),
+          row("day_logs", "day_log", "d2", rightKey),
+        ],
+      });
+
+      await resolveLocalDataKey(fake.database, keyStore);
+
+      expect(fake.deletedTables).toHaveLength(ALL_LOCAL_APP_TABLES.length);
+    });
+
+    it("skips an unparseable row inside the sample and keeps the key when a later row authenticates", async () => {
+      const keyStore = createFakeLocalDataKeyStore(rightKey);
+      const fake = createKeyResolutionFakeDatabase({
+        encryptedRows: [
+          swapped("day_logs", "day_log", "d0"),
+          { table: "day_logs", rowKey: "d1", payload: "{truncated" },
+          row("day_logs", "day_log", "d2", rightKey),
+        ],
+      });
+
+      await expect(resolveLocalDataKey(fake.database, keyStore)).resolves.toBe(rightKey);
+      expect(fake.deletedTables).toEqual([]);
+    });
+
+    it("reads one row per table on a healthy boot and a bounded sample on a damaged one", async () => {
+      const healthyStore = createFakeLocalDataKeyStore(rightKey);
+      const healthy = createKeyResolutionFakeDatabase({
+        encryptedRows: [
+          row("day_logs", "day_log", "d0", rightKey),
+          ...Array.from({ length: 50 }, (_unused, index) =>
+            row("day_logs", "day_log", `d${index + 1}`, wrongKey),
+          ),
+        ],
+      });
+      await resolveLocalDataKey(healthy.database, healthyStore);
+      expect(healthy.queries.filter((query) => query.includes("FROM day_logs"))).toHaveLength(1);
+
+      const damagedStore = createFakeLocalDataKeyStore(rightKey);
+      const damaged = createKeyResolutionFakeDatabase({
+        encryptedRows: Array.from({ length: 50 }, (_unused, index) =>
+          swapped("day_logs", "day_log", `d${index}`),
+        ),
+      });
+      await resolveLocalDataKey(damaged.database, damagedStore);
+      const dayLogQueries = damaged.queries.filter((query) => query.includes("FROM day_logs"));
+      expect(dayLogQueries).toHaveLength(3);
+      expect(dayLogQueries.every((query) => /LIMIT [14]\b/.test(query))).toBe(true);
     });
   });
 

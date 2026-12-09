@@ -190,6 +190,41 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
     ...state,
   };
 
+  // The key canary's row-keyed probe (`<key> AS row_key, encrypted_payload ...
+  // ORDER BY rowid [DESC] LIMIT n [OFFSET m]`). Only day logs and symptoms are
+  // modelled; the id-keyed pregnancy-mode tables read as empty here.
+  function canaryRows(
+    source: string,
+  ): { encrypted_payload: string; row_key: string }[] | null {
+    if (
+      !source.includes("encrypted_payload IS NOT NULL") ||
+      !source.includes("AS row_key")
+    ) {
+      return null;
+    }
+    const keyed = source.includes("FROM day_logs")
+      ? databaseState.dayLogRows.map((row) => ({
+          encrypted_payload: row.encrypted_payload,
+          row_key: row.day,
+        }))
+      : source.includes("FROM symptoms")
+        ? databaseState.symptomRows.map((row) => ({
+            encrypted_payload: row.encrypted_payload,
+            row_key: row.id,
+          }))
+        : [];
+    const rows = keyed.filter(
+      (row): row is { encrypted_payload: string; row_key: string } =>
+        Boolean(row.encrypted_payload),
+    );
+    if (source.includes("ORDER BY rowid DESC")) {
+      rows.reverse();
+    }
+    const limit = Number(/LIMIT (\d+)/.exec(source)?.[1] ?? rows.length);
+    const offset = Number(/OFFSET (\d+)/.exec(source)?.[1] ?? 0);
+    return rows.slice(offset, offset + limit);
+  }
+
   function requireManagedBillingCacheTable() {
     if (!databaseState.hasManagedBillingCacheTable) {
       throw new Error("no such table: managed_billing_cache");
@@ -358,6 +393,10 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
     },
 
     async getFirstAsync<T>(source: string, ...params: unknown[]): Promise<T | null> {
+      const canary = canaryRows(source);
+      if (canary) {
+        return (canary[0] as T | undefined) ?? null;
+      }
       if (source === "PRAGMA user_version;") {
         return { user_version: databaseState.userVersion } as T;
       }
@@ -512,6 +551,10 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
     },
 
     async getAllAsync<T>(source: string, ...params: unknown[]): Promise<T[]> {
+      const canary = canaryRows(source);
+      if (canary) {
+        return canary as T[];
+      }
       if (source === "PRAGMA table_info(bootstrap_state);") {
         return [
           { cid: 0, name: "id" },

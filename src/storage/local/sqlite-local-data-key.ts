@@ -1,7 +1,7 @@
-// Encrypted-local-data key resolution: canary-decrypt a singleton row against the
-// SecureStore key, and on an authentication failure wipe and reseed
-// deterministically rather than propagating a key/data mismatch (security
-// invariant, see SECURITY.md).
+// Encrypted-local-data key resolution: canary-decrypt a bounded sample of rows
+// per encrypted table against the SecureStore key, and when none authenticates
+// while one fails authentication, wipe and reseed deterministically rather than
+// propagating a key/data mismatch (security invariant, see SECURITY.md).
 
 import {
   buildLocalDataAad,
@@ -67,60 +67,51 @@ async function canaryAuthenticatesKey(
   if (!isWellFormedLocalDataKeyHex(keyHex)) {
     return false;
   }
-  // Any well-formed envelope that authenticates proves the key; only when at
-  // least one fails and none authenticates is it a mismatch, so a single
-  // tampered or corrupt canary row never wipes the rest. With no well-formed
-  // envelope at all (fresh
-  // install, or every candidate unparseable) the key is kept.
-  const candidates: { aadTable: string; sql: string; rowKey: (row: CanaryRow) => string }[] = [
-    {
-      aadTable: "bootstrap_state",
-      sql: "SELECT encrypted_payload FROM bootstrap_state WHERE encrypted_payload IS NOT NULL AND encrypted_payload != '' LIMIT 1;",
-      rowKey: () => "1",
-    },
-    {
-      aadTable: "profile_settings",
-      sql: "SELECT encrypted_payload FROM profile_settings WHERE encrypted_payload IS NOT NULL AND encrypted_payload != '' LIMIT 1;",
-      rowKey: () => "1",
-    },
-    {
-      aadTable: "day_log",
-      sql: "SELECT day AS row_key, encrypted_payload FROM day_logs WHERE encrypted_payload IS NOT NULL AND encrypted_payload != '' LIMIT 1;",
-      rowKey: (row) => String(row.row_key),
-    },
-    {
-      aadTable: "symptom",
-      sql: "SELECT id AS row_key, encrypted_payload FROM symptoms WHERE encrypted_payload IS NOT NULL AND encrypted_payload != '' LIMIT 1;",
-      rowKey: (row) => String(row.row_key),
-    },
-    ...SINGLETON_CANARY_TABLES.map((table) => ({
-      aadTable: table,
-      sql: `SELECT encrypted_payload FROM ${table} WHERE encrypted_payload IS NOT NULL AND encrypted_payload != '' LIMIT 1;`,
-      rowKey: () => "1",
-    })),
-    ...ID_KEYED_CANARY_TABLES.map((table) => ({
-      aadTable: table,
-      sql: `SELECT id AS row_key, encrypted_payload FROM ${table} WHERE encrypted_payload IS NOT NULL AND encrypted_payload != '' LIMIT 1;`,
-      rowKey: (row: CanaryRow) => String(row.row_key),
-    })),
-  ];
-
+  // The decision is "this key authenticates none of the sampled rows", never
+  // "one row failed". Any well-formed envelope that authenticates proves the
+  // key; only when at least one fails and none authenticates is it a mismatch,
+  // so a damaged or swapped row never wipes the rest. With no well-formed
+  // envelope at all (fresh install, or every sampled row unparseable) the key
+  // is kept. Rows that fail while others authenticate are left to the hydrate
+  // pass, which deletes each one that does not open.
   let sawMismatch = false;
-  for (const candidate of candidates) {
-    const row = await database.getFirstAsync<CanaryRow>(candidate.sql);
-    if (!row?.encrypted_payload) {
-      continue;
-    }
-    const check = checkLocalDataKey(
-      keyHex,
-      row.encrypted_payload,
-      buildLocalDataAad(candidate.aadTable, candidate.rowKey(row)),
+  for (const probe of CANARY_PROBES) {
+    const first = await database.getFirstAsync<CanaryRow>(
+      canarySelect(probe, "ORDER BY rowid LIMIT 1"),
     );
-    if (check === "authenticated") {
+    const firstCheck = checkCanaryRow(keyHex, probe, first);
+    if (firstCheck === "authenticated") {
       return true;
     }
-    if (check === "mismatch") {
+    if (firstCheck === "mismatch") {
       sawMismatch = true;
+    }
+    if (!probe.keyColumn) {
+      continue;
+    }
+    // A healthy boot stops above after one row per table. The first row was
+    // not proof, so widen the sample before any wipe is decided. A key
+    // mismatch fails every row, so a handful of rows spread over both ends
+    // of the table is enough to outvote an isolated damaged or swapped row
+    // without scanning the table at boot: at most CANARY_EXTRA_ROWS after the
+    // first and CANARY_EXTRA_ROWS from the end, so nine rows per table.
+    const following = await database.getAllAsync<CanaryRow>(
+      canarySelect(probe, `ORDER BY rowid LIMIT ${CANARY_EXTRA_ROWS} OFFSET 1`),
+    );
+    const tail =
+      following.length < CANARY_EXTRA_ROWS
+        ? []
+        : await database.getAllAsync<CanaryRow>(
+            canarySelect(probe, `ORDER BY rowid DESC LIMIT ${CANARY_EXTRA_ROWS}`),
+          );
+    for (const row of [...following, ...tail]) {
+      const check = checkCanaryRow(keyHex, probe, row);
+      if (check === "authenticated") {
+        return true;
+      }
+      if (check === "mismatch") {
+        sawMismatch = true;
+      }
     }
   }
 
@@ -129,17 +120,50 @@ async function canaryAuthenticatesKey(
 
 type CanaryRow = { encrypted_payload: string | null; row_key?: string };
 
-// The remaining encrypted tables are probed too, so a key that matches none of
-// their rows is never accepted just because the four primary tables are empty
-// or unparseable.
-const SINGLETON_CANARY_TABLES = ["sync_preferences", "managed_billing_cache"] as const;
-const ID_KEYED_CANARY_TABLES = [
-  "pregnancy_records",
-  "kick_sessions",
-  "contraction_sessions",
-  "postpartum_records",
-  "screening_responses",
-] as const;
+type CanaryProbe = {
+  table: string;
+  aadTable: string;
+  // Column holding the row key bound into the AAD; null for a singleton row.
+  keyColumn: "day" | "id" | null;
+};
+
+const CANARY_EXTRA_ROWS = 4;
+
+// Every encrypted table is probed, so a key that matches none of their rows is
+// never accepted just because the primary tables are empty or unparseable.
+const CANARY_PROBES: readonly CanaryProbe[] = [
+  { table: "bootstrap_state", aadTable: "bootstrap_state", keyColumn: null },
+  { table: "profile_settings", aadTable: "profile_settings", keyColumn: null },
+  { table: "day_logs", aadTable: "day_log", keyColumn: "day" },
+  { table: "symptoms", aadTable: "symptom", keyColumn: "id" },
+  { table: "sync_preferences", aadTable: "sync_preferences", keyColumn: null },
+  { table: "managed_billing_cache", aadTable: "managed_billing_cache", keyColumn: null },
+  { table: "pregnancy_records", aadTable: "pregnancy_records", keyColumn: "id" },
+  { table: "kick_sessions", aadTable: "kick_sessions", keyColumn: "id" },
+  { table: "contraction_sessions", aadTable: "contraction_sessions", keyColumn: "id" },
+  { table: "postpartum_records", aadTable: "postpartum_records", keyColumn: "id" },
+  { table: "screening_responses", aadTable: "screening_responses", keyColumn: "id" },
+];
+
+function canarySelect(probe: CanaryProbe, tail: string): string {
+  const keyColumn = probe.keyColumn ? `${probe.keyColumn} AS row_key, ` : "";
+  return `SELECT ${keyColumn}encrypted_payload FROM ${probe.table} WHERE encrypted_payload IS NOT NULL AND encrypted_payload != '' ${tail};`;
+}
+
+function checkCanaryRow(
+  keyHex: string,
+  probe: CanaryProbe,
+  row: CanaryRow | null | undefined,
+): "authenticated" | "mismatch" | "malformed" | "absent" {
+  if (!row?.encrypted_payload) {
+    return "absent";
+  }
+  return checkLocalDataKey(
+    keyHex,
+    row.encrypted_payload,
+    buildLocalDataAad(probe.aadTable, probe.keyColumn ? String(row.row_key) : "1"),
+  );
+}
 
 async function hasEncryptedLocalData(database: LocalAppDatabase): Promise<boolean> {
   const [
