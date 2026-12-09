@@ -5,6 +5,7 @@ import { wipeOnSecretsWrite } from "../test/wipe-on-secrets-write";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { SyncAPIClient } from "./sync-api-client";
 import {
+  clearLocalSyncSession,
   connectSyncAccount,
   finalizeSyncSessionAfterTOTP,
   persistGuestPartnerSession,
@@ -313,5 +314,22 @@ describe("a wipe landing while a managed sync session is stored", () => {
     expect(result).toEqual({ ok: false, errorCode: "not_connected" });
     expect(removeDevice).not.toHaveBeenCalled();
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
+  });
+});
+
+describe("a wipe landing while a local session clear rewrites the secrets", () => {
+  it("leaves no secrets and writes no preferences into the wiped store", async () => {
+    const preferences = managedPreferences({ setupStatus: "connected" });
+    const { storage, secretStore } = harness(preferences, { managedAuthSessionToken: "managed-1" });
+    wipeOnSecretsWrite(secretStore);
+
+    const result = await clearLocalSyncSession(storage, secretStore, preferences, {
+      clearEntitlementToken: jest.fn().mockResolvedValue(undefined),
+    });
+
+    expect(result).toEqual(createDefaultSyncPreferencesRecord());
+    await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
   });
 });

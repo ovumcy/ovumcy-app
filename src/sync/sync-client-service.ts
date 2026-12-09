@@ -33,7 +33,7 @@ import {
 } from "./managed-session-call";
 import type { EntitlementTokenStore } from "../security/entitlement-token-store";
 import { holdAccountChangeRecoveryPhrase } from "./account-change-recovery-phrase";
-import { readSyncWipeEpoch } from "./sync-wipe-epoch";
+import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "./app-partner-share-service";
@@ -277,25 +277,6 @@ async function writeSignedInPreferences(
     await storage.writeSyncPreferencesRecord(nextPreferences);
   }
   return true;
-}
-
-// False when a wipe moved the epoch before or during the write. A wipe whose
-// secret clear finished before this write landed would otherwise leave the
-// written session tokens and key behind, so they are cleared again here.
-async function writeSyncSecretsUnlessWiped(
-  secretStore: SyncSecretStore,
-  record: SyncSecretsRecord,
-  wipeEpoch: number,
-): Promise<boolean> {
-  if (readSyncWipeEpoch() !== wipeEpoch) {
-    return false;
-  }
-  await secretStore.writeSyncSecrets(record);
-  if (readSyncWipeEpoch() === wipeEpoch) {
-    return true;
-  }
-  await secretStore.clearSyncSecrets();
-  return false;
 }
 
 // The stored record names the account the key serves; the caller's copy may
@@ -2768,6 +2749,7 @@ export async function clearLocalSyncSession(
     await entitlementTokenStore.clearEntitlementToken();
   }
   clearPendingManagedRecoveryRotation();
+  const wipeEpoch = readSyncWipeEpoch();
   const secrets = await secretStore.readSyncSecrets();
   const nextManagedAuthSessionToken =
     preferences.mode === "managed" ? null : secrets?.managedAuthSessionToken ?? null;
@@ -2776,11 +2758,18 @@ export async function clearLocalSyncSession(
       preferences.mode === "managed"
         ? clearManagedSessionFromSecrets(secrets)
         : secrets;
-    await secretStore.writeSyncSecrets({
-      ...base,
-      authSessionToken: null,
-      managedAuthSessionToken: nextManagedAuthSessionToken,
-    });
+    const written = await writeSyncSecretsUnlessWiped(
+      secretStore,
+      {
+        ...base,
+        authSessionToken: null,
+        managedAuthSessionToken: nextManagedAuthSessionToken,
+      },
+      wipeEpoch,
+    );
+    if (!written) {
+      return createDefaultSyncPreferencesRecord();
+    }
   }
 
   const nextHasManagedCloudSession =
@@ -2989,9 +2978,14 @@ async function mapManagedSessionRunFailure(
 // In managed mode the sync session is minted from the managed session, so it
 // ends with it or with the sync entitlement.
 async function clearSyncSessionToken(secretStore: SyncSecretStore): Promise<void> {
+  const wipeEpoch = readSyncWipeEpoch();
   const current = await secretStore.readSyncSecrets();
   if (current?.authSessionToken) {
-    await secretStore.writeSyncSecrets({ ...current, authSessionToken: null });
+    await writeSyncSecretsUnlessWiped(
+      secretStore,
+      { ...current, authSessionToken: null },
+      wipeEpoch,
+    );
   }
 }
 
