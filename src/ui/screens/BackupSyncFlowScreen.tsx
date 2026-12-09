@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { HostInstance, ScrollViewInstance } from "react-native";
 import { useRouter } from "expo-router";
 
 import { selectAccountDeletionStepUpCopy } from "../../i18n/account-deletion-stepup-copy";
@@ -311,9 +312,55 @@ export function BackupSyncFlowScreen({
   }, [pendingPartnerInviteToken]);
   const shouldShowPartnerSection =
     showPartnerSection && (advancedOpen || hasShownPartnerSectionForToken);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
+  const scrollContentRef = useRef<HostInstance>(null);
+  const [accountFocusRequest, setAccountFocusRequest] = useState(0);
+  function handlePartnerChooseSignIn() {
+    onPartnerChooseSignIn();
+    setAccountFocusRequest((request) => request + 1);
+  }
+  function revealAccountStep(accountStep: HostInstance | null) {
+    const content = scrollContentRef.current;
+    if (!accountStep || !content) {
+      return;
+    }
+    accountStep.measureLayout(content, (_x, y) => {
+      scrollViewRef.current?.scrollTo({ y, animated: true });
+    });
+  }
+  const partnerSection = shouldShowPartnerSection ? (
+    <SettingsPartnerAccessSection
+      copy={partnerCopy}
+      errorMessage={partnerErrorMessage}
+      hasManagedSession={hasSyncSession && presentation.isManaged}
+      inviteAccessLevel={partnerInviteAccessLevel}
+      inviteLink={partnerInviteLink}
+      inviteReplaced={isPartnerInviteReplaced}
+      isBusy={isPartnerBusy}
+      locale={partnerLocale}
+      onAcceptInvite={onPartnerAcceptInvite}
+      onAcceptInviteAsGuest={onPartnerAcceptInviteAsGuest}
+      onAccessLevelChange={onPartnerAccessLevelChange}
+      onChooseSignIn={handlePartnerChooseSignIn}
+      onIssueInvite={onIssuePartnerInvite}
+      onOpenGrant={onPartnerOpenGrant}
+      onRevokeGrant={onPartnerRevokeGrant}
+      onRevokeInvite={onPartnerRevokeInvite}
+      overview={partnerOverview}
+      pendingInviteToken={pendingPartnerInviteToken}
+      reshareRequiredGrantIDs={partnerReshareRequiredGrantIDs}
+      showOwnerControls={showPartnerOwnerControls}
+      statusMessage={partnerStatusMessage}
+    />
+  ) : null;
+  // Arriving through an invite link, the accept card is the reason the
+  // screen opened: it leads instead of trailing the setup steps (APP-107).
+  const partnerSectionLeads = hasShownPartnerSectionForToken;
   return (
     <ScreenScaffold
+      contentRef={scrollContentRef}
       description={viewData.subtitle}
+      scrollViewRef={scrollViewRef}
       topAccessory={
         showStandaloneHeader && onBack && backLabel ? (
           <InlineBackButton
@@ -336,7 +383,10 @@ export function BackupSyncFlowScreen({
           onSubmit={onSubmitTOTPChallenge}
         />
       ) : null}
+      {partnerSectionLeads ? partnerSection : null}
       <SettingsSyncSetupSection
+        accountFocusRequest={accountFocusRequest}
+        onRevealAccountStep={revealAccountStep}
         uploadStepUp={
           recoveryKeyStepUpPrompt ? (
             <BackupSyncRecoveryKeyStepUpSection
@@ -478,31 +528,7 @@ export function BackupSyncFlowScreen({
           ) : null}
         </>
       ) : null}
-      {shouldShowPartnerSection ? (
-        <SettingsPartnerAccessSection
-          copy={partnerCopy}
-          errorMessage={partnerErrorMessage}
-          hasManagedSession={hasSyncSession && presentation.isManaged}
-          inviteAccessLevel={partnerInviteAccessLevel}
-          inviteLink={partnerInviteLink}
-          inviteReplaced={isPartnerInviteReplaced}
-          isBusy={isPartnerBusy}
-          locale={partnerLocale}
-          onAcceptInvite={onPartnerAcceptInvite}
-          onAcceptInviteAsGuest={onPartnerAcceptInviteAsGuest}
-          onAccessLevelChange={onPartnerAccessLevelChange}
-          onChooseSignIn={onPartnerChooseSignIn}
-          onIssueInvite={onIssuePartnerInvite}
-          onOpenGrant={onPartnerOpenGrant}
-          onRevokeGrant={onPartnerRevokeGrant}
-          onRevokeInvite={onPartnerRevokeInvite}
-          overview={partnerOverview}
-          pendingInviteToken={pendingPartnerInviteToken}
-          reshareRequiredGrantIDs={partnerReshareRequiredGrantIDs}
-          showOwnerControls={showPartnerOwnerControls}
-          statusMessage={partnerStatusMessage}
-        />
-      ) : null}
+      {partnerSectionLeads ? null : partnerSection}
       <DataSharingConsentDialog
         consent={dataSharingConsent}
         onAnswer={onAnswerDataSharingConsent}

@@ -1446,6 +1446,45 @@ describe("BackupSyncScreen", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  // APP-107: the invite is why the screen opened, so its accept card leads
+  // the setup steps instead of sitting below step 4 and Advanced.
+  it("leads with the invite accept card, ahead of the setup steps", async () => {
+    mockSearchParams = { invite_token: "invite-token-guest-fixture-padding", "#": MOCK_INVITE_FRAGMENT };
+
+    await render(
+      <BackupSyncScreen
+        now={new Date(2026, 2, 20)}
+        storage={createSettingsStorageMock()}
+        syncSecretStore={createSyncSecretStoreMock()}
+      />,
+    );
+
+    await screen.findByTestId("settings-partner-accept-card");
+    const order = screen
+      .getAllByTestId(/^(settings-partner-accept-card|settings-sync-account-step|backup-sync-advanced-toggle)$/)
+      .map((node) => node.props.testID as string);
+    expect(order).toEqual([
+      "settings-partner-accept-card",
+      "settings-sync-account-step",
+      "backup-sync-advanced-toggle",
+    ]);
+
+  });
+
+  it("keeps the partner section after the setup steps when no invite is pending", async () => {
+    const storage = createSettingsStorageMock();
+    await render(
+      <BackupSyncScreen
+        now={new Date(2026, 2, 20)}
+        storage={storage}
+        syncSecretStore={createSyncSecretStoreMock()}
+      />,
+    );
+
+    await screen.findByTestId("settings-sync-account-step");
+    expect(screen.queryByTestId("settings-partner-accept-card")).toBeNull();
+  });
+
   describe("onboarding bypass for a guest partner invite (issue #118)", () => {
     function createUnonboardedStorage(overrides: Parameters<typeof createSettingsStorageMock>[0] = {}) {
       return createSettingsStorageMock({

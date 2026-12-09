@@ -104,6 +104,41 @@ describe("SettingsSyncSetupSection", () => {
     expect(screen.queryByTestId("settings-sync-recovery-import-block")).toBeNull();
   });
 
+  // APP-107: "Sign in to accept" on a partner invite bumps the request; the
+  // section must reveal the account step and return to the sign-in pane.
+  it("reveals the account step on each new focus request and switches back to sign-in", async () => {
+    const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
+    const props = createBaseProps(viewData);
+    const onRevealAccountStep = jest.fn();
+
+    const view = await render(
+      <AppPreferencesTestProvider>
+        <SettingsSyncSetupSection
+          {...props}
+          accountFocusRequest={0}
+          onRevealAccountStep={onRevealAccountStep}
+        />
+      </AppPreferencesTestProvider>,
+    );
+    expect(onRevealAccountStep).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId("settings-sync-account-pane-restore"));
+    expect(screen.getByTestId("settings-sync-account-pane-restore").props.accessibilityState).toMatchObject({ checked: true });
+
+    await view.rerender(
+      <AppPreferencesTestProvider>
+        <SettingsSyncSetupSection
+          {...props}
+          accountFocusRequest={1}
+          onRevealAccountStep={onRevealAccountStep}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(onRevealAccountStep).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("settings-sync-account-pane-auth").props.accessibilityState).toMatchObject({ checked: true });
+  });
+
   it("guides the owner to the next action via the top guidance banner", async () => {
     const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
     const props = createBaseProps(viewData);
