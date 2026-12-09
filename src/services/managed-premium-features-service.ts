@@ -279,13 +279,19 @@ export type ManagedBillingSnapshotResult = {
 
 // A sign-out or account switch while a managed fetch is in flight replaces or
 // clears the session token; the answer then belongs to a session that is gone.
+// The tag is compared too: it was read before the session refresh, which can
+// already return the token of a session stored after that read.
 async function isManagedSessionStillCurrent(
   secretStore: SyncSecretStore,
   sessionToken: string,
+  sessionTag: string | undefined,
 ): Promise<boolean> {
   try {
     const secrets = await secretStore.readSyncSecrets();
-    return secrets?.managedAuthSessionToken === sessionToken;
+    return (
+      secrets?.managedAuthSessionToken === sessionToken &&
+      secrets.managedSessionTag === sessionTag
+    );
   } catch {
     return false;
   }
@@ -395,7 +401,7 @@ async function loadManagedBillingSnapshotOnce(
     // revive premium the server has just refused. A server-checked caller
     // (`liveOnly`) gets no cached premium.
     if (!isManagedCloudTransportFailure(billingResult.errorCode)) {
-      if (!(await isManagedSessionStillCurrent(secretStore, session.sessionToken))) {
+      if (!(await isManagedSessionStillCurrent(secretStore, session.sessionToken, sessionTag))) {
         return SESSION_CHANGED;
       }
       if (BILLING_CACHE_RETIRING_ERROR_CODES.has(billingResult.errorCode)) {
@@ -424,7 +430,7 @@ async function loadManagedBillingSnapshotOnce(
     sessionEpoch,
   );
 
-  if (!(await isManagedSessionStillCurrent(secretStore, session.sessionToken))) {
+  if (!(await isManagedSessionStillCurrent(secretStore, session.sessionToken, sessionTag))) {
     return SESSION_CHANGED;
   }
   if (source === "live") {

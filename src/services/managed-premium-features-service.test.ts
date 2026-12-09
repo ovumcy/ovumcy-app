@@ -1308,11 +1308,46 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
     expect(storage.readManagedBillingCacheRecord).toHaveBeenCalled();
   });
 
-  it("caches nothing when the session tag moved while the fetch was in flight", async () => {
+  it("never serves the grace of the tag read before a session stored ahead of the refresh", async () => {
+    mockFailedBillingFetch();
     const secretStore = createSyncSecretStoreMock(MANAGED_SECRETS);
+    const readSecrets = secretStore.readSyncSecrets.bind(secretStore);
+    let reads = 0;
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+      const secrets = await readSecrets();
+      reads += 1;
+      if (reads === 1) {
+        // The load has taken session A's tag; session B is stored before the
+        // refresh reads the token it fetches with.
+        await secretStore.writeSyncSecrets({
+          ...MANAGED_SECRETS,
+          managedAuthSessionToken: "managed-session-b",
+          managedSessionTag: "session-tag-b",
+        });
+      }
+      return secrets;
+    });
+    const storage = createLocalAppStorageMock({
+      readManagedBillingCacheRecord: jest
+        .fn()
+        .mockResolvedValue(cachedRecord(FRESH_FETCHED_AT)),
+    });
+
+    await expect(
+      loadManagedBillingSnapshot(storage, secretStore, "managed", undefined, CACHE_NOW),
+    ).resolves.toBeNull();
+    expect(storage.readManagedBillingCacheRecord).toHaveBeenCalled();
+  });
+
+  it("never caches under the old tag when the session tag moved while the fetch was in flight", async () => {
+    const secretStore = createSyncSecretStoreMock(MANAGED_SECRETS);
+    let fetches = 0;
     global.fetch = jest.fn(async () => {
-      // Same bearer, so only the tag tells the sessions apart.
-      await secretStore.writeSyncSecrets({ ...MANAGED_SECRETS, managedSessionTag: "session-tag-b" });
+      fetches += 1;
+      if (fetches === 1) {
+        // Same bearer, so only the tag tells the sessions apart.
+        await secretStore.writeSyncSecrets({ ...MANAGED_SECRETS, managedSessionTag: "session-tag-b" });
+      }
       return jsonResponse({ has_active_plan: true, premium_features: { doctor_pdf: true } });
     }) as unknown as typeof fetch;
     const storage = createLocalAppStorageMock();
@@ -1325,9 +1360,13 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
       CACHE_NOW,
     );
 
+    // The answer is re-read once under the current session and cached only
+    // under its tag.
     expect(live?.source).toBe("live");
-    expect(storage.readManagedBillingCacheRecord).not.toHaveBeenCalled();
-    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+    expect(fetches).toBe(2);
+    const writes = jest.mocked(storage.writeManagedBillingCacheRecord).mock.calls;
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.[0].snapshot?.sessionTag).toBe("session-tag-b");
   });
 
   it("keeps an offer dismissal that lands while the session tag is read", async () => {
