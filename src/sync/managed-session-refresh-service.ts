@@ -241,8 +241,11 @@ export function applyManagedAuthResultToSecrets(
 export function clearManagedSessionFromSecrets(
   secrets: SyncSecretsRecord,
 ): SyncSecretsRecord {
+  // The tag goes with the session: a later establish that missed
+  // withNewManagedSessionTag then caches nothing instead of inheriting it.
+  const { managedSessionTag: _ended, ...rest } = secrets;
   return {
-    ...secrets,
+    ...rest,
     managedAuthSessionToken: null,
     managedAuthSessionExpiresAt: null,
     managedRefreshToken: null,
@@ -261,8 +264,10 @@ export function keepManagedSessionOf(
   next: SyncSecretsRecord,
   current: SyncSecretsRecord,
 ): SyncSecretsRecord {
+  // The tag is taken from `current` only, never left over from `next`.
+  const { managedSessionTag: _stale, ...rest } = next;
   return {
-    ...next,
+    ...rest,
     managedAuthSessionToken: current.managedAuthSessionToken,
     managedAuthSessionExpiresAt: current.managedAuthSessionExpiresAt,
     managedRefreshToken: current.managedRefreshToken,
