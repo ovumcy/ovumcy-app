@@ -131,7 +131,7 @@ async function loadLocalReminderPlans(
   // flag.
   const pregnancySpans = needsPregnancyState
     ? (
-        await loadPregnancySpans(storage, records, now, {
+        await loadPregnancySpans(storage, records, now, "always", {
           activePregnancy,
           activePostpartum,
         })

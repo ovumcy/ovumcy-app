@@ -179,7 +179,7 @@ async function projectManagedPartnerShares(
     summary.hasData && summary.dateFrom && summary.dateTo
       ? await storage.listDayLogRecordsInRange(summary.dateFrom, summary.dateTo)
       : [];
-  const { spans: pregnancySpans } = await loadPregnancySpans(storage, dayLogs, now, {
+  const { spans: pregnancySpans } = await loadPregnancySpans(storage, dayLogs, now, "on_evidence", {
     activePregnancy,
     activePostpartum,
   });

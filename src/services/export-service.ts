@@ -339,7 +339,7 @@ export async function buildLocalExportArtifact(
     const pregnancySpans =
       needsCycleSummaries || format === "pdf"
         ? (
-            await loadPregnancySpans(storage, storedDayLogs, now, {
+            await loadPregnancySpans(storage, storedDayLogs, now, "on_evidence", {
               pregnancies: needsPregnancies ? pregnancies : undefined,
               postpartumRecords: needsPostpartum ? postpartumRecords : undefined,
               activePregnancy: needsActivePregnancy ? activePregnancy : undefined,
