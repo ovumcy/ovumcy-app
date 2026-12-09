@@ -574,9 +574,10 @@ describe("useBackupSyncPartnerAccess", () => {
       expect(core.setPartnerErrorMessage).toHaveBeenCalledWith(
         core.partnerCopy.errors.generic,
       );
-      // The guest session was already redeemed server-side even though the
-      // local key-store write failed, so the caller does NOT roll back state.
-      expect(core.setState).not.toHaveBeenCalled();
+      // The guest session was already redeemed and persisted even though the
+      // local key-store write failed, so the screen adopts the new state
+      // instead of staying on the signed-out one.
+      expect(core.setState).toHaveBeenCalledWith(guestState);
       expect(core.setPendingPartnerInviteToken).not.toHaveBeenCalled();
     });
 

@@ -223,6 +223,10 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
       return;
     }
 
+    // The guest session is already persisted: adopt its state before the
+    // grant key is stored, so a store failure cannot leave the screen on the
+    // signed-out state while a live guest session sits in secure storage.
+    setState(result.state);
     try {
       await storeAcceptedManagedPartnerGrantKey(
         partnerShareSecretStore,
@@ -238,7 +242,6 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
       return;
     }
 
-    setState(result.state);
     setPartnerStatusMessage(partnerCopy.statusInviteAccepted);
     clearManagedPartnerInviteToken();
     setPendingPartnerInviteToken("");

@@ -1,6 +1,11 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import { getDeviceCopy } from "../../../i18n/device-copy";
+import {
+  clearManagedPartnerInviteToken,
+  readManagedPartnerInviteToken,
+  stashManagedPartnerInviteToken,
+} from "../../../security/managed-partner-invite-token-buffer";
 import { buildSignedOutBackupSyncState } from "../../../services/backup-sync-screen-service";
 import {
   buildBackupSyncDeviceListView,
@@ -36,6 +41,8 @@ const mockRemoveSyncDevice = jest.mocked(syncClientService.removeSyncDevice);
 // mapping logic in this suite.
 const deviceCopy = getDeviceCopy("en");
 
+const INVITE_TOKEN = "invite-token-0123456789abcdef";
+
 const DEVICE_A: SyncDeviceRecord = {
   deviceID: "device-a",
   deviceLabel: "Pixel 7",
@@ -69,6 +76,7 @@ async function renderHookWithLoadedDevices(
 describe("useBackupSyncDeviceManagement", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    clearManagedPartnerInviteToken();
   });
 
   describe("handleLoadDevices", () => {
@@ -617,6 +625,52 @@ describe("useBackupSyncDeviceManagement", () => {
       expect(result.current.deviceListItems).toBeNull();
       expect(mockListSyncDevices).not.toHaveBeenCalled();
       expect(result.current.isDeviceBusy).toBe(false);
+    });
+
+    it("drops the pending partner invite when removing its own device signs this install out", async () => {
+      const core = createSelfHostedCore();
+      const { result } = await renderHookWithLoadedDevices(
+        core,
+        [DEVICE_A, DEVICE_B],
+        "device-a",
+      );
+      stashManagedPartnerInviteToken(INVITE_TOKEN);
+      mockOpenConfirmation.mockResolvedValue(true);
+      mockRemoveSyncDevice.mockResolvedValueOnce({
+        ok: true,
+        removedCurrentDevice: true,
+        preferences: { ...SELF_HOSTED, setupStatus: "local_ready" as const },
+      });
+
+      await act(async () => {
+        await result.current.handleRemoveDevice("device-a");
+      });
+
+      expect(readManagedPartnerInviteToken()).toBe("");
+      expect(core.setPendingPartnerInviteToken).toHaveBeenCalledWith("");
+    });
+
+    it("keeps the pending partner invite when the removal does not sign this install out", async () => {
+      const core = createSelfHostedCore();
+      const { result } = await renderHookWithLoadedDevices(
+        core,
+        [DEVICE_A, DEVICE_B],
+        "device-a",
+      );
+      stashManagedPartnerInviteToken(INVITE_TOKEN);
+      mockOpenConfirmation.mockResolvedValue(true);
+      mockRemoveSyncDevice.mockResolvedValueOnce({
+        ok: true,
+        removedCurrentDevice: false,
+        preferences: null,
+      });
+
+      await act(async () => {
+        await result.current.handleRemoveDevice("device-b");
+      });
+
+      expect(readManagedPartnerInviteToken()).toBe(INVITE_TOKEN);
+      expect(core.setPendingPartnerInviteToken).not.toHaveBeenCalled();
     });
   });
 });

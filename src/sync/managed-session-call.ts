@@ -5,6 +5,7 @@ import {
 } from "./managed-cloud-api-client";
 import {
   ensureFreshManagedSession,
+  readManagedSessionEpoch,
   renewRejectedManagedSession,
   type ManagedCloudAPIClientFactory,
 } from "./managed-session-refresh-service";
@@ -44,6 +45,11 @@ export async function callWithManagedSession<R extends ManagedCallResult>(
 ): Promise<ManagedSessionCallResult<R>> {
   const managedClientFactory =
     options.managedClientFactory ?? createManagedCloudAPIClient;
+  // The retry belongs to the session lineage this call started under. A
+  // sign-out moves the epoch, so after a sign-out and a sign-in to another
+  // account the stored token is that account's, and a call rejected under
+  // the first one is never replayed with it.
+  const epoch = readManagedSessionEpoch();
   const session = await ensureFreshManagedSession(
     secretStore,
     options.now ?? new Date(),
@@ -58,12 +64,20 @@ export async function callWithManagedSession<R extends ManagedCallResult>(
     return first;
   }
 
+  if (readManagedSessionEpoch() !== epoch) {
+    return first;
+  }
   const renewed = await renewRejectedManagedSession(
     secretStore,
     session.sessionToken,
     managedClientFactory,
   );
   if (renewed.ok) {
+    // Checked again after the renewal, which may have read another account's
+    // record. A failed renewal is left alone: its own clear moves the epoch.
+    if (readManagedSessionEpoch() !== epoch) {
+      return first;
+    }
     return call(renewed.sessionToken);
   }
   if (renewed.errorCode === "refresh_unavailable") {
