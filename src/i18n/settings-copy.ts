@@ -357,6 +357,9 @@ const settingsCopyEn = {
     deleteAccountPrompt:
       "Permanently delete your account and all its data from the server? This cannot be undone.",
     deleteAccountAccept: "Delete account",
+    deleteAccountMaybeDeletedPrompt:
+      "Your account may already be deleted. Delete the data on this device?",
+    deleteAccountMaybeDeletedAccept: "Delete data on this device",
     deleteAccountDeviceAuthPrompt:
       "Confirm with device security to permanently delete your account.",
     deleteAccountSubscriptionWarningTitle: "Your subscription will keep billing",
@@ -1037,6 +1040,9 @@ const settingsCopyDe: SettingsCopy = {
     deleteAccountPrompt:
       "Ihr Konto und alle Daten dauerhaft vom Server löschen? Dies kann nicht rückgängig gemacht werden.",
     deleteAccountAccept: "Konto löschen",
+    deleteAccountMaybeDeletedPrompt:
+      "Ihr Konto ist möglicherweise bereits gelöscht. Die Daten auf diesem Gerät löschen?",
+    deleteAccountMaybeDeletedAccept: "Daten auf diesem Gerät löschen",
     deleteAccountDeviceAuthPrompt:
       "Bestätigen Sie mit Geräteschutz, um Ihr Konto dauerhaft zu löschen.",
     deleteAccountSubscriptionWarningTitle: "Ihr Abo wird weiter abgerechnet",
@@ -1755,6 +1761,9 @@ const settingsCopyFr: SettingsCopy = {
     deleteAccountPrompt:
       "Supprimer définitivement votre compte et toutes ses données du serveur ? Cette action est irréversible.",
     deleteAccountAccept: "Supprimer le compte",
+    deleteAccountMaybeDeletedPrompt:
+      "Votre compte a peut-être déjà été supprimé. Supprimer les données de cet appareil ?",
+    deleteAccountMaybeDeletedAccept: "Supprimer les données de cet appareil",
     deleteAccountDeviceAuthPrompt:
       "Confirmez avec la sécurité de l'appareil pour supprimer définitivement votre compte.",
     deleteAccountSubscriptionWarningTitle:
@@ -2459,6 +2468,9 @@ const settingsCopyDa: SettingsCopy = {
     deleteAccountPrompt:
       "Vil du slette din konto og alle dens data fra serveren for altid? Det kan ikke fortrydes.",
     deleteAccountAccept: "Slet konto",
+    deleteAccountMaybeDeletedPrompt:
+      "Din konto er måske allerede slettet. Vil du slette dataene på denne enhed?",
+    deleteAccountMaybeDeletedAccept: "Slet data på denne enhed",
     deleteAccountDeviceAuthPrompt:
       "Bekræft med enhedssikkerhed for at slette din konto for altid.",
     deleteAccountSubscriptionWarningTitle:
@@ -3144,6 +3156,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       deleteAccountPrompt:
         "Безвозвратно удалить Ваш аккаунт и все его данные с сервера? Это действие нельзя отменить.",
       deleteAccountAccept: "Удалить аккаунт",
+      deleteAccountMaybeDeletedPrompt:
+        "Возможно, Ваш аккаунт уже удалён. Удалить данные на этом устройстве?",
+      deleteAccountMaybeDeletedAccept: "Удалить данные на устройстве",
       deleteAccountDeviceAuthPrompt:
         "Подтвердите защитой устройства безвозвратное удаление Вашего аккаунта.",
       deleteAccountSubscriptionWarningTitle: "Подписка продолжит списывать средства",
@@ -3820,6 +3835,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       deleteAccountPrompt:
         "¿Eliminar permanentemente tu cuenta y todos sus datos del servidor? Esta acción no se puede deshacer.",
       deleteAccountAccept: "Eliminar cuenta",
+      deleteAccountMaybeDeletedPrompt:
+        "Es posible que tu cuenta ya se haya eliminado. ¿Eliminar los datos de este dispositivo?",
+      deleteAccountMaybeDeletedAccept: "Eliminar datos de este dispositivo",
       deleteAccountDeviceAuthPrompt:
         "Confirma con la seguridad del dispositivo para eliminar permanentemente tu cuenta.",
       deleteAccountSubscriptionWarningTitle:
@@ -4506,6 +4524,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       deleteAccountPrompt:
         "Eliminare definitivamente il tuo account e tutti i suoi dati dal server? Questa operazione non può essere annullata.",
       deleteAccountAccept: "Elimina account",
+      deleteAccountMaybeDeletedPrompt:
+        "Il tuo account potrebbe essere già stato eliminato. Eliminare i dati su questo dispositivo?",
+      deleteAccountMaybeDeletedAccept: "Elimina i dati su questo dispositivo",
       deleteAccountDeviceAuthPrompt:
         "Conferma con la sicurezza del dispositivo per eliminare definitivamente il tuo account.",
       deleteAccountSubscriptionWarningTitle:

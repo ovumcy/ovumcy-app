@@ -331,6 +331,8 @@ export type SettingsViewData = {
     deleteAccountLabel: string;
     deleteAccountPrompt: string;
     deleteAccountAccept: string;
+    deleteAccountMaybeDeletedPrompt: string;
+    deleteAccountMaybeDeletedAccept: string;
     deleteAccountDeviceAuthPrompt: string;
     deleteAccountSubscriptionWarningTitle: string;
     deleteAccountSubscriptionWarningMessage: string;
@@ -956,6 +958,10 @@ export function buildSettingsViewData(
       deleteAccountLabel: settingsCopy.account.deleteAccountLabel,
       deleteAccountPrompt: settingsCopy.account.deleteAccountPrompt,
       deleteAccountAccept: settingsCopy.account.deleteAccountAccept,
+      deleteAccountMaybeDeletedPrompt:
+        settingsCopy.account.deleteAccountMaybeDeletedPrompt,
+      deleteAccountMaybeDeletedAccept:
+        settingsCopy.account.deleteAccountMaybeDeletedAccept,
       deleteAccountDeviceAuthPrompt:
         settingsCopy.account.deleteAccountDeviceAuthPrompt,
       deleteAccountSubscriptionWarningTitle:

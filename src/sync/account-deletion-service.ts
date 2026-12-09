@@ -142,7 +142,30 @@ export type DeleteOvumcyAccountResult =
        * `unauthorized` and abort before the wipe.
        */
       serverDeleted?: true;
+      /**
+       * True when the DELETE itself was sent and failed: with an outcome the
+       * reply does not settle (`isDeleteOutcomeUnknown`), the server may
+       * have erased the account anyway.
+       */
+      deleteSent?: true;
     };
+
+/**
+ * A sent DELETE whose failure leaves the server's outcome open: no reply, or
+ * a server fault after which the erase may have committed. A later
+ * `unauthorized` for the same account then may mean the account is gone.
+ */
+export function isDeleteOutcomeUnknown(
+  result: DeleteOvumcyAccountResult,
+): boolean {
+  return (
+    !result.ok &&
+    result.deleteSent === true &&
+    (result.errorCode === "network_failed" ||
+      result.errorCode === "server_busy" ||
+      result.errorCode === "generic")
+  );
+}
 
 /**
  * deleteOvumcyAccount runs the full destructive deletion in a strict order:
@@ -232,7 +255,7 @@ export async function deleteOvumcyAccount(
       stepUp,
     );
     if (!result.ok) {
-      return { ok: false, errorCode: result.errorCode };
+      return { ok: false, errorCode: result.errorCode, deleteSent: true };
     }
   } else if (preferences.mode === "self_hosted" && secrets?.authSessionToken) {
     // A bodiless DELETE is refused and still charged to the server's
@@ -250,7 +273,7 @@ export async function deleteOvumcyAccount(
     const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
     const result = await client.deleteAccount(secrets.authSessionToken, stepUp);
     if (!result.ok) {
-      return { ok: false, errorCode: result.errorCode };
+      return { ok: false, errorCode: result.errorCode, deleteSent: true };
     }
   }
   // No session for the active mode (or genuinely local-only): nothing to

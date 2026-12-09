@@ -4,6 +4,7 @@ import {
   buildAccountDeletionViewModel,
   deleteOvumcyAccount,
   finishLocalAccountDeletion,
+  isDeleteOutcomeUnknown,
   type DeleteOvumcyAccountResult,
 } from "../../../sync/account-deletion-service";
 import { isGuestPartnerAccount } from "../../../services/backup-sync-view-service";
@@ -55,6 +56,10 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
   // failed: its retry skips the dead-token DELETE and the password card. Any
   // other state (a reload, another account) takes the full server-first flow.
   const serverDeletedForStateRef = useRef<typeof state>(null);
+  // The loaded state whose DELETE was sent and got no settling answer: the
+  // server may have erased the account, so a later `unauthorized` on it asks
+  // to delete this device's data instead of reading as a dead session.
+  const deleteOutcomeUnknownForStateRef = useRef<typeof state>(null);
   const [pendingStepUp, setPendingStepUp] = useState<{
     prompt: RecoveryKeyStepUpPrompt;
     // A reload, disconnect or another account replaces `state` and so
@@ -288,6 +293,30 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
     }
     if (!result.ok && result.serverDeleted) {
       serverDeletedForStateRef.current = forState;
+    }
+    if (isDeleteOutcomeUnknown(result)) {
+      deleteOutcomeUnknownForStateRef.current = forState;
+    }
+    if (
+      !result.ok &&
+      result.errorCode === "unauthorized" &&
+      deleteOutcomeUnknownForStateRef.current === forState
+    ) {
+      setPendingStepUp(null);
+      setIsDeletingAccount(false);
+      // Never wiped here: the local reset keeps its own typed confirm and
+      // device check. A dismissal keeps the data and reports as before.
+      const wipeLocal = await openConfirmation(
+        viewData.account.deleteAccountMaybeDeletedPrompt,
+        viewData.account.deleteAccountMaybeDeletedAccept,
+        viewData.common.cancelAction,
+      );
+      if (wipeLocal) {
+        router.push("/settings/danger");
+        return;
+      }
+      setErrorState({ code: result.errorCode, scope: "delete_account" });
+      return;
     }
     if (!result.ok) {
       const prompt = await resolveStepUpPrompt(result.errorCode, stepUp, forState);
