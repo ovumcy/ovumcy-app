@@ -2090,6 +2090,11 @@ export async function runSyncUpload(
   }
 
   const snapshot = await buildSyncSnapshot(storage, now);
+  // A wipe that started before or during the snapshot read leaves a reset or
+  // half-cleared database; sealing it would replace the backup the user kept.
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
   const payload = encodeSyncSnapshot(snapshot);
   const generation = nextRemoteGeneration(preferences, now, remoteBlob?.generation);
   if (!isValidSyncGeneration(generation)) {
@@ -2111,6 +2116,9 @@ export async function runSyncUpload(
     return { ok: false, errorCode: mapRunAPIError(capabilitiesResult.errorCode) };
   }
   const capabilities = capabilitiesResult.capabilities;
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
   // The server refuses a blob over its limit only after the package write.
   if (capabilities.maxBlobBytes > 0 && ciphertextBytes.length > capabilities.maxBlobBytes) {
     return { ok: false, errorCode: "backup_too_large" };
@@ -2153,6 +2161,10 @@ export async function runSyncUpload(
           ? errorCode
           : mapRunAPIError(errorCode as SyncAPIErrorCode),
     };
+  }
+
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return { ok: false, errorCode: "sync_not_prepared" };
   }
 
   const blobInput: BlobPutInput = {
