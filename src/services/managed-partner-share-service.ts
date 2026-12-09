@@ -88,6 +88,8 @@ export async function storeIssuedManagedPartnerInviteKey(
     (record) => {
       record.pendingInviteKeysByInviteID[result.invite.id] = inviteKeyHex;
       record.pendingInviteAccessLevelsByInviteID[result.invite.id] = accessLevel;
+      record.pendingInviteCreatedAtISOByInviteID[result.invite.id] =
+        new Date().toISOString();
     },
     { clearEpoch },
   );
@@ -157,6 +159,9 @@ export async function reconcileManagedPartnerShareKeys(
   now: Date,
   // Captured before the listing request; see `PartnerShareMutateOptions`.
   clearEpoch?: number,
+  // Captured before the listing request, with `clearEpoch`: pending keys
+  // stored from this instant on survive the sweep below. Absent, none do.
+  listingStartedAt?: Date,
 ): Promise<PartnerShareSecretsRecord> {
   const nowISO = now.toISOString();
   const activePendingInviteIDs = new Set(
@@ -223,16 +228,30 @@ export async function reconcileManagedPartnerShareKeys(
       };
       delete record.pendingInviteKeysByInviteID[inviteID];
       delete record.pendingInviteAccessLevelsByInviteID[inviteID];
+      delete record.pendingInviteCreatedAtISOByInviteID[inviteID];
     }
 
     // Drop pending invite keys whose invite is no longer active server-side
     // (revoked / expired before accept, or already rotated in the loop above).
+    // A key stored after the listing was requested stays: the listing could
+    // not have known that invite.
     for (const inviteID of Object.keys(record.pendingInviteKeysByInviteID)) {
       if (activePendingInviteIDs.has(inviteID)) {
         continue;
       }
+      const createdAtMs = Date.parse(
+        record.pendingInviteCreatedAtISOByInviteID[inviteID] ?? "",
+      );
+      if (
+        listingStartedAt !== undefined &&
+        Number.isFinite(createdAtMs) &&
+        createdAtMs >= listingStartedAt.getTime()
+      ) {
+        continue;
+      }
       delete record.pendingInviteKeysByInviteID[inviteID];
       delete record.pendingInviteAccessLevelsByInviteID[inviteID];
+      delete record.pendingInviteCreatedAtISOByInviteID[inviteID];
     }
 
     // A received grant the server lists as revoked can never be read again,
@@ -284,6 +303,7 @@ export async function clearManagedPartnerGrantKey(
     delete record.ownerGenerationByGrantID[trimmed];
     record.pendingInviteKeysByInviteID = {};
     record.pendingInviteAccessLevelsByInviteID = {};
+    record.pendingInviteCreatedAtISOByInviteID = {};
   });
 }
 

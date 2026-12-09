@@ -264,7 +264,9 @@ describe("syncManagedPartnerSharedProjections", () => {
         { id: "grant-1", sourceInviteID: "invite-1" },
         { id: "grant-2", sourceInviteID: "invite-2" },
       ],
-      grantKeys: Record<string, { sourceInviteID: string }> = {},
+      grantKeys: Record<string, { sourceInviteID: string }> = Object.fromEntries(
+        grants.map(({ id, sourceInviteID }) => [id, { sourceInviteID: sourceInviteID ?? "" }]),
+      ),
     ) {
       const setupSpy = jest
         .spyOn(syncSetupService, "loadSyncSetupState")
@@ -485,6 +487,33 @@ describe("syncManagedPartnerSharedProjections", () => {
       expect(uploadSpy).toHaveBeenCalledTimes(1);
     });
 
+    it("skips a grant with no local key before reserving a generation or building a projection", async () => {
+      armTwoGrantPush(undefined, { "grant-2": { sourceInviteID: "invite-2" } });
+      const reserveSpy = jest.mocked(
+        managedPartnerShareService.reserveNextManagedPartnerProjectionGeneration,
+      );
+      const buildSpy = jest.mocked(
+        partnerSharedProjectionService.buildPartnerSharedProjectionPayload,
+      );
+      const uploadSpy = jest
+        .spyOn(managedPartnerShareService, "uploadManagedPartnerProjection")
+        .mockResolvedValue({ ok: true, value: {} as never });
+
+      await expect(
+        syncManagedPartnerSharedProjections(
+          createLocalAppStorageMock(),
+          createSyncSecretStoreMock(),
+          createStoreStub(),
+          FIXED_NOW,
+        ),
+      ).resolves.toEqual({ skipped: false, syncedCount: 1, reshareRequiredGrantIDs: [] });
+      expect(reserveSpy).toHaveBeenCalledTimes(1);
+      expect(reserveSpy).toHaveBeenCalledWith(expect.anything(), "grant-2", 0);
+      expect(buildSpy).toHaveBeenCalledTimes(1);
+      expect(buildSpy.mock.calls[0]?.[0]).toMatchObject({ grantID: "grant-2" });
+      expect(uploadSpy).toHaveBeenCalledTimes(1);
+    });
+
     it.each([
       ["the partner-access listing fails", { ok: false, errorCode: "generic" }],
       [
@@ -693,7 +722,7 @@ describe("syncManagedPartnerSharedProjections across a partner-share clear", () 
         FIXED_NOW,
       ),
     ).resolves.toEqual({ skipped: true, syncedCount: 0, reshareRequiredGrantIDs: [] });
-    expect(reconcileSpy).toHaveBeenCalledWith(store, expect.anything(), FIXED_NOW, 3);
+    expect(reconcileSpy).toHaveBeenCalledWith(store, expect.anything(), FIXED_NOW, 3, expect.any(Date));
     expect(uploadSpy).not.toHaveBeenCalled();
   });
 

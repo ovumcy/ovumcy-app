@@ -146,6 +146,7 @@ async function projectManagedPartnerShares(
     return { skipped: true, syncedCount: 0, reshareRequiredGrantIDs: [] };
   }
 
+  const listingStartedAt = new Date();
   const partnerAccessResult = await loadManagedPartnerAccess(
     syncSecretStore,
     syncState.preferences.mode,
@@ -159,6 +160,7 @@ async function projectManagedPartnerShares(
     partnerAccessResult.value,
     now,
     clearEpoch,
+    listingStartedAt,
   );
   const grants = partnerAccessResult.value.owned.grants.filter(
     (grant) => grant.revokedAt === null,
@@ -194,6 +196,11 @@ async function projectManagedPartnerShares(
       )
     ) {
       reshareRequiredGrantIDs.push(grant.id);
+      continue;
+    }
+    // No local key: the grant is keyed on another owner device, so a
+    // projection built here could never be encrypted for it.
+    if (!partnerShareSecrets.grantKeysByGrantID[grant.id]) {
       continue;
     }
     // Reserve the next monotonic generation BEFORE building the payload so

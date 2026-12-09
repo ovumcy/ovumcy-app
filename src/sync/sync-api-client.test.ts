@@ -1427,4 +1427,65 @@ describe("sync-api-client", () => {
     expect(declined.ok && declined.capabilities).not.toHaveProperty("atomicRekey");
     expect(malformed).toEqual({ ok: false, errorCode: "invalid_response" });
   });
+
+  describe("response size bound", () => {
+    const CAP = 64 << 20;
+    const capabilitiesBody = JSON.stringify({
+      mode: "self_hosted",
+      sync_enabled: true,
+      recovery_supported: true,
+      push_supported: false,
+      portal_supported: false,
+      advanced_cloud_insights: false,
+      max_devices: 3,
+      max_blob_bytes: 1024,
+    });
+
+    it("refuses a response whose Content-Length exceeds the cap without reading the body", async () => {
+      const response = new Response(capabilitiesBody, {
+        status: 200,
+        headers: { "Content-Length": String(CAP + 1) },
+      });
+      const textSpy = jest.spyOn(response, "text");
+      const client = createSyncAPIClient(
+        "https://sync.ovumcy.cloud",
+        jest.fn().mockResolvedValue(response) as unknown as typeof fetch,
+      );
+
+      await expect(client.getCapabilities("session-1")).resolves.toEqual({
+        ok: false,
+        errorCode: "network_failed",
+      });
+      expect(textSpy).not.toHaveBeenCalled();
+    });
+
+    it("refuses an over-cap body that declares no Content-Length", async () => {
+      const response = new Response(capabilitiesBody, { status: 200 });
+      response.headers.delete("content-length");
+      jest.spyOn(response, "text").mockResolvedValue("x".repeat(CAP + 1));
+      const client = createSyncAPIClient(
+        "https://sync.ovumcy.cloud",
+        jest.fn().mockResolvedValue(response) as unknown as typeof fetch,
+      );
+
+      await expect(client.getCapabilities("session-1")).resolves.toEqual({
+        ok: false,
+        errorCode: "network_failed",
+      });
+    });
+
+    it("still parses a body within the cap", async () => {
+      const client = createSyncAPIClient(
+        "https://sync.ovumcy.cloud",
+        jest
+          .fn()
+          .mockResolvedValue(
+            new Response(capabilitiesBody, { status: 200 }),
+          ) as unknown as typeof fetch,
+      );
+
+      const result = await client.getCapabilities("session-1");
+      expect(result.ok).toBe(true);
+    });
+  });
 });
