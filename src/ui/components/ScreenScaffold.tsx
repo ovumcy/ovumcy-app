@@ -25,6 +25,21 @@ type ScreenScaffoldProps = PropsWithChildren<{
   contentRef?: Ref<HostInstance>;
 }>;
 
+// Scrolls a scaffold's ScrollView so `child` sits at its top edge. A ref that
+// has not attached yet (screen still mounting) makes this a no-op.
+export function scrollChildIntoView(
+  scrollView: ScrollViewInstance | null,
+  content: HostInstance | null,
+  child: HostInstance | null,
+) {
+  if (!child || !content) {
+    return;
+  }
+  child.measureLayout(content, (_x, y) => {
+    scrollView?.scrollTo({ y, animated: true });
+  });
+}
+
 export function ScreenScaffold({
   eyebrow,
   title,
