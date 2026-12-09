@@ -928,6 +928,36 @@ describe("useBackupSyncSessionCore", () => {
       expect(requestSensitiveActionChallenge).not.toHaveBeenCalled();
     });
 
+    it("reads no phrase when the screen unmounts before the device challenge settles", async () => {
+      const challenge = createDeferred<{ ok: true }>();
+      jest.mocked(requestSensitiveActionChallenge).mockReturnValue(challenge.promise);
+      const peekSpy = jest
+        .spyOn(managedRecoveryRotationService, "peekUnacknowledgedManagedRecoveryPhrase")
+        .mockReturnValue("rotated phrase");
+
+      const { unmount } = await renderLoadedCore();
+      await unmount();
+      await act(async () => {
+        challenge.resolve({ ok: true });
+        await flushMicrotasks();
+      });
+
+      expect(peekSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows nothing when the phrase was acknowledged while the device challenge was open", async () => {
+      jest.mocked(requestSensitiveActionChallenge).mockResolvedValue({ ok: true });
+      jest
+        .spyOn(managedRecoveryRotationService, "peekUnacknowledgedManagedRecoveryPhrase")
+        .mockReturnValueOnce("rotated phrase")
+        .mockReturnValue(null);
+
+      const { result } = await renderLoadedCore();
+
+      expect(requestSensitiveActionChallenge).toHaveBeenCalledTimes(1);
+      expect(result.current.generatedRecoveryPhrase).toBe("");
+    });
+
     it.each(["reveal", "replace"] as const)(
       "restores the %s offer for a replaced sync key on every load, never the phrase itself",
       async (offer) => {
