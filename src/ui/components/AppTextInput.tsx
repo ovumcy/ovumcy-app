@@ -1,5 +1,7 @@
+import type { Ref } from "react";
 import {
   TextInput,
+  type TextInputInstance,
   type TextInputProps,
   type TextStyle,
   type StyleProp,
@@ -8,6 +10,7 @@ import {
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
 
 type AppTextInputProps = TextInputProps & {
+  ref?: Ref<TextInputInstance>;
   style?: StyleProp<TextStyle>;
 };
 

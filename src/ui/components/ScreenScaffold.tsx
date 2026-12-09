@@ -1,6 +1,8 @@
-import type { PropsWithChildren, ReactNode } from "react";
+import type { PropsWithChildren, ReactNode, Ref } from "react";
 import {
+  type HostInstance,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
@@ -19,6 +21,8 @@ type ScreenScaffoldProps = PropsWithChildren<{
   description: string;
   footer?: ReactNode;
   topAccessory?: ReactNode;
+  scrollViewRef?: Ref<ScrollViewInstance>;
+  contentRef?: Ref<HostInstance>;
 }>;
 
 export function ScreenScaffold({
@@ -27,6 +31,8 @@ export function ScreenScaffold({
   description,
   footer,
   topAccessory,
+  scrollViewRef,
+  contentRef,
   children,
 }: ScreenScaffoldProps) {
   const { width } = useWindowDimensions();
@@ -39,11 +45,13 @@ export function ScreenScaffold({
   return (
     <AppScreenSurface>
       <ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
         style={styles.screen}
         showsVerticalScrollIndicator={false}
       >
         <View
+          ref={contentRef}
           style={[
             styles.container,
             isCompact ? styles.containerCompact : styles.containerWide,

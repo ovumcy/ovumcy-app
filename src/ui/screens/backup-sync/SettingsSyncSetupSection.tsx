@@ -1,11 +1,13 @@
-import { type PropsWithChildren, type ReactNode, useEffect, useState } from "react";
+import { type PropsWithChildren, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
   Platform,
   type StyleProp,
   StyleSheet,
+  type HostInstance,
   Text,
+  type TextInputInstance,
   View,
   type ViewStyle,
 } from "react-native";
@@ -45,6 +47,9 @@ export type AccountChangeRecoveryOffer = {
 
 type SettingsSyncSetupSectionProps = {
   accountChangeRecovery?: AccountChangeRecoveryOffer;
+  // Bumped to bring the sign-in form into view and focus the login field.
+  accountFocusRequest?: number;
+  onRevealAccountStep?: (accountStep: HostInstance | null) => void;
   authLoginValue: string;
   authPasswordValue: string;
   billingOffers?: ResolvedBillingOffer[];
@@ -95,6 +100,8 @@ function ignoreRequestClose() {}
 
 export function SettingsSyncSetupSection({
   accountChangeRecovery,
+  accountFocusRequest = 0,
+  onRevealAccountStep,
   authLoginValue,
   authPasswordValue,
   billingOffers = [],
@@ -150,6 +157,18 @@ export function SettingsSyncSetupSection({
       setActiveAccountPane("auth");
     }
   }, [activeAccountPane, hasStoredSyncSecrets]);
+  const accountStepRef = useRef<HostInstance>(null);
+  const loginInputRef = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (accountFocusRequest === 0) {
+      return;
+    }
+    setActiveAccountPane("auth");
+    onRevealAccountStep?.(accountStepRef.current);
+    loginInputRef.current?.focus();
+    // Only a new request moves focus; a changed callback identity must not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountFocusRequest]);
 
   // A managed account signs in with its server-generated Account ID, never an
   // email; self-hosted keeps its own login wording.
@@ -384,7 +403,11 @@ export function SettingsSyncSetupSection({
           {recoveryRotationStepUp}
         </View>
 
-        <View style={styles.stepCard} testID="settings-sync-account-step">
+        <View
+          ref={accountStepRef}
+          style={styles.stepCard}
+          testID="settings-sync-account-step"
+        >
           <View style={styles.stepHeader}>
             {renderStepTitle(presentation.accountStepTitle, hasSyncSession)}
             <Text style={styles.helperText}>
@@ -444,6 +467,7 @@ export function SettingsSyncSetupSection({
                     editable={!presentation.accountActionsDisabled}
                     onChangeText={onAuthLoginChange}
                     placeholder={loginPlaceholder}
+                    ref={loginInputRef}
                     style={styles.input}
                     testID="settings-sync-login-input"
                     textContentType="username"
