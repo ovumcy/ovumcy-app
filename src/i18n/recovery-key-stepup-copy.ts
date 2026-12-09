@@ -126,6 +126,22 @@ const it: RecoveryKeyStepUpCopy = {
   },
 };
 
+const da: RecoveryKeyStepUpCopy = {
+  title: "Bekræft med din adgangskode",
+  explanation:
+    "Denne upload erstatter gendannelsesnøglen til din konto. Bekræft med din kontos adgangskode.",
+  passwordLabel: "Kontoens adgangskode",
+  codeLabel: "6-cifret kode",
+  confirmLabel: "Bekræft",
+  cancelLabel: "Annullér",
+  errors: {
+    invalidCurrentPassword: "Forkert adgangskode. Prøv igen.",
+    totpInvalidCode: "Forkert kode. Prøv igen.",
+    totpReplayed: "Den kode er allerede brugt. Vent på den næste.",
+    rateLimited: "For mange forsøg. Prøv igen senere.",
+  },
+};
+
 const COPY: Record<InterfaceLanguage, RecoveryKeyStepUpCopy> = {
   en,
   de,
@@ -133,6 +149,7 @@ const COPY: Record<InterfaceLanguage, RecoveryKeyStepUpCopy> = {
   ru,
   es,
   it,
+  da,
 };
 
 export function selectRecoveryKeyStepUpCopy(

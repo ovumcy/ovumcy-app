@@ -143,6 +143,28 @@ const shellCopyCatalog: Record<InterfaceLanguage, ShellCopy> = {
       backupSyncDescription: "Preparazione dei controlli del tuo backup protetto.",
     },
   },
+  da: {
+    tabs: {
+      dashboard: "I dag",
+      calendar: "Kalender",
+      stats: "Indsigt",
+      settings: "Indstillinger",
+    },
+    loading: {
+      appShellTitle: "Indlæser din lokale opsætning…",
+      appShellDescription: "Gør appens lokale grundlag klar.",
+      dashboardTitle: "Indlæser oversigten",
+      dashboardDescription: "Gør din lokale cykluskontekst klar.",
+      calendarTitle: "Indlæser kalenderen",
+      calendarDescription: "Gør din lokale månedsvisning klar.",
+      statsTitle: "Indlæser indsigt",
+      statsDescription: "Gør oversigten over din lokale historik klar.",
+      settingsTitle: "Indlæser indstillinger",
+      settingsDescription: "Gør dine lokale cyklusindstillinger klar.",
+      backupSyncTitle: "Indlæser backup og synkronisering",
+      backupSyncDescription: "Gør dine beskyttede backupindstillinger klar.",
+    },
+  },
 };
 
 export function getShellCopy(language: string | null | undefined) {

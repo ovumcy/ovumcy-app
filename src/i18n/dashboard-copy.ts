@@ -852,6 +852,142 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     implantationWarning:
       "Questo sanguinamento precoce potrebbe non essere l'inizio di un nuovo ciclo — dai soli tempi non si può stabilire. Se stai cercando una gravidanza, considera di fare un test. Se è accompagnato da dolore, vertigini o flusso abbondante, rivolgiti subito a un medico.",
   },
+  da: {
+    cycleDay: "Cyklusdag",
+    nextPeriod: "Næste menstruation",
+    nextPeriodUnknown: "ukendt",
+    nextPeriodPrompt: "Indtast startdatoen for din seneste cyklus",
+    nextPeriodNeedsMoreCycles: "Der skal 3 cyklusser til for et pålideligt tidsrum",
+    approximateDatePrefix: "omkring",
+    ovulation: "Ægløsning",
+    ovulationUnavailable: "Kan ikke beregnes",
+    ovulationRange: (startLabel: string, endLabel: string) =>
+      `${startLabel} — ${endLabel}`,
+    ovulationNeedsMoreCycles:
+      "Der skal 3 afsluttede cyklusser til, før et tidsrum for ægløsning kan vises",
+    fertilityAwaitingFirstCycle:
+      "De frugtbare detaljer venter på din første afsluttede cyklus. Indtil da bygger de kun på cykluslængden fra opsætningen.",
+    fertilityAwaitingMoreCycles: (count: number) =>
+      `De frugtbare detaljer venter på ${count} afsluttet${count === 1 ? " cyklus" : "e cyklusser"}. Indtil da er der for lidt historik at bygge på.`,
+    ovulationApproximate: "(omtrentlig)",
+    temperatureShiftConfirmed: (dateLabel: string) =>
+      `Temperaturstigning bekræftet: dine målinger begyndte at stige ${dateLabel}.`,
+    temperatureShiftReadingsAbove: (count: number) =>
+      `${count} ${count === 1 ? "måling" : "målinger"} over dækningslinjen siden da.`,
+    temperatureShiftQualifier:
+      "Et estimat bagud i tiden ud fra dine målte temperaturer – det siger ikke, om du er frugtbar.",
+    predictionsOff: "Forudsigelser slået fra",
+    predictionsApproximateHint:
+      "Med uregelmæssig cyklus er forudsigelserne stadig synlige, men de skal læses som omtrentlig vejledning og ikke som præcise datoer.",
+    predictionVariableRangesHint:
+      "Din cykluslængde varierer, så den næste menstruation vises som et tidsrum og ikke som en enkelt dag.",
+    factsOnlyHint:
+      "Forudsigelserne er slået fra, fordi din cyklus er uforudsigelig. Ovumcy viser kun det, du selv har registreret.",
+    pregnancyPausedHint:
+      "Cyklusforudsigelserne er sat på pause efter en positiv graviditetstest. Registrér en ny menstruation for at genoptage dem.",
+    pregnancyConcludedPausedHint:
+      "Cyklusforudsigelserne er sat på pause, indtil din næste menstruation. Registrér den, når den starter, for at genoptage dem.",
+    postpartumCycleHint:
+      "Din første menstruation efter fødslen kan lade vente på sig i uger eller måneder, ofte længere, mens du ammer. Registrér den, når den starter, for at genoptage cyklusforudsigelserne.",
+    predictionDisclaimer:
+      "Det er estimater, ikke lægefaglig rådgivning og ikke en præventionsmetode.",
+    cycleHeroDayLabel: "Dag",
+    cycleHeroRegular: (days: number) => `Cyklus på ${days} dage`,
+    cycleHeroApproximate: "Omtrentlig cyklus",
+    cycleHeroFactsOnly: "Forudsigelser slået fra",
+    cycleHeroWaiting: "Tilføj en cyklusstart",
+    cycleHeroPaused: "Forudsigelser sat på pause",
+    cycleHeroPostpartum: "Venter på din første menstruation efter fødslen",
+    cycleHeroStale:
+      "Cyklusdataene kan være forældede. Registrér din menstruation, når den starter.",
+    cycleHeroPhaseCards: {
+      period: "Menstruation",
+      follicular: "Follikelfase",
+      ovulation: "Ægløsning",
+      luteal: "Lutealfase",
+      unknown: "Ukendt",
+    },
+    cycleRibbon: {
+      summary: (day: number, length: number, phase: string) =>
+        `Cyklusoversigt: i dag er cyklusdag ${day} af ca. ${length}. Fase: ${phase}.`,
+      daySingle: (day: number) => `cyklusdag ${day}.`,
+      daysRange: (start: number, end: number) => `cyklusdag ${start}–${end}.`,
+      legendLabel: "Forklaring til cyklusoversigten",
+      colon: ":",
+      truncated: (days: number) =>
+        `Båndet viser de første ${days} dage af denne cyklus. Dage ud over dem er ikke tegnet.`,
+      today: "I dag",
+      cycleDay: "Cyklusdag",
+      phases: {
+        menstrual: "Menstruation",
+        follicular: "Follikelfase",
+        ovulation: "Ægløsning (estimat)",
+        luteal: "Lutealfase",
+        withheld: "Frugtbare detaljer skjules",
+        unknown: "Ukendt",
+      },
+      fertile: "Frugtbart vindue (estimat)",
+      predictedPeriod: "Forventede menstruationsdage",
+      startWindow: "Forventet startvindue",
+      logged: "Registreret indlæg",
+    },
+    cycleHeroDayRange: (startDay: number, endDay: number) =>
+      startDay === endDay ? `Dag ${startDay}` : `Dag ${startDay}-${endDay}`,
+    todayEditor: "Dagens dagbog",
+    quickActionsTitle: "Genveje",
+    darkThemeToggle: "Mørkt tema",
+    quickActions: {
+      mood: "Humør",
+      period: "Menstruation",
+      symptom: "Symptomer",
+    },
+    periodDay: "Menstruationsdag",
+    symptoms: "Symptomer",
+    mood: "Humør",
+    cycleFactors: "Faktorer i cyklussen",
+    cycleFactorsHint:
+      "Valgfrie mærkater for ting, der kan påvirke cyklussens timing.",
+    intimacy: "Samvær",
+    cervicalMucus: "Livmoderhalsslim",
+    bbt: "BBT",
+    notes: "Noter",
+    manualCycleStart: "Markér ny cyklusstart",
+    cancelAction: "Annuller",
+    manualCycleStartSaved: "Cyklusstarten er opdateret lokalt.",
+    saveMessageSelfCare: "Gemt. Pas på dig selv i dag 🌸",
+    saveMessageFertile: "Gemt. Du er i dit frugtbare vindue lige nu.",
+    saveMessageNeutral: "Gemt.",
+    saveMessagePregnancyPaused:
+      "Gemt. Cyklusforudsigelserne er sat på pause efter en positiv graviditetstest. Hvis du får blødning, smerter eller svimmelhed, så søg straks læge.",
+    saveMessagePregnancyConcluded:
+      "Gemt. Cyklusforudsigelserne er sat på pause, indtil din næste menstruation. Hvis du har kraftig blødning, stærke smerter eller svimmelhed, så søg straks læge.",
+    saveMessagePregnancyActive:
+      "Gemt. Cyklusforudsigelserne er sat på pause, mens en graviditet følges. Hvis du får blødning, smerter eller svimmelhed, så søg straks læge.",
+    manualCycleStartFailed:
+      "Kunne ikke markere en ny cyklusstart. Prøv igen.",
+    invalidCycleStartDate:
+      "En ny cyklusstart kan kun markeres for i dag eller for tidligere dage.",
+    cycleStartSuggestion:
+      "Det kan være første dag i din menstruation. Hvis det er, så markér dagen som start på en ny cyklus.",
+    cycleStartReplaceMessage:
+      "Du har allerede markeret en cyklusstart den %s. Vil du erstatte den med %s?",
+    cycleStartReplaceAccept: "Erstat",
+    cycleStartReplaceRequired:
+      "Bekræft, at du vil erstatte den allerede markerede cyklusstart.",
+    cycleStartShortGapMessage:
+      "⚠️ Der er kun gået %s dage siden den forrige cyklus. Det er måske ikke en ny cyklus. Forrige dato: %s.",
+    cycleStartPregnancyEndGapMessage:
+      "⚠️ Dage siden graviditetens afslutning: %s. Blødning så kort tid efter er som regel ikke en ny cyklus. Slutdato: %s.",
+    cycleStartShortGapAccept: "Markér alligevel",
+    cycleStartConfirmationRequired:
+      "Bekræft, at du vil markere en cyklusstart med kort afstand til den forrige.",
+    futureCycleStartNotice:
+      "Forudsigelserne beregnes igen, når den dag kommer.",
+    spottingCycleStartNotice:
+      "Denne dag er registreret som pletblødning og kan derfor ikke starte en menstruation. For at markere en cyklusstart skal du sætte blødningen til Let eller kraftigere.",
+    implantationWarning:
+      "Denne tidlige blødning er måske ikke starten på en ny cyklus – timingen alene kan ikke afgøre det. Hvis du forsøger at blive gravid, kan du overveje at tage en test. Hvis den kommer med smerter, svimmelhed eller kraftig blødning, så søg straks læge.",
+  },
   de: dashboardCopyDe,
   fr: dashboardCopyFr,
 };

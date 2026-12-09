@@ -10,6 +10,7 @@ export const APP_LANGUAGE_LABELS: Record<InterfaceLanguage, string> = {
   de: "Deutsch",
   fr: "Français",
   it: "Italiano",
+  da: "Dansk",
 };
 
 export function resolveCopyLanguage(

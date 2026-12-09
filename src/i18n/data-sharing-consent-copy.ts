@@ -495,6 +495,79 @@ const consentCopyIt: DataSharingConsentCopy = {
   declineLabel: "Non ora",
 };
 
+const consentCopyDa: DataSharingConsentCopy = {
+  titles: {
+    managedSync: "Vil du slå krypteret synkronisering med Ovumcy Cloud til?",
+    selfHostedSync: "Vil du slå krypteret synkronisering med din server til?",
+    partnerShare: "Vil du dele din cyklus med en partner?",
+  },
+  intro: {
+    sync: "Synkronisering sender dine sundhedsdata væk fra denne enhed. Der sendes ikke noget, før du siger ja.",
+    partnerShare:
+      "Deling med en partner sender en forkortet kopi af dine cyklusdata væk fra denne enhed til den person, du inviterer. Der sendes ikke noget, før du siger ja.",
+  },
+  leavesHeading: "Hvad forlader denne enhed",
+  syncItems: {
+    backup:
+      "En krypteret backup af alt, hvad du registrerer, med størrelse, kontrolsum og version",
+    device: "Denne enheds id og det navn, du giver den",
+    key: "Din datanøgle, som selv er krypteret med din gendannelsesfrase, og et kort fingeraftryk af frasen",
+    login: "Dit login; serveren gemmer kun en hash af din adgangskode",
+  },
+  partnerItems: {
+    summary:
+      "Oversigtsniveau: kun en cyklusoversigt, der er beregnet på din enhed: nuværende cyklusdag, estimat for næste menstruation, gennemsnitlig og seneste cykluslængde, gennemsnitlig menstruationslængde, antal registrerede dage samt din aldersgruppe og dine cyklusindstillinger; ingen registreringer dag for dag",
+    full: "Fuldt niveau: din aldersgruppe, dine cyklusindstillinger og første dag i din seneste menstruation samt registreringer dag for dag: menstruationsdage, blødning, humør, ægløsningstests, cyklusfaktorer, symptomer og noter, og desuden seksuel aktivitet, temperatur og livmoderhalsslim, medmindre du skjuler dem eller slår registreringen af dem fra",
+    never:
+      "Deles aldrig: graviditetstests, data om graviditet, barselsperioden og screening, vægt, blodtryk og din kontakt til krisehjælp",
+  },
+  recipient: {
+    managedSync:
+      "Ovumcy Cloud gemmer dem. Vi ser tekniske oplysninger, aldrig dine sundhedsdata.",
+    selfHostedSync:
+      "Den selvhostede server, du har sat op, gemmer dem. Dens ejer ser tekniske oplysninger, aldrig dine sundhedsdata.",
+    partnerShare:
+      "Kun den person, der åbner din invitation, kan læse dem. Ovumcy Cloud gemmer kopien, men kan ikke læse den.",
+  },
+  encryption:
+    "Alt bliver krypteret ende til ende på denne enhed, før det sendes. Din gendannelsesfrase forlader aldrig enheden, så serveren kan ikke dekryptere noget.",
+  withdrawal: {
+    sync: "Du kan når som helst trække dit samtykke tilbage på denne skærm, eller ved at afbryde synkroniseringen eller slette din konto.",
+    partnerShare:
+      "Du kan når som helst trække dit samtykke tilbage på denne skærm, eller ved at fjerne partnerens adgang eller slette din konto. Når du fjerner adgangen, slettes partnerens kopi fra serveren; det, partneren allerede har downloadet, kan blive liggende på partnerens enhed.",
+  },
+  withdrawControl: {
+    title: "Samtykke til deling af data",
+    givenHeading: "Du har givet samtykke til:",
+    purposes: {
+      managedSync: "Krypteret synkronisering med Ovumcy Cloud",
+      selfHostedSync: "Krypteret synkronisering med din server",
+      partnerShare: "Deling af din cyklus med en partner",
+    },
+    stops:
+      "Når du trækker samtykket tilbage, forlader nye backups og opdateringer til partnere ikke længere denne enhed. Ved en backup, et login, en gendannelse eller en partnerinvitation bliver du først spurgt om samtykke igen.",
+    keeps:
+      "Når du trækker samtykket tilbage, slettes hverken din konto eller den backup, der allerede ligger på serveren: De bliver liggende, indtil du afbryder synkroniseringen eller sletter din konto.",
+    revokesPartners:
+      "Hvis en partner kan læse din cyklus, bliver partnerens adgang også fjernet efter en bekræftelse: Partnerens kopi slettes fra serveren; det, partneren allerede har downloadet, kan blive liggende på partnerens enhed.",
+    confirmRevoke:
+      "Vil du trække samtykket tilbage og fjerne adgangen for disse partnere? Deres kopi bliver slettet fra serveren.",
+    confirmRevokeLabel: "Træk tilbage og fjern adgang",
+    withdrawLabel: "Træk samtykke tilbage",
+    withdrawn: "Samtykket er trukket tilbage. Der sendes ikke mere, før du siger ja igen.",
+    failed: "Samtykket kunne ikke trækkes tilbage. Prøv igen.",
+    withdrawnAndRevoked:
+      "Samtykket er trukket tilbage, og partnernes adgang er fjernet. Der sendes ikke mere, før du siger ja igen.",
+    revokeFailed:
+      "Samtykket er trukket tilbage, så der sendes ikke mere. Adgangen kunne ikke fjernes for alle partnere: En partner, der stadig står under “Aktiv partneradgang”, kan læse den seneste kopi, indtil du fjerner adgangen dér.",
+  },
+  legalBasis: "Retsgrundlag: dit udtrykkelige samtykke (GDPR art. 9, stk. 2, litra a).",
+  policyLinkLabel: "Læs privatlivspolitikken",
+  policyUnavailable: "Der kunne ikke åbnes en browser. Politikken findes på",
+  agreeLabel: "Jeg accepterer",
+  declineLabel: "Ikke nu",
+};
+
 const DATA_SHARING_CONSENT_COPY: Record<InterfaceLanguage, DataSharingConsentCopy> = {
   en: consentCopyEn,
   ru: consentCopyRu,
@@ -502,6 +575,7 @@ const DATA_SHARING_CONSENT_COPY: Record<InterfaceLanguage, DataSharingConsentCop
   fr: consentCopyFr,
   es: consentCopyEs,
   it: consentCopyIt,
+  da: consentCopyDa,
 };
 
 export function selectDataSharingConsentCopy(

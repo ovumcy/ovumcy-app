@@ -29,7 +29,7 @@ import { resolveCopyLanguage } from "./runtime";
 // this is the standard, widely recognized way this content is presented, not
 // a data error.
 //
-// en + ru are primary, authored and tone-checked directly; de/fr/es/it are
+// en + ru are primary, authored and tone-checked directly; de/fr/es/it/da are
 // best-effort translations pending a native-speaker review before public
 // launch -- same status as every other pregnancy-mode catalog.
 
@@ -1266,6 +1266,209 @@ const babyWeekCopyIt: BabyWeekCopy = {
   },
 };
 
+const babyWeekCopyDa: BabyWeekCopy = {
+  title: "Baby i denne uge",
+  multiplesNote:
+    "Ved tvillinger eller flere varierer størrelse og tidspunkter – dine scanninger viser det rigtige billede.",
+  veryEarly: {
+    size: "Så tidligt er der endnu ikke noget at sammenligne størrelsen med – mange graviditeter bliver først bekræftet omkring nu.",
+    development:
+      "De allerførste dage efter undfangelsen er det typisk, at ægget sætter sig fast i livmoderen, og at de første celledelinger sker, før mange ved, at de er gravide.",
+  },
+  weeks: {
+    4: {
+      size: "Beskrives ofte som på størrelse med et valmuefrø, ca. 2 mm.",
+      development:
+        "Ægget er typisk ved at sætte sig helt fast omkring nu, og de allerførste strukturer, der bliver til hjerne og rygmarv, er så småt begyndt at dannes.",
+    },
+    5: {
+      size: "Beskrives ofte som på størrelse med et sesamfrø, ca. 3 mm.",
+      development:
+        "Neuralrøret lukker sig typisk omkring dette tidspunkt, og den tidligste udgave af hjertet begynder at tage form.",
+    },
+    6: {
+      size: "Omkring på størrelse med en linse, ca. 5 mm.",
+      development:
+        "Hjerteaktivitet kan typisk registreres fra omkring denne uge, og små knopper, der bliver til arme og ben, begynder at vise sig.",
+    },
+    7: {
+      size: "Beskrives ofte som på størrelse med et blåbær, ca. 1 cm.",
+      development:
+        "Hænder og fødder er typisk ved at blive anlagt, og ansigtet begynder at få genkendelige træk.",
+    },
+    8: {
+      size: "Omkring på størrelse med et hindbær – ca. 1,6 cm og 1 gram.",
+      development:
+        "Fingre og tæer er typisk ved at blive dannet, men har stadig svømmehud, og alle de store organer er begyndt at udvikle sig.",
+    },
+    9: {
+      size: "Beskrives ofte som på størrelse med en drue – ca. 2,3 cm og 2 gram.",
+      development:
+        "Fosteret begynder typisk at ligne et menneske tydeligere, og albuer og knæ kan nu ses.",
+    },
+    10: {
+      size: "Omkring på størrelse med et jordbær – ca. 3 cm og 4 gram.",
+      development:
+        "De vigtigste organer er typisk for det meste på plads og modner videre, og de små fingernegle begynder typisk at dannes.",
+    },
+    11: {
+      size: "Beskrives ofte som på størrelse med en lime – ca. 4 cm og 7 gram.",
+      development:
+        "Babyen kan typisk ses bevæge sig på en ultralydsscanning omkring nu, selvom bevægelserne som regel endnu ikke kan mærkes.",
+    },
+    12: {
+      size: "Omkring på størrelse med en blomme – ca. 5,5 cm og 14 gram.",
+      development:
+        "Reflekser er typisk under udvikling, og fordøjelsessystemet begynder at øve de muskelbevægelser, det skal bruge efter fødslen.",
+    },
+    13: {
+      size: "Beskrives ofte som på størrelse med en fersken – ca. 7 cm og 23 gram.",
+      development:
+        "Overgangen fra embryo til foster er typisk fuldført nu, og stemmebåndene begynder at blive dannet.",
+    },
+    14: {
+      size: "Omkring på størrelse med en citron – ca. 8,5 cm og 43 gram.",
+      development:
+        "Ansigtsmusklerne er typisk udviklet nok til udtryk som at skele og rynke panden.",
+    },
+    15: {
+      size: "Beskrives ofte som på størrelse med et æble – ca. 10 cm og 70 gram.",
+      development:
+        "Skelettet er typisk ved at hærde fra blød brusk til knogle, og høresansen begynder at udvikle sig.",
+    },
+    16: {
+      size: "Omkring på størrelse med en avocado – ca. 12 cm og 100 gram.",
+      development:
+        "Kredsløbet fungerer typisk godt, og benene er tydeligt mere udviklede.",
+    },
+    17: {
+      size: "Beskrives ofte som på størrelse med et løg – ca. 13 cm og 140 gram.",
+      development:
+        "Navlestrengen bliver typisk tykkere og stærkere, og babyen begynder at lægge en lille smule kropsfedt på.",
+    },
+    18: {
+      size: "Omkring på størrelse med en peberfrugt – ca. 14 cm og 190 gram.",
+      development:
+        "Ørerne er typisk ved at nå deres endelige placering, og babyen begynder måske at reagere på lyde udefra.",
+    },
+    19: {
+      size: "Beskrives ofte som på størrelse med en mango – ca. 15 cm og 240 gram.",
+      development:
+        "Et beskyttende, vokslignende lag kaldet fosterfedt begynder typisk at dække huden omkring nu, og smags- og lugtesansen udvikler sig videre.",
+    },
+    20: {
+      size: "Omkring på størrelse med en banan – ca. 25 cm og 300 gram.",
+      development:
+        "Mange begynder at mærke bevægelser – ofte beskrevet som flagren – for første gang fra omkring nu, men tidspunktet varierer ret meget fra graviditet til graviditet.",
+    },
+    21: {
+      size: "Beskrives ofte som på størrelse med en grapefrugt – ca. 26,5 cm og 360 gram.",
+      development:
+        "Bevægelserne bliver typisk lettere at mærke, efterhånden som musklerne bliver stærkere, og fordøjelsessystemet modner videre.",
+    },
+    22: {
+      size: "Omkring på størrelse med en gulerod – ca. 28 cm og 430 gram.",
+      development:
+        "Sanserne bliver skarpere, og øjenbryn og øjenlåg er typisk fuldt dannede.",
+    },
+    23: {
+      size: "Beskrives ofte som på størrelse med en majskolbe – ca. 29 cm og 500 gram.",
+      development:
+        "Blodkarrene i lungerne er typisk under udvikling for at gøre klar til at trække vejret efter fødslen, og hørelsen modner videre.",
+    },
+    24: {
+      size: "Omkring på størrelse med en cantaloupemelon – ca. 30 cm og 600 gram.",
+      development:
+        "Lungerne udvikler videre deres forgrenede luftveje, og huden bliver typisk en smule mindre gennemsigtig.",
+    },
+    25: {
+      size: "Beskrives ofte som på størrelse med en blomkål – ca. 34 cm og 660 gram.",
+      development:
+        "Babyen reagerer typisk på kendte lyde og berøring, og nervesystemet modner videre.",
+    },
+    26: {
+      size: "Omkring på størrelse med en papaya – ca. 35 cm og 760 gram.",
+      development:
+        "Øjnene begynder typisk at åbne sig omkring dette tidspunkt, og lungerne begynder at danne surfaktant, et stof, der hjælper dem med at folde sig ud efter fødslen.",
+    },
+    27: {
+      size: "Beskrives ofte som på størrelse med et kålhoved – ca. 36,5 cm og 875 gram.",
+      development:
+        "Babyen åbner og lukker typisk øjnene, og søvn- og vågenperioderne bliver mere tydelige.",
+    },
+    28: {
+      size: "Omkring på størrelse med en aubergine – ca. 37,5 cm og ca. 1 kg.",
+      development:
+        "Det regnes typisk for starten på tredje trimester, og hjernens overflade begynder at udvikle sine karakteristiske folder.",
+    },
+    29: {
+      size: "Beskrives ofte som på størrelse med en kokosnød – ca. 38,5 cm og ca. 1,15 kg.",
+      development:
+        "Musklerne og lungerne modner videre, og babyen tager typisk støt på i vægt fra omkring nu.",
+    },
+    30: {
+      size: "Omkring på størrelse med et butternutgræskar – ca. 40 cm og ca. 1,3 kg.",
+      development:
+        "Babyen kan typisk åbne og lukke øjnene efter eget ønske, og hvide blodlegemer begynder at udvikle sig som immunforsvar.",
+    },
+    31: {
+      size: "Beskrives ofte som på størrelse med en lille ananas – ca. 41 cm og ca. 1,5 kg.",
+      development:
+        "Babyen øver typisk åndedrætsbevægelser ved hjælp af fostervandet, og refleksene bliver skarpere.",
+    },
+    32: {
+      size: "Omkring på størrelse med en kinakål – ca. 42 cm og ca. 1,7 kg.",
+      development:
+        "Tånegle er typisk fuldt dannede, og babyen er ofte ved at falde til i en stilling med hovedet nedad eller en anden stilling inden fødslen, selvom det stadig kan ændre sig.",
+    },
+    33: {
+      size: "Beskrives ofte som på størrelse med en ananas – ca. 44 cm og ca. 1,9 kg.",
+      development:
+        "Knoglerne hærder videre, bortset fra kraniet, som typisk forbliver blødt og fleksibelt, så det er lettere at komme gennem fødselskanalen.",
+    },
+    34: {
+      size: "Omkring på størrelse med en stor melon – ca. 45 cm og ca. 2,1 kg.",
+      development:
+        "Centralnervesystemet og lungerne modner videre, og et beskyttende lag fedt bygges typisk støt op under huden.",
+    },
+    35: {
+      size: "Beskrives ofte som på størrelse med en mini-vandmelon – ca. 46 cm og ca. 2,4 kg.",
+      development:
+        "Der er typisk mindre plads til at bevæge sig, efterhånden som det bliver trangere, men faste bevægelsesmønstre kan stadig typisk mærkes.",
+    },
+    36: {
+      size: "Omkring på størrelse med en honningmelon – ca. 47 cm og ca. 2,6 kg.",
+      development:
+        "Babyen regnes typisk snart for tidligt fuldbåren, og det beskyttende lag af fosterfedt begynder typisk at blive tyndere.",
+    },
+    37: {
+      size: "Beskrives ofte som på størrelse med et hoved romainesalat – ca. 48,5 cm og ca. 2,9 kg.",
+      development:
+        "Herfra regnes graviditeten typisk for fuldbåren, og færdigheder som at suge og synke bliver finjusteret.",
+    },
+    38: {
+      size: "Omkring på størrelse med en lille vandmelon – ca. 50 cm og ca. 3,1 kg.",
+      development:
+        "Lungerne og hjernen modner de sidste skridt, og babyen falder typisk videre til rette i sin stilling til fødslen.",
+    },
+    39: {
+      size: "Beskrives ofte som på størrelse med et stort kålhoved – ca. 50,5 cm og ca. 3,3 kg.",
+      development:
+        "Babyen regnes typisk for fuldt udviklet nu, med organer, der er klar til at fungere på egen hånd efter fødslen.",
+    },
+    40: {
+      size: "Omkring på størrelse med et lille græskar – ca. 51 cm og ca. 3,5 kg.",
+      development:
+        "Det er den beregnede termin, selvom mange babyer kommer før eller efter, og de sidste detaljer som fedtlag og reflekser bliver færdige.",
+    },
+    41: {
+      size: "Omtrent som sidste uge, et lille græskar – ca. 51,5 cm og ca. 3,6 kg.",
+      development:
+        "Udviklingen er typisk færdig nu, og væksten fortsætter i et langsommere og mere stabilt tempo end tidligere i tredje trimester.",
+    },
+  },
+};
+
 const babyWeekCopyCatalog: Record<InterfaceLanguage, BabyWeekCopy> = {
   en: babyWeekCopyEn,
   ru: babyWeekCopyRu,
@@ -1273,6 +1476,7 @@ const babyWeekCopyCatalog: Record<InterfaceLanguage, BabyWeekCopy> = {
   de: babyWeekCopyDe,
   fr: babyWeekCopyFr,
   it: babyWeekCopyIt,
+  da: babyWeekCopyDa,
 };
 
 export type { BabyWeekCopy };

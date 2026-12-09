@@ -53,6 +53,13 @@ const errorCopyCatalog: Record<InterfaceLanguage, ErrorCopy> = {
     retryAction: "Riprova",
     detailsLabel: "Dettagli",
   },
+  da: {
+    title: "Noget gik galt",
+    description:
+      "Appen stødte på et problem og kunne ikke fortsætte. Dine lokale data er sikre på denne enhed.",
+    retryAction: "Prøv igen",
+    detailsLabel: "Detaljer",
+  },
 };
 
 export function getErrorCopy(language: string | null | undefined) {

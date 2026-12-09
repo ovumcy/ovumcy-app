@@ -273,6 +273,44 @@ const deviceCopyIt: DeviceCopy = {
   },
 };
 
+const deviceCopyDa: DeviceCopy = {
+  title: "Enheder",
+  subtitle:
+    "Hver enhed, der er knyttet til denne synkroniseringskonto, bruger én plads. Fjern en enhed, du ikke længere bruger, for at frigøre dens plads — for eksempel efter en geninstallation.",
+  showDevicesLabel: "Vis enheder",
+  refreshLabel: "Opdatér enheder",
+  emptyLabel: "Der er endnu ingen enheder knyttet til denne konto.",
+  thisDeviceBadge: "Denne enhed",
+  lastSeenLabel: "Sidst set",
+  removeLabel: "Fjern enhed",
+  removeConfirmAction: "Fjern",
+  removeDevicePrompt: (label: string) =>
+    `Vil du fjerne “${label}” fra denne kontos enhedsliste? Det frigør dens plads, men logger ikke enheden ud; hvis den stadig er forbundet, kan den registrere sig igen ved næste login.`,
+  removeCurrentDevicePrompt: (label: string) =>
+    `“${label}” er den enhed, du bruger lige nu. Når du fjerner den, frigøres dens plads, men denne enhed bliver ikke logget ud — synkroniseringen virker stadig her, og enheden registrerer sig igen, næste gang du logger ind. Vil du fjerne den alligevel?`,
+  statusRemoved: "Enheden er fjernet. Dens plads er nu ledig.",
+  removeSelfHostedDevicePrompt: (label: string) =>
+    `Vil du fjerne “${label}” fra denne konto? Dens plads bliver frigjort, og enheden bliver logget ud af din synkroniseringsserver; den kan logge ind igen senere.`,
+  removeCurrentSelfHostedDevicePrompt: (label: string) =>
+    `“${label}” er den enhed, du bruger lige nu. Når du fjerner den, frigøres dens plads, og denne enhed bliver logget ud af din synkroniseringsserver; log ind igen for at fortsætte med at synkronisere her. Vil du fjerne den alligevel?`,
+  statusRemovedSignedOut:
+    "Enheden er fjernet og logget ud af synkroniseringen. Log ind igen for at fortsætte med at synkronisere her.",
+  removeStepUpExplanation:
+    "Totrinsbekræftelse er slået til for denne konto. Bekræft fjernelsen af enheden med din adgangskode og en aktuel kode.",
+  fallbackDeviceLabel: "Enhed uden navn",
+  errors: {
+    notConnected: "Forbind først denne enhed til din synkroniseringskonto.",
+    syncNotAllowed: "Administration af enheder kræver en aktiv Ovumcy Cloud-plan.",
+    syncNotIncluded:
+      "Administration af enheder kræver cloud-synkronisering, som din Ovumcy Cloud-plan ikke omfatter.",
+    deviceNotFound: "Den enhed er ikke længere på listen.",
+    rateLimited:
+      "For mange forespørgsler. Vent et øjeblik, før du prøver igen.",
+    networkFailed: "Synkroniseringsserveren kan ikke nås lige nu.",
+    generic: "Enhedslisten kunne ikke opdateres lige nu. Prøv igen.",
+  },
+};
+
 const catalogs = {
   en: deviceCopyEn,
   de: deviceCopyDe,
@@ -280,6 +318,7 @@ const catalogs = {
   ru: deviceCopyRu,
   es: deviceCopyEs,
   it: deviceCopyIt,
+  da: deviceCopyDa,
 } as const satisfies Record<InterfaceLanguage, DeviceCopy>;
 
 export function getDeviceCopy(locale?: string): DeviceCopy {

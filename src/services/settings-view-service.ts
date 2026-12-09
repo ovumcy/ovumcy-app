@@ -812,6 +812,7 @@ export function buildSettingsViewData(
         { value: "de", label: APP_LANGUAGE_LABELS.de },
         { value: "fr", label: APP_LANGUAGE_LABELS.fr },
         { value: "it", label: APP_LANGUAGE_LABELS.it },
+        { value: "da", label: APP_LANGUAGE_LABELS.da },
       ],
       previewHint: settingsCopy.interface.previewHint,
       themeLabel: settingsCopy.interface.themeLabel,

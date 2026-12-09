@@ -502,6 +502,87 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
       loading: "Caricamento della tua configurazione locale…",
     },
   },
+  da: {
+    appInfo: {
+      name: "Ovumcy",
+      tagline: "Local-first cyklusregistrering til iOS og Android.",
+    },
+    onboarding: {
+      progress: {
+        step1: "Trin 1 af 2",
+        step2: "Trin 2 af 2",
+      },
+      buttons: {
+        back: "Tilbage",
+        next: "Næste",
+        finish: "Afslut",
+        skip: "Spring spørgsmålet over",
+      },
+      step1: {
+        title: "Hvornår startede din seneste menstruation?",
+        subtitle: "Vælg en dato inden for de seneste 60 dage.",
+        day1Tip: "Dag 1 er den første dag med rigtig blødning – ikke pletblødning.",
+        dismissTip: "Luk note",
+        today: "I dag",
+        yesterday: "I går",
+        twoDaysAgo: "For 2 dage siden",
+        datePlaceholder: "dd.mm.åååå",
+        selectedDate: "Valgt dato",
+        privacyNotice:
+          "Alt, hvad du skriver, bliver gemt på denne enhed. Ingen konto, ingen sporing.",
+        privacyNoticeLink: "Privatlivsoplysninger",
+      },
+      step2: {
+        title: "Opsæt cyklusparametre",
+        cycleLength: "Typisk cykluslængde",
+        daysShort: "d",
+        cycleLengthHint:
+          "Flyt skyderen til den cykluslængde, du plejer at have fra første dag i en menstruation til første dag i den næste. Et almindeligt udgangspunkt er omkring 21-35 dage.",
+        periodLength: "Menstruationens varighed",
+        periodLengthHint:
+          "Tæl kun dagene med rigtig blødning – ikke pletblødning op til.",
+        errorIncompatible:
+          "Menstruationen er for lang i forhold til cyklussen. Den kan ikke fylde næsten hele cyklussen.",
+        warningApproximate:
+          "Med disse værdier kan ægløsningen ikke beregnes sikkert, så forudsigelserne bliver kun omtrentlige.",
+        infoAdjusted:
+          "Menstruationens længde er rettet automatisk, så der er mindst 10 dage til næste cyklus.",
+        infoPeriodLong:
+          "Menstruation i mere end 8 dage kan være tegn på, at cyklussen er uregelmæssig. Tal gerne med en læge om det.",
+        infoCycleLong:
+          "Det er mindre almindeligt med en cyklus på over 45 dage. Tal gerne med en læge om det.",
+        infoCycleShort:
+          "Det er mindre almindeligt med en cyklus på under 24 dage. Tal gerne med en læge om det.",
+        autoPeriodFill: "Markér menstruationsdage automatisk",
+        autoPeriodFillHint:
+          "Når du markerer første menstruationsdag, bliver de næste dage markeret automatisk ud fra, hvor længe din menstruation plejer at vare.",
+        predictionMode: "Hvor forudsigelig er din cyklus?",
+        predictionModeHint: "Vælg det, der passer bedst på dig.",
+        predictionModeRegular: "Som regel regelmæssig",
+        predictionModeRegularHint: "Vis de almindelige forudsigelser.",
+        predictionModeIrregular: "Som regel uregelmæssig",
+        predictionModeIrregularHint: "Vis omtrentlige datoer.",
+        predictionModeFactsOnly: "Ingen forudsigelser",
+        predictionModeFactsOnlyHint: "Vis kun dine registreringer.",
+        usageGoal: "Hvorfor bruger du Ovumcy?",
+        usageGoalHint:
+          "Valgfrit. Det ændrer kun, hvad appen fremhæver, ikke forudsigelsesalgoritmen.",
+      },
+      usageGoal: {
+        avoidPregnancy: "Undgå graviditet",
+        tryingToConceive: "Prøver at blive gravid",
+        health: "Almindelig cyklusregistrering",
+      },
+      errors: {
+        dateRequired: "Vælg en dato.",
+        dismissError: "Luk fejl",
+        invalidLastPeriodStart: "Vælg en gyldig startdato for seneste menstruation.",
+        lastPeriodRange: "Vælg en dato inden for de seneste 60 dage.",
+        generic: "Opsætningen kunne ikke gemmes. Prøv igen.",
+      },
+      loading: "Indlæser din lokale opsætning…",
+    },
+  },
   de: appCopyDe,
   fr: appCopyFr,
 };

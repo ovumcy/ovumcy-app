@@ -48,6 +48,12 @@ const OVERRIDES: Record<InterfaceLanguage, DeletionOverrides> = {
       "Ovumcy Cloud chiede la password dell'account prima di cancellarlo. Con la verifica in due passaggi attiva, inserisci anche il codice attuale.",
     confirmLabel: "Elimina account",
   },
+  da: {
+    title: "Bekræft sletning af konto",
+    explanation:
+      "Ovumcy Cloud beder om din kontoadgangskode, før kontoen slettes. Hvis totrinsbekræftelse er slået til, skal du også indtaste den aktuelle kode.",
+    confirmLabel: "Slet konto",
+  },
 };
 
 const SELF_HOSTED_EXPLANATION: Record<InterfaceLanguage, string> = {
@@ -57,6 +63,7 @@ const SELF_HOSTED_EXPLANATION: Record<InterfaceLanguage, string> = {
   ru: "Перед удалением аккаунта Ваш сервер синхронизации запрашивает пароль. Если включена двухфакторная аутентификация, введите и текущий код.",
   es: "Tu servidor de sincronización pide la contraseña de la cuenta antes de borrarla. Si tienes la verificación en dos pasos activada, introduce también el código actual.",
   it: "Il tuo server di sincronizzazione chiede la password dell'account prima di cancellarlo. Con la verifica in due passaggi attiva, inserisci anche il codice attuale.",
+  da: "Din synkroniseringsserver beder om din kontoadgangskode, før kontoen slettes. Hvis totrinsbekræftelse er slået til, skal du også indtaste den aktuelle kode.",
 };
 
 export function selectAccountDeletionStepUpCopy(

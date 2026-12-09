@@ -910,6 +910,157 @@ const partnerCopyIt = {
   },
 } as const;
 
+const partnerCopyDa = {
+  title: "Partneradgang",
+  subtitle:
+    "Inviter en partner med et link, vælg adgangsniveauet, og træk adgangen hurtigt tilbage, hvis det bliver nødvendigt.",
+  planLocked:
+    "Partneradgang er en premiumfunktion i Ovumcy Cloud for den ejerkonto, der opretter invitationen.",
+  ownerTitle: "Inviter en partner",
+  ownerHint:
+    "Ovumcy opretter et privat invitationslink fra din Ovumcy Cloud-konto. Partneren accepterer det i appen på sin egen enhed, som gæst eller med sin egen Ovumcy Cloud-konto.",
+  accessLevelLabel: "Adgangsniveau",
+  accessLevelSummary: "Kun overblik",
+  accessLevelFull: "Fuld adgang",
+  accessLevelSummaryHint:
+    "Del det enklere overblik i stedet for den detaljerede historik dag for dag.",
+  accessLevelFullHint:
+    "Giv adgang til hele den delte visning, herunder den detaljerede historik dag for dag, når den er tilgængelig.",
+  issueInviteLabel: "Opret invitationslink",
+  inviteLinkTitle: "Invitationslink",
+  inviteLinkHint:
+    "Del dette link med partneren. Vedkommende kan acceptere det som gæst eller efter at have logget ind på sin egen Ovumcy Cloud-konto. Linket vises kun én gang, så del det nu.",
+  shareInviteLinkLabel: "Del invitationslink",
+  inviteReplacedNotice:
+    "Et nyere invitationslink har erstattet det tidligere. Kun det nyeste link kan accepteres.",
+  pendingInvitesTitle: "Ventende invitationer",
+  pendingInvitesEmpty: "Ingen ventende invitationer endnu.",
+  pendingInviteLabel: "Invitationslink venter",
+  activePartnersTitle: "Aktiv partneradgang",
+  activePartnersEmpty: "Ingen aktiv partneradgang endnu.",
+  activePartnerLabel: "Partneradgang",
+  grantReshareRequiredHint:
+    "Denne partneradgang modtager ikke længere opdateringer fra denne enhed. Træk adgangen tilbage, og send en ny invitation for at fortsætte med at dele.",
+  sharedGrantLegacyHint:
+    "Denne delte visning bliver måske ikke længere opdateret. Bed ejeren om at fjerne din adgang og sende en ny invitation.",
+  sharedWithMeTitle: "Adgang delt med denne konto",
+  sharedWithMeHint:
+    "Denne Ovumcy Cloud-konto har allerede partneradgang. Det tildelte adgangsniveau er fortsat synligt her, også når invitationsbanneret er væk.",
+  sharedWithMeEmpty: "Der er ikke delt nogen partneradgang med denne konto.",
+  sharedGrantLabel: "Delt cyklusvisning",
+  lastSeenLabel: "Delt visning sidst hentet",
+  lastSeenNever: "Ikke hentet endnu.",
+  openSharedViewLabel: "Åbn delt visning",
+  revokeInviteLabel: "Træk invitation tilbage",
+  revokeGrantLabel: "Træk adgang tilbage",
+  acceptTitle: "Accepter partnerinvitation",
+  acceptReadyHint:
+    "Dette link er klar til at blive accepteret på den Ovumcy Cloud-konto, du er logget ind på nu.",
+  acceptSignInHint:
+    "Log først ind på din Ovumcy Cloud-konto, og accepter derefter denne partnerinvitation på denne enhed.",
+  acceptActionLabel: "Accepter invitation",
+  acceptChoiceHint:
+    "Accepter denne invitation som gæst på denne enhed, eller log først ind på din Ovumcy Cloud-konto.",
+  acceptChoiceHintWeb:
+    "Gæsteadgang virker kun i Ovumcy-appen: åbn dette invitationslink dér for at acceptere det som gæst. Invitationen forbliver ubrugt, indtil da. Eller log ind på din Ovumcy Cloud-konto for at acceptere den her.",
+  acceptAsGuestActionLabel: "Accepter som gæst",
+  acceptSignInActionLabel: "Log ind for at acceptere",
+  statusInviteIssued: "Partnerinvitationens link er oprettet.",
+  statusInviteAccepted: "Partnerinvitationen er accepteret på denne enhed.",
+  statusInviteRevoked: "Den ventende partnerinvitation er trukket tilbage.",
+  statusGrantRevoked:
+    "Partneradgangen er trukket tilbage. Ventende invitationslinks er også trukket tilbage.",
+  sharedViewTitle: "Delt cyklusvisning",
+  sharedViewSubtitle:
+    "Denne skrivebeskyttede visning er kun tilgængelig via partnerdeling i Ovumcy Cloud.",
+  sharedViewBackLabel: "Tilbage til partneradgang",
+  sharedViewLoadingTitle: "Indlæser delt visning",
+  sharedViewLoadingSubtitle:
+    "Dekrypterer den delte partnervisning på denne enhed.",
+  sharedViewNotReady:
+    "Ejeren har endnu ikke uploadet delte data til denne adgang.",
+  sharedViewLocked:
+    "Denne enhed kan ikke åbne den delte visning, fordi invitationsnøglen mangler.",
+  sharedViewRekeyed:
+    "Ejeren har fornyet denne deling. Åbn det nye invitationslink fra ejeren for at fortsætte med at se den.",
+  sharedViewSummaryHint:
+    "Med overblik-adgang får du det enklere delte overblik uden detaljeret historik dag for dag.",
+  sharedViewFullHint:
+    "Fuld adgang omfatter det delte overblik og den detaljerede historik dag for dag, som ejeren har tilladt.",
+  sharedViewGeneratedAtLabel: "Opdateret",
+  sharedViewMetricsTitle: "Delt overblik",
+  sharedViewHistoryTitle: "Seneste delte historik",
+  sharedViewHistoryEmpty: "Der er endnu ingen delt historik dag for dag.",
+  sharedViewCycleDayLabel: "Cyklusdag",
+  sharedViewNextPeriodLabel: "Tidsrum for næste menstruation",
+  sharedViewLastCycleLabel: "Seneste cyklus",
+  sharedViewAverageCycleLabel: "Gennemsnitlig cyklus",
+  sharedViewAveragePeriodLabel: "Gennemsnitlig menstruation",
+  sharedViewLoggedDaysLabel: "Registrerede dage",
+  sharedViewTopSymptomsLabel: "Hyppigste symptomer",
+  sharedViewStaleNotice:
+    "De delte data kan være forældede – forudsigelser er skjult.",
+  sharedViewHistoryQualifier: "Viser de seneste 90 dage.",
+  errors: {
+    notConnected: "Log først ind på Ovumcy Cloud.",
+    invalidPartnerInvite: "Denne partnerinvitation er ikke gyldig.",
+    partnerInviteNotFound: "Denne partnerinvitation blev ikke fundet.",
+    partnerInviteExpired: "Denne partnerinvitation er udløbet.",
+    partnerAccessUnavailable:
+      "Partneradgang er ikke tilgængelig for denne Ovumcy Cloud-konto lige nu.",
+    partnerAccessNotFound: "Denne partneradgang blev ikke fundet.",
+    networkFailed: "Kan ikke nå Ovumcy Cloud lige nu.",
+    partnerInviteLimitReached:
+      "Du har nået grænsen for invitationer: for mange ventende invitationer, eller for mange oprettet inden for de seneste 24 timer. Træk en ventende invitation tilbage, eller prøv igen senere.",
+    partnerGrantLimitReached:
+      "Den person, der inviterede dig, deler allerede med det maksimale antal partnere. Bed vedkommende om at fjerne en partner og sende dig en ny invitation.",
+    rateLimited: "For mange forsøg. Vent et øjeblik, før du prøver igen.",
+    generic: "Partneradgangen kan ikke opdateres lige nu. Prøv igen.",
+  },
+  premiumEyebrowLabel: "Premium",
+  premiumLockTitle: "Partnerinvitationer",
+  guestUpgrade: {
+    ctaLabel: "Behold din adgang",
+    ctaHint:
+      "Tilføj en adgangskode, så denne delte adgang bliver ved med at virke, også når gæstesessionen på denne enhed udløber.",
+    formTitle: "Behold din adgang",
+    formHint:
+      "Det gør din gæsteadgang til en almindelig Ovumcy Cloud-konto. Du får et konto-id til at logge ind med og en gendannelseskode, der kun vises én gang – gem begge et sikkert sted.",
+    passwordLabel: "Adgangskode",
+    passwordPlaceholder: "Indtast adgangskode",
+    submitLabel: "Behold adgang",
+    cancelLabel: "Annuller",
+    deviceAuthPrompt:
+      "Bekræft med enhedens sikkerhed for at beholde adgangen til denne delte konto.",
+    successMessage:
+      "Din adgang er gemt. Gem konto-id'et og gendannelseskoden nedenfor – gendannelseskoden vises ikke igen.",
+    alreadyUpgradedMessage: "Denne konto er allerede opgraderet.",
+    revealTitle: "Gem dit konto-id og din gendannelseskode",
+    revealHint:
+      "Du logger ind med konto-id'et og din adgangskode. Gendannelseskoden vises kun én gang. Brug den, hvis du nogensinde glemmer adgangskoden.",
+    revealAccountIdLabel: "Konto-id",
+    revealConfirmLabel: "Jeg har gemt det",
+    nudgeMessage: (days: number) =>
+      `Din gæsteadgang udløber om ${days} ${days === 1 ? "dag" : "dage"} – behold den inden da.`,
+    errors: {
+      passwordRequired: "Adgangskode er påkrævet.",
+      passwordTooShort: "Adgangskoden skal være mindst 12 tegn.",
+      passwordTooLong:
+        "Adgangskoden er for lang: brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
+      invalidRegistrationInput: "Brug en stærkere adgangskode.",
+      registrationFailed: "Kontoen kan ikke oprettes lige nu. Prøv igen.",
+      unauthorized:
+        "Denne session er udløbet. Bed ejeren om et nyt invitationslink.",
+      rateLimited: "For mange forsøg. Vent et øjeblik, før du prøver igen.",
+      deviceAuthUnavailable:
+        "Opsæt en adgangskode til enheden eller biometri, før du beholder denne delte adgang.",
+      deviceAuthFailed:
+        "Enhedens sikkerhed kan ikke bekræftes lige nu. Prøv igen.",
+      generic: "Din adgang kan ikke gemmes lige nu. Prøv igen.",
+    },
+  },
+} as const;
+
 const catalogs = {
   en: partnerCopyEn,
   de: partnerCopyDe,
@@ -917,6 +1068,7 @@ const catalogs = {
   ru: partnerCopyRu,
   es: partnerCopyEs,
   it: partnerCopyIt,
+  da: partnerCopyDa,
 } as const satisfies Record<InterfaceLanguage, unknown>;
 
 export function getPartnerCopy(locale?: string) {

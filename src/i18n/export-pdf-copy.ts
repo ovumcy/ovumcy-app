@@ -300,6 +300,105 @@ const exportPDFCopyFr: ExportPDFCopy = {
     `Phase lutéale observée en moyenne ${averageDays.toFixed(1)} j sur ${observationCount} cycles récents. Typiquement 11 à 14 j. Il s'agit d'une estimation fondée sur les signaux saisis, non d'un diagnostic ; vous pouvez en discuter avec un professionnel de santé.`,
 };
 
+const exportPDFCopyDa: ExportPDFCopy = {
+  documentTitle: "Ovumcy-rapport til lægen",
+  generatedAtLabel: "Oprettet",
+  summaryTitle: "Oversigt",
+  summaryLoggedDaysLabel: "Registrerede dage",
+  summaryCompletedCyclesLabel: "Afsluttede cyklusser",
+  summaryAverageCycleLengthLabel: "Gennemsnitlig cykluslængde",
+  summaryAveragePeriodLengthLabel: "Gns. registreret menstruationslængde",
+  summaryLoggedPeriodLengthFootnote: "Værdierne afspejler kun registrerede dage, ikke menstruationens fulde varighed.",
+  summaryAverageMoodLabel: "Gennemsnitligt humør",
+  summaryRangeLabel: "Periode",
+  calendarTitle: "Farvekalender (seneste 6 måneder)",
+  calendarEmpty: "Ingen registrerede dage endnu.",
+  legendPeriod: "Menstruation",
+  legendLoggedDay: "Registreret dag",
+  legendFertileWindow: "Fertilt vindue",
+  legendOvulation: "Sandsynlig ægløsning",
+  legendTentativeOvulation: "Forventet ægløsning",
+  cyclesEmpty:
+    "Der er endnu ikke nok afsluttede cyklusser til at lave en rapport til lægen.",
+  cycleTitle: (
+    index: number,
+    startDate: string,
+    endDate: string,
+    cycleLength: number,
+    periodLength: number,
+  ) =>
+    `Cyklus ${index}: ${startDate} - ${endDate} (længde ${cycleLength}, menstruation ${periodLength})`,
+  cycleContinuationTitle: (index: number, startDate: string, endDate: string) =>
+    `Cyklus ${index}: ${startDate} - ${endDate} (fortsat)`,
+  cycleFactorsPrefix: "Cyklusfaktorer",
+  yes: "Ja",
+  no: "Nej",
+  tableColumns: {
+    date: "Dato",
+    cycleDay: "Cyklusdag",
+    period: "Menstruation",
+    flow: "Blødning",
+    mood: "Humør",
+    sex: "Sex",
+    bbt: "BBT",
+    cervical: "Livmoderhalsslim",
+    lh: "LH-test",
+    symptoms: "Symptomer",
+    notes: "Noter",
+  },
+  weekdays: ["Sø", "Ma", "Ti", "On", "To", "Fr", "Lø"],
+  advancedFertilityTitle: "Avancerede fertilitetssignaler (nuværende cyklus)",
+  advancedFertilityEmpty:
+    "Ingen avancerede fertilitetssignaler fra de seneste cyklusser.",
+  advancedFertilityUnitCelsius: "°C",
+  advancedFertilityUnitFahrenheit: "°F",
+  advancedFertilityThermalShiftTitle: "BBT-temperaturstigning",
+  advancedFertilityThermalShiftConfirmedValue: "Bekræftet",
+  advancedFertilityThermalShiftBuildingValue: "Under opbygning",
+  advancedFertilityThermalShiftDescription: (
+    rise: string,
+    unit: string,
+    sampleCount: number,
+  ) => `+${rise} ${unit} vedvarende over ${sampleCount} målinger.`,
+  advancedFertilityOvulationTitle: "Estimeret ægløsning (baseret på signaler)",
+  advancedFertilityOvulationConfirmedValue: "Signaler peger samme vej",
+  advancedFertilityOvulationBuildingValue: "Signaler under opbygning",
+  advancedFertilityOvulationDescription: (mucusDate: string, gapDays: number) =>
+    gapDays === 0
+      ? `Slim af toptypen og temperaturstigning er begge registreret ${mucusDate}.`
+      : `Slim af toptypen ${mucusDate}; temperaturstigning ${gapDays} d senere.`,
+  advancedFertilityLHPeakTitle: "LH-peak-signal",
+  advancedFertilityLHPeakAlignedValue: "Peak + temperaturstigning",
+  advancedFertilityLHPeakLoggedValue: "Peak registreret",
+  advancedFertilityLHPeakDescription: (date: string) =>
+    `LH-test med peak registreret ${date}.`,
+  extendedReportsTitle: "Cyklussammenligning",
+  extendedReportsEmpty: "Der er endnu ikke nok afsluttede cyklusser at sammenligne.",
+  extendedReportsRow: (
+    startDate: string,
+    cycleLength: number,
+    periodLength: number,
+    comparison: "longer" | "shorter" | "variable",
+  ) =>
+    `${startDate} - cyklus ${cycleLength} d, menstruation ${periodLength} d (${
+      comparison === "longer"
+        ? "længere end normalt"
+        : comparison === "shorter"
+          ? "kortere end normalt"
+          : "inden for et varierende mønster"
+    })`,
+  pregnancyTestsTitle: "Graviditetstests",
+  pregnancyTestNegativeLabel: "Negativ",
+  pregnancyTestPositiveLabel: "Positiv",
+  pregnancyPausedNote: (date: string) =>
+    `Cyklusforudsigelserne er sat på pause i appen på grund af den positive test, der blev registreret ${date}.`,
+  shortLutealWarningTitle: "Kort lutealfase",
+  fertileWindowAssumptionFootnote: "Fertile vinduer forudsætter en lutealfase på 14 dage, når et personligt estimat ikke er tilgængeligt.",
+  observedOvulationUncertaintyFootnote: "Markeringen af sandsynlig ægløsning er estimeret ud fra registreret BBT og livmoderhalsslim. Den er kun nøjagtig til cirka ±1–2 dage og er ikke en præcis dato.",
+  shortLutealWarningDescription: (averageDays: number, observationCount: number) =>
+    `Den observerede lutealfase er i gennemsnit ${averageDays.toFixed(1)} d over ${observationCount} seneste cyklusser. Typisk er 11–14 d. Det er et estimat ud fra registrerede signaler, ikke en diagnose; du kan med fordel tale med en læge om det.`,
+};
+
 const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
   en: exportPDFCopyEn,
   ru: {
@@ -602,6 +701,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     shortLutealWarningDescription: (averageDays: number, observationCount: number) =>
       `Fase luteale osservata in media ${averageDays.toFixed(1)} g su ${observationCount} cicli recenti. Il valore tipico è 11–14 g. Questa è una stima dai segnali registrati, non una diagnosi; potresti volerne parlare con un medico.`,
   },
+  da: exportPDFCopyDa,
   de: exportPDFCopyDe,
   fr: exportPDFCopyFr,
 };

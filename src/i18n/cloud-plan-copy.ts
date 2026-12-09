@@ -237,6 +237,40 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Google Play non è riuscito ad addebitare il pagamento, quindi Premium è in pausa. Aggiorna il metodo di pagamento in Google Play, poi tocca «Verifica di nuovo il piano».",
     fixPaymentLabel: "Correggi il pagamento in Google Play",
   },
+  da: {
+    title: "Vælg en plan",
+    monthlyLabel: (price) => `Månedlig: ${price}`,
+    yearlyLabel: (price) => `Årlig: ${price}`,
+    freeTrialNote:
+      "Starter med en gratis prøveperiode. Google Play viser prøveperiodens længde og datoen for den første betaling, før du bekræfter.",
+    purchaseCompleted:
+      "Google Play har modtaget dit køb. Premium bliver slået til, når Ovumcy Cloud har bekræftet det.",
+    purchaseUnavailable:
+      "Google Play er ikke tilgængelig lige nu. Der er ikke trukket nogen penge.",
+    alreadyOwned:
+      "Denne Google-konto har allerede et Ovumcy Cloud-abonnement. Tryk på “Tjek abonnement igen” for at knytte det til.",
+    accountUnconfirmed:
+      "Ovumcy Cloud kunne ikke bekræfte din konto lige nu. Der er ikke trukket nogen penge. Prøv igen om lidt.",
+    boundToOtherAccount:
+      "Dette abonnement er købt under en anden Ovumcy Cloud-konto. Log ind på den konto for at bruge det.",
+    switchToYearlyLabel: (price) => `Skift til årlig: ${price}`,
+    switchNote:
+      "Skiftet sker med det samme. Før du bekræfter, viser Google Play, hvordan ubrugt betalt tid regnes med i året, og datoen for den første årlige betaling.",
+    switchCompleted:
+      "Google Play har modtaget dit planskifte. Den årlige plan vises her, når Ovumcy Cloud har bekræftet det.",
+    notSwitchable:
+      "Denne Google-konto har intet månedligt Ovumcy Cloud-abonnement, der kan skiftes. Brug “Administrér abonnement” for at se dine planer i Google Play.",
+    manageSubscriptionLabel: "Administrér abonnement",
+    manageUnavailable:
+      "Google Play kunne ikke åbnes. Åbn appen Play Butik, og gå til Betalinger og abonnementer.",
+    paymentProblemGrace: (days) =>
+      `Google Play kunne ikke trække din betaling. Premium er stadig slået til i ${days} ${days === 1 ? "dag" : "dage"} mere: Opdatér din betalingsmetode i Google Play for at beholde det.`,
+    paymentProblem:
+      "Google Play kunne ikke trække din betaling. Opdatér din betalingsmetode i Google Play for at beholde premium.",
+    paymentOnHold:
+      "Google Play kunne ikke trække din betaling, så premium er sat på pause. Opdatér din betalingsmetode i Google Play, og tryk derefter på “Tjek abonnement igen”.",
+    fixPaymentLabel: "Ret betalingen i Google Play",
+  },
 };
 
 export function getCloudPlanCopy(language: InterfaceLanguage): CloudPlanCopy {

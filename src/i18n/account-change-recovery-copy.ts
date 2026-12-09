@@ -105,6 +105,21 @@ const STRINGS: Record<InterfaceLanguage, AccountChangeRecoveryCopy> = {
     connectedStatus:
       "Accesso effettuato a un altro account. È stata creata una nuova chiave di sincronizzazione; mostra e conserva la sua frase di recupero.",
   },
+  da: {
+    pendingTitle: "Ny gendannelsesfrase",
+    pendingHint:
+      "Du har logget ind på en anden konto, så denne enhed har oprettet en ny synkroniseringsnøgle til den. Den tidligere gendannelsesfrase virker ikke til denne konto. Vis den nye frase, og skriv den ned.",
+    revealLabel: "Vis ny gendannelsesfrase",
+    lostHint:
+      "Appen blev lukket, før den nye gendannelsesfrase var gemt, så den kan ikke vises længere. Opret en ny frase til denne enheds synkroniseringsnøgle, og skriv den ned.",
+    replaceLabel: "Opret ny gendannelsesfrase",
+    confirmPrompt:
+      "Vil du vise den nye gendannelsesfrase nu? Sørg for, at ingen kan se din skærm. Det er den eneste måde at gendanne denne kontos backup på en anden enhed.",
+    confirmAccept: "Vis frase",
+    deviceAuthPrompt: "Bekræft, at det er dig, for at vise den nye gendannelsesfrase",
+    connectedStatus:
+      "Logget ind på en anden konto. Der er oprettet en ny synkroniseringsnøgle. Vis og gem dens gendannelsesfrase.",
+  },
 };
 
 export function selectAccountChangeRecoveryCopy(

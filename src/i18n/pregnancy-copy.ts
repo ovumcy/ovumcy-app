@@ -7,7 +7,7 @@ import { resolveCopyLanguage } from "./runtime";
 // invariant): education only, never diagnoses or outcome promises,
 // no exclamation marks, milestone windows phrased as "commonly offered" rather
 // than prescriptive. Milestone bodies map 1:1 to the WHO2016 milestone ids from
-// pregnancy-timeline-service. en + ru are primary; de/fr/es/it are best-effort
+// pregnancy-timeline-service. en + ru are primary; de/fr/es/it/da are best-effort
 // translations pending a native-speaker review before public launch.
 
 type PregnancyMilestoneCopy = Record<
@@ -1134,6 +1134,191 @@ const pregnancyCopyIt: PregnancyCopy = {
     "Queste sono stime generali, non un consiglio medico. Tempi e controlli variano da persona a persona. Parla del tuo percorso e di qualsiasi dubbio con il tuo medico o la tua ostetrica.",
 };
 
+const pregnancyCopyDa: PregnancyCopy = {
+  entryCard: {
+    eyebrow: "Graviditetstilstand",
+    unlockedTitle: "Følg din graviditet uge for uge",
+    unlockedBody:
+      "Skift til en graviditetsvisning med din forventede termin, en tidslinje uge for uge og plads til at notere vægt og blodtryk. Din cyklushistorik forbliver gemt.",
+    unlockedCta: "Opsæt graviditetstilstand",
+    lockedTitle: "Graviditetstilstand er en engangsoplåsning",
+    lockedBody:
+      "Graviditetstilstand låses op med et enkelt køb – du behøver intet abonnement. Alt, hvad du allerede har registreret, forbliver tilgængeligt på denne enhed i begge tilfælde.",
+    lockedCta: "Lås graviditetstilstand op",
+  },
+  unlock: {
+    title: "Lås graviditetstilstand op",
+    subtitle:
+      "Et enkelt køb gennem din appbutik – uden abonnement og uden en Ovumcy-konto. Det følger din butikskonto, så du kan gendanne det efter en ominstallation.",
+    priceLabel: "Engangspris",
+    buyCta: "Køb",
+    restoreCta: "Gendan køb",
+    dataNote:
+      "Alt, hvad du allerede har registreret, forbliver tilgængeligt på denne enhed i begge tilfælde.",
+    ownedTitle: "Graviditetstilstand er låst op",
+    ownedBody:
+      "Købet ligger på din butikskonto. Du kan opsætte graviditetstilstand nu.",
+    pendingTitle: "Betalingen afventer",
+    pendingBody:
+      "Butikken har endnu ikke bekræftet denne betaling. Graviditetstilstand låses op, når den er gået igennem – du kan lukke denne skærm og tjekke igen senere.",
+    checkAgainCta: "Tjek igen",
+    cancelledNotice: "Købet blev annulleret. Der blev ikke trukket noget.",
+    restoreNotFoundNotice:
+      "Der blev ikke fundet noget tidligere køb for denne butikskonto.",
+    unavailableTitle: "Butikken er ikke tilgængelig",
+    unavailableBody:
+      "Vi kunne ikke nå butikken på denne enhed lige nu. Tjek din forbindelse og din butikskonto, og prøv igen.",
+    retryCta: "Prøv igen",
+    unsupportedTitle: "Køb er ikke tilgængelige her",
+    unsupportedBody:
+      "Denne version af appen har ingen forbindelse til en butik, så graviditetstilstand kan ikke låses op herfra. Alt, hvad du allerede har registreret, forbliver tilgængeligt.",
+  },
+  wizard: {
+    title: "Opsæt graviditetstilstand",
+    subtitle:
+      "Vi beregner din forventede termin ud fra den dato, du vælger. Du kan opdatere den senere under Administrer graviditetssporing, hvis din læges datering er en anden.",
+    basisStepTitle: "Hvordan vil du fastsætte din termin?",
+    basisOptions: {
+      lmpLabel: "Ud fra min seneste menstruation",
+      lmpHint:
+        "Vi beregner terminen ud fra første dag i din seneste menstruation.",
+      ultrasoundLabel: "Ud fra en ultralydsscanning",
+      ultrasoundHint:
+        "Indtast den forventede termin fra en dateringsscanning.",
+      manualLabel: "Indtast en termin",
+      manualHint: "Indtast en forventet termin, du allerede har.",
+    },
+    dateStepTitle: "Indtast din dato",
+    lmpDateLabel: "Første dag i din seneste menstruation",
+    eddDateLabel: "Forventet termin",
+    datePlaceholder: "ÅÅÅÅ-MM-DD",
+    previewTitle: "Forhåndsvisning",
+    previewEddLabel: "Forventet termin",
+    previewGaLabel: "I dag ville det placere dig i",
+    previewEmpty: "Indtast en dato for at se estimatet.",
+    confirmStepTitle: "Bekræft og start",
+    confirmBasisLabel: "Baseret på",
+    confirmBasisValue: {
+      lmp: "Seneste menstruation",
+      ultrasound: "Ultralydsscanning",
+      manual: "Indtastet termin",
+    },
+    confirmEddLabel: "Forventet termin",
+    confirmGaLabel: "Nuværende uge",
+    multiplesQuestion: "Hvor mange babyer?",
+    multiplesOptions: {
+      one: "Én",
+      twins: "Tvillinger",
+      tripletsPlus: "Trillinger eller flere",
+    },
+    chorionicityQuestion: "Ved du, hvilken type moderkage der er tale om?",
+    chorionicityExplainer:
+      "Det fastslås som regel ved scanningen i uge 11-14.",
+    chorionicityOptions: {
+      dcda: "DCDA (hver baby har sin egen moderkage)",
+      mcda: "MCDA (fælles moderkage, adskilte fosterhinder)",
+      mcma: "MCMA (fælles moderkage og fosterhinde)",
+      unknown: "Jeg ved det ikke",
+    },
+    backCta: "Tilbage",
+    nextCta: "Fortsæt",
+    confirmCta: "Start graviditetstilstand",
+    cancelCta: "Annuller",
+    validation: {
+      activeExists: "Du har allerede en aktiv graviditet i Ovumcy.",
+      missingDate: "Indtast en dato for at fortsætte.",
+      invalidDate: "Indtast en gyldig dato som ÅÅÅÅ-MM-DD.",
+      outOfRange:
+        "Den dato ligger uden for det tidsrum, Ovumcy kan følge. Tjek den, og prøv igen.",
+      saveFailed: "Vi kunne ikke gemme det lige nu. Prøv igen.",
+    },
+  },
+  hero: {
+    eyebrow: "Graviditet",
+    weekValue: (weeks: number, days: number) => `${weeks}+${days}`,
+    weekCaption: "uger + dage",
+    trimesterLabels: {
+      1: "Første trimester",
+      2: "Andet trimester",
+      3: "Tredje trimester",
+    },
+    eddCaption: "Forventet termin",
+    daysToGo: (days: number) => `${days} dage til terminen`,
+    dayToGo: "1 dag til terminen",
+    dueToday: "Din termin er i dag",
+    overdue: (days: number) => `${days} dage over din termin`,
+    overdueOne: "1 dag over din termin",
+  },
+  milestones: {
+    title: "Omkring dette tidspunkt",
+    emptyLabel:
+      "Der ligger ingen almindelige kontroller i denne uge. Dit sundhedspersonale vejleder dig om din plan.",
+    items: {
+      nipt: {
+        title: "Screening med cellefrit DNA (NIPT)",
+        body: "En blodprøve, som nogle tilbydes fra omkring uge 10, til screening for almindelige kromosomforandringer.",
+      },
+      nt_scan: {
+        title: "Nakkefoldsscanning",
+        body: "En ultralydsscanning, der ofte tilbydes omkring uge 11-14, og som omfatter måling af nakkefolden.",
+      },
+      anatomy_scan: {
+        title: "Misdannelsesscanning",
+        body: "En detaljeret ultralydsscanning, der ofte tilbydes omkring uge 18-22, for at se, hvordan babyen vokser.",
+      },
+      gdm_screen: {
+        title: "Screening for svangerskabsdiabetes",
+        body: "Screening for svangerskabsdiabetes tilbydes ofte omkring uge 24-28.",
+      },
+      anti_d: {
+        title: "Anti-D, hvis du er Rhesus-negativ",
+        body: "Hvis din blodtype er Rhesus-negativ, tilbydes en anti-D-indsprøjtning ofte omkring uge 28. Dit sundhedspersonale bekræfter det.",
+      },
+      tdap: {
+        title: "Vaccine mod kighoste (Tdap)",
+        body: "En Tdap-vaccine tilbydes ofte sidst i andet eller i tredje trimester.",
+      },
+      gbs: {
+        title: "Podning for gruppe B-streptokokker",
+        body: "En podning for gruppe B-streptokokker tilbydes ofte omkring uge 35-37.",
+      },
+      kick_counts_start: {
+        title: "Mærk bevægelser",
+        body: "Mange begynder at lægge mærke til mønstret i de daglige bevægelser fra omkring uge 28.",
+      },
+      birth_prep: {
+        title: "Forberedelse til fødslen",
+        body: "Tegn på, at fødslen kan være ved at gå i gang, 5-1-1-retningslinjen for veer i Ovumcys veetimer, og hvornår dit sundhedspersonale har sagt, at du skal ringe eller komme ind, tales der ofte om omkring dette tidspunkt.",
+      },
+    } satisfies PregnancyMilestoneCopy,
+  },
+  kickTeaser: {
+    title: "Tæl bevægelser",
+    body: "Fra omkring denne uge begynder mange at lægge mærke til mønstret i de daglige bevægelser. Tryk for at åbne sparketælleren.",
+  },
+  multiplesCard: {
+    title: "Mere end én baby",
+    body: "Tvilling- og flerfoldsgraviditeter følges som regel tættere og kommer ofte før den forventede termin. Dit sundhedspersonale vejleder dig om det tidspunkt, der er rigtigt for dig.",
+    monoLine:
+      "Enæggede tvillinger med fælles moderkage (monochoriske) tilbydes ofte ultralydsscanninger cirka hver 2. uge fra omkring uge 16.",
+  },
+  staleCard: {
+    title: "Din graviditetssporing",
+    body: "Din forventede termin er passeret for et stykke tid siden. Gennemgå din graviditetssporing for at afslutte eller opdatere den.",
+  },
+  metrics: {
+    title: "Dagens målinger",
+    emptyLabel: "Ingen vægt eller blodtryk registreret i dag.",
+    weightLabel: "Vægt",
+    weightValue: (kilograms: number) => `${kilograms} kg`,
+    bloodPressureLabel: "Blodtryk",
+    bloodPressureValue: (systolic: number, diastolic: number) =>
+      `${systolic}/${diastolic} mmHg`,
+  },
+  disclaimer:
+    "Det er generelle estimater, ikke lægefaglig rådgivning. Tidspunkter og kontroller varierer fra person til person. Tal med din læge eller jordemoder om din behandling og eventuelle bekymringer.",
+};
+
 const pregnancyCopyCatalog: Record<InterfaceLanguage, PregnancyCopy> = {
   en: pregnancyCopyEn,
   ru: pregnancyCopyRu,
@@ -1141,6 +1326,7 @@ const pregnancyCopyCatalog: Record<InterfaceLanguage, PregnancyCopy> = {
   de: pregnancyCopyDe,
   fr: pregnancyCopyFr,
   it: pregnancyCopyIt,
+  da: pregnancyCopyDa,
 };
 
 export type { PregnancyCopy };

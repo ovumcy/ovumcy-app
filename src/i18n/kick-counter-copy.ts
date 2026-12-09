@@ -6,7 +6,7 @@ import { resolveCopyLanguage } from "./runtime";
 // only, neutral, no exclamation marks, no thresholds phrased as verdicts. The
 // count-to-10 education line is a benchmark description, never a diagnosis --
 // it must read identically regardless of how a session actually finishes. en +
-// ru are primary; de/fr/es/it are best-effort translations pending a
+// ru are primary; de/fr/es/it/da are best-effort translations pending a
 // native-speaker review before public launch (mirrors pregnancy-copy.ts).
 
 const kickCounterCopyEn = {
@@ -263,6 +263,48 @@ const kickCounterCopyIt: KickCounterCopy = {
   },
 };
 
+const kickCounterCopyDa: KickCounterCopy = {
+  notAccessible: {
+    title: "Sparketæller",
+    body: "Sparketælleren er tilgængelig, når du har en aktiv graviditet registreret fra omkring uge 28.",
+  },
+  counter: {
+    title: "Sparketæller",
+    subtitle: "Tryk på cirklen hver gang, du mærker en bevægelse.",
+    educationLine:
+      "10 bevægelser inden for 2 timer er et almindeligt pejlemærke. Hvis du mærker færre bevægelser end sædvanligt, så kontakt din jordemoder eller din læge.",
+    elapsedLabel: (minutes: number) => `${minutes} min er gået`,
+    startHint: "Tryk på cirklen for at begynde at tælle bevægelser.",
+    finishCta: "Afslut session",
+    discardCta: "Kassér",
+    discardConfirm: {
+      title: "Vil du kassere denne session?",
+      body: "Denne optælling er ikke gemt endnu. Hvis du kasserer den, bliver der ikke føjet noget til din historik.",
+      confirm: "Kassér",
+      cancel: "Fortsæt med at tælle",
+    },
+    savedStatus: "Sessionen er gemt lokalt.",
+    saveFailedStatus: "Sessionen kunne ikke gemmes. Prøv igen.",
+  },
+  history: {
+    title: "Seneste sessioner",
+    emptyLabel: "Der er endnu ingen sessioner med sparketælling.",
+    deleteLabel: "Slet",
+    durationValue: (minutes: number) => `${minutes} min`,
+    deleteConfirm: {
+      title: "Vil du slette denne session?",
+      body: "Det fjerner sessionen fra din lokale historik.",
+      confirm: "Slet",
+      cancel: "Annullér",
+    },
+    deleteFailedStatus: "Sessionen kunne ikke slettes. Prøv igen.",
+  },
+  reminder: {
+    label: "Daglig påmindelse",
+    hint: "Få en daglig lokal påmindelse, så længe sparketælling er relevant for din graviditet.",
+  },
+};
+
 const kickCounterCopyCatalog: Record<InterfaceLanguage, KickCounterCopy> = {
   en: kickCounterCopyEn,
   ru: kickCounterCopyRu,
@@ -270,6 +312,7 @@ const kickCounterCopyCatalog: Record<InterfaceLanguage, KickCounterCopy> = {
   de: kickCounterCopyDe,
   fr: kickCounterCopyFr,
   it: kickCounterCopyIt,
+  da: kickCounterCopyDa,
 };
 
 export type { KickCounterCopy };
