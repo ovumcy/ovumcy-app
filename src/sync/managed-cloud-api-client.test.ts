@@ -2026,6 +2026,60 @@ describe("managed-cloud-api-client", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  // APP-108: the server caps the JSON body at 2 MiB, and base64 inflates the
+  // ciphertext by 4/3, so a ciphertext under 2 MiB can still overflow it.
+  it("refuses a projection whose JSON body exceeds the 2 MiB server read cap, sending no request", async () => {
+    const fetch = jest.fn();
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      fetch as unknown as typeof global.fetch,
+    );
+    const ciphertextSize = 1_600_000;
+
+    await expect(
+      client.upsertPartnerProjection("managed-session-1", "grant-1", {
+        schemaVersion: 1,
+        checksumSHA256: "deadbeef",
+        ciphertextBase64: "A".repeat(Math.ceil(ciphertextSize / 3) * 4),
+        ciphertextSize,
+        sourceInviteID: "invite-1",
+      }),
+    ).resolves.toEqual({ ok: false, errorCode: "payload_too_large" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("sends a projection whose JSON body is exactly at the 2 MiB read cap", async () => {
+    const fetch = jest.fn().mockResolvedValueOnce(new Response("{}", { status: 500 }));
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      fetch as unknown as typeof global.fetch,
+    );
+    const input = {
+      schemaVersion: 1,
+      checksumSHA256: "deadbeef",
+      ciphertextBase64: "",
+      ciphertextSize: 1_500_000,
+      sourceInviteID: "invite-1",
+    };
+    const envelope = JSON.stringify({
+      schema_version: input.schemaVersion,
+      checksum_sha256: input.checksumSHA256,
+      ciphertext_base64: "",
+      ciphertext_size: input.ciphertextSize,
+      source_invite_id: input.sourceInviteID,
+    }).length;
+
+    await client.upsertPartnerProjection("managed-session-1", "grant-1", {
+      ...input,
+      ciphertextBase64: "A".repeat(2 * 1024 * 1024 - envelope),
+    });
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(new TextEncoder().encode(fetch.mock.calls[0][1].body).byteLength).toBe(
+      2 * 1024 * 1024,
+    );
+  });
+
   it("sends a projection ciphertext of exactly 2 MiB", async () => {
     const fetch = jest.fn().mockResolvedValueOnce(new Response("{}", { status: 500 }));
     const client = createManagedCloudAPIClient(

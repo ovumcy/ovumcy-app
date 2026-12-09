@@ -83,6 +83,9 @@ export type ManagedCloudAuthFailure = {
 
 // The managed API's cap on one partner projection ciphertext (2 MiB).
 export const MANAGED_PARTNER_PROJECTION_MAX_CIPHERTEXT_BYTES = 2 * 1024 * 1024;
+// The server reads at most 2 MiB of the whole JSON body, where the base64 text
+// is ~4/3 of the ciphertext: the body, not the ciphertext, is the binding cap.
+export const MANAGED_PARTNER_PROJECTION_MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 // A managed request that has not finished — headers and body — within this
 // window is aborted and reported as `network_failed`.
@@ -1286,6 +1289,19 @@ export function createManagedCloudAPIClient(
       if (input.ciphertextSize > MANAGED_PARTNER_PROJECTION_MAX_CIPHERTEXT_BYTES) {
         return { ok: false, errorCode: "payload_too_large" };
       }
+      const body = {
+        schema_version: input.schemaVersion,
+        checksum_sha256: input.checksumSHA256,
+        ciphertext_base64: input.ciphertextBase64,
+        ciphertext_size: input.ciphertextSize,
+        source_invite_id: input.sourceInviteID,
+      };
+      if (
+        new TextEncoder().encode(JSON.stringify(body)).byteLength >
+        MANAGED_PARTNER_PROJECTION_MAX_BODY_BYTES
+      ) {
+        return { ok: false, errorCode: "payload_too_large" };
+      }
       return requestJSON<RawManagedCloudPartnerProjection>(
         fetchImpl,
         normalizedBaseURL,
@@ -1293,13 +1309,7 @@ export function createManagedCloudAPIClient(
         {
           method: "PUT",
           sessionToken,
-          body: {
-            schema_version: input.schemaVersion,
-            checksum_sha256: input.checksumSHA256,
-            ciphertext_base64: input.ciphertextBase64,
-            ciphertext_size: input.ciphertextSize,
-            source_invite_id: input.sourceInviteID,
-          },
+          body,
         },
         isRawManagedCloudPartnerProjection,
       ).then((result) =>
