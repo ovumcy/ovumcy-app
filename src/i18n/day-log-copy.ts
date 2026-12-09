@@ -397,6 +397,137 @@ const dayLogCopyFr: DayLogCopy = {
   },
 };
 
+const dayLogCopyDa: DayLogCopy = {
+  title: "Dagens journal",
+  subtitle:
+    "Skriv ned, hvad der er sket i dag, uden at forlade din lokale cyklus.",
+  periodDay: "Menstruationsdag",
+  symptoms: "Symptomer",
+  mood: "Humør",
+  cycleFactors: "Cyklusfaktorer",
+  cycleFactorsHint:
+    "Valgfri kontekst-tags til ting, der kan påvirke timingen i denne cyklus.",
+  flow: "Blødning",
+  intimacy: "Intimitet",
+  cervicalMucus: "Livmoderhalsslim",
+  cervicalMucusExplainer:
+    "Livmoderhalsslim er det udflåd, der kommer fra skeden. Skriv, hvordan det føles, og hvordan det ser ud. Når det føles vådt og glat eller er klart og trækker tråde, er du som regel tæt på dine mest frugtbare dage.",
+  mucusSensation: "Fornemmelse",
+  mucusAppearance: "Udseende",
+  lhTest: "LH-test",
+  lhTestHint: "Valgfrit resultat af ægløsningstest for i dag.",
+  pregnancyTest: "Graviditetstest",
+  pregnancyTestHint:
+    "Valgfrit resultat af en graviditetstest derhjemme. Et positivt resultat sætter cyklusforudsigelserne på pause.",
+  bbt: "BBT",
+  bbtHint: "Indtast en basaltemperatur for i dag.",
+  bbtRangeError:
+    "Indtast en temperatur mellem {min} og {max} {unit}. Den gemte måling bevares.",
+  weightRangeError:
+    "Indtast en vægt mellem {min} og {max} kg. Den gemte vægt bevares.",
+  bloodPressureRangeError:
+    "Systolisk skal være {sysMin}-{sysMax} og diastolisk {diaMin}-{diaMax} mmHg. Den gemte måling bevares.",
+  bbtExcluded: "Udelad denne måling fra tjekket for temperaturstigning",
+  bbtTime: "Målt kl.",
+  bbtTimeHint: "Indtast tidspunktet for målingen som TT:MM.",
+  bbtSite: "Målt hvor",
+  newThermometer: "Første måling med nyt termometer",
+  weight: "Vægt",
+  weightUnit: "kg",
+  weightHint: "Valgfri vægtmåling for i dag, mens graviditetsregistrering er aktiv.",
+  bloodPressure: "Blodtryk",
+  bloodPressureUnit: "mmHg",
+  bloodPressureHint:
+    "Valgfri blodtryksmåling for i dag, mens graviditetsregistrering er aktiv.",
+  bloodPressureSystolicPlaceholder: "Systolisk",
+  bloodPressureDiastolicPlaceholder: "Diastolisk",
+  notes: "Noter",
+  showMoreSymptoms: "Flere symptomer",
+  showFewerSymptoms: "Færre symptomer",
+  notesPlaceholder: "Alt, hvad du vil huske om i dag.",
+  saveToday: "Gem i dag",
+  updateEntry: "Opdater registrering",
+  saveDay: "Gem registrering",
+  saving: "Gemmer lokalt...",
+  saved: "Registreringen er gemt lokalt.",
+  saveFailed: "Registreringen kunne ikke gemmes. Prøv igen.",
+  deleteEntry: "Ryd registrering",
+  deleted: "Registreringen er fjernet lokalt.",
+  deleteFailed: "Registreringen kunne ikke ryddes. Prøv igen.",
+  deletePrompt:
+    "Vil du rydde registreringen for denne dag? Menstruation, symptomer, humør, blødning og noter fjernes fra den lokale registrering.",
+  deleteHint: "Det fjerner den lokale registrering for denne dag.",
+  periodOffHint:
+    "Blødning kan vælges, når dagen er markeret som menstruationsdag.",
+  bleedingSafetyHint:
+    "Vejledning, ikke en diagnose: Blødning, der varer længere end cirka 7 dage, eller meget kraftig blødning over flere dage bør tages op med en læge.",
+  options: {
+    mood: [
+      { value: 1, label: "😞", secondaryLabel: "Forfærdeligt" },
+      { value: 2, label: "🙁", secondaryLabel: "Dårligt" },
+      { value: 3, label: "😌", secondaryLabel: "Okay" },
+      { value: 4, label: "🙂", secondaryLabel: "Godt" },
+      { value: 5, label: "🤩", secondaryLabel: "Fantastisk" },
+    ],
+    flow: [
+      { value: "none", label: "Ingen" },
+      { value: "spotting", label: "Pletblødning" },
+      { value: "light", label: "Let" },
+      { value: "medium", label: "Middel" },
+      { value: "heavy", label: "Kraftig" },
+    ],
+    sexActivity: [
+      { value: "none", label: "Ingen" },
+      { value: "protected", label: "Beskyttet" },
+      { value: "unprotected", label: "Ubeskyttet" },
+    ],
+    mucusSensation: [
+      { value: "none", label: "Ingen fornemmelse" },
+      { value: "dry", label: "Tør" },
+      { value: "moist", label: "Fugtig" },
+      { value: "wet", label: "Våd / glat" },
+    ],
+    mucusAppearance: [
+      { value: "none", label: "Intet set" },
+      { value: "creamy", label: "Tyk / cremet / klistret" },
+      { value: "stretchy", label: "Klar / elastisk" },
+    ],
+    cervicalMucus: [
+      { value: "none", label: "Ingen" },
+      { value: "dry", label: "Tør" },
+      { value: "moist", label: "Fugtig" },
+      { value: "creamy", label: "Cremet" },
+      { value: "eggwhite", label: "Af toptypen" },
+    ],
+    lhTest: [
+      { value: "none", label: "Ingen" },
+      { value: "negative", label: "Negativ" },
+      { value: "high", label: "Høj" },
+      { value: "peak", label: "Peak" },
+    ],
+    bbtSite: [
+      { value: "none", label: "Ikke noteret" },
+      { value: "oral", label: "I munden" },
+      { value: "vaginal", label: "Vaginalt" },
+      { value: "rectal", label: "Rektalt" },
+      { value: "axillary", label: "Armhulen" },
+    ],
+    pregnancyTest: [
+      { value: "none", label: "Ingen" },
+      { value: "negative", label: "Negativ" },
+      { value: "positive", label: "Positiv" },
+    ],
+    cycleFactors: {
+      stress: { label: "Stress", icon: "⚡" },
+      illness: { label: "Sygdom", icon: "🤒" },
+      travel: { label: "Rejse", icon: "✈️" },
+      sleep_disruption: { label: "Forstyrret søvn", icon: "🌙" },
+      medication_change: { label: "Ændret medicin", icon: "💊" },
+      alcohol: { label: "Alkohol", icon: "🍷" },
+    },
+  },
+};
+
 const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
   en: dayLogCopyEn,
   ru: {
@@ -792,6 +923,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
       },
     },
   },
+  da: dayLogCopyDa,
   de: dayLogCopyDe,
   fr: dayLogCopyFr,
 };

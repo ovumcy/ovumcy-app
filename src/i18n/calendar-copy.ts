@@ -386,6 +386,68 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       today: "Oggi",
     },
   },
+  da: {
+    title: "Kalender",
+    prev: "Forrige",
+    next: "Næste",
+    today: "I dag",
+    dayEditorTitle: "Dagens detaljer",
+    dayEditorSubtitle: "Dagbog",
+    noEntry: "Der er endnu ingen registrering for denne dag.",
+    addEntry: "Tilføj registrering",
+    editEntry: "Redigér registrering",
+    cancelEdit: "Annullér",
+    futureEntryWarning:
+      "Det er en dato i fremtiden. Registreringer, du laver i forvejen, kan gøre forudsigelserne mindre præcise.",
+    dismissNotice: "Luk besked",
+    predictionModeIrregular:
+      "Tilstanden for uregelmæssig cyklus er slået til. Ovumcy viser stadig forudsigelser her, men de skal læses som en omtrentlig vejledning og ikke som nøjagtige datoer.",
+    predictionModeUnpredictable:
+      "Tilstanden kun fakta er slået til. Forudsigelserne i kalenderen er slået fra, så denne skærm viser kun registrerede fakta og gemte markeringer.",
+    predictionPregnancyPaused:
+      "Graviditetsregistrering er aktiv. Forudsigelserne i kalenderen er sat på pause, så denne skærm viser kun registrerede fakta og gemte markeringer.",
+    predictionAwaitingCycleStart:
+      "Der er endnu ikke registreret nogen cyklusstart, så kalenderen viser ingen forudsigelser. Åbn den dag, hvor din seneste menstruation begyndte, og tryk på “Markér ny cyklusstart”.",
+    calendarMeaning: "Hvad denne dag betyder",
+    calendarMarkers: "Ekstra markeringer",
+    periodDayYes: "Ja",
+    periodDayNo: "Nej",
+    noData: "-",
+    legendGuide:
+      "Cellens stil viser dagens type. Gemte markeringer vises inde i cellen.",
+    stateHints: {
+      neutral: "Der er endnu ikke knyttet nogen registreret eller forudsagt hændelse til denne dag.",
+      recordedPeriod:
+        "Du har markeret denne dag som en faktisk menstruationsdag, så forudsigelserne bliver beregnet om omkring den.",
+      predictedPeriod:
+        "Dette lysere område er forudsagt ud fra dine cyklusindstillinger og din registrerede historik.",
+      lowProbability:
+        "Det er den tidlige del af det forudsagte frugtbare vindue.",
+      fertilityEdge: "Denne dag ligger i det sandsynlige frugtbare vindue.",
+      fertilityPeak:
+        "Denne dag ligger i den del af det frugtbare vindue, hvor sandsynligheden er størst.",
+      ovulation: "Det er den forudsagte ægløsningsdag ud fra den nuværende cyklusmodel.",
+      ovulationTentative:
+        "Det er en mulig ægløsningsdag uden bekræftelse fra temperaturen.",
+      loggedEntry: "Du har allerede gemt en lokal registrering for denne dag.",
+    },
+    legend: {
+      meaningTitle: "Dagstyper",
+      markersTitle: "Dine markeringer",
+      showLegend: "Vis kalenderforklaring",
+      hideLegend: "Skjul kalenderforklaring",
+      recordedPeriod: "Registreret menstruation",
+      predictedPeriod: "Forventet menstruation",
+      lowProbability: "Fertiliteten kan være ved at starte",
+      fertilityEdge: "Højere fertilitet",
+      fertilityPeak: "Højeste fertilitet",
+      ovulation: "Ægløsningsdag",
+      ovulationTentative: "Mulig ægløsningsdag",
+      loggedEntry: "Registrering",
+      sexLogged: "Intimitet registreret",
+      today: "I dag",
+    },
+  },
   de: calendarCopyDe,
   fr: calendarCopyFr,
 };

@@ -64,6 +64,16 @@ const subscriptionCopyIt: SubscriptionCountdownCopy = {
   ended: "Piano Premium terminato",
 };
 
+const subscriptionCopyDa: SubscriptionCountdownCopy = {
+  trial: (days) =>
+    `Gratis prøveperiode — ${days} ${days === 1 ? "dag" : "dage"} tilbage`,
+  active: (days) =>
+    `Premium er aktivt — fornyes om ${days} ${days === 1 ? "dag" : "dage"}`,
+  canceling: (days) =>
+    `Premium slutter om ${days} ${days === 1 ? "dag" : "dage"}`,
+  ended: "Premium-abonnementet er afsluttet",
+};
+
 const subscriptionCopyCatalog: Record<InterfaceLanguage, SubscriptionCountdownCopy> = {
   en: subscriptionCopyEn,
   ru: subscriptionCopyRu,
@@ -71,6 +81,7 @@ const subscriptionCopyCatalog: Record<InterfaceLanguage, SubscriptionCountdownCo
   de: subscriptionCopyDe,
   fr: subscriptionCopyFr,
   it: subscriptionCopyIt,
+  da: subscriptionCopyDa,
 };
 
 export function getSubscriptionCopy(

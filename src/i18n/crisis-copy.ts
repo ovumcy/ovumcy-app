@@ -14,7 +14,7 @@ import { resolveCopyLanguage } from "./runtime";
 // The personal contact strings are the owner's private safety data — they live
 // only on-device (encrypted) and never leave it via this block.
 //
-// en + ru are primary and reviewed against the tone invariant; de/fr/es/it are
+// en + ru are primary and reviewed against the tone invariant; de/fr/es/it/da are
 // best-effort translations pending a native-speaker review before public
 // launch, same status as every other pregnancy/postpartum catalog.
 
@@ -162,6 +162,29 @@ const crisisCopyIt: CrisisCopy = {
   },
 };
 
+const crisisCopyDa: CrisisCopy = {
+  title: "Hvis du har brug for støtte nu",
+  guidance:
+    "Hvis du har tanker om at gøre dig selv fortræd, eller du føler, at du kan være i fare, fortjener du støtte med det samme. Kontakt din jordemoder, din læge eller din sundhedsplejerske — eller alarmcentralen, hvis du er i umiddelbar fare.",
+  contactLine: (name: string, phone: string) =>
+    `Din kontakt til støtte: ${name} — ${phone}`,
+  editAffordance: "Tilføj eller ret en personlig kontakt til støtte",
+  privacyNote: "Gemmes kun på denne enhed, krypteret.",
+  form: {
+    nameLabel: "Navn",
+    namePlaceholder: "Personens navn",
+    phoneLabel: "Telefon",
+    phonePlaceholder: "Telefonnummer",
+    save: "Gem kontakt",
+    cancel: "Annullér",
+  },
+  supportResources: {
+    rowLabel: "Støttemuligheder",
+    expandLabel: "Vis støttemuligheder",
+    collapseLabel: "Skjul støttemuligheder",
+  },
+};
+
 const crisisCopyCatalog: Record<InterfaceLanguage, CrisisCopy> = {
   en: crisisCopyEn,
   ru: crisisCopyRu,
@@ -169,6 +192,7 @@ const crisisCopyCatalog: Record<InterfaceLanguage, CrisisCopy> = {
   de: crisisCopyDe,
   fr: crisisCopyFr,
   it: crisisCopyIt,
+  da: crisisCopyDa,
 };
 
 export type { CrisisCopy };

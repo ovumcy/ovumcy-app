@@ -347,6 +347,59 @@ const privacyCopyIt: PrivacyNoticeCopy = {
   },
 };
 
+const privacyCopyDa: PrivacyNoticeCopy = {
+  title: "Privatlivsoplysninger",
+  subtitle:
+    "Hvad Ovumcy gemmer, hvad der aldrig forlader denne enhed, og de valg, du selv bestemmer over.",
+  backLabel: "Tilbage",
+  revisionLabel: "Sidst opdateret",
+  sections: {
+    onDevice: {
+      title: "Dine data bliver på denne enhed",
+      body: "Cyklushistorik, daglige registreringer, symptomer og din profil gemmes i en krypteret database på denne enhed. Krypteringsnøglen ligger i enhedens sikre lager og forlader det aldrig. Registrering, forudsigelser, statistik og eksport virker uden konto og uden netforbindelse.",
+    },
+    noTracking: {
+      title: "Ingen sporing, ingen reklamer, ingen profilering",
+      body: "Ovumcy indeholder ingen analyseværktøjer, ingen reklamekomponenter og ingen skjult telemetri. Ovumcy rapporterer intet om, hvordan du bruger appen, og dine sundhedsdata bliver aldrig solgt eller delt til reklameformål. Én komponent fra tredjepart oplyses særskilt: Google Plays betaling, beskrevet under “Køb via Google Play”.",
+    },
+    leavesDevice: {
+      title: "Når data forlader denne enhed",
+      body: "Kun gennem en valgfri funktion, som du selv slår til, og først efter at denne enhed har krypteret dem. Krypteret backup og synkronisering uploader registreringer, som serveren ikke kan læse. En Ovumcy Cloud-konto indeholder dit login, indstillinger for totrinsbekræftelse, abonnementsstatus og partnerinvitationer — aldrig læselige sundhedsdata. Deling med en partner laver et krypteret udtræk til den person, du inviterer, med det adgangsniveau, du vælger, og du kan til enhver tid fjerne adgangen.",
+    },
+    storePurchase: {
+      title: "Køb via Google Play",
+      body: "Graviditetstilstand købes via Google Play. For at vise prisen og for at gennemføre eller gendanne et køb kører Googles betalingskomponent inde i appen. Den starter kun, når appen skal vide, om graviditetstilstand er låst op — efter du har registreret en positiv graviditetstest, eller på Android, når du åbner graviditetstilstand eller dens købsskærm, eller afslutter en graviditet med en fødsel eller åbner graviditetsindstillinger i ugerne efter, når appen tjekker, om registrering efter fødslen kan starte. Den starter også, når du åbner trinnet, hvor du vælger en Ovumcy Cloud-plan, som også købes via Google Play, og ved appstart kun så længe en cloudplan, der er købt dér, endnu ikke er overdraget til din Ovumcy Cloud-konto. Gør du aldrig noget af det, kører den aldrig. Det er Googles kode: Den udveksler købsoplysninger med Google Play og kan sende Google tekniske diagnoser om sin egen drift. Ovumcy giver den ingen af dine sundhedsdata og gemmer ikke selv nogen oplysninger om købet. Købet af en cloudplan overdrages til din Ovumcy Cloud-konto, som bekræfter det hos Google; appen gemmer kun en note om, at overdragelsen endnu mangler.",
+    },
+    exports: {
+      title: "Eksporter og filer, du opretter",
+      body: "Eksporter som CSV, JSON og læge-PDF skrives til et midlertidigt område, gives videre til den app, du vælger, og slettes bagefter. Når en fil forlader Ovumcy ved deling eller lagring, er den uden for appens beskyttelse — behandl den som ethvert andet medicinsk dokument.",
+    },
+    rights: {
+      title: "Dine rettigheder",
+      body: "Du kan gennemse og rette hver registrering i appen, eksportere dine data i maskinlæsbar CSV eller JSON, slette alle lokale data og slette en Ovumcy Cloud-konto sammen med dens data på serveren. Efter GDPR er det retten til indsigt, berigtigelse, dataportabilitet, begrænsning og sletning. Til alt, som kontrollerne i appen ikke kan, kan du kontakte os.",
+    },
+    retention: {
+      title: "Hvor længe data opbevares",
+      body: "Lokale registreringer opbevares, indtil du sletter dem — Ovumcy fjerner dem aldrig efter en tidsplan. Hvis du bruger Ovumcy Cloud, sletter du serverdataene ved at slette din konto, og når et abonnement udløber, bliver den krypterede kopi på serveren slettet efter en begrænset opbevaringsperiode.",
+    },
+    predictions: {
+      title: "Forudsigelser",
+      body: "Forudsigelser er statistik, der beregnes på denne enhed ud fra de dage, du har registreret. De er estimater, aldrig lægefaglig rådgivning og aldrig en præventionsmetode, og de bruges ikke til at træffe automatiske afgørelser om dig.",
+    },
+    contact: {
+      title: "Hvem der er ansvarlig",
+      body: "Ovumcys kildekode er åben for indsigt under PolyForm Noncommercial License 1.0.0. Har du spørgsmål eller henvendelser om privatliv, kan du skrive til contact@ovumcy.app.",
+    },
+  },
+  policyLink: {
+    title: "Den fulde privatlivspolitik",
+    hint: "Den komplette politik er udgivet på hjemmesiden.",
+    actionLabel: "Åbn ovumcy.com/privacy",
+    unavailable:
+      "Denne enhed kan ikke åbne linket lige nu. Gå til ovumcy.com/privacy i en browser.",
+  },
+};
+
 const PRIVACY_NOTICE_COPY: Record<InterfaceLanguage, PrivacyNoticeCopy> = {
   en: privacyCopyEn,
   de: privacyCopyDe,
@@ -354,6 +407,7 @@ const PRIVACY_NOTICE_COPY: Record<InterfaceLanguage, PrivacyNoticeCopy> = {
   ru: privacyCopyRu,
   es: privacyCopyEs,
   it: privacyCopyIt,
+  da: privacyCopyDa,
 };
 
 export function selectPrivacyNoticeCopy(

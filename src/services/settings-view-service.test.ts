@@ -30,6 +30,7 @@ describe("settings view service", () => {
       { value: "de", label: "Deutsch" },
       { value: "fr", label: "Français" },
       { value: "it", label: "Italiano" },
+      { value: "da", label: "Dansk" },
     ]);
   });
 

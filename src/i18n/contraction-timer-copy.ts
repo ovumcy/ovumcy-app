@@ -9,7 +9,7 @@ import { resolveCopyLanguage } from "./runtime";
 // pregnancy, <week 37) are SURFACING ONLY -- each is worded identically
 // regardless of whether it renders in its calm or visually-elevated
 // presentation (never an alarm, never a "go to the hospital now" verdict);
-// see SECURITY.md's medical-safety invariant. en + ru are primary; de/fr/es/it
+// see SECURITY.md's medical-safety invariant. en + ru are primary; de/fr/es/it/da
 // are best-effort translations pending a native-speaker review before public
 // launch (mirrors every prior pregnancy-mode catalog).
 
@@ -373,6 +373,65 @@ const contractionTimerCopyIt: ContractionTimerCopy = {
   },
 };
 
+const contractionTimerCopyDa: ContractionTimerCopy = {
+  notAccessible: {
+    title: "Vetimer",
+    body: "Vetimeren er tilgængelig, når du har en aktiv graviditet registreret i Ovumcy.",
+  },
+  counter: {
+    title: "Vetimer",
+    subtitle: "Tryk på knappen for at tage tid på hver ve fra start til slut.",
+    startLabel: "Veen er startet",
+    stopLabel: "Veen er slut",
+    idleHint: "Tryk på knappen, når din næste ve begynder.",
+    elapsedLabel: (formatted: string) => `Forløbet ${formatted}`,
+    finishCta: "Afslut session",
+    discardCta: "Kassér session",
+    discardConfirm: {
+      title: "Vil du kassere denne session?",
+      body: "Det fjerner alle veer, der er gemt i den aktuelle session, fra din lokale historik.",
+      confirm: "Kassér",
+      cancel: "Behold session",
+    },
+    discardFailedStatus: "Sessionen kunne ikke kasseres. Prøv igen.",
+    saveFailedStatus: "Veen kunne ikke gemmes. Prøv igen.",
+    emptyRowsLabel: "Der er endnu ikke registreret nogen veer i denne session.",
+    firstContractionLabel: "—",
+    educationLine:
+      "En almindelig tommelfingerregel: veer cirka hvert 5. minut, der varer cirka 1 minut, i mindst 1 time. Hvis det passer med det, du oplever — kontakt din jordemoder, din læge eller fødeafdelingen.",
+    educationLinePreterm:
+      "Regelmæssige veer før uge 37 kan være tegn på for tidlig fødsel. Hvis veerne bliver ved eller bliver stærkere — kontakt straks din jordemoder, din læge eller fødeafdelingen.",
+  },
+  windowSummary: {
+    title: "Seneste 60 minutter",
+    countLabel: (count: number) => `Veer: ${count}`,
+    averageIntervalCaption: "Gennemsnitligt interval",
+    averageDurationCaption: "Gennemsnitlig varighed",
+    emptyLabel: "Der er endnu ikke nok data i dette tidsrum.",
+  },
+  rows: {
+    title: "Denne session",
+    columnCaption: "Starttidspunkt · Varighed · Interval",
+  },
+  history: {
+    title: "Tidligere sessioner",
+    emptyLabel: "Der er endnu ingen tidligere vesessioner.",
+    deleteLabel: "Slet",
+    countValue: (count: number) => `Veer: ${count}`,
+    deleteConfirm: {
+      title: "Vil du slette denne session?",
+      body: "Det fjerner sessionen fra din lokale historik.",
+      confirm: "Slet",
+      cancel: "Annullér",
+    },
+    deleteFailedStatus: "Sessionen kunne ikke slettes. Prøv igen.",
+  },
+  dashboardCard: {
+    title: "Vetimer",
+    body: "Tag tid på dine veer fra start til slut, og følg, hvordan de ændrer sig. Tryk for at åbne vetimeren.",
+  },
+};
+
 const contractionTimerCopyCatalog: Record<InterfaceLanguage, ContractionTimerCopy> = {
   en: contractionTimerCopyEn,
   ru: contractionTimerCopyRu,
@@ -380,6 +439,7 @@ const contractionTimerCopyCatalog: Record<InterfaceLanguage, ContractionTimerCop
   de: contractionTimerCopyDe,
   fr: contractionTimerCopyFr,
   it: contractionTimerCopyIt,
+  da: contractionTimerCopyDa,
 };
 
 export type { ContractionTimerCopy };

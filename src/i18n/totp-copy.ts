@@ -474,6 +474,72 @@ const totpCopyIt: TOTPCopy = {
   },
 };
 
+const totpCopyDa: TOTPCopy = {
+  section: {
+    title: "Totrinsbekræftelse",
+    hint: "Tilføj en 6-cifret kode fra en godkendelsesapp oven i din adgangskode.",
+    enableTab: "Slå til",
+    disableTab: "Slå fra",
+    statusEnabled: "Totrinsbekræftelse er slået til.",
+    statusDisabled: "Totrinsbekræftelse er slået fra.",
+  },
+  enroll: {
+    currentPasswordLabel: "Nuværende adgangskode",
+    startLabel: "Start opsætning",
+    secretTitle: "Scan eller skriv denne kode",
+    secretHint:
+      "Tilføj den i Google Authenticator, 1Password, Authy eller en anden RFC 6238-app, og skriv derefter den 6-cifrede kode nedenfor.",
+    secretManualLabel: "Kode til manuel opsætning",
+    provisioningUriLabel: "URI til QR-kode",
+    codeLabel: "6-cifret kode",
+    verifyLabel: "Bekræft og slå til",
+    successMessage:
+      "Totrinsbekræftelse er slået til. Andre enheder er blevet logget ud; log ind igen for at fortsætte med at bruge synkronisering.",
+    cancelLabel: "Annullér",
+    recoveryCodeReplacedHint:
+      "Da du slog totrinsbekræftelse til, blev din gendannelseskode erstattet. Koden fra oprettelsen eller fra sidste gang, du lavede en ny, virker ikke længere. Gem denne – den vises kun én gang.",
+  },
+  disable: {
+    currentPasswordLabel: "Nuværende adgangskode",
+    codeLabel: "6-cifret kode",
+    submitLabel: "Slå totrinsbekræftelse fra",
+    successMessage:
+      "Totrinsbekræftelse er slået fra. Alle sessioner er logget ud, også på denne enhed. Log ind igen for at fortsætte med at synkronisere her.",
+  },
+  challenge: {
+    title: "Skriv din 6-cifrede kode",
+    hint: "Åbn din godkendelsesapp, og skriv den aktuelle kode for denne konto.",
+    codeLabel: "6-cifret kode",
+    submitLabel: "Bekræft",
+    cancelLabel: "Annullér",
+    expiredHint: "Bekræftelsen er udløbet. Log ind igen.",
+  },
+  errors: {
+    currentPasswordRequired: "Skriv din nuværende adgangskode.",
+    invalidCurrentPassword: "Den nuværende adgangskode er forkert.",
+    totpNotConfigured: "Totrinsbekræftelse er ikke sat op på denne server.",
+    totpAlreadyEnabled: "Totrinsbekræftelse er allerede slået til. Slå den fra først.",
+    totpInvalidCode: "Koden er forkert. Prøv den nyeste fra din app.",
+    totpReplayed: "Den kode er allerede brugt. Vent på en ny.",
+    totpChallengeInvalid: "Bekræftelsen ved login er udløbet. Log ind igen.",
+    totpSecretFailed: "Der gik noget galt med hemmeligheden. Prøv igen.",
+    challengeIDRequired: "Bekræftelsen mangler. Log ind igen.",
+    notConnected: "Forbind en synkroniseringskonto, før du ændrer totrinsbekræftelse.",
+    rateLimited: "For mange forsøg. Prøv igen senere.",
+    networkFailed: "Netværksfejl. Prøv igen.",
+    unauthorized: "Sessionen er udløbet. Log ind igen.",
+    totpEnrollInvalidCode:
+      "Koden er forkert. Hvis opsætningen også er startet på en anden enhed, tæller kun den nyeste: Afslut den dér, eller annullér og start forfra her.",
+    totpEnrollmentNotStarted:
+      "Denne opsætning afventer ikke længere. Skriv din adgangskode for at starte forfra.",
+    totpAlreadyDisabled:
+      "Totrinsbekræftelse er allerede slået fra for denne konto.",
+    totpRecoveryCodeLost:
+      "Totrinsbekræftelse er nu slået til, men den nye gendannelseskode nåede ikke frem til denne enhed, og din tidligere kode virker ikke længere. Brug “Lav ny gendannelseskode” for at få en ny.",
+    generic: "Noget gik galt. Prøv igen.",
+  },
+};
+
 const TOTP_COPY: Record<InterfaceLanguage, TOTPCopy> = {
   en: totpCopyEn,
   de: totpCopyDe,
@@ -481,6 +547,7 @@ const TOTP_COPY: Record<InterfaceLanguage, TOTPCopy> = {
   ru: totpCopyRu,
   es: totpCopyEs,
   it: totpCopyIt,
+  da: totpCopyDa,
 };
 
 export function selectTOTPCopy(language: InterfaceLanguage): TOTPCopy {

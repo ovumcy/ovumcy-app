@@ -621,6 +621,96 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
   },
 };
 
+const accountSecurityCopyDa: AccountSecurityCopy = {
+  title: "Kontosikkerhed",
+  subtitle: "Administrer adgangskoden og gendannelseskoden til din synkroniseringskonto.",
+  backLabel: "Tilbage til backup og synkronisering",
+  loading: "Indlæser konto…",
+
+  accountId: {
+    title: "Konto-ID",
+    hint: "Du logger ind på andre enheder med dette konto-ID og din adgangskode. Det er ikke hemmeligt, men gem det sammen med din gendannelseskode.",
+  },
+
+  changePassword: {
+    title: "Skift adgangskode",
+    hint: "Andre enheder bliver logget ud. Denne enhed forbliver forbundet.",
+    currentPasswordLabel: "Nuværende adgangskode",
+    newPasswordLabel: "Ny adgangskode",
+    submitLabel: "Skift adgangskode",
+    successMessage: "Adgangskoden er skiftet. Andre enheder er blevet logget ud.",
+  },
+
+  forgotPassword: {
+    title: "Glemt adgangskode",
+    hint: "Brug kontoens gendannelseskode til at nulstille adgangskoden.",
+    loginLabel: "Login eller e-mail",
+    managedLoginLabel: "Konto-ID",
+    recoveryCodeLabel: "Gendannelseskode",
+    submitLabel: "Anmod om nulstilling af adgangskode",
+    stageTwoTitle: "Vælg en ny adgangskode",
+    stageTwoHint:
+      "Nulstillingen logger dig ud overalt, slår totrinsbekræftelse fra, hvis den var slået til, og giver dig en ny gendannelseskode.",
+    newPasswordLabel: "Ny adgangskode",
+    submitResetLabel: "Nulstil adgangskode",
+    cancelLabel: "Annullér",
+    completedMessage:
+      "Adgangskoden er nulstillet. Gem den nye gendannelseskode, der vises ovenfor, og log derefter ind igen.",
+    signedOutMessage:
+      "Du er blevet logget ud på denne enhed. Opret forbindelse igen med din nye adgangskode.",
+  },
+
+  regenerate: {
+    title: "Opret ny gendannelseskode",
+    hint: "Bekræft med din nuværende adgangskode. Den nye kode erstatter den gamle.",
+    currentPasswordLabel: "Nuværende adgangskode",
+    codeLabel: "Kode fra din godkendelsesapp",
+    submitLabel: "Opret ny gendannelseskode",
+    signedOutMessage:
+      "Den nye gendannelseskode loggede dig ud på alle enheder. Log ind igen for at fortsætte med at bruge synkronisering.",
+  },
+
+  reveal: {
+    title: "Gem denne gendannelseskode",
+    hint: "Vises kun én gang. Brug den, hvis du glemmer kontoens adgangskode.",
+    passwordChangedHint:
+      "Skiftet af adgangskode erstattede din gendannelseskode, og den gamle virker ikke længere. Vises kun én gang.",
+    confirmLabel: "Jeg har gemt den",
+  },
+
+  errors: {
+    currentPasswordRequired: "Indtast din nuværende adgangskode.",
+    newPasswordRequired: "Indtast en ny adgangskode.",
+    passwordTooShort: "Adgangskoden skal være mindst 12 tegn.",
+    passwordTooLong:
+      "Adgangskoden er for lang: brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
+    invalidCurrentPassword: "Den nuværende adgangskode er forkert.",
+    newPasswordMustDiffer:
+      "Den nye adgangskode skal være en anden end den nuværende.",
+    weakNewPassword: "Den nye adgangskode skal være mindst 12 tegn.",
+    invalidRecoveryCredentials: "Login eller gendannelseskode er forkert.",
+    invalidResetToken:
+      "Nulstillingstokenet er udløbet eller ugyldigt. Start forfra.",
+    notConnected:
+      "Opret forbindelse til en synkroniseringskonto, før du skifter dens adgangskode.",
+    rateLimitedRetry:
+      "For mange forsøg. Vent et øjeblik, før du prøver igen.",
+    networkFailed: "Netværksfejl. Prøv igen.",
+    loginRequired: "Indtast dit login eller din e-mail.",
+    accountIdInvalid: "Indtast det 16-tegns konto-ID (bogstaverne a-f og cifre).",
+    recoveryCodeRequired: "Indtast gendannelseskoden.",
+    resetTokenRequired: "Nulstillingstokenet mangler.",
+    unauthorized: "Sessionen er udløbet. Log ind igen.",
+    totpCodeRequired:
+      "Totrinsbekræftelse er slået til. Indtast den aktuelle 6-cifrede kode fra din godkendelsesapp.",
+    regenerateResponseLost:
+      "Svaret nåede ikke frem til denne enhed, så din gendannelseskode kan allerede være erstattet, og den gamle virker måske ikke længere. Brug „Opret ny gendannelseskode“ igen.",
+    changePasswordResponseLost:
+      "Svaret nåede ikke frem til denne enhed, så adgangskoden kan allerede være skiftet, og den gamle gendannelseskode virker måske ikke længere. Brug „Opret ny gendannelseskode“ med den adgangskode, der virker.",
+    generic: "Noget gik galt. Prøv igen.",
+  },
+};
+
 const ACCOUNT_SECURITY_COPY: Record<InterfaceLanguage, AccountSecurityCopy> = {
   en: accountSecurityCopyEn,
   de: accountSecurityCopyDe,
@@ -628,6 +718,7 @@ const ACCOUNT_SECURITY_COPY: Record<InterfaceLanguage, AccountSecurityCopy> = {
   ru: accountSecurityCopyRu,
   es: accountSecurityCopyEs,
   it: accountSecurityCopyIt,
+  da: accountSecurityCopyDa,
 };
 
 export function selectAccountSecurityCopy(

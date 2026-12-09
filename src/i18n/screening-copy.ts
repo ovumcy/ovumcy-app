@@ -15,9 +15,11 @@ import { resolveCopyLanguage } from "./runtime";
 // stem), `options` and `items` are the OFFICIAL translation published on
 // phqscreeners.com, verbatim (en: English; ru: Russian for Russia; de: German
 // for Germany; fr: French for France; es: Spanish for Spain; it: Italian for
-// Italy) — never edit them as ordinary copy. They keep the official register
-// (es/it formal address) even where the surrounding app copy is informal. The
-// one deviation: de item 3 gains the space the source omits after a comma.
+// Italy; da: Danish for Denmark) — never edit them as ordinary copy. They keep
+// the official register (es/it formal address) even where the surrounding app
+// copy is informal. Deviations: de item 3 gains the space the source omits
+// after a comma; da item 8 has an en dash where the source PDF's dash glyph is
+// blank.
 //
 // No EPDS item text ships: stored EPDS responses surface only as
 // date + instrument + score in history.
@@ -689,6 +691,114 @@ const screeningCopyIt: ScreeningCopy = {
     "È un questionario generale sulla depressione, non una diagnosi, e il risultato può essere impreciso. Non sostituisce un medico. Se sei preoccupata per come ti senti, rivolgiti al tuo medico.",
 };
 
+const screeningCopyDa: ScreeningCopy = {
+  offer: {
+    title: "En blid check-in om, hvordan du har det",
+    body: "Nogle få private spørgsmål om de seneste to uger. Du kan tage den i dit eget tempo – det er en check-in, ikke en test.",
+    ctaLabel: "Start check-in",
+  },
+  intro: {
+    title: "Hvordan du har haft det",
+    body: "Disse 9 spørgsmål handler om, hvor ofte du de seneste 2 uger har været generet af nogle almindelige problemer. Det er et generelt spørgeskema om depression, ikke en diagnose. Der er ingen rigtige eller forkerte svar.",
+    instruction:
+      "Inden for de seneste 2 uger, hvor ofte har du været generet af følgende problemer?",
+    privacyNote: "Dine svar bliver på denne enhed, krypteret.",
+    attribution:
+      "Spørgeskema om dit helbred-9 (PHQ-9). Udviklet af dr. Robert L. Spitzer, dr. Janet B.W. Williams, dr. Kurt Kroenke og kolleger med et uddannelseslegat fra Pfizer Inc.",
+    startCta: "Begynd",
+  },
+  flow: {
+    progress: (current: number, total: number) =>
+      `Spørgsmål ${current} af ${total}`,
+    next: "Næste",
+    back: "Tilbage",
+  },
+  // Official PHQ-9 response scale, ascending score order (0-3).
+  options: [
+    "Slet ikke",
+    "Flere dage",
+    "Mere end halvdelen af dagene",
+    "Næsten hver dag",
+  ],
+  // The nine official PHQ-9 items; the stem is intro.instruction.
+  items: [
+    "Lille interesse i eller glæde ved at gøre ting",
+    "Følt dig nedtrykt, håbløs eller været deprimeret",
+    "Problemer med at falde i søvn eller sove, eller med at sove for meget",
+    "Følt dig træt eller har kun haft lidt energi",
+    "Ringe appetit eller spist for meget",
+    "Haft det dårligt med dig selv eller følt, at du er en fiasko eller har skuffet dig selv eller din familie",
+    "Problemer med at koncentrere dig om ting, såsom at læse avisen eller se TV",
+    "Har bevæget dig eller talt så langsomt, at andre kunne have bemærket det? Eller det modsatte – været så rastløs eller hvileløs, at du har bevæget dig mere omkring end sædvanligt",
+    "Tanker om, at det ville være bedre, hvis du var død eller om at gøre skade på dig selv på en eller anden måde",
+  ],
+  result: {
+    title: "Din check-in",
+    scoreCaption: (score: number) => `I alt ${score} af 27`,
+    disclaimer:
+      "Det er en screening-check-in, ikke en diagnose, og resultatet kan være upræcist. Kun en læge kan vurdere, hvordan du har det. Det kan hjælpe at holde øje med, hvordan svarene ændrer sig over tid.",
+    doneCta: "Færdig",
+    saveError:
+      "Vi kunne ikke gemme denne check-in, så den vises ikke i din historik. Du kan prøve igen senere.",
+  },
+  // Neutral per-band result copy on the standard PHQ-9 cut-points
+  // (5/10/15/20). Same calm register throughout; no band names a severity.
+  bands: {
+    minimal: {
+      title: "Tak, fordi du tjekkede ind",
+      body: "Dine svar tyder ikke på noget akut. Bliv ved med at mærke efter, og kontakt din læge, når der er noget, du tænker på.",
+    },
+    mild: {
+      title: "Det kan hjælpe at holde lidt øje med det",
+      body: "Nogle af dine svar tyder på, at det har været sværere på det seneste. Det kan hjælpe at tjekke ind igen om et par uger og at nævne det for din læge eller jordemoder, hvis det fortsætter.",
+    },
+    moderate: {
+      title: "Det kan hjælpe at tale om det",
+      body: "Mange med svar i dette område oplever, at det hjælper at tale om det med deres læge, jordemoder eller sundhedsplejerske.",
+    },
+    moderatelySevere: {
+      title: "Det kan hjælpe at dele det med din læge",
+      body: "Vi vil opfordre dig til at dele disse svar med din læge snart. Der findes støtte, og du behøver ikke klare det alene.",
+    },
+    severe: {
+      title: "Del det gerne med din læge snart",
+      body: "Vi vil opfordre dig til at kontakte din læge snart og dele disse svar. Der findes støtte, og du behøver ikke klare det alene.",
+    },
+  },
+  history: {
+    title: "Dine check-ins",
+    empty: "Du har ingen gemte check-ins endnu.",
+    // Answers never surface in history — date, instrument and score only.
+    rowLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `${date} — ${instrument}, score ${score} af ${maxScore}`,
+    lastCheckInLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `Seneste check-in: ${date}, ${instrument}, score ${score} af ${maxScore}`,
+    openCta: "Se tidligere check-ins",
+    backCta: "Tilbage",
+  },
+  delete: {
+    cta: "Slet check-in-data",
+    title: "Slet check-in-data",
+    body: "Det fjerner for altid alle gemte check-ins fra denne enhed. Din cyklushistorik, dagsregistreringer samt data om graviditet og efterfødselsperiode påvirkes ikke. Det kan ikke fortrydes.",
+    deviceAuthPrompt: "Bekræft, at det er dig, for at slette dine check-in-data",
+    dialog: {
+      title: "Slet alle check-in-data?",
+      body: "Det sletter for altid alle gemte check-ins på denne enhed. Det kan ikke fortrydes.",
+      confirm: "Slet",
+      cancel: "Annullér",
+    },
+    status: {
+      deviceAuthUnavailable:
+        "Enhedsgodkendelse er ikke tilgængelig, så du kan ikke fortsætte.",
+      deviceAuthFailed: "Vi kunne ikke bekræfte, at det er dig. Prøv igen.",
+      failed: "Vi kunne ikke slette det lige nu. Prøv igen.",
+    },
+  },
+  // Shared safety line shown under the questionnaire and result.
+  disclaimer:
+    "Det er et generelt spørgeskema om depression, ikke en diagnose, og resultatet kan være upræcist. Det erstatter ikke en læge. Hvis du er bekymret for, hvordan du har det, så tal med din læge.",
+};
+
 const screeningCopyCatalog: Record<InterfaceLanguage, ScreeningCopy> = {
   en: screeningCopyEn,
   ru: screeningCopyRu,
@@ -696,6 +806,7 @@ const screeningCopyCatalog: Record<InterfaceLanguage, ScreeningCopy> = {
   de: screeningCopyDe,
   fr: screeningCopyFr,
   it: screeningCopyIt,
+  da: screeningCopyDa,
 };
 
 export type { ScreeningCopy };

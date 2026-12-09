@@ -9,7 +9,7 @@ import { resolveCopyLanguage } from "./runtime";
 // respectful acknowledgment, then practical — with NO exclamation marks and no
 // euphemism-heavy phrasing; the birth path may be warm ("Congratulations").
 // The delete copy states the irreversible consequence plainly. en + ru are
-// primary and reviewed against the tone invariant; de/fr/es/it are best-effort
+// primary and reviewed against the tone invariant; de/fr/es/it/da are best-effort
 // translations pending a native-speaker review before public launch.
 
 
@@ -753,6 +753,124 @@ const pregnancyEndCopyIt: PregnancyEndCopy = {
   },
 };
 
+const pregnancyEndCopyDa: PregnancyEndCopy = {
+  eyebrow: "Graviditet",
+  title: "Registrering af graviditet",
+  subtitle:
+    "Notér, hvordan din graviditet sluttede, eller administrer dine graviditetsdata. Dine registreringer bliver på denne enhed.",
+  choice: {
+    title: "Hvad vil du gøre?",
+    birthLabel: "Jeg har født",
+    birthHint: "Notér fødslen og afslut registreringen af graviditeten.",
+    lossLabel: "Jeg har oplevet et tab",
+    lossHint: "Skift stille tilbage til registrering af din cyklus.",
+    otherLabel: "Noget andet",
+    otherHint: "Afslut registreringen af graviditeten af en anden grund.",
+    backCta: "Ikke nu",
+  },
+  birth: {
+    title: "Tillykke",
+    congratulations:
+      "Tillykke med din nye lille. Når du er klar, kan du afslutte registreringen af graviditeten her.",
+    congratulationsPlural:
+      "Tillykke med dine nye små. Når du er klar, kan du afslutte registreringen af graviditeten her.",
+    modeQuestion: "Hvordan blev din baby født?",
+    modeQuestionPlural: "Hvordan blev dine babyer født?",
+    modeHint: "Det er valgfrit – du kan springe det over.",
+    modeOptions: {
+      vaginal: "Vaginal fødsel",
+      cesarean: "Kejsersnit",
+      skip: "Det vil jeg helst ikke sige",
+    },
+    confirmCta: "Afslut registreringen af graviditeten",
+    backCta: "Tilbage",
+    dialog: {
+      title: "Afslut registreringen af graviditeten?",
+      body: "Ovumcy afslutter registreringen af graviditeten. Dine registreringer fra graviditeten forbliver gemt på denne enhed.",
+      confirm: "Afslut",
+      cancel: "Fortsæt registreringen",
+    },
+  },
+  loss: {
+    title: "Afslutning af graviditetsregistreringen",
+    acknowledgment: "Vi er kede af, at du går igennem det her.",
+    body: "Ovumcy skifter tilbage til registrering af din cyklus. Dine registreringer forbliver gemt på denne enhed, og intet bliver delt. Du kan fjerne denne graviditets data, når du har lyst.",
+    confirmCta: "Fortsæt",
+    backCta: "Ikke nu",
+    dialog: {
+      title: "Skift tilbage til registrering af cyklus?",
+      body: "Ovumcy stopper registreringen af graviditeten og vender tilbage til din cyklus. Du kan også gøre det senere.",
+      confirm: "Skift tilbage",
+      cancel: "Ikke nu",
+    },
+  },
+  other: {
+    title: "Afslutning af graviditetsregistreringen",
+    acknowledgment:
+      "Du kan afslutte registreringen af graviditeten her, i dit eget tempo.",
+    body: "Ovumcy skifter tilbage til registrering af din cyklus. Dine registreringer forbliver gemt på denne enhed. Du kan fjerne denne graviditets data, når du har lyst.",
+    confirmCta: "Fortsæt",
+    backCta: "Ikke nu",
+    dialog: {
+      title: "Skift tilbage til registrering af cyklus?",
+      body: "Ovumcy stopper registreringen af graviditeten og vender tilbage til din cyklus. Du kan også gøre det senere.",
+      confirm: "Skift tilbage",
+      cancel: "Ikke nu",
+    },
+  },
+  manage: {
+    title: "Administrer graviditetsregistrering",
+    noActiveBody:
+      "Du har ingen aktiv graviditet i Ovumcy. Du kan fjerne dine gemte graviditetsdata nedenfor.",
+    emptyBody: "Du har ingen graviditetsdata i Ovumcy.",
+    backCta: "Tilbage",
+    hubTitle: "Graviditet og efterfødselsperiode",
+    hubDescription:
+      "Administrer eller slet gemte data om graviditet, efterfødselsperiode og check-ins.",
+  },
+  updateDueDate: {
+    rowLabel: "Opdater termin",
+    stepTitle: "Opdater din termin",
+    confirmCta: "Gem termin",
+  },
+  endDate: {
+    birthLabel: "Fødselsdato",
+    label: "Slutdato",
+    hint: "Ret den, hvis det skete på en tidligere dag.",
+    errors: {
+      missingDate: "Indtast en dato.",
+      invalidDate: "Indtast en gyldig dato som ÅÅÅÅ-MM-DD.",
+      future: "Datoen kan ikke ligge i fremtiden.",
+      beforeStart: "Datoen kan ikke ligge før denne graviditets start.",
+    },
+  },
+  delete: {
+    cta: "Slet graviditetsdata",
+    title: "Slet graviditetsdata",
+    body: "Det fjerner for altid alle graviditetsregistreringer, sparketællinger og veerregistreringer fra denne enhed. Din cyklushistorik og dine dagsregistreringer påvirkes ikke. Det kan ikke fortrydes.",
+    deviceAuthPrompt: "Bekræft, at det er dig, for at slette graviditetsdata",
+    dialog: {
+      title: "Slet alle graviditetsdata?",
+      body: "Det sletter for altid alle graviditetsregistreringer, sparketællinger og veerregistreringer på denne enhed. Det kan ikke fortrydes.",
+      confirm: "Slet",
+      cancel: "Annullér",
+    },
+    status: {
+      deviceAuthUnavailable:
+        "Enhedsgodkendelse er ikke tilgængelig, så du kan ikke fortsætte.",
+      deviceAuthFailed: "Vi kunne ikke bekræfte, at det er dig. Prøv igen.",
+      failed: "Vi kunne ikke slette det lige nu. Prøv igen.",
+    },
+  },
+  status: {
+    endFailed: "Vi kunne ikke opdatere det lige nu. Prøv igen.",
+  },
+  dashboard: {
+    birthCta: "Jeg har født",
+    manageCta: "Administrer graviditetsregistrering",
+  },
+};
+
 const pregnancyEndCopyCatalog: Record<InterfaceLanguage, PregnancyEndCopy> = {
   en: pregnancyEndCopyEn,
   ru: pregnancyEndCopyRu,
@@ -760,6 +878,7 @@ const pregnancyEndCopyCatalog: Record<InterfaceLanguage, PregnancyEndCopy> = {
   de: pregnancyEndCopyDe,
   fr: pregnancyEndCopyFr,
   it: pregnancyEndCopyIt,
+  da: pregnancyEndCopyDa,
 };
 
 export type { PregnancyEndCopy };

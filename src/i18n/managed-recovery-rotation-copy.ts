@@ -186,6 +186,32 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
     totpFreshCodeRequired:
       "Non è ancora cambiato nulla. Inserisci un nuovo codice per completare. La frase attuale resta attiva.",
   },
+  da: {
+    actionLabel: "Skift gendannelsesfrase",
+    noFloorHint:
+      "Gendan eller upload først en backup. Derefter kan du skifte gendannelsesfrasen.",
+    confirmPrompt:
+      "Vil du oprette en ny gendannelsesfrase til din Ovumcy Cloud-konto? Din backup og dine andre enheder fortsætter med at virke. Den nuværende frase virker ikke længere til gendannelse, når den nye er bekræftet.",
+    confirmAccept: "Skift frase",
+    deviceAuthPrompt: "Bekræft, at det er dig, for at skifte gendannelsesfrasen",
+    rotatedStatus: "Din nye gendannelsesfrase er aktiv. Skriv den ned nu.",
+    inProgress: "Skifter gendannelsesfrasen...",
+    stepUpTitle: "Bekræft den nye gendannelsesfrase",
+    stepUpExplanation:
+      "Ovumcy Cloud beder om din kontos adgangskode, før gendannelsesfrasen erstattes. Hvis totrinsbekræftelse er slået til, skal du også indtaste den aktuelle kode.",
+    candidateTitle: "Din nye gendannelsesfrase",
+    candidateNotice:
+      "Skriv denne frase ned, før du bekræfter. Den bliver først aktiv, når Ovumcy Cloud har bekræftet ændringen. Indtil da er din nuværende frase stadig aktiv.",
+    candidateAcknowledge: "Jeg har skrevet den ned",
+    rotationUnconfirmed:
+      "Ændringen blev ikke bekræftet. Din nuværende frase er stadig aktiv. Prøv igen med en ny kode.",
+    rotationFailed:
+      "Gendannelsesfrasen kunne ikke skiftes. Din nuværende frase er stadig aktiv.",
+    syncNotConfigured:
+      "Ovumcy Cloud kan ikke skifte gendannelsesfrasen lige nu. Der er ikke ændret noget, og din nuværende frase er stadig aktiv.",
+    totpFreshCodeRequired:
+      "Der er ikke ændret noget endnu. Indtast en ny kode for at gøre det færdigt. Din nuværende frase er stadig aktiv.",
+  },
 };
 
 export function selectManagedRecoveryRotationCopy(

@@ -14,7 +14,7 @@ import { resolveCopyLanguage } from "./runtime";
 // never framed as endorsing or configuring a contraception method.
 // Postpartum outcome data is the same sensitivity class as pregnancy outcome
 // data. en + ru are primary and reviewed against the tone invariant;
-// de/fr/es/it are best-effort translations pending a native-speaker review
+// de/fr/es/it/da are best-effort translations pending a native-speaker review
 // before public launch.
 
 
@@ -785,6 +785,124 @@ const postpartumCopyIt: PostpartumCopy = {
     "Queste sono note generali, non un consiglio medico. La ripresa è diversa per ognuna. Parla della tua ripresa e di qualsiasi dubbio con il tuo medico o la tua ostetrica.",
 };
 
+const postpartumRecoveryExtendedBaseDa =
+  "Mange føler sig mere som sig selv efter seks uger, selvom helingen stille og roligt fortsætter i månedsvis i baggrunden. Samvær, motion og tidspunktet for prævention er personligt, og dit sundhedspersonale kan rådgive om, hvad der passer til din bedring.";
+
+const postpartumCopyDa: PostpartumCopy = {
+  offer: {
+    title: "Skift til efterfødselssporing?",
+    body: "Følg din bedring uge for uge – en visning af uger siden fødslen, nænsomme noter om bedring og et par påmindelser. Du kan slå det fra når som helst.",
+    startCta: "Start efterfødselssporing",
+    notNowCta: "Ikke nu",
+  },
+  hero: {
+    eyebrow: "Efter fødslen",
+    weekValue: (weeks: number, days: number) => `${weeks}+${days}`,
+    weekCaption: "uger + dage siden fødslen",
+    phaseLabels: {
+      early: "Tidlig bedring",
+      core: "Midt i bedringen",
+      extended: "Fortsat bedring",
+    },
+  },
+  recovery: {
+    title: "Din bedring",
+    bodies: {
+      early: {
+        vaginal:
+          "De første par uger handler mest om hvile og blid bevægelse, når du føler dig klar. Ømhed i mellemkødet og blødning er almindeligt i de første dage. Varme, rigeligt vand og smertelindring fra dit sundhedspersonale kan hjælpe dig til at have det mere behageligt.",
+        cesarean:
+          "Du er også i bedring efter en operation i bugen, så ekstra hvile er vigtig i de første par uger. Det er almindeligt at undgå at løfte noget tungere end din baby for nu og at holde såret rent og tørt. Korte, rolige gåture, når du kan overkomme det, understøtter blodcirkulationen og er også med til at mindske risikoen for blodpropper. Dit sundhedspersonale vejleder dig i tempoet i din bedring.",
+        neutral:
+          "De første par uger handler mest om hvile, væske og at tage imod hjælp fra dem omkring dig. Blødning og ømhed er almindeligt i begyndelsen og aftager som regel med tiden. Dit sundhedspersonale kan rådgive om alt, der føles bekymrende.",
+      },
+      core: {
+        vaginal:
+          "Efterhånden som blødningen aftager i løbet af disse uger, bygger mange gradvist mere aktivitet op. Nænsomme bækkenbundsøvelser anbefales ofte i denne periode. Ømheden bør aftage uge for uge, og dit sundhedspersonale kan rådgive, hvis bedringen føles langsommere end forventet.",
+        cesarean:
+          "Det er almindeligt at blive ved med at undgå tunge løft i omkring seks uger, da såret bliver ved med at hele indefra, også når huden ser ud til at være rolig. Nænsom aktivitet kan bygges gradvist op, når du føler dig klar. Bækkenbundstræning er stadig vigtig efter et kejsersnit, og dit sundhedspersonale kan rådgive om, hvornår du kan øge aktiviteten.",
+        neutral:
+          "Denne periode er som regel en gradvis tilbagevenden til aktivitet i dit eget tempo. Bækkenbundsøvelser anbefales ofte omkring dette tidspunkt. Energien vender ofte tilbage ujævnt, og det er normalt – dit sundhedspersonale kan rådgive, hvis noget bekymrer dig.",
+      },
+      extended: {
+        vaginal: postpartumRecoveryExtendedBaseDa,
+        neutral: postpartumRecoveryExtendedBaseDa,
+        cesarean: `${postpartumRecoveryExtendedBaseDa} Området omkring arret kan i en periode forblive følelsesløst eller følsomt, og det er ofte normalt.`,
+      },
+    } satisfies PostpartumRecoveryBodyMatrix,
+  },
+  lochia: {
+    title: "Blødning efter fødslen",
+    body: "Blødning efter fødslen (barselsflåd) starter som regel klart rød i omkring de første fem dage, bliver lyserød eller brun omkring dag 12 og bliver hvidlig eller bleg i ugerne derefter, og den aftager omkring seks uger. Hvis en blødning, der var aftaget, bliver klart rød igen, er det værd at kontakte dit sundhedspersonale.",
+  },
+  cycleReturnOffer: {
+    title: "Din cyklus er måske tilbage",
+    body: "En menstruation registreret efter fødslen tyder på, at dine cyklusser vender tilbage. Du kan afslutte efterfødselssporingen og gå tilbage til cyklusvisningen – dine registreringer fra tiden efter fødslen forbliver gemt.",
+    acceptCta: "Afslut efterfødselssporing",
+    keepCta: "Behold efterfødselsvisning",
+    confirmDialog: {
+      title: "Afslut efterfødselssporing?",
+      body: "Ovumcy afslutter efterfødselssporingen og skifter tilbage til cyklusvisningen. Dine registreringer fra tiden efter fødslen forbliver gemt på denne enhed.",
+      confirm: "Afslut sporing",
+      cancel: "Fortsæt sporing",
+    },
+  },
+  lam: {
+    title: "Amning og din cyklus",
+    body: "Mens du ammer fuldt ud, og før din menstruation vender tilbage, har mange nedsat frugtbarhed. Det omtales ofte som LAM (den laktationelle amenorrémetode). Den beskrives som regel kun som pålidelig, så længe alle tre betingelser gælder samtidig: ingen menstruation siden fødslen, udelukkende amning dag og nat og en baby under seks måneder. Effekten ændrer sig hurtigt, hvis en af dem ændrer sig – tal med dit sundhedspersonale om, hvad det betyder for dig.",
+  },
+  staleCard: {
+    title: "Din efterfødselssporing",
+    body: "Der er gået et stykke tid siden den fødselsdato, du har registreret. Gennemgå din efterfødselssporing for at afslutte eller opdatere den.",
+  },
+  dashboard: {
+    manageCta: "Administrer efterfødselssporing",
+  },
+  manage: {
+    startRow: "Start efterfødselssporing",
+    startHint:
+      "Følg din bedring uge for uge med et par nænsomme påmindelser. Du kan slå det fra når som helst.",
+    endRow: "Afslut efterfødselssporing",
+    endHint: "Skift tilbage til kun at spore cyklus.",
+    editRow: "Redigér fødselsoplysninger",
+    editHint: "Ret fødselsdatoen, eller hvordan din baby blev født.",
+    editSaveCta: "Gem ændringer",
+    editCancelCta: "Annuller",
+    editFailed: "Vi kunne ikke gemme ændringerne lige nu. Prøv igen.",
+    endDialog: {
+      title: "Afslut efterfødselssporing?",
+      body: "Ovumcy stopper efterfødselssporingen og vender tilbage til din cyklus. Dine registreringer forbliver gemt på denne enhed.",
+      confirm: "Afslut sporing",
+      cancel: "Fortsæt sporing",
+    },
+  },
+  delete: {
+    cta: "Slet efterfødselsdata",
+    title: "Slet efterfødselsdata",
+    body: "Det fjerner permanent alle efterfødselsregistreringer fra denne enhed. Din cyklushistorik, dine dagsregistreringer og dine graviditetsdata påvirkes ikke. Det kan ikke fortrydes.",
+    deviceAuthPrompt: "Bekræft, at det er dig, for at slette efterfødselsdata",
+    dialog: {
+      title: "Slet alle efterfødselsdata?",
+      body: "Det sletter permanent alle efterfødselsregistreringer på denne enhed. Det kan ikke fortrydes.",
+      confirm: "Slet",
+      cancel: "Annuller",
+    },
+    status: {
+      deviceAuthUnavailable:
+        "Enhedsgodkendelse er ikke tilgængelig, så du kan ikke fortsætte.",
+      deviceAuthFailed: "Vi kunne ikke bekræfte, at det er dig. Prøv igen.",
+      failed: "Vi kunne ikke slette det lige nu. Prøv igen.",
+    },
+  },
+  status: {
+    startFailed:
+      "Vi kunne ikke starte efterfødselssporingen lige nu. Prøv igen.",
+    endFailed: "Vi kunne ikke opdatere det lige nu. Prøv igen.",
+  },
+  disclaimer:
+    "Det er generelle noter, ikke lægefaglig rådgivning. Bedringen er forskellig fra person til person. Tal med din læge eller jordemoder om din bedring og eventuelle bekymringer.",
+};
+
 const postpartumCopyCatalog: Record<InterfaceLanguage, PostpartumCopy> = {
   en: postpartumCopyEn,
   ru: postpartumCopyRu,
@@ -792,6 +910,7 @@ const postpartumCopyCatalog: Record<InterfaceLanguage, PostpartumCopy> = {
   de: postpartumCopyDe,
   fr: postpartumCopyFr,
   it: postpartumCopyIt,
+  da: postpartumCopyDa,
 };
 
 export type { PostpartumCopy };

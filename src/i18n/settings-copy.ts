@@ -2069,6 +2069,672 @@ const settingsCopyFr: SettingsCopy = {
   },
 };
 
+const settingsCopyDa: SettingsCopy = {
+  title: "Indstillinger",
+  subtitle:
+    "Administrer cyklusparametre, registreringsfelter, eksport og den lokale profils opførsel.",
+  common: {
+    cancelAction: "Annullér",
+    confirmAction: "Bekræft",
+    saveChanges: "Gem ændringer",
+    daysShort: "d.",
+    changeDate: "Vælg dato",
+    clearDate: "Ryd dato",
+    notSet: "Ikke angivet",
+    saving: "Gemmer...",
+  },
+  cycle: {
+    title: "Cyklusparametre",
+    cycleLength: "Typisk cykluslængde",
+    periodLength: "Menstruationens varighed",
+    lastPeriodStart: "Startdato for seneste menstruation",
+    lastPeriodStartHint:
+      "Valgfri reserve, hvis din journal endnu ikke har en markeret cyklusstart.",
+    errorIncompatible:
+      "Menstruationen er for lang i forhold til cyklussen. Den kan ikke fylde næsten hele cyklussen.",
+    warningApproximate:
+      "Med disse værdier kan ægløsningen ikke beregnes sikkert, så forudsigelserne bliver kun omtrentlige.",
+    infoAdjusted:
+      "Menstruationens længde er rettet automatisk, så der er mindst 10 dage til næste cyklus.",
+    infoPeriodLong:
+      "Menstruation i mere end 8 dage kan være tegn på, at cyklussen er uregelmæssig. Tal gerne med en læge om det.",
+    infoCycleLong:
+      "Det er mindre almindeligt med en cyklus på over 45 dage. Tal gerne med en læge om det.",
+    infoCycleShort:
+      "Det er mindre almindeligt med en cyklus på under 24 dage. Tal gerne med en læge om det.",
+    autoPeriodFill: "Udfyld menstruationsdage automatisk",
+    autoPeriodFillHint:
+      "Når du markerer første menstruationsdag, bliver de næste dage markeret automatisk ud fra, hvor længe din menstruation plejer at vare.",
+    predictionModeLabel: "Forudsigelsestilstand",
+    predictionModeHint: "Vælg, hvordan Ovumcy skal vise forudsigelser af datoer.",
+    predictionModeRegular: "Regelmæssig",
+    predictionModeRegularHint:
+      "Viser den almindelige forudsigelsesvisning ud fra dine cyklusindstillinger og din registrerede historik.",
+    predictionModeIrregular: "Uregelmæssig",
+    predictionModeIrregularHint:
+      "Holder forudsigelserne synlige, men læs dem som en omtrentlig vejledning.",
+    predictionModeFactsOnly: "Kun fakta",
+    predictionModeFactsOnlyHint:
+      "Slår forudsigelser af datoer fra og viser kun det, du har registreret, og dine gemte markeringer.",
+    save: "Gem ændringer",
+  },
+  ageGroup: {
+    title: "Aldersgruppe",
+    hint: "Valgfrit. Gemmes i din profil. Forudsigelserne bygger kun på din egen cyklushistorik.",
+    unspecified: "Vil ikke oplyse",
+    under40: "Under 40",
+    age40to45: "40-44",
+    age45plus: "45+",
+  },
+  goal: {
+    title: "Formål",
+    hint: "Valgfrit. Det ændrer, hvordan frugtbare dage bliver formuleret i appen. Det ændrer ikke algoritmen.",
+    avoid: "Undgå graviditet",
+    trying: "Prøver at blive gravid",
+    health: "Følge mit helbred",
+  },
+  tracking: {
+    title: "Ekstra registrering",
+    subtitle:
+      "Vælg ekstra felter til den daglige registrering. Gemte værdier bliver i din private historik.",
+    trackBBT: "Vis felt til BBT",
+    trackBBTHint:
+      "Viser et felt til basaltemperatur i registreringer på oversigten og i kalenderen.",
+    trackBBTStateOn:
+      "Vises i øjeblikket på oversigten og i kalenderens dagsredigering.",
+    trackBBTStateOff:
+      "Er i øjeblikket skjult i nye registreringer på oversigten og i kalenderen.",
+    trackBBTDetails: "Vis detaljer om BBT-målingen",
+    trackBBTDetailsHint:
+      "Tilføjer tidspunktet for målingen, hvor den blev taget, og en markering for nyt termometer ved siden af temperaturen. Vises, når BBT-feltet er slået til.",
+    trackBBTDetailsStateOn:
+      "Vises i øjeblikket ved siden af temperaturen i dagsredigeringen.",
+    trackBBTDetailsStateOff:
+      "Er i øjeblikket skjult. Detaljer, du allerede har gemt, bliver beholdt.",
+    trackCervicalMucus: "Vis felt til livmoderhalsslim",
+    trackCervicalMucusHint:
+      "Viser valgmuligheder for livmoderhalsslim i registreringer på oversigten og i kalenderen.",
+    trackCervicalMucusStateOn:
+      "Vises i øjeblikket på oversigten og i kalenderens dagsredigering.",
+    trackCervicalMucusStateOff:
+      "Er i øjeblikket skjult i nye registreringer på oversigten og i kalenderen.",
+    trackLHTest: "Vis felt til LH-test",
+    trackLHTestHint:
+      "Viser valgmuligheder for LH-test i registreringer på oversigten og i kalenderen.",
+    trackLHTestStateOn:
+      "Vises i øjeblikket på oversigten og i kalenderens dagsredigering.",
+    trackLHTestStateOff:
+      "Er i øjeblikket skjult. LH-resultater, du allerede har gemt, bliver beholdt.",
+    hideSexChip: "Vis sektionen Intimitet",
+    hideSexChipHint:
+      "Viser intimitet i nye registreringer på oversigten og i kalenderen.",
+    hideSexChipStateOn:
+      "Vises i øjeblikket på oversigten og i kalenderens dagsredigering.",
+    hideSexChipStateOff:
+      "Er i øjeblikket skjult på oversigten og i kalenderens dagsredigering.",
+    hideNotes: "Vis sektionen Noter",
+    hideNotesHint:
+      "Skjuler noter i registreringer på oversigten og i kalenderen uden at slette gemte noter.",
+    hideNotesStateOn:
+      "Vises i øjeblikket på oversigten og i kalenderens dagsredigering.",
+    hideNotesStateOff:
+      "Er i øjeblikket skjult på oversigten og i kalenderens dagsredigering.",
+    showHistoricalPhases: "Vis frugtbare vinduer for tidligere cyklusser",
+    showHistoricalPhasesHint:
+      "Viser ægløsning, frugtbar top og markeringer før det frugtbare vindue på tidligere afsluttede cyklusser i kalenderen, ud fra dine registrerede cyklusstarter.",
+    showHistoricalPhasesStateOn:
+      "Vises i øjeblikket for tidligere måneder i kalenderen.",
+    showHistoricalPhasesStateOff:
+      "Er i øjeblikket skjult. Kun kommende forudsagte cyklusser viser frugtbare vinduer.",
+    hideCycleFactors: "Vis cyklusfaktorer",
+    hideCycleFactorsHint:
+      "Tilføjer mærker for cyklusfaktorer (stress, sygdom, rejse, ...) til registreringer på oversigten og i kalenderen uden at slette gemte mærker.",
+    hideCycleFactorsStateOn:
+      "Vises i øjeblikket på oversigten og i kalenderens dagsredigering.",
+    hideCycleFactorsStateOff:
+      "Er i øjeblikket skjult på oversigten og i kalenderens dagsredigering.",
+    temperatureUnit: "Enhed for BBT",
+    temperatureUnitHint: "Bruges, når BBT-feltet er synligt.",
+    temperatureUnitCelsius: "Celsius",
+    temperatureUnitFahrenheit: "Fahrenheit",
+    save: "Gem registrering",
+  },
+  reminders: {
+    title: "Påmindelser",
+    subtitle:
+      "Planlæg påmindelser på denne enhed. De virker uden konto og uden abonnement.",
+    localOnlyHint:
+      "Påmindelser på enheden bliver kun på denne enhed. De sender ikke dine helbredsdata til en server.",
+    timeLabel: "Tidspunkt for påmindelse",
+    timeHint:
+      "Bruges til den daglige registrering og til de næste planlagte cykluspåmindelser på denne enhed.",
+    leadDaysLabel: "Påmind mig (antal dage før)",
+    leadDaysHint:
+      "Hvor mange dage før den forventede menstruationsperiode denne enhed planlægger påmindelsen om kommende menstruation (0–14). 0 påminder dig samme dag.",
+    dailyLog: "Mind mig om at registrere i dag",
+    dailyLogHint:
+      "Planlægger en daglig påmindelse om at åbne Ovumcy og opdatere dagens registrering.",
+    dailyLogStateOn: "En daglig påmindelse på enheden er slået til.",
+    dailyLogStateOff: "Ingen daglig påmindelse om registrering er planlagt.",
+    upcomingPeriod: "Påmind mig før næste menstruationsperiode",
+    upcomingPeriodHint:
+      "Planlægger en lokal påmindelse før den næste forventede menstruationsperiode, når der er forudsigelser.",
+    upcomingPeriodStateOn: "En påmindelse om kommende menstruation er slået til.",
+    upcomingPeriodStateOff:
+      "Ingen påmindelse om kommende menstruation er planlagt.",
+    fertileWindow: "Påmind mig før det frugtbare vindue",
+    fertileWindowHint:
+      "Planlægger en lokal påmindelse før det næste forventede frugtbare vindue, når der er forudsigelser.",
+    fertileWindowStateOn: "En påmindelse om det frugtbare vindue er slået til.",
+    fertileWindowStateOff:
+      "Ingen påmindelse om det frugtbare vindue er planlagt.",
+    statusOn: "Til",
+    statusOff: "Fra",
+    cycleDay: {
+      title: "Påmindelser om cyklusdag",
+      hint: "Få en påmindelse på en valgt dag i den igangværende cyklus på et valgt tidspunkt. Den springes over, når forudsigelser er sat på pause, eller cyklussen er forsinket.",
+      empty: "Ingen påmindelser om cyklusdag endnu.",
+      add: "Tilføj en påmindelse om cyklusdag",
+      limitReached: "Du kan have op til 10 påmindelser om cyklusdag.",
+      ruleHeading: "Påmindelse",
+      dayLabel: "Cyklusdag (1–90)",
+      hourLabel: "Time (0–23)",
+      labelLabel: "Etiket (valgfri)",
+      labelHint:
+        "En note til dig selv. Den bliver i appen, medmindre du slår valgmuligheden nedenfor til.",
+      showLabel: "Vis etiketten i notifikationen",
+      showLabelHint:
+        "Slået fra som standard. Når den er slået til, vises etiketten på din låseskærm og i notifikationshistorikken på din enhed.",
+      delete: "Slet påmindelse",
+    },
+    saved: "Påmindelsesindstillingerne er opdateret for denne enhed.",
+    permissionDenied:
+      "Tillad notifikationer i enhedens indstillinger for at få påmindelser på denne enhed.",
+    unavailable: "Denne enhed kan ikke planlægge lokale påmindelser lige nu.",
+    errors: {
+      invalidTime: "Brug et gyldigt tidspunkt for påmindelsen i formatet TT:MM.",
+      saveFailed:
+        "Påmindelsesindstillingerne kunne ikke gemmes lige nu. Prøv igen.",
+    },
+  },
+  interface: {
+    title: "Brugerflade",
+    subtitle: "Styr appens sprog og udseende på denne enhed.",
+    languageLabel: "Sprog",
+    languageHint: "Gemmes kun på denne enhed.",
+    previewHint:
+      "Sprog og tema vises med det samme som eksempel. Gem for at beholde dem på denne enhed.",
+    themeLabel: "Tema",
+    themeHint: "Gemmes kun på denne enhed.",
+    cycleViewLabel: "Cykluskort",
+    cycleViewHint: "Vælg, hvordan oversigten tegner din cyklus.",
+    cycleViewRing: "Ring",
+    cycleViewRibbon: "Bånd",
+    screenCaptureProtectionLabel: "Beskyt skærmbilleder",
+    screenCaptureProtectionHint:
+      "Blokerer skærmbilleder og forhåndsvisninger i appskifteren på understøttede enheder.",
+    screenCaptureProtectionStateOn:
+      "Skærmbilleder er blokeret på understøttede enheder.",
+    screenCaptureProtectionStateOff:
+      "Skærmbilleder og appforhåndsvisninger kan optages på denne enhed.",
+    discardChanges: "Forlad uden at gemme",
+    save: "Gem brugerflade",
+    saveBeforeLeave: "Gem og forlad",
+    keepEditing: "Bliv",
+    themeLight: "Lys",
+    themeDark: "Mørk",
+    themeSystem: "System",
+    firstDayOfWeekLabel: "Ugens første dag",
+    firstDayOfWeekHint: "Bestemmer, hvilken dag kalenderugen begynder på.",
+    firstDayOfWeekSunday: "Søndag",
+    firstDayOfWeekMonday: "Mandag",
+    saved: "Brugerfladeindstillingerne er opdateret for denne enhed.",
+    languageSaved: "Sproget er opdateret for denne enhed.",
+    themeSaved: "Temaet er opdateret for denne enhed.",
+    unsavedPrompt:
+      "Du har ugemte ændringer i indstillingerne. Vil du gemme dem, før du forlader indstillingerne?",
+  },
+  privacy: {
+    title: "Privatliv",
+    subtitle: "Hvad Ovumcy gemmer på denne enhed, og hvad der aldrig forlader den.",
+    openLabel: "Åbn privatlivsmeddelelsen",
+  },
+  account: {
+    title: "Backup og synkronisering",
+    subtitle:
+      "Beskyt først denne enhed, og forbind derefter enten Ovumcy Cloud eller din egen synkroniseringsserver.",
+    hubSubtitle:
+      "Åbn gendannelsesfrase, kontoforbindelse, cloud-abonnement og synkronisering på en separat skærm.",
+    openHubLabel: "Åbn backup og synkronisering",
+    backToSettingsLabel: "Tilbage til indstillinger",
+    localStepTitle: "1. Beskyt denne enhed",
+    localStepHint:
+      "Opret en gendannelsesfrase på denne enhed. Gem den offline, hvis du en dag får brug for at gendanne dine data.",
+    preparingTitle: "Forbereder din beskyttede backup...",
+    preparingHint:
+      "Ovumcy opretter lige nu en gendannelsesfrase på denne enhed.",
+    accountStepTitle: "2. Forbind en konto",
+    accountStepHintManaged:
+      "Log ind på din Ovumcy Cloud-konto her. Dine helbredsdata synkroniseres stadig separat som en krypteret backup.",
+    accountStepHintSelfHosted:
+      "Opret en konto på din egen synkroniseringsserver, eller log ind på den.",
+    planStepTitle: "3. Cloud-abonnement",
+    planStepHint:
+      "Cloud-adgang og betaling kontrolleres hver for sig. Synkronisering bliver først slået til, når kontoen har et aktivt Ovumcy Cloud-abonnement.",
+    planSignInFirst: "Log ind først for at se status for dit abonnement.",
+    planUnknown:
+      "Ovumcy tjekker, om denne cloud-konto har et aktivt abonnement.",
+    planInactive:
+      "Du er logget ind på denne cloud-konto, men cloud-synkronisering er stadig låst, fordi der ikke blev fundet et aktivt abonnement.",
+    planCheckFailed:
+      "Ovumcy kunne ikke bekræfte dette cloud-abonnement lige nu. Prøv igen om et øjeblik.",
+    planUnavailable:
+      "Din Ovumcy Cloud-konto og betaling er adskilt fra den krypterede synkroniseringslagring.",
+    planActive: "Ovumcy Cloud er aktivt for denne konto.",
+    checkPlanAgain: "Tjek abonnement igen",
+    advancedSectionLabel: "Avanceret",
+    syncStepTitle: "4. Synkronisér denne backup",
+    syncStepHintManaged:
+      "Når denne cloud-konto har et aktivt abonnement, kan du uploade eller gendanne den beskyttede backup her.",
+    syncStepHintSelfHosted:
+      "Når du er logget ind på din egen server, kan du uploade eller gendanne den beskyttede backup her.",
+    syncBlockedNoPlan:
+      "Cloud-synkronisering forbliver låst, indtil kontoen har et aktivt Ovumcy Cloud-abonnement.",
+    modeLabel: "Synkroniseringstilstand",
+    modeManaged: "Ovumcy Cloud",
+    modeSelfHosted: "Selvhostet",
+    managedHint:
+      "Ovumcy Cloud gemmer din krypterede backup på vores hostede tjeneste. Selvhostet holder synkroniseringen på din egen server.",
+    selfHostedHint:
+      "Brug en vært, IP:port eller en fuld URL. Offentlig http afvises. Localhost og http på private netværk er tilladt.",
+    endpointLabel: "Serveradresse",
+    endpointHint: "Kun nødvendig ved selvhostet synkronisering.",
+    endpointPlaceholder: "sync.example.com eller 192.168.1.20:8080",
+    deviceLabel: "Enhedsnavn",
+    deviceHint:
+      "Vises senere på lister over tilsluttede enheder og i krypterede gendannelsesforløb.",
+    devicePlaceholder: "Skriv et enhedsnavn",
+    stateLabel: "Status for gendannelsesfrase",
+    stateReady: "Denne enhed har allerede en gendannelsesfrase.",
+    stateMissing: "Denne enhed har endnu ikke en gendannelsesfrase.",
+    connectionLabel: "Kontosession",
+    connectionReady: "Denne enhed er logget ind på en synkroniseringskonto.",
+    connectionMissing:
+      "Denne enhed er endnu ikke logget ind på en synkroniseringskonto.",
+    lastSyncLabel: "Seneste synkronisering",
+    lastSyncNever: "Endnu ikke synkroniseret.",
+    modeRowLabel: "Destination",
+    endpointRowLabel: "Server",
+    encryptionRowLabel: "Beskyttelse af enheden",
+    encryptionReady: "Gendannelsesmaterialet gemmes kun på denne enhed.",
+    encryptionMissing:
+      "Der er endnu ikke oprettet en gendannelsesfrase på denne enhed.",
+    loginLabel: "E-mail eller login",
+    loginPlaceholder: "owner@example.com",
+    managedLoginLabel: "Konto-ID",
+    managedLoginPlaceholder: "xxxx-xxxx-xxxx-xxxx",
+    managedLoginHint:
+      "Kun til login. Når du opretter en konto, skal du kun bruge en adgangskode: Konto-ID'et bliver oprettet og vist til dig.",
+    passwordLabel: "Adgangskode",
+    passwordPlaceholder: "Skriv adgangskode",
+    recoveryImportTitle: "Gendan adgang med en gendannelsesfrase",
+    recoveryImportHint:
+      "Brug dette, når denne enhed ikke har lokale synkroniseringsnøgler, men du stadig har kontoens adgangskode og gendannelsesfrasen på 12 ord.",
+    recoveryPhraseInputLabel: "Gendannelsesfrase",
+    recoveryPhraseInputPlaceholder: "tolv ord adskilt af mellemrum",
+    recoveryPhraseInputHint:
+      "Skriv de nøjagtige 12 ord, der beskytter din hovednøgle til synkronisering.",
+    recoverAccessLabel: "Gendan adgang",
+    registerLabel: "Opret konto",
+    loginActionLabel: "Log ind",
+    syncNowLabel: "Synkronisér nu",
+    restoreLabel: "Gendan fra server",
+    disconnectLabel: "Afbryd forbindelsen",
+    restorePrompt:
+      "Vil du gendanne den krypterede backupkopi fra serveren og erstatte de nuværende lokale data på denne enhed?",
+    restoreAccept: "Gendan backupkopi",
+    restoreDeviceAuthPrompt:
+      "Bekræft med enhedssikkerhed for at gendanne krypterede data fra synkroniseringsserveren.",
+    syncTargetChangePrompt:
+      "Hvis du ændrer synkroniseringstilstand eller server, fjernes denne enheds synkroniseringsnøgler, og du bliver logget ud. Dine data bliver på denne enhed, og din gendannelsesfrase kan stadig gendanne den gamle backup. Vil du fortsætte?",
+    syncTargetChangeAccept: "Skift og fjern nøgler",
+    syncTargetChangeDeviceAuthPrompt:
+      "Bekræft med enhedssikkerhed for at fjerne denne enheds synkroniseringsnøgler.",
+    accountChangePrompt:
+      "Denne enheds synkroniseringsnøgle hører til den konto, den sidst blev synkroniseret med. Hvis du logger ind på en anden konto eller opretter en ny, erstatter det denne nøgle og dens gendannelsesfrase på denne enhed. Vil du fortsætte?",
+    accountChangeAccept: "Fortsæt",
+    accountChangeDeviceAuthPrompt:
+      "Bekræft med enhedssikkerhed for at logge ind med denne enheds synkroniseringsnøgle.",
+    restoreOlderBackupPrompt:
+      "Denne backup kan være ældre end de data, denne enhed sidst synkroniserede, eller også kan dens alder ikke kontrolleres. Hvis du gendanner den, kan ældre data komme tilbage og erstatte nyere data på denne enhed. Vil du gendanne den alligevel?",
+    restoreOlderBackupAccept: "Gendan alligevel",
+    uploadOverBackupPrompt:
+      "Denne konto har allerede en krypteret backupkopi på serveren, men denne enhed har aldrig synkroniseret. Hvis du uploader nu, erstattes serverkopien med denne enheds data. Vil du erstatte den?",
+    uploadOverBackupAccept: "Erstat serverkopi",
+    withdrawalTitle: "Fortrydelsesret og refusion (EU/EØS)",
+    withdrawalBody:
+      "Hvis du køber et Ovumcy Cloud-abonnement som forbruger i EU eller EØS, har du 14 dages fortrydelsesret uden at skulle give en begrundelse. Cloud-adgangen starter med det samme på din anmodning, så fortrydelsesretten ophører, når tjenesten er leveret fuldt ud. Fortryder du tidligere, betaler du kun for den del, du allerede har brugt. Hvis du vil fortryde eller spørge om refusion, kan du skrive til contact@ovumcy.app.",
+    offerDismissLabel: "Afvis dette tilbud",
+    offerPromoEyebrow: "Tilbud",
+    offerAnnouncementEyebrow: "Nyt",
+    disconnectPrompt:
+      "Vil du afbryde denne enhed fra synkroniseringsserverens session? De lokale krypterede nøgler bliver på denne enhed.",
+    disconnectPromptManaged:
+      "Vil du afbryde denne enhed fra synkroniseringsserverens session? De lokale krypterede nøgler bliver på denne enhed, men nøglerne til partneradgang fjernes: Deling med en partner på denne enhed, også adgang, du har accepteret som gæst, kræver en ny invitation for at fortsætte.",
+    disconnectDeviceAuthPrompt:
+      "Bekræft med enhedssikkerhed for at afbryde denne enhed fra synkroniseringsserveren.",
+    deleteAccountLabel: "Slet konto",
+    deleteAccountPrompt:
+      "Vil du slette din konto og alle dens data fra serveren for altid? Det kan ikke fortrydes.",
+    deleteAccountAccept: "Slet konto",
+    deleteAccountDeviceAuthPrompt:
+      "Bekræft med enhedssikkerhed for at slette din konto for altid.",
+    deleteAccountSubscriptionWarningTitle:
+      "Dit abonnement bliver ved med at trække penge",
+    deleteAccountSubscriptionWarningMessage:
+      "Når du sletter din konto, opsiges et aktivt Ovumcy Cloud-abonnement IKKE. Hvis du har tegnet abonnementet via en app store eller et websted, skal du opsige det dér, ellers kan du fortsat blive opkrævet penge. Bekræft kun nedenfor, hvis du har forstået det og stadig vil slette din konto for altid.",
+    deleteAccountSubscriptionWarningAccept: "Jeg forstår det, slet alligevel",
+    deleteAccountBillingUnknownWarningTitle:
+      "Vi kunne ikke bekræfte status for dit abonnement",
+    deleteAccountBillingUnknownWarningMessage:
+      "Ovumcy kunne ikke tjekke, om du har et aktivt Ovumcy Cloud-abonnement. Når du sletter din konto, opsiges et abonnement IKKE. Hvis du har tegnet abonnementet via en app store eller et websted, skal du tjekke det og opsige det dér, ellers kan du fortsat blive opkrævet penge. Bekræft kun nedenfor, hvis du har forstået det og stadig vil slette din konto for altid.",
+    recoveryTitle: "Gendannelsesfrase til denne enhed",
+    recoveryHint:
+      "Skriv de 12 ord ned præcis, som de står, og gem dem offline. Hvis du mister alle enheder og denne frase, kan synkroniserede data ikke gendannes.",
+    recoveryNotice:
+      "Denne skærm viser kun gendannelsesfrasen, når du forbereder eller genopretter lokale synkroniseringsnøgler.",
+    recoveryShownOnce: "Vises kun én gang efter oprettelsen.",
+    recoveryExportLabel: "Eksportér som tekst",
+    recoveryCodeTitle: "Gendannelseskode til kontoen",
+    recoveryCodeHint:
+      "Gem denne kode et sikkert sted. Den vises kun én gang og giver dig mulighed for at nulstille adgangskoden til din synkroniseringskonto, hvis du glemmer den.",
+    recoveryKitTitle: "Gem dit Konto-ID og din gendannelseskode",
+    recoveryKitHint:
+      "Gem begge dele et sikkert sted. Du logger ind med Konto-ID'et og din adgangskode, og du skal bruge gendannelseskoden for at nulstille en glemt adgangskode. Gendannelseskoden vises kun én gang.",
+    recoveryKitAccountIdLabel: "Konto-ID",
+    prepareLabel: "Opret gendannelsesfrase",
+    regenerateLabel: "Opret en ny gendannelsesfrase",
+    regeneratePrompt:
+      "Hvis du genopretter de lokale synkroniseringsnøgler, bliver ældre krypterede synkroniseringsbackups ugyldige, indtil du bruger den nye gendannelsesfrase. Vil du fortsætte?",
+    regenerateAccept: "Opret ny frase",
+    regenerateDeviceAuthPrompt:
+      "Bekræft med enhedssikkerhed for at oprette en ny gendannelsesfrase til denne enhed.",
+    discardChangesLabel: "Forlad uden at gemme",
+    saveBeforeLeaveLabel: "Gem og forlad",
+    keepEditingLabel: "Bliv",
+    unsavedPrompt:
+      "Du har ugemte ændringer i backup og synkronisering. Vil du gemme dem, før du forlader denne skærm?",
+    prepared: "Gendannelsesfrasen er oprettet til denne enhed.",
+    regenerated: "Der er oprettet en ny gendannelsesfrase til denne enhed.",
+    connected: "Forbundet til synkroniseringsserveren på denne enhed.",
+    connectedNoPlan:
+      "Cloud-kontoen er forbundet. Synkroniseringen bliver slået til, når kontoen har et aktivt cloud-abonnement.",
+    recovered: "Synkroniseringsadgangen er gendannet på denne enhed.",
+    uploaded: "Den krypterede backupkopi er uploadet til synkroniseringsserveren.",
+    restored: "Den krypterede backupkopi er gendannet fra synkroniseringsserveren.",
+    disconnected: "Synkroniseringsserverens session er fjernet fra denne enhed.",
+    disconnectedRemoteUnconfirmed:
+      "Du er logget ud på denne enhed. Serveren bekræftede ikke udlogningen, så serversessionen slutter, når den udløber.",
+    syncNotIncluded:
+      "Dit Ovumcy Cloud-abonnement omfatter ikke cloud-synkronisering, så upload og gendannelse forbliver låst. Dine data bliver på denne enhed.",
+    deleted: "Kontoen er slettet. Går tilbage til introduktionen.",
+    errors: {
+      loginRequired: "Login er påkrævet.",
+      accountIdInvalid:
+        "Skriv Konto-ID'et på 16 tegn (bogstaverne a-f og cifre).",
+      passwordRequired: "Adgangskode er påkrævet.",
+      passwordTooShort: "Adgangskoden skal være mindst 12 tegn.",
+      deviceLabelRequired: "Enhedsnavn er påkrævet.",
+      endpointRequired: "Skriv en adresse til synkroniseringsserveren.",
+      invalidEndpoint: "Skriv en gyldig vært, IP-adresse eller fuld URL.",
+      unsupportedScheme:
+        "Kun https og godkendt http på lokale netværk understøttes.",
+      insecurePublicHttp: "Offentlige synkroniseringsadresser skal bruge https.",
+      invalidRegistrationInput: "Brug et gyldigt login og en stærkere adgangskode.",
+      registrationFailed:
+        "Der kunne ikke oprettes en synkroniseringskonto med disse oplysninger.",
+      invalidCredentials: "Forkert login eller adgangskode.",
+      recoveryPhraseRequired: "Gendannelsesfrase er påkrævet.",
+      invalidRecoveryPhrase: "Skriv den nøjagtige gendannelsesfrase på 12 ord.",
+      recoveryNotAvailable:
+        "Denne synkroniseringsserver understøtter ikke import af gendannelsesfrase.",
+      recoveryPackageNotFound:
+        "Der er endnu ikke gemt en gendannelsespakke til denne konto.",
+      tooManyDevices:
+        "Denne konto har nået sin grænse for enheder. Åbn Backup og synkronisering på en enhed, der stadig er forbundet, og fjern en enhed, du ikke bruger mere, for at frigøre en plads.",
+      syncNotPrepared: "Forbered først krypteret synkronisering på denne enhed.",
+      restoreIncomplete:
+        "Den seneste gendannelse blev ikke færdig, så dataene på denne enhed kan være ufuldstændige. Gendan backuppen igen, før du uploader.",
+      notConnected: "Forbind først denne enhed til en synkroniseringsserver.",
+      recoveryKeyChangedElsewhere:
+        "Kontoens gendannelsesfrase er blevet ændret, og denne enhed har stadig den gamle. Hvis du ændrede den her, skal du gøre ændringen færdig. Ellers skal du afbryde forbindelsen og logge ind igen med den nye frase.",
+      recoveryKeyRotationConflict:
+        "Din gendannelsesfrase er allerede blevet ændret et andet sted (på en anden enhed eller ved en tidligere ændring her, som aldrig blev bekræftet), så denne ændring blev ikke gemt, og den frase, der vises nu, blev aldrig aktiv. Brug frasen fra den ændring. Hvis du vil ændre den herfra, skal du først afbryde forbindelsen og logge ind igen med den frase.",
+      blobNotFound:
+        "Der findes endnu ingen krypteret backupkopi på denne server.",
+      recoveryKeyReplacedOnServer:
+        "En anden enhed har udskiftet kontoens gendannelsesnøgle på din synkroniseringsserver, så nøglen på denne enhed ikke længere passer. Afbryd forbindelsen, og log derefter ind igen med kontoens nuværende gendannelsesfrase.",
+      rekeyServerUnsupported:
+        "Din synkroniseringsserver er for gammel til at udskifte kontoens gendannelsesnøgle sikkert, så intet blev uploadet, og din backup er uændret. Opdatér synkroniseringsserveren, eller afbryd forbindelsen, og log ind igen med kontoens nuværende gendannelsesfrase.",
+      remoteBackupChanged:
+        "Backuppen på serveren er blevet ændret af en anden enhed. Gendan den først, og upload derefter igen.",
+      invalidPayload:
+        "Den krypterede backupkopi fra serveren kunne ikke læses.",
+      networkFailed: "Kan ikke nå synkroniseringsserveren lige nu.",
+      recoveryExportUnavailable:
+        "Denne enhed kan ikke eksportere gendannelsesfrasen lige nu.",
+      recoveryExportFailed:
+        "Gendannelsesfrasen kunne ikke eksporteres lige nu. Prøv igen.",
+      deviceAuthUnavailable:
+        "Opsæt en adgangskode eller biometri på enheden, før du genopretter lokale synkroniseringsnøgler.",
+      deviceAuthFailed:
+        "Enhedssikkerheden kunne ikke bekræftes lige nu. Prøv igen.",
+      saveFailed:
+        "Krypteret synkronisering kunne ikke forberedes lige nu. Prøv igen.",
+      syncFailed:
+        "Den krypterede backupkopi kunne ikke uploades lige nu. Prøv igen.",
+      restoreFailed:
+        "Den krypterede backupkopi kunne ikke gendannes lige nu. Prøv igen.",
+      deleteAccountFailed:
+        "Din konto kunne ikke slettes lige nu. Intet er ændret. Prøv igen.",
+      deleteAccountCleanupUnavailable:
+        "Sletningen blev stoppet på en sikker måde. Serveren kan lige nu ikke bekræfte, at dine synkroniserede data også ville blive fjernet. Din konto og dine data er uændrede. Prøv igen senere.",
+      deleteAccountServerErased:
+        "Din Ovumcy Cloud-konto er blevet slettet, men dataene på denne enhed kunne ikke ryddes helt. Prøv igen for at rydde denne enhed færdig.",
+      registrationDisabled:
+        "Denne synkroniseringsserver tager ikke imod nye konti. Log i stedet ind på en eksisterende konto.",
+      loginInvalidLength: "Brug et login på 3 til 254 tegn.",
+      passwordTooLong:
+        "Adgangskoden er for lang: Brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
+      deviceLabelInvalidLength:
+        "Brug et enhedsnavn på 2 til 64 tegn, færre med ikke-latinske bogstaver eller emojis.",
+      backupTooLarge:
+        "Den krypterede backupkopi er større, end denne synkroniseringsserver tager imod. Intet blev uploadet.",
+      serverBusy:
+        "Synkroniseringsserveren er optaget lige nu. Intet er ændret. Prøv igen senere.",
+      retryInSeconds: "Prøv igen om %s s.",
+    },
+  },
+  symptoms: {
+    title: "Egne symptomer",
+    subtitle: "Lav korte private etiketter til mønstre, du vil registrere.",
+    name: "Symptomnavn",
+    namePlaceholder: "Skriv et symptomnavn",
+    nameHint:
+      "Navnet må højst være 40 tegn. Brug en note, hvis du vil skrive mere.",
+    icon: "Ikon",
+    add: "Tilføj symptom",
+    save: "Gem symptom",
+    hide: "Skjul",
+    restore: "Gendan",
+    activeHeading: "Vises i nye registreringer",
+    activeHint:
+      "Aktive egne symptomer vises, når du vælger symptomer på oversigten og i kalenderen.",
+    activeItem: "Vises i nye registreringer",
+    archivedHeading: "Arkiveret fra nye registreringer",
+    archivedHint:
+      "De står stadig i dine tidligere registreringer. Gendan et symptom, hvis du vil kunne vælge det igen.",
+    archivedItem: "Skjult i nye registreringer",
+    archivedBadge: "Skjult",
+    empty:
+      "Du har ikke lavet nogen symptomer endnu. Tilføj et ovenfor, så kan du vælge det, når du registrerer.",
+    emptyActive:
+      "Du har ingen synlige symptomer lige nu. Gendan et nedenfor, eller tilføj et nyt ovenfor.",
+    created: "Eget symptom er tilføjet.",
+    updated: "Eget symptom er opdateret.",
+    archived: "Eget symptom er skjult.",
+    restored: "Eget symptom er gendannet.",
+    confirmHide:
+      "Vil du skjule dette eget symptom i nye registreringer? Det står stadig i tidligere registreringer.",
+    errors: {
+      labelRequired: "Navn er påkrævet.",
+      labelTooLong:
+        "Navnet må højst være 40 tegn. Brug en note, hvis du vil skrive mere.",
+      labelInvalidCharacters:
+        "Brug kun almindelig tekst. Vinkelparenteser og kontroltegn er ikke tilladt.",
+      duplicateLabel: "Du har allerede et symptom med det navn.",
+      catalogFull: "Din symptomliste har nået grænsen på 200 poster.",
+      saveFailed: "Symptomet kunne ikke gemmes lige nu. Prøv igen.",
+      notFound:
+        "Symptomet kunne ikke findes mere. Genindlæs indstillingerne, og prøv igen.",
+    },
+  },
+  export: {
+    title: "Eksportér data",
+    subtitle:
+      "Lav en lokal backup eller en tabel, der er nem for lægen at læse, ud fra dine registreringer.",
+    storageHint:
+      "Eksporter indeholder kun det, du selv har registreret. Forudsigelser kommer ikke med.",
+    sensitiveHint:
+      "Eksporterede filer er følsomme. Gem og del dem kun et sted, hvor du stoler på enheden eller modtageren.",
+    pdfCloudOnlyHint:
+      "PDF-eksport er en fordel ved Ovumcy Cloud. CSV og JSON er stadig tilgængelige lokalt på denne enhed.",
+    pdfPlanHint:
+      "Denne Ovumcy Cloud-konto skal have et aktivt abonnement for at låse op for PDF-eksport.",
+    noData:
+      "Ingen registreringer endnu. Når du registrerer dage på oversigten eller i kalenderen, kan du eksportere her.",
+    presetLabel: "Forvalg",
+    presetAll: "Hele perioden",
+    preset30: "30 dage",
+    preset90: "90 dage",
+    preset365: "365 dage",
+    fromLabel: "Fra dato",
+    toLabel: "Til dato",
+    datePlaceholder: "ÅÅÅÅ-MM-DD",
+    summaryTotalTemplate: "Registreringer i alt: %d",
+    summaryRangeTemplate: "Periode: %s til %s",
+    summaryRangeEmpty: "Periode: -",
+    csvAction: "Eksportér som CSV",
+    jsonAction: "Eksportér som JSON",
+    pdfAction: "Eksportér som PDF",
+    csvStatus: "CSV-eksporten er klar.",
+    jsonStatus: "JSON-backuppen er klar.",
+    pdfStatus: "PDF-rapporten er klar.",
+    includeCyclesLabel: "Medtag opsummeringer af registrerede cyklusser",
+    includeCyclesHint:
+      "Tilføjer en opsummering af hver afsluttet cyklus ud fra dine registreringer og temperaturmålinger – i JSON-filen og som en ekstra CSV-fil. Forudsigelser kommer ikke med.",
+    cyclesAction: "Cyklusopsummeringer som CSV",
+    cyclesStatus: "CSV med cyklusopsummeringer er klar.",
+    errors: {
+      invalidFromDate: "Brug en gyldig startdato.",
+      invalidToDate: "Brug en gyldig slutdato.",
+      invalidRange: "Slutdatoen må ikke ligge før startdatoen.",
+      pdfLocked:
+        "PDF-eksport er kun tilgængelig med et aktivt Ovumcy Cloud-abonnement.",
+      exportFailed: "Din eksport kunne ikke forberedes lige nu. Prøv igen.",
+      deliveryUnavailable:
+        "Denne enhed kan ikke åbne eksportdestinationen lige nu. Prøv igen fra en understøttet browser eller en enhed, der kan dele.",
+      deliveryFailed:
+        "Eksportfilen blev forberedt, men deling eller download mislykkedes. Prøv igen.",
+    },
+  },
+  import: {
+    title: "Gendan fra backup",
+    subtitle:
+      "Importér en JSON-fil, du tidligere har eksporteret fra Ovumcy. Kun dage, du ikke allerede har, bliver tilføjet. Intet bliver overskrevet eller slettet.",
+    pickAction: "Vælg eksportfil",
+    previewTitle: "Klar til at gendanne",
+    previewCreatedTemplate: "Backup oprettet: %s",
+    previewRangeTemplate: "Backupperiode: %s til %s",
+    previewTotalTemplate: "Registreringer i backuppen: %d",
+    previewAddTemplate: "Nye dage, der tilføjes: %d",
+    previewSkipTemplate:
+      "Dage, der allerede findes på denne enhed (bliver uændrede): %d",
+    previewRejectTemplate: "Registreringer, der ikke kan importeres: %d",
+    previewSymptomsTemplate: "Nye egne symptomer: %d",
+    previewPregnanciesTemplate: "Nye graviditetsregistreringer: %d",
+    previewKickSessionsTemplate: "Nye sessioner med sparketælling: %d",
+    previewContractionSessionsTemplate: "Nye veer-sessioner: %d",
+    previewPostpartumRecordsTemplate: "Nye registreringer efter fødslen: %d",
+    previewScreeningResponsesTemplate: "Nye tjek-ind: %d",
+    previewProfileRestore:
+      "Cyklusindstillingerne fra backuppen bliver anvendt – denne enhed har stadig standardindstillingerne.",
+    previewProfileKept: "Dine nuværende indstillinger forbliver uændrede.",
+    previewSymptomsOverLimitTemplate:
+      "Egne symptomer, der ikke er tilføjet, fordi din symptomliste er fuld: %d",
+    previewRemindersOptIn:
+      "Slå også de påmindelser til, der er gemt i denne backup",
+    previewChanged:
+      "Denne enhed er ændret siden eksemplet. Tjek de opdaterede tal, og bekræft igen.",
+    previewNothingNew: "Alt i denne backup findes allerede på denne enhed.",
+    confirmAction: "Gendan nu",
+    cancelAction: "Annullér",
+    applyingLabel: "Gendanner...",
+    successTemplate: "%d dage er gendannet (%d fandtes i forvejen, %d blev sprunget over).",
+    successTemplateOne:
+      "%d dag er gendannet (%d fandtes i forvejen, %d blev sprunget over).",
+    successProfileNote: "Cyklusindstillingerne er gendannet fra backuppen.",
+    errors: {
+      malformed:
+        "Filen kan ikke læses som en backup. Vælg en uændret JSON-eksport fra Ovumcy.",
+      unrecognizedFormat: "Filen er ikke en gyldig Ovumcy-eksport.",
+      tooLarge: "Filen er for stor til at kunne importeres.",
+      pickUnavailable: "Det er ikke muligt at vælge filer på denne enhed lige nu.",
+      readFailed: "Den valgte fil kunne ikke læses. Prøv igen.",
+      importFailed: "Gendannelsen mislykkedes. Prøv igen.",
+    },
+  },
+  danger: {
+    title: "Farezone",
+    subtitle:
+      "Når du lukker appen, ryddes lokale data ikke. Brug dette kun, når du vil slette lokale helbredsregistreringer fra denne enhed.",
+    clearTitle: "Ryd alle lokale data",
+    clearSubtitle:
+      "Fjerner introduktionen, profilindstillinger, daglige registreringer, egne symptomer og lokal eksporttilstand og sender dig derefter tilbage til introduktionen.",
+    confirmationLabel: "Skriv CLEAR for at bekræfte",
+    confirmationPlaceholder: "CLEAR",
+    confirmationHint:
+      "Det kan ikke fortrydes fra appen. Eksportér en backup først, hvis du vil beholde dine registreringer.",
+    deviceAuthPrompt:
+      "Bekræft med enhedssikkerhed for at slette lokale data fra denne enhed.",
+    action: "Ryd lokale data",
+    success: "Lokale data er ryddet. Går tilbage til introduktionen.",
+    invalidConfirmation:
+      "Skriv præcis CLEAR for at bekræfte, at de lokale data skal fjernes.",
+    deviceAuthUnavailable:
+      "Opsæt en adgangskode eller biometri på enheden, før du rydder lokale data.",
+    deviceAuthFailed:
+      "Enhedssikkerheden kunne ikke bekræftes lige nu. Prøv igen.",
+    failed: "De lokale data kunne ikke ryddes lige nu. Prøv igen.",
+  },
+  status: {
+    cycleSaved: "Cyklusindstillingerne er gemt. Forudsigelserne er opdateret.",
+    cycleSavedStartFromLoggedDays:
+      "Cyklusindstillingerne er gemt. Startdatoen for din seneste menstruation er taget fra dine registrerede dage, så den afviger fra den dato, du skrev.",
+    trackingSaved: "Registreringsfelterne er opdateret for oversigten og kalenderen.",
+    invalidLastPeriodStart:
+      "Vælg en gyldig startdato for din seneste menstruation. Den må ikke ligge i fremtiden.",
+    spottingLastPeriodStart:
+      "Denne dag er registreret som pletblødning, så den kan ikke starte en menstruation. Ret først dagen i kalenderen.",
+    saveFailed: "Dine indstillinger kunne ikke gemmes. Prøv igen.",
+  },
+  premiumLock: {
+    eyebrowLabel: "Premium",
+    ctaLabel: "Åbn Ovumcy Cloud",
+    pdfExportTitle: "PDF, der er nem for lægen at læse",
+  },
+};
+
 const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
   en: settingsCopyEn,
   ru: {
@@ -4091,6 +4757,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       pdfExportTitle: "PDF per il tuo professionista sanitario",
     },
   },
+  da: settingsCopyDa,
   de: settingsCopyDe,
   fr: settingsCopyFr,
 };

@@ -202,6 +202,35 @@ const aboutCopyIt: AboutCopy = {
   },
 };
 
+const aboutCopyDa: AboutCopy = {
+  title: "Om Ovumcy",
+  subtitle: "Version, licens og de tredjepartsværker, som appen indeholder.",
+  backLabel: "Tilbage",
+  hubRow: {
+    title: "Om Ovumcy",
+    description: "Version, licens og tredjepartsmeddelelser",
+  },
+  version: {
+    title: "Version",
+    value: "Ovumcy %s",
+    unknown: "Ovumcy (versionen er ikke tilgængelig)",
+    hint: "Oplys versionen, når du skriver til contact@ovumcy.app om et problem.",
+  },
+  license: {
+    title: "Licens",
+    body: "Ovumcy har åben kildekode under PolyForm Noncommercial License 1.0.0: du må bruge, studere, ændre og dele den til ethvert ikke-kommercielt formål. Kildekoden og den fulde licenstekst findes på github.com/ovumcy/ovumcy-app.",
+  },
+  fonts: {
+    title: "Skrifttype i lægens PDF",
+    body: "Lægens PDF er sat i DejaVu Sans Condensed. Fonts © 2003 Bitstream, Inc.; glyffer importeret fra Arev © 2006 Tavmjong Bah; ændringer i DejaVu er i det offentlige domæne. Bitstream Vera er et varemærke tilhørende Bitstream, Inc. Bruges uændret under licensen nedenfor.",
+    licenseTextTitle: "Skrifttypens licens (den originale engelske tekst)",
+  },
+  components: {
+    title: "Open source-komponenter",
+    body: "Ovumcy er bygget med React Native, Expo og andre open source-pakker, hver under sin egen licens (mest MIT, Apache 2.0 og BSD). De kildeangivelser, som disse licenser kræver, står i NOTICE.md i kildekodelageret.",
+  },
+};
+
 const ABOUT_COPY: Record<InterfaceLanguage, AboutCopy> = {
   en: aboutCopyEn,
   de: aboutCopyDe,
@@ -209,6 +238,7 @@ const ABOUT_COPY: Record<InterfaceLanguage, AboutCopy> = {
   ru: aboutCopyRu,
   es: aboutCopyEs,
   it: aboutCopyIt,
+  da: aboutCopyDa,
 };
 
 export function selectAboutCopy(language: string | null | undefined): AboutCopy {

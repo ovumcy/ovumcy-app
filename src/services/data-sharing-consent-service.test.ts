@@ -193,6 +193,7 @@ describe("buildDataSharingConsentViewData", () => {
       fr: /sur cet écran/,
       es: /en esta pantalla/,
       it: /da questa schermata/,
+      da: /på denne skærm/,
     };
     for (const language of SUPPORTED_INTERFACE_LANGUAGES) {
       for (const purpose of DATA_SHARING_CONSENT_PURPOSES) {

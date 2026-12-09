@@ -118,6 +118,25 @@ const builtinSymptomCopyIt: BuiltinSymptomCopy = {
   swelling: "Gonfiore da ritenzione",
 };
 
+const builtinSymptomCopyDa: BuiltinSymptomCopy = {
+  cramps: "Kramper",
+  headache: "Hovedpine",
+  mood_swings: "Humørsvingninger",
+  bloating: "Oppustethed",
+  fatigue: "Træthed",
+  breast_tenderness: "Ømme bryster",
+  acne: "Akne",
+  back_pain: "Rygsmerter",
+  nausea: "Kvalme",
+  spotting: "Pletblødning",
+  irritability: "Irritabilitet",
+  insomnia: "Søvnløshed",
+  food_cravings: "Trang til mad",
+  diarrhea: "Diarré",
+  constipation: "Forstoppelse",
+  swelling: "Hævelse",
+};
+
 const builtinSymptomCatalog: Record<InterfaceLanguage, BuiltinSymptomCopy> = {
   en: builtinSymptomCopyEn,
   ru: builtinSymptomCopyRu,
@@ -125,6 +144,7 @@ const builtinSymptomCatalog: Record<InterfaceLanguage, BuiltinSymptomCopy> = {
   de: builtinSymptomCopyDe,
   fr: builtinSymptomCopyFr,
   it: builtinSymptomCopyIt,
+  da: builtinSymptomCopyDa,
 };
 
 const builtinSymptomReservedLabelKeys = new Set(

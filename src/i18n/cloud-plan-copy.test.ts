@@ -1,7 +1,7 @@
 import type { InterfaceLanguage } from "../models/profile";
 import { getCloudPlanCopy } from "./cloud-plan-copy";
 
-const LANGUAGES: InterfaceLanguage[] = ["en", "ru", "es", "de", "fr", "it"];
+const LANGUAGES: InterfaceLanguage[] = ["en", "ru", "es", "de", "fr", "it", "da"];
 
 describe("cloud plan copy", () => {
   it.each(LANGUAGES)("is complete in %s and inserts the store's price verbatim", (language) => {

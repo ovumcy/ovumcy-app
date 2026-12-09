@@ -24,7 +24,7 @@ import { resolveCopyLanguage } from "./runtime";
 // text only.
 //
 // en + ru are primary and checked against the tone invariant above; de/fr/es/
-// it are best-effort translations pending a native-speaker review before
+// it/da are best-effort translations pending a native-speaker review before
 // public launch, same status as every other pregnancy/postpartum catalog.
 
 export type RedFlagItemID =
@@ -457,6 +457,74 @@ const redFlagCopyIt: RedFlagCopy = {
   },
 };
 
+const redFlagCopyDa: RedFlagCopy = {
+  section: {
+    title: "Hvornår du skal kontakte dit sundhedsfaglige team",
+    intro:
+      "Det er almindelige grunde til at tage hurtigt kontakt — stol på din mavefornemmelse, også selvom noget ikke står på listen.",
+    expandLabel: "Vis grunde til at kontakte dit sundhedsfaglige team",
+    collapseLabel: "Skjul grunde til at kontakte dit sundhedsfaglige team",
+  },
+  items: {
+    heavy_bleeding: {
+      title: "Kraftig blødning",
+      body: "Du bløder igennem bind, med eller uden smerter.",
+    },
+    preeclampsia_signs: {
+      title: "Mulige tegn på præeklampsi",
+      body: "Kraftig eller vedvarende hovedpine, ændringer i dit syn eller pludselig hævelse i ansigtet eller hænderne, især efter uge 20.",
+    },
+    severe_vomiting: {
+      title: "Kraftige opkastninger",
+      body: "Du kan ikke holde på væske i en dag eller mere.",
+    },
+    reduced_movements: {
+      title: "Færre bevægelser",
+      body: "Et tydeligt fald i din babys sædvanlige bevægelser.",
+    },
+    waters_early: {
+      title: "Fostervandet går tidligt",
+      body: "Et stød eller et jævnt flow af væske før uge 37.",
+    },
+    fever: {
+      title: "Feber",
+      body: "Feber, der ikke går ned.",
+    },
+    heavy_bleeding_pp: {
+      title: "Kraftig blødning",
+      body: "Du bløder igennem et bind på en time, eller der kommer store blodpropper.",
+    },
+    bleeding_returns: {
+      title: "Blødningen vender tilbage",
+      body: "Skarpt rød blødning, der vender tilbage, efter at den var aftaget.",
+    },
+    vte_signs: {
+      title: "Mulige tegn på en blodprop",
+      body: "Smerter eller hævelse i det ene ben, pludselig åndenød eller brystsmerter — tag straks kontakt.",
+    },
+    fever_pp: {
+      title: "Feber eller kulderystelser",
+      body: "Feber eller kulderystelser.",
+    },
+    breast_symptoms: {
+      title: "Smerter, rødme eller varme i brystet sammen med feber",
+      body: "Et ømt, rødt og varmt område på brystet sammen med feber.",
+    },
+    preeclampsia_pp: {
+      title: "Mulige tegn på præeklampsi",
+      body: "Kraftig hovedpine eller ændringer i dit syn i de første uger efter fødslen.",
+    },
+    mental_health: {
+      title: "Det er svært at klare dagene",
+      body: "Du føler, at du ikke kan klare det, er uden håb eller har tanker om at gøre dig selv fortræd. Du fortjener støtte nu — kontakt dit sundhedsfaglige team eller alarmcentralen.",
+    },
+    psychosis_signs: {
+      title: "Forvirring, at se eller høre ting eller ikke at sove",
+      body: "At se eller høre ting, som andre ikke opfatter, at føle sig paranoid eller forvirret, at have tanker, der løber løbsk, eller ikke at kunne sove i flere dage i de første uger efter fødslen kræver akut lægehjælp nu — disse symptomer kan behandles, og tiden er afgørende. Bed en, der står dig nær, om at hjælpe dig med at få hjælp i dag.",
+    },
+  },
+};
+
 const redFlagCopyCatalog: Record<InterfaceLanguage, RedFlagCopy> = {
   en: redFlagCopyEn,
   ru: redFlagCopyRu,
@@ -464,6 +532,7 @@ const redFlagCopyCatalog: Record<InterfaceLanguage, RedFlagCopy> = {
   de: redFlagCopyDe,
   fr: redFlagCopyFr,
   it: redFlagCopyIt,
+  da: redFlagCopyDa,
 };
 
 export type { RedFlagCopy };

@@ -3,7 +3,7 @@ import { selectAccountDeletionStepUpCopy } from "./account-deletion-stepup-copy"
 import { selectRecoveryKeyStepUpCopy } from "./recovery-key-stepup-copy";
 
 describe("selectAccountDeletionStepUpCopy", () => {
-  it.each(["en", "de", "fr", "ru", "es", "it"] as const)(
+  it.each(["en", "de", "fr", "ru", "es", "it", "da"] as const)(
     "gives %s its own deletion title and keeps the shared field labels",
     (language) => {
       const copy = selectAccountDeletionStepUpCopy(language);
@@ -25,7 +25,7 @@ describe("selectAccountDeletionStepUpCopy", () => {
     ).toEqual(selectAccountDeletionStepUpCopy("en", "self_hosted"));
   });
 
-  it.each(["en", "de", "fr", "ru", "es", "it"] as const)(
+  it.each(["en", "de", "fr", "ru", "es", "it", "da"] as const)(
     "names the sync server, not Ovumcy Cloud, for a self-hosted %s account",
     (language) => {
       const managed = selectAccountDeletionStepUpCopy(language, "managed");

@@ -42,6 +42,13 @@ const reminderCopyIt = {
   cycleDayBody: "Hai un promemoria per un giorno del ciclo.",
 };
 
+const reminderCopyDa = {
+  notificationTitle: "Ovumcy-påmindelse",
+  dailyLogBody: "Åbn Ovumcy for at opdatere dagens registrering.",
+  cycleBody: "Åbn Ovumcy for at se dine næste cyklusdatoer.",
+  cycleDayBody: "Du har en påmindelse om en cyklusdag.",
+};
+
 const reminderCopyCatalog = {
   en: reminderCopyEn,
   de: reminderCopyDe,
@@ -49,6 +56,7 @@ const reminderCopyCatalog = {
   ru: reminderCopyRu,
   es: reminderCopyEs,
   it: reminderCopyIt,
+  da: reminderCopyDa,
 };
 
 export function getReminderCopy(language: string | null | undefined) {

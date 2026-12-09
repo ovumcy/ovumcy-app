@@ -2306,6 +2306,378 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     },
     phaseIcons: statsCopyEn.phaseIcons,
   },
+  da: {
+    title: "Indsigt",
+    subtitle: "Se, hvordan din cykluslængde, dine faser og de faktorer, du har registreret, ændrer sig over tid.",
+    noData: "-",
+    dataNotice: "Der er stadig kun få data. Billedet bliver skarpere, jo flere cyklusser du registrerer.",
+    emptyTitle: "Bliv ved med at registrere for at få indsigt",
+    emptyBodyZero:
+      "Gennemfør 3 cyklusser for at få indsigt. Begynd med at registrere første dag i din næste menstruation.",
+    emptyBodyOne:
+      "Du får indsigt, når du har 3 afsluttede cyklusser bag dig. Bliv ved med at registrere første dag i hver menstruation.",
+    emptyProgressHint: "Forudsigelserne bliver tydeligere efter mindst 3 afsluttede cyklusser.",
+    emptyActionLabel: "Registrer i dag, så går det hurtigere",
+    completedCyclesProgress: (count: number) => `Cyklus ${count} af 3 afsluttet`,
+    irregularNotice: (minDays: number, maxDays: number) =>
+      `Dine cyklusser varierer fra ${minDays} til ${maxDays} dage. Det er en uregelmæssig rytme. Forudsigelserne er omtrentlige.`,
+    irregularRecommendation: "Overvej at slå tilstanden for uregelmæssig cyklus til under Indstillinger.",
+    ageVariabilityHint:
+      "Efter de 45 år bliver cyklusserne ofte mindre forudsigelige. Hvis to cyklusser i træk adskiller sig med 7 dage eller mere i længde, og det sker igen inden for de næste 10 cyklusser, kan det være et tidligt tegn på overgangsalder – overvej at tale med en sundhedsfaglig.",
+    dataDrivenRangeHint:
+      "Din forudsigelse vises som et interval, der afspejler, hvor meget din cykluslængde varierer.",
+    shortCycleNotice:
+      "Flere af dine seneste cyklusser er kortere end 24 dage. Så korte cyklusser er mindre almindelige – overvej at tale med en sundhedsfaglig om det.",
+    longCycleNotice:
+      "Flere af dine seneste cyklusser er længere end 45 dage. Så lange cyklusser er mindre almindelige og kan have mange årsager – overvej at tale med en sundhedsfaglig om det.",
+    lastCycleLength: "Seneste cykluslængde",
+    lastPeriodLength: "Menstruationslængde",
+    currentPhase: "Nuværende fase",
+    currentCycleDayValue: (day: number) => `Cyklusdag ${day}`,
+    predictionReliability: "Forudsigelsens pålidelighed",
+    factsOnlyTitle: "Kun fakta",
+    factsOnlyValue: "Forudsigelser slået fra",
+    factsOnlyHint:
+      "I denne tilstand viser siden kun din registrerede historik og ikke estimater.",
+    mucusFertilityTitle: "Høj fertilitet",
+    mucusFertilityValue: "Slimsignal",
+    mucusFertilityDescription: (date: string) =>
+      `Slim af toptypen blev registreret den ${date}.`,
+    cycleLengthCard: "Cykluslængde",
+    cycleRange: "Interval",
+    averageLabel: "Gennemsnit",
+    medianLabel: "Median",
+    cycleRangeSummary: (minDays: number, maxDays: number) =>
+      `Dine cyklusser: ${minDays} til ${maxDays} dage`,
+    daysShort: "d",
+    daysValue: (days: number) => `${days} d`,
+    factorContextTitle: "Seneste cyklusfaktorer",
+    factorContextWindow: (days: number) => `Registreret inden for de seneste ${days} dage.`,
+    factorContextHint:
+      "Disse mærker kan give sammenhæng, når timingen virker mindre ensartet, men de beviser ikke en medicinsk årsag.",
+    factorPatternLabels: {
+      longer: "Faktorer, der ses oftere i længere cyklusser",
+      shorter: "Faktorer, der ses oftere i kortere cyklusser",
+      variable: "Faktorer, der ses i varierende cyklusser",
+    },
+    factorRecentCyclesTitle: "Sammenhæng i de seneste cyklusser",
+    factorCycleLength: (days: number) => `Cyklus på ${days} dage`,
+    factorCycleDates: (start: string, end: string) => `${start} til ${end}`,
+    factorCycleKinds: {
+      longer: "Længere end din normale median",
+      shorter: "Kortere end din normale median",
+      variable: "Inden for et varierende mønster",
+    },
+    cycleTrend: "Udvikling i cyklus",
+    recentCycles: "Seneste cyklusser",
+    recentCyclesSubtitle: "Dine seneste afsluttede cyklusser, nyeste først.",
+    noCycleData: "Der er endnu ingen afsluttede cyklusser.",
+    noShiftTag: "ingen stigning",
+    noShiftRowLabel:
+      "Temperaturen blev registreret de fleste dage i denne cyklus og viser ingen bekræftet stigning.",
+    noShiftNote:
+      "Ingen stigning: Temperaturen blev registreret de fleste dage i den cyklus, og kontrollen af temperaturstigningen fandt ingen vedvarende stigning. Den cyklus er udeladt fra dit estimat af lutealfasen, og dens estimerede faser tegnes ikke. Det beskriver kun dine registrerede målinger.",
+    chartActualLabel: "Faktisk",
+    chartAverageLabel: "Gennemsnit",
+    symptomFrequency: "Symptomhyppighed",
+    symptomFrequencySummary: (count: number) =>
+      count === 1 ? "1 dag" : `${count} dage`,
+    noSymptomData: "Der er endnu ingen registreret symptomhistorik.",
+    lastCycleSymptomsTitle: "Symptomer i seneste cyklus",
+    lastCycleSymptomsSubtitle: "Det, der oftest viste sig i din seneste afsluttede cyklus.",
+    noCycleSymptomData: "Der er endnu ingen symptomdata fra den seneste afsluttede cyklus.",
+    symptomPatternsTitle: "Symptommønstre",
+    symptomPatternsSubtitle: "Mønstre ud fra symptomer, der gentager sig på samme tidspunkt i afsluttede cyklusser.",
+    symptomPatternDay: (day: number) => `Typisk omkring cyklusdag ${day}`,
+    symptomPatternDays: (start: number, end: number) =>
+      `Typisk omkring cyklusdag ${start} til ${end}`,
+    phaseMoodTitle: "Humør i faserne",
+    phaseMoodSubtitle: "Gennemsnitligt registreret humør i dine registrerede cyklusfaser.",
+    phaseMoodEmpty: "Der er endnu ingen humørregistreringer i denne fase.",
+    phaseMoodCount: (count: number) => (count === 1 ? "1 registreret dag" : `${count} registrerede dage`),
+    phaseSymptomsTitle: "Symptomer i faserne",
+    phaseSymptomsSubtitle: "De symptomer, du oftest har registreret i hver fase.",
+    phaseSymptomsEmpty: "Der er endnu intet gentaget symptommønster i denne fase.",
+    phaseSymptomsDays: (count: number) =>
+      count === 1 ? "1 registreret dag i denne fase" : `${count} registrerede dage i denne fase`,
+    sexActivityTitle: "Registreret sex pr. cyklusdag",
+    sexActivitySubtitle:
+      "Dage, hvor du har markeret sex i afsluttede cyklusser, grupperet efter cyklusdag. Kun det, du har registreret, tælles med.",
+    sexActivitySummary: (count: number) =>
+      count === 1 ? "1 registreret dag i afsluttede cyklusser" : `${count} registrerede dage i afsluttede cyklusser`,
+    sexActivityCycles: (count: number) => `Afsluttede cyklusser: ${count}`,
+    sexActivityDaysRange: (start: number, end: number) => `Dag ${start}–${end}`,
+    sexActivityDaysOpen: (start: number) => `Dag ${start} og senere`,
+    sexActivityBucketDays: (count: number) =>
+      count === 1 ? "1 dag" : `${count} dage`,
+    sexActivitySplit: (
+      protectedLabel: string,
+      protectedCount: number,
+      unprotectedLabel: string,
+      unprotectedCount: number,
+    ) => `${protectedLabel}: ${protectedCount} · ${unprotectedLabel}: ${unprotectedCount}`,
+    sexActivityNote:
+      "En optælling af dine egne registreringer. Den siger ikke noget om risikoen for graviditet og er ikke en præventionsmetode.",
+    sexActivityEmpty:
+      "Der er endnu ikke nok data: Her skal du have nogle afsluttede cyklusser, hvor du har markeret sex.",
+    historyStatementsTitle: "Hvad din historik viser",
+    historyStatementsSubtitle:
+      "Udsagn ud fra de dage, du har registreret. De beskriver dine registreringer, ikke en årsag.",
+    statementCycleTrendShorter: (days: number) =>
+      `Dine seneste cyklusser er omkring ${days} ${days === 1 ? "dag" : "dage"} kortere end de tidligere.`,
+    statementCycleTrendLonger: (days: number) =>
+      `Dine seneste cyklusser er omkring ${days} ${days === 1 ? "dag" : "dage"} længere end de tidligere.`,
+    statementCycleTrendSteady: (count: number) =>
+      `Din cykluslængde har været stabil i ${count} afsluttet${count === 1 ? " cyklus" : "e cyklusser"}.`,
+    statementCycleTrendWindow: (count: number) =>
+      `Sammenlignet på tværs af ${count} afsluttet${count === 1 ? " cyklus" : "e cyklusser"}.`,
+    statementSymptomRecurrence: (count: number, total: number) =>
+      `Registreret i ${count} af ${total} registrerede ${total === 1 ? "fase" : "faser"}.`,
+    bbtTitle: "BBT-udvikling",
+    bbtUnitCelsius: "°C",
+    bbtUnitFahrenheit: "°F",
+    bbtCaption:
+      "BBT vises kun, når du registrerer den. Målingerne bliver på din enhed og vises kun for den nuværende cyklus.",
+    bbtCoverlineLabel: "Dækningslinje",
+    bbtShiftRule: {
+      standard: "Stigningen er bekræftet efter standardreglen: tre målinger over dækningslinjen, hvor den tredje ligger mindst 0,2 °C (0,36 °F) over den.",
+      fourth_reading: "Stigningen er bekræftet efter undtagelsen med fjerde måling: Den tredje måling lå mindre end 0,2 °C (0,36 °F) over dækningslinjen, og en fjerde måling over den bekræftede stigningen.",
+      one_dip: "Stigningen er bekræftet efter undtagelsen med ét dyk: Én måling inde i stigningen faldt til eller under dækningslinjen og blev ikke talt med. De næste målinger blev over den, og den sidste lå mindst 0,2 °C (0,36 °F) over.",
+    },
+    bbtProbableOvulationLabel: "Sandsynlig ægløsning",
+    bbtExcludedOutOfRange: "uden for måleområdet",
+    bbtExcludedDisturbed: "sygdom, forstyrret søvn eller alkohol",
+    bbtExcludedManual: "udeladt af dig",
+    bbtExcludedNote: (low: string, high: string) =>
+      `Målinger i parentes er udeladt fra kontrollen af temperaturstigningen: værdier under ${low} eller over ${high}, dage markeret med sygdom, forstyrret søvn eller alkohol og målinger, du selv har udeladt. De bliver i dine registreringer.`,
+    bbtOverlayToggle: "Vis den forrige cyklus",
+    bbtOverlayNote:
+      "De prikkede markeringer viser målingerne fra din forrige cyklus på de samme cyklusdage, kun til sammenligning. De er ikke en forudsigelse for denne cyklus.",
+    bbtOverlayPreviousLabel: "Forrige cyklus",
+    bbtFarFromUsual: (time: string, usual: string) => `målt kl. ${time}, normalt ${usual}`,
+    bbtNewThermometer: "nyt termometer",
+    cycleHistory: {
+      title: "Cyklushistorik",
+      subtitle:
+        "Hver afsluttet cyklus, som du har registreret den, nyeste først. Den beskriver tidligere cyklusser og forudsiger ikke noget.",
+      caption: "Afsluttede cyklusser: startdato, længde og hvad de registrerede temperaturer viste.",
+      start: "Start",
+      length: "Længde",
+      shift: "Temperaturstigning",
+      luteal: "Lutealfase (estimat)",
+      excluded: "Udeladte målinger",
+      details: "Noter om målingen",
+      shiftStandard: "Bekræftet (standardregel)",
+      shiftFourthReading: "Bekræftet (undtagelse med fjerde måling)",
+      shiftOneDip: "Bekræftet (undtagelse med ét dyk)",
+      shiftNone: "Ingen stigning",
+      shiftNotAssessable: "Kan ikke vurderes (for få målinger)",
+      newThermometer: (day: number) => `Nyt termometer fra dag ${day}`,
+      farFromUsual: (count: number) =>
+        `${count} ${count === 1 ? "måling" : "målinger"} langt fra det sædvanlige tidspunkt`,
+      bbtNote:
+        "Stigningen aflæses med samme kontrol som temperaturgrafen. Lutealfasen tæller dagene efter den estimerede ægløsning, dagen før den første højere måling, og vises kun, hvor en stigning er bekræftet. Udeladte målinger bliver i dine registreringer.",
+    },
+    advancedInsights: {
+      title: "Avanceret indsigt",
+      subtitle: "Premium-mønstre, der kun udledes af din seneste lokale cyklushistorik.",
+      weightedAverageTitle: "Vægtet gennemsnit",
+      weightedAverageDescription: (count: number) =>
+        `De seneste cyklusser vægtes mod dine sidste ${count} afsluttede cyklusser.`,
+      patternDriftTitle: "Mønsterforskydning",
+      patternDriftStableValue: "Stabil rytme",
+      patternDriftDriftingValue: "Forskyder sig",
+      patternDriftStrongValue: "Kraftig forskydning",
+      patternDriftStableDescription: (recent: number, baseline: number) =>
+        `Seneste gennemsnit ${recent.toFixed(1)} d mod udgangspunkt ${baseline.toFixed(1)} d.`,
+      patternDriftDescription: (
+        delta: number,
+        recent: number,
+        baseline: number,
+      ) =>
+        `Seneste gennemsnit ${recent.toFixed(1)} d mod udgangspunkt ${baseline.toFixed(1)} d (${delta > 0 ? "+" : ""}${delta.toFixed(1)} d).`,
+      anomalousCycleTitle: "Usædvanlig cyklus",
+      anomalousCycleLongerValue: "Længere end sædvanligt",
+      anomalousCycleShorterValue: "Kortere end sædvanligt",
+      anomalousCycleDescription: (
+        cycleLength: number,
+        baselineLength: number,
+        deltaDays: number,
+      ) =>
+        `Seneste afsluttede cyklus ${cycleLength} d mod forventet ${baselineLength.toFixed(1)} d (${deltaDays > 0 ? "+" : ""}${deltaDays.toFixed(1)} d).`,
+      seasonalPatternTitle: "Årstidsmønster",
+      seasonalPatternDescription: (
+        longestSeason: string,
+        longestAverage: number,
+        shortestSeason: string,
+        shortestAverage: number,
+        deltaDays: number,
+      ) =>
+        `Cyklusserne ser ud til at være længst i ${longestSeason} (${longestAverage.toFixed(1)} d) og kortest i ${shortestSeason} (${shortestAverage.toFixed(1)} d), et udsving på ${deltaDays.toFixed(1)} d.`,
+      phaseMoodContrastTitle: "Humørforskel mellem faser",
+      phaseMoodContrastValue: (bestPhase: string, worstPhase: string) =>
+        `${bestPhase} mod ${worstPhase}`,
+      phaseMoodContrastDescription: (
+        bestPhase: string,
+        bestAverageMood: number,
+        worstPhase: string,
+        worstAverageMood: number,
+        deltaMood: number,
+      ) =>
+        `Det gennemsnitlige humør er højest i ${bestPhase} (${bestAverageMood.toFixed(1)}/5) og lavest i ${worstPhase} (${worstAverageMood.toFixed(1)}/5), en forskel på ${deltaMood.toFixed(1)} point.`,
+      phaseSymptomPeakTitle: "Symptomtop i fasen",
+      phaseSymptomPeakDescription: (
+        phase: string,
+        symptom: string,
+        percentage: number,
+        totalDays: number,
+      ) =>
+        `${symptom} optræder oftest i fasen ${phase}, på ${percentage.toFixed(0)} % af ${totalDays} registrerede dage.`,
+      shortLutealTitle: "Kort lutealfase",
+      shortLutealValue: (averageDays: number) =>
+        `${averageDays.toFixed(1)} d i gennemsnit`,
+      shortLutealDescription: (count: number) =>
+        `Observeret lutealfase under 10 dage i ${count} af de seneste cyklusser. Typisk er 11-14 dage. En kort lutealfase kan påvirke muligheden for at blive gravid – overvej at tale med en læge om det.`,
+      seasonLabels: {
+        winter: "Vinter",
+        spring: "Forår",
+        summer: "Sommer",
+        autumn: "Efterår",
+      },
+      daysValue: (value: string) => `${value} d`,
+    },
+    advancedFertility: {
+      title: "Avanceret fertilitet",
+      subtitle:
+        "Premium-fertilitetssignaler, der udledes af din lokale BBT- og livmoderhalsslimhistorik.",
+      observedLutealTitle: "Observeret lutealfase",
+      observedLutealDescription: (count: number, value: string) =>
+        `Gennemsnit udledt af signaler fra ${count} af de seneste ${count === 1 ? "cyklus" : "cyklusser"}: ${value} d.`,
+      lutealConsistencyTitle: "Lutealfasens ensartethed",
+      lutealConsistencyStableValue: "Ensartet",
+      lutealConsistencyVariableValue: "Lidt variation",
+      lutealConsistencyStrongValue: "Varierende",
+      lutealConsistencyDescription: (
+        count: number,
+        minDays: number,
+        maxDays: number,
+        spreadDays: number,
+      ) =>
+        `De observerede lutealdage lå mellem ${minDays} og ${maxDays} d på tværs af ${count} cyklusser (${spreadDays.toFixed(1)} d spredning).`,
+      signalCoverageTitle: "Signaldækning",
+      signalCoverageValue: (count: number, total: number) => `${count}/${total} cyklusser`,
+      signalCoverageDescription: (count: number, total: number) =>
+        `Frugtbart slim eller en temperaturstigning viste sig i ${count} af dine sidste ${total} afsluttede cyklusser.`,
+      thermalShiftTitle: "Temperaturstigning",
+      thermalShiftConfirmedValue: "Bekræftet",
+      thermalShiftBuildingValue: "Under opbygning",
+      thermalShiftConfirmedDescription: (
+        rise: string,
+        unit: string,
+        count: number,
+      ) => `Den nuværende cyklus viser en vedvarende stigning på +${rise} ${unit} over ${count} målinger.`,
+      thermalShiftBuildingDescription: (
+        rise: string,
+        unit: string,
+        count: number,
+      ) => `En mulig stigning på +${rise} ${unit} er under opbygning over ${count} målinger.`,
+      ovulationConfirmationTitle: "Bekræftelse af ægløsning",
+      ovulationConfirmationConfirmedValue: "Signalerne stemmer overens",
+      ovulationConfirmationBuildingValue: "Signalerne er under opbygning",
+      ovulationConfirmationDescription: (date: string, gapDays: number) =>
+        gapDays === 0
+          ? `Slim af toptypen og den seneste temperaturstigning blev begge registreret den ${date}.`
+          : `Slim af toptypen blev registreret den ${date}, og den seneste temperaturstigning fulgte ${gapDays} d senere.`,
+      ovulationConfirmationConfirmedHint:
+        "Det betyder som regel, at ægløsningen sandsynligvis er sket for nylig, og at det frugtbare vindue kan være ved at lukke.",
+      ovulationConfirmationBuildingHint:
+        "Bliv ved med at registrere BBT de næste 1-2 morgener for at se, om det bliver til en bekræftet stigning.",
+      lhPeakTitle: "LH-top",
+      lhPeakLoggedValue: "Top registreret",
+      lhPeakAlignedValue: "Top + temperaturstigning",
+      lhPeakLoggedDescription: (date: string) =>
+        `En LH-test med top blev registreret den ${date}.`,
+      lhPeakAlignedDescription: (date: string, gapDays: number) =>
+        gapDays === 0
+          ? `En LH-test med top og den seneste temperaturstigning blev begge registreret den ${date}.`
+          : `En LH-test med top blev registreret den ${date}, og den seneste temperaturstigning fulgte ${gapDays} d senere.`,
+      lhPeakLoggedHint:
+        "En LH-test med top falder ofte tæt på de mest frugtbare dage. Bliv ved med at registrere BBT de næste 1-3 morgener.",
+      lhPeakAlignedHint:
+        "LH-top og en senere stigning tyder på, at de mest frugtbare dage sandsynligvis lige er overstået.",
+      daysValue: (value: string) => `${value} d`,
+      thermalShiftConfirmedHint:
+        "En vedvarende stigning betyder som regel, at ægløsningen kan være sket for nylig. Bliv ved med at registrere for at se, om den holder sig oppe.",
+      thermalShiftBuildingHint:
+        "Bliv ved med at registrere BBT i yderligere 2-3 morgener, før du regner det for en bekræftet stigning.",
+    },
+    personalForecasts: {
+      title: "Personlige forudsigelser",
+      subtitle:
+        "Premium-fingerpeg om, hvad tidspunkterne for dine tilbagevendende symptomer kan tyde på næste gang.",
+      aroundNowValue: "Omkring nu",
+      inDaysValue: (days: number) => (days === 1 ? "Om 1 dag" : `Om ${days} dage`),
+      inDayRangeValue: (start: number, end: number) => `Om ${start}-${end} dage`,
+      descriptionSingle: (day: number) => `Typisk omkring cyklusdag ${day}.`,
+      descriptionRange: (start: number, end: number) =>
+        `Typisk omkring cyklusdag ${start}-${end}.`,
+    },
+    extendedReports: {
+      title: "Udvidede rapporter",
+      subtitle: "Sammenlign de seneste afsluttede cyklusser side om side.",
+      summary: (count: number, minDays: number, maxDays: number) =>
+        `Viser ${count} afsluttede cyklusser. Interval ${minDays}-${maxDays} d.`,
+      rowTitle: (date: string) => `Startede ${date}`,
+      cycleLengthLabel: (days: number) => `Cyklus ${days} d`,
+      periodLengthLabel: (days: number) => `Menstruation ${days} d`,
+      comparisonLabels: {
+        longer: "Længere end dit sædvanlige mønster",
+        shorter: "Kortere end dit sædvanlige mønster",
+        variable: "Inden for et varierende mønster",
+      },
+    },
+    premiumLock: {
+      eyebrowLabel: "Premium",
+      ctaLabel: "Åbn Ovumcy Cloud",
+      advancedInsights: {
+        title: "Avanceret indsigt",
+        description:
+          "Vægtede gennemsnit, registrering af forskydning, advarsler om usædvanlige cyklusser, årstidsmønstre og personlige forudsigelser ud fra din cyklushistorik.",
+      },
+      advancedFertility: {
+        title: "Avanceret fertilitet",
+        description:
+          "Følg LH-tests, BBT-temperaturstigninger, bekræftelse af ægløsning, lutealfasens ensartethed og LH-toppe.",
+      },
+      extendedReports: {
+        title: "Udvidede rapporter",
+        description:
+          "Sammenlign hver af de seneste afsluttede cyklusser side om side med længde, menstruation og variationsmærker.",
+      },
+    },
+    reliabilityLabels: {
+      early: "Tidligt estimat",
+      building: "Mønster under opbygning",
+      stable: "Mere stabilt mønster",
+      variable: "Varierende mønster",
+    },
+    reliabilitySample: (count: number) => `Baseret på ${count} afsluttede cyklusser.`,
+    reliabilitySampleRecent: (count: number) =>
+      `Baseret på de seneste ${count} afsluttede cyklusser.`,
+    reliabilityHint:
+      "Jo flere afsluttede cyklusser, jo mere stabilt bliver det forudsagte interval.",
+    reliabilityHintVariable:
+      "Forudsigelserne kan svinge mere, når cykluslængden ændrer sig fra cyklus til cyklus.",
+    phaseLabels: {
+      unknown: "Ukendt",
+      menstrual: "Menstruation",
+      follicular: "Follikelfase",
+      fertile: "Frugtbar",
+      ovulation: "Ægløsning",
+      luteal: "Lutealfase",
+    },
+    phaseIcons: statsCopyEn.phaseIcons,
+  },
   de: statsCopyDe,
   fr: statsCopyFr,
 };

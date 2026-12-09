@@ -36,7 +36,7 @@ export type AgeGroupOption = AgeGroup;
 export type UsageGoal = "health" | "avoid_pregnancy" | "trying_to_conceive";
 
 export type TemperatureUnit = "c" | "f";
-export type InterfaceLanguage = "en" | "ru" | "es" | "de" | "fr" | "it";
+export type InterfaceLanguage = "en" | "ru" | "es" | "de" | "fr" | "it" | "da";
 // The stored preference tri-state. "system" defers to the OS color scheme at
 // runtime; "light"/"dark" pin the theme regardless of the OS. Existing rows
 // stored `null` (never "system"), which keeps meaning the default light theme
@@ -74,6 +74,7 @@ export const SUPPORTED_INTERFACE_LANGUAGES = [
   "de",
   "fr",
   "it",
+  "da",
 ] as const;
 export const SUPPORTED_THEME_PREFERENCES = ["light", "dark", "system"] as const;
 // First day of the calendar week, in JS Date.getDay() convention: 0 = Sunday,
@@ -81,7 +82,7 @@ export const SUPPORTED_THEME_PREFERENCES = ["light", "dark", "system"] as const;
 export type WeekStartDay = 0 | 1;
 export type CycleViewKey = "ring" | "ribbon";
 export const DEFAULT_WEEK_START_DAY: WeekStartDay = 0;
-const MONDAY_FIRST_LANGUAGES: readonly InterfaceLanguage[] = ["de", "es", "fr", "it", "ru"];
+const MONDAY_FIRST_LANGUAGES: readonly InterfaceLanguage[] = ["da", "de", "es", "fr", "it", "ru"];
 
 // Mirrors web's DefaultWeekStartForLanguage: the week a new profile starts with.
 export function defaultWeekStartForLanguage(language: InterfaceLanguage): WeekStartDay {
