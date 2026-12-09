@@ -1,3 +1,4 @@
+import { createEmptyDayLogRecord } from "../../models/day-log";
 import { createDefaultProfileRecord } from "../../models/profile";
 import { createDefaultSyncPreferencesRecord } from "../../sync/sync-contract";
 import { createVolatileWebAppStorage } from "./volatile-web-app-storage";
@@ -301,6 +302,37 @@ describe("volatile-web-app-storage", () => {
       hasData: false,
       dateFrom: null,
       dateTo: null,
+    });
+  });
+
+  it("wipes for a sync restore with the retained floor already marked in progress", async () => {
+    const storage = createVolatileWebAppStorage();
+    const retained = {
+      ...createDefaultSyncPreferencesRecord(),
+      lastRemoteGeneration: 100,
+      dataSharingConsent: {
+        managed_sync: { revision: "r1", givenAt: "2026-03-01T00:00:00.000Z" },
+      },
+    };
+    await storage.writeSyncPreferencesRecord(retained);
+    await storage.writeDayLogRecord({
+      ...createEmptyDayLogRecord("2026-03-18"),
+      isPeriod: true,
+    });
+
+    await storage.clearAllLocalData({ restoreSyncPreferences: retained });
+
+    const stored = await storage.readSyncPreferencesRecord();
+    expect(stored).toMatchObject({ lastRemoteGeneration: 100, restoreInProgress: true });
+    expect(stored.dataSharingConsent).toBeUndefined();
+    await expect(storage.readDayLogSummary()).resolves.toMatchObject({
+      totalEntries: 0,
+    });
+
+    await storage.clearAllLocalData();
+    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
+      lastRemoteGeneration: null,
+      restoreInProgress: false,
     });
   });
 
