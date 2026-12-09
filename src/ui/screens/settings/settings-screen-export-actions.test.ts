@@ -26,6 +26,7 @@ function createContext(deliverResult: { ok: true } | { ok: false; errorCode: str
     exportDeliveryClient: {
       deliver: jest.fn().mockResolvedValue(deliverResult),
     },
+    exportInFlight: { current: false },
     exportServiceDependencies: undefined,
     resetExportMessages: jest.fn(),
     setExportErrorMessage: jest.fn(),
@@ -173,6 +174,71 @@ describe("runExportAction: cycle summaries", () => {
         options ?? {},
       );
       expect(context.setExportStatusMessage).toHaveBeenCalledWith(expected());
+    },
+  );
+});
+
+describe("runExportAction: re-entrancy and thrown failures", () => {
+  beforeEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("ignores a second export started while the first is still in flight", async () => {
+    const readyState = await loadReadyState();
+    const context = createContext();
+    let release: () => void = () => undefined;
+    const prepare = jest
+      .spyOn(settingsScreenService, "prepareSettingsExportArtifact")
+      .mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            release = () =>
+              resolve({
+                ok: true,
+                state: readyState,
+                artifact: { filename: "ovumcy-export-2026-03-17.csv", mimeType: "text/csv", content: "" },
+              });
+          }),
+      );
+
+    const first = runExportAction(context, readyState, "csv");
+    await runExportAction(context, readyState, "csv");
+    release();
+    await first;
+
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(context.exportDeliveryClient.deliver).toHaveBeenCalledTimes(1);
+    expect(context.exportInFlight.current).toBe(false);
+  });
+
+  it.each([
+    ["preparation", "prepare"],
+    ["delivery", "deliver"],
+  ] as const)(
+    "clears the exporting state and reports a failure when %s throws",
+    async (_label, stage) => {
+      const readyState = await loadReadyState();
+      const context = createContext();
+      const prepare = jest.spyOn(settingsScreenService, "prepareSettingsExportArtifact");
+      if (stage === "prepare") {
+        prepare.mockRejectedValue(new Error("boom"));
+      } else {
+        prepare.mockResolvedValue({
+          ok: true,
+          state: readyState,
+          artifact: { filename: "ovumcy-export-2026-03-17.csv", mimeType: "text/csv", content: "" },
+        });
+        context.exportDeliveryClient.deliver.mockRejectedValue(new Error("boom"));
+      }
+
+      await expect(runExportAction(context, readyState, "csv")).resolves.toBeUndefined();
+
+      expect(context.setExportErrorMessage).toHaveBeenCalledWith(
+        viewData.export.errors.exportFailed,
+      );
+      expect(context.setIsExporting).toHaveBeenLastCalledWith(false);
+      expect(context.exportInFlight.current).toBe(false);
+      expect(context.setExportStatusMessage).not.toHaveBeenCalled();
     },
   );
 });

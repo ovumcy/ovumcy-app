@@ -18,6 +18,9 @@ import { resolveSettingsExportErrorMessage } from "./settings-screen-messages";
 type ExportActionContext = {
   effectiveNow: Date;
   exportDeliveryClient: ExportDeliveryClient;
+  // Set synchronously, so a second tap before `isExporting` re-renders the
+  // button disabled cannot start a second export of the same data.
+  exportInFlight: { current: boolean };
   exportServiceDependencies?: ExportServiceDependencies | undefined;
   resetExportMessages: () => void;
   setExportErrorMessage: (value: string) => void;
@@ -66,6 +69,7 @@ export async function runExportAction(
   const {
     effectiveNow,
     exportDeliveryClient,
+    exportInFlight,
     exportServiceDependencies,
     resetExportMessages,
     setExportErrorMessage,
@@ -76,43 +80,51 @@ export async function runExportAction(
     viewData,
   } = context;
 
+  if (exportInFlight.current) {
+    return;
+  }
+  exportInFlight.current = true;
   resetExportMessages();
   setIsExporting(true);
 
-  const result = await prepareSettingsExportArtifact(
-    storage,
-    readyState,
-    format,
-    effectiveNow,
-    exportServiceDependencies,
-    options,
-  );
-  setState(result.state);
-  if (!result.ok) {
-    setExportErrorMessage(
-      resolveSettingsExportErrorMessage(result.errorCode, viewData),
+  try {
+    const result = await prepareSettingsExportArtifact(
+      storage,
+      readyState,
+      format,
+      effectiveNow,
+      exportServiceDependencies,
+      options,
     );
-    setIsExporting(false);
-    return;
-  }
+    setState(result.state);
+    if (!result.ok) {
+      setExportErrorMessage(
+        resolveSettingsExportErrorMessage(result.errorCode, viewData),
+      );
+      return;
+    }
 
-  const deliveryResult = await exportDeliveryClient.deliver(result.artifact);
-  if (!deliveryResult.ok) {
-    setExportErrorMessage(
-      resolveSettingsExportErrorMessage(deliveryResult.errorCode, viewData),
+    const deliveryResult = await exportDeliveryClient.deliver(result.artifact);
+    if (!deliveryResult.ok) {
+      setExportErrorMessage(
+        resolveSettingsExportErrorMessage(deliveryResult.errorCode, viewData),
+      );
+      return;
+    }
+
+    setExportStatusMessage(
+      format === "json"
+        ? viewData.export.status.jsonReady
+        : format === "pdf"
+          ? viewData.export.status.pdfReady
+          : format === "cycles"
+            ? viewData.export.status.cyclesReady
+            : viewData.export.status.csvReady,
     );
+  } catch {
+    setExportErrorMessage(viewData.export.errors.exportFailed);
+  } finally {
+    exportInFlight.current = false;
     setIsExporting(false);
-    return;
   }
-
-  setExportStatusMessage(
-    format === "json"
-      ? viewData.export.status.jsonReady
-      : format === "pdf"
-        ? viewData.export.status.pdfReady
-        : format === "cycles"
-          ? viewData.export.status.cyclesReady
-          : viewData.export.status.csvReady,
-  );
-  setIsExporting(false);
 }
