@@ -983,6 +983,49 @@ function createFakeLocalDataKeyStore(
 }
 
 describe("sqlite-app-storage", () => {
+  it("turns on secure_delete before any other statement, so a wipe zeroes the pages it frees", async () => {
+    const { database } = createInspectableFakeDatabase();
+    const statements: string[] = [];
+    const logged: LocalAppDatabase = {
+      ...database,
+      execAsync: (source) => {
+        statements.push(source);
+        return database.execAsync(source);
+      },
+      getFirstAsync: <T,>(source: string, ...params: unknown[]) => {
+        statements.push(source);
+        return database.getFirstAsync<T>(source, ...params);
+      },
+      getAllAsync: <T,>(source: string, ...params: unknown[]) => {
+        statements.push(source);
+        return database.getAllAsync<T>(source, ...params);
+      },
+      runAsync: (source: string, ...params: unknown[]) => {
+        statements.push(source);
+        return database.runAsync(source, ...params);
+      },
+    };
+    const openDatabase = jest.fn(async () => logged);
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn().mockResolvedValue(undefined),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      openDatabase,
+    });
+
+    await storage.clearAllLocalData({
+      restoreSyncPreferences: createDefaultSyncPreferencesRecord(),
+    });
+
+    expect(openDatabase).toHaveBeenCalledTimes(1);
+    expect(statements[0]).toBe("PRAGMA secure_delete = ON;");
+    expect(statements.filter((s) => s.includes("secure_delete"))).toHaveLength(1);
+    expect(statements.some((s) => s.startsWith("DELETE FROM day_logs"))).toBe(true);
+  });
+
   it("migrates legacy async-storage profile data into sqlite and clears the legacy source", async () => {
     const legacyStorageSource = {
       clear: jest.fn().mockResolvedValue(undefined),
