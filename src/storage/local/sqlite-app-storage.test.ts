@@ -2879,7 +2879,9 @@ describe("sqlite-app-storage", () => {
     // but the AAD-bound lookup key differs → AEAD tag must fail).
     rowB.encrypted_payload = rowA.encrypted_payload ?? null;
 
-    await expect(storage.readDayLogRecord("2026-04-02")).rejects.toThrow();
+    await expect(storage.readDayLogRecord("2026-04-02")).rejects.toThrow(
+      "invalid tag",
+    );
   });
 
   it("wipes and reseeds the local database when SecureStore returns a key that no longer authenticates the on-disk data", async () => {

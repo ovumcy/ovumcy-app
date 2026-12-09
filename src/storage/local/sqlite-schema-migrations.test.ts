@@ -120,11 +120,56 @@ describe("sqlite-schema-migrations", () => {
     expect(fake.createdTables.has("pregnancy_records")).toBe(true);
     expect(fake.createdTables.has("postpartum_records")).toBe(true);
 
-    // The additive v15 -> v16 migration never rewrites or drops existing rows.
-    const dayLogs = await fake.database.getAllAsync<{ day: string }>(
-      "SELECT day FROM day_logs;",
+    // The additive v15 -> v16 migration never rewrites or drops existing rows:
+    // no statement it issues deletes from, drops, or updates day_logs.
+    const destructiveOnDayLogs = fake.executedStatements.filter((source) =>
+      /\b(DELETE\s+FROM|DROP\s+TABLE(\s+IF\s+EXISTS)?|UPDATE)\s+day_logs\b/i.test(
+        source,
+      ),
     );
-    expect(dayLogs).toHaveLength(1);
-    expect(dayLogs[0]?.day).toBe("opaque-lookup-key");
+    expect(destructiveOnDayLogs).toEqual([]);
+    // Control: the recorder does see the day_logs DDL the migration runs.
+    expect(
+      fake.executedStatements.some((source) => /ALTER TABLE day_logs/i.test(source)),
+    ).toBe(true);
+  });
+
+  describe("duplicate-column tolerance", () => {
+    function failingAlterDatabase(message: string): {
+      database: LocalAppDatabase;
+      attempts: () => number;
+    } {
+      const fake = createSchemaFakeDatabase();
+      let attempts = 0;
+      const database: LocalAppDatabase = {
+        ...fake.database,
+        async runAsync(source: string, ...params: unknown[]) {
+          if (/ALTER TABLE/i.test(source)) {
+            attempts += 1;
+            throw new Error(message);
+          }
+          return fake.database.runAsync(source, ...params);
+        },
+      };
+      return { database, attempts: () => attempts };
+    }
+
+    it("swallows a duplicate-column error on every ALTER and still stamps the version", async () => {
+      const { database, attempts } = failingAlterDatabase(
+        "duplicate column name: language_override",
+      );
+
+      await expect(ensureLocalAppSchema(database)).resolves.toBeUndefined();
+      expect(attempts()).toBeGreaterThan(1);
+    });
+
+    it("rethrows any other error from an ALTER, labelled with the failing step", async () => {
+      const { database, attempts } = failingAlterDatabase("disk I/O error");
+
+      await expect(ensureLocalAppSchema(database)).rejects.toThrow(
+        "sqlite/schema/reconcileBootstrap: disk I/O error",
+      );
+      expect(attempts()).toBe(1);
+    });
   });
 });

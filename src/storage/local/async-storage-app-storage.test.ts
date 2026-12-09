@@ -3,13 +3,21 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createDefaultProfileRecord } from "../../models/profile";
 import * as legacySource from "./async-storage-app-storage";
 import {
+  BOOTSTRAP_STATE_KEY,
   clearAsyncStorageLocalAppData,
+  CONTRACTION_SESSIONS_KEY,
   DAY_LOG_RECORDS_KEY,
   hasAsyncStorageLocalAppData,
+  KICK_SESSIONS_KEY,
   ONBOARDING_RECORD_KEY,
+  POSTPARTUM_RECORDS_KEY,
+  PREGNANCY_RECORDS_KEY,
   PROFILE_RECORD_KEY,
   readAsyncStorageBootstrapState,
   readAsyncStorageProfileRecord,
+  SCREENING_RESPONSES_KEY,
+  SYMPTOM_RECORDS_KEY,
+  SYNC_PREFERENCES_RECORD_KEY,
 } from "./async-storage-app-storage";
 
 describe("async-storage-app-storage (legacy source)", () => {
@@ -99,15 +107,42 @@ describe("async-storage-app-storage (legacy source)", () => {
     );
   });
 
-  it("reports whether any legacy local data is present", async () => {
+  it("reports no legacy local data on an empty store", async () => {
     await expect(hasAsyncStorageLocalAppData()).resolves.toBe(false);
+  });
 
-    await AsyncStorage.setItem(
-      PROFILE_RECORD_KEY,
-      JSON.stringify(createDefaultProfileRecord()),
-    );
+  it.each([
+    ["bootstrap state", BOOTSTRAP_STATE_KEY],
+    ["profile record", PROFILE_RECORD_KEY],
+    ["onboarding record", ONBOARDING_RECORD_KEY],
+    ["day-log records", DAY_LOG_RECORDS_KEY],
+    ["symptom records", SYMPTOM_RECORDS_KEY],
+    ["sync preferences", SYNC_PREFERENCES_RECORD_KEY],
+  ])("reports legacy local data when only the %s key is present", async (_label, key) => {
+    await AsyncStorage.setItem(key, "{}");
 
     await expect(hasAsyncStorageLocalAppData()).resolves.toBe(true);
+  });
+
+  it.each([
+    ["bootstrap state", BOOTSTRAP_STATE_KEY],
+    ["profile record", PROFILE_RECORD_KEY],
+    ["onboarding record", ONBOARDING_RECORD_KEY],
+    ["day-log records", DAY_LOG_RECORDS_KEY],
+    ["symptom records", SYMPTOM_RECORDS_KEY],
+    ["sync preferences", SYNC_PREFERENCES_RECORD_KEY],
+    ["pregnancy records", PREGNANCY_RECORDS_KEY],
+    ["kick sessions", KICK_SESSIONS_KEY],
+    ["contraction sessions", CONTRACTION_SESSIONS_KEY],
+    ["postpartum records", POSTPARTUM_RECORDS_KEY],
+    ["screening responses", SCREENING_RESPONSES_KEY],
+  ])("clear removes the %s key", async (_label, key) => {
+    await AsyncStorage.setItem(key, "{}");
+
+    await clearAsyncStorageLocalAppData();
+
+    await expect(AsyncStorage.getItem(key)).resolves.toBeNull();
+    await expect(AsyncStorage.getAllKeys()).resolves.toEqual([]);
   });
 
   it("falls back to defaults when a stored record is corrupted JSON", async () => {
