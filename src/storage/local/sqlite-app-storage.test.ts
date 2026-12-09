@@ -1345,6 +1345,44 @@ describe("sqlite-app-storage", () => {
       expect(executed[0]).toBe("ROLLBACK;");
     });
 
+    it("keeps the mark, the floor and the key for a restart right after the restore wipe commits", async () => {
+      const inspected = createInspectableFakeDatabase();
+      const localDataKeyStore = createFakeLocalDataKeyStore();
+      let killOnClear = false;
+      const legacyStorageSource = {
+        clear: jest.fn(async () => {
+          if (killOnClear) {
+            throw new Error("simulated kill");
+          }
+        }),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      };
+      const open = () =>
+        createSQLiteAppStorage({
+          legacyStorageSource,
+          localDataKeyStore,
+          openDatabase: async () => inspected.database,
+        });
+      const first = open();
+      await first.writeSyncPreferencesRecord(retained);
+      const keyBefore = await localDataKeyStore.readLocalDataKey();
+      killOnClear = true;
+      await expect(
+        first.clearAllLocalData({ restoreSyncPreferences: retained }),
+      ).rejects.toThrow("simulated kill");
+
+      const restarted = open();
+
+      await expect(restarted.readSyncPreferencesRecord()).resolves.toMatchObject({
+        lastRemoteGeneration: 100,
+        restoreInProgress: true,
+      });
+      expect(await localDataKeyStore.readLocalDataKey()).toBe(keyBefore);
+      expect(localDataKeyStore.clearLocalDataKey).not.toHaveBeenCalled();
+    });
+
     it("rotates the key and resets the preferences on a plain wipe", async () => {
       const { localDataKeyStore, storage } = createRestoreWipeStorage();
       await storage.writeSyncPreferencesRecord(retained, { restoreInProgress: true });
