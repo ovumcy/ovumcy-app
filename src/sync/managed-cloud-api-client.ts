@@ -1481,6 +1481,7 @@ async function fetchAndBuffer(
   try {
     const response = await fetchImpl(url, requestInit);
     if (responseLeftRequestOrigin(url, response)) {
+      abort();
       return networkFailedResponse();
     }
     // An oversize body is refused as an unusable response, like a foreign
