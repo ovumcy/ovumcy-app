@@ -75,6 +75,7 @@ const MANAGED_SECRETS: SyncSecretsRecord = {
   managedAuthSessionExpiresAt: null,
   managedRefreshToken: null,
   managedRefreshTokenExpiresAt: null,
+  managedSessionTag: "session-tag-1",
 };
 
 const originalFetch = global.fetch;
@@ -390,6 +391,7 @@ describe("premium offline grace — token gate never weakens the 72h billing-cac
           hasActivePlan: true,
           premiumFeatures: { ...ALL_FALSE, doctorPDF: true, advancedInsights: true },
           fetchedAt: FRESH_FETCHED_AT,
+          sessionTag: "session-tag-1",
         },
         dismissedOfferIDs: [],
       }),

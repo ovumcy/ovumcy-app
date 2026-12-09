@@ -2170,6 +2170,7 @@ describe("persistGuestPartnerSession", () => {
       ...preparedSecrets.record,
       authSessionToken: null,
       managedAuthSessionToken: "guest-session-2",
+      managedSessionTag: expect.stringMatching(/^[0-9a-f]{32}$/),
     });
   });
 });

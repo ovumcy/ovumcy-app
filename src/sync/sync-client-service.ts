@@ -25,7 +25,9 @@ import {
   clearManagedSessionFromSecrets,
   endManagedSessionRefresh,
   keepManagedSessionOf,
+  managedSessionTagOf,
   settleInFlightManagedRefresh,
+  withNewManagedSessionTag,
 } from "./managed-session-refresh-service";
 import {
   callWithManagedSession,
@@ -329,6 +331,7 @@ function keySecretsForAccount(
       managedAuthSessionExpiresAt: secrets.managedAuthSessionExpiresAt,
       managedRefreshToken: secrets.managedRefreshToken,
       managedRefreshTokenExpiresAt: secrets.managedRefreshTokenExpiresAt,
+      ...managedSessionTagOf(secrets),
       recoveryPhraseUnrevealed: true,
     },
     recoveryPhrase: fresh.recoveryPhrase,
@@ -635,9 +638,11 @@ export async function connectSyncAccount(
     if (
       !(await writeSyncSecretsUnlessWiped(
         secretStore,
-        applyManagedAuthResultToSecrets(
-          { ...keyed.secrets, authSessionToken: null },
-          authResult.auth,
+        withNewManagedSessionTag(
+          applyManagedAuthResultToSecrets(
+            { ...keyed.secrets, authSessionToken: null },
+            authResult.auth,
+          ),
         ),
         wipeEpoch,
       ))
@@ -924,14 +929,14 @@ export async function finalizeSyncSessionAfterTOTP(
     if (
       !(await writeSyncSecretsUnlessWiped(
         secretStore,
-        {
+        withNewManagedSessionTag({
           ...keyed.secrets,
           authSessionToken: null,
           managedAuthSessionToken: input.sessionToken,
           managedAuthSessionExpiresAt: input.sessionExpiresAt ?? null,
           managedRefreshToken: input.refreshToken ?? null,
           managedRefreshTokenExpiresAt: input.refreshTokenExpiresAt ?? null,
-        },
+        }),
         wipeEpoch,
       ))
     ) {
@@ -1169,12 +1174,12 @@ export async function persistGuestPartnerSession(
   if (
     !(await writeSyncSecretsUnlessWiped(
       secretStore,
-      {
+      withNewManagedSessionTag({
         ...baseSecrets,
         authSessionToken: null,
         managedAuthSessionToken: input.sessionToken,
         ...refreshFields,
-      },
+      }),
       wipeEpoch,
     ))
   ) {
@@ -1788,12 +1793,14 @@ async function completeManagedRecovery(
   if (
     !(await writeSyncSecretsUnlessWiped(
       secretStore,
-      applyManagedAuthResultToSecrets(
-        {
-          ...recoveredSecrets,
-          authSessionToken: syncSessionResult.auth.sessionToken,
-        },
-        managedAuth,
+      withNewManagedSessionTag(
+        applyManagedAuthResultToSecrets(
+          {
+            ...recoveredSecrets,
+            authSessionToken: syncSessionResult.auth.sessionToken,
+          },
+          managedAuth,
+        ),
       ),
       wipeEpoch,
     ))

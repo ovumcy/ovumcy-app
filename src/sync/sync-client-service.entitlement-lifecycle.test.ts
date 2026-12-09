@@ -112,17 +112,26 @@ function storedSecretStore(): SyncSecretStore {
     ...createSyncSecretsRecord("Pixel 7", NOW).record,
     authSessionToken: "sync-session-0",
     managedAuthSessionToken: "managed-session-0",
+    managedSessionTag: PREVIOUS_SESSION_TAG,
   });
 }
+
+const PREVIOUS_SESSION_TAG = "0".repeat(32);
 
 // The billing cache is reset before the new session's secrets, so a stop
 // between the two never leaves the previous session's snapshot readable as the
 // new session's offline grace, and again after the session is stored, so a
-// previous-session billing load that slipped in between cannot leave one.
+// previous-session billing load that slipped in between cannot leave one. The
+// new session also gets its own tag, so a snapshot that previous load writes
+// after both resets is never this session's grace.
 function expectBillingResetBeforeSecretWrite(
   storage: ReturnType<typeof createLocalAppStorageMock>,
   writeSyncSecrets: jest.SpyInstance,
 ) {
+  const { calls } = writeSyncSecrets.mock;
+  const stored = calls[calls.length - 1]?.[0] as { managedSessionTag?: string };
+  expect(stored.managedSessionTag).toMatch(/^[0-9a-f]{32}$/);
+  expect(stored.managedSessionTag).not.toBe(PREVIOUS_SESSION_TAG);
   const reset = storage.writeManagedBillingCacheRecord as jest.Mock;
   const writePreferences = storage.writeSyncPreferencesRecord as jest.Mock;
   expect(reset).toHaveBeenCalledTimes(2);

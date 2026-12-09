@@ -159,22 +159,37 @@ function laterInstant(a: string | undefined, b: Date): string {
  * state and premium booleans are persisted (pre token-overlay server truth);
  * server-driven display state (subscription details, offers) intentionally
  * stays out so it fails closed when served from cache.
+ * The snapshot carries the session tag its load started under, and is written
+ * only while the stored tag still equals it: the session-boundary resets
+ * cannot stop a load of the previous session that already passed its session
+ * check, and the tag is what keeps its late write from serving the next one.
+ * A pre-tag session caches nothing, since an untagged snapshot is never served.
  * Cache IO failures are swallowed: caching must never break a successful
  * billing fetch.
  */
 export async function persistManagedBillingSnapshotCache(
   storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
   billing: ManagedCloudBillingSnapshot,
   now: Date,
+  sessionTag: string | undefined,
 ): Promise<void> {
+  if (sessionTag === undefined) {
+    return;
+  }
   try {
     const record = await storage.readManagedBillingCacheRecord();
+    const secrets = await secretStore.readSyncSecrets();
+    if (secrets?.managedSessionTag !== sessionTag) {
+      return;
+    }
     await storage.writeManagedBillingCacheRecord({
       ...record,
       snapshot: {
         hasActivePlan: billing.hasActivePlan,
         premiumFeatures: { ...billing.premiumFeatures },
         fetchedAt: now.toISOString(),
+        sessionTag,
       },
     });
   } catch {
@@ -197,11 +212,14 @@ async function discardCachedBillingSnapshot(storage: LocalAppStorage): Promise<v
 async function readFreshCachedBillingSnapshot(
   storage: LocalAppStorage,
   now: Date,
+  sessionTag: string | undefined,
 ): Promise<ManagedCloudBillingSnapshot | null> {
   try {
     const record = await storage.readManagedBillingCacheRecord();
     const snapshot = record.snapshot;
-    if (!snapshot) {
+    // An untagged snapshot, or one cached under another session, is never
+    // this session's grace.
+    if (snapshot?.sessionTag === undefined || snapshot.sessionTag !== sessionTag) {
       return null;
     }
     // A rewound clock is refused, not deleted: the high-water mark keeps
@@ -343,6 +361,7 @@ async function loadManagedBillingSnapshotOnce(
     // still-present managed session whose billing fetch failed.
     return null;
   }
+  const sessionTag = secrets.managedSessionTag;
 
   // This is the managed read every premium surface funnels through — dashboard,
   // calendar, stats, backup-sync — so it is where a short-lived access session
@@ -385,7 +404,7 @@ async function loadManagedBillingSnapshotOnce(
     if (options.liveOnly === true) {
       return null;
     }
-    const cached = await readFreshCachedBillingSnapshot(storage, now);
+    const cached = await readFreshCachedBillingSnapshot(storage, now, sessionTag);
     if (!cached) {
       return null;
     }
@@ -407,7 +426,13 @@ async function loadManagedBillingSnapshotOnce(
     return SESSION_CHANGED;
   }
   if (source === "live") {
-    await persistManagedBillingSnapshotCache(storage, billing, now);
+    await persistManagedBillingSnapshotCache(
+      storage,
+      secretStore,
+      billing,
+      now,
+      sessionTag,
+    );
   }
   return {
     billing:

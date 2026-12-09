@@ -28,6 +28,12 @@ const SYNC_PAYLOAD_AAD_VERSION = "ovumcy-sync-v3";
 const LEGACY_V2_SYNC_PAYLOAD_AAD_VERSION = "ovumcy-sync-v2";
 const LEGACY_SYNC_PAYLOAD_AAD_VERSION = "ovumcy-sync-v1";
 
+const MANAGED_SESSION_TAG_BYTE_LENGTH = 16;
+
+export function createManagedSessionTag(): string {
+  return bytesToHex(getRandomBytes(MANAGED_SESSION_TAG_BYTE_LENGTH));
+}
+
 export function createRecoveryPhrase(): string {
   return entropyToMnemonic(
     getRandomBytes(RECOVERY_ENTROPY_BYTE_LENGTH),

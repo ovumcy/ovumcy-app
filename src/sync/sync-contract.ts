@@ -345,6 +345,10 @@ export type SyncSecretsRecord = {
   // before this device declared refresh support).
   managedRefreshToken: string | null;
   managedRefreshTokenExpiresAt: string | null;
+  // Random tag of the managed session, minted at every session establish and
+  // kept across refresh rotation. The offline-grace billing cache is served
+  // only under the tag it was written with. Absent on a pre-tag record.
+  managedSessionTag?: string;
   // Set, together with a new master key, when a sign-in to another account
   // replaced the key; cleared once its recovery phrase was shown and
   // acknowledged. Not a secret: the phrase itself is never written anywhere.
