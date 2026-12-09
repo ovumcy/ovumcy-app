@@ -192,7 +192,7 @@ describe("useBackupSyncRecoveryMaterials", () => {
         core.viewData.account.regenerateDeviceAuthPrompt,
       );
       expect(core.setErrorState).toHaveBeenCalledWith({
-        code: "deviceAuthUnavailable",
+        code: "deviceAuthUnavailableRecreateKeys",
         scope: "local",
       });
       expect(mockPrepareBackupSyncSetup).not.toHaveBeenCalled();

@@ -237,7 +237,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     if (!challengeResult.ok) {
       if (challengeResult.reason === "unavailable") {
         setErrorState({
-          code: "deviceAuthUnavailable",
+          code: "deviceAuthUnavailableRestore",
           scope: "sync",
         });
       } else if (challengeResult.reason === "failed") {

@@ -139,7 +139,7 @@ describe("useBackupSyncAccountDeletion", () => {
       });
 
       expect(core.setErrorState).toHaveBeenCalledWith({
-        code: "deviceAuthUnavailable",
+        code: "deviceAuthUnavailableDeleteAccount",
         scope: "delete_account",
       });
       expect(mockOpenConfirmation).not.toHaveBeenCalled();

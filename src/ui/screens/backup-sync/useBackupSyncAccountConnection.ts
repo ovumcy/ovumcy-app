@@ -397,7 +397,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
     if (!challengeResult.ok) {
       if (challengeResult.reason === "unavailable") {
         setErrorState({
-          code: "deviceAuthUnavailable",
+          code: "deviceAuthUnavailableDisconnect",
           scope: "sync",
         });
       } else if (challengeResult.reason === "failed") {

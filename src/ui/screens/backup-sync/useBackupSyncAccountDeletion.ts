@@ -82,7 +82,7 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
     if (!challengeResult.ok) {
       if (challengeResult.reason === "unavailable") {
         setErrorState({
-          code: "deviceAuthUnavailable",
+          code: "deviceAuthUnavailableDeleteAccount",
           scope: "delete_account",
         });
       } else if (challengeResult.reason === "failed") {

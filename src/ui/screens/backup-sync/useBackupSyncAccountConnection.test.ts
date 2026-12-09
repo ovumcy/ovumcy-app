@@ -901,7 +901,7 @@ describe("useBackupSyncAccountConnection", () => {
       });
 
       expect(core.setErrorState).toHaveBeenCalledWith({
-        code: "deviceAuthUnavailable",
+        code: "deviceAuthUnavailableDisconnect",
         scope: "sync",
       });
       expect(mockOpenConfirmation).not.toHaveBeenCalled();
