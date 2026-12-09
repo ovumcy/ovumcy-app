@@ -1,6 +1,7 @@
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
 import { readManagedSessionEpoch } from "./managed-session-refresh-service";
+import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import {
@@ -751,5 +752,115 @@ describe("sync key and account binding", () => {
 
     expect(material.ok && material.preferences.accountId).toBeNull();
     expect(relabel.ok && relabel.preferences.accountId).toBe("account-a");
+  });
+});
+
+describe("a local wipe during setup", () => {
+  const managedSecrets = () => ({
+    ...createSyncSecretsRecord("Pixel 7", new Date("2026-03-19T08:15:00.000Z")).record,
+    managedAuthSessionToken: "managed-session-1",
+  });
+  const managedDraft = {
+    ...createDefaultSyncPreferencesRecord(),
+    mode: "managed" as const,
+    deviceLabel: "Pixel 7",
+  };
+
+  // The wipe empties the store and advances the epoch, as runSyncWipe's clear does.
+  const wipeOn = (secretStore: ReturnType<typeof createSyncSecretStoreMock>) => async () => {
+    await secretStore.clearSyncSecrets();
+    advanceSyncWipeEpoch();
+  };
+
+  it("keeps the pre-wipe session out of the store when the wipe lands during the reads", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock(managedSecrets());
+    const wipe = wipeOn(secretStore);
+    const realRead = secretStore.readSyncSecrets.bind(secretStore);
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+      const record = await realRead();
+      await wipe();
+      return record;
+    });
+
+    const result = await prepareSyncSetup(
+      storage,
+      secretStore,
+      managedDraft,
+      new Date("2026-03-20T08:15:00.000Z"),
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "generic" });
+    await expect(realRead()).resolves.toBeNull();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("clears the new keys again when the wipe lands during their write", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock(managedSecrets());
+    const wipe = wipeOn(secretStore);
+    const realWrite = secretStore.writeSyncSecrets.bind(secretStore);
+    jest.spyOn(secretStore, "writeSyncSecrets").mockImplementation(async (record) => {
+      await wipe();
+      await realWrite(record);
+    });
+
+    const result = await prepareSyncSetup(
+      storage,
+      secretStore,
+      managedDraft,
+      new Date("2026-03-20T08:15:00.000Z"),
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "generic" });
+    await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("writes no relabelled keys or draft when the wipe lands during the relabel read", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock(managedSecrets());
+    const wipe = wipeOn(secretStore);
+    const realRead = secretStore.readSyncSecrets.bind(secretStore);
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+      const record = await realRead();
+      await wipe();
+      return record;
+    });
+    const saved = { ...managedDraft, setupStatus: "connected" as const, accountId: "account-a" };
+
+    const result = await saveSyncPreferencesDraft(
+      storage,
+      secretStore,
+      saved,
+      { ...saved, deviceLabel: "Tablet" },
+      true,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "generic" });
+    await expect(realRead()).resolves.toBeNull();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("does not put the pre-wipe draft back when the wipe lands during a local-only save", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock();
+    const wipe = wipeOn(secretStore);
+    jest.mocked(storage.readSyncPreferencesRecord).mockImplementation(async () => {
+      await wipe();
+      return createDefaultSyncPreferencesRecord();
+    });
+    const saved = { ...managedDraft, deviceLabel: "Phone" };
+
+    const result = await saveSyncPreferencesDraft(
+      storage,
+      secretStore,
+      saved,
+      { ...saved, mode: "self_hosted", endpointInput: "192.168.1.20:8080" },
+      false,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "generic" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 });
