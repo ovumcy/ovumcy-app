@@ -986,6 +986,30 @@ describe("useBackupSyncAccountDeletion", () => {
       expect(core.router.push).not.toHaveBeenCalled();
     });
 
+    it("never asks once the server judged a later DELETE in the same state", async () => {
+      const core = createCore();
+      mockOpenConfirmation.mockResolvedValue(true);
+      const { result } = await renderHook(() => useBackupSyncAccountDeletion(core));
+
+      await attempt(result, { ok: false, errorCode: "network_failed", deleteSent: true });
+      await attempt(result, {
+        ok: false,
+        errorCode: "invalid_current_password",
+        deleteSent: true,
+      });
+      await act(async () => {
+        await result.current.handleCancelAccountDeletionStepUp();
+      });
+      await attempt(result, { ok: false, errorCode: "unauthorized" });
+
+      expect(mockOpenConfirmation).not.toHaveBeenCalledWith(
+        core.viewData.account.deleteAccountMaybeDeletedPrompt,
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(core.router.push).not.toHaveBeenCalled();
+    });
+
     it("never asks on a reloaded or switched state", async () => {
       const core = createCore();
       mockOpenConfirmation.mockResolvedValue(true);
