@@ -931,8 +931,8 @@ async function performFetch(
 // Upper bound on a response body. The server's blob cap (max_blob_bytes, 16
 // MiB by default) is only known from the capabilities response this client
 // also reads, so a fixed bound applies: four times that default leaves room
-// for base64 expansion and several blobs in one listing, while a hostile or
-// broken server still cannot make the client buffer an unbounded body.
+// for base64 expansion and several blobs in one listing. Only a declared
+// length is refused before the read; a body without one is buffered first.
 const MAX_RESPONSE_BYTES = 64 << 20;
 
 // The body is read inside the deadline too: a server that sends headers and
@@ -948,8 +948,7 @@ async function fetchAndBuffer(
       return networkFailedResponse();
     }
     // An oversize body is refused as an unusable response, like a foreign
-    // origin. A declared length is checked before the read; a body without
-    // one is checked once read, which is the earliest the text API allows.
+    // origin.
     if (Number(response.headers.get("content-length")) > MAX_RESPONSE_BYTES) {
       return networkFailedResponse();
     }

@@ -264,7 +264,10 @@ describe("syncManagedPartnerSharedProjections", () => {
         { id: "grant-1", sourceInviteID: "invite-1" },
         { id: "grant-2", sourceInviteID: "invite-2" },
       ],
-      grantKeys: Record<string, { sourceInviteID: string }> = Object.fromEntries(
+      grantKeys: Record<
+        string,
+        { sourceInviteID: string; role?: string; accountID?: string }
+      > = Object.fromEntries(
         grants.map(({ id, sourceInviteID }) => [id, { sourceInviteID: sourceInviteID ?? "" }]),
       ),
     ) {
@@ -512,6 +515,33 @@ describe("syncManagedPartnerSharedProjections", () => {
       expect(buildSpy).toHaveBeenCalledTimes(1);
       expect(buildSpy.mock.calls[0]?.[0]).toMatchObject({ grantID: "grant-2" });
       expect(uploadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["a received key", { role: "partner" }],
+      ["a key created under another account", { accountID: "owner-2" }],
+    ])("skips a grant whose local key is %s before reserving a generation", async (_label, extra) => {
+      armTwoGrantPush(undefined, {
+        "grant-1": { sourceInviteID: "invite-1", ...extra },
+        "grant-2": { sourceInviteID: "invite-2" },
+      });
+      const reserveSpy = jest.mocked(
+        managedPartnerShareService.reserveNextManagedPartnerProjectionGeneration,
+      );
+      jest
+        .spyOn(managedPartnerShareService, "uploadManagedPartnerProjection")
+        .mockResolvedValue({ ok: true, value: {} as never });
+
+      await expect(
+        syncManagedPartnerSharedProjections(
+          createLocalAppStorageMock(),
+          createSyncSecretStoreMock(),
+          createStoreStub(),
+          FIXED_NOW,
+        ),
+      ).resolves.toEqual({ skipped: false, syncedCount: 1, reshareRequiredGrantIDs: [] });
+      expect(reserveSpy).toHaveBeenCalledTimes(1);
+      expect(reserveSpy).toHaveBeenCalledWith(expect.anything(), "grant-2", 0);
     });
 
     it.each([

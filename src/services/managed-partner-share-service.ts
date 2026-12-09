@@ -161,6 +161,8 @@ export async function reconcileManagedPartnerShareKeys(
   clearEpoch?: number,
   // Captured before the listing request, with `clearEpoch`: pending keys
   // stored from this instant on survive the sweep below. Absent, none do.
+  // A stamp later than the sweep's own clock reading counts as old, so a
+  // clock set back cannot keep a revoked invite's key alive.
   listingStartedAt?: Date,
 ): Promise<PartnerShareSecretsRecord> {
   const nowISO = now.toISOString();
@@ -245,7 +247,8 @@ export async function reconcileManagedPartnerShareKeys(
       if (
         listingStartedAt !== undefined &&
         Number.isFinite(createdAtMs) &&
-        createdAtMs >= listingStartedAt.getTime()
+        createdAtMs >= listingStartedAt.getTime() &&
+        createdAtMs <= Date.now()
       ) {
         continue;
       }

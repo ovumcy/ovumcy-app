@@ -255,7 +255,7 @@ describe("managed-partner-share-service", () => {
       const store = createPartnerShareSecretStoreMock();
       const listingStartedAt = new Date("2026-04-05T07:59:00.000Z");
       await store.mutatePartnerShareSecrets((record) => {
-        for (const id of ["invite-new", "invite-old", "invite-legacy"]) {
+        for (const id of ["invite-new", "invite-old", "invite-legacy", "invite-future"]) {
           record.pendingInviteKeysByInviteID[id] = "ab".repeat(32);
           record.pendingInviteAccessLevelsByInviteID[id] = "summary";
         }
@@ -263,6 +263,9 @@ describe("managed-partner-share-service", () => {
           "2026-04-05T07:59:30.000Z";
         record.pendingInviteCreatedAtISOByInviteID["invite-old"] =
           "2026-04-05T07:58:00.000Z";
+        // Later than the sweep's clock: a stamp from before the clock was set back.
+        record.pendingInviteCreatedAtISOByInviteID["invite-future"] =
+          new Date(Date.now() + 60 * 60 * 1000).toISOString();
       });
 
       const reconciled = await reconcileManagedPartnerShareKeys(
