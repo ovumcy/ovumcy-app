@@ -339,7 +339,7 @@ const settingsCopyEn = {
       "This backup may be older than the data this device last synced, or its age can't be checked. Restoring it may bring back older data and replace newer data on this device. Restore it anyway?",
     restoreOlderBackupAccept: "Restore anyway",
     uploadOverBackupPrompt:
-      "This account already has an encrypted backup copy on the server, but this device has never synced. Uploading now will replace that server copy with this device's data. Replace it?",
+      "This account already has an encrypted backup copy on the server, but this device hasn't synced with its current sync key yet. Uploading now will replace that server copy with this device's data. Replace it?",
     uploadOverBackupAccept: "Replace server copy",
     withdrawalTitle: "Right of withdrawal and refunds (EU/EEA)",
     withdrawalBody:
@@ -458,6 +458,8 @@ const settingsCopyEn = {
       saveFailed: "Unable to prepare encrypted sync right now. Please try again.",
       syncFailed:
         "Unable to upload the encrypted backup copy right now. Please try again.",
+      staleGeneration:
+        "The backup on the server is newer than this upload. Check that this device's date and time are correct, then try again.",
       restoreFailed:
         "Unable to restore the encrypted backup copy right now. Please try again.",
       deleteAccountFailed:
@@ -1009,7 +1011,7 @@ const settingsCopyDe: SettingsCopy = {
       "Diese Sicherung ist möglicherweise älter als der Stand, den dieses Gerät zuletzt synchronisiert hat, oder ihr Alter lässt sich nicht prüfen. Die Wiederherstellung kann ältere Daten zurückbringen und neuere Daten auf diesem Gerät ersetzen. Trotzdem wiederherstellen?",
     restoreOlderBackupAccept: "Trotzdem wiederherstellen",
     uploadOverBackupPrompt:
-      "Für dieses Konto liegt bereits eine verschlüsselte Sicherungskopie auf dem Server, aber dieses Gerät hat noch nie synchronisiert. Beim Hochladen wird die Serverkopie durch die Daten dieses Geräts ersetzt. Ersetzen?",
+      "Für dieses Konto liegt bereits eine verschlüsselte Sicherungskopie auf dem Server, aber dieses Gerät hat mit seinem aktuellen Sync-Schlüssel noch nicht synchronisiert. Beim Hochladen wird die Serverkopie durch die Daten dieses Geräts ersetzt. Ersetzen?",
     uploadOverBackupAccept: "Serverkopie ersetzen",
     withdrawalTitle: "Widerrufsrecht und Erstattungen (EU/EWR)",
     withdrawalBody:
@@ -1141,6 +1143,8 @@ const settingsCopyDe: SettingsCopy = {
         "Der verschlüsselte Sync konnte gerade nicht vorbereitet werden. Bitte versuchen Sie es erneut.",
       syncFailed:
         "Die verschlüsselte Sicherungskopie konnte gerade nicht hochgeladen werden. Bitte versuchen Sie es erneut.",
+      staleGeneration:
+        "Die Sicherung auf dem Server ist neuer als dieser Upload. Prüfen Sie, ob Datum und Uhrzeit dieses Geräts stimmen, und versuchen Sie es dann erneut.",
       restoreFailed:
         "Die verschlüsselte Sicherungskopie konnte gerade nicht wiederhergestellt werden. Bitte versuchen Sie es erneut.",
       deleteAccountFailed:
@@ -1717,7 +1721,7 @@ const settingsCopyFr: SettingsCopy = {
       "Cette sauvegarde est peut-être plus ancienne que les données synchronisées en dernier par cet appareil, ou son ancienneté ne peut pas être vérifiée. La restaurer peut ramener des données plus anciennes et remplacer des données plus récentes sur cet appareil. La restaurer quand même ?",
     restoreOlderBackupAccept: "Restaurer quand même",
     uploadOverBackupPrompt:
-      "Ce compte a déjà une copie de sauvegarde chiffrée sur le serveur, mais cet appareil n'a jamais synchronisé. Le téléversement remplacera cette copie serveur par les données de cet appareil. La remplacer ?",
+      "Ce compte a déjà une copie de sauvegarde chiffrée sur le serveur, mais cet appareil n'a pas encore synchronisé avec sa clé de synchronisation actuelle. Le téléversement remplacera cette copie serveur par les données de cet appareil. La remplacer ?",
     uploadOverBackupAccept: "Remplacer la copie serveur",
     withdrawalTitle: "Droit de rétractation et remboursements (UE/EEE)",
     withdrawalBody:
@@ -1852,6 +1856,8 @@ const settingsCopyFr: SettingsCopy = {
         "Impossible de préparer le sync chiffré pour le moment. Réessayez.",
       syncFailed:
         "Impossible de téléverser la copie de sauvegarde chiffrée pour le moment. Réessayez.",
+      staleGeneration:
+        "La sauvegarde sur le serveur est plus récente que ce téléversement. Vérifiez que la date et l'heure de cet appareil sont correctes, puis réessayez.",
       restoreFailed:
         "Impossible de restaurer la copie de sauvegarde chiffrée pour le moment. Réessayez.",
       deleteAccountFailed:
@@ -2411,7 +2417,7 @@ const settingsCopyDa: SettingsCopy = {
       "Denne backup kan være ældre end de data, denne enhed sidst synkroniserede, eller også kan dens alder ikke kontrolleres. Hvis du gendanner den, kan ældre data komme tilbage og erstatte nyere data på denne enhed. Vil du gendanne den alligevel?",
     restoreOlderBackupAccept: "Gendan alligevel",
     uploadOverBackupPrompt:
-      "Denne konto har allerede en krypteret backupkopi på serveren, men denne enhed har aldrig synkroniseret. Hvis du uploader nu, erstattes serverkopien med denne enheds data. Vil du erstatte den?",
+      "Denne konto har allerede en krypteret backupkopi på serveren, men denne enhed har endnu ikke synkroniseret med sin nuværende synkroniseringsnøgle. Hvis du uploader nu, erstattes serverkopien med denne enheds data. Vil du erstatte den?",
     uploadOverBackupAccept: "Erstat serverkopi",
     withdrawalTitle: "Fortrydelsesret og refusion (EU/EØS)",
     withdrawalBody:
@@ -2536,6 +2542,8 @@ const settingsCopyDa: SettingsCopy = {
         "Krypteret synkronisering kunne ikke forberedes lige nu. Prøv igen.",
       syncFailed:
         "Den krypterede backupkopi kunne ikke uploades lige nu. Prøv igen.",
+      staleGeneration:
+        "Backuppen på serveren er nyere end denne upload. Kontrollér, at dato og klokkeslæt på denne enhed er korrekte, og prøv igen.",
       restoreFailed:
         "Den krypterede backupkopi kunne ikke gendannes lige nu. Prøv igen.",
       deleteAccountFailed:
@@ -3086,7 +3094,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Эта копия может быть старше данных, которые это устройство синхронизировало последними, или её возраст нельзя проверить. Восстановление может вернуть старые данные и заменить более новые на этом устройстве. Всё равно восстановить?",
       restoreOlderBackupAccept: "Всё равно восстановить",
       uploadOverBackupPrompt:
-        "На сервере уже есть зашифрованная резервная копия этого аккаунта, а это устройство ещё ни разу не синхронизировалось. Загрузка заменит серверную копию данными этого устройства. Заменить?",
+        "На сервере уже есть зашифрованная резервная копия этого аккаунта, а это устройство ещё не синхронизировалось со своим текущим ключом синхронизации. Загрузка заменит серверную копию данными этого устройства. Заменить?",
       uploadOverBackupAccept: "Заменить копию на сервере",
       withdrawalTitle: "Право на отказ и возврат средств (ЕС/ЕЭЗ)",
       withdrawalBody:
@@ -3210,6 +3218,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Сейчас не удалось подготовить зашифрованную синхронизацию. Попробуйте ещё раз.",
         syncFailed:
           "Сейчас не удалось отправить зашифрованную резервную копию. Попробуйте ещё раз.",
+        staleGeneration:
+          "Резервная копия на сервере новее этой загрузки. Проверьте, что дата и время на этом устройстве указаны верно, и попробуйте ещё раз.",
         restoreFailed:
           "Сейчас не удалось восстановить зашифрованную резервную копию. Попробуйте ещё раз.",
         deleteAccountFailed:
@@ -3752,7 +3762,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Esta copia puede ser más antigua que los datos que este dispositivo sincronizó por última vez, o no se puede comprobar su antigüedad. Restaurarla puede traer de vuelta datos antiguos y sustituir datos más recientes de este dispositivo. ¿Restaurarla de todos modos?",
       restoreOlderBackupAccept: "Restaurar de todos modos",
       uploadOverBackupPrompt:
-        "Esta cuenta ya tiene una copia de respaldo cifrada en el servidor, pero este dispositivo nunca ha sincronizado. Subir ahora sustituirá esa copia del servidor por los datos de este dispositivo. ¿Sustituirla?",
+        "Esta cuenta ya tiene una copia de respaldo cifrada en el servidor, pero este dispositivo aún no ha sincronizado con su clave de sincronización actual. Subir ahora sustituirá esa copia del servidor por los datos de este dispositivo. ¿Sustituirla?",
       uploadOverBackupAccept: "Sustituir copia del servidor",
       withdrawalTitle: "Derecho de desistimiento y reembolsos (UE/EEE)",
       withdrawalBody:
@@ -3883,6 +3893,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "No se pudo preparar el sync cifrado ahora. Inténtalo de nuevo.",
         syncFailed:
           "No se pudo subir la copia de respaldo cifrada ahora. Inténtalo de nuevo.",
+        staleGeneration:
+          "La copia de respaldo del servidor es más reciente que esta subida. Comprueba que la fecha y la hora de este dispositivo sean correctas e inténtalo de nuevo.",
         restoreFailed:
           "No se pudo restaurar la copia de respaldo cifrada ahora. Inténtalo de nuevo.",
         deleteAccountFailed:
@@ -4428,7 +4440,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Questo backup potrebbe essere più vecchio dei dati sincronizzati per ultimi da questo dispositivo, oppure non è possibile verificarne l'età. Ripristinarlo può riportare dati più vecchi e sostituire dati più recenti su questo dispositivo. Ripristinarlo comunque?",
       restoreOlderBackupAccept: "Ripristina comunque",
       uploadOverBackupPrompt:
-        "Questo account ha già un backup cifrato sul server, ma questo dispositivo non ha mai sincronizzato. Caricando ora sostituirai quel backup del server con i dati di questo dispositivo. Sostituirlo?",
+        "Questo account ha già un backup cifrato sul server, ma questo dispositivo non ha ancora sincronizzato con la sua chiave di sincronizzazione attuale. Caricando ora sostituirai quel backup del server con i dati di questo dispositivo. Sostituirlo?",
       uploadOverBackupAccept: "Sostituisci backup del server",
       withdrawalTitle: "Diritto di recesso e rimborsi (UE/SEE)",
       withdrawalBody:
@@ -4559,6 +4571,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Impossibile preparare il sync cifrato in questo momento. Riprova.",
         syncFailed:
           "Impossibile caricare il backup cifrato in questo momento. Riprova.",
+        staleGeneration:
+          "Il backup sul server è più recente di questo caricamento. Controlla che data e ora di questo dispositivo siano corrette, poi riprova.",
         restoreFailed:
           "Impossibile ripristinare il backup cifrato in questo momento. Riprova.",
         deleteAccountFailed:

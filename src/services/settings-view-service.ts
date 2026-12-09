@@ -397,6 +397,7 @@ export type SettingsViewData = {
       recoveryKeyReplacedOnServer: string;
       rekeyServerUnsupported: string;
       remoteBackupChanged: string;
+      staleGeneration: string;
       invalidPayload: string;
       networkFailed: string;
       recoveryExportUnavailable: string;
@@ -1031,6 +1032,7 @@ export function buildSettingsViewData(
           settingsCopy.account.errors.recoveryKeyReplacedOnServer,
         rekeyServerUnsupported: settingsCopy.account.errors.rekeyServerUnsupported,
         remoteBackupChanged: settingsCopy.account.errors.remoteBackupChanged,
+        staleGeneration: settingsCopy.account.errors.staleGeneration,
         invalidPayload: settingsCopy.account.errors.invalidPayload,
         networkFailed: settingsCopy.account.errors.networkFailed,
         recoveryExportUnavailable:
