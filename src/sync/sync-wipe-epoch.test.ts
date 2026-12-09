@@ -4,6 +4,7 @@ import { wipeOnSecretsWrite } from "../test/wipe-on-secrets-write";
 import {
   advanceSyncWipeEpoch,
   readSyncWipeEpoch,
+  runSyncWipe,
   writeSyncSecretsUnlessWiped,
 } from "./sync-wipe-epoch";
 
@@ -53,5 +54,58 @@ describe("writeSyncSecretsUnlessWiped", () => {
     jest.spyOn(secretStore, "clearSyncSecrets").mockRejectedValue(new Error("keychain locked"));
 
     await expect(writeSyncSecretsUnlessWiped(secretStore, RECORD, readSyncWipeEpoch())).resolves.toBe(false);
+  });
+});
+
+describe("runSyncWipe", () => {
+  it("matches no epoch while it runs, nor the one read before it", async () => {
+    const before = readSyncWipeEpoch();
+    let during = 0;
+
+    await runSyncWipe(async () => {
+      during = readSyncWipeEpoch();
+      expect(readSyncWipeEpoch()).not.toBe(before);
+    });
+
+    expect(during === readSyncWipeEpoch()).toBe(false);
+    expect(during === during).toBe(false);
+    expect(readSyncWipeEpoch()).not.toBe(before);
+  });
+
+  it("ends the wipe when it throws", async () => {
+    await expect(
+      runSyncWipe(async () => {
+        throw new Error("reset failed");
+      }),
+    ).rejects.toThrow("reset failed");
+
+    const epoch = readSyncWipeEpoch();
+    expect(Number.isNaN(epoch)).toBe(false);
+  });
+
+  it("stays a wipe until the outer one of two nested wipes ends", async () => {
+    await runSyncWipe(async () => {
+      await runSyncWipe(async () => undefined);
+      expect(Number.isNaN(readSyncWipeEpoch())).toBe(true);
+    });
+
+    expect(Number.isNaN(readSyncWipeEpoch())).toBe(false);
+  });
+});
+
+describe("writeSyncSecretsUnlessWiped during a wipe", () => {
+  it("writes nothing with an epoch read after the wipe's secret clear", async () => {
+    const secretStore = createSyncSecretStoreMock(null);
+    const write = jest.spyOn(secretStore, "writeSyncSecrets");
+
+    await runSyncWipe(async () => {
+      await secretStore.clearSyncSecrets();
+      await expect(
+        writeSyncSecretsUnlessWiped(secretStore, RECORD, readSyncWipeEpoch()),
+      ).resolves.toBe(false);
+    });
+
+    expect(write).not.toHaveBeenCalled();
+    await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
   });
 });
