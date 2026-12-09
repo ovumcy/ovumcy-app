@@ -1471,7 +1471,7 @@ describe("BackupSyncScreen", () => {
 
   });
 
-  it("keeps the partner section after the setup steps when no invite is pending", async () => {
+  it("shows no accept card when no invite is pending", async () => {
     const storage = createSettingsStorageMock();
     await render(
       <BackupSyncScreen

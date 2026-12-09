@@ -330,6 +330,7 @@ export function BackupSyncFlowScreen({
   }
   const partnerSection = shouldShowPartnerSection ? (
     <SettingsPartnerAccessSection
+      key="partner-access"
       copy={partnerCopy}
       errorMessage={partnerErrorMessage}
       hasManagedSession={hasSyncSession && presentation.isManaged}
