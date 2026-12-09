@@ -178,11 +178,13 @@ export async function persistManagedBillingSnapshotCache(
     return;
   }
   try {
-    const record = await storage.readManagedBillingCacheRecord();
     const secrets = await secretStore.readSyncSecrets();
     if (secrets?.managedSessionTag !== sessionTag) {
       return;
     }
+    // Read right before the write, so the secret-store read never widens the
+    // window in which a concurrent offer dismissal or handoff mark is lost.
+    const record = await storage.readManagedBillingCacheRecord();
     await storage.writeManagedBillingCacheRecord({
       ...record,
       snapshot: {

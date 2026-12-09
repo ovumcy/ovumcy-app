@@ -13,6 +13,7 @@ import {
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { normalizeManagedBillingCacheRecord } from "../storage/local/storage-contract";
+import { dismissBillingOffer } from "./offers-service";
 import * as entitlementTokenService from "./entitlement-token-service";
 import {
   isManagedBillingCacheFresh,
@@ -1325,8 +1326,39 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
     );
 
     expect(live?.source).toBe("live");
-    expect(storage.readManagedBillingCacheRecord).toHaveBeenCalled();
+    expect(storage.readManagedBillingCacheRecord).not.toHaveBeenCalled();
     expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
+
+  it("keeps an offer dismissal that lands while the session tag is read", async () => {
+    mockManagedFetch({
+      billingFeatures: { ...FULL_FALSE_FEATURES, doctorPDF: true },
+      tokenResponse: null,
+    });
+    const secretStore = createSyncSecretStoreMock(MANAGED_SECRETS);
+    const { storage, read } = statefulCacheStorage();
+    const readSecrets = secretStore.readSyncSecrets.bind(secretStore);
+    const dismissed: string[] = [];
+    // An offer is dismissed during every secret read, the persist's tag check
+    // among them.
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+      const offerID = `promo-${dismissed.length + 1}`;
+      dismissed.push(offerID);
+      await dismissBillingOffer(storage, offerID);
+      return readSecrets();
+    });
+
+    const live = await loadManagedBillingSnapshotWithSource(
+      storage,
+      secretStore,
+      "managed",
+      undefined,
+      CACHE_NOW,
+    );
+
+    expect(live?.source).toBe("live");
+    expect(read().snapshot?.sessionTag).toBe("session-tag-1");
+    expect(read().dismissedOfferIDs).toEqual(dismissed);
   });
 
   it("caches nothing under a session that predates the session tag", async () => {

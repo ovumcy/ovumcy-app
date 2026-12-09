@@ -749,6 +749,29 @@ describe("a guest upgrade retried after its success reply was lost", () => {
     expect(await readPendingAccountChangeRecoveryPhrase(secretStore)).not.toBeNull();
   });
 
+  it("keeps the managed session tag when the key is replaced", async () => {
+    const secretStore = createSyncSecretStoreMock({
+      ...createSyncSecretsRecord("Pixel 7", NOW).record,
+      managedAuthSessionToken: "guest-session",
+      managedSessionTag: "guest-session-tag",
+    });
+
+    const result = await upgradeGuestPartnerAccount(
+      createLocalAppStorageMock(),
+      secretStore,
+      floorFrom("account-a", "managed"),
+      { password: CREDENTIALS.password },
+      () => alreadyUpgraded("account-b"),
+      NOW,
+      acceptKeyReplacement,
+    );
+
+    expect(!result.ok && result.accountKeyReset).toBe(true);
+    const after = await secretStore.readSyncSecrets();
+    expect(after?.managedAuthSessionToken).toBe("guest-session");
+    expect(after?.managedSessionTag).toBe("guest-session-tag");
+  });
+
   it("keeps a key bound to no account and binds it to the upgraded one", async () => {
     const secretStore = guestSecretStore();
     const before = await secretStore.readSyncSecrets();
