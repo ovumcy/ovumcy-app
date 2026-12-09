@@ -9,6 +9,10 @@ import {
   responseLeftRequestOrigin,
   type RedirectRefusingFetch,
 } from "./redirect-refusing-fetch";
+import {
+  MAX_RESPONSE_BYTES,
+  readBoundedResponseText,
+} from "./bounded-response-body";
 import { normalizeSyncEndpoint } from "./sync-endpoint-policy";
 
 export type ManagedCloudAPIErrorCode =
@@ -1458,7 +1462,7 @@ async function performFetch(
   try {
     // The race settles on the deadline even if a fetch ignores the signal.
     return await Promise.race([
-      fetchAndBuffer(fetchImpl, url, requestInit),
+      fetchAndBuffer(fetchImpl, url, requestInit, () => controller.abort()),
       timedOut,
     ]);
   } finally {
@@ -1472,13 +1476,19 @@ async function fetchAndBuffer(
   fetchImpl: FetchLike,
   url: string,
   requestInit: RequestInit,
+  abort: () => void,
 ): Promise<Response> {
   try {
     const response = await fetchImpl(url, requestInit);
     if (responseLeftRequestOrigin(url, response)) {
       return networkFailedResponse();
     }
-    const body = await response.text();
+    // An oversize body is refused as an unusable response, like a foreign
+    // origin.
+    const body = await readBoundedResponseText(response, MAX_RESPONSE_BYTES, abort);
+    if (body === null) {
+      return networkFailedResponse();
+    }
     // Copied pair by pair: the platform Response may not accept another
     // implementation's Headers object as its init.
     const headers = new Headers();

@@ -10,6 +10,10 @@ import type {
   WrappedSyncKeyMetadata,
 } from "./sync-contract";
 import {
+  MAX_RESPONSE_BYTES,
+  readBoundedResponseText,
+} from "./bounded-response-body";
+import {
   redirectRefusingFetch,
   responseLeftRequestOrigin,
   type RedirectRefusingFetch,
@@ -920,7 +924,7 @@ async function performFetch(
   try {
     // The race settles on the deadline even if a fetch ignores the signal.
     return await Promise.race([
-      fetchAndBuffer(fetchImpl, url, requestInit),
+      fetchAndBuffer(fetchImpl, url, requestInit, () => controller.abort()),
       timedOut,
     ]);
   } finally {
@@ -928,19 +932,13 @@ async function performFetch(
   }
 }
 
-// Upper bound on a response body. The server's blob cap (max_blob_bytes, 16
-// MiB by default) is only known from the capabilities response this client
-// also reads, so a fixed bound applies: four times that default leaves room
-// for base64 expansion and several blobs in one listing. Only a declared
-// length is refused before the read; a body without one is buffered first.
-const MAX_RESPONSE_BYTES = 64 << 20;
-
 // The body is read inside the deadline too: a server that sends headers and
 // then stalls must not hold the caller past the timeout.
 async function fetchAndBuffer(
   fetchImpl: FetchLike,
   url: string,
   requestInit: RequestInit,
+  abort: () => void,
 ): Promise<Response> {
   try {
     const response = await fetchImpl(url, requestInit);
@@ -949,11 +947,8 @@ async function fetchAndBuffer(
     }
     // An oversize body is refused as an unusable response, like a foreign
     // origin.
-    if (Number(response.headers.get("content-length")) > MAX_RESPONSE_BYTES) {
-      return networkFailedResponse();
-    }
-    const body = await response.text();
-    if (body.length > MAX_RESPONSE_BYTES) {
+    const body = await readBoundedResponseText(response, MAX_RESPONSE_BYTES, abort);
+    if (body === null) {
       return networkFailedResponse();
     }
     // Copied pair by pair: the platform Response may not accept another
