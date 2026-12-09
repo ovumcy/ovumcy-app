@@ -26,6 +26,7 @@ jest.mock("expo-router", () => {
     children?: React.ReactNode;
     screenOptions?: {
       tabBarStyle?: { height?: number; flexShrink?: number };
+      tabBarItemStyle?: { paddingHorizontal?: number };
       tabBarLabel?: (props: {
         children: string;
         color: string;
@@ -42,6 +43,9 @@ jest.mock("expo-router", () => {
         // behaviour is assertable without a real navigator.
         accessibilityValue: { now: screenOptions?.tabBarStyle?.height ?? 0 },
         accessibilityHint: String(screenOptions?.tabBarStyle?.flexShrink),
+        accessibilityLabel: String(
+          screenOptions?.tabBarItemStyle?.paddingHorizontal,
+        ),
       },
       screenOptions?.tabBarLabel?.({
         children: "Sample label",
@@ -136,6 +140,60 @@ describe("ProtectedTabsLayout", () => {
     const label = await screen.findByText("Sample label");
 
     expect(label).toHaveStyle({ flexShrink: 0, lineHeight: 13 });
+  });
+
+  it.each([
+    [320, 10, 0],
+    [375, 11, 4],
+  ])(
+    "fits the tab labels on a %ipx web viewport without ellipsis",
+    async (width, fontSize, itemPadding) => {
+      const originalOS = Platform.OS;
+      Object.defineProperty(Platform, "OS", { value: "web", writable: true });
+      jest.spyOn(Dimensions, "get").mockReturnValue({
+        fontScale: 1,
+        height: 700,
+        scale: 1,
+        width,
+      });
+
+      try {
+        await render(<ProtectedTabsLayout storage={createStorageMock(true)} />);
+
+        const label = await screen.findByText("Sample label");
+        const tabs = screen.getByTestId("protected-tabs");
+
+        expect(label).toHaveStyle({ fontSize });
+        expect(tabs.props.accessibilityLabel).toBe(String(itemPadding));
+      } finally {
+        Object.defineProperty(Platform, "OS", {
+          value: originalOS,
+          writable: true,
+        });
+      }
+    },
+  );
+
+  it("keeps the native tab label at 11px on a narrow phone, where it shrinks to fit itself", async () => {
+    const originalOS = Platform.OS;
+    Object.defineProperty(Platform, "OS", { value: "android", writable: true });
+    jest.spyOn(Dimensions, "get").mockReturnValue({
+      fontScale: 1,
+      height: 700,
+      scale: 2,
+      width: 320,
+    });
+
+    try {
+      await render(<ProtectedTabsLayout storage={createStorageMock(true)} />);
+
+      expect(await screen.findByText("Sample label")).toHaveStyle({ fontSize: 11 });
+    } finally {
+      Object.defineProperty(Platform, "OS", {
+        value: originalOS,
+        writable: true,
+      });
+    }
   });
 
   it("labels each tab with its title for screen readers (no leading separator)", async () => {
