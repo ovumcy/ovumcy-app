@@ -269,6 +269,33 @@ describe("callWithManagedSession", () => {
       expect(refreshSession).not.toHaveBeenCalled();
     });
 
+    it("fails as the original 401, never session_expired, when another account signs in during the refresh exchange", async () => {
+      const secretStore = await storeWith();
+      const { managedClientFactory } = refreshAnswering({
+        ok: true,
+        sessionToken: "access-2",
+      });
+      const factory = () => {
+        const client = managedClientFactory();
+        const refresh = client.refreshSession.bind(client);
+        client.refreshSession = async (refreshToken) => {
+          endManagedSessionRefresh();
+          await secretStore.writeSyncSecrets(ACCOUNT_B);
+          return refresh(refreshToken);
+        };
+        return client;
+      };
+      const call = jest.fn(async (): Promise<CallResult> => UNAUTHORIZED);
+
+      await expect(
+        callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory: factory }),
+      ).resolves.toEqual(UNAUTHORIZED);
+      expect(call.mock.calls).toEqual([["access-1"]]);
+      expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+        ACCOUNT_B.managedAuthSessionToken,
+      );
+    });
+
     it("still retries with the renewed token when the session never ended", async () => {
       const secretStore = await storeWith();
       const { managedClientFactory } = refreshAnswering({

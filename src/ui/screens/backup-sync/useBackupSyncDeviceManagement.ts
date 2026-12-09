@@ -231,7 +231,7 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
       // out, the device section is hidden, so the notice goes to the account
       // banner that stays on screen.
       setDeviceListItems(null);
-      // Like every other sign-out: a buffered invite must not be redeemed
+      // As on a sign-out: a buffered invite must not be redeemed
       // under the next account on this device.
       clearManagedPartnerInviteToken();
       setPendingPartnerInviteToken("");
