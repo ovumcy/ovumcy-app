@@ -254,7 +254,7 @@ export function useBackupSyncScreenController(
       isPreparing: recovery.isPreparingSync,
       isRotatingRecoveryPhrase: recovery.isRotatingRecoveryPhrase,
       onBack: () => {
-        router.replace("/(tabs)/settings");
+        router.dismissTo("/(tabs)/settings");
       },
       onAuthLoginChange: (value) => {
         resetFeedbackMessages();

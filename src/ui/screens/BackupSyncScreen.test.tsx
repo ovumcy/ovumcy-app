@@ -31,9 +31,11 @@ import { BackupSyncScreen } from "./BackupSyncScreen";
 const mockUseEffect = React.useEffect;
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
+const mockDismissTo = jest.fn();
 const mockDispatch = jest.fn();
 const mockRouter = {
   back: mockBack,
+  dismissTo: mockDismissTo,
   replace: mockReplace,
 };
 let mockSearchParams: { invite_token?: string | string[]; "#"?: string } = {};
@@ -111,6 +113,7 @@ describe("BackupSyncScreen", () => {
     preventRemoveCallback = null;
     mockDispatch.mockReset();
     mockBack.mockReset();
+    mockDismissTo.mockReset();
     mockOpenConfirmation.mockReset();
     mockOpenLeaveConfirmation.mockReset();
     mockRequestSensitiveActionChallenge.mockReset();
@@ -1879,7 +1882,10 @@ describe("BackupSyncScreen", () => {
 
     await fireEvent.press(screen.getByTestId("backup-sync-back-button"));
 
-    expect(mockReplace).toHaveBeenCalledWith("/(tabs)/settings");
+    // APP-106: back returns to the hub already in history, whose focus reload
+    // refreshes the sync card; replace stacked a fresh hub over a stale one.
+    expect(mockDismissTo).toHaveBeenCalledWith("/(tabs)/settings");
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it("requires confirmation before recreating local sync keys", async () => {
