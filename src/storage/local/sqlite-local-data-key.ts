@@ -72,8 +72,9 @@ async function canaryAuthenticatesKey(
   // key; only when at least one fails and none authenticates is it a mismatch,
   // so a damaged or swapped row never wipes the rest. With no well-formed
   // envelope at all (fresh install, or every sampled row unparseable) the key
-  // is kept. Rows that fail while others authenticate are left to the hydrate
-  // pass, which deletes each one that does not open.
+  // is kept. Rows that fail while others authenticate are left to the reads:
+  // hydrate deletes such a singleton, day-log or symptom row, and the
+  // pregnancy-mode tables skip it at read.
   let sawMismatch = false;
   for (const probe of CANARY_PROBES) {
     const first = await database.getFirstAsync<CanaryRow>(

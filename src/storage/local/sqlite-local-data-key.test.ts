@@ -43,6 +43,7 @@ type EncryptedRowSeed = {
 function createKeyResolutionFakeDatabase(seed?: {
   encryptedRows?: EncryptedRowSeed[];
   failReadsWith?: Error;
+  failSampleReadsWith?: Error;
   failDeleteOf?: string;
   failRollback?: boolean;
 }) {
@@ -76,8 +77,8 @@ function createKeyResolutionFakeDatabase(seed?: {
     // The widened canary sample: `ORDER BY rowid [DESC] LIMIT n [OFFSET m]`
     // over the seeded rows of one table, in insertion order.
     async getAllAsync<T>(source: string): Promise<T[]> {
-      if (seed?.failReadsWith) {
-        throw seed.failReadsWith;
+      if (seed?.failReadsWith ?? seed?.failSampleReadsWith) {
+        throw seed.failReadsWith ?? seed.failSampleReadsWith;
       }
       queries.push(source);
       const tableName = /FROM (\w+)/.exec(source)?.[1] ?? "";
@@ -473,6 +474,42 @@ describe("sqlite-local-data-key", () => {
 
       await expect(resolveLocalDataKey(fake.database, keyStore)).resolves.toBe(rightKey);
       expect(fake.deletedTables).toEqual([]);
+    });
+
+    it("propagates a read error from the widened sample without wiping or replacing the key", async () => {
+      const keyStore = createFakeLocalDataKeyStore(wrongKey);
+      const fake = createKeyResolutionFakeDatabase({
+        encryptedRows: [
+          row("day_logs", "day_log", "d0", rightKey),
+          row("day_logs", "day_log", "d1", rightKey),
+        ],
+        failSampleReadsWith: new Error("database is locked"),
+      });
+
+      await expect(resolveLocalDataKey(fake.database, keyStore)).rejects.toThrow(
+        /database is locked/,
+      );
+      expect(fake.deletedTables).toEqual([]);
+      expect(keyStore.writeLocalDataKey).not.toHaveBeenCalled();
+    });
+
+    it("counts a table as a mismatch when every sampled row fails, even if an unsampled middle row opens", async () => {
+      const keyStore = createFakeLocalDataKeyStore(rightKey);
+      const fake = createKeyResolutionFakeDatabase({
+        encryptedRows: [
+          ...Array.from({ length: 5 }, (_unused, index) =>
+            swapped("day_logs", "day_log", `head${index}`),
+          ),
+          row("day_logs", "day_log", "middle", rightKey),
+          ...Array.from({ length: 4 }, (_unused, index) =>
+            swapped("day_logs", "day_log", `tail${index}`),
+          ),
+        ],
+      });
+
+      await resolveLocalDataKey(fake.database, keyStore);
+
+      expect(fake.deletedTables).toHaveLength(ALL_LOCAL_APP_TABLES.length);
     });
 
     it("reads one row per table on a healthy boot and a bounded sample on a damaged one", async () => {
