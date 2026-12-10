@@ -504,6 +504,8 @@ export function useSyncAccountSecurityController({
     }
     // Both servers revoke every session of the account on disable, this
     // device's included, so the local session goes with them.
+    let standingTwoFactor: boolean | null = false;
+    let standingPreferences: SyncPreferencesRecord | null = null;
     try {
       const signedOut = await clearLocalSyncSessionSince(
         storage,
@@ -515,6 +517,8 @@ export function useSyncAccountSecurityController({
         // As on a sign-out: a buffered invite must not be redeemed under the
         // next account on this device.
         clearManagedPartnerInviteToken();
+      } else {
+        standingPreferences = signedOut.preferences;
       }
       setPreferences(signedOut.preferences);
     } catch {
@@ -523,13 +527,22 @@ export function useSyncAccountSecurityController({
       // clear left.
       clearManagedPartnerInviteToken();
     }
+    if (standingPreferences) {
+      // A session established since stands, possibly of another account:
+      // its own two-factor status is shown, not the disabled one's.
+      const status = await describeSyncAccountTwoFactor(
+        syncSecretStore,
+        standingPreferences,
+      ).catch(() => null);
+      standingTwoFactor = status ? status.twoFactorEnabled : null;
+    }
     setTotpStage("completed");
     setTotpStatus("success");
     setTotpDisablePassword("");
     setTotpDisableCode("");
     setRegenerateCodeDemanded(false);
     setChangeCodeDemanded(false);
-    setTwoFactorEnabled(false);
+    setTwoFactorEnabled(standingTwoFactor);
   }
 
   function handleCancelTOTPEnrollment() {

@@ -2079,13 +2079,15 @@ describe("clearUnauthorizedBackupSyncSession", () => {
     const fetchSpy = jest.fn();
     global.fetch = fetchSpy as unknown as typeof fetch;
 
-    const nextState = await clearUnauthorizedBackupSyncSession(
+    const { outcome, state: nextState } = await clearUnauthorizedBackupSyncSession(
       storage,
       secretStore,
       initialState,
       readBackupSyncSessionEpoch(),
+      new Date(2026, 3, 5),
     );
 
+    expect(outcome).toBe("signed_out");
     expect(nextState.hasSyncSession).toBe(false);
     expect(nextState.managedPremiumAccess).toEqual(
       createEmptySettingsManagedPremiumAccess(),
@@ -2116,8 +2118,9 @@ describe("clearUnauthorizedBackupSyncSession", () => {
         secretStore,
         initialState,
         readBackupSyncSessionEpoch(),
+        new Date(2026, 3, 5),
       ),
-    ).resolves.toBe(initialState);
+    ).resolves.toEqual({ outcome: "kept", state: initialState });
   });
 
   it("leaves a session established after the unauthorized call signed in", async () => {
@@ -2139,14 +2142,17 @@ describe("clearUnauthorizedBackupSyncSession", () => {
       readSyncWipeEpoch(),
     );
 
-    await expect(
-      clearUnauthorizedBackupSyncSession(
-        storage,
-        secretStore,
-        initialState,
-        sessionEpoch,
-      ),
-    ).resolves.toBe(initialState);
+    const cleared = await clearUnauthorizedBackupSyncSession(
+      storage,
+      secretStore,
+      initialState,
+      sessionEpoch,
+      new Date(2026, 3, 5),
+    );
+    // The screen shows the standing session, not the refused one's state.
+    expect(cleared.outcome).toBe("superseded");
+    expect(cleared.state).not.toBe(initialState);
+    expect(cleared.state.hasSyncSession).toBe(true);
     expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
       "access-new",
     );

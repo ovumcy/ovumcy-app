@@ -47,6 +47,7 @@ import { handOffCloudPurchases } from "./cloud-purchase-handoff-service";
 import { loadLocalExportState } from "./export-service";
 import { acceptManagedPartnerInviteAsGuest } from "./managed-partner-access-service";
 import { loadManagedBillingSnapshot } from "./managed-premium-features-service";
+import { loadSettingsScreenState } from "./settings-state-service";
 import {
   createEmptySettingsManagedPremiumAccess,
   createLoadedSettingsState,
@@ -850,12 +851,20 @@ export function readBackupSyncSessionEpoch(): number {
   return readManagedEstablishCount();
 }
 
+export type UnauthorizedBackupSyncClear =
+  | { outcome: "signed_out"; state: LoadedSettingsState }
+  // A session established since the call stands; `state` is loaded for it.
+  | { outcome: "superseded"; state: LoadedSettingsState }
+  // The sign-out could not finish; `state` is the caller's, unchanged.
+  | { outcome: "kept"; state: LoadedSettingsState };
+
 export async function clearUnauthorizedBackupSyncSession(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
   sinceEstablish: number,
-): Promise<LoadedSettingsState> {
+  now: Date,
+): Promise<UnauthorizedBackupSyncClear> {
   let nextPreferences: SyncPreferencesRecord;
   try {
     const result = await clearLocalSyncSessionSince(
@@ -865,17 +874,22 @@ export async function clearUnauthorizedBackupSyncSession(
       sinceEstablish,
     );
     if (!result.cleared) {
-      // A session established since stands; the next load shows it.
-      return currentState;
+      return {
+        outcome: "superseded",
+        state: await loadSettingsScreenState(storage, secretStore, now),
+      };
     }
     nextPreferences = result.preferences;
   } catch {
     // A sign-out that cannot finish keeps the session; the caller still
     // reports the unauthorized answer, and the next load retries.
-    return currentState;
+    return { outcome: "kept", state: currentState };
   }
 
-  return buildSignedOutBackupSyncState(currentState, nextPreferences);
+  return {
+    outcome: "signed_out",
+    state: buildSignedOutBackupSyncState(currentState, nextPreferences),
+  };
 }
 
 export function buildSignedOutBackupSyncState(

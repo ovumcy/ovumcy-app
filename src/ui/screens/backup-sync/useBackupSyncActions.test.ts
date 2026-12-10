@@ -165,7 +165,10 @@ describe("useBackupSyncActions", () => {
         ok: false,
         errorCode: "unauthorized",
       });
-      mockClearUnauthorizedBackupSyncSession.mockResolvedValue(clearedState);
+      mockClearUnauthorizedBackupSyncSession.mockResolvedValue({
+        outcome: "signed_out",
+        state: clearedState,
+      });
       const { result } = await renderHook(() => useBackupSyncActions(core));
 
       await act(async () => {
@@ -177,6 +180,7 @@ describe("useBackupSyncActions", () => {
         core.syncSecretStore,
         core.state,
         7,
+        expect.any(Date),
       );
       expect(readManagedPartnerInviteToken()).toBe("");
       expect(core.setPendingPartnerInviteToken).toHaveBeenCalledWith("");
@@ -219,7 +223,7 @@ describe("useBackupSyncActions", () => {
         errorCode: "unauthorized",
       });
       mockClearUnauthorizedBackupSyncSession.mockImplementation(
-        async (_storage, _secrets, current) => current,
+        async (_storage, _secrets, current) => ({ outcome: "kept", state: current }),
       );
       const { result } = await renderHook(() => useBackupSyncActions(core));
 
@@ -231,6 +235,46 @@ describe("useBackupSyncActions", () => {
       expect(core.setState).not.toHaveBeenCalled();
       expect(core.reloadPartnerAccess).not.toHaveBeenCalled();
     });
+
+    it.each(["upload", "restore"] as const)(
+      "shows the standing newer session and no error after an unauthorized %s",
+      async (action) => {
+        const standingState = createLoadedSettingsStateFixture({
+          hasSyncSession: true,
+        });
+        const core = createBackupSyncSessionCoreMock({
+          pendingPartnerInviteToken: "pending-token",
+        });
+        const refusal = { ok: false as const, errorCode: "unauthorized" as const };
+        mockUploadBackupSyncSnapshot.mockResolvedValue(refusal);
+        mockRestoreBackupSyncSnapshot.mockResolvedValue(refusal);
+        mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
+        mockOpenConfirmation.mockResolvedValue(true);
+        mockClearUnauthorizedBackupSyncSession.mockResolvedValue({
+          outcome: "superseded",
+          state: standingState,
+        });
+        const { result } = await renderHook(() => useBackupSyncActions(core));
+
+        await act(async () => {
+          if (action === "upload") {
+            await result.current.handleSyncNow();
+          } else {
+            await result.current.handleRestoreSync();
+          }
+        });
+
+        expect(core.setState).toHaveBeenCalledWith(standingState);
+        expect(core.reloadPartnerAccess).toHaveBeenCalledWith(standingState);
+        expect(core.setErrorState).toHaveBeenCalledWith(null);
+        expect(core.setErrorState).not.toHaveBeenCalledWith(
+          expect.objectContaining({ code: "unauthorized" }),
+        );
+        expect(core.setPendingPartnerInviteToken).not.toHaveBeenCalled();
+        expect(result.current.isSyncingNow).toBe(false);
+        expect(result.current.isRestoringSync).toBe(false);
+      },
+    );
 
     it("keeps the server's wait with a busy upload error", async () => {
       const core = createBackupSyncSessionCoreMock();
@@ -401,7 +445,10 @@ describe("useBackupSyncActions", () => {
         ok: false,
         errorCode: "unauthorized",
       });
-      mockClearUnauthorizedBackupSyncSession.mockResolvedValue(clearedState);
+      mockClearUnauthorizedBackupSyncSession.mockResolvedValue({
+        outcome: "signed_out",
+        state: clearedState,
+      });
       const { result } = await renderHook(() => useBackupSyncActions(core));
 
       await act(async () => {
@@ -413,6 +460,7 @@ describe("useBackupSyncActions", () => {
         core.syncSecretStore,
         core.state,
         7,
+        expect.any(Date),
       );
       expect(readManagedPartnerInviteToken()).toBe("");
       expect(core.setPendingPartnerInviteToken).toHaveBeenCalledWith("");
@@ -434,7 +482,7 @@ describe("useBackupSyncActions", () => {
         errorCode: "unauthorized",
       });
       mockClearUnauthorizedBackupSyncSession.mockImplementation(
-        async (_storage, _secrets, current) => current,
+        async (_storage, _secrets, current) => ({ outcome: "kept", state: current }),
       );
       const { result } = await renderHook(() => useBackupSyncActions(core));
 
