@@ -316,6 +316,9 @@ export function useSyncAccountSecurityController({
       setForgotStage("completed");
       setForgotStatus("success");
       setForgotSignedOut(result.signedOut);
+      if (result.signedOut) {
+        clearManagedPartnerInviteToken();
+      }
       setForgotResetToken("");
       setForgotResetTokenExpiresAt("");
       setForgotNewPassword("");
@@ -363,6 +366,9 @@ export function useSyncAccountSecurityController({
       setRevealedRecoveryCodeFromTOTP(false);
       setRevealedRecoveryCodeFromPasswordChange(false);
       setRegenerateSignedOut(result.signedOut);
+      if (result.signedOut) {
+        clearManagedPartnerInviteToken();
+      }
       setRegenerateStatus("success");
       setRegeneratePassword("");
       setRegenerateCode("");
@@ -513,7 +519,9 @@ export function useSyncAccountSecurityController({
       setPreferences(signedOut.preferences);
     } catch {
       // Two-factor is already off on the server; the stale session fails its
-      // next call and is cleared there.
+      // next call and is cleared there. The invite goes now, whatever the
+      // clear left.
+      clearManagedPartnerInviteToken();
     }
     setTotpStage("completed");
     setTotpStatus("success");

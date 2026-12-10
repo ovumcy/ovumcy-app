@@ -82,9 +82,10 @@ export function clearPendingManagedRecoveryRotation(): void {
 }
 
 export function peekUnacknowledgedManagedRecoveryPhrase(): string | null {
-  return unacknowledgedPhrase?.establishCount === readManagedEstablishCount()
-    ? unacknowledgedPhrase.phrase
-    : null;
+  if (unacknowledgedPhrase?.establishCount !== readManagedEstablishCount()) {
+    unacknowledgedPhrase = null;
+  }
+  return unacknowledgedPhrase?.phrase ?? null;
 }
 
 export function acknowledgeManagedRecoveryPhrase(): void {
@@ -126,6 +127,7 @@ export async function rotateManagedRecoveryPhrase(
 > {
   const wipeEpoch = readSyncWipeEpoch();
   const sessionEpoch = readManagedSessionEpoch();
+  const establishCount = readManagedEstablishCount();
   const session = await ensureFreshManagedSession(secretStore, now, managedClientFactory);
   if (!session.ok) {
     return {
@@ -238,7 +240,7 @@ export async function rotateManagedRecoveryPhrase(
   pendingRotation = null;
   unacknowledgedPhrase = {
     phrase: pending.recoveryPhrase,
-    establishCount: readManagedEstablishCount(),
+    establishCount,
   };
   return { ok: true, recoveryPhrase: pending.recoveryPhrase };
 }
