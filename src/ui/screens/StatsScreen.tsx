@@ -86,7 +86,7 @@ export function StatsScreen({
           <ActivityIndicator
             accessibilityLabel={shellCopy.loading.statsTitle}
             accessibilityRole="progressbar"
-            color={colors.accent}
+            color={colors.accentText}
             size="large"
           />
         </View>

@@ -199,7 +199,7 @@ export function PregnancyEndFlowScreen({
         title={copy.title}
       >
         <View style={styles.loadingBlock}>
-          <ActivityIndicator color={colors.accent} size="large" />
+          <ActivityIndicator color={colors.accentText} size="large" />
         </View>
       </ScreenScaffold>
     );

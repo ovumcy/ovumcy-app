@@ -115,7 +115,7 @@ export function PregnancyUnlockScreen({
     >
       {offer === null ? (
         <View style={styles.loading} testID="pregnancy-unlock-loading">
-          <ActivityIndicator color={colors.accent} size="large" />
+          <ActivityIndicator color={colors.accentText} size="large" />
         </View>
       ) : null}
 

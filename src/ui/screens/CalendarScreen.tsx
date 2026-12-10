@@ -280,7 +280,7 @@ export function CalendarScreen({
           <ActivityIndicator
             accessibilityLabel={shellCopy.loading.calendarTitle}
             accessibilityRole="progressbar"
-            color={colors.accent}
+            color={colors.accentText}
             size="large"
           />
         </View>

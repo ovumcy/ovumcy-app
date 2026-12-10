@@ -222,7 +222,7 @@ export function KickCounterScreen({
         title={copy.counter.title}
       >
         <View style={{ alignItems: "center", paddingVertical: 24 }}>
-          <ActivityIndicator color={colors.accent} size="large" />
+          <ActivityIndicator color={colors.accentText} size="large" />
         </View>
       </ScreenScaffold>
     );

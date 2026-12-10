@@ -204,7 +204,7 @@ export function DashboardScreen({
           <ActivityIndicator
             accessibilityLabel={shellCopy.loading.dashboardTitle}
             accessibilityRole="progressbar"
-            color={colors.accent}
+            color={colors.accentText}
             size="large"
           />
         </View>
