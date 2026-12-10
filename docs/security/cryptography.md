@@ -113,6 +113,22 @@ Server-side secret storage and replay protection are described in [two-factor.md
 
 Security-relevant randomness comes from `getRandomBytes` of `expo-crypto`, the platform CSPRNG, imported in `src/security/payload-crypto.ts` and `src/security/sync-crypto.ts`. It supplies every AEAD nonce, the local-data key, the sync master key, device secret and device id, and the recovery-phrase entropy. Non-secret record ids (pregnancy, postpartum, screening, contraction sessions) use `crypto.randomUUID()`, with a time-and-counter fallback where it is unavailable; they are identifiers, not key material. `Math.random` does not appear anywhere under `src/`.
 
+## Post-Quantum Posture
+
+The threat that matters today is *record now, decrypt later*: traffic captured now and broken once a cryptographically relevant quantum computer exists. It affects public-key key exchange and long-lived signatures. Server authentication is safe from it, because forging a certificate later does not unlock a session recorded earlier. Symmetric primitives are not broken by Shor's algorithm; Grover's search at most halves their key strength.
+
+| Operation | Post-quantum status | Detail |
+| --- | --- | --- |
+| Entitlement token signature (item 5) | Hybrid | ML-DSA-65 + Ed25519 composite (RFC 10073 `id-MLDSA65-Ed25519-SHA512`); both halves must verify, so a forgery needs both broken. |
+| TLS key exchange, Android | Hybrid when the server agrees | Bundled Conscrypt (`plugins/withAndroidConscryptProvider.js`) is the first JCA provider and offers X25519MLKEM768 on every supported Android version. Connections opened before `Application.onCreate`, and WebView (Chromium's own stack), are outside it. |
+| TLS key exchange, iOS 26 and later | Hybrid when the server agrees | The system TLS stack (URLSession) offers X25519MLKEM768 by default. |
+| TLS key exchange, iOS before 26 | Classical | X25519/ECDHE only; the platform offers no hybrid group and the app adds no TLS stack of its own. Accepted until those releases age out. |
+| TLS key exchange, web builds | Browser's choice | Browser TLS, outside the app. |
+| TLS server authentication and pins | Classical | WebPKI certificates (RSA/ECDSA) chaining to the pinned ISRG roots. Not exposed to record-now-decrypt-later; it moves when the WebPKI does. |
+| Local-data, sync, partner-share envelopes; recovery wrap (items 1–4) | Symmetric only | XChaCha20-Poly1305 with 256-bit keys, HKDF-SHA256, SHA-256. No public-key exchange: the partner invite secret travels in the link fragment, never through the server. The recovery phrase carries 128 bits of entropy, the narrowest margin under a Grover-style search. |
+
+The hybrid TLS groups are offered, not required: a server or middlebox without them negotiates a classical group, and the connection still succeeds. Whether a release actually negotiates X25519MLKEM768 against the managed host is a pre-release check (the `OvumcyPqProbe` line in [sync-trust-model.md](../sync-trust-model.md#pre-release-checklist)).
+
 ## Related Non-Cryptographic Secret Handling
 
 - Managed session and refresh tokens live inside `SyncSecretsRecord` (item 2).
