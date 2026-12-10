@@ -211,6 +211,12 @@ existing data: the legacy `onboarding_profile` table is folded into
 updated on every hydrate, and rows without an encrypted payload are deleted rather
 than adopted (see Hydration).
 
+No release predates schema version 16. The older reconcile steps, and the v1
+`onboarding_profile` fold (whose payload-less row the hydrate sweep then
+deletes), only ever ran on development databases: they stay idempotent but are
+not a supported upgrade path, and the unit tests run every step against a fake
+database, not real SQLite.
+
 ### Hydration
 
 `createSQLiteAppStorage` lazily hydrates the database on first use, in this
@@ -223,7 +229,13 @@ only ever written by pre-release builds, and a writer with database-file access
 could otherwise clear a payload and inject a record); seed the singleton rows. One retry is made
 when the native open fails with an invalid-handle error. All operations run
 through a queue, and `clearAllLocalData` raises a reset barrier so that no read
-or write interleaves with the wipe.
+or write interleaves with the wipe. Clear data wipes the tables, then drops the
+local-data key and clears the legacy source, attempting each step even when an
+earlier one failed and reporting the first failure: with the key gone, rows the
+wipe could not reach (a database that no longer opens included) read as
+encrypted data without a key, which the next hydrate resets. A day-log or
+symptom row that stops authenticating after hydrate is skipped by every read,
+so one damaged row never fails a whole list.
 
 The legacy import carries only the bootstrap state and the profile, then clears
 every legacy key, day logs and symptoms included. Nothing is lost by that: native

@@ -425,13 +425,36 @@ export function createSQLiteAppStorage(
     await waitForResetBarrier();
     const releaseBarrier = beginResetBarrier();
     try {
-      const database = await getOrCreateHydratedDatabase();
       localDataKeyPromise = null;
-      await wipeLocalAppTables(database, () => {
-        danglingTransactionDatabase = database;
-      });
-      await legacyStorageSource.clear();
-      await localDataKeyStore.clearLocalDataKey();
+      // Every step is attempted even when an earlier one threw. Dropping the
+      // key crypto-erases whatever the wipe could not reach — a database that
+      // no longer opens included — because the next hydrate finds encrypted
+      // rows with no key and resets them; a legacy-clear failure must not
+      // keep the old key alive.
+      const failures: unknown[] = [];
+      let database: LocalAppDatabase | null = null;
+      try {
+        const hydrated = await getOrCreateHydratedDatabase();
+        database = hydrated;
+        await wipeLocalAppTables(hydrated, () => {
+          danglingTransactionDatabase = hydrated;
+        });
+      } catch (error) {
+        failures.push(error);
+      }
+      for (const step of [
+        () => localDataKeyStore.clearLocalDataKey(),
+        () => legacyStorageSource.clear(),
+      ]) {
+        try {
+          await step();
+        } catch (error) {
+          failures.push(error);
+        }
+      }
+      if (failures.length > 0 || database === null) {
+        throw failures[0];
+      }
       await ensureSeedRows(database, await getLocalDataKey(database));
     } catch (error) {
       hydratedDatabasePromise = null;
@@ -2303,16 +2326,21 @@ function mapSyncPreferencesRow(
   return record ? mapNormalizedSyncPreferencesRecord(record) : null;
 }
 
-// A list row without a payload is unauthenticated and is skipped.
+// A list row without a payload, or one that no longer authenticates, is
+// skipped: hydrate deletes such rows, and one row damaged after it must not
+// fail every read of the list.
 function mapDayLogRow(
   row: Pick<DayLogRow, "day" | "encrypted_payload">,
   localDataKey: string,
 ): DayLogRecord | null {
-  if (!row.encrypted_payload) {
+  const payload = row.encrypted_payload;
+  if (!payload) {
     return null;
   }
 
-  return decryptDayLogPayload(localDataKey, row.day, row.encrypted_payload);
+  return tryDecrypt(() =>
+    decryptDayLogPayload(localDataKey, row.day, payload),
+  );
 }
 
 function decryptDayLogPayload(
@@ -2333,11 +2361,14 @@ function mapSymptomRow(
   row: Pick<SymptomRow, "id" | "encrypted_payload">,
   localDataKey: string,
 ): SymptomRecord | null {
-  if (!row.encrypted_payload) {
+  const payload = row.encrypted_payload;
+  if (!payload) {
     return null;
   }
 
-  return decryptSymptomPayload(localDataKey, row.id, row.encrypted_payload);
+  return tryDecrypt(() =>
+    decryptSymptomPayload(localDataKey, row.id, payload),
+  );
 }
 
 function decryptSymptomPayload(
