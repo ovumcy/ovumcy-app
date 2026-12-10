@@ -4740,6 +4740,45 @@ describe("sqlite-app-storage", () => {
         expect.objectContaining({ postpartum: true }),
       );
     });
+
+    it("does not rewrite a mark that already names the removed kind", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      for (const day of ["2026-04-01", "2026-04-02"]) {
+        await storage.writeDayLogRecord({ ...createEmptyDayLogRecord(day), notes: "lost" });
+      }
+      inspected.state.dayLogRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+      await storage.listDayLogRecordsInRange("2026-04-01", "2026-04-30");
+      const writes = jest.spyOn(inspected.database, "runAsync");
+      inspected.state.dayLogRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+
+      await expect(
+        storage.listDayLogRecordsInRange("2026-04-01", "2026-04-30"),
+      ).resolves.toEqual([]);
+
+      expect(inspected.state.dayLogRows).toEqual([]);
+      expect(
+        writes.mock.calls.filter(([source]) =>
+          source.includes("INSERT INTO unreadable_entries_notice"),
+        ),
+      ).toEqual([]);
+      await expect(storage.readUnreadableEntriesNotice()).resolves.toEqual({
+        entries: true,
+        pregnancy: false,
+        postpartum: false,
+      });
+    });
+
+    it("reads a mark that stops opening as no notice", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writePregnancyRecord(buildPregnancyRecord());
+      inspected.state.pregnancyRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+      await storage.readActivePregnancy();
+      inspected.state.unreadableEntriesNoticeRow = {
+        encrypted_payload: TRUNCATED_ENVELOPE,
+      };
+
+      await expect(storage.readUnreadableEntriesNotice()).resolves.toBeNull();
+    });
   });
 
   it("round-trips postpartum records and stores outcome fields only in the encrypted payload", async () => {
@@ -5726,6 +5765,57 @@ describe("sqlite-app-storage", () => {
       await storage.listKickSessions();
 
       expect(statements[afterFailure]).toBe("ROLLBACK;");
+    });
+
+    it("rolls back a read-time removal left open by a failed ROLLBACK before the next operation", async () => {
+      const inspected = createInspectableFakeDatabase();
+      let failRollback = true;
+      const { tracked, statements } = trackStatements(
+        {
+          ...inspected.database,
+          execAsync: (source) => {
+            if (source === "ROLLBACK;" && failRollback) {
+              failRollback = false;
+              return Promise.reject(new Error("simulated rollback failure"));
+            }
+            return inspected.database.execAsync(source);
+          },
+        },
+        (source) => source.startsWith("DELETE FROM pregnancy_records WHERE id"),
+      );
+      const storage = createSQLiteAppStorage({
+        legacyStorageSource: createInertLegacySource(),
+        localDataKeyStore: createFakeLocalDataKeyStore(localDataKey),
+        openDatabase: async () => tracked,
+      });
+      await storage.writePregnancyRecord(buildPregnancyRecord());
+      inspected.state.pregnancyRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+
+      await expect(storage.readActivePregnancy()).resolves.toBeNull();
+      const afterFailure = statements.length;
+      await storage.listKickSessions();
+
+      expect(statements[afterFailure]).toBe("ROLLBACK;");
+      await expect(storage.readUnreadableEntriesNotice()).resolves.toBeNull();
+    });
+
+    it("reads an empty-payload COUNT that returns no row as nothing to remove", async () => {
+      const inspected = createInspectableFakeDatabase();
+      const storage = createSQLiteAppStorage({
+        legacyStorageSource: createInertLegacySource(),
+        localDataKeyStore: createFakeLocalDataKeyStore(localDataKey),
+        openDatabase: async () => ({
+          ...inspected.database,
+          getFirstAsync: <T,>(source: string, ...params: unknown[]) =>
+            source.includes("WHERE encrypted_payload IS NULL")
+              ? Promise.resolve(null)
+              : inspected.database.getFirstAsync<T>(source, ...params),
+        }),
+      });
+
+      await storage.readBootstrapState();
+
+      await expect(storage.readUnreadableEntriesNotice()).resolves.toBeNull();
     });
 
     it("migrates the legacy bootstrap when the stored bootstrap row does not authenticate", async () => {
