@@ -85,6 +85,7 @@ export function CrisisSupportCard({
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>{viewData.form.nameLabel}</Text>
             <AppTextInput
+              accessibilityLabel={viewData.form.nameLabel}
               onChangeText={setName}
               placeholder={viewData.form.namePlaceholder}
               style={styles.input}
@@ -95,6 +96,7 @@ export function CrisisSupportCard({
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>{viewData.form.phoneLabel}</Text>
             <AppTextInput
+              accessibilityLabel={viewData.form.phoneLabel}
               keyboardType="phone-pad"
               onChangeText={setPhone}
               placeholder={viewData.form.phonePlaceholder}

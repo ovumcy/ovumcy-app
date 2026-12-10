@@ -150,6 +150,7 @@ export function PregnancyStartFlowScreen({
           <View style={styles.formGroup}>
             <Text style={styles.fieldLabel}>{dateFieldLabel}</Text>
             <AppTextInput
+              accessibilityLabel={dateFieldLabel}
               autoCapitalize="none"
               autoCorrect={false}
               inputMode="numeric"

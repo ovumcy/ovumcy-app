@@ -775,6 +775,21 @@ describe("DayLogEditorCard pregnancy metrics", () => {
     expect(screen.getByTestId("day-log-bp-diastolic-input")).toBeTruthy();
   });
 
+  it("names each metric input for screen readers, unit included", async () => {
+    await renderMetricsCard({}, true);
+
+    for (const testID of [
+      "day-log-weight-input",
+      "day-log-bp-systolic-input",
+      "day-log-bp-diastolic-input",
+    ]) {
+      expect(screen.getByTestId(testID).props.accessibilityLabel).toMatch(/\S.*, \S/);
+    }
+    expect(
+      screen.getByTestId("day-log-bp-systolic-input").props.accessibilityLabel,
+    ).not.toBe(screen.getByTestId("day-log-bp-diastolic-input").props.accessibilityLabel);
+  });
+
   it("patches a typed weight value", async () => {
     const { onPatch } = await renderMetricsCard({}, true);
 

@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { getStatusBannerCopy } from "../../i18n/status-banner-copy";
 import type { AppThemeColors } from "../theme/tokens";
@@ -51,12 +58,22 @@ export function StatusBanner({
     return () => clearTimeout(timeout);
   }, [dismissAfterMs, message]);
 
+  // Android and web announce through the live region / role below; iOS has
+  // no live regions, so a new message is announced explicitly.
+  useEffect(() => {
+    if (Platform.OS === "ios" && message) {
+      AccessibilityInfo.announceForAccessibility(`${resolvedBadgeLabel}. ${message}`);
+    }
+  }, [message, resolvedBadgeLabel]);
+
   if (!message || !isVisible) {
     return null;
   }
 
   return (
     <View
+      accessibilityLiveRegion={tone === "error" ? "assertive" : "polite"}
+      role={tone === "error" ? "alert" : "status"}
       style={[
         styles.banner,
         tone === "success"

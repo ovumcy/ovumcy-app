@@ -66,6 +66,12 @@ describe("CrisisSupportCard", () => {
       screen.getByTestId("crisis-support-card-privacy-note").props.children,
     ).toContain("encrypted");
 
+    expect(screen.getByLabelText("Name")).toBe(
+      screen.getByTestId("crisis-support-card-name-input"),
+    );
+    expect(screen.getByLabelText("Phone")).toBe(
+      screen.getByTestId("crisis-support-card-phone-input"),
+    );
     await fireEvent.changeText(
       screen.getByTestId("crisis-support-card-name-input"),
       "Mum",

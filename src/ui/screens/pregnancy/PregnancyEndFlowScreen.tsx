@@ -292,6 +292,8 @@ export function PregnancyEndFlowScreen({
       <Text style={styles.fieldLabel}>{label}</Text>
       {hint ? <Text style={styles.helperText}>{hint}</Text> : null}
       <AppTextInput
+        accessibilityHint={hint}
+        accessibilityLabel={label}
         autoCapitalize="none"
         autoCorrect={false}
         inputMode="numeric"
@@ -527,6 +529,7 @@ export function PregnancyEndFlowScreen({
         <View style={styles.formGroup}>
           <Text style={styles.fieldLabel}>{pregnancyCopy.wizard.eddDateLabel}</Text>
           <AppTextInput
+            accessibilityLabel={pregnancyCopy.wizard.eddDateLabel}
             autoCapitalize="none"
             autoCorrect={false}
             inputMode="numeric"
