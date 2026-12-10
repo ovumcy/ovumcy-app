@@ -2551,6 +2551,24 @@ describe("managed-cloud-api-client", () => {
     expect((init?.headers as Record<string, string>)?.Authorization).toBeUndefined();
   });
 
+  it("sends the retry key beside the refresh token when one is given", async () => {
+    const fetch = jest
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(401, { error: "unauthorized" }));
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      fetch as unknown as typeof global.fetch,
+    );
+
+    await client.refreshSession("refresh-1", "key_AbC-123");
+
+    const [, init] = fetch.mock.calls[0] ?? [];
+    expect(JSON.parse(String(init?.body))).toEqual({
+      refresh_token: "refresh-1",
+      retry_key: "key_AbC-123",
+    });
+  });
+
   it("reports a dead refresh chain as unauthorized", async () => {
     const fetch = jest.fn().mockResolvedValueOnce(
       new Response(JSON.stringify({ error: "unauthorized" }), {

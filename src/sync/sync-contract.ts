@@ -405,6 +405,11 @@ export type SyncSecretsRecord = {
   // kept across refresh rotation. The offline-grace billing cache is served
   // only under the tag it was written with. Absent on a pre-tag record.
   managedSessionTag?: string;
+  // The `retry_key` the current `managedRefreshToken` is (or was) sent with,
+  // stored before the request: a lost response is resent with the same token
+  // and key, which the server answers with a fresh pair instead of revoking
+  // the family. Same handling rules as the refresh token; dropped with it.
+  managedRefreshRetryKey?: string;
   // Set, together with a new master key, when a sign-in to another account
   // replaced the key; cleared once its recovery phrase was shown and
   // acknowledged. Not a secret: the phrase itself is never written anywhere.

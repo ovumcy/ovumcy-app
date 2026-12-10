@@ -482,8 +482,11 @@ export type ManagedCloudAPIClient = {
   // access session it replaces has usually expired already. `unauthorized`
   // means the refresh chain is dead — the owner must sign in again — and the
   // server has already revoked the whole family, so retrying is pointless.
+  // `retryKey` makes a resend of the same token after a lost response a retry
+  // rather than a replay.
   refreshSession(
     refreshToken: string,
+    retryKey?: string,
   ): Promise<
     | { ok: true; auth: ManagedCloudAuthResult }
     | ManagedCloudAPIFailure
@@ -1006,14 +1009,17 @@ export function createManagedCloudAPIClient(
       );
     },
 
-    async refreshSession(refreshToken) {
+    async refreshSession(refreshToken, retryKey) {
       return requestJSON<RawManagedCloudAuthResult>(
         fetchImpl,
         normalizedBaseURL,
         "/auth/refresh",
         {
           method: "POST",
-          body: { refresh_token: refreshToken },
+          body: {
+            refresh_token: refreshToken,
+            ...(retryKey ? { retry_key: retryKey } : {}),
+          },
         },
         isRawManagedCloudAuthResult,
       ).then((result) =>
