@@ -27,10 +27,17 @@ env:
 
 jobs:
   sync-live-community:
+    name: sync-live-community (${{ matrix.leg }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # `pin` is the manifest commit; `floor` is the oldest server this app
+        # build supports (v0.4.0, the first to accept every step-up body).
+        leg: [pin, floor]
 
     steps:
       - name: Checkout
@@ -40,8 +47,14 @@ jobs:
 
       - name: Read pinned sync-community commit
         id: pin
+        env:
+          LEG: ${{ matrix.leg }}
         run: |
-          commit=$(node -p 'require("./cross-repo-manifest.json").repos["ovumcy-sync-community"].commit')
+          if [ "$LEG" = "floor" ]; then
+            commit=v0.4.0
+          else
+            commit=$(node -p 'require("./cross-repo-manifest.json").repos["ovumcy-sync-community"].commit')
+          fi
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
       # The pin comes from a file a pull request can change, so this job keeps

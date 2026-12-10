@@ -364,12 +364,32 @@ function normalizeRoutePath(rawPath) {
  */
 function extractAppManagedRoutes(text) {
   const routes = new Set();
+  // The fourth argument is `input`, an object literal without a method (the
+  // requestAuthResult register/login calls, always POST), or an options object
+  // opening with `method`.
   const callRe =
-    /request(?:AuthResult|JSON|NoPayload)\s*(?:<[^>]*>)?\s*\(\s*fetchImpl\s*,\s*(?:normalizedBaseURL|baseURL)\s*,\s*(`[^`]*`|"[^"]*")\s*,\s*(input\b|\{\s*method\s*:\s*"(GET|POST|PUT|DELETE)")/g;
+    /request(AuthResult|JSON|NoPayload)\s*(?:<[^>]*>)?\s*\(\s*fetchImpl\s*,\s*(?:normalizedBaseURL|baseURL)\s*,\s*(`[^`]*`|"[^"]*")\s*,\s*(input\b|\{\s*method\s*:\s*"(GET|POST|PUT|DELETE)"|\{)/g;
+  let classified = 0;
   for (const match of text.matchAll(callRe)) {
-    const rawPath = match[1].slice(1, -1); // strip the surrounding quote/backtick
-    const method = match[3] ?? "POST"; // the requestAuthResult (input) wrapper is always POST
+    const rawPath = match[2].slice(1, -1); // strip the surrounding quote/backtick
+    const method = match[4] ?? (match[1] === "AuthResult" ? "POST" : null);
+    if (method === null) {
+      continue; // a requestJSON/requestNoPayload call whose options do not open with a method
+    }
+    classified += 1;
     routes.add(`${method} ${normalizeRoutePath(rawPath)}`);
+  }
+  // Fail closed: every literal-path call must have been classified, so a call
+  // shape the pattern cannot read is an error instead of an unchecked route.
+  const literalCalls = [
+    ...text.matchAll(
+      /request(?:AuthResult|JSON|NoPayload)\s*(?:<[^>]*>)?\s*\(\s*fetchImpl\s*,\s*(?:normalizedBaseURL|baseURL)\s*,\s*(?:`[^`]*`|"[^"]*")\s*,/g,
+    ),
+  ].length;
+  if (classified !== literalCalls) {
+    throw new Error(
+      `${literalCalls - classified} request*(fetchImpl, baseURL, "<path>", ...) call(s) in the managed client have a shape the route extractor cannot classify`,
+    );
   }
   if (routes.size === 0) {
     throw new Error(
@@ -1328,11 +1348,20 @@ const selected = CHECK_MANIFEST_REFS
     ? validateManifest
     : main;
 
-selected()
-  .then((code) => {
-    process.exitCode = code;
-  })
-  .catch((cause) => {
-    console.error(`${LOG_PREFIX} FATAL: ${cause.stack ?? cause.message}`);
-    process.exitCode = 1;
-  });
+// Exported for scripts/check-cross-repo-contracts.test.mjs; importing the
+// module runs nothing.
+export { extractAppManagedRoutes };
+
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  selected()
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((cause) => {
+      console.error(`${LOG_PREFIX} FATAL: ${cause.stack ?? cause.message}`);
+      process.exitCode = 1;
+    });
+}

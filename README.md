@@ -140,7 +140,7 @@ Everything in this list is free, works offline, and needs no account.
 
 Optional, on top of the free core:
 
-- **Encrypted backup and sync** between your own devices through a self-hosted [`ovumcy-sync-community`](https://github.com/ovumcy/ovumcy-sync-community) server, or through Ovumcy Cloud.
+- **Encrypted backup and sync** between your own devices through a self-hosted [`ovumcy-sync-community`](https://github.com/ovumcy/ovumcy-sync-community) server (version 0.4.0 or later; this app build does not work with older releases), or through Ovumcy Cloud.
 - **Ovumcy Cloud** (paid): advanced fertility signals, premium cycle insights, extended reports, a doctor-friendly PDF, and read-only partner sharing. See [Tiers](#tiers).
 - **Pregnancy, postpartum, and mood check-in module**: pregnancy mode with due-date tracking, a kick counter and contraction timer, postpartum recovery tracking, and a PHQ-9 mood check-in with crisis-support information. It is a one-time unlock rather than a subscription, bought through the app store with no account; the purchase is built for Google Play and not yet released, see [Project Status](#project-status).
 

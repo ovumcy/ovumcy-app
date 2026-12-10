@@ -114,7 +114,9 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
 - **Authoritative source:** `ovumcy-managed` → `internal/api/server.go` (the `s.mux.HandleFunc("METHOD /path", …)`
   registration table) — the server is the authority for which method+path pairs exist.
 - **Local copy:** `ovumcy-app` → `src/sync/managed-cloud-api-client.ts` (the routes the client actually calls
-  through its `request*` helpers).
+  through its `request*` helpers, including the register/login calls whose fourth argument is a bare object
+  literal; a call shape the extractor cannot classify fails the check instead of dropping the route. The
+  extractor is covered by `scripts/check-cross-repo-contracts.test.mjs`, run with `node --test`.)
 - **How compared:** each side is parsed into a set of `METHOD /normalized/path` pairs (template-literal
   params `${…}` and net/http wildcards `{id}` both normalize to `{}`), and every route the app calls must be
   registered by managed. Routes managed exposes but the app never calls (admin, webhooks, `/healthz`,
@@ -245,6 +247,10 @@ known-compatible" is explicit instead of implicit.
   would trip. Token handling is the same as the contract run: no token at all means an unreadable
   repository is `SKIPPED`, a token that fails is an `ERROR`.
 - **Refresh** the peer SHAs when the contracts are re-validated against newer peer commits.
+- **Minimum sync-community version:** this app build requires `ovumcy-sync-community` v0.4.0 or later.
+  Every step-up body the app sends is accepted only from v0.4.0 on, so an older self-hosted server
+  rejects those requests. The `sync-live` workflow therefore runs the live suite twice: against the
+  manifest pin and against the `v0.4.0` tag, the supported minimum.
 
 ## Release smoke — account contour (P2.14)
 
