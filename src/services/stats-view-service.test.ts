@@ -159,6 +159,39 @@ describe("buildStatsViewData", () => {
       true,
     );
     expect(viewData.bbtTrend?.points).toHaveLength(5);
+    expect(viewData.bbtReadingsHint).toBeUndefined();
+  });
+
+  it("explains the reading floor instead of charting fewer than five readings (web parity)", () => {
+    const records = [
+      createPeriodRecord("2025-12-20"),
+      createPeriodRecord("2026-01-17"),
+      createPeriodRecord("2026-02-14"),
+      createPeriodRecord("2026-03-14"),
+      { ...createEmptyDayLogRecord("2026-03-15"), bbt: 36.45 },
+      { ...createEmptyDayLogRecord("2026-03-16"), bbt: 36.62 },
+    ];
+    const viewData = buildStatsViewData(
+      createProfileRecord({ trackBBT: true }),
+      records,
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 19),
+    );
+
+    expect(viewData.bbtTrend).toBeUndefined();
+    expect(viewData.bbtReadingsHint).toEqual({
+      title: "BBT trend",
+      message:
+        "The chart needs at least 5 readings in this cycle; you have recorded 2 so far.",
+    });
+
+    const untracked = buildStatsViewData(
+      createProfileRecord({ trackBBT: false }),
+      records,
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 19),
+    );
+    expect(untracked.bbtReadingsHint).toBeUndefined();
   });
 
   it("surfaces the free-tier BBT coverline and probable-ovulation caption once a shift is confirmed (no premium entitlement)", () => {

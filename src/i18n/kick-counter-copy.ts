@@ -147,7 +147,7 @@ const kickCounterCopyFr: KickCounterCopy = {
     subtitle: "Appuyez sur le cercle chaque fois que vous sentez un mouvement.",
     educationLine:
       "10 mouvements en 2 heures est un repère courant. Si vous remarquez moins de mouvements que d'habitude, contactez votre sage-femme ou votre médecin.",
-    elapsedLabel: (minutes: number) => `${minutes} min écoulées`,
+    elapsedLabel: (minutes: number) => `${minutes} min ${minutes <= 1 ? "écoulée" : "écoulées"}`,
     startHint: "Appuyez sur le cercle pour commencer à compter les mouvements.",
     finishCta: "Terminer la séance",
     discardCta: "Abandonner",

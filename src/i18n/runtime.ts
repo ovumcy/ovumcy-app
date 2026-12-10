@@ -33,6 +33,19 @@ export function resolveDeviceLanguage(): InterfaceLanguage {
   }
 }
 
+// The effective language the preferences provider last resolved. The crash
+// screen renders after that provider is gone, so it reads this instead of
+// context; before the first resolve it falls back to the device locale.
+let lastEffectiveLanguage: InterfaceLanguage | null = null;
+
+export function rememberEffectiveLanguage(language: InterfaceLanguage): void {
+  lastEffectiveLanguage = language;
+}
+
+export function resolveLastEffectiveLanguage(): InterfaceLanguage {
+  return lastEffectiveLanguage ?? resolveDeviceLanguage();
+}
+
 // Effective UI language: an explicit override always wins; with no override the
 // device locale decides, and an unsupported device locale falls back to English.
 export function resolveEffectiveLanguage(

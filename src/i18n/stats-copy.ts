@@ -143,6 +143,8 @@ const statsCopyEn = {
   statementSymptomRecurrence: (count: number, total: number) =>
     `Logged in ${count} of ${total} recorded ${total === 1 ? "phase" : "phases"}.`,
   bbtTitle: "BBT trend",
+  bbtNeedReadings: (required: number, count: number) =>
+    `The chart needs at least ${required} readings in this cycle; you have recorded ${count} so far.`,
   bbtUnitCelsius: "°C",
   bbtUnitFahrenheit: "°F",
   bbtCaption:
@@ -539,6 +541,8 @@ const statsCopyDe: StatsCopy = {
   statementSymptomRecurrence: (count: number, total: number) =>
     `Erfasst in ${count} von ${total} ${total === 1 ? "erfassten Phase" : "erfassten Phasen"}.`,
   bbtTitle: "BBT-Trend",
+  bbtNeedReadings: (required: number, count: number) =>
+    `Das Diagramm benötigt mindestens ${required} Messungen in diesem Zyklus; bisher erfasst: ${count}.`,
   bbtUnitCelsius: "°C",
   bbtUnitFahrenheit: "°F",
   bbtCaption:
@@ -867,7 +871,7 @@ const statsCopyFr: StatsCopy = {
   chartAverageLabel: "Moyenne",
   symptomFrequency: "Fréquence des symptômes",
   symptomFrequencySummary: (count: number) =>
-    count === 1 ? "1 jour" : `${count} jours`,
+    count <= 1 ? "1 jour" : `${count} jours`,
   noSymptomData: "Pas encore d'historique de symptômes enregistrés.",
   lastCycleSymptomsTitle: "Symptômes du dernier cycle",
   lastCycleSymptomsSubtitle:
@@ -886,26 +890,26 @@ const statsCopyFr: StatsCopy = {
     "Humeur moyenne enregistrée selon les phases de votre cycle.",
   phaseMoodEmpty: "Aucune entrée d'humeur pour cette phase pour le moment.",
   phaseMoodCount: (count: number) =>
-    count === 1 ? "1 jour enregistré" : `${count} jours enregistrés`,
+    count <= 1 ? "1 jour enregistré" : `${count} jours enregistrés`,
   phaseSymptomsTitle: "Symptômes selon la phase",
   phaseSymptomsSubtitle:
     "Les symptômes que vous avez le plus souvent enregistrés dans chaque phase.",
   phaseSymptomsEmpty:
     "Pas encore de schéma répété de symptômes dans cette phase.",
   phaseSymptomsDays: (count: number) =>
-    count === 1
+    count <= 1
       ? "1 jour enregistré dans cette phase"
       : `${count} jours enregistrés dans cette phase`,
   sexActivityTitle: "Rapports enregistrés par jour du cycle",
   sexActivitySubtitle:
     "Jours où vous avez noté un rapport dans des cycles terminés, regroupés par jour du cycle. Seul ce que vous avez enregistré est compté.",
   sexActivitySummary: (count: number) =>
-    count === 1 ? "1 jour enregistré dans des cycles terminés" : `${count} jours enregistrés dans des cycles terminés`,
+    count <= 1 ? "1 jour enregistré dans des cycles terminés" : `${count} jours enregistrés dans des cycles terminés`,
   sexActivityCycles: (count: number) => `Cycles terminés : ${count}`,
   sexActivityDaysRange: (start: number, end: number) => `Jours ${start}–${end}`,
   sexActivityDaysOpen: (start: number) => `Jour ${start} et après`,
   sexActivityBucketDays: (count: number) =>
-    count === 1 ? "1 jour" : `${count} jours`,
+    count <= 1 ? "1 jour" : `${count} jours`,
   sexActivitySplit: (
     protectedLabel: string,
     protectedCount: number,
@@ -920,16 +924,18 @@ const statsCopyFr: StatsCopy = {
   historyStatementsSubtitle:
     "Des constats tirés des jours que vous avez enregistrés. Ils décrivent vos données, pas une cause.",
   statementCycleTrendShorter: (days: number) =>
-    `Vos cycles récents sont plus courts d'environ ${days} ${days === 1 ? "jour" : "jours"} que les précédents.`,
+    `Vos cycles récents sont plus courts d'environ ${days} ${days <= 1 ? "jour" : "jours"} que les précédents.`,
   statementCycleTrendLonger: (days: number) =>
-    `Vos cycles récents sont plus longs d'environ ${days} ${days === 1 ? "jour" : "jours"} que les précédents.`,
+    `Vos cycles récents sont plus longs d'environ ${days} ${days <= 1 ? "jour" : "jours"} que les précédents.`,
   statementCycleTrendSteady: (count: number) =>
-    `La durée de votre cycle est restée stable sur ${count} ${count === 1 ? "cycle terminé" : "cycles terminés"}.`,
+    `La durée de votre cycle est restée stable sur ${count} ${count <= 1 ? "cycle terminé" : "cycles terminés"}.`,
   statementCycleTrendWindow: (count: number) =>
-    `Comparaison sur ${count} ${count === 1 ? "cycle terminé" : "cycles terminés"}.`,
+    `Comparaison sur ${count} ${count <= 1 ? "cycle terminé" : "cycles terminés"}.`,
   statementSymptomRecurrence: (count: number, total: number) =>
-    `Enregistré dans ${count} sur ${total} ${total === 1 ? "phase enregistrée" : "phases enregistrées"}.`,
+    `Enregistré dans ${count} sur ${total} ${total <= 1 ? "phase enregistrée" : "phases enregistrées"}.`,
   bbtTitle: "Tendance TB",
+  bbtNeedReadings: (required: number, count: number) =>
+    `Le graphique nécessite au moins ${required} mesures sur ce cycle ; ${count} ${count <= 1 ? "enregistrée" : "enregistrées"} pour l'instant.`,
   bbtUnitCelsius: "°C",
   bbtUnitFahrenheit: "°F",
   bbtCaption:
@@ -971,7 +977,7 @@ const statsCopyFr: StatsCopy = {
     shiftNotAssessable: "Non évaluable (trop peu de mesures)",
     newThermometer: (day: number) => `Nouveau thermomètre à partir du jour ${day}`,
     farFromUsual: (count: number) =>
-      `${count} ${count === 1 ? "mesure" : "mesures"} loin de l’heure habituelle`,
+      `${count} ${count <= 1 ? "mesure" : "mesures"} loin de l’heure habituelle`,
     bbtNote:
       "La montée est lue par la même vérification que le graphique de température. La phase lutéale compte les jours après l’ovulation estimée, la veille de la première mesure plus haute, et n’apparaît que là où une montée a été confirmée. Les mesures exclues restent dans vos données.",
   },
@@ -1049,7 +1055,7 @@ const statsCopyFr: StatsCopy = {
       "Signaux premium de fertilité issus de votre historique local de TB et de glaire cervicale.",
     observedLutealTitle: "Phase lutéale observée",
     observedLutealDescription: (count: number, value: string) =>
-      `Moyenne dérivée du signal sur ${count} cycles récents : ${value} j.`,
+      `Moyenne dérivée du signal sur ${count} ${count <= 1 ? "cycle récent" : "cycles récents"} : ${value} j.`,
     lutealConsistencyTitle: "Régularité lutéale",
     lutealConsistencyStableValue: "Régulière",
     lutealConsistencyVariableValue: "Légère variation",
@@ -1072,12 +1078,12 @@ const statsCopyFr: StatsCopy = {
       rise: string,
       unit: string,
       count: number,
-    ) => `Le cycle actuel montre une hausse stable de +${rise} ${unit} sur ${count} mesures.`,
+    ) => `Le cycle actuel montre une hausse stable de +${rise} ${unit} sur ${count} ${count <= 1 ? "mesure" : "mesures"}.`,
     thermalShiftBuildingDescription: (
       rise: string,
       unit: string,
       count: number,
-    ) => `Une possible hausse de +${rise} ${unit} se forme sur ${count} mesures.`,
+    ) => `Une possible hausse de +${rise} ${unit} se forme sur ${count} ${count <= 1 ? "mesure" : "mesures"}.`,
     ovulationConfirmationTitle: "Confirmation de l’ovulation",
     ovulationConfirmationConfirmedValue: "Signaux alignés",
     ovulationConfirmationBuildingValue: "Signaux en cours",
@@ -1113,7 +1119,7 @@ const statsCopyFr: StatsCopy = {
     subtitle:
       "Indices premium sur ce que le timing répété de vos symptômes peut annoncer ensuite.",
     aroundNowValue: "Autour de maintenant",
-    inDaysValue: (days: number) => (days === 1 ? "Dans 1 jour" : `Dans ${days} jours`),
+    inDaysValue: (days: number) => (days <= 1 ? "Dans 1 jour" : `Dans ${days} jours`),
     inDayRangeValue: (start: number, end: number) => `Dans ${start}-${end} jours`,
     descriptionSingle: (day: number) =>
       `Habituellement vers le jour ${day} du cycle.`,
@@ -1124,7 +1130,7 @@ const statsCopyFr: StatsCopy = {
     title: "Rapports étendus",
     subtitle: "Comparez vos derniers cycles terminés côte à côte.",
     summary: (count: number, minDays: number, maxDays: number) =>
-      `${count} cycles terminés. Plage ${minDays}-${maxDays} j.`,
+      `${count} ${count <= 1 ? "cycle terminé" : "cycles terminés"}. Plage ${minDays}-${maxDays} j.`,
     rowTitle: (date: string) => `Début ${date}`,
     cycleLengthLabel: (days: number) => `Cycle ${days} j`,
     periodLengthLabel: (days: number) => `Règles ${days} j`,
@@ -1160,9 +1166,9 @@ const statsCopyFr: StatsCopy = {
     variable: "Schéma variable",
   },
   reliabilitySample: (count: number) =>
-    `Basé sur ${count} cycles terminés.`,
+    `Basé sur ${count} ${count <= 1 ? "cycle terminé" : "cycles terminés"}.`,
   reliabilitySampleRecent: (count: number) =>
-    `Basé sur les ${count} derniers cycles terminés.`,
+    `Basé sur ${count <= 1 ? "le dernier cycle terminé" : `les ${count} derniers cycles terminés`}.`,
   reliabilityHint:
     "Plus il y a de cycles terminés, plus la plage prédite devient stable.",
   reliabilityHintVariable:
@@ -1307,6 +1313,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Отмечено в ${count} из ${total} ${ruPlural(total, "фазы", "фаз", "фаз")} с записями.`,
     bbtTitle: "Тренд БТТ",
+    bbtNeedReadings: (required: number, count: number) =>
+      `Для графика нужно не менее ${required} измерений в этом цикле; сейчас записано: ${count}.`,
     bbtUnitCelsius: "°C",
     bbtUnitFahrenheit: "°F",
     bbtCaption:
@@ -1684,6 +1692,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Registrado en ${count} de ${total} ${total === 1 ? "fase registrada" : "fases registradas"}.`,
     bbtTitle: "Tendencia de TBC",
+    bbtNeedReadings: (required: number, count: number) =>
+      `El gráfico necesita al menos ${required} mediciones en este ciclo; llevas ${count} registradas.`,
     bbtUnitCelsius: "°C",
     bbtUnitFahrenheit: "°F",
     bbtCaption:
@@ -2058,6 +2068,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Registrato in ${count} di ${total} ${total === 1 ? "fase registrata" : "fasi registrate"}.`,
     bbtTitle: "Tendenza BBT",
+    bbtNeedReadings: (required: number, count: number) =>
+      `Il grafico richiede almeno ${required} rilevazioni in questo ciclo; finora ne hai registrate ${count}.`,
     bbtUnitCelsius: "°C",
     bbtUnitFahrenheit: "°F",
     bbtCaption:
@@ -2434,6 +2446,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Registreret i ${count} af ${total} registrerede ${total === 1 ? "fase" : "faser"}.`,
     bbtTitle: "BBT-udvikling",
+    bbtNeedReadings: (required: number, count: number) =>
+      `Grafen kræver mindst ${required} målinger i denne cyklus; indtil videre har du registreret ${count}.`,
     bbtUnitCelsius: "°C",
     bbtUnitFahrenheit: "°F",
     bbtCaption:
@@ -2805,6 +2819,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Direkodkan dalam ${count} daripada ${total} fasa yang direkodkan.`,
     bbtTitle: "Trend BBT",
+    bbtNeedReadings: (required: number, count: number) =>
+      `Carta memerlukan sekurang-kurangnya ${required} bacaan dalam kitaran ini; setakat ini anda telah merekod ${count}.`,
     bbtUnitCelsius: "°C",
     bbtUnitFahrenheit: "°F",
     bbtCaption:

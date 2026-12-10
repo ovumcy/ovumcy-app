@@ -12,6 +12,7 @@ import {
   roundTemperature,
 } from "./temperature-policy";
 import {
+  MIN_CURRENT_CYCLE_BBT_POINTS,
   STATS_FACTOR_CONTEXT_WINDOW_DAYS,
   STATS_MINIMUM_PHASE_INSIGHTS_CYCLES,
   type StatsComparisonKind,
@@ -314,6 +315,9 @@ export type StatsViewData = {
       }[];
     } | null;
   };
+  // Below the chart's reading floor (web stats.bbt_need_readings): the card
+  // explains the gap instead of drawing a line from one or two readings.
+  bbtReadingsHint?: { title: string; message: string };
   bbtTrend?: {
     title: string;
     caption: string;
@@ -718,6 +722,19 @@ export function buildStatsViewData(
   const bbtSeries = suppressPredictions
     ? []
     : buildStatsBBTSeries(projection, records, now, locale);
+  // Below MIN_CURRENT_CYCLE_BBT_POINTS the series is empty; say why (web
+  // stats.bbt_need_readings) rather than drop the card silently.
+  const bbtCycleAnchor = projection.cycleAnchorDate;
+  const bbtReadingsHint =
+    profile.trackBBT && !suppressPredictions && bbtCycleAnchor && bbtSeries.length === 0
+      ? {
+          title: statsCopy.bbtTitle,
+          message: statsCopy.bbtNeedReadings(
+            MIN_CURRENT_CYCLE_BBT_POINTS,
+            countCurrentCycleBBTReadings(records, bbtCycleAnchor, formatLocalDate(now)),
+          ),
+        }
+      : null;
   const bbtMeasurementNotes =
     profile.trackBBT && profile.trackBBTDetails === true
       ? buildBBTMeasurementNoteLabels(bbtSeries, records, statsCopy)
@@ -948,6 +965,7 @@ export function buildStatsViewData(
     ...(profile.hideSexChip
       ? {}
       : { sexActivity: buildSexActivitySection(history, records, statsCopy, dayLogCopy) }),
+    ...(bbtReadingsHint ? { bbtReadingsHint } : {}),
     ...(bbtSeries.length > 0
       ? {
           bbtTrend: {
@@ -1929,3 +1947,13 @@ function formatDisplayDate(value: string, locale: string): string {
   }).format(parsed);
 }
 
+function countCurrentCycleBBTReadings(
+  records: readonly DayLogRecord[],
+  cycleAnchorDate: string,
+  todayValue: string,
+): number {
+  return records.filter(
+    (record) =>
+      record.date >= cycleAnchorDate && record.date <= todayValue && record.bbt > 0,
+  ).length;
+}

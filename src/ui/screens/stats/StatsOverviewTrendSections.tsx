@@ -166,6 +166,19 @@ export function StatsOverviewTrendSections({
             </FeatureCard>
           </View>
         ) : null}
+
+        {viewData.bbtReadingsHint ? (
+          <View style={{ width: pairWidth }}>
+            <FeatureCard
+              testID="stats-bbt-readings-hint"
+              title={viewData.bbtReadingsHint.title}
+            >
+              <Text style={styles.helperText}>
+                {viewData.bbtReadingsHint.message}
+              </Text>
+            </FeatureCard>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.sectionGrid}>

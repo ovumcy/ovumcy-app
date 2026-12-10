@@ -21,7 +21,10 @@ import {
 } from "../../models/profile";
 import { appStorage } from "../../services/app-bootstrap-service";
 import type { LocalAppStorage } from "../../storage/local/storage-contract";
-import { resolveEffectiveLanguage } from "../../i18n/runtime";
+import {
+  rememberEffectiveLanguage,
+  resolveEffectiveLanguage,
+} from "../../i18n/runtime";
 import { darkColors, lightColors, type AppThemeColors } from "../theme/tokens";
 
 // Collapse the stored tri-state preference to the theme the UI actually
@@ -229,6 +232,7 @@ export function AppPreferencesProvider({
   // pick the right voice. Native has no document, so this is a no-op there.
   const effectiveLanguage = value.language;
   useEffect(() => {
+    rememberEffectiveLanguage(effectiveLanguage);
     if (Platform.OS === "web" && typeof document !== "undefined") {
       document.documentElement.lang = effectiveLanguage;
     }

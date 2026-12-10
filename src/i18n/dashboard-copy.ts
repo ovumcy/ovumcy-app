@@ -271,7 +271,7 @@ const dashboardCopyDe: DashboardCopy = {
   futureCycleStartNotice:
     "Die Vorhersagen werden neu berechnet, wenn dieser Tag erreicht ist.",
   spottingCycleStartNotice:
-    "Dieser Tag ist als Schmierblutung eingetragen und kann keine Periode beginnen. Um einen Zyklusbeginn zu markieren, wähle als Blutung „Leicht“ oder stärker.",
+    "Dieser Tag ist als Schmierblutung eingetragen und kann keine Periode beginnen. Um einen Zyklusbeginn zu markieren, wählen Sie als Blutung „Leicht“ oder stärker.",
   implantationWarning:
     "Diese frühe Blutung ist möglicherweise nicht der Beginn eines neuen Zyklus — allein am Zeitpunkt lässt sich das nicht erkennen. Wenn Sie schwanger werden möchten, ziehen Sie einen Test in Betracht. Bei Schmerzen, Schwindel oder starker Blutung suchen Sie umgehend ärztlichen Rat.",
 };
@@ -293,12 +293,12 @@ const dashboardCopyFr: DashboardCopy = {
   fertilityAwaitingFirstCycle:
     "Les détails de fertilité attendent votre premier cycle terminé. D'ici là, ils ne reposent que sur la durée de cycle définie à la configuration.",
   fertilityAwaitingMoreCycles: (count: number) =>
-    `Les détails de fertilité attendent ${count} ${count === 1 ? "cycle terminé" : "cycles terminés"}. D'ici là, ils reposent sur trop peu d'historique pour être affichés.`,
+    `Les détails de fertilité attendent ${count} ${count <= 1 ? "cycle terminé" : "cycles terminés"}. D'ici là, ils reposent sur trop peu d'historique pour être affichés.`,
   ovulationApproximate: "(approximatif)",
   temperatureShiftConfirmed: (dateLabel: string) =>
     `Montée de température confirmée : elle a commencé le ${dateLabel}.`,
   temperatureShiftReadingsAbove: (count: number) =>
-    `Depuis, ${count} ${count === 1 ? "relevé" : "relevés"} au-dessus de la ligne de couverture.`,
+    `Depuis, ${count} ${count <= 1 ? "relevé" : "relevés"} au-dessus de la ligne de couverture.`,
   temperatureShiftQualifier:
     "Une estimation après coup d'après vos températures enregistrées, pas un statut de fertilité.",
   predictionsOff: "Prédictions désactivées",

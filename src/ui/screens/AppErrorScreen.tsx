@@ -1,31 +1,27 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getErrorCopy } from "../../i18n/error-copy";
-import { resolveDeviceLanguage } from "../../i18n/runtime";
+import { resolveLastEffectiveLanguage } from "../../i18n/runtime";
 import { lightColors, spacing } from "../theme/tokens";
 
 type AppErrorScreenProps = {
-  message: string;
   onRetry: () => void;
 };
 
 // This screen renders when the root app tree — including
 // AppPreferencesProvider — has already crashed, so it cannot depend on any
 // React context (no useThemedStyles, no useAppPreferences). It uses a
-// static light theme and reads the device locale directly instead.
-export function AppErrorScreen({ message, onRetry }: AppErrorScreenProps) {
-  const copy = getErrorCopy(resolveDeviceLanguage());
+// static light theme and the language the provider last resolved. The raw
+// error message is never shown: it is untranslated developer text and may
+// carry internals into a screenshot.
+export function AppErrorScreen({ onRetry }: AppErrorScreenProps) {
+  const copy = getErrorCopy(resolveLastEffectiveLanguage());
 
   return (
     <View style={styles.screen}>
       <View style={styles.card}>
         <Text style={styles.title}>{copy.title}</Text>
         <Text style={styles.description}>{copy.description}</Text>
-        <View style={styles.detailsBlock}>
-          <Text style={styles.detailsLabel}>{copy.detailsLabel}</Text>
-          {/* Message only — never render a stack trace here. */}
-          <Text style={styles.detailsMessage}>{message}</Text>
-        </View>
         <Pressable
           accessibilityRole="button"
           onPress={onRetry}
@@ -66,25 +62,6 @@ const styles = StyleSheet.create({
     color: lightColors.textMuted,
     fontSize: 15,
     lineHeight: 22,
-  },
-  detailsBlock: {
-    backgroundColor: lightColors.surfaceMuted,
-    borderColor: lightColors.border,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 4,
-    padding: 12,
-  },
-  detailsLabel: {
-    color: lightColors.textMuted,
-    fontSize: 12,
-    fontWeight: "700",
-    textTransform: "uppercase",
-  },
-  detailsMessage: {
-    color: lightColors.textMuted,
-    fontSize: 13,
-    lineHeight: 18,
   },
   retryButton: {
     alignItems: "center",
