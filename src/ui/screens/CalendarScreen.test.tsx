@@ -213,6 +213,26 @@ async function createAdvancedFertilityStorage() {
 }
 
 describe("CalendarScreen", () => {
+  // The first render in a file loads React Native's lazily required components
+  // inside the timed test body; paying that once here keeps every test within
+  // the suite-wide timeout on a cold runner.
+  beforeAll(async () => {
+    mockLoadManagedPremiumFeaturesForCurrentSession.mockResolvedValue({
+      advancedFertility: false,
+      advancedInsights: false,
+      doctorPDF: false,
+      extendedReports: false,
+      partnerAccess: false,
+      reminders: false,
+    });
+    const view = await render(
+      <CalendarScreen now={new Date(2026, 2, 17)} storage={createStorageMock()} />,
+    );
+    await screen.findByTestId("calendar-prev-button", undefined, { timeout: 60_000 });
+    await view.unmount();
+    jest.clearAllMocks();
+  }, 90_000);
+
   beforeEach(() => {
     mockOpenConfirmation.mockReset();
     mockOpenConfirmation.mockResolvedValue(true);
