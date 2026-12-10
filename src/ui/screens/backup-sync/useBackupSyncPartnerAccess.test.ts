@@ -211,6 +211,49 @@ describe("useBackupSyncPartnerAccess", () => {
       expect(result.current.isPartnerBusy).toBe(false);
     });
 
+    it("revokes the just-issued invite when its key could not be stored", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      mockIssueManagedPartnerInvite.mockResolvedValue({
+        ok: true,
+        value: {
+          invite: {
+            id: "invite-keyless",
+            ownerAccountID: "owner-1",
+            accessLevel: "summary",
+            status: "pending",
+            expiresAt: "2026-04-01T00:00:00.000Z",
+            acceptedAt: null,
+            acceptedAccountID: null,
+            revokedAt: null,
+            revokedReason: "",
+            createdBy: "owner-1",
+            createdAt: "2026-03-20T08:00:00.000Z",
+            updatedAt: "2026-03-20T08:00:00.000Z",
+          },
+          inviteURL: "https://invite.ovumcy.cloud/i/abc123",
+        },
+      });
+      mockStoreIssuedManagedPartnerInviteKey.mockRejectedValue(new Error("boom"));
+      mockRevokeManagedPartnerInvite.mockRejectedValue(new Error("offline"));
+      const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+      await act(async () => {
+        await result.current.handleIssuePartnerInvite();
+      });
+
+      expect(mockRevokeManagedPartnerInvite).toHaveBeenCalledTimes(1);
+      expect(mockRevokeManagedPartnerInvite).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        "invite-keyless",
+      );
+      // A failed revoke changes nothing the owner sees.
+      expect(core.setPartnerErrorMessage).toHaveBeenCalledWith(
+        core.partnerCopy.errors.generic,
+      );
+      expect(result.current.isPartnerBusy).toBe(false);
+    });
+
     it("stores the invite link and refreshes partner access on success", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockIssueManagedPartnerInvite.mockResolvedValue({

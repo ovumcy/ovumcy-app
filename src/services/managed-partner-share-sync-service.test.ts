@@ -400,6 +400,10 @@ describe("syncManagedPartnerSharedProjections", () => {
       ["invalid_partner_projection"],
       // 400 invalid_json reaches the service as `generic`.
       ["generic"],
+      // 403 and 404 on the PUT: the grant is revoked or gone.
+      ["partner_access_unavailable"],
+      ["partner_access_not_found"],
+      ["partner_projection_not_found"],
     ] as const)("backs off the push on %s so the next sync sends no request", async (errorCode) => {
       armTwoGrantPush();
       const uploadSpy = jest

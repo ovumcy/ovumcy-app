@@ -124,6 +124,18 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
         clearEpoch,
       );
     } catch {
+      // The server already holds the invite, but this device never kept the
+      // secret its link needs, so nobody can use it. Cancel it best-effort
+      // rather than leave a pending invite the listing shows as usable.
+      try {
+        await revokeManagedPartnerInvite(
+          syncSecretStore,
+          state.syncPreferences.mode,
+          result.value.invite.id,
+        );
+      } catch {
+        // Nothing more to do: the owner can revoke it from the listing.
+      }
       setPartnerErrorMessage(partnerCopy.errors.generic);
       setIsPartnerBusy(false);
       return;
