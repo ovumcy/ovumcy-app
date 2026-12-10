@@ -519,6 +519,49 @@ describe("DashboardScreen", () => {
     );
   });
 
+  it("names a removed pregnancy record once, beside the predictions it no longer holds back, and clears the mark", async () => {
+    const storage = createStorageMock({
+      readUnreadableEntriesNotice: jest
+        .fn()
+        .mockResolvedValueOnce({ entries: true, pregnancy: true, postpartum: false })
+        .mockResolvedValue(null),
+    });
+    await renderDashboard(storage);
+
+    const notice = await screen.findByTestId("dashboard-unreadable-entries-notice");
+    expect(
+      within(notice).getByText(
+        "Some entries on this device could not be read and were removed. A pregnancy record was among them. If you are pregnant, start pregnancy tracking again: until then, cycle predictions are shown.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestId("dashboard-prediction-disclaimer")).toBeTruthy();
+    await waitFor(() =>
+      expect(storage.clearUnreadableEntriesNotice).toHaveBeenCalledTimes(1),
+    );
+
+    fireEvent.press(screen.getByTestId("dashboard-unreadable-entries-notice-dismiss"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("dashboard-unreadable-entries-notice")).toBeNull(),
+    );
+  });
+
+  it("reads the mark only after the dashboard load, and shows nothing without one", async () => {
+    const storage = createStorageMock();
+    await renderDashboard(storage);
+
+    await screen.findByTestId("dashboard-prediction-disclaimer");
+    await waitFor(() =>
+      expect(storage.readUnreadableEntriesNotice).toHaveBeenCalledTimes(1),
+    );
+    const readOrder = jest.mocked(storage.readUnreadableEntriesNotice).mock
+      .invocationCallOrder[0]!;
+    const loadOrder = jest.mocked(storage.listDayLogRecordsInRange).mock
+      .invocationCallOrder[0]!;
+    expect(readOrder).toBeGreaterThan(loadOrder);
+    expect(screen.queryByTestId("dashboard-unreadable-entries-notice")).toBeNull();
+    expect(storage.clearUnreadableEntriesNotice).not.toHaveBeenCalled();
+  });
+
   it("uses the symptoms list icon on the symptom quick action, not a capsule", async () => {
     await renderDashboard(createStorageMock());
 

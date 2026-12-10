@@ -188,6 +188,43 @@ export type ClearAllLocalDataOptions = {
   restoreSyncPreferences?: SyncPreferencesRecord;
 };
 
+// What kinds of entries were removed because the local-data key no longer
+// opened them, kept until the dashboard has shown its one-time notice. A
+// removed pregnancy record lifts prediction suppression, so it is named apart.
+export type UnreadableEntriesNotice = {
+  entries: boolean;
+  pregnancy: boolean;
+  postpartum: boolean;
+};
+
+export function normalizeUnreadableEntriesNotice(
+  value: unknown,
+): UnreadableEntriesNotice | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  const notice = value as Partial<UnreadableEntriesNotice>;
+  const normalized = {
+    entries: notice.entries === true,
+    pregnancy: notice.pregnancy === true,
+    postpartum: notice.postpartum === true,
+  };
+  return normalized.entries || normalized.pregnancy || normalized.postpartum
+    ? normalized
+    : null;
+}
+
+export function mergeUnreadableEntriesNotice(
+  current: UnreadableEntriesNotice | null,
+  added: UnreadableEntriesNotice | null,
+): UnreadableEntriesNotice | null {
+  return normalizeUnreadableEntriesNotice({
+    entries: Boolean(current?.entries || added?.entries),
+    pregnancy: Boolean(current?.pregnancy || added?.pregnancy),
+    postpartum: Boolean(current?.postpartum || added?.postpartum),
+  });
+}
+
 export interface LocalAppStorage {
   readBootstrapState(): Promise<LocalBootstrapState>;
   writeBootstrapState(state: LocalBootstrapState): Promise<void>;
@@ -280,4 +317,7 @@ export interface LocalAppStorage {
   // sensitive class deleted only via its own explicit consent, never coupled to
   // the postpartum delete. Every other table stays untouched.
   deleteAllScreeningData(): Promise<void>;
+  // The removal mark survives restarts until cleared; a wipe clears it.
+  readUnreadableEntriesNotice(): Promise<UnreadableEntriesNotice | null>;
+  clearUnreadableEntriesNotice(): Promise<void>;
 }

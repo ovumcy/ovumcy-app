@@ -7,7 +7,7 @@ import { createDefaultBootstrapState } from "./storage-contract";
 // Written to `PRAGMA user_version` as a stamp only; nothing reads it back.
 // Every hydrate runs the whole idempotent step sequence regardless of the
 // stored value, so a database with a missing or wrong stamp is still reconciled.
-const DATABASE_VERSION = 16;
+const DATABASE_VERSION = 17;
 
 const CREATE_BOOTSTRAP_STATE_TABLE = `
   CREATE TABLE IF NOT EXISTS bootstrap_state (
@@ -167,6 +167,15 @@ const CREATE_SCREENING_RESPONSES_TABLE = `
   );
 `;
 
+// v17: the one-time "unreadable entries were removed" mark, a singleton whose
+// payload (which kinds were removed) is AEAD-protected like every other row.
+const CREATE_UNREADABLE_ENTRIES_NOTICE_TABLE = `
+  CREATE TABLE IF NOT EXISTS unreadable_entries_notice (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    encrypted_payload TEXT
+  );
+`;
+
 const ADD_PROFILE_ENCRYPTED_PAYLOAD_COLUMN = `
   ALTER TABLE profile_settings ADD COLUMN encrypted_payload TEXT;
 `;
@@ -291,6 +300,10 @@ export async function ensureLocalAppSchema(database: LocalAppDatabase): Promise<
   );
   await withStorageOperationLabel("sqlite/schema/reconcileScreening", () =>
     migrateV16ScreeningTable(database),
+  );
+  await withStorageOperationLabel(
+    "sqlite/schema/reconcileUnreadableEntriesNotice",
+    () => migrateV17UnreadableEntriesNotice(database),
   );
   await withStorageOperationLabel("sqlite/schema/setUserVersion", () =>
     runSchemaStatement(database, `PRAGMA user_version = ${DATABASE_VERSION};`),
@@ -459,6 +472,13 @@ async function migrateV16ScreeningTable(
   database: LocalAppDatabase,
 ): Promise<void> {
   await runSchemaStatement(database, CREATE_SCREENING_RESPONSES_TABLE);
+}
+
+// v16 -> v17: adds the unreadable-entries notice singleton. Additive only.
+async function migrateV17UnreadableEntriesNotice(
+  database: LocalAppDatabase,
+): Promise<void> {
+  await runSchemaStatement(database, CREATE_UNREADABLE_ENTRIES_NOTICE_TABLE);
 }
 
 async function reconcileBootstrapStateSchema(

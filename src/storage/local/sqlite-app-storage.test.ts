@@ -153,6 +153,7 @@ type FakeDatabaseState = {
     day: string;
     encrypted_payload: string | null;
   }[];
+  unreadableEntriesNoticeRow: { encrypted_payload: string | null } | null;
   userVersion: number;
 };
 
@@ -186,9 +187,47 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
     postpartumRecordsRows: [],
     hasScreeningTable: true,
     screeningResponsesRows: [],
+    unreadableEntriesNoticeRow: null,
     userVersion: 0,
     ...state,
   };
+
+  function tableRows(
+    table: string,
+  ): readonly ({ encrypted_payload?: string | null } | null)[] {
+    switch (table) {
+      case "bootstrap_state":
+        return databaseState.bootstrapRow ? [databaseState.bootstrapRow] : [];
+      case "profile_settings":
+        return databaseState.profileRow ? [databaseState.profileRow] : [];
+      case "sync_preferences":
+        return databaseState.syncPreferencesRow ? [databaseState.syncPreferencesRow] : [];
+      case "managed_billing_cache":
+        return databaseState.managedBillingCacheRow
+          ? [databaseState.managedBillingCacheRow]
+          : [];
+      case "unreadable_entries_notice":
+        return databaseState.unreadableEntriesNoticeRow
+          ? [databaseState.unreadableEntriesNoticeRow]
+          : [];
+      case "day_logs":
+        return databaseState.dayLogRows;
+      case "symptoms":
+        return databaseState.symptomRows;
+      case "pregnancy_records":
+        return databaseState.pregnancyRecordsRows;
+      case "kick_sessions":
+        return databaseState.kickSessionsRows;
+      case "contraction_sessions":
+        return databaseState.contractionSessionsRows;
+      case "postpartum_records":
+        return databaseState.postpartumRecordsRows;
+      case "screening_responses":
+        return databaseState.screeningResponsesRows;
+      default:
+        throw new Error(`fake: unknown table ${table}`);
+    }
+  }
 
   // The key canary's row-keyed probe (`<key> AS row_key, encrypted_payload ...
   // ORDER BY rowid [DESC] LIMIT n [OFFSET m]`). Only day logs and symptoms are
@@ -399,6 +438,19 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
       }
       if (source === "PRAGMA user_version;") {
         return { user_version: databaseState.userVersion } as T;
+      }
+
+      const emptyPayloadCount =
+        /COUNT\(\*\) AS count FROM (\w+) WHERE encrypted_payload IS NULL/.exec(source)?.[1];
+      if (emptyPayloadCount) {
+        return {
+          count: tableRows(emptyPayloadCount).filter((row) => !row?.encrypted_payload)
+            .length,
+        } as T;
+      }
+
+      if (source.includes("FROM unreadable_entries_notice")) {
+        return (databaseState.unreadableEntriesNoticeRow as T | null) ?? null;
       }
 
       if (source.includes("COUNT(*) AS count FROM bootstrap_state")) {
@@ -660,7 +712,37 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
           !hasPayload(databaseState.managedBillingCacheRow)
         ) {
           databaseState.managedBillingCacheRow = null;
+        } else if (
+          unauthenticatedDelete === "unreadable_entries_notice" &&
+          !hasPayload(databaseState.unreadableEntriesNoticeRow)
+        ) {
+          databaseState.unreadableEntriesNoticeRow = null;
+        } else if (unauthenticatedDelete === "pregnancy_records") {
+          databaseState.pregnancyRecordsRows =
+            databaseState.pregnancyRecordsRows.filter(hasPayload);
+        } else if (unauthenticatedDelete === "kick_sessions") {
+          databaseState.kickSessionsRows = databaseState.kickSessionsRows.filter(hasPayload);
+        } else if (unauthenticatedDelete === "contraction_sessions") {
+          databaseState.contractionSessionsRows =
+            databaseState.contractionSessionsRows.filter(hasPayload);
+        } else if (unauthenticatedDelete === "postpartum_records") {
+          databaseState.postpartumRecordsRows =
+            databaseState.postpartumRecordsRows.filter(hasPayload);
+        } else if (unauthenticatedDelete === "screening_responses") {
+          databaseState.screeningResponsesRows =
+            databaseState.screeningResponsesRows.filter(hasPayload);
         }
+        return { changes: 1 };
+      }
+
+      if (source.includes("INSERT INTO unreadable_entries_notice")) {
+        databaseState.unreadableEntriesNoticeRow = {
+          encrypted_payload: (params[0] as string | null) ?? null,
+        };
+        return { changes: 1 };
+      }
+      if (source.includes("DELETE FROM unreadable_entries_notice")) {
+        databaseState.unreadableEntriesNoticeRow = null;
         return { changes: 1 };
       }
 
@@ -807,6 +889,12 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
       }
       if (source.includes("DELETE FROM pregnancy_records")) {
         requirePregnancyTables();
+        if (source.includes("WHERE id =")) {
+          const id = String(params[0]);
+          databaseState.pregnancyRecordsRows =
+            databaseState.pregnancyRecordsRows.filter((row) => row.id !== id);
+          return { changes: 1 };
+        }
         databaseState.pregnancyRecordsRows = [];
       }
 
@@ -874,6 +962,12 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
       }
       if (source.includes("DELETE FROM postpartum_records")) {
         requirePostpartumTable();
+        if (source.includes("WHERE id =")) {
+          const id = String(params[0]);
+          databaseState.postpartumRecordsRows =
+            databaseState.postpartumRecordsRows.filter((row) => row.id !== id);
+          return { changes: 1 };
+        }
         databaseState.postpartumRecordsRows = [];
       }
 
@@ -892,6 +986,12 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
       }
       if (source.includes("DELETE FROM screening_responses")) {
         requireScreeningTable();
+        if (source.includes("WHERE id =")) {
+          const id = String(params[0]);
+          databaseState.screeningResponsesRows =
+            databaseState.screeningResponsesRows.filter((row) => row.id !== id);
+          return { changes: 1 };
+        }
         databaseState.screeningResponsesRows = [];
       }
 
@@ -1215,7 +1315,7 @@ describe("sqlite-app-storage", () => {
       dismissedOfferIDs: [],
     });
     expect(inspected.state.hasManagedBillingCacheTable).toBe(true);
-    expect(inspected.state.userVersion).toBe(16);
+    expect(inspected.state.userVersion).toBe(17);
     expect(inspected.state.managedBillingCacheRow?.encrypted_payload).toEqual(
       expect.any(String),
     );
@@ -4369,7 +4469,7 @@ describe("sqlite-app-storage", () => {
     expect(inspected.state.hasPregnancyTables).toBe(true);
     expect(inspected.state.hasPostpartumTable).toBe(true);
     expect(inspected.state.hasScreeningTable).toBe(true);
-    expect(inspected.state.userVersion).toBe(16);
+    expect(inspected.state.userVersion).toBe(17);
 
     // The freshly created pregnancy repos are usable post-upgrade.
     await storage.writePregnancyRecord(
@@ -4399,6 +4499,248 @@ describe("sqlite-app-storage", () => {
       ...overrides,
     };
   }
+
+  describe("the unreadable-entries notice", () => {
+    const keyHex = "a".repeat(64);
+
+    function remount(inspected: ReturnType<typeof createInspectableFakeDatabase>) {
+      return createSQLiteAppStorage({
+        legacyStorageSource: createInertLegacySource(),
+        localDataKeyStore: createFakeLocalDataKeyStore(keyHex),
+        openDatabase: async () => inspected.database,
+      });
+    }
+
+    it("marks nothing on a launch that removes nothing", async () => {
+      const { storage } = createPregnancyStorage();
+      await storage.writePregnancyRecord(buildPregnancyRecord());
+
+      await expect(storage.readUnreadableEntriesNotice()).resolves.toBeNull();
+    });
+
+    it("removes an active pregnancy record that no longer opens at launch and names it in the notice", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writePregnancyRecord(buildPregnancyRecord());
+      expect(await storage.readActivePregnancy()).not.toBeNull();
+      inspected.state.pregnancyRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+
+      const restarted = remount(inspected);
+
+      await expect(restarted.readUnreadableEntriesNotice()).resolves.toEqual({
+        entries: false,
+        pregnancy: true,
+        postpartum: false,
+      });
+      await expect(restarted.readActivePregnancy()).resolves.toBeNull();
+      expect(inspected.state.pregnancyRecordsRows).toEqual([]);
+    });
+
+    it("removes an active pregnancy row whose payload was cleared and names it in the notice", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writePregnancyRecord(buildPregnancyRecord());
+      inspected.state.pregnancyRecordsRows[0]!.encrypted_payload = null;
+
+      const restarted = remount(inspected);
+
+      await expect(restarted.readUnreadableEntriesNotice()).resolves.toEqual(
+        expect.objectContaining({ pregnancy: true }),
+      );
+      expect(inspected.state.pregnancyRecordsRows).toEqual([]);
+    });
+
+    it("removes an active postpartum record that no longer opens at launch and names it in the notice", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writePostpartumRecord(buildPostpartumRecord());
+      inspected.state.postpartumRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+
+      const restarted = remount(inspected);
+
+      await expect(restarted.readUnreadableEntriesNotice()).resolves.toEqual({
+        entries: false,
+        pregnancy: false,
+        postpartum: true,
+      });
+      await expect(restarted.readActivePostpartum()).resolves.toBeNull();
+      expect(inspected.state.postpartumRecordsRows).toEqual([]);
+    });
+
+    it("removes kick, contraction and screening rows that no longer open and counts them as entries", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writeKickSession(buildKickSession({ id: "kick_1" }));
+      inspected.state.kickSessionsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+      inspected.state.contractionSessionsRows.push({
+        id: "contraction_bad",
+        day: "2026-05-01",
+        encrypted_payload: TRUNCATED_ENVELOPE,
+      });
+      inspected.state.screeningResponsesRows.push({
+        id: "screening_bad",
+        day: "2026-05-01",
+        encrypted_payload: TRUNCATED_ENVELOPE,
+      });
+
+      const restarted = remount(inspected);
+
+      await expect(restarted.readUnreadableEntriesNotice()).resolves.toEqual({
+        entries: true,
+        pregnancy: false,
+        postpartum: false,
+      });
+      expect(inspected.state.kickSessionsRows).toEqual([]);
+      expect(inspected.state.contractionSessionsRows).toEqual([]);
+      expect(inspected.state.screeningResponsesRows).toEqual([]);
+    });
+
+    it("keeps a pregnancy row that opens under its own binding but fails sanitize", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.readBootstrapState();
+      inspected.state.pregnancyRecordsRows.push({
+        id: "pregnancy_odd",
+        status: "active",
+        encrypted_payload: encryptLocalDataRecord(
+          keyHex,
+          { id: "pregnancy_odd", status: "active" },
+          buildLocalDataAad("pregnancy_records", "pregnancy_odd"),
+        ),
+      });
+
+      const restarted = remount(inspected);
+
+      await expect(restarted.readActivePregnancy()).resolves.toBeNull();
+      await expect(restarted.readUnreadableEntriesNotice()).resolves.toBeNull();
+      expect(inspected.state.pregnancyRecordsRows.map((row) => row.id)).toEqual([
+        "pregnancy_odd",
+      ]);
+    });
+
+    it("commits the launch-time removal and its mark in one transaction", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writePregnancyRecord(buildPregnancyRecord());
+      inspected.state.pregnancyRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+      const statements: string[] = [];
+      const tracked: LocalAppDatabase = {
+        ...inspected.database,
+        async execAsync(source) {
+          statements.push(source);
+          return inspected.database.execAsync(source);
+        },
+        async runAsync(source, ...params) {
+          statements.push(source);
+          return inspected.database.runAsync(source, ...params);
+        },
+      };
+      const restarted = createSQLiteAppStorage({
+        legacyStorageSource: createInertLegacySource(),
+        localDataKeyStore: createFakeLocalDataKeyStore(keyHex),
+        openDatabase: async () => tracked,
+      });
+
+      await restarted.readBootstrapState();
+
+      const removal = statements.findIndex((source) =>
+        source.startsWith("DELETE FROM pregnancy_records WHERE id"),
+      );
+      const mark = statements.findIndex((source) =>
+        source.includes("INSERT INTO unreadable_entries_notice"),
+      );
+      const begin = statements.lastIndexOf("BEGIN IMMEDIATE;", removal);
+      const commit = statements.indexOf("COMMIT;", removal);
+      expect(removal).toBeGreaterThan(-1);
+      expect(begin).toBeGreaterThan(-1);
+      expect(begin).toBeLessThan(removal);
+      expect(mark).toBeGreaterThan(removal);
+      expect(commit).toBeGreaterThan(mark);
+    });
+
+    it("keeps the mark across restarts until cleared, and a wipe clears it", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writePregnancyRecord(buildPregnancyRecord());
+      inspected.state.pregnancyRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+      await remount(inspected).readBootstrapState();
+
+      const again = remount(inspected);
+      await expect(again.readUnreadableEntriesNotice()).resolves.toEqual(
+        expect.objectContaining({ pregnancy: true }),
+      );
+      await again.clearUnreadableEntriesNotice();
+      await expect(again.readUnreadableEntriesNotice()).resolves.toBeNull();
+      await expect(remount(inspected).readUnreadableEntriesNotice()).resolves.toBeNull();
+
+      inspected.state.pregnancyRecordsRows.push({
+        id: "pregnancy_bad",
+        status: "active",
+        encrypted_payload: TRUNCATED_ENVELOPE,
+      });
+      const marked = remount(inspected);
+      await expect(marked.readUnreadableEntriesNotice()).resolves.not.toBeNull();
+      await marked.clearAllLocalData();
+      await expect(marked.readUnreadableEntriesNotice()).resolves.toBeNull();
+    });
+
+    it("merges a later removal into a mark not yet shown", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writePregnancyRecord(buildPregnancyRecord());
+      await storage.writePostpartumRecord(buildPostpartumRecord());
+      inspected.state.pregnancyRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+      await remount(inspected).readBootstrapState();
+      inspected.state.postpartumRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+
+      await expect(remount(inspected).readUnreadableEntriesNotice()).resolves.toEqual({
+        entries: false,
+        pregnancy: true,
+        postpartum: true,
+      });
+    });
+
+    it("removes and marks an active pregnancy record that stops opening after launch, on the read that skips it", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writePregnancyRecord(buildPregnancyRecord());
+      inspected.state.pregnancyRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+
+      await expect(storage.readActivePregnancy()).resolves.toBeNull();
+
+      expect(inspected.state.pregnancyRecordsRows).toEqual([]);
+      await expect(storage.readUnreadableEntriesNotice()).resolves.toEqual(
+        expect.objectContaining({ pregnancy: true }),
+      );
+    });
+
+    it("removes and marks a positive-test day that stops opening after launch, on the read that skips it", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writeDayLogRecord({
+        ...createEmptyDayLogRecord("2026-04-01"),
+        pregnancyTest: "positive",
+      });
+      await storage.writeDayLogRecord({
+        ...createEmptyDayLogRecord("2026-04-02"),
+        notes: "kept",
+      });
+      inspected.state.dayLogRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+
+      const listed = await storage.listDayLogRecordsInRange("2026-04-01", "2026-04-30");
+
+      expect(listed.map((record) => record.date)).toEqual(["2026-04-02"]);
+      expect(inspected.state.dayLogRows).toHaveLength(1);
+      await expect(storage.readUnreadableEntriesNotice()).resolves.toEqual({
+        entries: true,
+        pregnancy: false,
+        postpartum: false,
+      });
+    });
+
+    it("removes and marks a postpartum record that stops opening after launch, on the read that skips it", async () => {
+      const { storage, inspected } = createPregnancyStorage();
+      await storage.writePostpartumRecord(buildPostpartumRecord());
+      inspected.state.postpartumRecordsRows[0]!.encrypted_payload = TRUNCATED_ENVELOPE;
+
+      await expect(storage.listPostpartumRecords()).resolves.toEqual([]);
+
+      expect(inspected.state.postpartumRecordsRows).toEqual([]);
+      await expect(storage.readUnreadableEntriesNotice()).resolves.toEqual(
+        expect.objectContaining({ postpartum: true }),
+      );
+    });
+  });
 
   it("round-trips postpartum records and stores outcome fields only in the encrypted payload", async () => {
     const { storage, inspected } = createPregnancyStorage();

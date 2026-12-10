@@ -200,8 +200,8 @@ sequence:
   COLUMN`, treating a "duplicate column name" error as already applied;
 - idempotent `CREATE TABLE IF NOT EXISTS` steps for tables added later
   (managed billing cache v13, pregnancy tables v14, postpartum v15, screening
-  v16);
-- a final `PRAGMA user_version = DATABASE_VERSION` (currently 16), which records
+  v16, the unreadable-entries notice singleton v17);
+- a final `PRAGMA user_version = DATABASE_VERSION` (currently 17), which records
   the version but does not select which steps run.
 
 Schema changes are additive: a new column or table is added as another
@@ -223,10 +223,17 @@ database, not real SQLite.
 order: open the database and wrap it in a serialized queue; `ensureLocalAppSchema`;
 resolve the local-data key (below); import legacy AsyncStorage data if SQLite
 has no bootstrap or profile row; delete every row whose encrypted payload is
-empty, and every singleton whose payload does not open, without reading their
+empty, and every row whose payload does not open, without reading their
 plaintext columns (`dropUnauthenticatedLocalDataRows` — plaintext columns were
 only ever written by pre-release builds, and a writer with database-file access
-could otherwise clear a payload and inject a record); seed the singleton rows. One retry is made
+could otherwise clear a payload and inject a record); seed the singleton rows.
+The deletions count per table and, in the same transaction, set the encrypted
+`unreadable_entries_notice` mark naming what kind of user entries went (other
+entries, a pregnancy record, a postpartum record); the dashboard shows that
+notice once and then clears the mark. An ACTIVE pregnancy or postpartum record
+that no longer opens is deleted like any other row, so prediction suppression
+lifts only together with that notice. A pregnancy-family row that opens but
+fails sanitize is kept (never surfaced). One retry is made
 when the native open fails with an invalid-handle error. All operations run
 through a queue, and `clearAllLocalData` raises a reset barrier so that no read
 or write interleaves with the wipe. Clear data wipes the tables, then drops the
@@ -235,7 +242,9 @@ earlier one failed and reporting the first failure: with the key gone, rows the
 wipe could not reach (a database that no longer opens included) read as
 encrypted data without a key, which the next hydrate resets. A day-log or
 symptom row that stops authenticating after hydrate is skipped by every read,
-so one damaged row never fails a whole list.
+so one damaged row never fails a whole list; a day-log, pregnancy or postpartum
+row found that way is also deleted, with the notice mark, by that read, so the
+lifted pause or suppression is named in the same session.
 
 The legacy import carries only the bootstrap state and the profile, then clears
 every legacy key, day logs and symptoms included. Nothing is lost by that: native

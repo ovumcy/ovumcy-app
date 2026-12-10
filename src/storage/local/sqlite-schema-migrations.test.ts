@@ -73,7 +73,7 @@ describe("sqlite-schema-migrations", () => {
     expect(fake.createdTables.has("contraction_sessions")).toBe(true);
     expect(fake.createdTables.has("postpartum_records")).toBe(true);
     expect(fake.createdTables.has("screening_responses")).toBe(true);
-    expect(fake.getUserVersion()).toBe(16);
+    expect(fake.getUserVersion()).toBe(17);
   });
 
   it("is idempotent when the migration runs twice on the same database", async () => {
@@ -84,7 +84,7 @@ describe("sqlite-schema-migrations", () => {
 
     expect(fake.createdTables.has("postpartum_records")).toBe(true);
     expect(fake.createdTables.has("screening_responses")).toBe(true);
-    expect(fake.getUserVersion()).toBe(16);
+    expect(fake.getUserVersion()).toBe(17);
 
     // The screening-table create is guarded by IF NOT EXISTS, so re-running is
     // safe on an already-migrated database.
@@ -92,6 +92,22 @@ describe("sqlite-schema-migrations", () => {
       source.includes("CREATE TABLE IF NOT EXISTS screening_responses"),
     );
     expect(screeningCreates.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("adds the v17 unreadable-entries notice table without touching existing tables", async () => {
+    const fake = createSchemaFakeDatabase({ userVersion: 16 });
+
+    await ensureLocalAppSchema(fake.database);
+
+    expect(fake.getUserVersion()).toBe(17);
+    expect(fake.createdTables.has("unreadable_entries_notice")).toBe(true);
+    expect(
+      fake.executedStatements.filter((source) =>
+        /unreadable_entries_notice/.test(source),
+      ),
+    ).toEqual([
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS unreadable_entries_notice"),
+    ]);
   });
 
   it("upgrades a v15 database to v16 without dropping existing rows", async () => {
@@ -114,7 +130,7 @@ describe("sqlite-schema-migrations", () => {
 
     await ensureLocalAppSchema(fake.database);
 
-    expect(fake.getUserVersion()).toBe(16);
+    expect(fake.getUserVersion()).toBe(17);
     expect(fake.createdTables.has("screening_responses")).toBe(true);
     // The pre-existing pregnancy/postpartum tables are untouched by v15 -> v16.
     expect(fake.createdTables.has("pregnancy_records")).toBe(true);
