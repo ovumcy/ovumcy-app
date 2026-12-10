@@ -2,6 +2,7 @@ import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { clearManagedPartnerInviteToken, readManagedPartnerInviteToken, stashManagedPartnerInviteToken } from "../security/managed-partner-invite-token-buffer";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { expectRefreshesShareOneRetryKey } from "../test/refresh-retry-key";
 import {
   createInMemorySecureStoreBackend,
   createSecretStoresOverBackend,
@@ -941,7 +942,7 @@ describe("deleteOvumcyAccount managed session renewal", () => {
     );
 
     expect(result).toEqual({ ok: true });
-    expect(refreshSession).toHaveBeenCalledWith("refresh-1");
+    expectRefreshesShareOneRetryKey(refreshSession, "refresh-1", 1);
     expect(deleteAccount).toHaveBeenCalledWith("fresh-session", {
       currentPassword: "very secure password 12345",
     });

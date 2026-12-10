@@ -8,6 +8,7 @@ import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createDefaultManagedBillingCacheRecord } from "../storage/local/storage-contract";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { expectRefreshesShareOneRetryKey } from "../test/refresh-retry-key";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { SyncAPIClient } from "./sync-api-client";
 import {
@@ -1182,7 +1183,8 @@ describe("sync-account-recovery-service", () => {
             signedOut: true,
           }),
         );
-        expect(client.refreshSession).toHaveBeenCalledWith("refresh-1");
+        // A refused refresh is never resent, under any key.
+        expectRefreshesShareOneRetryKey(client.refreshSession, "refresh-1", 1);
         await expect(secretStore.readSyncSecrets()).resolves.toEqual(
           expect.objectContaining({
             authSessionToken: null,
@@ -1321,7 +1323,17 @@ describe("sync-account-recovery-service", () => {
           () => client,
         );
 
-        await expect(secretStore.readSyncSecrets()).resolves.toEqual(before);
+        // The lost answer is resent once with the same key, which stays stored
+        // for the next refresh of this token.
+        const retryKey = expectRefreshesShareOneRetryKey(
+          client.refreshSession,
+          "refresh-1",
+          2,
+        );
+        await expect(secretStore.readSyncSecrets()).resolves.toEqual({
+          ...before,
+          managedRefreshRetryKey: retryKey,
+        });
         expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
       });
 

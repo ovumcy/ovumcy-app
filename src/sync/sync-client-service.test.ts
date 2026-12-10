@@ -16,6 +16,7 @@ import {
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { expectRefreshesShareOneRetryKey } from "../test/refresh-retry-key";
 import type { SyncAPIClient } from "./sync-api-client";
 import {
   createDefaultSyncPreferencesRecord,
@@ -1736,7 +1737,7 @@ describe("sync-client-service", () => {
       >;
       let finishRefresh: (value: RefreshOutcome) => void = () => undefined;
       const refreshSession = jest.fn(
-        (_refreshToken: string) =>
+        (_refreshToken: string, _retryKey?: string) =>
           new Promise<RefreshOutcome>((resolve) => {
             finishRefresh = resolve;
           }),
@@ -1756,7 +1757,9 @@ describe("sync-client-service", () => {
         },
       };
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(refreshSession).toHaveBeenCalledWith("refresh-old");
+      const retryKey = expectRefreshesShareOneRetryKey(refreshSession, "refresh-old", 1);
+      // Stored before the request went out.
+      expect((await secretStore.readSyncSecrets())?.managedRefreshRetryKey).toBe(retryKey);
       return {
         renewal,
         finish: () => finishRefresh(renewed as unknown as RefreshOutcome),
