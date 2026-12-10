@@ -51,7 +51,8 @@ jobs:
           LEG: ${{ matrix.leg }}
         run: |
           if [ "$LEG" = "floor" ]; then
-            commit=v0.4.0
+            # v0.4.0 (tag), pinned by commit so a moved tag cannot change the floor.
+            commit=c510ebcd1033632e2660ac0023d85e94ebe70e49
           else
             commit=$(node -p 'require("./cross-repo-manifest.json").repos["ovumcy-sync-community"].commit')
           fi
