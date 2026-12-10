@@ -145,7 +145,7 @@ describe("ensureFreshManagedSession", () => {
     );
 
     expect(result).toEqual({ ok: true, sessionToken: "access-2", refreshed: true });
-    expect(refreshSession).toHaveBeenCalledWith("refresh-1");
+    expect(refreshSession).toHaveBeenCalledWith("refresh-1", expect.any(String));
 
     const stored = await secretStore.readSyncSecrets();
     expect(stored?.managedAuthSessionToken).toBe("access-2");
@@ -734,7 +734,7 @@ describe("a caller whose read predates a refresh that has since landed", () => {
       refreshed: false,
     });
     expect(refreshSession).toHaveBeenCalledTimes(1);
-    expect(refreshSession).toHaveBeenCalledWith("refresh-1");
+    expect(refreshSession).toHaveBeenCalledWith("refresh-1", expect.any(String));
   });
 });
 
@@ -760,7 +760,7 @@ describe("renewRejectedManagedSession", () => {
         createRefreshingClient(refreshSession),
       ),
     ).resolves.toEqual({ ok: true, sessionToken: "access-2" });
-    expect(refreshSession).toHaveBeenCalledWith("refresh-1");
+    expect(refreshSession).toHaveBeenCalledWith("refresh-1", expect.any(String));
     const stored = await secretStore.readSyncSecrets();
     expect(stored?.managedAuthSessionToken).toBe("access-2");
     expect(stored?.managedRefreshToken).toBe("refresh-2");
@@ -1038,7 +1038,10 @@ describe("refresh flights that see a different record than their caller", () => 
       refreshed: false,
     });
     await expect(renewed).resolves.toEqual({ ok: true, sessionToken: "access-1" });
-    expect(refreshSession).toHaveBeenCalledTimes(1);
+    // The scheduled flight's one resend of the same token and key; the joined
+    // caller spent nothing of its own.
+    expect(refreshSession).toHaveBeenCalledTimes(2);
+    expect(refreshSession.mock.calls[1]).toEqual(refreshSession.mock.calls[0]);
   });
 
   it("leaves a rejected legacy session to the disconnect that ended it meanwhile", async () => {
@@ -1105,16 +1108,18 @@ describe("a refresh that starts while a local wipe runs", () => {
       }) as never,
     );
 
+    const pending = ensureFreshManagedSession(secretStore, NOW, factory);
+    await new Promise((resolve) => setImmediate(resolve));
+    const readSpy = jest.spyOn(secretStore, "readSyncSecrets");
     const result = await runSyncWipe(async () => {
       endManagedSessionRefresh();
-      const pending = ensureFreshManagedSession(secretStore, NOW, factory);
-      await new Promise((resolve) => setImmediate(resolve));
       await secretStore.clearSyncSecrets();
       // The refresh's re-read started before the wipe's sync-secret clear.
-      jest.spyOn(secretStore, "readSyncSecrets").mockResolvedValueOnce(preWipe);
+      readSpy.mockResolvedValueOnce(preWipe);
       release();
       return pending;
     });
+    readSpy.mockRestore();
 
     expect(result.ok).toBe(false);
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
@@ -1135,10 +1140,11 @@ describe("a refresh that starts while a local wipe runs", () => {
       }) as never,
     );
     jest.mocked(entitlementTokenStore.clearEntitlementToken).mockClear();
-    const writeSpy = jest.spyOn(secretStore, "writeSyncSecrets");
 
     const pending = ensureFreshManagedSession(secretStore, NOW, factory);
     await new Promise((resolve) => setImmediate(resolve));
+    // From here on: the retry key was stored before the request went out.
+    const writeSpy = jest.spyOn(secretStore, "writeSyncSecrets");
     const result = await runSyncWipe(async () => {
       release();
       return pending;

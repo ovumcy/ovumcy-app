@@ -13,6 +13,7 @@ import { clearAccountChangeRecoveryPhrase } from "./account-change-recovery-phra
 import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import {
   endManagedSessionRefresh,
+  managedRefreshRetryKeyOf,
   managedSessionTagOf,
 } from "./managed-session-refresh-service";
 import { isSyncDeviceLabelLengthValid } from "./sync-input-limits";
@@ -220,6 +221,7 @@ export async function prepareSyncSetup(
       managedRefreshTokenExpiresAt:
         existingSecrets?.managedRefreshTokenExpiresAt ?? null,
       ...managedSessionTagOf(existingSecrets),
+      ...managedRefreshRetryKeyOf(existingSecrets),
     };
     // A wipe during the reads must not get the pre-wipe session back.
     if (!(await writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch))) {
