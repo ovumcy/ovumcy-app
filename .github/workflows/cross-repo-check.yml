@@ -46,6 +46,9 @@ jobs:
 
       # No `npm ci`: the guard uses only Node built-ins (node:crypto, node:fs,
       # global fetch), so it runs without installing dependencies.
+      - name: Test the contract extractors
+        run: node --test scripts/check-cross-repo-contracts.test.mjs
+
       - name: Check cross-repo contracts
         run: node scripts/check-cross-repo-contracts.mjs
         env:
