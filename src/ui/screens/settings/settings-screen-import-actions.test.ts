@@ -1,4 +1,5 @@
 import { createEmptyDayLogRecord } from "../../../models/day-log";
+import type { PartnerShareSecretStore } from "../../../security/partner-share-secret-store";
 import { createDefaultProfileRecord } from "../../../models/profile";
 import { loadSettingsScreenState } from "../../../services/settings-state-service";
 import {
@@ -7,6 +8,7 @@ import {
 } from "../../../services/settings-view-service";
 import { createSettingsStorageMock } from "../../../test/create-settings-storage-mock";
 import { createSyncSecretStoreMock } from "../../../test/create-sync-secret-store-mock";
+import { pushPartnerProjectionInBackground } from "../pregnancy/push-partner-projection-in-background";
 import {
   runConfirmImportAction,
   runPickImportFileAction,
@@ -14,6 +16,11 @@ import {
   type PendingImportPreview,
 } from "./settings-screen-import-actions";
 
+jest.mock("../pregnancy/push-partner-projection-in-background", () => ({
+  pushPartnerProjectionInBackground: jest.fn(),
+}));
+
+const mockPushPartnerProjection = jest.mocked(pushPartnerProjectionInBackground);
 const now = new Date(2026, 2, 17);
 const viewData = buildSettingsViewData(now, "en");
 
@@ -37,6 +44,7 @@ function createContext() {
     importFilePickerClient: {
       pick: jest.fn().mockResolvedValue({ status: "picked", content: backupJSON }),
     },
+    partnerShareSecretStore: {} as PartnerShareSecretStore,
     resetImportMessages: jest.fn(),
     setImportErrorMessage: jest.fn(),
     setImportStatusMessage: jest.fn(),
@@ -45,6 +53,7 @@ function createContext() {
     setState: jest.fn(),
     storage,
     syncProfilePreferences: jest.fn(),
+    syncSecretStore: createSyncSecretStoreMock(),
     viewData,
   };
   return { context, storage };
@@ -70,6 +79,10 @@ function calledMutators(storage: object): string[] {
 }
 
 describe("offline JSON restore gates", () => {
+  beforeEach(() => {
+    mockPushPartnerProjection.mockReset();
+  });
+
   it("writes nothing while previewing a picked file and hands the envelope to the confirm step", async () => {
     const { context, storage } = createContext();
 
@@ -95,6 +108,31 @@ describe("offline JSON restore gates", () => {
     expect(context.setPendingImportPreview).toHaveBeenLastCalledWith(null);
   });
 
+  it("pushes the partner projection after an applied import, a failed one included", async () => {
+    const applied = createContext();
+    await runPickImportFileAction(applied.context);
+    const appliedPending = applied.context.setPendingImportPreview.mock.calls.at(-1)?.[0] as PendingImportPreview;
+    await runConfirmImportAction(applied.context, await loadReadyState(), appliedPending);
+
+    expect(mockPushPartnerProjection).toHaveBeenCalledTimes(1);
+    expect(mockPushPartnerProjection).toHaveBeenCalledWith(
+      applied.storage,
+      applied.context.syncSecretStore,
+      applied.context.partnerShareSecretStore,
+      now,
+    );
+
+    mockPushPartnerProjection.mockReset();
+    const failed = createContext();
+    await runPickImportFileAction(failed.context);
+    const failedPending = failed.context.setPendingImportPreview.mock.calls.at(-1)?.[0] as PendingImportPreview;
+    jest.mocked(failed.storage.writeDayLogRecord).mockRejectedValue(new Error("disk full"));
+    await runConfirmImportAction(failed.context, await loadReadyState(), failedPending);
+
+    expect(failed.context.setImportErrorMessage).toHaveBeenCalled();
+    expect(mockPushPartnerProjection).toHaveBeenCalledTimes(1);
+  });
+
   it("refreshes the preview instead of applying when the device changed after it", async () => {
     const { context, storage } = createContext();
     await runPickImportFileAction(context);
@@ -109,6 +147,7 @@ describe("offline JSON restore gates", () => {
 
     expect(calledMutators(storage)).toEqual([]);
     expect(context.reminderScheduler.sync).not.toHaveBeenCalled();
+    expect(mockPushPartnerProjection).not.toHaveBeenCalled();
     const refreshed = context.setPendingImportPreview.mock.calls.at(-1)?.[0] as PendingImportPreview;
     expect(refreshed.outcome).toMatchObject({ dayLogsAdded: 0, dayLogsSkipped: 1 });
     expect(refreshed.envelope).toBe(pending.envelope);
