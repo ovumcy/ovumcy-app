@@ -191,6 +191,16 @@ follows from that:
   sent. Web builds stay on browser CA trust. Rationale, pin derivation, rotation
   rule and pre-release checklist:
   [docs/sync-trust-model.md](docs/sync-trust-model.md#tls-pinning-posture).
+- **Post-quantum posture: hybrid where an attacker could record now and
+  decrypt later.** The entitlement token signature is hybrid ML-DSA-65 +
+  Ed25519. TLS from the app offers the hybrid X25519MLKEM768 key exchange on
+  Android (bundled Conscrypt) and on iOS 26 and later (the system TLS stack);
+  it is negotiated only when the server supports it. Classical by design or
+  by platform: TLS certificates and pins (server authentication), key
+  exchange on iOS before 26, and web builds (browser TLS). The end-to-end
+  layers (local data, sync, partner share, recovery wrap) use symmetric keys
+  only, with no public-key exchange to record. The full inventory:
+  [docs/security/cryptography.md](docs/security/cryptography.md#post-quantum-posture).
 - **No OS-level backup or remote-delivery channels (Android).** `app.json` sets
   `android.allowBackup=false`, and the committed config plugin
   `plugins/withAndroidExcludeDataFromBackup.js` points
