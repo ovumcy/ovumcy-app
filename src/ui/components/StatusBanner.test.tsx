@@ -39,7 +39,7 @@ describe("StatusBanner", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("is a live region: assertive alert for errors, polite status otherwise", async () => {
+  it("is an alert for errors and a status otherwise", async () => {
     await render(
       <AppPreferencesTestProvider>
         <StatusBanner message="Could not save" testID="error-banner" tone="error" />
@@ -48,15 +48,13 @@ describe("StatusBanner", () => {
     );
 
     const error = await screen.findByTestId("error-banner");
-    expect(error.props.accessibilityLiveRegion).toBe("assertive");
     expect(error.props.role).toBe("alert");
     const ok = screen.getByTestId("ok-banner");
-    expect(ok.props.accessibilityLiveRegion).toBe("polite");
     expect(ok.props.role).toBe("status");
   });
 
-  it("announces a new message on iOS, which has no live regions", async () => {
-    const platform = jest.replaceProperty(Platform, "OS", "ios");
+  it.each(["ios", "android"] as const)("announces a new message on %s", async (os) => {
+    const platform = jest.replaceProperty(Platform, "OS", os);
     const announce = jest
       .spyOn(AccessibilityInfo, "announceForAccessibility")
       .mockImplementation(() => undefined);
@@ -69,6 +67,27 @@ describe("StatusBanner", () => {
       await waitFor(() =>
         expect(announce).toHaveBeenCalledWith("Error. Could not save"),
       );
+    } finally {
+      announce.mockRestore();
+      platform.restore();
+    }
+  });
+});
+
+describe("StatusBanner on web", () => {
+  it("leaves the announcement to the role, without an explicit announce", async () => {
+    const platform = jest.replaceProperty(Platform, "OS", "web");
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
+    try {
+      await render(
+        <AppPreferencesTestProvider>
+          <StatusBanner message="Could not save" testID="web-banner" tone="error" />
+        </AppPreferencesTestProvider>,
+      );
+      expect((await screen.findByTestId("web-banner")).props.role).toBe("alert");
+      expect(announce).not.toHaveBeenCalled();
     } finally {
       announce.mockRestore();
       platform.restore();
