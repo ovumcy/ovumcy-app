@@ -1,4 +1,7 @@
-import { createManagedSessionTag } from "../security/sync-crypto";
+import {
+  createManagedSessionTag,
+  createRefreshRetryKey,
+} from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import {
@@ -246,8 +249,10 @@ export function applyManagedAuthResultToSecrets(
   secrets: SyncSecretsRecord,
   auth: ManagedCloudAuthResult,
 ): SyncSecretsRecord {
+  // The retry key belonged to the refresh token this result replaces.
+  const { managedRefreshRetryKey: _spent, ...rest } = secrets;
   return {
-    ...secrets,
+    ...rest,
     managedAuthSessionToken: auth.sessionToken,
     managedAuthSessionExpiresAt: auth.sessionExpiresAt || null,
     managedRefreshToken: auth.refreshToken ?? null,
@@ -265,7 +270,11 @@ export function clearManagedSessionFromSecrets(
 ): SyncSecretsRecord {
   // The tag goes with the session: a later establish that missed
   // withNewManagedSessionTag then caches nothing instead of inheriting it.
-  const { managedSessionTag: _ended, ...rest } = secrets;
+  const {
+    managedSessionTag: _ended,
+    managedRefreshRetryKey: _endedKey,
+    ...rest
+  } = secrets;
   return {
     ...rest,
     managedAuthSessionToken: null,
@@ -286,8 +295,13 @@ export function keepManagedSessionOf(
   next: SyncSecretsRecord,
   current: SyncSecretsRecord,
 ): SyncSecretsRecord {
-  // The tag is taken from `current` only, never left over from `next`.
-  const { managedSessionTag: _stale, ...rest } = next;
+  // The tag and retry key are taken from `current` only, never left over from
+  // `next`.
+  const {
+    managedSessionTag: _stale,
+    managedRefreshRetryKey: _staleKey,
+    ...rest
+  } = next;
   return {
     ...rest,
     managedAuthSessionToken: current.managedAuthSessionToken,
@@ -295,6 +309,7 @@ export function keepManagedSessionOf(
     managedRefreshToken: current.managedRefreshToken,
     managedRefreshTokenExpiresAt: current.managedRefreshTokenExpiresAt,
     ...managedSessionTagOf(current),
+    ...managedRefreshRetryKeyOf(current),
   };
 }
 
@@ -312,9 +327,11 @@ export function writeNewManagedSession(
 ): Promise<boolean> {
   endManagedSessionRefresh();
   establishCount += 1;
+  // A retry key left over from the previous session's refresh token.
+  const { managedRefreshRetryKey: _previous, ...rest } = secrets;
   return writeSyncSecretsUnlessWiped(
     secretStore,
-    withNewManagedSessionTag(secrets),
+    withNewManagedSessionTag(rest),
     wipeEpoch,
   );
 }
@@ -350,6 +367,15 @@ export function managedSessionTagOf(
 ): { managedSessionTag?: string } {
   return current?.managedSessionTag
     ? { managedSessionTag: current.managedSessionTag }
+    : {};
+}
+
+// The refresh retry key of `current`, for a record rebuilt around its session.
+export function managedRefreshRetryKeyOf(
+  current: SyncSecretsRecord | null | undefined,
+): { managedRefreshRetryKey?: string } {
+  return current?.managedRefreshRetryKey
+    ? { managedRefreshRetryKey: current.managedRefreshRetryKey }
     : {};
 }
 
@@ -427,8 +453,26 @@ async function exchangeRefreshToken(
   managedClientFactory: ManagedCloudAPIClientFactory,
 ): Promise<RefreshFlightOutcome> {
   const epoch = epochs.session;
+  const retryKey = await storeRefreshRetryKey(secretStore, tokens, epochs);
+  if (retryKey === null) {
+    return endedOrSuperseded(
+      secretStore,
+      await secretStore.readSyncSecrets(),
+      tokens.currentSessionToken,
+    );
+  }
   const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
-  const result = await client.refreshSession(tokens.refreshToken);
+  let result = await client.refreshSession(tokens.refreshToken, retryKey);
+  // The same token and key again: a first request the server applied answers
+  // with a fresh pair (its lost one revoked), one it never saw refreshes as
+  // usual. Only while the server's two-minute retry window is surely open.
+  if (
+    !result.ok &&
+    isLostRefreshResponse(result.errorCode) &&
+    epoch === sessionEpoch
+  ) {
+    result = await client.refreshSession(tokens.refreshToken, retryKey);
+  }
   // The server revoked the whole family; keeping it would only fail again.
   const refused = !result.ok && result.errorCode === "unauthorized";
 
@@ -465,6 +509,47 @@ async function exchangeRefreshToken(
     return { kind: "expired" };
   }
   return { kind: "session", sessionToken: result.auth.sessionToken, refreshed: true };
+}
+
+// The retry key for this exchange, stored before the request so a resend after
+// a lost response (or a process kill) carries the same one. A key already
+// stored belongs to this refresh token: every rotation and session end drops
+// it. Null when the session ended or changed meanwhile. A failed store only
+// loses the recognition across a restart; the key still goes with the request.
+async function storeRefreshRetryKey(
+  secretStore: SyncSecretStore,
+  tokens: { refreshToken: string; currentSessionToken: string },
+  epochs: { session: number; wipe: number },
+): Promise<string | null> {
+  const current = await secretStore.readSyncSecrets();
+  if (
+    !current ||
+    epochs.session !== sessionEpoch ||
+    current.managedAuthSessionToken !== tokens.currentSessionToken ||
+    current.managedRefreshToken !== tokens.refreshToken
+  ) {
+    return null;
+  }
+  if (current.managedRefreshRetryKey) {
+    return current.managedRefreshRetryKey;
+  }
+  const retryKey = createRefreshRetryKey();
+  const stored = await writeSyncSecretsUnlessWiped(
+    secretStore,
+    { ...current, managedRefreshRetryKey: retryKey },
+    epochs.wipe,
+  ).catch(() => true);
+  return stored ? retryKey : null;
+}
+
+// Failures after which the request may have reached the server and its answer
+// was lost: no response, an unreadable one, or a server fault.
+function isLostRefreshResponse(errorCode: string): boolean {
+  return (
+    errorCode === "network_failed" ||
+    errorCode === "invalid_response" ||
+    errorCode === "generic"
+  );
 }
 
 // Callers answer `expired` by clearing whatever is stored, so a refresh whose

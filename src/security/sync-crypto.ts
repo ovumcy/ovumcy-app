@@ -4,6 +4,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { entropyToMnemonic, mnemonicToSeedSync, validateMnemonic } from "@scure/bip39";
 import { wordlist as englishWordlist } from "@scure/bip39/wordlists/english.js";
+import { fromByteArray } from "base64-js";
 import { getRandomBytes } from "expo-crypto";
 
 import type {
@@ -32,6 +33,16 @@ const MANAGED_SESSION_TAG_BYTE_LENGTH = 16;
 
 export function createManagedSessionTag(): string {
   return bytesToHex(getRandomBytes(MANAGED_SESSION_TAG_BYTE_LENGTH));
+}
+
+const REFRESH_RETRY_KEY_BYTE_LENGTH = 32;
+
+// Unpadded base64url, the shape `POST /auth/refresh` accepts as `retry_key`.
+export function createRefreshRetryKey(): string {
+  return fromByteArray(getRandomBytes(REFRESH_RETRY_KEY_BYTE_LENGTH))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 export function createRecoveryPhrase(): string {
