@@ -160,6 +160,26 @@ describe("cloud purchase handoff service", () => {
     expect(current().cloudPurchaseHandoffOwed).toBeUndefined();
   });
 
+  it("opens no sheet under a guest session", async () => {
+    const { deps, current } = createDeps();
+    jest.mocked(deps.storage.readSyncPreferencesRecord).mockResolvedValue({
+      mode: "managed",
+      guestSessionExpiresAt: "2027-01-10T00:00:00.000Z",
+    } as never);
+    const client = createClient();
+
+    await expect(purchaseCloudSubscription("yearly", deps, { client })).resolves.toBe(
+      "account_unconfirmed",
+    );
+    await expect(switchCloudSubscriptionToYearly(deps, { client })).resolves.toBe(
+      "account_unconfirmed",
+    );
+    expect(client.purchaseSubscription).not.toHaveBeenCalled();
+    expect(client.switchSubscriptionToYearly).not.toHaveBeenCalled();
+    expect(mockLoadBilling).not.toHaveBeenCalled();
+    expect(current().cloudPurchaseHandoffOwed).toBeUndefined();
+  });
+
   it("passes the store's already-owned answer through", async () => {
     liveBilling(REF);
     const { deps } = createDeps();
@@ -668,6 +688,23 @@ describe("cloud purchase handoff retry pauses", () => {
     await handOffCloudPurchases(deps, { client, now: T0 });
     expect(current().cloudPurchaseHandoffOwed).toBe(true);
     expect(current()).not.toHaveProperty("cloudPurchaseHandoffRetry");
+  });
+
+  it("sends no token once the session the reference was read under ended", async () => {
+    const { deps, current } = createDeps(OWED);
+    let answer: unknown;
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn(async (handOff: StoreHandoffCallback) => {
+        endManagedSessionRefresh();
+        answer = await handOff(TOKEN);
+        return { owed: 1, handedOver: 0, refused: 0, retryLater: 1 };
+      }),
+    });
+
+    await handOffCloudPurchases(deps, { client, now: T0 });
+    expect(answer).toBe("retry_later");
+    expect(mockCall).not.toHaveBeenCalled();
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
   });
 
   it.each([

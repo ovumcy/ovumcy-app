@@ -248,9 +248,10 @@ operation at all.
   The managed cloud answers `purchase_not_verified` both for a token Google
   does not confirm and for one naming another account, so a purchase naming
   another account (or none) is never sent: it stays owed, keeps the mark,
-  and is handed over once its own account signs in. A guest session reads
-  no store and leaves the mark as it is; the managed cloud refuses a
-  guest's purchase with the same code.
+  and is handed over once its own account signs in. Nor is a token sent once
+  the session the reference was read under has ended. A guest session is
+  offered no plan and opens no sheet, reads no store, and leaves the mark as
+  it is; the managed cloud refuses a guest's purchase with the same code.
   Sign-in and sign-out reset the rest of the billing cache but keep the mark
   (its pause goes): it records a purchase on this device, which no account
   change settles, so a sign-in whose own handoff fails cannot lose it.

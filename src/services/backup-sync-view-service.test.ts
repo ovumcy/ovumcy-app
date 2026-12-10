@@ -1198,6 +1198,17 @@ describe("managed sync gate from sync_allowed", () => {
     ).toBe(false);
   });
 
+  it("offers no plan purchase under a guest session", () => {
+    expect(
+      buildBackupSyncSetupPresentation({
+        ...input,
+        preferences: { ...input.preferences, guestSessionExpiresAt: "2027-01-10T00:00:00.000Z" },
+        managedPlanStatus: "inactive",
+        syncCapabilities: capabilities(false),
+      }).planConfirmedInactive,
+    ).toBe(false);
+  });
+
   it("shows the plan copy only when the billing snapshot reports no active plan", () => {
     expect(
       buildBackupSyncSetupPresentation({
