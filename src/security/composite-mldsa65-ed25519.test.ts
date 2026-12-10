@@ -90,6 +90,9 @@ describe("verifyCompositeMldsa65Ed25519 — RFC 10073 vector", () => {
     expect(
       verifyCompositeMldsa65Ed25519(rfc.pk, rfc.m, rfc.s, new Uint8Array(256)),
     ).toBe(false);
+    expect(() =>
+      compositeMessageRepresentative(rfc.m, new Uint8Array(256)),
+    ).toThrow("composite ctx longer than 255 bytes");
   });
 });
 
