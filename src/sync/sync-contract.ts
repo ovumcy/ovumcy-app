@@ -138,7 +138,63 @@ export type SyncPreferencesRecord = {
   // `writeSyncPreferencesRecord` keeps the stored value unless the caller
   // passes `options.dataSharingConsent`; only the consent service passes it.
   dataSharingConsent?: DataSharingConsentRecord;
+  // The blob writes this device sent since its last confirmed upload, each
+  // recorded before its PUT. A write whose reply was lost (and whose check
+  // read failed too) leaves the server holding this device's own blob under a
+  // generation the floor never learned; a later upload that finds a stored
+  // blob matching one of these treats it as its own instead of another
+  // device's. Kept like restoreInProgress: only the upload passes
+  // `options.pendingBlobWrites`. Absent reads as none.
+  pendingBlobWrites?: readonly SyncPendingBlobWrite[];
 };
+
+export type SyncPendingBlobWrite = {
+  generation: number;
+  checksumSHA256: string;
+};
+
+// Oldest dropped first. A server can only hold the latest write that landed,
+// and a write reaches the PUT only after this attempt's earlier requests
+// succeeded, so the list rarely grows past one or two.
+export const SYNC_PENDING_BLOB_WRITES_LIMIT = 8;
+
+export function normalizeSyncPendingBlobWrites(
+  value: unknown,
+): SyncPendingBlobWrite[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const writes: SyncPendingBlobWrite[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "object" || entry === null) {
+      continue;
+    }
+    const { generation, checksumSHA256 } = entry as Record<string, unknown>;
+    if (
+      typeof generation === "number" &&
+      Number.isSafeInteger(generation) &&
+      generation > 0 &&
+      typeof checksumSHA256 === "string" &&
+      checksumSHA256.length > 0
+    ) {
+      writes.push({ generation, checksumSHA256 });
+    }
+  }
+  return writes.slice(-SYNC_PENDING_BLOB_WRITES_LIMIT);
+}
+
+// Like withDataSharingConsent: the key is omitted when no entry survives.
+export function withSyncPendingBlobWrites<
+  T extends { pendingBlobWrites?: readonly SyncPendingBlobWrite[] },
+>(record: T, writes: unknown): T {
+  const next = { ...record };
+  delete next.pendingBlobWrites;
+  const normalized = normalizeSyncPendingBlobWrites(writes);
+  if (normalized.length > 0) {
+    next.pendingBlobWrites = normalized;
+  }
+  return next;
+}
 
 export const DATA_SHARING_CONSENT_PURPOSES = [
   "managed_sync",

@@ -47,6 +47,7 @@ import {
   normalizeSyncMode,
   normalizeSyncSetupStatus,
   withDataSharingConsent,
+  withSyncPendingBlobWrites,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
 import {
@@ -542,16 +543,20 @@ export function createSQLiteAppStorage(
     const localDataKey = await getLocalDataKey(database);
     const stored =
       options?.restoreInProgress === undefined ||
-      options.dataSharingConsent === undefined
+      options.dataSharingConsent === undefined ||
+      options.pendingBlobWrites === undefined
         ? await readSyncPreferencesRecordInternal()
         : null;
     const restoreInProgress =
       options?.restoreInProgress ?? stored?.restoreInProgress === true;
     await upsertSyncPreferencesRecord(
       database,
-      withDataSharingConsent(
-        { ...record, restoreInProgress },
-        options?.dataSharingConsent ?? stored?.dataSharingConsent,
+      withSyncPendingBlobWrites(
+        withDataSharingConsent(
+          { ...record, restoreInProgress },
+          options?.dataSharingConsent ?? stored?.dataSharingConsent,
+        ),
+        options?.pendingBlobWrites ?? stored?.pendingBlobWrites,
       ),
       localDataKey,
     );
@@ -2725,7 +2730,7 @@ function mapNormalizedSyncPreferencesRecord(
 ): SyncPreferencesRecord {
   const defaults = createDefaultSyncPreferencesRecord();
 
-  return withDataSharingConsent({
+  return withSyncPendingBlobWrites(withDataSharingConsent({
     ...defaults,
     ...record,
     mode: normalizeSyncMode(record.mode),
@@ -2757,7 +2762,7 @@ function mapNormalizedSyncPreferencesRecord(
         : null,
     // A row written before this field existed reads as false.
     restoreInProgress: record.restoreInProgress === true,
-  }, record.dataSharingConsent);
+  }, record.dataSharingConsent), record.pendingBlobWrites);
 }
 
 function buildOpaqueLookupKey(
