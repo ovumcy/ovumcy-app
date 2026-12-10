@@ -10,7 +10,6 @@ import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type SyncSecretsRecord,
 } from "./sync-contract";
-import { clearManagedPartnerInviteToken } from "../security/managed-partner-invite-token-buffer";
 import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 export type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
@@ -118,7 +117,6 @@ async function clearExpiredManagedSession(
   wipeEpoch: number,
 ): Promise<void> {
   endManagedSessionRefresh();
-  clearManagedPartnerInviteToken();
   if (
     !(await writeSyncSecretsUnlessWiped(
       secretStore,

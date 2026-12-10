@@ -393,10 +393,17 @@ describe("rotateManagedRecoveryPhrase", () => {
     const stored = await store.readSyncSecrets();
     expect(stored?.managedAuthSessionToken).toBeNull();
     expect(stored?.wrappedKey).toEqual(secrets.wrappedKey);
-    expect(peekUnacknowledgedManagedRecoveryPhrase()).toBe(
-      result.ok ? result.recoveryPhrase : "",
-    );
+    const phrase = result.ok ? result.recoveryPhrase : "";
+    expect(peekUnacknowledgedManagedRecoveryPhrase()).toBe(phrase);
+    // An expiry keeps it; a later session never sees it.
     endManagedSessionRefresh();
+    expect(peekUnacknowledgedManagedRecoveryPhrase()).toBe(phrase);
+    const current = await store.readSyncSecrets();
+    await writeNewManagedSession(
+      store,
+      { ...current!, managedAuthSessionToken: "access-2" },
+      readSyncWipeEpoch(),
+    );
     expect(peekUnacknowledgedManagedRecoveryPhrase()).toBeNull();
   });
 

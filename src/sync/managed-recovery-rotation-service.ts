@@ -13,6 +13,7 @@ import {
 } from "./managed-cloud-api-client";
 import {
   ensureFreshManagedSession,
+  readManagedEstablishCount,
   readManagedSessionEpoch,
 } from "./managed-session-refresh-service";
 import type { SyncRecoveryKeyStepUp } from "./sync-api-client";
@@ -69,9 +70,9 @@ let pendingRotation: PendingRotation | null = null;
 
 // A confirmed phrase the user has not acknowledged yet; the old phrase is
 // already dead, so an unmount or reload before the acknowledgement must not
-// lose it, and nothing may show it again after. Bound to the session epoch at
-// adoption, so it never surfaces under a later session.
-let unacknowledgedPhrase: { phrase: string; sessionEpoch: number } | null = null;
+// lose it, and nothing may show it again after. Bound to the establish count at
+// adoption: an expiry keeps it, a later session never sees it.
+let unacknowledgedPhrase: { phrase: string; establishCount: number } | null = null;
 
 const MASTER_KEY_TAG_INFO = "ovumcy-managed-rotation-tag|";
 
@@ -81,7 +82,7 @@ export function clearPendingManagedRecoveryRotation(): void {
 }
 
 export function peekUnacknowledgedManagedRecoveryPhrase(): string | null {
-  return unacknowledgedPhrase?.sessionEpoch === readManagedSessionEpoch()
+  return unacknowledgedPhrase?.establishCount === readManagedEstablishCount()
     ? unacknowledgedPhrase.phrase
     : null;
 }
@@ -237,7 +238,7 @@ export async function rotateManagedRecoveryPhrase(
   pendingRotation = null;
   unacknowledgedPhrase = {
     phrase: pending.recoveryPhrase,
-    sessionEpoch: readManagedSessionEpoch(),
+    establishCount: readManagedEstablishCount(),
   };
   return { ok: true, recoveryPhrase: pending.recoveryPhrase };
 }
