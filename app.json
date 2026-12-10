@@ -19,6 +19,7 @@
         }
       ],
       "./plugins/withAndroidNetworkSecurityConfig",
+      "./plugins/withAndroidConscryptProvider",
       "./plugins/withAndroidExcludeDataFromBackup",
       "./plugins/withIosExcludeDataFromICloudBackup",
       "./plugins/withIosPinnedDomains",

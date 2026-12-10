@@ -5,6 +5,11 @@ import path from "path";
 
 import appJson from "../../app.json";
 import {
+  addConscryptDependency,
+  CONSCRYPT_VERSION,
+  installConscryptProvider,
+} from "../../plugins/withAndroidConscryptProvider";
+import {
   BACKUP_DOMAINS,
   applyBackupRulesToManifest,
   writeBackupRules,
@@ -273,5 +278,89 @@ describe("Android release permissions", () => {
     }
     expect(entries).toContainEqual({ "android:name": "com.android.vending.BILLING" });
     expect(appJson.expo.android.permissions).toEqual(["com.android.vending.BILLING"]);
+  });
+});
+
+
+// The MainApplication.kt and app/build.gradle shapes `expo prebuild` writes
+// for this SDK (captured 2026-12-10), trimmed to the parts the plugin edits.
+const PREBUILT_MAIN_APPLICATION = `package com.ovumcy
+
+import android.app.Application
+import android.content.res.Configuration
+
+import expo.modules.ApplicationLifecycleDispatcher
+
+class MainApplication : Application(), ReactApplication {
+
+  override fun onCreate() {
+    super.onCreate()
+    loadReactNative(this)
+    ApplicationLifecycleDispatcher.onApplicationCreate(this)
+  }
+}
+`;
+
+const PREBUILT_APP_BUILD_GRADLE = `android {
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+    }
+}
+
+dependencies {
+    // The version of react-native is set by the React Native Gradle Plugin
+    implementation("com.facebook.react:react-android")
+}
+`;
+
+describe("Android bundled Conscrypt provider", () => {
+  it("adds the pinned conscrypt-android dependency once", () => {
+    const once = addConscryptDependency(PREBUILT_APP_BUILD_GRADLE);
+    expect(once).toContain(
+      `implementation("org.conscrypt:conscrypt-android:${CONSCRYPT_VERSION}")`,
+    );
+    expect(CONSCRYPT_VERSION).toBe("2.10.0");
+    expect(addConscryptDependency(once)).toBe(once);
+  });
+
+  it("installs Conscrypt first, without its own trust manager, before anything else in onCreate", () => {
+    const source = installConscryptProvider(PREBUILT_MAIN_APPLICATION, "kt");
+
+    expect(source).toContain("import java.security.Security");
+    expect(source).toContain("import org.conscrypt.Conscrypt");
+    expect(source).toContain(
+      "Conscrypt.newProviderBuilder().provideTrustManager(false).build()",
+    );
+    const onCreate = source.indexOf("override fun onCreate()");
+    const install = source.indexOf("Security.insertProviderAt(");
+    expect(install).toBeGreaterThan(onCreate);
+    expect(install).toBeLessThan(source.indexOf("super.onCreate()"));
+    expect(installConscryptProvider(source, "kt")).toBe(source);
+  });
+
+  it("runs the negotiated-group probe only in debug builds", () => {
+    const source = installConscryptProvider(PREBUILT_MAIN_APPLICATION, "kt");
+    const probe = source.indexOf("OvumcyPqProbe");
+    const debugGuard = source.indexOf("if (BuildConfig.DEBUG) {");
+
+    expect(debugGuard).toBeGreaterThan(-1);
+    expect(probe).toBeGreaterThan(debugGuard);
+    expect(source).toContain("Conscrypt.getGroupName(socket)");
+  });
+
+  it("fails the prebuild instead of skipping the provider when the template changed", () => {
+    expect(() => addConscryptDependency("android {}\n")).toThrow(
+      "no top-level dependencies block",
+    );
+    expect(() =>
+      installConscryptProvider("package com.ovumcy\n\nclass MainApplication\n", "kt"),
+    ).toThrow("no onCreate()");
+    expect(() => installConscryptProvider(PREBUILT_MAIN_APPLICATION, "java")).toThrow(
+      "Kotlin only",
+    );
+  });
+
+  it("is wired into the app config", () => {
+    expect(pluginEntries()).toContain("./plugins/withAndroidConscryptProvider");
   });
 });
