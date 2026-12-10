@@ -1001,28 +1001,46 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
     expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
   });
 
-  it("leaves a snapshot a newer fetch wrote between the read and the serve mark untouched", async () => {
+  it("serves nothing when a concurrent refusal discarded the snapshot before the serve mark", async () => {
     mockFailedBillingFetch();
     const record = cachedRecord(FRESH_FETCHED_AT);
     const storage = createLocalAppStorageMock({
       readManagedBillingCacheRecord: jest
         .fn()
         .mockResolvedValueOnce(record)
-        .mockResolvedValue({
-          ...record,
-          snapshot: { ...record.snapshot, fetchedAt: "2026-07-01T11:59:00.000Z" },
-        }),
+        .mockResolvedValue({ ...record, snapshot: null }),
     });
 
-    const snapshot = await loadManagedBillingSnapshot(
-      storage,
-      createSyncSecretStoreMock(MANAGED_SECRETS),
-      "managed",
-      undefined,
-      CACHE_NOW,
-    );
+    await expect(
+      loadManagedBillingSnapshot(
+        storage,
+        createSyncSecretStoreMock(MANAGED_SECRETS),
+        "managed",
+        undefined,
+        CACHE_NOW,
+      ),
+    ).resolves.toBeNull();
+  });
 
-    expect(snapshot?.hasActivePlan).toBe(true);
+  it("keeps refusing, and never rewrites, an unparseable high-water mark", async () => {
+    mockFailedBillingFetch();
+    const record = cachedRecord(FRESH_FETCHED_AT);
+    const storage = createLocalAppStorageMock({
+      readManagedBillingCacheRecord: jest.fn().mockResolvedValue({
+        ...record,
+        snapshot: { ...record.snapshot, lastServedAt: "not-a-date" },
+      }),
+    });
+
+    await expect(
+      loadManagedBillingSnapshot(
+        storage,
+        createSyncSecretStoreMock(MANAGED_SECRETS),
+        "managed",
+        undefined,
+        CACHE_NOW,
+      ),
+    ).resolves.toBeNull();
     expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
   });
 
@@ -1146,7 +1164,8 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
       CACHE_NOW,
     );
 
-    expect(snapshot?.hasActivePlan).toBe(true);
+    // The replaced snapshot is not this read's to serve.
+    expect(snapshot).toBeNull();
     expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
   });
 
