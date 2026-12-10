@@ -341,6 +341,38 @@ describe("useSyncAccountSecurityController", () => {
       expect(result.current.forgotStage).toBe("completed");
     });
 
+    it("drops a buffered invite when the reset revoked this session but its local clear failed", async () => {
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue(managedPreferences()),
+      });
+      const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+      jest
+        .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+        .mockResolvedValue(null);
+      jest
+        .spyOn(syncAccountRecoveryService, "resetSyncAccountPassword")
+        .mockResolvedValue({
+          ok: true,
+          recoveryCode: "newcode0000newcode0000newcode00",
+          preferences: managedPreferences(),
+          signedOut: false,
+          sessionRevoked: true,
+        });
+
+      const { result } = await renderHook(() =>
+        useSyncAccountSecurityController({ storage, syncSecretStore }),
+      );
+      await act(async () => {});
+      stashManagedPartnerInviteToken("invite-1");
+
+      await act(async () => {
+        await result.current.handleSubmitResetPassword();
+      });
+
+      expect(result.current.forgotSignedOut).toBe(false);
+      expect(readManagedPartnerInviteToken()).toBe("");
+    });
+
     it("clears forgotSignedOut when the forgot flow is cancelled", async () => {
       const storage = createLocalAppStorageMock({
         readSyncPreferencesRecord: jest.fn().mockResolvedValue(managedPreferences()),
@@ -996,6 +1028,41 @@ describe("useSyncAccountSecurityController", () => {
       expect(result.current.regeneratePassword).toBe("");
       expect(result.current.regenerateErrorCode).toBeNull();
       expect(result.current.regenerateSignedOut).toBe(false);
+    });
+
+    it("drops a buffered invite when the revoked session's local clear failed", async () => {
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue(managedPreferences()),
+      });
+      const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+      jest
+        .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+        .mockResolvedValue(null);
+      jest
+        .spyOn(syncAccountRecoveryService, "regenerateSyncAccountRecoveryCode")
+        .mockResolvedValue({
+          ok: true,
+          recoveryCode: "freshcode000freshcode000freshcod",
+          preferences: managedPreferences(),
+          signedOut: false,
+          sessionRevoked: true,
+        });
+
+      const { result } = await renderHook(() =>
+        useSyncAccountSecurityController({ storage, syncSecretStore }),
+      );
+      await act(async () => {});
+      stashManagedPartnerInviteToken("invite-1");
+      await act(() => {
+        result.current.setRegeneratePassword("hunter2-hunter2");
+      });
+
+      await act(async () => {
+        await result.current.handleRegenerate();
+      });
+
+      expect(result.current.regenerateSignedOut).toBe(false);
+      expect(readManagedPartnerInviteToken()).toBe("");
     });
 
     it("reveals the code, then flags the managed sign-out and adopts the cleared preferences", async () => {

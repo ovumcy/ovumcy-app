@@ -816,6 +816,7 @@ describe("sync-account-recovery-service", () => {
         recoveryCode: "rotated1234rotated1234rotated123",
         preferences: initial,
         signedOut: false,
+        sessionRevoked: true,
       });
     });
 
@@ -1727,6 +1728,7 @@ describe("sync-account-recovery-service", () => {
           recoveryCode: NEW_CODE,
           preferences: managedPreferences(),
           signedOut: false,
+          sessionRevoked: true,
         });
       });
 
