@@ -18,6 +18,7 @@ import {
 } from "../../../sync/sync-account-recovery-service";
 import { readManagedEstablishCount } from "../../../sync/managed-session-refresh-service";
 import { clearLocalSyncSessionSince } from "../../../sync/sync-client-service";
+import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import type {
   SyncPreferencesRecord,
   SyncTOTPEnrollmentStart,
@@ -498,16 +499,18 @@ export function useSyncAccountSecurityController({
     // Both servers revoke every session of the account on disable, this
     // device's included, so the local session goes with them.
     try {
-      setPreferences(
-        (
-          await clearLocalSyncSessionSince(
-            storage,
-            syncSecretStore,
-            preferences,
-            sessionEpoch,
-          )
-        ).preferences,
+      const signedOut = await clearLocalSyncSessionSince(
+        storage,
+        syncSecretStore,
+        preferences,
+        sessionEpoch,
       );
+      if (signedOut.cleared) {
+        // As on a sign-out: a buffered invite must not be redeemed under the
+        // next account on this device.
+        clearManagedPartnerInviteToken();
+      }
+      setPreferences(signedOut.preferences);
     } catch {
       // Two-factor is already off on the server; the stale session fails its
       // next call and is cleared there.

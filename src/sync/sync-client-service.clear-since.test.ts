@@ -1,7 +1,3 @@
-import {
-  readManagedPartnerInviteToken,
-  stashManagedPartnerInviteToken,
-} from "../security/managed-partner-invite-token-buffer";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
@@ -185,11 +181,10 @@ describe("clearLocalSyncSessionSince", () => {
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
-  it("drops no token, invite or rotation of a session established while the clear read the secrets", async () => {
+  it("drops no token of a session established while the clear read the secrets", async () => {
     const storage = storageHolding(connected);
     const backing = createSyncSecretStoreMock(managedSecrets("access-1"));
     const tokens = entitlementStore();
-    stashManagedPartnerInviteToken("invite-1");
     const store: SyncSecretStore = {
       ...backing,
       readSyncSecrets: jest.fn(async () => {
@@ -208,7 +203,6 @@ describe("clearLocalSyncSessionSince", () => {
 
     expect(result.cleared).toBe(false);
     expect(tokens.clearEntitlementToken).not.toHaveBeenCalled();
-    expect(readManagedPartnerInviteToken()).toBe("invite-1");
   });
 
   it("writes nothing over a session established while the clear dropped the entitlement token", async () => {
@@ -230,21 +224,6 @@ describe("clearLocalSyncSessionSince", () => {
 
     expect(result.cleared).toBe(false);
     expect((await store.readSyncSecrets())?.managedAuthSessionToken).toBe("access-new");
-  });
-
-  it("clears the invite buffer with the session it ends", async () => {
-    stashManagedPartnerInviteToken("invite-1");
-
-    const result = await clearLocalSyncSessionSince(
-      storageHolding(connected),
-      createSyncSecretStoreMock(managedSecrets("access-1")),
-      connected,
-      readManagedEstablishCount(),
-      entitlementStore(),
-    );
-
-    expect(result.cleared).toBe(true);
-    expect(readManagedPartnerInviteToken()).toBe("");
   });
 
   it("spares a self-hosted session established after the caller's call", async () => {

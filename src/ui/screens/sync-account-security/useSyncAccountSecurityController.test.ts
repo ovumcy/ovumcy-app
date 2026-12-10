@@ -1,3 +1,7 @@
+import {
+  readManagedPartnerInviteToken,
+  stashManagedPartnerInviteToken,
+} from "../../../security/managed-partner-invite-token-buffer";
 import { act, renderHook } from "@testing-library/react-native";
 
 import { createSyncSecretsRecord } from "../../../security/sync-crypto";
@@ -173,6 +177,7 @@ describe("useSyncAccountSecurityController", () => {
           .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
           .mockResolvedValue({ twoFactorEnabled: true, accountLogin: null });
         jest.spyOn(syncTOTPService, "disableTOTP").mockResolvedValue({ ok: true });
+        stashManagedPartnerInviteToken("invite-1");
 
         const { result } = await renderHook(() =>
           useSyncAccountSecurityController({ storage, syncSecretStore }),
@@ -199,6 +204,7 @@ describe("useSyncAccountSecurityController", () => {
         expect(result.current.twoFactorEnabled).toBe(false);
         expect(result.current.totpStage).toBe("completed");
         expect(result.current.totpStatus).toBe("success");
+        expect(readManagedPartnerInviteToken()).toBe("");
       },
     );
 

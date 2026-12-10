@@ -12,7 +12,6 @@ import {
   isValidSyncGeneration,
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
-import { clearManagedPartnerInviteToken } from "../security/managed-partner-invite-token-buffer";
 import {
   createDefaultManagedBillingCacheRecord,
   type LocalAppStorage,
@@ -2865,13 +2864,12 @@ async function clearLocalSyncSessionUnlessSuperseded(
   const nextManagedAuthSessionToken =
     preferences.mode === "managed" ? null : secrets?.managedAuthSessionToken ?? null;
   // Checked before anything is dropped: an establish during the read keeps
-  // its rotation candidate, invite and entitlement token. The token delete is
+  // its rotation candidate and entitlement token. The token delete is
   // issued in this same step, ahead of any token a later establish caches.
   if (superseded()) {
     return keepNewerSession(storage, preferences);
   }
   clearPendingManagedRecoveryRotation();
-  clearManagedPartnerInviteToken();
   if (preferences.mode === "managed") {
     // The cached entitlement token belongs to the managed session that ends
     // here; cleared before the session itself, so no offline read under a
