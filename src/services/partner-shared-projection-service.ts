@@ -230,12 +230,15 @@ function buildSummarySnapshot(
   // Medical safety: every prediction value is dropped, explicitly rather than
   // by trusting the recomputation, while an active pregnancy record or the
   // owner's own pause holds. The hint is the neutral facts-only one, never
-  // pregnancy-specific wording.
+  // pregnancy-specific wording. The cycle day is a recorded fact and stays,
+  // computed exactly as for an owner in facts-only mode (the shared profile
+  // is forced facts-only here), so the snapshot cannot tell a suppressed
+  // owner from a facts-only one — the full-level recomputation keeps it too.
   if (suppressPredictions) {
     return {
       asOfDate,
       cycleStatus: {
-        currentCycleDay: null,
+        currentCycleDay: resolveDisplayCycleDay(projection),
         nextPeriodDate: null,
         nextPeriodWindowEndDate: null,
         nextPeriodWindowStartDate: null,
@@ -470,12 +473,11 @@ function redactDayLogForPartner(
   accessLevel: PartnerShareAccessLevel,
 ): DayLogRecord {
   // Both branches build the redacted record by EXPLICIT field-picking, never a
-  // `...record` spread. This is fail-closed twice over: the return type is the
-  // full DayLogRecord, so the compiler forces every field to be listed here (a
-  // future additive field fails typecheck in this function instead of silently
-  // reaching a partner projection), and owner-only values — pregnancy-mode
-  // metrics (weightKg / bpSystolic / bpDiastolic) among them — are excluded by
-  // construction. pregnancyTest is owner-only unconditionally (no opt-in
+  // `...record` spread. The return type is the full DayLogRecord, so the
+  // compiler forces every REQUIRED field to be listed here; an optional field
+  // is not forced and stays absent unless a reviewed line adds it. Owner-only
+  // values — pregnancy-mode metrics (weightKg / bpSystolic / bpDiastolic)
+  // among them — are excluded by construction. pregnancyTest is owner-only unconditionally (no opt-in
   // exists) and is forced to "none".
   if (accessLevel === "summary") {
     // Summary projection: share only coarse period/cycle markers.
