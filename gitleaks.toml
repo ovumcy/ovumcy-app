@@ -19,6 +19,18 @@ useDefault = true
     '''^eyJhbGciOiJFZERTQSIsImtpZCI6IjY1YjYwNjczZDZlZDg4NGIiLCJ0eXAiOiJKV1QifQ$''',
     # The signature segment of the same golden JWT.
     '''aLxva7cu0mWgbcl5QJCnFQFvyC4z5j9GEEuSTnSDomqkC1xccZl3tBaw45_RwaTLlRVQS9qjgRaDO8Nq2w2zBw''',
+    # Hybrid entitlement JWT fixtures (src/security/__fixtures__/, copied from
+    # ovumcy-managed's generated vectors), matched by their exact header
+    # segment. Each header names the public test kid 7d2d5e92d1d68779 (no
+    # production signer holds it) or the made-up deadbeefdeadbeef.
+    # {"alg":"MLDSA65-Ed25519","kid":"7d2d5e92d1d68779","typ":"JWT"}
+    '''^eyJhbGciOiJNTERTQTY1LUVkMjU1MTkiLCJraWQiOiI3ZDJkNWU5MmQxZDY4Nzc5IiwidHlwIjoiSldUIn0\.''',
+    # {"alg":"EdDSA","kid":"7d2d5e92d1d68779","typ":"JWT"}
+    '''^eyJhbGciOiJFZERTQSIsImtpZCI6IjdkMmQ1ZTkyZDFkNjg3NzkiLCJ0eXAiOiJKV1QifQ\.''',
+    # {"alg":"MLDSA65-Ed25519","kid":"7d2d5e92d1d68779","typ":"JWS"}
+    '''^eyJhbGciOiJNTERTQTY1LUVkMjU1MTkiLCJraWQiOiI3ZDJkNWU5MmQxZDY4Nzc5IiwidHlwIjoiSldTIn0\.''',
+    # {"alg":"MLDSA65-Ed25519","kid":"deadbeefdeadbeef","typ":"JWT"}
+    '''^eyJhbGciOiJNTERTQTY1LUVkMjU1MTkiLCJraWQiOiJkZWFkYmVlZmRlYWRiZWVmIiwidHlwIjoiSldUIn0\.''',
     # The deep-link query sample in deep-link-query-parsing.test.tsx.
     '''^abc-DEF_123\.xyz$''',
   ]
