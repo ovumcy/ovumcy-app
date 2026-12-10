@@ -81,10 +81,10 @@ describe("cloud subscription service", () => {
     ]);
     await expect(store?.purchaseSubscription("monthly", "ref")).resolves.toBe("completed");
     await expect(store?.switchSubscriptionToYearly("ref")).resolves.toBe("completed");
-    await store?.handOffSubscriptionPurchases(handOff);
+    await store?.handOffSubscriptionPurchases(handOff, "ref");
     expect(client.purchaseSubscription).toHaveBeenCalledWith("monthly", "ref");
     expect(client.switchSubscriptionToYearly).toHaveBeenCalledWith("ref");
-    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledWith(handOff);
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledWith(handOff, "ref");
     expect(client.purchase).not.toHaveBeenCalled();
     expect(client.acknowledge).not.toHaveBeenCalled();
   });

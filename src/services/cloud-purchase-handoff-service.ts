@@ -32,6 +32,7 @@ import {
   type CloudSubscriptionStore,
   type CloudSubscriptionStoreOptions,
 } from "./cloud-subscription-service";
+import { isGuestPartnerAccount } from "./backup-sync-view-service";
 import { loadManagedBillingSnapshotWithSource } from "./managed-premium-features-service";
 
 // "account_unconfirmed": no live billing snapshot carried the account's store
@@ -294,6 +295,22 @@ async function runHandoffPass(
     if (preferences.mode !== "managed" || !secrets?.managedAuthSessionToken) {
       return "skipped";
     }
+    // The managed cloud refuses a guest's purchase with the same code as a
+    // token Google does not know; read as terminal, it would settle the mark
+    // over the owner's unregistered purchase.
+    if (isGuestPartnerAccount(preferences)) {
+      return "skipped";
+    }
+    // A purchase naming another account's reference is refused as
+    // unverified too, yet stays owed to that account: the adapter hands over
+    // only this account's purchases and counts the rest as retry later.
+    const storeAccountRef = await loadLiveStoreAccountRef(
+      deps,
+      options.now ?? new Date(),
+    );
+    if (!storeAccountRef) {
+      return "retry_later";
+    }
 
     const factory = deps.managedClientFactory ?? createManagedCloudAPIClient;
     let boundToOtherAccount = false;
@@ -330,6 +347,7 @@ async function runHandoffPass(
         }
         return "refused";
       },
+      storeAccountRef,
     );
 
     // Only a pass that ended every owed purchase settles the mark: one still

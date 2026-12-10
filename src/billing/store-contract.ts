@@ -139,9 +139,12 @@ export type StoreClient = {
   ): Promise<StorePlanChangeOutcome>;
   /**
    * Calls `handOff` once per purchased, unacknowledged cloud subscription
-   * purchase the store holds, one at a time. Never acknowledges.
+   * purchase the store holds that names `storeAccountRef`, one at a time. One
+   * naming another reference, or none, is owed to no account signed in here:
+   * it counts as retry later without a callback. Never acknowledges.
    */
   handOffSubscriptionPurchases(
     handOff: StoreHandoffCallback,
+    storeAccountRef: string,
   ): Promise<StoreHandoffSummary>;
 };

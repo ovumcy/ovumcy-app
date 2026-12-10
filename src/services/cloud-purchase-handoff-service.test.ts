@@ -109,6 +109,7 @@ function liveBilling(storeAccountRef: string | null, source: "live" | "cache" = 
 
 beforeEach(() => {
   jest.clearAllMocks();
+  liveBilling(REF);
 });
 
 describe("cloud purchase handoff service", () => {
@@ -330,6 +331,69 @@ describe("cloud purchase handoff service", () => {
 
     await expect(handOffCloudPurchases(deps, { client })).resolves.toBe("skipped");
     expect(client.handOffSubscriptionPurchases).not.toHaveBeenCalled();
+  });
+
+  it("reads no store and keeps the mark under a guest session", async () => {
+    const { deps, current } = createDeps(OWED);
+    jest.mocked(deps.storage.readSyncPreferencesRecord).mockResolvedValue({
+      mode: "managed",
+      guestSessionExpiresAt: "2027-01-10T00:00:00.000Z",
+    } as never);
+    const client = createClient();
+
+    await expect(handOffCloudPurchases(deps, { client })).resolves.toBe("skipped");
+    await handOffOwedCloudPurchasesAtLaunch(deps, { client });
+    expect(client.handOffSubscriptionPurchases).not.toHaveBeenCalled();
+    expect(mockLoadBilling).not.toHaveBeenCalled();
+    expect(mockCall).not.toHaveBeenCalled();
+    expect(current()).toEqual(OWED);
+  });
+
+  it.each([
+    ["no live snapshot", () => mockLoadBilling.mockResolvedValue(null)],
+    ["a snapshot without a reference", () => liveBilling(null)],
+    ["the offline-grace cache", () => liveBilling(REF, "cache")],
+    ["a failed snapshot read", () => mockLoadBilling.mockRejectedValue(new Error("boom"))],
+  ])("reads no store and keeps the mark with %s", async (_name, arrange) => {
+    arrange();
+    const { deps, current } = createDeps(OWED);
+    const client = createClient();
+
+    await expect(handOffCloudPurchases(deps, { client })).resolves.toBe("retry_later");
+    expect(client.handOffSubscriptionPurchases).not.toHaveBeenCalled();
+    expect(current()).toEqual(OWED);
+  });
+
+  it("hands over only under the live account's reference", async () => {
+    mockCall.mockResolvedValue({ ok: true } as never);
+    const { deps } = createDeps(OWED);
+    const client = createClient();
+
+    await expect(handOffCloudPurchases(deps, { client })).resolves.toBe("handed_over");
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledWith(expect.any(Function), REF);
+    expect(mockLoadBilling).toHaveBeenCalledWith(
+      deps.storage,
+      deps.secretStore,
+      "managed",
+      undefined,
+      expect.any(Date),
+      { liveOnly: true },
+    );
+  });
+
+  it.each([
+    ["kept", OWED],
+    ["set", createDefaultManagedBillingCacheRecord()],
+  ])("leaves the mark %s over a purchase owed to another account", async (_name, record) => {
+    const { deps, current } = createDeps(record);
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn().mockResolvedValue({ owed: 1, handedOver: 0, refused: 0, retryLater: 1 }),
+    });
+
+    await expect(handOffCloudPurchases(deps, { client })).resolves.toBe("retry_later");
+    expect(mockCall).not.toHaveBeenCalled();
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+    expect(current().cloudPurchaseHandoffRetry).toBeUndefined();
   });
 
   it.each([
