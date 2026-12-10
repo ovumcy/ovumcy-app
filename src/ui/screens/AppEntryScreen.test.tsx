@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { createLocalAppStorageMock } from "../../test/create-local-app-storage-mock";
 import { AppEntryScreen } from "./AppEntryScreen";
@@ -72,5 +72,36 @@ describe("AppEntryScreen", () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith("/(tabs)/dashboard"),
     );
+  });
+
+  it.each([
+    ["resolves", (settle: { resolve: (value: unknown) => void }) => settle.resolve({
+      hasCompletedOnboarding: true,
+      profileVersion: 2,
+      incompleteOnboardingStep: null,
+    })],
+    ["fails", (settle: { reject: (error: Error) => void }) => settle.reject(new Error("late"))],
+  ] as const)("ignores a startup read that %s after the screen has left", async (_name, finish) => {
+    const settlers: { resolve: (value: unknown) => void; reject: (error: Error) => void }[] = [];
+    const readBootstrapState = jest.fn(
+      () =>
+        new Promise((resolve, reject) => {
+          settlers.push({ resolve, reject });
+        }),
+    );
+    const storage = createLocalAppStorageMock({
+      readBootstrapState: readBootstrapState as never,
+    });
+
+    const view = await render(<AppEntryScreen storage={storage} />);
+    await view.unmount();
+    await act(async () => {
+      for (const settle of settlers) {
+        finish(settle as never);
+      }
+    });
+
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("app-entry-retry")).toBeNull();
   });
 });
