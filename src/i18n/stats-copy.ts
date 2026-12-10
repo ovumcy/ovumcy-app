@@ -871,7 +871,7 @@ const statsCopyFr: StatsCopy = {
   chartAverageLabel: "Moyenne",
   symptomFrequency: "Fréquence des symptômes",
   symptomFrequencySummary: (count: number) =>
-    count <= 1 ? "1 jour" : `${count} jours`,
+    count <= 1 ? `${count} jour` : `${count} jours`,
   noSymptomData: "Pas encore d'historique de symptômes enregistrés.",
   lastCycleSymptomsTitle: "Symptômes du dernier cycle",
   lastCycleSymptomsSubtitle:
@@ -890,7 +890,7 @@ const statsCopyFr: StatsCopy = {
     "Humeur moyenne enregistrée selon les phases de votre cycle.",
   phaseMoodEmpty: "Aucune entrée d'humeur pour cette phase pour le moment.",
   phaseMoodCount: (count: number) =>
-    count <= 1 ? "1 jour enregistré" : `${count} jours enregistrés`,
+    count <= 1 ? `${count} jour enregistré` : `${count} jours enregistrés`,
   phaseSymptomsTitle: "Symptômes selon la phase",
   phaseSymptomsSubtitle:
     "Les symptômes que vous avez le plus souvent enregistrés dans chaque phase.",
@@ -898,18 +898,18 @@ const statsCopyFr: StatsCopy = {
     "Pas encore de schéma répété de symptômes dans cette phase.",
   phaseSymptomsDays: (count: number) =>
     count <= 1
-      ? "1 jour enregistré dans cette phase"
+      ? `${count} jour enregistré dans cette phase`
       : `${count} jours enregistrés dans cette phase`,
   sexActivityTitle: "Rapports enregistrés par jour du cycle",
   sexActivitySubtitle:
     "Jours où vous avez noté un rapport dans des cycles terminés, regroupés par jour du cycle. Seul ce que vous avez enregistré est compté.",
   sexActivitySummary: (count: number) =>
-    count <= 1 ? "1 jour enregistré dans des cycles terminés" : `${count} jours enregistrés dans des cycles terminés`,
+    count <= 1 ? `${count} jour enregistré dans des cycles terminés` : `${count} jours enregistrés dans des cycles terminés`,
   sexActivityCycles: (count: number) => `Cycles terminés : ${count}`,
   sexActivityDaysRange: (start: number, end: number) => `Jours ${start}–${end}`,
   sexActivityDaysOpen: (start: number) => `Jour ${start} et après`,
   sexActivityBucketDays: (count: number) =>
-    count <= 1 ? "1 jour" : `${count} jours`,
+    count <= 1 ? `${count} jour` : `${count} jours`,
   sexActivitySplit: (
     protectedLabel: string,
     protectedCount: number,

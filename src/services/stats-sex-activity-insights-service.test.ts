@@ -265,6 +265,13 @@ describe("buildStatsViewData sex activity section", () => {
       expect(copy.sexActivityNote.length).toBeGreaterThan(0);
     }
     expect(getStatsCopy("ru").sexActivityBucketDays(2)).toBe("2 дня");
+    // French takes the singular for 0 and 1, and still prints the real count.
+    const fr = getStatsCopy("fr");
+    expect(fr.sexActivityBucketDays(0)).toBe("0 jour");
+    expect(fr.sexActivitySummary(0)).toMatch(/^0 jour enregistré /);
+    expect(fr.symptomFrequencySummary(0)).toBe("0 jour");
+    expect(fr.phaseMoodCount(0)).toBe("0 jour enregistré");
+    expect(fr.phaseSymptomsDays(0)).toBe("0 jour enregistré dans cette phase");
     expect(getStatsCopy("de").sexActivityDaysOpen(29)).toBe("Ab Tag 29");
   });
 
