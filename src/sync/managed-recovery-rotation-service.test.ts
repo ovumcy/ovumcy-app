@@ -423,6 +423,25 @@ describe("rotateManagedRecoveryPhrase", () => {
     expect(peekUnacknowledgedManagedRecoveryPhrase()).toBeNull();
   });
 
+  it("never shows a phrase confirmed after a session was established during the request", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const replaceRecoveryKey = jest.fn(async () => {
+      await writeNewManagedSession(
+        store,
+        { ...secrets, managedAuthSessionToken: "access-2" },
+        readSyncWipeEpoch(),
+      );
+      return { ok: true as const };
+    });
+    const client = { replaceRecoveryKey } as unknown as ManagedCloudAPIClient;
+
+    const result = await rotate(store, { currentPassword: PASSWORD }, NOW, () => client);
+
+    expect(result.ok).toBe(true);
+    expect(peekUnacknowledgedManagedRecoveryPhrase()).toBeNull();
+  });
+
   it("starts a fresh package after a confirmed rotation", async () => {
     const { secrets } = createConnectedSecrets();
     const store = createSyncSecretStoreMock(secrets);
