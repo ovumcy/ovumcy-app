@@ -270,11 +270,16 @@ async function projectManagedPartnerShares(
     } else if (
       uploadResult.errorCode === "payload_too_large" ||
       uploadResult.errorCode === "invalid_partner_projection" ||
+      uploadResult.errorCode === "partner_access_unavailable" ||
+      uploadResult.errorCode === "partner_access_not_found" ||
+      uploadResult.errorCode === "partner_projection_not_found" ||
       uploadResult.errorCode === "generic"
     ) {
       // A refusal of the body itself (too large, malformed — the managed
-      // client reads 400 `invalid_json` as `generic`) repeats on every sync;
-      // hold later pushes for the default window. The remaining grants in
+      // client reads 400 `invalid_json` as `generic`) repeats on every sync,
+      // and so does a refusal of the grant (403 access unavailable, 404: the
+      // grant was revoked or is gone) until the next listing drops it; hold
+      // later pushes for the default window. The remaining grants in
       // this pass still run: a summary-level grant's payload is far smaller
       // than a full-level one's.
       backOffManagedPartnerProjectionPush(undefined);

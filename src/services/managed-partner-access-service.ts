@@ -10,6 +10,7 @@ import {
 } from "../sync/managed-cloud-api-client";
 import { MANAGED_CLOUD_AUTH_BASE_URL, type SyncMode } from "../sync/sync-contract";
 import type { SyncSecretStore } from "../security/sync-secret-store";
+import { callPartnerWithManagedSession } from "./managed-partner-session";
 
 export type ManagedPartnerAccessResult<T> =
   | { ok: true; value: T }
@@ -19,14 +20,12 @@ export async function loadManagedPartnerAccess(
   secretStore: SyncSecretStore,
   syncMode: SyncMode,
 ): Promise<ManagedPartnerAccessResult<ManagedCloudPartnerAccessOverview>> {
-  const sessionToken = await readManagedSessionToken(secretStore, syncMode);
-  if (!sessionToken) {
-    return { ok: false, errorCode: "not_connected" };
-  }
-
-  const result = await createManagedCloudAPIClient(
-    MANAGED_CLOUD_AUTH_BASE_URL,
-  ).getPartnerAccess(sessionToken);
+  const client = createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
+  const result = await callPartnerWithManagedSession(
+    secretStore,
+    syncMode,
+    (sessionToken) => client.getPartnerAccess(sessionToken),
+  );
 
   return result.ok
     ? { ok: true, value: result.overview }
@@ -40,14 +39,12 @@ export async function issueManagedPartnerInvite(
     accessLevel: ManagedCloudPartnerAccessLevel;
   },
 ): Promise<ManagedPartnerAccessResult<ManagedCloudPartnerInviteIssueResult>> {
-  const sessionToken = await readManagedSessionToken(secretStore, syncMode);
-  if (!sessionToken) {
-    return { ok: false, errorCode: "not_connected" };
-  }
-
-  const result = await createManagedCloudAPIClient(
-    MANAGED_CLOUD_AUTH_BASE_URL,
-  ).issuePartnerInvite(sessionToken, input);
+  const client = createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
+  const result = await callPartnerWithManagedSession(
+    secretStore,
+    syncMode,
+    (sessionToken) => client.issuePartnerInvite(sessionToken, input),
+  );
 
   return result.ok
     ? { ok: true, value: result.result }
@@ -64,14 +61,12 @@ export async function acceptManagedPartnerInvite(
     grant: ManagedCloudPartnerAccessGrant;
   }>
 > {
-  const sessionToken = await readManagedSessionToken(secretStore, syncMode);
-  if (!sessionToken) {
-    return { ok: false, errorCode: "not_connected" };
-  }
-
-  const result = await createManagedCloudAPIClient(
-    MANAGED_CLOUD_AUTH_BASE_URL,
-  ).acceptPartnerInvite(sessionToken, inviteToken);
+  const client = createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
+  const result = await callPartnerWithManagedSession(
+    secretStore,
+    syncMode,
+    (sessionToken) => client.acceptPartnerInvite(sessionToken, inviteToken),
+  );
 
   return result.ok
     ? {
@@ -120,14 +115,12 @@ export async function revokeManagedPartnerInvite(
   syncMode: SyncMode,
   inviteID: string,
 ): Promise<ManagedPartnerAccessResult<ManagedCloudPartnerInvite>> {
-  const sessionToken = await readManagedSessionToken(secretStore, syncMode);
-  if (!sessionToken) {
-    return { ok: false, errorCode: "not_connected" };
-  }
-
-  const result = await createManagedCloudAPIClient(
-    MANAGED_CLOUD_AUTH_BASE_URL,
-  ).revokePartnerInvite(sessionToken, inviteID);
+  const client = createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
+  const result = await callPartnerWithManagedSession(
+    secretStore,
+    syncMode,
+    (sessionToken) => client.revokePartnerInvite(sessionToken, inviteID),
+  );
 
   return result.ok
     ? { ok: true, value: result.invite }
@@ -139,28 +132,14 @@ export async function revokeManagedPartnerGrant(
   syncMode: SyncMode,
   grantID: string,
 ): Promise<ManagedPartnerAccessResult<ManagedCloudPartnerAccessGrant>> {
-  const sessionToken = await readManagedSessionToken(secretStore, syncMode);
-  if (!sessionToken) {
-    return { ok: false, errorCode: "not_connected" };
-  }
-
-  const result = await createManagedCloudAPIClient(
-    MANAGED_CLOUD_AUTH_BASE_URL,
-  ).revokePartnerGrant(sessionToken, grantID);
+  const client = createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
+  const result = await callPartnerWithManagedSession(
+    secretStore,
+    syncMode,
+    (sessionToken) => client.revokePartnerGrant(sessionToken, grantID),
+  );
 
   return result.ok
     ? { ok: true, value: result.grant }
     : { ok: false, errorCode: result.errorCode };
-}
-
-async function readManagedSessionToken(
-  secretStore: SyncSecretStore,
-  syncMode: SyncMode,
-): Promise<string | null> {
-  if (syncMode !== "managed") {
-    return null;
-  }
-
-  const secrets = await secretStore.readSyncSecrets();
-  return secrets?.managedAuthSessionToken?.trim() || null;
 }

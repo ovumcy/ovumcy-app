@@ -12,6 +12,7 @@ import {
 } from "../security/partner-share-crypto";
 import { buildShareablePartnerInviteURL } from "../security/partner-invite-link";
 import type { SyncSecretStore } from "../security/sync-secret-store";
+import { callPartnerWithManagedSession } from "./managed-partner-session";
 import {
   createManagedCloudAPIClient,
   type ManagedCloudAPIErrorCode,
@@ -350,8 +351,7 @@ export async function uploadManagedPartnerProjection(
     listedSourceInviteID: string | null;
   },
 ): Promise<ManagedPartnerShareResult<ManagedCloudPartnerProjection>> {
-  const sessionToken = await readManagedSessionToken(syncSecretStore, syncMode);
-  if (!sessionToken) {
+  if (!(await hasManagedSessionToken(syncSecretStore, syncMode))) {
     return { ok: false, errorCode: "not_connected" };
   }
 
@@ -388,15 +388,19 @@ export async function uploadManagedPartnerProjection(
     grantKey.keyHex,
     input.projection,
   );
-  const result = await createManagedCloudAPIClient(
-    MANAGED_CLOUD_AUTH_BASE_URL,
-  ).upsertPartnerProjection(sessionToken, input.projection.grantID, {
-    schemaVersion: encryptedProjection.schemaVersion,
-    checksumSHA256: encryptedProjection.checksumSHA256,
-    ciphertextBase64: encryptedProjection.ciphertextBase64,
-    ciphertextSize: encryptedProjection.ciphertextSize,
-    sourceInviteID: grantKey.sourceInviteID,
-  });
+  const client = createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
+  const result = await callPartnerWithManagedSession(
+    syncSecretStore,
+    syncMode,
+    (sessionToken) =>
+      client.upsertPartnerProjection(sessionToken, input.projection.grantID, {
+        schemaVersion: encryptedProjection.schemaVersion,
+        checksumSHA256: encryptedProjection.checksumSHA256,
+        ciphertextBase64: encryptedProjection.ciphertextBase64,
+        ciphertextSize: encryptedProjection.ciphertextSize,
+        sourceInviteID: grantKey.sourceInviteID,
+      }),
+  );
 
   return result.ok ? { ok: true, value: result.projection } : result;
 }
@@ -443,8 +447,7 @@ export async function loadManagedPartnerProjection(
   grant: Pick<ManagedCloudPartnerAccessGrant, "id"> &
     Partial<Pick<ManagedCloudPartnerAccessGrant, "sourceInviteID">>,
 ): Promise<ManagedPartnerShareResult<PartnerSharedProjectionPayload>> {
-  const sessionToken = await readManagedSessionToken(syncSecretStore, syncMode);
-  if (!sessionToken) {
+  if (!(await hasManagedSessionToken(syncSecretStore, syncMode))) {
     return { ok: false, errorCode: "not_connected" };
   }
 
@@ -465,9 +468,12 @@ export async function loadManagedPartnerProjection(
     return { ok: false, errorCode: "partner_grant_rekeyed" };
   }
 
-  const result = await createManagedCloudAPIClient(
-    MANAGED_CLOUD_AUTH_BASE_URL,
-  ).getPartnerProjection(sessionToken, grant.id);
+  const client = createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
+  const result = await callPartnerWithManagedSession(
+    syncSecretStore,
+    syncMode,
+    (sessionToken) => client.getPartnerProjection(sessionToken, grant.id),
+  );
   if (!result.ok) {
     return { ok: false, errorCode: result.errorCode };
   }
@@ -524,16 +530,18 @@ export async function loadManagedPartnerProjection(
   });
 }
 
-async function readManagedSessionToken(
+// Presence only: the token a call carries is read, and renewed when due, by
+// `callPartnerWithManagedSession`.
+async function hasManagedSessionToken(
   secretStore: SyncSecretStore,
   syncMode: SyncMode,
-): Promise<string | null> {
+): Promise<boolean> {
   if (syncMode !== "managed") {
-    return null;
+    return false;
   }
 
   const secrets = await secretStore.readSyncSecrets();
-  return secrets?.managedAuthSessionToken?.trim() || null;
+  return Boolean(secrets?.managedAuthSessionToken?.trim());
 }
 
 type ReadGrantKey = Pick<PartnerShareGrantKeyRecord, "keyHex" | "sourceInviteID"> &
