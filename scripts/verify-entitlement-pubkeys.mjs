@@ -123,6 +123,8 @@ function decidePubkeyMap(rawValue) {
     ([kid, value]) =>
       kid.length === 0 ||
       !new RegExp(`^[A-Za-z0-9_-]{${COMPOSITE_PUBLIC_KEY_CHARS}}$`).test(value) ||
+      // The app decoder refuses non-zero padding bits; refuse them here too.
+      Buffer.from(value, "base64url").toString("base64url") !== value ||
       deriveKid(value) !== kid,
   );
   if (malformedKids.length > 0) {
@@ -202,6 +204,7 @@ function runSelfTest() {
     { name: "[--production] value not a composite key -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ [fakeKid]: "abc" }) }, exit: 1, text: shapeError },
     { name: "[--production] classical 64-hex Ed25519 value -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ [fakeKid]: "a".repeat(64) }) }, exit: 1, text: shapeError },
     { name: "[--production] kid not derived from its key -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ ["b".repeat(16)]: fakeKey }) }, exit: 1, text: shapeError },
+    { name: "[--production] non-canonical last character -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ [fakeKid]: `${fakeKey.slice(0, -1)}r` }) }, exit: 1, text: shapeError },
     { name: "[--production] empty kid -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ "": fakeKey }) }, exit: 1, text: shapeError },
     { name: "[--production] pending marker -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ pending: PENDING_VALUE }) }, exit: 1, text: "pending marker" },
     // --eas-hook: every named profile except development/local is guarded.
