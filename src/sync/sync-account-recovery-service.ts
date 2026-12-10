@@ -319,6 +319,7 @@ export async function resetSyncAccountPassword(
   }
 
   const wipeEpoch = readSyncWipeEpoch();
+  const sinceEstablish = readManagedEstablishCount();
   let recoveryCode: string;
   let ownSessionRevoked: boolean;
   if (preferences.mode === "managed") {
@@ -367,15 +368,18 @@ export async function resetSyncAccountPassword(
       (await storage.readSyncPreferencesRecord().catch(() => null)) ?? preferences,
     signedOut: false,
   });
+  // A session established since the reset began is not the one it revoked.
+  const keptOrWiped = () =>
+    readSyncWipeEpoch() !== wipeEpoch || readManagedEstablishCount() !== sinceEstablish;
   if (!ownSessionRevoked) {
     return { ok: true, recoveryCode, preferences, signedOut: false };
   }
-  if (readSyncWipeEpoch() !== wipeEpoch) {
+  if (keptOrWiped()) {
     return afterWipe();
   }
 
   const secrets = await secretStore.readSyncSecrets();
-  if (readSyncWipeEpoch() !== wipeEpoch) {
+  if (keptOrWiped()) {
     return afterWipe();
   }
   if (
@@ -390,7 +394,7 @@ export async function resetSyncAccountPassword(
   }
 
   let nextPreferences = preferences;
-  if (readSyncWipeEpoch() !== wipeEpoch) {
+  if (keptOrWiped()) {
     return afterWipe();
   }
   if (preferences.setupStatus === "connected") {

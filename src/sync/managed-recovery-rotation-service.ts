@@ -52,6 +52,9 @@ type PendingRotation = {
   recoveryPhrase: string;
   recoveryKeyPackage: WrappedSyncKeyMetadata;
   masterKeyTag: string;
+  // The managed session epoch it was made under: a session end or a new
+  // session since drops it, the expiry clear included.
+  sessionEpoch: number;
   // Set once a 404 made this device provision the sync account: that account
   // holds no package yet, and an expectation would be refused as a conflict.
   serverHoldsNoPackage?: true;
@@ -66,8 +69,9 @@ let pendingRotation: PendingRotation | null = null;
 
 // A confirmed phrase the user has not acknowledged yet; the old phrase is
 // already dead, so an unmount or reload before the acknowledgement must not
-// lose it, and nothing may show it again after.
-let unacknowledgedPhrase: string | null = null;
+// lose it, and nothing may show it again after. Bound to the session epoch at
+// adoption, so it never surfaces under a later session.
+let unacknowledgedPhrase: { phrase: string; sessionEpoch: number } | null = null;
 
 const MASTER_KEY_TAG_INFO = "ovumcy-managed-rotation-tag|";
 
@@ -77,7 +81,9 @@ export function clearPendingManagedRecoveryRotation(): void {
 }
 
 export function peekUnacknowledgedManagedRecoveryPhrase(): string | null {
-  return unacknowledgedPhrase;
+  return unacknowledgedPhrase?.sessionEpoch === readManagedSessionEpoch()
+    ? unacknowledgedPhrase.phrase
+    : null;
 }
 
 export function acknowledgeManagedRecoveryPhrase(): void {
@@ -138,7 +144,11 @@ export async function rotateManagedRecoveryPhrase(
   }
   // Never a candidate made here: the user has not seen it.
   const pending = pendingRotation;
-  if (!pending || pending.masterKeyTag !== masterKeyTag(secrets.masterKeyHex)) {
+  if (
+    !pending ||
+    pending.sessionEpoch !== sessionEpoch ||
+    pending.masterKeyTag !== masterKeyTag(secrets.masterKeyHex)
+  ) {
     return { ok: false, errorCode: "generic" };
   }
 
@@ -204,12 +214,20 @@ export async function rotateManagedRecoveryPhrase(
     if (!latest || masterKeyTag(latest.masterKeyHex) !== pending.masterKeyTag) {
       return { ok: false, errorCode: "generic" };
     }
-    const adopted = await writeSyncSecretsUnlessWiped(
-      secretStore,
-      { ...latest, wrappedKey: pending.recoveryKeyPackage },
-      wipeEpoch,
-    );
-    if (!adopted) {
+    // A sign-out or establish since owns the record: a write built on this
+    // read could put back the session it just cleared. The server already
+    // holds the new package, so its phrase is still handed back; this device
+    // adopts the package at its next recovery.
+    if (readManagedSessionEpoch() === sessionEpoch) {
+      const adopted = await writeSyncSecretsUnlessWiped(
+        secretStore,
+        { ...latest, wrappedKey: pending.recoveryKeyPackage },
+        wipeEpoch,
+      );
+      if (!adopted) {
+        return { ok: false, errorCode: "not_connected" };
+      }
+    } else if (readSyncWipeEpoch() !== wipeEpoch) {
       return { ok: false, errorCode: "not_connected" };
     }
   } catch {
@@ -217,13 +235,21 @@ export async function rotateManagedRecoveryPhrase(
   }
 
   pendingRotation = null;
-  unacknowledgedPhrase = pending.recoveryPhrase;
+  unacknowledgedPhrase = {
+    phrase: pending.recoveryPhrase,
+    sessionEpoch: readManagedSessionEpoch(),
+  };
   return { ok: true, recoveryPhrase: pending.recoveryPhrase };
 }
 
 function resolvePendingRotation(masterKeyHex: string): PendingRotation {
   const tag = masterKeyTag(masterKeyHex);
-  if (pendingRotation && pendingRotation.masterKeyTag === tag) {
+  const sessionEpoch = readManagedSessionEpoch();
+  if (
+    pendingRotation &&
+    pendingRotation.masterKeyTag === tag &&
+    pendingRotation.sessionEpoch === sessionEpoch
+  ) {
     return pendingRotation;
   }
   const recoveryPhrase = createRecoveryPhrase();
@@ -231,6 +257,7 @@ function resolvePendingRotation(masterKeyHex: string): PendingRotation {
     recoveryPhrase,
     recoveryKeyPackage: wrapMasterKeyWithRecoveryPhrase(recoveryPhrase, masterKeyHex),
     masterKeyTag: tag,
+    sessionEpoch,
   };
   return pendingRotation;
 }
