@@ -210,6 +210,28 @@ describe("useBackupSyncActions", () => {
       expect(result.current.isSyncingNow).toBe(false);
     });
 
+    it("keeps the pending partner invite when the session stood after an unauthorized upload", async () => {
+      const core = createBackupSyncSessionCoreMock({
+        pendingPartnerInviteToken: "pending-token",
+      });
+      mockUploadBackupSyncSnapshot.mockResolvedValue({
+        ok: false,
+        errorCode: "unauthorized",
+      });
+      mockClearUnauthorizedBackupSyncSession.mockImplementation(
+        async (_storage, _secrets, current) => current,
+      );
+      const { result } = await renderHook(() => useBackupSyncActions(core));
+
+      await act(async () => {
+        await result.current.handleSyncNow();
+      });
+
+      expect(core.setPendingPartnerInviteToken).not.toHaveBeenCalled();
+      expect(core.setState).not.toHaveBeenCalled();
+      expect(core.reloadPartnerAccess).not.toHaveBeenCalled();
+    });
+
     it("keeps the server's wait with a busy upload error", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockUploadBackupSyncSnapshot.mockResolvedValue({

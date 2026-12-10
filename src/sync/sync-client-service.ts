@@ -2828,23 +2828,16 @@ async function clearLocalSyncSessionUnlessSuperseded(
   entitlementTokenStore: Pick<EntitlementTokenStore, "clearEntitlementToken">,
   sinceEstablish: number | null,
 ): Promise<{ preferences: SyncPreferencesRecord; cleared: boolean }> {
-  if (sinceEstablish !== null) {
-    const stored = await secretStore.readSyncSecrets();
-    // An establish whose session an expiry has cleared since leaves nothing
-    // to spare.
-    if (
-      readManagedEstablishCount() !== sinceEstablish &&
-      stored?.managedAuthSessionToken
-    ) {
-      return keepNewerSession(storage, preferences);
-    }
+  // Any establish since counts, its write landed or not: telling a cleared
+  // one apart would need a read that an establish in flight can outrun.
+  const superseded = () =>
+    sinceEstablish !== null && readManagedEstablishCount() !== sinceEstablish;
+  if (superseded()) {
+    return keepNewerSession(storage, preferences);
   }
   if (preferences.mode === "managed") {
     endManagedSessionRefresh();
   }
-  const ownEstablish = readManagedEstablishCount();
-  const superseded = () =>
-    sinceEstablish !== null && readManagedEstablishCount() !== ownEstablish;
   if (preferences.mode === "managed") {
     // The cached entitlement token belongs to the managed session that ends
     // here; cleared before the session itself, so no offline read under a

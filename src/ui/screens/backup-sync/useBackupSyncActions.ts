@@ -171,10 +171,14 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
           syncReadyState,
           sessionEpoch,
         );
-        clearManagedPartnerInviteToken();
-        setPendingPartnerInviteToken("");
-        setState(clearedState);
-        await reloadPartnerAccess(clearedState);
+        // The same state back means the session stood: a newer one, or a
+        // sign-out that could not finish.
+        if (clearedState !== syncReadyState) {
+          clearManagedPartnerInviteToken();
+          setPendingPartnerInviteToken("");
+          setState(clearedState);
+          await reloadPartnerAccess(clearedState);
+        }
       }
       setErrorState({
         code: result.errorCode,
@@ -291,10 +295,14 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
           state,
           sessionEpoch,
         );
-        clearManagedPartnerInviteToken();
-        setPendingPartnerInviteToken("");
-        setState(clearedState);
-        await reloadPartnerAccess(clearedState);
+        // The same state back means the session stood: a newer one, or a
+        // sign-out that could not finish.
+        if (clearedState !== state) {
+          clearManagedPartnerInviteToken();
+          setPendingPartnerInviteToken("");
+          setState(clearedState);
+          await reloadPartnerAccess(clearedState);
+        }
       }
       setErrorState({
         code: result.errorCode,
