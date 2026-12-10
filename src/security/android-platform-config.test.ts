@@ -281,7 +281,6 @@ describe("Android release permissions", () => {
   });
 });
 
-
 // The MainApplication.kt and app/build.gradle shapes `expo prebuild` writes
 // for this SDK (captured 2026-12-10), trimmed to the parts the plugin edits.
 const PREBUILT_MAIN_APPLICATION = `package com.ovumcy
@@ -329,7 +328,7 @@ describe("Android bundled Conscrypt provider", () => {
     expect(source).toContain("import java.security.Security");
     expect(source).toContain("import org.conscrypt.Conscrypt");
     expect(source).toContain(
-      "Conscrypt.newProviderBuilder().provideTrustManager(false).build()",
+      "Conscrypt.newProviderBuilder().provideTrustManager(false).build(),\n      1,\n    )",
     );
     const onCreate = source.indexOf("override fun onCreate()");
     const install = source.indexOf("Security.insertProviderAt(");
