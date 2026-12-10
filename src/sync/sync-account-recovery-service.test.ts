@@ -5,6 +5,7 @@ import {
 } from "./managed-session-refresh-service";
 import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
+import { createDefaultManagedBillingCacheRecord } from "../storage/local/storage-contract";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
@@ -1094,6 +1095,9 @@ describe("sync-account-recovery-service", () => {
       // mint still in flight with it.
       expect(readManagedSessionEpoch()).toBeGreaterThan(epochBefore);
       expect(entitlementTokenStore.clearEntitlementToken).toHaveBeenCalled();
+      expect(storage.writeManagedBillingCacheRecord).toHaveBeenCalledWith(
+        createDefaultManagedBillingCacheRecord(),
+      );
       expect(resetPassword).toHaveBeenCalledWith({
         resetToken: "reset-token-1",
         newPassword: "new password 12345",
