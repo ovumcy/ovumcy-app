@@ -238,7 +238,7 @@ export type SyncAPIClient = {
     input: { challengeID: string; code: string },
   ): Promise<
     | { ok: true; auth: SyncAuthResult }
-    | { ok: false; errorCode: SyncAPIErrorCode }
+    | SyncAPIFailure
   >;
 };
 

@@ -887,6 +887,23 @@ describe("sync-totp-service", () => {
       expect(managedFactory).not.toHaveBeenCalled();
     });
 
+    it("keeps the server's wait on a rate-limited challenge for both backends", async () => {
+      const failure = { ok: false, errorCode: "rate_limited", retryAfterSeconds: 30 };
+      const managedFactory = jest.fn().mockReturnValue(
+        managedClientMock({ completeTOTPChallenge: jest.fn().mockResolvedValue(failure) }),
+      );
+      const apiFactory = jest.fn().mockReturnValue(
+        communityClientMock({ completeTOTPChallenge: jest.fn().mockResolvedValue(failure) }),
+      );
+      const input = { challengeID: "challenge-1", code: "123456" };
+
+      for (const preferences of [managedPreferences(), selfHostedPreferences()]) {
+        expect(
+          await completeTOTPChallenge(preferences, input, apiFactory, managedFactory),
+        ).toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 30 });
+      }
+    });
+
     it("returns a SyncAuthResult shape for both backends", async () => {
       const managedFactory = jest.fn().mockReturnValue(
         managedClientMock({

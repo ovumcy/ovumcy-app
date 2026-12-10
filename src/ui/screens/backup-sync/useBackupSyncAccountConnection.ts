@@ -216,6 +216,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       setErrorState({
         code: result.errorCode,
         scope: "account",
+        retryAfterSeconds: result.retryAfterSeconds,
       });
       // A `totp_challenge_invalid` (expired or replayed) is unrecoverable in
       // place — drop the pending handoff so the user goes back to the login
@@ -269,6 +270,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       setErrorState({
         code: result.errorCode,
         scope: "account",
+        retryAfterSeconds: result.retryAfterSeconds,
       });
       // An expired or replayed challenge, or one the accepted code spent before
       // the recovery failed, sends the user back to the form; a refused code

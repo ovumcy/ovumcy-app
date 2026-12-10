@@ -496,11 +496,12 @@ export async function completeBackupSyncTOTPChallenge(
   | {
       ok: false;
       errorCode: CompleteTOTPChallengeErrorCode | SyncConnectScreenErrorCode;
+      retryAfterSeconds?: number;
     }
 > {
   const challengeResult = await completeTOTPChallenge(preferences, input);
   if (!challengeResult.ok) {
-    return { ok: false, errorCode: challengeResult.errorCode };
+    return challengeResult;
   }
 
   const finalizeResult = await finalizeSyncSessionAfterTOTP(
@@ -524,7 +525,7 @@ export async function completeBackupSyncTOTPChallenge(
     accountKeyReplacementGuard,
   );
   if (!finalizeResult.ok) {
-    return { ok: false, errorCode: finalizeResult.errorCode };
+    return finalizeResult;
   }
 
   const managedPremiumAccess = await resolveManagedPremiumAccessAfterConnect(
@@ -629,6 +630,7 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
       ok: false;
       errorCode: CompleteTOTPChallengeErrorCode | SyncRecoverScreenErrorCode;
       challengeSpent?: true;
+      retryAfterSeconds?: number;
     }
 > {
   const challengeResult = await completeTOTPChallenge(preferences, {
@@ -636,7 +638,7 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
     code: input.code,
   });
   if (!challengeResult.ok) {
-    return { ok: false, errorCode: challengeResult.errorCode };
+    return challengeResult;
   }
 
   const result = await finalizeSyncRecoveryAfterTOTP(
@@ -661,7 +663,7 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
     accountKeyReplacementGuard,
   );
   if (!result.ok) {
-    return { ok: false, errorCode: result.errorCode, challengeSpent: true };
+    return { ...result, challengeSpent: true };
   }
 
   // A recovery sign-in reset the owed mark like any session boundary.

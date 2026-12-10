@@ -315,7 +315,7 @@ export async function completeTOTPChallenge(
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
 ): Promise<
   | { ok: true; auth: SyncAuthResult }
-  | { ok: false; errorCode: CompleteTOTPChallengeErrorCode }
+  | { ok: false; errorCode: CompleteTOTPChallengeErrorCode; retryAfterSeconds?: number }
 > {
   if (input.challengeID.length === 0) {
     return { ok: false, errorCode: "challenge_id_required" };
@@ -331,6 +331,7 @@ export async function completeTOTPChallenge(
       return {
         ok: false,
         errorCode: mapManagedCompleteChallengeError(result.errorCode),
+        ...retryAfterOf(result),
       };
     }
     // ManagedCloudAuthResult is a structural superset of SyncAuthResult; we
@@ -368,9 +369,18 @@ export async function completeTOTPChallenge(
     return {
       ok: false,
       errorCode: mapCommunityCompleteChallengeError(result.errorCode),
+      ...retryAfterOf(result),
     };
   }
   return { ok: true, auth: result.auth };
+}
+
+function retryAfterOf(failure: { retryAfterSeconds?: number }): {
+  retryAfterSeconds?: number;
+} {
+  return failure.retryAfterSeconds === undefined
+    ? {}
+    : { retryAfterSeconds: failure.retryAfterSeconds };
 }
 
 // "unauthorized" means the session ended and its credentials were cleared
