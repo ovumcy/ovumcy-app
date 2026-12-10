@@ -2440,8 +2440,9 @@ export async function runSyncRestore(
 
   // The stored record, not the caller's copy: an upload since the screen load
   // raised the floor, and the lower copy would let an older backup through.
-  const floorSource =
-    storedPreferences.mode === preferences.mode ? storedPreferences : preferences;
+  const floorSource = isSameSyncTarget(storedPreferences, preferences)
+    ? storedPreferences
+    : preferences;
   const rollbackFloor = higherFloor(
     readRollbackFloor(floorSource),
     readRollbackFloor(preferences),
@@ -2449,9 +2450,9 @@ export async function runSyncRestore(
   // A stored floor that is present but not a valid generation cannot be
   // compared, so it asks rather than reading as "no floor".
   const floorUnreadable =
-    rollbackFloor === null &&
-    (floorSource.lastRemoteGeneration !== null ||
-      preferences.lastRemoteGeneration !== null);
+    (floorSource.lastRemoteGeneration !== null &&
+      readRollbackFloor(floorSource) === null) ||
+    (rollbackFloor === null && preferences.lastRemoteGeneration !== null);
   if (
     floorUnreadable ||
     requiresRestoreOlderBackupConfirmation({
@@ -2470,7 +2471,13 @@ export async function runSyncRestore(
   // Re-read after the confirm: a write while it was open (an upload's floor,
   // a binding) is kept, and the floor never moves below the stored one.
   const latest = await storage.readSyncPreferencesRecord().catch(() => null);
-  const retained = latest && latest.mode === preferences.mode ? latest : floorSource;
+  // A new sync target saved while the confirm was open: the backup read here
+  // belongs to the old one, so nothing is restored over the new setup.
+  if (latest && !isSameSyncTarget(latest, storedPreferences)) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
+  const retained =
+    latest && isSameSyncTarget(latest, preferences) ? latest : floorSource;
   const restoredFloor = nextRollbackFloor(
     rollbackFloor,
     opened.sealedGeneration,
@@ -3213,6 +3220,13 @@ async function releaseAttachedDevice(
   } catch {
     // Best-effort: the sign-in already failed and reports its own error.
   }
+}
+
+function isSameSyncTarget(
+  a: Pick<SyncPreferencesRecord, "mode" | "normalizedEndpoint">,
+  b: Pick<SyncPreferencesRecord, "mode" | "normalizedEndpoint">,
+): boolean {
+  return a.mode === b.mode && a.normalizedEndpoint === b.normalizedEndpoint;
 }
 
 function higherFloor(a: number | null, b: number | null): number | null {
