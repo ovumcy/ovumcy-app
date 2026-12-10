@@ -401,11 +401,11 @@ describe("CalendarScreen", () => {
       screen.getByText(/Predicted period|Прогноз: дни месячных/),
     ).toBeTruthy();
     expect(
-      screen.getAllByText(/Fertility may be starting|Фертильность может начинаться/)
+      screen.getAllByText(/Before the fertile window \(estimate\)|До фертильного окна \(оценка\)/)
         .length,
     ).toBeGreaterThan(0);
     expect(
-      screen.getAllByText(/Higher fertility|Более высокая фертильность/).length,
+      screen.getAllByText(/^Fertile window \(estimate\)$|^Фертильное окно \(оценка\)$/).length,
     ).toBeGreaterThan(0);
     expect(screen.getAllByText(/Ovulation day|Предполагаемая овуляция/).length).toBeGreaterThan(
       0,

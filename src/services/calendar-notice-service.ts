@@ -1,4 +1,5 @@
 import { getCalendarCopy } from "../i18n/calendar-copy";
+import { getDashboardCopy } from "../i18n/dashboard-copy";
 import type {
   CalendarPredictionNoticeKey,
   DismissibleCalendarPredictionNoticeKey,
@@ -28,13 +29,24 @@ export type CalendarPredictionNoticeViewData =
 
 export function resolveCalendarPredictionNoticeKey(
   profile: Pick<ProfileRecord, "irregularCycle" | "unpredictableCycle">,
-  options: { pregnancyActive?: boolean; awaitingCycleStart?: boolean } = {},
+  options: {
+    pregnancyActive?: boolean;
+    testPaused?: boolean;
+    awaitingCycleStart?: boolean;
+  } = {},
 ): CalendarPredictionNoticeKey | null {
   // An active pregnancy outranks both mode notices: while it suppresses the
   // calendar's prediction cells, the irregular-mode copy ("Ovumcy still shows
   // predictions here") would be plainly false.
   if (options.pregnancyActive) {
     return "calendar_pregnancy_paused_prediction_notice_v1";
+  }
+
+  // The day-log pause (positive test, no record) empties the prediction cells
+  // too; without its own notice the irregular-mode copy would claim
+  // predictions are still shown.
+  if (options.testPaused) {
+    return "calendar_test_paused_prediction_notice_v1";
   }
 
   if (profile.unpredictableCycle) {
@@ -62,7 +74,11 @@ export function buildCalendarPredictionNotice(
     | "unpredictableCycle"
   >,
   locale: string,
-  options: { pregnancyActive?: boolean; awaitingCycleStart?: boolean } = {},
+  options: {
+    pregnancyActive?: boolean;
+    testPaused?: boolean;
+    awaitingCycleStart?: boolean;
+  } = {},
 ): CalendarPredictionNoticeViewData | null {
   const key = resolveCalendarPredictionNoticeKey(profile, options);
   if (!key) {
@@ -71,6 +87,7 @@ export function buildCalendarPredictionNotice(
 
   if (
     key === "calendar_pregnancy_paused_prediction_notice_v1" ||
+    key === "calendar_test_paused_prediction_notice_v1" ||
     key === "calendar_awaiting_cycle_start_notice_v1"
   ) {
     const copy = getCalendarCopy(locale);
@@ -81,7 +98,9 @@ export function buildCalendarPredictionNotice(
       message:
         key === "calendar_awaiting_cycle_start_notice_v1"
           ? copy.predictionAwaitingCycleStart
-          : copy.predictionPregnancyPaused,
+          : key === "calendar_test_paused_prediction_notice_v1"
+            ? getDashboardCopy(locale).pregnancyPausedHint
+            : copy.predictionPregnancyPaused,
     };
   }
 
