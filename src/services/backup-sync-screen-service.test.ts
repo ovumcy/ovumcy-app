@@ -2157,6 +2157,39 @@ describe("clearUnauthorizedBackupSyncSession", () => {
       "access-new",
     );
   });
+
+  it("still reports a superseded refusal when the standing session's state cannot load", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock({
+      ...PREPARED_MANAGED_SECRETS,
+      authSessionToken: "stale-session-1",
+    });
+    const initialState = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 3, 5),
+    );
+    const sessionEpoch = readBackupSyncSessionEpoch();
+    const current = await secretStore.readSyncSecrets();
+    await writeNewManagedSession(
+      secretStore,
+      { ...current!, authSessionToken: null, managedAuthSessionToken: "access-new" },
+      readSyncWipeEpoch(),
+    );
+    jest
+      .mocked(storage.readProfileRecord)
+      .mockRejectedValueOnce(new Error("database locked"));
+
+    await expect(
+      clearUnauthorizedBackupSyncSession(
+        storage,
+        secretStore,
+        initialState,
+        sessionEpoch,
+        new Date(2026, 3, 5),
+      ),
+    ).resolves.toEqual({ outcome: "superseded", state: initialState });
+  });
 });
 
 describe("account key reset hand-off to the screen", () => {
