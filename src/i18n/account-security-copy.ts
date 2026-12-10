@@ -711,6 +711,94 @@ const accountSecurityCopyDa: AccountSecurityCopy = {
   },
 };
 
+const accountSecurityCopyMs: AccountSecurityCopy = {
+  title: "Keselamatan akaun",
+  subtitle: "Urus kata laluan dan kod pemulihan akaun penyegerakan anda.",
+  backLabel: "Kembali ke sandaran & segerak",
+  loading: "Memuatkan akaun…",
+
+  accountId: {
+    title: "ID akaun",
+    hint: "Anda log masuk pada peranti lain dengan ID akaun ini dan kata laluan anda. Ia bukan rahsia, tetapi simpan bersama kod pemulihan anda.",
+  },
+
+  changePassword: {
+    title: "Tukar kata laluan",
+    hint: "Peranti lain akan dilog keluar. Peranti ini kekal bersambung.",
+    currentPasswordLabel: "Kata laluan semasa",
+    newPasswordLabel: "Kata laluan baharu",
+    submitLabel: "Tukar kata laluan",
+    successMessage: "Kata laluan ditukar. Peranti lain telah dilog keluar.",
+  },
+
+  forgotPassword: {
+    title: "Lupa kata laluan",
+    hint: "Gunakan kod pemulihan peringkat akaun anda untuk menetapkan semula kata laluan.",
+    loginLabel: "Log masuk atau e-mel",
+    managedLoginLabel: "ID akaun",
+    recoveryCodeLabel: "Kod pemulihan",
+    submitLabel: "Minta penetapan semula kata laluan",
+    stageTwoTitle: "Tetapkan kata laluan baharu",
+    stageTwoHint:
+      "Penetapan semula akan melog keluar anda di mana-mana, mematikan pengesahan dua faktor jika ia dihidupkan, dan mengeluarkan kod pemulihan baharu.",
+    newPasswordLabel: "Kata laluan baharu",
+    submitResetLabel: "Tetapkan semula kata laluan",
+    cancelLabel: "Batal",
+    completedMessage:
+      "Kata laluan ditetapkan semula. Simpan kod pemulihan baharu yang dipaparkan di atas, kemudian log masuk semula.",
+    signedOutMessage:
+      "Anda telah dilog keluar pada peranti ini. Sambung semula dengan kata laluan baharu anda.",
+  },
+
+  regenerate: {
+    title: "Jana semula kod pemulihan",
+    hint: "Sahkan dengan kata laluan semasa anda. Kod baharu menggantikan kod lama.",
+    currentPasswordLabel: "Kata laluan semasa",
+    codeLabel: "Kod dua faktor daripada aplikasi pengesah anda",
+    submitLabel: "Jana kod pemulihan baharu",
+    signedOutMessage:
+      "Kod pemulihan baharu anda telah melog keluar anda pada semua peranti. Log masuk semula untuk terus menggunakan penyegerakan.",
+  },
+
+  reveal: {
+    title: "Simpan kod pemulihan ini",
+    hint: "Dipaparkan sekali sahaja. Gunakannya jika anda terlupa kata laluan akaun.",
+    passwordChangedHint:
+      "Menukar kata laluan telah menggantikan kod pemulihan anda, dan kod lama tidak lagi berfungsi. Dipaparkan sekali sahaja.",
+    confirmLabel: "Saya sudah menyimpannya",
+  },
+
+  errors: {
+    currentPasswordRequired: "Masukkan kata laluan semasa anda.",
+    newPasswordRequired: "Masukkan kata laluan baharu.",
+    passwordTooShort: "Kata laluan mestilah sekurang-kurangnya 12 aksara.",
+    passwordTooLong:
+      "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit jika menggunakan huruf bukan Latin atau emoji.",
+    invalidCurrentPassword: "Kata laluan semasa tidak betul.",
+    newPasswordMustDiffer:
+      "Kata laluan baharu mesti berbeza daripada kata laluan semasa.",
+    weakNewPassword: "Kata laluan baharu mestilah sekurang-kurangnya 12 aksara.",
+    invalidRecoveryCredentials: "Log masuk atau kod pemulihan tidak betul.",
+    invalidResetToken: "Token penetapan semula telah tamat tempoh atau tidak sah. Mulakan semula.",
+    notConnected: "Sambungkan akaun penyegerakan sebelum menukar kata laluannya.",
+    rateLimitedRetry:
+      "Terlalu banyak percubaan. Tunggu sebentar sebelum mencuba lagi.",
+    networkFailed: "Ralat rangkaian. Cuba lagi.",
+    loginRequired: "Masukkan log masuk atau e-mel anda.",
+    accountIdInvalid: "Masukkan ID akaun 16 aksara (huruf a-f dan digit).",
+    recoveryCodeRequired: "Masukkan kod pemulihan.",
+    resetTokenRequired: "Token penetapan semula tiada.",
+    unauthorized: "Sesi telah tamat. Log masuk semula.",
+    totpCodeRequired:
+      "Pengesahan dua faktor dihidupkan. Masukkan kod 6 digit semasa daripada aplikasi pengesah anda.",
+    regenerateResponseLost:
+      "Jawapan tidak sampai ke peranti ini, jadi kod pemulihan anda mungkin sudah diganti dan kod lama mungkin tidak lagi berfungsi. Gunakan “Jana kod pemulihan baharu” sekali lagi.",
+    changePasswordResponseLost:
+      "Jawapan tidak sampai ke peranti ini, jadi kata laluan mungkin sudah ditukar dan kod pemulihan lama mungkin tidak lagi berfungsi. Gunakan “Jana kod pemulihan baharu” dengan kata laluan yang berfungsi.",
+    generic: "Berlaku masalah. Cuba lagi.",
+  },
+};
+
 const ACCOUNT_SECURITY_COPY: Record<InterfaceLanguage, AccountSecurityCopy> = {
   en: accountSecurityCopyEn,
   de: accountSecurityCopyDe,
@@ -719,6 +807,7 @@ const ACCOUNT_SECURITY_COPY: Record<InterfaceLanguage, AccountSecurityCopy> = {
   es: accountSecurityCopyEs,
   it: accountSecurityCopyIt,
   da: accountSecurityCopyDa,
+  ms: accountSecurityCopyMs,
 };
 
 export function selectAccountSecurityCopy(

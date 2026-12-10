@@ -988,6 +988,140 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     implantationWarning:
       "Denne tidlige blødning er måske ikke starten på en ny cyklus – timingen alene kan ikke afgøre det. Hvis du forsøger at blive gravid, kan du overveje at tage en test. Hvis den kommer med smerter, svimmelhed eller kraftig blødning, så søg straks læge.",
   },
+  ms: {
+    cycleDay: "Hari kitaran",
+    nextPeriod: "Haid seterusnya",
+    nextPeriodUnknown: "tidak diketahui",
+    nextPeriodPrompt: "Masukkan tarikh mula kitaran terakhir anda",
+    nextPeriodNeedsMoreCycles: "3 kitaran diperlukan untuk julat yang boleh dipercayai",
+    approximateDatePrefix: "sekitar",
+    ovulation: "Ovulasi",
+    ovulationUnavailable: "Tidak dapat dikira",
+    ovulationRange: (startLabel: string, endLabel: string) =>
+      `${startLabel} — ${endLabel}`,
+    ovulationNeedsMoreCycles:
+      "3 kitaran selesai diperlukan sebelum julat ovulasi boleh dipaparkan",
+    fertilityAwaitingFirstCycle:
+      "Butiran kesuburan menunggu kitaran pertama anda selesai. Sehingga itu, ia hanya berasaskan panjang kitaran daripada persediaan.",
+    fertilityAwaitingMoreCycles: (count: number) =>
+      `Butiran kesuburan menunggu ${count} kitaran selesai. Sehingga itu, sejarah yang ada terlalu sedikit untuk memaparkannya.`,
+    ovulationApproximate: "(anggaran)",
+    temperatureShiftConfirmed: (dateLabel: string) =>
+      `Peralihan suhu disahkan: kenaikan bacaan anda bermula pada ${dateLabel}.`,
+    temperatureShiftReadingsAbove: (count: number) =>
+      `${count} bacaan di atas garis rujukan sejak itu.`,
+    temperatureShiftQualifier:
+      "Anggaran selepas kejadian, berdasarkan suhu yang anda rekodkan, bukan status kesuburan.",
+    predictionsOff: "Ramalan dimatikan",
+    predictionsApproximateHint:
+      "Mod kitaran tidak teratur mengekalkan ramalan kelihatan, tetapi ramalan itu perlu dibaca sebagai panduan anggaran, bukan tarikh yang tepat.",
+    predictionVariableRangesHint:
+      "Panjang kitaran anda berubah-ubah, jadi haid seterusnya dipaparkan sebagai julat, bukan satu hari.",
+    factsOnlyHint:
+      "Ramalan dimatikan dalam mod kitaran tidak dapat diramal. Ovumcy hanya memaparkan fakta yang direkodkan.",
+    pregnancyPausedHint:
+      "Ramalan kitaran dijeda selepas ujian kehamilan positif. Rekodkan haid baharu untuk menyambungkannya semula.",
+    pregnancyConcludedPausedHint:
+      "Ramalan kitaran kekal dijeda sehingga haid anda yang seterusnya. Rekodkannya apabila bermula untuk menyambungkannya semula.",
+    postpartumCycleHint:
+      "Haid pertama anda selepas bersalin mungkin mengambil masa beberapa minggu atau bulan untuk kembali, selalunya lebih lama semasa menyusu. Rekodkannya apabila bermula untuk menyambung semula ramalan kitaran.",
+    predictionDisclaimer:
+      "Ini ialah anggaran, bukan nasihat perubatan dan bukan kaedah pencegahan kehamilan.",
+    cycleHeroDayLabel: "Hari",
+    cycleHeroRegular: (days: number) => `Kitaran ${days} hari`,
+    cycleHeroApproximate: "Kitaran anggaran",
+    cycleHeroFactsOnly: "Ramalan dimatikan",
+    cycleHeroWaiting: "Tambah permulaan kitaran",
+    cycleHeroPaused: "Ramalan dijeda",
+    cycleHeroPostpartum: "Menunggu haid pertama anda selepas bersalin",
+    cycleHeroStale:
+      "Data kitaran mungkin sudah lapuk. Rekodkan haid anda apabila bermula.",
+    cycleHeroPhaseCards: {
+      period: "Haid",
+      follicular: "Folikular",
+      ovulation: "Ovulasi",
+      luteal: "Luteal",
+      unknown: "Tidak diketahui",
+    },
+    cycleRibbon: {
+      summary: (day: number, length: number, phase: string) =>
+        `Peta kitaran: hari ini hari kitaran ${day} daripada kira-kira ${length}. Fasa: ${phase}.`,
+      daySingle: (day: number) => `hari kitaran ${day}.`,
+      daysRange: (start: number, end: number) => `hari kitaran ${start}–${end}.`,
+      legendLabel: "Legenda peta kitaran",
+      colon: ":",
+      truncated: (days: number) =>
+        `Reben memaparkan ${days} hari pertama kitaran ini; hari selepas itu tidak dilukis.`,
+      today: "Hari ini",
+      cycleDay: "Hari kitaran",
+      phases: {
+        menstrual: "Haid",
+        follicular: "Folikular",
+        ovulation: "Ovulasi (anggaran)",
+        luteal: "Luteal",
+        withheld: "Butiran kesuburan disembunyikan",
+        unknown: "Tidak diketahui",
+      },
+      fertile: "Tempoh subur (anggaran)",
+      predictedPeriod: "Hari haid dijangka",
+      startWindow: "Julat permulaan dijangka",
+      logged: "Entri direkodkan",
+    },
+    cycleHeroDayRange: (startDay: number, endDay: number) =>
+      startDay === endDay ? `Hari ${startDay}` : `Hari ${startDay}-${endDay}`,
+    todayEditor: "Jurnal hari ini",
+    quickActionsTitle: "Tindakan pantas",
+    darkThemeToggle: "Tema gelap",
+    quickActions: {
+      mood: "Mood",
+      period: "Haid",
+      symptom: "Simptom",
+    },
+    periodDay: "Hari haid",
+    symptoms: "Simptom",
+    mood: "Mood",
+    cycleFactors: "Faktor kitaran",
+    cycleFactorsHint:
+      "Teg konteks pilihan untuk perkara yang mungkin menjejaskan masa kitaran.",
+    intimacy: "Keintiman",
+    cervicalMucus: "Lendir serviks",
+    bbt: "BBT",
+    notes: "Nota",
+    manualCycleStart: "Tanda permulaan kitaran baharu",
+    cancelAction: "Batal",
+    manualCycleStartSaved: "Permulaan kitaran dikemas kini secara setempat.",
+    saveMessageSelfCare: "Disimpan. Jaga diri anda hari ini 🌸",
+    saveMessageFertile: "Disimpan. Anda berada dalam tempoh subur sekarang.",
+    saveMessageNeutral: "Disimpan.",
+    saveMessagePregnancyPaused:
+      "Disimpan. Ramalan kitaran dijeda selepas ujian kehamilan positif. Jika anda mengalami pendarahan, sakit atau pening, dapatkan rawatan perubatan dengan segera.",
+    saveMessagePregnancyConcluded:
+      "Disimpan. Ramalan kitaran kekal dijeda sehingga haid anda yang seterusnya. Jika anda mengalami pendarahan yang banyak, sakit yang teruk atau pening, dapatkan rawatan perubatan dengan segera.",
+    saveMessagePregnancyActive:
+      "Disimpan. Ramalan kitaran dijeda semasa kehamilan dijejaki. Jika anda mengalami pendarahan, sakit atau pening, dapatkan rawatan perubatan dengan segera.",
+    manualCycleStartFailed: "Tidak dapat menanda permulaan kitaran baharu. Cuba lagi.",
+    invalidCycleStartDate:
+      "Permulaan kitaran baharu hanya boleh ditanda untuk hari ini atau hari lalu.",
+    cycleStartSuggestion:
+      "Ini mungkin hari pertama haid anda. Jika ya, tandakannya sebagai permulaan kitaran baharu.",
+    cycleStartReplaceMessage:
+      "Anda sudah menanda permulaan kitaran pada %s. Ganti dengan %s?",
+    cycleStartReplaceAccept: "Ganti",
+    cycleStartReplaceRequired:
+      "Sahkan penggantian permulaan kitaran yang sudah ditanda.",
+    cycleStartShortGapMessage:
+      "⚠️ Hanya %s hari berlalu sejak kitaran sebelumnya. Ini mungkin bukan kitaran baharu. Tarikh sebelumnya: %s.",
+    cycleStartPregnancyEndGapMessage:
+      "⚠️ Hari sejak kehamilan berakhir: %s. Pendarahan sesingkat ini selepas itu biasanya bukan kitaran baharu. Tarikh tamat: %s.",
+    cycleStartShortGapAccept: "Tanda juga",
+    cycleStartConfirmationRequired:
+      "Sahkan penandaan permulaan kitaran dengan sela yang pendek.",
+    futureCycleStartNotice: "Ramalan akan dikira semula apabila hari itu tiba.",
+    spottingCycleStartNotice:
+      "Hari ini direkodkan sebagai tompokan, jadi ia tidak boleh memulakan haid. Untuk menanda permulaan kitaran, tetapkan aliran kepada Ringan atau lebih banyak.",
+    implantationWarning:
+      "Pendarahan awal ini mungkin bukan permulaan kitaran baharu — masa sahaja tidak dapat menentukannya. Jika anda sedang cuba hamil, pertimbangkan untuk membuat ujian. Jika disertai sakit, pening atau aliran yang banyak, dapatkan nasihat perubatan dengan segera.",
+  },
   de: dashboardCopyDe,
   fr: dashboardCopyFr,
 };

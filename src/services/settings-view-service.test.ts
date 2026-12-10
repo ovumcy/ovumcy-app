@@ -31,6 +31,7 @@ describe("settings view service", () => {
       { value: "fr", label: "Français" },
       { value: "it", label: "Italiano" },
       { value: "da", label: "Dansk" },
+      { value: "ms", label: "Bahasa Melayu" },
     ]);
   });
 

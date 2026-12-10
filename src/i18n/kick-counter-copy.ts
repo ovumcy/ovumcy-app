@@ -6,7 +6,7 @@ import { resolveCopyLanguage } from "./runtime";
 // only, neutral, no exclamation marks, no thresholds phrased as verdicts. The
 // count-to-10 education line is a benchmark description, never a diagnosis --
 // it must read identically regardless of how a session actually finishes. en +
-// ru are primary; de/fr/es/it/da are best-effort translations pending a
+// ru are primary; de/fr/es/it/da/ms are best-effort translations pending a
 // native-speaker review before public launch (mirrors pregnancy-copy.ts).
 
 const kickCounterCopyEn = {
@@ -304,6 +304,48 @@ const kickCounterCopyDa: KickCounterCopy = {
     hint: "Få en daglig lokal påmindelse, så længe sparketælling er relevant for din graviditet.",
   },
 };
+const kickCounterCopyMs: KickCounterCopy = {
+  notAccessible: {
+    title: "Pembilang tendangan",
+    body: "Pembilang tendangan tersedia apabila anda mempunyai kehamilan aktif yang dijejaki dari sekitar minggu ke-28.",
+  },
+  counter: {
+    title: "Pembilang tendangan",
+    subtitle: "Ketik bulatan setiap kali anda merasai pergerakan.",
+    educationLine:
+      "10 pergerakan dalam masa 2 jam ialah penanda aras yang lazim. Jika anda perasan pergerakan lebih sedikit daripada biasa, hubungi bidan atau doktor anda.",
+    elapsedLabel: (minutes: number) => `${minutes} min berlalu`,
+    startHint: "Ketik bulatan untuk mula mengira pergerakan.",
+    finishCta: "Tamatkan sesi",
+    discardCta: "Buang",
+    discardConfirm: {
+      title: "Buang sesi ini?",
+      body: "Kiraan ini belum disimpan. Membuangnya tidak akan menambah apa-apa pada sejarah anda.",
+      confirm: "Buang",
+      cancel: "Teruskan mengira",
+    },
+    savedStatus: "Sesi disimpan secara setempat.",
+    saveFailedStatus: "Tidak dapat menyimpan sesi ini. Cuba lagi.",
+  },
+  history: {
+    title: "Sesi terkini",
+    emptyLabel: "Belum ada sesi kiraan tendangan.",
+    deleteLabel: "Padam",
+    durationValue: (minutes: number) => `${minutes} min`,
+    deleteConfirm: {
+      title: "Padam sesi ini?",
+      body: "Ini membuang sesi daripada sejarah setempat anda.",
+      confirm: "Padam",
+      cancel: "Batal",
+    },
+    deleteFailedStatus: "Tidak dapat memadam sesi ini. Cuba lagi.",
+  },
+  reminder: {
+    label: "Peringatan harian",
+    hint: "Dapatkan peringatan setempat setiap hari selagi pengiraan tendangan relevan dengan kehamilan anda.",
+  },
+};
+
 
 const kickCounterCopyCatalog: Record<InterfaceLanguage, KickCounterCopy> = {
   en: kickCounterCopyEn,
@@ -313,6 +355,7 @@ const kickCounterCopyCatalog: Record<InterfaceLanguage, KickCounterCopy> = {
   fr: kickCounterCopyFr,
   it: kickCounterCopyIt,
   da: kickCounterCopyDa,
+  ms: kickCounterCopyMs,
 };
 
 export type { KickCounterCopy };

@@ -29,7 +29,7 @@ import { resolveCopyLanguage } from "./runtime";
 // this is the standard, widely recognized way this content is presented, not
 // a data error.
 //
-// en + ru are primary, authored and tone-checked directly; de/fr/es/it/da are
+// en + ru are primary, authored and tone-checked directly; de/fr/es/it/da/ms are
 // best-effort translations pending a native-speaker review before public
 // launch -- same status as every other pregnancy-mode catalog.
 
@@ -1468,6 +1468,209 @@ const babyWeekCopyDa: BabyWeekCopy = {
     },
   },
 };
+const babyWeekCopyMs: BabyWeekCopy = {
+  title: "Bayi minggu ini",
+  multiplesNote:
+    "Dengan kembar atau lebih, saiz dan masa berbeza-beza — imbasan anda yang menunjukkan keadaan sebenar.",
+  veryEarly: {
+    size: "Pada peringkat seawal ini belum ada saiz untuk dibandingkan — ramai kehamilan baru sahaja disahkan sekitar waktu ini.",
+    development:
+      "Hari-hari terawal selepas persenyawaan lazimnya ialah waktu pelekapan dan pembahagian sel pertama berlaku, sebelum ramai orang tahu bahawa mereka hamil.",
+  },
+  weeks: {
+    4: {
+      size: "Lazim digambarkan sebesar sebiji popi, kira-kira 2 mm.",
+      development:
+        "Pelekapan lazimnya selesai sekitar waktu ini, dan struktur pertama yang akan menjadi otak dan saraf tunjang baru mula terbentuk.",
+    },
+    5: {
+      size: "Lazim digambarkan sebesar sebiji bijan, kira-kira 3 mm.",
+      development:
+        "Tiub saraf lazimnya tertutup sekitar waktu ini, dan bentuk jantung yang paling awal mula terbentuk.",
+    },
+    6: {
+      size: "Kira-kira sebesar sebiji lentil, kira-kira 5 mm.",
+      development:
+        "Degupan jantung lazimnya boleh dikesan dari sekitar minggu ini, dan tunas kecil yang akan menjadi lengan dan kaki mula muncul.",
+    },
+    7: {
+      size: "Lazim digambarkan sebesar sebiji beri biru, kira-kira 1 cm.",
+      development:
+        "Permulaan tangan dan kaki lazimnya sedang terbentuk, dan wajah mula membentuk ciri yang boleh dikenali.",
+    },
+    8: {
+      size: "Kira-kira sebesar sebiji raspberi — kira-kira 1.6 cm dan 1 gram.",
+      development:
+        "Jari tangan dan kaki lazimnya sedang terbentuk, walaupun masih bersambung oleh selaput, dan semua organ utama telah mula berkembang.",
+    },
+    9: {
+      size: "Lazim digambarkan sebesar sebiji anggur — kira-kira 2.3 cm dan 2 gram.",
+      development:
+        "Bayi yang sedang berkembang lazimnya mula kelihatan lebih jelas seperti manusia, dengan siku dan lutut kini kelihatan.",
+    },
+    10: {
+      size: "Kira-kira sebesar sebiji strawberi — kira-kira 3 cm dan 4 gram.",
+      development:
+        "Organ penting lazimnya sudah hampir semuanya terbentuk dan terus matang, dan kuku jari yang kecil lazimnya mula terbentuk.",
+    },
+    11: {
+      size: "Lazim digambarkan sebesar sebiji limau nipis — kira-kira 4 cm dan 7 gram.",
+      development:
+        "Bayi lazimnya boleh dilihat bergerak pada ultrabunyi sekitar waktu ini, walaupun pergerakan ini biasanya belum dapat dirasai.",
+    },
+    12: {
+      size: "Kira-kira sebesar sebiji plum — kira-kira 5.5 cm dan 14 gram.",
+      development:
+        "Refleks lazimnya sedang berkembang, dan sistem penghadaman mula melatih pergerakan otot yang akan digunakannya selepas lahir.",
+    },
+    13: {
+      size: "Lazim digambarkan sebesar sebiji pic — kira-kira 7 cm dan 23 gram.",
+      development:
+        "Peralihan daripada embrio kepada janin lazimnya sudah selesai pada waktu ini, dan peti suara mula terbentuk.",
+    },
+    14: {
+      size: "Kira-kira sebesar sebiji lemon — kira-kira 8.5 cm dan 43 gram.",
+      development:
+        "Otot muka lazimnya cukup berkembang untuk riak seperti mengecilkan mata dan berkerut dahi.",
+    },
+    15: {
+      size: "Lazim digambarkan sebesar sebiji epal — kira-kira 10 cm dan 70 gram.",
+      development:
+        "Rangka lazimnya semakin keras daripada rawan lembut menjadi tulang, dan deria pendengaran mula berkembang.",
+    },
+    16: {
+      size: "Kira-kira sebesar sebiji avokado — kira-kira 12 cm dan 100 gram.",
+      development:
+        "Sistem peredaran darah lazimnya berfungsi dengan baik, dan kaki jelas lebih berkembang.",
+    },
+    17: {
+      size: "Lazim digambarkan sebesar sebiji bawang — kira-kira 13 cm dan 140 gram.",
+      development:
+        "Tali pusat lazimnya semakin tebal dan kuat, dan bayi mula menyimpan sedikit lemak badan.",
+    },
+    18: {
+      size: "Kira-kira sebesar sebiji lada benggala — kira-kira 14 cm dan 190 gram.",
+      development:
+        "Telinga lazimnya sampai ke kedudukan akhirnya, dan bayi mungkin mula bertindak balas terhadap bunyi dari luar badan.",
+    },
+    19: {
+      size: "Lazim digambarkan sebesar sebiji mangga — kira-kira 15 cm dan 240 gram.",
+      development:
+        "Lapisan berlilin pelindung yang dipanggil verniks lazimnya mula menutupi kulit sekitar waktu ini, dan deria rasa serta bau terus berkembang.",
+    },
+    20: {
+      size: "Kira-kira sebesar sebiji pisang — kira-kira 25 cm dan 300 gram.",
+      development:
+        "Ramai orang mula merasai pergerakan buat kali pertama — sering digambarkan seperti kepakan halus — dari sekitar waktu ini, walaupun masanya agak berbeza antara satu kehamilan dengan yang lain.",
+    },
+    21: {
+      size: "Lazim digambarkan sebesar sebiji limau gedang — kira-kira 26.5 cm dan 360 gram.",
+      development:
+        "Pergerakan lazimnya semakin mudah disedari apabila otot menjadi kuat, dan sistem penghadaman terus matang.",
+    },
+    22: {
+      size: "Kira-kira sebesar sebatang lobak merah — kira-kira 28 cm dan 430 gram.",
+      development:
+        "Deria terus menjadi lebih tajam, dan kening serta kelopak mata lazimnya telah terbentuk sepenuhnya.",
+    },
+    23: {
+      size: "Lazim digambarkan sebesar sebatang jagung — kira-kira 29 cm dan 500 gram.",
+      development:
+        "Saluran darah dalam paru-paru lazimnya sedang berkembang untuk bersedia bagi pernafasan selepas lahir, dan pendengaran terus matang.",
+    },
+    24: {
+      size: "Kira-kira sebesar sebiji rock melon — kira-kira 30 cm dan 600 gram.",
+      development:
+        "Paru-paru terus membentuk struktur saluran udara yang bercabang, dan kulit lazimnya menjadi sedikit kurang lutsinar.",
+    },
+    25: {
+      size: "Lazim digambarkan sebesar sebiji kobis bunga — kira-kira 34 cm dan 660 gram.",
+      development:
+        "Bayi lazimnya bertindak balas terhadap bunyi dan sentuhan yang biasa, dan sistem saraf terus matang.",
+    },
+    26: {
+      size: "Kira-kira sebesar sebiji betik — kira-kira 35 cm dan 760 gram.",
+      development:
+        "Mata lazimnya mula terbuka sekitar waktu ini, dan paru-paru mula menghasilkan surfaktan, bahan yang membantunya mengembang selepas lahir.",
+    },
+    27: {
+      size: "Lazim digambarkan sebesar sebiji kubis — kira-kira 36.5 cm dan 875 gram.",
+      development:
+        "Bayi lazimnya membuka dan menutup mata, dan kitaran tidur-jaga menjadi lebih ketara.",
+    },
+    28: {
+      size: "Kira-kira sebesar sebiji terung — kira-kira 37.5 cm dan kira-kira 1 kg.",
+      development:
+        "Ini lazimnya dianggap permulaan trimester ketiga, dan permukaan otak mula membentuk lipatan cirinya.",
+    },
+    29: {
+      size: "Lazim digambarkan sebesar sebiji kelapa — kira-kira 38.5 cm dan kira-kira 1.15 kg.",
+      development:
+        "Otot dan paru-paru terus matang, dan bayi lazimnya bertambah berat dengan stabil dari sekitar waktu ini.",
+    },
+    30: {
+      size: "Kira-kira sebesar sebiji labu butternut — kira-kira 40 cm dan kira-kira 1.3 kg.",
+      development:
+        "Bayi lazimnya boleh membuka dan menutup mata mengikut kehendaknya, dan sel darah putih mula berkembang untuk perlindungan imun.",
+    },
+    31: {
+      size: "Lazim digambarkan sebesar sebiji nanas kecil — kira-kira 41 cm dan kira-kira 1.5 kg.",
+      development:
+        "Bayi lazimnya melatih gerakan pernafasan menggunakan cecair amnion, dan refleks terus menjadi lebih tajam.",
+    },
+    32: {
+      size: "Kira-kira sebesar sebiji sawi putih — kira-kira 42 cm dan kira-kira 1.7 kg.",
+      development:
+        "Kuku kaki lazimnya telah terbentuk sepenuhnya, dan bayi sering mula menetap dalam kedudukan kepala di bawah atau kedudukan lain sebelum lahir, walaupun ini masih boleh berubah.",
+    },
+    33: {
+      size: "Lazim digambarkan sebesar sebiji nanas — kira-kira 44 cm dan kira-kira 1.9 kg.",
+      development:
+        "Tulang terus mengeras, kecuali tengkorak yang lazimnya kekal lembut dan fleksibel untuk memudahkan laluan melalui saluran kelahiran.",
+    },
+    34: {
+      size: "Kira-kira sebesar sebiji tembikai susu besar — kira-kira 45 cm dan kira-kira 2.1 kg.",
+      development:
+        "Sistem saraf pusat dan paru-paru terus matang, dan lapisan lemak pelindung lazimnya terbina dengan stabil di bawah kulit.",
+    },
+    35: {
+      size: "Lazim digambarkan sebesar sebiji tembikai mini — kira-kira 46 cm dan kira-kira 2.4 kg.",
+      development:
+        "Lazimnya ruang untuk bergerak semakin kurang apabila ruang menjadi lebih sempit, walaupun corak pergerakan yang tetap masih lazim dirasai.",
+    },
+    36: {
+      size: "Kira-kira sebesar sebiji tembikai susu — kira-kira 47 cm dan kira-kira 2.6 kg.",
+      development:
+        "Bayi lazimnya akan dianggap cukup bulan awal tidak lama lagi, dan lapisan pelindung verniks lazimnya mula menipis.",
+    },
+    37: {
+      size: "Lazim digambarkan sebesar sebatang salad romaine — kira-kira 48.5 cm dan kira-kira 2.9 kg.",
+      development:
+        "Dari sini kehamilan lazimnya dianggap cukup bulan, dan kemahiran seperti menghisap dan menelan terus dimantapkan.",
+    },
+    38: {
+      size: "Kira-kira sebesar sebiji tembikai kecil — kira-kira 50 cm dan kira-kira 3.1 kg.",
+      development:
+        "Paru-paru dan otak terus menjalani kematangan akhir, dan bayi lazimnya terus menetap dalam kedudukan untuk dilahirkan.",
+    },
+    39: {
+      size: "Lazim digambarkan sebesar sebiji kubis besar — kira-kira 50.5 cm dan kira-kira 3.3 kg.",
+      development:
+        "Bayi lazimnya dianggap telah berkembang sepenuhnya pada waktu ini, dengan organ sedia berfungsi sendiri selepas lahir.",
+    },
+    40: {
+      size: "Kira-kira sebesar sebiji labu kecil — kira-kira 51 cm dan kira-kira 3.5 kg.",
+      development:
+        "Ini ialah anggaran tarikh jangkaan bersalin, walaupun ramai bayi lahir sebelum atau selepasnya, dan sentuhan akhir seperti lapisan lemak dan refleks terus dimantapkan.",
+    },
+    41: {
+      size: "Hampir sama seperti minggu lepas, sebiji labu kecil — kira-kira 51.5 cm dan kira-kira 3.6 kg.",
+      development:
+        "Perkembangan lazimnya sudah lengkap pada waktu ini, dengan pertumbuhan berterusan pada kadar yang lebih perlahan dan stabil berbanding awal trimester ketiga.",
+    },
+  },
+};
+
 
 const babyWeekCopyCatalog: Record<InterfaceLanguage, BabyWeekCopy> = {
   en: babyWeekCopyEn,
@@ -1477,6 +1680,7 @@ const babyWeekCopyCatalog: Record<InterfaceLanguage, BabyWeekCopy> = {
   fr: babyWeekCopyFr,
   it: babyWeekCopyIt,
   da: babyWeekCopyDa,
+  ms: babyWeekCopyMs,
 };
 
 export type { BabyWeekCopy };

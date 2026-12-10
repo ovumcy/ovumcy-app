@@ -9,7 +9,7 @@ import { resolveCopyLanguage } from "./runtime";
 // pregnancy, <week 37) are SURFACING ONLY -- each is worded identically
 // regardless of whether it renders in its calm or visually-elevated
 // presentation (never an alarm, never a "go to the hospital now" verdict);
-// see SECURITY.md's medical-safety invariant. en + ru are primary; de/fr/es/it/da
+// see SECURITY.md's medical-safety invariant. en + ru are primary; de/fr/es/it/da/ms
 // are best-effort translations pending a native-speaker review before public
 // launch (mirrors every prior pregnancy-mode catalog).
 
@@ -431,6 +431,65 @@ const contractionTimerCopyDa: ContractionTimerCopy = {
     body: "Tag tid på dine veer fra start til slut, og følg, hvordan de ændrer sig. Tryk for at åbne vetimeren.",
   },
 };
+const contractionTimerCopyMs: ContractionTimerCopy = {
+  notAccessible: {
+    title: "Pemasa kontraksi",
+    body: "Pemasa kontraksi tersedia apabila anda mempunyai kehamilan aktif yang dijejaki dalam Ovumcy.",
+  },
+  counter: {
+    title: "Pemasa kontraksi",
+    subtitle: "Ketik butang untuk memasa setiap kontraksi dari mula hingga tamat.",
+    startLabel: "Kontraksi bermula",
+    stopLabel: "Kontraksi tamat",
+    idleHint: "Ketik butang apabila kontraksi anda yang seterusnya bermula.",
+    elapsedLabel: (formatted: string) => `Berlalu ${formatted}`,
+    finishCta: "Tamatkan sesi",
+    discardCta: "Buang sesi",
+    discardConfirm: {
+      title: "Buang sesi ini?",
+      body: "Ini membuang setiap kontraksi yang disimpan dalam sesi semasa daripada sejarah setempat anda.",
+      confirm: "Buang",
+      cancel: "Kekalkan sesi",
+    },
+    discardFailedStatus: "Tidak dapat membuang sesi ini. Cuba lagi.",
+    saveFailedStatus: "Tidak dapat menyimpan kontraksi ini. Cuba lagi.",
+    emptyRowsLabel: "Belum ada kontraksi direkodkan dalam sesi ini.",
+    firstContractionLabel: "—",
+    educationLine:
+      "Garis panduan yang lazim: kontraksi kira-kira setiap 5 minit, berlangsung kira-kira 1 minit, selama sekurang-kurangnya 1 jam. Jika ini sepadan dengan apa yang anda alami — hubungi bidan, doktor atau unit bersalin anda.",
+    educationLinePreterm:
+      "Kontraksi yang kerap sebelum minggu ke-37 boleh menjadi tanda kelahiran pramatang. Jika kontraksi anda berterusan atau bertambah kuat — segera hubungi bidan, doktor atau unit bersalin anda.",
+  },
+  windowSummary: {
+    title: "60 minit terakhir",
+    countLabel: (count: number) => `Kontraksi: ${count}`,
+    averageIntervalCaption: "Selang purata",
+    averageDurationCaption: "Tempoh purata",
+    emptyLabel: "Belum cukup data dalam julat ini.",
+  },
+  rows: {
+    title: "Sesi ini",
+    columnCaption: "Waktu mula · Tempoh · Selang",
+  },
+  history: {
+    title: "Sesi lalu",
+    emptyLabel: "Belum ada sesi kontraksi yang lalu.",
+    deleteLabel: "Padam",
+    countValue: (count: number) => `Kontraksi: ${count}`,
+    deleteConfirm: {
+      title: "Padam sesi ini?",
+      body: "Ini membuang sesi daripada sejarah setempat anda.",
+      confirm: "Padam",
+      cancel: "Batal",
+    },
+    deleteFailedStatus: "Tidak dapat memadam sesi ini. Cuba lagi.",
+  },
+  dashboardCard: {
+    title: "Pemasa kontraksi",
+    body: "Masa kontraksi anda dari mula hingga tamat dan perhatikan perubahannya. Ketik untuk membuka pemasa kontraksi.",
+  },
+};
+
 
 const contractionTimerCopyCatalog: Record<InterfaceLanguage, ContractionTimerCopy> = {
   en: contractionTimerCopyEn,
@@ -440,6 +499,7 @@ const contractionTimerCopyCatalog: Record<InterfaceLanguage, ContractionTimerCop
   fr: contractionTimerCopyFr,
   it: contractionTimerCopyIt,
   da: contractionTimerCopyDa,
+  ms: contractionTimerCopyMs,
 };
 
 export type { ContractionTimerCopy };

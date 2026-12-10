@@ -400,6 +400,59 @@ const privacyCopyDa: PrivacyNoticeCopy = {
   },
 };
 
+const privacyCopyMs: PrivacyNoticeCopy = {
+  title: "Notis privasi",
+  subtitle:
+    "Apa yang Ovumcy simpan, apa yang tidak pernah meninggalkan peranti ini, dan pilihan yang anda kawal.",
+  backLabel: "Kembali",
+  revisionLabel: "Dikemas kini kali terakhir",
+  sections: {
+    onDevice: {
+      title: "Data anda kekal pada peranti ini",
+      body: "Sejarah kitaran, log harian, simptom dan profil anda disimpan dalam pangkalan data tersulit pada peranti ini. Kunci penyulitan berada dalam storan selamat peranti dan tidak pernah meninggalkannya. Penjejakan, ramalan, statistik dan eksport berfungsi tanpa akaun dan tanpa sambungan rangkaian.",
+    },
+    noTracking: {
+      title: "Tiada penjejakan, tiada iklan, tiada pemprofilan",
+      body: "Ovumcy tidak mengandungi analitik, tiada komponen pengiklanan dan tiada telemetri tersembunyi. Ovumcy tidak melaporkan apa-apa tentang cara anda menggunakan aplikasi, dan data kesihatan anda tidak pernah dijual atau dikongsi untuk pengiklanan. Satu komponen pihak ketiga dinyatakan secara berasingan: pengebilan Google Play, diterangkan di bawah “Membeli melalui Google Play”.",
+    },
+    leavesDevice: {
+      title: "Apabila data meninggalkan peranti ini",
+      body: "Hanya melalui ciri pilihan yang anda hidupkan sendiri, dan hanya selepas peranti ini menyulitkannya. Sandaran dan penyegerakan tersulit memuat naik rekod yang tidak dapat dibaca oleh pelayan. Akaun Ovumcy Cloud menyimpan log masuk, tetapan dua faktor, status langganan dan jemputan pasangan anda - tidak pernah data kesihatan yang boleh dibaca. Perkongsian pasangan mencipta ekstrak tersulit untuk orang yang anda jemput, pada tahap akses yang anda pilih, dan anda boleh membatalkannya pada bila-bila masa.",
+    },
+    storePurchase: {
+      title: "Membeli melalui Google Play",
+      body: "Mod kehamilan dibeli melalui Google Play. Untuk menunjukkan harga dan untuk melengkapkan atau memulihkan pembelian, komponen pengebilan Google berjalan di dalam aplikasi. Ia bermula hanya apabila aplikasi perlu tahu sama ada mod kehamilan telah dibuka - selepas anda mencatat ujian kehamilan positif, atau pada Android apabila anda membuka mod kehamilan atau skrin pembeliannya, atau menamatkan kehamilan dengan kelahiran atau membuka tetapan kehamilan pada minggu selepas itu, apabila aplikasi menyemak sama ada penjejakan selepas bersalin boleh bermula. Ia juga bermula apabila anda membuka langkah untuk memilih pelan Ovumcy Cloud, yang turut dibeli melalui Google Play, dan semasa aplikasi dimulakan hanya selagi pelan awan yang dibeli di sana belum diserahkan kepada akaun Ovumcy Cloud anda. Jika anda tidak pernah melakukan mana-mana daripada ini, ia tidak pernah berjalan. Ia ialah kod Google: ia bertukar butiran pembelian dengan Google Play dan mungkin menghantar diagnostik teknikal tentang operasinya sendiri kepada Google. Ovumcy tidak memberinya sebarang data kesihatan anda dan tidak menyimpan rekod pembelian itu sendiri. Pembelian pelan awan diserahkan kepada akaun Ovumcy Cloud anda, yang mengesahkannya dengan Google; aplikasi hanya menyimpan nota bahawa penyerahan ini masih belum selesai.",
+    },
+    exports: {
+      title: "Eksport dan fail yang anda cipta",
+      body: "Eksport CSV, JSON dan PDF untuk doktor ditulis ke kawasan sementara, diserahkan kepada aplikasi yang anda pilih, dan dipadam selepas itu. Apabila fail meninggalkan Ovumcy melalui perkongsian atau penyimpanan, ia berada di luar perlindungan aplikasi - layannya seperti dokumen perubatan yang lain.",
+    },
+    rights: {
+      title: "Hak anda",
+      body: "Anda boleh menyemak dan membetulkan setiap rekod dalam aplikasi, mengeksport data anda dalam CSV atau JSON yang boleh dibaca mesin, memadam semua data setempat, dan memadam akaun Ovumcy Cloud bersama data sebelah pelayannya. Di bawah GDPR, ini ialah hak akses, pembetulan, kebolehpindahan, sekatan dan pemadaman. Untuk apa-apa yang tidak dapat dilakukan oleh kawalan dalam aplikasi, hubungi kami.",
+    },
+    retention: {
+      title: "Berapa lama data disimpan",
+      body: "Rekod setempat disimpan sehingga anda memadamkannya - Ovumcy tidak pernah membuangnya mengikut jadual. Jika anda menggunakan Ovumcy Cloud, memadam akaun anda memadam data sebelah pelayan, dan apabila langganan tamat tempoh, salinan tersulit pada pelayan dihapuskan selepas tempoh pengekalan yang terhad.",
+    },
+    predictions: {
+      title: "Ramalan",
+      body: "Ramalan ialah statistik yang dikira pada peranti ini daripada hari yang anda catat. Ia adalah anggaran, bukan nasihat perubatan dan bukan kaedah pencegahan kehamilan, dan ia tidak digunakan untuk membuat keputusan automatik tentang anda.",
+    },
+    contact: {
+      title: "Siapa yang bertanggungjawab",
+      body: "Ovumcy ialah sumber tersedia di bawah PolyForm Noncommercial License 1.0.0. Untuk soalan atau permintaan berkaitan privasi, tulis kepada contact@ovumcy.app.",
+    },
+  },
+  policyLink: {
+    title: "Dasar privasi penuh",
+    hint: "Dasar lengkap diterbitkan di laman web.",
+    actionLabel: "Buka ovumcy.com/privacy",
+    unavailable:
+      "Peranti ini tidak dapat membuka pautan sekarang. Lawati ovumcy.com/privacy dalam pelayar.",
+  },
+};
+
 const PRIVACY_NOTICE_COPY: Record<InterfaceLanguage, PrivacyNoticeCopy> = {
   en: privacyCopyEn,
   de: privacyCopyDe,
@@ -408,6 +461,7 @@ const PRIVACY_NOTICE_COPY: Record<InterfaceLanguage, PrivacyNoticeCopy> = {
   es: privacyCopyEs,
   it: privacyCopyIt,
   da: privacyCopyDa,
+  ms: privacyCopyMs,
 };
 
 export function selectPrivacyNoticeCopy(

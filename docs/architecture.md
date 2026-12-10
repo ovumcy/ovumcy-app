@@ -320,8 +320,8 @@ them. The trust model, key handling and envelope rules are in
 There is no external i18n library or runtime catalog loader. Each surface has a
 typed copy module in `src/i18n` (for example `day-log-copy.ts`,
 `dashboard-copy.ts`) exporting a `get<Surface>Copy(language)` function that
-returns the strings for one of the six supported languages: English, Russian,
-Spanish, German, French and Italian. `runtime.ts` resolves a language: a locale
+returns the strings for one of the eight supported languages: English, Russian,
+Spanish, German, French, Italian, Danish and Malay. `runtime.ts` resolves a language: a locale
 tag is reduced to its primary subtag and normalized, with English as the
 fallback, and `resolveDeviceLanguage` reads the device locale through `Intl`.
 `resolveEffectiveLanguage` picks the active language: the profile's language

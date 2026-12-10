@@ -2678,6 +2678,377 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     },
     phaseIcons: statsCopyEn.phaseIcons,
   },
+  ms: {
+    title: "Statistik",
+    subtitle: "Lihat bagaimana panjang kitaran, fasa dan faktor yang direkodkan berubah dari semasa ke semasa.",
+    noData: "-",
+    dataNotice: "Data masih terhad. Gambaran akan menjadi lebih jelas apabila anda merekod lebih banyak kitaran.",
+    emptyTitle: "Terus merekod untuk membuka statistik",
+    emptyBodyZero:
+      "Lengkapkan 3 kitaran untuk membuka statistik. Mulakan dengan memasukkan hari pertama haid seterusnya anda.",
+    emptyBodyOne:
+      "Statistik dibuka selepas 3 kitaran selesai. Teruskan merekod hari pertama setiap haid.",
+    emptyProgressHint: "Ramalan menjadi lebih jelas selepas sekurang-kurangnya 3 kitaran selesai.",
+    emptyActionLabel: "Rekod hari ini untuk mempercepatkannya",
+    completedCyclesProgress: (count: number) => `Kitaran ${count} daripada 3 selesai`,
+    irregularNotice: (minDays: number, maxDays: number) =>
+      `Kitaran anda berbeza daripada ${minDays} hingga ${maxDays} hari. Ini ialah rentak yang tidak teratur. Ramalan bersifat anggaran.`,
+    irregularRecommendation: "Pertimbangkan untuk menghidupkan mod kitaran tidak teratur dalam tetapan.",
+    ageVariabilityHint:
+      "Selepas umur 45, kitaran selalunya kurang dapat diramal. Jika dua kitaran berturut-turut berbeza panjangnya 7 hari atau lebih dan ini berulang dalam 10 kitaran berikutnya, ia mungkin tanda awal perimenopaus - pertimbangkan untuk berjumpa profesional kesihatan.",
+    dataDrivenRangeHint:
+      "Ramalan anda memaparkan julat yang mencerminkan sejauh mana panjang kitaran anda berbeza.",
+    shortCycleNotice:
+      "Beberapa kitaran terkini anda lebih pendek daripada 24 hari. Kitaran sependek ini kurang lazim — pertimbangkan untuk membincangkannya dengan profesional kesihatan.",
+    longCycleNotice:
+      "Beberapa kitaran terkini anda lebih panjang daripada 45 hari. Kitaran sepanjang ini kurang lazim dan boleh mempunyai banyak punca — pertimbangkan untuk membincangkannya dengan profesional kesihatan.",
+    lastCycleLength: "Panjang kitaran terakhir",
+    lastPeriodLength: "Tempoh haid",
+    currentPhase: "Fasa semasa",
+    currentCycleDayValue: (day: number) => `Hari kitaran ${day}`,
+    predictionReliability: "Kebolehpercayaan ramalan",
+    factsOnlyTitle: "Fakta sahaja",
+    factsOnlyValue: "Ramalan dimatikan",
+    factsOnlyHint:
+      "Mod ini memastikan halaman tertumpu pada sejarah yang direkodkan dan bukan anggaran.",
+    mucusFertilityTitle: "Kesuburan tinggi",
+    mucusFertilityValue: "Isyarat lendir",
+    mucusFertilityDescription: (date: string) =>
+      `Lendir jenis puncak direkodkan pada ${date}.`,
+    cycleLengthCard: "Panjang kitaran",
+    cycleRange: "Julat",
+    averageLabel: "Purata",
+    medianLabel: "Median",
+    cycleRangeSummary: (minDays: number, maxDays: number) =>
+      `Kitaran anda: ${minDays} hingga ${maxDays} hari`,
+    // Whole-day card values and the cycle-trend chart suffix. The abbreviation
+    // matches the premium sections' `daysValue` so one stats screen never mixes
+    // two day abbreviations.
+    daysShort: "h",
+    daysValue: (days: number) => `${days} h`,
+    factorContextTitle: "Faktor kitaran terkini",
+    factorContextWindow: (days: number) => `Direkodkan dalam ${days} hari terakhir.`,
+    factorContextHint:
+      "Tag ini boleh menambah konteks apabila masa kitaran terasa kurang konsisten, tetapi ia tidak membuktikan punca perubatan.",
+    factorPatternLabels: {
+      longer: "Faktor yang lebih kerap dilihat dalam kitaran yang lebih panjang",
+      shorter: "Faktor yang lebih kerap dilihat dalam kitaran yang lebih pendek",
+      variable: "Faktor yang dilihat merentas kitaran yang berubah-ubah",
+    },
+    factorRecentCyclesTitle: "Konteks kitaran terkini",
+    factorCycleLength: (days: number) => `Kitaran ${days} hari`,
+    factorCycleDates: (start: string, end: string) => `${start} hingga ${end}`,
+    factorCycleKinds: {
+      longer: "Lebih panjang daripada median biasa anda",
+      shorter: "Lebih pendek daripada median biasa anda",
+      variable: "Dalam corak yang berubah-ubah",
+    },
+    cycleTrend: "Trend kitaran",
+    recentCycles: "Kitaran terkini",
+    recentCyclesSubtitle: "Kitaran selesai terbaharu anda, yang terbaharu dahulu.",
+    noCycleData: "Belum ada sejarah kitaran yang selesai.",
+    noShiftTag: "tiada peralihan",
+    noShiftRowLabel:
+      "Suhu direkodkan pada kebanyakan hari kitaran ini dan tidak menunjukkan peralihan yang disahkan.",
+    noShiftNote:
+      "Tiada peralihan: suhu direkodkan pada kebanyakan hari kitaran itu dan pemeriksaan peralihan tidak menemui kenaikan berterusan. Kitaran itu dikecualikan daripada anggaran fasa luteal anda dan fasa anggarannya tidak dilukis. Ini hanya menggambarkan bacaan yang anda rekodkan.",
+    chartActualLabel: "Sebenar",
+    chartAverageLabel: "Purata",
+    symptomFrequency: "Kekerapan simptom",
+    symptomFrequencySummary: (count: number) => `${count} hari`,
+    noSymptomData: "Belum ada sejarah simptom yang direkodkan.",
+    lastCycleSymptomsTitle: "Simptom kitaran terakhir",
+    lastCycleSymptomsSubtitle: "Apa yang paling kerap muncul dalam kitaran selesai terakhir anda.",
+    noCycleSymptomData: "Belum ada data simptom dalam kitaran selesai terakhir.",
+    symptomPatternsTitle: "Corak simptom",
+    symptomPatternsSubtitle: "Corak daripada masa simptom yang berulang merentas kitaran selesai.",
+    symptomPatternDay: (day: number) => `Biasanya sekitar hari kitaran ${day}`,
+    symptomPatternDays: (start: number, end: number) =>
+      `Biasanya sekitar hari kitaran ${start} hingga ${end}`,
+    phaseMoodTitle: "Mood mengikut fasa",
+    phaseMoodSubtitle: "Purata mood yang direkodkan merentas fasa kitaran yang anda rekodkan.",
+    phaseMoodEmpty: "Belum ada entri mood dalam fasa ini.",
+    phaseMoodCount: (count: number) => `${count} hari direkodkan`,
+    phaseSymptomsTitle: "Simptom mengikut fasa",
+    phaseSymptomsSubtitle: "Simptom yang paling kerap anda rekodkan dalam setiap fasa.",
+    phaseSymptomsEmpty: "Belum ada corak simptom berulang dalam fasa ini.",
+    phaseSymptomsDays: (count: number) => `${count} hari direkodkan dalam fasa ini`,
+    sexActivityTitle: "Seks direkodkan mengikut hari kitaran",
+    sexActivitySubtitle:
+      "Hari yang anda tandakan seks dalam kitaran selesai, dikumpulkan mengikut hari kitaran. Hanya apa yang anda rekodkan dikira.",
+    sexActivitySummary: (count: number) => `${count} hari direkodkan dalam kitaran selesai`,
+    sexActivityCycles: (count: number) => `Kitaran selesai: ${count}`,
+    sexActivityDaysRange: (start: number, end: number) => `Hari ${start}–${end}`,
+    sexActivityDaysOpen: (start: number) => `Hari ${start} dan seterusnya`,
+    sexActivityBucketDays: (count: number) => `${count} hari`,
+    sexActivitySplit: (
+      protectedLabel: string,
+      protectedCount: number,
+      unprotectedLabel: string,
+      unprotectedCount: number,
+    ) => `${protectedLabel}: ${protectedCount} · ${unprotectedLabel}: ${unprotectedCount}`,
+    sexActivityNote:
+      "Bilangan entri anda sendiri. Ia tidak menganggar peluang kehamilan dan bukan kaedah pencegahan kehamilan.",
+    sexActivityEmpty:
+      "Belum cukup data direkodkan: paparan ini memerlukan beberapa kitaran selesai dengan hari seks ditanda.",
+    historyStatementsTitle: "Apa yang ditunjukkan oleh sejarah anda",
+    historyStatementsSubtitle:
+      "Pernyataan yang diambil daripada hari yang anda rekodkan. Ia menggambarkan rekod anda, bukan punca.",
+    statementCycleTrendShorter: (days: number) =>
+      `Kitaran terkini anda kira-kira ${days} hari lebih pendek daripada kitaran terdahulu.`,
+    statementCycleTrendLonger: (days: number) =>
+      `Kitaran terkini anda kira-kira ${days} hari lebih panjang daripada kitaran terdahulu.`,
+    statementCycleTrendSteady: (count: number) =>
+      `Panjang kitaran anda kekal stabil merentas ${count} kitaran selesai.`,
+    statementCycleTrendWindow: (count: number) =>
+      `Dibandingkan merentas ${count} kitaran selesai.`,
+    statementSymptomRecurrence: (count: number, total: number) =>
+      `Direkodkan dalam ${count} daripada ${total} fasa yang direkodkan.`,
+    bbtTitle: "Trend BBT",
+    bbtUnitCelsius: "°C",
+    bbtUnitFahrenheit: "°F",
+    bbtCaption:
+      "BBT hanya dipaparkan apabila anda menjejakinya. Bacaan kekal setempat dan hanya ditunjukkan untuk kitaran semasa.",
+    bbtCoverlineLabel: "Garis rujukan",
+    bbtShiftRule: {
+      standard: "Peralihan disahkan oleh peraturan standard: tiga bacaan di atas garis rujukan, bacaan ketiga sekurang-kurangnya 0.2 °C (0.36 °F) di atasnya.",
+      fourth_reading: "Peralihan disahkan oleh pengecualian bacaan keempat: bacaan ketiga kurang daripada 0.2 °C (0.36 °F) di atas garis rujukan, dan bacaan keempat di atasnya mengesahkan kenaikan itu.",
+      one_dip: "Peralihan disahkan oleh pengecualian satu penurunan: satu bacaan dalam tempoh kenaikan jatuh hingga ke atau di bawah garis rujukan dan tidak dikira; bacaan berikutnya kekal di atasnya, bacaan terakhir sekurang-kurangnya 0.2 °C (0.36 °F) di atas.",
+    },
+    bbtProbableOvulationLabel: "Ovulasi berkemungkinan",
+    bbtExcludedOutOfRange: "di luar julat pengesanan",
+    bbtExcludedDisturbed: "penyakit, gangguan tidur atau alkohol",
+    bbtExcludedManual: "dikecualikan oleh anda",
+    bbtExcludedNote: (low: string, high: string) =>
+      `Bacaan dalam kurungan dikecualikan daripada pemeriksaan peralihan suhu: nilai di bawah ${low} atau di atas ${high}, hari yang bertanda Penyakit, Gangguan tidur atau Alkohol, dan bacaan yang anda kecualikan sendiri. Ia kekal dalam rekod anda.`,
+    bbtOverlayToggle: "Tunjukkan kitaran sebelumnya",
+    bbtOverlayNote:
+      "Tanda bertitik menunjukkan bacaan kitaran sebelumnya anda pada hari kitaran yang sama, untuk perbandingan sahaja. Ia bukan ramalan untuk kitaran ini.",
+    bbtOverlayPreviousLabel: "Kitaran sebelumnya",
+    bbtFarFromUsual: (time: string, usual: string) => `diukur pada ${time}, kebiasaan ${usual}`,
+    bbtNewThermometer: "termometer baharu",
+    cycleHistory: {
+      title: "Sejarah kitaran",
+      subtitle:
+        "Setiap kitaran selesai seperti yang anda rekodkan, terbaharu dahulu. Ia menggambarkan kitaran lalu dan tidak meramal apa-apa.",
+      caption: "Kitaran selesai: tarikh mula, panjang dan apa yang ditunjukkan oleh suhu yang direkodkan.",
+      start: "Mula",
+      length: "Panjang",
+      shift: "Peralihan suhu",
+      luteal: "Fasa luteal (anggaran)",
+      excluded: "Bacaan dikecualikan",
+      details: "Nota ukuran",
+      shiftStandard: "Disahkan (peraturan standard)",
+      shiftFourthReading: "Disahkan (pengecualian bacaan keempat)",
+      shiftOneDip: "Disahkan (pengecualian satu penurunan)",
+      shiftNone: "Tiada peralihan",
+      shiftNotAssessable: "Tidak dapat dinilai (terlalu sedikit bacaan)",
+      newThermometer: (day: number) => `Termometer baharu dari hari ${day}`,
+      farFromUsual: (count: number) =>
+        `${count} bacaan jauh daripada masa biasa`,
+      bbtNote:
+        "Peralihan dibaca oleh pemeriksaan yang sama seperti carta suhu. Fasa luteal mengira hari selepas ovulasi anggaran, iaitu hari sebelum bacaan lebih tinggi yang pertama, dan dipaparkan hanya apabila peralihan disahkan. Bacaan yang dikecualikan kekal dalam rekod anda.",
+    },
+    advancedInsights: {
+      title: "Statistik lanjutan",
+      subtitle: "Corak Premium yang diperoleh daripada sejarah kitaran setempat terkini anda sahaja.",
+      weightedAverageTitle: "Purata berpemberat",
+      weightedAverageDescription: (count: number) =>
+        `Kitaran terkini diberi pemberat ke arah ${count} kitaran selesai terakhir anda.`,
+      patternDriftTitle: "Anjakan corak",
+      patternDriftStableValue: "Rentak stabil",
+      patternDriftDriftingValue: "Beranjak",
+      patternDriftStrongValue: "Anjakan kuat",
+      patternDriftStableDescription: (recent: number, baseline: number) =>
+        `Purata terkini ${recent.toFixed(1)} h berbanding garis dasar ${baseline.toFixed(1)} h.`,
+      patternDriftDescription: (
+        delta: number,
+        recent: number,
+        baseline: number,
+      ) =>
+        `Purata terkini ${recent.toFixed(1)} h berbanding garis dasar ${baseline.toFixed(1)} h (${delta > 0 ? "+" : ""}${delta.toFixed(1)} h).`,
+      anomalousCycleTitle: "Kitaran luar biasa",
+      anomalousCycleLongerValue: "Lebih panjang daripada biasa",
+      anomalousCycleShorterValue: "Lebih pendek daripada biasa",
+      anomalousCycleDescription: (
+        cycleLength: number,
+        baselineLength: number,
+        deltaDays: number,
+      ) =>
+        `Kitaran selesai terakhir ${cycleLength} h berbanding dijangka ${baselineLength.toFixed(1)} h (${deltaDays > 0 ? "+" : ""}${deltaDays.toFixed(1)} h).`,
+      seasonalPatternTitle: "Corak bermusim",
+      seasonalPatternDescription: (
+        longestSeason: string,
+        longestAverage: number,
+        shortestSeason: string,
+        shortestAverage: number,
+        deltaDays: number,
+      ) =>
+        `Kitaran kelihatan paling panjang pada ${longestSeason} (${longestAverage.toFixed(1)} h) dan paling pendek pada ${shortestSeason} (${shortestAverage.toFixed(1)} h), turun naik ${deltaDays.toFixed(1)} h.`,
+      phaseMoodContrastTitle: "Kontras mood antara fasa",
+      phaseMoodContrastValue: (bestPhase: string, worstPhase: string) =>
+        `${bestPhase} berbanding ${worstPhase}`,
+      phaseMoodContrastDescription: (
+        bestPhase: string,
+        bestAverageMood: number,
+        worstPhase: string,
+        worstAverageMood: number,
+        deltaMood: number,
+      ) =>
+        `Purata mood memuncak dalam ${bestPhase} (${bestAverageMood.toFixed(1)}/5) dan menurun dalam ${worstPhase} (${worstAverageMood.toFixed(1)}/5), beza ${deltaMood.toFixed(1)} mata.`,
+      phaseSymptomPeakTitle: "Puncak simptom mengikut fasa",
+      phaseSymptomPeakDescription: (
+        phase: string,
+        symptom: string,
+        percentage: number,
+        totalDays: number,
+      ) =>
+        `${symptom} paling kerap muncul dalam fasa ${phase}, pada ${percentage.toFixed(0)}% daripada ${totalDays} hari yang dijejaki.`,
+      shortLutealTitle: "Fasa luteal pendek",
+      shortLutealValue: (averageDays: number) =>
+        `purata ${averageDays.toFixed(1)} h`,
+      shortLutealDescription: (count: number) =>
+        `Fasa luteal yang diperhatikan kurang daripada 10 hari merentas ${count} kitaran terkini. Lazimnya 11-14 hari. Fasa luteal yang pendek boleh menjejaskan kehamilan — pertimbangkan untuk membincangkannya dengan doktor.`,
+      seasonLabels: {
+        winter: "Musim sejuk",
+        spring: "Musim bunga",
+        summer: "Musim panas",
+        autumn: "Musim luruh",
+      },
+      daysValue: (value: string) => `${value} h`,
+    },
+    advancedFertility: {
+      title: "Kesuburan lanjutan",
+      subtitle:
+        "Isyarat kesuburan Premium yang diperoleh daripada sejarah BBT dan lendir serviks setempat anda.",
+      observedLutealTitle: "Fasa luteal yang diperhatikan",
+      observedLutealDescription: (count: number, value: string) =>
+        `Purata berasaskan isyarat daripada ${count} kitaran terkini: ${value} h.`,
+      lutealConsistencyTitle: "Konsistensi luteal",
+      lutealConsistencyStableValue: "Konsisten",
+      lutealConsistencyVariableValue: "Sedikit variasi",
+      lutealConsistencyStrongValue: "Berubah-ubah",
+      lutealConsistencyDescription: (
+        count: number,
+        minDays: number,
+        maxDays: number,
+        spreadDays: number,
+      ) =>
+        `Hari luteal yang diperhatikan berjulat daripada ${minDays} hingga ${maxDays} h merentas ${count} kitaran (serakan ${spreadDays.toFixed(1)} h).`,
+      signalCoverageTitle: "Liputan isyarat",
+      signalCoverageValue: (count: number, total: number) => `${count}/${total} kitaran`,
+      signalCoverageDescription: (count: number, total: number) =>
+        `Lendir berkualiti subur atau kenaikan haba muncul dalam ${count} daripada ${total} kitaran selesai terakhir anda.`,
+      thermalShiftTitle: "Peralihan haba",
+      thermalShiftConfirmedValue: "Disahkan",
+      thermalShiftBuildingValue: "Sedang terbentuk",
+      thermalShiftConfirmedDescription: (
+        rise: string,
+        unit: string,
+        count: number,
+      ) => `Kitaran semasa menunjukkan kenaikan berterusan +${rise} ${unit} merentas ${count} bacaan.`,
+      thermalShiftBuildingDescription: (
+        rise: string,
+        unit: string,
+        count: number,
+      ) => `Kenaikan +${rise} ${unit} yang mungkin sedang terbentuk merentas ${count} bacaan.`,
+      ovulationConfirmationTitle: "Pengesahan ovulasi",
+      ovulationConfirmationConfirmedValue: "Isyarat sejajar",
+      ovulationConfirmationBuildingValue: "Isyarat sedang terbentuk",
+      ovulationConfirmationDescription: (date: string, gapDays: number) =>
+        gapDays === 0
+          ? `Lendir jenis puncak dan kenaikan suhu terkini kedua-duanya direkodkan pada ${date}.`
+          : `Lendir jenis puncak direkodkan pada ${date}, dan kenaikan suhu terkini menyusul ${gapDays} h kemudian.`,
+      ovulationConfirmationConfirmedHint:
+        "Ini biasanya bermakna ovulasi mungkin berlaku baru-baru ini dan tempoh subur mungkin hampir berakhir.",
+      ovulationConfirmationBuildingHint:
+        "Teruskan merekod BBT pada 1-2 pagi berikutnya untuk melihat sama ada ini menjadi peralihan yang disahkan.",
+      lhPeakTitle: "Puncak LH",
+      lhPeakLoggedValue: "Puncak direkodkan",
+      lhPeakAlignedValue: "Puncak + kenaikan haba",
+      lhPeakLoggedDescription: (date: string) =>
+        `Ujian LH puncak direkodkan pada ${date}.`,
+      lhPeakAlignedDescription: (date: string, gapDays: number) =>
+        gapDays === 0
+          ? `Ujian LH puncak dan kenaikan suhu terkini kedua-duanya direkodkan pada ${date}.`
+          : `Ujian LH puncak direkodkan pada ${date}, dan kenaikan suhu terkini menyusul ${gapDays} h kemudian.`,
+      lhPeakLoggedHint:
+        "Ujian LH puncak sering berlaku hampir dengan hari paling subur. Teruskan merekod BBT pada 1-3 pagi berikutnya.",
+      lhPeakAlignedHint:
+        "LH puncak ditambah kenaikan kemudian menunjukkan hari paling subur mungkin baru sahaja berlalu.",
+      daysValue: (value: string) => `${value} h`,
+      thermalShiftConfirmedHint:
+        "Kenaikan berterusan biasanya bermakna ovulasi mungkin berlaku baru-baru ini. Teruskan merekod untuk mengesahkan ia kekal tinggi.",
+      thermalShiftBuildingHint:
+        "Teruskan merekod BBT selama 2-3 pagi lagi sebelum menganggap ini sebagai peralihan yang disahkan.",
+    },
+    personalForecasts: {
+      title: "Ramalan peribadi",
+      subtitle:
+        "Petunjuk Premium tentang apa yang mungkin dicadangkan oleh masa simptom berulang anda seterusnya.",
+      aroundNowValue: "Sekitar sekarang",
+      inDaysValue: (days: number) => `Dalam ${days} hari`,
+      inDayRangeValue: (start: number, end: number) => `Dalam ${start}-${end} hari`,
+      descriptionSingle: (day: number) => `Biasanya sekitar hari kitaran ${day}.`,
+      descriptionRange: (start: number, end: number) =>
+        `Biasanya sekitar hari kitaran ${start}-${end}.`,
+    },
+    extendedReports: {
+      title: "Laporan lanjutan",
+      subtitle: "Bandingkan kitaran selesai terkini secara bersebelahan.",
+      summary: (count: number, minDays: number, maxDays: number) =>
+        `Memaparkan ${count} kitaran selesai. Julat ${minDays}-${maxDays} h.`,
+      rowTitle: (date: string) => `Bermula ${date}`,
+      cycleLengthLabel: (days: number) => `Kitaran ${days} h`,
+      periodLengthLabel: (days: number) => `Haid ${days} h`,
+      comparisonLabels: {
+        longer: "Lebih panjang daripada corak biasa anda",
+        shorter: "Lebih pendek daripada corak biasa anda",
+        variable: "Dalam corak yang berubah-ubah",
+      },
+    },
+    premiumLock: {
+      eyebrowLabel: "Premium",
+      ctaLabel: "Buka Ovumcy Cloud",
+      advancedInsights: {
+        title: "Statistik lanjutan",
+        description:
+          "Purata berpemberat, pengesanan anjakan, amaran kitaran luar biasa, corak bermusim dan ramalan peribadi berdasarkan sejarah kitaran anda.",
+      },
+      advancedFertility: {
+        title: "Kesuburan lanjutan",
+        description:
+          "Jejaki ujian LH, peralihan haba BBT, pengesahan ovulasi, konsistensi fasa luteal dan isyarat puncak LH.",
+      },
+      extendedReports: {
+        title: "Laporan lanjutan",
+        description:
+          "Bandingkan setiap kitaran selesai terkini secara bersebelahan dengan label panjang, haid dan variasi.",
+      },
+    },
+    reliabilityLabels: {
+      early: "Anggaran awal",
+      building: "Corak sedang terbentuk",
+      stable: "Corak lebih stabil",
+      variable: "Corak berubah-ubah",
+    },
+    reliabilitySample: (count: number) => `Berdasarkan ${count} kitaran selesai.`,
+    reliabilitySampleRecent: (count: number) =>
+      `Berdasarkan ${count} kitaran selesai yang terakhir.`,
+    reliabilityHint:
+      "Lebih banyak kitaran selesai menjadikan julat ramalan lebih mantap.",
+    reliabilityHintVariable:
+      "Ramalan mungkin berubah lebih banyak apabila panjang kitaran berubah dari kitaran ke kitaran.",
+    phaseLabels: {
+      unknown: "Tidak diketahui",
+      menstrual: "Haid",
+      follicular: "Folikular",
+      fertile: "Subur",
+      ovulation: "Ovulasi",
+      luteal: "Luteal",
+    },
+    phaseIcons: statsCopyEn.phaseIcons,
+  },
   de: statsCopyDe,
   fr: statsCopyFr,
 };

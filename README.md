@@ -136,7 +136,7 @@ Everything in this list is free, works offline, and needs no account.
 - CSV and JSON export, and an offline JSON import that previews first and never overwrites a day you already logged.
 - Device authentication (Face ID, Touch ID, fingerprint, or device passcode) before destructive or sensitive actions such as clearing data or restoring a sync backup (the additive offline JSON import asks for a preview and a confirmation instead), and screen-capture protection that is on by default.
 - Light, dark, or system theme, and a week that starts on Monday or Sunday.
-- English, Russian, Spanish, French, German, Italian, and Danish.
+- English, Russian, Spanish, French, German, Italian, Danish, and Malay.
 
 Optional, on top of the free core:
 
@@ -183,8 +183,9 @@ Notification text is deliberately generic: it names no dates, phases, or health 
 | German | `de` |
 | Italian | `it` |
 | Danish | `da` |
+| Malay | `ms` |
 
-All seven are full first-party localizations, the same set as `ovumcy-web`. The language can be switched in Settings at any time.
+All eight are full first-party localizations, the same set as `ovumcy-web`. The language can be switched in Settings at any time.
 
 ## Tiers
 

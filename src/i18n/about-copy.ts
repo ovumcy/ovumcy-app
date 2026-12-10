@@ -231,6 +231,35 @@ const aboutCopyDa: AboutCopy = {
   },
 };
 
+const aboutCopyMs: AboutCopy = {
+  title: "Perihal Ovumcy",
+  subtitle: "Versi, lesen dan karya pihak ketiga yang disertakan dalam aplikasi ini.",
+  backLabel: "Kembali",
+  hubRow: {
+    title: "Perihal Ovumcy",
+    description: "Versi, lesen dan notis pihak ketiga",
+  },
+  version: {
+    title: "Versi",
+    value: "Ovumcy %s",
+    unknown: "Ovumcy (versi tidak tersedia)",
+    hint: "Nyatakan versi apabila anda menulis kepada contact@ovumcy.app tentang sesuatu masalah.",
+  },
+  license: {
+    title: "Lesen",
+    body: "Ovumcy ialah sumber tersedia di bawah PolyForm Noncommercial License 1.0.0: anda boleh menggunakan, mengkaji, mengubah dan berkongsinya untuk sebarang tujuan bukan komersial. Kod sumber dan teks lesen penuh terdapat di github.com/ovumcy/ovumcy-app.",
+  },
+  fonts: {
+    title: "Fon dalam PDF doktor",
+    body: "PDF doktor ditetapkan dalam DejaVu Sans Condensed. Fon © 2003 Bitstream, Inc.; glif diimport daripada Arev © 2006 Tavmjong Bah; perubahan DejaVu berada dalam domain awam. Bitstream Vera ialah tanda dagangan Bitstream, Inc. Digunakan tanpa pengubahsuaian di bawah lesen di bawah.",
+    licenseTextTitle: "Lesen fon (teks asal dalam bahasa Inggeris)",
+  },
+  components: {
+    title: "Komponen sumber terbuka",
+    body: "Ovumcy dibina dengan React Native, Expo dan pakej sumber terbuka lain, masing-masing di bawah lesennya sendiri (kebanyakannya MIT, Apache 2.0 dan BSD). Atribusi yang dikehendaki oleh lesen tersebut disenaraikan dalam NOTICE.md dalam repositori kod sumber.",
+  },
+};
+
 const ABOUT_COPY: Record<InterfaceLanguage, AboutCopy> = {
   en: aboutCopyEn,
   de: aboutCopyDe,
@@ -239,6 +268,7 @@ const ABOUT_COPY: Record<InterfaceLanguage, AboutCopy> = {
   es: aboutCopyEs,
   it: aboutCopyIt,
   da: aboutCopyDa,
+  ms: aboutCopyMs,
 };
 
 export function selectAboutCopy(language: string | null | undefined): AboutCopy {

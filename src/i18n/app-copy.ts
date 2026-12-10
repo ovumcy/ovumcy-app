@@ -583,6 +583,87 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
       loading: "Indlæser din lokale opsætning…",
     },
   },
+  ms: {
+    appInfo: {
+      name: "Ovumcy",
+      tagline: "Penjejakan kitaran local-first untuk iOS dan Android.",
+    },
+    onboarding: {
+      progress: {
+        step1: "Langkah 1 daripada 2",
+        step2: "Langkah 2 daripada 2",
+      },
+      buttons: {
+        back: "Kembali",
+        next: "Seterusnya",
+        finish: "Selesai",
+        skip: "Langkau soalan ini",
+      },
+      step1: {
+        title: "Bilakah haid terakhir anda bermula?",
+        subtitle: "Pilih tarikh dalam 60 hari terakhir.",
+        day1Tip: "Hari 1 ialah hari pertama aliran penuh, bukan tompokan.",
+        dismissTip: "Tutup nota",
+        today: "Hari ini",
+        yesterday: "Semalam",
+        twoDaysAgo: "2 hari lalu",
+        datePlaceholder: "hh.bb.tttt",
+        selectedDate: "Tarikh dipilih",
+        privacyNotice:
+          "Semua yang anda masukkan disimpan pada peranti ini. Tiada akaun, tiada penjejakan.",
+        privacyNoticeLink: "Notis privasi",
+      },
+      step2: {
+        title: "Tetapkan parameter kitaran",
+        cycleLength: "Panjang kitaran biasa",
+        daysShort: "h",
+        cycleLengthHint:
+          "Gerakkan peluncur ke panjang kitaran yang biasanya anda alami dari permulaan haid ke permulaan haid seterusnya. Asas yang biasa ialah kira-kira 21-35 hari.",
+        periodLength: "Tempoh haid",
+        periodLengthHint:
+          "Ini bilangan hari dengan aliran haid sebenar, bukan tompokan sebelum ia bermula.",
+        errorIncompatible:
+          "Tempoh haid tidak serasi dengan panjang kitaran. Haid tidak mungkin mengambil hampir seluruh kitaran.",
+        warningApproximate:
+          "Dengan nilai ini, ovulasi tidak dapat dikira dengan pasti. Ramalan akan bersifat anggaran.",
+        infoAdjusted:
+          "Tempoh haid dilaraskan secara automatik supaya sekurang-kurangnya 10 hari tinggal sebelum kitaran seterusnya.",
+        infoPeriodLong:
+          "Tempoh melebihi 8 hari mungkin menandakan kitaran tidak teratur; sila berbincang dengan doktor.",
+        infoCycleLong:
+          "Kitaran yang lebih panjang daripada 45 hari kurang lazim; sila berbincang dengan doktor.",
+        infoCycleShort:
+          "Kitaran yang lebih pendek daripada 24 hari kurang lazim; sila berbincang dengan doktor.",
+        autoPeriodFill: "Tanda hari haid secara automatik",
+        autoPeriodFillHint:
+          "Apabila dihidupkan, menanda hari pertama akan mengisi hari berikutnya secara automatik berdasarkan tempoh haid anda.",
+        predictionMode: "Sejauh mana kitaran anda boleh diramal?",
+        predictionModeHint: "Pilih pilihan yang paling menggambarkan anda.",
+        predictionModeRegular: "Biasanya teratur",
+        predictionModeRegularHint: "Tunjukkan ramalan biasa.",
+        predictionModeIrregular: "Biasanya tidak teratur",
+        predictionModeIrregularHint: "Tunjukkan tarikh anggaran.",
+        predictionModeFactsOnly: "Tiada ramalan",
+        predictionModeFactsOnlyHint: "Tunjukkan rekod anda sahaja.",
+        usageGoal: "Mengapa anda menggunakan Ovumcy?",
+        usageGoalHint:
+          "Pilihan. Ini hanya mengubah penekanan UI, bukan algoritma ramalan.",
+      },
+      usageGoal: {
+        avoidPregnancy: "Elak kehamilan",
+        tryingToConceive: "Cuba hamil",
+        health: "Penjejakan kitaran am",
+      },
+      errors: {
+        dateRequired: "Pilih tarikh.",
+        dismissError: "Tutup ralat",
+        invalidLastPeriodStart: "Pilih tarikh mula haid terakhir yang sah.",
+        lastPeriodRange: "Pilih tarikh dalam 60 hari terakhir.",
+        generic: "Gagal menyimpan data persediaan. Cuba lagi.",
+      },
+      loading: "Memuatkan persediaan setempat anda…",
+    },
+  },
   de: appCopyDe,
   fr: appCopyFr,
 };

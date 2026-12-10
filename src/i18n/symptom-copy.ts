@@ -137,6 +137,25 @@ const builtinSymptomCopyDa: BuiltinSymptomCopy = {
   swelling: "Hævelse",
 };
 
+const builtinSymptomCopyMs: BuiltinSymptomCopy = {
+  cramps: "Senggugut",
+  headache: "Sakit kepala",
+  mood_swings: "Perubahan mood",
+  bloating: "Kembung perut",
+  fatigue: "Keletihan",
+  breast_tenderness: "Payudara terasa sakit",
+  acne: "Jerawat",
+  back_pain: "Sakit belakang",
+  nausea: "Loya",
+  spotting: "Tompokan",
+  irritability: "Mudah marah",
+  insomnia: "Insomnia",
+  food_cravings: "Mengidam makanan",
+  diarrhea: "Cirit-birit",
+  constipation: "Sembelit",
+  swelling: "Bengkak",
+};
+
 const builtinSymptomCatalog: Record<InterfaceLanguage, BuiltinSymptomCopy> = {
   en: builtinSymptomCopyEn,
   ru: builtinSymptomCopyRu,
@@ -145,6 +164,7 @@ const builtinSymptomCatalog: Record<InterfaceLanguage, BuiltinSymptomCopy> = {
   fr: builtinSymptomCopyFr,
   it: builtinSymptomCopyIt,
   da: builtinSymptomCopyDa,
+  ms: builtinSymptomCopyMs,
 };
 
 const builtinSymptomReservedLabelKeys = new Set(

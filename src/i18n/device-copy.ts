@@ -311,6 +311,44 @@ const deviceCopyDa: DeviceCopy = {
   },
 };
 
+const deviceCopyMs: DeviceCopy = {
+  title: "Peranti",
+  subtitle:
+    "Setiap peranti yang dipautkan pada akaun penyegerakan ini menggunakan satu slot. Buang peranti yang tidak lagi anda gunakan untuk membebaskan slotnya — contohnya selepas pemasangan semula.",
+  showDevicesLabel: "Tunjukkan peranti",
+  refreshLabel: "Muat semula peranti",
+  emptyLabel: "Belum ada peranti yang dipautkan pada akaun ini.",
+  thisDeviceBadge: "Peranti ini",
+  lastSeenLabel: "Terakhir dilihat",
+  removeLabel: "Buang peranti",
+  removeConfirmAction: "Buang",
+  removeDevicePrompt: (label: string) =>
+    `Buang "${label}" daripada senarai peranti akaun ini? Ini membebaskan slotnya tetapi tidak melog keluar peranti itu; jika ia masih bersambung, ia boleh mendaftar semula pada log masuk seterusnya.`,
+  removeCurrentDevicePrompt: (label: string) =>
+    `"${label}" ialah peranti yang sedang anda gunakan sekarang. Membuangnya membebaskan slotnya tetapi tidak melog keluar peranti ini — penyegerakan terus berfungsi di sini, dan ia akan mendaftar semula pada kali seterusnya anda log masuk. Buang juga?`,
+  statusRemoved: "Peranti dibuang. Slotnya kini bebas.",
+  removeSelfHostedDevicePrompt: (label: string) =>
+    `Buang "${label}" daripada akaun ini? Slotnya dibebaskan dan peranti itu dilog keluar daripada pelayan penyegerakan anda; ia boleh log masuk semula kemudian.`,
+  removeCurrentSelfHostedDevicePrompt: (label: string) =>
+    `"${label}" ialah peranti yang sedang anda gunakan sekarang. Membuangnya membebaskan slotnya dan melog keluar peranti ini daripada pelayan penyegerakan anda; log masuk semula untuk terus menyegerak di sini. Buang juga?`,
+  statusRemovedSignedOut:
+    "Peranti dibuang dan dilog keluar daripada penyegerakan. Log masuk semula untuk terus menyegerak di sini.",
+  removeStepUpExplanation:
+    "Pengesahan dua faktor dihidupkan untuk akaun ini. Sahkan pembuangan peranti dengan kata laluan anda dan kod semasa.",
+  fallbackDeviceLabel: "Peranti tanpa nama",
+  errors: {
+    notConnected: "Sambungkan peranti ini ke akaun penyegerakan anda dahulu.",
+    syncNotAllowed: "Pengurusan peranti memerlukan pelan Ovumcy Cloud yang aktif.",
+    syncNotIncluded:
+      "Pengurusan peranti memerlukan penyegerakan awan, yang tidak termasuk dalam pelan Ovumcy Cloud anda.",
+    deviceNotFound: "Peranti itu tiada lagi dalam senarai.",
+    rateLimited:
+      "Terlalu banyak permintaan. Tunggu sebentar sebelum mencuba lagi.",
+    networkFailed: "Pelayan penyegerakan tidak dapat dicapai buat masa ini.",
+    generic: "Senarai peranti tidak dapat dikemas kini buat masa ini. Cuba lagi.",
+  },
+};
+
 const catalogs = {
   en: deviceCopyEn,
   de: deviceCopyDe,
@@ -319,6 +357,7 @@ const catalogs = {
   es: deviceCopyEs,
   it: deviceCopyIt,
   da: deviceCopyDa,
+  ms: deviceCopyMs,
 } as const satisfies Record<InterfaceLanguage, DeviceCopy>;
 
 export function getDeviceCopy(locale?: string): DeviceCopy {

@@ -9,7 +9,7 @@ import { resolveCopyLanguage } from "./runtime";
 // respectful acknowledgment, then practical — with NO exclamation marks and no
 // euphemism-heavy phrasing; the birth path may be warm ("Congratulations").
 // The delete copy states the irreversible consequence plainly. en + ru are
-// primary and reviewed against the tone invariant; de/fr/es/it/da are best-effort
+// primary and reviewed against the tone invariant; de/fr/es/it/da/ms are best-effort
 // translations pending a native-speaker review before public launch.
 
 
@@ -871,6 +871,124 @@ const pregnancyEndCopyDa: PregnancyEndCopy = {
   },
 };
 
+const pregnancyEndCopyMs: PregnancyEndCopy = {
+  eyebrow: "Kehamilan",
+  title: "Penjejakan kehamilan",
+  subtitle:
+    "Rekodkan bagaimana kehamilan anda berakhir, atau urus data kehamilan anda. Entri anda kekal pada peranti ini.",
+  choice: {
+    title: "Apa yang anda mahu lakukan?",
+    birthLabel: "Saya telah bersalin",
+    birthHint: "Rekodkan kelahiran dan tamatkan penjejakan kehamilan.",
+    lossLabel: "Saya mengalami kehilangan",
+    lossHint: "Beralih kembali kepada penjejakan kitaran, secara senyap.",
+    otherLabel: "Sesuatu yang lain",
+    otherHint: "Tamatkan penjejakan kehamilan atas sebab lain.",
+    backCta: "Bukan sekarang",
+  },
+  birth: {
+    title: "Tahniah",
+    congratulations:
+      "Tahniah atas kedatangan ahli baharu anda. Apabila anda bersedia, anda boleh menamatkan penjejakan kehamilan di sini.",
+    congratulationsPlural:
+      "Tahniah atas kedatangan ahli baharu anda. Apabila anda bersedia, anda boleh menamatkan penjejakan kehamilan di sini.",
+    modeQuestion: "Bagaimana bayi anda dilahirkan?",
+    modeQuestionPlural: "Bagaimana bayi-bayi anda dilahirkan?",
+    modeHint: "Ini pilihan — anda boleh melangkaunya.",
+    modeOptions: {
+      vaginal: "Kelahiran pervaginam",
+      cesarean: "Pembedahan caesarean",
+      skip: "Lebih suka tidak menyatakan",
+    },
+    confirmCta: "Tamatkan penjejakan kehamilan",
+    backCta: "Kembali",
+    dialog: {
+      title: "Tamatkan penjejakan kehamilan?",
+      body: "Ovumcy akan menamatkan penjejakan kehamilan. Entri kehamilan anda kekal disimpan pada peranti ini.",
+      confirm: "Tamatkan",
+      cancel: "Teruskan penjejakan",
+    },
+  },
+  loss: {
+    title: "Menamatkan penjejakan kehamilan",
+    acknowledgment: "Kami bersimpati atas apa yang sedang anda lalui.",
+    body: "Ovumcy akan beralih kembali kepada penjejakan kitaran. Entri anda kekal disimpan pada peranti ini, dan tiada apa-apa dikongsi. Anda boleh membuang data kehamilan ini pada bila-bila masa.",
+    confirmCta: "Teruskan",
+    backCta: "Bukan sekarang",
+    dialog: {
+      title: "Beralih kembali kepada penjejakan kitaran?",
+      body: "Ovumcy akan menghentikan penjejakan kehamilan dan kembali ke kitaran anda. Anda boleh melakukannya kemudian sahaja.",
+      confirm: "Beralih kembali",
+      cancel: "Bukan sekarang",
+    },
+  },
+  other: {
+    title: "Menamatkan penjejakan kehamilan",
+    acknowledgment:
+      "Anda boleh menamatkan penjejakan kehamilan di sini, mengikut rentak anda sendiri.",
+    body: "Ovumcy akan beralih kembali kepada penjejakan kitaran. Entri anda kekal disimpan pada peranti ini. Anda boleh membuang data kehamilan ini pada bila-bila masa.",
+    confirmCta: "Teruskan",
+    backCta: "Bukan sekarang",
+    dialog: {
+      title: "Beralih kembali kepada penjejakan kitaran?",
+      body: "Ovumcy akan menghentikan penjejakan kehamilan dan kembali ke kitaran anda. Anda boleh melakukannya kemudian sahaja.",
+      confirm: "Beralih kembali",
+      cancel: "Bukan sekarang",
+    },
+  },
+  manage: {
+    title: "Urus penjejakan kehamilan",
+    noActiveBody:
+      "Anda tidak mempunyai kehamilan aktif dalam Ovumcy. Anda boleh membuang data kehamilan yang disimpan di bawah.",
+    emptyBody: "Anda tidak mempunyai sebarang data kehamilan dalam Ovumcy.",
+    backCta: "Kembali",
+    hubTitle: "Kehamilan dan selepas bersalin",
+    hubDescription:
+      "Urus atau padam data kehamilan, selepas bersalin dan semakan yang disimpan.",
+  },
+  updateDueDate: {
+    rowLabel: "Kemas kini tarikh jangkaan bersalin",
+    stepTitle: "Kemas kini tarikh jangkaan bersalin anda",
+    confirmCta: "Simpan tarikh jangkaan bersalin",
+  },
+  endDate: {
+    birthLabel: "Tarikh lahir",
+    label: "Tarikh tamat",
+    hint: "Ubah jika ini berlaku pada hari yang lebih awal.",
+    errors: {
+      missingDate: "Masukkan tarikh.",
+      invalidDate: "Masukkan tarikh yang sah sebagai YYYY-MM-DD.",
+      future: "Tarikh tidak boleh pada masa hadapan.",
+      beforeStart: "Tarikh tidak boleh sebelum kehamilan ini bermula.",
+    },
+  },
+  delete: {
+    cta: "Padam data kehamilan",
+    title: "Padam data kehamilan",
+    body: "Ini membuang semua rekod kehamilan, kiraan tendangan dan sesi kontraksi daripada peranti ini secara kekal. Sejarah kitaran dan log harian anda tidak terjejas. Ini tidak boleh dibatalkan.",
+    deviceAuthPrompt: "Sahkan ini anda untuk memadam data kehamilan",
+    dialog: {
+      title: "Padam semua data kehamilan?",
+      body: "Ini memadam setiap rekod kehamilan, kiraan tendangan dan sesi kontraksi pada peranti ini secara kekal. Ini tidak boleh dibatalkan.",
+      confirm: "Padam",
+      cancel: "Batal",
+    },
+    status: {
+      deviceAuthUnavailable:
+        "Pengesahan peranti tidak tersedia, jadi ini tidak dapat diteruskan.",
+      deviceAuthFailed: "Kami tidak dapat mengesahkan ini anda. Cuba lagi.",
+      failed: "Kami tidak dapat memadamkannya sekarang. Cuba lagi.",
+    },
+  },
+  status: {
+    endFailed: "Kami tidak dapat mengemas kininya sekarang. Cuba lagi.",
+  },
+  dashboard: {
+    birthCta: "Saya telah bersalin",
+    manageCta: "Urus penjejakan kehamilan",
+  },
+};
+
 const pregnancyEndCopyCatalog: Record<InterfaceLanguage, PregnancyEndCopy> = {
   en: pregnancyEndCopyEn,
   ru: pregnancyEndCopyRu,
@@ -879,6 +997,7 @@ const pregnancyEndCopyCatalog: Record<InterfaceLanguage, PregnancyEndCopy> = {
   fr: pregnancyEndCopyFr,
   it: pregnancyEndCopyIt,
   da: pregnancyEndCopyDa,
+  ms: pregnancyEndCopyMs,
 };
 
 export type { PregnancyEndCopy };

@@ -568,6 +568,78 @@ const consentCopyDa: DataSharingConsentCopy = {
   declineLabel: "Ikke nu",
 };
 
+const consentCopyMs: DataSharingConsentCopy = {
+  titles: {
+    managedSync: "Hidupkan penyegerakan tersulit dengan Ovumcy Cloud?",
+    selfHostedSync: "Hidupkan penyegerakan tersulit dengan pelayan anda?",
+    partnerShare: "Kongsi kitaran anda dengan pasangan?",
+  },
+  intro: {
+    sync: "Penyegerakan menghantar data kesihatan anda keluar dari peranti ini. Tiada apa-apa dihantar sehingga anda bersetuju.",
+    partnerShare:
+      "Perkongsian pasangan menghantar salinan terkurang data kitaran anda keluar dari peranti ini untuk orang yang anda jemput. Tiada apa-apa dihantar sehingga anda bersetuju.",
+  },
+  leavesHeading: "Apa yang meninggalkan peranti ini",
+  syncItems: {
+    backup:
+      "Sandaran tersulit bagi segala yang anda catat, dengan saiz, hasil semak dan versinya",
+    device: "ID peranti ini dan label yang anda berikan kepadanya",
+    key: "Kunci data anda, yang sendiri disulitkan di bawah frasa pemulihan anda, dan cap jari ringkas bagi frasa itu",
+    login: "Log masuk anda; pelayan hanya menyimpan cincangan kata laluan anda",
+  },
+  partnerItems: {
+    summary: "Tahap ringkasan: hanya ringkasan kitaran yang dikira pada peranti anda: hari kitaran semasa, anggaran haid seterusnya, purata dan panjang kitaran terakhir, purata tempoh haid, bilangan hari yang dicatat, serta kumpulan umur dan tetapan kitaran anda; tiada entri hari demi hari",
+    full: "Tahap penuh: kumpulan umur, tetapan kitaran dan permulaan haid terakhir anda, serta entri hari demi hari: hari haid, aliran, mood, ujian ovulasi, faktor kitaran, simptom dan nota, dan juga aktiviti seksual, suhu dan lendir serviks melainkan anda menyembunyikannya atau mematikan penjejakannya",
+    never:
+      "Tidak pernah dikongsi: ujian kehamilan, data kehamilan, selepas bersalin dan saringan, berat badan, tekanan darah dan kenalan sokongan krisis anda",
+  },
+  recipient: {
+    managedSync:
+      "Ovumcy Cloud menyimpannya. Kami melihat butiran teknikal, tidak pernah data kesihatan anda.",
+    selfHostedSync:
+      "Pelayan layan diri yang anda sediakan menyimpannya. Pengendalinya melihat butiran teknikal, tidak pernah data kesihatan anda.",
+    partnerShare:
+      "Hanya orang yang membuka jemputan anda boleh membacanya. Ovumcy Cloud menyimpan salinan itu tetapi tidak dapat membacanya.",
+  },
+  encryption:
+    "Ia disulitkan hujung ke hujung pada peranti ini sebelum dihantar. Frasa pemulihan anda tidak pernah meninggalkan peranti, jadi pelayan tidak dapat menyahsulitnya.",
+  withdrawal: {
+    sync: "Anda boleh menarik balik persetujuan ini pada bila-bila masa pada skrin ini, atau dengan memutuskan penyegerakan atau memadam akaun anda.",
+    partnerShare:
+      "Anda boleh menarik balik persetujuan ini pada bila-bila masa pada skrin ini, atau dengan membatalkan akses pasangan atau memadam akaun anda. Pembatalan akses memadam salinan mereka daripada pelayan; apa-apa yang sudah mereka muat turun mungkin kekal pada peranti mereka.",
+  },
+  withdrawControl: {
+    title: "Persetujuan perkongsian data",
+    givenHeading: "Anda bersetuju dengan:",
+    purposes: {
+      managedSync: "Penyegerakan tersulit dengan Ovumcy Cloud",
+      selfHostedSync: "Penyegerakan tersulit dengan pelayan anda",
+      partnerShare: "Berkongsi kitaran anda dengan pasangan",
+    },
+    stops:
+      "Menarik balik persetujuan menghentikan sandaran baharu dan kemas kini pasangan daripada meninggalkan peranti ini. Sandaran, log masuk, pemulihan atau jemputan pasangan akan meminta persetujuan anda semula terlebih dahulu.",
+    keeps:
+      "Menarik balik persetujuan tidak memadam akaun anda atau sandaran yang sudah ada pada pelayan: ia kekal sehingga anda memutuskan penyegerakan atau memadam akaun anda.",
+    revokesPartners:
+      "Jika seorang pasangan boleh membaca kitaran anda, aksesnya turut dibatalkan, selepas pengesahan: salinan mereka dipadam daripada pelayan; apa-apa yang sudah mereka muat turun mungkin kekal pada peranti mereka.",
+    confirmRevoke:
+      "Tarik balik persetujuan dan batalkan akses untuk pasangan ini? Salinan mereka dipadam daripada pelayan.",
+    confirmRevokeLabel: "Tarik balik dan batalkan",
+    withdrawLabel: "Tarik balik persetujuan",
+    withdrawn: "Persetujuan ditarik balik. Tiada apa-apa lagi dihantar sehingga anda bersetuju semula.",
+    failed: "Persetujuan tidak dapat ditarik balik. Cuba lagi.",
+    withdrawnAndRevoked:
+      "Persetujuan ditarik balik dan akses pasangan dibatalkan. Tiada apa-apa lagi dihantar sehingga anda bersetuju semula.",
+    revokeFailed:
+      "Persetujuan ditarik balik, jadi tiada apa-apa lagi dihantar. Akses tidak dapat dibatalkan untuk setiap pasangan: pasangan yang masih disenaraikan di bawah “Akses pasangan yang aktif” boleh membaca salinan terakhir sehingga anda membatalkannya di sana.",
+  },
+  legalBasis: "Asas undang-undang: persetujuan nyata anda (GDPR Art. 9(2)(a)).",
+  policyLinkLabel: "Baca dasar privasi",
+  policyUnavailable: "Tidak dapat membuka pelayar. Dasar itu terdapat di",
+  agreeLabel: "Saya bersetuju",
+  declineLabel: "Bukan sekarang",
+};
+
 const DATA_SHARING_CONSENT_COPY: Record<InterfaceLanguage, DataSharingConsentCopy> = {
   en: consentCopyEn,
   ru: consentCopyRu,
@@ -576,6 +648,7 @@ const DATA_SHARING_CONSENT_COPY: Record<InterfaceLanguage, DataSharingConsentCop
   es: consentCopyEs,
   it: consentCopyIt,
   da: consentCopyDa,
+  ms: consentCopyMs,
 };
 
 export function selectDataSharingConsentCopy(

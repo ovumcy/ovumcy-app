@@ -1061,6 +1061,155 @@ const partnerCopyDa = {
   },
 } as const;
 
+const partnerCopyMs = {
+  title: "Akses pasangan",
+  subtitle:
+    "Jemput pasangan melalui pautan, pilih tahap akses dan batalkan akses dengan cepat apabila perlu.",
+  planLocked:
+    "Akses pasangan ialah ciri premium Ovumcy Cloud untuk akaun pemilik yang mencipta jemputan.",
+  ownerTitle: "Jemput pasangan",
+  ownerHint:
+    "Ovumcy mengeluarkan pautan jemputan peribadi daripada akaun Ovumcy Cloud anda. Pasangan menerimanya dalam aplikasi pada peranti sendiri, sebagai tetamu atau dengan akaun Ovumcy Cloud sendiri.",
+  accessLevelLabel: "Tahap akses",
+  accessLevelSummary: "Ringkasan sahaja",
+  accessLevelFull: "Akses penuh",
+  accessLevelSummaryHint:
+    "Kongsi paparan ringkasan yang lebih ringan, bukan sejarah terperinci hari demi hari.",
+  accessLevelFullHint:
+    "Benarkan paparan kongsi penuh, termasuk sejarah terperinci hari demi hari apabila tersedia.",
+  issueInviteLabel: "Cipta pautan jemputan",
+  inviteLinkTitle: "Pautan jemputan",
+  inviteLinkHint:
+    "Kongsi pautan ini dengan pasangan. Pasangan anda boleh menerimanya sebagai tetamu atau selepas log masuk ke akaun Ovumcy Cloud sendiri. Pautan ini hanya dipaparkan sekali, jadi kongsikannya sekarang.",
+  shareInviteLinkLabel: "Kongsi pautan jemputan",
+  inviteReplacedNotice:
+    "Pautan jemputan yang lebih baharu telah menggantikan yang terdahulu. Hanya pautan terbaharu boleh diterima.",
+  pendingInvitesTitle: "Jemputan belum diterima",
+  pendingInvitesEmpty: "Belum ada jemputan yang belum diterima.",
+  pendingInviteLabel: "Pautan jemputan belum diterima",
+  activePartnersTitle: "Akses pasangan yang aktif",
+  activePartnersEmpty: "Belum ada akses pasangan yang aktif.",
+  activePartnerLabel: "Akses pasangan",
+  grantReshareRequiredHint:
+    "Akses pasangan ini tidak lagi menerima kemas kini daripada peranti ini. Batalkan akses dan hantar jemputan baharu untuk terus berkongsi.",
+  sharedGrantLegacyHint:
+    "Paparan kongsi ini mungkin tidak lagi dikemas kini. Minta pemilik membuang akses anda dan menghantar jemputan baharu.",
+  sharedWithMeTitle: "Akses dikongsi dengan akaun ini",
+  sharedWithMeHint:
+    "Akaun Ovumcy Cloud ini sudah mempunyai akses pasangan. Tahap akses yang diberikan kekal kelihatan di sini walaupun sepanduk jemputan sudah hilang.",
+  sharedWithMeEmpty: "Tiada akses pasangan dikongsi dengan akaun ini.",
+  sharedGrantLabel: "Paparan kitaran dikongsi",
+  lastSeenLabel: "Paparan kongsi terakhir diambil",
+  lastSeenNever: "Belum diambil lagi.",
+  openSharedViewLabel: "Buka paparan kongsi",
+  revokeInviteLabel: "Batalkan jemputan",
+  revokeGrantLabel: "Batalkan akses",
+  acceptTitle: "Terima jemputan pasangan",
+  acceptReadyHint:
+    "Pautan ini sedia diterima pada akaun Ovumcy Cloud yang sedang log masuk.",
+  acceptSignInHint:
+    "Log masuk ke akaun Ovumcy Cloud anda dahulu, kemudian terima jemputan pasangan ini pada peranti ini.",
+  acceptActionLabel: "Terima jemputan",
+  acceptChoiceHint:
+    "Terima jemputan ini sebagai tetamu pada peranti ini, atau log masuk ke akaun Ovumcy Cloud anda dahulu.",
+  acceptChoiceHintWeb:
+    "Akses tetamu hanya berfungsi dalam aplikasi Ovumcy: buka pautan jemputan ini di sana untuk menerimanya sebagai tetamu. Jemputan kekal tidak digunakan sehingga itu. Atau log masuk ke akaun Ovumcy Cloud anda untuk menerimanya di sini.",
+  acceptAsGuestActionLabel: "Terima sebagai tetamu",
+  acceptSignInActionLabel: "Log masuk untuk menerima",
+  statusInviteIssued: "Pautan jemputan pasangan dicipta.",
+  statusInviteAccepted: "Jemputan pasangan diterima pada peranti ini.",
+  statusInviteRevoked: "Jemputan pasangan yang belum diterima telah dibatalkan.",
+  statusGrantRevoked:
+    "Akses pasangan dibatalkan. Pautan jemputan yang belum diterima turut dibatalkan.",
+  sharedViewTitle: "Paparan kitaran dikongsi",
+  sharedViewSubtitle:
+    "Paparan baca sahaja ini hanya tersedia melalui perkongsian pasangan Ovumcy Cloud.",
+  sharedViewBackLabel: "Kembali ke akses pasangan",
+  sharedViewLoadingTitle: "Memuatkan paparan kongsi",
+  sharedViewLoadingSubtitle:
+    "Menyahsulit paparan pasangan yang dikongsi pada peranti ini.",
+  sharedViewNotReady:
+    "Pemilik belum memuat naik data kongsi untuk akses ini.",
+  sharedViewLocked:
+    "Peranti ini tidak dapat membuka paparan kongsi kerana kunci jemputan tiada.",
+  sharedViewRekeyed:
+    "Pemilik telah memperbaharui perkongsian ini. Buka pautan jemputan baharu daripada pemilik untuk terus melihat.",
+  sharedViewSummaryHint:
+    "Akses ringkasan mengekalkan gambaran keseluruhan yang lebih ringan tanpa sejarah terperinci hari demi hari.",
+  sharedViewFullHint:
+    "Akses penuh merangkumi ringkasan kongsi dan sejarah terperinci hari demi hari yang dibenarkan oleh pemilik.",
+  sharedViewGeneratedAtLabel: "Dikemas kini",
+  sharedViewMetricsTitle: "Ringkasan kongsi",
+  sharedViewHistoryTitle: "Sejarah kongsi terkini",
+  sharedViewHistoryEmpty: "Belum ada sejarah hari demi hari yang dikongsi.",
+  sharedViewCycleDayLabel: "Hari kitaran",
+  sharedViewNextPeriodLabel: "Julat haid seterusnya",
+  sharedViewLastCycleLabel: "Kitaran terakhir",
+  sharedViewAverageCycleLabel: "Purata kitaran",
+  sharedViewAveragePeriodLabel: "Purata tempoh haid",
+  sharedViewLoggedDaysLabel: "Hari direkodkan",
+  sharedViewTopSymptomsLabel: "Simptom utama",
+  sharedViewStaleNotice:
+    "Data kongsi mungkin sudah lapuk — ramalan disembunyikan.",
+  sharedViewHistoryQualifier: "Memaparkan 90 hari terakhir.",
+  errors: {
+    notConnected: "Log masuk ke Ovumcy Cloud dahulu.",
+    invalidPartnerInvite: "Jemputan pasangan ini tidak sah.",
+    partnerInviteNotFound: "Jemputan pasangan ini tidak dijumpai.",
+    partnerInviteExpired: "Jemputan pasangan ini telah tamat tempoh.",
+    partnerAccessUnavailable:
+      "Akses pasangan tidak tersedia untuk akaun Ovumcy Cloud ini buat masa ini.",
+    partnerAccessNotFound: "Rekod akses pasangan ini tidak dijumpai.",
+    networkFailed: "Tidak dapat menghubungi Ovumcy Cloud buat masa ini.",
+    partnerInviteLimitReached:
+      "Anda telah mencapai had jemputan: terlalu banyak jemputan belum diterima, atau terlalu banyak dicipta dalam 24 jam terakhir. Batalkan jemputan yang belum diterima, atau cuba lagi nanti.",
+    partnerGrantLimitReached:
+      "Orang yang menjemput anda sudah berkongsi dengan bilangan pasangan maksimum. Minta mereka membuang seorang pasangan dan menghantar jemputan baharu kepada anda.",
+    rateLimited: "Terlalu banyak percubaan. Tunggu sebentar sebelum mencuba lagi.",
+    generic: "Tidak dapat mengemas kini akses pasangan buat masa ini. Cuba lagi.",
+  },
+  premiumEyebrowLabel: "Premium",
+  premiumLockTitle: "Jemputan pasangan",
+  guestUpgrade: {
+    ctaLabel: "Kekalkan akses anda",
+    ctaHint:
+      "Tambah kata laluan supaya akses kongsi ini terus berfungsi walaupun sesi tetamu peranti ini tamat tempoh.",
+    formTitle: "Kekalkan akses anda",
+    formHint:
+      "Ini menukar akses tetamu anda kepada akaun Ovumcy Cloud biasa. Anda akan mendapat ID akaun untuk log masuk dan kod pemulihan sekali guna — simpan kedua-duanya di tempat yang selamat.",
+    passwordLabel: "Kata laluan",
+    passwordPlaceholder: "Masukkan kata laluan",
+    submitLabel: "Kekalkan akses",
+    cancelLabel: "Batal",
+    deviceAuthPrompt:
+      "Sahkan dengan keselamatan peranti untuk mengekalkan akses kepada akaun kongsi ini.",
+    successMessage:
+      "Akses anda telah disimpan. Simpan ID akaun dan kod pemulihan di bawah — kod pemulihan tidak akan dipaparkan lagi.",
+    alreadyUpgradedMessage: "Akaun ini telah dinaik taraf.",
+    revealTitle: "Simpan ID akaun dan kod pemulihan anda",
+    revealHint:
+      "Anda log masuk dengan ID akaun dan kata laluan anda. Kod pemulihan dipaparkan sekali sahaja; gunakannya jika anda terlupa kata laluan.",
+    revealAccountIdLabel: "ID akaun",
+    revealConfirmLabel: "Saya sudah menyimpannya",
+    nudgeMessage: (days: number) =>
+      `Akses tetamu anda tamat tempoh dalam ${days} hari — kekalkannya sebelum itu.`,
+    errors: {
+      passwordRequired: "Kata laluan diperlukan.",
+      passwordTooShort: "Kata laluan mestilah sekurang-kurangnya 12 aksara.",
+      passwordTooLong:
+        "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit jika menggunakan huruf bukan Latin atau emoji.",
+      invalidRegistrationInput: "Gunakan kata laluan yang lebih kukuh.",
+      registrationFailed: "Tidak dapat mencipta akaun buat masa ini. Cuba lagi.",
+      unauthorized: "Sesi ini telah tamat tempoh. Minta pautan jemputan baharu daripada pemilik.",
+      rateLimited: "Terlalu banyak percubaan. Tunggu sebentar sebelum mencuba lagi.",
+      deviceAuthUnavailable:
+        "Sediakan kod laluan peranti atau biometrik sebelum mengekalkan akses kongsi ini.",
+      deviceAuthFailed: "Tidak dapat mengesahkan keselamatan peranti buat masa ini. Cuba lagi.",
+      generic: "Tidak dapat menyimpan akses anda buat masa ini. Cuba lagi.",
+    },
+  },
+} as const;
+
 const catalogs = {
   en: partnerCopyEn,
   de: partnerCopyDe,
@@ -1069,6 +1218,7 @@ const catalogs = {
   es: partnerCopyEs,
   it: partnerCopyIt,
   da: partnerCopyDa,
+  ms: partnerCopyMs,
 } as const satisfies Record<InterfaceLanguage, unknown>;
 
 export function getPartnerCopy(locale?: string) {

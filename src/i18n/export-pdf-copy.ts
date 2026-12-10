@@ -399,6 +399,103 @@ const exportPDFCopyDa: ExportPDFCopy = {
     `Den observerede lutealfase er i gennemsnit ${averageDays.toFixed(1)} d over ${observationCount} seneste cyklusser. Typisk er 11–14 d. Det er et estimat ud fra registrerede signaler, ikke en diagnose; du kan med fordel tale med en læge om det.`,
 };
 
+const exportPDFCopyMs: ExportPDFCopy = {
+  documentTitle: "Laporan Ovumcy untuk doktor",
+  generatedAtLabel: "Dijana",
+  summaryTitle: "Ringkasan",
+  summaryLoggedDaysLabel: "Hari direkodkan",
+  summaryCompletedCyclesLabel: "Kitaran selesai",
+  summaryAverageCycleLengthLabel: "Purata panjang kitaran",
+  summaryAveragePeriodLengthLabel: "Purata tempoh haid direkodkan",
+  summaryLoggedPeriodLengthFootnote: "Nilai hanya mencerminkan hari yang direkodkan, bukan tempoh haid sepenuhnya.",
+  summaryAverageMoodLabel: "Purata mood",
+  summaryRangeLabel: "Julat",
+  calendarTitle: "Kalendar berwarna (6 bulan terakhir)",
+  calendarEmpty: "Belum ada hari direkodkan.",
+  legendPeriod: "Haid",
+  legendLoggedDay: "Hari direkodkan",
+  legendFertileWindow: "Tempoh subur",
+  legendOvulation: "Ovulasi berkemungkinan",
+  legendTentativeOvulation: "Ovulasi dijangka",
+  cyclesEmpty: "Belum cukup kitaran selesai untuk membina laporan yang tertumpu pada doktor.",
+  cycleTitle: (
+    index: number,
+    startDate: string,
+    endDate: string,
+    cycleLength: number,
+    periodLength: number,
+  ) =>
+    `Kitaran ${index}: ${startDate} - ${endDate} (panjang ${cycleLength}, haid ${periodLength})`,
+  cycleContinuationTitle: (index: number, startDate: string, endDate: string) =>
+    `Kitaran ${index}: ${startDate} - ${endDate} (sambungan)`,
+  cycleFactorsPrefix: "Faktor kitaran",
+  yes: "Ya",
+  no: "Tidak",
+  tableColumns: {
+    date: "Tarikh",
+    cycleDay: "Hari kitaran",
+    period: "Haid",
+    flow: "Aliran",
+    mood: "Mood",
+    sex: "Seks",
+    bbt: "BBT",
+    cervical: "Lendir serviks",
+    lh: "Ujian LH",
+    symptoms: "Simptom",
+    notes: "Nota",
+  },
+  weekdays: ["Ahd", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab"],
+  advancedFertilityTitle: "Isyarat kesuburan lanjutan (kitaran semasa)",
+  advancedFertilityEmpty: "Tiada isyarat kesuburan lanjutan daripada kitaran terkini.",
+  advancedFertilityUnitCelsius: "°C",
+  advancedFertilityUnitFahrenheit: "°F",
+  advancedFertilityThermalShiftTitle: "Peralihan terma BBT",
+  advancedFertilityThermalShiftConfirmedValue: "Disahkan",
+  advancedFertilityThermalShiftBuildingValue: "Sedang terbentuk",
+  advancedFertilityThermalShiftDescription: (
+    rise: string,
+    unit: string,
+    sampleCount: number,
+  ) => `+${rise} ${unit} berterusan sepanjang ${sampleCount} bacaan.`,
+  advancedFertilityOvulationTitle: "Anggaran ovulasi (berdasarkan isyarat)",
+  advancedFertilityOvulationConfirmedValue: "Isyarat sejajar",
+  advancedFertilityOvulationBuildingValue: "Isyarat sedang terbentuk",
+  advancedFertilityOvulationDescription: (mucusDate: string, gapDays: number) =>
+    gapDays === 0
+      ? `Lendir jenis puncak dan kenaikan terma kedua-duanya direkodkan pada ${mucusDate}.`
+      : `Lendir jenis puncak pada ${mucusDate}; kenaikan terma ${gapDays} h kemudian.`,
+  advancedFertilityLHPeakTitle: "Isyarat puncak LH",
+  advancedFertilityLHPeakAlignedValue: "Puncak + kenaikan terma",
+  advancedFertilityLHPeakLoggedValue: "Puncak direkodkan",
+  advancedFertilityLHPeakDescription: (date: string) =>
+    `Ujian LH puncak direkodkan pada ${date}.`,
+  extendedReportsTitle: "Perbandingan kitaran",
+  extendedReportsEmpty: "Belum cukup kitaran selesai untuk dibandingkan.",
+  extendedReportsRow: (
+    startDate: string,
+    cycleLength: number,
+    periodLength: number,
+    comparison: "longer" | "shorter" | "variable",
+  ) =>
+    `${startDate} - kitaran ${cycleLength} h, haid ${periodLength} h (${
+      comparison === "longer"
+        ? "lebih panjang daripada biasa"
+        : comparison === "shorter"
+          ? "lebih pendek daripada biasa"
+          : "dalam corak berubah-ubah"
+    })`,
+  pregnancyTestsTitle: "Ujian kehamilan",
+  pregnancyTestNegativeLabel: "Negatif",
+  pregnancyTestPositiveLabel: "Positif",
+  pregnancyPausedNote: (date: string) =>
+    `Ramalan kitaran dijeda dalam aplikasi kerana ujian positif yang direkodkan pada ${date}.`,
+  shortLutealWarningTitle: "Fasa luteal pendek",
+  fertileWindowAssumptionFootnote: "Tempoh subur mengandaikan fasa luteal 14 hari apabila anggaran peribadi tidak tersedia.",
+  observedOvulationUncertaintyFootnote: "Penanda ovulasi berkemungkinan dianggarkan daripada isyarat BBT dan lendir serviks yang direkodkan; ia tepat hanya dalam lingkungan ±1–2 hari, bukan tarikh yang tepat.",
+  shortLutealWarningDescription: (averageDays: number, observationCount: number) =>
+    `Fasa luteal yang diperhatikan purata ${averageDays.toFixed(1)} h merentasi ${observationCount} kitaran terkini. Lazimnya 11–14 h. Ini ialah anggaran daripada isyarat yang direkodkan, bukan diagnosis; anda mungkin ingin membincangkannya dengan doktor.`,
+};
+
 const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
   en: exportPDFCopyEn,
   ru: {
@@ -702,6 +799,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       `Fase luteale osservata in media ${averageDays.toFixed(1)} g su ${observationCount} cicli recenti. Il valore tipico è 11–14 g. Questa è una stima dai segnali registrati, non una diagnosi; potresti volerne parlare con un medico.`,
   },
   da: exportPDFCopyDa,
+  ms: exportPDFCopyMs,
   de: exportPDFCopyDe,
   fr: exportPDFCopyFr,
 };

@@ -528,6 +528,135 @@ const dayLogCopyDa: DayLogCopy = {
   },
 };
 
+const dayLogCopyMs: DayLogCopy = {
+  title: "Jurnal hari ini",
+  subtitle:
+    "Rekodkan apa yang berlaku hari ini tanpa meninggalkan konteks kitaran setempat anda.",
+  periodDay: "Hari haid",
+  symptoms: "Simptom",
+  mood: "Mood",
+  cycleFactors: "Faktor kitaran",
+  cycleFactorsHint:
+    "Teg konteks pilihan untuk perkara yang mungkin menjejaskan masa kitaran ini.",
+  flow: "Aliran",
+  intimacy: "Keintiman",
+  cervicalMucus: "Lendir serviks",
+  cervicalMucusExplainer:
+    "Lendir serviks bermaksud lelehan faraj. Catat apa yang anda rasa dan apa yang anda lihat. Rasa basah dan licin atau lendir jernih yang meleret biasanya muncul hampir dengan puncak kesuburan.",
+  mucusSensation: "Rasa",
+  mucusAppearance: "Rupa",
+  lhTest: "Ujian LH",
+  lhTestHint: "Keputusan jalur ovulasi pilihan untuk hari ini.",
+  pregnancyTest: "Ujian kehamilan",
+  pregnancyTestHint:
+    "Keputusan ujian kehamilan di rumah (pilihan). Keputusan positif menjeda ramalan kitaran.",
+  bbt: "BBT",
+  bbtHint: "Masukkan bacaan suhu badan basal untuk hari ini.",
+  bbtRangeError:
+    "Masukkan suhu antara {min} dan {max} {unit}. Bacaan yang disimpan dikekalkan.",
+  weightRangeError: "Masukkan berat antara {min} dan {max} kg. Berat yang disimpan dikekalkan.",
+  bloodPressureRangeError:
+    "Sistolik mestilah {sysMin}-{sysMax} dan diastolik {diaMin}-{diaMax} mmHg. Bacaan yang disimpan dikekalkan.",
+  bbtExcluded: "Kecualikan bacaan ini daripada pemeriksaan peralihan suhu",
+  bbtTime: "Diukur pada",
+  bbtTimeHint: "Masukkan masa ukuran dalam format HH:MM.",
+  bbtSite: "Diukur di mana",
+  newThermometer: "Bacaan pertama dengan termometer baharu",
+  weight: "Berat",
+  weightUnit: "kg",
+  weightHint: "Bacaan berat pilihan untuk hari ini, semasa penjejakan kehamilan aktif.",
+  bloodPressure: "Tekanan darah",
+  bloodPressureUnit: "mmHg",
+  bloodPressureHint:
+    "Bacaan tekanan darah pilihan untuk hari ini, semasa penjejakan kehamilan aktif.",
+  bloodPressureSystolicPlaceholder: "Sistolik",
+  bloodPressureDiastolicPlaceholder: "Diastolik",
+  notes: "Nota",
+  showMoreSymptoms: "Lebih banyak simptom",
+  showFewerSymptoms: "Kurang simptom",
+  notesPlaceholder: "Apa-apa sahaja yang anda mahu ingat tentang hari ini.",
+  saveToday: "Simpan hari ini",
+  updateEntry: "Kemas kini entri",
+  saveDay: "Simpan entri",
+  saving: "Menyimpan secara setempat...",
+  saved: "Entri disimpan secara setempat.",
+  saveFailed: "Tidak dapat menyimpan entri ini. Cuba lagi.",
+  deleteEntry: "Kosongkan entri",
+  deleted: "Entri dibuang secara setempat.",
+  deleteFailed: "Tidak dapat mengosongkan entri ini. Cuba lagi.",
+  deletePrompt:
+    "Kosongkan entri untuk hari ini? Haid, simptom, mood, aliran dan nota akan dibuang daripada rekod setempat.",
+  deleteHint: "Ini membuang rekod setempat untuk hari ini.",
+  periodOffHint: "Aliran tersedia apabila hari ini ditanda sebagai hari haid.",
+  bleedingSafetyHint:
+    "Panduan, bukan diagnosis: pendarahan yang berlangsung lebih daripada kira-kira 7 hari, atau aliran yang sangat banyak selama beberapa hari, wajar dibincangkan dengan doktor.",
+  options: {
+    mood: [
+      { value: 1, label: "😞", secondaryLabel: "Sangat teruk" },
+      { value: 2, label: "🙁", secondaryLabel: "Tidak baik" },
+      { value: 3, label: "😌", secondaryLabel: "Okey" },
+      { value: 4, label: "🙂", secondaryLabel: "Baik" },
+      { value: 5, label: "🤩", secondaryLabel: "Hebat" },
+    ],
+    flow: [
+      { value: "none", label: "Tiada" },
+      { value: "spotting", label: "Tompokan" },
+      { value: "light", label: "Ringan" },
+      { value: "medium", label: "Sederhana" },
+      { value: "heavy", label: "Banyak" },
+    ],
+    sexActivity: [
+      { value: "none", label: "Tiada" },
+      { value: "protected", label: "Dilindungi" },
+      { value: "unprotected", label: "Tidak dilindungi" },
+    ],
+    mucusSensation: [
+      { value: "none", label: "Tiada yang dirasa" },
+      { value: "dry", label: "Kering" },
+      { value: "moist", label: "Lembap" },
+      { value: "wet", label: "Basah / licin" },
+    ],
+    mucusAppearance: [
+      { value: "none", label: "Tiada yang kelihatan" },
+      { value: "creamy", label: "Pekat / berkrim / melekit" },
+      { value: "stretchy", label: "Jelas / meleret" },
+    ],
+    cervicalMucus: [
+      { value: "none", label: "Tiada" },
+      { value: "dry", label: "Kering" },
+      { value: "moist", label: "Lembap" },
+      { value: "creamy", label: "Berkrim" },
+      { value: "eggwhite", label: "Jenis puncak" },
+    ],
+    lhTest: [
+      { value: "none", label: "Tiada" },
+      { value: "negative", label: "Negatif" },
+      { value: "high", label: "Tinggi" },
+      { value: "peak", label: "Puncak" },
+    ],
+    bbtSite: [
+      { value: "none", label: "Tidak direkodkan" },
+      { value: "oral", label: "Mulut" },
+      { value: "vaginal", label: "Faraj" },
+      { value: "rectal", label: "Rektum" },
+      { value: "axillary", label: "Ketiak" },
+    ],
+    pregnancyTest: [
+      { value: "none", label: "Tiada" },
+      { value: "negative", label: "Negatif" },
+      { value: "positive", label: "Positif" },
+    ],
+    cycleFactors: {
+      stress: { label: "Tekanan", icon: "⚡" },
+      illness: { label: "Penyakit", icon: "🤒" },
+      travel: { label: "Perjalanan", icon: "✈️" },
+      sleep_disruption: { label: "Gangguan tidur", icon: "🌙" },
+      medication_change: { label: "Perubahan ubat", icon: "💊" },
+      alcohol: { label: "Alkohol", icon: "🍷" },
+    },
+  },
+};
+
 const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
   en: dayLogCopyEn,
   ru: {
@@ -924,6 +1053,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     },
   },
   da: dayLogCopyDa,
+  ms: dayLogCopyMs,
   de: dayLogCopyDe,
   fr: dayLogCopyFr,
 };

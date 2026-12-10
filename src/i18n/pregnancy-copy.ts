@@ -7,7 +7,7 @@ import { resolveCopyLanguage } from "./runtime";
 // invariant): education only, never diagnoses or outcome promises,
 // no exclamation marks, milestone windows phrased as "commonly offered" rather
 // than prescriptive. Milestone bodies map 1:1 to the WHO2016 milestone ids from
-// pregnancy-timeline-service. en + ru are primary; de/fr/es/it/da are best-effort
+// pregnancy-timeline-service. en + ru are primary; de/fr/es/it/da/ms are best-effort
 // translations pending a native-speaker review before public launch.
 
 type PregnancyMilestoneCopy = Record<
@@ -1318,6 +1318,189 @@ const pregnancyCopyDa: PregnancyCopy = {
   disclaimer:
     "Det er generelle estimater, ikke lægefaglig rådgivning. Tidspunkter og kontroller varierer fra person til person. Tal med din læge eller jordemoder om din behandling og eventuelle bekymringer.",
 };
+const pregnancyCopyMs: PregnancyCopy = {
+  entryCard: {
+    eyebrow: "Mod kehamilan",
+    unlockedTitle: "Jejaki kehamilan anda minggu demi minggu",
+    unlockedBody:
+      "Tukar kepada paparan kehamilan dengan anggaran tarikh jangkaan bersalin anda, garis masa minggu demi minggu dan ruang untuk mencatat berat serta tekanan darah. Sejarah kitaran anda kekal tersimpan.",
+    unlockedCta: "Sediakan mod kehamilan",
+    lockedTitle: "Mod kehamilan ialah buka kunci sekali sahaja",
+    lockedBody:
+      "Mod kehamilan dibuka dengan satu pembelian sahaja — tiada langganan diperlukan. Semua yang telah anda rekodkan kekal tersedia pada peranti ini dalam kedua-dua keadaan.",
+    lockedCta: "Buka kunci mod kehamilan",
+  },
+  unlock: {
+    title: "Buka kunci mod kehamilan",
+    subtitle:
+      "Satu pembelian melalui kedai aplikasi anda — tanpa langganan dan tanpa akaun Ovumcy. Ia kekal bersama akaun kedai anda, jadi anda boleh memulihkannya selepas memasang semula.",
+    priceLabel: "Harga sekali bayar",
+    buyCta: "Beli",
+    restoreCta: "Pulihkan pembelian",
+    dataNote:
+      "Semua yang telah anda rekodkan kekal tersedia pada peranti ini dalam kedua-dua keadaan.",
+    ownedTitle: "Mod kehamilan telah dibuka kuncinya",
+    ownedBody: "Pembelian ini ada pada akaun kedai anda. Anda boleh menyediakan mod kehamilan sekarang.",
+    pendingTitle: "Pembayaran belum selesai",
+    pendingBody:
+      "Kedai belum mengesahkan pembayaran ini. Mod kehamilan dibuka kuncinya sebaik sahaja pembayaran berjaya — anda boleh menutup skrin ini dan menyemak semula nanti.",
+    checkAgainCta: "Semak semula",
+    cancelledNotice: "Pembelian dibatalkan. Tiada caj dikenakan.",
+    restoreNotFoundNotice:
+      "Tiada pembelian terdahulu ditemui untuk akaun kedai ini.",
+    unavailableTitle: "Kedai tidak tersedia",
+    unavailableBody:
+      "Kami tidak dapat menghubungi kedai pada peranti ini buat masa ini. Semak sambungan dan akaun kedai anda, kemudian cuba lagi.",
+    retryCta: "Cuba lagi",
+    unsupportedTitle: "Pembelian tidak tersedia di sini",
+    unsupportedBody:
+      "Versi aplikasi ini tidak mempunyai sambungan ke kedai, jadi mod kehamilan tidak boleh dibuka kuncinya daripadanya. Semua yang telah anda rekodkan kekal tersedia.",
+  },
+  wizard: {
+    title: "Sediakan mod kehamilan",
+    subtitle:
+      "Kami akan menganggar tarikh jangkaan bersalin anda daripada tarikh yang anda pilih. Anda boleh mengemas kininya kemudian daripada Urus penjejakan kehamilan jika penarikhan oleh klinisian anda berbeza.",
+    basisStepTitle: "Bagaimanakah anda mahu menetapkan tarikh jangkaan bersalin?",
+    basisOptions: {
+      lmpLabel: "Daripada haid terakhir saya",
+      lmpHint:
+        "Kami akan menganggar tarikh jangkaan bersalin daripada hari pertama haid terakhir anda.",
+      ultrasoundLabel: "Daripada imbasan ultrabunyi",
+      ultrasoundHint: "Masukkan anggaran tarikh jangkaan bersalin daripada imbasan penarikhan.",
+      manualLabel: "Masukkan tarikh jangkaan bersalin",
+      manualHint: "Masukkan anggaran tarikh jangkaan bersalin yang telah anda ada.",
+    },
+    dateStepTitle: "Masukkan tarikh anda",
+    lmpDateLabel: "Hari pertama haid terakhir anda",
+    eddDateLabel: "Anggaran tarikh jangkaan bersalin",
+    datePlaceholder: "YYYY-MM-DD",
+    previewTitle: "Pratonton",
+    previewEddLabel: "Anggaran tarikh jangkaan bersalin",
+    previewGaLabel: "Hari ini ia meletakkan anda pada",
+    previewEmpty: "Masukkan tarikh untuk melihat anggaran.",
+    confirmStepTitle: "Sahkan dan mula",
+    confirmBasisLabel: "Berdasarkan",
+    confirmBasisValue: {
+      lmp: "Haid terakhir",
+      ultrasound: "Ultrabunyi",
+      manual: "Tarikh jangkaan bersalin dimasukkan",
+    },
+    confirmEddLabel: "Anggaran tarikh jangkaan bersalin",
+    confirmGaLabel: "Minggu semasa",
+    multiplesQuestion: "Berapa ramai bayi?",
+    multiplesOptions: {
+      one: "Seorang",
+      twins: "Kembar dua",
+      tripletsPlus: "Kembar tiga atau lebih",
+    },
+    chorionicityQuestion: "Adakah anda tahu jenis korionisiti?",
+    chorionicityExplainer:
+      "Ini biasanya ditentukan pada imbasan minggu ke-11 hingga ke-14.",
+    chorionicityOptions: {
+      dcda: "DCDA (setiap bayi mempunyai plasentanya sendiri)",
+      mcda: "MCDA (plasenta dikongsi, kantung berasingan)",
+      mcma: "MCMA (plasenta dan kantung dikongsi)",
+      unknown: "Saya tidak tahu",
+    },
+    backCta: "Kembali",
+    nextCta: "Teruskan",
+    confirmCta: "Mulakan mod kehamilan",
+    cancelCta: "Batal",
+    validation: {
+      activeExists: "Anda sudah mempunyai kehamilan aktif dalam Ovumcy.",
+      missingDate: "Masukkan tarikh untuk meneruskan.",
+      invalidDate: "Masukkan tarikh yang sah dalam format YYYY-MM-DD.",
+      outOfRange:
+        "Tarikh itu di luar julat yang boleh dijejaki oleh Ovumcy. Semak tarikh itu dan cuba lagi.",
+      saveFailed: "Kami tidak dapat menyimpannya sekarang. Cuba lagi.",
+    },
+  },
+  hero: {
+    eyebrow: "Kehamilan",
+    weekValue: (weeks: number, days: number) => `${weeks}+${days}`,
+    weekCaption: "minggu + hari",
+    trimesterLabels: {
+      1: "Trimester pertama",
+      2: "Trimester kedua",
+      3: "Trimester ketiga",
+    },
+    eddCaption: "Anggaran tarikh jangkaan bersalin",
+    daysToGo: (days: number) => `${days} hari lagi`,
+    dayToGo: "1 hari lagi",
+    dueToday: "Tarikh jangkaan bersalin anda ialah hari ini",
+    overdue: (days: number) => `${days} hari melepasi tarikh jangkaan bersalin anda`,
+    overdueOne: "1 hari melepasi tarikh jangkaan bersalin anda",
+  },
+  milestones: {
+    title: "Sekitar waktu ini",
+    emptyLabel:
+      "Tiada pemeriksaan lazim pada minggu ini. Pasukan penjagaan anda akan membimbing jadual anda.",
+    items: {
+      nipt: {
+        title: "Saringan DNA bebas sel (NIPT)",
+        body: "Ujian darah yang ditawarkan kepada sesetengah orang dari sekitar minggu ke-10 untuk menyaring keadaan kromosom yang lazim.",
+      },
+      nt_scan: {
+        title: "Imbasan lutsinar tengkuk",
+        body: "Ultrabunyi yang lazim ditawarkan sekitar minggu ke-11 hingga ke-14 dan merangkumi ukuran lutsinar tengkuk.",
+      },
+      anatomy_scan: {
+        title: "Imbasan anatomi",
+        body: "Ultrabunyi terperinci yang lazim ditawarkan sekitar minggu ke-18 hingga ke-22 untuk melihat bagaimana bayi membesar.",
+      },
+      gdm_screen: {
+        title: "Saringan diabetes semasa hamil",
+        body: "Saringan diabetes semasa hamil lazim ditawarkan sekitar minggu ke-24 hingga ke-28.",
+      },
+      anti_d: {
+        title: "Anti-D, jika Rh-negatif",
+        body: "Jika jenis darah anda Rh-negatif, suntikan anti-D lazim ditawarkan sekitar minggu ke-28. Klinisian anda akan mengesahkannya.",
+      },
+      tdap: {
+        title: "Vaksin batuk kokol (Tdap)",
+        body: "Vaksin Tdap lazim ditawarkan pada lewat trimester kedua atau trimester ketiga.",
+      },
+      gbs: {
+        title: "Swab streptokokus kumpulan B",
+        body: "Swab streptokokus kumpulan B lazim ditawarkan sekitar minggu ke-35 hingga ke-37.",
+      },
+      kick_counts_start: {
+        title: "Memerhati pergerakan",
+        body: "Ramai orang mula memberi perhatian kepada corak pergerakan harian dari sekitar minggu ke-28.",
+      },
+      birth_prep: {
+        title: "Bersedia untuk bersalin",
+        body: "Tanda bahawa bersalin mungkin bermula, garis panduan kontraksi 5-1-1 dalam pemasa kontraksi Ovumcy, dan bila pasukan penjagaan anda meminta anda menelefon atau datang, semuanya lazim dibincangkan sekitar waktu ini.",
+      },
+    } satisfies PregnancyMilestoneCopy,
+  },
+  kickTeaser: {
+    title: "Mengira pergerakan",
+    body: "Dari sekitar minggu ini ramai orang mula memerhati corak pergerakan harian. Ketik untuk membuka pembilang tendangan.",
+  },
+  multiplesCard: {
+    title: "Lebih daripada seorang bayi",
+    body: "Kehamilan kembar dan berbilang lazimnya dipantau dengan lebih rapi, dan sering bersalin lebih awal daripada anggaran tarikh jangkaan bersalin. Pasukan penjagaan anda akan membimbing masa yang sesuai untuk anda.",
+    monoLine:
+      "Kembar monokorionik (berkongsi satu plasenta) lazim ditawarkan ultrabunyi kira-kira setiap 2 minggu dari sekitar minggu ke-16.",
+  },
+  staleCard: {
+    title: "Penjejakan kehamilan anda",
+    body: "Anggaran tarikh jangkaan bersalin anda telah berlalu agak lama. Semak penjejakan kehamilan anda untuk menamatkan atau mengemas kininya.",
+  },
+  metrics: {
+    title: "Ukuran hari ini",
+    emptyLabel: "Tiada berat atau tekanan darah direkodkan hari ini.",
+    weightLabel: "Berat",
+    weightValue: (kilograms: number) => `${kilograms} kg`,
+    bloodPressureLabel: "Tekanan darah",
+    bloodPressureValue: (systolic: number, diastolic: number) =>
+      `${systolic}/${diastolic} mmHg`,
+  },
+  disclaimer:
+    "Ini ialah anggaran umum, bukan nasihat perubatan. Masa dan pemeriksaan berbeza antara seorang dengan seorang. Bincangkan penjagaan anda dan sebarang kebimbangan dengan doktor atau bidan anda.",
+};
+
 
 const pregnancyCopyCatalog: Record<InterfaceLanguage, PregnancyCopy> = {
   en: pregnancyCopyEn,
@@ -1327,6 +1510,7 @@ const pregnancyCopyCatalog: Record<InterfaceLanguage, PregnancyCopy> = {
   fr: pregnancyCopyFr,
   it: pregnancyCopyIt,
   da: pregnancyCopyDa,
+  ms: pregnancyCopyMs,
 };
 
 export type { PregnancyCopy };

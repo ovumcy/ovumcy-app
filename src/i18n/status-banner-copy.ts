@@ -67,6 +67,14 @@ const statusBannerCopyCatalog: Record<InterfaceLanguage, StatusBannerCopy> = {
       info: "Info",
     },
   },
+  ms: {
+    dismissAction: "Tutup",
+    tones: {
+      success: "Selesai",
+      error: "Ralat",
+      info: "Maklumat",
+    },
+  },
 };
 
 export function getStatusBannerCopy(language: string | null | undefined) {
