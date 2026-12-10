@@ -96,6 +96,27 @@ describe("sync API client failures", () => {
     });
   });
 
+  it.each<[string, (client: ReturnType<typeof createSyncAPIClient>) => Promise<unknown>]>([
+    ["completeTOTPChallenge", (c) => c.completeTOTPChallenge({ challengeID: "c", code: "123456" })],
+    ["getCapabilities", (c) => c.getCapabilities("s")],
+    ["attachDevice", (c) => c.attachDevice("s", { deviceID: "d", deviceLabel: "Pixel" })],
+    ["listDevices", (c) => c.listDevices("s")],
+    ["getRecoveryKey", (c) => c.getRecoveryKey("s")],
+    ["putRecoveryKey", (c) => c.putRecoveryKey("s", blobInput as never)],
+  ])("carries Retry-After seconds on a rate-limited %s", async (_name, call) => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValue(
+        errorResponse(429, JSON.stringify({ error: "rate_limited" }), { "Retry-After": "45" }),
+      );
+
+    await expect(call(createSyncAPIClient("https://sync.example", fetchImpl))).resolves.toEqual({
+      ok: false,
+      errorCode: "rate_limited",
+      retryAfterSeconds: 45,
+    });
+  });
+
   it("omits the seconds when the header is absent or not delta-seconds", async () => {
     const fetchImpl = jest
       .fn()
