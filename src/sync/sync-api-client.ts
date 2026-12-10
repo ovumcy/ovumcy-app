@@ -405,7 +405,7 @@ export function createSyncAPIClient(
               ok: true,
               recoveryCode: result.payload.recovery_code?.trim() || null,
             }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -432,7 +432,7 @@ export function createSyncAPIClient(
                 resetTokenExpiresAt: result.payload.reset_token_expires_at,
               },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -456,7 +456,7 @@ export function createSyncAPIClient(
               ok: true,
               result: { recoveryCode: result.payload.recovery_code },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -481,7 +481,7 @@ export function createSyncAPIClient(
               ok: true,
               result: { recoveryCode: result.payload.recovery_code },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -508,7 +508,7 @@ export function createSyncAPIClient(
                 provisioningURI: result.payload.provisioning_uri,
               },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -532,7 +532,7 @@ export function createSyncAPIClient(
               ok: true,
               recoveryCode: result.payload.recovery_code?.trim() || null,
             }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -552,7 +552,7 @@ export function createSyncAPIClient(
         isRawSyncStatusPayload,
         "invalid_response",
       ).then((result) =>
-        result.ok ? { ok: true } : { ok: false, errorCode: result.errorCode },
+        result.ok ? { ok: true } : result,
       );
     },
 
@@ -573,7 +573,7 @@ export function createSyncAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, auth: mapSyncAuthResult(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -591,7 +591,7 @@ export function createSyncAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, capabilities: mapSyncCapabilities(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -614,7 +614,7 @@ export function createSyncAPIClient(
                 twoFactorEnabled: result.payload.totp_enabled ?? false,
               },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -636,7 +636,7 @@ export function createSyncAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, device: mapSyncDeviceRecord(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -657,7 +657,7 @@ export function createSyncAPIClient(
               ok: true,
               devices: result.payload.devices.map(mapSyncDeviceRecord),
             }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -695,7 +695,7 @@ export function createSyncAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, recoveryKey: mapRecoveryKeyPackage(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
@@ -724,7 +724,7 @@ export function createSyncAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, recoveryKey: mapRecoveryKeyPackage(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : result,
       );
     },
 
