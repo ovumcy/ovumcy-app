@@ -3152,6 +3152,9 @@ const settingsCopyMs: SettingsCopy = {
     deleteAccountPrompt:
       "Padam akaun anda dan semua datanya daripada pelayan secara kekal? Ini tidak boleh dibatalkan.",
     deleteAccountAccept: "Padam akaun",
+    deleteAccountMaybeDeletedPrompt:
+      "Akaun anda mungkin sudah dipadam. Padam data pada peranti ini?",
+    deleteAccountMaybeDeletedAccept: "Padam data pada peranti ini",
     deleteAccountDeviceAuthPrompt:
       "Sahkan dengan keselamatan peranti untuk memadam akaun anda secara kekal.",
     deleteAccountSubscriptionWarningTitle: "Langganan anda akan terus dicaj",
