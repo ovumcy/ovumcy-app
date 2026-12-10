@@ -539,10 +539,26 @@ describe("DashboardScreen", () => {
       expect(storage.clearUnreadableEntriesNotice).toHaveBeenCalledTimes(1),
     );
 
-    fireEvent.press(screen.getByTestId("dashboard-unreadable-entries-notice-dismiss"));
+    await fireEvent.press(screen.getByTestId("dashboard-unreadable-entries-notice-dismiss"));
     await waitFor(() =>
       expect(screen.queryByTestId("dashboard-unreadable-entries-notice")).toBeNull(),
     );
+  });
+
+  it("keeps the mark while the dashboard has not loaded", async () => {
+    const storage = createStorageMock({
+      readProfileRecord: jest.fn(() => new Promise<never>(() => undefined)),
+      readUnreadableEntriesNotice: jest
+        .fn()
+        .mockResolvedValue({ entries: true, pregnancy: true, postpartum: false }),
+    });
+    await renderDashboard(storage);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(storage.readUnreadableEntriesNotice).not.toHaveBeenCalled();
+    expect(storage.clearUnreadableEntriesNotice).not.toHaveBeenCalled();
   });
 
   it("reads the mark only after the dashboard load, and shows nothing without one", async () => {

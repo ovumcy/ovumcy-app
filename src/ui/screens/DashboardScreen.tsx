@@ -158,7 +158,9 @@ export function DashboardScreen({
           setNoticeMessage(message);
         }
       };
-      void loadLocalFirst().then(showNotice, showNotice);
+      // Only after a load that rendered the overview: the mark is cleared
+      // once the message is set, and the loading screen has no banner.
+      void loadLocalFirst().then(showNotice);
       return () => {
         isFocused = false;
       };
