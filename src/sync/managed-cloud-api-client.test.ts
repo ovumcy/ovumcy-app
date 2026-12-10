@@ -796,6 +796,22 @@ describe("managed-cloud-api-client", () => {
     });
   });
 
+  it.each([
+    ["0", {}],
+    ["999999999", { retryAfterSeconds: 3600 }],
+  ])("bounds a Retry-After of %p on a write", async (retryAfter, expectedExtra) => {
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      rateLimitedFetch(retryAfter) as unknown as typeof global.fetch,
+    );
+
+    await expect(client.createSyncSession("managed-session-1")).resolves.toEqual({
+      ok: false,
+      errorCode: "rate_limited",
+      ...expectedExtra,
+    });
+  });
+
   it("keeps no wait from an unparseable Retry-After on a write", async () => {
     const client = createManagedCloudAPIClient(
       "http://127.0.0.1:8090",

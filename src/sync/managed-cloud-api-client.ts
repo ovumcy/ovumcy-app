@@ -1630,14 +1630,17 @@ function unrecognizedErrorCode(
   return status >= 500 && serverFault === "transport" ? "network_failed" : "generic";
 }
 
-// Delta-seconds only; an HTTP-date or junk value yields null and the caller
-// falls back to its own default back-off.
+// Delta-seconds only; an HTTP-date, junk or zero yields null and the caller
+// falls back to its own default back-off. A longer wait is shown as an hour.
+const MAX_RETRY_AFTER_SECONDS = 3600;
+
 function parseRetryAfterSeconds(value: string | null): number | null {
   const trimmed = value?.trim() ?? "";
   if (!/^\d{1,9}$/.test(trimmed)) {
     return null;
   }
-  return Number(trimmed);
+  const seconds = Number(trimmed);
+  return seconds < 1 ? null : Math.min(seconds, MAX_RETRY_AFTER_SECONDS);
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

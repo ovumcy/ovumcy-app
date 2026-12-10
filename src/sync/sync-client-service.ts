@@ -159,7 +159,8 @@ export type SyncRunErrorCode =
   // by an unconfirmed rotation here) and this device holds the old package.
   | "managed_recovery_key_overwrite"
   // Self-hosted: this device has uploaded under its key before, and the
-  // server now stores a different package, so another device replaced it.
+  // server now stores a different package, so another device replaced it;
+  // or a PUT /sync/rekey found the package replaced mid-write (409).
   | "recovery_key_changed_elsewhere"
   // Self-hosted: the upload would replace a different stored package, and the
   // server lacks PUT /sync/rekey, so package and blob cannot land together.
