@@ -161,7 +161,7 @@ const createStyles = (colors: AppThemeColors) =>
       minWidth: 0,
     },
     labelActive: {
-      color: colors.accentStrong,
+      color: colors.accentText,
     },
   });
 

@@ -1266,6 +1266,6 @@ const createStyles = (colors: AppThemeColors) =>
       marginTop: 4,
     },
     quickActionLabelActive: {
-      color: colors.accentStrong,
+      color: colors.accentText,
     },
   });

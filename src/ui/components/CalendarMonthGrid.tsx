@@ -298,7 +298,7 @@ const createStyles = (colors: AppThemeColors) =>
       width: 6,
     },
     heartMarker: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 11,
       fontWeight: "700",
     },

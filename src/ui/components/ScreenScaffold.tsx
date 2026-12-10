@@ -134,7 +134,7 @@ const createStyles = (colors: AppThemeColors) =>
     gap: 4,
   },
   eyebrow: {
-    color: colors.accent,
+    color: colors.accentText,
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1,
