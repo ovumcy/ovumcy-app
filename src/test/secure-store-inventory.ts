@@ -54,14 +54,13 @@ export function listSecureStoreKeysFromSource(): SecureStoreKeyEntry[] {
     (storeModule) =>
       readFileSync(join(SECURITY_DIR, `${storeModule}.ts`), "utf8"),
   );
-  // The entitlement token is chunked under keys derived from its base key.
-  if (entries.some((entry) => entry.storeModule === "entitlement-token-store")) {
-    for (let index = 0; index < ENTITLEMENT_TOKEN_MAX_CHUNKS; index += 1) {
-      entries.push({
-        key: entitlementTokenChunkKey(index),
-        storeModule: "entitlement-token-store",
-      });
-    }
+  // The entitlement token is chunked under keys derived from its base key,
+  // which the source scan above cannot see.
+  for (let index = 0; index < ENTITLEMENT_TOKEN_MAX_CHUNKS; index += 1) {
+    entries.push({
+      key: entitlementTokenChunkKey(index),
+      storeModule: "entitlement-token-store",
+    });
   }
   return entries.sort((left, right) => left.key.localeCompare(right.key));
 }
