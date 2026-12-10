@@ -248,11 +248,14 @@ operation at all.
 - A pass the server refused without a terminal verdict (an unrecognized 4xx,
   such as `invalid_request` or `account_not_found`, read as `generic`) pauses
   the launch task: 1 h, then 6 h, then daily, kept beside the mark as an
-  attempt count and the next-attempt instant (no token, no plan). A pass that
-  could not reach the server, or met a pending purchase, leaves the pause as
-  it was. Only the launch task waits: a completed sheet, every plan check and
-  sign-in hand over at once. A next attempt more than a day ahead of the
-  device clock means the clock was wound back, and counts as due.
+  attempt count and the next-attempt instant (no token, no plan). Any such
+  refusal in a pass advances the pause, whatever the other purchases
+  answered; a pass with none (the server unreachable, a pending purchase)
+  leaves it as it was, and opening a new purchase sheet drops it. Only the
+  launch task waits: a completed sheet, every plan check and sign-in hand
+  over at once, and a refusal there advances the pause too. A next attempt
+  more than a day ahead of the device clock means the clock was wound back,
+  and counts as due.
 - A purchase needs a managed session: the plan step exists only under one, and
   the sheet always carries the account's opaque reference, because the
   managed cloud refuses a purchase that names no reference or another

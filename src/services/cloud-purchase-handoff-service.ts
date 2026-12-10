@@ -90,11 +90,14 @@ async function loadLiveStoreAccountRef(
   return result?.source === "live" ? result.billing.storeAccountRef : null;
 }
 
+// A new sheet drops an earlier refusal's pause: if the process dies before the
+// sheet's own handoff, the next launch hands the new purchase over at once.
 async function markHandoffOwed(storage: LocalAppStorage): Promise<void> {
-  await storage.updateManagedBillingCacheRecord((current) => ({
-    ...current,
-    cloudPurchaseHandoffOwed: true,
-  }));
+  await storage.updateManagedBillingCacheRecord((current) => {
+    const next = { ...current, cloudPurchaseHandoffOwed: true as const };
+    delete next.cloudPurchaseHandoffRetry;
+    return next;
+  });
 }
 
 // "settled": every owed purchase was handed over or terminally refused, or the
