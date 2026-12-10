@@ -2837,8 +2837,6 @@ async function clearLocalSyncSessionUnlessSuperseded(
   }
   if (preferences.mode === "managed") {
     endManagedSessionRefresh();
-  }
-  if (preferences.mode === "managed") {
     // The cached entitlement token belongs to the managed session that ends
     // here; cleared before the session itself, so no offline read under a
     // later session can revive it.
