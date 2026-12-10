@@ -34,6 +34,7 @@ import {
   normalizeSyncMode,
   normalizeSyncSetupStatus,
   withDataSharingConsent,
+  withSyncPendingBlobWrites,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
 import {
@@ -151,10 +152,14 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
       state = {
         ...state,
         syncPreferencesRecord: mergeSyncPreferencesRecord(
-          withDataSharingConsent(
-            { ...record, restoreInProgress },
-            options?.dataSharingConsent ??
-              state.syncPreferencesRecord.dataSharingConsent,
+          withSyncPendingBlobWrites(
+            withDataSharingConsent(
+              { ...record, restoreInProgress },
+              options?.dataSharingConsent ??
+                state.syncPreferencesRecord.dataSharingConsent,
+            ),
+            options?.pendingBlobWrites ??
+              state.syncPreferencesRecord.pendingBlobWrites,
           ),
         ),
       };
@@ -658,7 +663,7 @@ function mergeSyncPreferencesRecord(
 ): SyncPreferencesRecord {
   const defaults = createDefaultSyncPreferencesRecord();
 
-  return withDataSharingConsent({
+  return withSyncPendingBlobWrites(withDataSharingConsent({
     ...defaults,
     ...record,
     mode: normalizeSyncMode(record.mode),
@@ -699,7 +704,7 @@ function mergeSyncPreferencesRecord(
         : null,
     // A record written before this field existed reads as false.
     restoreInProgress: record.restoreInProgress === true,
-  }, record.dataSharingConsent);
+  }, record.dataSharingConsent), record.pendingBlobWrites);
 }
 
 function mergeDayLogRecord(

@@ -1584,6 +1584,20 @@ describe("sqlite-app-storage", () => {
       restoreInProgress: true,
       dataSharingConsent: { partner_share: grant },
     });
+
+    const write = { generation: 1_773_994_200_000, checksumSHA256: "aa" };
+    await storage.writeSyncPreferencesRecord(
+      { ...preferences, pendingBlobWrites: [write] },
+      { pendingBlobWrites: [{ generation: -1, checksumSHA256: "bad" }, write] },
+    );
+    await storage.writeSyncPreferencesRecord({ ...preferences, pendingBlobWrites: [] });
+    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
+      pendingBlobWrites: [write],
+    });
+    await storage.writeSyncPreferencesRecord(preferences, { pendingBlobWrites: [] });
+    await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
+      "pendingBlobWrites",
+    );
   });
 
   it("keeps the floor's account id in the encrypted payload only, and reads an empty one as unbound", async () => {

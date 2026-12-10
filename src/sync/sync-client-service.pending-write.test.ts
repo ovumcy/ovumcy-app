@@ -1,0 +1,210 @@
+import { createSyncSecretsRecord } from "../security/sync-crypto";
+import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import type { SyncAPIClient } from "./sync-api-client";
+import {
+  createDefaultSyncPreferencesRecord,
+  normalizeSyncPendingBlobWrites,
+  SYNC_PENDING_BLOB_WRITES_LIMIT,
+  type SyncCapabilityDocument,
+  type SyncPendingBlobWrite,
+  type SyncPreferencesRecord,
+} from "./sync-contract";
+import { runSyncUpload } from "./sync-client-service";
+import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
+
+const NOW = new Date("2026-03-20T08:10:00.000Z");
+const LOST = { generation: NOW.getTime() - 60_000, checksumSHA256: "lost-write" };
+
+const CAPABILITIES: SyncCapabilityDocument = {
+  mode: "self_hosted",
+  syncEnabled: true,
+  recoverySupported: true,
+  pushSupported: false,
+  portalSupported: false,
+  advancedCloudInsights: false,
+  maxDevices: 5,
+  maxBlobBytes: 16 << 20,
+};
+
+function selfHosted(overrides: Partial<SyncPreferencesRecord> = {}): SyncPreferencesRecord {
+  return {
+    ...createDefaultSyncPreferencesRecord(),
+    mode: "self_hosted",
+    endpointInput: "192.168.1.20:8080",
+    normalizedEndpoint: "http://192.168.1.20:8080",
+    deviceLabel: "Pixel 7",
+    setupStatus: "connected",
+    lastRemoteGeneration: 100,
+    lastSyncedAt: "2026-03-19T08:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function storedBlob(write: SyncPendingBlobWrite, updatedAt = "2026-03-20T08:09:00.000Z") {
+  return {
+    schemaVersion: 1,
+    generation: write.generation,
+    checksumSHA256: write.checksumSHA256,
+    ciphertextBase64: "",
+    ciphertextSize: 0,
+    updatedAt,
+  };
+}
+
+async function setup(stored: SyncPreferencesRecord) {
+  const preferences = selfHosted();
+  const storage = createLocalAppStorageMock({
+    readSyncPreferencesRecord: jest.fn().mockResolvedValue(stored),
+  });
+  const prepared = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
+  const secretStore = createSyncSecretStoreMock({
+    ...prepared.record,
+    authSessionToken: "session-1",
+  });
+  const api = {
+    getCapabilities: jest.fn().mockResolvedValue({ ok: true, capabilities: CAPABILITIES }),
+    getRecoveryKey: jest
+      .fn()
+      .mockResolvedValue({ ok: true, recoveryKey: prepared.record.wrappedKey }),
+    putRecoveryKey: jest.fn(),
+    getBlob: jest.fn(),
+    putBlob: jest.fn(),
+  };
+  const upload = () =>
+    runSyncUpload(
+      storage,
+      secretStore,
+      preferences,
+      NOW,
+      () => api as unknown as SyncAPIClient,
+      jest.fn(),
+    );
+  return { storage, api, upload };
+}
+
+function acceptPut(api: Awaited<ReturnType<typeof setup>>["api"]) {
+  api.putBlob.mockImplementation(async (_token: string, input: SyncPendingBlobWrite) => ({
+    ok: true,
+    blob: storedBlob(input, NOW.toISOString()),
+  }));
+}
+
+describe("an upload after a write whose reply was lost", () => {
+  it("retries against its own earlier blob instead of reporting another device", async () => {
+    const { storage, api, upload } = await setup(selfHosted({ pendingBlobWrites: [LOST] }));
+    api.putBlob.mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" });
+    api.getBlob.mockResolvedValue({ ok: true, blob: storedBlob(LOST) });
+    acceptPut(api);
+
+    const result = await upload();
+
+    expect(result.ok).toBe(true);
+    expect(api.putBlob).toHaveBeenCalledTimes(2);
+    expect(api.putBlob.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ expectedGeneration: 100 }),
+    );
+    expect(api.putBlob.mock.calls[1][1]).toEqual(
+      expect.objectContaining({ expectedGeneration: LOST.generation }),
+    );
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
+      expect.objectContaining({ setupStatus: "connected" }),
+      { pendingBlobWrites: [] },
+    );
+  });
+
+  it("still refuses a stored blob that matches no write of its own", async () => {
+    const { api, upload } = await setup(selfHosted({ pendingBlobWrites: [LOST] }));
+    api.putBlob.mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" });
+    api.getBlob.mockResolvedValue({
+      ok: true,
+      blob: storedBlob({ generation: LOST.generation, checksumSHA256: "other-device" }),
+    });
+
+    const result = await upload();
+
+    expect(result).toEqual({ ok: false, errorCode: "remote_backup_changed" });
+    expect(api.putBlob).toHaveBeenCalledTimes(1);
+  });
+
+  it("records the write before its PUT and keeps the earlier ones", async () => {
+    const { storage, api, upload } = await setup(selfHosted({ pendingBlobWrites: [LOST] }));
+    let recordedBeforePut: unknown;
+    api.putBlob.mockImplementation(async (_token: string, input: SyncPendingBlobWrite) => {
+      recordedBeforePut = jest.mocked(storage.writeSyncPreferencesRecord).mock.calls[0]?.[1];
+      return { ok: true, blob: storedBlob(input, NOW.toISOString()) };
+    });
+
+    await upload();
+
+    expect(recordedBeforePut).toEqual({
+      pendingBlobWrites: [LOST, { generation: NOW.getTime(), checksumSHA256: expect.any(String) }],
+    });
+  });
+
+  it("seals above a pending write the floor never learned", async () => {
+    const ahead = { generation: NOW.getTime() + 5_000, checksumSHA256: "ahead" };
+    const { api, upload } = await setup(selfHosted({ pendingBlobWrites: [ahead] }));
+    acceptPut(api);
+
+    await upload();
+
+    expect(api.putBlob.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ generation: ahead.generation + 1 }),
+    );
+  });
+
+  it("uploads without the mark when the record cannot be re-read before the PUT", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValueOnce(selfHosted())
+      .mockRejectedValueOnce(new Error("unreadable"))
+      .mockResolvedValue(selfHosted());
+    acceptPut(api);
+
+    const result = await upload();
+
+    expect(result.ok).toBe(true);
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledTimes(1);
+  });
+
+  it("records no mark after a wipe that landed before the PUT", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    api.getRecoveryKey.mockImplementation(async () => {
+      advanceSyncWipeEpoch();
+      return { ok: false, errorCode: "network_failed" };
+    });
+    acceptPut(api);
+
+    await upload();
+
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ pendingBlobWrites: expect.arrayContaining([expect.anything()]) }),
+    );
+  });
+});
+
+describe("normalizeSyncPendingBlobWrites", () => {
+  it("drops malformed entries and keeps the newest up to the limit", () => {
+    const valid = Array.from({ length: SYNC_PENDING_BLOB_WRITES_LIMIT + 2 }, (_, index) => ({
+      generation: index + 1,
+      checksumSHA256: `c${index}`,
+    }));
+
+    expect(normalizeSyncPendingBlobWrites("nope")).toEqual([]);
+    expect(
+      normalizeSyncPendingBlobWrites([
+        null,
+        { generation: 0, checksumSHA256: "zero" },
+        { generation: 1.5, checksumSHA256: "fraction" },
+        { generation: 2, checksumSHA256: "" },
+        { generation: 3, checksumSHA256: "ok" },
+      ]),
+    ).toEqual([{ generation: 3, checksumSHA256: "ok" }]);
+    expect(normalizeSyncPendingBlobWrites(valid)).toEqual(
+      valid.slice(-SYNC_PENDING_BLOB_WRITES_LIMIT),
+    );
+  });
+});

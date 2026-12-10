@@ -59,6 +59,7 @@ import type {
   SyncBlobRecord,
   SyncCapabilityDocument,
   SyncDeviceRecord,
+  SyncPendingBlobWrite,
   SyncPreferencesRecord,
   SyncSecretsRecord,
   SyncSetupStatus,
@@ -66,7 +67,9 @@ import type {
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   MANAGED_SYNC_BASE_URL,
+  SYNC_PENDING_BLOB_WRITES_LIMIT,
   createDefaultSyncPreferencesRecord,
+  normalizeSyncPendingBlobWrites,
 } from "./sync-contract";
 import type { LocalReminderScheduler } from "../services/local-reminder-scheduler-contract";
 import {
@@ -2223,7 +2226,14 @@ export async function runSyncUpload(
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   const payload = encodeSyncSnapshot(snapshot);
-  const generation = nextRemoteGeneration(preferences, now, remoteBlob?.generation);
+  const ownPendingWrites = isSameSyncTarget(storedPreferences, preferences)
+    ? normalizeSyncPendingBlobWrites(storedPreferences.pendingBlobWrites)
+    : [];
+  // Above every write still pending, so a retry against one of them moves forward.
+  const generation = ownPendingWrites.reduce(
+    (highest, write) => Math.max(highest, write.generation + 1),
+    nextRemoteGeneration(preferences, now, remoteBlob?.generation),
+  );
   if (!isValidSyncGeneration(generation)) {
     return { ok: false, errorCode: "stale_generation" };
   }
@@ -2313,6 +2323,9 @@ export async function runSyncUpload(
   if (rekeyExpectedGeneration !== undefined && readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
+  if (rekeyExpectedGeneration === undefined) {
+    await recordPendingBlobWrite(storage, preferences, ownPendingWrites, blobInput, wipeEpoch);
+  }
   const putBlobResult =
     rekeyExpectedGeneration !== undefined
       ? await rekeyComparingGeneration(
@@ -2330,6 +2343,7 @@ export async function runSyncUpload(
           expectedBlobGeneration(remoteBlob, readRollbackFloor(preferences), capabilities),
           preferences.lastSyncedAt,
           capabilities,
+          ownPendingWrites,
         );
   if (!putBlobResult.ok) {
     const blobErrorCode = putBlobResult.errorCode;
@@ -2360,9 +2374,35 @@ export async function runSyncUpload(
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  await storage.writeSyncPreferencesRecord(nextPreferences);
+  await storage.writeSyncPreferencesRecord(nextPreferences, { pendingBlobWrites: [] });
 
   return { ok: true, preferences: nextPreferences };
+}
+
+// Recorded before the PUT, so a lost reply (or a process killed mid-write)
+// still leaves the device able to recognise the blob as its own. Best effort:
+// a record that cannot be read or written only loses that recognition.
+async function recordPendingBlobWrite(
+  storage: LocalAppStorage,
+  preferences: SyncPreferencesRecord,
+  ownPendingWrites: readonly SyncPendingBlobWrite[],
+  input: BlobPutInput,
+  wipeEpoch: number,
+): Promise<void> {
+  try {
+    const stored = await storage.readSyncPreferencesRecord();
+    if (!isSameSyncTarget(stored, preferences) || readSyncWipeEpoch() !== wipeEpoch) {
+      return;
+    }
+    await storage.writeSyncPreferencesRecord(stored, {
+      pendingBlobWrites: [
+        ...ownPendingWrites,
+        { generation: input.generation, checksumSHA256: input.checksumSHA256 },
+      ].slice(-SYNC_PENDING_BLOB_WRITES_LIMIT),
+    });
+  } catch {
+    // The upload goes on without the marker.
+  }
 }
 
 export async function runSyncRestore(
@@ -3329,7 +3369,8 @@ function expectedBlobGeneration(
  *   the write landed and its reply was lost;
  * - the stored blob is the one this device last synced (same server
  *   timestamp) under another generation, as after a confirmed older
- *   restore: retry once against it;
+ *   restore, or one of this device's earlier writes whose reply was lost
+ *   (`ownPendingWrites`): retry once against it;
  * - anything else came from another device: refuse with
  *   `remote_backup_changed`.
  * A server that predates `expected_generation` rejects the unknown field
@@ -3345,6 +3386,7 @@ async function putBlobComparingGeneration(
   expectedGeneration: number | undefined,
   lastSyncedAt: string | null,
   capabilities: Pick<SyncCapabilityDocument, "atomicRekey" | "blobCreateIfAbsent">,
+  ownPendingWrites: readonly SyncPendingBlobWrite[],
 ): Promise<
   | { ok: true; blob: SyncBlobRecord }
   | SyncAPIFailure
@@ -3375,6 +3417,7 @@ async function putBlobComparingGeneration(
       undefined,
       lastSyncedAt,
       capabilities,
+      ownPendingWrites,
     );
   }
   if (first.errorCode !== "stale_generation") {
@@ -3387,6 +3430,7 @@ async function putBlobComparingGeneration(
     expectedGeneration,
     lastSyncedAt,
     capabilities,
+    ownPendingWrites,
   );
 }
 
@@ -3446,6 +3490,7 @@ async function reconcileStalePut(
   expectedGeneration: number | undefined,
   lastSyncedAt: string | null,
   capabilities: Pick<SyncCapabilityDocument, "blobCreateIfAbsent">,
+  ownPendingWrites: readonly SyncPendingBlobWrite[],
 ): Promise<
   | { ok: true; blob: SyncBlobRecord }
   | SyncAPIFailure
@@ -3476,8 +3521,12 @@ async function reconcileStalePut(
   }
   if (
     expectedGeneration !== undefined &&
-    lastSyncedAt !== null &&
-    stored.blob.updatedAt === lastSyncedAt &&
+    ((lastSyncedAt !== null && stored.blob.updatedAt === lastSyncedAt) ||
+      ownPendingWrites.some(
+        (write) =>
+          write.generation === stored.blob.generation &&
+          write.checksumSHA256 === stored.blob.checksumSHA256,
+      )) &&
     stored.blob.generation < input.generation
   ) {
     const retried = await client.putBlob(sessionToken, {
