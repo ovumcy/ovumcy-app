@@ -535,6 +535,7 @@ export function useSyncAccountSecurityController({
         standingPreferences,
       ).catch(() => null);
       standingTwoFactor = status ? status.twoFactorEnabled : null;
+      setAccountLogin(status ? status.accountLogin : null);
     }
     setTotpStage("completed");
     setTotpStatus("success");

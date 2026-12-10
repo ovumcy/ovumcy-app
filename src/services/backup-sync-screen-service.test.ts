@@ -35,6 +35,7 @@ import {
 } from "./backup-sync-screen-service";
 import * as cloudPurchaseHandoffService from "./cloud-purchase-handoff-service";
 import { createEmptySettingsManagedPremiumAccess } from "./settings-view-service";
+import * as settingsStateService from "./settings-state-service";
 import { loadSettingsScreenState } from "./settings-state-service";
 import { writeNewManagedSession } from "../sync/managed-session-refresh-service";
 
@@ -2158,7 +2159,7 @@ describe("clearUnauthorizedBackupSyncSession", () => {
     );
   });
 
-  it("still reports a superseded refusal when the standing session's state cannot load", async () => {
+  it("keeps the refusal when the standing session's state cannot load", async () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock({
       ...PREPARED_MANAGED_SECRETS,
@@ -2188,7 +2189,42 @@ describe("clearUnauthorizedBackupSyncSession", () => {
         sessionEpoch,
         new Date(2026, 3, 5),
       ),
-    ).resolves.toEqual({ outcome: "superseded", state: initialState });
+    ).resolves.toEqual({ outcome: "kept", state: initialState });
+  });
+
+  it("reports a sign-out when the reload ends the standing session too", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock({
+      ...PREPARED_MANAGED_SECRETS,
+      authSessionToken: "stale-session-1",
+    });
+    const initialState = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 3, 5),
+    );
+    const sessionEpoch = readBackupSyncSessionEpoch();
+    const current = await secretStore.readSyncSecrets();
+    await writeNewManagedSession(
+      secretStore,
+      { ...current!, authSessionToken: null, managedAuthSessionToken: "access-new" },
+      readSyncWipeEpoch(),
+    );
+    const reloadSpy = jest
+      .spyOn(settingsStateService, "loadSettingsScreenState")
+      .mockResolvedValueOnce({ ...initialState, hasSyncSession: false });
+
+    const cleared = await clearUnauthorizedBackupSyncSession(
+      storage,
+      secretStore,
+      initialState,
+      sessionEpoch,
+      new Date(2026, 3, 5),
+    );
+    reloadSpy.mockRestore();
+
+    expect(cleared.outcome).toBe("signed_out");
+    expect(cleared.state.hasSyncSession).toBe(false);
   });
 });
 
