@@ -73,6 +73,13 @@ const TOKEN =
   process.env.GITHUB_TOKEN?.trim() ||
   null;
 
+// In CI an unreadable peer fails the run: a missing secret must not go green.
+// The workflow opts out only for runs that receive no secrets by construction
+// (fork and Dependabot pull requests) via OVUMCY_ALLOW_UNREADABLE_PEERS.
+const FAIL_ON_UNREADABLE =
+  /^(1|true)$/i.test(process.env.CI?.trim() ?? "") &&
+  !/^(1|true)$/i.test(process.env.OVUMCY_ALLOW_UNREADABLE_PEERS?.trim() ?? "");
+
 // -- source loading ---------------------------------------------------------
 
 /** Short, stable digest used only to make byte-comparison output legible. */
@@ -1261,7 +1268,7 @@ async function checkManifestRefs() {
       `${LOG_PREFIX} ${unreadable.length} entr(y/ies) skipped: no OVUMCY_CONTRACTS_TOKEN, so the repository could not be read at all.`,
     );
   }
-  return drifted.length === 0 && errored.length === 0 ? 0 : 1;
+  return drifted.length === 0 && errored.length === 0 && !(FAIL_ON_UNREADABLE && unreadable.length > 0) ? 0 : 1;
 }
 
 // -- runner -----------------------------------------------------------------
@@ -1325,13 +1332,13 @@ async function main() {
       `${LOG_PREFIX} ${unreadable.length} contract(s) skipped: no OVUMCY_CONTRACTS_TOKEN, so the peer could not be read at all.`,
     );
   }
-  if (drifted.length === 0 && errored.length === 0) {
+  if (drifted.length === 0 && errored.length === 0 && !(FAIL_ON_UNREADABLE && unreadable.length > 0)) {
     console.log(
       `${LOG_PREFIX} every cross-repo contract this run could evaluate is in sync.`,
     );
   }
 
-  return drifted.length === 0 && errored.length === 0 ? 0 : 1;
+  return drifted.length === 0 && errored.length === 0 && !(FAIL_ON_UNREADABLE && unreadable.length > 0) ? 0 : 1;
 }
 
 const VALIDATE_MANIFEST =

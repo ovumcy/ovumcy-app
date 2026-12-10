@@ -1,8 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6.24.0/schema.json",
   "entry": [
-    "app/**/*.tsx",
-    "plugins/*.js",
+    "app/**/*.tsx!",
+    "plugins/*.js!",
     "jest.config.js",
     "jest.setup.ts",
     "jest.setup-env.js",
@@ -13,9 +13,9 @@
     "src/test/**/*.{ts,tsx}"
   ],
   "project": [
-    "app/**/*.{ts,tsx}",
-    "src/**/*.{ts,tsx}",
-    "plugins/*.js",
+    "app/**/*.{ts,tsx}!",
+    "src/**/*.{ts,tsx}!",
+    "plugins/*.js!",
     "scripts/*.mjs",
     "e2e/**/*.ts",
     "*.{js,ts,mjs,cjs}"

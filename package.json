@@ -32,6 +32,7 @@
     "e2e:web": "playwright test",
     "mutation": "stryker run",
     "deadcode": "knip",
+    "deadcode:production": "knip --production",
     "eas-build-pre-install": "node scripts/verify-entitlement-pubkeys.mjs --eas-hook && node scripts/verify-base-urls.mjs --eas-hook",
     "deploy": "node scripts/verify-entitlement-pubkeys.mjs --production && node scripts/verify-base-urls.mjs --production && node scripts/export-web.mjs && npx eas-cli@18.4.0 deploy"
   },

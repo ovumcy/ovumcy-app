@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
  *   --production  enforce the check (used at the start of `npm run deploy`);
  *                 also the default for a bare invocation, so the guard fails
  *                 closed when wired without an explicit mode.
- *   --eas-hook    enforce only when EAS_BUILD_PROFILE is the "production"
+ *   --eas-hook    enforce for every EAS_BUILD_PROFILE except development/local
  *                 profile from eas.json; other profiles print a skip line and
  *                 exit 0 so development/preview/local builds are unaffected
  *                 (the "local" profile in eas.json intentionally points both
@@ -46,7 +46,9 @@ const CANONICAL_DEFAULTS = {
 };
 const ENV_VARS = Object.keys(CANONICAL_DEFAULTS);
 // Name of the production build profile in eas.json.
-const PRODUCTION_EAS_BUILD_PROFILE = "production";
+// Only these profiles are exempt; any other named profile (preview, a new
+// release channel) is guarded so a renamed profile cannot skip the check.
+const UNGUARDED_EAS_BUILD_PROFILES = new Set(["development", "local"]);
 const LOG_PREFIX = "base-url-guard:";
 
 /**
@@ -126,9 +128,9 @@ function runGuard() {
  */
 function runEasHook() {
   const profile = process.env.EAS_BUILD_PROFILE;
-  if (profile !== PRODUCTION_EAS_BUILD_PROFILE) {
+  if (profile === undefined || UNGUARDED_EAS_BUILD_PROFILES.has(profile)) {
     console.log(
-      `${LOG_PREFIX} skipped: EAS_BUILD_PROFILE=${profile ?? "<unset>"} is not the "${PRODUCTION_EAS_BUILD_PROFILE}" profile.`,
+      `${LOG_PREFIX} skipped: EAS_BUILD_PROFILE=${profile ?? "<unset>"} is not a guarded build.`,
     );
     return 0;
   }
@@ -159,11 +161,12 @@ function runSelfTest() {
     { name: "[--production] trailing slash is not an exact match -> FAIL", args: ["--production"], env: { [syncVar]: `${syncCanonical}/` }, exit: 1, text: "non-canonical URL" },
     { name: "[--production] scheme downgrade is not an exact match -> FAIL", args: ["--production"], env: { [syncVar]: syncCanonical.replace("https://", "http://") }, exit: 1, text: "non-canonical URL" },
     { name: "[--production] malformed URL -> FAIL without echoing the raw value", args: ["--production"], env: { [syncVar]: "not a url" }, exit: 1, text: "host: <unparseable-url>" },
-    // --eas-hook: gated on EAS_BUILD_PROFILE === "production".
+    // --eas-hook: every named profile except development/local is guarded.
     { name: "[--eas-hook production] localhost override -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "production", [syncVar]: localhostSyncURL }, exit: 1, text: "host: 127.0.0.1:8080" },
     { name: "[--eas-hook production] both canonical -> OK", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "production", [syncVar]: syncCanonical, [managedVar]: managedCanonical }, exit: 0, text: "is set to the canonical default" },
     { name: "[--eas-hook local] emulator loopback is intentionally unguarded -> skip", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "local", [syncVar]: "http://10.0.2.2:8080", [managedVar]: "http://10.0.2.2:8090" }, exit: 0, text: "skipped" },
-    { name: "[--eas-hook preview] unset -> skip", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "preview" }, exit: 0, text: "skipped" },
+    { name: "[--eas-hook preview] localhost override -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "preview", [syncVar]: localhostSyncURL }, exit: 1, text: "host: 127.0.0.1:8080" },
+    { name: "[--eas-hook staging] unknown profile with localhost override -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "staging", [syncVar]: localhostSyncURL }, exit: 1, text: "host: 127.0.0.1:8080" },
     { name: "[--eas-hook development] localhost override -> skip", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "development", [syncVar]: localhostSyncURL }, exit: 0, text: "skipped" },
     { name: "[--eas-hook] profile unset -> skip", args: ["--eas-hook"], env: {}, exit: 0, text: "skipped" },
     // CLI stays fail-closed on mode dispatch (bare invocation still runs the

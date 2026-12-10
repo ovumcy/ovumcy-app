@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
  *   --production  enforce the check (used at the start of `npm run deploy`);
  *                 also the default for a bare invocation, so the guard fails
  *                 closed when wired without an explicit mode.
- *   --eas-hook    enforce only when EAS_BUILD_PROFILE is the "production"
+ *   --eas-hook    enforce for every EAS_BUILD_PROFILE except development/local
  *                 profile from eas.json; other profiles print a skip line and
  *                 exit 0 so development/preview/local builds are unaffected.
  *   --self-test   run the decision-table self-test (spawns this script).
@@ -36,7 +36,9 @@ const ENV_VAR = "EXPO_PUBLIC_ENTITLEMENT_PUBKEYS";
 // EMBEDDED_ENTITLEMENT_PUBLIC_KEYS (src/security/entitlement-token.ts).
 const PLACEHOLDER_KID = "65b60673d6ed884b";
 // Name of the production build profile in eas.json.
-const PRODUCTION_EAS_BUILD_PROFILE = "production";
+// Only these profiles are exempt; any other named profile (preview, a new
+// release channel) is guarded so a renamed profile cannot skip the check.
+const UNGUARDED_EAS_BUILD_PROFILES = new Set(["development", "local"]);
 const LOG_PREFIX = "entitlement-pubkey-guard:";
 
 /**
@@ -137,9 +139,9 @@ function runGuard() {
  */
 function runEasHook() {
   const profile = process.env.EAS_BUILD_PROFILE;
-  if (profile !== PRODUCTION_EAS_BUILD_PROFILE) {
+  if (profile === undefined || UNGUARDED_EAS_BUILD_PROFILES.has(profile)) {
     console.log(
-      `${LOG_PREFIX} skipped: EAS_BUILD_PROFILE=${profile ?? "<unset>"} is not the "${PRODUCTION_EAS_BUILD_PROFILE}" profile.`,
+      `${LOG_PREFIX} skipped: EAS_BUILD_PROFILE=${profile ?? "<unset>"} is not a guarded build.`,
     );
     return 0;
   }
@@ -173,12 +175,13 @@ function runSelfTest() {
     { name: "[--production] empty JSON object -> FAIL (verifies no token)", args: ["--production"], env: { [ENV_VAR]: "{}" }, exit: 1, text: "empty key map" },
     { name: "[--production] value not 64 hex chars -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ [fakeKid]: "abc" }) }, exit: 1, text: "64-hex-character" },
     { name: "[--production] empty kid -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ "": fakeHex }) }, exit: 1, text: "64-hex-character" },
-    // --eas-hook: gated on EAS_BUILD_PROFILE === "production".
+    // --eas-hook: every named profile except development/local is guarded.
     { name: "[--eas-hook production] env unset -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "production" }, exit: 1, text: "is not set" },
     { name: "[--eas-hook production] valid production map -> OK", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "production", [ENV_VAR]: validMap }, exit: 0, text: "OK:" },
     { name: "[--eas-hook production] map includes placeholder kid -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "production", [ENV_VAR]: mapWithPlaceholder }, exit: 1, text: "includes the placeholder kid" },
     { name: "[--eas-hook production] malformed JSON -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "production", [ENV_VAR]: "{not json" }, exit: 1, text: "not valid JSON" },
-    { name: "[--eas-hook preview] env unset -> skip", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "preview" }, exit: 0, text: "skipped" },
+    { name: "[--eas-hook preview] env unset -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "preview" }, exit: 1, text: "is not set" },
+    { name: "[--eas-hook staging] unknown profile env unset -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "staging" }, exit: 1, text: "is not set" },
     { name: "[--eas-hook development] malformed JSON -> skip", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "development", [ENV_VAR]: "{not json" }, exit: 0, text: "skipped" },
     { name: "[--eas-hook local] map includes placeholder kid -> skip", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "local", [ENV_VAR]: mapWithPlaceholder }, exit: 0, text: "skipped" },
     { name: "[--eas-hook] profile unset -> skip", args: ["--eas-hook"], env: {}, exit: 0, text: "skipped" },
