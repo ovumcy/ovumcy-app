@@ -328,8 +328,19 @@ export async function restoreSyncSnapshot(
 
   // Every data write has landed: only now does the floor rise and the
   // in-progress mark clear.
+  // An upload that landed while the data was written raised the stored floor;
+  // the restored record never lowers it.
+  const storedFloor = (await storage.readSyncPreferencesRecord().catch(() => null))
+    ?.lastRemoteGeneration;
+  const finalPreferences =
+    typeof storedFloor === "number" &&
+    Number.isFinite(storedFloor) &&
+    (syncPreferences.lastRemoteGeneration === null ||
+      storedFloor > syncPreferences.lastRemoteGeneration)
+      ? { ...syncPreferences, lastRemoteGeneration: storedFloor }
+      : syncPreferences;
   ensureNotWiped();
-  await storage.writeSyncPreferencesRecord(syncPreferences, {
+  await storage.writeSyncPreferencesRecord(finalPreferences, {
     restoreInProgress: false,
   });
 

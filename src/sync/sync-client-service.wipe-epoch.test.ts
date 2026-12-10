@@ -152,6 +152,36 @@ describe("a restore against the stored rollback floor", () => {
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
+  it("restores nothing over a sign-in to another account during the confirm", async () => {
+    const { storage, restore } = await setupRestore();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 100, accountId: "acct-a" }))
+      .mockResolvedValue(selfHosted({ lastRemoteGeneration: null, accountId: "acct-b" }));
+
+    const result = await restore();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+  });
+
+  it("never lowers a floor an upload stored while the restored data was written", async () => {
+    const { storage, restore } = await setupRestore();
+    const reads = jest.mocked(storage.readSyncPreferencesRecord);
+    reads.mockResolvedValue(selfHosted({ lastRemoteGeneration: 100 }));
+    jest.mocked(storage.writeDayLogRecord).mockImplementationOnce(async () => {
+      reads.mockResolvedValue(selfHosted({ lastRemoteGeneration: 900 }));
+    });
+
+    const result = await restore();
+
+    expect(result.ok).toBe(true);
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lastRemoteGeneration: 900 }),
+      { restoreInProgress: false },
+    );
+  });
+
   it("restores from the start copy when the record cannot be re-read", async () => {
     const { storage, restore } = await setupRestore();
     jest
@@ -185,7 +215,7 @@ describe("a restore against the stored rollback floor", () => {
     const { storage, restore } = await setupRestore();
     jest
       .mocked(storage.readSyncPreferencesRecord)
-      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 100 }))
+      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 100, accountId: "acct-1" }))
       .mockResolvedValue(selfHosted({ lastRemoteGeneration: 700, accountId: "acct-1" }));
 
     const result = await restore();
@@ -1100,6 +1130,27 @@ describe("sync upload superseded by a local wipe before its network writes", () 
 
     expectNoNetworkWrite(await upload(), api, storage);
     expect(api.getCapabilities).not.toHaveBeenCalled();
+  });
+
+  it("keeps a higher floor a restore stored while the blob was written", async () => {
+    const { storage, api, upload } = await setupUpload();
+    api.putBlob.mockImplementation(async (_token: string, input: { generation: number }) => {
+      jest
+        .mocked(storage.readSyncPreferencesRecord)
+        .mockResolvedValue(selfHosted({ lastRemoteGeneration: 9_000_000_000_000 }));
+      return {
+        ok: true,
+        blob: { generation: input.generation, updatedAt: "2026-03-20T08:12:00.000Z" },
+      };
+    });
+    api.putRecoveryKey.mockResolvedValue({ ok: true });
+
+    const result = await upload();
+
+    expect(result).toEqual({
+      ok: true,
+      preferences: expect.objectContaining({ lastRemoteGeneration: 9_000_000_000_000 }),
+    });
   });
 
   it("puts no blob while a restore is writing", async () => {
