@@ -228,23 +228,33 @@ async function readFreshCachedBillingSnapshot(
       now,
       snapshot.lastServedAt,
     );
+    // Served only if the snapshot is still the stored one when its mark is
+    // recorded: a concurrent refusal that discarded it, or a fetch that
+    // replaced it, leaves nothing of this read to serve.
+    let stillStored = true;
     try {
       // Every consultation moves the high-water mark forward, a refused one
       // included: a stale cache refused today must still read as rewound when
-      // the clock is later set back to just after the fetch.
+      // the clock is later set back to just after the fetch. An unparseable
+      // mark is never overwritten, so it keeps refusing.
       await storage.updateManagedBillingCacheRecord((latest) => {
         if (latest.snapshot?.fetchedAt !== snapshot.fetchedAt) {
+          stillStored = false;
           return null;
         }
-        const lastServedAt = laterInstant(latest.snapshot.lastServedAt, now);
-        return lastServedAt === latest.snapshot.lastServedAt
+        const previous = latest.snapshot.lastServedAt;
+        if (previous !== undefined && Number.isNaN(Date.parse(previous))) {
+          return null;
+        }
+        const lastServedAt = laterInstant(previous, now);
+        return lastServedAt === previous
           ? null
           : { ...latest, snapshot: { ...latest.snapshot, lastServedAt } };
       });
     } catch {
       // The high-water mark is best-effort; the window bound still holds.
     }
-    if (!isFresh) {
+    if (!isFresh || !stillStored) {
       return null;
     }
 
