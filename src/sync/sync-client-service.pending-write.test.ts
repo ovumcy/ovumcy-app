@@ -70,8 +70,9 @@ async function setup(stored: SyncPreferencesRecord) {
     putRecoveryKey: jest.fn(),
     getBlob: jest.fn(),
     putBlob: jest.fn(),
+    rekey: jest.fn(),
   };
-  const upload = () =>
+  const upload = (stepUp?: { currentPassword: string }) =>
     runSyncUpload(
       storage,
       secretStore,
@@ -79,6 +80,8 @@ async function setup(stored: SyncPreferencesRecord) {
       NOW,
       () => api as unknown as SyncAPIClient,
       jest.fn(),
+      undefined,
+      stepUp,
     );
   return { storage, api, upload };
 }
@@ -152,6 +155,55 @@ describe("an upload after a write whose reply was lost", () => {
     expect(api.putBlob.mock.calls[0][1]).toEqual(
       expect.objectContaining({ generation: ahead.generation + 1 }),
     );
+  });
+
+  it("keeps a mark another upload stored after this one started", async () => {
+    const other = { generation: NOW.getTime() - 30_000, checksumSHA256: "other-upload" };
+    const { storage, api, upload } = await setup(selfHosted({ pendingBlobWrites: [LOST] }));
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValueOnce(selfHosted({ pendingBlobWrites: [LOST] }))
+      .mockResolvedValue(selfHosted({ pendingBlobWrites: [LOST, other] }));
+    acceptPut(api);
+
+    await upload();
+
+    expect(jest.mocked(storage.writeSyncPreferencesRecord).mock.calls[0][1]).toEqual({
+      pendingBlobWrites: [LOST, other, expect.objectContaining({ generation: NOW.getTime() })],
+    });
+  });
+
+  it("ignores a mark further ahead than the server's write ceiling", async () => {
+    const refused = { generation: NOW.getTime() + 24 * 60 * 60 * 1000, checksumSHA256: "ahead" };
+    const { api, upload } = await setup(selfHosted({ pendingBlobWrites: [refused] }));
+    acceptPut(api);
+
+    await upload();
+
+    expect(api.putBlob.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ generation: NOW.getTime() }),
+    );
+  });
+
+  it("records the mark before an atomic rekey too", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    api.getCapabilities.mockResolvedValue({
+      ok: true,
+      capabilities: { ...CAPABILITIES, atomicRekey: true },
+    });
+    api.getRecoveryKey.mockResolvedValue({ ok: false, errorCode: "recovery_package_not_found" });
+    api.rekey.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    api.getBlob
+      .mockResolvedValueOnce({ ok: true, blob: storedBlob({ generation: 100, checksumSHA256: "s" }) })
+      .mockResolvedValue({ ok: false, errorCode: "network_failed" });
+
+    const result = await upload({ currentPassword: "owner password" });
+
+    expect(result).toEqual(expect.objectContaining({ ok: false, errorCode: "network_failed" }));
+    expect(api.rekey).toHaveBeenCalledTimes(1);
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(expect.anything(), {
+      pendingBlobWrites: [expect.objectContaining({ generation: NOW.getTime() })],
+    });
   });
 
   it("uploads without the mark when the record cannot be re-read before the PUT", async () => {
