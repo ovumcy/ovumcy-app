@@ -359,9 +359,11 @@ export function buildBackupSyncSetupPresentation({
     canShowSyncActions,
     endpointSummary,
     hasManagedPlan,
+    // A guest holds no subscription: the managed cloud refuses its purchase.
     planConfirmedInactive:
       isManaged &&
       hasSyncSession &&
+      !isGuestPartnerAccount(preferences) &&
       managedPlanStatus === "inactive" &&
       storePlanManagement !== "fix_payment",
     isManaged,

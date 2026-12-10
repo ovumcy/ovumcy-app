@@ -79,11 +79,16 @@ const LONGEST_HANDOFF_RETRY_PAUSE_MS = 24 * HOUR_MS;
 
 // The reference comes only from a live snapshot: the offline-grace cache never
 // holds it, and an older answer could name an account no longer signed in.
+// A guest's own reference is never used: the managed cloud refuses a guest's
+// purchase, so a sheet opened under it would charge for nothing.
 async function loadLiveStoreAccountRef(
   deps: CloudSubscriptionDeps,
   now: Date,
 ): Promise<string | null> {
   const preferences = await deps.storage.readSyncPreferencesRecord();
+  if (isGuestPartnerAccount(preferences)) {
+    return null;
+  }
   const result = await loadManagedBillingSnapshotWithSource(
     deps.storage,
     deps.secretStore,
@@ -318,6 +323,11 @@ async function runHandoffPass(
     let nonTerminalRefusals = 0;
     const summary = await store.handOffSubscriptionPurchases(
       async (purchaseToken): Promise<StoreHandoffResult> => {
+        // The reference was read under this pass's session; under another
+        // the token would reach an account it may not name.
+        if (readManagedSessionEpoch() !== sessionEpochAtStart) {
+          return "retry_later";
+        }
         const result = await callWithManagedSession(
           deps.secretStore,
           (sessionToken) =>
