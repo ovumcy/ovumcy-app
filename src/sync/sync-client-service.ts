@@ -2229,9 +2229,15 @@ export async function runSyncUpload(
   const ownPendingWrites = isSameSyncTarget(storedPreferences, preferences)
     ? normalizeSyncPendingBlobWrites(storedPreferences.pendingBlobWrites)
     : [];
-  // Above every write still pending, so a retry against one of them moves forward.
+  // Above every write still pending, so a retry against one of them moves
+  // forward; a mark further ahead than the server's write ceiling (sealed
+  // under a clock since corrected, and refused) is ignored, as a probed
+  // generation is.
   const generation = ownPendingWrites.reduce(
-    (highest, write) => Math.max(highest, write.generation + 1),
+    (highest, write) =>
+      write.generation + 1 <= now.getTime() + PROBED_GENERATION_AHEAD_LIMIT_MS
+        ? Math.max(highest, write.generation + 1)
+        : highest,
     nextRemoteGeneration(preferences, now, remoteBlob?.generation),
   );
   if (!isValidSyncGeneration(generation)) {
@@ -2323,9 +2329,7 @@ export async function runSyncUpload(
   if (rekeyExpectedGeneration !== undefined && readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  if (rekeyExpectedGeneration === undefined) {
-    await recordPendingBlobWrite(storage, preferences, ownPendingWrites, blobInput, wipeEpoch);
-  }
+  await recordPendingBlobWrite(storage, preferences, blobInput, wipeEpoch);
   const putBlobResult =
     rekeyExpectedGeneration !== undefined
       ? await rekeyComparingGeneration(
@@ -2385,7 +2389,6 @@ export async function runSyncUpload(
 async function recordPendingBlobWrite(
   storage: LocalAppStorage,
   preferences: SyncPreferencesRecord,
-  ownPendingWrites: readonly SyncPendingBlobWrite[],
   input: BlobPutInput,
   wipeEpoch: number,
 ): Promise<void> {
@@ -2396,7 +2399,7 @@ async function recordPendingBlobWrite(
     }
     await storage.writeSyncPreferencesRecord(stored, {
       pendingBlobWrites: [
-        ...ownPendingWrites,
+        ...normalizeSyncPendingBlobWrites(stored.pendingBlobWrites),
         { generation: input.generation, checksumSHA256: input.checksumSHA256 },
       ].slice(-SYNC_PENDING_BLOB_WRITES_LIMIT),
     });
