@@ -96,7 +96,8 @@ const partnerCopyEn = {
     notConnected: "Sign in to Ovumcy Cloud first.",
     sessionExpired:
       "Your Ovumcy Cloud session has ended. Sign in again to continue.",
-    invalidPartnerInvite: "This partner invite is not valid.",
+    invalidPartnerInvite:
+      "This partner invite is not valid or has already been used. Ask for a new invite link.",
     partnerInviteNotFound: "This partner invite could not be found.",
     partnerInviteExpired: "This partner invite has expired.",
     partnerAccessUnavailable:
@@ -251,7 +252,8 @@ const partnerCopyDe = {
     notConnected: "Melden Sie sich zuerst bei Ovumcy Cloud an.",
     sessionExpired:
       "Ihre Sitzung bei Ovumcy Cloud ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.",
-    invalidPartnerInvite: "Diese Partnereinladung ist ungültig.",
+    invalidPartnerInvite:
+      "Diese Partnereinladung ist ungültig oder wurde bereits verwendet. Bitte um einen neuen Einladungslink.",
     partnerInviteNotFound: "Diese Partnereinladung wurde nicht gefunden.",
     partnerInviteExpired: "Diese Partnereinladung ist abgelaufen.",
     partnerAccessUnavailable:
@@ -410,7 +412,8 @@ const partnerCopyFr = {
     notConnected: "Connectez-vous d’abord à Ovumcy Cloud.",
     sessionExpired:
       "Votre session Ovumcy Cloud a pris fin. Reconnectez-vous pour continuer.",
-    invalidPartnerInvite: "Cette invitation partenaire n’est pas valide.",
+    invalidPartnerInvite:
+      "Cette invitation partenaire n’est pas valide ou a déjà été utilisée. Demandez un nouveau lien d’invitation.",
     partnerInviteNotFound: "Cette invitation partenaire est introuvable.",
     partnerInviteExpired: "Cette invitation partenaire a expiré.",
     partnerAccessUnavailable:
@@ -569,7 +572,8 @@ const partnerCopyRu = {
     notConnected: "Сначала войдите в Ovumcy Cloud.",
     sessionExpired:
       "Сеанс в Ovumcy Cloud завершён. Войдите снова, чтобы продолжить.",
-    invalidPartnerInvite: "Это приглашение партнёра недействительно.",
+    invalidPartnerInvite:
+      "Это приглашение партнёра недействительно или уже использовано. Попросите новую ссылку-приглашение.",
     partnerInviteNotFound: "Это приглашение партнёра не найдено.",
     partnerInviteExpired: "Срок действия этого приглашения партнёра истёк.",
     partnerAccessUnavailable:
@@ -726,7 +730,8 @@ const partnerCopyEs = {
     notConnected: "Primero inicia sesión en Ovumcy Cloud.",
     sessionExpired:
       "Tu sesión de Ovumcy Cloud ha terminado. Vuelve a iniciar sesión para continuar.",
-    invalidPartnerInvite: "Esta invitación de pareja no es válida.",
+    invalidPartnerInvite:
+      "Esta invitación de pareja no es válida o ya se ha usado. Pide un nuevo enlace de invitación.",
     partnerInviteNotFound: "No se encontró esta invitación de pareja.",
     partnerInviteExpired: "Esta invitación de pareja ha caducado.",
     partnerAccessUnavailable:
@@ -885,7 +890,8 @@ const partnerCopyIt = {
     notConnected: "Accedi prima a Ovumcy Cloud.",
     sessionExpired:
       "La sessione di Ovumcy Cloud è terminata. Accedi di nuovo per continuare.",
-    invalidPartnerInvite: "Questo invito partner non è valido.",
+    invalidPartnerInvite:
+      "Questo invito partner non è valido o è già stato usato. Chiedi un nuovo link di invito.",
     partnerInviteNotFound: "Impossibile trovare questo invito partner.",
     partnerInviteExpired: "Questo invito partner è scaduto.",
     partnerAccessUnavailable:
@@ -1041,7 +1047,8 @@ const partnerCopyDa = {
     notConnected: "Log først ind på Ovumcy Cloud.",
     sessionExpired:
       "Din session hos Ovumcy Cloud er udløbet. Log ind igen for at fortsætte.",
-    invalidPartnerInvite: "Denne partnerinvitation er ikke gyldig.",
+    invalidPartnerInvite:
+      "Denne partnerinvitation er ikke gyldig eller er allerede brugt. Bed om et nyt invitationslink.",
     partnerInviteNotFound: "Denne partnerinvitation blev ikke fundet.",
     partnerInviteExpired: "Denne partnerinvitation er udløbet.",
     partnerAccessUnavailable:
@@ -1194,7 +1201,8 @@ const partnerCopyMs = {
     notConnected: "Log masuk ke Ovumcy Cloud dahulu.",
     sessionExpired:
       "Sesi Ovumcy Cloud anda telah tamat. Log masuk semula untuk meneruskan.",
-    invalidPartnerInvite: "Jemputan pasangan ini tidak sah.",
+    invalidPartnerInvite:
+      "Jemputan pasangan ini tidak sah atau telah digunakan. Minta pautan jemputan baharu.",
     partnerInviteNotFound: "Jemputan pasangan ini tidak dijumpai.",
     partnerInviteExpired: "Jemputan pasangan ini telah tamat tempoh.",
     partnerAccessUnavailable:
