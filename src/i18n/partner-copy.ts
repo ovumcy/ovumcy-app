@@ -253,7 +253,7 @@ const partnerCopyDe = {
     sessionExpired:
       "Ihre Sitzung bei Ovumcy Cloud ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.",
     invalidPartnerInvite:
-      "Diese Partnereinladung ist ungültig oder wurde bereits verwendet. Bitte um einen neuen Einladungslink.",
+      "Diese Partnereinladung ist ungültig oder wurde bereits verwendet. Bitten Sie um einen neuen Einladungslink.",
     partnerInviteNotFound: "Diese Partnereinladung wurde nicht gefunden.",
     partnerInviteExpired: "Diese Partnereinladung ist abgelaufen.",
     partnerAccessUnavailable:
