@@ -220,6 +220,15 @@ describe("verifyEntitlementToken — tamper / expiry / kid / alg rejection", () 
     });
   });
 
+  it("rejects a segment whose length leaves a remainder of one", () => {
+    expect(
+      verifyEntitlementToken("AAAAA.e30.AAAA", {
+        publicKeysByKid: TEST_KEYS,
+        now: TEST_NOW,
+      }),
+    ).toEqual({ valid: false, reason: "malformed_header" });
+  });
+
   it("rejects a truncated signature without throwing", () => {
     const truncated = GOLDEN_TOKEN.slice(0, GOLDEN_TOKEN.length - 8);
     let result: ReturnType<typeof verifyEntitlementToken>;
