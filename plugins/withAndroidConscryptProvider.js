@@ -13,8 +13,10 @@ const { withAppBuildGradle, withMainApplication } = require('expo/config-plugins
  * also offered TrustManagerFactory.PKIX would be picked first and bypass them.
  *
  * Debug builds also log the negotiated group of one handshake with the
- * managed host under the logcat tag OvumcyPqProbe; release builds carry no
- * probe. Conscrypt patches arrive only with an app release: the release
+ * managed host under the logcat tag OvumcyPqProbe (no request is sent; offline
+ * it logs a handshake failure); release builds carry no probe. Connections a
+ * ContentProvider opens before onCreate keep the platform provider. Conscrypt
+ * patches arrive only with an app release: the release
  * checklist in docs/sync-trust-model.md tracks the bump.
  */
 
