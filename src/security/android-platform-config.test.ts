@@ -322,6 +322,23 @@ describe("Android bundled Conscrypt provider", () => {
     expect(addConscryptDependency(once)).toBe(once);
   });
 
+  it("replaces an older conscrypt-android version a reused android tree still carries", () => {
+    const stale = PREBUILT_APP_BUILD_GRADLE.replace(
+      "dependencies {\n",
+      'dependencies {\n    implementation "org.conscrypt:conscrypt-android:2.5.2"\n',
+    );
+    const bumped = addConscryptDependency(stale);
+
+    expect(bumped).not.toContain("2.5.2");
+    expect(bumped.match(/conscrypt-android/g)).toHaveLength(1);
+    expect(bumped).toContain(`conscrypt-android:${CONSCRYPT_VERSION}`);
+    expect(() =>
+      addConscryptDependency(
+        `${PREBUILT_APP_BUILD_GRADLE}\n// org.conscrypt:conscrypt-android via a catalog\n`,
+      ),
+    ).toThrow("unrecognized conscrypt-android dependency");
+  });
+
   it("installs Conscrypt first, without its own trust manager, before anything else in onCreate", () => {
     const source = installConscryptProvider(PREBUILT_MAIN_APPLICATION, "kt");
 
@@ -334,12 +351,13 @@ describe("Android bundled Conscrypt provider", () => {
     const install = source.indexOf("Security.insertProviderAt(");
     expect(install).toBeGreaterThan(onCreate);
     expect(install).toBeLessThan(source.indexOf("super.onCreate()"));
+    expect(source).toContain("if (conscryptPosition != 1) {");
     expect(installConscryptProvider(source, "kt")).toBe(source);
   });
 
   it("runs the negotiated-group probe only in debug builds", () => {
     const source = installConscryptProvider(PREBUILT_MAIN_APPLICATION, "kt");
-    const probe = source.indexOf("OvumcyPqProbe");
+    const probe = source.indexOf("socket.startHandshake()");
     const debugGuard = source.indexOf("if (BuildConfig.DEBUG) {");
 
     expect(debugGuard).toBeGreaterThan(-1);
