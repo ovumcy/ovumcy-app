@@ -35,6 +35,9 @@ const ENV_VAR = "EXPO_PUBLIC_ENTITLEMENT_PUBKEYS";
 // Kid of the golden-vector test key embedded as the documented placeholder in
 // EMBEDDED_ENTITLEMENT_PUBLIC_KEYS (src/security/entitlement-token.ts).
 const PLACEHOLDER_KID = "f07b2e84850badd1";
+// Earlier public test kids whose private seeds were published in fixtures.
+const RETIRED_TEST_KIDS = ["7d2d5e92d1d68779"];
+const TEST_KIDS = [PLACEHOLDER_KID, ...RETIRED_TEST_KIDS];
 // Value eas.json carries until the owner pastes the production composite key
 // printed by ovumcy-managed `print-entitlement-kid`.
 const PENDING_VALUE = "PENDING:print-entitlement-kid";
@@ -93,10 +96,11 @@ function decidePubkeyMap(rawValue) {
   }
 
   const kids = Object.keys(parsed);
-  if (kids.includes(PLACEHOLDER_KID)) {
+  const testKid = kids.find((kid) => TEST_KIDS.includes(kid));
+  if (testKid !== undefined) {
     return {
       ok: false,
-      message: `${ENV_VAR} is set but its key map includes the placeholder kid ${PLACEHOLDER_KID}; production artifacts must ship only production keys.`,
+      message: `${ENV_VAR} is set but its key map includes the placeholder kid ${testKid}; production artifacts must ship only production keys.`,
     };
   }
 
@@ -136,7 +140,7 @@ function decidePubkeyMap(rawValue) {
 
   return {
     ok: true,
-    message: `OK: ${ENV_VAR} provides ${kids.length} production entitlement key(s); placeholder kid ${PLACEHOLDER_KID} absent.`,
+    message: `OK: ${ENV_VAR} provides ${kids.length} production entitlement key(s); test kids ${TEST_KIDS.join(", ")} absent.`,
   };
 }
 
@@ -190,6 +194,10 @@ function runSelfTest() {
     [fakeKid]: fakeKey,
     [PLACEHOLDER_KID]: fakeKey,
   });
+  const mapWithRetiredTestKid = JSON.stringify({
+    [fakeKid]: fakeKey,
+    [RETIRED_TEST_KIDS[0]]: fakeKey,
+  });
   const shapeError = "composite public key";
 
   const cases = [
@@ -198,6 +206,7 @@ function runSelfTest() {
     { name: "[--production] env blank -> FAIL", args: ["--production"], env: { [ENV_VAR]: "   " }, exit: 1, text: "set but blank" },
     { name: "[--production] valid production map -> OK", args: ["--production"], env: { [ENV_VAR]: validMap }, exit: 0, text: "OK:" },
     { name: "[--production] map includes placeholder kid -> FAIL", args: ["--production"], env: { [ENV_VAR]: mapWithPlaceholder }, exit: 1, text: "includes the placeholder kid" },
+    { name: "[--production] map includes a retired test kid -> FAIL", args: ["--production"], env: { [ENV_VAR]: mapWithRetiredTestKid }, exit: 1, text: "includes the placeholder kid" },
     { name: "[--production] malformed JSON -> FAIL", args: ["--production"], env: { [ENV_VAR]: "{not json" }, exit: 1, text: "not valid JSON" },
     { name: "[--production] JSON but wrong shape -> FAIL", args: ["--production"], env: { [ENV_VAR]: '{"kid":1}' }, exit: 1, text: "not a JSON object of" },
     { name: "[--production] empty JSON object -> FAIL (verifies no token)", args: ["--production"], env: { [ENV_VAR]: "{}" }, exit: 1, text: "empty key map" },

@@ -36,6 +36,16 @@ function resign(
   return `${header}.${payload}.${base64UrlEncode(signature)}`;
 }
 
+const BASE64URL_ALPHABET =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+// Sets the lowest unused bit of a canonical final character: a lenient
+// decoder reads the same bytes, a strict one refuses the segment.
+function withNextLastChar(segment: string): string {
+  const last = BASE64URL_ALPHABET.indexOf(segment.charAt(segment.length - 1));
+  return `${segment.slice(0, -1)}${BASE64URL_ALPHABET.charAt(last + 1)}`;
+}
+
 function signingInputOf(token: string): Uint8Array {
   const [header, payload] = token.split(".");
   return utf8(`${header}.${payload}`);
@@ -179,6 +189,35 @@ describe("verifyEntitlementToken — tamper / expiry / kid / alg rejection", () 
         }),
       ).toEqual({ valid: false, reason: "malformed_key" });
     }
+  });
+
+  it("rejects a key whose last base64url character has non-zero padding bits", () => {
+    const key = TEST_KEY.publicKeyBase64Url;
+    expect(key.length % 4).toBe(2);
+    expect(
+      verifyEntitlementToken(mintHybridEntitlementToken(TEST_KEY), {
+        publicKeysByKid: { [TEST_KEY.kid]: withNextLastChar(key) },
+        now: TEST_NOW,
+      }),
+    ).toEqual({ valid: false, reason: "malformed_key" });
+  });
+
+  it("rejects a three-character tail with non-zero padding bits", () => {
+    // 26 JSON bytes: the segment ends in a 3-character group.
+    const header = Buffer.from('{"alg":"MLDSA65-Ed25519" }').toString(
+      "base64url",
+    );
+    expect(header.length % 4).toBe(3);
+    const verify = (segment: string) =>
+      verifyEntitlementToken(`${segment}.e30.AAAA`, {
+        publicKeysByKid: TEST_KEYS,
+        now: TEST_NOW,
+      });
+    expect(verify(header)).toEqual({ valid: false, reason: "missing_kid" });
+    expect(verify(withNextLastChar(header))).toEqual({
+      valid: false,
+      reason: "malformed_header",
+    });
   });
 
   it("rejects a truncated signature without throwing", () => {
