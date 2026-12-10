@@ -1704,19 +1704,22 @@ async function completeManagedRecovery(
   accountKeyReplacementGuard: AccountKeyReplacementGuard | undefined,
 ): Promise<
   | RecoverSyncAccessSuccess
-  | {
+  | ({
       ok: false;
       errorCode: SyncRecoverErrorCode;
-    }
+    } & SyncRetryAfter)
 > {
   const syncSessionResult = await managedClient.createSyncSession(
     managedAuth.sessionToken,
   );
   if (!syncSessionResult.ok) {
-    return {
-      ok: false,
-      errorCode: mapManagedRecoverAPIError(syncSessionResult.errorCode),
-    };
+    return withRetryAfter(
+      {
+        ok: false,
+        errorCode: mapManagedRecoverAPIError(syncSessionResult.errorCode),
+      },
+      syncSessionResult,
+    );
   }
 
   const client = apiClientFactory(baseURL);
@@ -2284,11 +2287,12 @@ export async function runSyncUpload(
         );
   if (!putBlobResult.ok) {
     const blobErrorCode = putBlobResult.errorCode;
-    if (blobErrorCode !== "remote_backup_changed" && isRecoveryKeyStepUpCode(blobErrorCode)) {
+    if (
+      blobErrorCode === "remote_backup_changed" ||
+      blobErrorCode === "recovery_key_changed_elsewhere" ||
+      isRecoveryKeyStepUpCode(blobErrorCode)
+    ) {
       return { ok: false, errorCode: blobErrorCode };
-    }
-    if (blobErrorCode === "remote_backup_changed") {
-      return { ok: false, errorCode: "remote_backup_changed" };
     }
     return withRetryAfter(
       { ok: false, errorCode: mapRunAPIError(blobErrorCode) },
@@ -2861,10 +2865,10 @@ async function readPreparedSyncContext(
         managedAuthSessionToken: string | null;
       };
     }
-  | {
+  | ({
       ok: false;
       errorCode: SyncRunErrorCode;
-    }
+    } & SyncRetryAfter)
 > {
   const wipeEpoch = readSyncWipeEpoch();
   const normalizedEndpoint = normalizeSyncEndpoint(
@@ -2923,13 +2927,16 @@ async function readPreparedSyncContext(
       { managedClientFactory },
     );
     if (!syncSessionResult.ok) {
-      return {
-        ok: false,
-        errorCode: await mapManagedSessionRunFailure(
-          secretStore,
-          syncSessionResult.errorCode,
-        ),
-      };
+      return withRetryAfter(
+        {
+          ok: false,
+          errorCode: await mapManagedSessionRunFailure(
+            secretStore,
+            syncSessionResult.errorCode,
+          ),
+        },
+        syncSessionResult,
+      );
     }
 
     // Re-read: a renewal inside either call rotated the managed tokens, and a
@@ -3190,7 +3197,13 @@ async function rekeyComparingGeneration(
 ): Promise<
   | { ok: true; blob: SyncBlobRecord }
   | SyncAPIFailure
-  | { ok: false; errorCode: RecoveryKeyStepUpErrorCode | "remote_backup_changed" }
+  | {
+      ok: false;
+      errorCode:
+        | RecoveryKeyStepUpErrorCode
+        | "remote_backup_changed"
+        | "recovery_key_changed_elsewhere";
+    }
 > {
   const result = await client.rekey(
     sessionToken,
@@ -3202,6 +3215,9 @@ async function rekeyComparingGeneration(
   }
   if (result.errorCode === "stale_generation") {
     return { ok: false, errorCode: "remote_backup_changed" };
+  }
+  if (result.errorCode === "recovery_key_conflict") {
+    return { ok: false, errorCode: "recovery_key_changed_elsewhere" };
   }
   if (result.errorCode === "network_failed" || result.errorCode === "server_busy") {
     return reconcileAmbiguousPut(client, sessionToken, input, result);

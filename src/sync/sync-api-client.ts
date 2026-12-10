@@ -45,6 +45,9 @@ export type SyncAPIErrorCode =
   // Managed sync host: a different package for a managed account is refused;
   // only Ovumcy Cloud's PUT /account/recovery-key rotates it.
   | "managed_recovery_key_overwrite"
+  // PUT /sync/rekey (409): the stored package changed between the server's
+  // read and its write, so another device replaced it.
+  | "recovery_key_conflict"
   | "stale_generation"
   // A request field the server does not know; on a blob PUT this marks a
   // server that predates `expected_generation`.
@@ -1032,6 +1035,7 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
     case "invalid_blob":
     case "invalid_recovery_package":
     case "managed_recovery_key_overwrite":
+    case "recovery_key_conflict":
     case "stale_generation":
     case "invalid_json":
     case "blob_not_found":
@@ -1056,7 +1060,7 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
     // Requests this client never sends malformed (invalid_ciphertext,
     // unsupported_media_type, not_found), managed-bridge
     // and host checks it never reaches (host_not_allowed, managed_*,
-    // recovery_key_conflict, session_device_bound) and internal_error stay
+    // session_device_bound) and internal_error stay
     // generic on purpose.
     default:
       return status === 503 ? "server_busy" : "generic";

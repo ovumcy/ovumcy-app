@@ -1066,4 +1066,25 @@ describe("a sync run under a session of another account", () => {
     expect(createSyncSession).toHaveBeenCalled();
     expect(listDevices).toHaveBeenCalledWith("sync-session");
   });
+
+  it("keeps the server's wait when the sync-session mint before a restore is rate limited", async () => {
+    const { createSyncSession, managedClientFactory } = sessionOn("account-a");
+    createSyncSession.mockResolvedValue({
+      ok: false,
+      errorCode: "rate_limited",
+      retryAfterSeconds: 20,
+    });
+    const apiClientFactory = jest.fn();
+
+    const result = await runSyncRestore(
+      storageBoundTo("account-a"),
+      storedSecrets(),
+      connectedTo("account-a"),
+      apiClientFactory,
+      managedClientFactory,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 20 });
+    expect(apiClientFactory).not.toHaveBeenCalled();
+  });
 });

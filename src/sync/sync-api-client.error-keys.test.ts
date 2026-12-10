@@ -39,7 +39,7 @@ describe("mapServerErrorKey", () => {
     ["not_found", 404, "generic"],
     ["host_not_allowed", 403, "generic"],
     ["session_device_bound", 409, "generic"],
-    ["recovery_key_conflict", 409, "generic"],
+    ["recovery_key_conflict", 409, "recovery_key_conflict"],
     ["managed_bridge_disabled", 503, "generic"],
     ["internal_error", 500, "generic"],
     [undefined, 503, "server_busy"],
