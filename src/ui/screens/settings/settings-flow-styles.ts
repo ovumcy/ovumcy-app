@@ -56,6 +56,10 @@ export const createSettingsFlowStyles = (colors: AppThemeColors) =>
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.md,
     },
+    dateFieldButton: {
+      justifyContent: "center",
+      minHeight: 44,
+    },
     dateFieldValue: {
       color: colors.text,
       fontSize: 16,
