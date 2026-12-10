@@ -3111,7 +3111,7 @@ describe("sqlite-app-storage", () => {
     });
   });
 
-  it("rejects decryption of a day_log row whose encrypted_payload was copied from a different row", async () => {
+  it("skips a day_log row whose encrypted_payload was copied from a different row instead of misattributing it", async () => {
     // F1.a regression: AAD must bind each row's ciphertext to its lookup
     // key, so an attacker with write access to the SQLite file cannot
     // swap encrypted blobs between dates and have the app silently
@@ -3148,9 +3148,38 @@ describe("sqlite-app-storage", () => {
     // but the AAD-bound lookup key differs → AEAD tag must fail).
     rowB.encrypted_payload = rowA.encrypted_payload ?? null;
 
-    await expect(storage.readDayLogRecord("2026-04-02")).rejects.toThrow(
-      "invalid tag",
+    await expect(storage.readDayLogRecord("2026-04-02")).resolves.toEqual(
+      createEmptyDayLogRecord("2026-04-02"),
     );
+    const listed = await storage.listDayLogRecordsInRange("2026-04-01", "2026-04-02");
+    expect(listed.map((record) => [record.date, record.notes])).toEqual([
+      ["2026-04-01", "morning entry"],
+    ]);
+  });
+
+  it("skips a symptom row that stops authenticating after hydrate instead of failing the whole list", async () => {
+    const inspected = createInspectableFakeDatabase();
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn().mockResolvedValue(undefined),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      localDataKeyStore: createFakeLocalDataKeyStore("a".repeat(64)),
+      openDatabase: async () => inspected.database,
+    });
+
+    const before = await storage.listSymptomRecords();
+    const [first, second] = inspected.state.symptomRows;
+    if (!first || !second || before.length < 2) {
+      throw new Error("expected the seeded symptom catalog");
+    }
+    second.encrypted_payload = first.encrypted_payload ?? null;
+
+    const after = await storage.listSymptomRecords();
+    expect(after).toHaveLength(before.length - 1);
+    expect(after.map((record) => record.id)).not.toContain(second.id);
   });
 
   it("wipes and reseeds the local database when SecureStore returns a key that no longer authenticates the on-disk data", async () => {
@@ -3245,6 +3274,50 @@ describe("sqlite-app-storage", () => {
         usageGoal: "avoid_pregnancy",
       }),
     );
+  });
+
+  it("drops the local-data key and clears the legacy source even when the database cannot be opened", async () => {
+    const keyStore = createFakeLocalDataKeyStore("a".repeat(64));
+    const legacyStorageSource = {
+      clear: jest.fn().mockResolvedValue(undefined),
+      hasData: jest.fn().mockResolvedValue(false),
+      readBootstrapState: jest.fn(),
+      readProfileRecord: jest.fn(),
+    };
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource,
+      localDataKeyStore: keyStore,
+      openDatabase: async () => {
+        throw new Error("simulated open failure");
+      },
+    });
+
+    await expect(storage.clearAllLocalData()).rejects.toThrow("simulated open failure");
+
+    expect(keyStore.clearLocalDataKey).toHaveBeenCalledTimes(1);
+    expect(await keyStore.readLocalDataKey()).toBeNull();
+    expect(legacyStorageSource.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the local-data key when the legacy-source clear throws, then reports that failure", async () => {
+    const keyStore = createFakeLocalDataKeyStore();
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn().mockRejectedValue(new Error("simulated legacy clear failure")),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      localDataKeyStore: keyStore,
+      openDatabase: async () => createFakeDatabase(),
+    });
+    await storage.readBootstrapState();
+
+    await expect(storage.clearAllLocalData()).rejects.toThrow(
+      "simulated legacy clear failure",
+    );
+
+    expect(keyStore.clearLocalDataKey).toHaveBeenCalledTimes(1);
   });
 
   it("resets the cached database and key so a retry re-hydrates from scratch when clearAllLocalData fails partway through", async () => {
