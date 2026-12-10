@@ -228,6 +228,9 @@ export async function deleteOvumcyAccount(
     expectsServerSession?: boolean;
   } = {},
 ): Promise<DeleteOvumcyAccountResult> {
+  // Read before the secrets: the confirmed step-up is for the session the
+  // caller loaded, not one established while this runs.
+  const sessionEpoch = readManagedSessionEpoch();
   const secrets = await secretStore.readSyncSecrets();
   const activeSessionToken =
     preferences.mode === "managed"
@@ -244,7 +247,6 @@ export async function deleteOvumcyAccount(
   }
 
   if (preferences.mode === "managed" && secrets?.managedAuthSessionToken) {
-    const sessionEpoch = readManagedSessionEpoch();
     const session = await ensureFreshManagedSession(
       secretStore,
       options.now,
