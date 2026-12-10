@@ -73,8 +73,8 @@ function storageFor(preferences: SyncPreferencesRecord) {
 const FIRST_DAY = { ...createEmptyDayLogRecord("2026-03-10"), mood: 3 };
 const SECOND_DAY = { ...createEmptyDayLogRecord("2026-03-11"), mood: 5 };
 
-async function setupRestore() {
-  const preferences = selfHosted({ lastRemoteGeneration: 100 });
+async function setupRestore(callerFloor: number | null = 100) {
+  const preferences = selfHosted({ lastRemoteGeneration: callerFloor });
   const storage = storageFor(preferences);
   const prepared = preparedSecrets();
   const secretStore = createSyncSecretStoreMock(prepared);
@@ -122,6 +122,18 @@ async function setupRestore() {
 describe("a restore against the stored rollback floor", () => {
   it("asks before restoring under a floor an upload raised after the screen load", async () => {
     const { storage, restore } = await setupRestore();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValue(selfHosted({ lastRemoteGeneration: 900 }));
+
+    const result = await restore();
+
+    expect(result).toEqual({ ok: false, errorCode: "restore_older_backup_declined" });
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+  });
+
+  it("asks under a stored floor when the caller's copy has none", async () => {
+    const { storage, restore } = await setupRestore(null);
     jest
       .mocked(storage.readSyncPreferencesRecord)
       .mockResolvedValue(selfHosted({ lastRemoteGeneration: 900 }));
