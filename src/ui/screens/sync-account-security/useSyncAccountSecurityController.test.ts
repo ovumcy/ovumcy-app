@@ -14,6 +14,7 @@ import {
 import * as syncTOTPService from "../../../sync/sync-totp-service";
 import * as syncAccountSessionService from "../../../sync/sync-account-session-service";
 import * as syncAccountRecoveryService from "../../../sync/sync-account-recovery-service";
+import * as syncClientService from "../../../sync/sync-client-service";
 import { useSyncAccountSecurityController } from "./useSyncAccountSecurityController";
 
 function connectedSecrets() {
@@ -207,6 +208,35 @@ describe("useSyncAccountSecurityController", () => {
         expect(readManagedPartnerInviteToken()).toBe("");
       },
     );
+
+    it("keeps a newer session and its buffered invite when one was established during the disable", async () => {
+      const preferences = managedPreferences();
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+      });
+      const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+      jest
+        .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+        .mockResolvedValue({ twoFactorEnabled: true, accountLogin: null });
+      jest.spyOn(syncTOTPService, "disableTOTP").mockResolvedValue({ ok: true });
+      jest
+        .spyOn(syncClientService, "clearLocalSyncSessionSince")
+        .mockResolvedValue({ preferences, cleared: false });
+      stashManagedPartnerInviteToken("invite-newer");
+
+      const { result } = await renderHook(() =>
+        useSyncAccountSecurityController({ storage, syncSecretStore }),
+      );
+      await act(async () => {});
+
+      await act(async () => {
+        await result.current.handleDisableTOTP();
+      });
+
+      expect(readManagedPartnerInviteToken()).toBe("invite-newer");
+      expect(result.current.totpStatus).toBe("success");
+      stashManagedPartnerInviteToken("");
+    });
 
     it("still completes the disable when clearing the local session fails", async () => {
       const storage = createLocalAppStorageMock({
