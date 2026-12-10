@@ -250,7 +250,7 @@ known-compatible" is explicit instead of implicit.
 - **Minimum sync-community version:** this app build requires `ovumcy-sync-community` v0.4.0 or later.
   Every step-up body the app sends is accepted only from v0.4.0 on, so an older self-hosted server
   rejects those requests. The `sync-live` workflow therefore runs the live suite twice: against the
-  manifest pin and against the `v0.4.0` tag, the supported minimum.
+  manifest pin and against the `v0.4.0` release commit, the supported minimum.
 
 ## Release smoke — account contour (P2.14)
 
