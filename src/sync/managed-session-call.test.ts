@@ -7,8 +7,10 @@ import { callWithManagedSession } from "./managed-session-call";
 import {
   endManagedSessionRefresh,
   resetManagedSessionRefreshStateForTests,
+  writeNewManagedSession,
 } from "./managed-session-refresh-service";
 import type { SyncSecretsRecord } from "./sync-contract";
+import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
 const NOW = new Date("2026-07-21T12:00:00.000Z");
 
@@ -327,5 +329,34 @@ describe("callWithManagedSession", () => {
     await callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory });
 
     expect(call.mock.calls).toEqual([["access-2"]]);
+  });
+
+  it("never sends the call with a session established while its refresh ran", async () => {
+    const secretStore = await storeWith({
+      managedAuthSessionExpiresAt: "2026-07-21T12:01:00.000Z",
+    });
+    const refreshSession = jest.fn(async () => {
+      const current = await secretStore.readSyncSecrets();
+      await writeNewManagedSession(
+        secretStore,
+        {
+          ...current!,
+          managedAuthSessionToken: "access-other",
+          managedAuthSessionExpiresAt: "2026-07-22T12:00:00.000Z",
+          managedRefreshToken: "refresh-other",
+        },
+        readSyncWipeEpoch(),
+      );
+      return UNAUTHORIZED;
+    });
+    const managedClientFactory = () =>
+      ({ refreshSession }) as unknown as ManagedCloudAPIClient;
+    const call = jest.fn(async (): Promise<CallResult> => ({ ok: true, value: "v" }));
+
+    await expect(
+      callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory }),
+    ).resolves.toEqual(UNAUTHORIZED);
+    expect(call).not.toHaveBeenCalled();
+    expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe("access-other");
   });
 });

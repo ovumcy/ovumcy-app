@@ -11,7 +11,10 @@ import {
   type ManagedCloudAPIClient,
   type ManagedCloudAPIErrorCode,
 } from "./managed-cloud-api-client";
-import { ensureFreshManagedSession } from "./managed-session-refresh-service";
+import {
+  ensureFreshManagedSession,
+  readManagedSessionEpoch,
+} from "./managed-session-refresh-service";
 import type { SyncRecoveryKeyStepUp } from "./sync-api-client";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
@@ -115,12 +118,18 @@ export async function rotateManagedRecoveryPhrase(
   | { ok: false; errorCode: ManagedRecoveryRotationErrorCode }
 > {
   const wipeEpoch = readSyncWipeEpoch();
+  const sessionEpoch = readManagedSessionEpoch();
   const session = await ensureFreshManagedSession(secretStore, now, managedClientFactory);
   if (!session.ok) {
     return {
       ok: false,
       errorCode: session.errorCode === "session_expired" ? "unauthorized" : "not_connected",
     };
+  }
+  // The token may belong to a session established since: this package and
+  // step-up are the earlier session's.
+  if (readManagedSessionEpoch() !== sessionEpoch) {
+    return { ok: false, errorCode: "not_connected" };
   }
 
   const secrets = await secretStore.readSyncSecrets();

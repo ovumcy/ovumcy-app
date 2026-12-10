@@ -19,7 +19,11 @@ import type {
   ManagedCloudActiveSubscription,
   ManagedCloudAPIClient,
 } from "./managed-cloud-api-client";
-import { resetManagedSessionRefreshStateForTests } from "./managed-session-refresh-service";
+import {
+  resetManagedSessionRefreshStateForTests,
+  writeNewManagedSession,
+} from "./managed-session-refresh-service";
+import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 import type { SyncAPIClient } from "./sync-api-client";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
 
@@ -965,6 +969,42 @@ describe("deleteOvumcyAccount managed session renewal", () => {
     expect(deleteAccount).not.toHaveBeenCalled();
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
     expect(scheduler.sync).not.toHaveBeenCalled();
+  });
+
+  it("sends no DELETE with a session established while its refresh ran", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createExpiringSecretStore();
+    const refreshSession = jest.fn(async () => {
+      const current = await secretStore.readSyncSecrets();
+      await writeNewManagedSession(
+        secretStore,
+        {
+          ...current!,
+          managedAuthSessionToken: "other-session",
+          managedAuthSessionExpiresAt: "2026-07-22T12:00:00.000Z",
+        },
+        readSyncWipeEpoch(),
+      );
+      return { ok: false as const, errorCode: "unauthorized" as const };
+    });
+    const deleteAccount = jest.fn();
+
+    const result = await deleteOvumcyAccount(
+      storage,
+      secretStore,
+      createWipeScopeSecretStoresMock(),
+      managedPreferences,
+      { currentPassword: "very secure password 12345" },
+      jest.fn(),
+      jest.fn().mockReturnValue(createManagedClientMock({ deleteAccount, refreshSession })),
+      { sync: jest.fn().mockResolvedValue("scheduled") },
+      { now: NOW, expectsServerSession: true },
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "generic" });
+    expect(deleteAccount).not.toHaveBeenCalled();
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe("other-session");
   });
 
   it("a retry after the dead refresh chain cleared the session still wipes nothing", async () => {
