@@ -365,7 +365,7 @@ describe("export-service", () => {
     expect(result.artifact.content).toContain("LH test");
     expect(result.artifact.content).toContain("2026-03-18");
     expect(result.artifact.content).toContain("Jaw pain");
-    expect(result.artifact.content).toContain("peak");
+    expect(result.artifact.content).toContain("Peak");
     expect(result.artifact.content).toContain("Yes");
   });
 
@@ -412,15 +412,48 @@ describe("export-service", () => {
     const lines: string[] = result.artifact.content.trim().split("\n");
     expect(lines[0]).toContain("Weight (kg),BP systolic (mmHg),BP diastolic (mmHg),Kick count");
 
-    // Fixture rows have no commas/quotes in any field, so a plain split is
-    // safe here; check only the 4 metric columns before the mucus pair, the
-    // cycle pair, BBT excluded and the three BBT detail columns.
+    // Fixture rows have no commas/quotes, so a plain split is safe; the four
+    // app-only metric columns are the last ones.
     const loggedFields = (lines.find((line: string) => line.startsWith("2026-03-05,")) ?? "").split(",");
     const unloggedFields = (lines.find((line: string) => line.startsWith("2026-03-06,")) ?? "").split(",");
 
     // Two kick sessions on 2026-03-05 (5 + 3) sum to 8.
-    expect(loggedFields.slice(-12, -8)).toEqual(["62.5", "118", "76", "8"]);
-    expect(unloggedFields.slice(-12, -8)).toEqual(["", "", "", ""]);
+    expect(loggedFields.slice(-4)).toEqual(["62.5", "118", "76", "8"]);
+    expect(unloggedFields.slice(-4)).toEqual(["", "", "", ""]);
+  });
+
+  it("writes BBT in Celsius with two decimals whatever unit the app displays, as web does", async () => {
+    const storage = createStorageMock({
+      readProfileRecord: jest.fn().mockResolvedValue({
+        ...(await createStorageMock().readProfileRecord()),
+        temperatureUnit: "f",
+      }),
+      listDayLogRecordsInRange: jest
+        .fn()
+        .mockResolvedValue([{ ...createEmptyDayLogRecord("2026-03-05"), bbt: 36.5 }]),
+      readDayLogSummary: jest.fn().mockResolvedValue({
+        totalEntries: 1,
+        hasData: true,
+        dateFrom: "2026-03-05",
+        dateTo: "2026-03-05",
+      }),
+    });
+    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
+    const result = await buildLocalExportArtifact(
+      storage,
+      loaded.state,
+      "csv",
+      new Date("2026-03-18T10:00:00.000Z"),
+    );
+    if (!result.ok || typeof result.artifact.content !== "string") {
+      throw new Error("expected a CSV artifact");
+    }
+
+    const [header, ...rows] = result.artifact.content.trim().split("\n");
+    const column = header!.split(",").indexOf("BBT (C)");
+    expect(column).toBe(5);
+    const row = rows.find((line) => line.startsWith("2026-03-05,"))!;
+    expect(row.split(",")[column]).toBe("36.50");
   });
 
   it("builds a PDF artifact through the shared PDF content builder", async () => {
@@ -700,85 +733,96 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
     toDate: "2026-03-02",
   } as const;
 
-  it("keeps the ovumcy-web parity columns contiguous, then the app-only metric columns", () => {
-    // The web trio must stay in web's order and position (immediately after
-    // the shared columns); the pregnancy-mode metrics are app-only and always
-    // append AFTER them, so a positional CSV consumer of the shared prefix
-    // never shifts. Web's mucus pair (WEB-586) and cycle pair (WEB-587 part 2)
-    // follow, in web's order, then web's BBT excluded (WEB-578 unit 7) and
-    // BBT details (unit 9) last.
-    expect(EXPORT_CSV_HEADERS.slice(-15)).toEqual([
-      "Pregnancy test",
-      "Cycle start",
-      "Uncertain",
+  // ovumcy-web exportCSVHeaders (internal/services/export_service.go), verbatim.
+  const WEB_CSV_HEADERS = [
+    "Date", "Period", "Flow", "Mood rating", "Sex activity", "BBT (C)", "Cervical mucus",
+    "Cramps", "Headache", "Acne", "Mood", "Bloating", "Fatigue", "Breast tenderness",
+    "Back pain", "Nausea", "Spotting", "Irritability", "Insomnia", "Food cravings",
+    "Diarrhea", "Constipation", "Swelling", "Cycle factors", "Other", "Notes",
+    "Pregnancy test", "Cycle start", "Uncertain", "LH test", "BBT excluded", "BBT time",
+    "BBT site", "New thermometer", "Mucus sensation", "Mucus appearance", "Cycle number",
+    "Cycle day",
+  ];
+
+  function csvCells(rows: ReturnType<typeof buildExportCSVRows>): Record<string, string>[] {
+    const [headerLine, ...dataLines] = serializeExportCSV(EXPORT_CSV_HEADERS, rows, range)
+      .trim()
+      .split("\n");
+    const headers = headerLine!.split(",");
+    return dataLines.map((line) => {
+      const cells = line.split(",");
+      expect(cells).toHaveLength(headers.length);
+      return Object.fromEntries(headers.map((header, index) => [header, cells[index]!]));
+    });
+  }
+
+  it("writes web's columns in web's order, then the app-only pregnancy metrics", () => {
+    expect(EXPORT_CSV_HEADERS.slice(0, WEB_CSV_HEADERS.length)).toEqual(WEB_CSV_HEADERS);
+    expect(EXPORT_CSV_HEADERS.slice(WEB_CSV_HEADERS.length)).toEqual([
       "Weight (kg)",
       "BP systolic (mmHg)",
       "BP diastolic (mmHg)",
       "Kick count",
-      "Mucus sensation",
-      "Mucus appearance",
-      "Cycle number",
-      "Cycle day",
-      "BBT excluded",
-      "BBT time",
-      "BBT site",
-      "New thermometer",
     ]);
   });
 
-  it("writes a recorded pregnancy test, cycle start, and uncertainty flag", () => {
+  it("writes web's labels: Yes/No, None for an empty choice, sentence-case values", () => {
     const rows = buildExportCSVRows(
       [
         {
           ...createEmptyDayLogRecord("2026-03-01"),
           isPeriod: true,
+          flow: "medium",
+          sexActivity: "protected",
+          cervicalMucus: "eggwhite",
           cycleStart: true,
           isUncertain: true,
           pregnancyTest: "positive",
+          lhTest: "peak",
+          cycleFactorKeys: ["sleep_disruption", "stress"] as DayCycleFactorKey[],
         },
+        createEmptyDayLogRecord("2026-03-02"),
       ],
       [],
       "c",
     );
+    const [full, empty] = csvCells(rows);
 
-    expect(rows[0]).toEqual(
+    expect(full).toEqual(
       expect.objectContaining({
-        pregnancyTest: "positive",
-        cycleStart: true,
-        isUncertain: true,
+        Period: "Yes",
+        Flow: "Medium",
+        "Sex activity": "Protected",
+        "Cervical mucus": "Egg white",
+        "Pregnancy test": "Positive",
+        "Cycle start": "Yes",
+        Uncertain: "Yes",
+        "LH test": "Peak",
+        "Cycle factors": '"Sleep disruption; Stress"',
       }),
     );
-
-    const csv = serializeExportCSV([...EXPORT_CSV_HEADERS], rows, range);
-    const [, dataLine] = csv.trim().split("\n");
-
-    expect(dataLine?.split(",").slice(-15)).toEqual([
-      "positive",
-      "Yes",
-      "Yes",
-      // The app-only metric columns stay empty when nothing was recorded.
-      "",
-      "",
-      "",
-      "",
-      // No mucus recorded.
-      "",
-      "",
-      // buildExportCSVRows places no row in a cycle; the artifact does.
-      "",
-      "",
-      // No reading, so nothing is excluded and no detail is written.
-      "",
-      "",
-      "",
-      "",
-    ]);
+    expect(empty).toEqual(
+      expect.objectContaining({
+        Period: "No",
+        Flow: "None",
+        "Sex activity": "None",
+        "BBT (C)": "",
+        "Cervical mucus": "None",
+        Cramps: "No",
+        "Pregnancy test": "None",
+        "LH test": "",
+        "BBT excluded": "No",
+        "New thermometer": "No",
+        "Mucus sensation": "None",
+        "Mucus appearance": "None",
+        "Weight (kg)": "",
+        "Kick count": "",
+      }),
+    );
   });
 
-  // Web TestBBTExclusionNeedsAReadingOnEveryWritePath, export side: the
-  // column is the last one, Yes only beside a reading, and the JSON entry
-  // carries the stored key only when it is set.
-  it("writes BBT excluded before the detail columns, Yes only beside a reading and empty otherwise", () => {
+  // Web TestBBTExclusionNeedsAReadingOnEveryWritePath, export side.
+  it("writes BBT excluded Yes only beside a reading", () => {
     const rows = buildExportCSVRows(
       [
         { ...createEmptyDayLogRecord("2026-03-01"), bbt: 36.5, bbtExcluded: true },
@@ -788,21 +832,11 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
       [],
       "c",
     );
-    const csv = serializeExportCSV([...EXPORT_CSV_HEADERS], rows, range);
-    const [headerLine, ...dataLines] = csv.trim().split("\n");
-
-    expect(headerLine?.split(",").at(-4)).toBe("BBT excluded");
-    expect(dataLines.map((line) => line.split(",").at(-4))).toEqual([
-      "Yes",
-      "",
-      "",
-    ]);
+    expect(csvCells(rows).map((cells) => cells["BBT excluded"])).toEqual(["Yes", "No", "No"]);
   });
 
-  // Web TestExportCarriesTheDetailsBesideTheReadingOnly: the three columns
-  // follow BBT excluded; time and site carry the stored spelling, the marker
-  // is Yes, and a day without a reading writes none of them.
-  it("writes BBT time, site and new thermometer last, beside a reading only", () => {
+  // Web TestExportCarriesTheDetailsBesideTheReadingOnly.
+  it("writes BBT time, site and new thermometer beside a reading only", () => {
     const details = { bbtTime: "06:45", bbtSite: "oral" as const, newThermometer: true };
     const rows = buildExportCSVRows(
       [
@@ -813,29 +847,13 @@ describe("CSV completeness: pregnancy test, cycle start, uncertain", () => {
       [],
       "c",
     );
-    const csv = serializeExportCSV([...EXPORT_CSV_HEADERS], rows, range);
-    const [headerLine, ...dataLines] = csv.trim().split("\n");
-
-    expect(headerLine?.split(",").slice(-3)).toEqual(["BBT time", "BBT site", "New thermometer"]);
-    expect(dataLines.map((line) => line.split(",").slice(-3))).toEqual([
+    expect(
+      csvCells(rows).map((cells) => [cells["BBT time"], cells["BBT site"], cells["New thermometer"]]),
+    ).toEqual([
       ["06:45", "oral", "Yes"],
-      ["", "axillary", ""],
-      ["", "", ""],
+      ["", "axillary", "No"],
+      ["", "", "No"],
     ]);
-  });
-
-  it("leaves the three columns empty for a day with nothing recorded", () => {
-    const rows = buildExportCSVRows(
-      [createEmptyDayLogRecord("2026-03-02")],
-      [],
-      "c",
-    );
-    const csv = serializeExportCSV([...EXPORT_CSV_HEADERS], rows, range);
-    const [headerLine, dataLine] = csv.trim().split("\n");
-
-    expect(headerLine?.split(",")).toHaveLength(EXPORT_CSV_HEADERS.length);
-    expect(dataLine?.split(",")).toHaveLength(EXPORT_CSV_HEADERS.length);
-    expect(dataLine?.split(",").slice(-7)).toEqual(["", "", "", "", "", "", ""]);
   });
 
   it("writes built-in Swelling to its own column after Constipation, as web does", () => {
@@ -969,7 +987,7 @@ describe("CSV formula injection neutralization (sanitizeCSVTextCell)", () => {
     );
 
     expect(csv).toContain("Feeling good today");
-    expect(csv).toContain("travel");
+    expect(csv).toContain("Travel");
     expect(csv).not.toContain("'Feeling");
     expect(csv).not.toContain("'travel");
   });
@@ -1020,7 +1038,14 @@ describe("CSV formula injection neutralization (sanitizeCSVTextCell)", () => {
     expect(notesCSV('a\r=HYPERLINK("http://x")')).toContain(
       '"a\r=HYPERLINK(""http://x"")"',
     );
-    expect(notesCSV(";=1+1")).toContain(',";=1+1",');
+    expect(notesCSV(";=1+1")).toContain(",\";'=1+1\",");
+    // Web parity: past invisible/space characters, full-width operators, and
+    // after every ';' (a de/fr spreadsheet splits there).
+    expect(notesCSV("​ =1")).toContain(",'​ =1,");
+    expect(notesCSV("＝1")).toContain(",'＝1,");
+    expect(notesCSV("ok; @x")).toContain(",\"ok;' @x\",");
+    expect(notesCSV(" ok")).toContain(", ok,");
+    expect(notesCSV("a;  ")).toContain(",\"a;  \",");
     expect(notesCSV(" =cmd")).toContain(",' =cmd,");
     expect(notesCSV(" \t=cmd")).toContain(",' \t=cmd,");
     expect(notesCSV("\r=cmd")).toContain(",\"'\r=cmd\",");

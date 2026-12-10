@@ -88,15 +88,17 @@ export type BuildExportArtifactResult =
       state: LoadedExportState;
     };
 
+// ovumcy-web exportCSVHeaders, in its order and with its names: a consumer of
+// either file reads the shared columns at the same positions. BBT is always
+// Celsius, as on web, whatever unit the app displays.
 export const EXPORT_CSV_HEADERS = [
   "Date",
   "Period",
   "Flow",
   "Mood rating",
   "Sex activity",
-  "BBT",
+  "BBT (C)",
   "Cervical mucus",
-  "LH test",
   "Cramps",
   "Headache",
   "Acne",
@@ -116,36 +118,24 @@ export const EXPORT_CSV_HEADERS = [
   "Cycle factors",
   "Other",
   "Notes",
-  // These three columns use the ovumcy-web Free-tier header names, in that
-  // relative order. The columns above are not an exact mirror of web's: the app
-  // adds `LH test`, so a consumer matches columns by header name rather than by
-  // position.
   "Pregnancy test",
   "Cycle start",
   "Uncertain",
-  // Pregnancy-mode metrics, appended AFTER the shared web-contract columns so
-  // existing positional CSV consumers of everything above are unaffected. See
-  // ExportCSVRow in models/export.ts for why contraction sessions have no CSV
-  // column.
+  "LH test",
+  "BBT excluded",
+  "BBT time",
+  "BBT site",
+  "New thermometer",
+  "Mucus sensation",
+  "Mucus appearance",
+  "Cycle number",
+  "Cycle day",
+  // App-only pregnancy metrics, after every shared column. See ExportCSVRow
+  // in models/export.ts for why contraction sessions have no CSV column.
   "Weight (kg)",
   "BP systolic (mmHg)",
   "BP diastolic (mmHg)",
   "Kick count",
-  // ovumcy-web WEB-586 header names, after the columns above as on web.
-  "Mucus sensation",
-  "Mucus appearance",
-  // ovumcy-web WEB-587 part 2 header names, appended last as on web.
-  "Cycle number",
-  "Cycle day",
-  // ovumcy-web WEB-578 unit 7 header name: the owner left the day's reading
-  // out of the temperature-shift check. Appended last so every positional
-  // consumer of the columns above is unaffected.
-  "BBT excluded",
-  // ovumcy-web WEB-578 unit 9 header names, appended after BBT excluded as
-  // on web: how the reading was taken.
-  "BBT time",
-  "BBT site",
-  "New thermometer",
 ] as const;
 
 // ovumcy-web ExportCycleCSVHeaders, in its order.
@@ -510,20 +500,14 @@ function buildCSVArtifact(
   now: Date,
 ): ExportArtifact {
   const rows = withStoredCycleStartRow(
-    buildExportCSVRows(dayLogs, symptomRecords, profile.temperatureUnit, kickSessions),
+    buildExportCSVRows(dayLogs, symptomRecords, "c", kickSessions),
     storedCycleStart(profile, values),
   ).map((row) => withExportCyclePosition(row, cycleStarts));
-  const headerLabels: string[] = [...EXPORT_CSV_HEADERS];
-  if (profile.temperatureUnit === "f") {
-    headerLabels[5] = "BBT (F)";
-  } else if (profile.temperatureUnit === "c") {
-    headerLabels[5] = "BBT (C)";
-  }
 
   return {
     filename: buildExportFilename("csv", now),
     mimeType: "text/csv",
-    content: serializeExportCSV(headerLabels, rows, values),
+    content: serializeExportCSV(EXPORT_CSV_HEADERS, rows, values),
   };
 }
 
@@ -668,12 +652,11 @@ export function serializeExportCSV(
       [
         row.date,
         booleanToCSV(row.period),
-        row.flow,
+        csvLabel(row.flow, "None"),
         row.moodRating > 0 ? String(row.moodRating) : "",
-        row.sexActivity,
-        row.bbt > 0 ? String(row.bbt) : "",
-        row.cervicalMucus,
-        row.lhTest,
+        csvLabel(row.sexActivity, "None"),
+        row.bbt > 0 ? row.bbt.toFixed(2) : "",
+        csvLabel(row.cervicalMucus, "None"),
         booleanToCSV(row.symptoms.cramps),
         booleanToCSV(row.symptoms.headache),
         booleanToCSV(row.symptoms.acne),
@@ -690,27 +673,27 @@ export function serializeExportCSV(
         booleanToCSV(row.symptoms.diarrhea),
         booleanToCSV(row.symptoms.constipation),
         booleanToCSV(row.symptoms.swelling),
-        row.cycleFactors.map(sanitizeCSVTextCell).join("; "),
-        row.otherSymptoms.map(sanitizeCSVTextCell).join("; "),
+        sanitizeCSVTextCell(row.cycleFactors.map((key) => csvLabel(key, "")).join("; ")),
+        sanitizeCSVTextCell(row.otherSymptoms.join("; ")),
         sanitizeCSVTextCell(row.notes),
-        row.pregnancyTest,
+        csvLabel(row.pregnancyTest, "None"),
         booleanToCSV(row.cycleStart),
         booleanToCSV(row.isUncertain),
-        // Bounded non-negative numbers (same reasoning as moodRating/bbt
-        // above): they can never start with =+-@, so no sanitizeCSVTextCell
-        // pass is needed here, only the same escapeCSVField() every field gets.
-        row.weightKg > 0 ? String(row.weightKg) : "",
-        row.bpSystolic > 0 ? String(row.bpSystolic) : "",
-        row.bpDiastolic > 0 ? String(row.bpDiastolic) : "",
-        row.kickCount > 0 ? String(row.kickCount) : "",
-        row.mucusSensation,
-        row.mucusAppearance,
-        row.cycleNumber ? String(row.cycleNumber) : "",
-        row.cycleDay ? String(row.cycleDay) : "",
+        csvLabel(row.lhTest, ""),
         booleanToCSV(row.bbtExcluded),
         row.bbtTime,
         row.bbtSite,
         booleanToCSV(row.newThermometer),
+        csvLabel(row.mucusSensation, "None"),
+        csvLabel(row.mucusAppearance, "None"),
+        row.cycleNumber ? String(row.cycleNumber) : "",
+        row.cycleDay ? String(row.cycleDay) : "",
+        // Bounded non-negative numbers: they can never start with =+-@, so no
+        // sanitizeCSVTextCell pass, only the escapeCSVField every field gets.
+        row.weightKg > 0 ? String(row.weightKg) : "",
+        row.bpSystolic > 0 ? String(row.bpSystolic) : "",
+        row.bpDiastolic > 0 ? String(row.bpDiastolic) : "",
+        row.kickCount > 0 ? String(row.kickCount) : "",
       ]
         .map(escapeCSVField)
         .join(","),
@@ -988,7 +971,19 @@ function buildExportKickCountByDate(
 }
 
 function booleanToCSV(value: boolean): string {
-  return value ? "Yes" : "";
+  return value ? "Yes" : "No";
+}
+
+// ovumcy-web's CSV labels: a stored key in sentence case ("egg white",
+// "sleep disruption" -> "Egg white", "Sleep disruption"), `empty` for none.
+const CSV_LABEL_OVERRIDES: Readonly<Record<string, string>> = { eggwhite: "Egg white" };
+
+function csvLabel(value: string, empty: string): string {
+  if (!value || value === "none") {
+    return empty;
+  }
+  const words = CSV_LABEL_OVERRIDES[value] ?? value.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 // Through the day normaliser, so a detail beside no reading writes nothing.
@@ -1003,28 +998,33 @@ function exportBBTDetails(
   };
 }
 
+// ovumcy-web sanitizeCSVTextCell: a formula is neutralised at the start of
+// the cell and after every ';', since a spreadsheet importing with ';' as its
+// separator (the de/fr default) splits the cell there.
 function sanitizeCSVTextCell(value: string): string {
   if (value === "") {
     return "";
   }
+  return value
+    .split(";")
+    .map((piece) => (hasDangerousCSVPrefix(piece) ? "'" + piece : piece))
+    .join(";");
+}
 
-  const trimmed = value.replace(/^ +/, "");
-  if (trimmed.length > 0) {
-    const first = trimmed[0];
-    if (
-      first === "=" ||
-      first === "+" ||
-      first === "-" ||
-      first === "@" ||
-      first === "\t" ||
-      first === "\r" ||
-      first === "\n"
-    ) {
-      return "'" + value;
+// Reads past leading whitespace, control and invisible format characters a
+// spreadsheet skips, then checks the first visible one, full-width operators
+// included.
+function hasDangerousCSVPrefix(value: string): boolean {
+  for (const char of value) {
+    if ("=+-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20".includes(char)) {
+      return true;
     }
+    if (/^[\s\p{Cc}\p{Cf}]$/u.test(char)) {
+      continue;
+    }
+    return false;
   }
-
-  return value;
+  return false;
 }
 
 function escapeCSVField(raw: string): string {

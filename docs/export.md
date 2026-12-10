@@ -107,31 +107,33 @@ Web differs: it emits `symptoms` as a fixed object of booleans and custom names 
 
 ## CSV export
 
-One header row, then one row per logged day inside the range, ascending by date. Fields containing a comma, a double quote or a newline are quoted per RFC 4180. Columns, in order:
+One header row, then one row per logged day inside the range, ascending by date. The shared columns are web's (`exportCSVHeaders`), in web's order, under web's names and with web's cell values, so either file reads the same column at the same position; the app-only pregnancy metrics follow them. Columns, in order:
 
 ```
-Date, Period, Flow, Mood rating, Sex activity, BBT (C) | BBT (F), Cervical mucus,
-LH test, Cramps, Headache, Acne, Mood, Bloating, Fatigue, Breast tenderness,
+Date, Period, Flow, Mood rating, Sex activity, BBT (C), Cervical mucus,
+Cramps, Headache, Acne, Mood, Bloating, Fatigue, Breast tenderness,
 Back pain, Nausea, Spotting, Irritability, Insomnia, Food cravings, Diarrhea,
-Constipation, Swelling, Cycle factors, Other, Notes, Pregnancy test, Cycle start, Uncertain,
-Weight (kg), BP systolic (mmHg), BP diastolic (mmHg), Kick count, Mucus sensation,
-Mucus appearance, Cycle number, Cycle day, BBT excluded, BBT time, BBT site,
-New thermometer
+Constipation, Swelling, Cycle factors, Other, Notes, Pregnancy test, Cycle start,
+Uncertain, LH test, BBT excluded, BBT time, BBT site, New thermometer,
+Mucus sensation, Mucus appearance, Cycle number, Cycle day,
+Weight (kg), BP systolic (mmHg), BP diastolic (mmHg), Kick count
 ```
 
 Cell semantics:
 
 - `Date` is `YYYY-MM-DD`.
-- Boolean cells (`Period`, the 16 symptom columns, `Cycle start`, `Uncertain`, `BBT excluded`, `New thermometer`) are `Yes` when set and empty otherwise. Web differs: it writes `Yes`/`No`.
-- `BBT time` is `HH:MM` and `BBT site` the same lowercase value as the JSON `bbtSite`; both are empty when nothing was recorded. On a day without a reading the three detail columns are empty. Same order as web's.
-- `Flow`, `Sex activity`, `Cervical mucus`, `LH test`, `Pregnancy test`, `Mucus sensation` and `Mucus appearance` carry the lowercase stored value, and are empty for `none`. Web differs: it writes capitalized labels. `Cervical mucus` is derived from the pair, as in the JSON.
+- Boolean cells (`Period`, the 16 symptom columns, `Cycle start`, `Uncertain`, `BBT excluded`, `New thermometer`) are `Yes` or `No`.
+- `Flow`, `Sex activity`, `Cervical mucus`, `Pregnancy test`, `Mucus sensation` and `Mucus appearance` carry a sentence-case label (`Medium`, `Egg white`) and `None` when nothing was recorded. `LH test` carries its label (`Negative`, `High`, `Peak`) and is empty for none, as on web. `Cervical mucus` is derived from the pair, as in the JSON.
+- `BBT (C)` is the stored Celsius reading with two decimals, empty when not measured, whatever unit the app displays.
+- `BBT time` is `HH:MM` and `BBT site` the same lowercase value as the JSON `bbtSite`; both are empty when nothing was recorded. On a day without a reading the three detail columns are empty and `New thermometer` is `No`.
 - `Mood rating`, the weight and blood-pressure columns and `Kick count` are empty when unset. `Kick count` is the total of that day's kick-count sessions.
 - `Cycle number` and `Cycle day` place the day in a cycle, by the rule given for the JSON `cycleNumber`/`cycleDay` fields; both are empty before the first cycle start inside the range.
-- `BBT` is empty when not measured. Unlike the JSON export, the CSV converts the stored Celsius value to the account's display unit, rounded to two decimals, and the header says which: `BBT (C)` or `BBT (F)`. Web differs: it always writes Celsius under `BBT (C)`.
 - The 16 symptom columns, the same built-in set as web's, are filled from the day's symptoms by label. `Mood swings` counts as `Mood`. Every other symptom, built-in or custom, is listed by name in `Other`, sorted alphabetically and joined with `; `.
-- `Cycle factors` is a `; `-joined list of the stored lowercase keys, for example `sleep_disruption`. Web writes display labels.
-- Formula injection: `Cycle factors`, `Other` and `Notes` are the cells built from free text. A value that starts, after leading spaces, with `=`, `+`, `-`, `@`, a tab, CR or LF gets a leading `'`.
+- `Cycle factors` is a `; `-joined list of labels, for example `Sleep disruption; Stress`.
+- Formula injection: `Cycle factors`, `Other` and `Notes` are the cells built from free text. At the start of the cell and after every `;`, a piece whose first visible character (past spaces, control and invisible format characters) is `=`, `+`, `-`, `@` or their full-width forms, a tab, CR or LF gets a leading `'`, as on web.
 - Quoting: every cell containing a comma, semicolon, double quote, CR or LF is wrapped in double quotes with inner quotes doubled, so a semicolon-delimited spreadsheet locale or a bare CR cannot split a cell. A multi-value cell (`Cycle factors`, `Other`) joins its items with `; ` and is therefore always quoted.
+
+Neither the app nor web imports a CSV; restore reads the JSON export, whose shape this layout does not touch.
 
 Collections that do not fit one row per day are JSON-only: pregnancies, contraction sessions, postpartum records and screening responses. Settings, the symptom catalog and the crisis contact are JSON-only too. The CSV carries no version marker.
 

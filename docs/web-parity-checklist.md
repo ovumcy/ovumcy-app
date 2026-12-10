@@ -340,11 +340,9 @@ that owns the canonical web UX).
     - JSON
   - app-owned managed export perk:
     - PDF only when the current managed cloud account has an active plan
-  - CSV columns end with web's trailing three (`Pregnancy test`, `Cycle start`,
-    `Uncertain`) in the same order, so the recorded pregnancy test that drives
-    the prediction pause is exported rather than silently dropped
-  - symptom columns include `Swelling` after `Constipation` (web `export_service.go`); the
-    `LH test` column stays (web adds it, WEB-544)
+  - CSV shared columns are web's `exportCSVHeaders` in web's order, names and cell values
+    (`Yes`/`No`, `None`, sentence-case labels, `BBT (C)` always Celsius); the app-only
+    pregnancy metrics (weight, blood pressure, kick count) follow them
   - the LH test field is a free Tracking toggle ("Show LH test field", off by default), as
     on web (`TrackLHTest`); only the derived LH-peak insights stay Premium
   - summary lines and local data hint
