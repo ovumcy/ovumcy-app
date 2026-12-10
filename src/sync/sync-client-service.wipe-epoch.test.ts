@@ -338,11 +338,10 @@ describe("sync flows superseded by a local wipe", () => {
     const result = await runSyncUpload(storage, secretStore, preferences, NOW, () => api, jest.fn());
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
-    // Only the pending-write mark recorded before the PUT.
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledTimes(1);
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(preferences, {
-      pendingBlobWrites: [expect.objectContaining({ generation: NOW.getTime() })],
-    });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    expect(storage.appendSyncPendingBlobWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ generation: NOW.getTime() }),
+    );
   });
 
   it("keeps the restore mark untouched when a wipe lands during the blob read", async () => {

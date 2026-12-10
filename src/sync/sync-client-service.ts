@@ -67,7 +67,6 @@ import type {
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   MANAGED_SYNC_BASE_URL,
-  SYNC_PENDING_BLOB_WRITES_LIMIT,
   createDefaultSyncPreferencesRecord,
   normalizeSyncPendingBlobWrites,
 } from "./sync-contract";
@@ -2397,11 +2396,9 @@ async function recordPendingBlobWrite(
     if (!isSameSyncTarget(stored, preferences) || readSyncWipeEpoch() !== wipeEpoch) {
       return;
     }
-    await storage.writeSyncPreferencesRecord(stored, {
-      pendingBlobWrites: [
-        ...normalizeSyncPendingBlobWrites(stored.pendingBlobWrites),
-        { generation: input.generation, checksumSHA256: input.checksumSHA256 },
-      ].slice(-SYNC_PENDING_BLOB_WRITES_LIMIT),
+    await storage.appendSyncPendingBlobWrite({
+      generation: input.generation,
+      checksumSHA256: input.checksumSHA256,
     });
   } catch {
     // The upload goes on without the marker.
@@ -3528,7 +3525,7 @@ async function reconcileStalePut(
       ownPendingWrites.some(
         (write) =>
           write.generation === stored.blob.generation &&
-          write.checksumSHA256 === stored.blob.checksumSHA256,
+          write.checksumSHA256.toLowerCase() === stored.blob.checksumSHA256.toLowerCase(),
       )) &&
     stored.blob.generation < input.generation
   ) {

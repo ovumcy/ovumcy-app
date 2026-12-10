@@ -165,6 +165,18 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
       };
     },
 
+    async appendSyncPendingBlobWrite(write): Promise<void> {
+      state = {
+        ...state,
+        syncPreferencesRecord: mergeSyncPreferencesRecord(
+          withSyncPendingBlobWrites(state.syncPreferencesRecord, [
+            ...(state.syncPreferencesRecord.pendingBlobWrites ?? []),
+            write,
+          ]),
+        ),
+      };
+    },
+
     async readOnboardingRecord(): Promise<OnboardingRecord> {
       return profileToOnboardingRecord(state.profileRecord);
     },
