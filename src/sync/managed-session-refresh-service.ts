@@ -85,6 +85,15 @@ let inFlightRefresh: Promise<RefreshFlightOutcome> | null = null;
 // its tokens back over the wipe, nor over the session that replaced it.
 let sessionEpoch = 0;
 
+// Advanced only by an establish. A sign-out that must spare a session
+// established since its caller's call reads this, not the epoch, which also
+// moves when an expiry clear of the caller's own session is still writing.
+let establishCount = 0;
+
+export function readManagedEstablishCount(): number {
+  return establishCount;
+}
+
 /** Waits out a refresh already in flight, so the caller reads its tokens. */
 export async function settleInFlightManagedRefresh(): Promise<void> {
   await inFlightRefresh?.catch(() => undefined);
@@ -301,6 +310,7 @@ export function writeNewManagedSession(
   wipeEpoch: number,
 ): Promise<boolean> {
   endManagedSessionRefresh();
+  establishCount += 1;
   return writeSyncSecretsUnlessWiped(
     secretStore,
     withNewManagedSessionTag(secrets),

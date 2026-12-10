@@ -4,7 +4,7 @@ import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import {
   endManagedSessionRefresh,
-  readManagedSessionEpoch,
+  readManagedEstablishCount,
   writeNewManagedSession,
 } from "./managed-session-refresh-service";
 import { clearLocalSyncSessionSince } from "./sync-client-service";
@@ -60,7 +60,7 @@ describe("clearLocalSyncSessionSince", () => {
       storage,
       store,
       connected,
-      readManagedSessionEpoch(),
+      readManagedEstablishCount(),
       entitlementStore(),
     );
 
@@ -72,7 +72,7 @@ describe("clearLocalSyncSessionSince", () => {
   it("finishes the sign-out after an expiry already cleared the caller's session", async () => {
     const storage = storageHolding(connected);
     const store = createSyncSecretStoreMock(managedSecrets("access-1"));
-    const sessionEpoch = readManagedSessionEpoch();
+    const sessionEpoch = readManagedEstablishCount();
     endManagedSessionRefresh();
     await store.writeSyncSecrets(managedSecrets(null));
 
@@ -90,10 +90,28 @@ describe("clearLocalSyncSessionSince", () => {
     );
   });
 
+  it("finishes the sign-out while an expiry clear of the caller's session is still writing", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const since = readManagedEstablishCount();
+    endManagedSessionRefresh();
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      since,
+      entitlementStore(),
+    );
+
+    expect(result.cleared).toBe(true);
+    expect((await store.readSyncSecrets())?.managedAuthSessionToken).toBeNull();
+  });
+
   it("leaves a session established after the caller's call signed in", async () => {
     const storage = storageHolding(connected);
     const store = createSyncSecretStoreMock(managedSecrets("access-1"));
-    const sessionEpoch = readManagedSessionEpoch();
+    const sessionEpoch = readManagedEstablishCount();
     await establish(store, "access-new");
     const tokens = entitlementStore();
 
@@ -130,7 +148,7 @@ describe("clearLocalSyncSessionSince", () => {
       storage,
       store,
       connected,
-      readManagedSessionEpoch(),
+      readManagedEstablishCount(),
       entitlementStore(),
     );
 

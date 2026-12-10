@@ -1,5 +1,5 @@
 import type { SyncSecretStore } from "../security/sync-secret-store";
-import { readManagedSessionEpoch } from "../sync/managed-session-refresh-service";
+import { readManagedEstablishCount } from "../sync/managed-session-refresh-service";
 import {
   clearLocalSyncSessionSince,
   loadConnectedSyncCapabilities,
@@ -96,7 +96,7 @@ export async function loadSettingsScreenState(
     (syncState.preferences.setupStatus === "connected" ||
       syncState.preferences.mode === "managed")
   ) {
-    const sessionEpoch = readManagedSessionEpoch();
+    const sessionEpoch = readManagedEstablishCount();
     const capabilitiesResult = await loadConnectedSyncCapabilities(
       secretStore,
       syncState.preferences,
