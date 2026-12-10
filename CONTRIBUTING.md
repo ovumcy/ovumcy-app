@@ -20,7 +20,7 @@ Security issues should not be reported publicly. Use [SECURITY.md](SECURITY.md).
 
 Copy lives in typed catalogs under `src/i18n/` (one module per surface, for example
 `day-log-copy.ts` and `stats-copy.ts`), with one entry per supported language: en, ru, de, fr,
-es, it. There is no external catalog file to edit. The compiler requires every language to be
+es, it, da, ms. There is no external catalog file to edit. The compiler requires every language to be
 present in each catalog, so a missing translation fails `npm run typecheck`. Language resolution
 is described in the i18n runtime section of [docs/architecture.md](docs/architecture.md).
 

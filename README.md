@@ -353,7 +353,7 @@ Local Sync Setup -> Account/Auth Transport -> Self-hosted or managed sync servic
 - `src/ui/screens/`: screen-level presentation and feature-local screen sections.
 - `src/sync/`: optional sync contracts, endpoint policy, and setup orchestration.
 - `src/security/`: device, secure-storage, and crypto policy for local-data, sync, and partner-share envelopes.
-- `src/i18n/`: localized copy catalogs and the language runtime (en, ru, de, fr, es, it).
+- `src/i18n/`: localized copy catalogs and the language runtime (en, ru, de, fr, es, it, da, ms).
 
 The sync trust model is documented in [docs/sync-trust-model.md](docs/sync-trust-model.md).
 
