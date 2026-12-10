@@ -149,9 +149,11 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
   strictly above the coverline and the third ≥ +0.2 °C above it, or one of the two WEB-578 four-day
   exceptions — fourth reading, one dip — tried after the standard rule at each candidate; ovulation = the day before the first
   elevated day; egg-white fallback = last egg-white day + 1, clamped before the next cycle start; illness /
-  sleep_disruption / alcohol excluded). A direct execution of web's unexported Go detector against the fixtures was not
-  wired here (it would require adding a harness file to ovumcy-web); the app reference test confirms the app
-  side matches the derivation, and this guard keeps web's rule constants pinned to the app's.
+  sleep_disruption / alcohol excluded). ovumcy-web holds the same file byte for byte as
+  `internal/services/testdata/bbt-observed-ovulation-vectors.json`, and its
+  `bbt_observed_ovulation_reference_test.go` runs web's detector over every case; the
+  `bbt-observed-ovulation-vectors` contract compares the two copies by SHA-256, so the vectors are executed
+  on both sides and cannot drift apart.
 - **Impact of drift:** the app and ovumcy-web would infer a different observed-ovulation date from the same
   BBT/mucus log — the shared fixture would no longer hold on both sides. A detector-rule change must update
   this file, both detectors, the fixture, and the reference test in the same change.
