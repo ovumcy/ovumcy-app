@@ -1,4 +1,5 @@
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { REFRESH_RETRY_KEY_SHAPE } from "../test/refresh-retry-key";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import {
   applyManagedAuthResultToSecrets,
@@ -17,7 +18,6 @@ jest.mock("./app-wipe-scope-secret-stores", () => ({
 }));
 
 const NOW = new Date("2026-07-21T12:00:00.000Z");
-const RETRY_KEY_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
 function createSecrets(overrides: Partial<SyncSecretsRecord> = {}): SyncSecretsRecord {
   return {
@@ -87,7 +87,7 @@ describe("refresh retry key", () => {
     expect(result).toEqual({ ok: true, sessionToken: "access-2", refreshed: true });
     const [token, retryKey] = refreshSession.mock.calls[0] as unknown as [string, string];
     expect(token).toBe("refresh-1");
-    expect(retryKey).toMatch(RETRY_KEY_SHAPE);
+    expect(retryKey).toMatch(REFRESH_RETRY_KEY_SHAPE);
     expect(storedAtSend).toBe(retryKey);
     // The rotated pair drops the key of the token it replaced.
     const stored = await secretStore.readSyncSecrets();
@@ -148,7 +148,7 @@ describe("refresh retry key", () => {
     const first = await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
     expect(first).toEqual({ ok: true, sessionToken: "access-1", refreshed: false });
     const kept = (await secretStore.readSyncSecrets())?.managedRefreshRetryKey;
-    expect(kept).toMatch(RETRY_KEY_SHAPE);
+    expect(kept).toMatch(REFRESH_RETRY_KEY_SHAPE);
 
     const second = await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
 
@@ -179,7 +179,7 @@ describe("refresh retry key", () => {
     const result = await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
 
     expect(result).toEqual({ ok: true, sessionToken: "access-2", refreshed: true });
-    expect(refreshSession.mock.calls[0]?.[1]).toMatch(RETRY_KEY_SHAPE);
+    expect(refreshSession.mock.calls[0]?.[1]).toMatch(REFRESH_RETRY_KEY_SHAPE);
   });
 
   it("sends nothing when a wipe lands before the key is stored", async () => {
@@ -207,7 +207,7 @@ describe("refresh retry key", () => {
     expect(readSyncWipeEpoch()).not.toBe(wipeEpoch);
   });
 
-  it("a new session, a rotation and a session end each drop the key; a rebuild keeps it", () => {
+  it("a new session, a rotation and a session end each drop the key, a rebuild keeps it", () => {
     const withKey = createSecrets({ managedRefreshRetryKey: "k" });
 
     expect(applyManagedAuthResultToSecrets(withKey, AUTH).managedRefreshRetryKey).toBeUndefined();

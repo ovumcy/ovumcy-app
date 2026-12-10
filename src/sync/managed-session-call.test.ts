@@ -1,4 +1,5 @@
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { expectRefreshesShareOneRetryKey } from "../test/refresh-retry-key";
 import type {
   ManagedCloudAPIClient,
   ManagedCloudAPIErrorCode,
@@ -134,7 +135,9 @@ describe("callWithManagedSession", () => {
       callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory }),
     ).resolves.toEqual({ ok: true, value: "v" });
     expect(call.mock.calls).toEqual([["access-1"], ["access-2"]]);
-    expect(refreshSession).toHaveBeenCalledWith("refresh-1");
+    expectRefreshesShareOneRetryKey(refreshSession, "refresh-1", 1);
+    // The spent key never rides along with the successor token.
+    expect((await secretStore.readSyncSecrets())?.managedRefreshRetryKey).toBeUndefined();
   });
 
   it("never clears a valid refresh token on the first 401 when the refresh cannot be completed", async () => {
