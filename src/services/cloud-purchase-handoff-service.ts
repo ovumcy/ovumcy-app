@@ -25,6 +25,7 @@ import {
   type ManagedCloudAPIClientFactory,
 } from "../sync/managed-session-refresh-service";
 import { MANAGED_CLOUD_AUTH_BASE_URL } from "../sync/sync-contract";
+import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import {
   CLOUD_SUBSCRIPTION_PURCHASE_ENABLED,
   cloudSubscriptionStore,
@@ -112,14 +113,21 @@ async function markHandoffOwed(storage: LocalAppStorage): Promise<void> {
 // "settled": every owed purchase was handed over or terminally refused, or the
 // store holds none. "refused": the server refused one without a terminal
 // verdict, so the launch check pauses. "unsettled": anything else still owed.
+// null: write nothing.
 type HandoffPassOutcome = "settled" | "refused" | "unsettled";
 
+// `decide` runs inside the queued update, so the fences it reads are those of
+// the moment of the write.
 async function writeHandoffPassOutcome(
   storage: LocalAppStorage,
-  outcome: HandoffPassOutcome,
+  decide: () => HandoffPassOutcome | null,
   now: Date,
 ): Promise<void> {
   await storage.updateManagedBillingCacheRecord((current) => {
+    const outcome = decide();
+    if (outcome === null) {
+      return null;
+    }
     const next = { ...current };
     if (outcome === "settled") {
       delete next.cloudPurchaseHandoffOwed;
@@ -274,6 +282,7 @@ async function runHandoffPass(
   // answers for the old account, so it neither clears the mark nor sets a
   // pause over the new session's reset.
   const sessionEpochAtStart = readManagedSessionEpoch();
+  const wipeEpochAtStart = readSyncWipeEpoch();
   const sheetsOpenedAtStart = sheetsOpened;
   try {
     const store = cloudSubscriptionStore(options);
@@ -325,17 +334,25 @@ async function runHandoffPass(
 
     // Only a pass that ended every owed purchase settles the mark: one still
     // refused or answered "retry later" (a pending one included) keeps it, and
-    // sets it when the session boundary had reset it.
-    const outcome: HandoffPassOutcome =
-      sheetsOpened !== sheetsOpenedAtStart ||
-      readManagedSessionEpoch() !== sessionEpochAtStart
-        ? "unsettled"
-        : summary.handedOver + terminalRefusals === summary.owed
-        ? "settled"
-        : nonTerminalRefusals > 0
-          ? "refused"
-          : "unsettled";
-    await writeHandoffPassOutcome(deps.storage, outcome, options.now ?? new Date());
+    // sets it when no mark was set (a purchase made outside this install's
+    // sheets). A wipe since the pass began owns the record: nothing is written.
+    const ended = summary.handedOver + terminalRefusals === summary.owed;
+    await writeHandoffPassOutcome(
+      deps.storage,
+      () => {
+        if (readSyncWipeEpoch() !== wipeEpochAtStart) {
+          return null;
+        }
+        if (readManagedSessionEpoch() !== sessionEpochAtStart) {
+          return ended ? null : "unsettled";
+        }
+        if (sheetsOpened !== sheetsOpenedAtStart) {
+          return "unsettled";
+        }
+        return ended ? "settled" : nonTerminalRefusals > 0 ? "refused" : "unsettled";
+      },
+      options.now ?? new Date(),
+    );
     if (summary.owed === 0) {
       return "none_owed";
     }
