@@ -323,15 +323,34 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
     ["a day log list that is not an array", { dayLogs: "2026-04-01" }],
     ["a day log without a date key", { dayLogs: [{ isPeriod: true, cycleStart: false }] }],
     ["a day log with a non-boolean period flag", { dayLogs: [{ date: "2026-04-01", isPeriod: "yes", cycleStart: false }] }],
+    ["a day log with a non-boolean cycle-start flag", { dayLogs: [{ date: "2026-04-01", isPeriod: true, cycleStart: 1 }] }],
     ["a profile that is not an object", { profile: null }],
     ["a profile with a non-numeric cycle length", { profile: { cycleLength: "28" } }],
     ["a symptom list that is not an array", { symptomRecords: {} }],
+    ["a symptom entry that is not an object", { symptomRecords: [1] }],
     ["an unparseable generation instant", { generatedAt: "yesterday" }],
   ])("rejects an authenticated payload with %s", (_name, overrides) => {
     const envelope = encryptPartnerSharedProjection(
       keyHex,
       buildPayload(overrides as Partial<PartnerSharedProjectionPayload>),
     );
+
+    expect(() => decryptPartnerSharedProjection(keyHex, envelope)).toThrow(
+      "invalid_partner_projection",
+    );
+  });
+
+  it.each([
+    ["plaintext that is not JSON", "{not json"],
+    ["JSON that is not an object", "[]"],
+  ])("rejects an authenticated payload carrying %s", (_name, plaintext) => {
+    const stringify = jest.spyOn(JSON, "stringify").mockReturnValueOnce(plaintext);
+    let envelope: ReturnType<typeof encryptPartnerSharedProjection>;
+    try {
+      envelope = encryptPartnerSharedProjection(keyHex, buildPayload());
+    } finally {
+      stringify.mockRestore();
+    }
 
     expect(() => decryptPartnerSharedProjection(keyHex, envelope)).toThrow(
       "invalid_partner_projection",

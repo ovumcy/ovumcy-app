@@ -1,5 +1,5 @@
 import * as React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { createEmptyDayLogRecord } from "../../models/day-log";
 import type {
@@ -450,6 +450,23 @@ describe("PartnerSharedScreen", () => {
     await waitFor(() =>
       expect(screen.getByTestId("partner-shared-error-banner")).toBeTruthy(),
     );
+  });
+
+  it("drops a load failure that lands after the screen has left", async () => {
+    let failLoad: (error: Error) => void = () => undefined;
+    mockLoadManagedPartnerAccess.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        failLoad = reject;
+      }),
+    );
+
+    const view = await renderPartnerSharedScreen();
+    await view.unmount();
+    await act(async () => {
+      failLoad(new Error("unexpected"));
+    });
+
+    expect(mockLoadManagedPartnerProjection).not.toHaveBeenCalled();
   });
 
   it("shows stale notice and suppresses prediction block when snapshot is 30 days old", async () => {
