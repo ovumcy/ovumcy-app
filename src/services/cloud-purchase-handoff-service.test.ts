@@ -555,11 +555,11 @@ describe("cloud purchase handoff retry pauses", () => {
     await expect(passes[2]).resolves.toBe("refused");
   });
 
-  it("runs a fresh pass after the running one when a sheet opened since it started", async () => {
+  it("runs a fresh pass when a sheet opened since the running one started", async () => {
     liveBilling(REF);
     mockCall.mockResolvedValue({ ok: false, errorCode: "generic" } as never);
     const { deps, current } = createDeps(OWED);
-    const { client, open, overlaps } = gatedClient();
+    const { client, open } = gatedClient();
     const sheetClient = createClient({ purchaseSubscription: jest.fn(async () => "completed" as const) });
 
     const running = handOffCloudPurchases(deps, { client, now: T0 });
@@ -569,15 +569,14 @@ describe("cloud purchase handoff retry pauses", () => {
     await Promise.all([running, afterSheet]);
 
     expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(2);
-    expect(overlaps).toEqual([1, 1]);
     // The overlapped pass sets no pause; only the one after the sheet does.
     expect(current().cloudPurchaseHandoffRetry).toEqual({ attempts: 1, nextAttemptAt: at(HOUR) });
   });
 
-  it("runs a sign-in's own pass after one the session change overtook", async () => {
-    mockCall.mockResolvedValue({ ok: true, billing: {} } as never);
-    const { deps } = createDeps(OWED);
-    const { client, open, overlaps } = gatedClient();
+  it("lets only a sign-in's own pass set the pause, not one the session change overtook", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "generic" } as never);
+    const { deps, current } = createDeps(OWED);
+    const { client, open } = gatedClient();
 
     const running = handOffCloudPurchases(deps, { client, now: T0 });
     endManagedSessionRefresh();
@@ -586,7 +585,40 @@ describe("cloud purchase handoff retry pauses", () => {
     await Promise.all([running, afterSignIn]);
 
     expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(2);
-    expect(overlaps).toEqual([1, 1]);
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+    expect(current().cloudPurchaseHandoffRetry).toEqual({ attempts: 1, nextAttemptAt: at(HOUR) });
+  });
+
+  it("neither clears the mark nor sets a pause from a pass whose session ended", async () => {
+    mockCall.mockResolvedValue({ ok: true, billing: {} } as never);
+    const { deps, current } = createDeps(OWED);
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn(async (handOff: StoreHandoffCallback) => {
+        endManagedSessionRefresh();
+        await handOff(TOKEN);
+        return { owed: 1, handedOver: 1, refused: 0, retryLater: 0 };
+      }),
+    });
+
+    await handOffCloudPurchases(deps, { client, now: T0 });
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+    expect(current()).not.toHaveProperty("cloudPurchaseHandoffRetry");
+  });
+
+  it("hands a completed sheet's purchase over while an earlier pass still hangs", async () => {
+    liveBilling(REF);
+    mockCall.mockResolvedValue({ ok: true, billing: {} } as never);
+    const { deps } = createDeps(OWED);
+    const hung = createClient({
+      handOffSubscriptionPurchases: jest.fn(() => new Promise<never>(() => undefined)),
+    });
+    const sheetClient = createClient({ purchaseSubscription: jest.fn(async () => "completed" as const) });
+
+    void handOffCloudPurchases(deps, { client: hung, now: T0 });
+    await purchaseCloudSubscription("yearly", deps, { client: sheetClient });
+    await expect(
+      handOffCloudPurchases(deps, { client: sheetClient, now: T0 }),
+    ).resolves.toBe("handed_over");
   });
 
   it("starts a new pass once the earlier one has ended", async () => {

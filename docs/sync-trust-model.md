@@ -247,10 +247,10 @@ operation at all.
   (its pause goes): it records a purchase on this device, which no account
   change settles, so a sign-in whose own handoff fails cannot lose it.
   Sign-in itself runs a handoff, which sets the mark if a purchase stays owed.
-  Handoff passes run one at a time: a call while one runs shares its answer,
-  so passes of one moment advance the pause once; a call after a new sheet
-  opened, or after the managed session ended or changed, runs its own pass
-  once the running one ends.
+  A call while a handoff pass runs shares its answer, so passes of one moment
+  advance the pause once. A call after a new sheet opened, or after the
+  managed session ended or changed, starts its own pass at once; the running
+  pass then neither clears the mark nor sets a pause.
 - A pass the server refused without a terminal verdict (an unrecognized 4xx,
   such as `invalid_request` or `account_not_found`, read as `generic`) pauses
   the launch task: 1 h, then 6 h, then daily, kept beside the mark as an
