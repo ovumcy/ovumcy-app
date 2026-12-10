@@ -1,3 +1,6 @@
+import { readFileSync } from "fs";
+import { join } from "path";
+
 import { fromByteArray, toByteArray } from "base64-js";
 
 import { createEmptyDayLogRecord } from "../models/day-log";
@@ -661,6 +664,19 @@ describe("sync-client-service", () => {
       dismissedOfferIDs: [],
     });
   });
+
+  it.each(["sync-client-service.ts", "sync-setup-service.ts"])(
+    "resets the billing cache in %s only through the mark-keeping session-boundary reset",
+    (file) => {
+      const source = readFileSync(join(__dirname, file), "utf8");
+      expect(source).not.toMatch(
+        /writeManagedBillingCacheRecord\(\s*createDefaultManagedBillingCacheRecord/,
+      );
+      expect(source).toMatch(
+        /updateManagedBillingCacheRecord\(\s*resetManagedBillingCacheAtSessionBoundary/,
+      );
+    },
+  );
 
   it("keeps the purchase-handoff owed mark, without its pause, across a sign-out and a sign-in", async () => {
     const storage = createLocalAppStorageMock();

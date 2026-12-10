@@ -234,10 +234,10 @@ let latestPass: HandoffPass | null = null;
  * managed cloud under the current managed session. Grants nothing: premium
  * follows only the billing snapshot the caller reads next. Never throws.
  *
- * One pass at a time, so two refusals of one moment advance the pause once: a
- * call while a pass runs shares its answer (and its deps), unless a sheet has
- * opened or the managed session ended or changed since that pass was started —
- * then a fresh pass runs after it.
+ * A call while a pass runs shares its answer (computed with that pass's deps
+ * and options), so passes of one moment advance the pause once. After a new
+ * sheet or a session change a fresh pass starts at once: the running one can
+ * then neither clear the mark nor set a pause (see runHandoffPass).
  */
 export function handOffCloudPurchases(
   deps: CloudSubscriptionDeps,
@@ -254,9 +254,7 @@ export function handOffCloudPurchases(
   const pass: HandoffPass = {
     sheetsOpenedAtCreation: sheetsOpened,
     sessionEpochAtCreation: readManagedSessionEpoch(),
-    result: (previous?.result ?? Promise.resolve()).then(() =>
-      runHandoffPass(deps, options),
-    ),
+    result: runHandoffPass(deps, options),
   };
   latestPass = pass;
   const release = () => {
@@ -272,6 +270,11 @@ async function runHandoffPass(
   deps: CloudSubscriptionDeps,
   options: Options,
 ): Promise<CloudPurchaseHandoffStatus> {
+  // Read before the session is: a pass whose session ended or was replaced
+  // answers for the old account, so it neither clears the mark nor sets a
+  // pause over the new session's reset.
+  const sessionEpochAtStart = readManagedSessionEpoch();
+  const sheetsOpenedAtStart = sheetsOpened;
   try {
     const store = cloudSubscriptionStore(options);
     if (!store) {
@@ -284,7 +287,6 @@ async function runHandoffPass(
     }
 
     const factory = deps.managedClientFactory ?? createManagedCloudAPIClient;
-    const sheetsOpenedAtStart = sheetsOpened;
     let boundToOtherAccount = false;
     let terminalRefusals = 0;
     let nonTerminalRefusals = 0;
@@ -325,7 +327,8 @@ async function runHandoffPass(
     // refused or answered "retry later" (a pending one included) keeps it, and
     // sets it when the session boundary had reset it.
     const outcome: HandoffPassOutcome =
-      sheetsOpened !== sheetsOpenedAtStart
+      sheetsOpened !== sheetsOpenedAtStart ||
+      readManagedSessionEpoch() !== sessionEpochAtStart
         ? "unsettled"
         : summary.handedOver + terminalRefusals === summary.owed
         ? "settled"
