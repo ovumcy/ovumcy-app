@@ -242,9 +242,18 @@ export function decryptPartnerSharedProjection(
     throw new Error("invalid_partner_projection");
   }
 
-  const payload = JSON.parse(
-    new TextDecoder().decode(encodedPayload),
-  ) as PartnerSharedProjectionPayload;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(encodedPayload));
+  } catch {
+    throw new Error("invalid_partner_projection");
+  }
+  // An authenticated payload can still come from a buggy owner build; a shape
+  // the read path cannot render is refused here, never handed to the screen.
+  if (!hasPartnerProjectionShape(parsed)) {
+    throw new Error("invalid_partner_projection");
+  }
+  const payload = parsed;
   if (payload.schemaVersion !== PARTNER_SHARE_SCHEMA_VERSION) {
     throw new Error("invalid_partner_projection");
   }
@@ -271,4 +280,48 @@ export function decryptPartnerSharedProjection(
   }
 
   return payload;
+}
+
+const PROJECTION_DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+// The fields the partner read path computes from. The optional summary
+// snapshot is validated where it is read and falls back to recomputation.
+function hasPartnerProjectionShape(
+  value: unknown,
+): value is PartnerSharedProjectionPayload {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  const { profile, dayLogs, symptomRecords } = value;
+  return (
+    typeof value.grantID === "string" &&
+    typeof value.ownerAccountID === "string" &&
+    (value.accessLevel === "summary" || value.accessLevel === "full") &&
+    typeof value.generatedAt === "string" &&
+    !Number.isNaN(Date.parse(value.generatedAt)) &&
+    isPlainObject(profile) &&
+    isFiniteNumber(profile.cycleLength) &&
+    isFiniteNumber(profile.periodLength) &&
+    typeof profile.irregularCycle === "boolean" &&
+    typeof profile.unpredictableCycle === "boolean" &&
+    Array.isArray(dayLogs) &&
+    dayLogs.every(
+      (record) =>
+        isPlainObject(record) &&
+        typeof record.date === "string" &&
+        PROJECTION_DATE_KEY.test(record.date) &&
+        typeof record.isPeriod === "boolean" &&
+        typeof record.cycleStart === "boolean",
+    ) &&
+    Array.isArray(symptomRecords) &&
+    symptomRecords.every(isPlainObject)
+  );
 }

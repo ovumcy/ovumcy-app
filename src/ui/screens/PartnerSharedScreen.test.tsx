@@ -433,6 +433,25 @@ describe("PartnerSharedScreen", () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    ["the access listing throws", () => {
+      mockLoadManagedPartnerAccess.mockRejectedValue(new Error("unexpected"));
+    }],
+    ["the projection cannot be rendered", () => {
+      setupMocksWithPayload({
+        generatedAt: "2026-04-05T09:00:00.000Z",
+      } as unknown as PartnerSharedProjectionPayload);
+    }],
+  ])("shows the error banner instead of an endless spinner when %s", async (_name, arrange) => {
+    arrange();
+
+    await renderPartnerSharedScreen();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("partner-shared-error-banner")).toBeTruthy(),
+    );
+  });
+
   it("shows stale notice and suppresses prediction block when snapshot is 30 days old", async () => {
     const stalePayload: PartnerSharedProjectionPayload = {
       ...createProjectionPayload(),

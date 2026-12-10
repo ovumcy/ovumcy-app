@@ -118,7 +118,15 @@ export function PartnerSharedScreen({
         setIsLoading(false);
       }
 
-      void load();
+      // A throw anywhere in the load (an unreadable listing, a payload the
+      // read path cannot render) ends in the generic error, never a spinner
+      // left up forever.
+      void load().catch(() => {
+        if (isMounted) {
+          setErrorMessage(copy.errors.generic);
+          setIsLoading(false);
+        }
+      });
       return () => {
         isMounted = false;
       };

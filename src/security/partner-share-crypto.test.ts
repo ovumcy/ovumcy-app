@@ -318,4 +318,23 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
       "invalid_partner_projection",
     );
   });
+
+  it.each([
+    ["a day log list that is not an array", { dayLogs: "2026-04-01" }],
+    ["a day log without a date key", { dayLogs: [{ isPeriod: true, cycleStart: false }] }],
+    ["a day log with a non-boolean period flag", { dayLogs: [{ date: "2026-04-01", isPeriod: "yes", cycleStart: false }] }],
+    ["a profile that is not an object", { profile: null }],
+    ["a profile with a non-numeric cycle length", { profile: { cycleLength: "28" } }],
+    ["a symptom list that is not an array", { symptomRecords: {} }],
+    ["an unparseable generation instant", { generatedAt: "yesterday" }],
+  ])("rejects an authenticated payload with %s", (_name, overrides) => {
+    const envelope = encryptPartnerSharedProjection(
+      keyHex,
+      buildPayload(overrides as Partial<PartnerSharedProjectionPayload>),
+    );
+
+    expect(() => decryptPartnerSharedProjection(keyHex, envelope)).toThrow(
+      "invalid_partner_projection",
+    );
+  });
 });
