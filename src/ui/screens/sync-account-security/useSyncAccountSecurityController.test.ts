@@ -243,6 +243,34 @@ describe("useSyncAccountSecurityController", () => {
       stashManagedPartnerInviteToken("");
     });
 
+    it("shows an unknown two-factor status when the standing session cannot be read", async () => {
+      const preferences = managedPreferences();
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+      });
+      const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+      jest
+        .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+        .mockResolvedValueOnce({ twoFactorEnabled: true, accountLogin: null })
+        .mockRejectedValueOnce(new Error("secure store unavailable"));
+      jest.spyOn(syncTOTPService, "disableTOTP").mockResolvedValue({ ok: true });
+      jest
+        .spyOn(syncClientService, "clearLocalSyncSessionSince")
+        .mockResolvedValue({ preferences, cleared: false });
+
+      const { result } = await renderHook(() =>
+        useSyncAccountSecurityController({ storage, syncSecretStore }),
+      );
+      await act(async () => {});
+
+      await act(async () => {
+        await result.current.handleDisableTOTP();
+      });
+
+      expect(result.current.totpStatus).toBe("success");
+      expect(result.current.twoFactorEnabled).toBeNull();
+    });
+
     it("still completes the disable when clearing the local session fails", async () => {
       const storage = createLocalAppStorageMock({
         readSyncPreferencesRecord: jest.fn().mockResolvedValue(managedPreferences()),
