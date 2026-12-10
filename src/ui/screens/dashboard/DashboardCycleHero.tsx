@@ -586,7 +586,7 @@ const createStyles = (colors: AppThemeColors) =>
       paddingHorizontal: spacing.md,
     },
     centerTitle: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 13,
       fontWeight: "400",
       textAlign: "center",

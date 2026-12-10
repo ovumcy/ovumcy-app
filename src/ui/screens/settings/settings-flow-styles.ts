@@ -92,7 +92,7 @@ export const createSettingsFlowStyles = (colors: AppThemeColors) =>
       paddingTop: spacing.xs,
     },
     inlineActionText: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 14,
       fontWeight: "700",
     },

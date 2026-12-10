@@ -485,7 +485,7 @@ const createStyles = (colors: AppThemeColors) =>
       width: 10,
     },
     legendHeart: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 11,
       fontWeight: "700",
       lineHeight: 12,

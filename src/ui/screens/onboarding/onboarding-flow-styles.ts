@@ -67,7 +67,7 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
       gap: 4,
     },
     kicker: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 13,
       fontWeight: "700",
       letterSpacing: 1.1,
@@ -215,7 +215,7 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
       marginTop: 1,
     },
     dayOptionLabelActive: {
-      color: colors.accentStrong,
+      color: colors.accentText,
     },
     fieldLabel: {
       color: colors.text,
@@ -264,7 +264,7 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
       justifyContent: "center",
     },
     privacyNoticeLink: {
-      color: colors.accent,
+      color: colors.accentText,
       fontSize: 13,
       fontWeight: "600",
       lineHeight: 19,

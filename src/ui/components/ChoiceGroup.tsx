@@ -209,7 +209,7 @@ const createStyles = (colors: AppThemeColors) =>
       lineHeight: 13,
     },
     labelActive: {
-      color: colors.accentStrong,
+      color: colors.accentText,
     },
   });
 

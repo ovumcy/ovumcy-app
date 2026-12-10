@@ -89,7 +89,7 @@ const createStyles = (colors: AppThemeColors) =>
       justifyContent: "space-between",
     },
     eyebrow: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 11,
       fontWeight: "800",
       letterSpacing: 1.1,
@@ -123,7 +123,7 @@ const createStyles = (colors: AppThemeColors) =>
       lineHeight: 21,
     },
     cta: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 14,
       fontWeight: "700",
       lineHeight: 20,

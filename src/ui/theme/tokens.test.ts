@@ -33,3 +33,29 @@ describe("accentText token", () => {
     },
   );
 });
+
+describe("accent text call sites", () => {
+  // `accent`/`accentStrong`/`accentSecondary` are fills: as light-theme text
+  // they measure 1.6–3.3:1. Text takes `accentText`, or `accentContrastText`
+  // on an accent fill.
+  it("never colour text with a fill-only accent token", () => {
+    const { execFileSync } = require("node:child_process") as typeof import("node:child_process");
+    const path = require("node:path") as typeof import("node:path");
+    const root = path.resolve(__dirname, "..");
+    const files = execFileSync("git", ["ls-files", "*.ts", "*.tsx"], { cwd: root, encoding: "utf8" })
+      .split("\n")
+      .filter((file) => file && !file.includes(".test."));
+    const fs = require("node:fs") as typeof import("node:fs");
+    const offenders = files.filter((file) =>
+      /\bcolor: colors\.(accent|accentStrong|accentSecondary),/.test(
+        fs.readFileSync(path.join(root, file), "utf8"),
+      ),
+    );
+    expect(files.length).toBeGreaterThan(50);
+    expect(offenders).toEqual([]);
+  });
+
+  it.each([lightColors, darkColors])("keeps text on an accent fill readable", (colors) => {
+    expect(contrast(colors.accentContrastText, colors.accent)).toBeGreaterThanOrEqual(4.5);
+  });
+});

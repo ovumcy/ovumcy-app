@@ -92,7 +92,7 @@ export function ContractionTimerFlowScreen({
         >
           <Text
             maxFontSizeMultiplier={fontScale.dense}
-            style={styles.toggleLabel}
+            style={[styles.toggleLabel, isTiming ? styles.toggleLabelActive : null]}
             testID="contraction-timer-toggle-label"
           >
             {isTiming ? copy.counter.stopLabel : copy.counter.startLabel}
@@ -261,10 +261,15 @@ const createStyles = (colors: AppThemeColors) =>
       backgroundColor: colors.accent,
     },
     toggleLabel: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 20,
       fontWeight: "800",
       textAlign: "center",
+    },
+    // The running state fills the button with `accent`; amber text on it is
+    // under 3:1 in both themes.
+    toggleLabelActive: {
+      color: colors.accentContrastText,
     },
     elapsedLabel: {
       color: colors.textMuted,

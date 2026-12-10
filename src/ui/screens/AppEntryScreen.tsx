@@ -135,7 +135,7 @@ const createStyles = (colors: AppThemeColors) =>
       width: "100%",
     },
     kicker: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 14,
       fontWeight: "800",
       letterSpacing: 1.4,

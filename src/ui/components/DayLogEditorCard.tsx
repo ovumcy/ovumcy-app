@@ -801,7 +801,7 @@ const createStyles = (colors: AppThemeColors) =>
       minHeight: 44,
     },
     moreSymptomsText: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 13,
       fontWeight: "700",
     },

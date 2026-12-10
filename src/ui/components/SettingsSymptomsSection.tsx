@@ -348,7 +348,7 @@ const createStyles = (colors: AppThemeColors) =>
       fontSize: 13,
     },
     archivedBadge: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 12,
       fontWeight: "700",
     },

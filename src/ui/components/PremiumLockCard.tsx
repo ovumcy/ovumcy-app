@@ -79,7 +79,7 @@ const createStyles = (colors: AppThemeColors) =>
       opacity: 0.7,
     },
     eyebrow: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 11,
       fontWeight: "800",
       letterSpacing: 1.1,
@@ -99,7 +99,7 @@ const createStyles = (colors: AppThemeColors) =>
       lineHeight: 21,
     },
     cta: {
-      color: colors.accentStrong,
+      color: colors.accentText,
       fontSize: 14,
       fontWeight: "700",
       lineHeight: 20,
