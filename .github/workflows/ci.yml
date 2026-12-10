@@ -43,6 +43,12 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Advisory until the unused production files/exports it reports are
+      # removed; then drop continue-on-error to make it blocking.
+      - name: Dead code (production graph)
+        continue-on-error: true
+        run: npm run deadcode:production
+
       - name: Entitlement pubkey guard self-test
         run: node scripts/verify-entitlement-pubkeys.mjs --self-test
 
