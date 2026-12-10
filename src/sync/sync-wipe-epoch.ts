@@ -38,6 +38,29 @@ export async function runSyncWipe<T>(wipe: () => Promise<T>): Promise<T> {
   }
 }
 
+// Advanced when a restore starts and ends replacing the local data. A restore
+// keeps the session, so it is not a wipe; an upload that overlapped one would
+// seal a half-restored database over the backup.
+let restoreEpoch = 0;
+let restoresInProgress = 0;
+
+/** Changes whenever a restore write starts or finishes; NaN while one runs. */
+export function readSyncRestoreEpoch(): number {
+  return restoresInProgress > 0 ? Number.NaN : restoreEpoch;
+}
+
+/** Runs a restore's replacement of the local data under the restore epoch. */
+export async function runSyncRestoreWrite<T>(write: () => Promise<T>): Promise<T> {
+  restoreEpoch += 1;
+  restoresInProgress += 1;
+  try {
+    return await write();
+  } finally {
+    restoresInProgress -= 1;
+    restoreEpoch += 1;
+  }
+}
+
 /**
  * Writes the sync secrets unless a wipe moved the epoch since `epoch` was
  * read, or one is running; false when it did. A wipe whose secret clear
