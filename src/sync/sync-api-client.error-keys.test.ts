@@ -103,6 +103,7 @@ describe("sync API client failures", () => {
     ["listDevices", (c) => c.listDevices("s")],
     ["getRecoveryKey", (c) => c.getRecoveryKey("s")],
     ["putRecoveryKey", (c) => c.putRecoveryKey("s", blobInput as never)],
+    ["disableTOTP", (c) => c.disableTOTP("s", { currentPassword: "p", code: "123456" })],
   ])("carries Retry-After seconds on a rate-limited %s", async (_name, call) => {
     const fetchImpl = jest
       .fn()
@@ -115,6 +116,22 @@ describe("sync API client failures", () => {
       errorCode: "rate_limited",
       retryAfterSeconds: 45,
     });
+  });
+
+  it("reports a disabled two-factor as ok", async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ status: "disabled" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(
+      createSyncAPIClient("https://sync.example", fetchImpl).disableTOTP("s", {
+        currentPassword: "p",
+        code: "123456",
+      }),
+    ).resolves.toEqual({ ok: true });
   });
 
   it("omits the seconds when the header is absent or not delta-seconds", async () => {
