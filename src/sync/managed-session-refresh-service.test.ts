@@ -12,10 +12,11 @@ import {
   settleInFlightManagedRefresh,
   resetManagedSessionRefreshStateForTests,
   withNewManagedSessionTag,
+  writeNewManagedSession,
 } from "./managed-session-refresh-service";
 import type { SyncSecretsRecord } from "./sync-contract";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
-import { runSyncWipe } from "./sync-wipe-epoch";
+import { readSyncWipeEpoch, runSyncWipe } from "./sync-wipe-epoch";
 
 jest.mock("./app-wipe-scope-secret-stores", () => ({
   entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
@@ -490,30 +491,93 @@ describe("a refresh in flight while the stored record changes", () => {
     expect((await rejected.secretStore.readSyncSecrets())?.managedAuthSessionToken).toBeNull();
   });
 
+  const OTHER_SESSION = {
+    managedAuthSessionToken: "access-other",
+    managedAuthSessionExpiresAt: "2026-07-22T12:00:00.000Z",
+    managedRefreshToken: "refresh-other",
+  };
+
   it("writes nothing when the managed session was replaced meanwhile", async () => {
     const { secretStore, results } = await refreshWhile(
-      (store) =>
-        update(store, {
-          managedAuthSessionToken: "access-other",
-          managedRefreshToken: "refresh-other",
-        }),
+      (store) => update(store, OTHER_SESSION),
       { ok: true },
     );
 
-    expect(results[0]).toEqual({ ok: false, errorCode: "session_expired" });
+    // Never session_expired: callers clear whatever is stored on it.
+    expect(results[0]).toEqual({ ok: true, sessionToken: "access-other", refreshed: false });
     const stored = await secretStore.readSyncSecrets();
     expect(stored?.managedAuthSessionToken).toBe("access-other");
     expect(stored?.managedRefreshToken).toBe("refresh-other");
   });
 
   it("does not wipe a replaced session when the old token is rejected", async () => {
-    const { secretStore } = await refreshWhile(
-      (store) => update(store, { managedAuthSessionToken: "access-other" }),
+    const { secretStore, results } = await refreshWhile(
+      (store) => update(store, OTHER_SESSION),
       { ok: false, errorCode: "unauthorized" },
     );
 
+    expect(results[0]).toEqual({ ok: true, sessionToken: "access-other", refreshed: false });
     expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe("access-other");
   });
+
+  it.each([
+    ["renewed", { ok: true as const }],
+    ["refused", { ok: false as const, errorCode: "unauthorized" as const }],
+    ["unreachable", { ok: false as const, errorCode: "network_failed" as const }],
+  ])(
+    "lets an establish mid-refresh stand when the old session's refresh is %s",
+    async (_label, answer) => {
+      const epochBefore = readManagedSessionEpoch();
+      const { secretStore, results } = await refreshWhile(async (store) => {
+        const current = await store.readSyncSecrets();
+        await writeNewManagedSession(store, { ...current!, ...OTHER_SESSION }, readSyncWipeEpoch());
+      }, answer);
+
+      expect(readManagedSessionEpoch()).toBe(epochBefore + 1);
+      expect(results[0]).toEqual({ ok: true, sessionToken: "access-other", refreshed: false });
+      const stored = await secretStore.readSyncSecrets();
+      expect(stored?.managedAuthSessionToken).toBe("access-other");
+      expect(stored?.managedRefreshToken).toBe("refresh-other");
+    },
+  );
+
+  it.each([
+    ["renewed", { ok: true as const }],
+    ["refused", { ok: false as const, errorCode: "unauthorized" as const }],
+  ])(
+    "lets an establish stand that lands after the %s refresh re-read the old record",
+    async (_label, answer) => {
+      const secretStore = createSyncSecretStoreMock();
+      await secretStore.writeSyncSecrets(createSecrets({ managedAuthSessionExpiresAt: DUE }));
+      const read = secretStore.readSyncSecrets.bind(secretStore);
+      let armed = false;
+      jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+        const record = await read();
+        if (armed) {
+          armed = false;
+          await writeNewManagedSession(secretStore, { ...record!, ...OTHER_SESSION }, readSyncWipeEpoch());
+        }
+        return record;
+      });
+      const okResult = okRefresh("access-2", "refresh-2");
+      const refreshSession = jest.fn(async () => {
+        armed = true;
+        return answer.ok ? okResult() : answer;
+      });
+
+      const result = await ensureFreshManagedSession(
+        secretStore,
+        NOW,
+        createRefreshingClient(refreshSession as never),
+      );
+
+      expect(result).toEqual({ ok: true, sessionToken: "access-other", refreshed: false });
+      const stored = await read();
+      expect(stored?.managedAuthSessionToken).toBe("access-other");
+      expect(stored?.managedRefreshToken).toBe("refresh-other");
+      expect(stored?.managedSessionTag).toBeTruthy();
+    },
+  );
 
   it("still keeps the token on a network failure and clears on rejection", async () => {
     const net = await refreshWhile(async () => undefined, {
@@ -714,6 +778,29 @@ describe("renewRejectedManagedSession", () => {
       ),
     ).resolves.toEqual({ ok: true, sessionToken: "access-2" });
     expect(refreshSession).not.toHaveBeenCalled();
+  });
+
+  it("hands back the session an establish stored while the old refresh token was refused", async () => {
+    const secretStore = await storeWith();
+    const refreshSession = jest.fn(async () => {
+      const current = await secretStore.readSyncSecrets();
+      await writeNewManagedSession(
+        secretStore,
+        { ...current!, managedAuthSessionToken: "access-other", managedRefreshToken: "refresh-other" },
+        readSyncWipeEpoch(),
+      );
+      return { ok: false as const, errorCode: "unauthorized" as const };
+    });
+
+    await expect(
+      renewRejectedManagedSession(
+        secretStore,
+        "access-1",
+        createRefreshingClient(refreshSession as never),
+      ),
+    ).resolves.toEqual({ ok: true, sessionToken: "access-other" });
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect((await secretStore.readSyncSecrets())?.managedRefreshToken).toBe("refresh-other");
   });
 
   it("shares one exchange between callers rejected on the same token", async () => {

@@ -62,7 +62,9 @@ type RefreshFlightOutcome =
   | { kind: "session"; sessionToken: string; refreshed: boolean }
   | { kind: "unavailable"; sessionToken: string }
   | { kind: "no_session" }
-  | { kind: "expired" };
+  | { kind: "expired" }
+  /** Another managed session was stored while this flight ran. */
+  | { kind: "superseded" };
 
 type RefreshFlightTrigger =
   | { kind: "due"; now: Date }
@@ -78,8 +80,9 @@ type RefreshFlightTrigger =
 // refresh token from that read would spend a token the server already rotated.
 let inFlightRefresh: Promise<RefreshFlightOutcome> | null = null;
 
-// Advanced when the managed session ends on this device: a refresh begun under
-// an earlier epoch must not write its tokens back over the wipe.
+// Advanced when the managed session ends on this device, and when a new one is
+// established over it: a refresh begun under an earlier epoch must not write
+// its tokens back over the wipe, nor over the session that replaced it.
 let sessionEpoch = 0;
 
 /** Waits out a refresh already in flight, so the caller reads its tokens. */
@@ -116,7 +119,7 @@ async function clearExpiredManagedSession(
   await entitlementTokenStore.clearEntitlementToken().catch(() => undefined);
 }
 
-/** Changes whenever a managed session ends on this device. */
+/** Changes whenever a managed session ends or is replaced on this device. */
 export function readManagedSessionEpoch(): number {
   return sessionEpoch;
 }
@@ -135,32 +138,38 @@ export async function ensureFreshManagedSession(
   now: Date = new Date(),
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
 ): Promise<EnsureFreshManagedSessionResult> {
-  const secrets = await secretStore.readSyncSecrets();
-  if (!secrets?.managedAuthSessionToken) {
-    return { ok: false, errorCode: "no_session" };
-  }
-
-  const sessionToken = secrets.managedAuthSessionToken;
-  if (
-    !secrets.managedRefreshToken ||
-    !isDueForRefresh(secrets.managedAuthSessionExpiresAt, now)
-  ) {
-    // No refresh token: a legacy session, or a managed deployment without
-    // refresh tokens, long-lived by construction — nothing to renew.
-    return { ok: true, sessionToken, refreshed: false };
-  }
-
-  const outcome = await (inFlightRefresh ??
-    startRefreshFlight(secretStore, { kind: "due", now }, managedClientFactory));
-  switch (outcome.kind) {
-    case "session":
-      return { ok: true, sessionToken: outcome.sessionToken, refreshed: outcome.refreshed };
-    case "unavailable":
-      return { ok: true, sessionToken: outcome.sessionToken, refreshed: false };
-    case "no_session":
+  for (;;) {
+    const secrets = await secretStore.readSyncSecrets();
+    if (!secrets?.managedAuthSessionToken) {
       return { ok: false, errorCode: "no_session" };
-    case "expired":
-      return { ok: false, errorCode: "session_expired" };
+    }
+
+    const sessionToken = secrets.managedAuthSessionToken;
+    if (
+      !secrets.managedRefreshToken ||
+      !isDueForRefresh(secrets.managedAuthSessionExpiresAt, now)
+    ) {
+      // No refresh token: a legacy session, or a managed deployment without
+      // refresh tokens, long-lived by construction — nothing to renew.
+      return { ok: true, sessionToken, refreshed: false };
+    }
+
+    const outcome = await (inFlightRefresh ??
+      startRefreshFlight(secretStore, { kind: "due", now }, managedClientFactory));
+    switch (outcome.kind) {
+      case "session":
+        return { ok: true, sessionToken: outcome.sessionToken, refreshed: outcome.refreshed };
+      case "unavailable":
+        return { ok: true, sessionToken: outcome.sessionToken, refreshed: false };
+      case "no_session":
+        return { ok: false, errorCode: "no_session" };
+      case "expired":
+        return { ok: false, errorCode: "session_expired" };
+      case "superseded":
+        // Callers answer session_expired by clearing whatever is stored, and
+        // what is stored now is the session that replaced this one.
+        continue;
+    }
   }
 }
 
@@ -209,6 +218,9 @@ export async function renewRejectedManagedSession(
         return { ok: false, errorCode: "no_session" };
       case "expired":
         return { ok: false, errorCode: "session_expired" };
+      case "superseded":
+        // The next flight reads the replacing session and hands it back.
+        continue;
     }
   }
 }
@@ -277,9 +289,29 @@ export function keepManagedSessionOf(
 }
 
 /**
+ * writeNewManagedSession stores `secrets` as a newly established managed
+ * session. Every session establish (not a refresh rotation) goes through it.
+ * The epoch moves in the same synchronous step that issues the write, so a
+ * refresh of the previous session either wrote first or sees the move and
+ * writes nothing.
+ */
+export function writeNewManagedSession(
+  secretStore: Pick<SyncSecretStore, "writeSyncSecrets" | "clearSyncSecrets">,
+  secrets: SyncSecretsRecord,
+  wipeEpoch: number,
+): Promise<boolean> {
+  endManagedSessionRefresh();
+  return writeSyncSecretsUnlessWiped(
+    secretStore,
+    withNewManagedSessionTag(secrets),
+    wipeEpoch,
+  );
+}
+
+/**
  * withNewManagedSessionTag marks `secrets` as a newly established managed
- * session. Every session establish (not a refresh rotation) goes through it,
- * so a billing snapshot cached under any earlier session never matches.
+ * session, so a billing snapshot cached under any earlier session never
+ * matches.
  */
 export function withNewManagedSessionTag(
   secrets: SyncSecretsRecord,
@@ -341,9 +373,10 @@ async function runRefreshFlight(
     if (trigger.kind === "due") {
       return { kind: "session", sessionToken, refreshed: false };
     }
-    if (epoch === sessionEpoch) {
-      await clearExpiredManagedSession(secretStore, secrets, wipeEpoch);
+    if (epoch !== sessionEpoch) {
+      return endedOrSuperseded(secretStore, null, sessionToken);
     }
+    await clearExpiredManagedSession(secretStore, secrets, wipeEpoch);
     return { kind: "expired" };
   }
 
@@ -371,66 +404,61 @@ async function exchangeRefreshToken(
   const epoch = epochs.session;
   const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
   const result = await client.refreshSession(tokens.refreshToken);
+  // The server revoked the whole family; keeping it would only fail again.
+  const refused = !result.ok && result.errorCode === "unauthorized";
 
-  if (epoch !== sessionEpoch) {
+  if (!result.ok && !refused && epoch === sessionEpoch) {
+    // Network trouble, rate limiting, or a server error. The session may well
+    // still be valid — hand back what we have and let the actual request decide.
+    return { kind: "unavailable", sessionToken: tokens.currentSessionToken };
+  }
+
+  // The record is re-read after the await: anything else that changed it in
+  // the meantime (a recovery package, a sync session) must survive. A record
+  // that no longer holds this session, or an epoch a session end or establish
+  // moved, is not this refresh's to write. Nothing awaits between this check
+  // and the write.
+  const fresh = await secretStore.readSyncSecrets();
+  if (
+    !fresh ||
+    epoch !== sessionEpoch ||
+    fresh.managedAuthSessionToken !== tokens.currentSessionToken
+  ) {
+    return endedOrSuperseded(secretStore, fresh, tokens.currentSessionToken);
+  }
+  if (!result.ok) {
+    await clearExpiredManagedSession(secretStore, fresh, epochs.wipe);
     return { kind: "expired" };
   }
-
-  if (result.ok) {
-    // The record is re-read after the await: anything else that changed it in
-    // the meantime (a recovery package, a sync session) must survive.
-    const fresh = await readRecordStillOnSession(
+  if (
+    !(await writeSyncSecretsUnlessWiped(
       secretStore,
-      tokens.currentSessionToken,
-      epoch,
-    );
-    if (!fresh) {
-      return { kind: "expired" };
-    }
-    if (
-      !(await writeSyncSecretsUnlessWiped(
-        secretStore,
-        applyManagedAuthResultToSecrets(fresh, result.auth),
-        epochs.wipe,
-      ))
-    ) {
-      return { kind: "expired" };
-    }
-    return { kind: "session", sessionToken: result.auth.sessionToken, refreshed: true };
-  }
-
-  if (result.errorCode === "unauthorized") {
-    // The server has already revoked this token's whole family; keeping the
-    // credentials would only produce repeated failures.
-    const fresh = await readRecordStillOnSession(
-      secretStore,
-      tokens.currentSessionToken,
-      epoch,
-    );
-    if (fresh) {
-      await clearExpiredManagedSession(secretStore, fresh, epochs.wipe);
-    }
+      applyManagedAuthResultToSecrets(fresh, result.auth),
+      epochs.wipe,
+    ))
+  ) {
     return { kind: "expired" };
   }
-
-  // Network trouble, rate limiting, or a server error. The session may well
-  // still be valid — hand back what we have and let the actual request decide.
-  return { kind: "unavailable", sessionToken: tokens.currentSessionToken };
+  return { kind: "session", sessionToken: result.auth.sessionToken, refreshed: true };
 }
 
-// The stored record, only while it still holds the managed session the refresh
-// started from. A cleared or replaced session is not this refresh's to write,
-// nor is one that ended (a sign-out or wipe moves the epoch) during the read.
-async function readRecordStillOnSession(
+// Callers answer `expired` by clearing whatever is stored, so a refresh whose
+// session another one replaced reports `superseded` instead. A read taken just
+// before an establish still shows the old token: when it does, read once more.
+async function endedOrSuperseded(
   secretStore: SyncSecretStore,
+  fresh: SyncSecretsRecord | null,
   sessionToken: string,
-  epoch: number,
-): Promise<SyncSecretsRecord | null> {
-  const fresh = await secretStore.readSyncSecrets();
-  if (epoch !== sessionEpoch) {
-    return null;
+): Promise<{ kind: "superseded" } | { kind: "expired" }> {
+  const isOther = (token: string | null | undefined) =>
+    Boolean(token) && token !== sessionToken;
+  if (
+    isOther(fresh?.managedAuthSessionToken) ||
+    isOther((await secretStore.readSyncSecrets())?.managedAuthSessionToken)
+  ) {
+    return { kind: "superseded" };
   }
-  return fresh?.managedAuthSessionToken === sessionToken ? fresh : null;
+  return { kind: "expired" };
 }
 
 function isDueForRefresh(expiresAt: string | null, now: Date): boolean {
