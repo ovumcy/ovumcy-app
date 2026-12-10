@@ -88,7 +88,7 @@ export function AppEntryScreen({
                 <ActivityIndicator
                   accessibilityLabel={shellCopy.loading.appShellTitle}
                   accessibilityRole="progressbar"
-                  color={colors.accent}
+                  color={colors.accentText}
                   size="large"
                 />
               )}

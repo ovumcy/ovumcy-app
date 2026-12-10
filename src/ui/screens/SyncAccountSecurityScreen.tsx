@@ -47,7 +47,7 @@ export function SyncAccountSecurityScreen({
           <ActivityIndicator
             accessibilityLabel={copy.title}
             accessibilityRole="progressbar"
-            color={colors.accent}
+            color={colors.accentText}
             size="large"
           />
         </View>

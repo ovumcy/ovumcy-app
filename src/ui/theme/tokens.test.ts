@@ -37,7 +37,7 @@ describe("accentText token", () => {
 describe("accent text call sites", () => {
   // `accent`/`accentStrong`/`accentSecondary` are fills: as light-theme text
   // they measure 1.6–3.3:1. Text takes `accentText`, or `accentContrastText`
-  // on an accent fill.
+  // on an accent fill. Spinners count: non-text needs 3:1.
   it("never colour text with a fill-only accent token", () => {
     const { execFileSync } = require("node:child_process") as typeof import("node:child_process");
     const path = require("node:path") as typeof import("node:path");
@@ -47,7 +47,7 @@ describe("accent text call sites", () => {
       .filter((file) => file && !file.includes(".test."));
     const fs = require("node:fs") as typeof import("node:fs");
     const offenders = files.filter((file) =>
-      /\bcolor: colors\.(accent|accentStrong|accentSecondary),/.test(
+      /\bcolor(: |=\{)colors\.(accent|accentStrong|accentSecondary)\b/.test(
         fs.readFileSync(path.join(root, file), "utf8"),
       ),
     );
