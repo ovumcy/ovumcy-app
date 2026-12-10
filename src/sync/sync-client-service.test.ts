@@ -599,6 +599,94 @@ describe("sync-client-service", () => {
       expect(harness.putBlob).not.toHaveBeenCalled();
     });
 
+    it("does not ask to overwrite when the capabilities read fails", async () => {
+      const harness = createUploadGuardHarness({
+        lastRemoteGeneration: null,
+        remoteBlobExists: true,
+      });
+      jest.mocked(harness.apiClientFactory().getCapabilities).mockResolvedValue({
+        ok: false,
+        errorCode: "network_failed",
+      } as Awaited<ReturnType<SyncAPIClient["getCapabilities"]>>);
+      const confirmUploadOverExistingBackup = jest.fn().mockResolvedValue(true);
+
+      const result = await runSyncUpload(
+        harness.storage,
+        harness.secretStore,
+        harness.preferences,
+        new Date("2026-03-20T08:10:00.000Z"),
+        harness.apiClientFactory,
+        undefined,
+        { confirmUploadOverExistingBackup },
+      );
+
+      expect(result.ok).toBe(false);
+      expect(confirmUploadOverExistingBackup).not.toHaveBeenCalled();
+      expect(harness.putBlob).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["sync target", { normalizedEndpoint: "http://192.168.1.99:8080" }],
+      ["account", { accountId: "account-other" }],
+      ["readable record", null],
+    ])("writes nothing when the stored %s changes while the overwrite confirm is open", async (_label, change) => {
+      const harness = createUploadGuardHarness({
+        lastRemoteGeneration: null,
+        remoteBlobExists: true,
+      });
+      const before = await harness.storage.readSyncPreferencesRecord();
+      const confirmUploadOverExistingBackup = jest.fn().mockImplementation(async () => {
+        if (change === null) {
+          jest.mocked(harness.storage.readSyncPreferencesRecord).mockRejectedValue(new Error("x"));
+        } else {
+          jest.mocked(harness.storage.readSyncPreferencesRecord).mockResolvedValue({
+            ...before,
+            ...change,
+          });
+        }
+        return true;
+      });
+
+      const result = await runSyncUpload(
+        harness.storage,
+        harness.secretStore,
+        harness.preferences,
+        new Date("2026-03-20T08:10:00.000Z"),
+        harness.apiClientFactory,
+        undefined,
+        { confirmUploadOverExistingBackup },
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+      expect(harness.apiClientFactory().putRecoveryKey).not.toHaveBeenCalled();
+      expect(harness.putBlob).not.toHaveBeenCalled();
+    });
+
+    it("writes nothing when a restore starts during the capabilities read", async () => {
+      const harness = createUploadGuardHarness({
+        lastRemoteGeneration: 5,
+        remoteBlobExists: true,
+      });
+      const client = harness.apiClientFactory();
+      const capabilities = await client.getCapabilities("s");
+      jest.mocked(client.getCapabilities).mockImplementation(async () => {
+        void runSyncRestoreWrite(async () => undefined);
+        return capabilities;
+      });
+
+      const result = await runSyncUpload(
+        harness.storage,
+        harness.secretStore,
+        harness.preferences,
+        new Date("2026-03-20T08:10:00.000Z"),
+        harness.apiClientFactory,
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+      expect(client.putRecoveryKey).not.toHaveBeenCalled();
+      expect(harness.putBlob).not.toHaveBeenCalled();
+    });
+
     it("fails closed when no guard is wired and a remote backup exists", async () => {
       const harness = createUploadGuardHarness({
         lastRemoteGeneration: null,

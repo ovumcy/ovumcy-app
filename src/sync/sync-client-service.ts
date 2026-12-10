@@ -2244,7 +2244,10 @@ export async function runSyncUpload(
     );
   }
   const capabilities = capabilitiesResult.capabilities;
-  if (readSyncWipeEpoch() !== wipeEpoch) {
+  if (
+    readSyncWipeEpoch() !== wipeEpoch ||
+    readSyncRestoreEpoch() !== restoreEpoch
+  ) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   if (exceedsBlobUploadLimit(ciphertextBytes.length, capabilities.maxBlobBytes)) {
@@ -2261,10 +2264,18 @@ export async function runSyncUpload(
       return { ok: false, errorCode: "upload_over_backup_declined" };
     }
     // The snapshot was sealed before the dialog: a wipe or restore meanwhile
-    // makes it stale.
+    // makes it stale, and a new target or account was not what was confirmed.
     if (
       readSyncWipeEpoch() !== wipeEpoch ||
       readSyncRestoreEpoch() !== restoreEpoch
+    ) {
+      return { ok: false, errorCode: "sync_not_prepared" };
+    }
+    const afterConfirm = await storage.readSyncPreferencesRecord().catch(() => null);
+    if (
+      !afterConfirm ||
+      !isSameSyncTarget(afterConfirm, storedPreferences) ||
+      afterConfirm.accountId !== storedPreferences.accountId
     ) {
       return { ok: false, errorCode: "sync_not_prepared" };
     }
