@@ -2182,6 +2182,7 @@ export async function runSyncUpload(
   // remote state is unknown, overwriting is exactly the risk being guarded.
   // undefined = not probed; null = the server holds no blob.
   let remoteBlob: SyncBlobRecord | null | undefined;
+  let overwriteNeedsConfirm = false;
   if (preferences.lastRemoteGeneration === null) {
     const remoteBlobResult = await client.getBlob(prepared.secrets.authSessionToken);
     if (!remoteBlobResult.ok && remoteBlobResult.errorCode !== "blob_not_found") {
@@ -2191,20 +2192,10 @@ export async function runSyncUpload(
       );
     }
     remoteBlob = remoteBlobResult.ok ? remoteBlobResult.blob : null;
-
-    if (
-      requiresUploadOverBackupConfirmation({
-        lastRemoteGeneration: preferences.lastRemoteGeneration,
-        remoteBackupExists: remoteBlobResult.ok,
-      })
-    ) {
-      const confirmed = uploadOverBackupGuard
-        ? await uploadOverBackupGuard.confirmUploadOverExistingBackup()
-        : false;
-      if (!confirmed) {
-        return { ok: false, errorCode: "upload_over_backup_declined" };
-      }
-    }
+    overwriteNeedsConfirm = requiresUploadOverBackupConfirmation({
+      lastRemoteGeneration: preferences.lastRemoteGeneration,
+      remoteBackupExists: remoteBlobResult.ok,
+    });
   }
 
   const snapshot = await buildSyncSnapshot(storage, now);
@@ -2258,6 +2249,25 @@ export async function runSyncUpload(
   }
   if (exceedsBlobUploadLimit(ciphertextBytes.length, capabilities.maxBlobBytes)) {
     return { ok: false, errorCode: "backup_too_large" };
+  }
+
+  // Asked only once the refusals that need no write have passed, and before
+  // the first write to the server (the recovery-key package below).
+  if (overwriteNeedsConfirm) {
+    const confirmed = uploadOverBackupGuard
+      ? await uploadOverBackupGuard.confirmUploadOverExistingBackup()
+      : false;
+    if (!confirmed) {
+      return { ok: false, errorCode: "upload_over_backup_declined" };
+    }
+    // The snapshot was sealed before the dialog: a wipe or restore meanwhile
+    // makes it stale.
+    if (
+      readSyncWipeEpoch() !== wipeEpoch ||
+      readSyncRestoreEpoch() !== restoreEpoch
+    ) {
+      return { ok: false, errorCode: "sync_not_prepared" };
+    }
   }
 
   // The step-up is a community-server check; a managed sync host is not the

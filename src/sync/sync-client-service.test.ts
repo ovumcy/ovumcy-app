@@ -38,7 +38,7 @@ import {
   runSyncUpload,
   upgradeGuestPartnerAccount,
 } from "./sync-client-service";
-import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
+import { advanceSyncWipeEpoch, runSyncRestoreWrite } from "./sync-wipe-epoch";
 import {
   decodeSyncSnapshot,
   encodeSyncSnapshot,
@@ -543,6 +543,60 @@ describe("sync-client-service", () => {
       expect(result.ok).toBe(true);
       expect(confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
       expect(harness.putBlob).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses a backup the server cannot take before asking to overwrite", async () => {
+      const harness = createUploadGuardHarness({
+        lastRemoteGeneration: null,
+        remoteBlobExists: true,
+      });
+      const client = harness.apiClientFactory();
+      jest.mocked(client.getCapabilities).mockResolvedValue({
+        ok: true,
+        capabilities: { ...(await client.getCapabilities("s")).capabilities!, maxBlobBytes: 1 },
+      } as Awaited<ReturnType<SyncAPIClient["getCapabilities"]>>);
+      const confirmUploadOverExistingBackup = jest.fn().mockResolvedValue(true);
+
+      const result = await runSyncUpload(
+        harness.storage,
+        harness.secretStore,
+        harness.preferences,
+        new Date("2026-03-20T08:10:00.000Z"),
+        harness.apiClientFactory,
+        undefined,
+        { confirmUploadOverExistingBackup },
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "backup_too_large" });
+      expect(confirmUploadOverExistingBackup).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a wipe", () => advanceSyncWipeEpoch()],
+      ["a restore", () => void runSyncRestoreWrite(async () => undefined)],
+    ])("writes nothing when %s lands while the overwrite confirm is open", async (_label, land) => {
+      const harness = createUploadGuardHarness({
+        lastRemoteGeneration: null,
+        remoteBlobExists: true,
+      });
+      const confirmUploadOverExistingBackup = jest.fn().mockImplementation(async () => {
+        land();
+        return true;
+      });
+
+      const result = await runSyncUpload(
+        harness.storage,
+        harness.secretStore,
+        harness.preferences,
+        new Date("2026-03-20T08:10:00.000Z"),
+        harness.apiClientFactory,
+        undefined,
+        { confirmUploadOverExistingBackup },
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+      expect(harness.apiClientFactory().putRecoveryKey).not.toHaveBeenCalled();
+      expect(harness.putBlob).not.toHaveBeenCalled();
     });
 
     it("fails closed when no guard is wired and a remote backup exists", async () => {
