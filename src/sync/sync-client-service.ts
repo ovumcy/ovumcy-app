@@ -27,7 +27,7 @@ import {
   keepManagedSessionOf,
   managedSessionTagOf,
   settleInFlightManagedRefresh,
-  withNewManagedSessionTag,
+  writeNewManagedSession,
 } from "./managed-session-refresh-service";
 import {
   callWithManagedSession,
@@ -636,13 +636,11 @@ export async function connectSyncAccount(
       createDefaultManagedBillingCacheRecord(),
     );
     if (
-      !(await writeSyncSecretsUnlessWiped(
+      !(await writeNewManagedSession(
         secretStore,
-        withNewManagedSessionTag(
-          applyManagedAuthResultToSecrets(
-            { ...keyed.secrets, authSessionToken: null },
-            authResult.auth,
-          ),
+        applyManagedAuthResultToSecrets(
+          { ...keyed.secrets, authSessionToken: null },
+          authResult.auth,
         ),
         wipeEpoch,
       ))
@@ -927,16 +925,16 @@ export async function finalizeSyncSessionAfterTOTP(
       createDefaultManagedBillingCacheRecord(),
     );
     if (
-      !(await writeSyncSecretsUnlessWiped(
+      !(await writeNewManagedSession(
         secretStore,
-        withNewManagedSessionTag({
+        {
           ...keyed.secrets,
           authSessionToken: null,
           managedAuthSessionToken: input.sessionToken,
           managedAuthSessionExpiresAt: input.sessionExpiresAt ?? null,
           managedRefreshToken: input.refreshToken ?? null,
           managedRefreshTokenExpiresAt: input.refreshTokenExpiresAt ?? null,
-        }),
+        },
         wipeEpoch,
       ))
     ) {
@@ -1172,14 +1170,14 @@ export async function persistGuestPartnerSession(
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   if (
-    !(await writeSyncSecretsUnlessWiped(
+    !(await writeNewManagedSession(
       secretStore,
-      withNewManagedSessionTag({
+      {
         ...baseSecrets,
         authSessionToken: null,
         managedAuthSessionToken: input.sessionToken,
         ...refreshFields,
-      }),
+      },
       wipeEpoch,
     ))
   ) {
@@ -1791,16 +1789,14 @@ async function completeManagedRecovery(
     createDefaultManagedBillingCacheRecord(),
   );
   if (
-    !(await writeSyncSecretsUnlessWiped(
+    !(await writeNewManagedSession(
       secretStore,
-      withNewManagedSessionTag(
-        applyManagedAuthResultToSecrets(
-          {
-            ...recoveredSecrets,
-            authSessionToken: syncSessionResult.auth.sessionToken,
-          },
-          managedAuth,
-        ),
+      applyManagedAuthResultToSecrets(
+        {
+          ...recoveredSecrets,
+          authSessionToken: syncSessionResult.auth.sessionToken,
+        },
+        managedAuth,
       ),
       wipeEpoch,
     ))
