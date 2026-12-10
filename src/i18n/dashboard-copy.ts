@@ -1,5 +1,6 @@
 import type { InterfaceLanguage } from "../models/profile";
 import type { WidenLiteral } from "./catalog-types";
+import { ruDayWord } from "./ru-plural";
 import { resolveCopyLanguage } from "./runtime";
 
 const dashboardCopyEn = {
@@ -48,7 +49,16 @@ const dashboardCopyEn = {
   cycleHeroWaiting: "Add a cycle start",
   cycleHeroPaused: "Predictions paused",
   cycleHeroPostpartum: "Waiting for your first period after birth",
-  cycleHeroStale: "Cycle data may be outdated. Log your period when it starts.",
+  lateCycle: {
+    beyondRange: (days: number) =>
+      `This cycle is ${days} ${days === 1 ? "day" : "days"} longer than your usual range.`,
+    predictionsPaused:
+      "This cycle has already run past the length your predictions are based on. Predictions return once you log a new period.",
+    fertilityPaused:
+      "This cycle has already run past the length your predictions are based on. The fertile window and the ovulation estimate return once you log a new period.",
+    noPersonalRange:
+      "Cycle day only for now — a personal range needs more completed cycles.",
+  },
   cycleHeroPhaseCards: {
     period: "Period",
     follicular: "Follicular",
@@ -104,7 +114,7 @@ const dashboardCopyEn = {
   cancelAction: "Cancel",
   manualCycleStartSaved: "Cycle start updated locally.",
   saveMessageSelfCare: "Saved. Take care of yourself today 🌸",
-  saveMessageFertile: "Saved. You are in your fertile window right now.",
+  saveMessageFertile: "Saved. This day is likely inside your estimated fertile window.",
   saveMessageNeutral: "Saved.",
   saveMessagePregnancyPaused:
     "Saved. Cycle predictions are paused after a positive pregnancy test. If you experience bleeding, pain, or dizziness, seek medical care promptly.",
@@ -185,8 +195,16 @@ const dashboardCopyDe: DashboardCopy = {
   cycleHeroWaiting: "Zyklusbeginn ergänzen",
   cycleHeroPaused: "Vorhersagen pausiert",
   cycleHeroPostpartum: "Warten auf die erste Periode nach der Geburt",
-  cycleHeroStale:
-    "Zyklusdaten könnten veraltet sein. Erfassen Sie Ihre Periode, sobald sie beginnt.",
+  lateCycle: {
+    beyondRange: (days: number) =>
+      `Dieser Zyklus ist ${days} ${days === 1 ? "Tag" : "Tage"} länger als Ihr üblicher Bereich.`,
+    predictionsPaused:
+      "Dieser Zyklus hat die Länge, auf der Ihre Vorhersagen beruhen, bereits überschritten. Vorhersagen kehren zurück, sobald Sie einen neuen Zyklus eintragen.",
+    fertilityPaused:
+      "Dieser Zyklus hat die Länge, auf der Ihre Vorhersagen beruhen, bereits überschritten. Das fruchtbare Fenster und die Eisprung-Schätzung kehren zurück, sobald Sie einen neuen Zyklus eintragen.",
+    noPersonalRange:
+      "Vorerst nur der Zyklustag – für einen persönlichen Bereich sind mehr abgeschlossene Zyklen nötig.",
+  },
   cycleHeroPhaseCards: {
     period: "Periode",
     follicular: "Follikelphase",
@@ -242,7 +260,7 @@ const dashboardCopyDe: DashboardCopy = {
   cancelAction: "Abbrechen",
   manualCycleStartSaved: "Zyklusbeginn lokal aktualisiert.",
   saveMessageSelfCare: "Gespeichert. Achten Sie heute gut auf sich 🌸",
-  saveMessageFertile: "Gespeichert. Sie befinden sich gerade in Ihrem fruchtbaren Fenster.",
+  saveMessageFertile: "Gespeichert. Dieser Tag liegt voraussichtlich in Ihrem geschätzten fruchtbaren Fenster.",
   saveMessageNeutral: "Gespeichert.",
   saveMessagePregnancyPaused:
     "Gespeichert. Nach einem positiven Schwangerschaftstest sind die Zyklusvorhersagen pausiert. Bei Blutungen, Schmerzen oder Schwindel suchen Sie umgehend ärztliche Hilfe.",
@@ -323,8 +341,16 @@ const dashboardCopyFr: DashboardCopy = {
   cycleHeroWaiting: "Ajoutez un début de cycle",
   cycleHeroPaused: "Prédictions en pause",
   cycleHeroPostpartum: "En attente de vos premières règles après l'accouchement",
-  cycleHeroStale:
-    "Les données du cycle peuvent être obsolètes. Enregistrez vos règles dès qu'elles commencent.",
+  lateCycle: {
+    beyondRange: (days: number) =>
+      `Ce cycle dure ${days} ${days === 1 ? "jour" : "jours"} de plus que votre plage habituelle.`,
+    predictionsPaused:
+      "Ce cycle a déjà dépassé la durée sur laquelle reposent vos prédictions. Les prédictions reviendront quand vous noterez un nouveau cycle.",
+    fertilityPaused:
+      "Ce cycle a déjà dépassé la durée sur laquelle reposent vos prédictions. La fenêtre fertile et l'estimation de l'ovulation reviendront quand vous noterez un nouveau cycle.",
+    noPersonalRange:
+      "Pour l'instant, seulement le jour du cycle : une plage personnelle demande plus de cycles terminés.",
+  },
   cycleHeroPhaseCards: {
     period: "Règles",
     follicular: "Phase folliculaire",
@@ -380,7 +406,7 @@ const dashboardCopyFr: DashboardCopy = {
   cancelAction: "Annuler",
   manualCycleStartSaved: "Début du cycle mis à jour localement.",
   saveMessageSelfCare: "Enregistré. Prenez soin de vous aujourd'hui 🌸",
-  saveMessageFertile: "Enregistré. Vous êtes actuellement dans votre fenêtre fertile.",
+  saveMessageFertile: "Enregistré. Ce jour se situe probablement dans votre fenêtre fertile estimée.",
   saveMessageNeutral: "Enregistré.",
   saveMessagePregnancyPaused:
     "Enregistré. Après un test de grossesse positif, les prédictions de cycle sont en pause. En cas de saignement, de douleur ou de vertiges, consultez rapidement un médecin.",
@@ -488,8 +514,16 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroWaiting: "Добавьте начало цикла",
     cycleHeroPaused: "Прогнозы на паузе",
     cycleHeroPostpartum: "Ожидание первых месячных после родов",
-    cycleHeroStale:
-      "Данные цикла могут быть устаревшими. Отметьте начало новых месячных, когда они начнутся.",
+    lateCycle: {
+      beyondRange: (days: number) =>
+          `Этот цикл на ${days} ${ruDayWord(days)} длиннее Вашего обычного диапазона.`,
+      predictionsPaused:
+        "Этот цикл уже превысил длительность, на которой основаны Ваши прогнозы. Прогнозы вернутся, когда Вы отметите начало нового цикла.",
+      fertilityPaused:
+        "Этот цикл уже превысил длительность, на которой основаны Ваши прогнозы. Фертильное окно и оценка овуляции вернутся, когда Вы отметите начало нового цикла.",
+      noPersonalRange:
+        "Пока только день цикла — для личного диапазона нужно больше завершённых циклов.",
+    },
     cycleHeroPhaseCards: {
       period: "Месячные",
       follicular: "Фолликулярная",
@@ -625,8 +659,16 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroWaiting: "Añade un inicio de ciclo",
     cycleHeroPaused: "Predicciones en pausa",
     cycleHeroPostpartum: "Esperando tu primera regla después del parto",
-    cycleHeroStale:
-      "Los datos del ciclo pueden estar desactualizados. Registra tu período cuando empiece.",
+    lateCycle: {
+      beyondRange: (days: number) =>
+          `Este ciclo es ${days} ${days === 1 ? "día" : "días"} más largo que tu rango habitual.`,
+      predictionsPaused:
+        "Este ciclo ya superó la duración en la que se basan tus predicciones. Las predicciones volverán cuando registres un nuevo ciclo.",
+      fertilityPaused:
+        "Este ciclo ya superó la duración en la que se basan tus predicciones. La ventana fértil y la estimación de la ovulación volverán cuando registres un nuevo ciclo.",
+      noPersonalRange:
+        "Por ahora solo el día del ciclo: un rango personal necesita más ciclos completados.",
+    },
     cycleHeroPhaseCards: {
       period: "Período",
       follicular: "Folicular",
@@ -682,7 +724,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cancelAction: "Cancelar",
     manualCycleStartSaved: "Inicio de ciclo actualizado localmente.",
     saveMessageSelfCare: "Guardado. Cuídate hoy 🌸",
-    saveMessageFertile: "Guardado. Ahora estás en tu ventana fértil.",
+    saveMessageFertile: "Guardado. Este día probablemente esté dentro de tu ventana fértil estimada.",
     saveMessageNeutral: "Guardado.",
     saveMessagePregnancyPaused:
       "Guardado. Tras una prueba de embarazo positiva, las predicciones del ciclo quedan en pausa. Si tienes sangrado, dolor o mareo, busca atención médica cuanto antes.",
@@ -762,8 +804,16 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroWaiting: "Aggiungi un inizio del ciclo",
     cycleHeroPaused: "Previsioni in pausa",
     cycleHeroPostpartum: "In attesa del primo ciclo dopo il parto",
-    cycleHeroStale:
-      "I dati del ciclo potrebbero essere obsoleti. Registra il ciclo quando inizia.",
+    lateCycle: {
+      beyondRange: (days: number) =>
+          `Questo ciclo è ${days} ${days === 1 ? "giorno" : "giorni"} più lungo del tuo intervallo abituale.`,
+      predictionsPaused:
+        "Questo ciclo ha già superato la durata su cui si basano le tue previsioni. Le previsioni torneranno quando registrerai un nuovo ciclo.",
+      fertilityPaused:
+        "Questo ciclo ha già superato la durata su cui si basano le tue previsioni. La finestra fertile e la stima dell'ovulazione torneranno quando registrerai un nuovo ciclo.",
+      noPersonalRange:
+        "Per ora solo il giorno del ciclo: un intervallo personale richiede più cicli completati.",
+    },
     cycleHeroPhaseCards: {
       period: "Ciclo",
       follicular: "Follicolare",
@@ -819,7 +869,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cancelAction: "Annulla",
     manualCycleStartSaved: "Inizio ciclo aggiornato localmente.",
     saveMessageSelfCare: "Salvato. Prenditi cura di te oggi 🌸",
-    saveMessageFertile: "Salvato. Sei nella tua finestra fertile in questo momento.",
+    saveMessageFertile: "Salvato. Questo giorno rientra probabilmente nella tua finestra fertile stimata.",
     saveMessageNeutral: "Salvato.",
     saveMessagePregnancyPaused:
       "Salvato. Dopo un test di gravidanza positivo, le previsioni del ciclo sono in pausa. In caso di sanguinamento, dolore o vertigini, rivolgiti subito a un medico.",
@@ -898,8 +948,16 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroWaiting: "Tilføj en cyklusstart",
     cycleHeroPaused: "Forudsigelser sat på pause",
     cycleHeroPostpartum: "Venter på din første menstruation efter fødslen",
-    cycleHeroStale:
-      "Cyklusdataene kan være forældede. Registrér din menstruation, når den starter.",
+    lateCycle: {
+      beyondRange: (days: number) =>
+          `Denne cyklus er ${days} ${days === 1 ? "dag" : "dage"} længere end dit sædvanlige interval.`,
+      predictionsPaused:
+        "Denne cyklus har allerede overskredet den længde, dine forudsigelser bygger på. Forudsigelserne vender tilbage, når du registrerer en ny menstruation.",
+      fertilityPaused:
+        "Denne cyklus har allerede overskredet den længde, dine forudsigelser bygger på. Det frugtbare vindue og ægløsningsestimatet vender tilbage, når du registrerer en ny menstruation.",
+      noPersonalRange:
+        "Indtil videre kun cyklusdagen – et personligt interval kræver flere afsluttede cyklusser.",
+    },
     cycleHeroPhaseCards: {
       period: "Menstruation",
       follicular: "Follikelfase",
@@ -955,7 +1013,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cancelAction: "Annuller",
     manualCycleStartSaved: "Cyklusstarten er opdateret lokalt.",
     saveMessageSelfCare: "Gemt. Pas på dig selv i dag 🌸",
-    saveMessageFertile: "Gemt. Du er i dit frugtbare vindue lige nu.",
+    saveMessageFertile: "Gemt. Denne dag ligger sandsynligvis i dit estimerede frugtbare vindue.",
     saveMessageNeutral: "Gemt.",
     saveMessagePregnancyPaused:
       "Gemt. Cyklusforudsigelserne er sat på pause efter en positiv graviditetstest. Hvis du får blødning, smerter eller svimmelhed, så søg straks læge.",
@@ -1034,8 +1092,16 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroWaiting: "Tambah permulaan kitaran",
     cycleHeroPaused: "Ramalan dijeda",
     cycleHeroPostpartum: "Menunggu haid pertama anda selepas bersalin",
-    cycleHeroStale:
-      "Data kitaran mungkin sudah lapuk. Rekodkan haid anda apabila bermula.",
+    lateCycle: {
+      beyondRange: (days: number) =>
+          `Kitaran ini ${days} hari lebih panjang daripada julat biasa anda.`,
+      predictionsPaused:
+        "Kitaran ini sudah melebihi tempoh yang menjadi asas ramalan anda. Ramalan akan kembali sebaik sahaja anda merekod haid baharu.",
+      fertilityPaused:
+        "Kitaran ini sudah melebihi tempoh yang menjadi asas ramalan anda. Tempoh subur dan anggaran ovulasi akan kembali sebaik sahaja anda merekod haid baharu.",
+      noPersonalRange:
+        "Buat masa ini hanya hari kitaran — julat peribadi memerlukan lebih banyak kitaran lengkap.",
+    },
     cycleHeroPhaseCards: {
       period: "Haid",
       follicular: "Folikular",
@@ -1091,7 +1157,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cancelAction: "Batal",
     manualCycleStartSaved: "Permulaan kitaran dikemas kini secara setempat.",
     saveMessageSelfCare: "Disimpan. Jaga diri anda hari ini 🌸",
-    saveMessageFertile: "Disimpan. Anda berada dalam tempoh subur sekarang.",
+    saveMessageFertile: "Disimpan. Hari ini berkemungkinan berada dalam anggaran tempoh subur anda.",
     saveMessageNeutral: "Disimpan.",
     saveMessagePregnancyPaused:
       "Disimpan. Ramalan kitaran dijeda selepas ujian kehamilan positif. Jika anda mengalami pendarahan, sakit atau pening, dapatkan rawatan perubatan dengan segera.",

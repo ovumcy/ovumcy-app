@@ -399,10 +399,12 @@ describe("C reminder-copy ru — formal Откройте", () => {
   });
 });
 
-describe("C dashboard-copy ru — cycleHeroStale uses месячных, predictionsOff uses Прогнозы", () => {
+describe("C dashboard-copy ru — late-cycle plural, predictionsOff uses Прогнозы", () => {
   const ru = getDashboardCopy("ru");
-  it("cycleHeroStale contains месячных", () => {
-    expect(ru.cycleHeroStale).toContain("месячных");
+  it("lateCycle.beyondRange picks the day plural", () => {
+    expect(ru.lateCycle.beyondRange(1)).toContain("1 день");
+    expect(ru.lateCycle.beyondRange(3)).toContain("3 дня");
+    expect(ru.lateCycle.beyondRange(11)).toContain("11 дней");
   });
   it("predictionsOff is Прогнозы выключены", () => {
     expect(ru.predictionsOff).toBe("Прогнозы выключены");

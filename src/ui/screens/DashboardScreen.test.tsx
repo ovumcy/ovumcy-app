@@ -1369,9 +1369,9 @@ describe("DashboardScreen", () => {
     await screen.findByTestId("day-log-period-toggle");
 
     expect(screen.getByTestId("dashboard-cycle-hero-detail").props.children).toBe(
-      "Cycle data may be outdated. Log your period when it starts.",
+      "Cycle day only for now — a personal range needs more completed cycles.",
     );
-    // An overdue prediction degrades to an explicit "may be outdated" status
+    // An overdue prediction degrades to an explicit late-cycle status
     // rather than a falsely precise phase ring.
     expect(screen.queryByTestId("dashboard-cycle-hero-phase-grid")).toBeNull();
     expect(

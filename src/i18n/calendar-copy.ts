@@ -38,10 +38,10 @@ const calendarCopyEn = {
     predictedPeriod:
       "This lighter range is predicted from your cycle settings and recorded history.",
     lowProbability:
-      "This is the early part of the predicted fertile window.",
-    fertilityEdge: "This day sits inside the likely fertile window.",
+      "This day comes before the estimated fertile window.",
+    fertilityEdge: "This day falls within the estimated fertile window.",
     fertilityPeak:
-      "This day sits inside the highest-likelihood part of the fertile window.",
+      "This day is one of the days just before the estimated ovulation day.",
     ovulation: "This is the predicted ovulation day based on the current cycle model.",
     ovulationTentative:
       "This is a possible ovulation day without temperature confirmation.",
@@ -54,9 +54,9 @@ const calendarCopyEn = {
     hideLegend: "Hide calendar key",
     recordedPeriod: "Logged period",
     predictedPeriod: "Predicted period",
-    lowProbability: "Fertility may be starting",
-    fertilityEdge: "Higher fertility",
-    fertilityPeak: "Peak fertility",
+    lowProbability: "Before the fertile window (estimate)",
+    fertilityEdge: "Fertile window (estimate)",
+    fertilityPeak: "Days before ovulation (estimate)",
     ovulation: "Ovulation day",
     ovulationTentative: "Possible ovulation day",
     loggedEntry: "Logged entry",
@@ -103,10 +103,10 @@ const calendarCopyDe: CalendarCopy = {
     predictedPeriod:
       "Dieser hellere Bereich wird aus Ihren Zykluseinstellungen und Ihrem Verlauf vorhergesagt.",
     lowProbability:
-      "Dies ist der frühe Teil des vorhergesagten fruchtbaren Fensters.",
-    fertilityEdge: "Dieser Tag liegt im wahrscheinlichen fruchtbaren Fenster.",
+      "Dieser Tag liegt vor dem geschätzten fruchtbaren Fenster.",
+    fertilityEdge: "Dieser Tag liegt im geschätzten fruchtbaren Fenster.",
     fertilityPeak:
-      "Dieser Tag liegt im Teil des fruchtbaren Fensters mit der höchsten Wahrscheinlichkeit.",
+      "Dieser Tag gehört zu den Tagen kurz vor dem geschätzten Eisprungtag.",
     ovulation:
       "Dies ist der vorhergesagte Eisprungtag auf Basis des aktuellen Zyklusmodells.",
     ovulationTentative:
@@ -120,9 +120,9 @@ const calendarCopyDe: CalendarCopy = {
     hideLegend: "Kalenderhilfe ausblenden",
     recordedPeriod: "Erfasste Periode",
     predictedPeriod: "Vorhergesagte Periode",
-    lowProbability: "Fruchtbarkeit beginnt vielleicht",
-    fertilityEdge: "Höhere Fruchtbarkeit",
-    fertilityPeak: "Höchste Fruchtbarkeit",
+    lowProbability: "Vor dem fruchtbaren Fenster (Schätzung)",
+    fertilityEdge: "Fruchtbares Fenster (Schätzung)",
+    fertilityPeak: "Tage vor dem Eisprung (Schätzung)",
     ovulation: "Eisprungtag",
     ovulationTentative: "Möglicher Eisprungtag",
     loggedEntry: "Eintrag gespeichert",
@@ -168,11 +168,11 @@ const calendarCopyFr: CalendarCopy = {
     predictedPeriod:
       "Cette zone plus claire est prédite à partir de vos réglages de cycle et de votre historique.",
     lowProbability:
-      "C'est le début de la fenêtre fertile prédite.",
+      "Ce jour précède la fenêtre fertile estimée.",
     fertilityEdge:
-      "Cette journée se situe dans la fenêtre fertile la plus probable.",
+      "Ce jour se situe dans la fenêtre fertile estimée.",
     fertilityPeak:
-      "Cette journée se situe dans la partie la plus probable de la fenêtre fertile.",
+      "Ce jour fait partie des jours qui précèdent le jour d'ovulation estimé.",
     ovulation:
       "C'est le jour d'ovulation prédit selon le modèle actuel du cycle.",
     ovulationTentative:
@@ -186,9 +186,9 @@ const calendarCopyFr: CalendarCopy = {
     hideLegend: "Masquer l'aide du calendrier",
     recordedPeriod: "Règles enregistrées",
     predictedPeriod: "Règles prévues",
-    lowProbability: "La fertilité peut commencer",
-    fertilityEdge: "Fertilité plus élevée",
-    fertilityPeak: "Pic de fertilité",
+    lowProbability: "Avant la fenêtre fertile (estimation)",
+    fertilityEdge: "Fenêtre fertile (estimation)",
+    fertilityPeak: "Jours avant l'ovulation (estimation)",
     ovulation: "Jour d'ovulation",
     ovulationTentative: "Jour d'ovulation possible",
     loggedEntry: "Entrée enregistrée",
@@ -235,10 +235,10 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       predictedPeriod:
         "Этот более светлый диапазон — прогноз по настройкам цикла и Вашей истории.",
       lowProbability:
-        "Это ранняя часть фертильного окна по прогнозу.",
-      fertilityEdge: "Этот день находится внутри вероятного фертильного окна.",
+        "Этот день предшествует ориентировочному фертильному окну.",
+      fertilityEdge: "Этот день попадает в ориентировочное фертильное окно.",
       fertilityPeak:
-        "Этот день находится в части фертильного окна с самой высокой вероятностью.",
+        "Этот день входит в дни непосредственно перед ориентировочным днём овуляции.",
       ovulation: "Это предполагаемый день овуляции по текущей модели цикла.",
       ovulationTentative:
         "Это возможный день овуляции без подтверждения по температуре.",
@@ -251,9 +251,9 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       hideLegend: "Скрыть подсказку",
       recordedPeriod: "Месячные (записано)",
       predictedPeriod: "Прогноз: дни месячных",
-      lowProbability: "Фертильность может начинаться",
-      fertilityEdge: "Более высокая фертильность",
-      fertilityPeak: "Пик фертильности",
+      lowProbability: "До фертильного окна (оценка)",
+      fertilityEdge: "Фертильное окно (оценка)",
+      fertilityPeak: "Дни перед овуляцией (оценка)",
       ovulation: "Предполагаемая овуляция",
       ovulationTentative: "Возможный день овуляции",
       loggedEntry: "Есть запись",
@@ -297,10 +297,10 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       predictedPeriod:
         "Este rango más claro se predice a partir de tus ajustes del ciclo y del historial guardado.",
       lowProbability:
-        "Esta es la parte inicial de la ventana fértil prevista.",
-      fertilityEdge: "Este día está dentro de la parte probable de la ventana fértil.",
+        "Este día es anterior a la ventana fértil estimada.",
+      fertilityEdge: "Este día está dentro de la ventana fértil estimada.",
       fertilityPeak:
-        "Este día está dentro de la parte con mayor probabilidad de la ventana fértil.",
+        "Este día es uno de los días justo antes del día de ovulación estimado.",
       ovulation:
         "Este es el día de ovulación previsto según el modelo actual del ciclo.",
       ovulationTentative:
@@ -314,9 +314,9 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       hideLegend: "Ocultar la leyenda",
       recordedPeriod: "Período registrado",
       predictedPeriod: "Período previsto",
-      lowProbability: "La fertilidad puede estar empezando",
-      fertilityEdge: "Mayor fertilidad",
-      fertilityPeak: "Pico fértil",
+      lowProbability: "Antes de la ventana fértil (estimación)",
+      fertilityEdge: "Ventana fértil (estimación)",
+      fertilityPeak: "Días antes de la ovulación (estimación)",
       ovulation: "Día de ovulación",
       ovulationTentative: "Posible día de ovulación",
       loggedEntry: "Registro guardado",
@@ -360,10 +360,10 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       predictedPeriod:
         "Questo intervallo più chiaro è previsto in base alle tue impostazioni del ciclo e alla cronologia registrata.",
       lowProbability:
-        "Questa è la parte iniziale della finestra fertile prevista.",
-      fertilityEdge: "Questo giorno rientra nella probabile finestra fertile.",
+        "Questo giorno precede la finestra fertile stimata.",
+      fertilityEdge: "Questo giorno rientra nella finestra fertile stimata.",
       fertilityPeak:
-        "Questo giorno rientra nella parte a più alta probabilità della finestra fertile.",
+        "Questo giorno è uno dei giorni subito prima del giorno di ovulazione stimato.",
       ovulation: "Questo è il giorno di ovulazione previsto in base al modello attuale del ciclo.",
       ovulationTentative:
         "Questo è un possibile giorno di ovulazione senza conferma della temperatura.",
@@ -376,9 +376,9 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       hideLegend: "Nascondi la legenda del calendario",
       recordedPeriod: "Ciclo registrato",
       predictedPeriod: "Ciclo previsto",
-      lowProbability: "La fertilità potrebbe iniziare",
-      fertilityEdge: "Fertilità più alta",
-      fertilityPeak: "Picco di fertilità",
+      lowProbability: "Prima della finestra fertile (stima)",
+      fertilityEdge: "Finestra fertile (stima)",
+      fertilityPeak: "Giorni prima dell'ovulazione (stima)",
       ovulation: "Giorno di ovulazione",
       ovulationTentative: "Possibile giorno di ovulazione",
       loggedEntry: "Voce registrata",
@@ -422,10 +422,10 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       predictedPeriod:
         "Dette lysere område er forudsagt ud fra dine cyklusindstillinger og din registrerede historik.",
       lowProbability:
-        "Det er den tidlige del af det forudsagte frugtbare vindue.",
-      fertilityEdge: "Denne dag ligger i det sandsynlige frugtbare vindue.",
+        "Denne dag ligger før det estimerede frugtbare vindue.",
+      fertilityEdge: "Denne dag ligger i det estimerede frugtbare vindue.",
       fertilityPeak:
-        "Denne dag ligger i den del af det frugtbare vindue, hvor sandsynligheden er størst.",
+        "Denne dag er en af dagene lige før den estimerede ægløsningsdag.",
       ovulation: "Det er den forudsagte ægløsningsdag ud fra den nuværende cyklusmodel.",
       ovulationTentative:
         "Det er en mulig ægløsningsdag uden bekræftelse fra temperaturen.",
@@ -438,9 +438,9 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       hideLegend: "Skjul kalenderforklaring",
       recordedPeriod: "Registreret menstruation",
       predictedPeriod: "Forventet menstruation",
-      lowProbability: "Fertiliteten kan være ved at starte",
-      fertilityEdge: "Højere fertilitet",
-      fertilityPeak: "Højeste fertilitet",
+      lowProbability: "Før det frugtbare vindue (estimat)",
+      fertilityEdge: "Frugtbart vindue (estimat)",
+      fertilityPeak: "Dage før ægløsning (estimat)",
       ovulation: "Ægløsningsdag",
       ovulationTentative: "Mulig ægløsningsdag",
       loggedEntry: "Registrering",
@@ -484,10 +484,10 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       predictedPeriod:
         "Julat yang lebih cerah ini dijangka berdasarkan tetapan kitaran dan sejarah rekod anda.",
       lowProbability:
-        "Ini ialah bahagian awal tempoh subur yang dijangka.",
-      fertilityEdge: "Hari ini berada dalam tempoh subur yang berkemungkinan.",
+        "Hari ini sebelum anggaran tempoh subur.",
+      fertilityEdge: "Hari ini berada dalam anggaran tempoh subur.",
       fertilityPeak:
-        "Hari ini berada dalam bahagian tempoh subur yang paling berkemungkinan.",
+        "Hari ini salah satu hari sejurus sebelum anggaran hari ovulasi.",
       ovulation: "Ini ialah hari ovulasi yang dijangka berdasarkan model kitaran semasa.",
       ovulationTentative:
         "Ini mungkin hari ovulasi tanpa pengesahan suhu.",
@@ -500,9 +500,9 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       hideLegend: "Sembunyikan panduan kalendar",
       recordedPeriod: "Haid direkodkan",
       predictedPeriod: "Haid dijangka",
-      lowProbability: "Kesuburan mungkin bermula",
-      fertilityEdge: "Kesuburan lebih tinggi",
-      fertilityPeak: "Kesuburan memuncak",
+      lowProbability: "Sebelum tempoh subur (anggaran)",
+      fertilityEdge: "Tempoh subur (anggaran)",
+      fertilityPeak: "Hari sebelum ovulasi (anggaran)",
       ovulation: "Hari ovulasi",
       ovulationTentative: "Kemungkinan hari ovulasi",
       loggedEntry: "Entri direkodkan",

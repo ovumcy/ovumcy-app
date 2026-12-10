@@ -516,7 +516,7 @@ describe("dashboard-view-service", () => {
         state: "stale",
         title: "Day",
         value: "~31",
-        detail: "Cycle data may be outdated. Log your period when it starts.",
+        detail: "Cycle day only for now — a personal range needs more completed cycles.",
         caption: "Next period: around Mar 1",
         progressPercent: null,
         phaseCards: [],

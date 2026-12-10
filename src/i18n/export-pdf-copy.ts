@@ -18,7 +18,7 @@ const exportPDFCopyEn = {
   calendarEmpty: "No recorded days yet.",
   legendPeriod: "Period",
   legendLoggedDay: "Logged day",
-  legendFertileWindow: "Fertile window",
+  legendFertileWindow: "Fertile window (estimate)",
   legendOvulation: "Probable ovulation",
   legendTentativeOvulation: "Predicted ovulation",
   cyclesEmpty: "Not enough completed cycles to build a doctor-focused report yet.",
@@ -117,7 +117,7 @@ const exportPDFCopyDe: ExportPDFCopy = {
   calendarEmpty: "Noch keine erfassten Tage.",
   legendPeriod: "Periode",
   legendLoggedDay: "Erfasster Tag",
-  legendFertileWindow: "Fruchtbares Fenster",
+  legendFertileWindow: "Fruchtbare Tage (Schätzung)",
   legendOvulation: "Wahrscheinlicher Eisprung",
   legendTentativeOvulation: "Vermuteter Eisprung",
   cyclesEmpty:
@@ -216,7 +216,7 @@ const exportPDFCopyFr: ExportPDFCopy = {
   calendarEmpty: "Aucun jour enregistré pour le moment.",
   legendPeriod: "Règles",
   legendLoggedDay: "Jour enregistré",
-  legendFertileWindow: "Fenêtre fertile",
+  legendFertileWindow: "Fenêtre fertile (estimation)",
   legendOvulation: "Ovulation probable",
   legendTentativeOvulation: "Ovulation prévue",
   cyclesEmpty:
@@ -315,7 +315,7 @@ const exportPDFCopyDa: ExportPDFCopy = {
   calendarEmpty: "Ingen registrerede dage endnu.",
   legendPeriod: "Menstruation",
   legendLoggedDay: "Registreret dag",
-  legendFertileWindow: "Fertilt vindue",
+  legendFertileWindow: "Frugtbart vindue (estimat)",
   legendOvulation: "Sandsynlig ægløsning",
   legendTentativeOvulation: "Forventet ægløsning",
   cyclesEmpty:
@@ -414,7 +414,7 @@ const exportPDFCopyMs: ExportPDFCopy = {
   calendarEmpty: "Belum ada hari direkodkan.",
   legendPeriod: "Haid",
   legendLoggedDay: "Hari direkodkan",
-  legendFertileWindow: "Tempoh subur",
+  legendFertileWindow: "Tempoh subur (anggaran)",
   legendOvulation: "Ovulasi berkemungkinan",
   legendTentativeOvulation: "Ovulasi dijangka",
   cyclesEmpty: "Belum cukup kitaran selesai untuk membina laporan yang tertumpu pada doktor.",
@@ -614,7 +614,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     calendarEmpty: "Todavía no hay días registrados.",
     legendPeriod: "Período",
     legendLoggedDay: "Día registrado",
-    legendFertileWindow: "Ventana fértil",
+    legendFertileWindow: "Ventana fértil (estimación)",
     legendOvulation: "Ovulación probable",
     legendTentativeOvulation: "Ovulación prevista",
     cyclesEmpty:
@@ -715,7 +715,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     calendarEmpty: "Ancora nessun giorno registrato.",
     legendPeriod: "Ciclo",
     legendLoggedDay: "Giorno registrato",
-    legendFertileWindow: "Finestra fertile",
+    legendFertileWindow: "Finestra fertile (stima)",
     legendOvulation: "Ovulazione probabile",
     legendTentativeOvulation: "Ovulazione prevista",
     cyclesEmpty:

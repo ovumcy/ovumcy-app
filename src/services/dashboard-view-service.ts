@@ -6,7 +6,7 @@ import type { PregnancyRecord } from "../models/pregnancy";
 import type { PostpartumRecord } from "../models/postpartum";
 import type { ScreeningResponse } from "../models/screening";
 import { resolveCycleViews, type ProfileRecord } from "../models/profile";
-import { FERTILITY_MINIMUM_CYCLES } from "../models/stats";
+import { FERTILITY_MINIMUM_CYCLES, STATS_MINIMUM_INSIGHTS_CYCLES } from "../models/stats";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { loadPregnancyModuleOwned } from "./pregnancy-entitlement-service";
 import {
@@ -827,7 +827,7 @@ function buildDashboardCycleHero(
       state: "stale",
       title: heroTitle,
       value: staleDayValue,
-      detail: dashboardCopy.cycleHeroStale,
+      detail: resolveLateCycleNotice(profile, projection, history, dashboardCopy),
       caption: staleCaption,
       upcomingOvulationLabel,
       progressPercent: null,
@@ -942,6 +942,40 @@ function buildDashboardCycleHero(
       active: phase.key === currentTone,
     })),
   };
+}
+
+/**
+ * App analog of web services.BuildLateCycleNotice (late_cycle_policy.go): the
+ * stale band withholds the fertility half and the overdue gate withholds every
+ * projected date, so the hero says which, or the measured excess over the
+ * owner's own range. Without a personal range (web HasPersonalCycleRange, the
+ * stats reliability threshold) no "usual range" is claimed. Excess counts whole
+ * days run: on cycle day L+1 the cycle has run L days.
+ */
+export function resolveLateCycleNotice(
+  profile: Pick<ProfileRecord, "unpredictableCycle">,
+  projection: Pick<
+    ReturnType<typeof buildCurrentCycleProjection>,
+    "cycleDayLooksLong" | "rawCycleDay"
+  >,
+  history: Pick<ReturnType<typeof buildCycleHistorySummary>, "completedCycleCount" | "maxCycleLength">,
+  dashboardCopy: ReturnType<typeof getDashboardCopy>,
+): string {
+  const copy = dashboardCopy.lateCycle;
+  const hasPersonalRange =
+    history.completedCycleCount >= STATS_MINIMUM_INSIGHTS_CYCLES &&
+    !profile.unpredictableCycle &&
+    history.maxCycleLength > 0;
+  if (!hasPersonalRange) {
+    return copy.noPersonalRange;
+  }
+  const excessDays = (projection.rawCycleDay ?? 0) - 1 - history.maxCycleLength;
+  if (excessDays <= 0) {
+    return projection.cycleDayLooksLong === true
+      ? copy.predictionsPaused
+      : copy.fertilityPaused;
+  }
+  return copy.beyondRange(excessDays);
 }
 
 function buildDashboardCycleHeroCaption(

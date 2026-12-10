@@ -985,7 +985,7 @@ describe("calendar-view-service", () => {
     );
 
     expect(state.selectedDaySummary.stateSummary.value).toBe(
-      "Fertility may be starting",
+      "Before the fertile window (estimate)",
     );
     expect(state.selectedDaySummary.markerSummary).toEqual({
       label: "Extra markers",
@@ -1096,9 +1096,9 @@ describe("calendar-view-service", () => {
         "2026-03-24",
       );
       expect(edge.selectedDaySummary.stateSummary).toEqual({
-        hint: "This day sits inside the likely fertile window.",
+        hint: "This day falls within the estimated fertile window.",
         label: "What this day means",
-        value: "Higher fertility",
+        value: "Fertile window (estimate)",
       });
 
       const peak = await loadCalendarScreenState(
@@ -1108,9 +1108,9 @@ describe("calendar-view-service", () => {
         "2026-03-26",
       );
       expect(peak.selectedDaySummary.stateSummary).toEqual({
-        hint: "This day sits inside the highest-likelihood part of the fertile window.",
+        hint: "This day is one of the days just before the estimated ovulation day.",
         label: "What this day means",
-        value: "Peak fertility",
+        value: "Days before ovulation (estimate)",
       });
 
       const ovulation = await loadCalendarScreenState(
@@ -1508,6 +1508,26 @@ describe("calendar-view-service", () => {
 
     expect(viewData.predictionNotice?.key).toBe(
       "calendar_pregnancy_paused_prediction_notice_v1",
+    );
+  });
+
+  it("explains the day-log pause instead of claiming irregular-mode predictions are shown", () => {
+    const viewData = buildCalendarViewData(
+      { ...liftedPauseProfile, irregularCycle: true },
+      liftedPauseRecords.filter((record) => record.date !== "2026-04-08"),
+      new Date(2026, 3, 10),
+      new Date(2026, 3, 1),
+      "2026-04-10",
+      "en",
+    );
+
+    expect(viewData.predictionNotice).toEqual(
+      expect.objectContaining({
+        dismissalScope: "session",
+        key: "calendar_test_paused_prediction_notice_v1",
+        message:
+          "Cycle predictions are paused after a positive pregnancy test. Log a new period to resume them.",
+      }),
     );
   });
 

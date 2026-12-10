@@ -377,6 +377,7 @@ export function buildCalendarViewData(
   // same suppression buildCalendarPredictionMaps just applied above.
   const predictionNotice = buildCalendarPredictionNotice(profile, locale, {
     pregnancyActive: options.suppressPredictions ?? false,
+    testPaused: projection.isPregnancyPaused,
     awaitingCycleStart: projection.cycleAnchorDate === null,
   });
   const days: CalendarDayCellViewData[] = [];
