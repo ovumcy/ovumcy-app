@@ -114,6 +114,18 @@ describe("BBT chart options (ovumcy-web WEB-578 unit 6)", () => {
   });
 });
 
+describe("BBT reading floor hint", () => {
+  it("shows the hint card in place of the chart below five readings", async () => {
+    await renderTrend({
+      bbtReadingsHint: { title: "BBT trend", message: "Needs 5 readings." },
+    } as unknown as StatsViewData);
+
+    expect(screen.getByTestId("stats-bbt-readings-hint")).toBeTruthy();
+    expect(screen.getByText("Needs 5 readings.")).toBeTruthy();
+    expect(screen.queryByTestId("stats-bbt-overlay-toggle")).toBeNull();
+  });
+});
+
 describe("BBT measurement notes (ovumcy-web WEB-578 unit 9)", () => {
   // Web TestStatsPageNotesAReadingFarFromTheUsualTimeAndANewThermometer, the
   // app's rendering: a line under the chart and the same note in the label.
