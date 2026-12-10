@@ -179,4 +179,53 @@ describe("clearLocalSyncSessionSince", () => {
     expect((await backing.readSyncSecrets())?.managedAuthSessionToken).toBe("access-new");
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
+
+  it("writes no preferences over a session established while the clear wrote the secrets", async () => {
+    const storage = storageHolding(connected);
+    const backing = createSyncSecretStoreMock(managedSecrets("access-1"));
+    let writes = 0;
+    const store: SyncSecretStore = {
+      ...backing,
+      writeSyncSecrets: jest.fn(async (record: SyncSecretsRecord) => {
+        await backing.writeSyncSecrets(record);
+        writes += 1;
+        // The establish lands right after the clear's own write.
+        if (writes === 1) {
+          await establish(backing, "access-new");
+        }
+      }),
+    };
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      readManagedEstablishCount(),
+      entitlementStore(),
+    );
+
+    expect(result).toEqual({ preferences: connected, cleared: false });
+    expect((await backing.readSyncSecrets())?.managedAuthSessionToken).toBe("access-new");
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("returns the caller's preferences when the stored ones cannot be read under a newer session", async () => {
+    const storage = createLocalAppStorageMock();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockRejectedValue(new Error("storage unavailable"));
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const sessionEpoch = readManagedEstablishCount();
+    await establish(store, "access-new");
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      sessionEpoch,
+      entitlementStore(),
+    );
+
+    expect(result).toEqual({ preferences: connected, cleared: false });
+  });
 });
