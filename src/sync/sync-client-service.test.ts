@@ -622,6 +622,35 @@ describe("sync-client-service", () => {
       expect(harness.putBlob).not.toHaveBeenCalled();
     });
 
+    it("writes nothing when a wipe starts during the read after the overwrite confirm", async () => {
+      const harness = createUploadGuardHarness({
+        lastRemoteGeneration: null,
+        remoteBlobExists: true,
+      });
+      const confirmUploadOverExistingBackup = jest.fn().mockImplementation(async () => {
+        const stored = await harness.storage.readSyncPreferencesRecord();
+        jest.mocked(harness.storage.readSyncPreferencesRecord).mockImplementationOnce(async () => {
+          advanceSyncWipeEpoch();
+          return stored;
+        });
+        return true;
+      });
+
+      const result = await runSyncUpload(
+        harness.storage,
+        harness.secretStore,
+        harness.preferences,
+        new Date("2026-03-20T08:10:00.000Z"),
+        harness.apiClientFactory,
+        undefined,
+        { confirmUploadOverExistingBackup },
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+      expect(harness.apiClientFactory().putRecoveryKey).not.toHaveBeenCalled();
+      expect(harness.putBlob).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["sync target", { normalizedEndpoint: "http://192.168.1.99:8080" }],
       ["account", { accountId: "account-other" }],
