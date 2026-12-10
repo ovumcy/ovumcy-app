@@ -400,6 +400,7 @@ export type SettingsViewData = {
       rekeyServerUnsupported: string;
       remoteBackupChanged: string;
       staleGeneration: string;
+      invalidBlob: string;
       invalidPayload: string;
       networkFailed: string;
       recoveryExportUnavailable: string;
@@ -1044,6 +1045,7 @@ export function buildSettingsViewData(
         rekeyServerUnsupported: settingsCopy.account.errors.rekeyServerUnsupported,
         remoteBackupChanged: settingsCopy.account.errors.remoteBackupChanged,
         staleGeneration: settingsCopy.account.errors.staleGeneration,
+        invalidBlob: settingsCopy.account.errors.invalidBlob,
         invalidPayload: settingsCopy.account.errors.invalidPayload,
         networkFailed: settingsCopy.account.errors.networkFailed,
         recoveryExportUnavailable:

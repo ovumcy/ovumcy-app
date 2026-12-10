@@ -7,6 +7,8 @@ export function resolvePartnerErrorMessage(
   switch (errorCode) {
     case "not_connected":
       return copy.errors.notConnected;
+    case "unauthorized":
+      return copy.errors.sessionExpired;
     case "invalid_partner_invite":
       return copy.errors.invalidPartnerInvite;
     case "partner_invite_not_found":

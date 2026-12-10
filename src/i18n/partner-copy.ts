@@ -90,11 +90,12 @@ const partnerCopyEn = {
   sharedViewAveragePeriodLabel: "Average period",
   sharedViewLoggedDaysLabel: "Logged days",
   sharedViewTopSymptomsLabel: "Top symptoms",
-  sharedViewStaleNotice:
-    "Shared data may be out of date — predictions hidden.",
+  sharedViewStaleNotice: "Shared data may be out of date — predictions hidden.",
   sharedViewHistoryQualifier: "Showing the last 90 days.",
   errors: {
     notConnected: "Sign in to Ovumcy Cloud first.",
+    sessionExpired:
+      "Your Ovumcy Cloud session has ended. Sign in again to continue.",
     invalidPartnerInvite: "This partner invite is not valid.",
     partnerInviteNotFound: "This partner invite could not be found.",
     partnerInviteExpired: "This partner invite has expired.",
@@ -140,12 +141,16 @@ const partnerCopyEn = {
       passwordTooLong:
         "Password is too long: use at most 72 characters, fewer with non-Latin letters or emoji.",
       invalidRegistrationInput: "Use a stronger password.",
-      registrationFailed: "Unable to create the account right now. Please try again.",
-      unauthorized: "This session has expired. Ask the owner for a new invite link.",
-      rateLimited: "Too many attempts. Please wait a moment before trying again.",
+      registrationFailed:
+        "Unable to create the account right now. Please try again.",
+      unauthorized:
+        "This session has expired. Ask the owner for a new invite link.",
+      rateLimited:
+        "Too many attempts. Please wait a moment before trying again.",
       deviceAuthUnavailable:
         "Set up a device passcode or biometrics before keeping this shared access.",
-      deviceAuthFailed: "Unable to confirm device security right now. Please try again.",
+      deviceAuthFailed:
+        "Unable to confirm device security right now. Please try again.",
       generic: "Unable to save your access right now. Please try again.",
     },
   },
@@ -244,6 +249,8 @@ const partnerCopyDe = {
   sharedViewHistoryQualifier: "Zeigt die letzten 90 Tage.",
   errors: {
     notConnected: "Melden Sie sich zuerst bei Ovumcy Cloud an.",
+    sessionExpired:
+      "Ihre Sitzung bei Ovumcy Cloud ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.",
     invalidPartnerInvite: "Diese Partnereinladung ist ungültig.",
     partnerInviteNotFound: "Diese Partnereinladung wurde nicht gefunden.",
     partnerInviteExpired: "Diese Partnereinladung ist abgelaufen.",
@@ -255,8 +262,10 @@ const partnerCopyDe = {
       "Sie haben das Einladungslimit erreicht: zu viele ausstehende Einladungen oder zu viele in den letzten 24 Stunden erstellt. Widerrufen Sie eine ausstehende Einladung oder versuchen Sie es später erneut.",
     partnerGrantLimitReached:
       "Die einladende Person teilt bereits mit der maximalen Anzahl an Partnern. Bitten Sie darum, einen Partner zu entfernen und Ihnen eine neue Einladung zu senden.",
-    rateLimited: "Zu viele Versuche. Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
-    generic: "Partnerzugriff konnte gerade nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
+    rateLimited:
+      "Zu viele Versuche. Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
+    generic:
+      "Partnerzugriff konnte gerade nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
   },
   premiumEyebrowLabel: "Premium",
   premiumLockTitle: "Partner-Einladungen",
@@ -288,8 +297,7 @@ const partnerCopyDe = {
       passwordTooShort: "Das Passwort muss mindestens 12 Zeichen lang sein.",
       passwordTooLong:
         "Das Passwort ist zu lang: höchstens 72 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
-      invalidRegistrationInput:
-        "Verwenden Sie ein stärkeres Passwort.",
+      invalidRegistrationInput: "Verwenden Sie ein stärkeres Passwort.",
       registrationFailed:
         "Das Konto kann gerade nicht erstellt werden. Bitte versuchen Sie es erneut.",
       unauthorized:
@@ -342,7 +350,8 @@ const partnerCopyFr = {
   sharedWithMeTitle: "Accès partagé avec ce compte",
   sharedWithMeHint:
     "Ce compte Ovumcy Cloud dispose déjà d’un accès partenaire. Le niveau accordé reste visible ici même après la disparition de la bannière d’invitation.",
-  sharedWithMeEmpty: "Aucun accès partenaire n’a encore été partagé avec ce compte.",
+  sharedWithMeEmpty:
+    "Aucun accès partenaire n’a encore été partagé avec ce compte.",
   sharedGrantLabel: "Vue de cycle partagée",
   lastSeenLabel: "Dernière récupération de la vue partagée",
   lastSeenNever: "Pas encore récupérée.",
@@ -399,6 +408,8 @@ const partnerCopyFr = {
   sharedViewHistoryQualifier: "Affiche les 90 derniers jours.",
   errors: {
     notConnected: "Connectez-vous d’abord à Ovumcy Cloud.",
+    sessionExpired:
+      "Votre session Ovumcy Cloud a pris fin. Reconnectez-vous pour continuer.",
     invalidPartnerInvite: "Cette invitation partenaire n’est pas valide.",
     partnerInviteNotFound: "Cette invitation partenaire est introuvable.",
     partnerInviteExpired: "Cette invitation partenaire a expiré.",
@@ -410,8 +421,10 @@ const partnerCopyFr = {
       "Vous avez atteint la limite d'invitations : trop d'invitations en attente, ou trop créées au cours des dernières 24 heures. Retirez une invitation en attente, ou réessayez plus tard.",
     partnerGrantLimitReached:
       "La personne qui vous a invité partage déjà avec le nombre maximal de partenaires. Demandez-lui de retirer un partenaire et de vous envoyer une nouvelle invitation.",
-    rateLimited: "Trop de tentatives. Veuillez patienter un instant avant de réessayer.",
-    generic: "Impossible de mettre à jour l’accès partenaire pour le moment. Réessayez.",
+    rateLimited:
+      "Trop de tentatives. Veuillez patienter un instant avant de réessayer.",
+    generic:
+      "Impossible de mettre à jour l’accès partenaire pour le moment. Réessayez.",
   },
   premiumEyebrowLabel: "Premium",
   premiumLockTitle: "Invitations partenaires",
@@ -440,11 +453,11 @@ const partnerCopyFr = {
       `Votre accès invité expire dans ${days} ${days === 1 ? "jour" : "jours"} — conservez-le avant.`,
     errors: {
       passwordRequired: "Le mot de passe est requis.",
-      passwordTooShort: "Le mot de passe doit comporter au moins 12 caractères.",
+      passwordTooShort:
+        "Le mot de passe doit comporter au moins 12 caractères.",
       passwordTooLong:
         "Le mot de passe est trop long : 72 caractères au maximum, moins avec des lettres non latines ou des emoji.",
-      invalidRegistrationInput:
-        "Utilisez un mot de passe plus robuste.",
+      invalidRegistrationInput: "Utilisez un mot de passe plus robuste.",
       registrationFailed:
         "Impossible de créer le compte pour le moment. Veuillez réessayer.",
       unauthorized:
@@ -455,7 +468,8 @@ const partnerCopyFr = {
         "Configurez un code ou la biométrie sur cet appareil avant de conserver cet accès partagé.",
       deviceAuthFailed:
         "Impossible de confirmer la sécurité de l’appareil pour le moment. Réessayez.",
-      generic: "Impossible d’enregistrer votre accès pour le moment. Réessayez.",
+      generic:
+        "Impossible d’enregistrer votre accès pour le moment. Réessayez.",
     },
   },
 } as const;
@@ -553,6 +567,8 @@ const partnerCopyRu = {
   sharedViewHistoryQualifier: "Показаны последние 90 дней.",
   errors: {
     notConnected: "Сначала войдите в Ovumcy Cloud.",
+    sessionExpired:
+      "Сеанс в Ovumcy Cloud завершён. Войдите снова, чтобы продолжить.",
     invalidPartnerInvite: "Это приглашение партнёра недействительно.",
     partnerInviteNotFound: "Это приглашение партнёра не найдено.",
     partnerInviteExpired: "Срок действия этого приглашения партнёра истёк.",
@@ -564,7 +580,8 @@ const partnerCopyRu = {
       "Достигнут лимит приглашений: слишком много ожидающих или слишком много созданных за последние 24 часа. Отзовите ожидающее приглашение или повторите попытку позже.",
     partnerGrantLimitReached:
       "Пригласивший Вас человек уже делится данными с максимальным числом партнёров. Попросите отключить одного из партнёров и прислать Вам новое приглашение.",
-    rateLimited: "Слишком много попыток. Пожалуйста, подождите немного, прежде чем повторить.",
+    rateLimited:
+      "Слишком много попыток. Пожалуйста, подождите немного, прежде чем повторить.",
     generic: "Сейчас не удалось обновить доступ партнёра. Попробуйте ещё раз.",
   },
   premiumEyebrowLabel: "Премиум",
@@ -599,11 +616,14 @@ const partnerCopyRu = {
         "Пароль слишком длинный: не более 72 латинских символов; кириллица и эмодзи занимают больше места.",
       invalidRegistrationInput: "Укажите более надёжный пароль.",
       registrationFailed: "Не удалось создать аккаунт. Попробуйте ещё раз.",
-      unauthorized: "Сессия истекла. Попросите у владельца новую ссылку-приглашение.",
-      rateLimited: "Слишком много попыток. Пожалуйста, подождите немного, прежде чем повторить.",
+      unauthorized:
+        "Сессия истекла. Попросите у владельца новую ссылку-приглашение.",
+      rateLimited:
+        "Слишком много попыток. Пожалуйста, подождите немного, прежде чем повторить.",
       deviceAuthUnavailable:
         "Перед сохранением этого общего доступа настройте блокировку экрана или биометрию на устройстве.",
-      deviceAuthFailed: "Сейчас не удалось подтвердить защиту устройства. Попробуйте ещё раз.",
+      deviceAuthFailed:
+        "Сейчас не удалось подтвердить защиту устройства. Попробуйте ещё раз.",
       generic: "Сейчас не удалось сохранить доступ. Попробуйте ещё раз.",
     },
   },
@@ -645,7 +665,8 @@ const partnerCopyEs = {
   sharedWithMeTitle: "Acceso compartido con esta cuenta",
   sharedWithMeHint:
     "Esta cuenta de Ovumcy Cloud ya tiene acceso de pareja. El nivel concedido sigue visible aquí incluso después de que desaparezca el banner de invitación.",
-  sharedWithMeEmpty: "Todavía no se ha compartido acceso de pareja con esta cuenta.",
+  sharedWithMeEmpty:
+    "Todavía no se ha compartido acceso de pareja con esta cuenta.",
   sharedGrantLabel: "Vista compartida del ciclo",
   lastSeenLabel: "Última descarga de la vista compartida",
   lastSeenNever: "Todavía no se descargó.",
@@ -665,7 +686,8 @@ const partnerCopyEs = {
   acceptAsGuestActionLabel: "Aceptar como invitado",
   acceptSignInActionLabel: "Iniciar sesión para aceptar",
   statusInviteIssued: "Se creó el enlace de invitación de pareja.",
-  statusInviteAccepted: "La invitación de pareja se aceptó en este dispositivo.",
+  statusInviteAccepted:
+    "La invitación de pareja se aceptó en este dispositivo.",
   statusInviteRevoked: "Se revocó la invitación de pareja pendiente.",
   statusGrantRevoked:
     "Se revocó el acceso de pareja. También se revocaron los enlaces de invitación pendientes.",
@@ -702,6 +724,8 @@ const partnerCopyEs = {
   sharedViewHistoryQualifier: "Mostrando los últimos 90 días.",
   errors: {
     notConnected: "Primero inicia sesión en Ovumcy Cloud.",
+    sessionExpired:
+      "Tu sesión de Ovumcy Cloud ha terminado. Vuelve a iniciar sesión para continuar.",
     invalidPartnerInvite: "Esta invitación de pareja no es válida.",
     partnerInviteNotFound: "No se encontró esta invitación de pareja.",
     partnerInviteExpired: "Esta invitación de pareja ha caducado.",
@@ -713,8 +737,10 @@ const partnerCopyEs = {
       "Alcanzaste el límite de invitaciones: demasiadas pendientes o demasiadas creadas en las últimas 24 horas. Revoca una invitación pendiente o vuelve a intentarlo más tarde.",
     partnerGrantLimitReached:
       "La persona que te invitó ya comparte con el número máximo de parejas. Pídele que quite a una pareja y te envíe una nueva invitación.",
-    rateLimited: "Demasiados intentos. Espera un momento antes de volver a intentarlo.",
-    generic: "No se pudo actualizar el acceso de pareja ahora mismo. Inténtalo otra vez.",
+    rateLimited:
+      "Demasiados intentos. Espera un momento antes de volver a intentarlo.",
+    generic:
+      "No se pudo actualizar el acceso de pareja ahora mismo. Inténtalo otra vez.",
   },
   premiumEyebrowLabel: "Premium",
   premiumLockTitle: "Invitaciones de pareja",
@@ -747,10 +773,12 @@ const partnerCopyEs = {
       passwordTooLong:
         "La contraseña es demasiado larga: 72 caracteres como máximo, menos con letras no latinas o emoji.",
       invalidRegistrationInput: "Usa una contraseña más segura.",
-      registrationFailed: "No se puede crear la cuenta ahora mismo. Inténtalo de nuevo.",
+      registrationFailed:
+        "No se puede crear la cuenta ahora mismo. Inténtalo de nuevo.",
       unauthorized:
         "Esta sesión ha caducado. Pide a la persona propietaria un nuevo enlace de invitación.",
-      rateLimited: "Demasiados intentos. Espera un momento antes de volver a intentarlo.",
+      rateLimited:
+        "Demasiados intentos. Espera un momento antes de volver a intentarlo.",
       deviceAuthUnavailable:
         "Configura un código o biometría en este dispositivo antes de conservar este acceso compartido.",
       deviceAuthFailed:
@@ -796,7 +824,8 @@ const partnerCopyIt = {
   sharedWithMeTitle: "Accesso condiviso con questo account",
   sharedWithMeHint:
     "Questo account Ovumcy Cloud ha già un accesso partner. Il livello di accesso concesso resta visibile qui anche dopo la scomparsa del banner di invito.",
-  sharedWithMeEmpty: "Nessun accesso partner è stato condiviso con questo account.",
+  sharedWithMeEmpty:
+    "Nessun accesso partner è stato condiviso con questo account.",
   sharedGrantLabel: "Vista condivisa del ciclo",
   lastSeenLabel: "Ultimo scaricamento della vista condivisa",
   lastSeenNever: "Non ancora scaricata.",
@@ -840,7 +869,8 @@ const partnerCopyIt = {
   sharedViewGeneratedAtLabel: "Aggiornato",
   sharedViewMetricsTitle: "Riepilogo condiviso",
   sharedViewHistoryTitle: "Cronologia condivisa recente",
-  sharedViewHistoryEmpty: "Nessuna cronologia condivisa giorno per giorno è ancora disponibile.",
+  sharedViewHistoryEmpty:
+    "Nessuna cronologia condivisa giorno per giorno è ancora disponibile.",
   sharedViewCycleDayLabel: "Giorno del ciclo",
   sharedViewNextPeriodLabel: "Prossima finestra del ciclo",
   sharedViewLastCycleLabel: "Ultimo ciclo",
@@ -853,19 +883,23 @@ const partnerCopyIt = {
   sharedViewHistoryQualifier: "Mostra gli ultimi 90 giorni.",
   errors: {
     notConnected: "Accedi prima a Ovumcy Cloud.",
+    sessionExpired:
+      "La sessione di Ovumcy Cloud è terminata. Accedi di nuovo per continuare.",
     invalidPartnerInvite: "Questo invito partner non è valido.",
     partnerInviteNotFound: "Impossibile trovare questo invito partner.",
     partnerInviteExpired: "Questo invito partner è scaduto.",
     partnerAccessUnavailable:
       "L'accesso partner non è al momento disponibile per questo account Ovumcy Cloud.",
-    partnerAccessNotFound: "Impossibile trovare questo record di accesso partner.",
+    partnerAccessNotFound:
+      "Impossibile trovare questo record di accesso partner.",
     networkFailed: "Impossibile raggiungere Ovumcy Cloud in questo momento.",
     partnerInviteLimitReached:
       "Hai raggiunto il limite di inviti: troppi inviti in sospeso o troppi creati nelle ultime 24 ore. Revoca un invito in sospeso o riprova più tardi.",
     partnerGrantLimitReached:
       "La persona che ti ha invitato condivide già con il numero massimo di partner. Chiedile di rimuovere un partner e di inviarti un nuovo invito.",
     rateLimited: "Troppi tentativi. Attendi un momento prima di riprovare.",
-    generic: "Impossibile aggiornare l'accesso partner in questo momento. Riprova.",
+    generic:
+      "Impossibile aggiornare l'accesso partner in questo momento. Riprova.",
   },
   premiumEyebrowLabel: "Premium",
   premiumLockTitle: "Inviti partner",
@@ -898,8 +932,10 @@ const partnerCopyIt = {
       passwordTooLong:
         "La password è troppo lunga: al massimo 72 caratteri, meno con lettere non latine o emoji.",
       invalidRegistrationInput: "Usa una password più sicura.",
-      registrationFailed: "Impossibile creare l'account in questo momento. Riprova.",
-      unauthorized: "Questa sessione è scaduta. Chiedi al proprietario un nuovo link di invito.",
+      registrationFailed:
+        "Impossibile creare l'account in questo momento. Riprova.",
+      unauthorized:
+        "Questa sessione è scaduta. Chiedi al proprietario un nuovo link di invito.",
       rateLimited: "Troppi tentativi. Attendi un momento prima di riprovare.",
       deviceAuthUnavailable:
         "Imposta un codice o la biometria su questo dispositivo prima di mantenere questo accesso condiviso.",
@@ -1003,6 +1039,8 @@ const partnerCopyDa = {
   sharedViewHistoryQualifier: "Viser de seneste 90 dage.",
   errors: {
     notConnected: "Log først ind på Ovumcy Cloud.",
+    sessionExpired:
+      "Din session hos Ovumcy Cloud er udløbet. Log ind igen for at fortsætte.",
     invalidPartnerInvite: "Denne partnerinvitation er ikke gyldig.",
     partnerInviteNotFound: "Denne partnerinvitation blev ikke fundet.",
     partnerInviteExpired: "Denne partnerinvitation er udløbet.",
@@ -1118,7 +1156,8 @@ const partnerCopyMs = {
   acceptSignInActionLabel: "Log masuk untuk menerima",
   statusInviteIssued: "Pautan jemputan pasangan dicipta.",
   statusInviteAccepted: "Jemputan pasangan diterima pada peranti ini.",
-  statusInviteRevoked: "Jemputan pasangan yang belum diterima telah dibatalkan.",
+  statusInviteRevoked:
+    "Jemputan pasangan yang belum diterima telah dibatalkan.",
   statusGrantRevoked:
     "Akses pasangan dibatalkan. Pautan jemputan yang belum diterima turut dibatalkan.",
   sharedViewTitle: "Paparan kitaran dikongsi",
@@ -1128,8 +1167,7 @@ const partnerCopyMs = {
   sharedViewLoadingTitle: "Memuatkan paparan kongsi",
   sharedViewLoadingSubtitle:
     "Menyahsulit paparan pasangan yang dikongsi pada peranti ini.",
-  sharedViewNotReady:
-    "Pemilik belum memuat naik data kongsi untuk akses ini.",
+  sharedViewNotReady: "Pemilik belum memuat naik data kongsi untuk akses ini.",
   sharedViewLocked:
     "Peranti ini tidak dapat membuka paparan kongsi kerana kunci jemputan tiada.",
   sharedViewRekeyed:
@@ -1154,6 +1192,8 @@ const partnerCopyMs = {
   sharedViewHistoryQualifier: "Memaparkan 90 hari terakhir.",
   errors: {
     notConnected: "Log masuk ke Ovumcy Cloud dahulu.",
+    sessionExpired:
+      "Sesi Ovumcy Cloud anda telah tamat. Log masuk semula untuk meneruskan.",
     invalidPartnerInvite: "Jemputan pasangan ini tidak sah.",
     partnerInviteNotFound: "Jemputan pasangan ini tidak dijumpai.",
     partnerInviteExpired: "Jemputan pasangan ini telah tamat tempoh.",
@@ -1165,8 +1205,10 @@ const partnerCopyMs = {
       "Anda telah mencapai had jemputan: terlalu banyak jemputan belum diterima, atau terlalu banyak dicipta dalam 24 jam terakhir. Batalkan jemputan yang belum diterima, atau cuba lagi nanti.",
     partnerGrantLimitReached:
       "Orang yang menjemput anda sudah berkongsi dengan bilangan pasangan maksimum. Minta mereka membuang seorang pasangan dan menghantar jemputan baharu kepada anda.",
-    rateLimited: "Terlalu banyak percubaan. Tunggu sebentar sebelum mencuba lagi.",
-    generic: "Tidak dapat mengemas kini akses pasangan buat masa ini. Cuba lagi.",
+    rateLimited:
+      "Terlalu banyak percubaan. Tunggu sebentar sebelum mencuba lagi.",
+    generic:
+      "Tidak dapat mengemas kini akses pasangan buat masa ini. Cuba lagi.",
   },
   premiumEyebrowLabel: "Premium",
   premiumLockTitle: "Jemputan pasangan",
@@ -1199,12 +1241,16 @@ const partnerCopyMs = {
       passwordTooLong:
         "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit jika menggunakan huruf bukan Latin atau emoji.",
       invalidRegistrationInput: "Gunakan kata laluan yang lebih kukuh.",
-      registrationFailed: "Tidak dapat mencipta akaun buat masa ini. Cuba lagi.",
-      unauthorized: "Sesi ini telah tamat tempoh. Minta pautan jemputan baharu daripada pemilik.",
-      rateLimited: "Terlalu banyak percubaan. Tunggu sebentar sebelum mencuba lagi.",
+      registrationFailed:
+        "Tidak dapat mencipta akaun buat masa ini. Cuba lagi.",
+      unauthorized:
+        "Sesi ini telah tamat tempoh. Minta pautan jemputan baharu daripada pemilik.",
+      rateLimited:
+        "Terlalu banyak percubaan. Tunggu sebentar sebelum mencuba lagi.",
       deviceAuthUnavailable:
         "Sediakan kod laluan peranti atau biometrik sebelum mengekalkan akses kongsi ini.",
-      deviceAuthFailed: "Tidak dapat mengesahkan keselamatan peranti buat masa ini. Cuba lagi.",
+      deviceAuthFailed:
+        "Tidak dapat mengesahkan keselamatan peranti buat masa ini. Cuba lagi.",
       generic: "Tidak dapat menyimpan akses anda buat masa ini. Cuba lagi.",
     },
   },
@@ -1222,7 +1268,9 @@ const catalogs = {
 } as const satisfies Record<InterfaceLanguage, unknown>;
 
 export function getPartnerCopy(locale?: string) {
-  return catalogs[resolveCopyLanguage(locale) as InterfaceLanguage] ?? partnerCopyEn;
+  return (
+    catalogs[resolveCopyLanguage(locale) as InterfaceLanguage] ?? partnerCopyEn
+  );
 }
 
 export type PartnerCopy = ReturnType<typeof getPartnerCopy>;

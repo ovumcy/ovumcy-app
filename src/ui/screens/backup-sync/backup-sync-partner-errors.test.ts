@@ -9,6 +9,7 @@ const copy = getPartnerCopy("en");
 describe("resolvePartnerErrorMessage", () => {
   it.each([
     ["not_connected", copy.errors.notConnected],
+    ["unauthorized", copy.errors.sessionExpired],
     ["invalid_partner_invite", copy.errors.invalidPartnerInvite],
     ["partner_invite_not_found", copy.errors.partnerInviteNotFound],
     ["partner_invite_expired", copy.errors.partnerInviteExpired],
