@@ -52,6 +52,9 @@ jobs:
       - name: Tests (with coverage)
         run: npm test -- --coverage --coverageReporters=lcov --coverageReporters=json --coverageReporters=text-summary
 
+      - name: Tests in America/Los_Angeles
+        run: npm run test:tz
+
       - name: Upload coverage for the patch-coverage and Codecov jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

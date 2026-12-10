@@ -3153,6 +3153,74 @@ describe("sqlite-app-storage", () => {
     );
   });
 
+  function createAadSwapStorage() {
+    const inspected = createInspectableFakeDatabase();
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn().mockResolvedValue(undefined),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      localDataKeyStore: createFakeLocalDataKeyStore("a".repeat(64)),
+      openDatabase: async () => inspected.database,
+    });
+    return { inspected, storage };
+  }
+
+  it("never surfaces a symptom row whose encrypted_payload was copied from a different symptom", async () => {
+    const { inspected, storage } = createAadSwapStorage();
+    const custom = (id: string, label: string) => ({
+      id,
+      slug: id,
+      label,
+      icon: "🔥",
+      color: "#E8799F",
+      isArchived: false,
+      sortOrder: 999,
+      isDefault: false,
+    });
+    await storage.writeSymptomRecord(custom("custom_alpha", "Alpha"));
+    await storage.writeSymptomRecord(custom("custom_beta", "Beta"));
+
+    // Row ids are opaque lookup keys, so the two custom rows are the last two written.
+    const [rowA, rowB] = inspected.state.symptomRows.slice(-2);
+    if (!rowA?.encrypted_payload || !rowB) {
+      throw new Error("expected two custom symptom rows persisted");
+    }
+    // AAD binds ("symptom", lookupKey): B's slot holding A's ciphertext fails the tag.
+    rowB.encrypted_payload = rowA.encrypted_payload;
+
+    // Dropping the row and failing the read are both fail-closed; the swapped
+    // ciphertext must never surface under B's identity (or twice).
+    const listed = await storage.listSymptomRecords().catch(() => []);
+    expect(listed.filter((symptom) => symptom.label === "Alpha").length).toBeLessThanOrEqual(1);
+  });
+
+  it("never reads a singleton row whose encrypted_payload was copied from another singleton table", async () => {
+    const { inspected, storage } = createAadSwapStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      cycleLength: 41,
+    });
+    await storage.writeBootstrapState({
+      hasCompletedOnboarding: true,
+      profileVersion: 2,
+      incompleteOnboardingStep: null,
+    });
+
+    const profilePayload = inspected.state.profileRow?.encrypted_payload;
+    if (!profilePayload || !inspected.state.bootstrapRow) {
+      throw new Error("expected profile and bootstrap singleton rows persisted");
+    }
+    // Same key, same id "1", different table name in the AAD.
+    inspected.state.bootstrapRow.encrypted_payload = profilePayload;
+
+    const bootstrap = await storage.readBootstrapState();
+    expect(bootstrap).not.toHaveProperty("cycleLength");
+    expect(bootstrap.hasCompletedOnboarding).toBe(false);
+  });
+
   it("wipes and reseeds the local database when SecureStore returns a key that no longer authenticates the on-disk data", async () => {
     // F2 regression: per SECURITY.md, a wrong-key state must trigger a
     // deterministic reset, not a crash.

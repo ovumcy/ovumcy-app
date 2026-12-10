@@ -58,11 +58,11 @@ describe("useSettingsExitGuards: ancestor tab-navigator wiring", () => {
     mockGetParent = getParentSpy;
     const onConfirmLeave = jest.fn();
 
-    await expect(
-      renderHook(() =>
-        useSettingsExitGuards({ enabled: true, onConfirmLeave }),
-      ),
-    ).resolves.toBeDefined();
+    // A throwing hook rejects here, failing the test.
+    await renderHook(() =>
+      useSettingsExitGuards({ enabled: true, onConfirmLeave }),
+    );
+    expect(onConfirmLeave).not.toHaveBeenCalled();
     // The walk starts at the nearest ancestor and stops immediately once it
     // resolves to nothing — there is no tab bar to guard.
     expect(getParentSpy).toHaveBeenCalledTimes(1);
