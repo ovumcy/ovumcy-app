@@ -122,6 +122,7 @@ export function SettingsCycleSection({
               }`}
               accessibilityRole="button"
               onPress={onDatePickerToggle}
+              style={styles.dateFieldButton}
               testID="settings-cycle-date-field-button"
             >
               <Text
