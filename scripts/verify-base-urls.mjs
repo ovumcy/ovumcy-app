@@ -28,9 +28,8 @@ import { fileURLToPath } from "node:url";
  *   --production  enforce the check (used at the start of `npm run deploy`);
  *                 also the default for a bare invocation, so the guard fails
  *                 closed when wired without an explicit mode.
- *   --eas-hook    enforce for every EAS_BUILD_PROFILE except development/local
- *                 profile from eas.json; other profiles print a skip line and
- *                 exit 0 so development/preview/local builds are unaffected
+ *   --eas-hook    enforce for every EAS_BUILD_PROFILE except development/local,
+ *                 which print a skip line and exit 0 so those builds are unaffected
  *                 (the "local" profile in eas.json intentionally points both
  *                 vars at an Android-emulator loopback host).
  *   --self-test   run the decision-table self-test (spawns this script).
@@ -45,7 +44,7 @@ const CANONICAL_DEFAULTS = {
   EXPO_PUBLIC_OVUMCY_MANAGED_BASE_URL: "https://managed.ovumcy.cloud",
 };
 const ENV_VARS = Object.keys(CANONICAL_DEFAULTS);
-// Name of the production build profile in eas.json.
+// Profiles exempt from the guard (everything else, production included, is enforced).
 // Only these profiles are exempt; any other named profile (preview, a new
 // release channel) is guarded so a renamed profile cannot skip the check.
 const UNGUARDED_EAS_BUILD_PROFILES = new Set(["development", "local"]);

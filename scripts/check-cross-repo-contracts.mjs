@@ -1268,6 +1268,9 @@ async function checkManifestRefs() {
       `${LOG_PREFIX} ${unreadable.length} entr(y/ies) skipped: no OVUMCY_CONTRACTS_TOKEN, so the repository could not be read at all.`,
     );
   }
+  if (FAIL_ON_UNREADABLE && unreadable.length > 0) {
+    console.error(`${LOG_PREFIX} FAIL: unreadable peers are not tolerated in CI (set OVUMCY_CONTRACTS_TOKEN).`);
+  }
   return drifted.length === 0 && errored.length === 0 && !(FAIL_ON_UNREADABLE && unreadable.length > 0) ? 0 : 1;
 }
 
@@ -1338,6 +1341,9 @@ async function main() {
     );
   }
 
+  if (FAIL_ON_UNREADABLE && unreadable.length > 0) {
+    console.error(`${LOG_PREFIX} FAIL: unreadable peers are not tolerated in CI (set OVUMCY_CONTRACTS_TOKEN).`);
+  }
   return drifted.length === 0 && errored.length === 0 && !(FAIL_ON_UNREADABLE && unreadable.length > 0) ? 0 : 1;
 }
 
