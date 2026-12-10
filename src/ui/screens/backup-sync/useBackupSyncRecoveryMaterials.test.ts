@@ -241,8 +241,10 @@ describe("useBackupSyncRecoveryMaterials", () => {
         await result.current.handlePrepareSyncSetup();
       });
 
+      expect(mockRequestSensitiveActionChallenge).toHaveBeenCalledTimes(1);
       expect(core.setErrorState).not.toHaveBeenCalled();
       expect(mockPrepareBackupSyncSetup).not.toHaveBeenCalled();
+      expect(core.setGeneratedRecoveryPhrase).not.toHaveBeenCalled();
       expect(result.current.isPreparingSync).toBe(false);
     });
 

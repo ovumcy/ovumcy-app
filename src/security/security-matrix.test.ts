@@ -59,8 +59,22 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}
+
+const TEST_CALL = String.raw`\b(?:it|test|describe)(?:\.(?:only|concurrent|each\([\s\S]*?\)))?`;
+
+// A cited title must open a live test/describe call: not a comment, not the
+// string argument of another call, not a skipped or todo case.
 function isCalledWithTitle(source: string, title: string): boolean {
-  return new RegExp(`\\(\\s*(["'\`])${escapeRegExp(title)}\\1`).test(source);
+  return new RegExp(
+    `${TEST_CALL}\\(\\s*(["'\`])${escapeRegExp(title)}\\1`,
+  ).test(stripComments(source));
+}
+
+function hasLiveTest(source: string): boolean {
+  return new RegExp(`${TEST_CALL}\\(`).test(stripComments(source));
 }
 
 const citations = parseCitations();
@@ -114,7 +128,7 @@ describe("SECURITY.md test enforcement matrix", () => {
       .filter(({ wholeFile }) => wholeFile)
       .flatMap(({ line, files }) =>
         files
-          .filter((file) => !/\b(?:it|test)(?:\.each\([\s\S]*?\))?\(/.test(readCited(file) ?? ""))
+          .filter((file) => !hasLiveTest(readCited(file) ?? ""))
           .map((file) => `${line}: ${file}`),
       );
     expect(empty).toEqual([]);
