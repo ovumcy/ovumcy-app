@@ -1605,6 +1605,10 @@ describe("sqlite-app-storage", () => {
     await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
       "pendingBlobWrites",
     );
+    await storage.appendSyncPendingBlobWrite(write);
+    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
+      pendingBlobWrites: [write],
+    });
   });
 
   it("keeps the floor's account id in the encrypted payload only, and reads an empty one as unbound", async () => {
