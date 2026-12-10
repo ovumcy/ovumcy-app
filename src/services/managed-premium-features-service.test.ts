@@ -177,6 +177,17 @@ describe("normalizeManagedBillingCacheRecord — handoff-owed mark", () => {
     ).not.toHaveProperty("cloudPurchaseHandoffRetry");
   });
 
+  it("rewrites the retry instant in canonical form", () => {
+    expect(
+      normalizeManagedBillingCacheRecord({
+        snapshot: null,
+        dismissedOfferIDs: [],
+        cloudPurchaseHandoffOwed: true,
+        cloudPurchaseHandoffRetry: { attempts: 2, nextAttemptAt: "2026-12-10T19:00:00+01:00" },
+      }).cloudPurchaseHandoffRetry,
+    ).toEqual(retry);
+  });
+
   it.each([
     ["no object", null],
     ["a non-number count", { ...retry, attempts: "2" }],

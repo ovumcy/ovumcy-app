@@ -251,7 +251,9 @@ operation at all.
   attempt count and the next-attempt instant (no token, no plan). Any such
   refusal in a pass advances the pause, whatever the other purchases
   answered; a pass with none (the server unreachable, a pending purchase)
-  leaves it as it was, and opening a new purchase sheet drops it. Only the
+  leaves it as it was, and opening a new purchase sheet drops it. A pass a
+  new sheet overlapped cannot tell whether its store read saw the new
+  purchase, so it neither clears the mark nor sets a pause. Only the
   launch task waits: a completed sheet, every plan check and sign-in hand
   over at once, and a refusal there advances the pause too. A next attempt
   more than a day ahead of the device clock means the clock was wound back,
