@@ -11,7 +11,10 @@ import type {
   StoreHandoffResult,
 } from "../billing/store-contract";
 import type { SyncSecretStore } from "../security/sync-secret-store";
-import type { LocalAppStorage } from "../storage/local/storage-contract";
+import type {
+  LocalAppStorage,
+  ManagedBillingCacheRecord,
+} from "../storage/local/storage-contract";
 import {
   createManagedCloudAPIClient,
   type ManagedCloudAPIErrorCode,
@@ -62,6 +65,13 @@ export type CloudSubscriptionDeps = {
   managedClientFactory?: ManagedCloudAPIClientFactory;
 };
 
+const HOUR_MS = 60 * 60 * 1000;
+
+// The launch check's pauses after a pass the server refused without a terminal
+// verdict: 1 h, 6 h, then daily.
+const HANDOFF_RETRY_PAUSES_MS: readonly number[] = [HOUR_MS, 6 * HOUR_MS, 24 * HOUR_MS];
+const LONGEST_HANDOFF_RETRY_PAUSE_MS = 24 * HOUR_MS;
+
 // The reference comes only from a live snapshot: the offline-grace cache never
 // holds it, and an older answer could name an account no longer signed in.
 async function loadLiveStoreAccountRef(
@@ -80,19 +90,52 @@ async function loadLiveStoreAccountRef(
   return result?.source === "live" ? result.billing.storeAccountRef : null;
 }
 
-async function writeHandoffOwed(
+async function markHandoffOwed(storage: LocalAppStorage): Promise<void> {
+  await storage.updateManagedBillingCacheRecord((current) => ({
+    ...current,
+    cloudPurchaseHandoffOwed: true,
+  }));
+}
+
+// "settled": every owed purchase was handed over or terminally refused, or the
+// store holds none. "refused": the server refused one without a terminal
+// verdict, so the launch check pauses. "unsettled": anything else still owed.
+type HandoffPassOutcome = "settled" | "refused" | "unsettled";
+
+async function writeHandoffPassOutcome(
   storage: LocalAppStorage,
-  owed: boolean,
+  outcome: HandoffPassOutcome,
+  now: Date,
 ): Promise<void> {
   await storage.updateManagedBillingCacheRecord((current) => {
     const next = { ...current };
-    if (owed) {
-      next.cloudPurchaseHandoffOwed = true;
-    } else {
+    if (outcome === "settled") {
       delete next.cloudPurchaseHandoffOwed;
+      delete next.cloudPurchaseHandoffRetry;
+      return next;
+    }
+    next.cloudPurchaseHandoffOwed = true;
+    if (outcome === "refused") {
+      const attempts = (current.cloudPurchaseHandoffRetry?.attempts ?? 0) + 1;
+      const pause =
+        HANDOFF_RETRY_PAUSES_MS[attempts - 1] ?? LONGEST_HANDOFF_RETRY_PAUSE_MS;
+      next.cloudPurchaseHandoffRetry = {
+        attempts,
+        nextAttemptAt: new Date(now.getTime() + pause).toISOString(),
+      };
     }
     return next;
   });
+}
+
+// A pause longer than the longest one means the clock was wound back: due.
+function isLaunchHandoffDue(record: ManagedBillingCacheRecord, now: Date): boolean {
+  const retry = record.cloudPurchaseHandoffRetry;
+  if (!retry) {
+    return true;
+  }
+  const wait = Date.parse(retry.nextAttemptAt) - now.getTime();
+  return wait <= 0 || wait > LONGEST_HANDOFF_RETRY_PAUSE_MS;
 }
 
 async function openCloudSheet<T>(
@@ -119,7 +162,7 @@ async function openCloudSheet<T>(
   try {
     // Set before the sheet opens, so a purchase whose handoff never ran is
     // retried at the next launch.
-    await writeHandoffOwed(deps.storage, true);
+    await markHandoffOwed(deps.storage);
     return await open(store, storeAccountRef);
   } catch {
     return "unavailable";
@@ -159,7 +202,9 @@ const TERMINAL_REFUSAL_CODES: ReadonlySet<ManagedCloudAPIErrorCode> = new Set<
 
 // Only an explicit verdict on the purchase is a refusal; anything else —
 // transport, rate limit, a pending purchase, the session — is retried later.
-// `generic` counts as refused but is not terminal: the mark stays.
+// `generic` (an unrecognized 4xx such as `invalid_request` or
+// `account_not_found`) counts as refused but is not terminal: the mark stays
+// and the launch check pauses before asking again.
 const REFUSING_ERROR_CODES: ReadonlySet<ManagedCloudAPIErrorCode> = new Set<
   ManagedCloudAPIErrorCode
 >([...TERMINAL_REFUSAL_CODES, "generic"]);
@@ -186,7 +231,8 @@ export async function handOffCloudPurchases(
 
     const factory = deps.managedClientFactory ?? createManagedCloudAPIClient;
     let boundToOtherAccount = false;
-    let terminalRefusal = false;
+    let terminalRefusals = 0;
+    let nonTerminalRefusals = 0;
     const summary = await store.handOffSubscriptionPurchases(
       async (purchaseToken): Promise<StoreHandoffResult> => {
         const result = await callWithManagedSession(
@@ -208,21 +254,28 @@ export async function handOffCloudPurchases(
         if (errorCode === "purchase_bound_to_other_account") {
           boundToOtherAccount = true;
         }
-        if (TERMINAL_REFUSAL_CODES.has(errorCode)) {
-          terminalRefusal = true;
+        if (!REFUSING_ERROR_CODES.has(errorCode)) {
+          return "retry_later";
         }
-        return REFUSING_ERROR_CODES.has(errorCode) ? "refused" : "retry_later";
+        if (TERMINAL_REFUSAL_CODES.has(errorCode)) {
+          terminalRefusals += 1;
+        } else {
+          nonTerminalRefusals += 1;
+        }
+        return "refused";
       },
     );
 
-    // A purchase still answered "retry later" (a pending one included) keeps
-    // the mark, whatever the others answered.
-    if (
-      summary.owed === 0 ||
-      (summary.retryLater === 0 && (summary.handedOver > 0 || terminalRefusal))
-    ) {
-      await writeHandoffOwed(deps.storage, false);
-    }
+    // Only a pass that ended every owed purchase settles the mark: one still
+    // refused or answered "retry later" (a pending one included) keeps it, and
+    // sets it when the session boundary had reset it.
+    const outcome: HandoffPassOutcome =
+      summary.handedOver + terminalRefusals === summary.owed
+        ? "settled"
+        : nonTerminalRefusals > 0
+          ? "refused"
+          : "unsettled";
+    await writeHandoffPassOutcome(deps.storage, outcome, options.now ?? new Date());
     if (summary.owed === 0) {
       return "none_owed";
     }
@@ -240,7 +293,9 @@ export async function handOffCloudPurchases(
 
 /**
  * The launch task: reads the store only while a handoff is marked owed, so a
- * device that never bought starts no store client at launch. Never throws.
+ * device that never bought starts no store client at launch, and not before
+ * the pause a non-terminal refusal set has run out. Every other handoff (a
+ * completed sheet, a plan check, sign-in) asks at once. Never throws.
  */
 export async function handOffOwedCloudPurchasesAtLaunch(
   deps: CloudSubscriptionDeps,
@@ -251,7 +306,10 @@ export async function handOffOwedCloudPurchasesAtLaunch(
   }
   try {
     const record = await deps.storage.readManagedBillingCacheRecord();
-    if (record.cloudPurchaseHandoffOwed !== true) {
+    if (
+      record.cloudPurchaseHandoffOwed !== true ||
+      !isLaunchHandoffDue(record, options.now ?? new Date())
+    ) {
       return;
     }
   } catch {

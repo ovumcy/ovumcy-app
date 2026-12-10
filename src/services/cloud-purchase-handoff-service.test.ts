@@ -362,3 +362,129 @@ describe("cloud purchase handoff service", () => {
     expect(current().cloudPurchaseHandoffOwed).toBe(true);
   });
 });
+
+describe("cloud purchase handoff retry pauses", () => {
+  const T0 = new Date("2026-12-10T12:00:00.000Z");
+  const at = (ms: number) => new Date(T0.getTime() + ms).toISOString();
+  const HOUR = 60 * 60 * 1000;
+
+  function twoPurchaseClient() {
+    return createClient({
+      handOffSubscriptionPurchases: jest.fn(async (handOff: StoreHandoffCallback) => {
+        const results = [await handOff("token-a"), await handOff("token-b")];
+        return {
+          owed: 2,
+          handedOver: results.filter((r) => r === "handed_over").length,
+          refused: results.filter((r) => r === "refused").length,
+          retryLater: results.filter((r) => r === "retry_later").length,
+        };
+      }),
+    });
+  }
+
+  it("pauses the launch check 1 h, then 6 h, then daily after refusals without a terminal verdict", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "generic" } as never);
+    const { deps, current } = createDeps(OWED);
+    const client = createClient();
+
+    const pauses: (string | undefined)[] = [];
+    for (let pass = 0; pass < 4; pass += 1) {
+      await expect(handOffCloudPurchases(deps, { client, now: T0 })).resolves.toBe("refused");
+      pauses.push(current().cloudPurchaseHandoffRetry?.nextAttemptAt);
+    }
+
+    expect(pauses).toEqual([at(HOUR), at(6 * HOUR), at(24 * HOUR), at(24 * HOUR)]);
+    expect(current().cloudPurchaseHandoffRetry?.attempts).toBe(4);
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+    expect(JSON.stringify(current())).not.toContain(TOKEN);
+  });
+
+  it("keeps the mark after a handoff while another purchase is refused without a terminal verdict", async () => {
+    mockCall
+      .mockResolvedValueOnce({ ok: true, billing: {} } as never)
+      .mockResolvedValueOnce({ ok: false, errorCode: "generic" } as never);
+    const { deps, current } = createDeps(OWED);
+
+    await expect(
+      handOffCloudPurchases(deps, { client: twoPurchaseClient(), now: T0 }),
+    ).resolves.toBe("handed_over");
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+    expect(current().cloudPurchaseHandoffRetry).toEqual({ attempts: 1, nextAttemptAt: at(HOUR) });
+  });
+
+  it("settles the mark once every purchase was handed over or terminally refused", async () => {
+    mockCall
+      .mockResolvedValueOnce({ ok: true, billing: {} } as never)
+      .mockResolvedValueOnce({ ok: false, errorCode: "purchase_not_verified" } as never);
+    const { deps, current } = createDeps({
+      ...OWED,
+      cloudPurchaseHandoffRetry: { attempts: 2, nextAttemptAt: at(-HOUR) },
+    });
+
+    await handOffCloudPurchases(deps, { client: twoPurchaseClient(), now: T0 });
+    expect(current()).not.toHaveProperty("cloudPurchaseHandoffOwed");
+    expect(current()).not.toHaveProperty("cloudPurchaseHandoffRetry");
+  });
+
+  it.each([
+    ["a refusal without a terminal verdict", "generic", { attempts: 1, nextAttemptAt: "2026-12-10T13:00:00.000Z" }],
+    ["a server it could not reach", "network_failed", undefined],
+  ])("marks the handoff owed again after %s once a session boundary reset the mark", async (_label, errorCode, retry) => {
+    mockCall.mockResolvedValue({ ok: false, errorCode } as never);
+    const { deps, current } = createDeps();
+
+    await handOffCloudPurchases(deps, { client: createClient(), now: T0 });
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+    expect(current().cloudPurchaseHandoffRetry).toEqual(retry);
+  });
+
+  it("leaves the pause as it was after a pass that could not reach the server", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "network_failed" } as never);
+    const retry = { attempts: 2, nextAttemptAt: at(-HOUR) };
+    const { deps, current } = createDeps({ ...OWED, cloudPurchaseHandoffRetry: retry });
+
+    await handOffCloudPurchases(deps, { client: createClient(), now: T0 });
+    expect(current().cloudPurchaseHandoffRetry).toEqual(retry);
+  });
+
+  it("hands over at once on a plan check or sign-in while the launch check is paused", async () => {
+    mockCall.mockResolvedValue({ ok: true, billing: {} } as never);
+    const { deps, current } = createDeps({
+      ...OWED,
+      cloudPurchaseHandoffRetry: { attempts: 1, nextAttemptAt: at(HOUR) },
+    });
+    const client = createClient();
+
+    await expect(handOffCloudPurchases(deps, { client, now: T0 })).resolves.toBe("handed_over");
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(1);
+    expect(current()).not.toHaveProperty("cloudPurchaseHandoffRetry");
+  });
+
+  it("waits out the pause at launch, then hands over", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "network_failed" } as never);
+    const { deps } = createDeps({
+      ...OWED,
+      cloudPurchaseHandoffRetry: { attempts: 1, nextAttemptAt: at(HOUR) },
+    });
+    const client = createClient();
+
+    await handOffOwedCloudPurchasesAtLaunch(deps, { client, now: new Date(at(HOUR - 1)) });
+    expect(client.handOffSubscriptionPurchases).not.toHaveBeenCalled();
+    expect(mockCall).not.toHaveBeenCalled();
+
+    await handOffOwedCloudPurchasesAtLaunch(deps, { client, now: new Date(at(HOUR)) });
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a pause longer than a day as a wound-back clock and hands over at launch", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "network_failed" } as never);
+    const { deps } = createDeps({
+      ...OWED,
+      cloudPurchaseHandoffRetry: { attempts: 3, nextAttemptAt: at(24 * HOUR + 1) },
+    });
+    const client = createClient();
+
+    await handOffOwedCloudPurchasesAtLaunch(deps, { client, now: T0 });
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(1);
+  });
+});

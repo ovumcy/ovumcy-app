@@ -236,13 +236,23 @@ operation at all.
   plan again"), and after sign-in, the app re-reads unacknowledged purchases
   and hands them over again; the handoff is idempotent by token. A launch
   task does the same only while a local "handoff owed" mark is set: it is a
-  bare boolean (no token, no plan), set before the sheet opens and cleared
-  when a handoff succeeds or the store holds no unacknowledged `ovumcy_cloud`
-  purchase, so a user who never bought starts no store client at launch.
-  The mark resets at sign-in and sign-out with the rest of the billing cache,
-  sign-in itself runs a handoff, and a terminal refusal (the token is bound
-  to another account, or Google did not confirm the purchase) clears it,
-  because the same token can never be taken over.
+  bare boolean (no token, no plan), set before the sheet opens and by any
+  handoff pass that leaves a purchase owed, and cleared only by a pass in which
+  every owed purchase was handed over or terminally refused (the token is
+  bound to another account, or Google did not confirm the purchase — the same
+  token can never be taken over), or the store holds no unacknowledged
+  `ovumcy_cloud` purchase, so a user who never bought starts no store client
+  at launch and a paid purchase is never dropped while it is unregistered.
+  The mark resets at sign-in and sign-out with the rest of the billing cache;
+  sign-in itself runs a handoff, which sets it again if a purchase stays owed.
+- A pass the server refused without a terminal verdict (an unrecognized 4xx,
+  such as `invalid_request` or `account_not_found`, read as `generic`) pauses
+  the launch task: 1 h, then 6 h, then daily, kept beside the mark as an
+  attempt count and the next-attempt instant (no token, no plan). A pass that
+  could not reach the server, or met a pending purchase, leaves the pause as
+  it was. Only the launch task waits: a completed sheet, every plan check and
+  sign-in hand over at once. A next attempt more than a day ahead of the
+  device clock means the clock was wound back, and counts as due.
 - A purchase needs a managed session: the plan step exists only under one, and
   the sheet always carries the account's opaque reference, because the
   managed cloud refuses a purchase that names no reference or another

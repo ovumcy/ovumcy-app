@@ -151,6 +151,49 @@ describe("normalizeManagedBillingCacheRecord — handoff-owed mark", () => {
       ).not.toHaveProperty("cloudPurchaseHandoffOwed");
     }
   });
+
+  const retry = { attempts: 2, nextAttemptAt: "2026-12-10T18:00:00.000Z" };
+
+  it("keeps the retry pause only beside the mark, as attempts and an instant", () => {
+    expect(
+      normalizeManagedBillingCacheRecord({
+        snapshot: null,
+        dismissedOfferIDs: [],
+        cloudPurchaseHandoffOwed: true,
+        cloudPurchaseHandoffRetry: { ...retry, token: "x" },
+      } as never),
+    ).toEqual({
+      snapshot: null,
+      dismissedOfferIDs: [],
+      cloudPurchaseHandoffOwed: true,
+      cloudPurchaseHandoffRetry: retry,
+    });
+    expect(
+      normalizeManagedBillingCacheRecord({
+        snapshot: null,
+        dismissedOfferIDs: [],
+        cloudPurchaseHandoffRetry: retry,
+      }),
+    ).not.toHaveProperty("cloudPurchaseHandoffRetry");
+  });
+
+  it.each([
+    ["no object", null],
+    ["a non-number count", { ...retry, attempts: "2" }],
+    ["a fractional count", { ...retry, attempts: 1.5 }],
+    ["a zero count", { ...retry, attempts: 0 }],
+    ["a missing instant", { attempts: 2 }],
+    ["an unreadable instant", { ...retry, nextAttemptAt: "soon" }],
+  ])("drops a retry pause with %s", (_label, value) => {
+    expect(
+      normalizeManagedBillingCacheRecord({
+        snapshot: null,
+        dismissedOfferIDs: [],
+        cloudPurchaseHandoffOwed: true,
+        cloudPurchaseHandoffRetry: value,
+      } as never),
+    ).toEqual({ snapshot: null, dismissedOfferIDs: [], cloudPurchaseHandoffOwed: true });
+  });
 });
 
 describe("loadManagedBillingSnapshot — dead refresh chain", () => {

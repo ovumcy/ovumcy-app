@@ -46,7 +46,34 @@ export type ManagedBillingCacheRecord = {
   // bare mark, no token and no plan. While it is set, a launch task re-reads
   // the store; absent, launch never starts a store client.
   cloudPurchaseHandoffOwed?: true;
+  // Kept only beside the owed mark: after a non-terminal server refusal the
+  // launch check waits until `nextAttemptAt`. No token, no plan.
+  cloudPurchaseHandoffRetry?: CloudPurchaseHandoffRetry;
 };
+
+export type CloudPurchaseHandoffRetry = {
+  attempts: number;
+  nextAttemptAt: string;
+};
+
+function normalizeCloudPurchaseHandoffRetry(
+  value: unknown,
+): CloudPurchaseHandoffRetry | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  const retry = value as Partial<CloudPurchaseHandoffRetry>;
+  if (
+    typeof retry.attempts !== "number" ||
+    !Number.isInteger(retry.attempts) ||
+    retry.attempts < 1 ||
+    typeof retry.nextAttemptAt !== "string" ||
+    Number.isNaN(Date.parse(retry.nextAttemptAt))
+  ) {
+    return null;
+  }
+  return { attempts: retry.attempts, nextAttemptAt: retry.nextAttemptAt };
+}
 
 export function createDefaultManagedBillingCacheRecord(): ManagedBillingCacheRecord {
   return {
@@ -64,6 +91,10 @@ export function normalizeManagedBillingCacheRecord(
   }
 
   const record = value as Partial<ManagedBillingCacheRecord>;
+  const owed = record.cloudPurchaseHandoffOwed === true;
+  const retry = owed
+    ? normalizeCloudPurchaseHandoffRetry(record.cloudPurchaseHandoffRetry)
+    : null;
   return {
     snapshot: normalizeManagedBillingCachedSnapshot(record.snapshot),
     dismissedOfferIDs: Array.isArray(record.dismissedOfferIDs)
@@ -71,9 +102,8 @@ export function normalizeManagedBillingCacheRecord(
           (id): id is string => typeof id === "string" && id.length > 0,
         )
       : defaults.dismissedOfferIDs,
-    ...(record.cloudPurchaseHandoffOwed === true
-      ? { cloudPurchaseHandoffOwed: true }
-      : {}),
+    ...(owed ? { cloudPurchaseHandoffOwed: true } : {}),
+    ...(retry ? { cloudPurchaseHandoffRetry: retry } : {}),
   };
 }
 
