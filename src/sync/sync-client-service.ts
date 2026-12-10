@@ -814,6 +814,7 @@ export async function connectSyncAccount(
       wipeEpoch,
     ))
   ) {
+    await releaseAttachedDevice(client, authResult.auth.sessionToken, keyed.secrets);
     return failAfterRegister("sync_not_prepared");
   }
 
@@ -1050,6 +1051,7 @@ export async function finalizeSyncSessionAfterTOTP(
   if (
     !(await writeSignedInPreferences(storage, nextPreferences, preferences, input.accountID, wipeEpoch))
   ) {
+    await releaseAttachedDevice(client, input.sessionToken, keyed.secrets);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
 
@@ -1857,6 +1859,11 @@ async function completeManagedRecovery(
       wipeEpoch,
     ))
   ) {
+    await releaseAttachedDevice(
+      client,
+      syncSessionResult.auth.sessionToken,
+      recoveredSecrets,
+    );
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   await discardPreviousSessionBillingCache(storage);
@@ -2101,6 +2108,7 @@ async function completeCommunityRecovery(
     guestSessionRenewable: false,
   };
   if (!(await writeSignedInPreferences(storage, nextPreferences, preferences, accountID, wipeEpoch))) {
+    await releaseAttachedDevice(client, sessionToken, recoveredSecrets);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
 
@@ -2338,10 +2346,14 @@ export async function runSyncUpload(
     );
   }
 
-  // The floor is the generation this device sealed, never the server's echo.
+  // The floor is the generation this device sealed, never the server's echo,
+  // and never below a floor stored meanwhile (a restore that ran during the
+  // write). The stored record keeps any binding written since the start.
+  const latest = await storage.readSyncPreferencesRecord().catch(() => null);
+  const base = latest && isSameSyncTarget(latest, preferences) ? latest : preferences;
   const nextPreferences = buildSyncedPreferences(
-    preferences,
-    generation,
+    base,
+    Math.max(generation, readRollbackFloor(base) ?? generation),
     putBlobResult.blob.updatedAt,
     "connected",
   );
@@ -2473,7 +2485,11 @@ export async function runSyncRestore(
   const latest = await storage.readSyncPreferencesRecord().catch(() => null);
   // A new sync target saved while the confirm was open: the backup read here
   // belongs to the old one, so nothing is restored over the new setup.
-  if (latest && !isSameSyncTarget(latest, storedPreferences)) {
+  if (
+    latest &&
+    (!isSameSyncTarget(latest, storedPreferences) ||
+      latest.accountId !== storedPreferences.accountId)
+  ) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   const retained =

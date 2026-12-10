@@ -2981,6 +2981,7 @@ describe("connectSyncAccount self-hosted handshake failures", () => {
           },
         }),
         putRecoveryKey: jest.fn().mockResolvedValue({ ok: false, errorCode: "network_failed" }),
+        removeDevice: jest.fn().mockResolvedValue({ ok: true }),
       }),
     );
 
@@ -3000,6 +3001,11 @@ describe("connectSyncAccount self-hosted handshake failures", () => {
     );
 
     expect(result).toEqual({ ok: false, errorCode: "network_failed" });
+    // The new account's slot for this device is freed: nothing was stored.
+    expect(apiClientFactory.mock.results[0]!.value.removeDevice).toHaveBeenCalledWith(
+      "session-1",
+      { deviceID: preparedSecrets.record.device.deviceID },
+    );
   });
 
   it("surfaces the recovery code returned by self-hosted register", async () => {
