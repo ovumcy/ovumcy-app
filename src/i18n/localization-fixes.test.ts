@@ -26,12 +26,13 @@ describe("APP-80 copy polish", () => {
     expect(JSON.stringify(getStatsCopy("ru"))).not.toMatch(/БТ(?!Т)/);
   });
 
-  it.each(["en", "de", "fr", "ru", "es", "it", "da"])(
+  it.each(["en", "de", "fr", "ru", "es", "it", "da", "ms"])(
     "has a singular import status template for %s",
     (locale) => {
       const copy = getSettingsCopy(locale).import;
       expect(copy.successTemplateOne).toContain("%d");
-      if (locale !== "ru") {
+      // Malay marks no grammatical number.
+      if (locale !== "ru" && locale !== "ms") {
         expect(copy.successTemplateOne).not.toBe(copy.successTemplate);
       }
     },
@@ -218,6 +219,7 @@ describe("A8 stats-copy ru cycle counts — one/few/many agreement", () => {
 });
 
 describe("A7 stats-copy phase day counts — singular agreement in every locale", () => {
+  // Malay marks no grammatical number, so it has no singular form to check.
   const locales = ["en", "de", "fr", "ru", "es", "it", "da"] as const;
 
   // A single logged day rendered the plural noun in en, de, fr and es, so the
@@ -725,7 +727,7 @@ describe("G infoCycleShort — threshold aligned to canonical 24 days", () => {
 // ── J. Account-security UX copy (FIX 7.1 signed-out, FIX 7.2 rate-limited) ──
 
 describe("J account-security copy — signed-out + rate-limited keys present in 6 locales", () => {
-  const locales = ["en", "de", "fr", "ru", "es", "it", "da"] as const;
+  const locales = ["en", "de", "fr", "ru", "es", "it", "da", "ms"] as const;
 
   it.each(locales)("%s has a non-empty forgotPassword.signedOutMessage", (lang) => {
     const copy = selectAccountSecurityCopy(lang);
@@ -777,7 +779,7 @@ describe("J account-security copy — formal register (de Sie / fr vous / ru В�
 // ── K. Privacy notice + EU withdrawal copy ─────────────────────────────────
 
 describe("K privacy notice — translated, non-empty in 6 locales", () => {
-  const locales = ["en", "de", "fr", "ru", "es", "it", "da"] as const;
+  const locales = ["en", "de", "fr", "ru", "es", "it", "da", "ms"] as const;
   const nonEnglish = locales.filter((lang) => lang !== "en");
 
   it.each(locales)("%s has a non-empty settings privacy card", (lang) => {
@@ -809,7 +811,7 @@ describe("K privacy notice — translated, non-empty in 6 locales", () => {
 });
 
 describe("K EU withdrawal copy — translated, non-empty in 6 locales", () => {
-  const locales = ["en", "de", "fr", "ru", "es", "it", "da"] as const;
+  const locales = ["en", "de", "fr", "ru", "es", "it", "da", "ms"] as const;
   const nonEnglish = locales.filter((lang) => lang !== "en");
 
   it.each(locales)("%s states the withdrawal period and a contact route", (lang) => {
@@ -840,7 +842,7 @@ describe("K EU withdrawal copy — translated, non-empty in 6 locales", () => {
 });
 
 describe("K doctor-PDF pregnancy copy — translated, non-empty in 6 locales", () => {
-  const locales = ["en", "de", "fr", "ru", "es", "it", "da"] as const;
+  const locales = ["en", "de", "fr", "ru", "es", "it", "da", "ms"] as const;
   const nonEnglish = locales.filter((lang) => lang !== "en");
 
   it.each(locales)("%s labels the section and both results", (lang) => {
@@ -939,7 +941,7 @@ describe("L ru glossary alignment with the web catalog", () => {
 });
 
 describe("stats ageVariabilityHint — criterion as on ovumcy-web", () => {
-  it.each(["en", "de", "fr", "ru", "es", "it", "da"] as const)(
+  it.each(["en", "de", "fr", "ru", "es", "it", "da", "ms"] as const)(
     "%s names a 7-day difference that recurs within the next 10 cycles",
     (locale) => {
       const hint = getStatsCopy(locale).ageVariabilityHint;

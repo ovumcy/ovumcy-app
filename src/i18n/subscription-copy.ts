@@ -74,6 +74,13 @@ const subscriptionCopyDa: SubscriptionCountdownCopy = {
   ended: "Premium-abonnementet er afsluttet",
 };
 
+const subscriptionCopyMs: SubscriptionCountdownCopy = {
+  trial: (days) => `Percubaan percuma — ${days} hari lagi`,
+  active: (days) => `Premium aktif — diperbaharui dalam ${days} hari`,
+  canceling: (days) => `Premium tamat dalam ${days} hari`,
+  ended: "Pelan Premium telah tamat",
+};
+
 const subscriptionCopyCatalog: Record<InterfaceLanguage, SubscriptionCountdownCopy> = {
   en: subscriptionCopyEn,
   ru: subscriptionCopyRu,
@@ -82,6 +89,7 @@ const subscriptionCopyCatalog: Record<InterfaceLanguage, SubscriptionCountdownCo
   fr: subscriptionCopyFr,
   it: subscriptionCopyIt,
   da: subscriptionCopyDa,
+  ms: subscriptionCopyMs,
 };
 
 export function getSubscriptionCopy(

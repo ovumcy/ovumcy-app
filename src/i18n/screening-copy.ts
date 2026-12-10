@@ -15,11 +15,12 @@ import { resolveCopyLanguage } from "./runtime";
 // stem), `options` and `items` are the OFFICIAL translation published on
 // phqscreeners.com, verbatim (en: English; ru: Russian for Russia; de: German
 // for Germany; fr: French for France; es: Spanish for Spain; it: Italian for
-// Italy; da: Danish for Denmark) — never edit them as ordinary copy. They keep
-// the official register (es/it formal address) even where the surrounding app
-// copy is informal. Deviations: de item 3 gains the space the source omits
-// after a comma; da item 8 has an en dash where the source PDF's dash glyph is
-// blank.
+// Italy; da: Danish for Denmark; ms: Malay for Malaysia) — never edit them as
+// ordinary copy. They keep the official register (es/it formal address) even
+// where the surrounding app copy is informal. Deviations: de item 3 gains the
+// space the source omits after a comma; da item 8 has an en dash where the
+// source PDF's dash glyph is blank; ms line breaks are joined with single
+// spaces and ms item 8's double space after "perasan?" became one.
 //
 // No EPDS item text ships: stored EPDS responses surface only as
 // date + instrument + score in history.
@@ -799,6 +800,114 @@ const screeningCopyDa: ScreeningCopy = {
     "Det er et generelt spørgeskema om depression, ikke en diagnose, og resultatet kan være upræcist. Det erstatter ikke en læge. Hvis du er bekymret for, hvordan du har det, så tal med din læge.",
 };
 
+const screeningCopyMs: ScreeningCopy = {
+  offer: {
+    title: "Semakan ringkas tentang perasaan anda",
+    body: "Beberapa soalan peribadi yang ringkas tentang dua minggu yang lalu. Ia ialah semakan yang boleh anda lakukan mengikut rentak anda sendiri, bukan ujian.",
+    ctaLabel: "Mulakan semakan",
+  },
+  intro: {
+    title: "Perasaan anda sejak kebelakangan ini",
+    body: "9 soalan ini bertanya berapa kerap anda terganggu oleh beberapa masalah biasa dalam tempoh 2 minggu yang lalu. Ia ialah soal selidik umum tentang kemurungan, bukan diagnosis. Tiada jawapan yang betul atau salah.",
+    instruction:
+      "Dalam tempoh 2 minggu yang lalu, berapa kerapkah anda telah terganggu oleh sebarang masalah yang berikut?",
+    privacyNote: "Jawapan anda kekal pada peranti ini, disulitkan.",
+    attribution:
+      "Soal Selidik Kesihatan Pesakit-9 (PHQ-9). Dibangunkan oleh Dr. Robert L. Spitzer, Dr. Janet B.W. Williams, Dr. Kurt Kroenke dan rakan-rakan, dengan bantuan pembiayaan pendidikan dari Pfizer Inc.",
+    startCta: "Mula",
+  },
+  flow: {
+    progress: (current: number, total: number) =>
+      `Soalan ${current} daripada ${total}`,
+    next: "Seterusnya",
+    back: "Kembali",
+  },
+  // Official PHQ-9 response scale, ascending score order (0-3).
+  options: [
+    "Tiada langsung",
+    "Beberapa hari",
+    "Lebih daripada 7 hari",
+    "Hampir setiap hari",
+  ],
+  // The nine official PHQ-9 items; the stem is intro.instruction.
+  items: [
+    "Kurang berminat atau keseronokan dalam melakukan sesuatu perkara",
+    "Rasa sedih, tidak gembira atau putus asa",
+    "Masalah untuk tidur atau tidur nyenyak atau tidur berlebihan",
+    "Rasa letih atau mempunyai sedikit tenaga",
+    "Kurang selera atau makan berlebihan",
+    "Rasa buruk mengenai diri anda — atau anda seorang yang gagal atau anda telah menyebabkan diri anda atau keluarga anda kecewa",
+    "Masalah untuk menumpukan perhatian ke atas sesuatu perkara seperti membaca surat khabar atau menonton televisyen",
+    "Bergerak atau bercakap terlalu perlahan sehinggakan orang lain perasan? Atau sebaliknya — menjadi sangat resah atau gelisah sehinggakan anda telah bergerak dengan banyak daripada biasa",
+    "Memikirkan adalah lebih baik saja jika anda mati atau mencederakan diri sendiri dalam beberapa cara",
+  ],
+  result: {
+    title: "Semakan anda",
+    scoreCaption: (score: number) => `Jumlah ${score} daripada 27`,
+    disclaimer:
+      "Ini ialah semakan saringan, bukan diagnosis, dan keputusannya mungkin tidak tepat. Hanya doktor yang boleh menilai perasaan anda. Ia mungkin membantu untuk memerhatikan bagaimana jawapan ini berubah dari semasa ke semasa.",
+    doneCta: "Selesai",
+    saveError:
+      "Kami tidak dapat menyimpan semakan ini, jadi ia tidak akan muncul dalam sejarah anda. Anda boleh cuba lagi kemudian.",
+  },
+  // Neutral per-band result copy on the standard PHQ-9 cut-points
+  // (5/10/15/20). Same calm register throughout; no band names a severity.
+  bands: {
+    minimal: {
+      title: "Terima kasih kerana menyemak",
+      body: "Jawapan anda tidak menunjukkan sesuatu yang mendesak. Teruskan menyemak perasaan diri sendiri, dan hubungi doktor anda pada bila-bila masa jika ada sesuatu yang mengganggu fikiran anda.",
+    },
+    mild: {
+      title: "Mungkin membantu jika anda memerhatikan perkara ini",
+      body: "Sesetengah jawapan anda menunjukkan keadaan lebih sukar kebelakangan ini. Mungkin membantu untuk membuat semakan lagi dalam beberapa minggu, dan memberitahu doktor atau bidan anda jika ia berterusan.",
+    },
+    moderate: {
+      title: "Mungkin membantu jika anda berbincang tentangnya",
+      body: "Ramai orang yang jawapannya dalam julat ini mendapati ia membantu untuk berbincang dengan doktor, bidan atau jururawat kesihatan mereka.",
+    },
+    moderatelySevere: {
+      title: "Berkongsi perkara ini dengan doktor anda mungkin membantu",
+      body: "Kami menggalakkan anda berkongsi jawapan ini dengan doktor anda tidak lama lagi. Sokongan tersedia, dan anda tidak perlu menanganinya seorang diri.",
+    },
+    severe: {
+      title: "Sila kongsikan perkara ini dengan doktor anda tidak lama lagi",
+      body: "Kami menggalakkan anda menghubungi doktor anda tidak lama lagi dan berkongsi jawapan ini. Sokongan tersedia, dan anda tidak perlu menanganinya seorang diri.",
+    },
+  },
+  history: {
+    title: "Semakan anda",
+    empty: "Anda belum mempunyai semakan yang disimpan.",
+    // Answers never surface in history — date, instrument and score only.
+    rowLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `${date} — ${instrument}, skor ${score} daripada ${maxScore}`,
+    lastCheckInLabel: (date: string, instrument: string, score: number, maxScore: number) =>
+      `Semakan terakhir: ${date}, ${instrument}, skor ${score} daripada ${maxScore}`,
+    openCta: "Lihat semakan lalu",
+    backCta: "Kembali",
+  },
+  delete: {
+    cta: "Padam data semakan",
+    title: "Padam data semakan",
+    body: "Ini membuang semua semakan yang disimpan daripada peranti ini secara kekal. Sejarah kitaran, log harian, data kehamilan dan data selepas bersalin anda tidak terjejas. Ini tidak boleh dibatalkan.",
+    deviceAuthPrompt: "Sahkan ini anda untuk memadam data semakan anda",
+    dialog: {
+      title: "Padam semua data semakan?",
+      body: "Ini memadam semua semakan yang disimpan pada peranti ini secara kekal. Ini tidak boleh dibatalkan.",
+      confirm: "Padam",
+      cancel: "Batal",
+    },
+    status: {
+      deviceAuthUnavailable:
+        "Pengesahan peranti tidak tersedia, jadi ini tidak dapat diteruskan.",
+      deviceAuthFailed: "Kami tidak dapat mengesahkan ini anda. Cuba lagi.",
+      failed: "Kami tidak dapat memadamkannya sekarang. Cuba lagi.",
+    },
+  },
+  // Shared safety line shown under the questionnaire and result.
+  disclaimer:
+    "Ini ialah soal selidik umum tentang kemurungan, bukan diagnosis, dan keputusannya mungkin tidak tepat. Ia tidak menggantikan doktor. Jika anda bimbang tentang perasaan anda, sila berjumpa doktor anda.",
+};
+
 const screeningCopyCatalog: Record<InterfaceLanguage, ScreeningCopy> = {
   en: screeningCopyEn,
   ru: screeningCopyRu,
@@ -807,6 +916,7 @@ const screeningCopyCatalog: Record<InterfaceLanguage, ScreeningCopy> = {
   fr: screeningCopyFr,
   it: screeningCopyIt,
   da: screeningCopyDa,
+  ms: screeningCopyMs,
 };
 
 export type { ScreeningCopy };

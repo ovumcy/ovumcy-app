@@ -60,6 +60,13 @@ const errorCopyCatalog: Record<InterfaceLanguage, ErrorCopy> = {
     retryAction: "Prøv igen",
     detailsLabel: "Detaljer",
   },
+  ms: {
+    title: "Sesuatu telah berlaku",
+    description:
+      "Aplikasi menghadapi masalah dan tidak dapat diteruskan. Data setempat anda selamat pada peranti ini.",
+    retryAction: "Cuba lagi",
+    detailsLabel: "Butiran",
+  },
 };
 
 export function getErrorCopy(language: string | null | undefined) {

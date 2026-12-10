@@ -14,7 +14,7 @@ import { resolveCopyLanguage } from "./runtime";
 // The personal contact strings are the owner's private safety data — they live
 // only on-device (encrypted) and never leave it via this block.
 //
-// en + ru are primary and reviewed against the tone invariant; de/fr/es/it/da are
+// en + ru are primary and reviewed against the tone invariant; de/fr/es/it/da/ms are
 // best-effort translations pending a native-speaker review before public
 // launch, same status as every other pregnancy/postpartum catalog.
 
@@ -185,6 +185,29 @@ const crisisCopyDa: CrisisCopy = {
   },
 };
 
+const crisisCopyMs: CrisisCopy = {
+  title: "Jika anda memerlukan sokongan sekarang",
+  guidance:
+    "Jika anda mempunyai fikiran untuk mencederakan diri sendiri, atau anda rasa anda mungkin berada dalam bahaya, anda berhak mendapat sokongan segera. Hubungi bidan, doktor atau jururawat kesihatan anda — atau perkhidmatan kecemasan (999) jika anda berada dalam bahaya serta-merta.",
+  contactLine: (name: string, phone: string) =>
+    `Kenalan sokongan anda: ${name} — ${phone}`,
+  editAffordance: "Tambah/ubah kenalan sokongan peribadi",
+  privacyNote: "Disimpan pada peranti ini sahaja, disulitkan.",
+  form: {
+    nameLabel: "Nama",
+    namePlaceholder: "Nama mereka",
+    phoneLabel: "Telefon",
+    phonePlaceholder: "Nombor telefon",
+    save: "Simpan kenalan",
+    cancel: "Batal",
+  },
+  supportResources: {
+    rowLabel: "Sumber sokongan",
+    expandLabel: "Tunjukkan sumber sokongan",
+    collapseLabel: "Sembunyikan sumber sokongan",
+  },
+};
+
 const crisisCopyCatalog: Record<InterfaceLanguage, CrisisCopy> = {
   en: crisisCopyEn,
   ru: crisisCopyRu,
@@ -193,6 +216,7 @@ const crisisCopyCatalog: Record<InterfaceLanguage, CrisisCopy> = {
   fr: crisisCopyFr,
   it: crisisCopyIt,
   da: crisisCopyDa,
+  ms: crisisCopyMs,
 };
 
 export type { CrisisCopy };

@@ -14,7 +14,7 @@ import { resolveCopyLanguage } from "./runtime";
 // never framed as endorsing or configuring a contraception method.
 // Postpartum outcome data is the same sensitivity class as pregnancy outcome
 // data. en + ru are primary and reviewed against the tone invariant;
-// de/fr/es/it/da are best-effort translations pending a native-speaker review
+// de/fr/es/it/da/ms are best-effort translations pending a native-speaker review
 // before public launch.
 
 
@@ -903,6 +903,124 @@ const postpartumCopyDa: PostpartumCopy = {
     "Det er generelle noter, ikke lægefaglig rådgivning. Bedringen er forskellig fra person til person. Tal med din læge eller jordemoder om din bedring og eventuelle bekymringer.",
 };
 
+const postpartumRecoveryExtendedBaseMs =
+  "Ramai orang berasa lebih seperti diri sendiri selepas enam minggu, walaupun penyembuhan terus berlaku secara senyap selama berbulan-bulan. Keintiman, senaman dan masa untuk memulakan pencegahan kehamilan adalah bersifat peribadi, dan pasukan penjagaan anda boleh menasihati perkara yang sesuai dengan pemulihan anda.";
+
+const postpartumCopyMs: PostpartumCopy = {
+  offer: {
+    title: "Beralih kepada penjejakan selepas bersalin?",
+    body: "Ikuti pemulihan anda minggu demi minggu — paparan minggu sejak bersalin, nota pemulihan yang lembut dan beberapa peringatan. Anda boleh mematikannya pada bila-bila masa.",
+    startCta: "Mulakan penjejakan selepas bersalin",
+    notNowCta: "Bukan sekarang",
+  },
+  hero: {
+    eyebrow: "Selepas bersalin",
+    weekValue: (weeks: number, days: number) => `${weeks}+${days}`,
+    weekCaption: "minggu + hari sejak bersalin",
+    phaseLabels: {
+      early: "Pemulihan awal",
+      core: "Pemulihan utama",
+      extended: "Pemulihan berterusan",
+    },
+  },
+  recovery: {
+    title: "Pemulihan anda",
+    bodies: {
+      early: {
+        vaginal:
+          "Beberapa minggu pertama kebanyakannya tentang berehat, dengan pergerakan yang lembut apabila anda berasa bersedia. Rasa sakit pada perineum dan pendarahan adalah biasa pada hari-hari awal ini. Kehangatan, banyak air dan ubat penahan sakit daripada pasukan penjagaan anda semuanya boleh membantu anda berasa lebih selesa.",
+        cesarean:
+          "Anda juga sedang pulih daripada pembedahan perut, jadi rehat tambahan penting dalam beberapa minggu pertama ini. Adalah biasa untuk mengelak mengangkat apa-apa yang lebih berat daripada bayi anda buat masa ini, dan untuk memastikan luka bersih dan kering. Berjalan kaki sebentar dan perlahan apabila anda mampu membantu peredaran darah, yang juga membantu mengurangkan risiko darah beku. Pasukan penjagaan anda akan membimbing anda tentang kadar pemulihan anda.",
+        neutral:
+          "Beberapa minggu pertama kebanyakannya tentang berehat, minum air dan menerima bantuan daripada orang di sekeliling anda. Pendarahan dan rasa sakit adalah biasa pada peringkat awal dan cenderung reda dengan masa. Pasukan penjagaan anda boleh menasihati tentang apa-apa yang membimbangkan.",
+      },
+      core: {
+        vaginal:
+          "Apabila pendarahan reda sepanjang minggu-minggu ini, ramai orang secara beransur-ansur meningkatkan aktiviti. Senaman lembut otot lantai pelvis sering dicadangkan dalam tempoh ini. Rasa sakit sepatutnya reda minggu demi minggu, dan pasukan penjagaan anda boleh menasihati jika pemulihan terasa lebih perlahan daripada yang dijangka.",
+        cesarean:
+          "Adalah biasa untuk terus mengelak mengangkat barang berat selama kira-kira enam minggu, kerana luka terus sembuh dari dalam walaupun kulit kelihatan sudah pulih. Aktiviti lembut boleh ditingkatkan secara beransur-ansur apabila anda berasa bersedia. Senaman otot lantai pelvis masih penting selepas pembedahan caesarean, dan pasukan penjagaan anda boleh menasihati bila untuk meningkatkan aktiviti.",
+        neutral:
+          "Tempoh ini biasanya ialah kembali kepada aktiviti secara beransur-ansur, mengikut kadar anda sendiri. Senaman otot lantai pelvis sering dicadangkan pada masa ini. Tenaga cenderung kembali secara tidak sekata, dan itu perkara biasa — pasukan penjagaan anda boleh menasihati jika ada sesuatu yang membimbangkan anda.",
+      },
+      extended: {
+        vaginal: postpartumRecoveryExtendedBaseMs,
+        neutral: postpartumRecoveryExtendedBaseMs,
+        cesarean: `${postpartumRecoveryExtendedBaseMs} Kawasan parut mungkin kekal kebas atau sensitif untuk seketika, dan ini biasanya normal.`,
+      },
+    } satisfies PostpartumRecoveryBodyMatrix,
+  },
+  lochia: {
+    title: "Pendarahan selepas bersalin",
+    body: "Pendarahan selepas bersalin (lokia) biasanya bermula merah terang selama kira-kira lima hari pertama, bertukar merah jambu atau perang sekitar hari ke-12, dan menjadi keputihan atau pucat dalam minggu-minggu berikutnya, serta reda sekitar enam minggu. Jika pendarahan yang telah reda bertukar merah terang semula, wajar menghubungi pasukan penjagaan anda.",
+  },
+  cycleReturnOffer: {
+    title: "Kitaran anda mungkin sudah kembali",
+    body: "Haid yang dilog selepas kelahiran menunjukkan kitaran anda kembali. Anda boleh menutup penjejakan selepas bersalin dan kembali ke paparan kitaran — rekod selepas bersalin anda kekal disimpan.",
+    acceptCta: "Tutup penjejakan selepas bersalin",
+    keepCta: "Kekalkan paparan selepas bersalin",
+    confirmDialog: {
+      title: "Tutup penjejakan selepas bersalin?",
+      body: "Ovumcy akan menutup penjejakan selepas bersalin dan beralih kembali ke paparan kitaran. Rekod selepas bersalin anda kekal disimpan pada peranti ini.",
+      confirm: "Tutup penjejakan",
+      cancel: "Teruskan penjejakan",
+    },
+  },
+  lam: {
+    title: "Penyusuan dan kitaran anda",
+    body: "Semasa menyusu sepenuhnya dan sebelum haid anda kembali, ramai orang mempunyai kesuburan yang berkurangan. Ini lazim dibincangkan sebagai LAM (kaedah amenorea laktasi). Ia biasanya digambarkan sebagai boleh dipercayai hanya apabila ketiga-tiga syarat dipenuhi serentak: tiada haid sejak bersalin, penyusuan eksklusif siang dan malam, dan bayi berumur kurang daripada enam bulan. Keberkesanannya cepat berubah jika mana-mana syarat ini berubah — berbincanglah dengan pasukan penjagaan anda tentang maksudnya untuk anda.",
+  },
+  staleCard: {
+    title: "Penjejakan selepas bersalin anda",
+    body: "Sudah agak lama sejak tarikh kelahiran yang anda rekodkan. Semak penjejakan selepas bersalin anda untuk menamatkan atau mengemas kininya.",
+  },
+  dashboard: {
+    manageCta: "Urus penjejakan selepas bersalin",
+  },
+  manage: {
+    startRow: "Mulakan penjejakan selepas bersalin",
+    startHint:
+      "Ikuti pemulihan anda minggu demi minggu, dengan beberapa peringatan yang lembut. Anda boleh mematikannya pada bila-bila masa.",
+    endRow: "Tamatkan penjejakan selepas bersalin",
+    endHint: "Beralih kembali kepada penjejakan kitaran sahaja.",
+    editRow: "Ubah butiran kelahiran",
+    editHint: "Betulkan tarikh kelahiran atau cara bayi anda dilahirkan.",
+    editSaveCta: "Simpan perubahan",
+    editCancelCta: "Batal",
+    editFailed: "Kami tidak dapat menyimpan perubahan ini sekarang. Cuba lagi.",
+    endDialog: {
+      title: "Tamatkan penjejakan selepas bersalin?",
+      body: "Ovumcy akan menghentikan penjejakan selepas bersalin dan kembali ke kitaran anda. Entri anda kekal disimpan pada peranti ini.",
+      confirm: "Tamatkan penjejakan",
+      cancel: "Teruskan penjejakan",
+    },
+  },
+  delete: {
+    cta: "Padam data selepas bersalin",
+    title: "Padam data selepas bersalin",
+    body: "Ini membuang semua rekod selepas bersalin daripada peranti ini secara kekal. Sejarah kitaran, log harian dan data kehamilan anda tidak terjejas. Ini tidak boleh dibatalkan.",
+    deviceAuthPrompt: "Sahkan ini anda untuk memadam data selepas bersalin",
+    dialog: {
+      title: "Padam semua data selepas bersalin?",
+      body: "Ini memadam setiap rekod selepas bersalin pada peranti ini secara kekal. Ini tidak boleh dibatalkan.",
+      confirm: "Padam",
+      cancel: "Batal",
+    },
+    status: {
+      deviceAuthUnavailable:
+        "Pengesahan peranti tidak tersedia, jadi ini tidak dapat diteruskan.",
+      deviceAuthFailed: "Kami tidak dapat mengesahkan ini anda. Cuba lagi.",
+      failed: "Kami tidak dapat memadamkannya sekarang. Cuba lagi.",
+    },
+  },
+  status: {
+    startFailed:
+      "Kami tidak dapat memulakan penjejakan selepas bersalin sekarang. Cuba lagi.",
+    endFailed: "Kami tidak dapat mengemas kininya sekarang. Cuba lagi.",
+  },
+  disclaimer:
+    "Ini ialah nota umum, bukan nasihat perubatan. Pemulihan berbeza bagi setiap orang. Berbincanglah dengan doktor atau bidan anda tentang pemulihan anda dan sebarang kebimbangan.",
+};
+
 const postpartumCopyCatalog: Record<InterfaceLanguage, PostpartumCopy> = {
   en: postpartumCopyEn,
   ru: postpartumCopyRu,
@@ -911,6 +1029,7 @@ const postpartumCopyCatalog: Record<InterfaceLanguage, PostpartumCopy> = {
   fr: postpartumCopyFr,
   it: postpartumCopyIt,
   da: postpartumCopyDa,
+  ms: postpartumCopyMs,
 };
 
 export type { PostpartumCopy };

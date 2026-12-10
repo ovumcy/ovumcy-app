@@ -6,7 +6,7 @@ import { join } from "node:path";
 // string or rendered lambda non-blank. The probes run each lambda down both
 // sides of its count/gap/comparison branches, plus distinct ascending
 // arguments for start/end ranges.
-const LOCALES = ["ru", "de", "fr", "es", "it", "da"] as const;
+const LOCALES = ["ru", "de", "fr", "es", "it", "da", "ms"] as const;
 const PROBES: readonly unknown[] = [0, 1, 2, 5, "longer", "shorter", "2026-01-15"];
 
 type Getter = (language: string) => unknown;

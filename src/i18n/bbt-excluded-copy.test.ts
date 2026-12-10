@@ -3,7 +3,7 @@ import { getStatsCopy } from "./stats-copy";
 // The note under the BBT chart names the detection range in every locale and
 // quotes the day-log tag labels the detector skips (ovumcy-web WEB-578).
 describe("BBT excluded-reading copy", () => {
-  it.each(["en", "de", "fr", "ru", "es", "it", "da"])(
+  it.each(["en", "de", "fr", "ru", "es", "it", "da", "ms"])(
     "%s note carries both bounds and the reason labels are set",
     (language) => {
       const copy = getStatsCopy(language);
@@ -18,7 +18,7 @@ describe("BBT excluded-reading copy", () => {
   );
 
   // ovumcy-web WEB-578 unit 9 stats.bbt_far_from_usual / bbt_new_thermometer.
-  it.each(["en", "de", "fr", "ru", "es", "it", "da"])(
+  it.each(["en", "de", "fr", "ru", "es", "it", "da", "ms"])(
     "%s measurement note carries the reading's time and the usual one",
     (language) => {
       const copy = getStatsCopy(language);

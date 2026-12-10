@@ -540,6 +540,72 @@ const totpCopyDa: TOTPCopy = {
   },
 };
 
+const totpCopyMs: TOTPCopy = {
+  section: {
+    title: "Pengesahan dua faktor",
+    hint: "Tambah kod 6 digit daripada aplikasi pengesah sebagai tambahan kepada kata laluan anda.",
+    enableTab: "Hidupkan",
+    disableTab: "Matikan",
+    statusEnabled: "Pengesahan dua faktor dihidupkan.",
+    statusDisabled: "Pengesahan dua faktor dimatikan.",
+  },
+  enroll: {
+    currentPasswordLabel: "Kata laluan semasa",
+    startLabel: "Mulakan persediaan",
+    secretTitle: "Imbas atau masukkan kod ini",
+    secretHint:
+      "Tambahkannya ke Google Authenticator, 1Password, Authy atau mana-mana aplikasi RFC 6238, kemudian masukkan kod 6 digit di bawah.",
+    secretManualLabel: "Kod persediaan manual",
+    provisioningUriLabel: "URI kod QR",
+    codeLabel: "Kod 6 digit",
+    verifyLabel: "Sahkan dan hidupkan",
+    successMessage:
+      "Pengesahan dua faktor dihidupkan. Peranti lain telah dilog keluar; log masuk semula untuk terus menggunakan penyegerakan.",
+    cancelLabel: "Batal",
+    recoveryCodeReplacedHint:
+      "Menghidupkan pengesahan dua faktor telah menggantikan kod pemulihan anda. Kod daripada pendaftaran atau penjanaan semula terakhir anda tidak lagi berfungsi. Simpan kod ini - ia dipaparkan sekali sahaja.",
+  },
+  disable: {
+    currentPasswordLabel: "Kata laluan semasa",
+    codeLabel: "Kod 6 digit",
+    submitLabel: "Matikan pengesahan dua faktor",
+    successMessage:
+      "Pengesahan dua faktor dimatikan. Setiap sesi telah dilog keluar, termasuk peranti ini. Log masuk semula untuk terus menyegerak di sini.",
+  },
+  challenge: {
+    title: "Masukkan kod 6 digit anda",
+    hint: "Buka aplikasi pengesah anda dan masukkan kod semasa untuk akaun ini.",
+    codeLabel: "Kod 6 digit",
+    submitLabel: "Sahkan",
+    cancelLabel: "Batal",
+    expiredHint: "Cabaran telah tamat tempoh. Log masuk semula.",
+  },
+  errors: {
+    currentPasswordRequired: "Masukkan kata laluan semasa anda.",
+    invalidCurrentPassword: "Kata laluan semasa tidak betul.",
+    totpNotConfigured: "Pengesahan dua faktor tidak dikonfigurasikan pada pelayan ini.",
+    totpAlreadyEnabled: "Pengesahan dua faktor sudah dihidupkan. Matikannya dahulu.",
+    totpInvalidCode: "Kod tidak betul. Cuba kod terkini daripada aplikasi anda.",
+    totpReplayed: "Kod itu sudah digunakan. Tunggu kod baharu.",
+    totpChallengeInvalid: "Cabaran log masuk telah tamat tempoh. Log masuk semula.",
+    totpSecretFailed: "Berlaku masalah dengan rahsia. Cuba lagi.",
+    challengeIDRequired: "Cabaran tiada. Log masuk semula.",
+    notConnected: "Sambungkan akaun penyegerakan sebelum menukar pengesahan dua faktor.",
+    rateLimited: "Terlalu banyak percubaan. Cuba lagi nanti.",
+    networkFailed: "Ralat rangkaian. Cuba lagi.",
+    unauthorized: "Sesi telah tamat. Log masuk semula.",
+    totpEnrollInvalidCode:
+      "Kod tidak betul. Jika persediaan turut dimulakan pada peranti lain, hanya persediaan terbaharu dikira: selesaikannya di sana, atau batalkan dan mulakan semula di sini.",
+    totpEnrollmentNotStarted:
+      "Persediaan ini tidak lagi menunggu. Masukkan kata laluan anda untuk bermula semula.",
+    totpAlreadyDisabled:
+      "Pengesahan dua faktor sudah dimatikan untuk akaun ini.",
+    totpRecoveryCodeLost:
+      "Pengesahan dua faktor kini dihidupkan, tetapi kod pemulihan baharu tidak sampai ke peranti ini, dan kod anda yang sebelumnya tidak lagi berfungsi. Gunakan “Jana semula kod pemulihan” untuk mendapatkan yang baharu.",
+    generic: "Berlaku masalah. Cuba lagi.",
+  },
+};
+
 const TOTP_COPY: Record<InterfaceLanguage, TOTPCopy> = {
   en: totpCopyEn,
   de: totpCopyDe,
@@ -548,6 +614,7 @@ const TOTP_COPY: Record<InterfaceLanguage, TOTPCopy> = {
   es: totpCopyEs,
   it: totpCopyIt,
   da: totpCopyDa,
+  ms: totpCopyMs,
 };
 
 export function selectTOTPCopy(language: InterfaceLanguage): TOTPCopy {

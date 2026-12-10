@@ -2790,6 +2790,690 @@ const settingsCopyDa: SettingsCopy = {
   },
 };
 
+const settingsCopyMs: SettingsCopy = {
+  title: "Tetapan",
+  subtitle:
+    "Urus parameter kitaran, ruangan penjejakan, tindakan eksport dan tingkah laku profil setempat.",
+  common: {
+    cancelAction: "Batal",
+    confirmAction: "Sahkan",
+    saveChanges: "Simpan perubahan",
+    daysShort: "h",
+    changeDate: "Pilih tarikh",
+    clearDate: "Kosongkan tarikh",
+    notSet: "Belum ditetapkan",
+    saving: "Menyimpan...",
+  },
+  cycle: {
+    title: "Parameter kitaran",
+    cycleLength: "Panjang kitaran biasa",
+    periodLength: "Tempoh haid",
+    lastPeriodStart: "Tarikh mula haid terakhir",
+    lastPeriodStartHint:
+      "Pilihan sandaran jika jurnal anda belum mempunyai permulaan kitaran yang ditanda.",
+    errorIncompatible:
+      "Tempoh haid tidak serasi dengan panjang kitaran. Haid tidak mungkin mengambil hampir seluruh kitaran.",
+    warningApproximate:
+      "Dengan nilai ini, ovulasi tidak dapat dikira dengan pasti. Ramalan akan bersifat anggaran.",
+    infoAdjusted:
+      "Tempoh haid dilaraskan secara automatik supaya sekurang-kurangnya 10 hari tinggal sebelum kitaran seterusnya.",
+    infoPeriodLong:
+      "Tempoh melebihi 8 hari mungkin menandakan kitaran tidak teratur; sila berbincang dengan doktor.",
+    infoCycleLong:
+      "Kitaran yang lebih panjang daripada 45 hari kurang lazim; sila berbincang dengan doktor.",
+    infoCycleShort:
+      "Kitaran yang lebih pendek daripada 24 hari kurang lazim; sila berbincang dengan doktor.",
+    autoPeriodFill: "Isi hari haid secara automatik",
+    autoPeriodFillHint:
+      "Apabila dihidupkan, menanda hari pertama akan mengisi hari berikutnya secara automatik berdasarkan tempoh haid anda.",
+    predictionModeLabel: "Mod ramalan",
+    predictionModeHint: "Pilih cara Ovumcy memaparkan ramalan tarikh.",
+    predictionModeRegular: "Teratur",
+    predictionModeRegularHint:
+      "Paparkan paparan ramalan standard daripada tetapan kitaran dan sejarah yang direkodkan.",
+    predictionModeIrregular: "Tidak teratur",
+    predictionModeIrregularHint:
+      "Kekalkan ramalan kelihatan, tetapi baca ia sebagai panduan anggaran.",
+    predictionModeFactsOnly: "Fakta sahaja",
+    predictionModeFactsOnlyHint:
+      "Matikan ramalan tarikh dan paparkan hanya fakta yang direkodkan serta penanda yang disimpan.",
+    save: "Simpan perubahan",
+  },
+  ageGroup: {
+    title: "Kumpulan umur",
+    hint:
+      "Pilihan. Disimpan bersama profil anda; ramalan hanya menggunakan sejarah kitaran anda sendiri.",
+    unspecified: "Enggan menyatakan",
+    under40: "Bawah 40",
+    age40to45: "40-44",
+    age45plus: "45+",
+  },
+  goal: {
+    title: "Matlamat penggunaan",
+    hint:
+      "Pilihan. Ini mengubah cara hari subur dibingkaikan dalam antara muka. Ia tidak mengubah algoritma.",
+    avoid: "Elak kehamilan",
+    trying: "Cuba hamil",
+    health: "Jejak kesihatan saya",
+  },
+  tracking: {
+    title: "Penjejakan tambahan",
+    subtitle:
+      "Pilih ruangan tambahan untuk rekod harian. Nilai yang disimpan kekal dalam sejarah peribadi anda.",
+    trackBBT: "Tunjukkan ruangan BBT",
+    trackBBTHint:
+      "Memaparkan ruangan suhu badan basal dalam entri papan pemuka dan kalendar.",
+    trackBBTStateOn:
+      "Kini kelihatan dalam penyunting hari papan pemuka dan kalendar.",
+    trackBBTStateOff:
+      "Kini disembunyikan daripada entri baharu papan pemuka dan kalendar.",
+    trackBBTDetails: "Tunjukkan butiran ukuran BBT",
+    trackBBTDetailsHint:
+      "Menambah masa bacaan, tempat ia diambil dan penanda termometer baharu di sebelah suhu. Dipaparkan selagi ruangan BBT dihidupkan.",
+    trackBBTDetailsStateOn:
+      "Kini dipaparkan di sebelah suhu dalam penyunting hari.",
+    trackBBTDetailsStateOff:
+      "Kini disembunyikan. Butiran yang sudah anda simpan dikekalkan.",
+    trackCervicalMucus: "Tunjukkan ruangan lendir serviks",
+    trackCervicalMucusHint:
+      "Memaparkan pilihan lendir serviks dalam entri papan pemuka dan kalendar.",
+    trackCervicalMucusStateOn:
+      "Kini kelihatan dalam penyunting hari papan pemuka dan kalendar.",
+    trackCervicalMucusStateOff:
+      "Kini disembunyikan daripada entri baharu papan pemuka dan kalendar.",
+    trackLHTest: "Tunjukkan ruangan ujian LH",
+    trackLHTestHint:
+      "Memaparkan pilihan ujian LH dalam entri papan pemuka dan kalendar.",
+    trackLHTestStateOn:
+      "Kini kelihatan dalam penyunting hari papan pemuka dan kalendar.",
+    trackLHTestStateOff:
+      "Kini disembunyikan. Keputusan LH yang sudah anda simpan dikekalkan.",
+    hideSexChip: "Tunjukkan bahagian keintiman",
+    hideSexChipHint:
+      "Memaparkan keintiman dalam entri baharu papan pemuka dan kalendar.",
+    hideSexChipStateOn:
+      "Kini kelihatan dalam penyunting hari papan pemuka dan kalendar.",
+    hideSexChipStateOff:
+      "Kini disembunyikan dalam penyunting hari papan pemuka dan kalendar.",
+    hideNotes: "Tunjukkan bahagian nota",
+    hideNotesHint:
+      "Menyembunyikan nota dalam entri papan pemuka dan kalendar tanpa memadam nota yang disimpan.",
+    hideNotesStateOn:
+      "Kini kelihatan dalam penyunting hari papan pemuka dan kalendar.",
+    hideNotesStateOff:
+      "Kini disembunyikan dalam penyunting hari papan pemuka dan kalendar.",
+    showHistoricalPhases: "Tunjukkan tempoh subur untuk kitaran lalu",
+    showHistoricalPhasesHint:
+      "Memaparkan penanda ovulasi, puncak subur dan pra-subur pada kitaran lalu yang telah selesai dalam kalendar, berdasarkan permulaan kitaran yang direkodkan.",
+    showHistoricalPhasesStateOn:
+      "Kini dipaparkan pada bulan-bulan lalu dalam kalendar.",
+    showHistoricalPhasesStateOff:
+      "Kini disembunyikan; hanya kitaran akan datang yang diramal memaparkan tempoh subur.",
+    hideCycleFactors: "Tunjukkan faktor kitaran",
+    hideCycleFactorsHint:
+      "Menambah teg faktor kitaran (tekanan, penyakit, perjalanan, ...) pada entri papan pemuka dan kalendar tanpa memadam teg yang disimpan.",
+    hideCycleFactorsStateOn:
+      "Kini kelihatan dalam penyunting hari papan pemuka dan kalendar.",
+    hideCycleFactorsStateOff:
+      "Kini disembunyikan dalam penyunting hari papan pemuka dan kalendar.",
+    temperatureUnit: "Unit BBT",
+    temperatureUnitHint: "Digunakan apabila ruangan BBT kelihatan.",
+    temperatureUnitCelsius: "Celsius",
+    temperatureUnitFahrenheit: "Fahrenheit",
+    save: "Simpan penjejakan",
+  },
+  reminders: {
+    title: "Peringatan",
+    subtitle:
+      "Jadualkan peringatan pada peranti ini. Ia berfungsi tanpa akaun dan tanpa pelan.",
+    localOnlyHint:
+      "Peringatan pada peranti kekal pada peranti ini sahaja. Ia tidak menghantar data kesihatan anda ke pelayan.",
+    timeLabel: "Masa peringatan",
+    timeHint:
+      "Digunakan untuk rekod harian dan untuk peringatan kitaran berjadual seterusnya pada peranti ini.",
+    leadDaysLabel: "Tempoh awal peringatan (hari)",
+    leadDaysHint:
+      "Berapa hari sebelum tempoh haid yang diramal peranti ini menjadualkan peringatan haid akan datang (0–14). 0 mengingatkan anda pada hari itu sendiri.",
+    dailyLog: "Ingatkan saya untuk merekod hari ini",
+    dailyLogHint:
+      "Menjadualkan peringatan harian untuk membuka Ovumcy dan mengemas kini entri hari ini.",
+    dailyLogStateOn: "Peringatan harian pada peranti dihidupkan.",
+    dailyLogStateOff: "Tiada peringatan rekod harian dijadualkan.",
+    upcomingPeriod: "Ingatkan saya sebelum tempoh haid seterusnya",
+    upcomingPeriodHint:
+      "Menjadualkan peringatan setempat sebelum tempoh haid seterusnya yang diramal apabila ramalan tersedia.",
+    upcomingPeriodStateOn: "Peringatan haid akan datang dihidupkan.",
+    upcomingPeriodStateOff: "Tiada peringatan haid akan datang dijadualkan.",
+    fertileWindow: "Ingatkan saya sebelum tempoh subur",
+    fertileWindowHint:
+      "Menjadualkan peringatan setempat sebelum tempoh subur seterusnya yang diramal apabila ramalan tersedia.",
+    fertileWindowStateOn: "Peringatan tempoh subur dihidupkan.",
+    fertileWindowStateOff: "Tiada peringatan tempoh subur dijadualkan.",
+    statusOn: "Hidup",
+    statusOff: "Mati",
+    cycleDay: {
+      title: "Peringatan hari kitaran",
+      hint:
+        "Terima peringatan pada hari yang dipilih dalam kitaran semasa, pada jam yang dipilih. Ia dilangkau apabila ramalan dijeda atau kitaran sudah lewat.",
+      empty: "Belum ada peringatan hari kitaran.",
+      add: "Tambah peringatan hari kitaran",
+      limitReached: "Anda boleh menyimpan sehingga 10 peringatan hari kitaran.",
+      ruleHeading: "Peringatan",
+      dayLabel: "Hari kitaran (1–90)",
+      hourLabel: "Jam (0–23)",
+      labelLabel: "Label (pilihan)",
+      labelHint:
+        "Catatan untuk diri anda. Ia kekal dalam aplikasi melainkan anda menghidupkan pilihan di bawah.",
+      showLabel: "Tunjukkan label dalam pemberitahuan",
+      showLabelHint:
+        "Mati secara lalai. Apabila dihidupkan, label muncul pada skrin kunci anda dan dalam sejarah pemberitahuan yang disimpan oleh peranti anda.",
+      delete: "Padam peringatan",
+    },
+    saved: "Tetapan peringatan dikemas kini untuk peranti ini.",
+    permissionDenied:
+      "Benarkan pemberitahuan dalam tetapan peranti untuk menerima peringatan pada peranti ini.",
+    unavailable:
+      "Peranti ini tidak dapat menjadualkan peringatan setempat sekarang.",
+    errors: {
+      invalidTime: "Gunakan masa peringatan yang sah dalam format HH:MM.",
+      saveFailed:
+        "Tidak dapat menyimpan tetapan peringatan sekarang. Sila cuba lagi.",
+    },
+  },
+  interface: {
+    title: "Antara muka",
+    subtitle: "Kawal bahasa dan penampilan aplikasi pada peranti ini.",
+    languageLabel: "Bahasa",
+    languageHint: "Disimpan pada peranti ini sahaja.",
+    previewHint:
+      "Bahasa dan tema dipratonton serta-merta. Simpan untuk mengekalkannya pada peranti ini.",
+    themeLabel: "Tema",
+    themeHint: "Disimpan pada peranti ini sahaja.",
+    cycleViewLabel: "Peta kitaran",
+    cycleViewHint: "Pilih cara papan pemuka melukis kitaran anda.",
+    cycleViewRing: "Cincin",
+    cycleViewRibbon: "Reben",
+    screenCaptureProtectionLabel: "Lindungi tangkapan skrin",
+    screenCaptureProtectionHint:
+      "Menyekat tangkapan skrin dan pratonton aplikasi terkini pada peranti yang disokong.",
+    screenCaptureProtectionStateOn:
+      "Tangkapan skrin disekat pada peranti yang disokong.",
+    screenCaptureProtectionStateOff:
+      "Tangkapan skrin dan pratonton aplikasi boleh dirakam pada peranti ini.",
+    discardChanges: "Keluar tanpa menyimpan",
+    save: "Simpan antara muka",
+    saveBeforeLeave: "Simpan dan keluar",
+    keepEditing: "Kekal di sini",
+    themeLight: "Cerah",
+    themeDark: "Gelap",
+    themeSystem: "Sistem",
+    firstDayOfWeekLabel: "Hari pertama minggu",
+    firstDayOfWeekHint: "Menetapkan hari permulaan minggu dalam kalendar.",
+    firstDayOfWeekSunday: "Ahad",
+    firstDayOfWeekMonday: "Isnin",
+    saved: "Tetapan antara muka dikemas kini untuk peranti ini.",
+    languageSaved: "Bahasa dikemas kini untuk peranti ini.",
+    themeSaved: "Tema dikemas kini untuk peranti ini.",
+    unsavedPrompt:
+      "Anda ada perubahan tetapan yang belum disimpan. Simpan sebelum meninggalkan tetapan?",
+  },
+  privacy: {
+    title: "Privasi",
+    subtitle:
+      "Apa yang Ovumcy simpan pada peranti ini dan apa yang tidak pernah keluar daripadanya.",
+    openLabel: "Buka notis privasi",
+  },
+  account: {
+    title: "Sandaran & segerak",
+    subtitle:
+      "Lindungi peranti ini dahulu, kemudian sambungkan Ovumcy Cloud atau pelayan segerak anda sendiri.",
+    hubSubtitle:
+      "Buka frasa pemulihan, sambungan akaun, pelan awan dan tindakan segerak pada skrin berasingan.",
+    openHubLabel: "Buka sandaran & segerak",
+    backToSettingsLabel: "Kembali ke tetapan",
+    localStepTitle: "1. Lindungi peranti ini",
+    localStepHint:
+      "Cipta frasa pemulihan pada peranti ini. Simpan di luar talian sekiranya anda perlu memulihkan data anda.",
+    preparingTitle: "Menyediakan sandaran terlindung anda...",
+    preparingHint:
+      "Ovumcy sedang menjana frasa pemulihan pada peranti ini sekarang.",
+    accountStepTitle: "2. Sambungkan akaun",
+    accountStepHintManaged:
+      "Log masuk ke akaun Ovumcy Cloud anda di sini. Data kesihatan anda masih disegerakkan secara berasingan sebagai sandaran tersulit.",
+    accountStepHintSelfHosted:
+      "Cipta atau log masuk ke akaun pada pelayan segerak anda sendiri.",
+    planStepTitle: "3. Pelan awan",
+    planStepHint:
+      "Akses awan dan pengebilan disemak secara berasingan. Segerak hanya dihidupkan selepas akaun ini mempunyai pelan Ovumcy Cloud yang aktif.",
+    planSignInFirst: "Log masuk dahulu untuk menyemak status pelan anda.",
+    planUnknown:
+      "Ovumcy sedang menyemak sama ada akaun awan ini mempunyai pelan yang aktif.",
+    planInactive:
+      "Akaun awan ini sudah log masuk, tetapi segerak awan masih dikunci kerana tiada pelan aktif ditemui.",
+    planCheckFailed:
+      "Ovumcy tidak dapat mengesahkan pelan awan ini sekarang. Cuba lagi sebentar lagi.",
+    planUnavailable:
+      "Akaun Ovumcy Cloud dan pengebilan anda kekal berasingan daripada storan segerak tersulit.",
+    planActive: "Ovumcy Cloud aktif untuk akaun ini.",
+    checkPlanAgain: "Semak pelan semula",
+    advancedSectionLabel: "Lanjutan",
+    syncStepTitle: "4. Segerakkan sandaran ini",
+    syncStepHintManaged:
+      "Apabila akaun awan ini mempunyai pelan yang aktif, anda boleh memuat naik atau memulihkan sandaran terlindung di sini.",
+    syncStepHintSelfHosted:
+      "Selepas anda log masuk ke pelayan anda sendiri, anda boleh memuat naik atau memulihkan sandaran terlindung di sini.",
+    syncBlockedNoPlan:
+      "Segerak awan kekal dikunci sehingga akaun ini mempunyai pelan Ovumcy Cloud yang aktif.",
+    modeLabel: "Mod segerak",
+    modeManaged: "Ovumcy Cloud",
+    modeSelfHosted: "Dihoskan sendiri",
+    managedHint:
+      "Ovumcy Cloud menyimpan sandaran tersulit anda pada perkhidmatan terhos kami. Dihoskan sendiri mengekalkan segerak pada pelayan anda sendiri.",
+    selfHostedHint:
+      "Gunakan hos, IP:port atau URL penuh. http awam ditolak; http localhost dan rangkaian peribadi dibenarkan.",
+    selfHostedHintAndroid:
+      "Gunakan hos, IP:port atau URL penuh. Pada Android pelayan mesti menggunakan https; alamat peribadi tanpa skema akan diberi https.",
+    endpointLabel: "Titik akhir pelayan",
+    endpointHint: "Diperlukan untuk segerak dihoskan sendiri sahaja.",
+    endpointPlaceholder: "sync.example.com atau 192.168.1.20:8080",
+    deviceLabel: "Label peranti",
+    deviceHint:
+      "Dipaparkan kemudian dalam senarai peranti yang disambungkan dan aliran pemulihan tersulit.",
+    devicePlaceholder: "Masukkan nama peranti",
+    stateLabel: "Status frasa pemulihan",
+    stateReady: "Peranti ini sudah mempunyai frasa pemulihan.",
+    stateMissing: "Peranti ini belum mempunyai frasa pemulihan.",
+    connectionLabel: "Sesi akaun",
+    connectionReady: "Peranti ini sudah log masuk ke akaun segerak.",
+    connectionMissing: "Peranti ini belum log masuk ke akaun segerak.",
+    lastSyncLabel: "Segerak terakhir",
+    lastSyncNever: "Belum disegerakkan.",
+    modeRowLabel: "Destinasi",
+    endpointRowLabel: "Pelayan",
+    encryptionRowLabel: "Perlindungan peranti",
+    encryptionReady: "Bahan pemulihan disimpan pada peranti ini sahaja.",
+    encryptionMissing: "Belum ada frasa pemulihan dicipta pada peranti ini.",
+    loginLabel: "E-mel atau log masuk",
+    loginPlaceholder: "owner@example.com",
+    managedLoginLabel: "ID akaun",
+    managedLoginPlaceholder: "xxxx-xxxx-xxxx-xxxx",
+    managedLoginHint:
+      "Hanya untuk log masuk. Mencipta akaun hanya memerlukan kata laluan: ID akaun dijana dan dipaparkan kepada anda.",
+    passwordLabel: "Kata laluan",
+    passwordPlaceholder: "Masukkan kata laluan",
+    recoveryImportTitle: "Pulihkan akses dengan frasa pemulihan",
+    recoveryImportHint:
+      "Gunakan ini apabila peranti ini tiada kunci segerak setempat tetapi anda masih mempunyai kata laluan akaun dan frasa pemulihan 12 perkataan.",
+    recoveryPhraseInputLabel: "Frasa pemulihan",
+    recoveryPhraseInputPlaceholder:
+      "dua belas perkataan dipisahkan dengan ruang",
+    recoveryPhraseInputHint:
+      "Masukkan tepat 12 perkataan yang melindungi kunci induk segerak anda.",
+    recoverAccessLabel: "Pulihkan akses",
+    registerLabel: "Cipta akaun",
+    loginActionLabel: "Log masuk",
+    syncNowLabel: "Segerak sekarang",
+    restoreLabel: "Pulihkan daripada pelayan",
+    disconnectLabel: "Putuskan sambungan",
+    restorePrompt:
+      "Pulihkan salinan sandaran tersulit daripada pelayan dan gantikan data setempat semasa pada peranti ini?",
+    restoreAccept: "Pulihkan salinan sandaran",
+    restoreDeviceAuthPrompt:
+      "Sahkan dengan keselamatan peranti untuk memulihkan data tersulit daripada pelayan segerak.",
+    syncTargetChangePrompt:
+      "Menukar mod segerak atau pelayan akan membuang kunci segerak peranti ini dan melog keluarnya. Data anda kekal pada peranti ini, dan frasa pemulihan anda masih boleh memulihkan sandaran lama. Teruskan?",
+    syncTargetChangeAccept: "Tukar dan buang kunci",
+    syncTargetChangeDeviceAuthPrompt:
+      "Sahkan dengan keselamatan peranti untuk membuang kunci segerak peranti ini.",
+    accountChangePrompt:
+      "Kunci segerak peranti ini milik akaun yang terakhir disegerakkannya. Log masuk ke akaun lain, atau mencipta akaun baharu, akan menggantikan kunci ini dan frasa pemulihannya pada peranti ini. Teruskan?",
+    accountChangeAccept: "Teruskan",
+    accountChangeDeviceAuthPrompt:
+      "Sahkan dengan keselamatan peranti untuk log masuk dengan kunci segerak peranti ini.",
+    restoreOlderBackupPrompt:
+      "Sandaran ini mungkin lebih lama daripada data yang terakhir disegerakkan peranti ini, atau umurnya tidak dapat disemak. Memulihkannya mungkin mengembalikan data lama dan menggantikan data yang lebih baharu pada peranti ini. Pulihkan juga?",
+    restoreOlderBackupAccept: "Pulihkan juga",
+    uploadOverBackupPrompt:
+      "Akaun ini sudah mempunyai salinan sandaran tersulit pada pelayan, tetapi peranti ini belum disegerakkan dengan kunci segeraknya yang semasa. Memuat naik sekarang akan menggantikan salinan pelayan itu dengan data peranti ini. Gantikan?",
+    uploadOverBackupAccept: "Gantikan salinan pelayan",
+    withdrawalTitle: "Hak penarikan balik dan bayaran balik (EU/EEA)",
+    withdrawalBody:
+      "Jika anda membeli pelan Ovumcy Cloud sebagai pengguna di EU atau EEA, anda mempunyai 14 hari untuk menarik diri tanpa memberi sebab. Akses awan bermula serta-merta atas permintaan anda, jadi hak penarikan balik tamat setelah perkhidmatan disediakan sepenuhnya; jika anda menarik diri lebih awal, anda hanya membayar bahagian yang sudah digunakan. Untuk menarik diri atau bertanya tentang bayaran balik, tulis kepada contact@ovumcy.app.",
+    offerDismissLabel: "Tutup tawaran ini",
+    offerPromoEyebrow: "Tawaran",
+    offerAnnouncementEyebrow: "Berita",
+    disconnectPrompt:
+      "Putuskan sambungan peranti ini daripada sesi pelayan segerak? Kunci tersulit setempat akan kekal pada peranti ini.",
+    disconnectPromptManaged:
+      "Putuskan sambungan peranti ini daripada sesi pelayan segerak? Kunci tersulit setempat akan kekal pada peranti ini, tetapi kunci akses pasangan dibuang: perkongsian pasangan pada peranti ini, termasuk akses yang diterima sebagai tetamu, memerlukan jemputan baharu untuk disambung semula.",
+    disconnectDeviceAuthPrompt:
+      "Sahkan dengan keselamatan peranti untuk memutuskan sambungan peranti ini daripada pelayan segerak.",
+    deleteAccountLabel: "Padam akaun",
+    deleteAccountPrompt:
+      "Padam akaun anda dan semua datanya daripada pelayan secara kekal? Ini tidak boleh dibatalkan.",
+    deleteAccountAccept: "Padam akaun",
+    deleteAccountDeviceAuthPrompt:
+      "Sahkan dengan keselamatan peranti untuk memadam akaun anda secara kekal.",
+    deleteAccountSubscriptionWarningTitle: "Langganan anda akan terus dicaj",
+    deleteAccountSubscriptionWarningMessage:
+      "Memadam akaun anda TIDAK membatalkan langganan Ovumcy Cloud yang aktif. Jika anda melanggan melalui kedai aplikasi atau laman web, batalkannya di sana, atau anda mungkin terus dicaj. Sahkan di bawah hanya jika anda memahami perkara ini dan masih mahu memadam akaun anda secara kekal.",
+    deleteAccountSubscriptionWarningAccept: "Saya faham, padam juga",
+    deleteAccountBillingUnknownWarningTitle:
+      "Kami tidak dapat mengesahkan status langganan anda",
+    deleteAccountBillingUnknownWarningMessage:
+      "Ovumcy tidak dapat menyemak sama ada anda mempunyai langganan Ovumcy Cloud yang aktif. Memadam akaun anda TIDAK membatalkan langganan. Jika anda melanggan melalui kedai aplikasi atau laman web, semak dan batalkannya di sana, atau anda mungkin terus dicaj. Sahkan di bawah hanya jika anda memahami perkara ini dan masih mahu memadam akaun anda secara kekal.",
+    recoveryTitle: "Frasa pemulihan untuk peranti ini",
+    recoveryHint:
+      "Tulis 12 perkataan itu dengan tepat dan simpan di luar talian. Jika anda kehilangan setiap peranti dan frasa ini, data yang disegerakkan tidak dapat dipulihkan.",
+    recoveryNotice:
+      "Skrin ini memaparkan frasa pemulihan hanya apabila anda menyediakan atau mencipta semula kunci segerak setempat.",
+    recoveryShownOnce: "Dipaparkan sekali sahaja selepas dijana.",
+    recoveryExportLabel: "Eksport sebagai teks",
+    recoveryCodeTitle: "Kod pemulihan akaun",
+    recoveryCodeHint:
+      "Simpan kod ini di tempat yang selamat. Ia dipaparkan sekali sahaja dan membolehkan anda menetapkan semula kata laluan akaun segerak anda jika anda terlupa.",
+    recoveryKitTitle: "Simpan ID akaun dan kod pemulihan anda",
+    recoveryKitHint:
+      "Simpan kedua-duanya di tempat yang selamat. Anda log masuk dengan ID akaun dan kata laluan anda, dan anda memerlukan kod pemulihan untuk menetapkan semula kata laluan yang terlupa. Kod pemulihan dipaparkan sekali sahaja.",
+    recoveryKitAccountIdLabel: "ID akaun",
+    prepareLabel: "Cipta frasa pemulihan",
+    regenerateLabel: "Cipta frasa pemulihan baharu",
+    regeneratePrompt:
+      "Mencipta semula kunci segerak setempat membatalkan sandaran segerak tersulit yang lebih lama sehingga anda menggunakan frasa pemulihan baharu. Teruskan?",
+    regenerateAccept: "Cipta frasa baharu",
+    regenerateDeviceAuthPrompt:
+      "Sahkan dengan keselamatan peranti untuk mencipta frasa pemulihan baharu bagi peranti ini.",
+    discardChangesLabel: "Keluar tanpa menyimpan",
+    saveBeforeLeaveLabel: "Simpan dan keluar",
+    keepEditingLabel: "Kekal di sini",
+    unsavedPrompt:
+      "Anda ada perubahan sandaran dan segerak yang belum disimpan. Simpan sebelum meninggalkan skrin ini?",
+    prepared: "Frasa pemulihan dicipta untuk peranti ini.",
+    regenerated: "Frasa pemulihan baharu dicipta untuk peranti ini.",
+    connected: "Disambungkan ke pelayan segerak pada peranti ini.",
+    connectedNoPlan:
+      "Akaun awan disambungkan. Segerak akan dihidupkan apabila akaun ini mempunyai pelan awan yang aktif.",
+    recovered: "Akses segerak dipulihkan pada peranti ini.",
+    uploaded: "Salinan sandaran tersulit dimuat naik ke pelayan segerak.",
+    restored: "Salinan sandaran tersulit dipulihkan daripada pelayan segerak.",
+    disconnected: "Sesi pelayan segerak dibuang daripada peranti ini.",
+    disconnectedRemoteUnconfirmed:
+      "Dilog keluar pada peranti ini. Pelayan tidak mengesahkan log keluar itu, jadi sesi pelayan tamat apabila ia tamat tempoh.",
+    syncNotIncluded:
+      "Pelan Ovumcy Cloud anda tidak termasuk segerak awan, jadi muat naik dan pemulihan kekal dikunci. Data anda kekal pada peranti ini.",
+    deleted: "Akaun dipadam. Kembali ke pengenalan.",
+    errors: {
+      loginRequired: "Log masuk diperlukan.",
+      accountIdInvalid: "Masukkan ID akaun 16 aksara (huruf a-f dan digit).",
+      passwordRequired: "Kata laluan diperlukan.",
+      passwordTooShort: "Kata laluan mestilah sekurang-kurangnya 12 aksara.",
+      deviceLabelRequired: "Label peranti diperlukan.",
+      endpointRequired: "Masukkan titik akhir pelayan segerak.",
+      invalidEndpoint: "Masukkan hos, alamat IP atau URL penuh yang sah.",
+      unsupportedScheme:
+        "Hanya titik akhir https dan http rangkaian setempat yang diluluskan disokong.",
+      insecurePublicHttp: "Titik akhir segerak awam mesti menggunakan https.",
+      cleartextNotPermitted:
+        "Pada Android, pelayan segerak mesti menggunakan https.",
+      invalidRegistrationInput:
+        "Gunakan log masuk yang sah dan kata laluan yang lebih kukuh.",
+      registrationFailed:
+        "Tidak dapat mencipta akaun segerak dengan butiran ini.",
+      invalidCredentials: "Log masuk atau kata laluan tidak sah.",
+      recoveryPhraseRequired: "Frasa pemulihan diperlukan.",
+      invalidRecoveryPhrase:
+        "Masukkan frasa pemulihan 12 perkataan yang tepat.",
+      recoveryNotAvailable:
+        "Pelayan segerak ini tidak menyokong import frasa pemulihan.",
+      recoveryPackageNotFound:
+        "Belum ada pakej pemulihan disimpan untuk akaun ini.",
+      tooManyDevices:
+        "Akaun ini telah mencapai had peranti. Pada peranti yang masih disambungkan, buka Sandaran & segerak dan buang peranti yang tidak lagi anda gunakan untuk mengosongkan satu slot.",
+      syncNotPrepared: "Sediakan segerak tersulit pada peranti ini dahulu.",
+      restoreIncomplete:
+        "Pemulihan terakhir tidak selesai, jadi data pada peranti ini mungkin tidak lengkap. Pulihkan sandaran sekali lagi sebelum memuat naik.",
+      notConnected: "Sambungkan peranti ini ke pelayan segerak dahulu.",
+      recoveryKeyChangedElsewhere:
+        "Frasa pemulihan akaun anda telah ditukar, dan peranti ini masih memegang yang lama. Jika anda menukarnya di sini, selesaikan perubahan itu; jika tidak, putuskan sambungan dan log masuk semula dengan frasa baharu.",
+      recoveryKeyRotationConflict:
+        "Frasa pemulihan anda sudah ditukar di tempat lain (pada peranti lain, atau melalui perubahan terdahulu di sini yang tidak pernah disahkan), jadi perubahan ini tidak disimpan dan frasa yang dipaparkan sekarang tidak pernah menjadi aktif. Gunakan frasa daripada perubahan itu. Untuk menukarnya dari sini, putuskan sambungan dan log masuk semula dengan frasa itu dahulu.",
+      blobNotFound: "Belum ada salinan sandaran tersulit pada pelayan ini.",
+      recoveryKeyReplacedOnServer:
+        "Peranti lain telah menggantikan kunci pemulihan akaun ini pada pelayan segerak anda, jadi kunci pada peranti ini tidak lagi sepadan. Putuskan sambungan, kemudian log masuk semula dengan frasa pemulihan semasa akaun itu.",
+      rekeyServerUnsupported:
+        "Pelayan segerak anda terlalu lama untuk menggantikan kunci pemulihan akaun ini dengan selamat, jadi tiada apa-apa dimuat naik dan sandaran anda tidak berubah. Kemas kini pelayan segerak, atau putuskan sambungan dan log masuk semula dengan frasa pemulihan semasa akaun itu.",
+      remoteBackupChanged:
+        "Sandaran pada pelayan telah diubah oleh peranti lain. Pulihkannya dahulu, kemudian muat naik semula.",
+      invalidPayload:
+        "Salinan sandaran tersulit daripada pelayan tidak dapat dibaca.",
+      networkFailed: "Tidak dapat menghubungi pelayan segerak sekarang.",
+      recoveryExportUnavailable:
+        "Peranti ini tidak dapat mengeksport frasa pemulihan sekarang.",
+      recoveryExportFailed:
+        "Frasa pemulihan tidak dapat dieksport sekarang. Sila cuba lagi.",
+      deviceAuthUnavailable:
+        "Sediakan kod laluan peranti atau biometrik pada peranti ini untuk meneruskan.",
+      deviceAuthUnavailableRecreateKeys:
+        "Sediakan kod laluan peranti atau biometrik sebelum mencipta semula kunci segerak setempat.",
+      deviceAuthUnavailableRestore:
+        "Sediakan kod laluan peranti atau biometrik sebelum memulihkan data daripada pelayan segerak.",
+      deviceAuthUnavailableDisconnect:
+        "Sediakan kod laluan peranti atau biometrik sebelum memutuskan sambungan peranti ini daripada pelayan segerak.",
+      deviceAuthUnavailableDeleteAccount:
+        "Sediakan kod laluan peranti atau biometrik sebelum memadam akaun anda.",
+      deviceAuthFailed:
+        "Tidak dapat mengesahkan keselamatan peranti sekarang. Sila cuba lagi.",
+      saveFailed:
+        "Tidak dapat menyediakan segerak tersulit sekarang. Sila cuba lagi.",
+      syncFailed:
+        "Tidak dapat memuat naik salinan sandaran tersulit sekarang. Sila cuba lagi.",
+      staleGeneration:
+        "Sandaran pada pelayan lebih baharu daripada muat naik ini. Semak bahawa tarikh dan masa peranti ini betul, kemudian cuba lagi.",
+      restoreFailed:
+        "Tidak dapat memulihkan salinan sandaran tersulit sekarang. Sila cuba lagi.",
+      deleteAccountFailed:
+        "Tidak dapat memadam akaun anda sekarang. Tiada apa-apa yang diubah. Sila cuba lagi.",
+      deleteAccountCleanupUnavailable:
+        "Pemadaman dihentikan dengan selamat. Pelayan pada masa ini tidak dapat mengesahkan bahawa data anda yang disegerakkan juga akan dibuang. Akaun dan data anda tidak berubah. Sila cuba lagi nanti.",
+      deleteAccountServerErased:
+        "Akaun Ovumcy Cloud anda telah dipadam, tetapi data pada peranti ini tidak dapat dibersihkan sepenuhnya. Cuba lagi untuk menyelesaikan pembersihan peranti ini.",
+      registrationDisabled:
+        "Pelayan segerak ini tidak menerima akaun baharu. Log masuk ke akaun sedia ada sebagai gantinya.",
+      loginInvalidLength: "Gunakan log masuk sepanjang 3 hingga 254 aksara.",
+      passwordTooLong:
+        "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit dengan huruf bukan Latin atau emoji.",
+      deviceLabelInvalidLength:
+        "Gunakan label peranti sepanjang 2 hingga 64 aksara, lebih sedikit dengan huruf bukan Latin atau emoji.",
+      backupTooLarge:
+        "Salinan sandaran tersulit lebih besar daripada yang diterima pelayan segerak ini. Tiada apa-apa dimuat naik.",
+      serverBusy:
+        "Pelayan segerak sedang sibuk sekarang. Tiada apa-apa yang diubah. Sila cuba lagi nanti.",
+      retryInSeconds: "Cuba lagi dalam %s s.",
+    },
+  },
+  symptoms: {
+    title: "Simptom tersuai",
+    subtitle:
+      "Cipta label peribadi yang ringkas untuk corak yang anda mahu rekodkan.",
+    name: "Nama simptom",
+    namePlaceholder: "Masukkan nama simptom",
+    nameHint:
+      "Gunakan 40 aksara atau kurang. Untuk butiran lebih panjang, gunakan nota.",
+    icon: "Ikon",
+    add: "Tambah simptom",
+    save: "Simpan simptom",
+    hide: "Sembunyikan",
+    restore: "Pulihkan",
+    activeHeading: "Dipaparkan dalam entri baharu",
+    activeHint:
+      "Simptom tersuai yang aktif muncul dalam pemilih hari papan pemuka dan kalendar.",
+    activeItem: "Dipaparkan dalam entri baharu",
+    archivedHeading: "Diarkibkan daripada entri baharu",
+    archivedHint:
+      "Log lalu tetap menyimpannya. Pulangkan satu apabila anda mahu ia kembali dalam pemilih.",
+    archivedItem: "Disembunyikan daripada entri baharu",
+    archivedBadge: "Disembunyikan",
+    empty:
+      "Belum ada simptom tersuai. Tambah satu di atas supaya ia tersedia dalam entri baharu.",
+    emptyActive:
+      "Tiada simptom tersuai yang dipaparkan sekarang. Pulangkan satu di bawah atau tambah yang baharu di atas.",
+    created: "Simptom tersuai ditambah.",
+    updated: "Simptom tersuai dikemas kini.",
+    archived: "Simptom tersuai disembunyikan.",
+    restored: "Simptom tersuai dipulihkan.",
+    confirmHide:
+      "Sembunyikan simptom tersuai ini daripada entri baharu? Log lalu akan tetap menyimpannya.",
+    errors: {
+      labelRequired: "Nama diperlukan.",
+      labelTooLong:
+        "Gunakan 40 aksara atau kurang. Untuk butiran lebih panjang, gunakan nota.",
+      labelInvalidCharacters:
+        "Gunakan teks biasa sahaja. Kurungan sudut dan aksara kawalan tidak dibenarkan.",
+      duplicateLabel: "Nama simptom itu sudah ada dalam senarai anda.",
+      catalogFull: "Senarai simptom anda telah mencapai had 200 entri.",
+      saveFailed: "Tidak dapat menyimpan simptom ini sekarang. Sila cuba lagi.",
+      notFound:
+        "Simptom ini tidak lagi ditemui. Muat semula tetapan dan cuba lagi.",
+    },
+  },
+  export: {
+    title: "Eksport data",
+    subtitle:
+      "Cipta sandaran setempat atau jadual yang mesra doktor daripada entri yang anda rekodkan.",
+    storageHint:
+      "Eksport hanya termasuk rekod yang dijejak secara manual. Ramalan tidak disertakan.",
+    sensitiveHint:
+      "Fail yang dieksport adalah sensitif. Simpan dan kongsikannya hanya di tempat yang anda percayai pada peranti atau destinasi.",
+    pdfCloudOnlyHint:
+      "Eksport PDF ialah kelebihan Ovumcy Cloud. CSV dan JSON kekal tersedia secara setempat pada peranti ini.",
+    pdfPlanHint:
+      "Akaun Ovumcy Cloud ini memerlukan pelan aktif untuk membuka eksport PDF.",
+    noData:
+      "Belum ada entri yang dijejak. Setelah anda merekod hari dalam papan pemuka atau kalendar, eksport akan tersedia di sini.",
+    presetLabel: "Praset",
+    presetAll: "Sepanjang masa",
+    preset30: "30 hari",
+    preset90: "90 hari",
+    preset365: "365 hari",
+    fromLabel: "Dari tarikh",
+    toLabel: "Hingga tarikh",
+    datePlaceholder: "YYYY-MM-DD",
+    summaryTotalTemplate: "Jumlah entri: %d",
+    summaryRangeTemplate: "Julat tarikh: %s hingga %s",
+    summaryRangeEmpty: "Julat tarikh: -",
+    csvAction: "Eksport sebagai CSV",
+    jsonAction: "Eksport sebagai JSON",
+    pdfAction: "Eksport sebagai PDF",
+    csvStatus: "Eksport CSV sudah sedia.",
+    jsonStatus: "Sandaran JSON sudah sedia.",
+    pdfStatus: "Laporan PDF sudah sedia.",
+    includeCyclesLabel: "Sertakan ringkasan kitaran yang dikesan",
+    includeCyclesHint:
+      "Menambah setiap kitaran yang selesai, seperti yang digambarkan oleh pemeriksaan peralihan suhu dan rekod anda, ke dalam fail JSON dan sebagai fail CSV berasingan. Tiada ramalan.",
+    cyclesAction: "Ringkasan kitaran sebagai CSV",
+    cyclesStatus: "CSV ringkasan kitaran sudah sedia.",
+    errors: {
+      invalidFromDate: "Gunakan tarikh mula yang sah.",
+      invalidToDate: "Gunakan tarikh tamat yang sah.",
+      invalidRange: "Tarikh tamat mesti pada atau selepas tarikh mula.",
+      pdfLocked:
+        "Eksport PDF hanya tersedia dengan pelan Ovumcy Cloud yang aktif.",
+      exportFailed:
+        "Tidak dapat menyediakan eksport anda sekarang. Sila cuba lagi.",
+      deliveryUnavailable:
+        "Peranti ini tidak dapat membuka destinasi eksport sekarang. Cuba lagi daripada pelayar yang disokong atau peranti yang boleh berkongsi.",
+      deliveryFailed:
+        "Fail eksport telah disediakan, tetapi perkongsian atau muat turun gagal. Sila cuba lagi.",
+    },
+  },
+  import: {
+    title: "Pulihkan daripada sandaran",
+    subtitle:
+      "Import eksport JSON Ovumcy yang terdahulu. Hanya hari yang belum ada akan ditambah - tiada apa-apa ditulis ganti atau dipadam.",
+    pickAction: "Pilih fail eksport",
+    previewTitle: "Sedia untuk dipulihkan",
+    previewCreatedTemplate: "Sandaran dicipta: %s",
+    previewRangeTemplate: "Julat sandaran: %s hingga %s",
+    previewTotalTemplate: "Entri dalam sandaran: %d",
+    previewAddTemplate: "Hari baharu untuk ditambah: %d",
+    previewSkipTemplate:
+      "Hari yang sudah ada pada peranti ini (dikekalkan tanpa perubahan): %d",
+    previewRejectTemplate: "Entri yang tidak dapat diimport: %d",
+    previewSymptomsTemplate: "Simptom tersuai baharu: %d",
+    previewPregnanciesTemplate: "Rekod kehamilan baharu: %d",
+    previewKickSessionsTemplate: "Sesi kiraan tendangan baharu: %d",
+    previewContractionSessionsTemplate: "Sesi kontraksi baharu: %d",
+    previewPostpartumRecordsTemplate: "Rekod lepas bersalin baharu: %d",
+    previewScreeningResponsesTemplate: "Semakan kendiri baharu: %d",
+    previewProfileRestore:
+      "Tetapan kitaran daripada sandaran akan digunakan - peranti ini masih mempunyai tetapan lalai.",
+    previewProfileKept: "Tetapan semasa anda kekal tidak berubah.",
+    previewSymptomsOverLimitTemplate:
+      "Simptom tersuai tidak ditambah kerana senarai simptom anda penuh: %d",
+    previewRemindersOptIn:
+      "Hidupkan juga peringatan yang disimpan dalam sandaran ini",
+    previewChanged:
+      "Peranti ini berubah sejak pratonton. Semak nombor yang dikemas kini dan sahkan semula.",
+    previewNothingNew:
+      "Segala-galanya dalam sandaran ini sudah ada pada peranti ini.",
+    confirmAction: "Pulihkan sekarang",
+    cancelAction: "Batal",
+    applyingLabel: "Memulihkan...",
+    successTemplate: "%d hari dipulihkan (%d sudah ada, %d diabaikan).",
+    successTemplateOne: "%d hari dipulihkan (%d sudah ada, %d diabaikan).",
+    successProfileNote: "Tetapan kitaran telah dipulihkan daripada sandaran.",
+    errors: {
+      malformed:
+        "Fail ini tidak dapat dibaca sebagai sandaran. Pilih eksport JSON Ovumcy yang tidak diubah suai.",
+      unrecognizedFormat: "Fail ini bukan eksport Ovumcy yang sah.",
+      tooLarge: "Fail itu terlalu besar untuk diimport.",
+      pickUnavailable: "Memilih fail tidak tersedia pada peranti ini sekarang.",
+      readFailed: "Fail yang dipilih tidak dapat dibaca. Sila cuba lagi.",
+      importFailed: "Pemulihan gagal. Cuba lagi.",
+    },
+  },
+  danger: {
+    title: "Zon bahaya",
+    subtitle:
+      "Menutup aplikasi tidak mengosongkan data setempat. Gunakan ini hanya apabila anda mahu memadam rekod kesihatan setempat daripada peranti ini.",
+    clearTitle: "Kosongkan semua data setempat",
+    clearSubtitle:
+      "Membuang pengenalan, tetapan profil, log harian, simptom tersuai dan keadaan eksport setempat, kemudian mengembalikan aplikasi ke pengenalan.",
+    confirmationLabel: "Taip CLEAR untuk mengesahkan",
+    confirmationPlaceholder: "CLEAR",
+    confirmationHint:
+      "Tindakan ini tidak boleh dibatalkan daripada aplikasi. Eksport sandaran dahulu jika anda mahu menyimpan rekod anda.",
+    deviceAuthPrompt:
+      "Sahkan dengan keselamatan peranti untuk memadam data setempat daripada peranti ini.",
+    action: "Kosongkan data setempat",
+    success: "Data setempat dikosongkan. Kembali ke pengenalan.",
+    invalidConfirmation:
+      "Taip CLEAR dengan tepat untuk mengesahkan pembuangan data setempat.",
+    deviceAuthUnavailable:
+      "Sediakan kod laluan peranti atau biometrik sebelum mengosongkan data setempat.",
+    deviceAuthFailed:
+      "Tidak dapat mengesahkan keselamatan peranti sekarang. Sila cuba lagi.",
+    failed: "Tidak dapat mengosongkan data setempat sekarang. Sila cuba lagi.",
+  },
+  status: {
+    cycleSaved: "Tetapan kitaran disimpan. Ramalan telah disegarkan.",
+    cycleSavedStartFromLoggedDays:
+      "Tetapan kitaran disimpan. Mula haid terakhir diambil daripada hari yang anda rekodkan, jadi ia berbeza daripada tarikh yang anda masukkan.",
+    trackingSaved:
+      "Ruangan penjejakan dikemas kini untuk papan pemuka dan kalendar.",
+    invalidLastPeriodStart:
+      "Masukkan tarikh mula haid terakhir yang sah dan bukan pada masa hadapan.",
+    spottingLastPeriodStart:
+      "Hari ini direkodkan sebagai tompokan, jadi ia tidak boleh memulakan haid. Ubah hari itu dalam kalendar dahulu.",
+    saveFailed: "Tidak dapat menyimpan tetapan anda. Sila cuba lagi.",
+  },
+  premiumLock: {
+    eyebrowLabel: "Premium",
+    ctaLabel: "Buka Ovumcy Cloud",
+    pdfExportTitle: "PDF mesra doktor",
+  },
+};
+
 const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
   en: settingsCopyEn,
   ru: {
@@ -4852,6 +5536,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     },
   },
   da: settingsCopyDa,
+  ms: settingsCopyMs,
   de: settingsCopyDe,
   fr: settingsCopyFr,
 };

@@ -142,6 +142,22 @@ const da: RecoveryKeyStepUpCopy = {
   },
 };
 
+const ms: RecoveryKeyStepUpCopy = {
+  title: "Sahkan dengan kata laluan anda",
+  explanation:
+    "Muat naik ini menggantikan kunci pemulihan akaun anda. Sahkan dengan kata laluan akaun anda.",
+  passwordLabel: "Kata laluan akaun",
+  codeLabel: "Kod 6 digit",
+  confirmLabel: "Sahkan",
+  cancelLabel: "Batal",
+  errors: {
+    invalidCurrentPassword: "Kata laluan salah. Cuba lagi.",
+    totpInvalidCode: "Kod salah. Cuba lagi.",
+    totpReplayed: "Kod itu sudah digunakan. Tunggu kod yang seterusnya.",
+    rateLimited: "Terlalu banyak percubaan. Cuba lagi nanti.",
+  },
+};
+
 const COPY: Record<InterfaceLanguage, RecoveryKeyStepUpCopy> = {
   en,
   de,
@@ -150,6 +166,7 @@ const COPY: Record<InterfaceLanguage, RecoveryKeyStepUpCopy> = {
   es,
   it,
   da,
+  ms,
 };
 
 export function selectRecoveryKeyStepUpCopy(

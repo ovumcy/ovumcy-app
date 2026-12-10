@@ -24,7 +24,7 @@ import { resolveCopyLanguage } from "./runtime";
 // text only.
 //
 // en + ru are primary and checked against the tone invariant above; de/fr/es/
-// it/da are best-effort translations pending a native-speaker review before
+// it/da/ms are best-effort translations pending a native-speaker review before
 // public launch, same status as every other pregnancy/postpartum catalog.
 
 export type RedFlagItemID =
@@ -525,6 +525,76 @@ const redFlagCopyDa: RedFlagCopy = {
   },
 };
 
+const redFlagCopyMs: RedFlagCopy = {
+  section: {
+    title: "Bila perlu menghubungi pasukan penjagaan anda",
+    intro:
+      "Ini ialah sebab biasa untuk segera mendapatkan bantuan — percayalah pada gerak hati anda walaupun sesuatu tiada dalam senarai ini.",
+    expandLabel: "Tunjukkan sebab untuk menghubungi pasukan penjagaan anda",
+    collapseLabel: "Sembunyikan sebab untuk menghubungi pasukan penjagaan anda",
+  },
+  items: {
+    heavy_bleeding: {
+      title: "Pendarahan yang banyak",
+      body: "Tuala wanita basah kuyup, dengan atau tanpa sakit.",
+    },
+    preeclampsia_signs: {
+      title: "Kemungkinan tanda pra-eklampsia",
+      body: "Sakit kepala yang teruk atau berterusan, perubahan pada penglihatan anda, atau bengkak mengejut pada muka atau tangan anda, terutamanya selepas minggu ke-20.",
+    },
+    severe_vomiting: {
+      title: "Muntah yang teruk",
+      body: "Tidak dapat menahan cecair selama sehari atau lebih.",
+    },
+    reduced_movements: {
+      title: "Pergerakan berkurang",
+      body: "Pengurangan yang jelas pada pergerakan biasa bayi anda.",
+    },
+    waters_early: {
+      title: "Air ketuban pecah awal",
+      body: "Cecair memancut atau mengalir berterusan sebelum minggu ke-37.",
+    },
+    fever: {
+      title: "Demam",
+      body: "Demam yang tidak kebah.",
+    },
+    heavy_bleeding_pp: {
+      title: "Pendarahan yang banyak",
+      body: "Tuala wanita basah dalam masa sejam, atau mengeluarkan darah beku yang besar.",
+    },
+    bleeding_returns: {
+      title: "Pendarahan kembali",
+      body: "Pendarahan merah terang kembali selepas ia reda.",
+    },
+    vte_signs: {
+      title: "Kemungkinan tanda darah beku",
+      body: "Sakit atau bengkak pada satu kaki, sesak nafas secara tiba-tiba, atau sakit dada — dapatkan bantuan segera.",
+    },
+    fever_pp: {
+      title: "Demam atau menggigil",
+      body: "Demam atau menggigil.",
+    },
+    breast_symptoms: {
+      title: "Sakit, kemerahan atau rasa panas pada payudara dengan demam",
+      body: "Kawasan payudara yang sakit, merah dan panas disertai demam.",
+    },
+    preeclampsia_pp: {
+      title: "Kemungkinan tanda pra-eklampsia",
+      body: "Sakit kepala yang teruk atau perubahan pada penglihatan anda dalam minggu-minggu pertama selepas bersalin.",
+    },
+    // Neutral by design -- see the file header. A dedicated crisis-support
+    // block (PHQ-9 screening + emergency resources) is a separate surface.
+    mental_health: {
+      title: "Sukar untuk menghadapinya",
+      body: "Rasa tidak mampu menghadapinya, putus asa, atau mempunyai fikiran untuk mencederakan diri sendiri. Anda berhak mendapat sokongan sekarang — hubungi pasukan penjagaan anda atau perkhidmatan kecemasan (999).",
+    },
+    psychosis_signs: {
+      title: "Keliru, nampak atau dengar sesuatu, atau tidak tidur",
+      body: "Nampak atau dengar sesuatu yang orang lain tidak, rasa curiga atau keliru, fikiran yang berlumba-lumba, atau tidak dapat tidur selama beberapa hari dalam minggu-minggu pertama selepas bersalin memerlukan perhatian perubatan segera sekarang — simptom ini boleh dirawat dan sangat mendesak. Minta seseorang yang rapat dengan anda membantu anda mendapatkan rawatan hari ini.",
+    },
+  },
+};
+
 const redFlagCopyCatalog: Record<InterfaceLanguage, RedFlagCopy> = {
   en: redFlagCopyEn,
   ru: redFlagCopyRu,
@@ -533,6 +603,7 @@ const redFlagCopyCatalog: Record<InterfaceLanguage, RedFlagCopy> = {
   fr: redFlagCopyFr,
   it: redFlagCopyIt,
   da: redFlagCopyDa,
+  ms: redFlagCopyMs,
 };
 
 export type { RedFlagCopy };

@@ -63,6 +63,7 @@ describe("runtime i18n helpers", () => {
       fr: "Français",
       it: "Italiano",
       da: "Dansk",
+      ms: "Bahasa Melayu",
     });
   });
 

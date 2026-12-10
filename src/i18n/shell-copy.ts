@@ -165,6 +165,28 @@ const shellCopyCatalog: Record<InterfaceLanguage, ShellCopy> = {
       backupSyncDescription: "Gør dine beskyttede backupindstillinger klar.",
     },
   },
+  ms: {
+    tabs: {
+      dashboard: "Hari ini",
+      calendar: "Kalendar",
+      stats: "Statistik",
+      settings: "Tetapan",
+    },
+    loading: {
+      appShellTitle: "Memuatkan persediaan setempat anda…",
+      appShellDescription: "Menyediakan shell aplikasi setempat anda.",
+      dashboardTitle: "Memuatkan papan pemuka",
+      dashboardDescription: "Menyediakan konteks kitaran setempat anda.",
+      calendarTitle: "Memuatkan kalendar",
+      calendarDescription: "Menyediakan paparan bulan setempat anda.",
+      statsTitle: "Memuatkan statistik",
+      statsDescription: "Menyediakan ringkasan sejarah setempat anda.",
+      settingsTitle: "Memuatkan tetapan",
+      settingsDescription: "Menyediakan tetapan kitaran setempat anda.",
+      backupSyncTitle: "Memuatkan sandaran & segerak",
+      backupSyncDescription: "Menyediakan kawalan sandaran anda yang dilindungi.",
+    },
+  },
 };
 
 export function getShellCopy(language: string | null | undefined) {

@@ -212,6 +212,32 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
     totpFreshCodeRequired:
       "Der er ikke ændret noget endnu. Indtast en ny kode for at gøre det færdigt. Din nuværende frase er stadig aktiv.",
   },
+  ms: {
+    actionLabel: "Tukar frasa pemulihan",
+    noFloorHint:
+      "Pulihkan atau muat naik sandaran dahulu. Selepas itu anda boleh menukar frasa pemulihan.",
+    confirmPrompt:
+      "Cipta frasa pemulihan baharu untuk akaun Ovumcy Cloud anda? Sandaran anda kekal seperti sedia ada. Peranti anda yang lain berhenti memuat naik sehingga anda memasukkan frasa baharu padanya. Frasa semasa tidak lagi berfungsi untuk pemulihan setelah frasa baharu disahkan.",
+    confirmAccept: "Tukar frasa",
+    deviceAuthPrompt: "Sahkan ini anda untuk menukar frasa pemulihan",
+    rotatedStatus: "Frasa pemulihan baharu anda sudah aktif. Tuliskannya sekarang.",
+    inProgress: "Menukar frasa pemulihan...",
+    stepUpTitle: "Sahkan frasa pemulihan baharu",
+    stepUpExplanation:
+      "Ovumcy Cloud meminta kata laluan akaun anda sebelum menggantikan frasa pemulihan. Jika pengesahan dua faktor dihidupkan, masukkan juga kod semasa.",
+    candidateTitle: "Frasa pemulihan baharu anda",
+    candidateNotice:
+      "Tuliskan frasa ini sebelum anda mengesahkan. Ia hanya aktif selepas Ovumcy Cloud mengesahkan perubahan itu; sehingga itu frasa semasa anda kekal aktif.",
+    candidateAcknowledge: "Saya sudah menuliskannya",
+    rotationUnconfirmed:
+      "Perubahan tidak disahkan. Frasa semasa anda masih aktif. Cuba lagi dengan kod baharu.",
+    rotationFailed:
+      "Frasa pemulihan tidak dapat ditukar. Frasa semasa anda masih aktif.",
+    syncNotConfigured:
+      "Ovumcy Cloud tidak dapat menukar frasa pemulihan sekarang. Tiada apa-apa diubah, dan frasa semasa anda masih aktif.",
+    totpFreshCodeRequired:
+      "Belum ada apa-apa yang diubah. Masukkan kod baharu untuk menyelesaikannya. Frasa semasa anda masih aktif.",
+  },
 };
 
 export function selectManagedRecoveryRotationCopy(

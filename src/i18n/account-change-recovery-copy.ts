@@ -120,6 +120,21 @@ const STRINGS: Record<InterfaceLanguage, AccountChangeRecoveryCopy> = {
     connectedStatus:
       "Logget ind på en anden konto. Der er oprettet en ny synkroniseringsnøgle. Vis og gem dens gendannelsesfrase.",
   },
+  ms: {
+    pendingTitle: "Frasa pemulihan baharu",
+    pendingHint:
+      "Anda telah log masuk ke akaun lain, jadi peranti ini mencipta kunci penyegerakan baharu untuknya. Frasa pemulihan sebelumnya tidak berfungsi untuk akaun ini. Tunjukkan frasa baharu dan tuliskannya.",
+    revealLabel: "Tunjukkan frasa pemulihan baharu",
+    lostHint:
+      "Aplikasi ditutup sebelum frasa pemulihan baharu disimpan, jadi ia tidak lagi boleh ditunjukkan. Cipta frasa baharu untuk kunci penyegerakan peranti ini dan tuliskannya.",
+    replaceLabel: "Cipta frasa pemulihan baharu",
+    confirmPrompt:
+      "Tunjukkan frasa pemulihan baharu sekarang? Pastikan tiada sesiapa dapat melihat skrin anda. Ia satu-satunya cara untuk memulihkan sandaran akaun ini pada peranti lain.",
+    confirmAccept: "Tunjukkan frasa",
+    deviceAuthPrompt: "Sahkan ini anda untuk menunjukkan frasa pemulihan baharu",
+    connectedStatus:
+      "Log masuk ke akaun lain. Kunci penyegerakan baharu telah dicipta; tunjukkan dan simpan frasa pemulihannya.",
+  },
 };
 
 export function selectAccountChangeRecoveryCopy(

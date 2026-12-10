@@ -448,6 +448,68 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       today: "I dag",
     },
   },
+  ms: {
+    title: "Kalendar",
+    prev: "Sebelumnya",
+    next: "Seterusnya",
+    today: "Hari ini",
+    dayEditorTitle: "Butiran hari",
+    dayEditorSubtitle: "Log harian",
+    noEntry: "Belum ada entri untuk hari ini.",
+    addEntry: "Tambah entri",
+    editEntry: "Edit entri",
+    cancelEdit: "Batal",
+    futureEntryWarning:
+      "Ini ialah tarikh akan datang. Entri yang direkodkan lebih awal boleh menjejaskan ketepatan ramalan.",
+    dismissNotice: "Tutup notis",
+    predictionModeIrregular:
+      "Mod kitaran tidak teratur dihidupkan. Ovumcy masih memaparkan ramalan di sini, tetapi ramalan itu perlu dibaca sebagai panduan anggaran, bukan tarikh yang tepat.",
+    predictionModeUnpredictable:
+      "Mod fakta sahaja dihidupkan. Ramalan kalendar dimatikan, jadi skrin ini hanya memaparkan fakta yang direkodkan dan penanda yang disimpan.",
+    predictionPregnancyPaused:
+      "Penjejakan kehamilan aktif. Ramalan kalendar dijeda, jadi skrin ini hanya memaparkan fakta yang direkodkan dan penanda yang disimpan.",
+    predictionAwaitingCycleStart:
+      "Belum ada permulaan kitaran direkodkan, jadi kalendar tidak memaparkan sebarang ramalan. Buka hari haid terakhir anda bermula dan ketik \"Tanda permulaan kitaran baharu\".",
+    calendarMeaning: "Maksud hari ini",
+    calendarMarkers: "Penanda tambahan",
+    periodDayYes: "Ya",
+    periodDayNo: "Tidak",
+    noData: "-",
+    legendGuide:
+      "Gaya sel menunjukkan jenis hari. Penanda yang disimpan dipaparkan di dalam sel.",
+    stateHints: {
+      neutral: "Belum ada peristiwa yang direkodkan atau dijangka dikaitkan dengan hari ini.",
+      recordedPeriod:
+        "Anda menandakan hari ini sebagai hari haid sebenar, jadi ramalan dikira semula berdasarkannya.",
+      predictedPeriod:
+        "Julat yang lebih cerah ini dijangka berdasarkan tetapan kitaran dan sejarah rekod anda.",
+      lowProbability:
+        "Ini ialah bahagian awal tempoh subur yang dijangka.",
+      fertilityEdge: "Hari ini berada dalam tempoh subur yang berkemungkinan.",
+      fertilityPeak:
+        "Hari ini berada dalam bahagian tempoh subur yang paling berkemungkinan.",
+      ovulation: "Ini ialah hari ovulasi yang dijangka berdasarkan model kitaran semasa.",
+      ovulationTentative:
+        "Ini mungkin hari ovulasi tanpa pengesahan suhu.",
+      loggedEntry: "Anda sudah menyimpan entri setempat untuk hari ini.",
+    },
+    legend: {
+      meaningTitle: "Gaya hari",
+      markersTitle: "Penanda anda",
+      showLegend: "Tunjukkan panduan kalendar",
+      hideLegend: "Sembunyikan panduan kalendar",
+      recordedPeriod: "Haid direkodkan",
+      predictedPeriod: "Haid dijangka",
+      lowProbability: "Kesuburan mungkin bermula",
+      fertilityEdge: "Kesuburan lebih tinggi",
+      fertilityPeak: "Kesuburan memuncak",
+      ovulation: "Hari ovulasi",
+      ovulationTentative: "Kemungkinan hari ovulasi",
+      loggedEntry: "Entri direkodkan",
+      sexLogged: "Keintiman direkodkan",
+      today: "Hari ini",
+    },
+  },
   de: calendarCopyDe,
   fr: calendarCopyFr,
 };

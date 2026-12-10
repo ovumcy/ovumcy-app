@@ -901,7 +901,7 @@ describe("backup sync view service", () => {
     // APP-105: without device security the delete can never succeed, so the
     // banner must name the cause instead of the generic "please try again".
     it("names the device-security cause in the delete-account banner", () => {
-      for (const locale of ["en", "de", "fr", "ru", "es", "it", "da"] as const) {
+      for (const locale of ["en", "de", "fr", "ru", "es", "it", "da", "ms"] as const) {
         const viewData = buildSettingsViewData(new Date(2026, 2, 22), locale);
 
         const unavailable = resolveBackupSyncErrorPresentation(
@@ -932,7 +932,7 @@ describe("backup sync view service", () => {
     // APP-104: a missing device lock must name the action it blocked, not
     // "recreating local sync keys" for every gated action.
     it("names the blocked action when device security is unavailable", () => {
-      for (const locale of ["en", "de", "fr", "ru", "es", "it", "da"] as const) {
+      for (const locale of ["en", "de", "fr", "ru", "es", "it", "da", "ms"] as const) {
         const viewData = buildSettingsViewData(new Date(2026, 2, 22), locale).account;
         const errors = viewData.errors;
         const perAction = [

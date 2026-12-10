@@ -271,6 +271,40 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
       "Google Play kunne ikke trække din betaling, så premium er sat på pause. Opdatér din betalingsmetode i Google Play, og tryk derefter på “Tjek abonnement igen”.",
     fixPaymentLabel: "Ret betalingen i Google Play",
   },
+  ms: {
+    title: "Pilih pelan",
+    monthlyLabel: (price) => `Bulanan: ${price}`,
+    yearlyLabel: (price) => `Tahunan: ${price}`,
+    freeTrialNote:
+      "Bermula dengan percubaan percuma. Google Play menunjukkan tempoh percubaan dan tarikh caj pertama sebelum anda mengesahkan.",
+    purchaseCompleted:
+      "Google Play telah menerima pembelian anda. Premium dihidupkan setelah Ovumcy Cloud mengesahkannya.",
+    purchaseUnavailable:
+      "Google Play tidak tersedia sekarang. Tiada caj dikenakan.",
+    alreadyOwned:
+      "Akaun Google ini sudah mempunyai langganan Ovumcy Cloud. Ketik \"Semak pelan semula\" untuk memautkannya.",
+    accountUnconfirmed:
+      "Ovumcy Cloud tidak dapat mengesahkan akaun anda sekarang. Tiada caj dikenakan. Cuba lagi sebentar nanti.",
+    boundToOtherAccount:
+      "Langganan ini dibeli di bawah akaun Ovumcy Cloud yang lain. Log masuk ke akaun itu untuk menggunakannya.",
+    switchToYearlyLabel: (price) => `Tukar ke tahunan: ${price}`,
+    switchNote:
+      "Pertukaran berlaku serta-merta. Sebelum anda mengesahkan, Google Play menunjukkan bagaimana tempoh berbayar yang belum digunakan dikira dalam setahun dan tarikh caj tahunan pertama.",
+    switchCompleted:
+      "Google Play telah menerima pertukaran pelan anda. Pelan tahunan dipaparkan di sini setelah Ovumcy Cloud mengesahkannya.",
+    notSwitchable:
+      "Akaun Google ini tidak mempunyai langganan Ovumcy Cloud bulanan untuk ditukar. Gunakan \"Urus langganan\" untuk melihat pelan anda dalam Google Play.",
+    manageSubscriptionLabel: "Urus langganan",
+    manageUnavailable:
+      "Google Play tidak dapat dibuka. Buka aplikasi Play Store, kemudian Pembayaran & langganan.",
+    paymentProblemGrace: (days) =>
+      `Google Play tidak dapat mengambil bayaran anda. Premium kekal hidup selama ${days} hari lagi: kemas kini kaedah pembayaran anda dalam Google Play untuk mengekalkannya.`,
+    paymentProblem:
+      "Google Play tidak dapat mengambil bayaran anda. Kemas kini kaedah pembayaran anda dalam Google Play untuk mengekalkan premium.",
+    paymentOnHold:
+      'Google Play tidak dapat mengambil bayaran anda, jadi premium dijeda. Kemas kini kaedah pembayaran anda dalam Google Play, kemudian ketik "Semak pelan semula".',
+    fixPaymentLabel: "Betulkan pembayaran dalam Google Play",
+  },
 };
 
 export function getCloudPlanCopy(language: InterfaceLanguage): CloudPlanCopy {

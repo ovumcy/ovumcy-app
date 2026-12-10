@@ -1,7 +1,7 @@
 import type { InterfaceLanguage } from "../models/profile";
 import { getCloudPlanCopy } from "./cloud-plan-copy";
 
-const LANGUAGES: InterfaceLanguage[] = ["en", "ru", "es", "de", "fr", "it", "da"];
+const LANGUAGES: InterfaceLanguage[] = ["en", "ru", "es", "de", "fr", "it", "da", "ms"];
 
 describe("cloud plan copy", () => {
   it.each(LANGUAGES)("is complete in %s and inserts the store's price verbatim", (language) => {
@@ -41,7 +41,10 @@ describe("cloud plan copy", () => {
     }
     expect(copy.paymentProblemGrace(1)).toContain("1");
     expect(copy.paymentProblemGrace(5)).toContain("5");
-    expect(copy.paymentProblemGrace(1)).not.toBe(copy.paymentProblemGrace(5).replace("5", "1"));
+    // Malay marks no grammatical number: one form serves every count.
+    if (language !== "ms") {
+      expect(copy.paymentProblemGrace(1)).not.toBe(copy.paymentProblemGrace(5).replace("5", "1"));
+    }
     if (language !== "en") {
       expect(copy.fixPaymentLabel).not.toBe(getCloudPlanCopy("en").fixPaymentLabel);
     }
