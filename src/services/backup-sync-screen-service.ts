@@ -1,6 +1,6 @@
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
-import { readManagedSessionEpoch } from "../sync/managed-session-refresh-service";
+import { readManagedEstablishCount } from "../sync/managed-session-refresh-service";
 import {
   clearLocalSyncSessionSince,
   connectSyncAccount,
@@ -845,14 +845,14 @@ export async function disconnectBackupSyncAccount(
 
 // Read before the call whose unauthorized answer may end the session.
 export function readBackupSyncSessionEpoch(): number {
-  return readManagedSessionEpoch();
+  return readManagedEstablishCount();
 }
 
 export async function clearUnauthorizedBackupSyncSession(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
-  sinceSessionEpoch: number,
+  sinceEstablish: number,
 ): Promise<LoadedSettingsState> {
   let nextPreferences: SyncPreferencesRecord;
   try {
@@ -860,7 +860,7 @@ export async function clearUnauthorizedBackupSyncSession(
       storage,
       secretStore,
       currentState.savedSyncPreferences,
-      sinceSessionEpoch,
+      sinceEstablish,
     );
     if (!result.cleared) {
       // A session established since stands; the next load shows it.

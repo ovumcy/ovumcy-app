@@ -16,7 +16,7 @@ import {
   type RequestSyncPasswordResetErrorCode,
   type ResetSyncPasswordErrorCode,
 } from "../../../sync/sync-account-recovery-service";
-import { readManagedSessionEpoch } from "../../../sync/managed-session-refresh-service";
+import { readManagedEstablishCount } from "../../../sync/managed-session-refresh-service";
 import { clearLocalSyncSessionSince } from "../../../sync/sync-client-service";
 import type {
   SyncPreferencesRecord,
@@ -473,7 +473,7 @@ export function useSyncAccountSecurityController({
     }
     setTotpErrorCode(null);
     setTotpStatus("submitting");
-    const sessionEpoch = readManagedSessionEpoch();
+    const sessionEpoch = readManagedEstablishCount();
     const result = await disableTOTP(syncSecretStore, preferences, {
       currentPassword: totpDisablePassword,
       code: totpDisableCode,

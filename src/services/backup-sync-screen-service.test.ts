@@ -16,7 +16,7 @@ import {
 } from "../sync/sync-contract";
 import * as syncClientService from "../sync/sync-client-service";
 import * as syncTotpService from "../sync/sync-totp-service";
-import { advanceSyncWipeEpoch } from "../sync/sync-wipe-epoch";
+import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import {
@@ -37,7 +37,6 @@ import * as cloudPurchaseHandoffService from "./cloud-purchase-handoff-service";
 import { createEmptySettingsManagedPremiumAccess } from "./settings-view-service";
 import { loadSettingsScreenState } from "./settings-state-service";
 import { writeNewManagedSession } from "../sync/managed-session-refresh-service";
-import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 
 const originalFetch = global.fetch;
 

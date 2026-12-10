@@ -11,7 +11,7 @@ import {
 } from "./managed-session-call";
 import {
   clearManagedSessionFromSecrets,
-  readManagedSessionEpoch,
+  readManagedEstablishCount,
 } from "./managed-session-refresh-service";
 import { normalizeManagedAccountId } from "./managed-account-id";
 import { clearLocalSyncSessionSince } from "./sync-client-service";
@@ -492,7 +492,7 @@ export async function regenerateSyncAccountRecoveryCode(
       return { ok: false, errorCode: "not_connected" };
     }
     const wipeEpoch = readSyncWipeEpoch();
-    const sessionEpoch = readManagedSessionEpoch();
+    const sessionEpoch = readManagedEstablishCount();
     const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     const result = await callWithManagedSession(
       secretStore,

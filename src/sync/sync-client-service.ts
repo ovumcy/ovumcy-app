@@ -24,7 +24,7 @@ import {
   applyManagedAuthResultToSecrets,
   clearManagedSessionFromSecrets,
   endManagedSessionRefresh,
-  readManagedSessionEpoch,
+  readManagedEstablishCount,
   keepManagedSessionOf,
   managedSessionTagOf,
   settleInFlightManagedRefresh,
@@ -2786,7 +2786,7 @@ export async function clearLocalSyncSession(
 
 /**
  * clearLocalSyncSessionSince ends the local session the caller acted on, read
- * as of `sinceSessionEpoch` (`readManagedSessionEpoch` before its call), and
+ * as of `sinceEstablish` (`readManagedEstablishCount` before its call), and
  * leaves alone a managed session established after it: a 401 or a server-side
  * revoke of the earlier session never signs the new one out. `cleared` is
  * false when a newer session stood; `preferences` are then the stored ones.
@@ -2795,7 +2795,7 @@ export async function clearLocalSyncSessionSince(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   preferences: SyncPreferencesRecord,
-  sinceSessionEpoch: number,
+  sinceEstablish: number,
   entitlementTokenStore: Pick<
     EntitlementTokenStore,
     "clearEntitlementToken"
@@ -2806,7 +2806,7 @@ export async function clearLocalSyncSessionSince(
     secretStore,
     preferences,
     entitlementTokenStore,
-    sinceSessionEpoch,
+    sinceEstablish,
   );
 }
 
@@ -2826,14 +2826,14 @@ async function clearLocalSyncSessionUnlessSuperseded(
   secretStore: SyncSecretStore,
   preferences: SyncPreferencesRecord,
   entitlementTokenStore: Pick<EntitlementTokenStore, "clearEntitlementToken">,
-  sinceSessionEpoch: number | null,
+  sinceEstablish: number | null,
 ): Promise<{ preferences: SyncPreferencesRecord; cleared: boolean }> {
-  if (sinceSessionEpoch !== null) {
+  if (sinceEstablish !== null) {
     const stored = await secretStore.readSyncSecrets();
-    // The epoch also moves when an expiry already cleared the caller's own
-    // session; only a managed session stored after the move is a new one.
+    // An establish whose session an expiry has cleared since leaves nothing
+    // to spare.
     if (
-      readManagedSessionEpoch() !== sinceSessionEpoch &&
+      readManagedEstablishCount() !== sinceEstablish &&
       stored?.managedAuthSessionToken
     ) {
       return keepNewerSession(storage, preferences);
@@ -2842,9 +2842,9 @@ async function clearLocalSyncSessionUnlessSuperseded(
   if (preferences.mode === "managed") {
     endManagedSessionRefresh();
   }
-  const ownSessionEpoch = readManagedSessionEpoch();
+  const ownEstablish = readManagedEstablishCount();
   const superseded = () =>
-    sinceSessionEpoch !== null && readManagedSessionEpoch() !== ownSessionEpoch;
+    sinceEstablish !== null && readManagedEstablishCount() !== ownEstablish;
   if (preferences.mode === "managed") {
     // The cached entitlement token belongs to the managed session that ends
     // here; cleared before the session itself, so no offline read under a
