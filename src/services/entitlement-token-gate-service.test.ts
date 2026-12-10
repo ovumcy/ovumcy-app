@@ -33,16 +33,16 @@ const MANAGED_SECRETS: SyncSecretsRecord = {
 };
 
 function createMemoryEntitlementTokenStore(): EntitlementTokenStore {
-  let raw: string | null = null;
+  const entries = new Map<string, string>();
   return createEntitlementTokenStore({
-    async deleteItem(): Promise<void> {
-      raw = null;
+    async deleteItem(key: string): Promise<void> {
+      entries.delete(key);
     },
-    async getItem(): Promise<string | null> {
-      return raw;
+    async getItem(key: string): Promise<string | null> {
+      return entries.get(key) ?? null;
     },
-    async setItem(_key: string, value: string): Promise<void> {
-      raw = value;
+    async setItem(key: string, value: string): Promise<void> {
+      entries.set(key, value);
     },
   });
 }

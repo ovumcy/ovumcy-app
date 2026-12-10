@@ -14,6 +14,7 @@ import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { normalizeManagedBillingCacheRecord } from "../storage/local/storage-contract";
 import { dismissBillingOffer } from "./offers-service";
+import goldenEntitlementVector from "../security/__fixtures__/entitlement-hybrid-golden.json";
 import * as entitlementTokenService from "./entitlement-token-service";
 import {
   isManagedBillingCacheFresh,
@@ -25,15 +26,12 @@ import {
   type EntitlementTokenGate,
 } from "./managed-premium-features-service";
 
-// The golden token from entitlement-token.test.ts (the Go-signer interop
-// vector). It carries entitlements ["doctor_pdf","advanced_insights"], sub
-// "acct-test-0001", exp 1750086400, signed by the golden key. The service
-// resolves the embedded public-key map, whose PLACEHOLDER is the golden key,
-// so this end-to-end test verifies the real path without a private key.
-const GOLDEN_TOKEN =
-  "eyJhbGciOiJFZERTQSIsImtpZCI6IjY1YjYwNjczZDZlZDg4NGIiLCJ0eXAiOiJKV1QifQ" +
-  ".eyJhdWQiOiJvdnVtY3ktYXBwIiwiZW50aXRsZW1lbnRzIjpbImRvY3Rvcl9wZGYiLCJhZHZhbmNlZF9pbnNpZ2h0cyJdLCJleHAiOjE3NTAwODY0MDAsImlhdCI6MTc1MDAwMDAwMCwiaXNzIjoib3Z1bWN5LW1hbmFnZWQiLCJzdWIiOiJhY2N0LXRlc3QtMDAwMSJ9" +
-  ".aLxva7cu0mWgbcl5QJCnFQFvyC4z5j9GEEuSTnSDomqkC1xccZl3tBaw45_RwaTLlRVQS9qjgRaDO8Nq2w2zBw";
+// The golden hybrid token from entitlement-token.test.ts. It carries
+// entitlements ["doctor_pdf","advanced_insights"], sub "acct-test-0001", exp
+// 1750086400, signed by the golden key. The service resolves the embedded
+// public-key map, whose PLACEHOLDER is the golden key, so this end-to-end test
+// verifies the real path without a private key.
+const GOLDEN_TOKEN = goldenEntitlementVector.token;
 const GOLDEN_SUB = "acct-test-0001";
 const GOLDEN_NOW = 1_750_000_000; // < exp 1750086400
 const GOLDEN_PAST_EXP = 1_750_086_401; // >= exp
@@ -65,16 +63,16 @@ const MANAGED_SECRETS: SyncSecretsRecord = {
 const originalFetch = global.fetch;
 
 function createMemoryEntitlementTokenStore(): EntitlementTokenStore {
-  let raw: string | null = null;
+  const entries = new Map<string, string>();
   return createEntitlementTokenStore({
-    async deleteItem(): Promise<void> {
-      raw = null;
+    async deleteItem(key: string): Promise<void> {
+      entries.delete(key);
     },
-    async getItem(): Promise<string | null> {
-      return raw;
+    async getItem(key: string): Promise<string | null> {
+      return entries.get(key) ?? null;
     },
-    async setItem(_key: string, value: string): Promise<void> {
-      raw = value;
+    async setItem(key: string, value: string): Promise<void> {
+      entries.set(key, value);
     },
   });
 }

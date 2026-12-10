@@ -1,57 +1,36 @@
-import { ed25519 } from "@noble/curves/ed25519.js";
-import { bytesToHex } from "@noble/hashes/utils.js";
-import { fromByteArray } from "base64-js";
-
 import {
   createEntitlementTokenStore,
   type EntitlementTokenStore,
 } from "../security/entitlement-token-store";
 import type { ManagedCloudAPIClient } from "../sync/managed-cloud-api-client";
+import {
+  compositeTestKeyFromLabel,
+  mintHybridEntitlementToken,
+} from "../test/composite-entitlement-signer";
 import { resolveVerifiedEntitlements } from "./entitlement-token-service";
 
-const SEED = new Uint8Array(32).fill(7);
-const KID = "test-kid-0001";
+const KEY = compositeTestKeyFromLabel("entitlement-token-service-test");
 const SUB = "acct-test-0001";
 const NOW = 1_750_000_000;
-const PUBLIC_KEYS = { [KID]: bytesToHex(ed25519.getPublicKey(SEED)) };
-
-function base64UrlEncode(bytes: Uint8Array): string {
-  return fromByteArray(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function utf8(value: string): Uint8Array {
-  return new TextEncoder().encode(value);
-}
+const PUBLIC_KEYS = { [KEY.kid]: KEY.publicKeyBase64Url };
 
 function signToken(entitlements: string[]): string {
-  const header = base64UrlEncode(utf8(JSON.stringify({ alg: "EdDSA", kid: KID, typ: "JWT" })));
-  const payload = base64UrlEncode(
-    utf8(
-      JSON.stringify({
-        iss: "ovumcy-managed",
-        aud: "ovumcy-app",
-        sub: SUB,
-        iat: NOW - 60,
-        exp: NOW + 86_400,
-        entitlements,
-      }),
-    ),
-  );
-  const signingInput = `${header}.${payload}`;
-  return `${signingInput}.${base64UrlEncode(ed25519.sign(utf8(signingInput), SEED))}`;
+  return mintHybridEntitlementToken(KEY, {
+    payload: { sub: SUB, iat: NOW - 60, exp: NOW + 86_400, entitlements },
+  });
 }
 
 function createMemoryStore(): EntitlementTokenStore {
-  let raw: string | null = null;
+  const entries = new Map<string, string>();
   return createEntitlementTokenStore({
-    async deleteItem(): Promise<void> {
-      raw = null;
+    async deleteItem(key: string): Promise<void> {
+      entries.delete(key);
     },
-    async getItem(): Promise<string | null> {
-      return raw;
+    async getItem(key: string): Promise<string | null> {
+      return entries.get(key) ?? null;
     },
-    async setItem(_key: string, value: string): Promise<void> {
-      raw = value;
+    async setItem(key: string, value: string): Promise<void> {
+      entries.set(key, value);
     },
   });
 }
@@ -158,6 +137,25 @@ describe("resolveVerifiedEntitlements", () => {
       publicKeysByKid: PUBLIC_KEYS,
     });
 
+    expect(result.status === "verified" ? result.fresh : null).toBe(true);
+  });
+
+  it("still verifies a freshly minted token when caching it fails", async () => {
+    const store = createMemoryStore();
+    jest
+      .spyOn(store, "writeEntitlementToken")
+      .mockRejectedValue(new Error("entitlement token size out of range"));
+
+    const result = await resolveVerifiedEntitlements({
+      store,
+      managedSessionToken: "session-1",
+      expectedSub: SUB,
+      now: NOW,
+      client: clientAnswering({ ok: true, token: signToken(["doctor_pdf"]) }),
+      publicKeysByKid: PUBLIC_KEYS,
+    });
+
+    expect(result.status).toBe("verified");
     expect(result.status === "verified" ? result.fresh : null).toBe(true);
   });
 

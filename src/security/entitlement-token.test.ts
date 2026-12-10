@@ -1,69 +1,44 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { fromByteArray } from "base64-js";
 
+import {
+  base64UrlEncode,
+  compositeTestKeyFromLabel,
+  mintHybridEntitlementToken,
+  signComposite,
+  utf8,
+} from "../test/composite-entitlement-signer";
+import { MLDSA65_SIGNATURE_BYTES } from "./composite-mldsa65-ed25519";
 import {
   EMBEDDED_ENTITLEMENT_PUBLIC_KEYS,
   resolveEmbeddedEntitlementPublicKeys,
   verifyEntitlementToken,
 } from "./entitlement-token";
+import golden from "./__fixtures__/entitlement-hybrid-golden.json";
 
-// Golden vector pinned to interoperate with the Go signer (same vector). A
-// regression in either repo that changes the signing-input, base64url, or
-// claim handling will break this test.
-const GOLDEN_KID = "65b60673d6ed884b";
-const GOLDEN_PUBLIC_KEY_HEX =
-  "79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664";
-const GOLDEN_TOKEN =
-  "eyJhbGciOiJFZERTQSIsImtpZCI6IjY1YjYwNjczZDZlZDg4NGIiLCJ0eXAiOiJKV1QifQ" +
-  ".eyJhdWQiOiJvdnVtY3ktYXBwIiwiZW50aXRsZW1lbnRzIjpbImRvY3Rvcl9wZGYiLCJhZHZhbmNlZF9pbnNpZ2h0cyJdLCJleHAiOjE3NTAwODY0MDAsImlhdCI6MTc1MDAwMDAwMCwiaXNzIjoib3Z1bWN5LW1hbmFnZWQiLCJzdWIiOiJhY2N0LXRlc3QtMDAwMSJ9" +
-  ".aLxva7cu0mWgbcl5QJCnFQFvyC4z5j9GEEuSTnSDomqkC1xccZl3tBaw45_RwaTLlRVQS9qjgRaDO8Nq2w2zBw";
+// Golden vector: a hybrid token under the placeholder composite key. It pins
+// the signing-input, base64url, segment layout and claim handling; the
+// managed signer's exported vector replaces it once that lands.
+const GOLDEN_TOKEN = golden.token;
+const GOLDEN_NOW = golden.now;
+const GOLDEN_KEYS = { [golden.kid]: golden.publicKey };
 
-// now strictly before the golden exp (1750086400).
-const GOLDEN_NOW = 1750000000;
-const GOLDEN_KEYS = { [GOLDEN_KID]: GOLDEN_PUBLIC_KEY_HEX };
+const TEST_KEY = compositeTestKeyFromLabel("entitlement-token-test");
+const TEST_KEYS = { [TEST_KEY.kid]: TEST_KEY.publicKeyBase64Url };
+const TEST_NOW = 1_700_000_000;
 
-// base64url, no padding — matches the encoding the managed signer emits.
-function base64UrlEncode(bytes: Uint8Array): string {
-  return fromByteArray(bytes)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-}
-
-function utf8(value: string): Uint8Array {
-  return new TextEncoder().encode(value);
-}
-
-// Mints a token signed with a freshly generated keypair for the negative/edge
-// cases that must not depend on the golden private key (which we do not hold).
-function mintToken(
-  privateKey: Uint8Array,
-  options: {
-    header?: Record<string, unknown>;
-    payload?: Record<string, unknown>;
-  } = {},
+function resign(
+  token: string,
+  signature: Uint8Array,
 ): string {
-  const header = {
-    alg: "EdDSA",
-    kid: "test-kid",
-    typ: "JWT",
-    ...options.header,
-  };
-  const payload = {
-    iss: "ovumcy-managed",
-    aud: "ovumcy-app",
-    sub: "acct-local-0001",
-    iat: 1_700_000_000,
-    exp: 1_700_086_400,
-    entitlements: ["doctor_pdf", "advanced_insights"],
-    ...options.payload,
-  };
-  const encodedHeader = base64UrlEncode(utf8(JSON.stringify(header)));
-  const encodedPayload = base64UrlEncode(utf8(JSON.stringify(payload)));
-  const signingInput = `${encodedHeader}.${encodedPayload}`;
-  const signature = ed25519.sign(utf8(signingInput), privateKey);
-  return `${signingInput}.${base64UrlEncode(signature)}`;
+  const [header, payload] = token.split(".");
+  return `${header}.${payload}.${base64UrlEncode(signature)}`;
+}
+
+function signingInputOf(token: string): Uint8Array {
+  const [header, payload] = token.split(".");
+  return utf8(`${header}.${payload}`);
 }
 
 describe("verifyEntitlementToken — golden vector (Go-signer interop)", () => {
@@ -75,8 +50,8 @@ describe("verifyEntitlementToken — golden vector (Go-signer interop)", () => {
 
     expect(result).toEqual({
       valid: true,
-      entitlements: ["doctor_pdf", "advanced_insights"],
-      sub: "acct-test-0001",
+      entitlements: golden.entitlements,
+      sub: golden.sub,
     });
   });
 
@@ -85,7 +60,7 @@ describe("verifyEntitlementToken — golden vector (Go-signer interop)", () => {
       verifyEntitlementToken(GOLDEN_TOKEN, {
         publicKeysByKid: GOLDEN_KEYS,
         now: GOLDEN_NOW,
-        expectedSub: "acct-test-0001",
+        expectedSub: golden.sub,
       }).valid,
     ).toBe(true);
 
@@ -96,6 +71,12 @@ describe("verifyEntitlementToken — golden vector (Go-signer interop)", () => {
     });
     expect(replayed).toEqual({ valid: false, reason: "sub_mismatch" });
   });
+
+  it("derives the golden kid from its composite key by the managed rule", () => {
+    const publicKey = Buffer.from(golden.publicKey, "base64url");
+    expect(publicKey.length).toBe(1984);
+    expect(bytesToHex(sha256(publicKey).subarray(0, 8))).toBe(golden.kid);
+  });
 });
 
 describe("verifyEntitlementToken — tamper / expiry / kid / alg rejection", () => {
@@ -104,23 +85,22 @@ describe("verifyEntitlementToken — tamper / expiry / kid / alg rejection", () 
     if (!header || !payload || !signature) {
       throw new Error("golden token must have three segments");
     }
-    // Flip one character in the payload segment to a different base64url char.
     const flippedChar = payload[10] === "A" ? "B" : "A";
     const tamperedPayload =
       payload.slice(0, 10) + flippedChar + payload.slice(11);
     const tampered = `${header}.${tamperedPayload}.${signature}`;
 
-    const result = verifyEntitlementToken(tampered, {
-      publicKeysByKid: GOLDEN_KEYS,
-      now: GOLDEN_NOW,
-    });
-    expect(result.valid).toBe(false);
+    expect(
+      verifyEntitlementToken(tampered, {
+        publicKeysByKid: GOLDEN_KEYS,
+        now: GOLDEN_NOW,
+      }),
+    ).toEqual({ valid: false, reason: "bad_signature" });
   });
 
   it("rejects an unknown / rotated-out kid (locked)", () => {
     const result = verifyEntitlementToken(GOLDEN_TOKEN, {
-      // Golden kid not present in this map.
-      publicKeysByKid: { "some-other-kid": GOLDEN_PUBLIC_KEY_HEX },
+      publicKeysByKid: { "some-other-kid": golden.publicKey },
       now: GOLDEN_NOW,
     });
     expect(result).toEqual({ valid: false, reason: "unknown_kid" });
@@ -130,29 +110,75 @@ describe("verifyEntitlementToken — tamper / expiry / kid / alg rejection", () 
     expect(
       verifyEntitlementToken(GOLDEN_TOKEN, {
         publicKeysByKid: GOLDEN_KEYS,
-        now: 1_750_086_400, // exactly exp
+        now: golden.exp,
       }),
     ).toEqual({ valid: false, reason: "expired" });
 
     expect(
       verifyEntitlementToken(GOLDEN_TOKEN, {
         publicKeysByKid: GOLDEN_KEYS,
-        now: 1_750_086_401, // past exp
+        now: golden.exp + 1,
       }),
     ).toEqual({ valid: false, reason: "expired" });
   });
 
-  it("rejects a header whose alg is not EdDSA, even with a valid signature", () => {
-    const privateKey = ed25519.utils.randomSecretKey();
-    const publicKey = ed25519.getPublicKey(privateKey);
-    // A genuinely-signed token but with alg=none in the header.
-    const token = mintToken(privateKey, { header: { alg: "none" } });
+  it("rejects a header whose alg is not MLDSA65-Ed25519 (none, EdDSA), even with a valid signature", () => {
+    for (const alg of ["none", "EdDSA", "mldsa65-ed25519"]) {
+      const token = mintHybridEntitlementToken(TEST_KEY, { header: { alg } });
+      expect(
+        verifyEntitlementToken(token, {
+          publicKeysByKid: TEST_KEYS,
+          now: TEST_NOW,
+        }),
+      ).toEqual({ valid: false, reason: "unsupported_alg" });
+    }
+  });
 
-    const result = verifyEntitlementToken(token, {
-      publicKeysByKid: { "test-kid": bytesToHex(publicKey) },
-      now: 1_700_000_000,
-    });
-    expect(result).toEqual({ valid: false, reason: "unsupported_alg" });
+  it("rejects a stripped classical token: a valid Ed25519-only signature under the composite kid", () => {
+    const hybrid = mintHybridEntitlementToken(TEST_KEY);
+    const edOnly = ed25519.sign(signingInputOf(hybrid), TEST_KEY.ed25519Seed);
+
+    expect(
+      verifyEntitlementToken(resign(hybrid, edOnly), {
+        publicKeysByKid: TEST_KEYS,
+        now: TEST_NOW,
+      }),
+    ).toEqual({ valid: false, reason: "malformed_signature" });
+  });
+
+  it("rejects when only one of the two component signatures is valid", () => {
+    const hybrid = mintHybridEntitlementToken(TEST_KEY);
+    const signature = signComposite(TEST_KEY, signingInputOf(hybrid));
+
+    const badEd = signature.slice();
+    badEd[MLDSA65_SIGNATURE_BYTES + 3] = (badEd[MLDSA65_SIGNATURE_BYTES + 3] ?? 0) ^ 0xff;
+    const badMldsa = signature.slice();
+    badMldsa[7] = (badMldsa[7] ?? 0) ^ 0xff;
+
+    for (const tampered of [badEd, badMldsa]) {
+      expect(
+        verifyEntitlementToken(resign(hybrid, tampered), {
+          publicKeysByKid: TEST_KEYS,
+          now: TEST_NOW,
+        }),
+      ).toEqual({ valid: false, reason: "bad_signature" });
+    }
+  });
+
+  it("rejects a key map value that is not a composite public key (the old 64-hex shape included)", () => {
+    const token = mintHybridEntitlementToken(TEST_KEY);
+    for (const value of [
+      bytesToHex(ed25519.getPublicKey(TEST_KEY.ed25519Seed)),
+      TEST_KEY.publicKeyBase64Url.slice(0, -4),
+      `${TEST_KEY.publicKeyBase64Url}=`,
+    ]) {
+      expect(
+        verifyEntitlementToken(token, {
+          publicKeysByKid: { [TEST_KEY.kid]: value },
+          now: TEST_NOW,
+        }),
+      ).toEqual({ valid: false, reason: "malformed_key" });
+    }
   });
 
   it("rejects a truncated signature without throwing", () => {
@@ -189,83 +215,76 @@ describe("verifyEntitlementToken — tamper / expiry / kid / alg rejection", () 
   });
 
   it("rejects a token signed by the wrong key (signature does not verify under the mapped pubkey)", () => {
-    const realKey = ed25519.utils.randomSecretKey();
-    const attackerKey = ed25519.utils.randomSecretKey();
-    const token = mintToken(attackerKey);
-
-    const result = verifyEntitlementToken(token, {
-      // kid maps to the REAL key, but the token was signed by the attacker key.
-      publicKeysByKid: { "test-kid": bytesToHex(ed25519.getPublicKey(realKey)) },
-      now: 1_700_000_000,
+    const attackerKey = compositeTestKeyFromLabel("entitlement-token-attacker");
+    const token = mintHybridEntitlementToken(attackerKey, {
+      header: { kid: TEST_KEY.kid },
     });
-    expect(result).toEqual({ valid: false, reason: "bad_signature" });
+
+    expect(
+      verifyEntitlementToken(token, {
+        publicKeysByKid: TEST_KEYS,
+        now: TEST_NOW,
+      }),
+    ).toEqual({ valid: false, reason: "bad_signature" });
   });
 
   it("rejects a freshly-minted but expired token, and a non-string entitlements claim", () => {
-    const privateKey = ed25519.utils.randomSecretKey();
-    const publicKeyHex = bytesToHex(ed25519.getPublicKey(privateKey));
-
-    const expired = mintToken(privateKey, { payload: { exp: 1_699_000_000 } });
+    const expired = mintHybridEntitlementToken(TEST_KEY, {
+      payload: { exp: 1_699_000_000 },
+    });
     expect(
       verifyEntitlementToken(expired, {
-        publicKeysByKid: { "test-kid": publicKeyHex },
-        now: 1_700_000_000,
+        publicKeysByKid: TEST_KEYS,
+        now: TEST_NOW,
       }),
     ).toEqual({ valid: false, reason: "expired" });
 
-    const badEntitlements = mintToken(privateKey, {
+    const badEntitlements = mintHybridEntitlementToken(TEST_KEY, {
       payload: { entitlements: ["ok", 42] },
     });
     expect(
       verifyEntitlementToken(badEntitlements, {
-        publicKeysByKid: { "test-kid": publicKeyHex },
-        now: 1_700_000_000,
+        publicKeysByKid: TEST_KEYS,
+        now: TEST_NOW,
       }),
     ).toEqual({ valid: false, reason: "malformed_entitlements" });
   });
 
   it("rejects wrong issuer / audience even with a valid signature", () => {
-    const privateKey = ed25519.utils.randomSecretKey();
-    const publicKeyHex = bytesToHex(ed25519.getPublicKey(privateKey));
-
-    const wrongIssuer = mintToken(privateKey, {
+    const wrongIssuer = mintHybridEntitlementToken(TEST_KEY, {
       payload: { iss: "evil-issuer" },
     });
     expect(
       verifyEntitlementToken(wrongIssuer, {
-        publicKeysByKid: { "test-kid": publicKeyHex },
-        now: 1_700_000_000,
+        publicKeysByKid: TEST_KEYS,
+        now: TEST_NOW,
       }),
     ).toEqual({ valid: false, reason: "bad_issuer" });
 
-    const wrongAudience = mintToken(privateKey, {
+    const wrongAudience = mintHybridEntitlementToken(TEST_KEY, {
       payload: { aud: "ovumcy-web" },
     });
     expect(
       verifyEntitlementToken(wrongAudience, {
-        publicKeysByKid: { "test-kid": publicKeyHex },
-        now: 1_700_000_000,
+        publicKeysByKid: TEST_KEYS,
+        now: TEST_NOW,
       }),
     ).toEqual({ valid: false, reason: "bad_audience" });
   });
 });
 
 describe("EMBEDDED_ENTITLEMENT_PUBLIC_KEYS / resolveEmbeddedEntitlementPublicKeys", () => {
-  it("exposes a frozen placeholder map", () => {
+  it("exposes a frozen placeholder map whose kid follows the managed rule", () => {
     expect(Object.isFrozen(EMBEDDED_ENTITLEMENT_PUBLIC_KEYS)).toBe(true);
+    expect(EMBEDDED_ENTITLEMENT_PUBLIC_KEYS).toEqual(GOLDEN_KEYS);
   });
 
   it("prefers EXPO_PUBLIC_ENTITLEMENT_PUBKEYS when set, else falls back to the embedded constant", () => {
     const previous = process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS;
     try {
-      process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS = JSON.stringify({
-        prodkid: "aa".repeat(32),
-      });
-      expect(resolveEmbeddedEntitlementPublicKeys()).toEqual({
-        prodkid: "aa".repeat(32),
-      });
+      process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS = JSON.stringify(TEST_KEYS);
+      expect(resolveEmbeddedEntitlementPublicKeys()).toEqual(TEST_KEYS);
 
-      // Malformed JSON falls back to the embedded constant.
       process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS = "{not json";
       expect(resolveEmbeddedEntitlementPublicKeys()).toEqual({
         ...EMBEDDED_ENTITLEMENT_PUBLIC_KEYS,
@@ -282,5 +301,52 @@ describe("EMBEDDED_ENTITLEMENT_PUBLIC_KEYS / resolveEmbeddedEntitlementPublicKey
         process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS = previous;
       }
     }
+  });
+
+  it("trusts no placeholder key in a release build without the env var", () => {
+    const previous = process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS;
+    try {
+      delete process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS;
+      expect(resolveEmbeddedEntitlementPublicKeys(false)).toEqual({});
+
+      process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS = JSON.stringify(TEST_KEYS);
+      expect(resolveEmbeddedEntitlementPublicKeys(false)).toEqual(TEST_KEYS);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS;
+      } else {
+        process.env.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS = previous;
+      }
+    }
+  });
+});
+
+describe("verifyEntitlementToken — reused signature verdict", () => {
+  it("re-checks expiry and the expected account when the same token is verified again", () => {
+    const token = mintHybridEntitlementToken(TEST_KEY, {
+      payload: {
+        sub: "acct-memo-0001",
+        iat: TEST_NOW - 60,
+        exp: TEST_NOW + 600,
+        entitlements: ["doctor_pdf"],
+      },
+    });
+    const verify = (now: number, expectedSub: string) =>
+      verifyEntitlementToken(token, {
+        publicKeysByKid: TEST_KEYS,
+        now,
+        expectedSub,
+      });
+
+    expect(verify(TEST_NOW, "acct-memo-0001").valid).toBe(true);
+    expect(verify(TEST_NOW + 600, "acct-memo-0001")).toEqual({
+      valid: false,
+      reason: "expired",
+    });
+    expect(verify(TEST_NOW, "acct-other-0002")).toEqual({
+      valid: false,
+      reason: "sub_mismatch",
+    });
+    expect(verify(TEST_NOW, "acct-memo-0001").valid).toBe(true);
   });
 });

@@ -552,7 +552,7 @@ function extractAppEntitlementContract(tokenText, featuresText) {
   const iss = /ENTITLEMENT_TOKEN_ISSUER\s*=\s*"([^"]+)"/.exec(tokenText);
   const aud = /ENTITLEMENT_TOKEN_AUDIENCE\s*=\s*"([^"]+)"/.exec(tokenText);
   // The accepted algorithm is the one the verifier rejects everything else
-  // against (`header.alg !== "EdDSA"`). Skip the earlier structural guard
+  // against (`header.alg !== "MLDSA65-Ed25519"`). Skip the earlier structural guard
   // `typeof header.alg !== "string"`, which is not the algorithm comparison.
   const alg = /(?<!typeof\s{0,8})header\.alg\s*!==\s*"([^"]+)"/.exec(tokenText);
   if (!iss || !aud || !alg) {
@@ -568,7 +568,9 @@ function extractAppEntitlementContract(tokenText, featuresText) {
     features.add(m[1]);
   }
   const keys = new Map();
-  for (const m of tokenText.matchAll(/"([0-9a-f]{16})"\s*:\s*"([0-9a-f]{64})"/g)) {
+  // Any length is captured so a wrong-length key fails the self-check below
+  // instead of silently escaping it.
+  for (const m of tokenText.matchAll(/"([0-9a-f]{16})"\s*:\s*"([A-Za-z0-9_-]+)"/g)) {
     keys.set(m[1], m[2]);
   }
   return { iss: iss[1], aud: aud[1], alg: alg[1], features, keys };
@@ -599,13 +601,13 @@ function extractManagedEntitlementContract(securityText, serviceText) {
 
 /**
  * Managed's kid derivation (security.KidForPublicKey): the lowercase hex of the
- * first 8 bytes of sha256(pubkey32). The app embeds (kid -> pubkey) pairs, so
+ * first 8 bytes of sha256 over the 1984-byte composite public key. The app embeds (kid -> pubkey) pairs, so
  * re-deriving the kid from each embedded pubkey proves the app's map follows the
  * managed rule — the exact formula a mis-built EXPO_PUBLIC_ENTITLEMENT_PUBKEYS
  * would get wrong (unknown_kid at runtime; see print_entitlement_kid.go).
  */
-function deriveEntitlementKid(pubkeyHex) {
-  const digest = createHash("sha256").update(Buffer.from(pubkeyHex, "hex")).digest();
+function deriveEntitlementKid(pubkeyBase64Url) {
+  const digest = createHash("sha256").update(Buffer.from(pubkeyBase64Url, "base64url")).digest();
   return digest.subarray(0, 8).toString("hex");
 }
 
@@ -953,8 +955,13 @@ const CONTRACTS = [
       // kid-derivation self-check: every embedded (kid -> pubkey) pair must
       // satisfy managed's KidForPublicKey rule (sha256(pubkey)[:8]).
       const kidErrors = [];
-      for (const [kid, pubkeyHex] of appContract.keys) {
-        const derived = deriveEntitlementKid(pubkeyHex);
+      for (const [kid, pubkey] of appContract.keys) {
+        // Composite ML-DSA-65 || Ed25519 public key: 1984 bytes, unpadded base64url.
+        if (pubkey.length !== 2646) {
+          kidErrors.push(`embedded kid ${kid}: pubkey is ${pubkey.length} chars, not the 2646 of a composite key`);
+          continue;
+        }
+        const derived = deriveEntitlementKid(pubkey);
         if (derived !== kid) {
           kidErrors.push(`embedded kid ${kid} != sha256(pubkey)[:8] ${derived}`);
         }

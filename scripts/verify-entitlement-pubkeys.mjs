@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -26,14 +27,20 @@ import { fileURLToPath } from "node:url";
  *   --self-test   run the decision-table self-test (spawns this script).
  *
  * Output hygiene: messages name the env var, whether it is set, and kid
- * counts. They never echo the env value or any key hex — the only kid printed
+ * counts. They never echo the env value or any key bytes — the only kid printed
  * is the placeholder's, which is already public in the app source.
  */
 
 const ENV_VAR = "EXPO_PUBLIC_ENTITLEMENT_PUBKEYS";
 // Kid of the golden-vector test key embedded as the documented placeholder in
 // EMBEDDED_ENTITLEMENT_PUBLIC_KEYS (src/security/entitlement-token.ts).
-const PLACEHOLDER_KID = "65b60673d6ed884b";
+const PLACEHOLDER_KID = "7d2d5e92d1d68779";
+// Value eas.json carries until the owner pastes the production composite key
+// printed by ovumcy-managed `print-entitlement-kid`.
+const PENDING_VALUE = "PENDING:print-entitlement-kid";
+// mldsa65_pk (1952 B) || ed25519_pk (32 B), unpadded base64url.
+const COMPOSITE_PUBLIC_KEY_BYTES = 1984;
+const COMPOSITE_PUBLIC_KEY_CHARS = Math.ceil((COMPOSITE_PUBLIC_KEY_BYTES * 4) / 3);
 // Profiles exempt from the guard (everything else, production included, is enforced).
 // Only these profiles are exempt; any other named profile (preview, a new
 // release channel) is guarded so a renamed profile cannot skip the check.
@@ -53,7 +60,7 @@ function decidePubkeyMap(rawValue) {
   if (rawValue === undefined) {
     return {
       ok: false,
-      message: `${ENV_VAR} is not set; ${fallbackNote}. Set it to the production kid -> hex map before building.`,
+      message: `${ENV_VAR} is not set; ${fallbackNote}. Set it to the production kid -> composite public key (base64url) map before building.`,
     };
   }
   if (typeof rawValue !== "string" || rawValue.trim().length === 0) {
@@ -81,7 +88,7 @@ function decidePubkeyMap(rawValue) {
   if (!isStringRecord) {
     return {
       ok: false,
-      message: `${ENV_VAR} is set but is not a JSON object of kid -> hex strings; ${fallbackNote}.`,
+      message: `${ENV_VAR} is set but is not a JSON object of kid -> base64url strings; ${fallbackNote}.`,
     };
   }
 
@@ -102,15 +109,26 @@ function decidePubkeyMap(rawValue) {
     };
   }
 
+  if (Object.values(parsed).includes(PENDING_VALUE)) {
+    return {
+      ok: false,
+      message: `${ENV_VAR} still carries the pending marker: the production composite entitlement key is not provisioned. Run ovumcy-managed print-entitlement-kid on the production signing key and put its kid -> key pair in eas.json.`,
+    };
+  }
+
   // Stricter than the app's resolver on purpose: a value that is not a
-  // 32-byte Ed25519 public key in hex verifies nothing on device.
+  // composite ML-DSA-65 + Ed25519 public key whose kid follows the managed
+  // rule (first 8 bytes of SHA-256) verifies nothing on device.
   const malformedKids = Object.entries(parsed).filter(
-    ([kid, value]) => kid.length === 0 || !/^[0-9a-fA-F]{64}$/.test(value),
+    ([kid, value]) =>
+      kid.length === 0 ||
+      !new RegExp(`^[A-Za-z0-9_-]{${COMPOSITE_PUBLIC_KEY_CHARS}}$`).test(value) ||
+      deriveKid(value) !== kid,
   );
   if (malformedKids.length > 0) {
     return {
       ok: false,
-      message: `${ENV_VAR} has ${malformedKids.length} entry(ies) that are not a non-empty kid -> 64-hex-character Ed25519 public key.`,
+      message: `${ENV_VAR} has ${malformedKids.length} entry(ies) that are not a kid -> ${COMPOSITE_PUBLIC_KEY_BYTES}-byte composite public key (unpadded base64url) whose kid is the first 8 bytes of its SHA-256.`,
     };
   }
 
@@ -118,6 +136,14 @@ function decidePubkeyMap(rawValue) {
     ok: true,
     message: `OK: ${ENV_VAR} provides ${kids.length} production entitlement key(s); placeholder kid ${PLACEHOLDER_KID} absent.`,
   };
+}
+
+function deriveKid(base64UrlKey) {
+  return createHash("sha256")
+    .update(Buffer.from(base64UrlKey, "base64url"))
+    .digest()
+    .subarray(0, 8)
+    .toString("hex");
 }
 
 /** Runs the guard for a production context. Returns the process exit code. */
@@ -154,14 +180,15 @@ function runEasHook() {
 function runSelfTest() {
   const scriptPath = fileURLToPath(import.meta.url);
   // Fake production-shaped values, constructed (not literal) so no key-looking
-  // hex blob appears in this file.
-  const fakeKid = "a".repeat(16);
-  const fakeHex = "a".repeat(64);
-  const validMap = JSON.stringify({ [fakeKid]: fakeHex });
+  // key-looking blob appears in this file.
+  const fakeKey = Buffer.alloc(COMPOSITE_PUBLIC_KEY_BYTES, 0xaa).toString("base64url");
+  const fakeKid = deriveKid(fakeKey);
+  const validMap = JSON.stringify({ [fakeKid]: fakeKey });
   const mapWithPlaceholder = JSON.stringify({
-    [fakeKid]: fakeHex,
-    [PLACEHOLDER_KID]: fakeHex,
+    [fakeKid]: fakeKey,
+    [PLACEHOLDER_KID]: fakeKey,
   });
+  const shapeError = "composite public key";
 
   const cases = [
     // --production: always a production context.
@@ -172,8 +199,11 @@ function runSelfTest() {
     { name: "[--production] malformed JSON -> FAIL", args: ["--production"], env: { [ENV_VAR]: "{not json" }, exit: 1, text: "not valid JSON" },
     { name: "[--production] JSON but wrong shape -> FAIL", args: ["--production"], env: { [ENV_VAR]: '{"kid":1}' }, exit: 1, text: "not a JSON object of" },
     { name: "[--production] empty JSON object -> FAIL (verifies no token)", args: ["--production"], env: { [ENV_VAR]: "{}" }, exit: 1, text: "empty key map" },
-    { name: "[--production] value not 64 hex chars -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ [fakeKid]: "abc" }) }, exit: 1, text: "64-hex-character" },
-    { name: "[--production] empty kid -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ "": fakeHex }) }, exit: 1, text: "64-hex-character" },
+    { name: "[--production] value not a composite key -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ [fakeKid]: "abc" }) }, exit: 1, text: shapeError },
+    { name: "[--production] classical 64-hex Ed25519 value -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ [fakeKid]: "a".repeat(64) }) }, exit: 1, text: shapeError },
+    { name: "[--production] kid not derived from its key -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ ["b".repeat(16)]: fakeKey }) }, exit: 1, text: shapeError },
+    { name: "[--production] empty kid -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ "": fakeKey }) }, exit: 1, text: shapeError },
+    { name: "[--production] pending marker -> FAIL", args: ["--production"], env: { [ENV_VAR]: JSON.stringify({ pending: PENDING_VALUE }) }, exit: 1, text: "pending marker" },
     // --eas-hook: every named profile except development/local is guarded.
     { name: "[--eas-hook production] env unset -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "production" }, exit: 1, text: "is not set" },
     { name: "[--eas-hook production] valid production map -> OK", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "production", [ENV_VAR]: validMap }, exit: 0, text: "OK:" },

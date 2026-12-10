@@ -199,7 +199,7 @@ export type ManagedCloudBillingSnapshot = {
 };
 
 export type ManagedCloudEntitlementToken = {
-  // token is the compact JWT (EdDSA) the app verifies with
+  // token is the compact JWT (MLDSA65-Ed25519) the app verifies with
   // verifyEntitlementToken before trusting any entitlement claim.
   token: string;
   // expiresAt is the server-reported expiry (RFC3339). The authoritative expiry
@@ -353,7 +353,7 @@ export type ManagedCloudAPIClient = {
     | { ok: true; billing: ManagedCloudBillingSnapshot }
     | ManagedCloudAPIFailure
   >;
-  // getEntitlementToken fetches a signed entitlement token (JWT-EdDSA) for the
+  // getEntitlementToken fetches a signed entitlement token (JWT, MLDSA65-Ed25519) for the
   // purely-local premium gates. The managed server returns 503 when no signing
   // key is configured (pre-rollout) and may be entirely absent on older
   // servers; both surface as `ok: false` with an error code so the caller can

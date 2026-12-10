@@ -2,7 +2,11 @@ import { readdirSync, readFileSync } from "fs";
 import { join, relative, sep } from "path";
 
 import { createCertPinStore } from "../security/cert-pin-store";
-import { createEntitlementTokenStore } from "../security/entitlement-token-store";
+import {
+  createEntitlementTokenStore,
+  ENTITLEMENT_TOKEN_MAX_CHUNKS,
+  entitlementTokenChunkKey,
+} from "../security/entitlement-token-store";
 import { createPartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { createSyncSecretStore, type SyncSecretStore } from "../security/sync-secret-store";
 import type { WipeScopeSecretStores } from "../security/wipe-scope-secrets";
@@ -42,7 +46,7 @@ function listSourceFiles(directory: string): string[] {
  * `expo-secure-store`, so a store added elsewhere cannot escape the list.
  */
 export function listSecureStoreKeysFromSource(): SecureStoreKeyEntry[] {
-  return listSecureStoreKeys(
+  const entries = listSecureStoreKeys(
     listSourceFiles(SRC_DIR).map((file) => ({
       relativePath: relative(SRC_DIR, file).split(sep).join("/"),
       source: readFileSync(file, "utf8"),
@@ -50,6 +54,16 @@ export function listSecureStoreKeysFromSource(): SecureStoreKeyEntry[] {
     (storeModule) =>
       readFileSync(join(SECURITY_DIR, `${storeModule}.ts`), "utf8"),
   );
+  // The entitlement token is chunked under keys derived from its base key.
+  if (entries.some((entry) => entry.storeModule === "entitlement-token-store")) {
+    for (let index = 0; index < ENTITLEMENT_TOKEN_MAX_CHUNKS; index += 1) {
+      entries.push({
+        key: entitlementTokenChunkKey(index),
+        storeModule: "entitlement-token-store",
+      });
+    }
+  }
+  return entries.sort((left, right) => left.key.localeCompare(right.key));
 }
 
 // The rule behind `listSecureStoreKeysFromSource`, over given sources, so the

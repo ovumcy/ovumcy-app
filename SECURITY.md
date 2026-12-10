@@ -123,8 +123,8 @@ follows from that:
   entitlement / `has_active_plan` snapshot read from the managed cloud. Local
   device reminder notifications are a free-tier feature derived entirely from
   on-device data and read no billing state. For the two purely-local
-  compute features (doctor PDF, advanced insights) a signed EdDSA
-  entitlement-token overlay is implemented and test-covered, and the production
+  compute features (doctor PDF, advanced insights) a signed hybrid
+  (ML-DSA-65 + Ed25519) entitlement-token overlay is implemented and test-covered, and the production
   premium-features loader builds the token gate, but the gate is inert until the
   managed cloud issues tokens: with no fetched or cached token it falls back to
   the snapshot boolean, which decides those gates today; issuing tokens is the
@@ -308,7 +308,9 @@ follows from that:
   writes or evaluates a pin, and `resolveManagedPinSet()` returns `null`.
 - **Signed entitlement tokens go live with the first managed deploy; verification
   is bypassable by a forked client (honest non-DRM scope).** A signed
-  EdDSA/Ed25519 token overlay for the two *purely-local* premium features
+  hybrid token overlay (RFC 10073 composite ML-DSA-65 + Ed25519; both
+  signatures must verify, the classical `EdDSA` alg is refused) for the two
+  *purely-local* premium features
   (doctor PDF, advanced insights) is implemented and test-covered
   (`src/security/entitlement-token.ts`): the verifier checks the signature
   against an embedded public key keyed by `kid`, checks `iss`/`aud`/`exp`/`sub`
@@ -338,7 +340,8 @@ follows from that:
   `eas-build-pre-install` hook on the production EAS profile and at the start
   of `npm run deploy`) fails any production build or web deploy whose
   `EXPO_PUBLIC_ENTITLEMENT_PUBKEYS` would leave the placeholder active, is an empty
-  map, or holds a value that is not a 64-hex-character Ed25519 public key, so a
+  map, or holds a value that is not a 1984-byte composite public key in unpadded
+  base64url whose `kid` is the first 8 bytes of its SHA-256, so a
   production artifact cannot ship the placeholder or a gate that verifies nothing
   silently. The
   authoritative gate for any *server-side* premium capability (e.g. managed sync)
@@ -744,11 +747,20 @@ items) are intentionally excluded — they are reviewed by humans, not by
 
 | Claim | Enforced by |
 | --- | --- |
-| The golden interop vector (the exact token the managed cloud signer emits for the same key) verifies under its embedded public key and yields its `entitlements` and `sub` | `accepts the golden token under the golden pubkey and returns its entitlements + sub` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
+| Every token in the managed signer's exported cross-implementation vector file verifies or is refused as the file says (Go-signed golden accepted; EdDSA-only, one corrupted, missing, swapped or foreign half, wrong ML-DSA context, raw-input signing, non-empty composite ctx, tampered header or payload, unknown `kid` refused) | `accepts the Go-signed %s token`, `refuses the %s token` in [src/security/entitlement-token.cross-impl.test.ts](src/security/entitlement-token.cross-impl.test.ts) |
+| The golden hybrid vector (the managed signer's own golden token) verifies under its embedded composite public key and yields its `entitlements` and `sub`; its `kid` is the first 8 bytes of SHA-256 over the composite key | `accepts the golden token under the golden pubkey and returns its entitlements + sub`, `derives the golden kid from its composite key by the managed rule` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
+| The composite construction matches RFC 10073 `id-MLDSA65-Ed25519-SHA512`: the RFC's own Appendix E signature (made by an independent implementation) verifies, with and without its ctx, and fails under the other ctx | `accepts the RFC signature with an empty ctx and the one made with its ctx`, `rejects the RFC signatures under the other ctx` in [src/security/composite-mldsa65-ed25519.test.ts](src/security/composite-mldsa65-ed25519.test.ts) |
+| Both component signatures must verify: a corrupted ML-DSA-65 or Ed25519 half alone, a wrong component key, or halves spliced from two keys are refused | `rejects when either component signature alone is corrupted`, `rejects when either component public key alone is wrong`, `rejects a signature whose components come from two different composite keys` in [src/security/composite-mldsa65-ed25519.test.ts](src/security/composite-mldsa65-ed25519.test.ts); `rejects when only one of the two component signatures is valid` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
+| A stripped classical token (a valid Ed25519-only signature under the composite `kid`) is refused, and a key-map value in the old 64-hex shape verifies nothing | `rejects a stripped classical token: a valid Ed25519-only signature under the composite kid`, `rejects a key map value that is not a composite public key (the old 64-hex shape included)` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
+| The ~4.8 KB hybrid token is cached in secure storage with no single value over 2048 bytes; the chunk index is written last, and a torn, legacy or out-of-range record reads as no token | `stores a hybrid-sized token with no value over 2048 bytes and the index written last`, `returns null for malformed, legacy, torn or out-of-range records rather than throwing` in [src/security/entitlement-token-store.test.ts](src/security/entitlement-token-store.test.ts) |
+| Cache writes are serialized so concurrent loads never leave a mixed token, the pre-hybrid single-value record is deleted when read, and a failed cache write never discards a freshly minted token | `serializes concurrent writes so the cache holds one whole token`, `drops the single-value record of earlier builds on read` in [src/security/entitlement-token-store.test.ts](src/security/entitlement-token-store.test.ts); `still verifies a freshly minted token when caching it fails` in [src/services/entitlement-token-service.test.ts](src/services/entitlement-token-service.test.ts) |
+| The Ed25519 half is verified under RFC 8032 strict rules: a small-order key with a trivial signature, which ZIP-215 accepts for any message, is refused | `rejects a small-order Ed25519 key with a trivial signature (RFC 8032 strict, not ZIP-215)` in [src/security/composite-mldsa65-ed25519.test.ts](src/security/composite-mldsa65-ed25519.test.ts) |
+| A reused signature verdict never skips the claim checks: expiry and the expected account are re-evaluated on every call | `re-checks expiry and the expected account when the same token is verified again` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
+| A release build without `EXPO_PUBLIC_ENTITLEMENT_PUBKEYS` trusts no key: the placeholder (whose private seed is public test material) is honored only in a dev build | `trusts no placeholder key in a release build without the env var` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
 | Flipping a single payload character invalidates the signature (verification is over the received signing-input bytes, not a JSON re-serialization) | `rejects when a single payload character is flipped (signature no longer matches)` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
 | An unknown / rotated-out `kid` is rejected (locked), never trusted | `rejects an unknown / rotated-out kid (locked)` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
 | An expired token (`now >= exp`, including exactly at `exp`) is rejected | `rejects an expired token (now >= exp), including exactly at exp` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
-| A non-EdDSA `alg` header (incl. `none`) is rejected before any signature work, even with an otherwise-valid signature | `rejects a header whose alg is not EdDSA, even with a valid signature` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
+| Any `alg` header other than `MLDSA65-Ed25519` (incl. `none` and the classical `EdDSA`) is rejected before any signature work, even with an otherwise-valid signature | `rejects a header whose alg is not MLDSA65-Ed25519 (none, EdDSA), even with a valid signature` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
 | A truncated / garbage token is rejected without throwing | `rejects a truncated signature without throwing`, `rejects garbage / structurally-invalid input without throwing` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
 | A token minted for account A is rejected when bound to account B (`sub` mismatch / cross-account replay) | `accepts the golden token when expectedSub matches and rejects on sub mismatch (cross-account replay)` in [src/security/entitlement-token.test.ts](src/security/entitlement-token.test.ts) |
 | Any token signed by a freshly generated keypair verifies, and any single-byte tamper of the signing-input or signature fails (property-based) | `verifies any token signed by a freshly generated keypair`, `rejects any single-byte tamper of the signing-input (header.payload bytes)`, `rejects any single-byte tamper of the signature segment` in [src/security/entitlement-token.property.test.ts](src/security/entitlement-token.property.test.ts) |
