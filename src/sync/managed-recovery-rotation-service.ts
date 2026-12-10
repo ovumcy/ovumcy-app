@@ -163,9 +163,13 @@ export async function rotateManagedRecoveryPhrase(
       return { ok: false, errorCode: mapRotationError(provisioned.errorCode) };
     }
     pending.serverHoldsNoPackage = true;
+    // The sync token was minted under this session; a record holding another
+    // session (or none) belongs to a sign-out or another account.
     const current = await secretStore.readSyncSecrets();
     if (
-      current &&
+      !current ||
+      readManagedSessionEpoch() !== sessionEpoch ||
+      current.managedAuthSessionToken !== session.sessionToken ||
       !(await writeSyncSecretsUnlessWiped(
         secretStore,
         { ...current, authSessionToken: provisioned.auth.sessionToken },

@@ -48,6 +48,7 @@ const mockClearUnauthorizedBackupSyncSession = jest.mocked(
 describe("useBackupSyncActions", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(backupSyncScreenService.readBackupSyncSessionEpoch).mockReturnValue(7);
     clearManagedPartnerInviteToken();
   });
 
@@ -175,6 +176,7 @@ describe("useBackupSyncActions", () => {
         core.storage,
         core.syncSecretStore,
         core.state,
+        7,
       );
       expect(readManagedPartnerInviteToken()).toBe("");
       expect(core.setPendingPartnerInviteToken).toHaveBeenCalledWith("");
@@ -388,6 +390,7 @@ describe("useBackupSyncActions", () => {
         core.storage,
         core.syncSecretStore,
         core.state,
+        7,
       );
       expect(readManagedPartnerInviteToken()).toBe("");
       expect(core.setPendingPartnerInviteToken).toHaveBeenCalledWith("");

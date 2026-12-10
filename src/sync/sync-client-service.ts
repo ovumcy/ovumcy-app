@@ -24,6 +24,7 @@ import {
   applyManagedAuthResultToSecrets,
   clearManagedSessionFromSecrets,
   endManagedSessionRefresh,
+  readManagedSessionEpoch,
   keepManagedSessionOf,
   managedSessionTagOf,
   settleInFlightManagedRefresh,
@@ -2772,8 +2773,79 @@ export async function clearLocalSyncSession(
     "clearEntitlementToken"
   > = defaultEntitlementTokenStore,
 ): Promise<SyncPreferencesRecord> {
+  return (
+    await clearLocalSyncSessionUnlessSuperseded(
+      storage,
+      secretStore,
+      preferences,
+      entitlementTokenStore,
+      null,
+    )
+  ).preferences;
+}
+
+/**
+ * clearLocalSyncSessionSince ends the local session the caller acted on, read
+ * as of `sinceSessionEpoch` (`readManagedSessionEpoch` before its call), and
+ * leaves alone a managed session established after it: a 401 or a server-side
+ * revoke of the earlier session never signs the new one out. `cleared` is
+ * false when a newer session stood; `preferences` are then the stored ones.
+ */
+export async function clearLocalSyncSessionSince(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  preferences: SyncPreferencesRecord,
+  sinceSessionEpoch: number,
+  entitlementTokenStore: Pick<
+    EntitlementTokenStore,
+    "clearEntitlementToken"
+  > = defaultEntitlementTokenStore,
+): Promise<{ preferences: SyncPreferencesRecord; cleared: boolean }> {
+  return clearLocalSyncSessionUnlessSuperseded(
+    storage,
+    secretStore,
+    preferences,
+    entitlementTokenStore,
+    sinceSessionEpoch,
+  );
+}
+
+async function keepNewerSession(
+  storage: LocalAppStorage,
+  fallback: SyncPreferencesRecord,
+): Promise<{ preferences: SyncPreferencesRecord; cleared: false }> {
+  return {
+    preferences:
+      (await storage.readSyncPreferencesRecord().catch(() => null)) ?? fallback,
+    cleared: false,
+  };
+}
+
+async function clearLocalSyncSessionUnlessSuperseded(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  preferences: SyncPreferencesRecord,
+  entitlementTokenStore: Pick<EntitlementTokenStore, "clearEntitlementToken">,
+  sinceSessionEpoch: number | null,
+): Promise<{ preferences: SyncPreferencesRecord; cleared: boolean }> {
+  if (sinceSessionEpoch !== null) {
+    const stored = await secretStore.readSyncSecrets();
+    // The epoch also moves when an expiry already cleared the caller's own
+    // session; only a managed session stored after the move is a new one.
+    if (
+      readManagedSessionEpoch() !== sinceSessionEpoch &&
+      stored?.managedAuthSessionToken
+    ) {
+      return keepNewerSession(storage, preferences);
+    }
+  }
   if (preferences.mode === "managed") {
     endManagedSessionRefresh();
+  }
+  const ownSessionEpoch = readManagedSessionEpoch();
+  const superseded = () =>
+    sinceSessionEpoch !== null && readManagedSessionEpoch() !== ownSessionEpoch;
+  if (preferences.mode === "managed") {
     // The cached entitlement token belongs to the managed session that ends
     // here; cleared before the session itself, so no offline read under a
     // later session can revive it.
@@ -2784,6 +2856,9 @@ export async function clearLocalSyncSession(
   const secrets = await secretStore.readSyncSecrets();
   const nextManagedAuthSessionToken =
     preferences.mode === "managed" ? null : secrets?.managedAuthSessionToken ?? null;
+  if (superseded()) {
+    return keepNewerSession(storage, preferences);
+  }
   if (secrets) {
     const base =
       preferences.mode === "managed"
@@ -2799,7 +2874,7 @@ export async function clearLocalSyncSession(
       wipeEpoch,
     );
     if (!written) {
-      return createDefaultSyncPreferencesRecord();
+      return { preferences: createDefaultSyncPreferencesRecord(), cleared: true };
     }
   }
 
@@ -2821,6 +2896,9 @@ export async function clearLocalSyncSession(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
+  if (superseded()) {
+    return keepNewerSession(storage, preferences);
+  }
   await storage.writeSyncPreferencesRecord(nextPreferences);
 
   // Session boundary: the cached billing snapshot (and dismissed offer ids)
@@ -2830,7 +2908,7 @@ export async function clearLocalSyncSession(
     createDefaultManagedBillingCacheRecord(),
   );
 
-  return nextPreferences;
+  return { preferences: nextPreferences, cleared: true };
 }
 
 // Second half of the new-session purge: a billing load of the previous session

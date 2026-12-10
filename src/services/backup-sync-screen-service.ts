@@ -1,7 +1,8 @@
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { readManagedSessionEpoch } from "../sync/managed-session-refresh-service";
 import {
-  clearLocalSyncSession,
+  clearLocalSyncSessionSince,
   connectSyncAccount,
   disconnectSyncAccount,
   finalizeSyncRecoveryAfterTOTP,
@@ -842,18 +843,30 @@ export async function disconnectBackupSyncAccount(
   };
 }
 
+// Read before the call whose unauthorized answer may end the session.
+export function readBackupSyncSessionEpoch(): number {
+  return readManagedSessionEpoch();
+}
+
 export async function clearUnauthorizedBackupSyncSession(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
+  sinceSessionEpoch: number,
 ): Promise<LoadedSettingsState> {
   let nextPreferences: SyncPreferencesRecord;
   try {
-    nextPreferences = await clearLocalSyncSession(
+    const result = await clearLocalSyncSessionSince(
       storage,
       secretStore,
       currentState.savedSyncPreferences,
+      sinceSessionEpoch,
     );
+    if (!result.cleared) {
+      // A session established since stands; the next load shows it.
+      return currentState;
+    }
+    nextPreferences = result.preferences;
   } catch {
     // A sign-out that cannot finish keeps the session; the caller still
     // reports the unauthorized answer, and the next load retries.

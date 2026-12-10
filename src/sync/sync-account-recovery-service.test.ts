@@ -13,9 +13,12 @@ import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
 } from "./sync-contract";
-import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
+import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
-import { readManagedSessionEpoch } from "./managed-session-refresh-service";
+import {
+  readManagedSessionEpoch,
+  writeNewManagedSession,
+} from "./managed-session-refresh-service";
 
 jest.mock("./app-wipe-scope-secret-stores", () => ({
   certPinStore: {},
@@ -1495,6 +1498,41 @@ describe("sync-account-recovery-service", () => {
         );
       });
 
+      it("leaves a session established during the call signed in", async () => {
+        const secretStore = createSyncSecretStoreMock(connectedSecrets());
+        const storage = createLocalAppStorageMock();
+        const factory = jest.fn().mockReturnValue(
+          managedClientMock({
+            regenerateRecoveryCode: jest.fn(async () => {
+              const current = await secretStore.readSyncSecrets();
+              await writeNewManagedSession(
+                secretStore,
+                { ...current!, managedAuthSessionToken: "managed-session-new" },
+                readSyncWipeEpoch(),
+              );
+              return { ok: true as const, result: { recoveryCode: NEW_CODE } };
+            }),
+          }),
+        );
+
+        const result = await regenerateSyncAccountRecoveryCode(
+          storage,
+          secretStore,
+          managedPreferences(),
+          { currentPassword: "current password 12345" },
+          jest.fn(),
+          factory,
+        );
+
+        expect(result).toEqual(
+          expect.objectContaining({ ok: true, recoveryCode: NEW_CODE, signedOut: false }),
+        );
+        expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+          "managed-session-new",
+        );
+        expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+      });
+
       it("signs out from the stored preferences, not the caller's older copy", async () => {
         const secretStore = createSyncSecretStoreMock(connectedSecrets());
         const storage = createLocalAppStorageMock();
@@ -1551,7 +1589,7 @@ describe("sync-account-recovery-service", () => {
           managedClientMock({
             regenerateRecoveryCode: jest.fn().mockImplementation(async () => {
               advanceSyncWipeEpoch();
-              return { ok: true, result: { recoveryCode: NEW_CODE } };
+              return { ok: true as const, result: { recoveryCode: NEW_CODE } };
             }),
           }),
         );
@@ -1584,7 +1622,7 @@ describe("sync-account-recovery-service", () => {
           managedClientMock({
             regenerateRecoveryCode: jest.fn().mockImplementation(async () => {
               advanceSyncWipeEpoch();
-              return { ok: true, result: { recoveryCode: NEW_CODE } };
+              return { ok: true as const, result: { recoveryCode: NEW_CODE } };
             }),
           }),
         );

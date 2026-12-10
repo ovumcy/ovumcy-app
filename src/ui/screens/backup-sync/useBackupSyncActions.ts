@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import {
   clearUnauthorizedBackupSyncSession,
+  readBackupSyncSessionEpoch,
   restoreBackupSyncSnapshot,
   uploadBackupSyncSnapshot,
 } from "../../../services/backup-sync-screen-service";
@@ -119,6 +120,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       pendingStepUp !== null &&
       pendingStepUp.forState === syncReadyState &&
       pendingStepUp.overwriteConfirmed;
+    const sessionEpoch = readBackupSyncSessionEpoch();
     const result = await uploadBackupSyncSnapshot(
       storage,
       syncSecretStore,
@@ -167,6 +169,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
           storage,
           syncSecretStore,
           syncReadyState,
+          sessionEpoch,
         );
         clearManagedPartnerInviteToken();
         setPendingPartnerInviteToken("");
@@ -259,6 +262,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     }
 
     setIsRestoringSync(true);
+    const sessionEpoch = readBackupSyncSessionEpoch();
     const result = await restoreBackupSyncSnapshot(
       storage,
       syncSecretStore,
@@ -285,6 +289,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
           storage,
           syncSecretStore,
           state,
+          sessionEpoch,
         );
         clearManagedPartnerInviteToken();
         setPendingPartnerInviteToken("");
