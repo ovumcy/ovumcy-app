@@ -585,6 +585,7 @@ export function DayLogEditorCard({
             <Text style={styles.sectionHint}>{viewData.labels.weightHint}</Text>
             <View style={styles.metricInputRow}>
               <AppTextInput
+                accessibilityLabel={`${viewData.labels.weight}, ${viewData.labels.weightUnit}`}
                 inputMode="decimal"
                 maxLength={6}
                 onBlur={() => {
@@ -613,6 +614,7 @@ export function DayLogEditorCard({
             <Text style={styles.sectionHint}>{viewData.labels.bloodPressureHint}</Text>
             <View style={styles.metricInputRow}>
               <AppTextInput
+                accessibilityLabel={`${viewData.labels.bloodPressure}: ${viewData.labels.bloodPressureSystolicPlaceholder}, ${viewData.labels.bloodPressureUnit}`}
                 inputMode="numeric"
                 keyboardType="number-pad"
                 maxLength={3}
@@ -628,6 +630,7 @@ export function DayLogEditorCard({
               />
               <Text style={styles.metricSeparator}>/</Text>
               <AppTextInput
+                accessibilityLabel={`${viewData.labels.bloodPressure}: ${viewData.labels.bloodPressureDiastolicPlaceholder}, ${viewData.labels.bloodPressureUnit}`}
                 inputMode="numeric"
                 keyboardType="number-pad"
                 maxLength={3}

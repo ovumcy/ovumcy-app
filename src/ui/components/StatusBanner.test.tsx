@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
 import { StatusBanner } from "./StatusBanner";
@@ -36,5 +37,41 @@ describe("StatusBanner", () => {
     await waitFor(() => expect(screen.getByText("Error")).toBeTruthy());
     await fireEvent.press(screen.getByLabelText("Dismiss error"));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("is a live region: assertive alert for errors, polite status otherwise", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <StatusBanner message="Could not save" testID="error-banner" tone="error" />
+        <StatusBanner message="Saved locally" testID="ok-banner" tone="success" />
+      </AppPreferencesTestProvider>,
+    );
+
+    const error = await screen.findByTestId("error-banner");
+    expect(error.props.accessibilityLiveRegion).toBe("assertive");
+    expect(error.props.role).toBe("alert");
+    const ok = screen.getByTestId("ok-banner");
+    expect(ok.props.accessibilityLiveRegion).toBe("polite");
+    expect(ok.props.role).toBe("status");
+  });
+
+  it("announces a new message on iOS, which has no live regions", async () => {
+    const platform = jest.replaceProperty(Platform, "OS", "ios");
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
+    try {
+      await render(
+        <AppPreferencesTestProvider>
+          <StatusBanner message="Could not save" tone="error" />
+        </AppPreferencesTestProvider>,
+      );
+      await waitFor(() =>
+        expect(announce).toHaveBeenCalledWith("Error. Could not save"),
+      );
+    } finally {
+      announce.mockRestore();
+      platform.restore();
+    }
   });
 });
