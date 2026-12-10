@@ -6,6 +6,7 @@ import {
   type ManagedBillingCacheRecord,
 } from "../storage/local/storage-contract";
 import * as sessionCall from "../sync/managed-session-call";
+import { endManagedSessionRefresh } from "../sync/managed-session-refresh-service";
 import {
   handOffCloudPurchases,
   handOffOwedCloudPurchasesAtLaunch,
@@ -508,6 +509,94 @@ describe("cloud purchase handoff retry pauses", () => {
     await handOffCloudPurchases(deps, { client, now: T0 });
     expect(current().cloudPurchaseHandoffOwed).toBe(true);
     expect(current()).not.toHaveProperty("cloudPurchaseHandoffRetry");
+  });
+
+  function gatedClient() {
+    let open!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    let running = 0;
+    const overlaps: number[] = [];
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn(async (handOff: StoreHandoffCallback) => {
+        running += 1;
+        overlaps.push(running);
+        await gate;
+        const result = await handOff(TOKEN);
+        running -= 1;
+        return {
+          owed: 1,
+          handedOver: result === "handed_over" ? 1 : 0,
+          refused: result === "refused" ? 1 : 0,
+          retryLater: result === "retry_later" ? 1 : 0,
+        };
+      }),
+    });
+    return { client, open, overlaps };
+  }
+
+  it("advances the pause once when a launch check, a plan check and sign-in hand over at once", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "generic" } as never);
+    const { deps, current } = createDeps(OWED);
+    const { client, open } = gatedClient();
+
+    const passes = [
+      handOffOwedCloudPurchasesAtLaunch(deps, { client, now: T0 }),
+      handOffCloudPurchases(deps, { client, now: T0 }),
+      handOffCloudPurchases(deps, { client, now: T0 }),
+    ];
+    open();
+    await Promise.all(passes);
+
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(1);
+    expect(current().cloudPurchaseHandoffRetry).toEqual({ attempts: 1, nextAttemptAt: at(HOUR) });
+    await expect(passes[1]).resolves.toBe("refused");
+    await expect(passes[2]).resolves.toBe("refused");
+  });
+
+  it("runs a fresh pass after the running one when a sheet opened since it started", async () => {
+    liveBilling(REF);
+    mockCall.mockResolvedValue({ ok: false, errorCode: "generic" } as never);
+    const { deps, current } = createDeps(OWED);
+    const { client, open, overlaps } = gatedClient();
+    const sheetClient = createClient({ purchaseSubscription: jest.fn(async () => "completed" as const) });
+
+    const running = handOffCloudPurchases(deps, { client, now: T0 });
+    await purchaseCloudSubscription("yearly", deps, { client: sheetClient });
+    const afterSheet = handOffCloudPurchases(deps, { client, now: T0 });
+    open();
+    await Promise.all([running, afterSheet]);
+
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(2);
+    expect(overlaps).toEqual([1, 1]);
+    // The overlapped pass sets no pause; only the one after the sheet does.
+    expect(current().cloudPurchaseHandoffRetry).toEqual({ attempts: 1, nextAttemptAt: at(HOUR) });
+  });
+
+  it("runs a sign-in's own pass after one the session change overtook", async () => {
+    mockCall.mockResolvedValue({ ok: true, billing: {} } as never);
+    const { deps } = createDeps(OWED);
+    const { client, open, overlaps } = gatedClient();
+
+    const running = handOffCloudPurchases(deps, { client, now: T0 });
+    endManagedSessionRefresh();
+    const afterSignIn = handOffCloudPurchases(deps, { client, now: T0 });
+    open();
+    await Promise.all([running, afterSignIn]);
+
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(2);
+    expect(overlaps).toEqual([1, 1]);
+  });
+
+  it("starts a new pass once the earlier one has ended", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "generic" } as never);
+    const { deps } = createDeps(OWED);
+    const client = createClient();
+
+    await handOffCloudPurchases(deps, { client, now: T0 });
+    await handOffCloudPurchases(deps, { client, now: T0 });
+    expect(client.handOffSubscriptionPurchases).toHaveBeenCalledTimes(2);
   });
 
   it("reads a pause longer than a day as a wound-back clock and hands over at launch", async () => {

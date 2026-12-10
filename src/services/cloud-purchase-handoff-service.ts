@@ -20,7 +20,10 @@ import {
   type ManagedCloudAPIErrorCode,
 } from "../sync/managed-cloud-api-client";
 import { callWithManagedSession } from "../sync/managed-session-call";
-import type { ManagedCloudAPIClientFactory } from "../sync/managed-session-refresh-service";
+import {
+  readManagedSessionEpoch,
+  type ManagedCloudAPIClientFactory,
+} from "../sync/managed-session-refresh-service";
 import { MANAGED_CLOUD_AUTH_BASE_URL } from "../sync/sync-contract";
 import {
   CLOUD_SUBSCRIPTION_PURCHASE_ENABLED,
@@ -218,20 +221,62 @@ const REFUSING_ERROR_CODES: ReadonlySet<ManagedCloudAPIErrorCode> = new Set<
   ManagedCloudAPIErrorCode
 >([...TERMINAL_REFUSAL_CODES, "generic"]);
 
+type HandoffPass = {
+  sheetsOpenedAtCreation: number;
+  sessionEpochAtCreation: number;
+  result: Promise<CloudPurchaseHandoffStatus>;
+};
+
+let latestPass: HandoffPass | null = null;
+
 /**
  * Hands every purchased, unacknowledged cloud purchase the store holds to the
  * managed cloud under the current managed session. Grants nothing: premium
  * follows only the billing snapshot the caller reads next. Never throws.
+ *
+ * One pass at a time, so two refusals of one moment advance the pause once: a
+ * call while a pass runs shares its answer (and its deps), unless a sheet has
+ * opened or the managed session ended or changed since that pass was started —
+ * then a fresh pass runs after it.
  */
-export async function handOffCloudPurchases(
+export function handOffCloudPurchases(
   deps: CloudSubscriptionDeps,
   options: Options = {},
 ): Promise<CloudPurchaseHandoffStatus> {
-  const store = cloudSubscriptionStore(options);
-  if (!store) {
-    return "skipped";
+  const previous = latestPass;
+  if (
+    previous &&
+    previous.sheetsOpenedAtCreation === sheetsOpened &&
+    previous.sessionEpochAtCreation === readManagedSessionEpoch()
+  ) {
+    return previous.result;
   }
+  const pass: HandoffPass = {
+    sheetsOpenedAtCreation: sheetsOpened,
+    sessionEpochAtCreation: readManagedSessionEpoch(),
+    result: (previous?.result ?? Promise.resolve()).then(() =>
+      runHandoffPass(deps, options),
+    ),
+  };
+  latestPass = pass;
+  const release = () => {
+    if (latestPass === pass) {
+      latestPass = null;
+    }
+  };
+  pass.result.then(release, release);
+  return pass.result;
+}
+
+async function runHandoffPass(
+  deps: CloudSubscriptionDeps,
+  options: Options,
+): Promise<CloudPurchaseHandoffStatus> {
   try {
+    const store = cloudSubscriptionStore(options);
+    if (!store) {
+      return "skipped";
+    }
     const preferences = await deps.storage.readSyncPreferencesRecord();
     const secrets = await deps.secretStore.readSyncSecrets();
     if (preferences.mode !== "managed" || !secrets?.managedAuthSessionToken) {

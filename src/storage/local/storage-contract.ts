@@ -86,6 +86,18 @@ export function createDefaultManagedBillingCacheRecord(): ManagedBillingCacheRec
   };
 }
 
+// A session boundary drops everything derived under the ended session. The
+// owed mark stays: it says a store purchase on this device may be unregistered,
+// which no account change settles, and a sign-in whose own handoff fails must
+// not lose it. Its pause goes: the next account answers afresh.
+export function resetManagedBillingCacheAtSessionBoundary(
+  current: ManagedBillingCacheRecord,
+): ManagedBillingCacheRecord {
+  return current.cloudPurchaseHandoffOwed === true
+    ? { ...createDefaultManagedBillingCacheRecord(), cloudPurchaseHandoffOwed: true }
+    : createDefaultManagedBillingCacheRecord();
+}
+
 export function normalizeManagedBillingCacheRecord(
   value: unknown,
 ): ManagedBillingCacheRecord {

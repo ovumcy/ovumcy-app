@@ -662,6 +662,77 @@ describe("sync-client-service", () => {
     });
   });
 
+  it("keeps the purchase-handoff owed mark, without its pause, across a sign-out and a sign-in", async () => {
+    const storage = createLocalAppStorageMock();
+    jest.mocked(storage.readManagedBillingCacheRecord).mockResolvedValue({
+      snapshot: null,
+      dismissedOfferIDs: ["offer-1"],
+      cloudPurchaseHandoffOwed: true,
+      cloudPurchaseHandoffRetry: { attempts: 2, nextAttemptAt: "2026-03-20T14:00:00.000Z" },
+    });
+    const preparedSecrets = createSyncSecretsRecord(
+      "Pixel 7",
+      new Date("2026-03-20T08:00:00.000Z"),
+    );
+    const secretStore = createSyncSecretStoreMock({
+      ...preparedSecrets.record,
+      authSessionToken: "sync-session-1",
+      managedAuthSessionToken: "managed-session-1",
+    });
+    const preferences = {
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "managed" as const,
+      setupStatus: "connected" as const,
+      deviceLabel: "Pixel 7",
+    };
+
+    await clearLocalSyncSession(storage, secretStore, preferences);
+    const signedOut = jest.mocked(storage.writeManagedBillingCacheRecord).mock.calls;
+    expect(signedOut.at(-1)?.[0]).toEqual({
+      snapshot: null,
+      dismissedOfferIDs: [],
+      cloudPurchaseHandoffOwed: true,
+    });
+
+    jest.mocked(storage.writeManagedBillingCacheRecord).mockClear();
+    const result = await connectSyncAccount(
+      storage,
+      createSyncSecretStoreMock(preparedSecrets.record),
+      { ...preferences, setupStatus: "local_ready" },
+      { login: "alice@example.com", password: "correct horse battery staple" },
+      "register",
+      new Date("2026-03-20T08:05:00.000Z"),
+      jest.fn(),
+      jest.fn().mockReturnValue(
+        createManagedClientMock({
+          register: jest.fn().mockResolvedValue({
+            ok: true,
+            auth: {
+              accountID: "managed-account-1",
+              login: "a3f9-0c12-77be-4d01",
+              sessionToken: "managed-session-2",
+              sessionExpiresAt: "2026-03-21T08:00:00.000Z",
+              entitlement: {
+                syncAllowed: true,
+                source: "manual",
+                updatedAt: "2026-03-20T08:05:00.000Z",
+                effectiveAt: "2026-03-20T08:05:00.000Z",
+                explanation: "beta access",
+              },
+            },
+          }),
+        }),
+      ),
+    );
+
+    expect(result.ok).toBe(true);
+    const signedIn = jest.mocked(storage.writeManagedBillingCacheRecord).mock.calls;
+    expect(signedIn.length).toBeGreaterThan(0);
+    for (const [record] of signedIn) {
+      expect(record).toEqual({ snapshot: null, dismissedOfferIDs: [], cloudPurchaseHandoffOwed: true });
+    }
+  });
+
   it("loads managed sync capabilities from the managed cloud session", async () => {
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",

@@ -13,7 +13,7 @@ import {
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import {
-  createDefaultManagedBillingCacheRecord,
+  resetManagedBillingCacheAtSessionBoundary,
   type LocalAppStorage,
 } from "../storage/local/storage-contract";
 import {
@@ -642,9 +642,7 @@ export async function connectSyncAccount(
     // stored, so a stop in between never leaves the previous account's
     // snapshot readable as this session's offline grace. The post-connect
     // billing refresh repopulates it.
-    await storage.writeManagedBillingCacheRecord(
-      createDefaultManagedBillingCacheRecord(),
-    );
+    await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
     if (
       !(await writeNewManagedSession(
         secretStore,
@@ -935,9 +933,7 @@ export async function finalizeSyncSessionAfterTOTP(
     }
     // Same session-boundary purge as the password-only connect path, before
     // the new session is stored.
-    await storage.writeManagedBillingCacheRecord(
-      createDefaultManagedBillingCacheRecord(),
-    );
+    await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
     if (
       !(await writeNewManagedSession(
         secretStore,
@@ -1175,9 +1171,7 @@ export async function persistGuestPartnerSession(
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  await storage.writeManagedBillingCacheRecord(
-    createDefaultManagedBillingCacheRecord(),
-  );
+  await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
   // Read again after the awaits above: a sign-in that landed in the meantime
   // owns the record now, and its session is not this accept's to replace.
   if (
@@ -1810,9 +1804,7 @@ async function completeManagedRecovery(
     );
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  await storage.writeManagedBillingCacheRecord(
-    createDefaultManagedBillingCacheRecord(),
-  );
+  await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
   if (
     !(await writeNewManagedSession(
       secretStore,
@@ -3052,9 +3044,7 @@ async function clearLocalSyncSessionUnlessSuperseded(
   // Session boundary: the cached billing snapshot (and dismissed offer ids)
   // belong to the managed account context that just ended — same invariant
   // as the pending partner-invite buffer.
-  await storage.writeManagedBillingCacheRecord(
-    createDefaultManagedBillingCacheRecord(),
-  );
+  await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
 
   return { preferences: nextPreferences, cleared: true };
 }
@@ -3065,9 +3055,7 @@ async function clearLocalSyncSessionUnlessSuperseded(
 async function discardPreviousSessionBillingCache(
   storage: LocalAppStorage,
 ): Promise<void> {
-  await storage.writeManagedBillingCacheRecord(
-    createDefaultManagedBillingCacheRecord(),
-  );
+  await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
 }
 
 async function readPreparedSyncContext(

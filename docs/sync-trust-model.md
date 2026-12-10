@@ -243,8 +243,14 @@ operation at all.
   token can never be taken over), or the store holds no unacknowledged
   `ovumcy_cloud` purchase, so a user who never bought starts no store client
   at launch and a paid purchase is never dropped while it is unregistered.
-  The mark resets at sign-in and sign-out with the rest of the billing cache;
-  sign-in itself runs a handoff, which sets it again if a purchase stays owed.
+  Sign-in and sign-out reset the rest of the billing cache but keep the mark
+  (its pause goes): it records a purchase on this device, which no account
+  change settles, so a sign-in whose own handoff fails cannot lose it.
+  Sign-in itself runs a handoff, which sets the mark if a purchase stays owed.
+  Handoff passes run one at a time: a call while one runs shares its answer,
+  so passes of one moment advance the pause once; a call after a new sheet
+  opened, or after the managed session ended or changed, runs its own pass
+  once the running one ends.
 - A pass the server refused without a terminal verdict (an unrecognized 4xx,
   such as `invalid_request` or `account_not_found`, read as `generic`) pauses
   the launch task: 1 h, then 6 h, then daily, kept beside the mark as an
