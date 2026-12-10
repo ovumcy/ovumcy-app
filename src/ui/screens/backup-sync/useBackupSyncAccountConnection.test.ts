@@ -516,6 +516,29 @@ describe("useBackupSyncAccountConnection", () => {
       expect(core.setAccountChangeRecoveryPhrase).toHaveBeenCalledWith("reveal");
     });
 
+    it("carries the server's Retry-After into a rate-limited challenge error", async () => {
+      const { core, result } = await renderHookWithPendingChallenge();
+      mockCompleteBackupSyncTOTPChallenge.mockResolvedValue({
+        ok: false,
+        errorCode: "rate_limited",
+        retryAfterSeconds: 45,
+      });
+
+      await act(() => {
+        result.current.setTotpChallengeCode("123456");
+      });
+      await act(async () => {
+        await result.current.handleSubmitTOTPChallenge();
+      });
+
+      expect(core.setErrorState).toHaveBeenCalledWith({
+        code: "rate_limited",
+        scope: "account",
+        retryAfterSeconds: 45,
+      });
+      expect(result.current.pendingTOTPChallenge).not.toBeNull();
+    });
+
     it("drops the pending challenge on an invalid/expired challenge error", async () => {
       const { result } = await renderHookWithPendingChallenge();
       mockCompleteBackupSyncTOTPChallenge.mockResolvedValue({

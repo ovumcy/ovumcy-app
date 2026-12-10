@@ -870,10 +870,10 @@ export async function finalizeSyncSessionAfterTOTP(
       // As on connectSyncAccount: the sign-in replaced the sync key.
       accountKeyReset?: true;
     }
-  | {
+  | ({
       ok: false;
       errorCode: SyncConnectErrorCode;
-    }
+    } & SyncRetryAfter)
 > {
   if (input.sessionToken.length === 0) {
     return { ok: false, errorCode: "unauthorized" };
@@ -900,10 +900,10 @@ export async function finalizeSyncSessionAfterTOTP(
     // managed capabilities document with the right syncAllowed flag.
     const sessionResult = await managedClient.getSession(input.sessionToken);
     if (!sessionResult.ok) {
-      return {
-        ok: false,
-        errorCode: mapManagedConnectAPIError(sessionResult.errorCode),
-      };
+      return withRetryAfter(
+        { ok: false, errorCode: mapManagedConnectAPIError(sessionResult.errorCode) },
+        sessionResult,
+      );
     }
 
     const keyed = keySecretsForAccount(
@@ -980,10 +980,10 @@ export async function finalizeSyncSessionAfterTOTP(
   const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
   const capabilitiesResult = await client.getCapabilities(input.sessionToken);
   if (!capabilitiesResult.ok) {
-    return {
-      ok: false,
-      errorCode: mapConnectAPIError(capabilitiesResult.errorCode),
-    };
+    return withRetryAfter(
+      { ok: false, errorCode: mapConnectAPIError(capabilitiesResult.errorCode) },
+      capabilitiesResult,
+    );
   }
 
   const keyed = keySecretsForAccount(secrets, preferences, input.accountID, now);
@@ -1001,10 +1001,10 @@ export async function finalizeSyncSessionAfterTOTP(
     deviceLabel: keyed.secrets.device.deviceLabel,
   });
   if (!attachDeviceResult.ok) {
-    return {
-      ok: false,
-      errorCode: mapConnectAPIError(attachDeviceResult.errorCode),
-    };
+    return withRetryAfter(
+      { ok: false, errorCode: mapConnectAPIError(attachDeviceResult.errorCode) },
+      attachDeviceResult,
+    );
   }
 
   // A TOTP challenge only follows a login, so the package is left to the
@@ -1729,10 +1729,10 @@ async function completeManagedRecovery(
     syncSessionResult.auth.sessionToken,
   );
   if (!recoveryKeyResult.ok) {
-    return {
-      ok: false,
-      errorCode: mapRecoverAPIError(recoveryKeyResult.errorCode),
-    };
+    return withRetryAfter(
+      { ok: false, errorCode: mapRecoverAPIError(recoveryKeyResult.errorCode) },
+      recoveryKeyResult,
+    );
   }
 
   let recoveredSecrets: SyncSecretsRecord;
@@ -1772,10 +1772,10 @@ async function completeManagedRecovery(
     },
   );
   if (!attachDeviceResult.ok) {
-    return {
-      ok: false,
-      errorCode: mapRecoverAPIError(attachDeviceResult.errorCode),
-    };
+    return withRetryAfter(
+      { ok: false, errorCode: mapRecoverAPIError(attachDeviceResult.errorCode) },
+      attachDeviceResult,
+    );
   }
 
   await syncRecoveryKeyIfSupported(
@@ -1881,10 +1881,10 @@ export async function finalizeSyncRecoveryAfterTOTP(
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
   | RecoverSyncAccessSuccess
-  | {
+  | ({
       ok: false;
       errorCode: SyncRecoverErrorCode;
-    }
+    } & SyncRetryAfter)
 > {
   if (input.sessionToken.length === 0) {
     return { ok: false, errorCode: "unauthorized" };
@@ -1917,10 +1917,10 @@ export async function finalizeSyncRecoveryAfterTOTP(
     // first verdict on whether this account may sync.
     const sessionResult = await managedClient.getSession(input.sessionToken);
     if (!sessionResult.ok) {
-      return {
-        ok: false,
-        errorCode: mapManagedRecoverAPIError(sessionResult.errorCode),
-      };
+      return withRetryAfter(
+        { ok: false, errorCode: mapManagedRecoverAPIError(sessionResult.errorCode) },
+        sessionResult,
+      );
     }
     const session = sessionResult.session;
     if (!session.entitlement.syncAllowed) {
@@ -1990,10 +1990,10 @@ async function completeCommunityRecovery(
 > {
   const capabilitiesResult = await client.getCapabilities(sessionToken);
   if (!capabilitiesResult.ok) {
-    return {
-      ok: false,
-      errorCode: mapRecoverAPIError(capabilitiesResult.errorCode),
-    };
+    return withRetryAfter(
+      { ok: false, errorCode: mapRecoverAPIError(capabilitiesResult.errorCode) },
+      capabilitiesResult,
+    );
   }
   if (!capabilitiesResult.capabilities.recoverySupported) {
     return {
@@ -2004,10 +2004,10 @@ async function completeCommunityRecovery(
 
   const recoveryKeyResult = await client.getRecoveryKey(sessionToken);
   if (!recoveryKeyResult.ok) {
-    return {
-      ok: false,
-      errorCode: mapRecoverAPIError(recoveryKeyResult.errorCode),
-    };
+    return withRetryAfter(
+      { ok: false, errorCode: mapRecoverAPIError(recoveryKeyResult.errorCode) },
+      recoveryKeyResult,
+    );
   }
 
   let recoveredSecrets: SyncSecretsRecord;
@@ -2041,10 +2041,10 @@ async function completeCommunityRecovery(
     deviceLabel: recoveredSecrets.device.deviceLabel,
   });
   if (!attachDeviceResult.ok) {
-    return {
-      ok: false,
-      errorCode: mapRecoverAPIError(attachDeviceResult.errorCode),
-    };
+    return withRetryAfter(
+      { ok: false, errorCode: mapRecoverAPIError(attachDeviceResult.errorCode) },
+      attachDeviceResult,
+    );
   }
 
   if (readSyncWipeEpoch() !== wipeEpoch) {
@@ -2202,7 +2202,10 @@ export async function runSyncUpload(
     // Fail closed: without the capabilities the recovery-key package cannot be
     // kept in step with the blob, so a new-key blob could land under the old
     // package.
-    return { ok: false, errorCode: mapRunAPIError(capabilitiesResult.errorCode) };
+    return withRetryAfter(
+      { ok: false, errorCode: mapRunAPIError(capabilitiesResult.errorCode) },
+      capabilitiesResult,
+    );
   }
   const capabilities = capabilitiesResult.capabilities;
   if (readSyncWipeEpoch() !== wipeEpoch) {
@@ -2242,13 +2245,16 @@ export async function runSyncUpload(
     ) {
       return { ok: false, errorCode };
     }
-    return {
-      ok: false,
-      errorCode:
-        preferences.mode === "self_hosted" && isRecoveryKeyStepUpCode(errorCode)
-          ? errorCode
-          : mapRunAPIError(errorCode as SyncAPIErrorCode),
-    };
+    return withRetryAfter(
+      {
+        ok: false,
+        errorCode:
+          preferences.mode === "self_hosted" && isRecoveryKeyStepUpCode(errorCode)
+            ? errorCode
+            : mapRunAPIError(errorCode as SyncAPIErrorCode),
+      },
+      syncedRecoveryKey,
+    );
   }
 
   const blobInput: BlobPutInput = {
@@ -2473,10 +2479,10 @@ export async function listSyncDevices(
       devices: SyncDeviceRecord[];
       currentDeviceID: string;
     }
-  | {
+  | ({
       ok: false;
       errorCode: SyncDeviceManagementErrorCode;
-    }
+    } & SyncRetryAfter)
 > {
   const prepared = await readPreparedSyncContext(
     secretStore,
@@ -2497,10 +2503,10 @@ export async function listSyncDevices(
   const client = apiClientFactory(prepared.baseURL);
   const listResult = await client.listDevices(prepared.secrets.authSessionToken);
   if (!listResult.ok) {
-    return {
-      ok: false,
-      errorCode: mapDeviceManagementAPIError(listResult.errorCode),
-    };
+    return withRetryAfter(
+      { ok: false, errorCode: mapDeviceManagementAPIError(listResult.errorCode) },
+      listResult,
+    );
   }
 
   return {
@@ -3562,10 +3568,13 @@ async function syncRecoveryKeyIfSupported(
   if (recoveryKeyResult.ok) {
     return { ok: true };
   }
-  return {
-    ok: false,
-    errorCode: mapRecoveryKeyWriteError(recoveryKeyResult.errorCode, stepUp),
-  };
+  return withRetryAfter(
+    {
+      ok: false,
+      errorCode: mapRecoveryKeyWriteError(recoveryKeyResult.errorCode, stepUp),
+    },
+    recoveryKeyResult,
+  );
 }
 
 function mapRecoveryKeyWriteError(
@@ -3643,14 +3652,17 @@ async function syncRecoveryKeyBeforeBlob(
       return { ok: false, errorCode: "recovery_key_changed_elsewhere" };
     }
   } else if (stored.errorCode !== "recovery_package_not_found") {
-    return { ok: false, errorCode: stored.errorCode };
+    return withRetryAfter({ ok: false, errorCode: stored.errorCode }, stored);
   }
 
   let remoteBlob = upload.remoteBlob;
   if (remoteBlob === undefined) {
     const remoteBlobResult = await client.getBlob(sessionToken);
     if (!remoteBlobResult.ok && remoteBlobResult.errorCode !== "blob_not_found") {
-      return { ok: false, errorCode: remoteBlobResult.errorCode };
+      return withRetryAfter(
+        { ok: false, errorCode: remoteBlobResult.errorCode },
+        remoteBlobResult,
+      );
     }
     remoteBlob = remoteBlobResult.ok ? remoteBlobResult.blob : null;
   }
@@ -3720,7 +3732,7 @@ async function putRecoveryKeyWithoutStepUp(
   const result = await client.putRecoveryKey(sessionToken, wrappedKey);
   return result.ok
     ? { ok: true }
-    : { ok: false, errorCode: result.errorCode };
+    : withRetryAfter({ ok: false, errorCode: result.errorCode }, result);
 }
 
 function buildManagedCapabilitiesDocument(

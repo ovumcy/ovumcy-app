@@ -1088,6 +1088,22 @@ describe("a sync run under a session of another account", () => {
     expect(apiClientFactory).not.toHaveBeenCalled();
   });
 
+  it("keeps the server's wait when the device listing itself is rate limited", async () => {
+    const { managedClientFactory } = sessionOn("account-a");
+    const listDevices = jest
+      .fn()
+      .mockResolvedValue({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 15 });
+
+    const result = await listSyncDevices(
+      storedSecrets(),
+      connectedTo("account-a"),
+      jest.fn().mockReturnValue({ listDevices }),
+      managedClientFactory,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 15 });
+  });
+
   it("keeps the server's wait when the sync-session mint before a device listing is rate limited", async () => {
     const { createSyncSession, managedClientFactory } = sessionOn("account-a");
     createSyncSession.mockResolvedValue({

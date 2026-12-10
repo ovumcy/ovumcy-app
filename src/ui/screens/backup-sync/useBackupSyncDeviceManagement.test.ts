@@ -135,6 +135,28 @@ describe("useBackupSyncDeviceManagement", () => {
       expect(result.current.isDeviceBusy).toBe(false);
     });
 
+    it("puts the server's wait time in the banner when the list load is rate limited", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      mockListSyncDevices.mockResolvedValue({
+        ok: false,
+        errorCode: "rate_limited",
+        retryAfterSeconds: 18,
+      });
+      const { result } = await renderHook(() => useBackupSyncDeviceManagement(core));
+
+      await act(async () => {
+        await result.current.handleLoadDevices();
+      });
+
+      expect(result.current.deviceErrorMessage).toBe(
+        resolveBackupSyncDeviceErrorMessage("rate_limited", deviceCopy, {
+          retryAfterSeconds: 18,
+          template: core.viewData.account.errors.retryInSeconds,
+        }),
+      );
+      expect(result.current.deviceErrorMessage).toContain("18");
+    });
+
     it("clears a prior error message once a subsequent load succeeds", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockListSyncDevices.mockResolvedValueOnce({

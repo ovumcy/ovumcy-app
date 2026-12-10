@@ -89,7 +89,10 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
         resolveBackupSyncDeviceErrorMessage(
           result.errorCode,
           deviceCopy,
-          undefined,
+          {
+            retryAfterSeconds: result.retryAfterSeconds,
+            template: viewData.account.errors.retryInSeconds,
+          },
           state.managedPremiumAccess.planStatus,
         ),
       );
