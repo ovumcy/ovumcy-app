@@ -148,7 +148,7 @@ Door rules:
   features come only from the subscription, and its entitlement is read under a
   managed session: paying needs no account, turning premium on does.
 - The pregnancy module is not welded to an account: the one-time door must work
-  with no account at all. Signed EdDSA entitlement tokens (the overlay
+  with no account at all. Signed hybrid (ML-DSA-65 + Ed25519) entitlement tokens (the overlay
   documented in `SECURITY.md`, live once the managed deploy issues tokens)
   back **only portable / gifted premium grants** — they are not the primary
   premium path, and a cached token can only narrow what billing grants.

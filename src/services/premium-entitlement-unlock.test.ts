@@ -15,6 +15,7 @@ import {
 } from "./managed-premium-features-service";
 import { resolvePDFExportAccessState } from "./pdf-export-access-policy";
 import { buildStatsViewData } from "./stats-view-service";
+import goldenEntitlementVector from "../security/__fixtures__/entitlement-hybrid-golden.json";
 
 /**
  * P2.13 — real UNLOCKED-premium proof at the jest/integration level.
@@ -32,15 +33,12 @@ import { buildStatsViewData } from "./stats-view-service";
  * jest proof stands in for it until then.
  */
 
-// The Go-signer interop golden vector (also used by entitlement-token.test.ts /
+// The golden hybrid vector (also used by entitlement-token.test.ts /
 // managed-premium-features-service.test.ts). It carries entitlements
 // ["doctor_pdf","advanced_insights"], sub "acct-test-0001", exp 1750086400,
 // signed by the golden key whose kid is the embedded PLACEHOLDER public key — so
 // this drives the REAL verifier without a private key.
-const GOLDEN_TOKEN =
-  "eyJhbGciOiJFZERTQSIsImtpZCI6IjY1YjYwNjczZDZlZDg4NGIiLCJ0eXAiOiJKV1QifQ" +
-  ".eyJhdWQiOiJvdnVtY3ktYXBwIiwiZW50aXRsZW1lbnRzIjpbImRvY3Rvcl9wZGYiLCJhZHZhbmNlZF9pbnNpZ2h0cyJdLCJleHAiOjE3NTAwODY0MDAsImlhdCI6MTc1MDAwMDAwMCwiaXNzIjoib3Z1bWN5LW1hbmFnZWQiLCJzdWIiOiJhY2N0LXRlc3QtMDAwMSJ9" +
-  ".aLxva7cu0mWgbcl5QJCnFQFvyC4z5j9GEEuSTnSDomqkC1xccZl3tBaw45_RwaTLlRVQS9qjgRaDO8Nq2w2zBw";
+const GOLDEN_TOKEN = goldenEntitlementVector.token;
 const GOLDEN_SUB = "acct-test-0001";
 const GOLDEN_NOW = 1_750_000_000; // < exp 1750086400
 const GOLDEN_PAST_EXP = 1_750_086_401; // >= exp -> token expired
@@ -91,16 +89,16 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 function createMemoryEntitlementTokenStore(): EntitlementTokenStore {
-  let raw: string | null = null;
+  const entries = new Map<string, string>();
   return createEntitlementTokenStore({
-    async deleteItem(): Promise<void> {
-      raw = null;
+    async deleteItem(key: string): Promise<void> {
+      entries.delete(key);
     },
-    async getItem(): Promise<string | null> {
-      return raw;
+    async getItem(key: string): Promise<string | null> {
+      return entries.get(key) ?? null;
     },
-    async setItem(_key: string, value: string): Promise<void> {
-      raw = value;
+    async setItem(key: string, value: string): Promise<void> {
+      entries.set(key, value);
     },
   });
 }
@@ -360,7 +358,7 @@ describe("premium relock — counter-cases fall back to the snapshot and lock", 
     // way it must NOT verify and the snapshot booleans stand.
     const [, payload, signature] = GOLDEN_TOKEN.split(".");
     const unknownKidHeader = Buffer.from(
-      JSON.stringify({ alg: "EdDSA", kid: "deadbeefdeadbeef", typ: "JWT" }),
+      JSON.stringify({ alg: "MLDSA65-Ed25519", kid: "deadbeefdeadbeef", typ: "JWT" }),
     ).toString("base64url");
     const unknownKidToken = `${unknownKidHeader}.${payload}.${signature}`;
     mockManagedFetch({ hasActivePlan: true, billing: { ...ALL_FALSE }, token: unknownKidToken });

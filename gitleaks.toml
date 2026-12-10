@@ -13,11 +13,9 @@ useDefault = true
   # value below is a triaged public fixture that trips generic-api-key, and
   # none is a credential. A new fixture value is added here deliberately.
   regexes = [
-    # The header segment of the golden signed entitlement JWT (pinned to match
-    # the Go signer), used by the entitlement-token, managed-premium-features
-    # and premium-entitlement-unlock tests.
+    # The header and signature segments of the retired EdDSA golden entitlement
+    # JWT, kept for the full-history scan.
     '''^eyJhbGciOiJFZERTQSIsImtpZCI6IjY1YjYwNjczZDZlZDg4NGIiLCJ0eXAiOiJKV1QifQ$''',
-    # The signature segment of the same golden JWT.
     '''aLxva7cu0mWgbcl5QJCnFQFvyC4z5j9GEEuSTnSDomqkC1xccZl3tBaw45_RwaTLlRVQS9qjgRaDO8Nq2w2zBw''',
     # Hybrid entitlement JWT fixtures (src/security/__fixtures__/, copied from
     # ovumcy-managed's generated vectors), matched by their exact header

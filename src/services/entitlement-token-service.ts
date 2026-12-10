@@ -128,7 +128,10 @@ async function loadToken(
     }
     if (fetched.ok) {
       // Cache for offline use; the signed exp bounds how long it stays useful.
-      await input.store.writeEntitlementToken({ token: fetched.result.token });
+      // A failed cache write costs only offline grace, never this fresh token.
+      await input.store
+        .writeEntitlementToken({ token: fetched.result.token })
+        .catch(() => undefined);
       return { token: fetched.result.token, fresh: true };
     }
     // Only a transport failure (no response, or the server's own temporary

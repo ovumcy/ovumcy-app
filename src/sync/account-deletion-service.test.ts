@@ -641,7 +641,14 @@ describe("deleteOvumcyAccount", () => {
     expect(result).toEqual({ ok: false, errorCode: "generic" });
     expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
     expect(backend.keys()).toEqual(
-      ["ovumcy.entitlement-token", "ovumcy.local-data-key"].sort(),
+      inventory
+        .filter(
+          (entry) =>
+            entry.storeModule === "entitlement-token-store" ||
+            entry.key === "ovumcy.local-data-key",
+        )
+        .map((entry) => entry.key)
+        .sort(),
     );
   });
 

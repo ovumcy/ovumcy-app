@@ -169,7 +169,8 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
   `src/services/managed-premium-features-service.ts` (`TOKEN_GATED_FEATURE_BY_ENTITLEMENT`).
 - **How compared:** the fixed `iss`/`aud`/`alg`, and the set of token-gated feature keys
   (`doctor_pdf`, `advanced_insights`), must agree between verifier and issuer. Additionally, every embedded
-  `kid → pubkey` pair on the app side must satisfy managed's kid rule (`kid == sha256(pubkey)[:8]`) — the
+  `kid → pubkey` pair on the app side must satisfy managed's kid rule (`kid == sha256(pubkey)[:8]`, over the
+  1984-byte composite ML-DSA-65 ‖ Ed25519 key carried as unpadded base64url) — the
   exact formula a mis-built `EXPO_PUBLIC_ENTITLEMENT_PUBKEYS` gets wrong (see
   `ovumcy-managed` `cmd/ovumcy-managed print-entitlement-kid`).
 - **Impact of drift:** a divergence in `iss`/`aud`/`alg`, the gated feature set, or the kid derivation means
