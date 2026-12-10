@@ -296,6 +296,9 @@ export async function resetSyncAccountPassword(
       // True only when the reset revoked this device's own session and it
       // was cleared here.
       signedOut: boolean;
+      // The reset revoked this device's session but the local clear failed
+      // partway: whatever is left of it is dead.
+      sessionRevoked?: true;
     }
   | { ok: false; errorCode: ResetSyncPasswordErrorCode }
 > {
@@ -405,7 +408,7 @@ export async function resetSyncAccountPassword(
   } catch {
     // The code is never lost to a local failure; the revoked session fails
     // its next call and is cleared there.
-    return { ok: true, recoveryCode, preferences, signedOut: false };
+    return { ok: true, recoveryCode, preferences, signedOut: false, sessionRevoked: true };
   }
 }
 
@@ -471,6 +474,8 @@ export async function regenerateSyncAccountRecoveryCode(
       // True only when the managed session the server revoked was cleared
       // from this device.
       signedOut: boolean;
+      // The local clear of the revoked session failed partway.
+      sessionRevoked?: true;
     }
   | { ok: false; errorCode: RegenerateSyncRecoveryCodeErrorCode }
 > {
@@ -547,7 +552,7 @@ export async function regenerateSyncAccountRecoveryCode(
     } catch {
       // The code is never lost to a local failure; the revoked session fails
       // its next call and is cleared there.
-      return { ok: true, recoveryCode, preferences, signedOut: false };
+      return { ok: true, recoveryCode, preferences, signedOut: false, sessionRevoked: true };
     }
   }
 

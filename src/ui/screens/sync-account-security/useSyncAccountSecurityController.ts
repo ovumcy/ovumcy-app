@@ -316,7 +316,8 @@ export function useSyncAccountSecurityController({
       setForgotStage("completed");
       setForgotStatus("success");
       setForgotSignedOut(result.signedOut);
-      if (result.signedOut) {
+      // A revoked session's invite goes even when its local clear failed.
+      if (result.signedOut || result.sessionRevoked) {
         clearManagedPartnerInviteToken();
       }
       setForgotResetToken("");
@@ -366,7 +367,8 @@ export function useSyncAccountSecurityController({
       setRevealedRecoveryCodeFromTOTP(false);
       setRevealedRecoveryCodeFromPasswordChange(false);
       setRegenerateSignedOut(result.signedOut);
-      if (result.signedOut) {
+      // A revoked session's invite goes even when its local clear failed.
+      if (result.signedOut || result.sessionRevoked) {
         clearManagedPartnerInviteToken();
       }
       setRegenerateStatus("success");
