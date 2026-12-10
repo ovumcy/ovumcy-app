@@ -494,6 +494,14 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
         screeningResponses: {},
       };
     },
+
+    // Plain in-memory records never become unreadable, so nothing is ever
+    // removed and there is no notice to show.
+    async readUnreadableEntriesNotice() {
+      return null;
+    },
+
+    async clearUnreadableEntriesNotice(): Promise<void> {},
   };
 }
 

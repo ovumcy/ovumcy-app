@@ -29,6 +29,7 @@ const ALL_LOCAL_APP_TABLES = [
   "contraction_sessions",
   "postpartum_records",
   "screening_responses",
+  "unreadable_entries_notice",
 ] as const;
 
 type EncryptedRowSeed = {
@@ -144,7 +145,7 @@ describe("sqlite-local-data-key", () => {
     );
     // Pin the exact count so a table silently dropped from wipeLocalAppTables
     // (or added without joining the reset) fails here.
-    expect(fake.deletedTables).toHaveLength(11);
+    expect(fake.deletedTables).toHaveLength(12);
   });
 
   it("wipes the pregnancy, postpartum, and screening tables when the stored key no longer authenticates the canary row", async () => {

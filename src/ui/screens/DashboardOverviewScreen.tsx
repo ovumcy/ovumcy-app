@@ -36,6 +36,7 @@ import { PredictionDisclaimer } from "../components/PredictionDisclaimer";
 import { PregnancyDisclaimer } from "../components/PregnancyDisclaimer";
 import { PremiumLockCard } from "../components/PremiumLockCard";
 import { AppScreenSurface } from "../components/AppScreenSurface";
+import { StatusBanner } from "../components/StatusBanner";
 import { resolveBottomContentPadding } from "../layout/bottom-content-padding";
 import type { AppThemeColors } from "../theme/tokens";
 import { fontScale, spacing } from "../theme/tokens";
@@ -56,6 +57,9 @@ type DashboardOverviewScreenProps = {
   record: DayLogRecord;
   statusMessage: string;
   statusTone?: "error" | "info" | "success" | undefined;
+  // One-time notice that unreadable entries were removed from this device.
+  noticeMessage?: string;
+  onDismissNotice?: (() => void) | undefined;
   viewData: DashboardViewData;
   manualCycleStart?: ManualCycleStartViewData | null;
   showsSaveAction?: boolean;
@@ -101,6 +105,8 @@ export function DashboardOverviewScreen({
   record,
   statusMessage,
   statusTone,
+  noticeMessage = "",
+  onDismissNotice,
   viewData,
   manualCycleStart,
   showsSaveAction = true,
@@ -237,6 +243,14 @@ export function DashboardOverviewScreen({
                 />
               </Pressable>
             </View>
+          ) : null}
+          {noticeMessage ? (
+            <StatusBanner
+              message={noticeMessage}
+              onDismiss={onDismissNotice}
+              testID="dashboard-unreadable-entries-notice"
+              tone="info"
+            />
           ) : null}
           {isPregnancyMode && viewData.pregnancyDashboard ? (
             <DashboardPregnancyMode

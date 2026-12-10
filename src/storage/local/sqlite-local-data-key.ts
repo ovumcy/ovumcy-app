@@ -243,6 +243,7 @@ const LOCAL_APP_TABLES = [
   "contraction_sessions",
   "postpartum_records",
   "screening_responses",
+  "unreadable_entries_notice",
 ] as const;
 
 // One transaction: a kill mid-wipe rolls back to the pre-wipe state instead

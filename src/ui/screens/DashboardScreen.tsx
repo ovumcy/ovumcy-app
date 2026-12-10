@@ -28,6 +28,10 @@ import {
 import type { LocalReminderScheduler } from "../../services/local-reminder-scheduler-contract";
 import { syncLocalReminderSchedule } from "../../services/local-reminder-sync-service";
 import {
+  acknowledgeUnreadableEntriesNotice,
+  loadUnreadableEntriesNoticeMessage,
+} from "../../services/unreadable-entries-notice-service";
+import {
   buildManualCycleStartViewData,
 } from "../../services/manual-cycle-start-service";
 import { endPostpartum } from "../../services/postpartum-mode-service";
@@ -93,6 +97,7 @@ export function DashboardScreen({
   // accept/keep row while the confirm-then-end round trip is in flight,
   // mirroring PregnancyEndScreen's isEndingPostpartum guard.
   const [isClosingPostpartum, setIsClosingPostpartum] = useState(false);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const shellCopy = getShellCopy(language);
   const dashboardCopy = getDashboardCopy(language);
   const postpartumCopy = getPostpartumCopy(language);
@@ -144,9 +149,27 @@ export function DashboardScreen({
 
   useFocusEffect(
     useCallback(() => {
-      void loadLocalFirst();
-    }, [loadLocalFirst]),
+      let isFocused = true;
+      // After the load: its reads remove rows found unreadable since launch
+      // and mark them, so the notice names them on this same visit.
+      const showNotice = async () => {
+        const message = await loadUnreadableEntriesNoticeMessage(storage, language);
+        if (isFocused && message) {
+          setNoticeMessage(message);
+        }
+      };
+      void loadLocalFirst().then(showNotice, showNotice);
+      return () => {
+        isFocused = false;
+      };
+    }, [language, loadLocalFirst, storage]),
   );
+
+  useEffect(() => {
+    if (noticeMessage) {
+      void acknowledgeUnreadableEntriesNotice(storage);
+    }
+  }, [noticeMessage, storage]);
 
   const {
     flushPendingDraft,
@@ -437,6 +460,8 @@ export function DashboardScreen({
       showsSaveAction={hasSaveError}
       statusMessage={status?.message ?? autosaveStatus?.message ?? ""}
       statusTone={status?.tone ?? autosaveStatus?.tone}
+      noticeMessage={noticeMessage ?? ""}
+      onDismissNotice={() => setNoticeMessage(null)}
       manualCycleStart={manualCycleStart}
       viewData={state.viewData}
       editorViewData={state.editorViewData}

@@ -76,11 +76,14 @@ import type {
   LocalDayLogSummary,
   ManagedBillingCacheRecord,
   SyncPreferencesWriteOptions,
+  UnreadableEntriesNotice,
 } from "./storage-contract";
 import {
   createDefaultBootstrapState,
   createDefaultManagedBillingCacheRecord,
+  mergeUnreadableEntriesNotice,
   normalizeManagedBillingCacheRecord,
+  normalizeUnreadableEntriesNotice,
   persistBootstrapIncompleteOnboardingStep,
 } from "./storage-contract";
 import {
@@ -598,9 +601,13 @@ export function createSQLiteAppStorage(
       lookupKey,
     );
 
-    return (
-      (row && mapDayLogRow(row, localDataKey)) ?? createEmptyDayLogRecord(date)
-    );
+    const record = row ? mapDayLogRow(row, localDataKey) : null;
+    if (row && !record) {
+      await removeRowsUnreadableOnRead(database, localDataKey, "day_logs", [
+        row.day,
+      ]);
+    }
+    return record ?? createEmptyDayLogRecord(date);
   }
 
   async function writeDayLogRecordInternal(record: DayLogRecord): Promise<void> {
@@ -647,6 +654,108 @@ export function createSQLiteAppStorage(
     danglingTransactionDatabase = database;
   }
 
+  // A row that stops opening after hydrate is removed, with the notice mark,
+  // by the read that finds it, as hydrate would have done: the read already
+  // leaves it out (a positive test or an active pregnancy record among them
+  // lifts prediction suppression), so the notice must not wait for the next
+  // launch. Best effort: hydrate removes and marks it at the next launch.
+  async function removeRowsUnreadableOnRead(
+    database: LocalAppDatabase,
+    localDataKey: string,
+    table: "day_logs" | "pregnancy_records" | "postpartum_records",
+    rowKeys: readonly string[],
+  ): Promise<void> {
+    if (rowKeys.length === 0) {
+      return;
+    }
+    const keyColumn = table === "day_logs" ? "day" : "id";
+    try {
+      await withStorageOperationLabel(`sqlite/unreadableOnRead/${table}`, () =>
+        runLocalDataTransaction(
+          database,
+          async () => {
+            for (const rowKey of rowKeys) {
+              await database.runAsync(
+                `DELETE FROM ${table} WHERE ${keyColumn} = ?;`,
+                rowKey,
+              );
+            }
+            await mergeUnreadableEntriesNoticeRow(database, localDataKey, {
+              entries: table === "day_logs",
+              pregnancy: table === "pregnancy_records",
+              postpartum: table === "postpartum_records",
+            });
+          },
+          () => markDanglingTransaction(database),
+        ),
+      );
+    } catch {
+      // Left for the next launch's hydrate pass.
+    }
+  }
+
+  async function mapDayLogRowsRemovingUnreadable(
+    database: LocalAppDatabase,
+    localDataKey: string,
+    rows: readonly DayLogRow[],
+  ): Promise<DayLogRecord[]> {
+    const records: DayLogRecord[] = [];
+    const unreadable: string[] = [];
+    for (const row of rows) {
+      const record = mapDayLogRow(row, localDataKey);
+      if (record) {
+        records.push(record);
+      } else {
+        unreadable.push(row.day);
+      }
+    }
+    await removeRowsUnreadableOnRead(database, localDataKey, "day_logs", unreadable);
+    return records;
+  }
+
+  async function decodeRowsRemovingUnreadable<
+    Row extends { id: string; encrypted_payload: string | null },
+    Decoded,
+  >(
+    database: LocalAppDatabase,
+    localDataKey: string,
+    table: "pregnancy_records" | "postpartum_records",
+    rows: readonly Row[],
+    decode: (row: Row, localDataKey: string) => Decoded | null,
+  ): Promise<Decoded[]> {
+    const records: Decoded[] = [];
+    const unreadable: string[] = [];
+    for (const row of rows) {
+      const record = decode(row, localDataKey);
+      if (record) {
+        records.push(record);
+      } else if (
+        isUnreadableRowPayload(localDataKey, table, row.id, row.encrypted_payload)
+      ) {
+        unreadable.push(row.id);
+      }
+    }
+    await removeRowsUnreadableOnRead(database, localDataKey, table, unreadable);
+    return records;
+  }
+
+  async function readUnreadableEntriesNoticeInternal(): Promise<UnreadableEntriesNotice | null> {
+    const database = await getHydratedDatabase();
+    const localDataKey = await getLocalDataKey(database);
+    return withStorageOperationLabel(
+      "sqlite/readUnreadableEntriesNotice/select",
+      () => readUnreadableEntriesNoticeRow(database, localDataKey),
+    );
+  }
+
+  async function clearUnreadableEntriesNoticeInternal(): Promise<void> {
+    const database = await getHydratedDatabase();
+    await withStorageOperationLabel(
+      "sqlite/clearUnreadableEntriesNotice/delete",
+      () => database.runAsync("DELETE FROM unreadable_entries_notice;"),
+    );
+  }
+
   async function listDayLogRecordsInRangeInternal(
     from: DayLogRecord["date"],
     to: DayLogRecord["date"],
@@ -673,9 +782,7 @@ export function createSQLiteAppStorage(
        FROM day_logs;`,
     );
 
-    return rows
-      .map((row) => mapDayLogRow(row, localDataKey))
-      .filter(isPresent)
+    return (await mapDayLogRowsRemovingUnreadable(database, localDataKey, rows))
       .filter((record) => record.date >= from && record.date <= to)
       .sort((left, right) => left.date.localeCompare(right.date));
   }
@@ -707,9 +814,7 @@ export function createSQLiteAppStorage(
     );
 
     return mapDayLogSummaryRecords(
-      rows
-        .map((row) => mapDayLogRow(row, localDataKey))
-        .filter(isPresent)
+      (await mapDayLogRowsRemovingUnreadable(database, localDataKey, rows))
         .filter((record) => {
           if (from && record.date < from) {
             return false;
@@ -802,15 +907,16 @@ export function createSQLiteAppStorage(
     // Every row is read and the decrypted status decides: the plaintext
     // column sits outside the AAD, so filtering on it would let a database-file
     // edit hide an active record and drop prediction suppression. A row that
-    // fails to decrypt/sanitize is skipped, not surfaced.
-    for (const row of rows) {
-      const record = decodePregnancyRow(row, localDataKey);
-      if (record && record.status === "active") {
-        return record;
-      }
-    }
-
-    return null;
+    // fails to decrypt/sanitize is skipped, not surfaced; one that does not
+    // open is removed with the notice mark.
+    const records = await decodeRowsRemovingUnreadable(
+      database,
+      localDataKey,
+      "pregnancy_records",
+      rows,
+      decodePregnancyRow,
+    );
+    return records.find((record) => record.status === "active") ?? null;
   }
 
   async function listPregnancyRecordsInternal(): Promise<PregnancyRecord[]> {
@@ -824,10 +930,15 @@ export function createSQLiteAppStorage(
         ),
     );
 
-    return rows
-      .map((row) => decodePregnancyRow(row, localDataKey))
-      .filter((record): record is PregnancyRecord => record !== null)
-      .sort(comparePregnancyRecords);
+    return (
+      await decodeRowsRemovingUnreadable(
+        database,
+        localDataKey,
+        "pregnancy_records",
+        rows,
+        decodePregnancyRow,
+      )
+    ).sort(comparePregnancyRecords);
   }
 
   async function writePregnancyRecordInternal(
@@ -952,14 +1063,14 @@ export function createSQLiteAppStorage(
     );
 
     // The decrypted status decides, never the plaintext column outside the AAD.
-    for (const row of rows) {
-      const record = decodePostpartumRow(row, localDataKey);
-      if (record && record.status === "active") {
-        return record;
-      }
-    }
-
-    return null;
+    const records = await decodeRowsRemovingUnreadable(
+      database,
+      localDataKey,
+      "postpartum_records",
+      rows,
+      decodePostpartumRow,
+    );
+    return records.find((record) => record.status === "active") ?? null;
   }
 
   async function listPostpartumRecordsInternal(): Promise<PostpartumRecord[]> {
@@ -973,10 +1084,15 @@ export function createSQLiteAppStorage(
         ),
     );
 
-    return rows
-      .map((row) => decodePostpartumRow(row, localDataKey))
-      .filter((record): record is PostpartumRecord => record !== null)
-      .sort(comparePostpartumRecords);
+    return (
+      await decodeRowsRemovingUnreadable(
+        database,
+        localDataKey,
+        "postpartum_records",
+        rows,
+        decodePostpartumRow,
+      )
+    ).sort(comparePostpartumRecords);
   }
 
   async function writePostpartumRecordInternal(
@@ -1179,6 +1295,12 @@ export function createSQLiteAppStorage(
     deleteAllScreeningData() {
       return enqueueStorageOperation(() => deleteAllScreeningDataInternal());
     },
+    readUnreadableEntriesNotice() {
+      return enqueueStorageOperation(() => readUnreadableEntriesNoticeInternal());
+    },
+    clearUnreadableEntriesNotice() {
+      return enqueueStorageOperation(() => clearUnreadableEntriesNoticeInternal());
+    },
   };
 }
 
@@ -1245,7 +1367,11 @@ async function hydrateLocalAppDatabase(
       ),
     );
     await withStorageOperationLabel("sqlite/hydrate/unauthenticatedRows", () =>
-      dropUnauthenticatedLocalDataRows(database, localDataKey),
+      dropUnauthenticatedLocalDataRowsAndMark(
+        database,
+        localDataKey,
+        onRollbackFailed,
+      ),
     );
     await withStorageOperationLabel("sqlite/hydrate/seedRows", () =>
       ensureSeedRows(database, localDataKey),
@@ -1370,9 +1496,13 @@ async function maybeMigrateLegacyLocalAppData(
 // with database-file access can clear the payload and edit the columns — so
 // it is deleted, never re-encrypted as if it were authentic. A singleton whose
 // payload does not authenticate is deleted too; ensureSeedRows reseeds the
-// singletons with defaults right after. A day-log or symptom row that does not
-// authenticate is deleted as well and hydrate continues; a decryption failure
-// is the only error absorbed, so a database read error still propagates.
+// singletons with defaults right after. A list row that does not authenticate
+// is deleted as well and hydrate continues — an ACTIVE pregnancy or postpartum
+// record included, which is why every removal is counted and the user's
+// entries among them are named once by the dashboard notice. A decryption
+// failure is the only error absorbed, so a database read error still
+// propagates; a pregnancy-family row that authenticates but fails sanitize is
+// kept (it is our own write, never a foreign blob).
 const PAYLOAD_BEARING_TABLES = [
   "bootstrap_state",
   "profile_settings",
@@ -1380,20 +1510,97 @@ const PAYLOAD_BEARING_TABLES = [
   "managed_billing_cache",
   "day_logs",
   "symptoms",
+  "pregnancy_records",
+  "kick_sessions",
+  "contraction_sessions",
+  "postpartum_records",
+  "screening_responses",
+  "unreadable_entries_notice",
 ] as const;
+
+type PayloadBearingTable = (typeof PAYLOAD_BEARING_TABLES)[number];
+
+export type UnreadableRowsRemoved = Record<PayloadBearingTable, number>;
+
+// List tables whose id column is the AAD row key, so no re-keying applies.
+const ID_KEYED_LIST_TABLES = [
+  "pregnancy_records",
+  "kick_sessions",
+  "contraction_sessions",
+  "postpartum_records",
+  "screening_responses",
+] as const;
+
+const NOTICE_ENTRY_TABLES: readonly PayloadBearingTable[] = [
+  "profile_settings",
+  "day_logs",
+  "symptoms",
+  "kick_sessions",
+  "contraction_sessions",
+  "screening_responses",
+];
+
+export function buildUnreadableEntriesNoticeFromRemoved(
+  removed: UnreadableRowsRemoved,
+): UnreadableEntriesNotice | null {
+  return normalizeUnreadableEntriesNotice({
+    entries: NOTICE_ENTRY_TABLES.some((table) => removed[table] > 0),
+    pregnancy: removed.pregnancy_records > 0,
+    postpartum: removed.postpartum_records > 0,
+  });
+}
+
+// The removal and the mark that names it commit together: a kill between the
+// two would otherwise lose the notice, since the next launch finds nothing
+// left to remove.
+async function dropUnauthenticatedLocalDataRowsAndMark(
+  database: LocalAppDatabase,
+  localDataKey: string,
+  onRollbackFailed: () => void,
+): Promise<UnreadableRowsRemoved> {
+  let removed: UnreadableRowsRemoved | null = null;
+  await runLocalDataTransaction(
+    database,
+    async () => {
+      removed = await dropUnauthenticatedLocalDataRows(database, localDataKey);
+      await mergeUnreadableEntriesNoticeRow(
+        database,
+        localDataKey,
+        buildUnreadableEntriesNoticeFromRemoved(removed),
+      );
+    },
+    onRollbackFailed,
+  );
+  return removed!;
+}
 
 async function dropUnauthenticatedLocalDataRows(
   database: LocalAppDatabase,
   localDataKey: string,
-): Promise<void> {
+): Promise<UnreadableRowsRemoved> {
+  const removed = Object.fromEntries(
+    PAYLOAD_BEARING_TABLES.map((table) => [table, 0]),
+  ) as UnreadableRowsRemoved;
+
   for (const table of PAYLOAD_BEARING_TABLES) {
-    await withStorageOperationLabel(
-      `sqlite/unauthenticatedRows/${table}/delete`,
+    const emptyPayloadRows = await withStorageOperationLabel(
+      `sqlite/unauthenticatedRows/${table}/count`,
       () =>
-        database.runAsync(
-          `DELETE FROM ${table} WHERE encrypted_payload IS NULL OR encrypted_payload = '';`,
+        database.getFirstAsync<{ count: number }>(
+          `SELECT COUNT(*) AS count FROM ${table} WHERE encrypted_payload IS NULL OR encrypted_payload = '';`,
         ),
     );
+    const count = Number(emptyPayloadRows?.count ?? 0);
+    if (count > 0) {
+      removed[table] += count;
+      await withStorageOperationLabel(
+        `sqlite/unauthenticatedRows/${table}/delete`,
+        () =>
+          database.runAsync(
+            `DELETE FROM ${table} WHERE encrypted_payload IS NULL OR encrypted_payload = '';`,
+          ),
+      );
+    }
   }
 
   const bootstrapRow = await withStorageOperationLabel(
@@ -1409,6 +1616,7 @@ async function dropUnauthenticatedLocalDataRows(
       await upsertBootstrapState(database, bootstrapState, localDataKey);
     } else {
       await database.runAsync("DELETE FROM bootstrap_state WHERE id = 1;");
+      removed.bootstrap_state += 1;
     }
   }
 
@@ -1421,6 +1629,7 @@ async function dropUnauthenticatedLocalDataRows(
   );
   if (profileRow && !mapProfileSettingsRow(profileRow, localDataKey)) {
     await database.runAsync("DELETE FROM profile_settings WHERE id = 1;");
+    removed.profile_settings += 1;
   }
 
   const syncPreferencesRow = await withStorageOperationLabel(
@@ -1436,25 +1645,32 @@ async function dropUnauthenticatedLocalDataRows(
       await upsertSyncPreferencesRecord(database, syncPreferences, localDataKey);
     } else {
       await database.runAsync("DELETE FROM sync_preferences WHERE id = 1;");
+      removed.sync_preferences += 1;
     }
   }
 
-  const managedBillingCacheRow = await withStorageOperationLabel(
-    "sqlite/unauthenticatedRows/managedBillingCache/select",
-    () =>
-      database.getFirstAsync<ManagedBillingCacheRow>(
-        "SELECT encrypted_payload FROM managed_billing_cache WHERE id = 1;",
-      ),
-  );
-  if (
-    managedBillingCacheRow &&
-    !decryptSingletonRecord<ManagedBillingCacheRecord>(
-      localDataKey,
-      managedBillingCacheRow.encrypted_payload,
-      "managed_billing_cache",
-    )
-  ) {
-    await database.runAsync("DELETE FROM managed_billing_cache WHERE id = 1;");
+  for (const table of [
+    "managed_billing_cache",
+    "unreadable_entries_notice",
+  ] as const) {
+    const singletonRow = await withStorageOperationLabel(
+      `sqlite/unauthenticatedRows/${table}/select`,
+      () =>
+        database.getFirstAsync<{ encrypted_payload: string | null }>(
+          `SELECT encrypted_payload FROM ${table} WHERE id = 1;`,
+        ),
+    );
+    if (
+      singletonRow &&
+      !decryptSingletonRecord<unknown>(
+        localDataKey,
+        singletonRow.encrypted_payload,
+        table,
+      )
+    ) {
+      await database.runAsync(`DELETE FROM ${table} WHERE id = 1;`);
+      removed[table] += 1;
+    }
   }
 
   // Encrypted list rows stored under a plain date/id key are re-keyed to the
@@ -1475,6 +1691,7 @@ async function dropUnauthenticatedLocalDataRows(
     );
     if (!record) {
       await database.runAsync("DELETE FROM day_logs WHERE day = ?;", row.day);
+      removed.day_logs += 1;
       continue;
     }
     if (row.day === buildOpaqueLookupKey(localDataKey, "day_log", record.date)) {
@@ -1498,6 +1715,7 @@ async function dropUnauthenticatedLocalDataRows(
     );
     if (!record) {
       await database.runAsync("DELETE FROM symptoms WHERE id = ?;", row.id);
+      removed.symptoms += 1;
       continue;
     }
     if (row.id === buildOpaqueLookupKey(localDataKey, "symptom", record.id)) {
@@ -1506,6 +1724,96 @@ async function dropUnauthenticatedLocalDataRows(
     await upsertSymptomRecord(database, record, localDataKey);
     await database.runAsync("DELETE FROM symptoms WHERE id = ?;", row.id);
   }
+
+  for (const table of ID_KEYED_LIST_TABLES) {
+    const rows = await withStorageOperationLabel(
+      `sqlite/unauthenticatedRows/${table}/select`,
+      () =>
+        database.getAllAsync<{ id: string; encrypted_payload: string | null }>(
+          `SELECT id, encrypted_payload FROM ${table} ORDER BY id ASC;`,
+        ),
+    );
+    for (const row of rows.filter(hasEncryptedPayload)) {
+      if (isUnreadableRowPayload(localDataKey, table, row.id, row.encrypted_payload)) {
+        await database.runAsync(`DELETE FROM ${table} WHERE id = ?;`, row.id);
+        removed[table] += 1;
+      }
+    }
+  }
+
+  return removed;
+}
+
+// True only when the payload is missing or the key does not open it under
+// this row's AAD; a payload that opens but fails sanitize is not unreadable.
+function isUnreadableRowPayload(
+  localDataKey: string,
+  aadTable: string,
+  rowKey: string,
+  encryptedPayload: string | null,
+): boolean {
+  if (!encryptedPayload) {
+    return true;
+  }
+  return (
+    tryDecrypt(() =>
+      decryptLocalDataRecord<unknown>(
+        localDataKey,
+        encryptedPayload,
+        buildLocalDataAad(aadTable, rowKey),
+      ),
+    ) === null
+  );
+}
+
+async function readUnreadableEntriesNoticeRow(
+  database: LocalAppDatabase,
+  localDataKey: string,
+): Promise<UnreadableEntriesNotice | null> {
+  const row = await database.getFirstAsync<{ encrypted_payload: string | null }>(
+    "SELECT encrypted_payload FROM unreadable_entries_notice WHERE id = 1;",
+  );
+  return row
+    ? normalizeUnreadableEntriesNotice(
+        decryptSingletonRecord<unknown>(
+          localDataKey,
+          row.encrypted_payload,
+          "unreadable_entries_notice",
+        ),
+      )
+    : null;
+}
+
+async function mergeUnreadableEntriesNoticeRow(
+  database: LocalAppDatabase,
+  localDataKey: string,
+  added: UnreadableEntriesNotice | null,
+): Promise<void> {
+  if (!added) {
+    return;
+  }
+  const current = await readUnreadableEntriesNoticeRow(database, localDataKey);
+  const merged = mergeUnreadableEntriesNotice(current, added);
+  if (
+    !merged ||
+    (current &&
+      current.entries === merged.entries &&
+      current.pregnancy === merged.pregnancy &&
+      current.postpartum === merged.postpartum)
+  ) {
+    return;
+  }
+  await database.runAsync(
+    `INSERT INTO unreadable_entries_notice (id, encrypted_payload)
+     VALUES (1, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       encrypted_payload = excluded.encrypted_payload;`,
+    encryptLocalDataRecord(
+      localDataKey,
+      merged,
+      buildLocalDataAad("unreadable_entries_notice", "1"),
+    ),
+  );
 }
 
 async function ensureSeedRows(
