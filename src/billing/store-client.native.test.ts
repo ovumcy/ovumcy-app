@@ -672,9 +672,36 @@ describe("store client: cloud subscription handoff", () => {
       purchaseState: "purchased",
       isAcknowledgedAndroid: false,
       purchaseToken: TOKEN,
+      obfuscatedAccountIdAndroid: ACCOUNT_REF,
       ...overrides,
     } as never;
   }
+
+  it.each([
+    ["another account's reference", { obfuscatedAccountIdAndroid: "6b1d2c9e-0000-4000-8000-000000000000" }],
+    ["no reference", { obfuscatedAccountIdAndroid: null }],
+  ])("hands over only this account's purchases and counts one naming %s as retry later", async (_label, other) => {
+    mockGetPurchases.mockResolvedValue([
+      cloudPurchase(),
+      cloudPurchase({ purchaseToken: "foreign", ...other }),
+    ]);
+    const handOff = jest.fn().mockResolvedValue("handed_over");
+
+    await expect(
+      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff, ACCOUNT_REF),
+    ).resolves.toEqual({ owed: 2, handedOver: 1, refused: 0, retryLater: 1 });
+    expect(handOff.mock.calls).toEqual([[TOKEN]]);
+  });
+
+  it("hands over nothing under an empty account reference", async () => {
+    mockGetPurchases.mockResolvedValue([cloudPurchase({ obfuscatedAccountIdAndroid: "" })]);
+    const handOff = jest.fn();
+
+    await expect(
+      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff, ""),
+    ).resolves.toEqual({ owed: 1, handedOver: 0, refused: 0, retryLater: 1 });
+    expect(handOff).not.toHaveBeenCalled();
+  });
 
   it("calls the callback once per purchased, unacknowledged cloud purchase, counts a pending one as retry later, and returns counts only", async () => {
     mockGetPurchases.mockResolvedValue([
@@ -685,7 +712,7 @@ describe("store client: cloud subscription handoff", () => {
     ]);
     const handOff = jest.fn().mockResolvedValue("handed_over");
 
-    const summary = await createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff);
+    const summary = await createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff, ACCOUNT_REF);
 
     expect(handOff.mock.calls).toEqual([[TOKEN]]);
     expect(summary).toEqual({ owed: 2, handedOver: 1, refused: 0, retryLater: 1 });
@@ -698,7 +725,7 @@ describe("store client: cloud subscription handoff", () => {
     const handOff = jest.fn();
 
     await expect(
-      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff),
+      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff, ACCOUNT_REF),
     ).resolves.toEqual({ owed: 1, handedOver: 0, refused: 0, retryLater: 1 });
     expect(handOff).not.toHaveBeenCalled();
   });
@@ -708,7 +735,7 @@ describe("store client: cloud subscription handoff", () => {
     const handOff = jest.fn().mockRejectedValue(new Error(TOKEN));
 
     await expect(
-      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff),
+      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff, ACCOUNT_REF),
     ).resolves.toEqual({ owed: 1, handedOver: 0, refused: 0, retryLater: 1 });
   });
 
@@ -721,7 +748,7 @@ describe("store client: cloud subscription handoff", () => {
     const handOff = jest.fn().mockResolvedValue("refused");
 
     await expect(
-      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff),
+      createStoreClient({ platformOS: "android" }).handOffSubscriptionPurchases(handOff, ACCOUNT_REF),
     ).resolves.toEqual({ owed: 3, handedOver: 0, refused: 1, retryLater: 2 });
     expect(handOff.mock.calls).toEqual([[TOKEN]]);
   });

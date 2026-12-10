@@ -49,8 +49,8 @@ export function cloudSubscriptionStore(
       client.purchaseSubscription(basePlanId, storeAccountRef),
     switchSubscriptionToYearly: (storeAccountRef) =>
       client.switchSubscriptionToYearly(storeAccountRef),
-    handOffSubscriptionPurchases: (handOff) =>
-      client.handOffSubscriptionPurchases(handOff),
+    handOffSubscriptionPurchases: (handOff, storeAccountRef) =>
+      client.handOffSubscriptionPurchases(handOff, storeAccountRef),
   };
 }
 

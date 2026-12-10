@@ -423,6 +423,7 @@ export function createStoreClient(
     // never rethrown, so its error cannot carry the token out.
     async handOffSubscriptionPurchases(
       handOff: StoreHandoffCallback,
+      storeAccountRef: string,
     ): Promise<StoreHandoffSummary> {
       const purchases = await call(() => getAvailablePurchases());
       const cloud = purchases.filter(
@@ -431,17 +432,21 @@ export function createStoreClient(
           productIdsOf(purchase).includes(CLOUD_SUBSCRIPTION_PRODUCT_ID),
       );
       const owed = cloud.filter(
-        (purchase) => purchase.purchaseState === "purchased",
+        (purchase) =>
+          purchase.purchaseState === "purchased" &&
+          storeAccountRef !== "" &&
+          accountRefOf(purchase) === storeAccountRef,
       );
       // A pending purchase — or one in a state the adapter does not know —
-      // cannot be handed over yet, but may be owed one once it settles: it
-      // counts as retry later, without a callback.
-      const pending = cloud.length - owed.length;
+      // cannot be handed over yet, but may be owed one once it settles; one
+      // naming another account stays owed to that account. Both count as
+      // retry later, without a callback.
+      const heldBack = cloud.length - owed.length;
       const summary: StoreHandoffSummary = {
-        owed: owed.length + pending,
+        owed: owed.length + heldBack,
         handedOver: 0,
         refused: 0,
-        retryLater: pending,
+        retryLater: heldBack,
       };
       for (const purchase of owed) {
         const token = purchase.purchaseToken;
