@@ -698,6 +698,7 @@ describe("sync-account-recovery-service", () => {
 
     it("clears this device's session and downgrades to local_ready when the reset revoked it", async () => {
       const storage = createLocalAppStorageMock();
+      jest.mocked(storage.readSyncPreferencesRecord).mockResolvedValue(selfHostedPreferences());
       const secretStore = createSyncSecretStoreMock(connectedSecrets());
       const resetPassword = jest.fn().mockResolvedValue({
         ok: true,
@@ -731,15 +732,90 @@ describe("sync-account-recovery-service", () => {
         }),
         signedOut: true,
       });
+      // The self-hosted reset ends only the sync session; the managed cloud
+      // session on this device belongs to another account.
       await expect(secretStore.readSyncSecrets()).resolves.toEqual(
         expect.objectContaining({
           authSessionToken: null,
-          managedAuthSessionToken: null,
+          managedAuthSessionToken: "managed-session-1",
         }),
       );
       expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
         expect.objectContaining({ setupStatus: "local_ready" }),
       );
+    });
+
+    it("signs nothing out when the sync mode changed while the reset ran", async () => {
+      const storage = createLocalAppStorageMock();
+      const secretStore = createSyncSecretStoreMock(connectedSecrets());
+      const getSession = jest
+        .fn()
+        .mockResolvedValue({ ok: false, errorCode: "unauthorized" });
+      const resetPassword = jest.fn().mockResolvedValue({
+        ok: true,
+        result: { recoveryCode: "rotated1234rotated1234rotated123" },
+      });
+      const apiFactory = jest
+        .fn()
+        .mockReturnValue(communityClientMock({ resetPassword, getSession }));
+      const switched = createDefaultSyncPreferencesRecord();
+      jest.mocked(storage.readSyncPreferencesRecord).mockResolvedValue(switched);
+
+      const result = await resetSyncAccountPassword(
+        storage,
+        secretStore,
+        selfHostedPreferences(),
+        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        apiFactory,
+        jest.fn(),
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        recoveryCode: "rotated1234rotated1234rotated123",
+        preferences: switched,
+        signedOut: false,
+      });
+      expect((await secretStore.readSyncSecrets())?.authSessionToken).toBe(
+        "community-session-1",
+      );
+      expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    });
+
+    it("still returns the code with signedOut false when the local sign-out throws", async () => {
+      const storage = createLocalAppStorageMock();
+      jest.mocked(storage.readSyncPreferencesRecord).mockResolvedValue(selfHostedPreferences());
+      jest
+        .mocked(storage.writeSyncPreferencesRecord)
+        .mockRejectedValue(new Error("disk full"));
+      const secretStore = createSyncSecretStoreMock(connectedSecrets());
+      const getSession = jest
+        .fn()
+        .mockResolvedValue({ ok: false, errorCode: "unauthorized" });
+      const resetPassword = jest.fn().mockResolvedValue({
+        ok: true,
+        result: { recoveryCode: "rotated1234rotated1234rotated123" },
+      });
+      const apiFactory = jest
+        .fn()
+        .mockReturnValue(communityClientMock({ resetPassword, getSession }));
+      const initial = selfHostedPreferences();
+
+      const result = await resetSyncAccountPassword(
+        storage,
+        secretStore,
+        initial,
+        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        apiFactory,
+        jest.fn(),
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        recoveryCode: "rotated1234rotated1234rotated123",
+        preferences: initial,
+        signedOut: false,
+      });
     });
 
     it("writes nothing when a local wipe lands during the session probe, and still returns the recovery code", async () => {

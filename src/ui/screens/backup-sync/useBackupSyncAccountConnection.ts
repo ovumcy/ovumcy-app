@@ -218,11 +218,13 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         scope: "account",
         retryAfterSeconds: result.retryAfterSeconds,
       });
-      // A `totp_challenge_invalid` (expired or replayed) is unrecoverable in
-      // place — drop the pending handoff so the user goes back to the login
-      // form. Any other error (wrong code, rate-limited, network) is
-      // retryable, so we keep the challenge id alive.
-      if (result.errorCode === "totp_challenge_invalid") {
+      // An expired or replayed challenge, or one the accepted code spent before
+      // the finalisation failed, sends the user back to the login form; a
+      // refused code, a rate limit or a network error is retried in place.
+      if (
+        result.errorCode === "totp_challenge_invalid" ||
+        ("challengeSpent" in result && result.challengeSpent)
+      ) {
         setPendingTOTPChallenge(null);
         setTotpChallengeCode("");
       }

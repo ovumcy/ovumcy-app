@@ -477,7 +477,9 @@ export async function upgradeBackupSyncGuestAccount(
  * (`totp_invalid_code` is retryable in place; `totp_challenge_invalid` means
  * the caller must restart from `connectBackupSyncAccount`) but collapses any
  * finalisation failure into the broader `SyncConnectScreenErrorCode` so the
- * UI can reuse the existing connect-error strings.
+ * UI can reuse the existing connect-error strings. `challengeSpent` marks a
+ * finalisation failure after the code was accepted: the challenge is gone,
+ * so the caller restarts from `connectBackupSyncAccount`.
  */
 export async function completeBackupSyncTOTPChallenge(
   storage: LocalAppStorage,
@@ -497,6 +499,7 @@ export async function completeBackupSyncTOTPChallenge(
   | {
       ok: false;
       errorCode: CompleteTOTPChallengeErrorCode | SyncConnectScreenErrorCode;
+      challengeSpent?: true;
       retryAfterSeconds?: number;
     }
 > {
@@ -526,7 +529,7 @@ export async function completeBackupSyncTOTPChallenge(
     accountKeyReplacementGuard,
   );
   if (!finalizeResult.ok) {
-    return finalizeResult;
+    return { ...finalizeResult, challengeSpent: true };
   }
 
   const managedPremiumAccess = await resolveManagedPremiumAccessAfterConnect(

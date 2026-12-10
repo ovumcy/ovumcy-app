@@ -1292,7 +1292,12 @@ describe("completeBackupSyncTOTPChallenge", () => {
       new Date(2026, 2, 19),
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "unauthorized" });
+    // The accepted code spent the challenge, so the screen restarts the login.
+    expect(result).toEqual({
+      ok: false,
+      errorCode: "unauthorized",
+      challengeSpent: true,
+    });
     const secrets = await secretStore.readSyncSecrets();
     expect(secrets?.managedAuthSessionToken).toBeNull();
   });

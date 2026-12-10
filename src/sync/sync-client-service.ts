@@ -2860,7 +2860,7 @@ async function clearLocalSyncSessionUnlessSuperseded(
     endManagedSessionRefresh();
   }
   const wipeEpoch = readSyncWipeEpoch();
-  const secrets = await secretStore.readSyncSecrets();
+  let secrets = await secretStore.readSyncSecrets();
   const nextManagedAuthSessionToken =
     preferences.mode === "managed" ? null : secrets?.managedAuthSessionToken ?? null;
   // Checked before anything is dropped: an establish during the read keeps
@@ -2875,6 +2875,12 @@ async function clearLocalSyncSessionUnlessSuperseded(
     // here; cleared before the session itself, so no offline read under a
     // later session can revive it.
     await entitlementTokenStore.clearEntitlementToken();
+    if (superseded()) {
+      return keepNewerSession(storage, preferences);
+    }
+    // A write that landed during the token delete (a key rotation, a
+    // partner-key update) must survive the clear.
+    secrets = await secretStore.readSyncSecrets();
     if (superseded()) {
       return keepNewerSession(storage, preferences);
     }
@@ -2902,8 +2908,14 @@ async function clearLocalSyncSessionUnlessSuperseded(
     preferences.mode === "managed" &&
     typeof nextManagedAuthSessionToken === "string" &&
     nextManagedAuthSessionToken.length > 0;
+  // The stored record, not the caller's copy: an upload that finished while
+  // this clear ran has raised the rollback floor, and a stale copy would
+  // lower it again.
+  const stored = await storage.readSyncPreferencesRecord().catch(() => null);
+  const storedPreferences =
+    stored && stored.mode === preferences.mode ? stored : preferences;
   const nextPreferences: SyncPreferencesRecord = {
-    ...preferences,
+    ...storedPreferences,
     setupStatus: nextHasManagedCloudSession
       ? "connected"
       : secrets
@@ -2918,6 +2930,10 @@ async function clearLocalSyncSessionUnlessSuperseded(
   };
   if (superseded()) {
     return keepNewerSession(storage, preferences);
+  }
+  // A Clear local data since the secrets write already reset the record.
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return { preferences: createDefaultSyncPreferencesRecord(), cleared: true };
   }
   await storage.writeSyncPreferencesRecord(nextPreferences);
 

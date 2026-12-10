@@ -9,10 +9,7 @@ import {
   callWithManagedSession,
   type ManagedSessionCallFailure,
 } from "./managed-session-call";
-import {
-  clearManagedSessionFromSecrets,
-  readManagedEstablishCount,
-} from "./managed-session-refresh-service";
+import { readManagedEstablishCount } from "./managed-session-refresh-service";
 import { normalizeManagedAccountId } from "./managed-account-id";
 import { clearLocalSyncSessionSince } from "./sync-client-service";
 import {
@@ -30,7 +27,7 @@ import {
 } from "./sync-endpoint-policy";
 import { isPasswordTooLong, isPasswordTooShort } from "./password-policy";
 import { isTOTPCodeFormat } from "./sync-totp-service";
-import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
+import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
 export type ChangeSyncPasswordErrorCode =
   | NormalizeSyncEndpointErrorCode
@@ -378,31 +375,38 @@ export async function resetSyncAccountPassword(
     return afterWipe();
   }
 
-  const secrets = await secretStore.readSyncSecrets();
-  if (keptOrWiped()) {
-    return afterWipe();
-  }
-  if (
-    secrets &&
-    !(await writeSyncSecretsUnlessWiped(
+  // The shared sign-out: a managed reset also drops the session's cached
+  // entitlement token and billing snapshot; a self-hosted reset ends only the
+  // sync session and keeps a managed cloud session that is not its own.
+  try {
+    const storedPreferences =
+      (await storage.readSyncPreferencesRecord().catch(() => null)) ??
+      preferences;
+    // A switch to the other sync mode since the reset began: the standing
+    // session is not the one the reset revoked.
+    if (keptOrWiped() || storedPreferences.mode !== preferences.mode) {
+      return afterWipe();
+    }
+    const signedOut = await clearLocalSyncSessionSince(
+      storage,
       secretStore,
-      { ...clearManagedSessionFromSecrets(secrets), authSessionToken: null },
-      wipeEpoch,
-    ))
-  ) {
-    return afterWipe();
+      storedPreferences,
+      sinceEstablish,
+    );
+    if (readSyncWipeEpoch() !== wipeEpoch) {
+      return afterWipe();
+    }
+    return {
+      ok: true,
+      recoveryCode,
+      preferences: signedOut.preferences,
+      signedOut: signedOut.cleared,
+    };
+  } catch {
+    // The code is never lost to a local failure; the revoked session fails
+    // its next call and is cleared there.
+    return { ok: true, recoveryCode, preferences, signedOut: false };
   }
-
-  let nextPreferences = preferences;
-  if (keptOrWiped()) {
-    return afterWipe();
-  }
-  if (preferences.setupStatus === "connected") {
-    nextPreferences = { ...preferences, setupStatus: "local_ready" };
-    await storage.writeSyncPreferencesRecord(nextPreferences);
-  }
-
-  return { ok: true, recoveryCode, preferences: nextPreferences, signedOut: true };
 }
 
 // Revoked = the stored access token is refused and so is its refresh (the

@@ -14,7 +14,7 @@ import {
   type SyncPreferencesRecord,
   type SyncSecretsRecord,
 } from "./sync-contract";
-import { readSyncWipeEpoch } from "./sync-wipe-epoch";
+import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
 
 const NOW = new Date("2026-03-20T08:10:00.000Z");
 
@@ -300,5 +300,69 @@ describe("clearLocalSyncSessionSince", () => {
     );
 
     expect(result).toEqual({ preferences: connected, cleared: false });
+  });
+
+  it("keeps a rollback floor an upload raised while the clear ran", async () => {
+    const raised = { ...connected, lastRemoteGeneration: 9 };
+    const storage = storageHolding(raised);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+
+    await clearLocalSyncSessionSince(
+      storage,
+      store,
+      { ...connected, lastRemoteGeneration: 4 },
+      readManagedEstablishCount(),
+      entitlementStore(),
+    );
+
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ lastRemoteGeneration: 9, setupStatus: "local_ready" }),
+    );
+  });
+
+  it("keeps a secrets write that landed while the entitlement token was dropped", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const tokens = {
+      clearEntitlementToken: jest.fn(async () => {
+        const current = await store.readSyncSecrets();
+        await store.writeSyncSecrets({ ...current!, recoveryPhraseUnrevealed: true });
+      }),
+    };
+
+    await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      readManagedEstablishCount(),
+      tokens,
+    );
+
+    const after = await store.readSyncSecrets();
+    expect(after?.recoveryPhraseUnrevealed).toBe(true);
+    expect(after?.managedAuthSessionToken).toBeNull();
+  });
+
+  it("writes no preferences over a Clear local data that lands after the secrets write", async () => {
+    const storage = createLocalAppStorageMock();
+    jest.mocked(storage.readSyncPreferencesRecord).mockImplementation(async () => {
+      advanceSyncWipeEpoch();
+      return connected;
+    });
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      readManagedEstablishCount(),
+      entitlementStore(),
+    );
+
+    expect(result).toEqual({
+      preferences: createDefaultSyncPreferencesRecord(),
+      cleared: true,
+    });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 });
