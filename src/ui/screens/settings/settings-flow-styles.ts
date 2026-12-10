@@ -83,6 +83,8 @@ export const createSettingsFlowStyles = (colors: AppThemeColors) =>
     },
     inlineAction: {
       alignSelf: "flex-start",
+      justifyContent: "center",
+      minHeight: 44,
       paddingTop: spacing.xs,
     },
     inlineActionText: {

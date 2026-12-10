@@ -259,7 +259,7 @@ const accountSecurityCopyFr: AccountSecurityCopy = {
   title: "Sécurité du compte",
   subtitle:
     "Gérez le mot de passe et le code de récupération de votre compte de sync.",
-  backLabel: "Retour à Backup & Sync",
+  backLabel: "Retour à Sauvegarde et sync",
   loading: "Chargement du compte…",
 
   accountId: {
@@ -443,7 +443,7 @@ const accountSecurityCopyEs: AccountSecurityCopy = {
   title: "Seguridad de la cuenta",
   subtitle:
     "Administra la contraseña y el código de recuperación de tu cuenta de sync.",
-  backLabel: "Volver a Backup & Sync",
+  backLabel: "Volver a Copia y sync",
   loading: "Cargando cuenta…",
 
   accountId: {
@@ -536,7 +536,7 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
   title: "Sicurezza dell'account",
   subtitle:
     "Gestisci la password e il codice di recupero del tuo account sync.",
-  backLabel: "Torna a Backup & Sync",
+  backLabel: "Torna a Backup & sync",
   loading: "Caricamento dell'account…",
 
   accountId: {
