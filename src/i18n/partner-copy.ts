@@ -1268,9 +1268,7 @@ const catalogs = {
 } as const satisfies Record<InterfaceLanguage, unknown>;
 
 export function getPartnerCopy(locale?: string) {
-  return (
-    catalogs[resolveCopyLanguage(locale) as InterfaceLanguage] ?? partnerCopyEn
-  );
+  return catalogs[resolveCopyLanguage(locale) as InterfaceLanguage] ?? partnerCopyEn;
 }
 
 export type PartnerCopy = ReturnType<typeof getPartnerCopy>;
