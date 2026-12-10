@@ -95,7 +95,7 @@ describe("refresh retry key", () => {
     expect(stored?.managedRefreshRetryKey).toBeUndefined();
   });
 
-  it.each(["network_failed", "invalid_response", "generic"] as const)(
+  it.each(["network_failed", "invalid_response"] as const)(
     "resends the same token with the same key once after %s",
     async (errorCode) => {
       const secretStore = createSyncSecretStoreMock(createSecrets());
@@ -112,7 +112,7 @@ describe("refresh retry key", () => {
     },
   );
 
-  it.each(["unauthorized", "rate_limited"] as const)(
+  it.each(["unauthorized", "rate_limited", "generic"] as const)(
     "does not resend after %s",
     async (errorCode) => {
       const secretStore = createSyncSecretStoreMock(createSecrets());
@@ -180,6 +180,20 @@ describe("refresh retry key", () => {
 
     expect(result).toEqual({ ok: true, sessionToken: "access-2", refreshed: true });
     expect(refreshSession.mock.calls[0]?.[1]).toMatch(REFRESH_RETRY_KEY_SHAPE);
+  });
+
+  it("does not resend when a wipe lands after the lost answer", async () => {
+    const secretStore = createSyncSecretStoreMock(createSecrets());
+    const refreshSession = jest.fn(async () => {
+      void runSyncWipe(async () => {
+        await secretStore.clearSyncSecrets();
+      });
+      return lost;
+    });
+
+    await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
+
+    expect(refreshSession).toHaveBeenCalledTimes(1);
   });
 
   it("sends nothing when a wipe lands before the key is stored", async () => {
