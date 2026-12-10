@@ -499,10 +499,10 @@ test("visual verify pregnancy test field and paused predictions banner", async (
 // every locale and diffs the drawn text against committed baselines, hermetically
 // and offline. The former in-browser PDF.js rasterisation that used to sit here
 // asserted nothing and pulled PDF.js from a public CDN, so it was removed.
-test("locale visual sweep: ru and de pregnancy + reminders + paywall", async ({
+test("locale visual sweep: every non-English locale, pregnancy + reminders + paywall", async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(240000);
 
   const today = new Date();
   const onboardingStart = formatLocalDate(addDays(today, -7));
@@ -534,7 +534,7 @@ test("locale visual sweep: ru and de pregnancy + reminders + paywall", async ({
     await page.getByTestId("calendar-today-button").click();
   }
 
-  for (const locale of ["ru", "de", "fr", "es"] as const) {
+  for (const locale of ["ru", "de", "fr", "es", "it", "da", "ms"] as const) {
     await page.locator(tabLink("/settings")).click();
     await expect(page).toHaveURL(/\/settings$/);
     await page.getByTestId("settings-hub-open-interface").click();
