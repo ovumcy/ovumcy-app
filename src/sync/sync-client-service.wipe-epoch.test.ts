@@ -132,6 +132,55 @@ describe("a restore against the stored rollback floor", () => {
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
   });
 
+  it("restores nothing over a sync target saved while the confirm was open", async () => {
+    const { storage, restore } = await setupRestore();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 100 }))
+      .mockResolvedValue(
+        selfHosted({
+          endpointInput: "192.168.1.30:8080",
+          normalizedEndpoint: "http://192.168.1.30:8080",
+          lastRemoteGeneration: null,
+        }),
+      );
+
+    const result = await restore();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("restores from the start copy when the record cannot be re-read", async () => {
+    const { storage, restore } = await setupRestore();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 300 }))
+      .mockRejectedValue(new Error("unreadable"));
+
+    const result = await restore();
+
+    expect(result).toEqual({
+      ok: true,
+      preferences: expect.objectContaining({ lastRemoteGeneration: 456 }),
+    });
+    expect(storage.clearAllLocalData).toHaveBeenCalledWith({
+      restoreSyncPreferences: expect.objectContaining({ lastRemoteGeneration: 300 }),
+    });
+  });
+
+  it("asks when the stored floor is unreadable, whatever the caller's copy holds", async () => {
+    const { storage, restore } = await setupRestore();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValue(selfHosted({ lastRemoteGeneration: Number.NaN }));
+
+    const result = await restore();
+
+    expect(result).toEqual({ ok: false, errorCode: "restore_older_backup_declined" });
+  });
+
   it("keeps a floor raised while the restore read the backup", async () => {
     const { storage, restore } = await setupRestore();
     jest
