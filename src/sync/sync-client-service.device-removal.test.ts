@@ -1,5 +1,5 @@
 import { writeNewSelfHostedSession } from "./managed-session-refresh-service";
-import { readSyncWipeEpoch as readWipeEpochForEstablish } from "./sync-wipe-epoch";
+import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
@@ -175,7 +175,7 @@ describe("removeSyncDevice on the current device", () => {
       await writeNewSelfHostedSession(
         store,
         { ...current!, authSessionToken: "session-new" },
-        readWipeEpochForEstablish(),
+        readSyncWipeEpoch(),
       );
       return { ok: true as const };
     });

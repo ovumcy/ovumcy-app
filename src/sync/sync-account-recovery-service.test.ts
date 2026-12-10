@@ -1,5 +1,9 @@
-import { writeNewSelfHostedSession } from "./managed-session-refresh-service";
-import { readSyncWipeEpoch as readWipeEpochForEstablish } from "./sync-wipe-epoch";
+import {
+  readManagedSessionEpoch,
+  writeNewManagedSession,
+  writeNewSelfHostedSession,
+} from "./managed-session-refresh-service";
+import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
@@ -15,12 +19,7 @@ import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
 } from "./sync-contract";
-import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
-import {
-  readManagedSessionEpoch,
-  writeNewManagedSession,
-} from "./managed-session-refresh-service";
 
 jest.mock("./app-wipe-scope-secret-stores", () => ({
   certPinStore: {},
@@ -626,6 +625,43 @@ describe("sync-account-recovery-service", () => {
   });
 
   describe("resetSyncAccountPassword", () => {
+    it("writes no preferences over a session established while the reset cleared the secrets", async () => {
+      const storage = createLocalAppStorageMock();
+      const backing = createSyncSecretStoreMock(connectedSecrets());
+      const secretStore = {
+        ...backing,
+        writeSyncSecrets: jest.fn(async (record: Parameters<typeof backing.writeSyncSecrets>[0]) => {
+          await backing.writeSyncSecrets(record);
+          await writeNewSelfHostedSession(
+            backing,
+            { ...record, authSessionToken: "session-new" },
+            readSyncWipeEpoch(),
+          );
+        }),
+      };
+      const apiFactory = jest.fn().mockReturnValue(
+        communityClientMock({
+          resetPassword: jest.fn().mockResolvedValue({
+            ok: true,
+            result: { recoveryCode: "rotated1234rotated1234rotated123" },
+          }),
+          getSession: jest.fn().mockResolvedValue({ ok: false, errorCode: "unauthorized" }),
+        }),
+      );
+
+      const result = await resetSyncAccountPassword(
+        storage,
+        secretStore,
+        selfHostedPreferences(),
+        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        apiFactory,
+        jest.fn(),
+      );
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, signedOut: false }));
+      expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    });
+
     it("leaves a session established after the reset began signed in", async () => {
       const storage = createLocalAppStorageMock();
       const secretStore = createSyncSecretStoreMock(connectedSecrets());
@@ -638,7 +674,7 @@ describe("sync-account-recovery-service", () => {
         await writeNewSelfHostedSession(
           secretStore,
           { ...current!, authSessionToken: "session-new" },
-          readWipeEpochForEstablish(),
+          readSyncWipeEpoch(),
         );
         return { ok: false as const, errorCode: "unauthorized" as const };
       });

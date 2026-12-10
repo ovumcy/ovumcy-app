@@ -211,6 +211,27 @@ describe("clearLocalSyncSessionSince", () => {
     expect(readManagedPartnerInviteToken()).toBe("invite-1");
   });
 
+  it("writes nothing over a session established while the clear dropped the entitlement token", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const tokens = {
+      clearEntitlementToken: jest.fn(async () => {
+        await establish(store, "access-new");
+      }),
+    };
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      readManagedEstablishCount(),
+      tokens,
+    );
+
+    expect(result.cleared).toBe(false);
+    expect((await store.readSyncSecrets())?.managedAuthSessionToken).toBe("access-new");
+  });
+
   it("clears the invite buffer with the session it ends", async () => {
     stashManagedPartnerInviteToken("invite-1");
 
