@@ -40,6 +40,8 @@ const createStyles = (colors: AppThemeColors) =>
       borderRadius: 999,
       marginBottom: spacing.xs,
       marginLeft: -4,
+      minHeight: 44,
+      justifyContent: "center",
       paddingHorizontal: 4,
       paddingVertical: 4,
     },

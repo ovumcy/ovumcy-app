@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react-native";
 import { Platform } from "react-native";
 
@@ -2107,13 +2108,21 @@ describe("SettingsScreen", () => {
     await screen.findByTestId("settings-cycle-section");
 
     // Native variant (Platform.OS defaults to android in this suite): the date
-    // field opener and the nested clear control must both expose a button role.
+    // field opener and the clear control must both expose a button role, and
+    // clear must not sit inside the opener (a nested pressable is not
+    // separately focusable).
+    const opener = screen.getByTestId("settings-cycle-date-field-button");
+    const clear = screen.getByTestId("settings-cycle-clear-date-button");
+    expect(opener.props.accessibilityRole).toBe("button");
+    expect(clear.props.accessibilityRole).toBe("button");
+    expect(within(opener).queryByTestId("settings-cycle-clear-date-button")).toBeNull();
+    expect(opener.props.accessibilityLabel).toMatch(/^Last period start date: /);
+    expect(opener.props.accessibilityLabel).not.toMatch(/Not set$/);
+
+    await fireEvent.press(clear);
     expect(
-      screen.getByTestId("settings-cycle-date-field-button").props.accessibilityRole,
-    ).toBe("button");
-    expect(
-      screen.getByTestId("settings-cycle-clear-date-button").props.accessibilityRole,
-    ).toBe("button");
+      screen.getByTestId("settings-cycle-date-field-button").props.accessibilityLabel,
+    ).toMatch(/Not set$/);
   });
 
   it("announces the web fallback cycle date controls as buttons for screen readers", async () => {

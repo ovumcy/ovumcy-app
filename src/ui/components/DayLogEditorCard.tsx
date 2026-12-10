@@ -797,6 +797,8 @@ const createStyles = (colors: AppThemeColors) =>
     },
     moreSymptomsButton: {
       alignSelf: "flex-start",
+      justifyContent: "center",
+      minHeight: 44,
     },
     moreSymptomsText: {
       color: colors.accentStrong,

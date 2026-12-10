@@ -167,6 +167,7 @@ export function OnboardingStepOnePanel({
           </Text>
           <Pressable
             accessibilityRole="link"
+            hitSlop={12}
             onPress={onOpenPrivacyNotice}
             testID="onboarding-privacy-notice-link"
           >

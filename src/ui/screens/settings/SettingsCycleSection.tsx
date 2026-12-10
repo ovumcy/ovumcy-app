@@ -111,22 +111,30 @@ export function SettingsCycleSection({
       <View style={styles.formGroup}>
         <Text style={styles.fieldLabel}>{viewData.cycle.lastPeriodStartLabel}</Text>
         {supportsNativeDatePicker ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={onDatePickerToggle}
-            style={styles.dateFieldShell}
-            testID="settings-cycle-date-field-button"
-          >
-            <Text
-              style={[
-                styles.dateFieldValue,
-                !state.cycleValues.lastPeriodStart ? styles.dateFieldValueMuted : null,
-              ]}
+          // Clear is a sibling of the date button, not its child: a nested
+          // pressable is not separately focusable by screen readers.
+          <View style={styles.dateFieldShell}>
+            <Pressable
+              accessibilityLabel={`${viewData.cycle.lastPeriodStartLabel}: ${
+                state.cycleValues.lastPeriodStart
+                  ? displayedCycleStartDate
+                  : viewData.common.notSet
+              }`}
+              accessibilityRole="button"
+              onPress={onDatePickerToggle}
+              testID="settings-cycle-date-field-button"
             >
-              {state.cycleValues.lastPeriodStart
-                ? displayedCycleStartDate
-                : viewData.common.notSet}
-            </Text>
+              <Text
+                style={[
+                  styles.dateFieldValue,
+                  !state.cycleValues.lastPeriodStart ? styles.dateFieldValueMuted : null,
+                ]}
+              >
+                {state.cycleValues.lastPeriodStart
+                  ? displayedCycleStartDate
+                  : viewData.common.notSet}
+              </Text>
+            </Pressable>
             {state.cycleValues.lastPeriodStart ? (
               <View style={styles.dateActionRow}>
                 <Pressable
@@ -139,7 +147,7 @@ export function SettingsCycleSection({
                 </Pressable>
               </View>
             ) : null}
-          </Pressable>
+          </View>
         ) : (
           <>
             <View style={styles.dateFieldShell}>
