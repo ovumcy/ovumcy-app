@@ -2265,14 +2265,12 @@ export async function runSyncUpload(
     }
     // The snapshot was sealed before the dialog: a wipe or restore meanwhile
     // makes it stale, and a new target or account was not what was confirmed.
-    if (
-      readSyncWipeEpoch() !== wipeEpoch ||
-      readSyncRestoreEpoch() !== restoreEpoch
-    ) {
-      return { ok: false, errorCode: "sync_not_prepared" };
-    }
+    // The epochs are compared after the read, so one that moves during it
+    // counts too.
     const afterConfirm = await storage.readSyncPreferencesRecord().catch(() => null);
     if (
+      readSyncWipeEpoch() !== wipeEpoch ||
+      readSyncRestoreEpoch() !== restoreEpoch ||
       !afterConfirm ||
       !isSameSyncTarget(afterConfirm, storedPreferences) ||
       afterConfirm.accountId !== storedPreferences.accountId
