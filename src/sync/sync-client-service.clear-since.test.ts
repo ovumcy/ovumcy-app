@@ -302,6 +302,27 @@ describe("clearLocalSyncSessionSince", () => {
     expect(result).toEqual({ preferences: connected, cleared: false });
   });
 
+  it("writes the caller's copy when the stored preferences cannot be read", async () => {
+    const storage = createLocalAppStorageMock();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockRejectedValue(new Error("storage unavailable"));
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      { ...connected, lastRemoteGeneration: 4 },
+      readManagedEstablishCount(),
+      entitlementStore(),
+    );
+
+    expect(result.cleared).toBe(true);
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ lastRemoteGeneration: 4, setupStatus: "local_ready" }),
+    );
+  });
+
   it("keeps a rollback floor an upload raised while the clear ran", async () => {
     const raised = { ...connected, lastRemoteGeneration: 9 };
     const storage = storageHolding(raised);
