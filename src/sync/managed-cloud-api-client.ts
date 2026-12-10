@@ -74,12 +74,15 @@ export type ManagedCloudAPIErrorCode =
   | "invalid_response"
   | "generic";
 
-// A login/register refusal. `retryAfterSeconds` is the 429 `Retry-After`.
-export type ManagedCloudAuthFailure = {
+// Any refused call. `retryAfterSeconds` is a parseable 429 `Retry-After`.
+export type ManagedCloudAPIFailure = {
   ok: false;
   errorCode: ManagedCloudAPIErrorCode;
   retryAfterSeconds?: number;
 };
+
+// A login/register refusal.
+export type ManagedCloudAuthFailure = ManagedCloudAPIFailure;
 
 // The managed API's cap on one partner projection ciphertext (2 MiB).
 export const MANAGED_PARTNER_PROJECTION_MAX_CIPHERTEXT_BYTES = 2 * 1024 * 1024;
@@ -332,13 +335,13 @@ export type ManagedCloudAPIClient = {
     sessionToken: string,
   ): Promise<
     | { ok: true; auth: SyncAuthResult }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   getBillingSnapshot(
     sessionToken: string,
   ): Promise<
     | { ok: true; billing: ManagedCloudBillingSnapshot }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   // registerPlayPurchase hands one Google Play subscription purchase token to
   // the managed cloud, which verifies and acknowledges it and answers with the
@@ -348,7 +351,7 @@ export type ManagedCloudAPIClient = {
     purchaseToken: string,
   ): Promise<
     | { ok: true; billing: ManagedCloudBillingSnapshot }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   // getEntitlementToken fetches a signed entitlement token (JWT-EdDSA) for the
   // purely-local premium gates. The managed server returns 503 when no signing
@@ -359,26 +362,26 @@ export type ManagedCloudAPIClient = {
     sessionToken: string,
   ): Promise<
     | { ok: true; result: ManagedCloudEntitlementToken }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   getPartnerAccess(
     sessionToken: string,
   ): Promise<
     | { ok: true; overview: ManagedCloudPartnerAccessOverview }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   getPartnerProjection(
     sessionToken: string,
     grantID: string,
   ): Promise<
     | { ok: true; projection: ManagedCloudPartnerProjection }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   getSession(
     sessionToken: string,
   ): Promise<
     | { ok: true; session: ManagedCloudSessionView }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   login(
     input: { login: string; password: string },
@@ -388,7 +391,7 @@ export type ManagedCloudAPIClient = {
   logout(credentials: {
     sessionToken: string | null;
     refreshToken: string | null;
-  }): Promise<{ ok: true } | { ok: false; errorCode: ManagedCloudAPIErrorCode }>;
+  }): Promise<{ ok: true } | ManagedCloudAPIFailure>;
   // deleteAccount permanently erases the managed account and all its data
   // (DELETE /account). It does NOT cancel the external app-store subscription
   // — the caller is responsible for surfacing that limitation to the owner
@@ -397,7 +400,7 @@ export type ManagedCloudAPIClient = {
   deleteAccount(
     sessionToken: string,
     stepUp?: { currentPassword: string; code?: string },
-  ): Promise<{ ok: true } | { ok: false; errorCode: ManagedCloudAPIErrorCode }>;
+  ): Promise<{ ok: true } | ManagedCloudAPIFailure>;
   issuePartnerInvite(
     sessionToken: string,
     input: {
@@ -405,7 +408,7 @@ export type ManagedCloudAPIClient = {
     },
   ): Promise<
     | { ok: true; result: ManagedCloudPartnerInviteIssueResult }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   register(
     input: { password: string },
@@ -413,25 +416,25 @@ export type ManagedCloudAPIClient = {
   changePassword(
     sessionToken: string,
     input: { currentPassword: string; newPassword: string },
-  ): Promise<{ ok: true } | { ok: false; errorCode: ManagedCloudAPIErrorCode }>;
+  ): Promise<{ ok: true } | ManagedCloudAPIFailure>;
   forgotPassword(
     input: { login: string; recoveryCode: string },
   ): Promise<
     | { ok: true; result: ManagedCloudForgotPasswordResult }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   resetPassword(
     input: { resetToken: string; newPassword: string },
   ): Promise<
     | { ok: true; result: ManagedCloudPasswordResetResult }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   regenerateRecoveryCode(
     sessionToken: string,
     input: { currentPassword: string; code?: string },
   ): Promise<
     | { ok: true; result: ManagedCloudRegenerateRecoveryCodeResult }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   // PUT /account/recovery-key: the package wraps the SAME master key under a
   // new phrase. `sync_bridge_unavailable` (502), `network_failed` and
@@ -447,13 +450,13 @@ export type ManagedCloudAPIClient = {
       recoveryKeyPackage: WrappedSyncKeyMetadata;
       expectedPhraseFingerprintHex?: string;
     },
-  ): Promise<{ ok: true } | { ok: false; errorCode: ManagedCloudAPIErrorCode }>;
+  ): Promise<{ ok: true } | ManagedCloudAPIFailure>;
   startTOTPEnrollment(
     sessionToken: string,
     input: { currentPassword: string },
   ): Promise<
     | { ok: true; enrollment: SyncTOTPEnrollmentStart }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   // The server rotates the account recovery code when it enables two-factor;
   // `recoveryCode` is null only when it issued none.
@@ -462,17 +465,17 @@ export type ManagedCloudAPIClient = {
     input: { code: string },
   ): Promise<
     | { ok: true; recoveryCode: string | null }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   disableTOTP(
     sessionToken: string,
     input: { currentPassword: string; code: string },
-  ): Promise<{ ok: true } | { ok: false; errorCode: ManagedCloudAPIErrorCode }>;
+  ): Promise<{ ok: true } | ManagedCloudAPIFailure>;
   completeTOTPChallenge(
     input: { challengeID: string; code: string },
   ): Promise<
     | { ok: true; auth: ManagedCloudAuthResult }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   // refreshSession exchanges a refresh token for a fresh access session and a
   // rotated successor token. It carries no bearer header on purpose: the
@@ -483,7 +486,7 @@ export type ManagedCloudAPIClient = {
     refreshToken: string,
   ): Promise<
     | { ok: true; auth: ManagedCloudAuthResult }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   acceptPartnerInvite(
     sessionToken: string,
@@ -494,7 +497,7 @@ export type ManagedCloudAPIClient = {
         invite: ManagedCloudPartnerInvite;
         grant: ManagedCloudPartnerAccessGrant;
       }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   // acceptPartnerInviteAsGuest redeems a pending invite WITHOUT an existing
   // session (POST /auth/partner/invites/accept, no Authorization header sent):
@@ -506,7 +509,7 @@ export type ManagedCloudAPIClient = {
     inviteToken: string,
   ): Promise<
     | { ok: true; result: ManagedCloudGuestPartnerAcceptResult }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   // upgradeGuestAccount converts the caller's existing guest-partner account
   // into a normal one (POST /account/upgrade). Bearer auth is the guest's
@@ -519,21 +522,21 @@ export type ManagedCloudAPIClient = {
     input: { password: string },
   ): Promise<
     | { ok: true; result: ManagedCloudAccountUpgradeResult }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   revokePartnerInvite(
     sessionToken: string,
     inviteID: string,
   ): Promise<
     | { ok: true; invite: ManagedCloudPartnerInvite }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   revokePartnerGrant(
     sessionToken: string,
     grantID: string,
   ): Promise<
     | { ok: true; grant: ManagedCloudPartnerAccessGrant }
-    | { ok: false; errorCode: ManagedCloudAPIErrorCode }
+    | ManagedCloudAPIFailure
   >;
   upsertPartnerProjection(
     sessionToken: string,
@@ -801,7 +804,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -827,7 +830,7 @@ export function createManagedCloudAPIClient(
                 resetTokenExpiresAt: result.payload.reset_token_expires_at,
               },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -850,7 +853,7 @@ export function createManagedCloudAPIClient(
               ok: true,
               result: { recoveryCode: result.payload.recovery_code },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -874,7 +877,7 @@ export function createManagedCloudAPIClient(
               ok: true,
               result: { recoveryCode: result.payload.recovery_code },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -906,7 +909,7 @@ export function createManagedCloudAPIClient(
         isRawManagedCloudStatusPayload,
       ).then((result) => {
         if (!result.ok) {
-          return { ok: false, errorCode: result.errorCode };
+          return failureOf(result);
         }
         return result.payload.status === "recovery_key_replaced"
           ? { ok: true }
@@ -936,7 +939,7 @@ export function createManagedCloudAPIClient(
                 provisioningURI: result.payload.provisioning_uri,
               },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -959,7 +962,7 @@ export function createManagedCloudAPIClient(
               ok: true,
               recoveryCode: result.payload.recovery_code?.trim() || null,
             }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -978,7 +981,7 @@ export function createManagedCloudAPIClient(
         },
         isRawManagedCloudStatusPayload,
       ).then((result) =>
-        result.ok ? { ok: true } : { ok: false, errorCode: result.errorCode },
+        result.ok ? { ok: true } : failureOf(result),
       );
     },
 
@@ -999,7 +1002,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, auth: mapAuthResult(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1016,7 +1019,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, auth: mapAuthResult(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1033,7 +1036,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, session: mapSessionView(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1050,7 +1053,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, auth: mapSyncAuthResult(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1068,7 +1071,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, billing: mapBillingSnapshot(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1097,7 +1100,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, billing: mapBillingSnapshot(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1121,7 +1124,7 @@ export function createManagedCloudAPIClient(
                 expiresAt: result.payload.expires_at,
               },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1138,7 +1141,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, overview: mapPartnerAccessOverview(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1155,7 +1158,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, projection: mapPartnerProjection(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1175,7 +1178,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, result: mapPartnerInviteIssueResult(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1197,7 +1200,7 @@ export function createManagedCloudAPIClient(
               invite: mapPartnerInvite(result.payload.invite),
               grant: mapPartnerAccessGrant(result.payload.grant),
             }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1221,7 +1224,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, result: mapGuestPartnerAcceptResult(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1246,7 +1249,7 @@ export function createManagedCloudAPIClient(
                 recoveryCode: result.payload.recovery_code,
               },
             }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1263,7 +1266,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, invite: mapPartnerInvite(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1280,7 +1283,7 @@ export function createManagedCloudAPIClient(
       ).then((result) =>
         result.ok
           ? { ok: true, grant: mapPartnerAccessGrant(result.payload) }
-          : { ok: false, errorCode: result.errorCode },
+          : failureOf(result),
       );
     },
 
@@ -1373,13 +1376,10 @@ async function requestNoPayload(
     body?: unknown;
     sessionToken?: string;
   },
-): Promise<{ ok: true } | { ok: false; errorCode: ManagedCloudAPIErrorCode }> {
+): Promise<{ ok: true } | ManagedCloudAPIFailure> {
   const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
   if (!response.ok) {
-    return {
-      ok: false,
-      errorCode: await readErrorCode(response, SERVER_FAULT_IS_TRANSPORT),
-    };
+    return readFailure(response, SERVER_FAULT_IS_TRANSPORT);
   }
 
   return { ok: true };
@@ -1398,19 +1398,11 @@ async function requestJSON<T>(
   serverFault: ServerFaultClass = SERVER_FAULT_IS_TRANSPORT,
 ): Promise<
   | { ok: true; payload: T }
-  | { ok: false; errorCode: ManagedCloudAPIErrorCode; retryAfterSeconds?: number }
+  | ManagedCloudAPIFailure
 > {
   const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
   if (!response.ok) {
-    const retryAfterSeconds =
-      response.status === 429
-        ? parseRetryAfterSeconds(response.headers.get("Retry-After"))
-        : null;
-    return {
-      ok: false,
-      errorCode: await readErrorCode(response, serverFault),
-      ...(retryAfterSeconds === null ? {} : { retryAfterSeconds }),
-    };
+    return readFailure(response, serverFault);
   }
 
   let payload: unknown;
@@ -1425,6 +1417,32 @@ async function requestJSON<T>(
   }
 
   return { ok: true, payload };
+}
+
+async function readFailure(
+  response: Response,
+  serverFault: ServerFaultClass,
+): Promise<ManagedCloudAPIFailure> {
+  const retryAfterSeconds =
+    response.status === 429
+      ? parseRetryAfterSeconds(response.headers.get("Retry-After"))
+      : null;
+  return {
+    ok: false,
+    errorCode: await readErrorCode(response, serverFault),
+    ...(retryAfterSeconds === null ? {} : { retryAfterSeconds }),
+  };
+}
+
+// Narrows a refused result to its failure, keeping the server's wait.
+function failureOf(result: ManagedCloudAPIFailure): ManagedCloudAPIFailure {
+  return {
+    ok: false,
+    errorCode: result.errorCode,
+    ...(result.retryAfterSeconds === undefined
+      ? {}
+      : { retryAfterSeconds: result.retryAfterSeconds }),
+  };
 }
 
 async function performFetch(

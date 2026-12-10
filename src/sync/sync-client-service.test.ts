@@ -3893,6 +3893,51 @@ describe("recoverSyncAccess managed failures", () => {
     expect(result).toEqual({ ok: false, errorCode: "network_failed" });
   });
 
+  it("keeps the server's wait when the managed sync-session mint is rate limited", async () => {
+    const validPhrase = createSyncSecretsRecord(
+      "Original device",
+      new Date("2026-03-20T08:00:00.000Z"),
+    ).recoveryPhrase;
+    const managedClientFactory = jest.fn().mockReturnValue(
+      createManagedClientMock({
+        login: jest.fn().mockResolvedValue({
+          ok: true,
+          auth: {
+            accountID: "managed-account-1",
+            login: "a3f9-0c12-77be-4d01",
+            sessionToken: "managed-session-1",
+            sessionExpiresAt: "2026-03-21T08:00:00.000Z",
+            entitlement: {
+              syncAllowed: true,
+              source: "manual",
+              updatedAt: "2026-03-20T08:05:00.000Z",
+              effectiveAt: "2026-03-20T08:05:00.000Z",
+              explanation: "beta access",
+            },
+          },
+        }),
+        createSyncSession: jest.fn().mockResolvedValue({
+          ok: false,
+          errorCode: "rate_limited",
+          retryAfterSeconds: 40,
+        }),
+      }),
+    );
+
+    const result = await recoverSyncAccess(
+      createLocalAppStorageMock(),
+      createSyncSecretStoreMock(),
+      managedRecoverPreferences,
+      { login: "a3f9-0c12-77be-4d01", password: "correct horse battery staple" },
+      validPhrase,
+      new Date("2026-03-20T08:05:00.000Z"),
+      jest.fn(),
+      managedClientFactory,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 40 });
+  });
+
   it("maps a managed getRecoveryKey failure", async () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock();

@@ -1372,6 +1372,27 @@ describe("sync-api-client", () => {
     expect(body).not.toHaveProperty("code");
   });
 
+  it("keeps a rekey's 409 recovery_key_conflict as its own code", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: "recovery_key_conflict" }), {
+        status: 409,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const client = createSyncAPIClient(
+      "http://127.0.0.1:8080",
+      fetchMock as jest.MockedFunction<typeof fetch>,
+    );
+
+    await expect(
+      client.rekey("session-1", {
+        recoveryKey: REKEY_PACKAGE,
+        blob: REKEY_BLOB,
+        expectedGeneration: 7,
+      }),
+    ).resolves.toEqual({ ok: false, errorCode: "recovery_key_conflict" });
+  });
+
   it("refuses a rekey answer without the stored blob as invalid_response", async () => {
     const fetchMock = jest.fn().mockResolvedValue(
       new Response(JSON.stringify({ recovery_key: null }), {

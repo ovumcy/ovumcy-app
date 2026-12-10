@@ -757,6 +757,57 @@ describe("managed-cloud-api-client", () => {
     ).resolves.toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 90 });
   });
 
+  it("surfaces Retry-After on a rate-limited recovery-key replace", async () => {
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      rateLimitedFetch("45") as unknown as typeof global.fetch,
+    );
+
+    await expect(
+      client.replaceRecoveryKey("managed-session-1", {
+        currentPassword: "pw",
+        recoveryKeyPackage: createSyncSecretsRecord(
+          "Pixel 7",
+          new Date("2026-03-20T08:00:00.000Z"),
+        ).record.wrappedKey,
+      }),
+    ).resolves.toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 45 });
+  });
+
+  it("surfaces Retry-After on a rate-limited sync-session mint and account delete", async () => {
+    const mint = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      rateLimitedFetch("30") as unknown as typeof global.fetch,
+    );
+    const remove = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      rateLimitedFetch("60") as unknown as typeof global.fetch,
+    );
+
+    await expect(mint.createSyncSession("managed-session-1")).resolves.toEqual({
+      ok: false,
+      errorCode: "rate_limited",
+      retryAfterSeconds: 30,
+    });
+    await expect(remove.deleteAccount("managed-session-1")).resolves.toEqual({
+      ok: false,
+      errorCode: "rate_limited",
+      retryAfterSeconds: 60,
+    });
+  });
+
+  it("keeps no wait from an unparseable Retry-After on a write", async () => {
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      rateLimitedFetch("soon") as unknown as typeof global.fetch,
+    );
+
+    await expect(client.createSyncSession("managed-session-1")).resolves.toEqual({
+      ok: false,
+      errorCode: "rate_limited",
+    });
+  });
+
   it("surfaces Retry-After on a rate-limited managed register", async () => {
     const client = createManagedCloudAPIClient(
       "http://127.0.0.1:8090",
