@@ -554,6 +554,30 @@ describe("useBackupSyncAccountConnection", () => {
       expect(result.current.totpChallengeCode).toBe("");
     });
 
+    it("drops the pending challenge when the finalisation failed after the code spent it", async () => {
+      const { core, result } = await renderHookWithPendingChallenge();
+      mockCompleteBackupSyncTOTPChallenge.mockResolvedValue({
+        ok: false,
+        errorCode: "network_failed",
+        challengeSpent: true,
+      });
+
+      await act(() => {
+        result.current.setTotpChallengeCode("123456");
+      });
+      await act(async () => {
+        await result.current.handleSubmitTOTPChallenge();
+      });
+
+      expect(core.setErrorState).toHaveBeenCalledWith({
+        code: "network_failed",
+        scope: "account",
+      });
+      expect(result.current.pendingTOTPChallenge).toBeNull();
+      expect(result.current.totpChallengeCode).toBe("");
+      expect(result.current.isAuthenticatingSync).toBe(false);
+    });
+
     it("keeps the pending challenge alive on a retryable error (wrong code)", async () => {
       const { result } = await renderHookWithPendingChallenge();
       mockCompleteBackupSyncTOTPChallenge.mockResolvedValue({
