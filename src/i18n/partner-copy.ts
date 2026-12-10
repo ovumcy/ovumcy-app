@@ -175,7 +175,7 @@ const partnerCopyDe = {
   issueInviteLabel: "Einladungslink erstellen",
   inviteLinkTitle: "Einladungslink",
   inviteLinkHint:
-    "Teile diesen Link mit dem Partner. Er kann ihn als Gast annehmen oder nach der Anmeldung bei seinem eigenen Ovumcy-Cloud-Konto. Der Link wird nur einmal angezeigt, teile ihn daher jetzt.",
+    "Teilen Sie diesen Link mit dem Partner. Er kann ihn als Gast annehmen oder nach der Anmeldung bei seinem eigenen Ovumcy-Cloud-Konto. Der Link wird nur einmal angezeigt, teilen Sie ihn daher jetzt.",
   shareInviteLinkLabel: "Einladungslink teilen",
   inviteReplacedNotice:
     "Ein neuerer Einladungslink hat den früheren ersetzt. Nur der neueste Link kann angenommen werden.",
@@ -206,7 +206,7 @@ const partnerCopyDe = {
     "Melden Sie sich zuerst bei Ihrem Ovumcy-Cloud-Konto an und nehmen Sie dann diese Partnereinladung auf diesem Gerät an.",
   acceptActionLabel: "Einladung annehmen",
   acceptChoiceHint:
-    "Nimm diese Einladung als Gast auf diesem Gerät an oder melde dich zuerst bei deinem Ovumcy-Cloud-Konto an.",
+    "Nehmen Sie diese Einladung als Gast auf diesem Gerät an oder melden Sie sich zuerst bei Ihrem Ovumcy-Cloud-Konto an.",
   acceptChoiceHintWeb:
     "Der Gastzugang funktioniert nur in der Ovumcy-App: Öffnen Sie diesen Einladungslink dort, um die Einladung als Gast anzunehmen. Bis dahin bleibt sie unbenutzt. Oder melden Sie sich bei Ihrem Ovumcy-Cloud-Konto an, um sie hier anzunehmen.",
   acceptAsGuestActionLabel: "Als Gast annehmen",
@@ -228,7 +228,7 @@ const partnerCopyDe = {
   sharedViewLocked:
     "Diese geteilte Ansicht kann auf diesem Gerät nicht geöffnet werden, weil der Einladungsschlüssel fehlt.",
   sharedViewRekeyed:
-    "Die Freigabe wurde erneuert. Öffne den neuen Einladungslink, um weiter mitzulesen.",
+    "Die Freigabe wurde erneuert. Öffnen Sie den neuen Einladungslink, um weiter mitzulesen.",
   sharedViewSummaryHint:
     "Zusammenfassender Zugriff behält die leichtere Übersicht ohne detaillierte Tageshistorie.",
   sharedViewFullHint:
@@ -450,7 +450,7 @@ const partnerCopyFr = {
     revealAccountIdLabel: "ID de compte",
     revealConfirmLabel: "Je l’ai sauvegardé",
     nudgeMessage: (days: number) =>
-      `Votre accès invité expire dans ${days} ${days === 1 ? "jour" : "jours"} — conservez-le avant.`,
+      `Votre accès invité expire dans ${days} ${days <= 1 ? "jour" : "jours"} — conservez-le avant.`,
     errors: {
       passwordRequired: "Le mot de passe est requis.",
       passwordTooShort:

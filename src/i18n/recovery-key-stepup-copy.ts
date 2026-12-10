@@ -55,8 +55,8 @@ const de: RecoveryKeyStepUpCopy = {
   confirmLabel: "Bestätigen",
   cancelLabel: "Abbrechen",
   errors: {
-    invalidCurrentPassword: "Falsches Passwort. Versuche es erneut.",
-    totpInvalidCode: "Falscher Code. Versuche es erneut.",
+    invalidCurrentPassword: "Falsches Passwort. Versuchen Sie es erneut.",
+    totpInvalidCode: "Falscher Code. Versuchen Sie es erneut.",
     totpReplayed: "Dieser Code wurde bereits verwendet. Warten Sie auf den nächsten.",
     rateLimited: "Zu viele Versuche. Versuchen Sie es später erneut.",
   },

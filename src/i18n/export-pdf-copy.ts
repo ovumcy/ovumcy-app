@@ -260,7 +260,7 @@ const exportPDFCopyFr: ExportPDFCopy = {
     rise: string,
     unit: string,
     sampleCount: number,
-  ) => `+${rise} ${unit} maintenue sur ${sampleCount} mesures.`,
+  ) => `+${rise} ${unit} maintenue sur ${sampleCount} ${sampleCount <= 1 ? "mesure" : "mesures"}.`,
   advancedFertilityOvulationTitle: "Ovulation estimée (basée sur les signaux)",
   advancedFertilityOvulationConfirmedValue: "Signaux alignés",
   advancedFertilityOvulationBuildingValue: "Signaux en cours",
@@ -297,7 +297,7 @@ const exportPDFCopyFr: ExportPDFCopy = {
   fertileWindowAssumptionFootnote: "Les fenêtres fertiles supposent une phase lutéale de 14 jours lorsqu'aucune estimation personnalisée n'est disponible.",
   observedOvulationUncertaintyFootnote: "Le repère d'ovulation probable est estimé à partir des signaux de TB et de glaire cervicale enregistrés ; il n'est précis qu'à environ ±1–2 jours, ce n'est pas une date exacte.",
   shortLutealWarningDescription: (averageDays: number, observationCount: number) =>
-    `Phase lutéale observée en moyenne ${averageDays.toFixed(1)} j sur ${observationCount} cycles récents. Typiquement 11 à 14 j. Il s'agit d'une estimation fondée sur les signaux saisis, non d'un diagnostic ; vous pouvez en discuter avec un professionnel de santé.`,
+    `Phase lutéale observée en moyenne ${averageDays.toFixed(1)} j sur ${observationCount} ${observationCount <= 1 ? "cycle récent" : "cycles récents"}. Typiquement 11 à 14 j. Il s'agit d'une estimation fondée sur les signaux saisis, non d'un diagnostic ; vous pouvez en discuter avec un professionnel de santé.`,
 };
 
 const exportPDFCopyDa: ExportPDFCopy = {

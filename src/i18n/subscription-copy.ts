@@ -25,13 +25,13 @@ const subscriptionCopyDe: SubscriptionCountdownCopy = {
 
 const subscriptionCopyFr: SubscriptionCountdownCopy = {
   trial: (days) =>
-    `Essai gratuit — ${days} ${days === 1 ? "jour" : "jours"} restant${
-      days === 1 ? "" : "s"
+    `Essai gratuit — ${days} ${days <= 1 ? "jour" : "jours"} restant${
+      days <= 1 ? "" : "s"
     }`,
   active: (days) =>
-    `Premium actif — renouvellement dans ${days} ${days === 1 ? "jour" : "jours"}`,
+    `Premium actif — renouvellement dans ${days} ${days <= 1 ? "jour" : "jours"}`,
   canceling: (days) =>
-    `Premium se termine dans ${days} ${days === 1 ? "jour" : "jours"}`,
+    `Premium se termine dans ${days} ${days <= 1 ? "jour" : "jours"}`,
   ended: "Forfait Premium terminé",
 };
 

@@ -1276,7 +1276,7 @@ const settingsCopyDe: SettingsCopy = {
     pdfStatus: "PDF-Bericht ist bereit.",
     includeCyclesLabel: "Erkannte Zykluszusammenfassungen einbeziehen",
     includeCyclesHint:
-      "Fügt jeden abgeschlossenen Zyklus, wie ihn die Prüfung des Temperaturanstiegs und deine Einträge beschreiben, der JSON-Datei hinzu und als separate CSV-Datei. Keine Vorhersagen.",
+      "Fügt jeden abgeschlossenen Zyklus, wie ihn die Prüfung des Temperaturanstiegs und Ihre Einträge beschreiben, der JSON-Datei hinzu und als separate CSV-Datei. Keine Vorhersagen.",
     cyclesAction: "Zykluszusammenfassungen als CSV",
     cyclesStatus: "CSV mit Zykluszusammenfassungen ist bereit.",
     errors: {
@@ -1373,13 +1373,13 @@ const settingsCopyDe: SettingsCopy = {
     cycleSaved:
       "Zykluseinstellungen gespeichert. Vorhersagen wurden aktualisiert.",
     cycleSavedStartFromLoggedDays:
-      "Zykluseinstellungen gespeichert. Der Beginn der letzten Periode wurde aus deinen eingetragenen Tagen übernommen und weicht daher vom eingegebenen Datum ab.",
+      "Zykluseinstellungen gespeichert. Der Beginn der letzten Periode wurde aus Ihren eingetragenen Tagen übernommen und weicht daher vom eingegebenen Datum ab.",
     trackingSaved:
       "Tracking-Felder für Dashboard und Kalender aktualisiert.",
     invalidLastPeriodStart:
       "Bitte geben Sie ein gültiges Startdatum der letzten Periode ein, das nicht in der Zukunft liegt.",
     spottingLastPeriodStart:
-      "Dieser Tag ist als Schmierblutung eingetragen und kann keine Periode beginnen. Ändere den Tag zuerst im Kalender.",
+      "Dieser Tag ist als Schmierblutung eingetragen und kann keine Periode beginnen. Ändern Sie den Tag zuerst im Kalender.",
     saveFailed:
       "Ihre Einstellungen konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
   },

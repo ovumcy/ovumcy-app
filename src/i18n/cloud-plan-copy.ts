@@ -196,7 +196,7 @@ const STRINGS: Record<InterfaceLanguage, CloudPlanCopy> = {
     manageUnavailable:
       "Impossible d'ouvrir Google Play. Ouvrez l'app Play Store, puis Paiements et abonnements.",
     paymentProblemGrace: (days) =>
-      `Google Play n'a pas pu prélever votre paiement. Premium reste actif encore ${days} ${days === 1 ? "jour" : "jours"} : mettez à jour votre mode de paiement dans Google Play pour le garder.`,
+      `Google Play n'a pas pu prélever votre paiement. Premium reste actif encore ${days} ${days <= 1 ? "jour" : "jours"} : mettez à jour votre mode de paiement dans Google Play pour le garder.`,
     paymentProblem:
       "Google Play n'a pas pu prélever votre paiement. Mettez à jour votre mode de paiement dans Google Play pour garder Premium.",
     paymentOnHold:

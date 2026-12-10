@@ -47,10 +47,9 @@ export default function RootLayout() {
 // expo-router renders this in place of the crashed tree, including
 // AppPreferencesProvider itself — so AppErrorScreen must stay
 // context-free (see its own file for the constraint).
-export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
     <AppErrorScreen
-      message={error.message}
       onRetry={() => {
         void retry();
       }}

@@ -444,56 +444,54 @@ persistence of the query string), which the guidance above enforces.
 
 ## 6. Companion infrastructure checklist (managed / domain team)
 
-Lift into the managed/domain repo. `<INVITE_HOST>` = the host decided in §4:
-`invite.ovumcy.cloud`. Execution shape (2026-07-23): this checklist runs as
-deploy-time companion infrastructure on the VPS — a Traefik route serving the
-static artifacts — not as app code; DNS is already in place.
+`<INVITE_HOST>` = the host decided in §4: `invite.ovumcy.cloud`. The checklist
+lives in ovumcy-managed's production kit: the `invite` service (static nginx
+behind Traefik, `deploy/production/invite/` and `compose.yaml`) and
+`deploy/production/RUNBOOK.md`. State as of 2026-12-10: the kit is built and
+proven on a staging host; production rollout is the RUNBOOK's deploy steps.
+`[x]` = in the kit and verified there; `[ ]` = still a deploy-time step.
 
 **DNS & TLS**
 
-- [x] Create DNS record for `<INVITE_HOST>` — done (2026-07-23): DNS points at
-      the VPS; the items below ride the Traefik route at deploy time.
-- [ ] Issue a valid, publicly-trusted TLS cert for `<INVITE_HOST>` (ACME/managed).
-      Self-signed / private-CA certs fail both Apple and Android verification.
-- [ ] Confirm no HSTS/redirect surprises: the two well-known URLs must return
-      `200` directly, **not** a 3xx.
+- [x] DNS record for `<INVITE_HOST>` points at the VPS (2026-07-23).
+- [x] Publicly-trusted TLS: the `invite` router uses the Traefik ACME
+      `certresolver` (same as the API hosts).
+- [x] No HSTS/redirect surprises: both well-known URLs and `/backup-sync`
+      answer `200` with 0 redirects (RUNBOOK proof table).
 
 **Host `assetlinks.json` (Android)**
 
-- [ ] Serve at `https://<INVITE_HOST>/.well-known/assetlinks.json`.
-- [ ] `Content-Type: application/json`.
-- [ ] Reachable over HTTPS with **no redirects** and no auth/cookie wall.
-- [ ] Contains `package_name: app.ovumcy.mobile` and the SHA-256 fingerprint(s)
-      of every signing cert in use (Play app-signing key + upload/EAS key).
+- [x] Served at `https://<INVITE_HOST>/.well-known/assetlinks.json`,
+      `Content-Type: application/json`, no redirects, no auth wall.
+- [ ] Real SHA-256 fingerprint(s) of every signing cert (Play app-signing key +
+      upload/EAS key) in place of the `REPLACE_WITH_` placeholders — RUNBOOK step
+      3.3. The `invite` service refuses to start while a placeholder remains or
+      the file is missing (ovumcy-managed#412).
 
 **Host `apple-app-site-association` (iOS)**
 
-- [ ] Serve at `https://<INVITE_HOST>/.well-known/apple-app-site-association`.
-- [ ] **No `.json` extension**; `Content-Type: application/json`; no redirects;
-      no auth wall.
-- [ ] `appIDs` / `appID` = `<TEAMID>.app.ovumcy.mobile` (Team ID from Apple
-      Developer; bundle id confirmed by issue #99).
-- [ ] Remember Apple fetches AASA via its CDN — allow propagation time; use an
-      `applinks:<host>?mode=developer` associated-domain on a dev build to bypass
-      the CDN while testing.
+- [x] Serving config ready: no `.json` extension, `application/json`, no
+      redirects, no auth wall.
+- [ ] Held off the host until iOS ships (RUNBOOK step 3.2 removes it; the URL
+      answers `404`). Then: `appIDs` = `<TEAMID>.app.ovumcy.mobile`, allow for
+      Apple's CDN propagation (`applinks:<host>?mode=developer` on a dev build
+      bypasses it while testing).
 
 **Invite URL minting (managed service)**
 
 - [ ] Set `PARTNER_INVITE_BASE_URL = https://invite.ovumcy.cloud/backup-sync` —
-      the fixed target value (deploy-time env; the managed code default stays
-      `ovumcy://backup-sync` and is the rollback value). This is the single
-      switch that flips minted invite URLs from custom-scheme to verified HTTPS;
-      the app needs no code change to *consume* the new URL. Sequencing: §7
-      step 5 — only after both well-known files verify in production.
-- [ ] Keep raw `invite_token` out of all server logs/metrics (already the
-      contract: only `TokenHash` is persisted; the raw token appears solely in the
-      returned URL).
+      the single switch from custom-scheme to verified HTTPS invite URLs; the app
+      needs no code change to consume it. Only after Android verification shows
+      `verified` in production (RUNBOOK step 13.8, which also holds the
+      rollback).
+- [x] Raw `invite_token` stays out of server logs/metrics: only `TokenHash` is
+      persisted, and the `invite` nginx runs with `access_log off`.
 
 **Fallback page**
 
-- [ ] Static page at `https://<INVITE_HOST>/backup-sync` for the not-installed /
-      not-verified cases (store link + "open in app"); must not log, echo, forward,
-      or persist `invite_token`.
+- [x] Static page at `https://<INVITE_HOST>/backup-sync` for the not-installed /
+      not-verified cases; no access log, so the token in its query is never
+      written.
 
 **Monitoring**
 
@@ -501,7 +499,8 @@ static artifacts — not as app code; DNS is already in place.
       content-type, unexpected redirect, or body drift — a broken file silently
       downgrades every install to the browser fallback).
 - [ ] TLS expiry monitoring for `<INVITE_HOST>`.
-- [ ] Re-verify both files after any CDN/DNS/cert change.
+- [ ] Re-verify both files after any CDN/DNS/cert change (RUNBOOK re-check
+      commands).
 
 ---
 

@@ -690,10 +690,10 @@ const pregnancyCopyFr: PregnancyCopy = {
       3: "Troisième trimestre",
     },
     eddCaption: "Date prévue d'accouchement",
-    daysToGo: (days: number) => `${days} jours restants`,
+    daysToGo: (days: number) => `${days} ${days <= 1 ? "jour restant" : "jours restants"}`,
     dayToGo: "1 jour restant",
     dueToday: "Votre date prévue est aujourd'hui",
-    overdue: (days: number) => `${days} jours après la date prévue`,
+    overdue: (days: number) => `${days} ${days <= 1 ? "jour" : "jours"} après la date prévue`,
     overdueOne: "1 jour après la date prévue",
   },
   milestones: {
