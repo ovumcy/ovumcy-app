@@ -675,6 +675,33 @@ const CONTRACTS = [
     },
   },
   {
+    id: "bbt-observed-ovulation-vectors",
+    title: "BBT observed-ovulation golden vectors (byte-identical fixture)",
+    impact:
+      "diverging vectors mean the app and ovumcy-web infer a different observed ovulation from the same BBT/mucus log.",
+    async evaluate(load) {
+      const appRef = {
+        repo: APP_REPO,
+        path: "src/services/__fixtures__/bbt-observed-ovulation-vectors.json",
+      };
+      const webRef = {
+        repo: "ovumcy-web",
+        path: "internal/services/testdata/bbt-observed-ovulation-vectors.json",
+      };
+      const app = await load(appRef);
+      const web = await load(webRef);
+      const inSync = app.buffer.equals(web.buffer);
+      const lines = [
+        `    app copy:           ${appRef.repo}/${appRef.path} (${app.buffer.length} B, sha ${shortSha(app.buffer)})`,
+        `    authoritative copy: ${webRef.repo}/${webRef.path} (${web.buffer.length} B, sha ${shortSha(web.buffer)})`,
+      ];
+      if (!inSync) {
+        lines.push("    -> byte mismatch: re-vendor the ovumcy-web fixture into the app fixture verbatim.");
+      }
+      return { status: inSync ? "in-sync" : "drift", lines };
+    },
+  },
+  {
     id: "partner-invite-ttl",
     title: "Partner-invite TTL (defaultPartnerInviteTTL vs README)",
     impact:
