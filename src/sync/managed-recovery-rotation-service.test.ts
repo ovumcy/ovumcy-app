@@ -9,6 +9,8 @@ import type {
   ManagedCloudAPIClient,
   ManagedCloudAPIErrorCode,
 } from "./managed-cloud-api-client";
+import { writeNewManagedSession } from "./managed-session-refresh-service";
+import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 import {
   clearPendingManagedRecoveryRotation,
   acknowledgeManagedRecoveryPhrase,
@@ -517,6 +519,39 @@ describe("rotateManagedRecoveryPhrase", () => {
       rotate(store, { currentPassword: PASSWORD }, undefined, () => client),
     ).resolves.toEqual({ ok: false, errorCode: "unauthorized" });
     expect(replaceRecoveryKey).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing with a session established while its refresh ran", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock({
+      ...secrets,
+      managedAuthSessionExpiresAt: "2000-01-01T00:00:00.000Z",
+      managedRefreshToken: "refresh-1",
+      managedRefreshTokenExpiresAt: "2100-02-01T00:00:00.000Z",
+    });
+    const replaceRecoveryKey = jest.fn();
+    const client = {
+      refreshSession: jest.fn(async () => {
+        const current = await store.readSyncSecrets();
+        await writeNewManagedSession(
+          store,
+          {
+            ...current!,
+            managedAuthSessionToken: "access-other",
+            managedAuthSessionExpiresAt: "2100-01-01T00:00:00.000Z",
+          },
+          readSyncWipeEpoch(),
+        );
+        return { ok: false, errorCode: "unauthorized" };
+      }),
+      replaceRecoveryKey,
+    } as unknown as ManagedCloudAPIClient;
+
+    await expect(
+      rotate(store, { currentPassword: PASSWORD }, NOW, () => client),
+    ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
+    expect(replaceRecoveryKey).not.toHaveBeenCalled();
+    expect((await store.readSyncSecrets())?.managedAuthSessionToken).toBe("access-other");
   });
 
   it("sends nothing when the device holds no master key", async () => {

@@ -6,6 +6,7 @@ import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
+import { readManagedSessionEpoch } from "./managed-session-refresh-service";
 import type { SyncAPIClient } from "./sync-api-client";
 import {
   createDefaultSyncPreferencesRecord,
@@ -130,6 +131,8 @@ function expectBillingResetBeforeSecretWrite(
 ) {
   const { calls } = writeSyncSecrets.mock;
   const stored = calls[calls.length - 1]?.[0] as { managedSessionTag?: string };
+  // The establish ends the previous session's refresh lineage.
+  expect(readManagedSessionEpoch()).toBeGreaterThan(sessionEpochAtStart);
   expect(stored.managedSessionTag).toMatch(/^[0-9a-f]{32}$/);
   expect(stored.managedSessionTag).not.toBe(PREVIOUS_SESSION_TAG);
   const reset = storage.writeManagedBillingCacheRecord as jest.Mock;
@@ -146,8 +149,11 @@ function expectBillingResetBeforeSecretWrite(
   expect(lastReset).toBeGreaterThan(lastPreferencesWrite);
 }
 
+let sessionEpochAtStart = 0;
+
 beforeEach(() => {
   (entitlementTokenStore.clearEntitlementToken as jest.Mock).mockClear();
+  sessionEpochAtStart = readManagedSessionEpoch();
 });
 
 describe("billing-cache reset at a new managed session", () => {

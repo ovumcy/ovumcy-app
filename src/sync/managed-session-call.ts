@@ -58,6 +58,11 @@ export async function callWithManagedSession<R extends ManagedCallResult>(
   if (!session.ok) {
     return { ok: false, errorCode: session.errorCode };
   }
+  // A refresh superseded by another session's establish hands back that
+  // session's token: the call is never sent with it.
+  if (readManagedSessionEpoch() !== epoch) {
+    return { ok: false, errorCode: "unauthorized" } as R;
+  }
 
   const first = await call(session.sessionToken);
   if (!isUnauthorized(first)) {

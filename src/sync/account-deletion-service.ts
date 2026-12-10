@@ -25,7 +25,10 @@ import {
   normalizeSyncEndpoint,
   type NormalizeSyncEndpointErrorCode,
 } from "./sync-endpoint-policy";
-import { ensureFreshManagedSession } from "./managed-session-refresh-service";
+import {
+  ensureFreshManagedSession,
+  readManagedSessionEpoch,
+} from "./managed-session-refresh-service";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type SyncMode,
@@ -241,6 +244,7 @@ export async function deleteOvumcyAccount(
   }
 
   if (preferences.mode === "managed" && secrets?.managedAuthSessionToken) {
+    const sessionEpoch = readManagedSessionEpoch();
     const session = await ensureFreshManagedSession(
       secretStore,
       options.now,
@@ -248,6 +252,11 @@ export async function deleteOvumcyAccount(
     );
     if (!session.ok) {
       return { ok: false, errorCode: "unauthorized" };
+    }
+    // The token may belong to a session established since; this deletion
+    // and its step-up are the earlier account's.
+    if (readManagedSessionEpoch() !== sessionEpoch) {
+      return { ok: false, errorCode: "generic" };
     }
     const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     const result = await managedClient.deleteAccount(
