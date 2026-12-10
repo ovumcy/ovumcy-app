@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { createLocalAppStorageMock } from "../../test/create-local-app-storage-mock";
 import { AppEntryScreen } from "./AppEntryScreen";
@@ -40,6 +40,34 @@ describe("AppEntryScreen", () => {
     const storage = createStorageMock(true);
 
     await render(<AppEntryScreen storage={storage} />);
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/(tabs)/dashboard"),
+    );
+  });
+
+  it("offers a retry instead of an endless splash when the local database fails to open", async () => {
+    let hydrateFails = true;
+    const readBootstrapState = jest.fn(async () => {
+      if (hydrateFails) {
+        throw new Error("sqlite/hydrate/schema");
+      }
+      return {
+        hasCompletedOnboarding: true,
+        profileVersion: 2,
+        incompleteOnboardingStep: null,
+      };
+    });
+    const storage = createLocalAppStorageMock({ readBootstrapState });
+
+    await render(<AppEntryScreen storage={storage} />);
+
+    const retry = await screen.findByTestId("app-entry-retry");
+    expect(screen.queryByText("sqlite/hydrate/schema")).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    hydrateFails = false;
+    await fireEvent.press(retry);
 
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith("/(tabs)/dashboard"),

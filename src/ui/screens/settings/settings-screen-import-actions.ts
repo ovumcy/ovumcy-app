@@ -15,7 +15,10 @@ import {
   type LoadedSettingsState,
   type SettingsViewData,
 } from "../../../services/settings-view-service";
+import type { PartnerShareSecretStore } from "../../../security/partner-share-secret-store";
+import type { SyncSecretStore } from "../../../security/sync-secret-store";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
+import { pushPartnerProjectionInBackground } from "../pregnancy/push-partner-projection-in-background";
 import { resolveSettingsImportErrorMessage } from "./settings-screen-messages";
 
 // The parsed envelope held between the preview and the explicit confirm. It
@@ -37,6 +40,7 @@ export function withRestoreReminders(
 type ImportActionContext = {
   effectiveNow: Date;
   importFilePickerClient: ImportFilePickerClient;
+  partnerShareSecretStore: PartnerShareSecretStore;
   resetImportMessages: () => void;
   setImportErrorMessage: (value: string) => void;
   setImportStatusMessage: (value: string) => void;
@@ -48,6 +52,7 @@ type ImportActionContext = {
   reminderScheduler: LocalReminderScheduler;
   storage: LocalAppStorage;
   syncProfilePreferences: (profile: InterfaceSettingsValues) => void;
+  syncSecretStore: SyncSecretStore;
   viewData: SettingsViewData;
 };
 
@@ -112,6 +117,7 @@ export async function runConfirmImportAction(
 ) {
   const {
     effectiveNow,
+    partnerShareSecretStore,
     resetImportMessages,
     setImportErrorMessage,
     setImportStatusMessage,
@@ -122,6 +128,7 @@ export async function runConfirmImportAction(
     reminderScheduler,
     storage,
     syncProfilePreferences,
+    syncSecretStore,
     viewData,
   } = context;
 
@@ -167,8 +174,15 @@ export async function runConfirmImportAction(
   } finally {
     // An import can add day logs, a pregnancy record and a profile with its
     // own reminder settings — and a failed one may have written part of them
-    // — so the schedule is rebuilt from storage either way.
+    // — so the schedule is rebuilt and the partner projection pushed from
+    // storage either way.
     if (applying) {
+      pushPartnerProjectionInBackground(
+        storage,
+        syncSecretStore,
+        partnerShareSecretStore,
+        effectiveNow,
+      );
       await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler, {
         now: reminderNow,
       });

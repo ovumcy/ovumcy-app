@@ -432,6 +432,16 @@ async function createRolloverStorage() {
   return storage;
 }
 
+// The first render in a file loads React Native's lazily required components
+// inside the timed test body; paying that once here keeps every test within the
+// suite-wide timeout on a cold runner.
+beforeAll(async () => {
+  const view = await renderDashboard(createStorageMock());
+  await screen.findByTestId("day-log-period-toggle", undefined, { timeout: 60_000 });
+  await view.unmount();
+  jest.clearAllMocks();
+}, 90_000);
+
 describe("DashboardScreen", () => {
   beforeEach(() => {
     mockOpenConfirmation.mockReset();
@@ -496,7 +506,6 @@ describe("DashboardScreen", () => {
       expect(screen.getByTestId("dashboard-cycle-hero-phase-card-ovulation")).toBeTruthy();
       expect(screen.getByTestId("dashboard-cycle-hero-phase-card-luteal")).toBeTruthy();
     },
-    10000,
   );
 
   it("renders the persistent not-medical-advice prediction disclaimer (web parity)", async () => {
@@ -883,7 +892,9 @@ describe("DashboardScreen", () => {
   });
 
   it("shows quick actions and reveals flow controls when period is toggled from the shortcut", async () => {
-    await renderDashboard(createStorageMock());
+    // A held autosave keeps a save-then-refresh from resetting the draft
+    // before the synchronous flow-control lookup.
+    await renderDashboard(createStorageMock(), undefined, "en", 60_000);
 
     await screen.findByTestId("dashboard-quick-action-period");
     expect(screen.getByTestId("dashboard-quick-actions-title")).toBeTruthy();

@@ -1,14 +1,16 @@
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { getErrorCopy } from "../../i18n/error-copy";
 import { getShellCopy } from "../../i18n/shell-copy";
 import {
   appStorage,
   resolveInitialEntryHref,
 } from "../../services/app-bootstrap-service";
 import type { LocalAppStorage } from "../../storage/local/storage-contract";
+import { AppButton } from "../components/AppButton";
 import { BrandLockup } from "../components/BrandLockup";
 import { AppScreenSurface } from "../components/AppScreenSurface";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
@@ -28,22 +30,32 @@ export function AppEntryScreen({
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
   const shellCopy = getShellCopy(language);
+  const errorCopy = getErrorCopy(language);
+  const [attempt, setAttempt] = useState(0);
+  const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
 
-    void resolveInitialEntryHref(storage).then((href) => {
-      if (!isMounted) {
-        return;
-      }
-
-      router.replace(href);
-    });
+    // A failed hydrate is not cached by the storage layer, so a retry opens
+    // the database again instead of leaving the splash up forever.
+    resolveInitialEntryHref(storage).then(
+      (href) => {
+        if (isMounted) {
+          router.replace(href);
+        }
+      },
+      () => {
+        if (isMounted) {
+          setHasFailed(true);
+        }
+      },
+    );
 
     return () => {
       isMounted = false;
     };
-  }, [router, storage]);
+  }, [attempt, router, storage]);
 
   return (
     <AppScreenSurface>
@@ -55,18 +67,31 @@ export function AppEntryScreen({
           <View style={styles.card}>
             <Text style={styles.kicker}>OVUMCY</Text>
             <Text accessibilityRole="header" style={styles.title}>
-              {shellCopy.loading.appShellTitle}
+              {hasFailed ? errorCopy.title : shellCopy.loading.appShellTitle}
             </Text>
             <Text style={styles.description}>
-              {shellCopy.loading.appShellDescription}
+              {hasFailed
+                ? errorCopy.description
+                : shellCopy.loading.appShellDescription}
             </Text>
             <View style={styles.spinnerRow}>
-              <ActivityIndicator
-                accessibilityLabel={shellCopy.loading.appShellTitle}
-                accessibilityRole="progressbar"
-                color={colors.accent}
-                size="large"
-              />
+              {hasFailed ? (
+                <AppButton
+                  label={errorCopy.retryAction}
+                  onPress={() => {
+                    setHasFailed(false);
+                    setAttempt((value) => value + 1);
+                  }}
+                  testID="app-entry-retry"
+                />
+              ) : (
+                <ActivityIndicator
+                  accessibilityLabel={shellCopy.loading.appShellTitle}
+                  accessibilityRole="progressbar"
+                  color={colors.accent}
+                  size="large"
+                />
+              )}
             </View>
           </View>
         </View>

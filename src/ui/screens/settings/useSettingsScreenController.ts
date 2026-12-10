@@ -497,6 +497,7 @@ export function useSettingsScreenController({
   const importActionContext = {
     effectiveNow,
     importFilePickerClient,
+    partnerShareSecretStore,
     resetImportMessages,
     setImportErrorMessage,
     setImportStatusMessage,
@@ -507,6 +508,7 @@ export function useSettingsScreenController({
     reminderScheduler,
     storage,
     syncProfilePreferences,
+    syncSecretStore,
     viewData,
   };
 
