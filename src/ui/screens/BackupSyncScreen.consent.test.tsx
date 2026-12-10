@@ -127,6 +127,22 @@ describe("BackupSyncScreen data-sharing consent", () => {
   let fetchMock: jest.Mock;
   let connectSpy: jest.SpyInstance;
 
+  // The first render in a file loads React Native's lazily required components
+  // inside the timed test body; paying that once here keeps every test within
+  // the suite-wide timeout on a cold runner.
+  beforeAll(async () => {
+    const view = await render(
+      <BackupSyncScreen
+        now={NOW}
+        storage={createSettingsStorageMock()}
+        syncSecretStore={createSyncSecretStoreMock()}
+      />,
+    );
+    await screen.findByTestId("settings-sync-section", undefined, { timeout: 60_000 });
+    await view.unmount();
+    jest.clearAllMocks();
+  }, 90_000);
+
   beforeEach(() => {
     clearManagedPartnerInviteToken();
     fetchMock = jest.fn();
