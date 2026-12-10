@@ -52,6 +52,21 @@ export function createLocalAppStorageMock(
       .fn()
       .mockResolvedValue(createDefaultManagedBillingCacheRecord()),
     writeManagedBillingCacheRecord: jest.fn().mockResolvedValue(undefined),
+    // Replays through the read/write mocks, so a test that overrides or
+    // asserts on them sees the same calls either way.
+    updateManagedBillingCacheRecord: jest.fn(
+      async (
+        update: Parameters<LocalAppStorage["updateManagedBillingCacheRecord"]>[0],
+      ) => {
+        const current = await storage.readManagedBillingCacheRecord();
+        const next = update(current);
+        if (next === null) {
+          return current;
+        }
+        await storage.writeManagedBillingCacheRecord(next);
+        return next;
+      },
+    ),
     readActivePregnancy: jest.fn().mockResolvedValue(null),
     listPregnancyRecords: jest.fn().mockResolvedValue([]),
     writePregnancyRecord: jest.fn().mockResolvedValue(undefined),

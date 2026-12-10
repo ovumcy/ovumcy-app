@@ -84,13 +84,15 @@ async function writeHandoffOwed(
   storage: LocalAppStorage,
   owed: boolean,
 ): Promise<void> {
-  const next = { ...(await storage.readManagedBillingCacheRecord()) };
-  if (owed) {
-    next.cloudPurchaseHandoffOwed = true;
-  } else {
-    delete next.cloudPurchaseHandoffOwed;
-  }
-  await storage.writeManagedBillingCacheRecord(next);
+  await storage.updateManagedBillingCacheRecord((current) => {
+    const next = { ...current };
+    if (owed) {
+      next.cloudPurchaseHandoffOwed = true;
+    } else {
+      delete next.cloudPurchaseHandoffOwed;
+    }
+    return next;
+  });
 }
 
 async function openCloudSheet<T>(

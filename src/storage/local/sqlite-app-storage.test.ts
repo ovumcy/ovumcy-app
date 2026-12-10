@@ -1558,6 +1558,38 @@ describe("sqlite-app-storage", () => {
     expect(storedPayload).not.toContain("session-tag-1");
   });
 
+  it("applies concurrent billing-cache updates of different fields without dropping either", async () => {
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn().mockResolvedValue(undefined),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      openDatabase: async () => createFakeDatabase(),
+    });
+
+    const [, , untouched] = await Promise.all([
+      storage.updateManagedBillingCacheRecord((current) => ({
+        ...current,
+        dismissedOfferIDs: [...current.dismissedOfferIDs, "offer-1"],
+      })),
+      storage.updateManagedBillingCacheRecord((current) => ({
+        ...current,
+        cloudPurchaseHandoffOwed: true,
+      })),
+      storage.updateManagedBillingCacheRecord(() => null),
+    ]);
+
+    const expected = {
+      snapshot: null,
+      dismissedOfferIDs: ["offer-1"],
+      cloudPurchaseHandoffOwed: true,
+    };
+    expect(untouched).toEqual(expected);
+    await expect(storage.readManagedBillingCacheRecord()).resolves.toEqual(expected);
+  });
+
   it("wipes the managed billing cache on destructive local reset and reseeds the default", async () => {
     const inspected = createInspectableFakeDatabase();
     const storage = createSQLiteAppStorage({

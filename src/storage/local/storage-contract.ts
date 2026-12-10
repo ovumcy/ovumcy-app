@@ -223,6 +223,13 @@ export interface LocalAppStorage {
   writeSymptomRecord(record: SymptomRecord): Promise<void>;
   readManagedBillingCacheRecord(): Promise<ManagedBillingCacheRecord>;
   writeManagedBillingCacheRecord(record: ManagedBillingCacheRecord): Promise<void>;
+  // Read-modify-write as one storage operation, so concurrent writers of
+  // different fields (snapshot, offer dismissals, handoff mark) never drop each
+  // other's change. `update` is synchronous; null writes nothing. Resolves to
+  // the record as stored afterwards.
+  updateManagedBillingCacheRecord(
+    update: (current: ManagedBillingCacheRecord) => ManagedBillingCacheRecord | null,
+  ): Promise<ManagedBillingCacheRecord>;
   // Pregnancy-mode repositories. Sensitive fields (edd, dates, endReason,
   // modeOfDelivery, session payloads) live only in the encrypted payload; the
   // plaintext status/day columns carry the minimum needed for selection.

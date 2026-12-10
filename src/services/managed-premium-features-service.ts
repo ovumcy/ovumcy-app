@@ -182,18 +182,15 @@ export async function persistManagedBillingSnapshotCache(
     if (secrets?.managedSessionTag !== sessionTag) {
       return;
     }
-    // Read right before the write, so the secret-store read never widens the
-    // window in which a concurrent offer dismissal or handoff mark is lost.
-    const record = await storage.readManagedBillingCacheRecord();
-    await storage.writeManagedBillingCacheRecord({
-      ...record,
+    await storage.updateManagedBillingCacheRecord((current) => ({
+      ...current,
       snapshot: {
         hasActivePlan: billing.hasActivePlan,
         premiumFeatures: { ...billing.premiumFeatures },
         fetchedAt: now.toISOString(),
         sessionTag,
       },
-    });
+    }));
   } catch {
     // Best-effort cache refresh; the live snapshot result stands regardless.
   }
@@ -202,10 +199,9 @@ export async function persistManagedBillingSnapshotCache(
 
 async function discardCachedBillingSnapshot(storage: LocalAppStorage): Promise<void> {
   try {
-    const record = await storage.readManagedBillingCacheRecord();
-    if (record.snapshot) {
-      await storage.writeManagedBillingCacheRecord({ ...record, snapshot: null });
-    }
+    await storage.updateManagedBillingCacheRecord((current) =>
+      current.snapshot ? { ...current, snapshot: null } : null,
+    );
   } catch {
     // Best-effort: an unreadable cache serves nothing anyway.
   }
@@ -227,24 +223,29 @@ async function readFreshCachedBillingSnapshot(
     // A rewound clock is refused, not deleted: the high-water mark keeps
     // refusing it, and a caller holding a stale `now` cannot wipe the cache
     // for every other surface.
-    if (!isManagedBillingCacheFresh(snapshot.fetchedAt, now, snapshot.lastServedAt)) {
-      return null;
-    }
+    const isFresh = isManagedBillingCacheFresh(
+      snapshot.fetchedAt,
+      now,
+      snapshot.lastServedAt,
+    );
     try {
-      // Re-read so a concurrent writer (offer dismissal, another serve) is
-      // not overwritten, and only ever move the high-water mark forward.
-      const latest = await storage.readManagedBillingCacheRecord();
-      if (latest.snapshot?.fetchedAt === snapshot.fetchedAt) {
-        await storage.writeManagedBillingCacheRecord({
-          ...latest,
-          snapshot: {
-            ...latest.snapshot,
-            lastServedAt: laterInstant(latest.snapshot.lastServedAt, now),
-          },
-        });
-      }
+      // Every consultation moves the high-water mark forward, a refused one
+      // included: a stale cache refused today must still read as rewound when
+      // the clock is later set back to just after the fetch.
+      await storage.updateManagedBillingCacheRecord((latest) => {
+        if (latest.snapshot?.fetchedAt !== snapshot.fetchedAt) {
+          return null;
+        }
+        const lastServedAt = laterInstant(latest.snapshot.lastServedAt, now);
+        return lastServedAt === latest.snapshot.lastServedAt
+          ? null
+          : { ...latest, snapshot: { ...latest.snapshot, lastServedAt } };
+      });
     } catch {
       // The high-water mark is best-effort; the window bound still holds.
+    }
+    if (!isFresh) {
+      return null;
     }
 
     return {

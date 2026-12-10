@@ -997,11 +997,74 @@ describe("loadManagedBillingSnapshot — bounded offline grace cache", () => {
     );
 
     expect(snapshot?.hasActivePlan).toBe(true);
-    // The high-water mark never moves backwards.
-    expect(storage.writeManagedBillingCacheRecord).toHaveBeenCalledWith({
-      ...record,
-      snapshot: { ...record.snapshot, lastServedAt: "2026-07-01T12:05:00.000Z" },
+    // The high-water mark never moves backwards, so nothing is rewritten.
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
+
+  it("leaves a snapshot a newer fetch wrote between the read and the serve mark untouched", async () => {
+    mockFailedBillingFetch();
+    const record = cachedRecord(FRESH_FETCHED_AT);
+    const storage = createLocalAppStorageMock({
+      readManagedBillingCacheRecord: jest
+        .fn()
+        .mockResolvedValueOnce(record)
+        .mockResolvedValue({
+          ...record,
+          snapshot: { ...record.snapshot, fetchedAt: "2026-07-01T11:59:00.000Z" },
+        }),
     });
+
+    const snapshot = await loadManagedBillingSnapshot(
+      storage,
+      createSyncSecretStoreMock(MANAGED_SECRETS),
+      "managed",
+      undefined,
+      CACHE_NOW,
+    );
+
+    expect(snapshot?.hasActivePlan).toBe(true);
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when a refusal finds no cached snapshot to discard", async () => {
+    global.fetch = jest.fn(async () =>
+      jsonResponse({ error: "unauthorized" }, 401),
+    ) as unknown as typeof fetch;
+    const storage = createLocalAppStorageMock();
+
+    await expect(
+      loadManagedBillingSnapshot(
+        storage,
+        createSyncSecretStoreMock(MANAGED_SECRETS),
+        "managed",
+        undefined,
+        CACHE_NOW,
+      ),
+    ).resolves.toBeNull();
+    expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
+
+  it("keeps refusing a stale cache once the clock is set back to just after the fetch, with no serve in between", async () => {
+    mockFailedBillingFetch();
+    const { storage, read } = statefulCacheStorage();
+    await storage.writeManagedBillingCacheRecord(cachedRecord(FRESH_FETCHED_AT));
+    const load = (now: Date) =>
+      loadManagedBillingSnapshot(
+        storage,
+        createSyncSecretStoreMock(MANAGED_SECRETS),
+        "managed",
+        undefined,
+        now,
+      );
+
+    // Four days after the fetch the cache is past its window and refused,
+    // and the refusal still records the instant it saw.
+    await expect(load(new Date("2026-07-04T12:00:00.000Z"))).resolves.toBeNull();
+    expect(read().snapshot?.lastServedAt).toBe("2026-07-04T12:00:00.000Z");
+
+    // Setting the clock back inside the window does not reopen it.
+    await expect(load(new Date("2026-06-30T13:00:00.000Z"))).resolves.toBeNull();
+    expect(read().snapshot?.fetchedAt).toBe(FRESH_FETCHED_AT);
   });
 
   it("re-reads billing under the session now present when the session changes mid-fetch, never caching the old answer", async () => {

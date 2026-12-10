@@ -171,17 +171,12 @@ export async function dismissBillingOffer(
   storage: LocalAppStorage,
   offerID: string,
 ): Promise<string[]> {
-  const record = await storage.readManagedBillingCacheRecord();
-  if (record.dismissedOfferIDs.includes(offerID)) {
-    return record.dismissedOfferIDs;
-  }
-
-  const nextDismissed = [...record.dismissedOfferIDs, offerID];
-  await storage.writeManagedBillingCacheRecord({
-    ...record,
-    dismissedOfferIDs: nextDismissed,
-  });
-  return nextDismissed;
+  const stored = await storage.updateManagedBillingCacheRecord((current) =>
+    current.dismissedOfferIDs.includes(offerID)
+      ? null
+      : { ...current, dismissedOfferIDs: [...current.dismissedOfferIDs, offerID] },
+  );
+  return stored.dismissedOfferIDs;
 }
 
 export async function readDismissedBillingOfferIDs(
