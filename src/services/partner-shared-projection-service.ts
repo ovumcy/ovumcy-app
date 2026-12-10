@@ -230,15 +230,13 @@ function buildSummarySnapshot(
   // Medical safety: every prediction value is dropped, explicitly rather than
   // by trusting the recomputation, while an active pregnancy record or the
   // owner's own pause holds. The hint is the neutral facts-only one, never
-  // pregnancy-specific wording. The cycle day is a recorded fact and stays,
-  // computed exactly as for an owner in facts-only mode (the shared profile
-  // is forced facts-only here), so the snapshot cannot tell a suppressed
-  // owner from a facts-only one — the full-level recomputation keeps it too.
+  // pregnancy-specific wording. The cycle day is withheld too: an unbounded
+  // day count since the last period would itself hint at a pregnancy.
   if (suppressPredictions) {
     return {
       asOfDate,
       cycleStatus: {
-        currentCycleDay: resolveDisplayCycleDay(projection),
+        currentCycleDay: null,
         nextPeriodDate: null,
         nextPeriodWindowEndDate: null,
         nextPeriodWindowStartDate: null,
