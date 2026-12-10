@@ -250,7 +250,9 @@ operation at all.
   A call while a handoff pass runs shares its answer, so passes of one moment
   advance the pause once. A call after a new sheet opened, or after the
   managed session ended or changed, starts its own pass at once; the running
-  pass then neither clears the mark nor sets a pause.
+  pass then neither clears the mark nor sets a pause, and after a session
+  change it sets the mark only if a purchase stayed owed. A pass during which
+  local data was wiped writes nothing.
 - A pass the server refused without a terminal verdict (an unrecognized 4xx,
   such as `invalid_request` or `account_not_found`, read as `generic`) pauses
   the launch task: 1 h, then 6 h, then daily, kept beside the mark as an

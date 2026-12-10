@@ -7,6 +7,7 @@ import {
 } from "../storage/local/storage-contract";
 import * as sessionCall from "../sync/managed-session-call";
 import { endManagedSessionRefresh } from "../sync/managed-session-refresh-service";
+import { advanceSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import {
   handOffCloudPurchases,
   handOffOwedCloudPurchasesAtLaunch,
@@ -603,6 +604,54 @@ describe("cloud purchase handoff retry pauses", () => {
     await handOffCloudPurchases(deps, { client, now: T0 });
     expect(current().cloudPurchaseHandoffOwed).toBe(true);
     expect(current()).not.toHaveProperty("cloudPurchaseHandoffRetry");
+  });
+
+  it.each([
+    ["the session ended", endManagedSessionRefresh],
+    ["local data was wiped", advanceSyncWipeEpoch],
+  ])("sets no mark from a pass that found nothing owed after %s", async (_label, fence) => {
+    const { deps, current } = createDeps();
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn(async () => {
+        fence();
+        return { owed: 0, handedOver: 0, refused: 0, retryLater: 0 };
+      }),
+    });
+
+    await expect(handOffCloudPurchases(deps, { client, now: T0 })).resolves.toBe("none_owed");
+    expect(deps.storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+    expect(current()).not.toHaveProperty("cloudPurchaseHandoffOwed");
+  });
+
+  it("keeps a purchase still owed from a pass whose session ended, without a pause", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "generic" } as never);
+    const { deps, current } = createDeps();
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn(async (handOff: StoreHandoffCallback) => {
+        endManagedSessionRefresh();
+        await handOff(TOKEN);
+        return { owed: 1, handedOver: 0, refused: 1, retryLater: 0 };
+      }),
+    });
+
+    await handOffCloudPurchases(deps, { client, now: T0 });
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+    expect(current()).not.toHaveProperty("cloudPurchaseHandoffRetry");
+  });
+
+  it("writes nothing over a wipe that ran during the pass", async () => {
+    mockCall.mockResolvedValue({ ok: false, errorCode: "generic" } as never);
+    const { deps } = createDeps();
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn(async (handOff: StoreHandoffCallback) => {
+        await handOff(TOKEN);
+        advanceSyncWipeEpoch();
+        return { owed: 1, handedOver: 0, refused: 1, retryLater: 0 };
+      }),
+    });
+
+    await handOffCloudPurchases(deps, { client, now: T0 });
+    expect(deps.storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
   });
 
   it("hands a completed sheet's purchase over while an earlier pass still hangs", async () => {

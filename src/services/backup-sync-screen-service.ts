@@ -600,7 +600,6 @@ export async function recoverBackupSyncAccess(
     return result;
   }
 
-  // A recovery sign-in reset the owed mark like any session boundary.
   await handOffOwedPurchasesAfterSignIn(storage, secretStore, result.preferences);
   return {
     ok: true,
@@ -670,7 +669,6 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
     return { ...result, challengeSpent: true };
   }
 
-  // A recovery sign-in reset the owed mark like any session boundary.
   await handOffOwedPurchasesAfterSignIn(storage, secretStore, result.preferences);
   return {
     ok: true,
@@ -678,8 +676,8 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
   };
 }
 
-// A managed sign-in (connect or recovery) resets the owed mark with the
-// session, so it hands over any store purchase still owed. Never throws.
+// A managed sign-in (connect or recovery) hands over any store purchase still
+// owed at once, whatever pause the launch check holds. Never throws.
 async function handOffOwedPurchasesAfterSignIn(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
