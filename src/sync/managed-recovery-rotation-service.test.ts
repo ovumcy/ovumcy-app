@@ -13,7 +13,7 @@ import {
   endManagedSessionRefresh,
   writeNewManagedSession,
 } from "./managed-session-refresh-service";
-import { readSyncWipeEpoch } from "./sync-wipe-epoch";
+import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
 import {
   clearPendingManagedRecoveryRotation,
   acknowledgeManagedRecoveryPhrase,
@@ -397,6 +397,22 @@ describe("rotateManagedRecoveryPhrase", () => {
       result.ok ? result.recoveryPhrase : "",
     );
     endManagedSessionRefresh();
+    expect(peekUnacknowledgedManagedRecoveryPhrase()).toBeNull();
+  });
+
+  it("hands back nothing when a wipe ends the session during the request", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const replaceRecoveryKey = jest.fn(async () => {
+      endManagedSessionRefresh();
+      advanceSyncWipeEpoch();
+      return { ok: true as const };
+    });
+    const client = { replaceRecoveryKey } as unknown as ManagedCloudAPIClient;
+
+    const result = await rotate(store, { currentPassword: PASSWORD }, NOW, () => client);
+
+    expect(result).toEqual({ ok: false, errorCode: "not_connected" });
     expect(peekUnacknowledgedManagedRecoveryPhrase()).toBeNull();
   });
 
