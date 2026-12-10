@@ -226,6 +226,31 @@ describe("clearLocalSyncSessionSince", () => {
     expect((await store.readSyncSecrets())?.managedAuthSessionToken).toBe("access-new");
   });
 
+  it("writes nothing over a session established while the clear re-read the secrets", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const read = store.readSyncSecrets.bind(store);
+    let reads = 0;
+    jest.spyOn(store, "readSyncSecrets").mockImplementation(async () => {
+      reads += 1;
+      if (reads === 2) {
+        await establish(store, "access-new");
+      }
+      return read();
+    });
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      readManagedEstablishCount(),
+      entitlementStore(),
+    );
+
+    expect(result.cleared).toBe(false);
+    expect((await read())?.managedAuthSessionToken).toBe("access-new");
+  });
+
   it("spares a self-hosted session established after the caller's call", async () => {
     const selfHosted: SyncPreferencesRecord = { ...connected, mode: "self_hosted" };
     const storage = storageHolding(selfHosted);
