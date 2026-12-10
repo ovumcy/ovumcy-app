@@ -971,6 +971,44 @@ describe("deleteOvumcyAccount managed session renewal", () => {
     expect(scheduler.sync).not.toHaveBeenCalled();
   });
 
+  it("sends no DELETE with a session established while it read the stored session", async () => {
+    const secretStore = createExpiringSecretStore();
+    const read = secretStore.readSyncSecrets.bind(secretStore);
+    let established = false;
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+      const record = await read();
+      if (!established) {
+        established = true;
+        await writeNewManagedSession(
+          secretStore,
+          {
+            ...record!,
+            managedAuthSessionToken: "other-session",
+            managedAuthSessionExpiresAt: "2026-07-22T12:00:00.000Z",
+          },
+          readSyncWipeEpoch(),
+        );
+      }
+      return record;
+    });
+    const deleteAccount = jest.fn();
+
+    const result = await deleteOvumcyAccount(
+      createLocalAppStorageMock(),
+      secretStore,
+      createWipeScopeSecretStoresMock(),
+      managedPreferences,
+      { currentPassword: "very secure password 12345" },
+      jest.fn(),
+      jest.fn().mockReturnValue(createManagedClientMock({ deleteAccount })),
+      { sync: jest.fn().mockResolvedValue("scheduled") },
+      { now: NOW, expectsServerSession: true },
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "generic" });
+    expect(deleteAccount).not.toHaveBeenCalled();
+  });
+
   it("sends no DELETE with a session established while its refresh ran", async () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createExpiringSecretStore();

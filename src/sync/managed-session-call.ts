@@ -56,6 +56,15 @@ export async function callWithManagedSession<R extends ManagedCallResult>(
     managedClientFactory,
   );
   if (!session.ok) {
+    // An expiry clear can still be awaiting its write when another session
+    // is stored: that one is live, so the expiry is not reported over it.
+    if (
+      session.errorCode === "session_expired" &&
+      readManagedSessionEpoch() !== epoch &&
+      (await secretStore.readSyncSecrets())?.managedAuthSessionToken
+    ) {
+      return { ok: false, errorCode: "unauthorized" } as R;
+    }
     return { ok: false, errorCode: session.errorCode };
   }
   // A refresh superseded by another session's establish hands back that

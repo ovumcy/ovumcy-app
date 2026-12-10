@@ -331,6 +331,38 @@ describe("callWithManagedSession", () => {
     expect(call.mock.calls).toEqual([["access-2"]]);
   });
 
+  it("never reports session_expired over a session established after the expiry clear", async () => {
+    const secretStore = await storeWith({
+      managedAuthSessionExpiresAt: "2026-07-21T12:01:00.000Z",
+    });
+    const write = secretStore.writeSyncSecrets.bind(secretStore);
+    let established = false;
+    jest.spyOn(secretStore, "writeSyncSecrets").mockImplementation(async (record) => {
+      await write(record);
+      if (!established && record.managedAuthSessionToken === null) {
+        established = true;
+        await writeNewManagedSession(
+          secretStore,
+          {
+            ...record,
+            managedAuthSessionToken: "access-other",
+            managedAuthSessionExpiresAt: "2026-07-22T12:00:00.000Z",
+            managedRefreshToken: "refresh-other",
+          },
+          readSyncWipeEpoch(),
+        );
+      }
+    });
+    const { managedClientFactory } = refreshAnswering(UNAUTHORIZED);
+    const call = jest.fn(async (): Promise<CallResult> => ({ ok: true, value: "v" }));
+
+    await expect(
+      callWithManagedSession(secretStore, call, { now: NOW, managedClientFactory }),
+    ).resolves.toEqual(UNAUTHORIZED);
+    expect(call).not.toHaveBeenCalled();
+    expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe("access-other");
+  });
+
   it("never sends the call with a session established while its refresh ran", async () => {
     const secretStore = await storeWith({
       managedAuthSessionExpiresAt: "2026-07-21T12:01:00.000Z",
