@@ -876,7 +876,11 @@ export async function clearUnauthorizedBackupSyncSession(
     if (!result.cleared) {
       return {
         outcome: "superseded",
-        state: await loadSettingsScreenState(storage, secretStore, now),
+        state: await loadSettingsScreenState(storage, secretStore, now).catch(
+          // The refusal is still the old session's; the next load shows the
+          // standing one.
+          () => currentState,
+        ),
       };
     }
     nextPreferences = result.preferences;
