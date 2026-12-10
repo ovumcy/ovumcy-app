@@ -13,7 +13,8 @@ import type {
   SettingsViewData,
 } from "./settings-view-service";
 
-export type BackupSyncErrorScope = "local" | "account" | "sync" | "delete_account";
+export type BackupSyncErrorScope =
+  "local" | "account" | "sync" | "delete_account";
 
 export type BackupSyncErrorPresentation = {
   accountMessage: string;
@@ -206,7 +207,10 @@ export function buildBackupSyncDirtyState(
   state: LoadedSettingsState | null,
 ): boolean {
   return state
-    ? !areSyncPreferencesEqual(state.syncPreferences, state.savedSyncPreferences)
+    ? !areSyncPreferencesEqual(
+        state.syncPreferences,
+        state.savedSyncPreferences,
+      )
     : false;
 }
 
@@ -263,7 +267,9 @@ export function buildBackupSyncSetupPresentation({
   viewData: SettingsViewData["account"];
 }): BackupSyncSetupPresentation {
   const isManaged = preferences.mode === "managed";
-  const supportsInlineAccountAuth = supportsInlineSyncAccountAuth(preferences.mode);
+  const supportsInlineAccountAuth = supportsInlineSyncAccountAuth(
+    preferences.mode,
+  );
   const hasManagedPlan = isManaged && managedPlanStatus === "active";
   const storePlanManagement = resolveStorePlanManagement(
     isManaged && hasSyncSession,
@@ -285,14 +291,19 @@ export function buildBackupSyncSetupPresentation({
     : syncCapabilities?.syncEnabled !== false;
   const managedSyncBlockedMessage =
     isManaged && hasSyncSession && !syncEnabled
-      ? resolveManagedSyncBlockedMessage(managedPlanStatus, syncCapabilities, viewData)
+      ? resolveManagedSyncBlockedMessage(
+          managedPlanStatus,
+          syncCapabilities,
+          viewData,
+        )
       : null;
   const accountActionsDisabled =
     isPreparing || isAuthenticating || isRecovering || isRestoring || isSyncing;
-  const canShowSyncActions = hasStoredSyncSecrets && hasSyncSession && syncEnabled;
+  const canShowSyncActions =
+    hasStoredSyncSecrets && hasSyncSession && syncEnabled;
   const selectedModeLabel =
-    viewData.modeOptions.find((option) => option.value === preferences.mode)?.label ??
-    preferences.mode;
+    viewData.modeOptions.find((option) => option.value === preferences.mode)
+      ?.label ?? preferences.mode;
   const endpointSummary =
     preferences.mode === "managed"
       ? selectedModeLabel
@@ -337,7 +348,8 @@ export function buildBackupSyncSetupPresentation({
     guidanceComplete,
     guidanceMessage,
     guidanceStepNumber,
-    accountActionButtonsDisabled: accountActionsDisabled || !hasStoredSyncSecrets,
+    accountActionButtonsDisabled:
+      accountActionsDisabled || !hasStoredSyncSecrets,
     accountActionsDisabled,
     accountStepTitle: renumberStepTitle(viewData.accountStepTitle, 2),
     actionLabel:
@@ -384,14 +396,14 @@ type ManagedPlanStatus = "unknown" | "inactive" | "active";
 // (Play policy); only a live answer unlocks the switch or the payment fix.
 // The link grants nothing.
 export type StorePlanManagement =
-  | "switch_to_yearly"
-  | "manage"
-  | "fix_payment"
-  | null;
+  "switch_to_yearly" | "manage" | "fix_payment" | null;
 
 // The managed cloud's names for Play's grace period (premium on) and account
 // hold or pause (premium off).
-const PLAY_PAYMENT_PROBLEM_STATUSES: readonly string[] = ["grace_period", "past_due"];
+const PLAY_PAYMENT_PROBLEM_STATUSES: readonly string[] = [
+  "grace_period",
+  "past_due",
+];
 
 export function resolveStorePlanManagement(
   isManagedWithSession: boolean,
@@ -425,8 +437,7 @@ export function resolveStorePlanManagement(
 }
 
 export type PlayPaymentProblem =
-  | { kind: "grace"; daysRemaining: number | null }
-  | { kind: "hold" };
+  { kind: "grace"; daysRemaining: number | null } | { kind: "hold" };
 
 // Whether premium is still on is the snapshot's answer, never the device
 // clock's: the day count only fills in the grace message.
@@ -440,7 +451,8 @@ export function resolvePlayPaymentProblem(
   }
   return {
     kind: "grace",
-    daysRemaining: daysRemaining !== null && daysRemaining > 0 ? daysRemaining : null,
+    daysRemaining:
+      daysRemaining !== null && daysRemaining > 0 ? daysRemaining : null,
   };
 }
 
@@ -455,7 +467,10 @@ export function resolveManagedSyncBlockedMessage(
   if (managedPlanStatus === "inactive") {
     return viewData.syncBlockedNoPlan;
   }
-  if (managedPlanStatus === "active" && syncCapabilities?.syncEnabled === false) {
+  if (
+    managedPlanStatus === "active" &&
+    syncCapabilities?.syncEnabled === false
+  ) {
     return viewData.status.syncNotIncluded;
   }
   return viewData.planCheckFailed;
@@ -634,6 +649,9 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.recoveryExportFailed;
     case "stale_generation":
       return viewData.errors.staleGeneration;
+    // Most often a device clock running ahead of the server's skew window.
+    case "invalid_blob":
+      return viewData.errors.invalidBlob;
     case "sync_purge_unavailable":
       return viewData.errors.deleteAccountCleanupUnavailable;
     case "server_erased_local_incomplete":
@@ -657,7 +675,11 @@ export function resolveBackupSyncConnectedStatusMessage(
   if (planStatus === "inactive") {
     return viewData.status.connectedNoPlan;
   }
-  return resolveManagedSyncBlockedMessage(planStatus, state.syncCapabilities, viewData);
+  return resolveManagedSyncBlockedMessage(
+    planStatus,
+    state.syncCapabilities,
+    viewData,
+  );
 }
 
 const DELETE_ACCOUNT_PASS_THROUGH_CODES: ReadonlySet<string> = new Set([

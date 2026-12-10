@@ -800,6 +800,7 @@ describe("backup sync view service", () => {
       ],
       ["recovery_export_failed", viewData.account.errors.recoveryExportFailed],
       ["stale_generation", viewData.account.errors.staleGeneration],
+      ["invalid_blob", viewData.account.errors.invalidBlob],
       [
         "sync_purge_unavailable",
         viewData.account.errors.deleteAccountCleanupUnavailable,
