@@ -18,7 +18,7 @@ import {
 import { isSyncDeviceLabelLengthValid } from "./sync-input-limits";
 import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 import {
-  createDefaultManagedBillingCacheRecord,
+  resetManagedBillingCacheAtSessionBoundary,
   type LocalAppStorage,
   type SyncPreferencesWriteOptions,
 } from "../storage/local/storage-contract";
@@ -342,9 +342,7 @@ export async function saveSyncPreferencesDraft(
       // Clearing sync secrets ends the managed session context (mode switch or
       // endpoint change): purge the billing-snapshot cache alongside, per the
       // same session-boundary invariant as the partner-invite buffer.
-      await storage.writeManagedBillingCacheRecord(
-        createDefaultManagedBillingCacheRecord(),
-      );
+      await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
     } else if (shouldRelabelStoredSecrets) {
       // Only the local device identity is relabelled; no server device
       // record is renamed here.
