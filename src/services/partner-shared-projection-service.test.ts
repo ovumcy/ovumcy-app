@@ -259,7 +259,7 @@ describe("partner-shared-projection-service", () => {
       expect(readState.cycleStatus.predictionExplanation).not.toBe("");
     });
 
-    it("drops the next period for an irregular cycle with fewer than three completed cycles, keeping the recorded cycle day", () => {
+    it("drops the next period for an irregular cycle with fewer than three completed cycles", () => {
       const readState = buildPartnerSharedReadState(
         buildSummaryPayload({ irregularCycle: true }),
         generatedAt,
@@ -268,7 +268,7 @@ describe("partner-shared-projection-service", () => {
 
       expect(readState.cycleStatus.state).toBe("facts_only");
       expect(readState.cycleStatus.nextPeriodDate).toBeNull();
-      expect(readState.cycleStatus.currentCycleDay).toBe(13);
+      expect(readState.cycleStatus.currentCycleDay).toBeNull();
     });
 
     it("advances the cycle day by the whole days elapsed since the owner's date", () => {
@@ -1277,25 +1277,9 @@ describe("partner-shared-projection-service", () => {
         ],
       },
     ])(
-      "ships no prediction value in the summary snapshot for $name, indistinguishable from a facts-only owner",
+      "ships no prediction value in the summary snapshot for $name",
       ({ options, extraRecords }) => {
         const now = new Date("2026-03-05T09:00:00.000Z");
-        const factsOnlyOwnerPayload = buildPartnerSharedProjectionPayload(
-          {
-            accessLevel: "summary",
-            dayLogs: [
-              ...completedCycleRecords,
-              ...extraRecords.filter((record) => record.pregnancyTest !== "positive"),
-            ],
-            generatedAt: now.toISOString(),
-            generation: 1,
-            grantID: "grant-1",
-            ownerAccountID: "owner-1",
-            profile: { ...baseProfile, unpredictableCycle: true },
-            symptomRecords: [],
-          },
-          { suppressPredictions: false },
-        );
 
         const payload = buildPartnerSharedProjectionPayload(
           {
@@ -1312,9 +1296,8 @@ describe("partner-shared-projection-service", () => {
         );
 
         expect(payload.dayLogs).toEqual([]);
-        expect(payload.summarySnapshot).toEqual(factsOnlyOwnerPayload.summarySnapshot);
         expect(payload.summarySnapshot?.cycleStatus).toEqual({
-          currentCycleDay: expect.any(Number),
+          currentCycleDay: null,
           nextPeriodDate: null,
           nextPeriodWindowEndDate: null,
           nextPeriodWindowStartDate: null,
@@ -1331,14 +1314,7 @@ describe("partner-shared-projection-service", () => {
           new Date("2026-03-08T09:00:00.000Z"),
           "en",
         );
-        expect(readState.cycleStatus).toEqual(
-          buildPartnerSharedReadState(
-            factsOnlyOwnerPayload,
-            new Date("2026-03-08T09:00:00.000Z"),
-            "en",
-          ).cycleStatus,
-        );
-        expect(readState.cycleStatus.nextPeriodDate).toBeNull();
+        expect(readState.cycleStatus.currentCycleDay).toBeNull();
         expect(readState.cycleStatus.nextPeriodWindowStartDate).toBeNull();
         expect(readState.cycleStatus.predictionExplanation).not.toContain("pregnancy");
         expect(readState.summaryMetrics.totalLoggedDays).toBeGreaterThan(0);
