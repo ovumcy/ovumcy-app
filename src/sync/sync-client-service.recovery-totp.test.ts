@@ -451,6 +451,7 @@ describe("phrase recovery superseded by a local wipe", () => {
         .fn()
         .mockResolvedValue({ ok: true, recoveryKey: account.record.wrappedKey }),
       attachDevice: wipingAttach(),
+      removeDevice: jest.fn().mockResolvedValue({ ok: true }),
     });
 
     const result = await finalizeSyncRecoveryAfterTOTP(
@@ -465,6 +466,10 @@ describe("phrase recovery superseded by a local wipe", () => {
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    // The slot attached for the stored-nothing recovery is freed.
+    expect(client.removeDevice).toHaveBeenCalledWith("session-after-totp", {
+      deviceID: expect.any(String),
+    });
   });
 
   it("stores nothing when a wipe lands during the managed device attach", async () => {
@@ -477,6 +482,7 @@ describe("phrase recovery superseded by a local wipe", () => {
         .mockResolvedValue({ ok: true, recoveryKey: account.record.wrappedKey }),
       putRecoveryKey: jest.fn().mockResolvedValue({ ok: true }),
       attachDevice: wipingAttach(),
+      removeDevice: jest.fn().mockResolvedValue({ ok: true }),
     });
 
     const result = await finalizeSyncRecoveryAfterTOTP(
@@ -493,5 +499,6 @@ describe("phrase recovery superseded by a local wipe", () => {
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
     expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+    expect(client.removeDevice).toHaveBeenCalledTimes(1);
   });
 });

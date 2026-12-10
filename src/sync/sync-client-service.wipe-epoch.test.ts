@@ -24,7 +24,11 @@ import {
   runSyncUpload,
   upgradeGuestPartnerAccount,
 } from "./sync-client-service";
-import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
+import {
+  advanceSyncWipeEpoch,
+  readSyncWipeEpoch,
+  runSyncRestoreWrite,
+} from "./sync-wipe-epoch";
 import { encodeSyncSnapshot, SYNC_SNAPSHOT_SCHEMA_VERSION } from "./sync-snapshot-service";
 
 const NOW = new Date("2026-03-20T08:10:00.000Z");
@@ -114,6 +118,42 @@ async function setupRestore() {
     runSyncRestore(storage, secretStore, preferences, () => api, jest.fn(), reminderScheduler);
   return { storage, reminderScheduler, restore };
 }
+
+describe("a restore against the stored rollback floor", () => {
+  it("asks before restoring under a floor an upload raised after the screen load", async () => {
+    const { storage, restore } = await setupRestore();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValue(selfHosted({ lastRemoteGeneration: 900 }));
+
+    const result = await restore();
+
+    expect(result).toEqual({ ok: false, errorCode: "restore_older_backup_declined" });
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+  });
+
+  it("keeps a floor raised while the restore read the backup", async () => {
+    const { storage, restore } = await setupRestore();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 100 }))
+      .mockResolvedValue(selfHosted({ lastRemoteGeneration: 700, accountId: "acct-1" }));
+
+    const result = await restore();
+
+    expect(result).toEqual({
+      ok: true,
+      preferences: expect.objectContaining({
+        lastRemoteGeneration: 700,
+        accountId: "acct-1",
+        setupStatus: "connected",
+      }),
+    });
+    expect(storage.clearAllLocalData).toHaveBeenCalledWith({
+      restoreSyncPreferences: expect.objectContaining({ lastRemoteGeneration: 700 }),
+    });
+  });
+});
 
 describe("sync flows superseded by a local wipe", () => {
   it("writes no records after a wipe lands mid-restore", async () => {
@@ -658,6 +698,7 @@ describe("sign-in flows superseded by a local wipe", () => {
         advanceSyncWipeEpoch();
         return { ok: true };
       }),
+      removeDevice: jest.fn().mockRejectedValue(new Error("offline")),
     } as unknown as SyncAPIClient;
 
     const result = await finalizeSyncSessionAfterTOTP(
@@ -674,6 +715,10 @@ describe("sign-in flows superseded by a local wipe", () => {
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
     expect(writeSyncSecrets).not.toHaveBeenCalled();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    // A failed best-effort release does not change the answer.
+    expect(api.removeDevice).toHaveBeenCalledWith("session-2", {
+      deviceID: expect.any(String),
+    });
   });
 
   it("falls back to the caller's copy for the restore mark when the stored record is unreadable", async () => {
@@ -994,6 +1039,31 @@ describe("sync upload superseded by a local wipe before its network writes", () 
 
     expectNoNetworkWrite(await upload(), api, storage);
     expect(api.putRecoveryKey).not.toHaveBeenCalled();
+  });
+
+  it("puts no blob when a restore writes during the snapshot read", async () => {
+    const { storage, api, upload } = await setupUpload();
+    const readDayLogSummary = jest.mocked(storage.readDayLogSummary).getMockImplementation();
+    jest.mocked(storage.readDayLogSummary).mockImplementationOnce(async () => {
+      await runSyncRestoreWrite(async () => undefined);
+      return readDayLogSummary!();
+    });
+
+    expectNoNetworkWrite(await upload(), api, storage);
+    expect(api.getCapabilities).not.toHaveBeenCalled();
+  });
+
+  it("puts no blob while a restore is writing", async () => {
+    const { storage, api, upload } = await setupUpload();
+    let finish!: () => void;
+    const running = runSyncRestoreWrite(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+
+    expectNoNetworkWrite(await upload(), api, storage);
+    expect(storage.readDayLogSummary).not.toHaveBeenCalled();
+    finish();
+    await running;
   });
 
   it("puts no blob when a wipe lands during the snapshot read", async () => {

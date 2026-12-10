@@ -38,7 +38,12 @@ import {
 import type { EntitlementTokenStore } from "../security/entitlement-token-store";
 import { holdAccountChangeRecoveryPhrase } from "./account-change-recovery-phrase";
 import { exceedsBlobUploadLimit } from "./bounded-response-body";
-import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
+import {
+  readSyncRestoreEpoch,
+  readSyncWipeEpoch,
+  runSyncRestoreWrite,
+  writeSyncSecretsUnlessWiped,
+} from "./sync-wipe-epoch";
 import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "./app-partner-share-service";
@@ -766,12 +771,14 @@ export async function connectSyncAccount(
     );
     // A step-up refusal does not fail the connect: the next upload prompts.
     if (!syncedRecoveryKey.ok && !isRecoveryKeyStepUpCode(syncedRecoveryKey.errorCode)) {
+      await releaseAttachedDevice(client, authResult.auth.sessionToken, keyed.secrets);
       return failAfterRegister(mapConnectAPIError(syncedRecoveryKey.errorCode));
     }
   }
 
   const current = await secretStore.readSyncSecrets();
   if (!current || readSyncWipeEpoch() !== wipeEpoch) {
+    await releaseAttachedDevice(client, authResult.auth.sessionToken, keyed.secrets);
     return failAfterRegister("sync_not_prepared");
   }
   if (
@@ -784,6 +791,7 @@ export async function connectSyncAccount(
       wipeEpoch,
     ))
   ) {
+    await releaseAttachedDevice(client, authResult.auth.sessionToken, keyed.secrets);
     return failAfterRegister("sync_not_prepared");
   }
   const keyReset = holdNewAccountKeyPhrase(keyed);
@@ -1012,6 +1020,7 @@ export async function finalizeSyncSessionAfterTOTP(
   // upload, as on a login connect.
   const current = await secretStore.readSyncSecrets();
   if (!current || readSyncWipeEpoch() !== wipeEpoch) {
+    await releaseAttachedDevice(client, input.sessionToken, keyed.secrets);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   if (
@@ -1024,6 +1033,7 @@ export async function finalizeSyncSessionAfterTOTP(
       wipeEpoch,
     ))
   ) {
+    await releaseAttachedDevice(client, input.sessionToken, keyed.secrets);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   const keyReset = holdNewAccountKeyPhrase(keyed);
@@ -1789,6 +1799,11 @@ async function completeManagedRecovery(
   // Recovery establishes a fresh managed session context as well: purge the
   // previous session's billing cache before the recovered session is stored.
   if (readSyncWipeEpoch() !== wipeEpoch) {
+    await releaseAttachedDevice(
+      client,
+      syncSessionResult.auth.sessionToken,
+      recoveredSecrets,
+    );
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   await storage.writeManagedBillingCacheRecord(
@@ -1807,6 +1822,11 @@ async function completeManagedRecovery(
       wipeEpoch,
     ))
   ) {
+    await releaseAttachedDevice(
+      client,
+      syncSessionResult.auth.sessionToken,
+      recoveredSecrets,
+    );
     return { ok: false, errorCode: "sync_not_prepared" };
   }
 
@@ -2049,6 +2069,7 @@ async function completeCommunityRecovery(
   }
 
   if (readSyncWipeEpoch() !== wipeEpoch) {
+    await releaseAttachedDevice(client, sessionToken, recoveredSecrets);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   if (
@@ -2058,6 +2079,7 @@ async function completeCommunityRecovery(
       wipeEpoch,
     ))
   ) {
+    await releaseAttachedDevice(client, sessionToken, recoveredSecrets);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
 
@@ -2129,8 +2151,12 @@ export async function runSyncUpload(
   // would replace the backup. The stored flag is read rather than the
   // caller's copy, which may predate the restore.
   const wipeEpoch = readSyncWipeEpoch();
+  const restoreEpoch = readSyncRestoreEpoch();
   const storedPreferences = await storage.readSyncPreferencesRecord();
-  if (storedPreferences.restoreInProgress === true) {
+  if (
+    storedPreferences.restoreInProgress === true ||
+    Number.isNaN(restoreEpoch)
+  ) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
 
@@ -2180,9 +2206,12 @@ export async function runSyncUpload(
   }
 
   const snapshot = await buildSyncSnapshot(storage, now);
-  // A wipe that started before or during the snapshot read leaves a reset or
-  // half-cleared database; sealing it would replace the backup the user kept.
-  if (readSyncWipeEpoch() !== wipeEpoch) {
+  // A wipe or a restore that started before or during the snapshot read leaves
+  // a reset or half-written database; sealing it would replace the backup.
+  if (
+    readSyncWipeEpoch() !== wipeEpoch ||
+    readSyncRestoreEpoch() !== restoreEpoch
+  ) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   const payload = encodeSyncSnapshot(snapshot);
@@ -2409,11 +2438,20 @@ export async function runSyncRestore(
     return { ok: false, errorCode: "invalid_payload" };
   }
 
-  const rollbackFloor = readRollbackFloor(preferences);
+  // The stored record, not the caller's copy: an upload since the screen load
+  // raised the floor, and the lower copy would let an older backup through.
+  const floorSource =
+    storedPreferences.mode === preferences.mode ? storedPreferences : preferences;
+  const rollbackFloor = higherFloor(
+    readRollbackFloor(floorSource),
+    readRollbackFloor(preferences),
+  );
   // A stored floor that is present but not a valid generation cannot be
   // compared, so it asks rather than reading as "no floor".
   const floorUnreadable =
-    rollbackFloor === null && preferences.lastRemoteGeneration !== null;
+    rollbackFloor === null &&
+    (floorSource.lastRemoteGeneration !== null ||
+      preferences.lastRemoteGeneration !== null);
   if (
     floorUnreadable ||
     requiresRestoreOlderBackupConfirmation({
@@ -2429,10 +2467,19 @@ export async function runSyncRestore(
     }
   }
 
+  // Re-read after the confirm: a write while it was open (an upload's floor,
+  // a binding) is kept, and the floor never moves below the stored one.
+  const latest = await storage.readSyncPreferencesRecord().catch(() => null);
+  const retained = latest && latest.mode === preferences.mode ? latest : floorSource;
+  const restoredFloor = nextRollbackFloor(
+    rollbackFloor,
+    opened.sealedGeneration,
+    reportedGeneration,
+  );
   const nextPreferences: SyncPreferencesRecord = {
     ...buildSyncedPreferences(
-      preferences,
-      nextRollbackFloor(rollbackFloor, opened.sealedGeneration, reportedGeneration),
+      retained,
+      Math.max(restoredFloor, readRollbackFloor(retained) ?? restoredFloor),
       blobResult.blob.updatedAt,
       "connected",
     ),
@@ -2442,13 +2489,15 @@ export async function runSyncRestore(
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   try {
-    await restoreSyncSnapshot(
-      storage,
-      snapshot,
-      nextPreferences,
-      reminderScheduler,
-      preferences,
-      wipeEpoch,
+    await runSyncRestoreWrite(() =>
+      restoreSyncSnapshot(
+        storage,
+        snapshot,
+        nextPreferences,
+        reminderScheduler,
+        retained,
+        wipeEpoch,
+      ),
     );
   } catch (error) {
     if (error instanceof SyncRestoreSupersededError) {
@@ -3149,6 +3198,27 @@ function buildSyncedPreferences(
     lastRemoteGeneration: generation,
     lastSyncedAt: syncedAt,
   };
+}
+
+// A device attached for a sign-in that then failed locally holds a slot no
+// install can use. Freeing it is best-effort: an account with two-factor on
+// refuses the removal without a step-up, and the slot stays for manual removal.
+async function releaseAttachedDevice(
+  client: Pick<SyncAPIClient, "removeDevice">,
+  sessionToken: string,
+  secrets: Pick<SyncSecretsRecord, "device">,
+): Promise<void> {
+  try {
+    await client.removeDevice(sessionToken, { deviceID: secrets.device.deviceID });
+  } catch {
+    // Best-effort: the sign-in already failed and reports its own error.
+  }
+}
+
+function higherFloor(a: number | null, b: number | null): number | null {
+  if (a === null) return b;
+  if (b === null) return a;
+  return Math.max(a, b);
 }
 
 function readRollbackFloor(preferences: SyncPreferencesRecord): number | null {
