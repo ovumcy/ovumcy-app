@@ -52,4 +52,10 @@ describe("resolveLateCycleNotice", () => {
       resolveLateCycleNotice(predictable, { rawCycleDay: 40, cycleDayLooksLong: true }, range, copy),
     ).toBe("This cycle is 9 days longer than your usual range.");
   });
+
+  it("never counts days past the range without a known cycle day", () => {
+    expect(
+      resolveLateCycleNotice(predictable, { rawCycleDay: null, cycleDayLooksLong: false }, range, copy),
+    ).toBe(copy.lateCycle.fertilityPaused);
+  });
 });
