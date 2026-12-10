@@ -1,0 +1,141 @@
+import { createSyncSecretsRecord } from "../security/sync-crypto";
+import type { SyncSecretStore } from "../security/sync-secret-store";
+import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import {
+  endManagedSessionRefresh,
+  readManagedSessionEpoch,
+  writeNewManagedSession,
+} from "./managed-session-refresh-service";
+import { clearLocalSyncSessionSince } from "./sync-client-service";
+import {
+  createDefaultSyncPreferencesRecord,
+  type SyncPreferencesRecord,
+  type SyncSecretsRecord,
+} from "./sync-contract";
+import { readSyncWipeEpoch } from "./sync-wipe-epoch";
+
+const NOW = new Date("2026-03-20T08:10:00.000Z");
+
+const connected: SyncPreferencesRecord = {
+  ...createDefaultSyncPreferencesRecord(),
+  mode: "managed",
+  deviceLabel: "Pixel 7",
+  setupStatus: "connected",
+};
+
+function managedSecrets(token: string | null): SyncSecretsRecord {
+  return {
+    ...createSyncSecretsRecord("Pixel 7", NOW).record,
+    authSessionToken: token ? "sync-1" : null,
+    managedAuthSessionToken: token,
+  };
+}
+
+function storageHolding(preferences: SyncPreferencesRecord) {
+  const storage = createLocalAppStorageMock();
+  jest.mocked(storage.readSyncPreferencesRecord).mockResolvedValue(preferences);
+  return storage;
+}
+
+function entitlementStore() {
+  return { clearEntitlementToken: jest.fn(async () => undefined) };
+}
+
+async function establish(store: SyncSecretStore, token: string) {
+  const current = await store.readSyncSecrets();
+  await writeNewManagedSession(
+    store,
+    { ...current!, authSessionToken: null, managedAuthSessionToken: token },
+    readSyncWipeEpoch(),
+  );
+}
+
+describe("clearLocalSyncSessionSince", () => {
+  it("ends the session the caller acted on", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      readManagedSessionEpoch(),
+      entitlementStore(),
+    );
+
+    expect(result.cleared).toBe(true);
+    expect(result.preferences.setupStatus).toBe("local_ready");
+    expect((await store.readSyncSecrets())?.managedAuthSessionToken).toBeNull();
+  });
+
+  it("finishes the sign-out after an expiry already cleared the caller's session", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const sessionEpoch = readManagedSessionEpoch();
+    endManagedSessionRefresh();
+    await store.writeSyncSecrets(managedSecrets(null));
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      sessionEpoch,
+      entitlementStore(),
+    );
+
+    expect(result.cleared).toBe(true);
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ setupStatus: "local_ready" }),
+    );
+  });
+
+  it("leaves a session established after the caller's call signed in", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const sessionEpoch = readManagedSessionEpoch();
+    await establish(store, "access-new");
+    const tokens = entitlementStore();
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      sessionEpoch,
+      tokens,
+    );
+
+    expect(result).toEqual({ preferences: connected, cleared: false });
+    expect((await store.readSyncSecrets())?.managedAuthSessionToken).toBe("access-new");
+    expect(tokens.clearEntitlementToken).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing over a session established while the clear read the secrets", async () => {
+    const storage = storageHolding(connected);
+    const backing = createSyncSecretStoreMock(managedSecrets("access-1"));
+    let reads = 0;
+    const store: SyncSecretStore = {
+      ...backing,
+      readSyncSecrets: jest.fn(async () => {
+        reads += 1;
+        // Read 1 is the guard's; the establish lands during read 2.
+        if (reads === 2) {
+          await establish(backing, "access-new");
+        }
+        return backing.readSyncSecrets();
+      }),
+    };
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      readManagedSessionEpoch(),
+      entitlementStore(),
+    );
+
+    expect(result.cleared).toBe(false);
+    expect((await backing.readSyncSecrets())?.managedAuthSessionToken).toBe("access-new");
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+});

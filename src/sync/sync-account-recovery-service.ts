@@ -9,9 +9,12 @@ import {
   callWithManagedSession,
   type ManagedSessionCallFailure,
 } from "./managed-session-call";
-import { clearManagedSessionFromSecrets } from "./managed-session-refresh-service";
+import {
+  clearManagedSessionFromSecrets,
+  readManagedSessionEpoch,
+} from "./managed-session-refresh-service";
 import { normalizeManagedAccountId } from "./managed-account-id";
-import { clearLocalSyncSession } from "./sync-client-service";
+import { clearLocalSyncSessionSince } from "./sync-client-service";
 import {
   createSyncAPIClient,
   type SyncAPIClient,
@@ -489,6 +492,7 @@ export async function regenerateSyncAccountRecoveryCode(
       return { ok: false, errorCode: "not_connected" };
     }
     const wipeEpoch = readSyncWipeEpoch();
+    const sessionEpoch = readManagedSessionEpoch();
     const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     const result = await callWithManagedSession(
       secretStore,
@@ -520,16 +524,17 @@ export async function regenerateSyncAccountRecoveryCode(
       const storedPreferences =
         (await storage.readSyncPreferencesRecord().catch(() => null)) ??
         preferences;
-      const signedOutPreferences = await clearLocalSyncSession(
+      const signedOut = await clearLocalSyncSessionSince(
         storage,
         secretStore,
         storedPreferences,
+        sessionEpoch,
       );
       return {
         ok: true,
         recoveryCode,
-        preferences: signedOutPreferences,
-        signedOut: true,
+        preferences: signedOut.preferences,
+        signedOut: signedOut.cleared,
       };
     } catch {
       // The code is never lost to a local failure; the revoked session fails

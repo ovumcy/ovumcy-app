@@ -16,7 +16,8 @@ import {
   type RequestSyncPasswordResetErrorCode,
   type ResetSyncPasswordErrorCode,
 } from "../../../sync/sync-account-recovery-service";
-import { clearLocalSyncSession } from "../../../sync/sync-client-service";
+import { readManagedSessionEpoch } from "../../../sync/managed-session-refresh-service";
+import { clearLocalSyncSessionSince } from "../../../sync/sync-client-service";
 import type {
   SyncPreferencesRecord,
   SyncTOTPEnrollmentStart,
@@ -472,6 +473,7 @@ export function useSyncAccountSecurityController({
     }
     setTotpErrorCode(null);
     setTotpStatus("submitting");
+    const sessionEpoch = readManagedSessionEpoch();
     const result = await disableTOTP(syncSecretStore, preferences, {
       currentPassword: totpDisablePassword,
       code: totpDisableCode,
@@ -497,7 +499,14 @@ export function useSyncAccountSecurityController({
     // device's included, so the local session goes with them.
     try {
       setPreferences(
-        await clearLocalSyncSession(storage, syncSecretStore, preferences),
+        (
+          await clearLocalSyncSessionSince(
+            storage,
+            syncSecretStore,
+            preferences,
+            sessionEpoch,
+          )
+        ).preferences,
       );
     } catch {
       // Two-factor is already off on the server; the stale session fails its

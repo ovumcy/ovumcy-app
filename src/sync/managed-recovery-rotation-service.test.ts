@@ -587,7 +587,7 @@ describe("rotateManagedRecoveryPhrase", () => {
     expect((await store.readSyncSecrets())?.authSessionToken).toBe("sync-1");
   });
 
-  it("stores no provisioned token when the secrets vanished meanwhile", async () => {
+  it("stores no provisioned token and resends nothing when the secrets vanished meanwhile", async () => {
     const { secrets } = createConnectedSecrets();
     const backing = createSyncSecretStoreMock(secrets);
     let reads = 0;
@@ -600,20 +600,64 @@ describe("rotateManagedRecoveryPhrase", () => {
       }),
       writeSyncSecrets: jest.fn(backing.writeSyncSecrets),
     };
-    const { factory } = createClient([
+    const { factory, replaceRecoveryKey } = createClient([
       { ok: false, errorCode: "sync_account_not_found" },
       { ok: true },
     ]);
 
-    const result = await rotate(
-      store,
-      { currentPassword: PASSWORD },
-      NOW,
-      factory,
-    );
+    await expect(
+      rotate(store, { currentPassword: PASSWORD }, NOW, factory),
+    ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
+    expect(replaceRecoveryKey).toHaveBeenCalledTimes(1);
+    expect(store.writeSyncSecrets).not.toHaveBeenCalled();
+  });
 
-    expect(result.ok).toBe(true);
-    expect(store.writeSyncSecrets).toHaveBeenCalledTimes(1);
+  it("stores no token minted under a session another establish replaced", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const { client, replaceRecoveryKey, createSyncSession } = createClient([
+      { ok: false, errorCode: "sync_account_not_found" },
+      { ok: true },
+    ]);
+    const mint = createSyncSession.getMockImplementation()!;
+    createSyncSession.mockImplementation(async () => {
+      const current = await store.readSyncSecrets();
+      await writeNewManagedSession(
+        store,
+        { ...current!, authSessionToken: null, managedAuthSessionToken: "access-other" },
+        readSyncWipeEpoch(),
+      );
+      return mint();
+    });
+
+    await expect(
+      rotate(store, { currentPassword: PASSWORD }, NOW, () => client),
+    ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
+    expect(replaceRecoveryKey).toHaveBeenCalledTimes(1);
+    const stored = await store.readSyncSecrets();
+    expect(stored?.managedAuthSessionToken).toBe("access-other");
+    expect(stored?.authSessionToken).toBeNull();
+  });
+
+  it("stores no token minted under a session a refresh rotated away", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const { client, replaceRecoveryKey, createSyncSession } = createClient([
+      { ok: false, errorCode: "sync_account_not_found" },
+      { ok: true },
+    ]);
+    const mint = createSyncSession.getMockImplementation()!;
+    createSyncSession.mockImplementation(async () => {
+      const current = await store.readSyncSecrets();
+      await store.writeSyncSecrets({ ...current!, managedAuthSessionToken: "access-2" });
+      return mint();
+    });
+
+    await expect(
+      rotate(store, { currentPassword: PASSWORD }, NOW, () => client),
+    ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
+    expect(replaceRecoveryKey).toHaveBeenCalledTimes(1);
+    expect((await store.readSyncSecrets())?.authSessionToken).toBe("sync-1");
   });
 
   it("adopts nothing when the master key changed while the request was in flight", async () => {

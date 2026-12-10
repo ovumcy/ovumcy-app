@@ -26,6 +26,7 @@ import {
   connectBackupSyncAccount,
   disconnectBackupSyncAccount,
   prepareBackupSyncSetup,
+  readBackupSyncSessionEpoch,
   recoverBackupSyncAccess,
   restoreBackupSyncSnapshot,
   saveBackupSyncDraft,
@@ -35,6 +36,8 @@ import {
 import * as cloudPurchaseHandoffService from "./cloud-purchase-handoff-service";
 import { createEmptySettingsManagedPremiumAccess } from "./settings-view-service";
 import { loadSettingsScreenState } from "./settings-state-service";
+import { writeNewManagedSession } from "../sync/managed-session-refresh-service";
+import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 
 const originalFetch = global.fetch;
 
@@ -2081,6 +2084,7 @@ describe("clearUnauthorizedBackupSyncSession", () => {
       storage,
       secretStore,
       initialState,
+      readBackupSyncSessionEpoch(),
     );
 
     expect(nextState.hasSyncSession).toBe(false);
@@ -2108,8 +2112,45 @@ describe("clearUnauthorizedBackupSyncSession", () => {
       .mockRejectedValue(new Error("secure store unavailable"));
 
     await expect(
-      clearUnauthorizedBackupSyncSession(storage, secretStore, initialState),
+      clearUnauthorizedBackupSyncSession(
+        storage,
+        secretStore,
+        initialState,
+        readBackupSyncSessionEpoch(),
+      ),
     ).resolves.toBe(initialState);
+  });
+
+  it("leaves a session established after the unauthorized call signed in", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock({
+      ...PREPARED_MANAGED_SECRETS,
+      authSessionToken: "stale-session-1",
+    });
+    const initialState = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 3, 5),
+    );
+    const sessionEpoch = readBackupSyncSessionEpoch();
+    const current = await secretStore.readSyncSecrets();
+    await writeNewManagedSession(
+      secretStore,
+      { ...current!, authSessionToken: null, managedAuthSessionToken: "access-new" },
+      readSyncWipeEpoch(),
+    );
+
+    await expect(
+      clearUnauthorizedBackupSyncSession(
+        storage,
+        secretStore,
+        initialState,
+        sessionEpoch,
+      ),
+    ).resolves.toBe(initialState);
+    expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+      "access-new",
+    );
   });
 });
 

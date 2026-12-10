@@ -1,6 +1,7 @@
 import type { SyncSecretStore } from "../security/sync-secret-store";
+import { readManagedSessionEpoch } from "../sync/managed-session-refresh-service";
 import {
-  clearLocalSyncSession,
+  clearLocalSyncSessionSince,
   loadConnectedSyncCapabilities,
 } from "../sync/sync-client-service";
 import type { SyncPreferencesRecord } from "../sync/sync-contract";
@@ -95,6 +96,7 @@ export async function loadSettingsScreenState(
     (syncState.preferences.setupStatus === "connected" ||
       syncState.preferences.mode === "managed")
   ) {
+    const sessionEpoch = readManagedSessionEpoch();
     const capabilitiesResult = await loadConnectedSyncCapabilities(
       secretStore,
       syncState.preferences,
@@ -113,12 +115,14 @@ export async function loadSettingsScreenState(
       // loads with whatever the failed sign-out left, and the next load
       // retries it.
       try {
-        syncPreferences = await clearLocalSyncSession(
+        const cleared = await clearLocalSyncSessionSince(
           storage,
           secretStore,
           syncState.preferences,
+          sessionEpoch,
         );
-        hasSyncSession = false;
+        syncPreferences = cleared.preferences;
+        hasSyncSession = !cleared.cleared;
       } catch {
         const leftState = await loadSyncSetupState(storage, secretStore).catch(
           () => null,

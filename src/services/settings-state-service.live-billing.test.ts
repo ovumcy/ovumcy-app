@@ -98,8 +98,11 @@ describe("loadSettingsScreenState managed billing", () => {
       .spyOn(syncClientService, "loadConnectedSyncCapabilities")
       .mockResolvedValue({ ok: false, errorCode: "unauthorized" } as never);
     const clearSpy = jest
-      .spyOn(syncClientService, "clearLocalSyncSession")
-      .mockImplementation(async (_storage, _secrets, preferences) => preferences);
+      .spyOn(syncClientService, "clearLocalSyncSessionSince")
+      .mockImplementation(async (_storage, _secrets, preferences) => ({
+        preferences,
+        cleared: true,
+      }));
     const billingSpy = jest.spyOn(
       managedPremiumFeaturesService,
       "loadManagedBillingSnapshotWithSource",
@@ -121,7 +124,7 @@ describe("loadSettingsScreenState managed billing", () => {
       .spyOn(syncClientService, "loadConnectedSyncCapabilities")
       .mockResolvedValue({ ok: false, errorCode: "unauthorized" } as never);
     jest
-      .spyOn(syncClientService, "clearLocalSyncSession")
+      .spyOn(syncClientService, "clearLocalSyncSessionSince")
       .mockRejectedValue(new Error("secure store unavailable"));
 
     const state = await loadSettingsScreenState(storage, secretStore, NOW);
@@ -146,7 +149,7 @@ describe("loadSettingsScreenState managed billing", () => {
       .spyOn(syncClientService, "loadConnectedSyncCapabilities")
       .mockResolvedValue({ ok: false, errorCode: "unauthorized" } as never);
     jest
-      .spyOn(syncClientService, "clearLocalSyncSession")
+      .spyOn(syncClientService, "clearLocalSyncSessionSince")
       .mockRejectedValue(new Error("secure store unavailable"));
 
     const state = await loadSettingsScreenState(storage, secretStore, NOW);
@@ -171,7 +174,7 @@ describe("loadSettingsScreenState managed billing", () => {
       .spyOn(syncClientService, "loadConnectedSyncCapabilities")
       .mockResolvedValue({ ok: false, errorCode: "unauthorized" } as never);
     jest
-      .spyOn(syncClientService, "clearLocalSyncSession")
+      .spyOn(syncClientService, "clearLocalSyncSessionSince")
       .mockRejectedValue(new Error("preferences write failed"));
 
     const state = await loadSettingsScreenState(storage, secretStore, NOW);
