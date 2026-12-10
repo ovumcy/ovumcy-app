@@ -245,7 +245,8 @@ known-compatible" is explicit instead of implicit.
   printed as a commit count, never as a failure — the manifest records what the contracts were last
   validated against, so refreshing it stays a decision instead of a merge blocker that every peer commit
   would trip. Token handling is the same as the contract run: no token at all means an unreadable
-  repository is `SKIPPED`, a token that fails is an `ERROR`.
+  repository is `SKIPPED` locally, but a CI run fails on it (fork and Dependabot pull requests opt out via
+  `OVUMCY_ALLOW_UNREADABLE_PEERS`); a token that fails is an `ERROR`.
 - **Refresh** the peer SHAs when the contracts are re-validated against newer peer commits.
 - **Minimum sync-community version:** this app build requires `ovumcy-sync-community` v0.4.0 or later.
   Every step-up body the app sends is accepted only from v0.4.0 on, so an older self-hosted server

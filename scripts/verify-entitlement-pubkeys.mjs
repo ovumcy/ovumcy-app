@@ -21,9 +21,8 @@ import { fileURLToPath } from "node:url";
  *   --production  enforce the check (used at the start of `npm run deploy`);
  *                 also the default for a bare invocation, so the guard fails
  *                 closed when wired without an explicit mode.
- *   --eas-hook    enforce for every EAS_BUILD_PROFILE except development/local
- *                 profile from eas.json; other profiles print a skip line and
- *                 exit 0 so development/preview/local builds are unaffected.
+ *   --eas-hook    enforce for every EAS_BUILD_PROFILE except development/local,
+ *                 which print a skip line and exit 0 so those builds are unaffected.
  *   --self-test   run the decision-table self-test (spawns this script).
  *
  * Output hygiene: messages name the env var, whether it is set, and kid
@@ -35,7 +34,7 @@ const ENV_VAR = "EXPO_PUBLIC_ENTITLEMENT_PUBKEYS";
 // Kid of the golden-vector test key embedded as the documented placeholder in
 // EMBEDDED_ENTITLEMENT_PUBLIC_KEYS (src/security/entitlement-token.ts).
 const PLACEHOLDER_KID = "65b60673d6ed884b";
-// Name of the production build profile in eas.json.
+// Profiles exempt from the guard (everything else, production included, is enforced).
 // Only these profiles are exempt; any other named profile (preview, a new
 // release channel) is guarded so a renamed profile cannot skip the check.
 const UNGUARDED_EAS_BUILD_PROFILES = new Set(["development", "local"]);
