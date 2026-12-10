@@ -235,6 +235,11 @@ describe("useSyncAccountSecurityController", () => {
 
       expect(readManagedPartnerInviteToken()).toBe("invite-newer");
       expect(result.current.totpStatus).toBe("success");
+      // The standing session's own status, read after the disable.
+      expect(
+        syncAccountSessionService.describeSyncAccountTwoFactor,
+      ).toHaveBeenCalledTimes(2);
+      expect(result.current.twoFactorEnabled).toBe(true);
       stashManagedPartnerInviteToken("");
     });
 

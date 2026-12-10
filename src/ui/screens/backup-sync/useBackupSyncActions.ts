@@ -165,19 +165,27 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       }
       setPendingStepUp(null);
       if (result.errorCode === "unauthorized") {
-        const clearedState = await clearUnauthorizedBackupSyncSession(
+        const cleared = await clearUnauthorizedBackupSyncSession(
           storage,
           syncSecretStore,
           syncReadyState,
           sessionEpoch,
+          core.readCurrentTime(),
         );
-        // The same state back means the session stood: a newer one, or a
-        // sign-out that could not finish.
-        if (clearedState !== syncReadyState) {
+        if (cleared.outcome === "superseded") {
+          // A session established since the call stands: the refusal was
+          // the old session's, so the screen shows the new one, no error.
+          setErrorState(null);
+          setState(cleared.state);
+          await reloadPartnerAccess(cleared.state);
+          setIsSyncingNow(false);
+          return;
+        }
+        if (cleared.outcome === "signed_out") {
           clearManagedPartnerInviteToken();
           setPendingPartnerInviteToken("");
-          setState(clearedState);
-          await reloadPartnerAccess(clearedState);
+          setState(cleared.state);
+          await reloadPartnerAccess(cleared.state);
         }
       }
       setErrorState({
@@ -289,19 +297,27 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         return;
       }
       if (result.errorCode === "unauthorized") {
-        const clearedState = await clearUnauthorizedBackupSyncSession(
+        const cleared = await clearUnauthorizedBackupSyncSession(
           storage,
           syncSecretStore,
           state,
           sessionEpoch,
+          core.readCurrentTime(),
         );
-        // The same state back means the session stood: a newer one, or a
-        // sign-out that could not finish.
-        if (clearedState !== state) {
+        if (cleared.outcome === "superseded") {
+          // A session established since the call stands: the refusal was
+          // the old session's, so the screen shows the new one, no error.
+          setErrorState(null);
+          setState(cleared.state);
+          await reloadPartnerAccess(cleared.state);
+          setIsRestoringSync(false);
+          return;
+        }
+        if (cleared.outcome === "signed_out") {
           clearManagedPartnerInviteToken();
           setPendingPartnerInviteToken("");
-          setState(clearedState);
-          await reloadPartnerAccess(clearedState);
+          setState(cleared.state);
+          await reloadPartnerAccess(cleared.state);
         }
       }
       setErrorState({

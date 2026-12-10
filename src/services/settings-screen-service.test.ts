@@ -21,6 +21,8 @@ import {
 } from "./settings-screen-service";
 import { prepareBackupSyncSetup, saveBackupSyncDraft } from "./backup-sync-screen-service";
 import { loadSettingsScreenState } from "./settings-state-service";
+import * as managedPremiumFeaturesService from "./managed-premium-features-service";
+import * as syncClientService from "../sync/sync-client-service";
 import {
   createEmptySettingsManagedPremiumAccess,
   createLoadedSettingsState,
@@ -31,6 +33,7 @@ const originalFetch = global.fetch;
 describe("settings services", () => {
   afterEach(() => {
     global.fetch = originalFetch;
+    jest.restoreAllMocks();
   });
 
   it("loads canonical profile state and resolves the default age-group selection like the web app", async () => {
@@ -561,6 +564,97 @@ describe("settings services", () => {
         managedAuthSessionToken: null,
       }),
     );
+  });
+
+  it("loads the premium access of a session established while the old one was refused", async () => {
+    const preferences = {
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "managed" as const,
+      deviceLabel: "Pixel 7",
+      setupStatus: "connected" as const,
+    };
+    const storage = createStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+    });
+    const secretStore = createSyncSecretStoreMock({
+      device: {
+        deviceID: "device-1",
+        deviceLabel: "Pixel 7",
+        createdAt: "2026-03-19T08:15:00.000Z",
+      },
+      masterKeyHex: "aa",
+      deviceSecretHex: "bb",
+      wrappedKey: null,
+      authSessionToken: "sync-session",
+      managedAuthSessionToken: "managed-session",
+      managedAuthSessionExpiresAt: null,
+      managedRefreshToken: null,
+      managedRefreshTokenExpiresAt: null,
+    } as never);
+    const capabilities = jest
+      .spyOn(syncClientService, "loadConnectedSyncCapabilities")
+      .mockResolvedValueOnce({ ok: false, errorCode: "unauthorized" } as never)
+      .mockResolvedValueOnce({ ok: true, capabilities: { mode: "managed" } } as never);
+    jest
+      .spyOn(syncClientService, "clearLocalSyncSessionSince")
+      .mockResolvedValue({ preferences, cleared: false });
+    const billing = jest
+      .spyOn(managedPremiumFeaturesService, "loadManagedBillingSnapshotWithSource")
+      .mockResolvedValue({ snapshot: null, source: "none" } as never);
+
+    const state = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 2, 18),
+    );
+
+    expect(state.hasSyncSession).toBe(true);
+    expect(state.syncCapabilities).toEqual({ mode: "managed" });
+    expect(capabilities).toHaveBeenCalledTimes(2);
+    expect(billing).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips premium access when the standing session is refused too", async () => {
+    const preferences = {
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "managed" as const,
+      setupStatus: "connected" as const,
+    };
+    const storage = createStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+    });
+    const secretStore = createSyncSecretStoreMock({
+      device: { deviceID: "d", deviceLabel: "P", createdAt: "2026-03-19T08:15:00.000Z" },
+      masterKeyHex: "aa",
+      deviceSecretHex: "bb",
+      wrappedKey: null,
+      authSessionToken: "sync-session",
+      managedAuthSessionToken: "managed-session",
+      managedAuthSessionExpiresAt: null,
+      managedRefreshToken: null,
+      managedRefreshTokenExpiresAt: null,
+    } as never);
+    jest
+      .spyOn(syncClientService, "loadConnectedSyncCapabilities")
+      .mockResolvedValue({ ok: false, errorCode: "unauthorized" } as never);
+    const clear = jest
+      .spyOn(syncClientService, "clearLocalSyncSessionSince")
+      .mockResolvedValue({ preferences, cleared: false });
+    const billing = jest.spyOn(
+      managedPremiumFeaturesService,
+      "loadManagedBillingSnapshotWithSource",
+    );
+
+    const state = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 2, 18),
+    );
+
+    expect(state.hasSyncSession).toBe(true);
+    expect(state.syncCapabilities).toBeNull();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(billing).not.toHaveBeenCalled();
   });
 
   it("persists compatible cycle settings through the canonical profile repository", async () => {

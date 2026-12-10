@@ -123,6 +123,25 @@ export async function loadSettingsScreenState(
         );
         syncPreferences = cleared.preferences;
         hasSyncSession = !cleared.cleared;
+        if (!cleared.cleared) {
+          // The refusal was an earlier session's; the one established since
+          // gets its own capabilities and premium access, and is not cleared
+          // again from here.
+          const standing = await loadConnectedSyncCapabilities(
+            secretStore,
+            syncPreferences,
+          );
+          if (standing.ok) {
+            syncCapabilities = standing.capabilities;
+          }
+          if (standing.ok || standing.errorCode !== "unauthorized") {
+            managedPremiumAccess = await loadSettingsManagedPremiumAccess(
+              storage,
+              secretStore,
+              syncPreferences.mode,
+            );
+          }
+        }
       } catch {
         const leftState = await loadSyncSetupState(storage, secretStore).catch(
           () => null,
