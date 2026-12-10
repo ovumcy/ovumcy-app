@@ -287,6 +287,19 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
       };
     },
 
+    async updateManagedBillingCacheRecord(
+      update: (current: ManagedBillingCacheRecord) => ManagedBillingCacheRecord | null,
+    ): Promise<ManagedBillingCacheRecord> {
+      const current = normalizeManagedBillingCacheRecord(state.managedBillingCacheRecord);
+      const next = update(current);
+      if (next === null) {
+        return current;
+      }
+      const stored = normalizeManagedBillingCacheRecord(next);
+      state = { ...state, managedBillingCacheRecord: stored };
+      return stored;
+    },
+
     async readActivePregnancy(): Promise<PregnancyRecord | null> {
       return (
         sanitizePregnancyRecords(state.pregnancyRecords).find(

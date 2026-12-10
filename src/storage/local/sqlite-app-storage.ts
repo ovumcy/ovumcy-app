@@ -1086,6 +1086,17 @@ export function createSQLiteAppStorage(
         writeManagedBillingCacheRecordInternal(record),
       );
     },
+    updateManagedBillingCacheRecord(update) {
+      return enqueueStorageOperation(async () => {
+        const current = await readManagedBillingCacheRecordInternal();
+        const next = update(current);
+        if (next === null) {
+          return current;
+        }
+        await writeManagedBillingCacheRecordInternal(next);
+        return normalizeManagedBillingCacheRecord(next);
+      });
+    },
     readActivePregnancy() {
       return enqueueStorageOperation(() => readActivePregnancyInternal());
     },

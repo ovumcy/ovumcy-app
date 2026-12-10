@@ -76,6 +76,15 @@ function createDeps(record: ManagedBillingCacheRecord = createDefaultManagedBill
     writeManagedBillingCacheRecord: jest.fn(async (next: ManagedBillingCacheRecord) => {
       stored = next;
     }),
+    updateManagedBillingCacheRecord: jest.fn(
+      async (update: (current: ManagedBillingCacheRecord) => ManagedBillingCacheRecord | null) => {
+        const next = update(await storage.readManagedBillingCacheRecord());
+        if (next !== null) {
+          await storage.writeManagedBillingCacheRecord(next);
+        }
+        return next ?? stored;
+      },
+    ),
   } as unknown as LocalAppStorage;
   const secretStore = {
     readSyncSecrets: jest.fn().mockResolvedValue({ managedAuthSessionToken: "s" }),

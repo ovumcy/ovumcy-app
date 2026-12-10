@@ -4,6 +4,25 @@ import { createDefaultSyncPreferencesRecord } from "../../sync/sync-contract";
 import { createVolatileWebAppStorage } from "./volatile-web-app-storage";
 
 describe("volatile-web-app-storage", () => {
+  it("updates the billing cache in one step and writes nothing when the update declines", async () => {
+    const storage = createVolatileWebAppStorage();
+
+    await expect(
+      storage.updateManagedBillingCacheRecord((current) => ({
+        ...current,
+        dismissedOfferIDs: ["offer-1"],
+      })),
+    ).resolves.toEqual({ snapshot: null, dismissedOfferIDs: ["offer-1"] });
+    await expect(storage.updateManagedBillingCacheRecord(() => null)).resolves.toEqual({
+      snapshot: null,
+      dismissedOfferIDs: ["offer-1"],
+    });
+    await expect(storage.readManagedBillingCacheRecord()).resolves.toEqual({
+      snapshot: null,
+      dismissedOfferIDs: ["offer-1"],
+    });
+  });
+
   it("keeps the floor's account id and reads an empty one as unbound", async () => {
     const storage = createVolatileWebAppStorage();
     const preferences = {
