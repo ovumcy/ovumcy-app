@@ -2484,10 +2484,13 @@ export async function listSyncDevices(
     managedClientFactory,
   );
   if (!prepared.ok) {
-    return {
-      ok: false,
-      errorCode: mapPreparedContextToDeviceManagementError(prepared.errorCode),
-    };
+    return withRetryAfter(
+      {
+        ok: false,
+        errorCode: mapPreparedContextToDeviceManagementError(prepared.errorCode),
+      },
+      prepared,
+    );
   }
 
   const client = apiClientFactory(prepared.baseURL);
@@ -2547,10 +2550,13 @@ export async function removeSyncDevice(
     managedClientFactory,
   );
   if (!prepared.ok) {
-    return {
-      ok: false,
-      errorCode: mapPreparedContextToDeviceManagementError(prepared.errorCode),
-    };
+    return withRetryAfter(
+      {
+        ok: false,
+        errorCode: mapPreparedContextToDeviceManagementError(prepared.errorCode),
+      },
+      prepared,
+    );
   }
 
   const selfHosted = preferences.mode === "self_hosted";
