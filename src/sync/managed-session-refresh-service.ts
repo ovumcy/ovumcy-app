@@ -469,7 +469,8 @@ async function exchangeRefreshToken(
   if (
     !result.ok &&
     isLostRefreshResponse(result.errorCode) &&
-    epoch === sessionEpoch
+    epoch === sessionEpoch &&
+    readSyncWipeEpoch() === epochs.wipe
   ) {
     result = await client.refreshSession(tokens.refreshToken, retryKey);
   }
@@ -538,18 +539,15 @@ async function storeRefreshRetryKey(
     secretStore,
     { ...current, managedRefreshRetryKey: retryKey },
     epochs.wipe,
-  ).catch(() => true);
+  ).catch(() => readSyncWipeEpoch() === epochs.wipe);
   return stored ? retryKey : null;
 }
 
 // Failures after which the request may have reached the server and its answer
-// was lost: no response, an unreadable one, or a server fault.
+// was lost: no response, an unreadable one, or a server fault (the refresh call
+// maps a 5xx to `network_failed`; `generic` is a 4xx the server answered).
 function isLostRefreshResponse(errorCode: string): boolean {
-  return (
-    errorCode === "network_failed" ||
-    errorCode === "invalid_response" ||
-    errorCode === "generic"
-  );
+  return errorCode === "network_failed" || errorCode === "invalid_response";
 }
 
 // Callers answer `expired` by clearing whatever is stored, so a refresh whose
