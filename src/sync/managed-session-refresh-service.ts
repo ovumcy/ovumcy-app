@@ -10,6 +10,7 @@ import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type SyncSecretsRecord,
 } from "./sync-contract";
+import { clearManagedPartnerInviteToken } from "../security/managed-partner-invite-token-buffer";
 import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 export type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
@@ -85,9 +86,10 @@ let inFlightRefresh: Promise<RefreshFlightOutcome> | null = null;
 // its tokens back over the wipe, nor over the session that replaced it.
 let sessionEpoch = 0;
 
-// Advanced only by an establish. A sign-out that must spare a session
-// established since its caller's call reads this, not the epoch, which also
-// moves when an expiry clear of the caller's own session is still writing.
+// Advanced only by an establish, managed or self-hosted. A sign-out that must
+// spare a session established since its caller's call reads this, not the
+// epoch, which also moves when an expiry clear of the caller's own session is
+// still writing.
 let establishCount = 0;
 
 export function readManagedEstablishCount(): number {
@@ -116,6 +118,7 @@ async function clearExpiredManagedSession(
   wipeEpoch: number,
 ): Promise<void> {
   endManagedSessionRefresh();
+  clearManagedPartnerInviteToken();
   if (
     !(await writeSyncSecretsUnlessWiped(
       secretStore,
@@ -316,6 +319,20 @@ export function writeNewManagedSession(
     withNewManagedSessionTag(secrets),
     wipeEpoch,
   );
+}
+
+/**
+ * writeNewSelfHostedSession stores `secrets` as a newly established
+ * self-hosted session. It moves the establish count in the same synchronous
+ * step that issues the write, so a guarded sign-out begun earlier spares it.
+ */
+export function writeNewSelfHostedSession(
+  secretStore: Pick<SyncSecretStore, "writeSyncSecrets" | "clearSyncSecrets">,
+  secrets: SyncSecretsRecord,
+  wipeEpoch: number,
+): Promise<boolean> {
+  establishCount += 1;
+  return writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch);
 }
 
 /**

@@ -9,7 +9,10 @@ import type {
   ManagedCloudAPIClient,
   ManagedCloudAPIErrorCode,
 } from "./managed-cloud-api-client";
-import { writeNewManagedSession } from "./managed-session-refresh-service";
+import {
+  endManagedSessionRefresh,
+  writeNewManagedSession,
+} from "./managed-session-refresh-service";
 import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 import {
   clearPendingManagedRecoveryRotation,
@@ -349,6 +352,51 @@ describe("rotateManagedRecoveryPhrase", () => {
 
     await rotate(store, { currentPassword: PASSWORD }, NOW, factory);
     clearPendingManagedRecoveryRotation();
+    expect(peekUnacknowledgedManagedRecoveryPhrase()).toBeNull();
+  });
+
+  it("drops the shown candidate when the session ends, an expiry included", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const { factory, replaceRecoveryKey } = createClient([]);
+
+    await prepareManagedRecoveryRotationCandidate(store);
+    endManagedSessionRefresh();
+    const result = await rotateManagedRecoveryPhrase(
+      store,
+      { currentPassword: PASSWORD },
+      NOW,
+      factory,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "generic" });
+    expect(replaceRecoveryKey).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing over a sign-out during the request, still hands back the confirmed phrase, and never shows it under a later session", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const replaceRecoveryKey = jest.fn(async () => {
+      endManagedSessionRefresh();
+      await store.writeSyncSecrets({
+        ...secrets,
+        authSessionToken: null,
+        managedAuthSessionToken: null,
+      });
+      return { ok: true as const };
+    });
+    const client = { replaceRecoveryKey } as unknown as ManagedCloudAPIClient;
+
+    const result = await rotate(store, { currentPassword: PASSWORD }, NOW, () => client);
+
+    expect(result.ok).toBe(true);
+    const stored = await store.readSyncSecrets();
+    expect(stored?.managedAuthSessionToken).toBeNull();
+    expect(stored?.wrappedKey).toEqual(secrets.wrappedKey);
+    expect(peekUnacknowledgedManagedRecoveryPhrase()).toBe(
+      result.ok ? result.recoveryPhrase : "",
+    );
+    endManagedSessionRefresh();
     expect(peekUnacknowledgedManagedRecoveryPhrase()).toBeNull();
   });
 

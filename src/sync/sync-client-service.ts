@@ -12,6 +12,7 @@ import {
   isValidSyncGeneration,
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
+import { clearManagedPartnerInviteToken } from "../security/managed-partner-invite-token-buffer";
 import {
   createDefaultManagedBillingCacheRecord,
   type LocalAppStorage,
@@ -29,6 +30,7 @@ import {
   managedSessionTagOf,
   settleInFlightManagedRefresh,
   writeNewManagedSession,
+  writeNewSelfHostedSession,
 } from "./managed-session-refresh-service";
 import {
   callWithManagedSession,
@@ -774,7 +776,7 @@ export async function connectSyncAccount(
     return failAfterRegister("sync_not_prepared");
   }
   if (
-    !(await writeSyncSecretsUnlessWiped(
+    !(await writeNewSelfHostedSession(
       secretStore,
       {
         ...keepManagedSessionOf(keyed.secrets, current),
@@ -1014,7 +1016,7 @@ export async function finalizeSyncSessionAfterTOTP(
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   if (
-    !(await writeSyncSecretsUnlessWiped(
+    !(await writeNewSelfHostedSession(
       secretStore,
       {
         ...keepManagedSessionOf(keyed.secrets, current),
@@ -2051,7 +2053,7 @@ async function completeCommunityRecovery(
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   if (
-    !(await writeSyncSecretsUnlessWiped(
+    !(await writeNewSelfHostedSession(
       secretStore,
       { ...recoveredSecrets, authSessionToken: sessionToken },
       wipeEpoch,
@@ -2550,6 +2552,7 @@ export async function removeSyncDevice(
       retryAfterSeconds?: number;
     }
 > {
+  const sinceEstablish = readManagedEstablishCount();
   const prepared = await readPreparedSyncContext(
     secretStore,
     preferences,
@@ -2594,11 +2597,13 @@ export async function removeSyncDevice(
   let signedOutPreferences: SyncPreferencesRecord | null = null;
   if (removedCurrentDevice && selfHosted) {
     try {
-      signedOutPreferences = await clearLocalSyncSession(
+      const signedOut = await clearLocalSyncSessionSince(
         storage,
         secretStore,
         preferences,
+        sinceEstablish,
       );
+      signedOutPreferences = signedOut.cleared ? signedOut.preferences : null;
     } catch {
       // The server already removed the device; the revoked session fails its
       // next call and is cleared there.
@@ -2854,18 +2859,27 @@ async function clearLocalSyncSessionUnlessSuperseded(
   }
   if (preferences.mode === "managed") {
     endManagedSessionRefresh();
-    // The cached entitlement token belongs to the managed session that ends
-    // here; cleared before the session itself, so no offline read under a
-    // later session can revive it.
-    await entitlementTokenStore.clearEntitlementToken();
   }
-  clearPendingManagedRecoveryRotation();
   const wipeEpoch = readSyncWipeEpoch();
   const secrets = await secretStore.readSyncSecrets();
   const nextManagedAuthSessionToken =
     preferences.mode === "managed" ? null : secrets?.managedAuthSessionToken ?? null;
+  // Checked before anything is dropped: an establish during the read keeps
+  // its rotation candidate, invite and entitlement token. The token delete is
+  // issued in this same step, ahead of any token a later establish caches.
   if (superseded()) {
     return keepNewerSession(storage, preferences);
+  }
+  clearPendingManagedRecoveryRotation();
+  clearManagedPartnerInviteToken();
+  if (preferences.mode === "managed") {
+    // The cached entitlement token belongs to the managed session that ends
+    // here; cleared before the session itself, so no offline read under a
+    // later session can revive it.
+    await entitlementTokenStore.clearEntitlementToken();
+    if (superseded()) {
+      return keepNewerSession(storage, preferences);
+    }
   }
   if (secrets) {
     const base =

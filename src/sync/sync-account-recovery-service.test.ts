@@ -1,3 +1,5 @@
+import { writeNewSelfHostedSession } from "./managed-session-refresh-service";
+import { readSyncWipeEpoch as readWipeEpochForEstablish } from "./sync-wipe-epoch";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
@@ -624,6 +626,40 @@ describe("sync-account-recovery-service", () => {
   });
 
   describe("resetSyncAccountPassword", () => {
+    it("leaves a session established after the reset began signed in", async () => {
+      const storage = createLocalAppStorageMock();
+      const secretStore = createSyncSecretStoreMock(connectedSecrets());
+      const resetPassword = jest.fn().mockResolvedValue({
+        ok: true,
+        result: { recoveryCode: "rotated1234rotated1234rotated123" },
+      });
+      const getSession = jest.fn(async () => {
+        const current = await secretStore.readSyncSecrets();
+        await writeNewSelfHostedSession(
+          secretStore,
+          { ...current!, authSessionToken: "session-new" },
+          readWipeEpochForEstablish(),
+        );
+        return { ok: false as const, errorCode: "unauthorized" as const };
+      });
+      const apiFactory = jest
+        .fn()
+        .mockReturnValue(communityClientMock({ resetPassword, getSession }));
+
+      const result = await resetSyncAccountPassword(
+        storage,
+        secretStore,
+        selfHostedPreferences(),
+        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        apiFactory,
+        jest.fn(),
+      );
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, signedOut: false }));
+      expect((await secretStore.readSyncSecrets())?.authSessionToken).toBe("session-new");
+      expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    });
+
     it("clears this device's session and downgrades to local_ready when the reset revoked it", async () => {
       const storage = createLocalAppStorageMock();
       const secretStore = createSyncSecretStoreMock(connectedSecrets());

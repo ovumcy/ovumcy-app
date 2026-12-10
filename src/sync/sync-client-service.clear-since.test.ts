@@ -1,3 +1,7 @@
+import {
+  readManagedPartnerInviteToken,
+  stashManagedPartnerInviteToken,
+} from "../security/managed-partner-invite-token-buffer";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
@@ -6,6 +10,7 @@ import {
   endManagedSessionRefresh,
   readManagedEstablishCount,
   writeNewManagedSession,
+  writeNewSelfHostedSession,
 } from "./managed-session-refresh-service";
 import { clearLocalSyncSessionSince } from "./sync-client-service";
 import {
@@ -178,6 +183,74 @@ describe("clearLocalSyncSessionSince", () => {
     expect(result.cleared).toBe(false);
     expect((await backing.readSyncSecrets())?.managedAuthSessionToken).toBe("access-new");
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("drops no token, invite or rotation of a session established while the clear read the secrets", async () => {
+    const storage = storageHolding(connected);
+    const backing = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const tokens = entitlementStore();
+    stashManagedPartnerInviteToken("invite-1");
+    const store: SyncSecretStore = {
+      ...backing,
+      readSyncSecrets: jest.fn(async () => {
+        await establish(backing, "access-new");
+        return backing.readSyncSecrets();
+      }),
+    };
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      readManagedEstablishCount(),
+      tokens,
+    );
+
+    expect(result.cleared).toBe(false);
+    expect(tokens.clearEntitlementToken).not.toHaveBeenCalled();
+    expect(readManagedPartnerInviteToken()).toBe("invite-1");
+  });
+
+  it("clears the invite buffer with the session it ends", async () => {
+    stashManagedPartnerInviteToken("invite-1");
+
+    const result = await clearLocalSyncSessionSince(
+      storageHolding(connected),
+      createSyncSecretStoreMock(managedSecrets("access-1")),
+      connected,
+      readManagedEstablishCount(),
+      entitlementStore(),
+    );
+
+    expect(result.cleared).toBe(true);
+    expect(readManagedPartnerInviteToken()).toBe("");
+  });
+
+  it("spares a self-hosted session established after the caller's call", async () => {
+    const selfHosted: SyncPreferencesRecord = { ...connected, mode: "self_hosted" };
+    const storage = storageHolding(selfHosted);
+    const store = createSyncSecretStoreMock({
+      ...managedSecrets(null),
+      authSessionToken: "sync-old",
+    });
+    const sinceEstablish = readManagedEstablishCount();
+    const current = await store.readSyncSecrets();
+    await writeNewSelfHostedSession(
+      store,
+      { ...current!, authSessionToken: "sync-new" },
+      readSyncWipeEpoch(),
+    );
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      selfHosted,
+      sinceEstablish,
+      entitlementStore(),
+    );
+
+    expect(result.cleared).toBe(false);
+    expect((await store.readSyncSecrets())?.authSessionToken).toBe("sync-new");
   });
 
   it("writes no preferences over a session established while the clear wrote the secrets", async () => {
