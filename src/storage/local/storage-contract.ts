@@ -72,7 +72,10 @@ function normalizeCloudPurchaseHandoffRetry(
   ) {
     return null;
   }
-  return { attempts: retry.attempts, nextAttemptAt: retry.nextAttemptAt };
+  return {
+    attempts: retry.attempts,
+    nextAttemptAt: new Date(Date.parse(retry.nextAttemptAt)).toISOString(),
+  };
 }
 
 export function createDefaultManagedBillingCacheRecord(): ManagedBillingCacheRecord {

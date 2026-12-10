@@ -90,9 +90,15 @@ async function loadLiveStoreAccountRef(
   return result?.source === "live" ? result.billing.storeAccountRef : null;
 }
 
+// Counts sheets opened in this process. A pass that overlapped one cannot
+// tell whether the store read it made saw the new purchase, so it neither
+// clears the mark nor sets a pause.
+let sheetsOpened = 0;
+
 // A new sheet drops an earlier refusal's pause: if the process dies before the
 // sheet's own handoff, the next launch hands the new purchase over at once.
 async function markHandoffOwed(storage: LocalAppStorage): Promise<void> {
+  sheetsOpened += 1;
   await storage.updateManagedBillingCacheRecord((current) => {
     const next = { ...current, cloudPurchaseHandoffOwed: true as const };
     delete next.cloudPurchaseHandoffRetry;
@@ -233,6 +239,7 @@ export async function handOffCloudPurchases(
     }
 
     const factory = deps.managedClientFactory ?? createManagedCloudAPIClient;
+    const sheetsOpenedAtStart = sheetsOpened;
     let boundToOtherAccount = false;
     let terminalRefusals = 0;
     let nonTerminalRefusals = 0;
@@ -273,7 +280,9 @@ export async function handOffCloudPurchases(
     // refused or answered "retry later" (a pending one included) keeps it, and
     // sets it when the session boundary had reset it.
     const outcome: HandoffPassOutcome =
-      summary.handedOver + terminalRefusals === summary.owed
+      sheetsOpened !== sheetsOpenedAtStart
+        ? "unsettled"
+        : summary.handedOver + terminalRefusals === summary.owed
         ? "settled"
         : nonTerminalRefusals > 0
           ? "refused"

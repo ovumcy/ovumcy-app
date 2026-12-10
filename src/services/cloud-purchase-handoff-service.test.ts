@@ -489,6 +489,27 @@ describe("cloud purchase handoff retry pauses", () => {
     expect(current()).not.toHaveProperty("cloudPurchaseHandoffRetry");
   });
 
+  it.each([
+    ["clear the mark", undefined, 0],
+    ["set a pause", "generic", 1],
+  ])("does not %s from a pass a new sheet overlapped", async (_label, errorCode, owed) => {
+    liveBilling(REF);
+    mockCall.mockResolvedValue({ ok: false, errorCode } as never);
+    const { deps, current } = createDeps();
+    const sheetClient = createClient({ purchaseSubscription: jest.fn(async () => "cancelled" as const) });
+    const client = createClient({
+      handOffSubscriptionPurchases: jest.fn(async (handOff: StoreHandoffCallback) => {
+        await purchaseCloudSubscription("yearly", deps, { client: sheetClient });
+        const refused = owed > 0 && (await handOff("token-a")) === "refused" ? 1 : 0;
+        return { owed, handedOver: 0, refused, retryLater: 0 };
+      }),
+    });
+
+    await handOffCloudPurchases(deps, { client, now: T0 });
+    expect(current().cloudPurchaseHandoffOwed).toBe(true);
+    expect(current()).not.toHaveProperty("cloudPurchaseHandoffRetry");
+  });
+
   it("reads a pause longer than a day as a wound-back clock and hands over at launch", async () => {
     mockCall.mockResolvedValue({ ok: false, errorCode: "network_failed" } as never);
     const { deps } = createDeps({
