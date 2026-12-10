@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 const ENV_VAR = "EXPO_PUBLIC_ENTITLEMENT_PUBKEYS";
 // Kid of the golden-vector test key embedded as the documented placeholder in
 // EMBEDDED_ENTITLEMENT_PUBLIC_KEYS (src/security/entitlement-token.ts).
-const PLACEHOLDER_KID = "7d2d5e92d1d68779";
+const PLACEHOLDER_KID = "f07b2e84850badd1";
 // Value eas.json carries until the owner pastes the production composite key
 // printed by ovumcy-managed `print-entitlement-kid`.
 const PENDING_VALUE = "PENDING:print-entitlement-kid";
