@@ -352,6 +352,10 @@ describe("volatile-web-app-storage", () => {
     await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
       "pendingBlobWrites",
     );
+    await storage.appendSyncPendingBlobWrite(write);
+    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
+      pendingBlobWrites: [write],
+    });
   });
 
   it("wipes for a sync restore with the retained floor already marked in progress", async () => {
