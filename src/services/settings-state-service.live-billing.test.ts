@@ -116,6 +116,25 @@ describe("loadSettingsScreenState managed billing", () => {
     expect(state.managedPremiumAccess.doctorPDF).toBe(false);
   });
 
+  it("keeps a session established during the load signed in", async () => {
+    const storage = createSettingsStorageMock();
+    const secretStore = createSyncSecretStoreMock();
+    await stubManagedSession(storage, secretStore);
+    jest
+      .spyOn(syncClientService, "loadConnectedSyncCapabilities")
+      .mockResolvedValue({ ok: false, errorCode: "unauthorized" } as never);
+    jest
+      .spyOn(syncClientService, "clearLocalSyncSessionSince")
+      .mockImplementation(async (_storage, _secrets, preferences) => ({
+        preferences,
+        cleared: false,
+      }));
+
+    const state = await loadSettingsScreenState(storage, secretStore, NOW);
+
+    expect(state.hasSyncSession).toBe(true);
+  });
+
   it("still loads and keeps the session when the unauthorized sign-out cannot finish", async () => {
     const storage = createSettingsStorageMock();
     const secretStore = createSyncSecretStoreMock();

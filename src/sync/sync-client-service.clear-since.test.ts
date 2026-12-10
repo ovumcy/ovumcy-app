@@ -128,6 +128,29 @@ describe("clearLocalSyncSessionSince", () => {
     expect(tokens.clearEntitlementToken).not.toHaveBeenCalled();
   });
 
+  it("spares a session whose establish write has not landed yet", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets(null));
+    const since = readManagedEstablishCount();
+    const landing = writeNewManagedSession(
+      store,
+      managedSecrets("access-new"),
+      readSyncWipeEpoch(),
+    );
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      since,
+      entitlementStore(),
+    );
+    await landing;
+
+    expect(result.cleared).toBe(false);
+    expect((await store.readSyncSecrets())?.managedAuthSessionToken).toBe("access-new");
+  });
+
   it("writes nothing over a session established while the clear read the secrets", async () => {
     const storage = storageHolding(connected);
     const backing = createSyncSecretStoreMock(managedSecrets("access-1"));
@@ -136,8 +159,8 @@ describe("clearLocalSyncSessionSince", () => {
       ...backing,
       readSyncSecrets: jest.fn(async () => {
         reads += 1;
-        // Read 1 is the guard's; the establish lands during read 2.
-        if (reads === 2) {
+        // The establish lands during the clear's own read.
+        if (reads === 1) {
           await establish(backing, "access-new");
         }
         return backing.readSyncSecrets();
