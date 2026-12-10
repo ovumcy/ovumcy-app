@@ -58,10 +58,11 @@ export function StatusBanner({
     return () => clearTimeout(timeout);
   }, [dismissAfterMs, message]);
 
-  // Android and web announce through the live region / role below; iOS has
-  // no live regions, so a new message is announced explicitly.
+  // Web announces through the alert/status role below. Native live regions
+  // fire on content change, not reliably when a view first mounts holding its
+  // message, so native announces each new message explicitly.
   useEffect(() => {
-    if (Platform.OS === "ios" && message) {
+    if (Platform.OS !== "web" && message) {
       AccessibilityInfo.announceForAccessibility(`${resolvedBadgeLabel}. ${message}`);
     }
   }, [message, resolvedBadgeLabel]);
@@ -72,7 +73,6 @@ export function StatusBanner({
 
   return (
     <View
-      accessibilityLiveRegion={tone === "error" ? "assertive" : "polite"}
       role={tone === "error" ? "alert" : "status"}
       style={[
         styles.banner,
