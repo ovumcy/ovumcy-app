@@ -31,6 +31,7 @@ export function createLocalAppStorageMock(
       .fn()
       .mockResolvedValue(createDefaultSyncPreferencesRecord()),
     writeSyncPreferencesRecord: jest.fn().mockResolvedValue(undefined),
+    appendSyncPendingBlobWrite: jest.fn().mockResolvedValue(undefined),
     readOnboardingRecord: jest.fn().mockResolvedValue(defaultOnboarding),
     writeOnboardingRecord: jest.fn().mockResolvedValue(undefined),
     readDayLogRecord: jest

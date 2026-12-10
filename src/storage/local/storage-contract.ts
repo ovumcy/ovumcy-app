@@ -271,11 +271,16 @@ export interface LocalAppStorage {
   // `options.restoreInProgress` is given; only the sync restore passes it.
   // `dataSharingConsent` is kept the same way: only the consent service passes
   // `options.dataSharingConsent`. `pendingBlobWrites` likewise: only the
-  // upload passes `options.pendingBlobWrites`.
+  // upload passes `options.pendingBlobWrites` (to clear them), and a restore
+  // wipe carries the retained copy's, since the server still holds what it held.
   writeSyncPreferencesRecord(
     record: SyncPreferencesRecord,
     options?: SyncPreferencesWriteOptions,
   ): Promise<void>;
+  // Appends one write to the stored `pendingBlobWrites` and changes no other
+  // field, in one storage operation, so a write that lands meanwhile is never
+  // rolled back.
+  appendSyncPendingBlobWrite(write: SyncPendingBlobWrite): Promise<void>;
   readOnboardingRecord(): Promise<OnboardingRecord>;
   writeOnboardingRecord(record: OnboardingRecord): Promise<void>;
   readDayLogRecord(date: DayLogRecord["date"]): Promise<DayLogRecord>;

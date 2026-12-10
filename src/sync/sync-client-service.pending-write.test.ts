@@ -104,10 +104,10 @@ describe("an upload after a write whose reply was lost", () => {
 
     expect(result.ok).toBe(true);
     expect(api.putBlob).toHaveBeenCalledTimes(2);
-    expect(api.putBlob.mock.calls[0][1]).toEqual(
+    expect(api.putBlob.mock.calls[0]![1]).toEqual(
       expect.objectContaining({ expectedGeneration: 100 }),
     );
-    expect(api.putBlob.mock.calls[1][1]).toEqual(
+    expect(api.putBlob.mock.calls[1]![1]).toEqual(
       expect.objectContaining({ expectedGeneration: LOST.generation }),
     );
     expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
@@ -130,18 +130,19 @@ describe("an upload after a write whose reply was lost", () => {
     expect(api.putBlob).toHaveBeenCalledTimes(1);
   });
 
-  it("records the write before its PUT and keeps the earlier ones", async () => {
+  it("records the write before its PUT", async () => {
     const { storage, api, upload } = await setup(selfHosted({ pendingBlobWrites: [LOST] }));
     let recordedBeforePut: unknown;
     api.putBlob.mockImplementation(async (_token: string, input: SyncPendingBlobWrite) => {
-      recordedBeforePut = jest.mocked(storage.writeSyncPreferencesRecord).mock.calls[0]?.[1];
+      recordedBeforePut = jest.mocked(storage.appendSyncPendingBlobWrite).mock.calls[0]?.[0];
       return { ok: true, blob: storedBlob(input, NOW.toISOString()) };
     });
 
     await upload();
 
     expect(recordedBeforePut).toEqual({
-      pendingBlobWrites: [LOST, { generation: NOW.getTime(), checksumSHA256: expect.any(String) }],
+      generation: NOW.getTime(),
+      checksumSHA256: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
   });
 
@@ -152,25 +153,25 @@ describe("an upload after a write whose reply was lost", () => {
 
     await upload();
 
-    expect(api.putBlob.mock.calls[0][1]).toEqual(
+    expect(api.putBlob.mock.calls[0]![1]).toEqual(
       expect.objectContaining({ generation: ahead.generation + 1 }),
     );
   });
 
-  it("keeps a mark another upload stored after this one started", async () => {
-    const other = { generation: NOW.getTime() - 30_000, checksumSHA256: "other-upload" };
-    const { storage, api, upload } = await setup(selfHosted({ pendingBlobWrites: [LOST] }));
-    jest
-      .mocked(storage.readSyncPreferencesRecord)
-      .mockResolvedValueOnce(selfHosted({ pendingBlobWrites: [LOST] }))
-      .mockResolvedValue(selfHosted({ pendingBlobWrites: [LOST, other] }));
+  it("matches a mark whatever the case of the server's checksum", async () => {
+    const mark = { generation: LOST.generation, checksumSHA256: "abcdef" };
+    const { api, upload } = await setup(selfHosted({ pendingBlobWrites: [mark] }));
+    api.putBlob.mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" });
+    api.getBlob.mockResolvedValue({
+      ok: true,
+      blob: storedBlob({ generation: mark.generation, checksumSHA256: "ABCDEF" }),
+    });
     acceptPut(api);
 
-    await upload();
+    const result = await upload();
 
-    expect(jest.mocked(storage.writeSyncPreferencesRecord).mock.calls[0][1]).toEqual({
-      pendingBlobWrites: [LOST, other, expect.objectContaining({ generation: NOW.getTime() })],
-    });
+    expect(result.ok).toBe(true);
+    expect(api.putBlob).toHaveBeenCalledTimes(2);
   });
 
   it("ignores a mark further ahead than the server's write ceiling", async () => {
@@ -180,7 +181,7 @@ describe("an upload after a write whose reply was lost", () => {
 
     await upload();
 
-    expect(api.putBlob.mock.calls[0][1]).toEqual(
+    expect(api.putBlob.mock.calls[0]![1]).toEqual(
       expect.objectContaining({ generation: NOW.getTime() }),
     );
   });
@@ -201,9 +202,9 @@ describe("an upload after a write whose reply was lost", () => {
 
     expect(result).toEqual(expect.objectContaining({ ok: false, errorCode: "network_failed" }));
     expect(api.rekey).toHaveBeenCalledTimes(1);
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(expect.anything(), {
-      pendingBlobWrites: [expect.objectContaining({ generation: NOW.getTime() })],
-    });
+    expect(storage.appendSyncPendingBlobWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ generation: NOW.getTime() }),
+    );
   });
 
   it("uploads without the mark when the record cannot be re-read before the PUT", async () => {
@@ -218,23 +219,23 @@ describe("an upload after a write whose reply was lost", () => {
     const result = await upload();
 
     expect(result.ok).toBe(true);
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledTimes(1);
+    expect(storage.appendSyncPendingBlobWrite).not.toHaveBeenCalled();
   });
 
-  it("records no mark after a wipe that landed before the PUT", async () => {
+  it("records no mark after a wipe that landed before the PUT, yet lets the blob follow", async () => {
     const { storage, api, upload } = await setup(selfHosted());
+    const wrappedKey = (await api.getRecoveryKey()).recoveryKey;
     api.getRecoveryKey.mockImplementation(async () => {
       advanceSyncWipeEpoch();
-      return { ok: false, errorCode: "network_failed" };
+      return { ok: true, recoveryKey: wrappedKey };
     });
     acceptPut(api);
 
-    await upload();
+    const result = await upload();
 
-    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ pendingBlobWrites: expect.arrayContaining([expect.anything()]) }),
-    );
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(api.putBlob).toHaveBeenCalledTimes(1);
+    expect(storage.appendSyncPendingBlobWrite).not.toHaveBeenCalled();
   });
 });
 

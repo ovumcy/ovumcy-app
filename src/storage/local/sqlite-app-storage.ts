@@ -1192,6 +1192,14 @@ export function createSQLiteAppStorage(
         writeSyncPreferencesRecordInternal(record, options),
       );
     },
+    appendSyncPendingBlobWrite(write) {
+      return enqueueStorageOperation(async () => {
+        const stored = await readSyncPreferencesRecordInternal();
+        await writeSyncPreferencesRecordInternal(stored, {
+          pendingBlobWrites: [...(stored.pendingBlobWrites ?? []), write],
+        });
+      });
+    },
     readOnboardingRecord() {
       return enqueueStorageOperation(() => readOnboardingRecordInternal());
     },

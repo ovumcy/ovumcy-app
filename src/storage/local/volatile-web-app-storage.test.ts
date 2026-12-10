@@ -1,6 +1,9 @@
 import { createEmptyDayLogRecord } from "../../models/day-log";
 import { createDefaultProfileRecord } from "../../models/profile";
-import { createDefaultSyncPreferencesRecord } from "../../sync/sync-contract";
+import {
+  createDefaultSyncPreferencesRecord,
+  SYNC_PENDING_BLOB_WRITES_LIMIT,
+} from "../../sync/sync-contract";
 import { createVolatileWebAppStorage } from "./volatile-web-app-storage";
 
 describe("volatile-web-app-storage", () => {
@@ -334,6 +337,16 @@ describe("volatile-web-app-storage", () => {
     await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
       pendingBlobWrites: [write],
     });
+
+    for (let index = 1; index <= SYNC_PENDING_BLOB_WRITES_LIMIT; index += 1) {
+      await storage.appendSyncPendingBlobWrite({
+        generation: write.generation + index,
+        checksumSHA256: `c${index}`,
+      });
+    }
+    const stored = await storage.readSyncPreferencesRecord();
+    expect(stored.pendingBlobWrites).toHaveLength(SYNC_PENDING_BLOB_WRITES_LIMIT);
+    expect(stored.pendingBlobWrites?.[0]?.generation).toBe(write.generation + 1);
 
     await storage.writeSyncPreferencesRecord(preferences, { pendingBlobWrites: [] });
     await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
