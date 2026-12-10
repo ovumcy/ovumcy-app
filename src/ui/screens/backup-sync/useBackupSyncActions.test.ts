@@ -425,6 +425,32 @@ describe("useBackupSyncActions", () => {
       expect(result.current.isRestoringSync).toBe(false);
     });
 
+    it("keeps the pending partner invite when the session stood after an unauthorized restore", async () => {
+      const core = createBackupSyncSessionCoreMock({
+        pendingPartnerInviteToken: "pending-token",
+      });
+      mockRestoreBackupSyncSnapshot.mockResolvedValue({
+        ok: false,
+        errorCode: "unauthorized",
+      });
+      mockClearUnauthorizedBackupSyncSession.mockImplementation(
+        async (_storage, _secrets, current) => current,
+      );
+      const { result } = await renderHook(() => useBackupSyncActions(core));
+
+      await act(async () => {
+        await result.current.handleRestoreSync();
+      });
+
+      expect(core.setPendingPartnerInviteToken).not.toHaveBeenCalled();
+      expect(core.setState).not.toHaveBeenCalled();
+      expect(core.reloadPartnerAccess).not.toHaveBeenCalled();
+      expect(core.setErrorState).toHaveBeenCalledWith({
+        code: "unauthorized",
+        scope: "sync",
+      });
+    });
+
     it("surfaces a non-unauthorized restore error without touching the session", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockRestoreBackupSyncSnapshot.mockResolvedValue({
