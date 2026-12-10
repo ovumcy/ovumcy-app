@@ -217,7 +217,8 @@ describe("useSyncAccountSecurityController", () => {
       const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
       jest
         .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
-        .mockResolvedValue({ twoFactorEnabled: true, accountLogin: null });
+        .mockResolvedValueOnce({ twoFactorEnabled: true, accountLogin: "aaaa-old" })
+        .mockResolvedValueOnce({ twoFactorEnabled: true, accountLogin: "bbbb-new" });
       jest.spyOn(syncTOTPService, "disableTOTP").mockResolvedValue({ ok: true });
       jest
         .spyOn(syncClientService, "clearLocalSyncSessionSince")
@@ -240,6 +241,7 @@ describe("useSyncAccountSecurityController", () => {
         syncAccountSessionService.describeSyncAccountTwoFactor,
       ).toHaveBeenCalledTimes(2);
       expect(result.current.twoFactorEnabled).toBe(true);
+      expect(result.current.accountLogin).toBe("bbbb-new");
       stashManagedPartnerInviteToken("");
     });
 
@@ -269,6 +271,7 @@ describe("useSyncAccountSecurityController", () => {
 
       expect(result.current.totpStatus).toBe("success");
       expect(result.current.twoFactorEnabled).toBeNull();
+      expect(result.current.accountLogin).toBeNull();
     });
 
     it("still completes the disable when clearing the local session fails", async () => {

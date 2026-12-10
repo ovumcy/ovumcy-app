@@ -874,13 +874,20 @@ export async function clearUnauthorizedBackupSyncSession(
       sinceEstablish,
     );
     if (!result.cleared) {
+      const reloaded = await loadSettingsScreenState(
+        storage,
+        secretStore,
+        now,
+      ).catch(() => null);
+      if (!reloaded) {
+        // The old session's state is not shown as the new one's: the refusal
+        // stands until the next load.
+        return { outcome: "kept", state: currentState };
+      }
+      // The reload's own fenced sign-out may have ended the standing session.
       return {
-        outcome: "superseded",
-        state: await loadSettingsScreenState(storage, secretStore, now).catch(
-          // The refusal is still the old session's; the next load shows the
-          // standing one.
-          () => currentState,
-        ),
+        outcome: reloaded.hasSyncSession ? "superseded" : "signed_out",
+        state: reloaded,
       };
     }
     nextPreferences = result.preferences;
