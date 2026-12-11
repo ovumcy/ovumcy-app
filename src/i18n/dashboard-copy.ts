@@ -718,7 +718,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Etiquetas opcionales para cosas que pueden afectar el momento del ciclo.",
     intimacy: "Intimidad",
     cervicalMucus: "Moco cervical",
-    bbt: "TBC",
+    bbt: "TCB",
     notes: "Notas",
     manualCycleStart: "Marcar nuevo inicio de ciclo",
     cancelAction: "Cancelar",
@@ -1005,7 +1005,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleFactors: "Faktorer i cyklussen",
     cycleFactorsHint:
       "Valgfrie mærkater for ting, der kan påvirke cyklussens timing.",
-    intimacy: "Samvær",
+    intimacy: "Intimitet",
     cervicalMucus: "Livmoderhalsslim",
     bbt: "BBT",
     notes: "Noter",
@@ -1184,7 +1184,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Sahkan penandaan permulaan kitaran dengan sela yang pendek.",
     futureCycleStartNotice: "Ramalan akan dikira semula apabila hari itu tiba.",
     spottingCycleStartNotice:
-      "Hari ini direkodkan sebagai tompokan, jadi ia tidak boleh memulakan haid. Untuk menanda permulaan kitaran, tetapkan aliran kepada Ringan atau lebih banyak.",
+      "Hari ini direkodkan sebagai bintik darah, jadi ia tidak boleh memulakan haid. Untuk menanda permulaan kitaran, tetapkan aliran kepada Ringan atau lebih banyak.",
     implantationWarning:
       "Pendarahan awal ini mungkin bukan permulaan kitaran baharu — masa sahaja tidak dapat menentukannya. Jika anda sedang cuba hamil, pertimbangkan untuk membuat ujian. Jika disertai sakit, pening atau aliran yang banyak, dapatkan nasihat perubatan dengan segera.",
   },

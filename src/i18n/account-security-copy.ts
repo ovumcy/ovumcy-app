@@ -569,7 +569,7 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
     completedMessage:
       "Password reimpostata. Salva il nuovo codice di recupero mostrato sopra, poi accedi di nuovo.",
     signedOutMessage:
-      "Sei stata disconnessa su questo dispositivo. Riconnettiti con la tua nuova password.",
+      "La sessione su questo dispositivo è stata chiusa. Riconnettiti con la tua nuova password.",
   },
 
   regenerate: {

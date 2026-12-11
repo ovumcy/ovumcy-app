@@ -342,7 +342,7 @@ const pregnancyCopyRu: PregnancyCopy = {
         body: "УЗИ, которое обычно предлагают примерно на 11-14-й неделях и которое включает измерение воротникового пространства.",
       },
       anatomy_scan: {
-        title: "Скрининговое УЗИ анатомии",
+        title: "Подробное УЗИ плода (второй скрининг)",
         body: "Подробное УЗИ, которое обычно предлагают примерно на 18-22-й неделях, чтобы посмотреть, как растёт малыш.",
       },
       gdm_screen: {
@@ -350,8 +350,8 @@ const pregnancyCopyRu: PregnancyCopy = {
         body: "Скрининг гестационного диабета обычно предлагают примерно на 24-28-й неделях.",
       },
       anti_d: {
-        title: "Анти-D при отрицательном резусе",
-        body: "Если у Вас отрицательный резус-фактор, инъекцию анти-D обычно предлагают примерно на 28-й неделе. Врач это подтвердит.",
+        title: "Анти-D иммуноглобулин при отрицательном резусе",
+        body: "Если у Вас отрицательный резус-фактор, введение анти-D иммуноглобулина обычно предлагают примерно на 28-й неделе. Врач это подтвердит.",
       },
       tdap: {
         title: "Прививка от коклюша (Tdap)",
@@ -651,7 +651,7 @@ const pregnancyCopyFr: PregnancyCopy = {
       manual: "Date saisie",
     },
     confirmEddLabel: "Date prévue d'accouchement",
-    confirmGaLabel: "Semaine actuelle",
+    confirmGaLabel: "Terme actuel (SA)",
     multiplesQuestion: "Combien de bébés attendez-vous ?",
     multiplesOptions: {
       one: "Un",
@@ -660,7 +660,7 @@ const pregnancyCopyFr: PregnancyCopy = {
     },
     chorionicityQuestion: "Connaissez-vous la chorionicité ?",
     chorionicityExplainer:
-      "Cela est généralement déterminé lors de l'échographie des semaines 11-14.",
+      "Cela est généralement déterminé lors de l'échographie de 11-14 SA.",
     chorionicityOptions: {
       dcda: "DCDA (chaque bébé a son propre placenta)",
       mcda: "MCDA (placenta commun, poches séparées)",
@@ -683,7 +683,7 @@ const pregnancyCopyFr: PregnancyCopy = {
   hero: {
     eyebrow: "Grossesse",
     weekValue: (weeks: number, days: number) => `${weeks}+${days}`,
-    weekCaption: "semaines + jours",
+    weekCaption: "SA + jours",
     trimesterLabels: {
       1: "Premier trimestre",
       2: "Deuxième trimestre",
@@ -703,23 +703,23 @@ const pregnancyCopyFr: PregnancyCopy = {
     items: {
       nipt: {
         title: "Dépistage ADN libre circulant (DPNI)",
-        body: "Une prise de sang parfois proposée à partir d'environ la semaine 10 pour dépister des anomalies chromosomiques fréquentes.",
+        body: "Une prise de sang parfois proposée à partir d'environ 10 SA pour dépister des anomalies chromosomiques fréquentes.",
       },
       nt_scan: {
         title: "Échographie de la clarté nucale",
-        body: "Une échographie couramment proposée vers les semaines 11-14, incluant la mesure de la clarté nucale.",
+        body: "Une échographie couramment proposée vers 11-14 SA, incluant la mesure de la clarté nucale.",
       },
       anatomy_scan: {
         title: "Échographie morphologique",
-        body: "Une échographie détaillée couramment proposée vers les semaines 18-22 pour observer le développement du bébé.",
+        body: "Une échographie détaillée couramment proposée vers 18-22 SA pour observer le développement du bébé.",
       },
       gdm_screen: {
         title: "Dépistage du diabète gestationnel",
-        body: "Le dépistage du diabète gestationnel est couramment proposé vers les semaines 24-28.",
+        body: "Le dépistage du diabète gestationnel est couramment proposé vers 24-28 SA.",
       },
       anti_d: {
         title: "Anti-D si rhésus négatif",
-        body: "Si votre groupe sanguin est rhésus négatif, une injection anti-D est couramment proposée vers la semaine 28. Votre praticien le confirmera.",
+        body: "Si votre groupe sanguin est rhésus négatif, une injection anti-D est couramment proposée vers 28 SA. Votre praticien le confirmera.",
       },
       tdap: {
         title: "Vaccin coqueluche (dTcaP)",
@@ -727,11 +727,11 @@ const pregnancyCopyFr: PregnancyCopy = {
       },
       gbs: {
         title: "Prélèvement streptocoque B",
-        body: "Un prélèvement du streptocoque B est couramment proposé vers les semaines 35-37.",
+        body: "Un prélèvement du streptocoque B est couramment proposé vers 35-37 SA.",
       },
       kick_counts_start: {
         title: "Remarquer les mouvements",
-        body: "Beaucoup commencent à observer les mouvements quotidiens à partir d'environ la semaine 28.",
+        body: "Beaucoup commencent à observer les mouvements quotidiens à partir d'environ 28 SA.",
       },
       birth_prep: {
         title: "Se préparer à l'accouchement",
@@ -747,7 +747,7 @@ const pregnancyCopyFr: PregnancyCopy = {
     title: "Plus d'un bébé",
     body: "Les grossesses gémellaires et multiples sont généralement suivies de plus près, et l'accouchement a souvent lieu avant la date prévue. Votre équipe soignante vous guidera sur le moment qui vous convient.",
     monoLine:
-      "Pour les jumeaux monochoriaux (un seul placenta), une échographie est couramment proposée environ toutes les 2 semaines à partir d'environ la semaine 16.",
+      "Pour les jumeaux monochoriaux (un seul placenta), une échographie est couramment proposée environ toutes les 2 semaines à partir d'environ 16 SA.",
   },
   staleCard: {
     title: "Votre suivi de grossesse",
@@ -1316,7 +1316,7 @@ const pregnancyCopyDa: PregnancyCopy = {
       `${systolic}/${diastolic} mmHg`,
   },
   disclaimer:
-    "Det er generelle estimater, ikke lægefaglig rådgivning. Tidspunkter og kontroller varierer fra person til person. Tal med din læge eller jordemoder om din behandling og eventuelle bekymringer.",
+    "Det er generelle estimater, ikke lægefaglig rådgivning. Tidspunkter og kontroller varierer fra person til person. Tal med din læge eller jordemoder om dit graviditetsforløb og eventuelle bekymringer.",
 };
 const pregnancyCopyMs: PregnancyCopy = {
   entryCard: {

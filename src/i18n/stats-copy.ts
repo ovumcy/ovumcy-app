@@ -1691,13 +1691,13 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Comparado en ${count} ${count === 1 ? "ciclo completado" : "ciclos completados"}.`,
     statementSymptomRecurrence: (count: number, total: number) =>
       `Registrado en ${count} de ${total} ${total === 1 ? "fase registrada" : "fases registradas"}.`,
-    bbtTitle: "Tendencia de TBC",
+    bbtTitle: "Tendencia de TCB",
     bbtNeedReadings: (required: number, count: number) =>
       `El gráfico necesita al menos ${required} mediciones en este ciclo; llevas ${count} registradas.`,
     bbtUnitCelsius: "°C",
     bbtUnitFahrenheit: "°F",
     bbtCaption:
-      "La TBC aparece solo cuando la registras. Las lecturas siguen siendo locales y se muestran solo para el ciclo actual.",
+      "La TCB aparece solo cuando la registras. Las lecturas siguen siendo locales y se muestran solo para el ciclo actual.",
     bbtCoverlineLabel: "Línea de cobertura",
     bbtShiftRule: {
       standard: "Ascenso confirmado por la regla estándar: tres lecturas por encima de la línea de cobertura, la tercera al menos 0,2 °C (0,36 °F) por encima.",
@@ -1737,7 +1737,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       farFromUsual: (count: number) =>
         `${count} ${count === 1 ? "lectura" : "lecturas"} lejos de la hora habitual`,
       bbtNote:
-        "La subida se lee con la misma comprobación que el gráfico de TBC. La fase lútea cuenta los días tras la ovulación estimada, el día anterior a la primera lectura más alta, y solo se muestra donde se confirmó una subida. Las lecturas excluidas siguen en tus registros.",
+        "La subida se lee con la misma comprobación que el gráfico de TCB. La fase lútea cuenta los días tras la ovulación estimada, el día anterior a la primera lectura más alta, y solo se muestra donde se confirmó una subida. Las lecturas excluidas siguen en tus registros.",
     },
     advancedInsights: {
       title: "Análisis avanzados",
@@ -1810,7 +1810,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     advancedFertility: {
       title: "Fertilidad avanzada",
       subtitle:
-        "Señales premium de fertilidad a partir de tu historial local de TBC y moco cervical.",
+        "Señales premium de fertilidad a partir de tu historial local de TCB y moco cervical.",
       observedLutealTitle: "Fase lútea observada",
       observedLutealDescription: (count: number, value: string) =>
         `Promedio derivado de señales en ${count} ciclos recientes: ${value} d.`,
@@ -1852,7 +1852,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       ovulationConfirmationConfirmedHint:
         "Esto suele significar que la ovulación probablemente ocurrió hace poco y que la ventana fértil puede estar cerrándose.",
       ovulationConfirmationBuildingHint:
-        "Sigue registrando la TBC durante las próximas 1-2 mañanas para ver si esto se convierte en un aumento confirmado.",
+        "Sigue registrando la TCB durante las próximas 1-2 mañanas para ver si esto se convierte en un aumento confirmado.",
       lhPeakTitle: "Pico LH",
       lhPeakLoggedValue: "Pico registrado",
       lhPeakAlignedValue: "Pico + aumento térmico",
@@ -1863,14 +1863,14 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
           ? `Se registraron el mismo día un test LH en pico y el último aumento térmico: ${date}.`
           : `Se registró un test LH en pico el ${date}, y el último aumento térmico apareció ${gapDays} d después.`,
       lhPeakLoggedHint:
-        "Un pico LH suele aparecer cerca de los días más fértiles. Sigue registrando la TBC durante las próximas 1-3 mañanas.",
+        "Un pico LH suele aparecer cerca de los días más fértiles. Sigue registrando la TCB durante las próximas 1-3 mañanas.",
       lhPeakAlignedHint:
         "Un pico LH junto con un aumento térmico posterior sugiere que los días más fértiles probablemente acaban de pasar.",
       daysValue: (value: string) => `${value} d`,
       thermalShiftConfirmedHint:
         "Un aumento sostenido suele significar que la ovulación pudo ocurrir hace poco. Sigue registrando para confirmar que se mantiene elevada.",
       thermalShiftBuildingHint:
-        "Sigue registrando la TBC otras 2-3 mañanas antes de tomar esto como un aumento confirmado.",
+        "Sigue registrando la TCB otras 2-3 mañanas antes de tomar esto como un aumento confirmado.",
     },
     personalForecasts: {
       title: "Pronósticos personales",
@@ -1909,7 +1909,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       advancedFertility: {
         title: "Fertilidad avanzada",
         description:
-          "Registra pruebas de LH, cambios térmicos de TBC, confirmación de la ovulación, consistencia de la fase lútea y picos de LH.",
+          "Registra pruebas de LH, cambios térmicos de TCB, confirmación de la ovulación, consistencia de la fase lútea y picos de LH.",
       },
       extendedReports: {
         title: "Informes ampliados",

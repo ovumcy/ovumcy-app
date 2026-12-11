@@ -627,7 +627,7 @@ const babyWeekCopyDe: BabyWeekCopy = {
     36: {
       size: "Etwa so groß wie eine Honigmelone — ungefähr 47 cm und etwa 2,6 kg.",
       development:
-        "Das Baby gilt bald meist als „früh reif“, und die schützende Vernix-Schicht beginnt meist dünner zu werden.",
+        "Bald spricht man meist von einer frühen Terminschwangerschaft, und die schützende Vernix-Schicht beginnt meist dünner zu werden.",
     },
     37: {
       size: "Meist beschrieben als etwa so groß wie ein Kopf Römersalat — ungefähr 48,5 cm und etwa 2,9 kg.",

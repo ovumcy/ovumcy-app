@@ -436,39 +436,39 @@ describe("C stats-copy ru — Прогнозы replaces Предсказания
   });
 });
 
-// ── D. Spanish TCB → TBC, dashboard → panel, médico → profesional ──────────
+// ── D. Spanish TBC → TCB (TBC reads as tuberculosis), dashboard → panel, médico → profesional ──
 
-describe("D Spanish TCB → TBC", () => {
-  it("dashboard-copy es bbt is TBC", () => {
-    expect(getDashboardCopy("es").bbt).toBe("TBC");
+describe("D Spanish TBC → TCB", () => {
+  it("dashboard-copy es bbt is TCB", () => {
+    expect(getDashboardCopy("es").bbt).toBe("TCB");
   });
-  it("day-log-copy es bbt is TBC", () => {
-    expect(getDayLogCopy("es").bbt).toBe("TBC");
+  it("day-log-copy es bbt is TCB", () => {
+    expect(getDayLogCopy("es").bbt).toBe("TCB");
   });
-  it("stats-copy es bbtTitle contains TBC", () => {
-    expect(getStatsCopy("es").bbtTitle).toContain("TBC");
+  it("stats-copy es bbtTitle contains TCB", () => {
+    expect(getStatsCopy("es").bbtTitle).toContain("TCB");
   });
-  it("settings-copy es trackBBT contains TBC", () => {
-    expect(getSettingsCopy("es").tracking.trackBBT).toContain("TBC");
+  it("settings-copy es trackBBT contains TCB", () => {
+    expect(getSettingsCopy("es").tracking.trackBBT).toContain("TCB");
   });
-  it("settings-copy es temperatureUnit contains TBC", () => {
-    expect(getSettingsCopy("es").tracking.temperatureUnit).toContain("TBC");
+  it("settings-copy es temperatureUnit contains TCB", () => {
+    expect(getSettingsCopy("es").tracking.temperatureUnit).toContain("TCB");
   });
-  it("no remaining TCB in es stats", () => {
+  it("no remaining TBC in es stats", () => {
     const all = JSON.stringify(getStatsCopy("es"));
-    expect(all).not.toContain("TCB");
+    expect(all).not.toContain("TBC");
   });
-  it("no remaining TCB in es settings", () => {
+  it("no remaining TBC in es settings", () => {
     const all = JSON.stringify(getSettingsCopy("es"));
-    expect(all).not.toContain("TCB");
+    expect(all).not.toContain("TBC");
   });
-  it("no remaining TCB in es day-log", () => {
+  it("no remaining TBC in es day-log", () => {
     const all = JSON.stringify(getDayLogCopy("es"));
-    expect(all).not.toContain("TCB");
+    expect(all).not.toContain("TBC");
   });
-  it("no remaining TCB in es dashboard", () => {
+  it("no remaining TBC in es dashboard", () => {
     const all = JSON.stringify(getDashboardCopy("es"));
-    expect(all).not.toContain("TCB");
+    expect(all).not.toContain("TBC");
   });
 });
 
