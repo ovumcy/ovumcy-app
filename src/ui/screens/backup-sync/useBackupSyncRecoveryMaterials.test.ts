@@ -440,6 +440,7 @@ describe("useBackupSyncRecoveryMaterials", () => {
 
     it.each([
       ["sync_not_configured", false],
+      ["server_update_required", false],
       ["totp_fresh_code_required", true],
     ] as const)(
       "keeps the card on %s with the code field %s",
