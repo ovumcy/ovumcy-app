@@ -39,7 +39,11 @@ import {
   runSyncUpload,
   upgradeGuestPartnerAccount,
 } from "./sync-client-service";
-import { advanceSyncWipeEpoch, runSyncRestoreWrite } from "./sync-wipe-epoch";
+import {
+  advanceSyncWipeEpoch,
+  readSyncWipeEpoch,
+  runSyncRestoreWrite,
+} from "./sync-wipe-epoch";
 import {
   decodeSyncSnapshot,
   encodeSyncSnapshot,
@@ -49,6 +53,7 @@ import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import {
   ensureFreshManagedSession,
   resetManagedSessionRefreshStateForTests,
+  writeNewManagedSession,
 } from "./managed-session-refresh-service";
 
 describe("sync-client-service", () => {
@@ -1813,6 +1818,52 @@ describe("sync-client-service", () => {
       });
       await expectManagedCredentialsWiped(secretStore);
       expect(logout).not.toHaveBeenCalled();
+    });
+
+    it("never revokes a session signed in after the timed-out disconnect gave up waiting", async () => {
+      const secretStore = createManagedSecretStore();
+      const { renewal, finish } = await startRenewalInFlight(secretStore);
+      const logout = jest.fn().mockResolvedValue({ ok: true });
+      const syncLogout = jest.fn().mockResolvedValue({ ok: true });
+
+      await disconnectSyncAccount(
+        createLocalAppStorageMock(),
+        secretStore,
+        managedPreferences,
+        jest.fn().mockReturnValue(createAPIClientMock({ logout: syncLogout })),
+        jest.fn().mockReturnValue(createManagedClientMock({ logout })),
+        5,
+      );
+      const newSession = createSyncSecretsRecord(
+        "Pixel 7",
+        new Date("2026-03-20T08:00:00.000Z"),
+      ).record;
+      await writeNewManagedSession(
+        secretStore,
+        {
+          ...newSession,
+          authSessionToken: "sync-session-new",
+          managedAuthSessionToken: "managed-session-fresh",
+          managedAuthSessionExpiresAt: "2026-11-19T12:00:00.000Z",
+          managedRefreshToken: "refresh-fresh",
+          managedRefreshTokenExpiresAt: "2026-12-18T12:00:00.000Z",
+        },
+        readSyncWipeEpoch(),
+      );
+
+      finish();
+      await renewal;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(logout).not.toHaveBeenCalled();
+      expect(syncLogout).not.toHaveBeenCalled();
+      await expect(secretStore.readSyncSecrets()).resolves.toEqual(
+        expect.objectContaining({
+          managedAuthSessionToken: "managed-session-fresh",
+          managedRefreshToken: "refresh-fresh",
+          authSessionToken: "sync-session-new",
+        }),
+      );
     });
 
     it("never logs the refresh token or returns it from a failing disconnect", async () => {

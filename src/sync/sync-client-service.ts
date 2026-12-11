@@ -2837,12 +2837,22 @@ async function revokeRemoteSessions(
   managedClientFactory: ManagedCloudAPIClientFactory,
 ): Promise<boolean> {
   const managed = preferences.mode === "managed";
+  // The caller stops waiting after its timeout while this keeps running: a
+  // session established meanwhile is not the one being signed out, so it is
+  // never read or revoked here.
+  const establishCount = readManagedEstablishCount();
   if (managed) {
     // A renewal in flight rotates the refresh token: revoke what it wrote,
     // not the token it spent.
     await settleInFlightManagedRefresh();
+    if (readManagedEstablishCount() !== establishCount) {
+      return false;
+    }
   }
   const secrets = await secretStore.readSyncSecrets();
+  if (readManagedEstablishCount() !== establishCount) {
+    return false;
+  }
   const normalizedEndpoint = normalizeSyncEndpoint(
     preferences.mode,
     preferences.endpointInput,
