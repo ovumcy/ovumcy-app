@@ -8,6 +8,7 @@ import {
   type PartnerSharedProjectionPayload,
 } from "../models/partner-share";
 
+import { buildPartnerSharedReadState } from "../services/partner-shared-projection-service";
 import {
   decryptPartnerSharedProjection,
   deriveGrantSubkeyHex,
@@ -327,7 +328,6 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
     ["a profile that is not an object", { profile: null }],
     ["a profile with a non-numeric cycle length", { profile: { cycleLength: "28" } }],
     ["a symptom list that is not an array", { symptomRecords: {} }],
-    ["a symptom entry that is not an object", { symptomRecords: [1] }],
     ["an unparseable generation instant", { generatedAt: "yesterday" }],
   ])("rejects an authenticated payload with %s", (_name, overrides) => {
     const envelope = encryptPartnerSharedProjection(
@@ -338,6 +338,113 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
     expect(() => decryptPartnerSharedProjection(keyHex, envelope)).toThrow(
       "invalid_partner_projection",
     );
+  });
+
+  // Decided: a malformed optional field degrades to its neutral default (a
+  // malformed symptom record is dropped) rather than refusing the payload, so
+  // a buggy owner build never gives the partner the error screen.
+  describe("malformed optional fields", () => {
+    const goodDay = { date: "2026-04-01", isPeriod: true, cycleStart: true };
+
+    function roundTrip(overrides: Partial<PartnerSharedProjectionPayload>) {
+      const envelope = encryptPartnerSharedProjection(
+        keyHex,
+        buildPayload({ accessLevel: "full", ...overrides } as Partial<PartnerSharedProjectionPayload>),
+      );
+      return decryptPartnerSharedProjection(keyHex, {
+        ...envelope,
+      });
+    }
+
+    it.each([
+      ["flow", { flow: 7 }, "flow", "none"],
+      ["mood", { mood: "high" }, "mood", 0],
+      ["sexActivity", { sexActivity: {} }, "sexActivity", "none"],
+      ["bbt", { bbt: "36.6" }, "bbt", 0],
+      ["cervicalMucus", { cervicalMucus: [] }, "cervicalMucus", "none"],
+      ["lhTest", { lhTest: 1 }, "lhTest", "none"],
+      ["pregnancyTest", { pregnancyTest: null }, "pregnancyTest", "none"],
+      ["cycleFactorKeys", { cycleFactorKeys: "stress" }, "cycleFactorKeys", []],
+      ["symptomIDs", { symptomIDs: 5 }, "symptomIDs", []],
+      ["notes", { notes: { a: 1 } }, "notes", ""],
+      ["isUncertain", { isUncertain: "yes" }, "isUncertain", false],
+    ])("degrades a day log with a malformed %s", (_name, bad, key, expected) => {
+      const result = roundTrip({
+        dayLogs: [{ ...goodDay, ...bad }] as unknown as PartnerSharedProjectionPayload["dayLogs"],
+      });
+
+      expect(result.dayLogs).toHaveLength(1);
+      expect((result.dayLogs[0] as Record<string, unknown>)[key]).toEqual(expected);
+    });
+
+    it("drops a key the projection builder never writes", () => {
+      const result = roundTrip({
+        dayLogs: [{ ...goodDay, weightKg: 70, extra: "x" }] as unknown as PartnerSharedProjectionPayload["dayLogs"],
+      });
+
+      expect(Object.keys(result.dayLogs[0] as object)).not.toContain("weightKg");
+      expect(Object.keys(result.dayLogs[0] as object)).not.toContain("extra");
+    });
+
+    it.each([
+      ["a symptom record that is not an object", 1],
+      ["a symptom record with a numeric label", { id: "a", label: 3, isDefault: true }],
+      ["a symptom record with a non-boolean isDefault", { id: "a", label: "A", isDefault: "y" }],
+      ["a symptom record without an id", { label: "A", isDefault: true }],
+    ])("drops %s and keeps the valid ones", (_name, bad) => {
+      const good = { id: "b", label: "B", isDefault: false };
+      const result = roundTrip({
+        symptomRecords: [bad, good] as unknown as PartnerSharedProjectionPayload["symptomRecords"],
+      });
+
+      expect(result.symptomRecords).toEqual([good]);
+    });
+
+    it.each([
+      ["temperatureUnit", { temperatureUnit: 3 }, "temperatureUnit", "c"],
+      ["ageGroup", { ageGroup: false }, "ageGroup", ""],
+      ["hideNotes", { hideNotes: "no" }, "hideNotes", false],
+      ["hideSexChip", { hideSexChip: 1 }, "hideSexChip", false],
+      ["trackBBT", { trackBBT: "yes" }, "trackBBT", false],
+      ["trackCervicalMucus", { trackCervicalMucus: [] }, "trackCervicalMucus", false],
+    ])("degrades a profile with a malformed %s", (_name, bad, key, expected) => {
+      const base = buildPayload().profile;
+      const result = roundTrip({
+        profile: { ...base, ...bad } as unknown as PartnerSharedProjectionPayload["profile"],
+      });
+
+      expect((result.profile as Record<string, unknown>)[key]).toEqual(expected);
+    });
+
+    it("omits a malformed lastPeriodStart", () => {
+      const base = buildPayload().profile;
+      const result = roundTrip({
+        profile: { ...base, lastPeriodStart: 20260401 } as unknown as PartnerSharedProjectionPayload["profile"],
+      });
+
+      expect(result.profile.lastPeriodStart).toBeUndefined();
+    });
+
+    it("leaves the read state buildable from a payload carrying every malformed field", () => {
+      const result = roundTrip({
+        dayLogs: [
+          {
+            ...goodDay,
+            flow: 7,
+            mood: "x",
+            bbt: "y",
+            notes: {},
+            symptomIDs: 5,
+            cycleFactorKeys: 1,
+          },
+        ] as unknown as PartnerSharedProjectionPayload["dayLogs"],
+        symptomRecords: [1, { id: 2 }] as unknown as PartnerSharedProjectionPayload["symptomRecords"],
+      });
+
+      expect(() =>
+        buildPartnerSharedReadState(result, new Date("2026-05-23T00:00:00.000Z")),
+      ).not.toThrow();
+    });
   });
 
   it.each([
