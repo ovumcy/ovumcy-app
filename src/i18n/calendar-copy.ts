@@ -356,7 +356,7 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     stateHints: {
       neutral: "A questo giorno non è ancora associato alcun evento registrato o previsto.",
       recordedPeriod:
-        "Hai segnato questo giorno come giorno di ciclo effettivo, quindi le previsioni vengono ricalcolate attorno ad esso.",
+        "Hai segnato questo giorno come giorno di mestruazioni effettivo, quindi le previsioni vengono ricalcolate attorno ad esso.",
       predictedPeriod:
         "Questo intervallo più chiaro è previsto in base alle tue impostazioni del ciclo e alla cronologia registrata.",
       lowProbability:
@@ -374,8 +374,8 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       markersTitle: "I tuoi marcatori",
       showLegend: "Mostra la legenda del calendario",
       hideLegend: "Nascondi la legenda del calendario",
-      recordedPeriod: "Ciclo registrato",
-      predictedPeriod: "Ciclo previsto",
+      recordedPeriod: "Mestruazioni registrate",
+      predictedPeriod: "Mestruazioni previste",
       lowProbability: "Prima della finestra fertile (stima)",
       fertilityEdge: "Finestra fertile (stima)",
       fertilityPeak: "Giorni prima dell'ovulazione (stima)",

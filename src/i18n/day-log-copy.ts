@@ -925,7 +925,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     title: "Diario di oggi",
     subtitle:
       "Registra cosa è successo oggi senza uscire dal tuo contesto local-first del ciclo.",
-    periodDay: "Giorno di ciclo",
+    periodDay: "Giorno di mestruazioni",
     symptoms: "Sintomi",
     mood: "Umore",
     cycleFactors: "Fattori del ciclo",
@@ -980,10 +980,10 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     deleted: "Voce rimossa localmente.",
     deleteFailed: "Impossibile cancellare questa voce. Riprova.",
     deletePrompt:
-      "Cancellare questa voce per questo giorno? Ciclo, sintomi, umore, flusso e note verranno rimossi dal record locale.",
+      "Cancellare questa voce per questo giorno? Mestruazioni, sintomi, umore, flusso e note verranno rimossi dal record locale.",
     deleteHint: "Questo rimuove il record locale per questo giorno.",
     periodOffHint:
-      "Il flusso è disponibile quando questo giorno è segnato come giorno di ciclo.",
+      "Il flusso è disponibile quando questo giorno è segnato come giorno di mestruazioni.",
     bleedingSafetyHint:
       "Un'indicazione, non una diagnosi: un sanguinamento che dura più di circa 7 giorni, o un flusso molto abbondante per più giorni, è opportuno discuterne con un medico.",
     options: {
