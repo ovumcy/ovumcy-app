@@ -36,7 +36,8 @@ const subscriptionCopyFr: SubscriptionCountdownCopy = {
 };
 
 const subscriptionCopyRu: SubscriptionCountdownCopy = {
-  trial: (days) => `Пробный период — осталось ${days} ${ruDayWord(days)}`,
+  trial: (days) =>
+    `Пробный период — ${days % 10 === 1 && days % 100 !== 11 ? "остался" : "осталось"} ${days} ${ruDayWord(days)}`,
   active: (days) => `Премиум активен — продление через ${days} ${ruDayWord(days)}`,
   canceling: (days) => `Премиум закончится через ${days} ${ruDayWord(days)}`,
   ended: "Премиум-план завершён",
