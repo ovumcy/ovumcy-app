@@ -595,8 +595,8 @@ const REFRESH_RETRY_WINDOW_MS = 2 * 60 * 1000;
 // it, so the window closes here no later than on the server. A key without a
 // readable creation time, or one stamped in the future (the clock was set
 // back), counts as expired.
-function isWithinRefreshRetryWindow(createdAt: string | undefined, nowMs: number): boolean {
-  const createdMs = createdAt ? Date.parse(createdAt) : Number.NaN;
+function isWithinRefreshRetryWindow(createdAt: string, nowMs: number): boolean {
+  const createdMs = Date.parse(createdAt);
   if (!Number.isFinite(createdMs)) {
     return false;
   }
