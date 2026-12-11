@@ -390,6 +390,56 @@ describe("rotateManagedRecoveryPhrase", () => {
     expect(sentPackage(replaceRecoveryKey, 2)).toEqual(sentPackage(replaceRecoveryKey, 0));
   });
 
+  it.each([
+    ["a sign-out", () => endManagedSessionRefresh()],
+    ["a wipe", () => advanceSyncWipeEpoch()],
+  ])("sends nothing more after %s during the absent-package send", async (_label, end) => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const replies: ReplaceResult[] = [
+      { ok: false, errorCode: "sync_account_not_found" },
+      { ok: false, errorCode: "recovery_key_conflict" },
+    ];
+    const { client, replaceRecoveryKey, createSyncSession } = createClient([]);
+    replaceRecoveryKey.mockImplementation(async () => {
+      const next = replies.shift();
+      if (!next) {
+        throw new Error("unexpected request");
+      }
+      if (next.ok === false && next.errorCode === "recovery_key_conflict") {
+        end();
+      }
+      return next;
+    });
+
+    await expect(
+      rotate(store, { currentPassword: PASSWORD, code: CODE }, NOW, () => client),
+    ).resolves.toEqual({ ok: false, errorCode: "totp_fresh_code_required" });
+    await expect(
+      rotate(store, { currentPassword: PASSWORD, code: "111222" }, NOW, () => client),
+    ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
+
+    expect(replaceRecoveryKey).toHaveBeenCalledTimes(2);
+    expect(createSyncSession).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["malformed", "not-a-fingerprint"],
+  ])("sends nothing when the held package's fingerprint is %s", async (_label, fingerprint) => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock({
+      ...secrets,
+      wrappedKey: { ...secrets.wrappedKey, phraseFingerprintHex: fingerprint as string },
+    });
+    const { factory, replaceRecoveryKey } = createClient([]);
+
+    await expect(
+      rotate(store, { currentPassword: PASSWORD }, NOW, factory),
+    ).resolves.toEqual({ ok: false, errorCode: "generic" });
+    expect(replaceRecoveryKey).not.toHaveBeenCalled();
+  });
+
   it("keeps asserting an absent package on a resend after an unconfirmed answer", async () => {
     const { secrets } = createConnectedSecrets();
     const store = createSyncSecretStoreMock(secrets);
