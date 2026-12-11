@@ -1800,14 +1800,25 @@ describe("loadCalendarScreenState predictionsSuppressed", () => {
       const painted = state.viewData.days
         .filter((day) => day.stateKey !== "neutral" && day.stateKey !== "period")
         .map((day) => day.date);
-      return { suppressed: state.predictionsSuppressed, painted };
+      return {
+        suppressed: state.predictionsSuppressed,
+        painted,
+        noticeKey: state.viewData.predictionNotice?.key,
+        noticeMessage: state.viewData.predictionNotice?.message,
+      };
     };
 
     // The running cycle opens on the birth date itself: no start after it.
-    expect(await load("2026-03-01")).toEqual({ suppressed: true, painted: [] });
+    expect(await load("2026-03-01")).toEqual({
+      suppressed: true,
+      painted: [],
+      noticeKey: "calendar_postpartum_awaiting_cycle_notice_v1",
+      noticeMessage: "Waiting for your first period after birth",
+    });
 
     const lifted = await load("2026-02-20");
     expect(lifted.suppressed).toBe(false);
+    expect(lifted.noticeKey).toBeUndefined();
     expect(lifted.painted.length).toBeGreaterThan(0);
   });
 

@@ -379,6 +379,7 @@ export function buildCalendarViewData(
     pregnancyActive: options.suppressPredictions ?? false,
     testPaused: projection.isPregnancyPaused,
     awaitingCycleStart: projection.cycleAnchorDate === null,
+    postpartumAwaitingCycle: options.postpartumAwaitingCycle ?? false,
   });
   const days: CalendarDayCellViewData[] = [];
 
