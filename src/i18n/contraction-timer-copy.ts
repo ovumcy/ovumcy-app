@@ -164,7 +164,7 @@ const contractionTimerCopyDe: ContractionTimerCopy = {
     educationLine:
       "Ein gängiger Richtwert: Wehen etwa alle 5 Minuten, die jeweils etwa 1 Minute dauern, über mindestens 1 Stunde. Wenn das zutrifft, wenden Sie sich an Ihre Hebamme, Ihren Arzt oder den Kreißsaal.",
     educationLinePreterm:
-      "Regelmäßige Wehen vor der 37. Woche können ein Anzeichen für eine Frühgeburt sein. Wenn Ihre Wehen anhalten oder stärker werden, wenden Sie sich zeitnah an Ihre Hebamme, Ihren Arzt oder den Kreißsaal.",
+      "Regelmäßige Wehen vor der 37. Woche können ein Anzeichen für eine Frühgeburt sein. Wenn Ihre Wehen anhalten oder stärker werden, wenden Sie sich umgehend an Ihre Hebamme, Ihren Arzt oder den Kreißsaal.",
   },
   windowSummary: {
     title: "Letzte 60 Minuten",
@@ -458,7 +458,7 @@ const contractionTimerCopyMs: ContractionTimerCopy = {
     educationLine:
       "Garis panduan yang lazim: kontraksi kira-kira setiap 5 minit, berlangsung kira-kira 1 minit, selama sekurang-kurangnya 1 jam. Jika ini sepadan dengan apa yang anda alami — hubungi bidan, doktor atau unit bersalin anda.",
     educationLinePreterm:
-      "Kontraksi yang kerap sebelum minggu ke-37 boleh menjadi tanda kelahiran pramatang. Jika kontraksi anda berterusan atau bertambah kuat — segera hubungi bidan, doktor atau unit bersalin anda.",
+      "Kontraksi yang berkala sebelum minggu ke-37 boleh menjadi tanda kelahiran pramatang. Jika kontraksi anda berterusan atau bertambah kuat — segera hubungi bidan, doktor atau unit bersalin anda.",
   },
   windowSummary: {
     title: "60 minit terakhir",
