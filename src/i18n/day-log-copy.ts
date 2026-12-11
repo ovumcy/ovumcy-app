@@ -600,7 +600,7 @@ const dayLogCopyMs: DayLogCopy = {
     ],
     flow: [
       { value: "none", label: "Tiada" },
-      { value: "spotting", label: "Tompokan" },
+      { value: "spotting", label: "Bintik darah" },
       { value: "light", label: "Ringan" },
       { value: "medium", label: "Sederhana" },
       { value: "heavy", label: "Banyak" },
@@ -812,7 +812,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     pregnancyTest: "Test de embarazo",
     pregnancyTestHint:
       "Resultado opcional de un test casero. Un resultado positivo pausa las predicciones del ciclo.",
-    bbt: "TBC",
+    bbt: "TCB",
     bbtHint: "Introduce una lectura de temperatura basal para hoy.",
     bbtRangeError:
       "Introduce una temperatura entre {min} y {max} {unit}. Se mantiene la lectura guardada.",

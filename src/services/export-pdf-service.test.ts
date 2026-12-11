@@ -473,11 +473,11 @@ describe("export-pdf-service", () => {
     }
   });
 
-  it("Spanish BBT abbreviation uses TBC not TCB", () => {
+  it("Spanish BBT abbreviation uses TCB not TBC", () => {
     const copy = getExportPDFCopy("es");
-    expect(copy.tableColumns.bbt).toBe("TBC");
-    expect(copy.advancedFertilityThermalShiftTitle).toContain("TBC");
-    expect(copy.tableColumns.bbt).not.toBe("TCB");
+    expect(copy.tableColumns.bbt).toBe("TCB");
+    expect(copy.advancedFertilityThermalShiftTitle).toContain("TCB");
+    expect(copy.tableColumns.bbt).not.toBe("TBC");
   });
 
   it("surfaces a confirmed thermal-shift and ovulation-confirmation signal, extended-report comparisons, and an observed-ovulation calendar marker from a multi-cycle history", () => {

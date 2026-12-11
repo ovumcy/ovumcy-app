@@ -786,7 +786,7 @@ const postpartumCopyIt: PostpartumCopy = {
 };
 
 const postpartumRecoveryExtendedBaseDa =
-  "Mange føler sig mere som sig selv efter seks uger, selvom helingen stille og roligt fortsætter i månedsvis i baggrunden. Samvær, motion og tidspunktet for prævention er personligt, og dit sundhedspersonale kan rådgive om, hvad der passer til din bedring.";
+  "Mange føler sig mere som sig selv efter seks uger, selvom helingen stille og roligt fortsætter i månedsvis i baggrunden. Samliv, motion og tidspunktet for prævention er personligt, og dit sundhedspersonale kan rådgive om, hvad der passer til din bedring.";
 
 const postpartumCopyDa: PostpartumCopy = {
   offer: {

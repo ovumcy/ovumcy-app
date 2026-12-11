@@ -170,7 +170,7 @@ const pregnancyEndCopyRu: PregnancyEndCopy = {
     modeQuestionPlural: "Как появились на свет малыши?",
     modeHint: "Это необязательно — можно пропустить.",
     modeOptions: {
-      vaginal: "Естественные роды",
+      vaginal: "Роды через естественные родовые пути",
       cesarean: "Кесарево сечение",
       skip: "Не указывать",
     },
@@ -275,7 +275,7 @@ const pregnancyEndCopyDe: PregnancyEndCopy = {
     birthLabel: "Ich habe entbunden",
     birthHint: "Die Geburt festhalten und das Schwangerschafts-Tracking beenden.",
     lossLabel: "Ich habe einen Verlust erlebt",
-    lossHint: "Still zum Zyklus-Tracking zurückkehren.",
+    lossHint: "Ruhig zum Zyklus-Tracking zurückkehren.",
     otherLabel: "Etwas anderes",
     otherHint:
       "Das Schwangerschafts-Tracking aus einem anderen Grund beenden.",
@@ -640,7 +640,7 @@ const pregnancyEndCopyIt: PregnancyEndCopy = {
     title: "Cosa vuoi fare?",
     birthLabel: "Ho partorito",
     birthHint: "Registrare la nascita e terminare il monitoraggio della gravidanza.",
-    lossLabel: "Ho avuto una perdita",
+    lossLabel: "Ho perso la gravidanza",
     lossHint: "Tornare al monitoraggio del ciclo, con discrezione.",
     otherLabel: "Qualcos'altro",
     otherHint:

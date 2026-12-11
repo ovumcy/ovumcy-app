@@ -602,7 +602,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
       step1: {
         title: "Bilakah haid terakhir anda bermula?",
         subtitle: "Pilih tarikh dalam 60 hari terakhir.",
-        day1Tip: "Hari 1 ialah hari pertama aliran penuh, bukan tompokan.",
+        day1Tip: "Hari 1 ialah hari pertama aliran penuh, bukan bintik darah.",
         dismissTip: "Tutup nota",
         today: "Hari ini",
         yesterday: "Semalam",
@@ -621,7 +621,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Gerakkan peluncur ke panjang kitaran yang biasanya anda alami dari permulaan haid ke permulaan haid seterusnya. Asas yang biasa ialah kira-kira 21-35 hari.",
         periodLength: "Tempoh haid",
         periodLengthHint:
-          "Ini bilangan hari dengan aliran haid sebenar, bukan tompokan sebelum ia bermula.",
+          "Ini bilangan hari dengan aliran haid sebenar, bukan bintik darah sebelum ia bermula.",
         errorIncompatible:
           "Tempoh haid tidak serasi dengan panjang kitaran. Haid tidak mungkin mengambil hampir seluruh kitaran.",
         warningApproximate:

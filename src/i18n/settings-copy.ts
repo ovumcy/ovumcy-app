@@ -3477,7 +3477,7 @@ const settingsCopyMs: SettingsCopy = {
     invalidLastPeriodStart:
       "Masukkan tarikh mula haid terakhir yang sah dan bukan pada masa hadapan.",
     spottingLastPeriodStart:
-      "Hari ini direkodkan sebagai tompokan, jadi ia tidak boleh memulakan haid. Ubah hari itu dalam kalendar dahulu.",
+      "Hari ini direkodkan sebagai bintik darah, jadi ia tidak boleh memulakan haid. Ubah hari itu dalam kalendar dahulu.",
     saveFailed: "Tidak dapat menyimpan tetapan anda. Sila cuba lagi.",
   },
   premiumLock: {
@@ -4238,14 +4238,14 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       title: "Seguimiento adicional",
       subtitle:
         "Elige campos extra para el registro diario. Los valores guardados siguen en tu historial privado.",
-      trackBBT: "Mostrar campo de TBC",
+      trackBBT: "Mostrar campo de TCB",
       trackBBTHint:
         "Muestra un campo de temperatura basal en el panel y en el calendario.",
       trackBBTStateOn: "Actualmente visible en el panel y en el editor diario del calendario.",
       trackBBTStateOff: "Actualmente oculto de las nuevas entradas del panel y del calendario.",
       trackBBTDetails: "Mostrar detalles de la medición de temperatura",
       trackBBTDetailsHint:
-        "Añade junto a la temperatura la hora de la medición, el lugar donde se midió y una marca de termómetro nuevo. Se muestra mientras el campo TBC está activado.",
+        "Añade junto a la temperatura la hora de la medición, el lugar donde se midió y una marca de termómetro nuevo. Se muestra mientras el campo TCB está activado.",
       trackBBTDetailsStateOn: "Actualmente visible junto a la temperatura en el editor del día.",
       trackBBTDetailsStateOff: "Actualmente oculto. Los detalles ya guardados se conservan.",
       trackCervicalMucus: "Mostrar campo de moco cervical",
@@ -4290,8 +4290,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Actualmente visible en el panel y en el editor diario del calendario.",
       hideCycleFactorsStateOff:
         "Actualmente oculto en el panel y en el editor diario del calendario.",
-      temperatureUnit: "Unidad de TBC",
-      temperatureUnitHint: "Se usa cuando el campo de TBC está visible.",
+      temperatureUnit: "Unidad de TCB",
+      temperatureUnitHint: "Se usa cuando el campo de TCB está visible.",
       temperatureUnitCelsius: "Celsius",
       temperatureUnitFahrenheit: "Fahrenheit",
       save: "Guardar seguimiento",
