@@ -106,7 +106,7 @@ const shellCopyCatalog: Record<InterfaceLanguage, ShellCopy> = {
     },
     loading: {
       appShellTitle: "Cargando tu configuración local…",
-      appShellDescription: "Preparando la shell local-first de la app.",
+      appShellDescription: "Preparando el entorno local de la app.",
       dashboardTitle: "Cargando panel",
       dashboardDescription: "Preparando tu contexto local del ciclo.",
       calendarTitle: "Cargando calendario",
@@ -130,7 +130,7 @@ const shellCopyCatalog: Record<InterfaceLanguage, ShellCopy> = {
     },
     loading: {
       appShellTitle: "Caricamento della tua configurazione locale…",
-      appShellDescription: "Preparazione della shell local-first dell'app.",
+      appShellDescription: "Preparazione dell'ambiente locale dell'app.",
       dashboardTitle: "Caricamento del cruscotto",
       dashboardDescription: "Preparazione del tuo contesto locale del ciclo.",
       calendarTitle: "Caricamento del calendario",
@@ -174,7 +174,7 @@ const shellCopyCatalog: Record<InterfaceLanguage, ShellCopy> = {
     },
     loading: {
       appShellTitle: "Memuatkan persediaan setempat anda…",
-      appShellDescription: "Menyediakan shell aplikasi setempat anda.",
+      appShellDescription: "Menyediakan persekitaran aplikasi setempat anda.",
       dashboardTitle: "Memuatkan papan pemuka",
       dashboardDescription: "Menyediakan konteks kitaran setempat anda.",
       calendarTitle: "Memuatkan kalendar",
