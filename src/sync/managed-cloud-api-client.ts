@@ -507,9 +507,12 @@ export type ManagedCloudAPIClient = {
   // the managed cloud atomically provisions a brand-new guest account and
   // issues it a session in the same call. Reachable only with a valid pending
   // invite token — an unknown/expired/already-used token yields the same
-  // error keys acceptPartnerInvite returns and creates no account.
+  // error keys acceptPartnerInvite returns and creates no account. `retryKey`
+  // makes a resend of the same token after a lost answer reissue the guest
+  // session instead of answering `invalid_partner_invite`.
   acceptPartnerInviteAsGuest(
     inviteToken: string,
+    retryKey?: string,
   ): Promise<
     | { ok: true; result: ManagedCloudGuestPartnerAcceptResult }
     | ManagedCloudAPIFailure
@@ -1210,7 +1213,7 @@ export function createManagedCloudAPIClient(
       );
     },
 
-    async acceptPartnerInviteAsGuest(inviteToken) {
+    async acceptPartnerInviteAsGuest(inviteToken, retryKey) {
       // Deliberately no `sessionToken` in the request options: performFetch
       // only sets an Authorization header when one is supplied, so this call
       // reaches the unauthenticated /auth/... endpoint with no bearer, the
@@ -1224,7 +1227,11 @@ export function createManagedCloudAPIClient(
           // Declaring refresh support matters most on this endpoint: a guest
           // account has no password to fall back on, so without it the device
           // holds a link-minted bearer good for the full SESSION_TTL.
-          body: { invite_token: inviteToken, refresh_supported: true },
+          body: {
+            invite_token: inviteToken,
+            refresh_supported: true,
+            ...(retryKey ? { retry_key: retryKey } : {}),
+          },
         },
         isRawManagedCloudGuestPartnerAcceptResult,
       ).then((result) =>

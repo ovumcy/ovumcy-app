@@ -35,11 +35,12 @@ export function createManagedSessionTag(): string {
   return bytesToHex(getRandomBytes(MANAGED_SESSION_TAG_BYTE_LENGTH));
 }
 
-const REFRESH_RETRY_KEY_BYTE_LENGTH = 32;
+const RETRY_KEY_BYTE_LENGTH = 32;
 
-// Unpadded base64url, the shape `POST /auth/refresh` accepts as `retry_key`.
-export function createRefreshRetryKey(): string {
-  return fromByteArray(getRandomBytes(REFRESH_RETRY_KEY_BYTE_LENGTH))
+// 32 random bytes, unpadded base64url: the `retry_key` shape `POST /auth/refresh`
+// and the guest invite accept both take.
+export function createRetryKey(): string {
+  return fromByteArray(getRandomBytes(RETRY_KEY_BYTE_LENGTH))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");

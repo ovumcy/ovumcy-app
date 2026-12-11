@@ -1,6 +1,6 @@
 import {
   createManagedSessionTag,
-  createRefreshRetryKey,
+  createRetryKey,
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
@@ -545,7 +545,7 @@ async function storeRefreshRetryKey(
   if (current.managedRefreshRetryKey) {
     return current.managedRefreshRetryKey;
   }
-  const retryKey = createRefreshRetryKey();
+  const retryKey = createRetryKey();
   const stored = await writeSyncSecretsUnlessWiped(
     secretStore,
     { ...current, managedRefreshRetryKey: retryKey },
