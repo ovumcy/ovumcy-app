@@ -1622,9 +1622,9 @@ async function readErrorCode(
       case "billing_provider_unavailable":
         return payload.error;
       case "invalid_json":
-        return (
-          invalidJSONCode ?? unrecognizedErrorCode(response.status, serverFault)
-        );
+        return invalidJSONCode !== undefined && response.status === 400
+          ? invalidJSONCode
+          : unrecognizedErrorCode(response.status, serverFault);
       default:
         return unrecognizedErrorCode(response.status, serverFault);
     }
