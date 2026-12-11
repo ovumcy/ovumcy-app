@@ -274,7 +274,7 @@ const pregnancyEndCopyDe: PregnancyEndCopy = {
     title: "Was möchten Sie tun?",
     birthLabel: "Ich habe entbunden",
     birthHint: "Die Geburt festhalten und das Schwangerschafts-Tracking beenden.",
-    lossLabel: "Ich habe mein Kind verloren",
+    lossLabel: "Ich habe einen Verlust erlebt",
     lossHint: "Still zum Zyklus-Tracking zurückkehren.",
     otherLabel: "Etwas anderes",
     otherHint:
@@ -917,7 +917,7 @@ const pregnancyEndCopyMs: PregnancyEndCopy = {
     backCta: "Bukan sekarang",
     dialog: {
       title: "Beralih kembali kepada penjejakan kitaran?",
-      body: "Ovumcy akan menghentikan penjejakan kehamilan dan kembali ke kitaran anda. Anda boleh melakukannya kemudian sahaja.",
+      body: "Ovumcy akan menghentikan penjejakan kehamilan dan kembali ke kitaran anda. Anda juga boleh melakukannya kemudian.",
       confirm: "Beralih kembali",
       cancel: "Bukan sekarang",
     },
@@ -931,7 +931,7 @@ const pregnancyEndCopyMs: PregnancyEndCopy = {
     backCta: "Bukan sekarang",
     dialog: {
       title: "Beralih kembali kepada penjejakan kitaran?",
-      body: "Ovumcy akan menghentikan penjejakan kehamilan dan kembali ke kitaran anda. Anda boleh melakukannya kemudian sahaja.",
+      body: "Ovumcy akan menghentikan penjejakan kehamilan dan kembali ke kitaran anda. Anda juga boleh melakukannya kemudian.",
       confirm: "Beralih kembali",
       cancel: "Bukan sekarang",
     },
