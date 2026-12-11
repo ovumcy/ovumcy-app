@@ -440,6 +440,34 @@ describe("rotateManagedRecoveryPhrase", () => {
     expect(replaceRecoveryKey).not.toHaveBeenCalled();
   });
 
+  it("sends no fingerprint fallback once the held key lost its fingerprint", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const { factory, replaceRecoveryKey } = createClient([
+      { ok: false, errorCode: "sync_account_not_found" },
+      { ok: false, errorCode: "recovery_key_conflict" },
+    ]);
+
+    await expect(
+      rotate(store, { currentPassword: PASSWORD, code: CODE }, NOW, factory),
+    ).resolves.toEqual({ ok: false, errorCode: "totp_fresh_code_required" });
+    // The held record loses its fingerprint while the absent-package
+    // assertion is pending.
+    const held = await store.readSyncSecrets();
+    await store.writeSyncSecrets({
+      ...held!,
+      wrappedKey: { ...held!.wrappedKey, phraseFingerprintHex: "" },
+    });
+    await expect(
+      rotate(store, { currentPassword: PASSWORD, code: "111222" }, NOW, factory),
+    ).resolves.toEqual({ ok: false, errorCode: "generic" });
+    expect(replaceRecoveryKey).toHaveBeenCalledTimes(2);
+    expect((replaceRecoveryKey.mock.calls as unknown as [string, object][])[1]?.[1]).toHaveProperty(
+      "expectAbsent",
+      true,
+    );
+  });
+
   it("keeps asserting an absent package on a resend after an unconfirmed answer", async () => {
     const { secrets } = createConnectedSecrets();
     const store = createSyncSecretStoreMock(secrets);
