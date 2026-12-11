@@ -94,6 +94,11 @@ export async function resolveVerifiedEntitlements(
       return { status: "unavailable" };
     }
     if (loaded.fresh) {
+      // The load resumed a microtask after its own epoch check: a sign-out in
+      // between has already cleared the cache, and this write would revive it.
+      if (sessionEpoch !== readManagedSessionEpoch()) {
+        return { status: "unavailable" };
+      }
       // Cache for offline use only a token that verified, so a bad mint never
       // replaces a good cached one; the signed exp bounds how long it stays
       // useful. A failed cache write costs only offline grace, never this
