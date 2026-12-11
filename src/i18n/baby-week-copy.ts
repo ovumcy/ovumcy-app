@@ -1444,7 +1444,7 @@ const babyWeekCopyDa: BabyWeekCopy = {
     37: {
       size: "Beskrives ofte som på størrelse med et hoved romainesalat – ca. 48,5 cm og ca. 2,9 kg.",
       development:
-        "Herfra regnes graviditeten typisk for tidligt fuldbåren (fuldt fuldbåren fra uge 39), og færdigheder som at suge og synke bliver finjusteret.",
+        "Herfra regnes graviditeten typisk for tidligt fuldbåren (fuld termin fra uge 39), og færdigheder som at suge og synke bliver finjusteret.",
     },
     38: {
       size: "Omkring på størrelse med en lille vandmelon – ca. 50 cm og ca. 3,1 kg.",
