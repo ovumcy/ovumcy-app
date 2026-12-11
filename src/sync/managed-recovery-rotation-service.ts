@@ -77,6 +77,7 @@ let pendingRotation: PendingRotation | null = null;
 let unacknowledgedPhrase: { phrase: string; establishCount: number } | null = null;
 
 const MASTER_KEY_TAG_INFO = "ovumcy-managed-rotation-tag|";
+const FINGERPRINT_HEX = /^[0-9a-f]{16}$/i;
 
 export function clearPendingManagedRecoveryRotation(): void {
   pendingRotation = null;
@@ -170,6 +171,14 @@ export async function rotateManagedRecoveryPhrase(
       ? { expectAbsent: true as const }
       : { expectedPhraseFingerprintHex: secrets.wrappedKey.phraseFingerprintHex }),
   });
+  // Without a well-formed fingerprint the expectation would drop out of the
+  // body and the server would replace unconditionally.
+  const canExpectHeldPackage = FINGERPRINT_HEX.test(
+    String(secrets.wrappedKey?.phraseFingerprintHex ?? ""),
+  );
+  if (!pending.serverHoldsNoPackage && !canExpectHeldPackage) {
+    return { ok: false, errorCode: "generic" };
+  }
 
   let result = await client.replaceRecoveryKey(session.sessionToken, buildInput());
   if (!result.ok && result.errorCode === "sync_account_not_found") {
@@ -209,11 +218,14 @@ export async function rotateManagedRecoveryPhrase(
     pending.serverHoldsNoPackage
   ) {
     delete pending.serverHoldsNoPackage;
-    if (code) {
-      return { ok: false, errorCode: "totp_fresh_code_required" };
-    }
     if (readManagedSessionEpoch() !== sessionEpoch || readSyncWipeEpoch() !== wipeEpoch) {
       return { ok: false, errorCode: "not_connected" };
+    }
+    if (!canExpectHeldPackage) {
+      return { ok: false, errorCode: "generic" };
+    }
+    if (code) {
+      return { ok: false, errorCode: "totp_fresh_code_required" };
     }
     result = await client.replaceRecoveryKey(session.sessionToken, buildInput());
   }
