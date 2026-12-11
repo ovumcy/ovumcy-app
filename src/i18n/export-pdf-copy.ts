@@ -393,7 +393,7 @@ const exportPDFCopyDa: ExportPDFCopy = {
   pregnancyPausedNote: (date: string) =>
     `Cyklusforudsigelserne er sat på pause i appen på grund af den positive test, der blev registreret ${date}.`,
   shortLutealWarningTitle: "Kort lutealfase",
-  fertileWindowAssumptionFootnote: "Fertile vinduer forudsætter en lutealfase på 14 dage, når et personligt estimat ikke er tilgængeligt.",
+  fertileWindowAssumptionFootnote: "Frugtbare vinduer forudsætter en lutealfase på 14 dage, når et personligt estimat ikke er tilgængeligt.",
   observedOvulationUncertaintyFootnote: "Markeringen af sandsynlig ægløsning er estimeret ud fra registreret BBT og livmoderhalsslim. Den er kun nøjagtig til cirka ±1–2 dage og er ikke en præcis dato.",
   shortLutealWarningDescription: (averageDays: number, observationCount: number) =>
     `Den observerede lutealfase er i gennemsnit ${averageDays.toFixed(1)} d over ${observationCount} seneste cyklusser. Typisk er 11–14 d. Det er et estimat ud fra registrerede signaler, ikke en diagnose; du kan med fordel tale med en læge om det.`,
@@ -535,7 +535,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       date: "Дата",
       cycleDay: "День цикла",
       period: "Месячн.",
-      flow: "Выделения",
+      flow: "Обильность",
       mood: "Настр.",
       sex: "Секс",
       bbt: "БТТ",
@@ -707,13 +707,13 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     summaryLoggedDaysLabel: "Giorni registrati",
     summaryCompletedCyclesLabel: "Cicli completati",
     summaryAverageCycleLengthLabel: "Lunghezza media del ciclo",
-    summaryAveragePeriodLengthLabel: "Durata media del ciclo mestruale (giorni registrati)",
-    summaryLoggedPeriodLengthFootnote: "I valori riflettono solo i giorni registrati, non la durata totale del ciclo mestruale.",
+    summaryAveragePeriodLengthLabel: "Durata media delle mestruazioni (giorni registrati)",
+    summaryLoggedPeriodLengthFootnote: "I valori riflettono solo i giorni registrati, non la durata totale delle mestruazioni.",
     summaryAverageMoodLabel: "Umore medio",
     summaryRangeLabel: "Intervallo",
     calendarTitle: "Calendario a colori (ultimi 6 mesi)",
     calendarEmpty: "Ancora nessun giorno registrato.",
-    legendPeriod: "Ciclo",
+    legendPeriod: "Mestruazioni",
     legendLoggedDay: "Giorno registrato",
     legendFertileWindow: "Finestra fertile (stima)",
     legendOvulation: "Ovulazione probabile",
@@ -727,7 +727,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       cycleLength: number,
       periodLength: number,
     ) =>
-      `Ciclo ${index}: ${startDate} - ${endDate} (lung. ${cycleLength}, ciclo mestr. ${periodLength})`,
+      `Ciclo ${index}: ${startDate} - ${endDate} (lung. ${cycleLength}, mestruazioni ${periodLength})`,
     cycleContinuationTitle: (index: number, startDate: string, endDate: string) =>
       `Ciclo ${index}: ${startDate} - ${endDate} (continua)`,
     cycleFactorsPrefix: "Fattori del ciclo",
@@ -736,7 +736,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     tableColumns: {
       date: "Data",
       cycleDay: "Giorno del ciclo",
-      period: "Ciclo",
+      period: "Mestr.",
       flow: "Flusso",
       mood: "Umore",
       sex: "Sesso",
@@ -780,7 +780,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       periodLength: number,
       comparison: "longer" | "shorter" | "variable",
     ) =>
-      `${startDate} - ciclo ${cycleLength} g, ciclo mestr. ${periodLength} g (${
+      `${startDate} - ciclo ${cycleLength} g, mestruazioni ${periodLength} g (${
         comparison === "longer"
           ? "più lungo del solito"
           : comparison === "shorter"
@@ -794,7 +794,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
       `Le previsioni del ciclo sono in pausa nell'app a causa del test positivo registrato il ${date}.`,
     shortLutealWarningTitle: "Fase luteale corta",
     fertileWindowAssumptionFootnote: "Le finestre fertili presumono una fase luteale di 14 giorni quando non è disponibile una stima personalizzata.",
-    observedOvulationUncertaintyFootnote: "Il segnaposto dell'ovulazione probabile è stimato dai segnali registrati di BBT e muco cervicale; è preciso solo a circa ±1–2 giorni, non è una data esatta.",
+    observedOvulationUncertaintyFootnote: "Il marcatore dell'ovulazione probabile è stimato dai segnali registrati di BBT e muco cervicale; è preciso solo a circa ±1–2 giorni, non è una data esatta.",
     shortLutealWarningDescription: (averageDays: number, observationCount: number) =>
       `Fase luteale osservata in media ${averageDays.toFixed(1)} g su ${observationCount} cicli recenti. Il valore tipico è 11–14 g. Questa è una stima dai segnali registrati, non una diagnosi; potresti volerne parlare con un medico.`,
   },
