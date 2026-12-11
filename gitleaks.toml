@@ -43,4 +43,7 @@ useDefault = true
     '''^eyJhbGciOiJNTERTQTY1LUVkMjU1MTkiLCJraWQiOiJkZWFkYmVlZmRlYWRiZWVmIiwidHlwIjoiSldUIn0\.''',
     # The deep-link query sample in deep-link-query-parsing.test.tsx.
     '''^abc-DEF_123\.xyz$''',
+    # A made-up stored refresh retry key in
+    # managed-session-refresh-service.retry-key.test.ts.
+    '''^aging-key_0123456789abcdef$''',
   ]
