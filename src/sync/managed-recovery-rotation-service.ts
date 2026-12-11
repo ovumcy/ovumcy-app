@@ -56,8 +56,9 @@ type PendingRotation = {
   // The managed session epoch it was made under: a session end or a new
   // session since drops it, the expiry clear included.
   sessionEpoch: number;
-  // Set once a 404 made this device provision the sync account: that account
-  // holds no package yet, and an expectation would be refused as a conflict.
+  // Set once a 404 made this device provision the sync account: every later
+  // send asserts that account holds no package yet, so a package another
+  // device stored there first is refused as a conflict, never overwritten.
   serverHoldsNoPackage?: true;
 };
 
@@ -165,7 +166,7 @@ export async function rotateManagedRecoveryPhrase(
     ...(code ? { code } : {}),
     recoveryKeyPackage: pending.recoveryKeyPackage,
     ...(pending.serverHoldsNoPackage
-      ? {}
+      ? { expectAbsent: true as const }
       : { expectedPhraseFingerprintHex: secrets.wrappedKey.phraseFingerprintHex }),
   });
 
