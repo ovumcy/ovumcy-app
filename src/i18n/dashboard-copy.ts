@@ -179,7 +179,7 @@ const dashboardCopyDe: DashboardCopy = {
   predictionVariableRangesHint:
     "Ihre Zykluslänge schwankt, daher wird die nächste Periode als Zeitraum statt als einzelner Tag angezeigt.",
   factsOnlyHint:
-    "Im unvorhersagbaren Zyklusmodus zeigt Ovumcy nur erfasste Fakten an.",
+    "Im unvorhersagbaren Zyklusmodus sind die Vorhersagen aus. Ovumcy zeigt nur erfasste Fakten an.",
   pregnancyPausedHint:
     "Nach einem positiven Schwangerschaftstest pausieren die Zyklusvorhersagen. Erfassen Sie eine neue Periode, um sie fortzusetzen.",
   pregnancyConcludedPausedHint:
@@ -325,7 +325,7 @@ const dashboardCopyFr: DashboardCopy = {
   predictionVariableRangesHint:
     "La longueur de votre cycle varie, donc vos prochaines règles sont affichées sous forme de plage plutôt qu'une date unique.",
   factsOnlyHint:
-    "En mode cycle imprévisible, Ovumcy affiche seulement les faits enregistrés.",
+    "En mode cycle imprévisible, les prédictions sont désactivées. Ovumcy affiche seulement les faits enregistrés.",
   pregnancyPausedHint:
     "Les prédictions de cycle sont en pause après un test de grossesse positif. Enregistrez de nouvelles règles pour les reprendre.",
   pregnancyConcludedPausedHint:
@@ -498,7 +498,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     predictionVariableRangesHint:
       "Длина цикла колеблется, поэтому следующие месячные показаны диапазоном, а не одним днём.",
     factsOnlyHint:
-      "В непредсказуемом режиме Ovumcy показывает только записанные факты.",
+      "В непредсказуемом режиме прогнозы выключены. Ovumcy показывает только записанные факты.",
     pregnancyPausedHint:
       "Прогнозы цикла приостановлены после положительного теста на беременность. Отметьте начало новых месячных, чтобы возобновить их.",
     pregnancyConcludedPausedHint:
@@ -643,7 +643,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     predictionVariableRangesHint:
       "La duración de tu ciclo varía, así que tu próxima regla se muestra como un rango en lugar de un solo día.",
     factsOnlyHint:
-      "En el modo de ciclo impredecible, Ovumcy muestra solo hechos registrados.",
+      "En el modo de ciclo impredecible, las predicciones están desactivadas. Ovumcy muestra solo hechos registrados.",
     pregnancyPausedHint:
       "Las predicciones del ciclo están en pausa tras un test de embarazo positivo. Registra una nueva regla para reanudarlas.",
     pregnancyConcludedPausedHint:
