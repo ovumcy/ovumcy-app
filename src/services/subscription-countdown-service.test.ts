@@ -228,11 +228,11 @@ describe("formatSubscriptionCountdownMessage", () => {
         countdown({ kind: "trialing", daysRemaining: days }),
         ru,
       );
-    expect(trial(1)).toBe("Пробный период — осталось 1 день");
+    expect(trial(1)).toBe("Пробный период — остался 1 день");
     expect(trial(2)).toBe("Пробный период — осталось 2 дня");
     expect(trial(5)).toBe("Пробный период — осталось 5 дней");
     expect(trial(11)).toBe("Пробный период — осталось 11 дней");
-    expect(trial(21)).toBe("Пробный период — осталось 21 день");
+    expect(trial(21)).toBe("Пробный период — остался 21 день");
     expect(trial(22)).toBe("Пробный период — осталось 22 дня");
   });
 
