@@ -877,10 +877,10 @@ const partnerCopyIt = {
   sharedViewHistoryEmpty:
     "Nessuna cronologia condivisa giorno per giorno è ancora disponibile.",
   sharedViewCycleDayLabel: "Giorno del ciclo",
-  sharedViewNextPeriodLabel: "Prossima finestra del ciclo",
+  sharedViewNextPeriodLabel: "Prossima finestra delle mestruazioni",
   sharedViewLastCycleLabel: "Ultimo ciclo",
   sharedViewAverageCycleLabel: "Ciclo medio",
-  sharedViewAveragePeriodLabel: "Durata media del ciclo mestruale",
+  sharedViewAveragePeriodLabel: "Durata media delle mestruazioni",
   sharedViewLoggedDaysLabel: "Giorni registrati",
   sharedViewTopSymptomsLabel: "Sintomi principali",
   sharedViewStaleNotice:
