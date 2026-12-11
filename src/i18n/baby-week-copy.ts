@@ -650,7 +650,7 @@ const babyWeekCopyDe: BabyWeekCopy = {
         "Dies ist der errechnete Termin, auch wenn viele Babys davor oder danach zur Welt kommen, und letzte Details wie Fettpolster und Reflexe werden weiter abgerundet.",
     },
     41: {
-      size: "Ähnlich wie letzte Woche — weiterhin etwa kürbisgroß, ungefähr 51,5 cm und etwa 3,6 kg.",
+      size: "Ähnlich wie letzte Woche — weiterhin etwa so groß wie ein kleiner Kürbis, ungefähr 51,5 cm und etwa 3,6 kg.",
       development:
         "Die Entwicklung ist meist inzwischen abgeschlossen, und das Wachstum setzt sich langsamer und gleichmäßiger fort als zuvor im dritten Trimester.",
     },
@@ -886,7 +886,7 @@ const babyWeekCopyEs: BabyWeekCopy = {
         "Suele detectarse actividad cardiaca desde aproximadamente esta semana, y aparecen pequeños brotes que darán lugar a los brazos y las piernas.",
     },
     7: {
-      size: "Se suele describir como del tamaño de un arándano — 1 cm.",
+      size: "Se suele describir como del tamaño de un arándano — alrededor de 1 cm.",
       development:
         "Suelen formarse los primeros esbozos de manos y pies, y la cara empieza a desarrollar rasgos reconocibles.",
     },
@@ -1329,7 +1329,7 @@ const babyWeekCopyDa: BabyWeekCopy = {
     14: {
       size: "Omkring på størrelse med en citron – ca. 8,5 cm og 43 gram.",
       development:
-        "Ansigtsmusklerne er typisk udviklet nok til udtryk som at skele og rynke panden.",
+        "Ansigtsmusklerne er typisk udviklet nok til udtryk som at knibe øjnene sammen og rynke panden.",
     },
     15: {
       size: "Beskrives ofte som på størrelse med et æble – ca. 10 cm og 70 gram.",
@@ -1526,7 +1526,7 @@ const babyWeekCopyMs: BabyWeekCopy = {
     13: {
       size: "Lazim digambarkan sebesar sebiji pic — kira-kira 7 cm dan 23 gram.",
       development:
-        "Peralihan daripada embrio kepada janin lazimnya sudah selesai pada waktu ini, dan peti suara mula terbentuk.",
+        "Peralihan daripada embrio kepada janin lazimnya sudah selesai pada waktu ini, dan pita suara mula terbentuk.",
     },
     14: {
       size: "Kira-kira sebesar sebiji lemon — kira-kira 8.5 cm dan 43 gram.",
