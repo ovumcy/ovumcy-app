@@ -64,9 +64,8 @@ OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 npm run test:live:sync
 # Live managed + community bridge (needs all three set). A scheduled CI job
 # (Managed live contract, not a required check) runs it against both pinned
 # commits: managed started with ADMIN_TOKEN, SYNC_BASE_URL, SYNC_BRIDGE_TOKEN
-# (equal to the community server's MANAGED_BRIDGE_TOKEN) and three distinct
-# `openssl rand -hex 32` keys: FIELD_ENCRYPTION_KEY, ENTITLEMENT_SIGNING_KEY,
-# TRIAL_EMAIL_HASH_KEY (unset, signup answers 503 trial_unavailable).
+# (equal to the community server's MANAGED_BRIDGE_TOKEN) and two distinct
+# `openssl rand -hex 32` keys: FIELD_ENCRYPTION_KEY and ENTITLEMENT_SIGNING_KEY.
 OVUMCY_MANAGED_LIVE_BASE_URL=... \
 OVUMCY_SYNC_LIVE_BASE_URL=... \
 OVUMCY_MANAGED_LIVE_ADMIN_TOKEN=... \
