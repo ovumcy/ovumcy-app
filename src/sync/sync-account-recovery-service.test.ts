@@ -1333,6 +1333,7 @@ describe("sync-account-recovery-service", () => {
         await expect(secretStore.readSyncSecrets()).resolves.toEqual({
           ...before,
           managedRefreshRetryKey: retryKey,
+          managedRefreshRetryKeyCreatedAt: expect.any(String),
         });
         expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
       });

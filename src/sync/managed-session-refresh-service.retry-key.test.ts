@@ -64,6 +64,11 @@ const AUTH = {
 };
 
 const ok = { ok: true as const, auth: AUTH };
+const RETRY_WINDOW_MS = 2 * 60 * 1000;
+
+function createdAgo(ms: number): string {
+  return new Date(Date.now() - ms).toISOString();
+}
 const lost = { ok: false as const, errorCode: "network_failed" as const };
 
 function clientOf(refreshSession: jest.Mock): () => ManagedCloudAPIClient {
@@ -73,6 +78,10 @@ function clientOf(refreshSession: jest.Mock): () => ManagedCloudAPIClient {
 describe("refresh retry key", () => {
   beforeEach(() => {
     resetManagedSessionRefreshStateForTests();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it("stores the retry key before the request and sends it with the token", async () => {
@@ -159,13 +168,94 @@ describe("refresh retry key", () => {
 
   it("uses a key already stored for this token (a resend after a restart)", async () => {
     const secretStore = createSyncSecretStoreMock(
-      createSecrets({ managedRefreshRetryKey: "stored-key_0123456789abcdef" }),
+      createSecrets({
+        managedRefreshRetryKey: "stored-key_0123456789abcdef",
+        managedRefreshRetryKeyCreatedAt: createdAgo(RETRY_WINDOW_MS - 1_000),
+      }),
     );
     const refreshSession = jest.fn().mockResolvedValue(ok);
 
     await renewRejectedManagedSession(secretStore, "access-1", clientOf(refreshSession));
 
     expect(refreshSession).toHaveBeenCalledWith("refresh-1", "stored-key_0123456789abcdef");
+  });
+
+  it.each([
+    [
+      "once the retry window has passed",
+      (): Partial<SyncSecretsRecord> => ({
+        managedRefreshRetryKeyCreatedAt: createdAgo(RETRY_WINDOW_MS),
+      }),
+    ],
+    ["when the key has no creation time", (): Partial<SyncSecretsRecord> => ({})],
+    [
+      "when the creation time is in the future",
+      (): Partial<SyncSecretsRecord> => ({ managedRefreshRetryKeyCreatedAt: createdAgo(-60_000) }),
+    ],
+  ])("sends a fresh key %s and stores it in place of the old one", async (_, createdAt) => {
+    const secretStore = createSyncSecretStoreMock(
+      createSecrets({
+        managedRefreshRetryKey: "expired-key_0123456789abcdef",
+        ...createdAt(),
+      }),
+    );
+    let storedAtSend: SyncSecretsRecord | null = null;
+    const refreshSession = jest.fn(async (_token: string, _retryKey: string) => {
+      storedAtSend = await secretStore.readSyncSecrets();
+      return lost;
+    });
+
+    await renewRejectedManagedSession(secretStore, "access-1", clientOf(refreshSession));
+
+    const retryKey = refreshSession.mock.calls[0]?.[1];
+    expect(retryKey).toMatch(REFRESH_RETRY_KEY_SHAPE);
+    expect(retryKey).not.toBe("expired-key_0123456789abcdef");
+    expect(storedAtSend).toMatchObject({ managedRefreshRetryKey: retryKey });
+    const kept = await secretStore.readSyncSecrets();
+    expect(kept?.managedRefreshRetryKey).toBe(retryKey);
+    expect(Date.now() - Date.parse(kept?.managedRefreshRetryKeyCreatedAt ?? "")).toBeLessThan(
+      RETRY_WINDOW_MS,
+    );
+  });
+
+  it("resends the kept key within the retry window and a fresh one after it", async () => {
+    const secretStore = createSyncSecretStoreMock(createSecrets());
+    const refreshSession = jest.fn().mockResolvedValue(lost);
+    const start = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(start);
+
+    await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
+    const firstKey = refreshSession.mock.calls[0]?.[1];
+
+    clock.mockReturnValue(start + RETRY_WINDOW_MS - 1);
+    await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
+    expect(refreshSession).toHaveBeenLastCalledWith("refresh-1", firstKey);
+
+    clock.mockReturnValue(start + RETRY_WINDOW_MS);
+    await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
+    const lastKey = refreshSession.mock.calls.at(-1)?.[1];
+    expect(lastKey).toMatch(REFRESH_RETRY_KEY_SHAPE);
+    expect(lastKey).not.toBe(firstKey);
+  });
+
+  it("does not resend a key whose retry window closed while the first send hung", async () => {
+    const secretStore = createSyncSecretStoreMock(
+      createSecrets({
+        managedRefreshRetryKey: "aging-key",
+        managedRefreshRetryKeyCreatedAt: createdAgo(RETRY_WINDOW_MS - 1_000),
+      }),
+    );
+    const start = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(start);
+    const refreshSession = jest.fn(async (_token: string, _retryKey: string) => {
+      clock.mockReturnValue(start + 30_000);
+      return lost;
+    });
+
+    await renewRejectedManagedSession(secretStore, "access-1", clientOf(refreshSession));
+
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(refreshSession).toHaveBeenCalledWith("refresh-1", "aging-key");
   });
 
   it("still sends the key when storing it fails", async () => {
@@ -213,7 +303,10 @@ describe("refresh retry key", () => {
 
   it("sends nothing when a wipe lands while a stored key is read", async () => {
     const secretStore = createSyncSecretStoreMock(
-      createSecrets({ managedRefreshRetryKey: "k".repeat(43) }),
+      createSecrets({
+        managedRefreshRetryKey: "k".repeat(43),
+        managedRefreshRetryKeyCreatedAt: createdAgo(0),
+      }),
     );
     const realRead = secretStore.readSyncSecrets.bind(secretStore);
     let reads = 0;
@@ -277,17 +370,36 @@ describe("refresh retry key", () => {
   });
 
   it("a new session, a rotation and a session end each drop the key, a rebuild keeps it", () => {
-    const withKey = createSecrets({ managedRefreshRetryKey: "k" });
+    const createdAt = "2026-07-21T12:00:00.000Z";
+    const withKey = createSecrets({
+      managedRefreshRetryKey: "k",
+      managedRefreshRetryKeyCreatedAt: createdAt,
+    });
+    const keyFields = (record: SyncSecretsRecord) => [
+      record.managedRefreshRetryKey,
+      record.managedRefreshRetryKeyCreatedAt,
+    ];
 
-    expect(applyManagedAuthResultToSecrets(withKey, AUTH).managedRefreshRetryKey).toBeUndefined();
-    expect(clearManagedSessionFromSecrets(withKey).managedRefreshRetryKey).toBeUndefined();
+    expect(keyFields(applyManagedAuthResultToSecrets(withKey, AUTH))).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(keyFields(clearManagedSessionFromSecrets(withKey))).toEqual([undefined, undefined]);
     expect(
-      keepManagedSessionOf(createSecrets({ managedRefreshRetryKey: "stale" }), withKey)
-        .managedRefreshRetryKey,
-    ).toBe("k");
-    expect(
-      keepManagedSessionOf(withKey, createSecrets()).managedRefreshRetryKey,
-    ).toBeUndefined();
+      keyFields(
+        keepManagedSessionOf(
+          createSecrets({
+            managedRefreshRetryKey: "stale",
+            managedRefreshRetryKeyCreatedAt: "2026-07-21T11:00:00.000Z",
+          }),
+          withKey,
+        ),
+      ),
+    ).toEqual(["k", createdAt]);
+    expect(keyFields(keepManagedSessionOf(withKey, createSecrets()))).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 
   it("an establish stores no key left over from the previous session", async () => {
@@ -295,10 +407,15 @@ describe("refresh retry key", () => {
 
     await writeNewManagedSession(
       secretStore,
-      createSecrets({ managedRefreshRetryKey: "old" }),
+      createSecrets({
+        managedRefreshRetryKey: "old",
+        managedRefreshRetryKeyCreatedAt: "2026-07-21T12:00:00.000Z",
+      }),
       readSyncWipeEpoch(),
     );
 
-    expect((await secretStore.readSyncSecrets())?.managedRefreshRetryKey).toBeUndefined();
+    const stored = await secretStore.readSyncSecrets();
+    expect(stored?.managedRefreshRetryKey).toBeUndefined();
+    expect(stored?.managedRefreshRetryKeyCreatedAt).toBeUndefined();
   });
 });

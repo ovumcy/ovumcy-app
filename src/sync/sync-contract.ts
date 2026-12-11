@@ -410,6 +410,10 @@ export type SyncSecretsRecord = {
   // and key, which the server answers with a fresh pair instead of revoking
   // the family. Same handling rules as the refresh token; dropped with it.
   managedRefreshRetryKey?: string;
+  // When `managedRefreshRetryKey` was made (ISO 8601). Past the server's
+  // two-minute retry window the key is replaced, never resent. Absent on a
+  // record stored before this field: such a key counts as expired.
+  managedRefreshRetryKeyCreatedAt?: string;
   // Set, together with a new master key, when a sign-in to another account
   // replaced the key; cleared once its recovery phrase was shown and
   // acknowledged. Not a secret: the phrase itself is never written anywhere.

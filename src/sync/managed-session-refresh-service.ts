@@ -259,7 +259,11 @@ export function applyManagedAuthResultToSecrets(
   auth: ManagedCloudAuthResult,
 ): SyncSecretsRecord {
   // The retry key belonged to the refresh token this result replaces.
-  const { managedRefreshRetryKey: _spent, ...rest } = secrets;
+  const {
+    managedRefreshRetryKey: _spent,
+    managedRefreshRetryKeyCreatedAt: _spentAt,
+    ...rest
+  } = secrets;
   return {
     ...rest,
     managedAuthSessionToken: auth.sessionToken,
@@ -282,6 +286,7 @@ export function clearManagedSessionFromSecrets(
   const {
     managedSessionTag: _ended,
     managedRefreshRetryKey: _endedKey,
+    managedRefreshRetryKeyCreatedAt: _endedKeyAt,
     ...rest
   } = secrets;
   return {
@@ -309,6 +314,7 @@ export function keepManagedSessionOf(
   const {
     managedSessionTag: _stale,
     managedRefreshRetryKey: _staleKey,
+    managedRefreshRetryKeyCreatedAt: _staleKeyAt,
     ...rest
   } = next;
   return {
@@ -337,7 +343,11 @@ export function writeNewManagedSession(
   endManagedSessionRefresh();
   establishCount += 1;
   // A retry key left over from the previous session's refresh token.
-  const { managedRefreshRetryKey: _previous, ...rest } = secrets;
+  const {
+    managedRefreshRetryKey: _previous,
+    managedRefreshRetryKeyCreatedAt: _previousAt,
+    ...rest
+  } = secrets;
   return writeSyncSecretsUnlessWiped(
     secretStore,
     withNewManagedSessionTag(rest),
@@ -382,10 +392,16 @@ export function managedSessionTagOf(
 // The refresh retry key of `current`, for a record rebuilt around its session.
 export function managedRefreshRetryKeyOf(
   current: SyncSecretsRecord | null | undefined,
-): { managedRefreshRetryKey?: string } {
-  return current?.managedRefreshRetryKey
-    ? { managedRefreshRetryKey: current.managedRefreshRetryKey }
-    : {};
+): Pick<SyncSecretsRecord, "managedRefreshRetryKey" | "managedRefreshRetryKeyCreatedAt"> {
+  if (!current?.managedRefreshRetryKey) {
+    return {};
+  }
+  return current.managedRefreshRetryKeyCreatedAt
+    ? {
+        managedRefreshRetryKey: current.managedRefreshRetryKey,
+        managedRefreshRetryKeyCreatedAt: current.managedRefreshRetryKeyCreatedAt,
+      }
+    : { managedRefreshRetryKey: current.managedRefreshRetryKey };
 }
 
 /** Test seam: drops the shared in-flight refresh between cases. */
@@ -473,7 +489,7 @@ async function exchangeRefreshToken(
     );
   }
   const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
-  let result = await client.refreshSession(tokens.refreshToken, retryKey);
+  let result = await client.refreshSession(tokens.refreshToken, retryKey.key);
   // The same token and key again: a first request the server applied answers
   // with a fresh pair (its lost one revoked), one it never saw refreshes as
   // usual. Only while the server's two-minute retry window is surely open.
@@ -481,9 +497,10 @@ async function exchangeRefreshToken(
     !result.ok &&
     isLostRefreshResponse(result.errorCode) &&
     sessionAndWipeUnmoved() &&
-    settleWaiters === 0
+    settleWaiters === 0 &&
+    isWithinRefreshRetryWindow(retryKey.createdAt, Date.now())
   ) {
-    result = await client.refreshSession(tokens.refreshToken, retryKey);
+    result = await client.refreshSession(tokens.refreshToken, retryKey.key);
   }
   // The server revoked the whole family; keeping it would only fail again.
   const refused = !result.ok && result.errorCode === "unauthorized";
@@ -526,13 +543,15 @@ async function exchangeRefreshToken(
 // The retry key for this exchange, stored before the request so a resend after
 // a lost response (or a process kill) carries the same one. A key already
 // stored belongs to this refresh token: every rotation and session end drops
-// it. Null when the session ended or changed meanwhile. A failed store only
-// loses the recognition across a restart; the key still goes with the request.
+// it. Once the server's retry window has passed since the key was made, a
+// fresh one goes out instead. Null when the session ended or changed
+// meanwhile. A failed store still sends the key, but nothing remembers it: the
+// next exchange of this token, in this process too, makes another one.
 async function storeRefreshRetryKey(
   secretStore: SyncSecretStore,
   tokens: { refreshToken: string; currentSessionToken: string },
   epochs: { session: number; wipe: number },
-): Promise<string | null> {
+): Promise<{ key: string; createdAt: string } | null> {
   const current = await secretStore.readSyncSecrets();
   if (
     !current ||
@@ -542,16 +561,47 @@ async function storeRefreshRetryKey(
   ) {
     return null;
   }
-  if (current.managedRefreshRetryKey) {
-    return current.managedRefreshRetryKey;
+  const nowMs = Date.now();
+  if (
+    current.managedRefreshRetryKey &&
+    current.managedRefreshRetryKeyCreatedAt &&
+    isWithinRefreshRetryWindow(current.managedRefreshRetryKeyCreatedAt, nowMs)
+  ) {
+    return {
+      key: current.managedRefreshRetryKey,
+      createdAt: current.managedRefreshRetryKeyCreatedAt,
+    };
   }
-  const retryKey = createRetryKey();
+  const retryKey = {
+    key: createRetryKey(),
+    createdAt: new Date(nowMs).toISOString(),
+  };
   const stored = await writeSyncSecretsUnlessWiped(
     secretStore,
-    { ...current, managedRefreshRetryKey: retryKey },
+    {
+      ...current,
+      managedRefreshRetryKey: retryKey.key,
+      managedRefreshRetryKeyCreatedAt: retryKey.createdAt,
+    },
     epochs.wipe,
   ).catch(() => readSyncWipeEpoch() === epochs.wipe);
   return stored ? retryKey : null;
+}
+
+// The server's retry window for a refresh token and its key.
+const REFRESH_RETRY_WINDOW_MS = 2 * 60 * 1000;
+
+// Counted from the key's creation, which precedes the server's first sight of
+// it, so the window closes here no later than on the server. A key without a
+// readable creation time, or one stamped in the future (the clock was set
+// back), counts as expired.
+function isWithinRefreshRetryWindow(createdAt: string | undefined, nowMs: number): boolean {
+  const createdMs = createdAt ? Date.parse(createdAt) : Number.NaN;
+  if (!Number.isFinite(createdMs)) {
+    return false;
+  }
+  const ageMs = nowMs - createdMs;
+  return ageMs >= 0 && ageMs < REFRESH_RETRY_WINDOW_MS;
 }
 
 // Failures after which the request may have reached the server and its answer
