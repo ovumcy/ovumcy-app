@@ -15,7 +15,7 @@ import { PRIVACY_POLICY_URL } from "./privacy-notice-service";
  * that text changes what the user agrees to: a stored consent for an older
  * revision no longer counts, so the next send asks again.
  */
-export const DATA_SHARING_CONSENT_REVISION = "2026-11-25";
+export const DATA_SHARING_CONSENT_REVISION = "2026-12-11";
 
 export function resolveSyncConsentPurpose(
   mode: SyncMode,
@@ -153,6 +153,8 @@ export type DataSharingConsentViewData = {
   encryption: string;
   withdrawal: string;
   legalBasis: string;
+  controller: string;
+  rights: string;
   policyLinkLabel: string;
   policyUnavailable: string;
   policyURL: string;
@@ -197,6 +199,8 @@ export function buildDataSharingConsentViewData(
     encryption: copy.encryption,
     withdrawal: isPartner ? copy.withdrawal.partnerShare : copy.withdrawal.sync,
     legalBasis: copy.legalBasis,
+    controller: copy.controller,
+    rights: copy.rights,
     policyLinkLabel: copy.policyLinkLabel,
     policyUnavailable: copy.policyUnavailable,
     policyURL: PRIVACY_POLICY_URL,

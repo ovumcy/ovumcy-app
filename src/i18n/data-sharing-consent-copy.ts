@@ -52,6 +52,8 @@ export type DataSharingConsentCopy = {
     revokeFailed: string;
   };
   legalBasis: string;
+  controller: string;
+  rights: string;
   policyLinkLabel: string;
   policyUnavailable: string;
   agreeLabel: string;
@@ -123,7 +125,12 @@ const consentCopyEn: DataSharingConsentCopy = {
     revokeFailed:
       "Consent withdrawn, so nothing more is sent. Access could not be revoked for every partner: a partner still listed under “Active partner access” can read the last copy until you revoke them there.",
   },
-  legalBasis: "Legal basis: your explicit consent (GDPR Art. 9(2)(a)).",
+  legalBasis:
+    "Legal basis: your consent (GDPR Art. 6(1)(a)) and, because this is health data, your explicit consent (Art. 9(2)(a)).",
+  controller:
+    "Controller: Maksim Kapranov, an individual developer in Belgrade, Serbia. Contact: support@ovumcy.app.",
+  rights:
+    "Withdrawing consent does not affect what was sent before (Art. 7(3)). You can also object to the processing (Art. 21) and complain to a supervisory authority (Art. 77): in Serbia the Commissioner for Information of Public Importance and Personal Data Protection, or the authority in your EU country.",
   policyLinkLabel: "Read the privacy policy",
   policyUnavailable: "Could not open a browser. The policy is at",
   agreeLabel: "I agree",
@@ -196,7 +203,12 @@ const consentCopyRu: DataSharingConsentCopy = {
     revokeFailed:
       "Согласие отозвано, новые данные не отправляются. Доступ удалось отозвать не у всех партнёров: партнёр, который остался в списке «Активный доступ партнёров», может читать последнюю копию, пока Вы не отзовёте его доступ там.",
   },
-  legalBasis: "Правовое основание: Ваше явное согласие (GDPR, ст. 9(2)(a)).",
+  legalBasis:
+    "Правовое основание: Ваше согласие (GDPR, ст. 6(1)(a)) и, поскольку это данные о здоровье, Ваше явное согласие (ст. 9(2)(a)).",
+  controller:
+    "Контролёр данных: Maksim Kapranov (Максим Капранов), независимый разработчик, Белград, Сербия. Контакт: support@ovumcy.app.",
+  rights:
+    "Отзыв согласия не влияет на то, что было отправлено до него (ст. 7(3)). Вы также можете возразить против обработки (ст. 21) и подать жалобу в надзорный орган (ст. 77): в Сербии — Уполномоченному по информации, имеющей общественное значение, и защите персональных данных, или в орган Вашей страны ЕС.",
   policyLinkLabel: "Политика конфиденциальности",
   policyUnavailable: "Не удалось открыть браузер. Политика находится по адресу",
   agreeLabel: "Даю согласие",
@@ -269,7 +281,12 @@ const consentCopyDe: DataSharingConsentCopy = {
     revokeFailed:
       "Einwilligung widerrufen, es wird nichts mehr gesendet. Der Zugriff konnte nicht für alle Partnerpersonen widerrufen werden: Wer unter „Aktive Partnerzugriffe“ noch aufgeführt ist, kann die letzte Kopie lesen, bis Sie den Zugriff dort widerrufen.",
   },
-  legalBasis: "Rechtsgrundlage: Ihre ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a DSGVO).",
+  legalBasis:
+    "Rechtsgrundlage: Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) und, da es sich um Gesundheitsdaten handelt, Ihre ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a DSGVO).",
+  controller:
+    "Verantwortlicher: Maksim Kapranov, ein einzelner Entwickler in Belgrad, Serbien. Kontakt: support@ovumcy.app.",
+  rights:
+    "Der Widerruf berührt nicht, was vorher gesendet wurde (Art. 7 Abs. 3 DSGVO). Sie können der Verarbeitung außerdem widersprechen (Art. 21 DSGVO) und sich bei einer Aufsichtsbehörde beschweren (Art. 77 DSGVO): in Serbien beim Beauftragten für Informationen von öffentlicher Bedeutung und Schutz personenbezogener Daten oder bei der Behörde Ihres EU-Landes.",
   policyLinkLabel: "Datenschutzerklärung lesen",
   policyUnavailable: "Der Browser konnte nicht geöffnet werden. Die Erklärung finden Sie unter",
   agreeLabel: "Ich stimme zu",
@@ -342,7 +359,12 @@ const consentCopyFr: DataSharingConsentCopy = {
     revokeFailed:
       "Consentement retiré : plus rien n'est envoyé. L'accès n'a pas pu être révoqué pour tous les partenaires : un partenaire encore listé dans « Accès partenaires actifs » peut lire la dernière copie jusqu'à ce que vous y révoquiez son accès.",
   },
-  legalBasis: "Base légale : votre consentement explicite (RGPD, art. 9, par. 2, a).",
+  legalBasis:
+    "Base légale : votre consentement (RGPD, art. 6, par. 1, a) et, s'agissant de données de santé, votre consentement explicite (art. 9, par. 2, a).",
+  controller:
+    "Responsable du traitement : Maksim Kapranov, développeur indépendant à Belgrade (Serbie). Contact : support@ovumcy.app.",
+  rights:
+    "Le retrait du consentement ne remet pas en cause ce qui a été envoyé avant (art. 7, par. 3). Vous pouvez aussi vous opposer au traitement (art. 21) et introduire une réclamation auprès d'une autorité de contrôle (art. 77) : en Serbie, le Commissaire à l'information d'importance publique et à la protection des données personnelles, ou l'autorité de votre pays de l'UE.",
   policyLinkLabel: "Lire la politique de confidentialité",
   policyUnavailable: "Impossible d'ouvrir un navigateur. La politique se trouve à l'adresse",
   agreeLabel: "J'accepte",
@@ -415,7 +437,12 @@ const consentCopyEs: DataSharingConsentCopy = {
     revokeFailed:
       "Consentimiento retirado: ya no se envía nada. No se pudo revocar el acceso de todas las parejas: quien siga en «Accesos de pareja activos» puede leer la última copia hasta que revoques ahí su acceso.",
   },
-  legalBasis: "Base jurídica: tu consentimiento explícito (RGPD, art. 9.2.a).",
+  legalBasis:
+    "Base jurídica: tu consentimiento (RGPD, art. 6.1.a) y, al tratarse de datos de salud, tu consentimiento explícito (art. 9.2.a).",
+  controller:
+    "Responsable del tratamiento: Maksim Kapranov, desarrollador independiente en Belgrado (Serbia). Contacto: support@ovumcy.app.",
+  rights:
+    "Retirar el consentimiento no afecta a lo enviado antes (art. 7.3). También puedes oponerte al tratamiento (art. 21) y presentar una reclamación ante una autoridad de control (art. 77): en Serbia, el Comisionado para la Información de Importancia Pública y la Protección de Datos Personales, o la autoridad de tu país de la UE.",
   policyLinkLabel: "Leer la política de privacidad",
   policyUnavailable: "No se pudo abrir un navegador. La política está en",
   agreeLabel: "Acepto",
@@ -488,7 +515,12 @@ const consentCopyIt: DataSharingConsentCopy = {
     revokeFailed:
       "Consenso revocato: non viene inviato altro. Non è stato possibile revocare l'accesso di tutti i partner: chi è ancora elencato in «Accessi partner attivi» può leggere l'ultima copia finché non revochi lì il suo accesso.",
   },
-  legalBasis: "Base giuridica: il tuo consenso esplicito (art. 9, par. 2, lett. a GDPR).",
+  legalBasis:
+    "Base giuridica: il tuo consenso (art. 6, par. 1, lett. a GDPR) e, trattandosi di dati sulla salute, il tuo consenso esplicito (art. 9, par. 2, lett. a GDPR).",
+  controller:
+    "Titolare del trattamento: Maksim Kapranov, sviluppatore indipendente a Belgrado (Serbia). Contatto: support@ovumcy.app.",
+  rights:
+    "La revoca del consenso non pregiudica ciò che è stato inviato prima (art. 7, par. 3). Puoi anche opporti al trattamento (art. 21) e proporre reclamo a un'autorità di controllo (art. 77): in Serbia il Commissario per le informazioni di interesse pubblico e la protezione dei dati personali, oppure l'autorità del tuo Paese UE.",
   policyLinkLabel: "Leggi l'informativa sulla privacy",
   policyUnavailable: "Impossibile aprire un browser. L'informativa si trova all'indirizzo",
   agreeLabel: "Accetto",
@@ -561,7 +593,12 @@ const consentCopyDa: DataSharingConsentCopy = {
     revokeFailed:
       "Samtykket er trukket tilbage, så der sendes ikke mere. Adgangen kunne ikke fjernes for alle partnere: En partner, der stadig står under “Aktiv partneradgang”, kan læse den seneste kopi, indtil du fjerner adgangen dér.",
   },
-  legalBasis: "Retsgrundlag: dit udtrykkelige samtykke (GDPR art. 9, stk. 2, litra a).",
+  legalBasis:
+    "Retsgrundlag: dit samtykke (GDPR art. 6, stk. 1, litra a) og, da det er helbredsoplysninger, dit udtrykkelige samtykke (art. 9, stk. 2, litra a).",
+  controller:
+    "Dataansvarlig: Maksim Kapranov, selvstændig udvikler i Beograd, Serbien. Kontakt: support@ovumcy.app.",
+  rights:
+    "Tilbagetrækning af samtykke påvirker ikke det, der allerede er sendt (art. 7, stk. 3). Du kan også gøre indsigelse mod behandlingen (art. 21) og klage til en tilsynsmyndighed (art. 77): i Serbien Kommissæren for information af offentlig betydning og beskyttelse af personoplysninger, eller myndigheden i dit EU-land.",
   policyLinkLabel: "Læs privatlivspolitikken",
   policyUnavailable: "Der kunne ikke åbnes en browser. Politikken findes på",
   agreeLabel: "Jeg accepterer",
@@ -633,7 +670,12 @@ const consentCopyMs: DataSharingConsentCopy = {
     revokeFailed:
       "Persetujuan ditarik balik, jadi tiada apa-apa lagi dihantar. Akses tidak dapat dibatalkan untuk setiap pasangan: pasangan yang masih disenaraikan di bawah “Akses pasangan yang aktif” boleh membaca salinan terakhir sehingga anda membatalkannya di sana.",
   },
-  legalBasis: "Asas undang-undang: persetujuan nyata anda (GDPR Art. 9(2)(a)).",
+  legalBasis:
+    "Asas undang-undang: persetujuan anda (GDPR Art. 6(1)(a)) dan, kerana ini data kesihatan, persetujuan nyata anda (Art. 9(2)(a)).",
+  controller:
+    "Pengawal data: Maksim Kapranov, pembangun bebas di Belgrade, Serbia. Hubungi: support@ovumcy.app.",
+  rights:
+    "Menarik balik persetujuan tidak menjejaskan apa yang telah dihantar sebelumnya (Art. 7(3)). Anda juga boleh membantah pemprosesan (Art. 21) dan membuat aduan kepada pihak berkuasa penyeliaan (Art. 77): di Serbia, Pesuruhjaya bagi Maklumat Berkepentingan Awam dan Perlindungan Data Peribadi, atau pihak berkuasa di negara EU anda.",
   policyLinkLabel: "Baca dasar privasi",
   policyUnavailable: "Tidak dapat membuka pelayar. Dasar itu terdapat di",
   agreeLabel: "Saya bersetuju",
