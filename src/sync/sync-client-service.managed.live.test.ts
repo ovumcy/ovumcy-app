@@ -29,6 +29,10 @@ jest.mock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
 const managedBaseURL = process.env.OVUMCY_MANAGED_LIVE_BASE_URL ?? "";
 const syncBaseURL = process.env.OVUMCY_SYNC_LIVE_BASE_URL ?? "";
 const managedAdminToken = process.env.OVUMCY_MANAGED_LIVE_ADMIN_TOKEN ?? "";
+// Pins past ovumcy-managed "serve /admin/* on a loopback listener" answer
+// /admin only on ADMIN_BIND_ADDR; older pins serve it on the public listener.
+const managedAdminBaseURL =
+  process.env.OVUMCY_MANAGED_LIVE_ADMIN_BASE_URL || managedBaseURL;
 const describeIfLive =
   managedBaseURL && syncBaseURL && managedAdminToken ? describe : describe.skip;
 
@@ -522,7 +526,7 @@ type AdminAccountSnapshot = {
 };
 
 function adminAccountURL(accountID: string, suffix = ""): string {
-  return `${managedBaseURL.replace(/\/+$/, "")}/admin/accounts/${encodeURIComponent(accountID)}${suffix}`;
+  return `${managedAdminBaseURL.replace(/\/+$/, "")}/admin/accounts/${encodeURIComponent(accountID)}${suffix}`;
 }
 
 async function fetchAdminAccountSnapshot(
