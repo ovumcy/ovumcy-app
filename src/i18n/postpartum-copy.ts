@@ -322,11 +322,11 @@ const postpartumCopyDe: PostpartumCopy = {
     bodies: {
       early: {
         vaginal:
-          "In den ersten Wochen geht es vor allem um Ruhe, mit sanfter Bewegung, sobald Sie sich dazu bereit fühlen. Schmerzen im Dammbereich und Blutungen sind in diesen frühen Tagen normal. Wärme, ausreichend Wasser und eine von Ihrem Behandlungsteam empfohlene Schmerzlinderung können das Wohlbefinden unterstützen.",
+          "In den ersten Wochen geht es vor allem um Ruhe, mit sanfter Bewegung, sobald Sie sich dazu bereit fühlen. Schmerzen im Dammbereich und Blutungen sind in diesen frühen Tagen häufig. Wärme, ausreichend Wasser und eine von Ihrem Behandlungsteam empfohlene Schmerzlinderung können das Wohlbefinden unterstützen.",
         cesarean:
           "Sie erholen sich außerdem von einer Bauchoperation, daher ist zusätzliche Ruhe in diesen ersten Wochen besonders wichtig. Es ist üblich, vorerst nichts Schwereres als Ihr Baby zu heben und die Wunde sauber und trocken zu halten. Kurze, sanfte Spaziergänge, sobald Sie dazu in der Lage sind, unterstützen die Durchblutung und senken zugleich das Risiko von Blutgerinnseln. Ihr Behandlungsteam berät Sie zum Tempo Ihrer Erholung.",
         neutral:
-          "In den ersten Wochen geht es vor allem um Ruhe, ausreichend Flüssigkeit und die Unterstützung durch Menschen um Sie herum. Blutungen und Schmerzen sind in dieser frühen Zeit normal und lassen mit der Zeit meist nach. Ihr Behandlungsteam berät Sie bei allem, was Ihnen Sorgen bereitet.",
+          "In den ersten Wochen geht es vor allem um Ruhe, ausreichend Flüssigkeit und die Unterstützung durch Menschen um Sie herum. Blutungen und Schmerzen sind in dieser frühen Zeit häufig und lassen mit der Zeit meist nach. Ihr Behandlungsteam berät Sie bei allem, was Ihnen Sorgen bereitet.",
       },
       core: {
         vaginal:
@@ -339,7 +339,7 @@ const postpartumCopyDe: PostpartumCopy = {
       extended: {
         vaginal: postpartumRecoveryExtendedBaseDe,
         neutral: postpartumRecoveryExtendedBaseDe,
-        cesarean: `${postpartumRecoveryExtendedBaseDe} Der Bereich der Narbe kann noch eine Weile taub oder empfindlich bleiben, was normal ist.`,
+        cesarean: `${postpartumRecoveryExtendedBaseDe} Der Bereich der Narbe kann noch eine Weile taub oder empfindlich bleiben, was häufig vorkommt.`,
       },
     } satisfies PostpartumRecoveryBodyMatrix,
   },
@@ -595,7 +595,7 @@ const postpartumCopyEs: PostpartumCopy = {
   },
   cycleReturnOffer: {
     title: "Tu ciclo podría haber vuelto",
-    body: "Un sangrado registrado después del parto sugiere que tu ciclo está regresando. Puedes cerrar el seguimiento posparto y volver a la vista del ciclo — tus registros posparto se mantienen guardados.",
+    body: "Un periodo registrado después del parto sugiere que tu ciclo está regresando. Puedes cerrar el seguimiento posparto y volver a la vista del ciclo — tus registros posparto se mantienen guardados.",
     acceptCta: "Cerrar el seguimiento posparto",
     keepCta: "Mantener la vista posparto",
     confirmDialog: {
@@ -716,7 +716,7 @@ const postpartumCopyIt: PostpartumCopy = {
   },
   cycleReturnOffer: {
     title: "Il tuo ciclo potrebbe essere tornato",
-    body: "Un sanguinamento registrato dopo il parto suggerisce che il ciclo sta tornando. Puoi chiudere il monitoraggio post-partum e tornare alla vista del ciclo — i tuoi dati post-partum restano salvati.",
+    body: "Una mestruazione registrata dopo il parto suggerisce che il ciclo sta tornando. Puoi chiudere il monitoraggio post-partum e tornare alla vista del ciclo — i tuoi dati post-partum restano salvati.",
     acceptCta: "Chiudi il monitoraggio post-partum",
     keepCta: "Mantieni la vista post-partum",
     confirmDialog: {
@@ -820,7 +820,7 @@ const postpartumCopyDa: PostpartumCopy = {
         vaginal:
           "Efterhånden som blødningen aftager i løbet af disse uger, bygger mange gradvist mere aktivitet op. Nænsomme bækkenbundsøvelser anbefales ofte i denne periode. Ømheden bør aftage uge for uge, og dit sundhedspersonale kan rådgive, hvis bedringen føles langsommere end forventet.",
         cesarean:
-          "Det er almindeligt at blive ved med at undgå tunge løft i omkring seks uger, da såret bliver ved med at hele indefra, også når huden ser ud til at være rolig. Nænsom aktivitet kan bygges gradvist op, når du føler dig klar. Bækkenbundstræning er stadig vigtig efter et kejsersnit, og dit sundhedspersonale kan rådgive om, hvornår du kan øge aktiviteten.",
+          "Det er almindeligt at blive ved med at undgå tunge løft i omkring seks uger, da såret bliver ved med at hele indefra, også når huden ser helet ud. Nænsom aktivitet kan bygges gradvist op, når du føler dig klar. Bækkenbundstræning er stadig vigtig efter et kejsersnit, og dit sundhedspersonale kan rådgive om, hvornår du kan øge aktiviteten.",
         neutral:
           "Denne periode er som regel en gradvis tilbagevenden til aktivitet i dit eget tempo. Bækkenbundsøvelser anbefales ofte omkring dette tidspunkt. Energien vender ofte tilbage ujævnt, og det er normalt – dit sundhedspersonale kan rådgive, hvis noget bekymrer dig.",
       },
@@ -930,7 +930,7 @@ const postpartumCopyMs: PostpartumCopy = {
         vaginal:
           "Beberapa minggu pertama kebanyakannya tentang berehat, dengan pergerakan yang lembut apabila anda berasa bersedia. Rasa sakit pada perineum dan pendarahan adalah biasa pada hari-hari awal ini. Kehangatan, banyak air dan ubat penahan sakit daripada pasukan penjagaan anda semuanya boleh membantu anda berasa lebih selesa.",
         cesarean:
-          "Anda juga sedang pulih daripada pembedahan perut, jadi rehat tambahan penting dalam beberapa minggu pertama ini. Adalah biasa untuk mengelak mengangkat apa-apa yang lebih berat daripada bayi anda buat masa ini, dan untuk memastikan luka bersih dan kering. Berjalan kaki sebentar dan perlahan apabila anda mampu membantu peredaran darah, yang juga membantu mengurangkan risiko darah beku. Pasukan penjagaan anda akan membimbing anda tentang kadar pemulihan anda.",
+          "Anda juga sedang pulih daripada pembedahan perut, jadi rehat tambahan penting dalam beberapa minggu pertama ini. Adalah biasa untuk mengelak mengangkat apa-apa yang lebih berat daripada bayi anda buat masa ini, dan untuk memastikan luka bersih dan kering. Berjalan kaki sebentar dan perlahan apabila anda mampu, membantu peredaran darah, yang juga membantu mengurangkan risiko darah beku. Pasukan penjagaan anda akan membimbing anda tentang kadar pemulihan anda.",
         neutral:
           "Beberapa minggu pertama kebanyakannya tentang berehat, minum air dan menerima bantuan daripada orang di sekeliling anda. Pendarahan dan rasa sakit adalah biasa pada peringkat awal dan cenderung reda dengan masa. Pasukan penjagaan anda boleh menasihati tentang apa-apa yang membimbangkan.",
       },
