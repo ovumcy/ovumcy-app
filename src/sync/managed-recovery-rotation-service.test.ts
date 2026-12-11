@@ -216,6 +216,8 @@ describe("rotateManagedRecoveryPhrase", () => {
     // A deployment with no sync bridge replaced nothing: a refusal of its
     // own, not an unknown outcome.
     ["sync_not_configured", "sync_not_configured"],
+    // An older service rejected the request body: nothing was replaced.
+    ["server_update_required", "server_update_required"],
   ] as const)(
     "keeps the old package on %s and retries with the same package",
     async (serverError, expected) => {

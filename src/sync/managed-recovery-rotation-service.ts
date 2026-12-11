@@ -35,6 +35,9 @@ export type ManagedRecoveryRotationErrorCode =
   | "totp_not_configured"
   // 503: Ovumcy Cloud has no sync bridge, so nothing was replaced.
   | "sync_not_configured"
+  // 400 invalid_json: the service predates a field this request carries, so
+  // nothing was replaced and a retry fails until it is updated.
+  | "server_update_required"
   // The code was spent on a refusal that replaced nothing (a 404 that
   // provisioned the sync account); a resend needs a new code.
   | "totp_fresh_code_required"
@@ -312,6 +315,7 @@ function mapRotationError(
     case "totp_not_configured":
     case "unauthorized":
     case "sync_not_configured":
+    case "server_update_required":
     case "recovery_key_conflict":
       return errorCode;
     case "sync_bridge_unavailable":

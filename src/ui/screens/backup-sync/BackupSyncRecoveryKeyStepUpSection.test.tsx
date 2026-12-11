@@ -175,6 +175,7 @@ describe("BackupSyncRecoveryKeyStepUpSection", () => {
     ["generic", rotationCopy.errors.rotationFailed],
     ["totp_not_configured", rotationCopy.errors.totpNotConfigured],
     ["sync_not_configured", rotationCopy.errors.syncNotConfigured],
+    ["server_update_required", rotationCopy.errors.serverUpdateRequired],
     ["totp_fresh_code_required", rotationCopy.errors.totpFreshCodeRequired],
   ] as const)("shows no banner for %s when the copy has no rotation messages", async (errorCode, _message) => {
     await renderSection({ codeRequired: true, errorCode });
@@ -220,6 +221,7 @@ describe("BackupSyncRecoveryKeyStepUpSection", () => {
     ["generic", rotationCopy.errors.rotationFailed],
     ["totp_not_configured", rotationCopy.errors.totpNotConfigured],
     ["sync_not_configured", rotationCopy.errors.syncNotConfigured],
+    ["server_update_required", rotationCopy.errors.serverUpdateRequired],
     ["totp_fresh_code_required", rotationCopy.errors.totpFreshCodeRequired],
   ] as const)("shows the rotation message for %s", async (errorCode, message) => {
     await render(

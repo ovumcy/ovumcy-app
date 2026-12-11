@@ -19,6 +19,7 @@ describe("managed-recovery-rotation-copy", () => {
         copy.stepUp.errors.rotationUnconfirmed ?? "",
         copy.stepUp.errors.rotationFailed ?? "",
         copy.stepUp.errors.syncNotConfigured ?? "",
+        copy.stepUp.errors.serverUpdateRequired ?? "",
         copy.stepUp.errors.totpFreshCodeRequired ?? "",
         copy.stepUp.candidate?.title ?? "",
         copy.stepUp.candidate?.notice ?? "",
