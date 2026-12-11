@@ -29,6 +29,12 @@ describe("crisis-copy", () => {
     }
   });
 
+  it("names the emergency number where a locale's guidance gives one", () => {
+    expect(getCrisisCopy("de").guidance).toContain("Notruf 112");
+    expect(getCrisisCopy("da").guidance).toContain("alarmcentralen på 112");
+    expect(getCrisisCopy("ms").guidance).toContain("(999)");
+  });
+
   it("falls back to English for an unknown language tag", () => {
     expect(getCrisisCopy("xx").title).toBe(getCrisisCopy("en").title);
   });

@@ -14,9 +14,9 @@ import { resolveCopyLanguage } from "./runtime";
 // The personal contact strings are the owner's private safety data — they live
 // only on-device (encrypted) and never leave it via this block.
 //
-// en + ru are primary and reviewed against the tone invariant; de/fr/es/it/da/ms are
-// best-effort translations pending a native-speaker review before public
-// launch, same status as every other pregnancy/postpartum catalog.
+// en + ru are primary and reviewed against the tone invariant; de/fr/es/it/da/ms were
+// reviewed against en (2026-12, APP-80); items left for a native reader are on
+// GOV-407. de/da name 112, which reaches emergency services across DACH and DK.
 
 const crisisCopyEn = {
   title: "If you need support now",
@@ -73,7 +73,7 @@ const crisisCopyRu: CrisisCopy = {
 const crisisCopyDe: CrisisCopy = {
   title: "Wenn Sie jetzt Unterstützung brauchen",
   guidance:
-    "Wenn Sie Gedanken haben, sich etwas anzutun, oder das Gefühl haben, in Gefahr zu sein, verdienen Sie sofortige Unterstützung. Wenden Sie sich an Ihre Hebamme, Ihre Ärztin oder Ihren Arzt oder Ihre Nachsorgehebamme — oder an den örtlichen Notdienst, wenn Sie in unmittelbarer Gefahr sind.",
+    "Wenn Sie Gedanken haben, sich etwas anzutun, oder das Gefühl haben, in Gefahr zu sein, verdienen Sie sofortige Unterstützung. Wenden Sie sich an Ihre Hebamme, Ihre Ärztin oder Ihren Arzt oder Ihre Nachsorgehebamme — oder an den Notruf 112, wenn Sie in unmittelbarer Gefahr sind.",
   contactLine: (name: string, phone: string) =>
     `Ihr Unterstützungskontakt: ${name} — ${phone}`,
   editAffordance: "Persönlichen Unterstützungskontakt hinzufügen oder ändern",
@@ -165,7 +165,7 @@ const crisisCopyIt: CrisisCopy = {
 const crisisCopyDa: CrisisCopy = {
   title: "Hvis du har brug for støtte nu",
   guidance:
-    "Hvis du har tanker om at gøre dig selv fortræd, eller du føler, at du kan være i fare, fortjener du støtte med det samme. Kontakt din jordemoder, din læge eller din sundhedsplejerske — eller alarmcentralen, hvis du er i umiddelbar fare.",
+    "Hvis du har tanker om at gøre dig selv fortræd, eller du føler, at du kan være i fare, fortjener du støtte med det samme. Kontakt din jordemoder, din læge eller din sundhedsplejerske — eller alarmcentralen på 112, hvis du er i umiddelbar fare.",
   contactLine: (name: string, phone: string) =>
     `Din kontakt til støtte: ${name} — ${phone}`,
   editAffordance: "Tilføj eller ret en personlig kontakt til støtte",
