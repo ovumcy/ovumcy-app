@@ -1866,6 +1866,33 @@ describe("sync-client-service", () => {
       );
     });
 
+    it("sends no logout for credentials read while another session was being established", async () => {
+      const secretStore = createManagedSecretStore();
+      const logout = jest.fn().mockResolvedValue({ ok: true });
+      const read = secretStore.readSyncSecrets.bind(secretStore);
+      jest.spyOn(secretStore, "readSyncSecrets").mockImplementationOnce(async () => {
+        const stale = await read();
+        void writeNewManagedSession(
+          secretStore,
+          createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"))
+            .record,
+          readSyncWipeEpoch(),
+        );
+        return stale;
+      });
+
+      const result = await disconnectSyncAccount(
+        createLocalAppStorageMock(),
+        secretStore,
+        managedPreferences,
+        jest.fn(),
+        jest.fn().mockReturnValue(createManagedClientMock({ logout })),
+      );
+
+      expect(logout).not.toHaveBeenCalled();
+      expect(result.remoteSignOut).toBe("unconfirmed");
+    });
+
     it("never logs the refresh token or returns it from a failing disconnect", async () => {
       const consoleSpies = (
         ["log", "info", "warn", "error", "debug"] as const
