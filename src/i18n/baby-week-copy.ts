@@ -224,7 +224,7 @@ const babyWeekCopyEn = {
     37: {
       size: "Commonly described as about the size of a head of romaine lettuce — roughly 48.5 cm and about 2.9 kg.",
       development:
-        "This is commonly considered full term from here, and skills like sucking and swallowing continue being fine-tuned.",
+        "This is commonly considered early term from here (full term from 39 weeks), and skills like sucking and swallowing continue being fine-tuned.",
     },
     38: {
       size: "Around the size of a small watermelon — roughly 50 cm and about 3.1 kg.",
@@ -429,7 +429,7 @@ const babyWeekCopyRu: BabyWeekCopy = {
     37: {
       size: "Обычно сравнивают с кочаном салата ромен — примерно 48,5 см и около 2,9 кг.",
       development:
-        "С этого срока беременность обычно считается доношенной, и такие навыки, как сосание и глотание, продолжают «оттачиваться».",
+        "С этого срока беременность обычно считается ранней доношенной (полностью доношенной — с 39 недель), и такие навыки, как сосание и глотание, продолжают «оттачиваться».",
     },
     38: {
       size: "Размером примерно с небольшой арбуз — около 50 см и около 3,1 кг.",
@@ -632,7 +632,7 @@ const babyWeekCopyDe: BabyWeekCopy = {
     37: {
       size: "Meist beschrieben als etwa so groß wie ein Kopf Römersalat — ungefähr 48,5 cm und etwa 2,9 kg.",
       development:
-        "Ab hier gilt die Schwangerschaft meist als termingerecht, und Fähigkeiten wie Saugen und Schlucken werden weiter verfeinert.",
+        "Ab hier spricht man meist von einer frühen Terminschwangerschaft (voll termingerecht ab 39 Wochen), und Fähigkeiten wie Saugen und Schlucken werden weiter verfeinert.",
     },
     38: {
       size: "Etwa so groß wie eine kleine Wassermelone — ungefähr 50 cm und etwa 3,1 kg.",
@@ -835,7 +835,7 @@ const babyWeekCopyFr: BabyWeekCopy = {
     37: {
       size: "Souvent décrit comme la taille d'une laitue romaine — environ 48,5 cm et environ 2,9 kg.",
       development:
-        "À partir de maintenant, la grossesse est couramment considérée comme à terme, et des capacités comme téter et avaler continuent de s'affiner.",
+        "À partir de maintenant, la grossesse est couramment considérée comme « à terme précoce » (à terme complet dès 39 semaines), et des capacités comme téter et avaler continuent de s'affiner.",
     },
     38: {
       size: "Environ la taille d'une petite pastèque — environ 50 cm et environ 3,1 kg.",
@@ -1038,7 +1038,7 @@ const babyWeekCopyEs: BabyWeekCopy = {
     37: {
       size: "Se suele describir como del tamaño de una lechuga romana — unos 48,5 cm y alrededor de 2,9 kg.",
       development:
-        "Desde aquí el embarazo se suele considerar a término, y habilidades como succionar y tragar se siguen perfeccionando.",
+        "Desde aquí el embarazo se suele considerar a término temprano (a término completo desde las 39 semanas), y habilidades como succionar y tragar se siguen perfeccionando.",
     },
     38: {
       size: "Aproximadamente del tamaño de una sandía pequeña — unos 50 cm y alrededor de 3,1 kg.",
@@ -1241,7 +1241,7 @@ const babyWeekCopyIt: BabyWeekCopy = {
     37: {
       size: "Descritto comunemente come grande quanto una lattuga romana — circa 48,5 cm e circa 2,9 kg.",
       development:
-        "Da qui in poi la gravidanza è comunemente considerata a termine, e abilità come succhiare e deglutire continuano a perfezionarsi.",
+        "Da qui in poi la gravidanza è comunemente considerata a termine precoce (a termine pieno dalla 39ª settimana), e abilità come succhiare e deglutire continuano a perfezionarsi.",
     },
     38: {
       size: "Circa le dimensioni di un'anguria piccola — circa 50 cm e circa 3,1 kg.",
@@ -1444,7 +1444,7 @@ const babyWeekCopyDa: BabyWeekCopy = {
     37: {
       size: "Beskrives ofte som på størrelse med et hoved romainesalat – ca. 48,5 cm og ca. 2,9 kg.",
       development:
-        "Herfra regnes graviditeten typisk for fuldbåren, og færdigheder som at suge og synke bliver finjusteret.",
+        "Herfra regnes graviditeten typisk for tidligt fuldbåren (fuldt fuldbåren fra uge 39), og færdigheder som at suge og synke bliver finjusteret.",
     },
     38: {
       size: "Omkring på størrelse med en lille vandmelon – ca. 50 cm og ca. 3,1 kg.",
@@ -1646,7 +1646,7 @@ const babyWeekCopyMs: BabyWeekCopy = {
     37: {
       size: "Lazim digambarkan sebesar sebatang salad romaine — kira-kira 48.5 cm dan kira-kira 2.9 kg.",
       development:
-        "Dari sini kehamilan lazimnya dianggap cukup bulan, dan kemahiran seperti menghisap dan menelan terus dimantapkan.",
+        "Dari sini kehamilan lazimnya dianggap cukup bulan awal (cukup bulan penuh dari 39 minggu), dan kemahiran seperti menghisap dan menelan terus dimantapkan.",
     },
     38: {
       size: "Kira-kira sebesar sebiji tembikai kecil — kira-kira 50 cm dan kira-kira 3.1 kg.",
