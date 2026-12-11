@@ -44,7 +44,8 @@ export type ManagedRecoveryRotationErrorCode =
   | "rotation_unconfirmed"
   // 409: the stored package is no longer the one this device holds (another
   // device rotated, or an earlier rotation here landed but its confirmation
-  // was lost with the process). Nothing was replaced and the shown
+  // was lost with the process), or another device stored one on a
+  // re-created account first. Nothing was replaced and the shown
   // candidate is dropped; this device still holds the old package.
   | "recovery_key_conflict"
   | "generic";
@@ -196,6 +197,23 @@ export async function rotateManagedRecoveryPhrase(
     // a code is spent; only a password-only step-up can be resent as is.
     if (code) {
       return { ok: false, errorCode: "totp_fresh_code_required" };
+    }
+    result = await client.replaceRecoveryKey(session.sessionToken, buildInput());
+  }
+  // A package stored on the provisioned account since may be this device's own
+  // (every upload puts it); only expecting that package tells it from another
+  // device's, so the next send carries its fingerprint instead.
+  if (
+    !result.ok &&
+    result.errorCode === "recovery_key_conflict" &&
+    pending.serverHoldsNoPackage
+  ) {
+    delete pending.serverHoldsNoPackage;
+    if (code) {
+      return { ok: false, errorCode: "totp_fresh_code_required" };
+    }
+    if (readManagedSessionEpoch() !== sessionEpoch || readSyncWipeEpoch() !== wipeEpoch) {
+      return { ok: false, errorCode: "not_connected" };
     }
     result = await client.replaceRecoveryKey(session.sessionToken, buildInput());
   }
