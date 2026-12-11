@@ -238,6 +238,26 @@ describe("refresh retry key", () => {
     expect(lastKey).not.toBe(firstKey);
   });
 
+  it("does not resend a key whose retry window closed while the first send hung", async () => {
+    const secretStore = createSyncSecretStoreMock(
+      createSecrets({
+        managedRefreshRetryKey: "aging-key_0123456789abcdef",
+        managedRefreshRetryKeyCreatedAt: createdAgo(RETRY_WINDOW_MS - 1_000),
+      }),
+    );
+    const start = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(start);
+    const refreshSession = jest.fn(async (_token: string, _retryKey: string) => {
+      clock.mockReturnValue(start + 30_000);
+      return lost;
+    });
+
+    await renewRejectedManagedSession(secretStore, "access-1", clientOf(refreshSession));
+
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(refreshSession).toHaveBeenCalledWith("refresh-1", "aging-key_0123456789abcdef");
+  });
+
   it("still sends the key when storing it fails", async () => {
     const secretStore = createSyncSecretStoreMock(createSecrets());
     const realWrite = secretStore.writeSyncSecrets.bind(secretStore);

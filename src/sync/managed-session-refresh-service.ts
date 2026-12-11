@@ -489,7 +489,7 @@ async function exchangeRefreshToken(
     );
   }
   const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
-  let result = await client.refreshSession(tokens.refreshToken, retryKey);
+  let result = await client.refreshSession(tokens.refreshToken, retryKey.key);
   // The same token and key again: a first request the server applied answers
   // with a fresh pair (its lost one revoked), one it never saw refreshes as
   // usual. Only while the server's two-minute retry window is surely open.
@@ -497,9 +497,10 @@ async function exchangeRefreshToken(
     !result.ok &&
     isLostRefreshResponse(result.errorCode) &&
     sessionAndWipeUnmoved() &&
-    settleWaiters === 0
+    settleWaiters === 0 &&
+    isWithinRefreshRetryWindow(retryKey.createdAt, Date.now())
   ) {
-    result = await client.refreshSession(tokens.refreshToken, retryKey);
+    result = await client.refreshSession(tokens.refreshToken, retryKey.key);
   }
   // The server revoked the whole family; keeping it would only fail again.
   const refused = !result.ok && result.errorCode === "unauthorized";
@@ -543,13 +544,14 @@ async function exchangeRefreshToken(
 // a lost response (or a process kill) carries the same one. A key already
 // stored belongs to this refresh token: every rotation and session end drops
 // it. Once the server's retry window has passed since the key was made, a
-// fresh one goes out instead. Null when the session ended or changed meanwhile. A failed store only
-// loses the recognition across a restart; the key still goes with the request.
+// fresh one goes out instead. Null when the session ended or changed
+// meanwhile. A failed store still sends the key, but nothing remembers it: the
+// next exchange of this token, in this process too, makes another one.
 async function storeRefreshRetryKey(
   secretStore: SyncSecretStore,
   tokens: { refreshToken: string; currentSessionToken: string },
   epochs: { session: number; wipe: number },
-): Promise<string | null> {
+): Promise<{ key: string; createdAt: string } | null> {
   const current = await secretStore.readSyncSecrets();
   if (
     !current ||
@@ -562,17 +564,24 @@ async function storeRefreshRetryKey(
   const nowMs = Date.now();
   if (
     current.managedRefreshRetryKey &&
+    current.managedRefreshRetryKeyCreatedAt &&
     isWithinRefreshRetryWindow(current.managedRefreshRetryKeyCreatedAt, nowMs)
   ) {
-    return current.managedRefreshRetryKey;
+    return {
+      key: current.managedRefreshRetryKey,
+      createdAt: current.managedRefreshRetryKeyCreatedAt,
+    };
   }
-  const retryKey = createRefreshRetryKey();
+  const retryKey = {
+    key: createRefreshRetryKey(),
+    createdAt: new Date(nowMs).toISOString(),
+  };
   const stored = await writeSyncSecretsUnlessWiped(
     secretStore,
     {
       ...current,
-      managedRefreshRetryKey: retryKey,
-      managedRefreshRetryKeyCreatedAt: new Date(nowMs).toISOString(),
+      managedRefreshRetryKey: retryKey.key,
+      managedRefreshRetryKeyCreatedAt: retryKey.createdAt,
     },
     epochs.wipe,
   ).catch(() => readSyncWipeEpoch() === epochs.wipe);
