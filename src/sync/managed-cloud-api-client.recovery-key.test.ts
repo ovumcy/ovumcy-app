@@ -143,6 +143,7 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
     // A server without the `expect_absent` field rejects the body as unknown
     // JSON: fail closed under a name that says the service needs an update.
     [400, "invalid_json", "server_update_required"],
+    [500, "invalid_json", "network_failed"],
     [400, "invalid_recovery_package", "invalid_recovery_package"],
     [401, "invalid_current_password", "invalid_current_password"],
     [401, "totp_invalid_code", "totp_invalid_code"],
