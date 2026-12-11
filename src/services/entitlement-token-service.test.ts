@@ -7,6 +7,7 @@ import {
   compositeTestKeyFromLabel,
   mintHybridEntitlementToken,
 } from "../test/composite-entitlement-signer";
+import * as managedSessionRefresh from "../sync/managed-session-refresh-service";
 import { resolveVerifiedEntitlements } from "./entitlement-token-service";
 
 const KEY = compositeTestKeyFromLabel("entitlement-token-service-test");
@@ -91,6 +92,29 @@ describe("resolveVerifiedEntitlements", () => {
 
     expect(result).toEqual({ status: "unavailable" });
     expect(await store.readEntitlementToken()).toEqual({ token: good });
+  });
+
+  it("writes nothing back when the session ends after the mint resolves but before the cache write", async () => {
+    const store = createMemoryStore();
+    const epoch = jest
+      .spyOn(managedSessionRefresh, "readManagedSessionEpoch")
+      .mockReturnValueOnce(0) // before the mint
+      .mockReturnValueOnce(0) // after the mint, inside the load
+      .mockReturnValue(1); // sign-out landed before the write
+
+    const result = await resolveVerifiedEntitlements({
+      store,
+      managedSessionToken: "session-1",
+      expectedSub: SUB,
+      now: NOW,
+      sessionEpoch: 0,
+      client: clientAnswering({ ok: true, token: signToken(["doctor_pdf"]) }),
+      publicKeysByKid: PUBLIC_KEYS,
+    });
+    epoch.mockRestore();
+
+    expect(result).toEqual({ status: "unavailable" });
+    expect(await store.readEntitlementToken()).toBeNull();
   });
 
   it("replaces the cached token with a minted token that verifies", async () => {
