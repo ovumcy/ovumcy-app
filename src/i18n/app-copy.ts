@@ -325,7 +325,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
       usageGoal: {
         avoidPregnancy: "Избежать беременности",
         tryingToConceive: "Планирую беременность",
-        health: "Слежу за здоровьем",
+        health: "Общее отслеживание цикла",
       },
       errors: {
         dateRequired: "Пожалуйста, выберите дату.",
@@ -456,15 +456,15 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         daysShort: "g",
         cycleLengthHint:
           "Sposta il cursore sulla lunghezza del ciclo che vedi di solito da un inizio del ciclo al successivo. Una base comune è circa 21-35 giorni.",
-        periodLength: "Durata del ciclo mestruale",
+        periodLength: "Durata delle mestruazioni",
         periodLengthHint:
           "Questo è il numero di giorni con flusso effettivo, non le perdite prima dell'inizio.",
         errorIncompatible:
-          "La durata del ciclo mestruale è incompatibile con la lunghezza del ciclo. La mestruazione non può occupare quasi tutto il ciclo.",
+          "La durata delle mestruazioni è incompatibile con la lunghezza del ciclo. La mestruazione non può occupare quasi tutto il ciclo.",
         warningApproximate:
           "Con questi valori, l'ovulazione non può essere calcolata in modo affidabile. La previsione sarà approssimativa.",
         infoAdjusted:
-          "La durata del ciclo mestruale è stata regolata automaticamente in modo che rimangano almeno 10 giorni prima del ciclo successivo.",
+          "La durata delle mestruazioni è stata regolata automaticamente in modo che rimangano almeno 10 giorni prima del ciclo successivo.",
         infoPeriodLong:
           "Una durata superiore a 8 giorni può indicare irregolarità del ciclo; parlane con un medico.",
         infoCycleLong:
@@ -473,7 +473,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Un ciclo più corto di 24 giorni è meno comune; parlane con un medico.",
         autoPeriodFill: "Segna automaticamente i giorni di ciclo",
         autoPeriodFillHint:
-          "Se abilitato, segnare il primo giorno compila automaticamente i giorni successivi in base alla durata del ciclo mestruale.",
+          "Se abilitato, segnare il primo giorno compila automaticamente i giorni successivi in base alla durata delle mestruazioni.",
         predictionMode: "Quanto è prevedibile il tuo ciclo?",
         predictionModeHint: "Scegli l'opzione che ti somiglia di più.",
         predictionModeRegular: "Di solito regolare",
