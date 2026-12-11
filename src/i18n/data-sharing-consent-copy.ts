@@ -139,7 +139,7 @@ const consentCopyRu: DataSharingConsentCopy = {
   intro: {
     sync: "Синхронизация отправляет Ваши данные о здоровье за пределы этого устройства. Ничего не отправляется, пока Вы не согласитесь.",
     partnerShare:
-      "Доступ для партнёра отправляет сокращённую копию данных о цикле для человека, которого Вы пригласите. Ничего не отправляется, пока Вы не согласитесь.",
+      "Доступ для партнёра отправляет сокращённую копию данных о цикле с этого устройства человеку, которого Вы пригласите. Ничего не отправляется, пока Вы не согласитесь.",
   },
   leavesHeading: "Что покидает устройство",
   syncItems: {
@@ -152,7 +152,7 @@ const consentCopyRu: DataSharingConsentCopy = {
   partnerItems: {
     summary:
       "«Только сводка»: сводка цикла, посчитанная на устройстве: текущий день цикла, прогноз следующих месячных, средняя и последняя длина цикла, средняя длина месячных, число отмеченных дней, а также возрастная группа и настройки цикла; без записей по дням",
-    full: "«Полный доступ»: возрастная группа, настройки цикла и начало последних месячных, а также записи по дням: дни месячных, выделения, настроение, ЛГ-тесты, факторы цикла, симптомы и заметки, а ещё сексуальная активность, температура и цервикальная слизь, если Вы их не скрыли и не выключили их отслеживание",
+    full: "«Полный доступ»: возрастная группа, настройки цикла и начало последних месячных, а также записи по дням: дни месячных, обильность, настроение, ЛГ-тесты, факторы цикла, симптомы и заметки, а ещё сексуальная активность, температура и цервикальная слизь, если Вы их не скрыли и не выключили их отслеживание",
     never:
       "Никогда не передаются: тесты на беременность, данные о беременности, послеродовом периоде и скринингах, вес, давление и Ваш контакт для экстренной поддержки",
   },
@@ -597,7 +597,7 @@ const consentCopyMs: DataSharingConsentCopy = {
     managedSync:
       "Ovumcy Cloud menyimpannya. Kami melihat butiran teknikal, tidak pernah data kesihatan anda.",
     selfHostedSync:
-      "Pelayan layan diri yang anda sediakan menyimpannya. Pengendalinya melihat butiran teknikal, tidak pernah data kesihatan anda.",
+      "Pelayan yang dihoskan sendiri yang anda sediakan menyimpannya. Pengendalinya melihat butiran teknikal, tidak pernah data kesihatan anda.",
     partnerShare:
       "Hanya orang yang membuka jemputan anda boleh membacanya. Ovumcy Cloud menyimpan salinan itu tetapi tidak dapat membacanya.",
   },
