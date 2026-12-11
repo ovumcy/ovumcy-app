@@ -481,13 +481,15 @@ test("visual verify pregnancy test field and paused predictions banner", async (
   await expect(page).toHaveURL(/\/calendar$/);
   await page.locator('a[href="/dashboard"]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(
-    page.getByText(/Cycle predictions are paused after a positive pregnancy/),
-  ).toBeVisible();
+  // The calendar screen stays mounted with the same banner copy.
+  const pausedExplanation = page
+    .getByTestId("dashboard-prediction-explanation")
+    .filter({
+      hasText: /Cycle predictions are paused after a positive pregnancy/,
+    });
+  await expect(pausedExplanation).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page
-    .getByText(/Cycle predictions are paused after a positive pregnancy/)
-    .scrollIntoViewIfNeeded();
+  await pausedExplanation.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: "e2e/screenshots/visual-pregnancy-paused-dashboard.png",
     fullPage: false,
