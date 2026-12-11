@@ -218,7 +218,7 @@ const aboutCopyDa: AboutCopy = {
   },
   license: {
     title: "Licens",
-    body: "Ovumcy har åben kildekode under PolyForm Noncommercial License 1.0.0: du må bruge, studere, ændre og dele den til ethvert ikke-kommercielt formål. Kildekoden og den fulde licenstekst findes på github.com/ovumcy/ovumcy-app.",
+    body: "Ovumcys kildekode er tilgængelig under PolyForm Noncommercial License 1.0.0: du må bruge, studere, ændre og dele den til ethvert ikke-kommercielt formål. Kildekoden og den fulde licenstekst findes på github.com/ovumcy/ovumcy-app.",
   },
   fonts: {
     title: "Skrifttype i lægens PDF",
