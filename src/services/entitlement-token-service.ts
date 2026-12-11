@@ -93,6 +93,15 @@ export async function resolveVerifiedEntitlements(
     if (!result.valid) {
       return { status: "unavailable" };
     }
+    if (loaded.fresh) {
+      // Cache for offline use only a token that verified, so a bad mint never
+      // replaces a good cached one; the signed exp bounds how long it stays
+      // useful. A failed cache write costs only offline grace, never this
+      // fresh token.
+      await input.store
+        .writeEntitlementToken({ token: loaded.token })
+        .catch(() => undefined);
+    }
     return {
       status: "verified",
       entitlements: new Set(result.entitlements),
@@ -106,7 +115,7 @@ export async function resolveVerifiedEntitlements(
 
 /**
  * Picks the token to verify: a freshly fetched one when the endpoint answers,
- * otherwise the cached one (offline grace). Caches a freshly fetched token.
+ * otherwise the cached one (offline grace). Never writes the cache.
  * Returns null when neither source yields a token.
  */
 async function loadToken(
@@ -127,11 +136,6 @@ async function loadToken(
       return null;
     }
     if (fetched.ok) {
-      // Cache for offline use; the signed exp bounds how long it stays useful.
-      // A failed cache write costs only offline grace, never this fresh token.
-      await input.store
-        .writeEntitlementToken({ token: fetched.result.token })
-        .catch(() => undefined);
       return { token: fetched.result.token, fresh: true };
     }
     // Only a transport failure (no response, or the server's own temporary
