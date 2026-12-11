@@ -308,7 +308,59 @@ describe("rotateManagedRecoveryPhrase", () => {
     expect(await prepareManagedRecoveryRotationCandidate(store)).not.toBe(shown);
   });
 
-  it("drops the expectation once provisioning shows the server holds no package", async () => {
+  it("refuses to overwrite a package another device stored first on the re-created account", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const { factory, replaceRecoveryKey } = createClient([
+      { ok: false, errorCode: "sync_account_not_found" },
+      { ok: false, errorCode: "recovery_key_conflict" },
+    ]);
+
+    const shown = await prepareManagedRecoveryRotationCandidate(store);
+    const result = await rotateManagedRecoveryPhrase(
+      store,
+      { currentPassword: PASSWORD },
+      NOW,
+      factory,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "recovery_key_conflict" });
+    expect(replaceRecoveryKey).toHaveBeenCalledTimes(2);
+    expect((replaceRecoveryKey.mock.calls as unknown as [string, object][])[1]?.[1]).toHaveProperty(
+      "expectAbsent",
+      true,
+    );
+    expect((await store.readSyncSecrets())?.wrappedKey).toEqual(secrets.wrappedKey);
+    expect(peekUnacknowledgedManagedRecoveryPhrase()).toBeNull();
+    expect(await prepareManagedRecoveryRotationCandidate(store)).not.toBe(shown);
+  });
+
+  it("keeps asserting an absent package on a resend after an unconfirmed answer", async () => {
+    const { secrets } = createConnectedSecrets();
+    const store = createSyncSecretStoreMock(secrets);
+    const { factory, replaceRecoveryKey } = createClient([
+      { ok: false, errorCode: "sync_account_not_found" },
+      { ok: false, errorCode: "network_failed" },
+      { ok: true },
+    ]);
+
+    await expect(
+      rotate(store, { currentPassword: PASSWORD }, NOW, factory),
+    ).resolves.toEqual({ ok: false, errorCode: "rotation_unconfirmed" });
+    await expect(
+      rotate(store, { currentPassword: PASSWORD }, NOW, factory),
+    ).resolves.toMatchObject({ ok: true });
+
+    const calls = replaceRecoveryKey.mock.calls as unknown as [string, object][];
+    expect(calls).toHaveLength(3);
+    for (const call of calls.slice(1)) {
+      expect(call[1]).toHaveProperty("expectAbsent", true);
+      expect(call[1]).not.toHaveProperty("expectedPhraseFingerprintHex");
+    }
+    expect(sentPackage(replaceRecoveryKey, 2)).toEqual(sentPackage(replaceRecoveryKey, 1));
+  });
+
+  it("swaps the fingerprint for an absent-package assertion once provisioning shows the server holds none", async () => {
     const { secrets } = createConnectedSecrets();
     const store = createSyncSecretStoreMock(secrets);
     const { factory, replaceRecoveryKey } = createClient([
@@ -329,6 +381,8 @@ describe("rotateManagedRecoveryPhrase", () => {
       secrets.wrappedKey.phraseFingerprintHex,
     );
     expect(calls[1]?.[1]).not.toHaveProperty("expectedPhraseFingerprintHex");
+    expect(calls[0]?.[1]).not.toHaveProperty("expectAbsent");
+    expect(calls[1]?.[1]).toHaveProperty("expectAbsent", true);
     expect(sentPackage(replaceRecoveryKey, 1)).toEqual(sentPackage(replaceRecoveryKey, 0));
   });
 

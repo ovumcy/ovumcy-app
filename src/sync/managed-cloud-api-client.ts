@@ -440,16 +440,19 @@ export type ManagedCloudAPIClient = {
   // new phrase. `sync_bridge_unavailable` (502), `network_failed` and
   // `invalid_response` mean the replacement may already be applied. With
   // `expectedPhraseFingerprintHex` the server replaces only the package that
-  // carries it (`recovery_key_conflict` otherwise); the same package re-sent
-  // is accepted whatever the expectation.
+  // carries it (`recovery_key_conflict` otherwise); with `expectAbsent` it
+  // stores the package only while none is stored. The same package re-sent is
+  // accepted whatever the expectation.
   replaceRecoveryKey(
     sessionToken: string,
     input: {
       currentPassword: string;
       code?: string;
       recoveryKeyPackage: WrappedSyncKeyMetadata;
-      expectedPhraseFingerprintHex?: string;
-    },
+    } & (
+      | { expectedPhraseFingerprintHex?: string; expectAbsent?: never }
+      | { expectedPhraseFingerprintHex?: never; expectAbsent: true }
+    ),
   ): Promise<{ ok: true } | ManagedCloudAPIFailure>;
   startTOTPEnrollment(
     sessionToken: string,
@@ -910,6 +913,7 @@ export function createManagedCloudAPIClient(
             ...(input.expectedPhraseFingerprintHex === undefined
               ? {}
               : { expected_phrase_fingerprint_hex: input.expectedPhraseFingerprintHex }),
+            ...(input.expectAbsent === true ? { expect_absent: true } : {}),
           },
         },
         isRawManagedCloudStatusPayload,

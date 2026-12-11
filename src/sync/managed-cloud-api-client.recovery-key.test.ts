@@ -98,6 +98,36 @@ describe("managed-cloud-api-client replaceRecoveryKey", () => {
     expect(body.recovery_key_package).not.toHaveProperty("expected_phrase_fingerprint_hex");
   });
 
+  it("sends expect_absent top-level as true only when asked, never with a fingerprint", async () => {
+    const fetch = jest
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, { status: "recovery_key_replaced" }))
+      .mockResolvedValueOnce(jsonResponse(200, { status: "recovery_key_replaced" }));
+    const client = createClient(fetch);
+
+    await client.replaceRecoveryKey("s", {
+      currentPassword: "pw",
+      recoveryKeyPackage: PACKAGE,
+      expectAbsent: true,
+    });
+    await client.replaceRecoveryKey("s", {
+      currentPassword: "pw",
+      recoveryKeyPackage: PACKAGE,
+      expectedPhraseFingerprintHex: "0123456789abcdef",
+    });
+
+    const absent = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(Object.keys(absent).sort()).toEqual([
+      "current_password",
+      "expect_absent",
+      "recovery_key_package",
+    ]);
+    expect(absent.expect_absent).toBe(true);
+    expect(absent.recovery_key_package).not.toHaveProperty("expect_absent");
+    const expected = JSON.parse(String(fetch.mock.calls[1]?.[1]?.body)) as Record<string, unknown>;
+    expect(expected).not.toHaveProperty("expect_absent");
+  });
+
   it("treats a 200 with another status as an unreadable answer", async () => {
     const fetch = jest.fn().mockResolvedValueOnce(jsonResponse(200, { status: "ok" }));
 
