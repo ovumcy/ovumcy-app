@@ -27,6 +27,7 @@ export type RecoveryKeyStepUpPrompt = {
     // Managed recovery-phrase rotation only.
     | "totp_not_configured"
     | "sync_not_configured"
+    | "server_update_required"
     | "totp_fresh_code_required"
     | "rotation_unconfirmed"
     | "generic"

@@ -1,7 +1,7 @@
 {
   "$comment": "Compatibility lock for the four Ovumcy repos. Records the peer commit SHAs that this ovumcy-app checkout's cross-repo contracts (scripts/check-cross-repo-contracts.mjs) were validated against, so 'these four SHAs are known-compatible' is explicit instead of implicit. Validate a workspace with `node scripts/check-cross-repo-contracts.mjs --validate-manifest` (needs local sibling checkouts, or set OVUMCY_PEER_ROOT). Peers are pinned EXACTLY; ovumcy-app is pinned by ancestry (its HEAD must be at or after the recorded base, so ongoing app work on the same line still validates). CI runs `--check-manifest-refs`, which verifies this file's shape and that every recorded branch/commit pair still resolves in its repo; it deliberately does not require a pin to be current, so refreshing stays a decision. Refresh the peer SHAs when the contracts are re-validated against newer peer commits. See docs/cross-repo-contracts.md.",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06",
+  "generatedAt": "2026-12-11",
   "repos": {
     "ovumcy-app": {
       "role": "RN/Expo client (contract checker + manifest live here)",
@@ -12,19 +12,19 @@
     "ovumcy-web": {
       "role": "Go free-tier parity reference (cycle prediction + observed-ovulation authority)",
       "branch": "main",
-      "commit": "db4fcaab173db74b8819102e9347269b8b603959",
+      "commit": "acf3050ea105734a82348f744356b2ae3f2f540a",
       "pin": "exact"
     },
     "ovumcy-managed": {
       "role": "Go managed cloud (accounts/billing/entitlement/partner routes)",
       "branch": "main",
-      "commit": "8b008b8883a582307333e812efe9419a2105fcf4",
+      "commit": "2e80e576f9685b6f1cba6e8057751e25bac7e320",
       "pin": "exact"
     },
     "ovumcy-sync-community": {
       "role": "Go zero-knowledge sync transport",
       "branch": "main",
-      "commit": "4a3e3d60d45d9ca2f855e586890974bd59321fd7",
+      "commit": "accaeac12127bfd479fea91f38d3b902f531a81b",
       "pin": "exact"
     }
   }

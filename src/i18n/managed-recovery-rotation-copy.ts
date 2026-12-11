@@ -25,6 +25,7 @@ type RotationStrings = Omit<ManagedRecoveryRotationCopy, "stepUp"> & {
   rotationUnconfirmed: string;
   rotationFailed: string;
   syncNotConfigured: string;
+  serverUpdateRequired: string;
   totpFreshCodeRequired: string;
   inProgress: string;
 };
@@ -53,6 +54,8 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
       "The recovery phrase could not be changed. Your current phrase is still active.",
     syncNotConfigured:
       "Ovumcy Cloud cannot change the recovery phrase right now. Nothing was changed, and your current phrase is still active.",
+    serverUpdateRequired:
+      "Ovumcy Cloud needs an update before it can change the recovery phrase. Nothing was changed, and your current phrase is still active. Try again later.",
     totpFreshCodeRequired:
       "Nothing was changed yet. Enter a new code to finish. Your current phrase is still active.",
   },
@@ -79,6 +82,8 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
       "Die Wiederherstellungsphrase konnte nicht geändert werden. Ihre aktuelle Phrase bleibt aktiv.",
     syncNotConfigured:
       "Ovumcy Cloud kann die Wiederherstellungsphrase gerade nicht ändern. Es wurde nichts geändert, Ihre aktuelle Phrase bleibt aktiv.",
+    serverUpdateRequired:
+      "Ovumcy Cloud braucht ein Update, bevor die Wiederherstellungsphrase geändert werden kann. Es wurde nichts geändert, Ihre aktuelle Phrase bleibt aktiv. Versuchen Sie es später erneut.",
     totpFreshCodeRequired:
       "Noch wurde nichts geändert. Geben Sie zum Abschluss einen neuen Code ein. Ihre aktuelle Phrase bleibt aktiv.",
   },
@@ -105,6 +110,8 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
       "La phrase de récupération n'a pas pu être changée. Votre phrase actuelle reste active.",
     syncNotConfigured:
       "Ovumcy Cloud ne peut pas changer la phrase de récupération pour le moment. Rien n'a été modifié et votre phrase actuelle reste active.",
+    serverUpdateRequired:
+      "Ovumcy Cloud doit être mis à jour avant de pouvoir changer la phrase de récupération. Rien n'a été modifié et votre phrase actuelle reste active. Réessayez plus tard.",
     totpFreshCodeRequired:
       "Rien n'a encore été modifié. Saisissez un nouveau code pour terminer. Votre phrase actuelle reste active.",
   },
@@ -131,6 +138,8 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
       "Не удалось сменить фразу восстановления. Текущая фраза по-прежнему активна.",
     syncNotConfigured:
       "Ovumcy Cloud сейчас не может сменить фразу восстановления. Ничего не изменилось, текущая фраза по-прежнему активна.",
+    serverUpdateRequired:
+      "Ovumcy Cloud нужно обновить, прежде чем он сможет сменить фразу восстановления. Ничего не изменилось, текущая фраза по-прежнему активна. Попробуйте позже.",
     totpFreshCodeRequired:
       "Пока ничего не изменилось. Чтобы завершить, введите новый код. Текущая фраза по-прежнему активна.",
   },
@@ -157,6 +166,8 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
       "No se pudo cambiar la frase de recuperación. Tu frase actual sigue activa.",
     syncNotConfigured:
       "Ovumcy Cloud no puede cambiar la frase de recuperación en este momento. No se ha cambiado nada y tu frase actual sigue activa.",
+    serverUpdateRequired:
+      "Ovumcy Cloud necesita una actualización antes de poder cambiar la frase de recuperación. No se ha cambiado nada y tu frase actual sigue activa. Inténtalo más tarde.",
     totpFreshCodeRequired:
       "Todavía no se ha cambiado nada. Introduce un código nuevo para terminar. Tu frase actual sigue activa.",
   },
@@ -183,6 +194,8 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
       "Non è stato possibile cambiare la frase di recupero. La frase attuale resta attiva.",
     syncNotConfigured:
       "Al momento Ovumcy Cloud non può cambiare la frase di recupero. Non è cambiato nulla e la frase attuale resta attiva.",
+    serverUpdateRequired:
+      "Ovumcy Cloud deve essere aggiornato prima di poter cambiare la frase di recupero. Non è cambiato nulla e la frase attuale resta attiva. Riprova più tardi.",
     totpFreshCodeRequired:
       "Non è ancora cambiato nulla. Inserisci un nuovo codice per completare. La frase attuale resta attiva.",
   },
@@ -209,6 +222,8 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
       "Gendannelsesfrasen kunne ikke skiftes. Din nuværende frase er stadig aktiv.",
     syncNotConfigured:
       "Ovumcy Cloud kan ikke skifte gendannelsesfrasen lige nu. Der er ikke ændret noget, og din nuværende frase er stadig aktiv.",
+    serverUpdateRequired:
+      "Ovumcy Cloud skal opdateres, før gendannelsesfrasen kan skiftes. Der er ikke ændret noget, og din nuværende frase er stadig aktiv. Prøv igen senere.",
     totpFreshCodeRequired:
       "Der er ikke ændret noget endnu. Indtast en ny kode for at gøre det færdigt. Din nuværende frase er stadig aktiv.",
   },
@@ -235,6 +250,8 @@ const STRINGS: Record<InterfaceLanguage, RotationStrings> = {
       "Frasa pemulihan tidak dapat ditukar. Frasa semasa anda masih aktif.",
     syncNotConfigured:
       "Ovumcy Cloud tidak dapat menukar frasa pemulihan sekarang. Tiada apa-apa diubah, dan frasa semasa anda masih aktif.",
+    serverUpdateRequired:
+      "Ovumcy Cloud perlu dikemas kini sebelum frasa pemulihan boleh ditukar. Tiada apa-apa diubah, dan frasa semasa anda masih aktif. Cuba lagi nanti.",
     totpFreshCodeRequired:
       "Belum ada apa-apa yang diubah. Masukkan kod baharu untuk menyelesaikannya. Frasa semasa anda masih aktif.",
   },
@@ -269,6 +286,7 @@ export function selectManagedRecoveryRotationCopy(
         rotationFailed: strings.rotationFailed,
         totpNotConfigured: selectTOTPCopy(language).errors.totpNotConfigured,
         syncNotConfigured: strings.syncNotConfigured,
+        serverUpdateRequired: strings.serverUpdateRequired,
         totpFreshCodeRequired: strings.totpFreshCodeRequired,
       },
     },

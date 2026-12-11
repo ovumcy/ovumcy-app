@@ -26,6 +26,7 @@ export type RecoveryKeyStepUpCopy = {
     rotationFailed?: string;
     totpNotConfigured?: string;
     syncNotConfigured?: string;
+    serverUpdateRequired?: string;
     totpFreshCodeRequired?: string;
   };
 };

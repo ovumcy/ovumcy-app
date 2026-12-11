@@ -180,6 +180,8 @@ function resolveErrorMessage(
       return copy.errors.totpNotConfigured ?? "";
     case "sync_not_configured":
       return copy.errors.syncNotConfigured ?? "";
+    case "server_update_required":
+      return copy.errors.serverUpdateRequired ?? "";
     case "totp_fresh_code_required":
       return copy.errors.totpFreshCodeRequired ?? "";
     case "rotation_unconfirmed":

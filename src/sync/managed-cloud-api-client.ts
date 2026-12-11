@@ -47,6 +47,10 @@ export type ManagedCloudAPIErrorCode =
   // 409 at recovery-key rotation: the stored package no longer carries the
   // expected fingerprint (another device rotated). Nothing was replaced.
   | "recovery_key_conflict"
+  // 400 `invalid_json` at recovery-key rotation: a server that predates the
+  // `expect_absent` field rejects it as unknown. Nothing was replaced and a
+  // retry fails the same way until the service is updated.
+  | "server_update_required"
   | "origin_not_allowed"
   | "totp_not_configured"
   | "totp_not_enabled"
@@ -906,6 +910,7 @@ export function createManagedCloudAPIClient(
         {
           method: "PUT",
           sessionToken,
+          invalidJSONCode: "server_update_required",
           body: {
             current_password: input.currentPassword,
             ...(input.code === undefined ? {} : { code: input.code }),
@@ -1410,6 +1415,8 @@ async function requestJSON<T>(
     method: "GET" | "POST" | "PUT" | "DELETE";
     body?: unknown;
     sessionToken?: string;
+    // What a 400 `invalid_json` means on this route; unset, it is `generic`.
+    invalidJSONCode?: "server_update_required";
   },
   guard: (value: unknown) => value is T,
   serverFault: ServerFaultClass = SERVER_FAULT_IS_TRANSPORT,
@@ -1419,7 +1426,7 @@ async function requestJSON<T>(
 > {
   const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
   if (!response.ok) {
-    return readFailure(response, serverFault);
+    return readFailure(response, serverFault, options.invalidJSONCode);
   }
 
   let payload: unknown;
@@ -1439,6 +1446,7 @@ async function requestJSON<T>(
 async function readFailure(
   response: Response,
   serverFault: ServerFaultClass,
+  invalidJSONCode?: "server_update_required",
 ): Promise<ManagedCloudAPIFailure> {
   const retryAfterSeconds =
     response.status === 429
@@ -1446,7 +1454,7 @@ async function readFailure(
       : null;
   return {
     ok: false,
-    errorCode: await readErrorCode(response, serverFault),
+    errorCode: await readErrorCode(response, serverFault, invalidJSONCode),
     ...(retryAfterSeconds === null ? {} : { retryAfterSeconds }),
   };
 }
@@ -1558,6 +1566,7 @@ function networkFailedResponse(): Response {
 async function readErrorCode(
   response: Response,
   serverFault: ServerFaultClass,
+  invalidJSONCode?: "server_update_required",
 ): Promise<ManagedCloudAPIErrorCode> {
   if (response.status === 599) {
     return "network_failed";
@@ -1612,6 +1621,10 @@ async function readErrorCode(
       case "purchase_not_verified":
       case "billing_provider_unavailable":
         return payload.error;
+      case "invalid_json":
+        return (
+          invalidJSONCode ?? unrecognizedErrorCode(response.status, serverFault)
+        );
       default:
         return unrecognizedErrorCode(response.status, serverFault);
     }
