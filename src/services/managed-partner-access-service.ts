@@ -132,9 +132,10 @@ async function exchangeGuestAccept(inviteToken: string): Promise<GuestAcceptOutc
   if (!result.ok && isLostGuestAcceptResponse(result.errorCode)) {
     result = await client.acceptPartnerInviteAsGuest(inviteToken, retryKey);
   }
-  // A key stays only while the answer is still unknown, so the user's own
-  // retry of the same invite resends it; any answer spends it.
-  if (result.ok || !isLostGuestAcceptResponse(result.errorCode)) {
+  // Only a session spends the key. A refusal says nothing about an earlier
+  // send that landed (a rate limit is answered before the invite is read), and
+  // until a session is held no kept key can revoke one.
+  if (result.ok && pendingGuestAccept?.retryKey === retryKey) {
     pendingGuestAccept = null;
   }
 
@@ -157,9 +158,11 @@ let pendingGuestAccept: {
 
 function guestAcceptRetryKeyFor(inviteToken: string): string {
   const nowMs = Date.now();
+  const elapsedMs = nowMs - (pendingGuestAccept?.createdAtMs ?? nowMs);
   if (
     pendingGuestAccept?.inviteToken !== inviteToken ||
-    nowMs - pendingGuestAccept.createdAtMs >= GUEST_ACCEPT_RETRY_WINDOW_MS
+    elapsedMs < 0 ||
+    elapsedMs >= GUEST_ACCEPT_RETRY_WINDOW_MS
   ) {
     pendingGuestAccept = { inviteToken, retryKey: createRetryKey(), createdAtMs: nowMs };
   }
