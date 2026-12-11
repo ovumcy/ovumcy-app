@@ -759,9 +759,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
   },
   it: {
     cycleDay: "Giorno del ciclo",
-    nextPeriod: "Prossimo ciclo",
+    nextPeriod: "Prossime mestruazioni",
     nextPeriodUnknown: "sconosciuto",
-    nextPeriodPrompt: "Inserisci la data di inizio del tuo ultimo ciclo",
+    nextPeriodPrompt: "Inserisci la data di inizio delle tue ultime mestruazioni",
     nextPeriodNeedsMoreCycles:
       "servono 3 cicli per un intervallo affidabile",
     approximateDatePrefix: "intorno al",
@@ -790,11 +790,11 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     factsOnlyHint:
       "In modalità ciclo imprevedibile le previsioni sono disattivate. Ovumcy mostra solo i fatti registrati.",
     pregnancyPausedHint:
-      "Le previsioni del ciclo sono sospese dopo un test di gravidanza positivo. Registra un nuovo ciclo per riattivarle.",
+      "Le previsioni del ciclo sono sospese dopo un test di gravidanza positivo. Registra nuove mestruazioni per riattivarle.",
     pregnancyConcludedPausedHint:
-      "Le previsioni del ciclo restano in pausa fino al prossimo ciclo. Registralo quando inizia per riattivarle.",
+      "Le previsioni del ciclo restano in pausa fino alle prossime mestruazioni. Registrale quando iniziano per riattivarle.",
     postpartumCycleHint:
-      "Il primo ciclo dopo il parto può arrivare dopo settimane o mesi, spesso più tardi durante l'allattamento. Registralo quando inizia per riattivare le previsioni del ciclo.",
+      "Le prime mestruazioni dopo il parto possono arrivare dopo settimane o mesi, spesso più tardi durante l'allattamento. Registrale quando iniziano per riattivare le previsioni del ciclo.",
     predictionDisclaimer:
       "Queste sono stime, non consigli medici né un metodo contraccettivo.",
     cycleHeroDayLabel: "Giorno",
@@ -803,7 +803,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroFactsOnly: "Previsioni disattivate",
     cycleHeroWaiting: "Aggiungi un inizio del ciclo",
     cycleHeroPaused: "Previsioni in pausa",
-    cycleHeroPostpartum: "In attesa del primo ciclo dopo il parto",
+    cycleHeroPostpartum: "In attesa delle prime mestruazioni dopo il parto",
     lateCycle: {
       beyondRange: (days: number) =>
           `Questo ciclo è ${days} ${days === 1 ? "giorno" : "giorni"} più lungo del tuo intervallo abituale.`,
@@ -815,7 +815,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
         "Per ora solo il giorno del ciclo: un intervallo personale richiede più cicli completati.",
     },
     cycleHeroPhaseCards: {
-      period: "Ciclo",
+      period: "Mestruazioni",
       follicular: "Follicolare",
       ovulation: "Ovulazione",
       luteal: "Luteale",
@@ -852,10 +852,10 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     darkThemeToggle: "Tema scuro",
     quickActions: {
       mood: "Umore",
-      period: "Ciclo",
+      period: "Mestruazioni",
       symptom: "Sintomi",
     },
-    periodDay: "Giorno di ciclo",
+    periodDay: "Giorno di mestruazioni",
     symptoms: "Sintomi",
     mood: "Umore",
     cycleFactors: "Fattori del ciclo",
@@ -874,7 +874,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     saveMessagePregnancyPaused:
       "Salvato. Dopo un test di gravidanza positivo, le previsioni del ciclo sono in pausa. In caso di sanguinamento, dolore o vertigini, rivolgiti subito a un medico.",
     saveMessagePregnancyConcluded:
-      "Salvato. Le previsioni del ciclo restano in pausa fino al prossimo ciclo. In caso di sanguinamento abbondante, dolore forte o vertigini, rivolgiti subito a un medico.",
+      "Salvato. Le previsioni del ciclo restano in pausa fino alle prossime mestruazioni. In caso di sanguinamento abbondante, dolore forte o vertigini, rivolgiti subito a un medico.",
     saveMessagePregnancyActive:
       "Salvato. Mentre è in corso il monitoraggio di una gravidanza, le previsioni del ciclo sono in pausa. In caso di sanguinamento, dolore o vertigini, rivolgiti subito a un medico.",
     manualCycleStartFailed:
@@ -882,7 +882,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     invalidCycleStartDate:
       "Un nuovo inizio ciclo può essere segnato solo per oggi o per giorni passati.",
     cycleStartSuggestion:
-      "Questo potrebbe essere il primo giorno del tuo ciclo. Se lo è, segnalo come nuovo inizio ciclo.",
+      "Questo potrebbe essere il primo giorno delle tue mestruazioni. Se lo è, segnalo come nuovo inizio ciclo.",
     cycleStartReplaceMessage:
       "Hai già segnato un inizio ciclo il %s. Sostituirlo con %s?",
     cycleStartReplaceAccept: "Sostituisci",
