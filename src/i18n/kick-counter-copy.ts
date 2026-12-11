@@ -18,7 +18,7 @@ const kickCounterCopyEn = {
     title: "Kick counter",
     subtitle: "Tap the circle each time you feel a movement.",
     educationLine:
-      "10 movements within 2 hours is a common benchmark. If you notice fewer movements than usual, contact your midwife or doctor.",
+      "10 movements within 2 hours is a common benchmark. If you notice fewer movements than usual, contact your midwife or doctor straight away — don't wait until tomorrow.",
     elapsedLabel: (minutes: number) => `${minutes} min elapsed`,
     startHint: "Tap the circle to start counting movements.",
     finishCta: "Finish session",
@@ -62,7 +62,7 @@ const kickCounterCopyRu: KickCounterCopy = {
     title: "Счётчик шевелений",
     subtitle: "Нажимайте на круг каждый раз, когда чувствуете шевеление.",
     educationLine:
-      "10 шевелений за 2 часа — распространённый ориентир. Если Вы заметили, что шевелений меньше, чем обычно, свяжитесь с акушеркой или врачом.",
+      "10 шевелений за 2 часа — распространённый ориентир. Если Вы заметили, что шевелений меньше, чем обычно, сразу свяжитесь с акушеркой или врачом — не ждите до завтра.",
     elapsedLabel: (minutes: number) => `Прошло ${minutes} мин`,
     startHint: "Нажмите на круг, чтобы начать подсчёт шевелений.",
     finishCta: "Завершить сессию",
@@ -104,7 +104,7 @@ const kickCounterCopyDe: KickCounterCopy = {
     title: "Tritt-Zähler",
     subtitle: "Tippen Sie auf den Kreis, jedes Mal, wenn Sie eine Bewegung spüren.",
     educationLine:
-      "10 Bewegungen innerhalb von 2 Stunden sind ein gängiger Richtwert. Wenn Sie weniger Bewegungen als gewöhnlich bemerken, wenden Sie sich an Ihre Hebamme oder Ihren Arzt.",
+      "10 Bewegungen innerhalb von 2 Stunden sind ein gängiger Richtwert. Wenn Sie weniger Bewegungen als gewöhnlich bemerken, wenden Sie sich sofort an Ihre Hebamme oder Ihren Arzt — warten Sie nicht bis morgen.",
     elapsedLabel: (minutes: number) => `${minutes} Min. vergangen`,
     startHint: "Tippen Sie auf den Kreis, um mit dem Zählen zu beginnen.",
     finishCta: "Sitzung beenden",
@@ -146,7 +146,7 @@ const kickCounterCopyFr: KickCounterCopy = {
     title: "Compteur de mouvements",
     subtitle: "Appuyez sur le cercle chaque fois que vous sentez un mouvement.",
     educationLine:
-      "10 mouvements en 2 heures est un repère courant. Si vous remarquez moins de mouvements que d'habitude, contactez votre sage-femme ou votre médecin.",
+      "10 mouvements en 2 heures est un repère courant. Si vous remarquez moins de mouvements que d'habitude, contactez immédiatement votre sage-femme ou votre médecin — n'attendez pas le lendemain.",
     elapsedLabel: (minutes: number) => `${minutes} min ${minutes <= 1 ? "écoulée" : "écoulées"}`,
     startHint: "Appuyez sur le cercle pour commencer à compter les mouvements.",
     finishCta: "Terminer la séance",
@@ -188,7 +188,7 @@ const kickCounterCopyEs: KickCounterCopy = {
     title: "Contador de pataditas",
     subtitle: "Toca el círculo cada vez que sientas un movimiento.",
     educationLine:
-      "10 movimientos en 2 horas es un referente habitual. Si notas menos movimientos de lo habitual, contacta a tu matrona o médico.",
+      "10 movimientos en 2 horas es un referente habitual. Si notas menos movimientos de lo habitual, contacta de inmediato a tu matrona o médico — no esperes al día siguiente.",
     elapsedLabel: (minutes: number) => `${minutes} min transcurridos`,
     startHint: "Toca el círculo para empezar a contar movimientos.",
     finishCta: "Finalizar sesión",
@@ -230,7 +230,7 @@ const kickCounterCopyIt: KickCounterCopy = {
     title: "Contatore dei calci",
     subtitle: "Tocca il cerchio ogni volta che senti un movimento.",
     educationLine:
-      "10 movimenti in 2 ore è un riferimento comune. Se noti meno movimenti del solito, contatta la tua ostetrica o il tuo medico.",
+      "10 movimenti in 2 ore è un riferimento comune. Se noti meno movimenti del solito, contatta subito la tua ostetrica o il tuo medico — non aspettare il giorno dopo.",
     elapsedLabel: (minutes: number) => `${minutes} min trascorsi`,
     startHint: "Tocca il cerchio per iniziare a contare i movimenti.",
     finishCta: "Termina sessione",
@@ -272,7 +272,7 @@ const kickCounterCopyDa: KickCounterCopy = {
     title: "Sparketæller",
     subtitle: "Tryk på cirklen hver gang, du mærker en bevægelse.",
     educationLine:
-      "10 bevægelser inden for 2 timer er et almindeligt pejlemærke. Hvis du mærker færre bevægelser end sædvanligt, så kontakt din jordemoder eller din læge.",
+      "10 bevægelser inden for 2 timer er et almindeligt pejlemærke. Hvis du mærker færre bevægelser end sædvanligt, så kontakt straks din jordemoder eller din læge – vent ikke til i morgen.",
     elapsedLabel: (minutes: number) => `${minutes} min er gået`,
     startHint: "Tryk på cirklen for at begynde at tælle bevægelser.",
     finishCta: "Afslut session",
@@ -313,7 +313,7 @@ const kickCounterCopyMs: KickCounterCopy = {
     title: "Pembilang tendangan",
     subtitle: "Ketik bulatan setiap kali anda merasai pergerakan.",
     educationLine:
-      "10 pergerakan dalam masa 2 jam ialah penanda aras yang lazim. Jika anda perasan pergerakan lebih sedikit daripada biasa, hubungi bidan atau doktor anda.",
+      "10 pergerakan dalam masa 2 jam ialah penanda aras yang lazim. Jika anda perasan pergerakan lebih sedikit daripada biasa, hubungi bidan atau doktor anda dengan segera — jangan tunggu hingga esok.",
     elapsedLabel: (minutes: number) => `${minutes} min berlalu`,
     startHint: "Ketik bulatan untuk mula mengira pergerakan.",
     finishCta: "Tamatkan sesi",
