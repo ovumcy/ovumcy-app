@@ -18,9 +18,9 @@ import { resolveCopyLanguage } from "./runtime";
 // Italy; da: Danish for Denmark; ms: Malay for Malaysia) — never edit them as
 // ordinary copy. They keep the official register (es/it formal address) even
 // where the surrounding app copy is informal. Deviations: de item 3 gains the
-// space the source omits after a comma; da item 8 has an en dash where the
-// source PDF's dash glyph is blank; ms line breaks are joined with single
-// spaces and ms item 8's double space after "perasan?" became one.
+// space the source omits after a comma; ms line breaks are joined with single
+// spaces and ms item 8's double space after "perasan?" became one. da items 6
+// and 8 carry the source's en dash (U+2013), re-checked 2026-12 (APP-80).
 //
 // No EPDS item text ships: stored EPDS responses surface only as
 // date + instrument + score in history.
@@ -728,7 +728,7 @@ const screeningCopyDa: ScreeningCopy = {
     "Problemer med at falde i søvn eller sove, eller med at sove for meget",
     "Følt dig træt eller har kun haft lidt energi",
     "Ringe appetit eller spist for meget",
-    "Haft det dårligt med dig selv eller følt, at du er en fiasko eller har skuffet dig selv eller din familie",
+    "Haft det dårligt med dig selv – eller følt, at du er en fiasko eller har skuffet dig selv eller din familie",
     "Problemer med at koncentrere dig om ting, såsom at læse avisen eller se TV",
     "Har bevæget dig eller talt så langsomt, at andre kunne have bemærket det? Eller det modsatte – været så rastløs eller hvileløs, at du har bevæget dig mere omkring end sædvanligt",
     "Tanker om, at det ville være bedre, hvis du var død eller om at gøre skade på dig selv på en eller anden måde",
