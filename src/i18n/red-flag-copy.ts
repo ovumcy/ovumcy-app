@@ -68,7 +68,7 @@ const redFlagCopyEn = {
     },
     reduced_movements: {
       title: "Reduced movements",
-      body: "A clear decrease in your baby's usual movements.",
+      body: "A clear decrease in your baby's usual movements. Contact your midwife or doctor straight away — don't wait until tomorrow.",
     },
     waters_early: {
       title: "Waters breaking early",
@@ -140,7 +140,7 @@ const redFlagCopyRu: RedFlagCopy = {
     },
     reduced_movements: {
       title: "Снижение шевелений",
-      body: "Заметное уменьшение привычной активности малыша.",
+      body: "Заметное уменьшение привычной активности малыша. Сразу свяжитесь с акушеркой или врачом — не ждите до завтра.",
     },
     waters_early: {
       title: "Раннее излитие вод",
@@ -208,7 +208,7 @@ const redFlagCopyDe: RedFlagCopy = {
     },
     reduced_movements: {
       title: "Weniger Kindsbewegungen",
-      body: "Eine deutliche Abnahme der gewohnten Bewegungen Ihres Babys.",
+      body: "Eine deutliche Abnahme der gewohnten Bewegungen Ihres Babys. Wenden Sie sich sofort an Ihre Hebamme oder Ihren Arzt — warten Sie nicht bis morgen.",
     },
     waters_early: {
       title: "Vorzeitiger Blasensprung",
@@ -276,7 +276,7 @@ const redFlagCopyFr: RedFlagCopy = {
     },
     reduced_movements: {
       title: "Diminution des mouvements",
-      body: "Une nette diminution des mouvements habituels de votre bébé.",
+      body: "Une nette diminution des mouvements habituels de votre bébé. Contactez immédiatement votre sage-femme ou votre médecin — n'attendez pas le lendemain.",
     },
     waters_early: {
       title: "Perte des eaux précoce",
@@ -344,7 +344,7 @@ const redFlagCopyEs: RedFlagCopy = {
     },
     reduced_movements: {
       title: "Menos movimientos",
-      body: "Una disminución clara en los movimientos habituales de tu bebé.",
+      body: "Una disminución clara en los movimientos habituales de tu bebé. Contacta de inmediato a tu matrona o médico — no esperes al día siguiente.",
     },
     waters_early: {
       title: "Rotura de aguas prematura",
@@ -412,7 +412,7 @@ const redFlagCopyIt: RedFlagCopy = {
     },
     reduced_movements: {
       title: "Movimenti ridotti",
-      body: "Una chiara diminuzione dei movimenti abituali del tuo bambino.",
+      body: "Una chiara diminuzione dei movimenti abituali del tuo bambino. Contatta subito la tua ostetrica o il tuo medico — non aspettare il giorno dopo.",
     },
     waters_early: {
       title: "Rottura precoce delle acque",
@@ -480,7 +480,7 @@ const redFlagCopyDa: RedFlagCopy = {
     },
     reduced_movements: {
       title: "Færre bevægelser",
-      body: "Et tydeligt fald i din babys sædvanlige bevægelser.",
+      body: "Et tydeligt fald i din babys sædvanlige bevægelser. Kontakt straks din jordemoder eller din læge – vent ikke til i morgen.",
     },
     waters_early: {
       title: "Fostervandet går tidligt",
@@ -548,7 +548,7 @@ const redFlagCopyMs: RedFlagCopy = {
     },
     reduced_movements: {
       title: "Pergerakan berkurang",
-      body: "Pengurangan yang jelas pada pergerakan biasa bayi anda.",
+      body: "Pengurangan yang jelas pada pergerakan biasa bayi anda. Hubungi bidan atau doktor anda dengan segera — jangan tunggu hingga esok.",
     },
     waters_early: {
       title: "Air ketuban pecah awal",
