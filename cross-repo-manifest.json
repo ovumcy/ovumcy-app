@@ -18,7 +18,7 @@
     "ovumcy-managed": {
       "role": "Go managed cloud (accounts/billing/entitlement/partner routes)",
       "branch": "main",
-      "commit": "3ef99b5b818e529804404e62d240652b05fd6c28",
+      "commit": "8b008b8883a582307333e812efe9419a2105fcf4",
       "pin": "exact"
     },
     "ovumcy-sync-community": {

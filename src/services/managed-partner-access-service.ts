@@ -9,6 +9,7 @@ import {
   type ManagedCloudPartnerInviteIssueResult,
 } from "../sync/managed-cloud-api-client";
 import { MANAGED_CLOUD_AUTH_BASE_URL, type SyncMode } from "../sync/sync-contract";
+import { createRetryKey } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { callPartnerWithManagedSession } from "./managed-partner-session";
 
@@ -101,13 +102,46 @@ export async function acceptManagedPartnerInviteAsGuest(
   | { ok: true; value: ManagedCloudGuestPartnerAcceptResult }
   | { ok: false; errorCode: ManagedCloudAPIErrorCode }
 > {
-  const result = await createManagedCloudAPIClient(
-    MANAGED_CLOUD_AUTH_BASE_URL,
-  ).acceptPartnerInviteAsGuest(inviteToken);
+  const retryKey = guestAcceptRetryKeyFor(inviteToken);
+  const client = createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
+  let result = await client.acceptPartnerInviteAsGuest(inviteToken, retryKey);
+  // The accept consumes the invite: after a lost answer only the same token
+  // with the same key reaches the guest account again (a fresh session, the
+  // first one revoked), within the server's ten minutes.
+  if (!result.ok && isLostGuestAcceptResponse(result.errorCode)) {
+    result = await client.acceptPartnerInviteAsGuest(inviteToken, retryKey);
+  }
+  // A key stays only while the answer is still unknown, so the user's own
+  // retry of the same invite resends it; any answer spends it.
+  if (result.ok || !isLostGuestAcceptResponse(result.errorCode)) {
+    pendingGuestAccept = null;
+  }
 
   return result.ok
     ? { ok: true, value: result.result }
     : { ok: false, errorCode: result.errorCode };
+}
+
+// In memory only, never stored or logged: the key of the one accept whose
+// answer was lost, with the invite token it was sent with.
+let pendingGuestAccept: { inviteToken: string; retryKey: string } | null = null;
+
+function guestAcceptRetryKeyFor(inviteToken: string): string {
+  if (pendingGuestAccept?.inviteToken !== inviteToken) {
+    pendingGuestAccept = { inviteToken, retryKey: createRetryKey() };
+  }
+  return pendingGuestAccept.retryKey;
+}
+
+// No answer, an unreadable one, or a server fault (a 5xx maps to
+// `network_failed` on this call): the accept may have landed.
+function isLostGuestAcceptResponse(errorCode: ManagedCloudAPIErrorCode): boolean {
+  return errorCode === "network_failed" || errorCode === "invalid_response";
+}
+
+/** Test seam: forgets the key of an accept whose answer was lost. */
+export function resetGuestAcceptRetryKeyForTests(): void {
+  pendingGuestAccept = null;
 }
 
 export async function revokeManagedPartnerInvite(

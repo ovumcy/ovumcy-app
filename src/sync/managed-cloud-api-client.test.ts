@@ -2569,6 +2569,25 @@ describe("managed-cloud-api-client", () => {
     });
   });
 
+  it("sends the retry key beside the guest invite token only when one is given", async () => {
+    const fetch = jest
+      .fn()
+      .mockResolvedValue(jsonResponse(400, { error: "invalid_partner_invite" }));
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      fetch as unknown as typeof global.fetch,
+    );
+
+    await client.acceptPartnerInviteAsGuest("invite-1", "key_AbC-123");
+    await client.acceptPartnerInviteAsGuest("invite-1");
+
+    const bodies = fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies).toEqual([
+      { invite_token: "invite-1", refresh_supported: true, retry_key: "key_AbC-123" },
+      { invite_token: "invite-1", refresh_supported: true },
+    ]);
+  });
+
   it("reports a dead refresh chain as unauthorized", async () => {
     const fetch = jest.fn().mockResolvedValueOnce(
       new Response(JSON.stringify({ error: "unauthorized" }), {
