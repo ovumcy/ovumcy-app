@@ -75,6 +75,42 @@ describe("resolveVerifiedEntitlements", () => {
     expect(result).toEqual({ status: "unavailable" });
   });
 
+  it("keeps the earlier cached token when a minted token fails verification", async () => {
+    const store = createMemoryStore();
+    const good = signToken(["doctor_pdf"]);
+    await store.writeEntitlementToken({ token: good });
+
+    const result = await resolveVerifiedEntitlements({
+      store,
+      managedSessionToken: "session-1",
+      expectedSub: SUB,
+      now: NOW,
+      client: clientAnswering({ ok: true, token: "not-a-valid-token" }),
+      publicKeysByKid: PUBLIC_KEYS,
+    });
+
+    expect(result).toEqual({ status: "unavailable" });
+    expect(await store.readEntitlementToken()).toEqual({ token: good });
+  });
+
+  it("replaces the cached token with a minted token that verifies", async () => {
+    const store = createMemoryStore();
+    await store.writeEntitlementToken({ token: signToken(["doctor_pdf"]) });
+    const minted = signToken(["doctor_pdf", "advanced_insights"]);
+
+    const result = await resolveVerifiedEntitlements({
+      store,
+      managedSessionToken: "session-1",
+      expectedSub: SUB,
+      now: NOW,
+      client: clientAnswering({ ok: true, token: minted }),
+      publicKeysByKid: PUBLIC_KEYS,
+    });
+
+    expect(result.status).toBe("verified");
+    expect(await store.readEntitlementToken()).toEqual({ token: minted });
+  });
+
   it("discards the cached token when the mint is refused", async () => {
     const store = createMemoryStore();
     await store.writeEntitlementToken({ token: signToken(["doctor_pdf"]) });
