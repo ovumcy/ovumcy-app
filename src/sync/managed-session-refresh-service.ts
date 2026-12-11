@@ -98,9 +98,18 @@ export function readManagedEstablishCount(): number {
   return establishCount;
 }
 
+let settleWaiters = 0;
+
 /** Waits out a refresh already in flight, so the caller reads its tokens. */
 export async function settleInFlightManagedRefresh(): Promise<void> {
-  await inFlightRefresh?.catch(() => undefined);
+  // While a sign-out waits here the flight sends no resend: one could outlast
+  // the sign-out's wait and mint a pair nobody revokes.
+  settleWaiters += 1;
+  try {
+    await inFlightRefresh?.catch(() => undefined);
+  } finally {
+    settleWaiters -= 1;
+  }
 }
 
 /** Keeps any refresh still in flight from reviving the session that ended. */
@@ -453,8 +462,10 @@ async function exchangeRefreshToken(
   managedClientFactory: ManagedCloudAPIClientFactory,
 ): Promise<RefreshFlightOutcome> {
   const epoch = epochs.session;
+  const sessionAndWipeUnmoved = () =>
+    epoch === sessionEpoch && readSyncWipeEpoch() === epochs.wipe;
   const retryKey = await storeRefreshRetryKey(secretStore, tokens, epochs);
-  if (retryKey === null) {
+  if (retryKey === null || !sessionAndWipeUnmoved()) {
     return endedOrSuperseded(
       secretStore,
       await secretStore.readSyncSecrets(),
@@ -469,8 +480,8 @@ async function exchangeRefreshToken(
   if (
     !result.ok &&
     isLostRefreshResponse(result.errorCode) &&
-    epoch === sessionEpoch &&
-    readSyncWipeEpoch() === epochs.wipe
+    sessionAndWipeUnmoved() &&
+    settleWaiters === 0
   ) {
     result = await client.refreshSession(tokens.refreshToken, retryKey);
   }

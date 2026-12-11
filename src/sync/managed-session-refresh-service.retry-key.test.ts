@@ -8,6 +8,7 @@ import {
   keepManagedSessionOf,
   renewRejectedManagedSession,
   resetManagedSessionRefreshStateForTests,
+  settleInFlightManagedRefresh,
   writeNewManagedSession,
 } from "./managed-session-refresh-service";
 import type { SyncSecretsRecord } from "./sync-contract";
@@ -194,6 +195,44 @@ describe("refresh retry key", () => {
     await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
 
     expect(refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not resend while a sign-out waits on the flight", async () => {
+    const secretStore = createSyncSecretStoreMock(createSecrets());
+    let signOutWait: Promise<void> | undefined;
+    const refreshSession = jest.fn(async () => {
+      signOutWait = settleInFlightManagedRefresh();
+      return lost;
+    });
+
+    await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
+    await signOutWait;
+
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nothing when a wipe lands while a stored key is read", async () => {
+    const secretStore = createSyncSecretStoreMock(
+      createSecrets({ managedRefreshRetryKey: "k".repeat(43) }),
+    );
+    const realRead = secretStore.readSyncSecrets.bind(secretStore);
+    let reads = 0;
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+      reads += 1;
+      const record = await realRead();
+      if (reads === 3) {
+        // The flight's own read of the stored key: a wipe starts here.
+        void runSyncWipe(async () => {
+          await secretStore.clearSyncSecrets();
+        });
+      }
+      return record;
+    });
+    const refreshSession = jest.fn().mockResolvedValue(ok);
+
+    await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
+
+    expect(refreshSession).not.toHaveBeenCalled();
   });
 
   it("sends nothing when a wipe lands before the key is stored", async () => {
