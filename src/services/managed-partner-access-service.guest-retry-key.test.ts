@@ -143,19 +143,46 @@ describe("guest accept retry key", () => {
     }
   });
 
-  it("spends the key on any answer: the next accept of that invite sends a new one", async () => {
+  it("keeps the key through refusals and spends it only on a session", async () => {
     global.fetch = jest.fn().mockImplementation(lost) as typeof fetch;
     await acceptManagedPartnerInviteAsGuest("invite-a");
     const [first] = sentBodies();
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(answer(429, { error: "rate_limited" })) as typeof fetch;
+    await acceptManagedPartnerInviteAsGuest("invite-a");
+    const [afterRateLimit] = sentBodies();
+    global.fetch = jest.fn().mockResolvedValue(accepted()) as typeof fetch;
+    await acceptManagedPartnerInviteAsGuest("invite-a");
+    const [afterRefusal] = sentBodies();
     global.fetch = jest.fn().mockResolvedValue(refused()) as typeof fetch;
     await acceptManagedPartnerInviteAsGuest("invite-a");
-    const [kept] = sentBodies();
-    global.fetch = jest.fn().mockResolvedValue(refused()) as typeof fetch;
-    await acceptManagedPartnerInviteAsGuest("invite-a");
-    const [after] = sentBodies();
+    const [afterSession] = sentBodies();
 
-    expect(kept?.retry_key).toBe(first?.retry_key);
-    expect(after?.retry_key).toMatch(REFRESH_RETRY_KEY_SHAPE);
-    expect(after?.retry_key).not.toBe(first?.retry_key);
+    expect(afterRateLimit?.retry_key).toBe(first?.retry_key);
+    expect(afterRefusal?.retry_key).toBe(first?.retry_key);
+    expect(afterSession?.retry_key).toMatch(REFRESH_RETRY_KEY_SHAPE);
+    expect(afterSession?.retry_key).not.toBe(first?.retry_key);
+  });
+
+  it("a session for one invite leaves another invite's kept key alone", async () => {
+    let answerA: (response: Response) => void = () => undefined;
+    global.fetch = jest.fn((_url: unknown, init?: RequestInit) =>
+      String(init?.body).includes("invite-a")
+        ? new Promise<Response>((resolve) => {
+            answerA = resolve;
+          })
+        : lost(),
+    ) as typeof fetch;
+    const acceptA = acceptManagedPartnerInviteAsGuest("invite-a");
+    await acceptManagedPartnerInviteAsGuest("invite-b");
+    const keyB = sentBodies().find((body) => body.invite_token === "invite-b")?.retry_key;
+    answerA(accepted());
+    await acceptA;
+    global.fetch = jest.fn().mockResolvedValue(refused()) as typeof fetch;
+    await acceptManagedPartnerInviteAsGuest("invite-b");
+    const [retryB] = sentBodies();
+
+    expect(retryB?.retry_key).toBe(keyB);
   });
 });
