@@ -112,13 +112,11 @@ jobs:
           DB_PATH: ${{ runner.temp }}/managed-live.sqlite
           SYNC_BASE_URL: http://127.0.0.1:8080
         run: |
-          # The three keys must differ; TRIAL_EMAIL_HASH_KEY unset would answer
-          # signup with 503 trial_unavailable.
+          # The two keys must differ.
           FIELD_ENCRYPTION_KEY="$(openssl rand -hex 32)"
           ENTITLEMENT_SIGNING_KEY="$(openssl rand -hex 32)"
-          TRIAL_EMAIL_HASH_KEY="$(openssl rand -hex 32)"
           SYNC_BRIDGE_TOKEN="$BRIDGE_TOKEN"
-          export FIELD_ENCRYPTION_KEY ENTITLEMENT_SIGNING_KEY TRIAL_EMAIL_HASH_KEY SYNC_BRIDGE_TOKEN
+          export FIELD_ENCRYPTION_KEY ENTITLEMENT_SIGNING_KEY SYNC_BRIDGE_TOKEN
           go build -trimpath -o "$RUNNER_TEMP/ovumcy-managed" ./cmd/ovumcy-managed
           nohup "$RUNNER_TEMP/ovumcy-managed" > "$RUNNER_TEMP/managed-server.log" 2>&1 &
           timeout 60 sh -c 'until curl -sf http://127.0.0.1:8090/readyz > /dev/null; do sleep 1; done'
