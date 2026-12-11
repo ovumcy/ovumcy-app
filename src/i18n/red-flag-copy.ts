@@ -24,8 +24,8 @@ import { resolveCopyLanguage } from "./runtime";
 // text only.
 //
 // en + ru are primary and checked against the tone invariant above; de/fr/es/
-// it/da/ms are best-effort translations pending a native-speaker review before
-// public launch, same status as every other pregnancy/postpartum catalog.
+// it/da/ms were reviewed against en (2026-12, APP-80); items left for a native
+// reader are on GOV-407. de/da name 112 next to the emergency service.
 
 export type RedFlagItemID =
   | "heavy_bleeding"
@@ -144,7 +144,7 @@ const redFlagCopyRu: RedFlagCopy = {
     },
     waters_early: {
       title: "Раннее излитие вод",
-      body: "Внезапное или постепенное подтекание жидкости до 37-й недели.",
+      body: "Внезапное излитие или постоянное подтекание жидкости до 37-й недели.",
     },
     fever: {
       title: "Повышенная температура",
@@ -244,7 +244,7 @@ const redFlagCopyDe: RedFlagCopy = {
     },
     mental_health: {
       title: "Wenn es schwerfällt, zurechtzukommen",
-      body: "Das Gefühl, nicht zurechtzukommen, Hoffnungslosigkeit oder Gedanken, sich selbst zu schaden. Sie verdienen jetzt Unterstützung — wenden Sie sich an Ihr Behandlungsteam oder den Notruf.",
+      body: "Das Gefühl, nicht zurechtzukommen, Hoffnungslosigkeit oder Gedanken, sich selbst zu schaden. Sie verdienen jetzt Unterstützung — wenden Sie sich an Ihr Behandlungsteam oder den Notruf 112.",
     },
     psychosis_signs: {
       title: "Verwirrung, Sehen oder Hören von Dingen, oder kein Schlaf",
@@ -296,7 +296,7 @@ const redFlagCopyFr: RedFlagCopy = {
     },
     vte_signs: {
       title: "Signes possibles d'un caillot sanguin",
-      body: "Douleur ou gonflement d'une jambe, essoufflement soudain, ou douleur thoracique — contactez rapidement votre équipe soignante.",
+      body: "Douleur ou gonflement d'une jambe, essoufflement soudain, ou douleur thoracique — contactez votre équipe soignante en urgence.",
     },
     fever_pp: {
       title: "Fièvre ou frissons",
@@ -312,7 +312,7 @@ const redFlagCopyFr: RedFlagCopy = {
     },
     mental_health: {
       title: "Avoir du mal à faire face",
-      body: "Se sentir incapable de faire face, désespérée, ou avoir des pensées de vous faire du mal. Vous méritez du soutien dès maintenant — contactez votre équipe soignante ou les services d'urgence.",
+      body: "Se sentir incapable de faire face, désespérée, ou avoir des pensées de se faire du mal. Vous méritez du soutien dès maintenant — contactez votre équipe soignante ou les services d'urgence.",
     },
     psychosis_signs: {
       title: "Confusion, voir ou entendre des choses, ou ne pas dormir",
@@ -484,7 +484,7 @@ const redFlagCopyDa: RedFlagCopy = {
     },
     waters_early: {
       title: "Fostervandet går tidligt",
-      body: "Et stød eller et jævnt flow af væske før uge 37.",
+      body: "Et pludseligt skvulp eller en vedvarende sivning af væske før uge 37.",
     },
     fever: {
       title: "Feber",
@@ -492,11 +492,11 @@ const redFlagCopyDa: RedFlagCopy = {
     },
     heavy_bleeding_pp: {
       title: "Kraftig blødning",
-      body: "Du bløder igennem et bind på en time, eller der kommer store blodpropper.",
+      body: "Du bløder igennem et bind på en time, eller der kommer store klumper af størknet blod.",
     },
     bleeding_returns: {
       title: "Blødningen vender tilbage",
-      body: "Skarpt rød blødning, der vender tilbage, efter at den var aftaget.",
+      body: "Frisk rød blødning, der vender tilbage, efter at den var aftaget.",
     },
     vte_signs: {
       title: "Mulige tegn på en blodprop",
@@ -516,7 +516,7 @@ const redFlagCopyDa: RedFlagCopy = {
     },
     mental_health: {
       title: "Det er svært at klare dagene",
-      body: "Du føler, at du ikke kan klare det, er uden håb eller har tanker om at gøre dig selv fortræd. Du fortjener støtte nu — kontakt dit sundhedsfaglige team eller alarmcentralen.",
+      body: "Du føler, at du ikke kan klare det, er uden håb eller har tanker om at gøre dig selv fortræd. Du fortjener støtte nu — kontakt dit sundhedsfaglige team eller alarmcentralen på 112.",
     },
     psychosis_signs: {
       title: "Forvirring, at se eller høre ting eller ikke at sove",
