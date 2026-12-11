@@ -113,6 +113,36 @@ describe("guest accept retry key", () => {
     expect(other?.retry_key).not.toBe(retry?.retry_key);
   });
 
+  it("shares one exchange between overlapping accepts of the same invite", async () => {
+    global.fetch = jest.fn().mockImplementation(async () => accepted()) as typeof fetch;
+
+    const [first, second] = await Promise.all([
+      acceptManagedPartnerInviteAsGuest("invite-a"),
+      acceptManagedPartnerInviteAsGuest("invite-a"),
+    ]);
+
+    expect(sentBodies()).toHaveLength(1);
+    expect(second).toBe(first);
+  });
+
+  it("starts a new key once the server's ten-minute retry window has passed", async () => {
+    const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+    try {
+      global.fetch = jest.fn().mockImplementation(lost) as typeof fetch;
+      await acceptManagedPartnerInviteAsGuest("invite-a");
+      const [first] = sentBodies();
+      now.mockReturnValue(1_000_000 + 10 * 60 * 1000);
+      global.fetch = jest.fn().mockResolvedValue(refused()) as typeof fetch;
+      await acceptManagedPartnerInviteAsGuest("invite-a");
+      const [late] = sentBodies();
+
+      expect(late?.retry_key).toMatch(REFRESH_RETRY_KEY_SHAPE);
+      expect(late?.retry_key).not.toBe(first?.retry_key);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("spends the key on any answer: the next accept of that invite sends a new one", async () => {
     global.fetch = jest.fn().mockImplementation(lost) as typeof fetch;
     await acceptManagedPartnerInviteAsGuest("invite-a");

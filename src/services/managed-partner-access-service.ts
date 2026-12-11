@@ -96,12 +96,33 @@ export async function acceptManagedPartnerInvite(
  * there is no `not_connected` variant because this call has no session
  * precondition to fail.
  */
-export async function acceptManagedPartnerInviteAsGuest(
-  inviteToken: string,
-): Promise<
+type GuestAcceptOutcome =
   | { ok: true; value: ManagedCloudGuestPartnerAcceptResult }
-  | { ok: false; errorCode: ManagedCloudAPIErrorCode }
-> {
+  | { ok: false; errorCode: ManagedCloudAPIErrorCode };
+
+let inFlightGuestAccept: {
+  inviteToken: string;
+  outcome: Promise<GuestAcceptOutcome>;
+} | null = null;
+
+export function acceptManagedPartnerInviteAsGuest(
+  inviteToken: string,
+): Promise<GuestAcceptOutcome> {
+  // One accept per invite at a time: a second one would carry the same key and,
+  // as a retry, revoke the session the first is about to hand back.
+  if (inFlightGuestAccept?.inviteToken === inviteToken) {
+    return inFlightGuestAccept.outcome;
+  }
+  const outcome: Promise<GuestAcceptOutcome> = exchangeGuestAccept(inviteToken).finally(() => {
+    if (inFlightGuestAccept?.outcome === outcome) {
+      inFlightGuestAccept = null;
+    }
+  });
+  inFlightGuestAccept = { inviteToken, outcome };
+  return outcome;
+}
+
+async function exchangeGuestAccept(inviteToken: string): Promise<GuestAcceptOutcome> {
   const retryKey = guestAcceptRetryKeyFor(inviteToken);
   const client = createManagedCloudAPIClient(MANAGED_CLOUD_AUTH_BASE_URL);
   let result = await client.acceptPartnerInviteAsGuest(inviteToken, retryKey);
@@ -122,13 +143,25 @@ export async function acceptManagedPartnerInviteAsGuest(
     : { ok: false, errorCode: result.errorCode };
 }
 
+// The server honours a retry for ten minutes after the accept; the key is made
+// before it, so counting from the key's creation stays inside that window.
+const GUEST_ACCEPT_RETRY_WINDOW_MS = 10 * 60 * 1000;
+
 // In memory only, never stored or logged: the key of the one accept whose
 // answer was lost, with the invite token it was sent with.
-let pendingGuestAccept: { inviteToken: string; retryKey: string } | null = null;
+let pendingGuestAccept: {
+  inviteToken: string;
+  retryKey: string;
+  createdAtMs: number;
+} | null = null;
 
 function guestAcceptRetryKeyFor(inviteToken: string): string {
-  if (pendingGuestAccept?.inviteToken !== inviteToken) {
-    pendingGuestAccept = { inviteToken, retryKey: createRetryKey() };
+  const nowMs = Date.now();
+  if (
+    pendingGuestAccept?.inviteToken !== inviteToken ||
+    nowMs - pendingGuestAccept.createdAtMs >= GUEST_ACCEPT_RETRY_WINDOW_MS
+  ) {
+    pendingGuestAccept = { inviteToken, retryKey: createRetryKey(), createdAtMs: nowMs };
   }
   return pendingGuestAccept.retryKey;
 }
@@ -142,6 +175,7 @@ function isLostGuestAcceptResponse(errorCode: ManagedCloudAPIErrorCode): boolean
 /** Test seam: forgets the key of an accept whose answer was lost. */
 export function resetGuestAcceptRetryKeyForTests(): void {
   pendingGuestAccept = null;
+  inFlightGuestAccept = null;
 }
 
 export async function revokeManagedPartnerInvite(
