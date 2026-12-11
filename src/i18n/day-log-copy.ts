@@ -619,7 +619,7 @@ const dayLogCopyMs: DayLogCopy = {
     mucusAppearance: [
       { value: "none", label: "Tiada yang kelihatan" },
       { value: "creamy", label: "Pekat / berkrim / melekit" },
-      { value: "stretchy", label: "Jelas / meleret" },
+      { value: "stretchy", label: "Jernih / meleret" },
     ],
     cervicalMucus: [
       { value: "none", label: "Tiada" },
@@ -996,7 +996,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
       ],
       flow: [
         { value: "none", label: "Nessuno" },
-        { value: "spotting", label: "Perdite" },
+        { value: "spotting", label: "Spotting" },
         { value: "light", label: "Leggero" },
         { value: "medium", label: "Moderato" },
         { value: "heavy", label: "Abbondante" },
