@@ -1028,7 +1028,7 @@ const settingsCopyDe: SettingsCopy = {
     uploadOverBackupAccept: "Serverkopie ersetzen",
     withdrawalTitle: "Widerrufsrecht und Erstattungen (EU/EWR)",
     withdrawalBody:
-      "Wenn Sie einen Ovumcy-Cloud-Plan als Verbraucherin oder Verbraucher in der EU oder im EWR kaufen, können Sie den Vertrag innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen. Der Cloud-Zugang beginnt auf Ihren Wunsch sofort; das Widerrufsrecht erlischt daher, sobald die Leistung vollständig erbracht ist. Bei früherem Widerruf zahlen Sie nur den bereits genutzten Anteil. Für Widerruf oder Erstattung schreiben Sie an contact@ovumcy.app.",
+      "Wenn Sie einen Ovumcy-Cloud-Plan als Verbraucherin oder Verbraucher in der EU oder im EWR kaufen, können Sie den Vertrag innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen. Der Cloud-Zugang beginnt auf Ihren Wunsch sofort; das Widerrufsrecht erlischt daher, sobald die Leistung vollständig erbracht ist. Bei früherem Widerruf zahlen Sie nur den bereits genutzten Anteil. Für einen Widerruf oder Fragen zur Erstattung schreiben Sie an contact@ovumcy.app.",
     offerDismissLabel: "Dieses Angebot ausblenden",
     offerPromoEyebrow: "Angebot",
     offerAnnouncementEyebrow: "Neuigkeiten",
@@ -1751,7 +1751,7 @@ const settingsCopyFr: SettingsCopy = {
     uploadOverBackupAccept: "Remplacer la copie serveur",
     withdrawalTitle: "Droit de rétractation et remboursements (UE/EEE)",
     withdrawalBody:
-      "Si vous achetez un forfait Ovumcy Cloud en tant que consommateur dans l'UE ou l'EEE, vous disposez de 14 jours pour vous rétracter sans motif. L'accès au cloud démarre immédiatement à votre demande : le droit de rétractation prend donc fin une fois le service entièrement fourni, et si vous vous rétractez avant, vous ne payez que la part déjà utilisée. Pour vous rétracter ou demander un remboursement, écrivez à contact@ovumcy.app.",
+      "Si vous achetez un forfait Ovumcy Cloud en tant que consommateur dans l'UE ou l'EEE, vous disposez de 14 jours pour vous rétracter sans motif. L'accès au cloud démarre immédiatement à votre demande : le droit de rétractation prend donc fin une fois le service entièrement fourni, et si vous vous rétractez avant, vous ne payez que la part déjà utilisée. Pour vous rétracter ou pour toute question sur un remboursement, écrivez à contact@ovumcy.app.",
     offerDismissLabel: "Ignorer cette offre",
     offerPromoEyebrow: "Offre",
     offerAnnouncementEyebrow: "Actualité",
@@ -1939,7 +1939,7 @@ const settingsCopyFr: SettingsCopy = {
     activeHint:
       "Les symptômes personnalisés actifs apparaissent dans le tableau de bord et le calendrier.",
     activeItem: "Visible dans les nouvelles entrées",
-    archivedHeading: "Archivé dans les nouvelles entrées",
+    archivedHeading: "Retiré des nouvelles entrées",
     archivedHint:
       "Les anciens enregistrements le conservent. Restaurez-en un quand vous voulez le revoir dans le sélecteur.",
     archivedItem: "Masqué dans les nouvelles entrées",
@@ -2076,7 +2076,7 @@ const settingsCopyFr: SettingsCopy = {
     clearTitle: "Effacer toutes les données locales",
     clearSubtitle:
       "Supprime l'onboarding, les réglages du profil, les entrées quotidiennes, les symptômes personnalisés et l'état local d'export, puis renvoie l'app vers l'onboarding.",
-    confirmationLabel: "Tape CLEAR pour confirmer",
+    confirmationLabel: "Tapez CLEAR pour confirmer",
     confirmationHint:
       "Cette action ne peut pas être annulée depuis l'app. Exportez d'abord une sauvegarde si vous voulez conserver vos données.",
     deviceAuthPrompt:
@@ -2084,7 +2084,7 @@ const settingsCopyFr: SettingsCopy = {
     action: "Effacer les données locales",
     success: "Données locales effacées. Retour à l'onboarding.",
     invalidConfirmation:
-      "Tape exactement CLEAR pour confirmer la suppression des données locales.",
+      "Tapez exactement CLEAR pour confirmer la suppression des données locales.",
     deviceAuthUnavailable:
       "Configurez un code ou la biométrie sur cet appareil avant d'effacer les données locales.",
     deviceAuthFailed:
@@ -3323,13 +3323,13 @@ const settingsCopyMs: SettingsCopy = {
     activeItem: "Dipaparkan dalam entri baharu",
     archivedHeading: "Diarkibkan daripada entri baharu",
     archivedHint:
-      "Log lalu tetap menyimpannya. Pulangkan satu apabila anda mahu ia kembali dalam pemilih.",
+      "Log lalu tetap menyimpannya. Pulihkan satu apabila anda mahu ia kembali dalam pemilih.",
     archivedItem: "Disembunyikan daripada entri baharu",
     archivedBadge: "Disembunyikan",
     empty:
       "Belum ada simptom tersuai. Tambah satu di atas supaya ia tersedia dalam entri baharu.",
     emptyActive:
-      "Tiada simptom tersuai yang dipaparkan sekarang. Pulangkan satu di bawah atau tambah yang baharu di atas.",
+      "Tiada simptom tersuai yang dipaparkan sekarang. Pulihkan satu di bawah atau tambah yang baharu di atas.",
     created: "Simptom tersuai ditambah.",
     updated: "Simptom tersuai dikemas kini.",
     archived: "Simptom tersuai disembunyikan.",
@@ -3356,7 +3356,7 @@ const settingsCopyMs: SettingsCopy = {
     storageHint:
       "Eksport hanya termasuk rekod yang dijejak secara manual. Ramalan tidak disertakan.",
     sensitiveHint:
-      "Fail yang dieksport adalah sensitif. Simpan dan kongsikannya hanya di tempat yang anda percayai pada peranti atau destinasi.",
+      "Fail yang dieksport adalah sensitif. Simpan dan kongsikannya hanya pada peranti atau destinasi yang anda percayai.",
     pdfCloudOnlyHint:
       "Eksport PDF ialah kelebihan Ovumcy Cloud. CSV dan JSON kekal tersedia secara setempat pada peranti ini.",
     pdfPlanHint:
@@ -3807,7 +3807,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       recoveryPhraseInputLabel: "Фраза восстановления",
       recoveryPhraseInputPlaceholder: "двенадцать слов через пробел",
       recoveryPhraseInputHint:
-        "Введите все 12 слов точно так, как они защищают Ваш главный ключ синхронизации.",
+        "Введите точно те 12 слов, которые защищают Ваш главный ключ синхронизации.",
       recoverAccessLabel: "Восстановить доступ",
       registerLabel: "Создать аккаунт",
       loginActionLabel: "Войти",
@@ -4456,7 +4456,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       selfHostedHintAndroid:
         "Usa un host, IP:puerto o URL completa. En Android el servidor debe usar https; una dirección privada sin esquema usa https.",
       endpointLabel: "Endpoint del servidor",
-      endpointHint: "Solo es necesario para sync self-hosted.",
+      endpointHint: "Solo es necesario para el sync autoalojado.",
       endpointPlaceholder: "sync.example.com o 192.168.1.20:8080",
       deviceLabel: "Etiqueta del dispositivo",
       deviceHint:
@@ -4700,7 +4700,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       activeHeading: "Visible en nuevas entradas",
       activeHint: "Los síntomas personalizados activos aparecen en el panel y en el calendario.",
       activeItem: "Visible en nuevas entradas",
-      archivedHeading: "Archivado en nuevas entradas",
+      archivedHeading: "Retirado de las nuevas entradas",
       archivedHint: "Los registros pasados los mantienen. Restaura uno cuando quieras devolverlo al selector.",
       archivedItem: "Oculto en nuevas entradas",
       archivedBadge: "Oculto",
@@ -4769,7 +4769,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "La exportación en PDF solo está disponible con un plan activo de Ovumcy Cloud.",
         exportFailed: "No se pudo preparar la exportación. Inténtalo de nuevo.",
         deliveryUnavailable:
-          "Este dispositivo no puede abrir el destino de exportación ahora. Inténtalo desde un navegador compatible o un dispositivo con share/save.",
+          "Este dispositivo no puede abrir el destino de exportación ahora. Inténtalo desde un navegador compatible o un dispositivo que pueda compartir o guardar archivos.",
         deliveryFailed:
           "El archivo se preparó, pero la descarga o el compartir fallaron. Inténtalo de nuevo.",
       },
@@ -4878,16 +4878,16 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     cycle: {
       title: "Parametri del ciclo",
       cycleLength: "Lunghezza tipica del ciclo",
-      periodLength: "Durata del ciclo mestruale",
+      periodLength: "Durata delle mestruazioni",
       lastPeriodStart: "Data di inizio dell'ultimo ciclo",
       lastPeriodStartHint:
         "Riferimento facoltativo quando il tuo diario non ha ancora un inizio ciclo segnato.",
       errorIncompatible:
-        "La durata del ciclo mestruale è incompatibile con la lunghezza del ciclo. La mestruazione non può occupare quasi tutto il ciclo.",
+        "La durata delle mestruazioni è incompatibile con la lunghezza del ciclo. La mestruazione non può occupare quasi tutto il ciclo.",
       warningApproximate:
         "Con questi valori, l'ovulazione non può essere calcolata in modo affidabile. La previsione sarà approssimativa.",
       infoAdjusted:
-        "La durata del ciclo mestruale è stata regolata automaticamente in modo che rimangano almeno 10 giorni prima del ciclo successivo.",
+        "La durata delle mestruazioni è stata regolata automaticamente in modo che rimangano almeno 10 giorni prima del ciclo successivo.",
       infoPeriodLong:
         "Una durata superiore a 8 giorni può indicare irregolarità; parlane con un medico.",
       infoCycleLong:
@@ -4896,7 +4896,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Un ciclo più corto di 24 giorni è meno comune; parlane con un medico.",
       autoPeriodFill: "Compila automaticamente i giorni di ciclo",
       autoPeriodFillHint:
-        "Se abilitato, segnare il primo giorno compila automaticamente i giorni successivi in base alla durata del ciclo mestruale.",
+        "Se abilitato, segnare il primo giorno compila automaticamente i giorni successivi in base alla durata delle mestruazioni.",
       predictionModeLabel: "Modalità di previsione",
       predictionModeHint: "Scegli come Ovumcy deve mostrare le previsioni delle date.",
       predictionModeRegular: "Normale",
@@ -5147,7 +5147,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       selfHostedHintAndroid:
         "Usa un host, IP:porta o URL completo. Su Android il server deve usare https; un indirizzo privato senza schema usa https.",
       endpointLabel: "Endpoint del server",
-      endpointHint: "Necessario solo per il sync self-hosted.",
+      endpointHint: "Necessario solo per il sync auto-ospitato.",
       endpointPlaceholder: "sync.example.com o 192.168.1.20:8080",
       deviceLabel: "Etichetta del dispositivo",
       deviceHint:
@@ -5233,12 +5233,12 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       deleteAccountSubscriptionWarningTitle:
         "Il tuo abbonamento continuerà a essere addebitato",
       deleteAccountSubscriptionWarningMessage:
-        "L'eliminazione del tuo account NON annulla un abbonamento Ovumcy Cloud attivo. Se ti sei abbonata tramite uno store o un sito web, annullalo lì, altrimenti potresti continuare a essere addebitata. Conferma qui sotto solo se hai capito e vuoi comunque eliminare definitivamente il tuo account.",
+        "L'eliminazione del tuo account NON annulla un abbonamento Ovumcy Cloud attivo. Se ti sei abbonata tramite uno store o un sito web, annullalo lì, altrimenti i costi potrebbero continuare a esserti addebitati. Conferma qui sotto solo se hai capito e vuoi comunque eliminare definitivamente il tuo account.",
       deleteAccountSubscriptionWarningAccept: "Ho capito, elimina comunque",
       deleteAccountBillingUnknownWarningTitle:
         "Non è stato possibile confermare lo stato del tuo abbonamento",
       deleteAccountBillingUnknownWarningMessage:
-        "Ovumcy non ha potuto verificare se hai un abbonamento Ovumcy Cloud attivo. L'eliminazione del tuo account NON annulla un abbonamento. Se ti sei abbonata tramite uno store o un sito web, controllalo e annullalo lì, altrimenti potresti continuare a essere addebitata. Conferma qui sotto solo se hai capito e vuoi comunque eliminare definitivamente il tuo account.",
+        "Ovumcy non ha potuto verificare se hai un abbonamento Ovumcy Cloud attivo. L'eliminazione del tuo account NON annulla un abbonamento. Se ti sei abbonata tramite uno store o un sito web, controllalo e annullalo lì, altrimenti i costi potrebbero continuare a esserti addebitati. Conferma qui sotto solo se hai capito e vuoi comunque eliminare definitivamente il tuo account.",
       recoveryTitle: "Frase di recupero di questo dispositivo",
       recoveryHint:
         "Trascrivi esattamente le 12 parole e conservale offline. Se perdi tutti i dispositivi e questa frase, i dati sincronizzati non potranno essere recuperati.",
@@ -5391,7 +5391,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       activeHeading: "Visibile nelle nuove voci",
       activeHint: "I sintomi personalizzati attivi appaiono nel cruscotto e nel calendario.",
       activeItem: "Visibile nelle nuove voci",
-      archivedHeading: "Archiviato nelle nuove voci",
+      archivedHeading: "Escluso dalle nuove voci",
       archivedHint: "I registri passati li mantengono. Ripristinane uno quando vuoi che torni nel selettore.",
       archivedItem: "Nascosto nelle nuove voci",
       archivedBadge: "Nascosto",
