@@ -421,7 +421,7 @@ const privacyCopyMs: PrivacyNoticeCopy = {
     },
     storePurchase: {
       title: "Membeli melalui Google Play",
-      body: "Mod kehamilan dibeli melalui Google Play. Untuk menunjukkan harga dan untuk melengkapkan atau memulihkan pembelian, komponen pengebilan Google berjalan di dalam aplikasi. Ia bermula hanya apabila aplikasi perlu tahu sama ada mod kehamilan telah dibuka - selepas anda mencatat ujian kehamilan positif, atau pada Android apabila anda membuka mod kehamilan atau skrin pembeliannya, atau menamatkan kehamilan dengan kelahiran atau membuka tetapan kehamilan pada minggu selepas itu, apabila aplikasi menyemak sama ada penjejakan selepas bersalin boleh bermula. Ia juga bermula apabila anda membuka langkah untuk memilih pelan Ovumcy Cloud, yang turut dibeli melalui Google Play, dan semasa aplikasi dimulakan hanya selagi pelan awan yang dibeli di sana belum diserahkan kepada akaun Ovumcy Cloud anda. Jika anda tidak pernah melakukan mana-mana daripada ini, ia tidak pernah berjalan. Ia ialah kod Google: ia bertukar butiran pembelian dengan Google Play dan mungkin menghantar diagnostik teknikal tentang operasinya sendiri kepada Google. Ovumcy tidak memberinya sebarang data kesihatan anda dan tidak menyimpan rekod pembelian itu sendiri. Pembelian pelan awan diserahkan kepada akaun Ovumcy Cloud anda, yang mengesahkannya dengan Google; aplikasi hanya menyimpan nota bahawa penyerahan ini masih belum selesai.",
+      body: "Mod kehamilan dibeli melalui Google Play. Untuk menunjukkan harga dan untuk melengkapkan atau memulihkan pembelian, komponen pengebilan Google berjalan di dalam aplikasi. Ia bermula hanya apabila aplikasi perlu tahu sama ada mod kehamilan telah dibuka kuncinya - selepas anda mencatat ujian kehamilan positif, atau pada Android apabila anda membuka mod kehamilan atau skrin pembeliannya, atau menamatkan kehamilan dengan kelahiran atau membuka tetapan kehamilan pada minggu selepas itu, apabila aplikasi menyemak sama ada penjejakan selepas bersalin boleh bermula. Ia juga bermula apabila anda membuka langkah untuk memilih pelan Ovumcy Cloud, yang turut dibeli melalui Google Play, dan semasa aplikasi dimulakan hanya selagi pelan awan yang dibeli di sana belum diserahkan kepada akaun Ovumcy Cloud anda. Jika anda tidak pernah melakukan mana-mana daripada ini, ia tidak pernah berjalan. Ia ialah kod Google: ia bertukar butiran pembelian dengan Google Play dan mungkin menghantar diagnostik teknikal tentang operasinya sendiri kepada Google. Ovumcy tidak memberinya sebarang data kesihatan anda dan tidak menyimpan rekod pembelian itu sendiri. Pembelian pelan awan diserahkan kepada akaun Ovumcy Cloud anda, yang mengesahkannya dengan Google; aplikasi hanya menyimpan nota bahawa penyerahan ini masih belum selesai.",
     },
     exports: {
       title: "Eksport dan fail yang anda cipta",
@@ -441,7 +441,7 @@ const privacyCopyMs: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Siapa yang bertanggungjawab",
-      body: "Ovumcy ialah sumber tersedia di bawah PolyForm Noncommercial License 1.0.0. Untuk soalan atau permintaan berkaitan privasi, tulis kepada contact@ovumcy.app.",
+      body: "Kod sumber Ovumcy tersedia di bawah PolyForm Noncommercial License 1.0.0. Untuk soalan atau permintaan berkaitan privasi, tulis kepada contact@ovumcy.app.",
     },
   },
   policyLink: {
