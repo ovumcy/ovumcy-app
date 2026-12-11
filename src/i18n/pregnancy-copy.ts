@@ -335,7 +335,7 @@ const pregnancyCopyRu: PregnancyCopy = {
     items: {
       nipt: {
         title: "Неинвазивный пренатальный тест (НИПТ)",
-        body: "Анализ крови, который иногда предлагают примерно с 10-й недели для скрининга частых хромосомных состояний.",
+        body: "Анализ крови, который иногда предлагают примерно с 10-й недели для скрининга частых хромосомных аномалий.",
       },
       nt_scan: {
         title: "УЗИ воротникового пространства",
@@ -722,8 +722,8 @@ const pregnancyCopyFr: PregnancyCopy = {
         body: "Si votre groupe sanguin est rhésus négatif, une injection anti-D est couramment proposée vers la semaine 28. Votre praticien le confirmera.",
       },
       tdap: {
-        title: "Vaccin coqueluche (Tdap)",
-        body: "Un vaccin Tdap est couramment proposé à la fin du deuxième ou au troisième trimestre.",
+        title: "Vaccin coqueluche (dTcaP)",
+        body: "Un vaccin dTcaP est couramment proposé à la fin du deuxième ou au troisième trimestre.",
       },
       gbs: {
         title: "Prélèvement streptocoque B",
@@ -883,11 +883,11 @@ const pregnancyCopyEs: PregnancyCopy = {
   milestones: {
     title: "Alrededor de este momento",
     emptyLabel:
-      "Esta semana no hay controles habituales. Tu equipo de salud te guiará el calendario.",
+      "Esta semana no hay controles habituales. Tu equipo de salud te orientará sobre el calendario.",
     items: {
       nipt: {
         title: "Cribado de ADN libre (NIPT)",
-        body: "Un análisis de sangre que a veces se ofrece desde la semana 10 aproximadamente para cribar condiciones cromosómicas frecuentes.",
+        body: "Un análisis de sangre que a veces se ofrece desde la semana 10 aproximadamente para cribar alteraciones cromosómicas frecuentes.",
       },
       nt_scan: {
         title: "Ecografía de translucencia nucal",
@@ -906,12 +906,12 @@ const pregnancyCopyEs: PregnancyCopy = {
         body: "Si tu grupo sanguíneo es Rh negativo, se suele ofrecer una inyección anti-D hacia la semana 28. Tu profesional lo confirmará.",
       },
       tdap: {
-        title: "Vacuna de la tos ferina (Tdap)",
-        body: "La vacuna Tdap se suele ofrecer al final del segundo o en el tercer trimestre.",
+        title: "Vacuna de la tos ferina (dTpa)",
+        body: "La vacuna dTpa se suele ofrecer al final del segundo o en el tercer trimestre.",
       },
       gbs: {
-        title: "Muestra de estreptococo del grupo B",
-        body: "La muestra de estreptococo del grupo B se suele ofrecer hacia las semanas 35-37.",
+        title: "Cultivo de estreptococo del grupo B",
+        body: "El cultivo de estreptococo del grupo B se suele ofrecer hacia las semanas 35-37.",
       },
       kick_counts_start: {
         title: "Notar los movimientos",
@@ -1071,7 +1071,7 @@ const pregnancyCopyIt: PregnancyCopy = {
     items: {
       nipt: {
         title: "Test del DNA fetale (NIPT)",
-        body: "Un esame del sangue talvolta proposto da circa la settimana 10 per lo screening di condizioni cromosomiche comuni.",
+        body: "Un esame del sangue talvolta proposto da circa la settimana 10 per lo screening di alterazioni cromosomiche comuni.",
       },
       nt_scan: {
         title: "Ecografia della translucenza nucale",
@@ -1090,8 +1090,8 @@ const pregnancyCopyIt: PregnancyCopy = {
         body: "Se il tuo gruppo sanguigno è Rh negativo, un'iniezione di anti-D è comunemente proposta intorno alla settimana 28. Il tuo medico lo confermerà.",
       },
       tdap: {
-        title: "Vaccino contro la pertosse (Tdap)",
-        body: "Il vaccino Tdap è comunemente proposto nel tardo secondo o nel terzo trimestre.",
+        title: "Vaccino contro la pertosse (dTpa)",
+        body: "Il vaccino dTpa è comunemente proposto nel tardo secondo o nel terzo trimestre.",
       },
       gbs: {
         title: "Tampone per streptococco di gruppo B",
@@ -1176,7 +1176,7 @@ const pregnancyCopyDa: PregnancyCopy = {
   wizard: {
     title: "Opsæt graviditetstilstand",
     subtitle:
-      "Vi beregner din forventede termin ud fra den dato, du vælger. Du kan opdatere den senere under Administrer graviditetssporing, hvis din læges datering er en anden.",
+      "Vi beregner din forventede termin ud fra den dato, du vælger. Du kan opdatere den senere under Administrer graviditetsregistrering, hvis din læges datering er en anden.",
     basisStepTitle: "Hvordan vil du fastsætte din termin?",
     basisOptions: {
       lmpLabel: "Ud fra min seneste menstruation",
@@ -1288,7 +1288,7 @@ const pregnancyCopyDa: PregnancyCopy = {
       },
       birth_prep: {
         title: "Forberedelse til fødslen",
-        body: "Tegn på, at fødslen kan være ved at gå i gang, 5-1-1-retningslinjen for veer i Ovumcys veetimer, og hvornår dit sundhedspersonale har sagt, at du skal ringe eller komme ind, tales der ofte om omkring dette tidspunkt.",
+        body: "Tegn på, at fødslen kan være ved at gå i gang, 5-1-1-retningslinjen for veer i Ovumcys vetimer, og hvornår dit sundhedspersonale har sagt, at du skal ringe eller komme ind, tales der ofte om omkring dette tidspunkt.",
       },
     } satisfies PregnancyMilestoneCopy,
   },
@@ -1303,8 +1303,8 @@ const pregnancyCopyDa: PregnancyCopy = {
       "Enæggede tvillinger med fælles moderkage (monochoriske) tilbydes ofte ultralydsscanninger cirka hver 2. uge fra omkring uge 16.",
   },
   staleCard: {
-    title: "Din graviditetssporing",
-    body: "Din forventede termin er passeret for et stykke tid siden. Gennemgå din graviditetssporing for at afslutte eller opdatere den.",
+    title: "Din graviditetsregistrering",
+    body: "Din forventede termin er passeret for et stykke tid siden. Gennemgå din graviditetsregistrering for at afslutte eller opdatere den.",
   },
   metrics: {
     title: "Dagens målinger",
