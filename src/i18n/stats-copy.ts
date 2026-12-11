@@ -642,7 +642,7 @@ const statsCopyDe: StatsCopy = {
       percentage: number,
       totalDays: number,
     ) =>
-      `${symptom} tritt in der ${phase}-Phase am häufigsten auf: an ${percentage.toFixed(0)}% von ${totalDays} erfassten Tagen.`,
+      `${symptom} tritt in der Phase „${phase}“ am häufigsten auf: an ${percentage.toFixed(0)}% von ${totalDays} erfassten Tagen.`,
     shortLutealTitle: "Kurze Lutealphase",
     shortLutealValue: (averageDays: number) =>
       `Ø ${averageDays.toFixed(1)} T.`,
@@ -699,7 +699,7 @@ const statsCopyDe: StatsCopy = {
         ? `Zervixschleim vom Höhepunkt-Typ und der jüngste Temperaturanstieg wurden beide am ${date} erfasst.`
         : `Zervixschleim vom Höhepunkt-Typ wurde am ${date} erfasst, und der jüngste Temperaturanstieg folgte ${gapDays} T. später.`,
     ovulationConfirmationConfirmedHint:
-      "Das bedeutet meist, dass der Eisprung wahrscheinlich gerade stattgefunden hat und das fruchtbare Fenster sich schließt.",
+      "Das bedeutet meist, dass der Eisprung wahrscheinlich gerade stattgefunden hat und das fruchtbare Fenster sich schließen könnte.",
     ovulationConfirmationBuildingHint:
       "Messen Sie in den nächsten 1-2 Morgen weiter die BBT, um zu sehen, ob daraus ein bestätigter Anstieg wird.",
     lhPeakTitle: "LH-Peak",
@@ -717,7 +717,7 @@ const statsCopyDe: StatsCopy = {
       "LH-Peak plus späterer Temperaturanstieg deutet darauf hin, dass die fruchtbarsten Tage wahrscheinlich gerade vorbei sind.",
     daysValue: (value: string) => `${value} T.`,
     thermalShiftConfirmedHint:
-      "Ein stabiler Anstieg bedeutet meist, dass der Eisprung vor Kurzem stattgefunden hat. Messen Sie weiter, um zu bestätigen, dass die Werte erhöht bleiben.",
+      "Ein stabiler Anstieg bedeutet meist, dass der Eisprung vor Kurzem stattgefunden haben könnte. Messen Sie weiter, um zu bestätigen, dass die Werte erhöht bleiben.",
     thermalShiftBuildingHint:
       "Messen Sie die BBT noch 2-3 Morgen weiter, bevor Sie dies als bestätigten Anstieg werten.",
   },
@@ -1092,7 +1092,7 @@ const statsCopyFr: StatsCopy = {
         ? `La glaire de type pic et la dernière hausse thermique ont été enregistrées le ${date}.`
         : `Une glaire de type pic a été enregistrée le ${date}, puis la dernière hausse thermique a suivi ${gapDays} j plus tard.`,
     ovulationConfirmationConfirmedHint:
-      "Cela signifie généralement que l’ovulation a probablement eu lieu récemment et que la fenêtre fertile se referme.",
+      "Cela signifie généralement que l’ovulation a probablement eu lieu récemment et que la fenêtre fertile est peut-être en train de se refermer.",
     ovulationConfirmationBuildingHint:
       "Continuez à enregistrer la TB pendant les 1-2 prochains matins pour voir si cela devient une hausse confirmée.",
     lhPeakTitle: "Pic LH",
@@ -1270,7 +1270,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     symptomPatternsSubtitle: "Симптомы, которые обычно повторяются в похожие дни цикла.",
     symptomPatternDay: (day: number) => `Обычно около ${day}-го дня цикла`,
     symptomPatternDays: (start: number, end: number) =>
-      `Обычно около ${start}-${end}-го дней цикла`,
+      `Обычно около ${start}-${end}-го дня цикла`,
     phaseMoodTitle: "Настроение по фазам",
     phaseMoodSubtitle: "Среднее записанное настроение по фазам цикла.",
     phaseMoodEmpty: "Для этой фазы пока нет записей настроения.",
@@ -1502,7 +1502,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       inDayRangeValue: (start: number, end: number) => `Через ${start}-${end} д.`,
       descriptionSingle: (day: number) => `Обычно около ${day}-го дня цикла.`,
       descriptionRange: (start: number, end: number) =>
-        `Обычно около ${start}-${end}-го дней цикла.`,
+        `Обычно около ${start}-${end}-го дня цикла.`,
     },
     extendedReports: {
       title: "Расширенные отчёты",
@@ -1701,7 +1701,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     bbtCoverlineLabel: "Línea de cobertura",
     bbtShiftRule: {
       standard: "Ascenso confirmado por la regla estándar: tres lecturas por encima de la línea de cobertura, la tercera al menos 0,2 °C (0,36 °F) por encima.",
-      fourth_reading: "Ascenso confirmado por la excepción de la cuarta lectura: la tercera quedó a menos de 0,2 °C (0,36 °F) de la línea de cobertura y una cuarta lectura por encima confirmó el ascenso.",
+      fourth_reading: "Ascenso confirmado por la excepción de la cuarta lectura: la tercera quedó menos de 0,2 °C (0,36 °F) por encima de la línea de cobertura y una cuarta lectura por encima confirmó el ascenso.",
       one_dip: "Ascenso confirmado por la excepción de un descenso: una lectura dentro del ascenso quedó en la línea de cobertura o por debajo y no se contó; las siguientes siguieron por encima, la última al menos 0,2 °C (0,36 °F).",
     },
     bbtProbableOvulationLabel: "Ovulación probable",
@@ -1876,7 +1876,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       title: "Pronósticos personales",
       subtitle:
         "Pistas premium sobre lo que puede venir según el momento repetido de tus síntomas.",
-      aroundNowValue: "Por ahora",
+      aroundNowValue: "Más o menos ahora",
       inDaysValue: (days: number) => (days === 1 ? "En 1 día" : `En ${days} días`),
       inDayRangeValue: (start: number, end: number) => `En ${start}-${end} días`,
       descriptionSingle: (day: number) =>
@@ -1965,7 +1965,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     longCycleNotice:
       "Diversi dei tuoi cicli recenti sono più lunghi di 45 giorni. Cicli così lunghi sono meno comuni e possono avere molte cause — considera di discuterne con un professionista sanitario.",
     lastCycleLength: "Lunghezza dell'ultimo ciclo",
-    lastPeriodLength: "Durata del ciclo mestruale",
+    lastPeriodLength: "Durata delle mestruazioni",
     currentPhase: "Fase corrente",
     currentCycleDayValue: (day: number) => `Giorno ${day} del ciclo`,
     predictionReliability: "Affidabilità della previsione",
@@ -2269,7 +2269,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
         `${count} cicli completati. Intervallo ${minDays}-${maxDays} g.`,
       rowTitle: (date: string) => `Inizio ${date}`,
       cycleLengthLabel: (days: number) => `Ciclo ${days} g`,
-      periodLengthLabel: (days: number) => `Ciclo mestr. ${days} g`,
+      periodLengthLabel: (days: number) => `Mestruazioni ${days} g`,
       comparisonLabels: {
         longer: "Più lungo del tuo pattern abituale",
         shorter: "Più corto del tuo pattern abituale",
@@ -2292,7 +2292,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       extendedReports: {
         title: "Report estesi",
         description:
-          "Confronta ogni ciclo completato recente fianco a fianco: lunghezza, giorni di ciclo mestruale ed etichette di variazione.",
+          "Confronta ogni ciclo completato recente fianco a fianco: lunghezza, giorni di mestruazioni ed etichette di variazione.",
       },
     },
     reliabilityLabels: {
