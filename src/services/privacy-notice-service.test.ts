@@ -113,5 +113,15 @@ describe("privacy-notice-service", () => {
     expect(viewData.title).toBe(selectPrivacyNoticeCopy("en").title);
     expect(viewData.sections).toHaveLength(9);
   });
+
+  it.each(["en", "ru", "de", "fr", "es", "it", "da", "ms"] as const)(
+    "names the controller and the policy's contact address in %s",
+    (language) => {
+      const { sections } = selectPrivacyNoticeCopy(language);
+      expect(sections.contact.body).toContain("Maksim Kapranov");
+      expect(sections.contact.body).toContain("support@ovumcy.app");
+      expect(sections.onDevice.body).toContain("Ovumcy Cloud");
+    },
+  );
 });
 

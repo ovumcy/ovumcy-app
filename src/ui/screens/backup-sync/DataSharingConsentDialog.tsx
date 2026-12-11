@@ -67,6 +67,8 @@ export function DataSharingConsentDialog({
               <Text style={styles.body}>{consent.encryption}</Text>
               <Text style={styles.body}>{consent.withdrawal}</Text>
               <Text style={styles.muted}>{consent.legalBasis}</Text>
+              <Text style={styles.muted}>{consent.controller}</Text>
+              <Text style={styles.muted}>{consent.rights}</Text>
               <Pressable
                 accessibilityRole="link"
                 onPress={() => {

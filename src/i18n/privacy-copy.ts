@@ -38,7 +38,7 @@ const privacyCopyEn: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Your data stays on this device",
-      body: "Cycle history, daily logs, symptoms, and your profile are stored in an encrypted database on this device. The encryption key lives in the device secure store and never leaves it. Tracking, predictions, statistics, and export work with no account and no network connection.",
+      body: "Cycle history, daily logs, symptoms, and your profile are stored in an encrypted database on this device. The encryption key lives in the device secure store and never leaves it. Tracking, predictions, statistics, and export work with no account and no network connection. Without sync or Ovumcy Cloud your data stays on this device, and the developer receives none of it.",
     },
     noTracking: {
       title: "No tracking, no ads, no profiling",
@@ -70,7 +70,7 @@ const privacyCopyEn: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Who is responsible",
-      body: "Ovumcy is source-available under the PolyForm Noncommercial License 1.0.0. For privacy questions or requests, write to contact@ovumcy.app.",
+      body: "The controller is Maksim Kapranov, an individual developer in Belgrade, Serbia. Ovumcy is source-available under the PolyForm Noncommercial License 1.0.0. For privacy questions or requests, write to support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -91,7 +91,7 @@ const privacyCopyDe: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Ihre Daten bleiben auf diesem Gerät",
-      body: "Zyklusverlauf, Tageseinträge, Symptome und Ihr Profil liegen in einer verschlüsselten Datenbank auf diesem Gerät. Der Schlüssel liegt im sicheren Speicher des Geräts und verlässt ihn nie. Tracking, Prognosen, Statistiken und Export funktionieren ohne Konto und ohne Netzverbindung.",
+      body: "Zyklusverlauf, Tageseinträge, Symptome und Ihr Profil liegen in einer verschlüsselten Datenbank auf diesem Gerät. Der Schlüssel liegt im sicheren Speicher des Geräts und verlässt ihn nie. Tracking, Prognosen, Statistiken und Export funktionieren ohne Konto und ohne Netzverbindung. Ohne Synchronisierung oder Ovumcy Cloud bleiben Ihre Daten auf diesem Gerät, und der Entwickler erhält nichts davon.",
     },
     noTracking: {
       title: "Kein Tracking, keine Werbung, kein Profiling",
@@ -123,7 +123,7 @@ const privacyCopyDe: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Wer verantwortlich ist",
-      body: "Der Quellcode von Ovumcy ist unter der PolyForm Noncommercial License 1.0.0 einsehbar. Bei Fragen oder Anliegen zum Datenschutz schreiben Sie an contact@ovumcy.app.",
+      body: "Verantwortlicher ist Maksim Kapranov, ein einzelner Entwickler in Belgrad, Serbien. Der Quellcode von Ovumcy ist unter der PolyForm Noncommercial License 1.0.0 einsehbar. Bei Fragen oder Anliegen zum Datenschutz schreiben Sie an support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -144,7 +144,7 @@ const privacyCopyFr: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Vos données restent sur cet appareil",
-      body: "L'historique des cycles, les journaux quotidiens, les symptômes et votre profil sont stockés dans une base de données chiffrée sur cet appareil. La clé de chiffrement réside dans le stockage sécurisé de l'appareil et n'en sort jamais. Le suivi, les prévisions, les statistiques et l'export fonctionnent sans compte ni connexion réseau.",
+      body: "L'historique des cycles, les journaux quotidiens, les symptômes et votre profil sont stockés dans une base de données chiffrée sur cet appareil. La clé de chiffrement réside dans le stockage sécurisé de l'appareil et n'en sort jamais. Le suivi, les prévisions, les statistiques et l'export fonctionnent sans compte ni connexion réseau. Sans synchronisation ni Ovumcy Cloud, vos données restent sur cet appareil et le développeur n'en reçoit aucune.",
     },
     noTracking: {
       title: "Aucun pistage, aucune publicité, aucun profilage",
@@ -176,7 +176,7 @@ const privacyCopyFr: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Qui est responsable",
-      body: "Le code source d'Ovumcy est disponible sous la licence PolyForm Noncommercial 1.0.0. Pour toute question ou demande relative à la confidentialité, écrivez à contact@ovumcy.app.",
+      body: "Le responsable du traitement est Maksim Kapranov, développeur indépendant à Belgrade (Serbie). Le code source d'Ovumcy est disponible sous la licence PolyForm Noncommercial 1.0.0. Pour toute question ou demande relative à la confidentialité, écrivez à support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -197,7 +197,7 @@ const privacyCopyRu: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Данные остаются на этом устройстве",
-      body: "История циклов, дневные записи, симптомы и профиль хранятся в зашифрованной базе данных на этом устройстве. Ключ шифрования находится в защищённом хранилище устройства и никогда его не покидает. Ведение записей, прогнозы, статистика и экспорт работают без аккаунта и без подключения к сети.",
+      body: "История циклов, дневные записи, симптомы и профиль хранятся в зашифрованной базе данных на этом устройстве. Ключ шифрования находится в защищённом хранилище устройства и никогда его не покидает. Ведение записей, прогнозы, статистика и экспорт работают без аккаунта и без подключения к сети. Без синхронизации и Ovumcy Cloud Ваши данные остаются на этом устройстве, и разработчик не получает ничего из них.",
     },
     noTracking: {
       title: "Ни слежки, ни рекламы, ни профилирования",
@@ -229,7 +229,7 @@ const privacyCopyRu: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Кто отвечает за обработку",
-      body: "Исходный код Ovumcy открыт для просмотра и распространяется под лицензией PolyForm Noncommercial License 1.0.0. По вопросам конфиденциальности пишите на contact@ovumcy.app.",
+      body: "Исходный код Ovumcy открыт для просмотра и распространяется под лицензией PolyForm Noncommercial License 1.0.0. По вопросам конфиденциальности пишите на support@ovumcy.app. Оператор (контролёр) данных — Maksim Kapranov (Максим Капранов), независимый разработчик, Белград, Сербия.",
     },
   },
   policyLink: {
@@ -250,7 +250,7 @@ const privacyCopyEs: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Tus datos permanecen en este dispositivo",
-      body: "El historial de ciclos, los registros diarios, los síntomas y tu perfil se guardan en una base de datos cifrada en este dispositivo. La clave de cifrado reside en el almacén seguro del dispositivo y nunca sale de él. El seguimiento, las predicciones, las estadísticas y la exportación funcionan sin cuenta y sin conexión a la red.",
+      body: "El historial de ciclos, los registros diarios, los síntomas y tu perfil se guardan en una base de datos cifrada en este dispositivo. La clave de cifrado reside en el almacén seguro del dispositivo y nunca sale de él. El seguimiento, las predicciones, las estadísticas y la exportación funcionan sin cuenta y sin conexión a la red. Sin sincronización ni Ovumcy Cloud, tus datos se quedan en este dispositivo y el desarrollador no recibe ninguno.",
     },
     noTracking: {
       title: "Sin rastreo, sin anuncios, sin perfilado",
@@ -282,7 +282,7 @@ const privacyCopyEs: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Quién es responsable",
-      body: "El código fuente de Ovumcy está disponible bajo la licencia PolyForm Noncommercial 1.0.0. Para preguntas o solicitudes sobre privacidad, escribe a contact@ovumcy.app.",
+      body: "El responsable del tratamiento es Maksim Kapranov, desarrollador independiente en Belgrado (Serbia). El código fuente de Ovumcy está disponible bajo la licencia PolyForm Noncommercial 1.0.0. Para preguntas o solicitudes sobre privacidad, escribe a support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -303,7 +303,7 @@ const privacyCopyIt: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "I tuoi dati restano su questo dispositivo",
-      body: "Storico dei cicli, registrazioni giornaliere, sintomi e profilo sono conservati in un database cifrato su questo dispositivo. La chiave di cifratura risiede nell'archivio sicuro del dispositivo e non ne esce mai. Registrazione, previsioni, statistiche ed esportazione funzionano senza account e senza connessione di rete.",
+      body: "Storico dei cicli, registrazioni giornaliere, sintomi e profilo sono conservati in un database cifrato su questo dispositivo. La chiave di cifratura risiede nell'archivio sicuro del dispositivo e non ne esce mai. Registrazione, previsioni, statistiche ed esportazione funzionano senza account e senza connessione di rete. Senza sincronizzazione né Ovumcy Cloud i tuoi dati restano su questo dispositivo e lo sviluppatore non ne riceve nessuno.",
     },
     noTracking: {
       title: "Nessun tracciamento, nessuna pubblicità, nessuna profilazione",
@@ -335,7 +335,7 @@ const privacyCopyIt: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Chi è responsabile",
-      body: "Il codice sorgente di Ovumcy è disponibile con licenza PolyForm Noncommercial 1.0.0. Per domande o richieste sulla privacy scrivi a contact@ovumcy.app.",
+      body: "Il titolare del trattamento è Maksim Kapranov, sviluppatore indipendente a Belgrado (Serbia). Il codice sorgente di Ovumcy è disponibile con licenza PolyForm Noncommercial 1.0.0. Per domande o richieste sulla privacy scrivi a support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -356,7 +356,7 @@ const privacyCopyDa: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Dine data bliver på denne enhed",
-      body: "Cyklushistorik, daglige registreringer, symptomer og din profil gemmes i en krypteret database på denne enhed. Krypteringsnøglen ligger i enhedens sikre lager og forlader det aldrig. Registrering, forudsigelser, statistik og eksport virker uden konto og uden netforbindelse.",
+      body: "Cyklushistorik, daglige registreringer, symptomer og din profil gemmes i en krypteret database på denne enhed. Krypteringsnøglen ligger i enhedens sikre lager og forlader det aldrig. Registrering, forudsigelser, statistik og eksport virker uden konto og uden netforbindelse. Uden synkronisering eller Ovumcy Cloud bliver dine data på denne enhed, og udvikleren modtager intet af dem.",
     },
     noTracking: {
       title: "Ingen sporing, ingen reklamer, ingen profilering",
@@ -388,7 +388,7 @@ const privacyCopyDa: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Hvem der er ansvarlig",
-      body: "Ovumcys kildekode er åben for indsigt under PolyForm Noncommercial License 1.0.0. Har du spørgsmål eller henvendelser om privatliv, kan du skrive til contact@ovumcy.app.",
+      body: "Dataansvarlig er Maksim Kapranov, selvstændig udvikler i Beograd, Serbien. Ovumcys kildekode er åben for indsigt under PolyForm Noncommercial License 1.0.0. Har du spørgsmål eller henvendelser om privatliv, kan du skrive til support@ovumcy.app.",
     },
   },
   policyLink: {
@@ -409,7 +409,7 @@ const privacyCopyMs: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Data anda kekal pada peranti ini",
-      body: "Sejarah kitaran, log harian, simptom dan profil anda disimpan dalam pangkalan data tersulit pada peranti ini. Kunci penyulitan berada dalam storan selamat peranti dan tidak pernah meninggalkannya. Penjejakan, ramalan, statistik dan eksport berfungsi tanpa akaun dan tanpa sambungan rangkaian.",
+      body: "Sejarah kitaran, log harian, simptom dan profil anda disimpan dalam pangkalan data tersulit pada peranti ini. Kunci penyulitan berada dalam storan selamat peranti dan tidak pernah meninggalkannya. Penjejakan, ramalan, statistik dan eksport berfungsi tanpa akaun dan tanpa sambungan rangkaian. Tanpa penyegerakan atau Ovumcy Cloud, data anda kekal pada peranti ini dan pembangun tidak menerima apa-apa daripadanya.",
     },
     noTracking: {
       title: "Tiada penjejakan, tiada iklan, tiada pemprofilan",
@@ -441,7 +441,7 @@ const privacyCopyMs: PrivacyNoticeCopy = {
     },
     contact: {
       title: "Siapa yang bertanggungjawab",
-      body: "Kod sumber Ovumcy tersedia di bawah PolyForm Noncommercial License 1.0.0. Untuk soalan atau permintaan berkaitan privasi, tulis kepada contact@ovumcy.app.",
+      body: "Pengawal data ialah Maksim Kapranov, pembangun bebas di Belgrade, Serbia. Kod sumber Ovumcy tersedia di bawah PolyForm Noncommercial License 1.0.0. Untuk soalan atau permintaan berkaitan privasi, tulis kepada support@ovumcy.app.",
     },
   },
   policyLink: {

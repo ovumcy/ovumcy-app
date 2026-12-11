@@ -153,6 +153,8 @@ describe("buildDataSharingConsentViewData", () => {
           view.encryption,
           view.withdrawal,
           view.legalBasis,
+          view.controller,
+          view.rights,
           view.policyLinkLabel,
           view.policyUnavailable,
           view.agreeLabel,
@@ -162,7 +164,10 @@ describe("buildDataSharingConsentViewData", () => {
           expect(text.trim().length).toBeGreaterThan(0);
         }
         expect(view.policyURL).toBe(PRIVACY_POLICY_URL);
-        expect(view.legalBasis).toContain("9");
+        expect(view.legalBasis).toMatch(/6.*1.*a.*9.*2.*a/);
+        expect(view.controller).toContain("Maksim Kapranov");
+        expect(view.controller).toContain("support@ovumcy.app");
+        expect(view.rights).toMatch(/7.*3.*21.*77/);
         expect(view.excluded === null).toBe(purpose !== "partner_share");
       }
     },
