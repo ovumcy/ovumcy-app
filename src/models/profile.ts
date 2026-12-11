@@ -62,7 +62,8 @@ export type DismissibleCalendarPredictionNoticeKey =
 export type SessionCalendarPredictionNoticeKey =
   | "calendar_pregnancy_paused_prediction_notice_v1"
   | "calendar_test_paused_prediction_notice_v1"
-  | "calendar_awaiting_cycle_start_notice_v1";
+  | "calendar_awaiting_cycle_start_notice_v1"
+  | "calendar_postpartum_awaiting_cycle_notice_v1";
 export type CalendarPredictionNoticeKey =
   | DismissibleCalendarPredictionNoticeKey
   | SessionCalendarPredictionNoticeKey;

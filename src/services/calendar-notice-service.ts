@@ -33,6 +33,7 @@ export function resolveCalendarPredictionNoticeKey(
     pregnancyActive?: boolean;
     testPaused?: boolean;
     awaitingCycleStart?: boolean;
+    postpartumAwaitingCycle?: boolean;
   } = {},
 ): CalendarPredictionNoticeKey | null {
   // An active pregnancy outranks both mode notices: while it suppresses the
@@ -47,6 +48,12 @@ export function resolveCalendarPredictionNoticeKey(
   // predictions are still shown.
   if (options.testPaused) {
     return "calendar_test_paused_prediction_notice_v1";
+  }
+
+  // After a birth with no cycle start logged since, the calendar paints no
+  // prediction; the notice names the first period as the expected next event.
+  if (options.postpartumAwaitingCycle) {
+    return "calendar_postpartum_awaiting_cycle_notice_v1";
   }
 
   if (profile.unpredictableCycle) {
@@ -78,6 +85,7 @@ export function buildCalendarPredictionNotice(
     pregnancyActive?: boolean;
     testPaused?: boolean;
     awaitingCycleStart?: boolean;
+    postpartumAwaitingCycle?: boolean;
   } = {},
 ): CalendarPredictionNoticeViewData | null {
   const key = resolveCalendarPredictionNoticeKey(profile, options);
@@ -88,6 +96,7 @@ export function buildCalendarPredictionNotice(
   if (
     key === "calendar_pregnancy_paused_prediction_notice_v1" ||
     key === "calendar_test_paused_prediction_notice_v1" ||
+    key === "calendar_postpartum_awaiting_cycle_notice_v1" ||
     key === "calendar_awaiting_cycle_start_notice_v1"
   ) {
     const copy = getCalendarCopy(locale);
@@ -98,9 +107,11 @@ export function buildCalendarPredictionNotice(
       message:
         key === "calendar_awaiting_cycle_start_notice_v1"
           ? copy.predictionAwaitingCycleStart
-          : key === "calendar_test_paused_prediction_notice_v1"
-            ? getDashboardCopy(locale).pregnancyPausedHint
-            : copy.predictionPregnancyPaused,
+          : key === "calendar_postpartum_awaiting_cycle_notice_v1"
+            ? getDashboardCopy(locale).cycleHeroPostpartum
+            : key === "calendar_test_paused_prediction_notice_v1"
+              ? getDashboardCopy(locale).pregnancyPausedHint
+              : copy.predictionPregnancyPaused,
     };
   }
 
