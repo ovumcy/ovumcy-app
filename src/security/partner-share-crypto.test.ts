@@ -419,7 +419,7 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
     it("keeps the summary snapshot a summary payload carries", () => {
       const summarySnapshot = {
         asOfDate: "2026-05-22",
-      } as unknown as PartnerSharedProjectionPayload["summarySnapshot"];
+      } as unknown as NonNullable<PartnerSharedProjectionPayload["summarySnapshot"]>;
       const result = roundTrip({ accessLevel: "summary", summarySnapshot });
 
       expect(result.summarySnapshot).toEqual(summarySnapshot);
