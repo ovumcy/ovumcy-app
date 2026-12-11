@@ -235,6 +235,22 @@ describe("refresh retry key", () => {
     expect(refreshSession).not.toHaveBeenCalled();
   });
 
+  it("sends nothing when the session is gone by the time the key is stored", async () => {
+    const secretStore = createSyncSecretStoreMock(createSecrets());
+    const realRead = secretStore.readSyncSecrets.bind(secretStore);
+    let reads = 0;
+    jest.spyOn(secretStore, "readSyncSecrets").mockImplementation(async () => {
+      reads += 1;
+      // The flight's own read before storing the key: a sign-out cleared it.
+      return reads === 3 ? null : realRead();
+    });
+    const refreshSession = jest.fn().mockResolvedValue(ok);
+
+    await ensureFreshManagedSession(secretStore, NOW, clientOf(refreshSession));
+
+    expect(refreshSession).not.toHaveBeenCalled();
+  });
+
   it("sends nothing when a wipe lands before the key is stored", async () => {
     const secretStore = createSyncSecretStoreMock(createSecrets());
     const realRead = secretStore.readSyncSecrets.bind(secretStore);
