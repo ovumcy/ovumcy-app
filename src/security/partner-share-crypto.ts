@@ -9,7 +9,14 @@ import {
   PARTNER_SHARE_SCHEMA_VERSION,
   type PartnerSharedProjectionEnvelope,
   type PartnerSharedProjectionPayload,
+  type PartnerSharedSymptomRecord,
 } from "../models/partner-share";
+import type { DayLogRecord } from "../models/day-log";
+import { sanitizeDayLogRecord } from "../services/day-log-policy";
+import {
+  normalizeAgeGroup,
+  normalizeTemperatureUnit,
+} from "../services/profile-settings-policy";
 import {
   createRandomSecretHex,
   decryptPayload,
@@ -253,7 +260,7 @@ export function decryptPartnerSharedProjection(
   if (!hasPartnerProjectionShape(parsed)) {
     throw new Error("invalid_partner_projection");
   }
-  const payload = parsed;
+  const payload = sanitizePartnerProjectionFields(parsed);
   if (payload.schemaVersion !== PARTNER_SHARE_SCHEMA_VERSION) {
     throw new Error("invalid_partner_projection");
   }
@@ -280,6 +287,95 @@ export function decryptPartnerSharedProjection(
   }
 
   return payload;
+}
+
+// The shape check below guards what the read path cannot work without; every
+// other field is rebuilt by name here and a malformed value degrades to its
+// neutral default (a malformed symptom record is dropped), so an authenticated
+// payload from a buggy owner build never throws at render. Field-picked, never
+// spread: a key the projection builder does not write is dropped.
+function sanitizePartnerProjectionFields(
+  value: PartnerSharedProjectionPayload,
+): PartnerSharedProjectionPayload {
+  const profile: Record<string, unknown> = value.profile;
+  const sanitizedProfile: PartnerSharedProjectionPayload["profile"] = {
+    ageGroup: normalizeAgeGroup(asString(profile.ageGroup)),
+    cycleLength: value.profile.cycleLength,
+    hideNotes: profile.hideNotes === true,
+    hideSexChip: profile.hideSexChip === true,
+    irregularCycle: value.profile.irregularCycle,
+    periodLength: value.profile.periodLength,
+    temperatureUnit: normalizeTemperatureUnit(asString(profile.temperatureUnit)),
+    trackBBT: profile.trackBBT === true,
+    trackCervicalMucus: profile.trackCervicalMucus === true,
+    unpredictableCycle: value.profile.unpredictableCycle,
+  };
+  if (
+    typeof profile.lastPeriodStart === "string" &&
+    PROJECTION_DATE_KEY.test(profile.lastPeriodStart)
+  ) {
+    sanitizedProfile.lastPeriodStart = profile.lastPeriodStart;
+  }
+
+  const sanitized: PartnerSharedProjectionPayload = {
+    schemaVersion: value.schemaVersion,
+    generatedAt: value.generatedAt,
+    generation: value.generation,
+    accessLevel: value.accessLevel,
+    ownerAccountID: value.ownerAccountID,
+    grantID: value.grantID,
+    profile: sanitizedProfile,
+    dayLogs: value.dayLogs.map(sanitizePartnerDayLog),
+    symptomRecords: (value.symptomRecords as unknown[])
+      .filter(isPartnerSymptomRecord)
+      .map(
+        (record): PartnerSharedSymptomRecord => ({
+          id: record.id,
+          isDefault: record.isDefault,
+          label: record.label,
+        }),
+      ),
+  };
+  if (value.summarySnapshot !== undefined) {
+    // Validated where it is read, with a fallback to recomputation.
+    sanitized.summarySnapshot = value.summarySnapshot;
+  }
+  return sanitized;
+}
+
+function asString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function sanitizePartnerDayLog(record: DayLogRecord): DayLogRecord {
+  const clean = sanitizeDayLogRecord(record);
+  return {
+    date: clean.date,
+    isPeriod: clean.isPeriod,
+    cycleStart: clean.cycleStart,
+    isUncertain: clean.isUncertain,
+    flow: clean.flow,
+    mood: clean.mood,
+    sexActivity: clean.sexActivity,
+    bbt: clean.bbt,
+    cervicalMucus: clean.cervicalMucus,
+    lhTest: clean.lhTest,
+    pregnancyTest: clean.pregnancyTest,
+    cycleFactorKeys: clean.cycleFactorKeys,
+    symptomIDs: clean.symptomIDs,
+    notes: clean.notes,
+  };
+}
+
+function isPartnerSymptomRecord(
+  value: unknown,
+): value is PartnerSharedSymptomRecord {
+  return (
+    isPlainObject(value) &&
+    typeof value.id === "string" &&
+    typeof value.label === "string" &&
+    typeof value.isDefault === "boolean"
+  );
 }
 
 const PROJECTION_DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -321,7 +417,6 @@ function hasPartnerProjectionShape(
         typeof record.isPeriod === "boolean" &&
         typeof record.cycleStart === "boolean",
     ) &&
-    Array.isArray(symptomRecords) &&
-    symptomRecords.every(isPlainObject)
+    Array.isArray(symptomRecords)
   );
 }
