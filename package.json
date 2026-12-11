@@ -109,6 +109,7 @@
     "cross-spawn": "^7.1.2",
     "ws": "^8.23.1",
     "terser": "^5.51.3",
-    "test-exclude": "^7.0.1"
+    "test-exclude": "^7.0.1",
+    "css-what": "^8.1.0"
   }
 }
