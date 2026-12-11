@@ -583,7 +583,7 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
           ? "длиннее обычного"
           : comparison === "shorter"
             ? "короче обычного"
-            : "в пределах обычных колебаний"
+            : "в пределах вариативного паттерна"
       })`,
     pregnancyTestsTitle: "Тесты на беременность",
     pregnancyTestNegativeLabel: "Отрицательный",
