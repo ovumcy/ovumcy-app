@@ -108,6 +108,7 @@ jobs:
         working-directory: .managed
         env:
           BIND_ADDR: 127.0.0.1:8090
+          ADMIN_BIND_ADDR: 127.0.0.1:8091
           DB_PATH: ${{ runner.temp }}/managed-live.sqlite
           SYNC_BASE_URL: http://127.0.0.1:8080
         run: |
@@ -131,6 +132,7 @@ jobs:
       - name: Live managed suite
         env:
           OVUMCY_MANAGED_LIVE_BASE_URL: http://127.0.0.1:8090
+          OVUMCY_MANAGED_LIVE_ADMIN_BASE_URL: http://127.0.0.1:8091
           OVUMCY_SYNC_LIVE_BASE_URL: http://127.0.0.1:8080
         run: |
           OVUMCY_MANAGED_LIVE_ADMIN_TOKEN="$ADMIN_TOKEN" \

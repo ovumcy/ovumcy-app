@@ -66,9 +66,12 @@ OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 npm run test:live:sync
 # commits: managed started with ADMIN_TOKEN, SYNC_BASE_URL, SYNC_BRIDGE_TOKEN
 # (equal to the community server's MANAGED_BRIDGE_TOKEN) and two distinct
 # `openssl rand -hex 32` keys: FIELD_ENCRYPTION_KEY and ENTITLEMENT_SIGNING_KEY.
+# Admin calls go to OVUMCY_MANAGED_LIVE_ADMIN_BASE_URL (managed's loopback
+# ADMIN_BIND_ADDR listener, default 127.0.0.1:8091); unset, they use the base URL.
 OVUMCY_MANAGED_LIVE_BASE_URL=... \
 OVUMCY_SYNC_LIVE_BASE_URL=... \
 OVUMCY_MANAGED_LIVE_ADMIN_TOKEN=... \
+OVUMCY_MANAGED_LIVE_ADMIN_BASE_URL=... \
   npm run test:live:managed
 
 # Render the doctor PDF to e2e/screenshots/ per locale (en/ru/de/fr/es/it)
