@@ -189,6 +189,10 @@ describe("refresh retry key", () => {
     ],
     ["when the key has no creation time", (): Partial<SyncSecretsRecord> => ({})],
     [
+      "when the creation time is unreadable",
+      (): Partial<SyncSecretsRecord> => ({ managedRefreshRetryKeyCreatedAt: "not-a-date" }),
+    ],
+    [
       "when the creation time is in the future",
       (): Partial<SyncSecretsRecord> => ({ managedRefreshRetryKeyCreatedAt: createdAgo(-60_000) }),
     ],
@@ -400,6 +404,11 @@ describe("refresh retry key", () => {
       undefined,
       undefined,
     ]);
+    expect(
+      keyFields(
+        keepManagedSessionOf(createSecrets(), createSecrets({ managedRefreshRetryKey: "no-time" })),
+      ),
+    ).toEqual(["no-time", undefined]);
   });
 
   it("an establish stores no key left over from the previous session", async () => {
