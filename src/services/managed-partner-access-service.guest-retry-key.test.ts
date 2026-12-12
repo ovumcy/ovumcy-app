@@ -2,6 +2,7 @@ import { REFRESH_RETRY_KEY_SHAPE } from "../test/refresh-retry-key";
 import {
   acceptManagedPartnerInviteAsGuest,
   resetGuestAcceptRetryKeyForTests,
+  spendGuestAcceptRetryKey,
 } from "./managed-partner-access-service";
 
 const ACCEPTED = {
@@ -143,7 +144,7 @@ describe("guest accept retry key", () => {
     }
   });
 
-  it("keeps the key through refusals and spends it only on a session", async () => {
+  it("keeps the key through refusals and a session until the caller spends it", async () => {
     global.fetch = jest.fn().mockImplementation(lost) as typeof fetch;
     await acceptManagedPartnerInviteAsGuest("invite-a");
     const [first] = sentBodies();
@@ -157,10 +158,15 @@ describe("guest accept retry key", () => {
     const [afterRefusal] = sentBodies();
     global.fetch = jest.fn().mockResolvedValue(refused()) as typeof fetch;
     await acceptManagedPartnerInviteAsGuest("invite-a");
+    const [afterUnpersistedSession] = sentBodies();
+    spendGuestAcceptRetryKey("invite-a");
+    global.fetch = jest.fn().mockResolvedValue(refused()) as typeof fetch;
+    await acceptManagedPartnerInviteAsGuest("invite-a");
     const [afterSession] = sentBodies();
 
     expect(afterRateLimit?.retry_key).toBe(first?.retry_key);
     expect(afterRefusal?.retry_key).toBe(first?.retry_key);
+    expect(afterUnpersistedSession?.retry_key).toBe(first?.retry_key);
     expect(afterSession?.retry_key).toMatch(REFRESH_RETRY_KEY_SHAPE);
     expect(afterSession?.retry_key).not.toBe(first?.retry_key);
   });

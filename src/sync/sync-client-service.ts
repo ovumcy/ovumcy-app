@@ -2214,6 +2214,11 @@ export async function runSyncUpload(
   const ownPendingWrites = isSameSyncTarget(storedPreferences, preferences)
     ? normalizeSyncPendingBlobWrites(storedPreferences.pendingBlobWrites)
     : [];
+  // The probed blob is this device's own write whose reply was lost: nothing
+  // another device stored is at stake, so there is nothing to confirm.
+  if (remoteBlob && isOwnPendingWrite(remoteBlob, ownPendingWrites)) {
+    overwriteNeedsConfirm = false;
+  }
   // Above every write still pending, so a retry against one of them moves
   // forward; a mark further ahead than the server's write ceiling (sealed
   // under a clock since corrected, and refused) is ignored, as a probed
@@ -2282,6 +2287,23 @@ export async function runSyncUpload(
     }
   }
 
+  const blobInput: BlobPutInput = {
+    schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
+    generation,
+    checksumSHA256,
+    ciphertextBase64: fromByteArray(ciphertextBytes),
+  };
+  // Before the first write to the server: a blob that lands unrecognised later
+  // reads as another device's, and the user is sent to restore over newer
+  // local edits.
+  const marked = await recordPendingBlobWrite(storage, preferences, blobInput, wipeEpoch);
+  if (marked === "wiped") {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
+  if (marked === "failed") {
+    return { ok: false, errorCode: "generic" };
+  }
+
   // The step-up is a community-server check; a managed sync host is not the
   // auth host and never receives the password or code.
   const syncedRecoveryKey =
@@ -2324,12 +2346,6 @@ export async function runSyncUpload(
     );
   }
 
-  const blobInput: BlobPutInput = {
-    schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
-    generation,
-    checksumSHA256,
-    ciphertextBase64: fromByteArray(ciphertextBytes),
-  };
   const rekeyExpectedGeneration =
     "rekeyExpectedGeneration" in syncedRecoveryKey &&
     typeof syncedRecoveryKey.rekeyExpectedGeneration === "number"
@@ -2342,7 +2358,6 @@ export async function runSyncUpload(
   if (rekeyExpectedGeneration !== undefined && readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  await recordPendingBlobWrite(storage, preferences, blobInput, wipeEpoch);
   const putBlobResult =
     rekeyExpectedGeneration !== undefined
       ? await rekeyComparingGeneration(
@@ -2396,26 +2411,32 @@ export async function runSyncUpload(
   return { ok: true, preferences: nextPreferences };
 }
 
-// Recorded before the PUT, so a lost reply (or a process killed mid-write)
-// still leaves the device able to recognise the blob as its own. Best effort:
-// a record that cannot be read or written only loses that recognition.
+// Recorded before the upload writes anything, so a lost reply (or a process
+// killed mid-write) still leaves the device able to recognise the blob as its
+// own. A mark that never lands is harmless: only this exact ciphertext matches.
 async function recordPendingBlobWrite(
   storage: LocalAppStorage,
   preferences: SyncPreferencesRecord,
   input: BlobPutInput,
   wipeEpoch: number,
-): Promise<void> {
+): Promise<"recorded" | "other_target" | "wiped" | "failed"> {
   try {
     const stored = await storage.readSyncPreferencesRecord();
-    if (!isSameSyncTarget(stored, preferences) || readSyncWipeEpoch() !== wipeEpoch) {
-      return;
+    if (readSyncWipeEpoch() !== wipeEpoch) {
+      return "wiped";
+    }
+    // The device no longer syncs with this target, so no later upload there
+    // reads a mark; the stored target's own marks are left alone.
+    if (!isSameSyncTarget(stored, preferences)) {
+      return "other_target";
     }
     await storage.appendSyncPendingBlobWrite({
       generation: input.generation,
       checksumSHA256: input.checksumSHA256,
     });
+    return readSyncWipeEpoch() === wipeEpoch ? "recorded" : "wiped";
   } catch {
-    // The upload goes on without the marker.
+    return "failed";
   }
 }
 
@@ -3557,11 +3578,7 @@ async function reconcileStalePut(
   if (
     expectedGeneration !== undefined &&
     ((lastSyncedAt !== null && stored.blob.updatedAt === lastSyncedAt) ||
-      ownPendingWrites.some(
-        (write) =>
-          write.generation === stored.blob.generation &&
-          write.checksumSHA256.toLowerCase() === stored.blob.checksumSHA256.toLowerCase(),
-      )) &&
+      isOwnPendingWrite(stored.blob, ownPendingWrites)) &&
     stored.blob.generation < input.generation
   ) {
     const retried = await client.putBlob(sessionToken, {
@@ -3597,6 +3614,17 @@ function isSameBlob(blob: SyncBlobRecord, input: BlobPutInput): boolean {
   return (
     blob.generation === input.generation &&
     blob.checksumSHA256.toLowerCase() === input.checksumSHA256.toLowerCase()
+  );
+}
+
+function isOwnPendingWrite(
+  blob: Pick<SyncBlobRecord, "generation" | "checksumSHA256">,
+  ownPendingWrites: readonly SyncPendingBlobWrite[],
+): boolean {
+  return ownPendingWrites.some(
+    (write) =>
+      write.generation === blob.generation &&
+      write.checksumSHA256.toLowerCase() === blob.checksumSHA256.toLowerCase(),
   );
 }
 

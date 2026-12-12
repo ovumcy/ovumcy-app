@@ -132,13 +132,6 @@ async function exchangeGuestAccept(inviteToken: string): Promise<GuestAcceptOutc
   if (!result.ok && isLostGuestAcceptResponse(result.errorCode)) {
     result = await client.acceptPartnerInviteAsGuest(inviteToken, retryKey);
   }
-  // Only a session spends the key. A refusal says nothing about an earlier
-  // send that landed (a rate limit is answered before the invite is read), and
-  // until a session is held no kept key can revoke one.
-  if (result.ok && pendingGuestAccept?.retryKey === retryKey) {
-    pendingGuestAccept = null;
-  }
-
   return result.ok
     ? { ok: true, value: result.result }
     : { ok: false, errorCode: result.errorCode };
@@ -173,6 +166,19 @@ function guestAcceptRetryKeyFor(inviteToken: string): string {
 // `network_failed` on this call): the accept may have landed.
 function isLostGuestAcceptResponse(errorCode: ManagedCloudAPIErrorCode): boolean {
   return errorCode === "network_failed" || errorCode === "invalid_response";
+}
+
+/**
+ * Spends the kept key once the caller has persisted the session the accept
+ * returned. Until then the key stays: a refusal says nothing about an earlier
+ * send that landed (a rate limit is answered before the invite is read), and a
+ * session that never reached secure storage is recovered only by resending
+ * this key — the invite itself is already consumed.
+ */
+export function spendGuestAcceptRetryKey(inviteToken: string): void {
+  if (pendingGuestAccept?.inviteToken === inviteToken) {
+    pendingGuestAccept = null;
+  }
 }
 
 /** Test seam: forgets the key of an accept whose answer was lost. */

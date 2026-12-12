@@ -52,8 +52,8 @@ function storedBlob(write: SyncPendingBlobWrite, updatedAt = "2026-03-20T08:09:0
   };
 }
 
-async function setup(stored: SyncPreferencesRecord) {
-  const preferences = selfHosted();
+async function setup(stored: SyncPreferencesRecord, preferences = selfHosted()) {
+  const confirmUploadOverExistingBackup = jest.fn().mockResolvedValue(false);
   const storage = createLocalAppStorageMock({
     readSyncPreferencesRecord: jest.fn().mockResolvedValue(stored),
   });
@@ -80,10 +80,10 @@ async function setup(stored: SyncPreferencesRecord) {
       NOW,
       () => api as unknown as SyncAPIClient,
       jest.fn(),
-      undefined,
+      { confirmUploadOverExistingBackup },
       stepUp,
     );
-  return { storage, api, upload };
+  return { storage, api, upload, confirmUploadOverExistingBackup };
 }
 
 function acceptPut(api: Awaited<ReturnType<typeof setup>>["api"]) {
@@ -207,22 +207,72 @@ describe("an upload after a write whose reply was lost", () => {
     );
   });
 
-  it("uploads without the mark when the record cannot be re-read before the PUT", async () => {
+  it("records the mark before the recovery-key package is written", async () => {
     const { storage, api, upload } = await setup(selfHosted());
-    jest
-      .mocked(storage.readSyncPreferencesRecord)
-      .mockResolvedValueOnce(selfHosted())
-      .mockRejectedValueOnce(new Error("unreadable"))
-      .mockResolvedValue(selfHosted());
+    api.getRecoveryKey.mockResolvedValue({ ok: false, errorCode: "recovery_package_not_found" });
+    api.getBlob.mockResolvedValue({ ok: false, errorCode: "blob_not_found" });
+    let recordedBeforePackage = false;
+    api.putRecoveryKey.mockImplementation(async () => {
+      recordedBeforePackage =
+        jest.mocked(storage.appendSyncPendingBlobWrite).mock.calls.length === 1;
+      return { ok: true };
+    });
+    acceptPut(api);
+
+    await upload({ currentPassword: "owner password" });
+
+    expect(api.putRecoveryKey).toHaveBeenCalled();
+    expect(recordedBeforePackage).toBe(true);
+  });
+
+  it.each([
+    [
+      "the record cannot be re-read",
+      (storage: ReturnType<typeof createLocalAppStorageMock>) =>
+        jest
+          .mocked(storage.readSyncPreferencesRecord)
+          .mockResolvedValueOnce(selfHosted())
+          .mockRejectedValueOnce(new Error("unreadable"))
+          .mockResolvedValue(selfHosted()),
+    ],
+    [
+      "the mark cannot be written",
+      (storage: ReturnType<typeof createLocalAppStorageMock>) =>
+        jest
+          .mocked(storage.appendSyncPendingBlobWrite)
+          .mockRejectedValueOnce(new Error("disk full")),
+    ],
+  ])(
+    "a 409 on an own write with no pending marker never leads to a silent restore over newer edits: writes nothing when %s",
+    async (_case, breakStorage) => {
+      const { storage, api, upload } = await setup(selfHosted());
+      breakStorage(storage);
+      acceptPut(api);
+
+      const result = await upload();
+
+      expect(result).toEqual({ ok: false, errorCode: "generic" });
+      expect(api.putRecoveryKey).not.toHaveBeenCalled();
+      expect(api.putBlob).not.toHaveBeenCalled();
+      expect(api.rekey).not.toHaveBeenCalled();
+    },
+  );
+
+  it("writes nothing to the server when a wipe lands while the mark is recorded", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    jest.mocked(storage.appendSyncPendingBlobWrite).mockImplementationOnce(async () => {
+      advanceSyncWipeEpoch();
+    });
     acceptPut(api);
 
     const result = await upload();
 
-    expect(result.ok).toBe(true);
-    expect(storage.appendSyncPendingBlobWrite).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(api.putRecoveryKey).not.toHaveBeenCalled();
+    expect(api.putBlob).not.toHaveBeenCalled();
   });
 
-  it("records no mark after a wipe that landed before the PUT, yet lets the blob follow", async () => {
+  it("lets the blob follow a wipe that landed after the mark", async () => {
     const { storage, api, upload } = await setup(selfHosted());
     const wrappedKey = (await api.getRecoveryKey()).recoveryKey;
     api.getRecoveryKey.mockImplementation(async () => {
@@ -234,8 +284,47 @@ describe("an upload after a write whose reply was lost", () => {
     const result = await upload();
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.appendSyncPendingBlobWrite).toHaveBeenCalledTimes(1);
     expect(api.putBlob).toHaveBeenCalledTimes(1);
-    expect(storage.appendSyncPendingBlobWrite).not.toHaveBeenCalled();
+  });
+});
+
+describe("a first upload whose earlier reply was lost", () => {
+  const neverSynced = () => selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null });
+
+  it("runSyncUpload skips the overwrite confirm when the probed blob is its own pending write", async () => {
+    const { api, upload, confirmUploadOverExistingBackup } = await setup(
+      selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null, pendingBlobWrites: [LOST] }),
+      neverSynced(),
+    );
+    api.getBlob.mockResolvedValue({ ok: true, blob: storedBlob(LOST) });
+    acceptPut(api);
+
+    const result = await upload();
+
+    expect(result.ok).toBe(true);
+    expect(confirmUploadOverExistingBackup).not.toHaveBeenCalled();
+    expect(api.putBlob.mock.calls[0]![1]).toEqual(
+      expect.objectContaining({ expectedGeneration: LOST.generation }),
+    );
+  });
+
+  it("still asks before replacing a probed blob that is not its own", async () => {
+    const { api, upload, confirmUploadOverExistingBackup } = await setup(
+      selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null, pendingBlobWrites: [LOST] }),
+      neverSynced(),
+    );
+    api.getBlob.mockResolvedValue({
+      ok: true,
+      blob: storedBlob({ generation: LOST.generation, checksumSHA256: "other-device" }),
+    });
+    acceptPut(api);
+
+    const result = await upload();
+
+    expect(result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
+    expect(confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+    expect(api.putBlob).not.toHaveBeenCalled();
   });
 });
 

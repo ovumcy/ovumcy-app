@@ -45,7 +45,10 @@ import {
 } from "../sync/sync-setup-service";
 import { handOffCloudPurchases } from "./cloud-purchase-handoff-service";
 import { loadLocalExportState } from "./export-service";
-import { acceptManagedPartnerInviteAsGuest } from "./managed-partner-access-service";
+import {
+  acceptManagedPartnerInviteAsGuest,
+  spendGuestAcceptRetryKey,
+} from "./managed-partner-access-service";
 import { loadManagedBillingSnapshot } from "./managed-premium-features-service";
 import { loadSettingsScreenState } from "./settings-state-service";
 import {
@@ -319,13 +322,35 @@ export async function connectBackupSyncAccount(
  * uses; this function stays scoped to "redeem the invite + persist the
  * session" so that shared path is never duplicated.
  */
-export async function acceptBackupSyncPartnerInviteAsGuest(
+export function acceptBackupSyncPartnerInviteAsGuest(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
   inviteToken: string,
   now: Date,
-): Promise<
+): Promise<GuestAcceptAndPersistOutcome> {
+  // The retry key outlives the exchange until the session is persisted, so a
+  // second accept of the same invite meanwhile would resend it and revoke the
+  // session the first one is storing: it shares the first one's outcome.
+  if (inFlightGuestAcceptAndPersist?.inviteToken === inviteToken) {
+    return inFlightGuestAcceptAndPersist.outcome;
+  }
+  const outcome = acceptAndPersistGuestPartnerSession(
+    storage,
+    secretStore,
+    currentState,
+    inviteToken,
+    now,
+  ).finally(() => {
+    if (inFlightGuestAcceptAndPersist?.outcome === outcome) {
+      inFlightGuestAcceptAndPersist = null;
+    }
+  });
+  inFlightGuestAcceptAndPersist = { inviteToken, outcome };
+  return outcome;
+}
+
+type GuestAcceptAndPersistOutcome =
   | {
       ok: true;
       state: LoadedSettingsState;
@@ -336,8 +361,20 @@ export async function acceptBackupSyncPartnerInviteAsGuest(
       // sync_not_prepared: a local wipe landed, or a managed session
       // appeared, while the accept was in flight.
       errorCode: ManagedCloudAPIErrorCode | "sync_not_prepared";
-    }
-> {
+    };
+
+let inFlightGuestAcceptAndPersist: {
+  inviteToken: string;
+  outcome: Promise<GuestAcceptAndPersistOutcome>;
+} | null = null;
+
+async function acceptAndPersistGuestPartnerSession(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  currentState: LoadedSettingsState,
+  inviteToken: string,
+  now: Date,
+): Promise<GuestAcceptAndPersistOutcome> {
   const wipeEpoch = readSyncWipeEpoch();
   const sessionTokenAtStart =
     (await secretStore.readSyncSecrets())?.managedAuthSessionToken ?? null;
@@ -367,6 +404,7 @@ export async function acceptBackupSyncPartnerInviteAsGuest(
   if (!persisted.ok) {
     return persisted;
   }
+  spendGuestAcceptRetryKey(inviteToken);
 
   const managedPremiumAccess = await resolveManagedPremiumAccessAfterConnect(
     storage,
