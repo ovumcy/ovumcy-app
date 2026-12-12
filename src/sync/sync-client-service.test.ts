@@ -1954,6 +1954,36 @@ describe("sync-client-service", () => {
       expect(result.superseded).toBe(true);
     });
 
+    it("does not resend a rolled-back logout of the session its read returned after a sign-in outran that read", async () => {
+      const secretStore = createManagedSecretStore();
+      const logout = jest
+        .fn()
+        .mockResolvedValue({ ok: false, errorCode: "network_failed" });
+      const read = secretStore.readSyncSecrets.bind(secretStore);
+      let established: Promise<boolean> = Promise.resolve(false);
+      jest.spyOn(secretStore, "readSyncSecrets").mockImplementationOnce(async () => {
+        const stale = await read();
+        established = writeNewManagedSession(
+          secretStore,
+          createNewManagedSession(),
+          readSyncWipeEpoch(),
+        );
+        return stale;
+      });
+
+      const result = await disconnectSyncAccount(
+        createLocalAppStorageMock(),
+        secretStore,
+        managedPreferences,
+        jest.fn().mockReturnValue(createAPIClientMock()),
+        jest.fn().mockReturnValue(createManagedClientMock({ logout })),
+      );
+      await established;
+
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(result.remoteSignOut).toBe("unconfirmed");
+    });
+
     it("does not resend a rolled-back logout once a session was established after the first send", async () => {
       const secretStore = createManagedSecretStore();
       const logout = jest.fn().mockImplementationOnce(async () => {
