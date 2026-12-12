@@ -4,6 +4,8 @@ import {
   applyManagedAuthResultToSecrets,
   clearManagedSessionFromSecrets,
   endManagedSessionRefresh,
+  isSessionEstablishedSince,
+  readManagedEstablishCount,
   ensureFreshManagedSession,
   keepManagedSessionOf,
   managedSessionTagOf,
@@ -13,6 +15,7 @@ import {
   resetManagedSessionRefreshStateForTests,
   withNewManagedSessionTag,
   writeNewManagedSession,
+  writeNewSelfHostedSession,
 } from "./managed-session-refresh-service";
 import type { SyncSecretsRecord } from "./sync-contract";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
@@ -1153,5 +1156,60 @@ describe("a refresh that starts while a local wipe runs", () => {
     expect(result).toEqual({ ok: false, errorCode: "session_expired" });
     expect(writeSpy).not.toHaveBeenCalled();
     expect(entitlementTokenStore.clearEntitlementToken).not.toHaveBeenCalled();
+  });
+});
+
+describe("isSessionEstablishedSince", () => {
+  it("tells a read of the earlier record from the managed session established since", async () => {
+    const secretStore = createSyncSecretStoreMock(createSecrets());
+    const since = readManagedEstablishCount();
+    const earlier = await secretStore.readSyncSecrets();
+
+    await writeNewManagedSession(
+      secretStore,
+      createSecrets({ managedAuthSessionToken: "access-2" }),
+      readSyncWipeEpoch(),
+    );
+
+    expect(isSessionEstablishedSince(since, earlier)).toBe(false);
+    expect(isSessionEstablishedSince(since, await secretStore.readSyncSecrets())).toBe(true);
+    expect(isSessionEstablishedSince(readManagedEstablishCount(), earlier)).toBe(false);
+  });
+
+  it("names a self-hosted establish by its sync token, not a managed one by a carried-over token", async () => {
+    const secretStore = createSyncSecretStoreMock(
+      createSecrets({ authSessionToken: "sync-old" }),
+    );
+    const earlier = await secretStore.readSyncSecrets();
+    const sinceManaged = readManagedEstablishCount();
+    await writeNewManagedSession(
+      secretStore,
+      createSecrets({ authSessionToken: "sync-old", managedAuthSessionToken: "access-2" }),
+      readSyncWipeEpoch(),
+    );
+    expect(isSessionEstablishedSince(sinceManaged, earlier)).toBe(false);
+
+    const sinceSelfHosted = readManagedEstablishCount();
+    await writeNewSelfHostedSession(
+      secretStore,
+      createSecrets({ authSessionToken: "sync-new", managedAuthSessionToken: null }),
+      readSyncWipeEpoch(),
+    );
+    expect(isSessionEstablishedSince(sinceSelfHosted, earlier)).toBe(false);
+    expect(
+      isSessionEstablishedSince(sinceSelfHosted, await secretStore.readSyncSecrets()),
+    ).toBe(true);
+  });
+
+  it("treats a missing record, or a gap past its log, as established since", async () => {
+    const secretStore = createSyncSecretStoreMock(createSecrets());
+    const earlier = await secretStore.readSyncSecrets();
+    const since = readManagedEstablishCount();
+    for (let index = 0; index < 9; index += 1) {
+      await writeNewManagedSession(secretStore, createSecrets(), readSyncWipeEpoch());
+    }
+
+    expect(isSessionEstablishedSince(since, earlier)).toBe(true);
+    expect(isSessionEstablishedSince(readManagedEstablishCount() - 1, null)).toBe(true);
   });
 });
