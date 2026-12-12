@@ -2355,4 +2355,28 @@ describe("disconnectBackupSyncAccount after a sign-in during the disconnect", ()
     expect(result.superseded).toBe(standing);
     expect(result.state).toBe(reloaded);
   });
+
+  it("falls back to a built state that still holds the new session when the reload fails", async () => {
+    const currentState = createLoadedSettingsStateFixture({ hasSyncSession: true });
+    jest.spyOn(syncClientService, "disconnectSyncAccount").mockResolvedValue({
+      ok: true,
+      preferences: { ...currentState.savedSyncPreferences, setupStatus: "connected" },
+      superseded: true,
+      remoteSignOut: "confirmed",
+    });
+    jest
+      .spyOn(settingsStateService, "loadSettingsScreenState")
+      .mockRejectedValueOnce(new Error("storage unavailable"));
+
+    const result = await disconnectBackupSyncAccount(
+      createLocalAppStorageMock(),
+      createSyncSecretStoreMock(null),
+      currentState,
+      new Date(2026, 2, 19),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.superseded).toBe(true);
+    expect(result.state.hasSyncSession).toBe(true);
+  });
 });
