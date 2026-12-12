@@ -19,6 +19,7 @@ import * as syncTotpService from "../sync/sync-totp-service";
 import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { createLoadedSettingsStateFixture } from "../test/create-backup-sync-session-core-mock";
 import {
   acceptBackupSyncPartnerInviteAsGuest,
   clearUnauthorizedBackupSyncSession,
@@ -2320,5 +2321,38 @@ describe("account key reset hand-off to the screen", () => {
     );
 
     expect(result.ok && result.accountKeyReset).toBe(reset ? true : undefined);
+  });
+});
+
+describe("disconnectBackupSyncAccount after a sign-in during the disconnect", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ["stands", true],
+    ["was already gone at the reload", false],
+  ])("reports superseded only while the new session %s", async (_label, standing) => {
+    const currentState = createLoadedSettingsStateFixture({ hasSyncSession: true });
+    jest.spyOn(syncClientService, "disconnectSyncAccount").mockResolvedValue({
+      ok: true,
+      preferences: currentState.savedSyncPreferences,
+      superseded: true,
+      remoteSignOut: "confirmed",
+    });
+    const reloaded = createLoadedSettingsStateFixture({ hasSyncSession: standing });
+    jest
+      .spyOn(settingsStateService, "loadSettingsScreenState")
+      .mockResolvedValueOnce(reloaded);
+
+    const result = await disconnectBackupSyncAccount(
+      createLocalAppStorageMock(),
+      createSyncSecretStoreMock(null),
+      currentState,
+      new Date(2026, 2, 19),
+    );
+
+    expect(result.superseded).toBe(standing);
+    expect(result.state).toBe(reloaded);
   });
 });

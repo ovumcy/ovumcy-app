@@ -837,23 +837,26 @@ export async function disconnectBackupSyncAccount(
     const reloaded = await loadSettingsScreenState(storage, secretStore, now).catch(
       () => null,
     );
+    const state =
+      reloaded ??
+      createLoadedSettingsState(
+        currentState.profile,
+        result.preferences,
+        true,
+        result.preferences.setupStatus === "connected",
+        currentState.symptomRecords,
+        currentState.exportState,
+        result.preferences,
+        null,
+        createEmptySettingsManagedPremiumAccess(),
+      );
+    // An establish whose write never landed, or a session the reload's own
+    // fenced sign-out ended, leaves nothing standing: a plain disconnect.
     return {
       ok: true,
-      superseded: true,
+      superseded: state.hasSyncSession,
       remoteSignOut: result.remoteSignOut,
-      state:
-        reloaded ??
-        createLoadedSettingsState(
-          currentState.profile,
-          result.preferences,
-          true,
-          result.preferences.setupStatus === "connected",
-          currentState.symptomRecords,
-          currentState.exportState,
-          result.preferences,
-          null,
-          createEmptySettingsManagedPremiumAccess(),
-        ),
+      state,
     };
   }
 

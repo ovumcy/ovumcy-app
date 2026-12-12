@@ -2,6 +2,8 @@ import {
   createManagedSessionTag,
   createRetryKey,
 } from "../security/sync-crypto";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import {
@@ -101,7 +103,8 @@ export function readManagedEstablishCount(): number {
 type EstablishedSession = {
   count: number;
   managedSessionTag: string | null;
-  authSessionToken: string | null;
+  // A digest, so no live bearer token outlives its session in this log.
+  authSessionTokenDigest: string | null;
 };
 
 // The last few establishes, so a sign-out whose read raced one can tell the
@@ -110,15 +113,29 @@ type EstablishedSession = {
 const ESTABLISHED_SESSION_LOG_LIMIT = 8;
 let establishedSessions: EstablishedSession[] = [];
 
+function digestSessionToken(token: string | null | undefined): string | null {
+  return token ? bytesToHex(sha256(utf8ToBytes(token))) : null;
+}
+
 // A managed session is named by its tag alone: an establish may carry over
 // the previous record's sync token, which then names nothing new.
 function recordEstablish(
-  identity: Pick<EstablishedSession, "managedSessionTag" | "authSessionToken">,
+  identity: { managedSessionTag: string | null } | { authSessionToken: string | null },
 ): void {
   establishCount += 1;
   establishedSessions = [
     ...establishedSessions.slice(1 - ESTABLISHED_SESSION_LOG_LIMIT),
-    { count: establishCount, ...identity },
+    "managedSessionTag" in identity
+      ? {
+          count: establishCount,
+          managedSessionTag: identity.managedSessionTag,
+          authSessionTokenDigest: null,
+        }
+      : {
+          count: establishCount,
+          managedSessionTag: null,
+          authSessionTokenDigest: digestSessionToken(identity.authSessionToken),
+        },
   ];
 }
 
@@ -126,10 +143,10 @@ function recordEstablish(
  * isSessionEstablishedSince reports whether `secrets`, read after
  * `sinceEstablish` (`readManagedEstablishCount`) was taken, may belong to a
  * session established since: its managed session tag, or for a self-hosted
- * establish its sync session token, is one an establish since then stored. A read that raced an establish
- * and still returned the earlier record answers false, so the earlier session
- * is still signed out. No record, or an establish gap past the log, answers
- * true.
+ * establish its sync session token, is one an establish since then stored. A
+ * read that raced an establish and still returned the earlier record answers
+ * false, so the earlier session is still signed out. No record, or an
+ * establish gap past the log, answers true.
  */
 export function isSessionEstablishedSince(
   sinceEstablish: number,
@@ -145,12 +162,13 @@ export function isSessionEstablishedSince(
   if (since.length !== establishCount - sinceEstablish) {
     return true;
   }
+  const tokenDigest = digestSessionToken(secrets.authSessionToken);
   return since.some(
     (entry) =>
       (entry.managedSessionTag !== null &&
         entry.managedSessionTag === secrets.managedSessionTag) ||
-      (entry.authSessionToken !== null &&
-        entry.authSessionToken === secrets.authSessionToken),
+      (entry.authSessionTokenDigest !== null &&
+        entry.authSessionTokenDigest === tokenDigest),
   );
 }
 
@@ -404,10 +422,7 @@ export function writeNewManagedSession(
     ...rest
   } = secrets;
   const established = withNewManagedSessionTag(rest);
-  recordEstablish({
-    managedSessionTag: established.managedSessionTag || null,
-    authSessionToken: null,
-  });
+  recordEstablish({ managedSessionTag: established.managedSessionTag || null });
   return writeSyncSecretsUnlessWiped(secretStore, established, wipeEpoch);
 }
 
@@ -421,10 +436,7 @@ export function writeNewSelfHostedSession(
   secrets: SyncSecretsRecord,
   wipeEpoch: number,
 ): Promise<boolean> {
-  recordEstablish({
-    managedSessionTag: null,
-    authSessionToken: secrets.authSessionToken || null,
-  });
+  recordEstablish({ authSessionToken: secrets.authSessionToken || null });
   return writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch);
 }
 
