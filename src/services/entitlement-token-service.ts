@@ -16,8 +16,9 @@ import { MANAGED_CLOUD_AUTH_BASE_URL } from "../sync/sync-contract";
  *
  * Flow (rollout phase 1, fail-closed):
  *  1. If a managed session token is available, POST /account/entitlements/token.
- *     - On success: cache the JWT in secure storage and verify it for THIS
- *       request.
+ *     - On success: verify the JWT for THIS request, and cache it in secure
+ *       storage only once it verified (a bad mint never replaces a good
+ *       cached token).
  *     - On a transport failure (network failure / server temporarily
  *       unavailable): keep the cached token (the offline grace — the signed
  *       24h `exp` bounds it) and verify that instead, reported as not
