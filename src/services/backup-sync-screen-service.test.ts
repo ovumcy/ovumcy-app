@@ -35,6 +35,7 @@ import {
   upgradeBackupSyncGuestAccount,
 } from "./backup-sync-screen-service";
 import * as cloudPurchaseHandoffService from "./cloud-purchase-handoff-service";
+import { resetGuestAcceptRetryKeyForTests } from "./managed-partner-access-service";
 import { createEmptySettingsManagedPremiumAccess } from "./settings-view-service";
 import * as settingsStateService from "./settings-state-service";
 import { loadSettingsScreenState } from "./settings-state-service";
@@ -302,6 +303,10 @@ describe("connectBackupSyncAccount managed plan refresh", () => {
 });
 
 describe("acceptBackupSyncPartnerInviteAsGuest", () => {
+  beforeEach(() => {
+    resetGuestAcceptRetryKeyForTests();
+  });
+
   afterEach(() => {
     global.fetch = originalFetch;
   });
@@ -566,6 +571,154 @@ describe("acceptBackupSyncPartnerInviteAsGuest", () => {
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(signedInElsewhere);
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
     expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+  });
+
+  it("guest accept keeps the retry key when persisting the session fails, and the next tap reuses it", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock();
+    const initialState = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 3, 5),
+    );
+    const acceptedAnswer = () =>
+      new Response(JSON.stringify(GUEST_ACCEPT_RESPONSE), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      });
+    global.fetch = jest
+      .fn()
+      .mockImplementationOnce(async () => {
+        advanceSyncWipeEpoch();
+        return acceptedAnswer();
+      })
+      .mockImplementationOnce(async () => acceptedAnswer())
+      .mockResolvedValue(
+        new Response(JSON.stringify({ error: "network_failed" }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ) as typeof fetch;
+    const acceptOnce = () =>
+      acceptBackupSyncPartnerInviteAsGuest(
+        storage,
+        secretStore,
+        initialState,
+        "invite-token-9-fixture-padding",
+        new Date(2026, 3, 5),
+      );
+
+    await expect(acceptOnce()).resolves.toEqual({
+      ok: false,
+      errorCode: "sync_not_prepared",
+    });
+    const retried = await acceptOnce();
+
+    expect(retried.ok).toBe(true);
+    const sentKeys = (global.fetch as jest.Mock).mock.calls
+      .filter((call) => String(call[0]).includes("/auth/partner/invites/accept"))
+      .map(
+        (call) => (JSON.parse(String(call[1]?.body)) as { retry_key?: string }).retry_key,
+      );
+    expect(sentKeys).toHaveLength(2);
+    expect(sentKeys[0]).toEqual(expect.any(String));
+    expect(sentKeys[1]).toBe(sentKeys[0]);
+    await expect(secretStore.readSyncSecrets()).resolves.toEqual(
+      expect.objectContaining({ managedAuthSessionToken: "guest-session-1" }),
+    );
+  });
+
+  it("shares one accept and persist between overlapping accepts of the same invite", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock();
+    const initialState = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 3, 5),
+    );
+    let releasePersist: () => void = () => undefined;
+    const persistGate = new Promise<void>((resolve) => {
+      releasePersist = resolve;
+    });
+    const writeSecrets = secretStore.writeSyncSecrets.bind(secretStore);
+    jest.spyOn(secretStore, "writeSyncSecrets").mockImplementation(async (record) => {
+      await persistGate;
+      return writeSecrets(record);
+    });
+    global.fetch = jest.fn().mockImplementation(
+      async () =>
+        new Response(JSON.stringify(GUEST_ACCEPT_RESPONSE), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        }),
+    ) as typeof fetch;
+    const acceptOnce = () =>
+      acceptBackupSyncPartnerInviteAsGuest(
+        storage,
+        secretStore,
+        initialState,
+        "invite-token-9-fixture-padding",
+        new Date(2026, 3, 5),
+      );
+
+    const first = acceptOnce();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const second = acceptOnce();
+    releasePersist();
+    const [firstResult, secondResult] = await Promise.all([first, second]);
+
+    expect(secondResult).toBe(firstResult);
+    expect(
+      (global.fetch as jest.Mock).mock.calls.filter((call) =>
+        String(call[0]).includes("/auth/partner/invites/accept"),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("spends the retry key once the guest session is persisted", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock();
+    const initialState = await loadSettingsScreenState(
+      storage,
+      secretStore,
+      new Date(2026, 3, 5),
+    );
+    global.fetch = jest.fn().mockImplementation(
+      async () =>
+        new Response(JSON.stringify(GUEST_ACCEPT_RESPONSE), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        }),
+    ) as typeof fetch;
+    await acceptBackupSyncPartnerInviteAsGuest(
+      storage,
+      secretStore,
+      initialState,
+      "invite-token-9-fixture-padding",
+      new Date(2026, 3, 5),
+    );
+    const firstKey = (
+      JSON.parse(String((global.fetch as jest.Mock).mock.calls[0][1]?.body)) as {
+        retry_key?: string;
+      }
+    ).retry_key;
+    (global.fetch as jest.Mock).mockClear();
+
+    await acceptBackupSyncPartnerInviteAsGuest(
+      createLocalAppStorageMock(),
+      createSyncSecretStoreMock(),
+      initialState,
+      "invite-token-9-fixture-padding",
+      new Date(2026, 3, 5),
+    );
+    const secondKey = (
+      JSON.parse(String((global.fetch as jest.Mock).mock.calls[0][1]?.body)) as {
+        retry_key?: string;
+      }
+    ).retry_key;
+
+    expect(secondKey).toEqual(expect.any(String));
+    expect(secondKey).not.toBe(firstKey);
   });
 });
 
