@@ -1,0 +1,72 @@
+# Self-hosted sync — the password field and Create account stay usable over
+# the Android soft keyboard (APP-109).
+#
+# Before the fix (edge-to-edge on API 35, no keyboard inset), the focused
+# password field and the button sat under the keyboard, and a tap aimed at the
+# button typed a key instead. The final tap is made with the keyboard still
+# open and must reach the button: it opens the sync consent dialog, which is
+# declined, so nothing leaves the device.
+#
+# Known gap (APP-109): the button is not revealed with the focused field, and
+# with the keyboard open the first tap only dismisses it — hence the scroll and
+# retryTapIfNoChange.
+#
+# Starts from a clean install via onboarding.yaml (sync keys must not exist).
+# Steps walked by hand on a release build, AVD API 35; not yet run by Maestro.
+appId: ${APP_ID}
+---
+- runFlow: onboarding.yaml
+
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-open-backup-sync-button"
+    direction: DOWN
+- tapOn:
+    id: "settings-open-backup-sync-button"
+
+- tapOn:
+    id: "settings-sync-mode-self_hosted"
+- tapOn:
+    id: "settings-sync-endpoint-input"
+- inputText: "https://sync.example.test"
+- tapOn:
+    id: "settings-sync-device-label-input"
+- inputText: "Maestro"
+- hideKeyboard
+
+- scrollUntilVisible:
+    element:
+      id: "settings-sync-prepare-button"
+    direction: DOWN
+- tapOn:
+    id: "settings-sync-prepare-button"
+- extendedWaitUntil:
+    visible:
+      id: "settings-sync-recovery-modal-confirm-button"
+    timeout: 60000
+- tapOn:
+    id: "settings-sync-recovery-modal-confirm-button"
+
+- scrollUntilVisible:
+    element:
+      id: "settings-sync-password-input"
+    direction: DOWN
+- tapOn:
+    id: "settings-sync-password-input"
+- inputText: "maestro-pass-123"
+- assertVisible:
+    id: "settings-sync-password-input"
+    focused: true
+
+- scrollUntilVisible:
+    element:
+      id: "settings-sync-register-button"
+    direction: DOWN
+- tapOn:
+    id: "settings-sync-register-button"
+    retryTapIfNoChange: true
+- assertVisible:
+    id: "data-sharing-consent-dialog"
+- tapOn:
+    id: "data-sharing-consent-decline"
