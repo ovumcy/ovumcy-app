@@ -1341,6 +1341,7 @@ describe("sync-client-service", () => {
       preferences: expect.objectContaining({
         setupStatus: "local_ready",
       }),
+      superseded: false,
       remoteSignOut: "confirmed",
     });
     expect(logout).toHaveBeenCalledWith("session-1");
@@ -1448,6 +1449,7 @@ describe("sync-client-service", () => {
       preferences: expect.objectContaining({
         setupStatus: "local_ready",
       }),
+      superseded: false,
       remoteSignOut: "confirmed",
     });
     expect(syncLogout).toHaveBeenCalledWith("sync-session-1");
@@ -1866,16 +1868,30 @@ describe("sync-client-service", () => {
       );
     });
 
-    it("sends no logout for credentials read while another session was being established", async () => {
+    function createNewManagedSession(): SyncSecretsRecord {
+      return {
+        ...createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"))
+          .record,
+        authSessionToken: "sync-session-new",
+        managedAuthSessionToken: "managed-session-fresh",
+        managedAuthSessionExpiresAt: "2026-11-19T12:00:00.000Z",
+        managedRefreshToken: "refresh-fresh",
+        managedRefreshTokenExpiresAt: "2026-12-18T12:00:00.000Z",
+      };
+    }
+
+    it("signs out the session it read when a sign-in landed during the read, and keeps the new one", async () => {
       const secretStore = createManagedSecretStore();
       const logout = jest.fn().mockResolvedValue({ ok: true });
+      const syncLogout = jest.fn().mockResolvedValue({ ok: true });
+      const partnerShareSecretStore = { clearPartnerShareSecrets: jest.fn() };
       const read = secretStore.readSyncSecrets.bind(secretStore);
+      let established: Promise<boolean> = Promise.resolve(false);
       jest.spyOn(secretStore, "readSyncSecrets").mockImplementationOnce(async () => {
         const stale = await read();
-        void writeNewManagedSession(
+        established = writeNewManagedSession(
           secretStore,
-          createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"))
-            .record,
+          createNewManagedSession(),
           readSyncWipeEpoch(),
         );
         return stale;
@@ -1885,12 +1901,83 @@ describe("sync-client-service", () => {
         createLocalAppStorageMock(),
         secretStore,
         managedPreferences,
-        jest.fn(),
+        jest.fn().mockReturnValue(createAPIClientMock({ logout: syncLogout })),
+        jest.fn().mockReturnValue(createManagedClientMock({ logout })),
+        undefined,
+        partnerShareSecretStore,
+      );
+      await established;
+
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(logout).toHaveBeenCalledWith({
+        sessionToken: "managed-session-old",
+        refreshToken: "refresh-old",
+      });
+      expect(syncLogout).not.toHaveBeenCalledWith("sync-session-new");
+      expect(result.remoteSignOut).toBe("confirmed");
+      expect(result.superseded).toBe(true);
+      expect(partnerShareSecretStore.clearPartnerShareSecrets).not.toHaveBeenCalled();
+      await expect(secretStore.readSyncSecrets()).resolves.toEqual(
+        expect.objectContaining({
+          authSessionToken: "sync-session-new",
+          managedAuthSessionToken: "managed-session-fresh",
+          managedRefreshToken: "refresh-fresh",
+        }),
+      );
+    });
+
+    it("sends no logout when its read already returned the session established meanwhile", async () => {
+      const secretStore = createManagedSecretStore();
+      const logout = jest.fn().mockResolvedValue({ ok: true });
+      const syncLogout = jest.fn().mockResolvedValue({ ok: true });
+      const read = secretStore.readSyncSecrets.bind(secretStore);
+      jest.spyOn(secretStore, "readSyncSecrets").mockImplementationOnce(async () => {
+        await writeNewManagedSession(
+          secretStore,
+          createNewManagedSession(),
+          readSyncWipeEpoch(),
+        );
+        return read();
+      });
+
+      const result = await disconnectSyncAccount(
+        createLocalAppStorageMock(),
+        secretStore,
+        managedPreferences,
+        jest.fn().mockReturnValue(createAPIClientMock({ logout: syncLogout })),
         jest.fn().mockReturnValue(createManagedClientMock({ logout })),
       );
 
       expect(logout).not.toHaveBeenCalled();
+      expect(syncLogout).not.toHaveBeenCalled();
       expect(result.remoteSignOut).toBe("unconfirmed");
+      expect(result.superseded).toBe(true);
+    });
+
+    it("does not resend a rolled-back logout once a session was established after the first send", async () => {
+      const secretStore = createManagedSecretStore();
+      const logout = jest.fn().mockImplementationOnce(async () => {
+        await writeNewManagedSession(
+          secretStore,
+          createNewManagedSession(),
+          readSyncWipeEpoch(),
+        );
+        return { ok: false, errorCode: "network_failed" };
+      });
+
+      const result = await disconnectSyncAccount(
+        createLocalAppStorageMock(),
+        secretStore,
+        managedPreferences,
+        jest.fn().mockReturnValue(createAPIClientMock()),
+        jest.fn().mockReturnValue(createManagedClientMock({ logout })),
+      );
+
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(result.remoteSignOut).toBe("unconfirmed");
+      await expect(secretStore.readSyncSecrets()).resolves.toEqual(
+        expect.objectContaining({ managedRefreshToken: "refresh-fresh" }),
+      );
     });
 
     it("never logs the refresh token or returns it from a failing disconnect", async () => {
@@ -5659,6 +5746,7 @@ describe("disconnectSyncAccount and clearLocalSyncSession additional branches", 
       ok: true,
       preferences: expect.objectContaining({ setupStatus: "local_ready" }),
       // The held session was never revoked.
+      superseded: false,
       remoteSignOut: "unconfirmed",
     });
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(

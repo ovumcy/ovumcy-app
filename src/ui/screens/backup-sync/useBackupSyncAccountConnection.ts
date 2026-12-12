@@ -430,10 +430,19 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         storage,
         syncSecretStore,
         currentState,
+        core.readCurrentTime(),
       );
     } catch {
       // The local sign-out could not finish and the session is kept.
       setErrorState({ code: "generic", scope: "sync" });
+      return;
+    }
+    if (result.superseded) {
+      // A sign-in during the disconnect stands: its invite, consent and
+      // session are its own, so none of them is cleared here.
+      setErrorState(null);
+      setState(result.state);
+      await reloadPartnerAccess(result.state);
       return;
     }
     // Drop any pending partner invite captured for the prior session so it

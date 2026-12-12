@@ -98,6 +98,62 @@ export function readManagedEstablishCount(): number {
   return establishCount;
 }
 
+type EstablishedSession = {
+  count: number;
+  managedSessionTag: string | null;
+  authSessionToken: string | null;
+};
+
+// The last few establishes, so a sign-out whose read raced one can tell the
+// session it read from the one the establish stored. Bounded: a sign-out that
+// fell further behind treats what it read as established since.
+const ESTABLISHED_SESSION_LOG_LIMIT = 8;
+let establishedSessions: EstablishedSession[] = [];
+
+function recordEstablish(secrets: SyncSecretsRecord): void {
+  establishCount += 1;
+  establishedSessions = [
+    ...establishedSessions.slice(1 - ESTABLISHED_SESSION_LOG_LIMIT),
+    {
+      count: establishCount,
+      managedSessionTag: secrets.managedSessionTag || null,
+      authSessionToken: secrets.authSessionToken || null,
+    },
+  ];
+}
+
+/**
+ * isSessionEstablishedSince reports whether `secrets`, read after
+ * `sinceEstablish` (`readManagedEstablishCount`) was taken, may belong to a
+ * session established since: its managed session tag or its sync session
+ * token is one an establish since then stored. A read that raced an establish
+ * and still returned the earlier record answers false, so the earlier session
+ * is still signed out. No record, or an establish gap past the log, answers
+ * true.
+ */
+export function isSessionEstablishedSince(
+  sinceEstablish: number,
+  secrets: SyncSecretsRecord | null,
+): boolean {
+  if (establishCount === sinceEstablish) {
+    return false;
+  }
+  if (!secrets) {
+    return true;
+  }
+  const since = establishedSessions.filter((entry) => entry.count > sinceEstablish);
+  if (since.length !== establishCount - sinceEstablish) {
+    return true;
+  }
+  return since.some(
+    (entry) =>
+      (entry.managedSessionTag !== null &&
+        entry.managedSessionTag === secrets.managedSessionTag) ||
+      (entry.authSessionToken !== null &&
+        entry.authSessionToken === secrets.authSessionToken),
+  );
+}
+
 let settleWaiters = 0;
 
 /** Waits out a refresh already in flight, so the caller reads its tokens. */
@@ -341,18 +397,15 @@ export function writeNewManagedSession(
   wipeEpoch: number,
 ): Promise<boolean> {
   endManagedSessionRefresh();
-  establishCount += 1;
   // A retry key left over from the previous session's refresh token.
   const {
     managedRefreshRetryKey: _previous,
     managedRefreshRetryKeyCreatedAt: _previousAt,
     ...rest
   } = secrets;
-  return writeSyncSecretsUnlessWiped(
-    secretStore,
-    withNewManagedSessionTag(rest),
-    wipeEpoch,
-  );
+  const established = withNewManagedSessionTag(rest);
+  recordEstablish(established);
+  return writeSyncSecretsUnlessWiped(secretStore, established, wipeEpoch);
 }
 
 /**
@@ -365,7 +418,7 @@ export function writeNewSelfHostedSession(
   secrets: SyncSecretsRecord,
   wipeEpoch: number,
 ): Promise<boolean> {
-  establishCount += 1;
+  recordEstablish(secrets);
   return writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch);
 }
 

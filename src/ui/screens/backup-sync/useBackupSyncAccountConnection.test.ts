@@ -1003,6 +1003,7 @@ describe("useBackupSyncAccountConnection", () => {
         mockDisconnectBackupSyncAccount.mockResolvedValue({
           ok: true,
           state: core.state!,
+          superseded: false,
           remoteSignOut: "confirmed",
         });
         const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
@@ -1052,6 +1053,7 @@ describe("useBackupSyncAccountConnection", () => {
       mockDisconnectBackupSyncAccount.mockResolvedValue({
         ok: true,
         state: disconnectedState,
+        superseded: false,
         remoteSignOut: "confirmed",
       });
       const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
@@ -1064,6 +1066,7 @@ describe("useBackupSyncAccountConnection", () => {
         core.storage,
         core.syncSecretStore,
         core.state,
+        expect.any(Date),
       );
       expect(core.setPendingPartnerInviteToken).toHaveBeenCalledWith("");
       expect(core.setErrorState).toHaveBeenCalledWith(null);
@@ -1072,6 +1075,33 @@ describe("useBackupSyncAccountConnection", () => {
       expect(core.setAccountStatusMessage).toHaveBeenCalledWith(
         core.viewData.account.status.disconnected,
       );
+    });
+
+    it("keeps the invite, consent and session of a sign-in that landed during the disconnect", async () => {
+      const signedInState = createLoadedSettingsStateFixture({ hasSyncSession: true });
+      const core = createBackupSyncSessionCoreMock({
+        pendingPartnerInviteToken: "pending-token",
+      });
+      mockDisconnectBackupSyncAccount.mockResolvedValue({
+        ok: true,
+        state: signedInState,
+        superseded: true,
+        remoteSignOut: "confirmed",
+      });
+      const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+
+      await act(async () => {
+        await result.current.handleDisconnectSync();
+      });
+
+      expect(core.setPendingPartnerInviteToken).not.toHaveBeenCalled();
+      expect(core.storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+      expect(core.setState).toHaveBeenCalledWith(signedInState);
+      expect(core.reloadPartnerAccess).toHaveBeenCalledWith(signedInState);
+      expect(core.setAccountStatusMessage).not.toHaveBeenCalledWith(
+        core.viewData.account.status.disconnected,
+      );
+      expect(result.current.isDisconnectingSync).toBe(false);
     });
 
     it("withdraws the managed sync and partner-share consent on a disconnect and keeps the self-hosted one", async () => {
@@ -1090,6 +1120,7 @@ describe("useBackupSyncAccountConnection", () => {
       mockDisconnectBackupSyncAccount.mockResolvedValue({
         ok: true,
         state: createLoadedSettingsStateFixture({ hasSyncSession: false }),
+        superseded: false,
         remoteSignOut: "confirmed",
       });
       const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
@@ -1117,6 +1148,7 @@ describe("useBackupSyncAccountConnection", () => {
       mockDisconnectBackupSyncAccount.mockResolvedValue({
         ok: true,
         state: disconnectedState,
+        superseded: false,
         remoteSignOut: "confirmed",
       });
       const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
@@ -1137,6 +1169,7 @@ describe("useBackupSyncAccountConnection", () => {
       mockDisconnectBackupSyncAccount.mockResolvedValue({
         ok: true,
         state: disconnectedState,
+        superseded: false,
         remoteSignOut: "unconfirmed",
       });
       const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
@@ -1179,6 +1212,7 @@ describe("useBackupSyncAccountConnection", () => {
       let finishRevoke: (value: {
         ok: true;
         state: typeof disconnectedState;
+        superseded: false;
         remoteSignOut: "confirmed";
       }) => void = () => undefined;
       mockDisconnectBackupSyncAccount.mockReturnValue(
@@ -1201,7 +1235,7 @@ describe("useBackupSyncAccountConnection", () => {
       expect(mockDisconnectBackupSyncAccount).toHaveBeenCalledTimes(1);
 
       await act(async () => {
-        finishRevoke({ ok: true, state: disconnectedState, remoteSignOut: "confirmed" });
+        finishRevoke({ ok: true, state: disconnectedState, superseded: false, remoteSignOut: "confirmed" });
         await firstDisconnect;
       });
       expect(result.current.isDisconnectingSync).toBe(false);
@@ -1233,6 +1267,7 @@ describe("useBackupSyncAccountConnection", () => {
       mockDisconnectBackupSyncAccount.mockResolvedValue({
         ok: true,
         state: core.state!,
+        superseded: false,
         remoteSignOut: "confirmed",
       });
       await act(async () => {
