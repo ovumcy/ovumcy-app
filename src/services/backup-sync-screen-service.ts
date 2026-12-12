@@ -819,9 +819,12 @@ export async function disconnectBackupSyncAccount(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
+  now: Date,
 ): Promise<{
   ok: true;
   state: LoadedSettingsState;
+  // A session established during the disconnect stood; `state` is its.
+  superseded: boolean;
   remoteSignOut: SyncRemoteSignOut;
 }> {
   const result = await disconnectSyncAccount(
@@ -830,8 +833,33 @@ export async function disconnectBackupSyncAccount(
     currentState.savedSyncPreferences,
   );
 
+  if (result.superseded) {
+    const reloaded = await loadSettingsScreenState(storage, secretStore, now).catch(
+      () => null,
+    );
+    return {
+      ok: true,
+      superseded: true,
+      remoteSignOut: result.remoteSignOut,
+      state:
+        reloaded ??
+        createLoadedSettingsState(
+          currentState.profile,
+          result.preferences,
+          true,
+          true,
+          currentState.symptomRecords,
+          currentState.exportState,
+          result.preferences,
+          null,
+          createEmptySettingsManagedPremiumAccess(),
+        ),
+    };
+  }
+
   return {
     ok: true,
+    superseded: false,
     remoteSignOut: result.remoteSignOut,
     state: createLoadedSettingsState(
       currentState.profile,

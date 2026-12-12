@@ -2045,7 +2045,12 @@ describe("disconnectBackupSyncAccount", () => {
     expect(state.hasSyncSession).toBe(true);
     expect(state.managedPremiumAccess.planStatus).toBe("active");
 
-    const result = await disconnectBackupSyncAccount(storage, secretStore, state);
+    const result = await disconnectBackupSyncAccount(
+      storage,
+      secretStore,
+      state,
+      new Date(2026, 2, 19),
+    );
 
     expect(result.ok).toBe(true);
     expect(result.state.hasSyncSession).toBe(false);

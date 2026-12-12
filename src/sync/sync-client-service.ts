@@ -24,6 +24,7 @@ import {
   applyManagedAuthResultToSecrets,
   clearManagedSessionFromSecrets,
   endManagedSessionRefresh,
+  isSessionEstablishedSince,
   readManagedEstablishCount,
   keepManagedSessionOf,
   managedRefreshRetryKeyOf,
@@ -2790,8 +2791,12 @@ export async function disconnectSyncAccount(
 ): Promise<{
   ok: true;
   preferences: SyncPreferencesRecord;
+  // A session established during the disconnect stood; `preferences` are its.
+  superseded: boolean;
   remoteSignOut: SyncRemoteSignOut;
 }> {
+  // A session established while this runs is not the one being signed out.
+  const sinceEstablish = readManagedEstablishCount();
   // The local wipe below must not wait on a slow or hanging server.
   const confirmed = await settleWithin(
     revokeRemoteSessions(
@@ -2806,19 +2811,24 @@ export async function disconnectSyncAccount(
   // An explicit disconnect ends the device's partner sharing with the managed
   // session; cleared before the session, so a failed clear keeps both. An
   // unauthorized sign-out keeps the keys: the same account signs back in.
-  if (preferences.mode === "managed") {
+  if (
+    preferences.mode === "managed" &&
+    readManagedEstablishCount() === sinceEstablish
+  ) {
     await partnerShareSecretStore.clearPartnerShareSecrets();
   }
 
-  const nextPreferences = await clearLocalSyncSession(
+  const signedOut = await clearLocalSyncSessionSince(
     storage,
     secretStore,
     preferences,
+    sinceEstablish,
   );
 
   return {
     ok: true,
-    preferences: nextPreferences,
+    preferences: signedOut.preferences,
+    superseded: !signedOut.cleared,
     remoteSignOut: confirmed === true ? "confirmed" : "unconfirmed",
   };
 }
@@ -2839,18 +2849,16 @@ async function revokeRemoteSessions(
   const managed = preferences.mode === "managed";
   // The caller stops waiting after its timeout while this keeps running: a
   // session established meanwhile is not the one being signed out, so it is
-  // never read or revoked here.
+  // never revoked here. A read that an establish outran still returned the
+  // earlier record, whose session is signed out as asked.
   const establishCount = readManagedEstablishCount();
   if (managed) {
     // A renewal in flight rotates the refresh token: revoke what it wrote,
     // not the token it spent.
     await settleInFlightManagedRefresh();
-    if (readManagedEstablishCount() !== establishCount) {
-      return false;
-    }
   }
   const secrets = await secretStore.readSyncSecrets();
-  if (readManagedEstablishCount() !== establishCount) {
+  if (isSessionEstablishedSince(establishCount, secrets)) {
     return false;
   }
   const normalizedEndpoint = normalizeSyncEndpoint(
@@ -2895,9 +2903,15 @@ async function revokeManagedSession(
   managedClient: ManagedCloudAPIClient,
   credentials: { sessionToken: string | null; refreshToken: string | null },
 ): Promise<boolean> {
+  const sentUnder = readManagedEstablishCount();
   const result = await managedClient.logout(credentials);
-  // A 5xx means the logout rolled back and the family is still live.
+  // A 5xx means the logout rolled back and the family is still live. No
+  // resend after an establish: a spent refresh token's logout revokes every
+  // sync session of its account, a new same-account one included.
   if (!result.ok && result.errorCode === "network_failed") {
+    if (readManagedEstablishCount() !== sentUnder) {
+      return false;
+    }
     return isSignOutConfirmed(await managedClient.logout(credentials));
   }
   return isSignOutConfirmed(result);
