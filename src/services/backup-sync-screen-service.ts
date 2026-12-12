@@ -847,7 +847,7 @@ export async function disconnectBackupSyncAccount(
           currentState.profile,
           result.preferences,
           true,
-          true,
+          result.preferences.setupStatus === "connected",
           currentState.symptomRecords,
           currentState.exportState,
           result.preferences,

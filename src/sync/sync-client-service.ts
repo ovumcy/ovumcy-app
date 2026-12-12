@@ -2885,6 +2885,7 @@ async function revokeRemoteSessions(
       revokeManagedSession(
         managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL),
         managedCredentials,
+        establishCount,
       ),
     );
   }
@@ -2902,14 +2903,15 @@ function isSignOutConfirmed(
 async function revokeManagedSession(
   managedClient: ManagedCloudAPIClient,
   credentials: { sessionToken: string | null; refreshToken: string | null },
+  sinceEstablish: number,
 ): Promise<boolean> {
-  const sentUnder = readManagedEstablishCount();
   const result = await managedClient.logout(credentials);
   // A 5xx means the logout rolled back and the family is still live. No
-  // resend after an establish: a spent refresh token's logout revokes every
-  // sync session of its account, a new same-account one included.
+  // resend once any session was established since the revoke began: a spent
+  // refresh token's logout revokes every sync session of its account, a new
+  // same-account one included.
   if (!result.ok && result.errorCode === "network_failed") {
-    if (readManagedEstablishCount() !== sentUnder) {
+    if (readManagedEstablishCount() !== sinceEstablish) {
       return false;
     }
     return isSignOutConfirmed(await managedClient.logout(credentials));

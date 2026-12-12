@@ -110,23 +110,23 @@ type EstablishedSession = {
 const ESTABLISHED_SESSION_LOG_LIMIT = 8;
 let establishedSessions: EstablishedSession[] = [];
 
-function recordEstablish(secrets: SyncSecretsRecord): void {
+// A managed session is named by its tag alone: an establish may carry over
+// the previous record's sync token, which then names nothing new.
+function recordEstablish(
+  identity: Pick<EstablishedSession, "managedSessionTag" | "authSessionToken">,
+): void {
   establishCount += 1;
   establishedSessions = [
     ...establishedSessions.slice(1 - ESTABLISHED_SESSION_LOG_LIMIT),
-    {
-      count: establishCount,
-      managedSessionTag: secrets.managedSessionTag || null,
-      authSessionToken: secrets.authSessionToken || null,
-    },
+    { count: establishCount, ...identity },
   ];
 }
 
 /**
  * isSessionEstablishedSince reports whether `secrets`, read after
  * `sinceEstablish` (`readManagedEstablishCount`) was taken, may belong to a
- * session established since: its managed session tag or its sync session
- * token is one an establish since then stored. A read that raced an establish
+ * session established since: its managed session tag, or for a self-hosted
+ * establish its sync session token, is one an establish since then stored. A read that raced an establish
  * and still returned the earlier record answers false, so the earlier session
  * is still signed out. No record, or an establish gap past the log, answers
  * true.
@@ -404,7 +404,10 @@ export function writeNewManagedSession(
     ...rest
   } = secrets;
   const established = withNewManagedSessionTag(rest);
-  recordEstablish(established);
+  recordEstablish({
+    managedSessionTag: established.managedSessionTag || null,
+    authSessionToken: null,
+  });
   return writeSyncSecretsUnlessWiped(secretStore, established, wipeEpoch);
 }
 
@@ -418,7 +421,10 @@ export function writeNewSelfHostedSession(
   secrets: SyncSecretsRecord,
   wipeEpoch: number,
 ): Promise<boolean> {
-  recordEstablish(secrets);
+  recordEstablish({
+    managedSessionTag: null,
+    authSessionToken: secrets.authSessionToken || null,
+  });
   return writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch);
 }
 
