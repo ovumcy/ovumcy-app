@@ -15,14 +15,9 @@ import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type SyncSecretsRecord,
 } from "./sync-contract";
-import {
-  readSyncWipeEpoch,
-  writeSyncSecretsUnlessWiped,
-} from "./sync-wipe-epoch";
+import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
-export type ManagedCloudAPIClientFactory = (
-  baseURL: string,
-) => ManagedCloudAPIClient;
+export type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
 
 /**
  * How close to its expiry an access session may get before it is renewed. The
@@ -77,7 +72,8 @@ type RefreshFlightOutcome =
   | { kind: "superseded" };
 
 type RefreshFlightTrigger =
-  { kind: "due"; now: Date } | { kind: "rejected"; sessionToken: string };
+  | { kind: "due"; now: Date }
+  | { kind: "rejected"; sessionToken: string };
 
 // A single in-flight refresh, shared by every concurrent caller. Refresh
 // tokens are single-use and the server treats a second use of the same token
@@ -124,9 +120,7 @@ function digestSessionToken(token: string | null | undefined): string | null {
 // A managed session is named by its tag alone: an establish may carry over
 // the previous record's sync token, which then names nothing new.
 function recordEstablish(
-  identity:
-    | { managedSessionTag: string | null }
-    | { authSessionToken: string | null | undefined },
+  identity: { managedSessionTag: string | null } | { authSessionToken: string | null | undefined },
 ): void {
   establishCount += 1;
   establishedSessions = [
@@ -164,9 +158,7 @@ export function isSessionEstablishedSince(
   if (!secrets) {
     return true;
   }
-  const since = establishedSessions.filter(
-    (entry) => entry.count > sinceEstablish,
-  );
+  const since = establishedSessions.filter((entry) => entry.count > sinceEstablish);
   if (since.length !== establishCount - sinceEstablish) {
     return true;
   }
@@ -259,24 +251,12 @@ export async function ensureFreshManagedSession(
     }
 
     const outcome = await (inFlightRefresh ??
-      startRefreshFlight(
-        secretStore,
-        { kind: "due", now },
-        managedClientFactory,
-      ));
+      startRefreshFlight(secretStore, { kind: "due", now }, managedClientFactory));
     switch (outcome.kind) {
       case "session":
-        return {
-          ok: true,
-          sessionToken: outcome.sessionToken,
-          refreshed: outcome.refreshed,
-        };
+        return { ok: true, sessionToken: outcome.sessionToken, refreshed: outcome.refreshed };
       case "unavailable":
-        return {
-          ok: true,
-          sessionToken: outcome.sessionToken,
-          refreshed: false,
-        };
+        return { ok: true, sessionToken: outcome.sessionToken, refreshed: false };
       case "no_session":
         return { ok: false, errorCode: "no_session" };
       case "expired":
@@ -442,9 +422,7 @@ export function writeNewManagedSession(
     ...rest
   } = secrets;
   const established = withNewManagedSessionTag(rest);
-  recordEstablish({
-    managedSessionTag: established.managedSessionTag as string,
-  });
+  recordEstablish({ managedSessionTag: established.managedSessionTag as string });
   return writeSyncSecretsUnlessWiped(secretStore, established, wipeEpoch);
 }
 
@@ -485,18 +463,14 @@ export function managedSessionTagOf(
 // The refresh retry key of `current`, for a record rebuilt around its session.
 export function managedRefreshRetryKeyOf(
   current: SyncSecretsRecord | null | undefined,
-): Pick<
-  SyncSecretsRecord,
-  "managedRefreshRetryKey" | "managedRefreshRetryKeyCreatedAt"
-> {
+): Pick<SyncSecretsRecord, "managedRefreshRetryKey" | "managedRefreshRetryKeyCreatedAt"> {
   if (!current?.managedRefreshRetryKey) {
     return {};
   }
   return current.managedRefreshRetryKeyCreatedAt
     ? {
         managedRefreshRetryKey: current.managedRefreshRetryKey,
-        managedRefreshRetryKeyCreatedAt:
-          current.managedRefreshRetryKeyCreatedAt,
+        managedRefreshRetryKeyCreatedAt: current.managedRefreshRetryKeyCreatedAt,
       }
     : { managedRefreshRetryKey: current.managedRefreshRetryKey };
 }
@@ -515,13 +489,11 @@ function startRefreshFlight(
 ): Promise<RefreshFlightOutcome> {
   // The slot cannot hold another flight while this one runs, so clearing it
   // unconditionally releases only this flight.
-  inFlightRefresh = runRefreshFlight(
-    secretStore,
-    trigger,
-    managedClientFactory,
-  ).finally(() => {
-    inFlightRefresh = null;
-  });
+  inFlightRefresh = runRefreshFlight(secretStore, trigger, managedClientFactory).finally(
+    () => {
+      inFlightRefresh = null;
+    },
+  );
   return inFlightRefresh;
 }
 
@@ -636,11 +608,7 @@ async function exchangeRefreshToken(
   ) {
     return { kind: "expired" };
   }
-  return {
-    kind: "session",
-    sessionToken: result.auth.sessionToken,
-    refreshed: true,
-  };
+  return { kind: "session", sessionToken: result.auth.sessionToken, refreshed: true };
 }
 
 // The retry key for this exchange, stored before the request so a resend after
