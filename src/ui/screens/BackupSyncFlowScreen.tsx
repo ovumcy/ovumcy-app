@@ -25,7 +25,11 @@ import type {
 import { DataSharingConsentDialog } from "./backup-sync/DataSharingConsentDialog";
 import { DataSharingConsentWithdrawalSection } from "./backup-sync/DataSharingConsentWithdrawalSection";
 import { AppButton } from "../components/AppButton";
-import { ScreenScaffold, scrollChildIntoView } from "../components/ScreenScaffold";
+import {
+  revealChildAboveKeyboard,
+  ScreenScaffold,
+  scrollChildIntoView,
+} from "../components/ScreenScaffold";
 import { InlineBackButton } from "../components/InlineBackButton";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
 import { SettingsSyncSetupSection } from "./backup-sync/SettingsSyncSetupSection";
@@ -322,6 +326,9 @@ export function BackupSyncFlowScreen({
   function revealAccountStep(accountStep: HostInstance | null) {
     scrollChildIntoView(scrollViewRef.current, scrollContentRef.current, accountStep);
   }
+  function revealAboveKeyboard(target: HostInstance | null) {
+    revealChildAboveKeyboard(scrollViewRef.current, scrollContentRef.current, target);
+  }
   const partnerSection = shouldShowPartnerSection ? (
     <SettingsPartnerAccessSection
       key="partner-access"
@@ -382,6 +389,7 @@ export function BackupSyncFlowScreen({
       <SettingsSyncSetupSection
         accountFocusRequest={accountFocusRequest}
         onRevealAccountStep={revealAccountStep}
+        onRevealAboveKeyboard={revealAboveKeyboard}
         uploadStepUp={
           recoveryKeyStepUpPrompt ? (
             <BackupSyncRecoveryKeyStepUpSection

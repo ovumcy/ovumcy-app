@@ -3,7 +3,7 @@ import type { KeyboardEvent } from "react-native";
 import { Dimensions, Keyboard, Platform, StyleSheet, Text, TextInput } from "react-native";
 
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
-import { ScreenScaffold, scrollChildIntoView } from "./ScreenScaffold";
+import { revealChildAboveKeyboard, ScreenScaffold, scrollChildIntoView } from "./ScreenScaffold";
 
 describe("scrollChildIntoView", () => {
   type Instance = Parameters<typeof scrollChildIntoView>[1];
@@ -37,6 +37,78 @@ describe("scrollChildIntoView", () => {
 
     expect(child.measureLayout).not.toHaveBeenCalled();
     expect(scrollView.scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe("revealChildAboveKeyboard", () => {
+  type Instance = Parameters<typeof revealChildAboveKeyboard>[1];
+  type Scroll = Parameters<typeof revealChildAboveKeyboard>[0];
+  type Frame = [number, number, number, number];
+
+  function measured(frame: Frame) {
+    return {
+      measureInWindow: (callback: (...frame: Frame) => void) => callback(...frame),
+    };
+  }
+
+  // Scroll viewport y=0..500 (padded above a keyboard whose top is y=500),
+  // content scrolled by 200, so the content's window top is y=-200.
+  function setUp(childTop: number) {
+    const scrollView = { ...measured([0, 0, 400, 500]), scrollTo: jest.fn() };
+    const content = measured([0, -200, 400, 1400]);
+    const child = measured([0, childTop, 400, 100]);
+    return { scrollView, content, child };
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Keyboard, "metrics").mockReturnValue({ height: 300, screenX: 0, screenY: 500, width: 400 });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("scrolls the child's bottom edge above an open keyboard", () => {
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    const { scrollView, content, child } = setUp(450);
+
+    revealChildAboveKeyboard(scrollView as unknown as Scroll, content as unknown as Instance, child as unknown as Instance);
+    jest.runAllTimers();
+
+    // bottom 550 + 16 margin - visible bottom 500 = 66 more than the current 200
+    expect(scrollView.scrollTo).toHaveBeenCalledWith({ y: 266, animated: false });
+  });
+
+  it("leaves the scroll alone when the child already clears the keyboard", () => {
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    const { scrollView, content, child } = setUp(300);
+
+    revealChildAboveKeyboard(scrollView as unknown as Scroll, content as unknown as Instance, child as unknown as Instance);
+    jest.runAllTimers();
+
+    expect(scrollView.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("waits for the keyboard to show, and gives up without one", () => {
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
+    const listeners: (() => void)[] = [];
+    const remove = jest.fn();
+    jest.spyOn(Keyboard, "addListener").mockImplementation((_event, listener) => {
+      listeners.push(listener as () => void);
+      return { remove } as unknown as ReturnType<typeof Keyboard.addListener>;
+    });
+    const { scrollView, content, child } = setUp(450);
+
+    revealChildAboveKeyboard(scrollView as unknown as Scroll, content as unknown as Instance, child as unknown as Instance);
+    jest.runAllTimers();
+    expect(scrollView.scrollTo).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    revealChildAboveKeyboard(scrollView as unknown as Scroll, content as unknown as Instance, child as unknown as Instance);
+    listeners[1]?.();
+    jest.runAllTimers();
+    expect(scrollView.scrollTo).toHaveBeenCalledWith({ y: 266, animated: false });
   });
 });
 

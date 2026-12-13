@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Platform } from "react-native";
 
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
@@ -137,6 +137,28 @@ describe("SettingsSyncSetupSection", () => {
 
     expect(onRevealAccountStep).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("settings-sync-account-pane-auth").props.accessibilityState).toMatchObject({ checked: true });
+  });
+
+  // APP-109: focusing Password asks the screen to lift the account actions
+  // (Create account / Sign in) above the keyboard with the field.
+  it("asks to reveal the account actions when the password field gains focus", async () => {
+    const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
+    const onRevealAboveKeyboard = jest.fn();
+
+    await render(
+      <AppPreferencesTestProvider>
+        <SettingsSyncSetupSection
+          {...createBaseProps(viewData)}
+          onRevealAboveKeyboard={onRevealAboveKeyboard}
+        />
+      </AppPreferencesTestProvider>,
+    );
+    await fireEvent(await screen.findByTestId("settings-sync-password-input"), "focus");
+
+    expect(onRevealAboveKeyboard).toHaveBeenCalledTimes(1);
+    const actions = screen.getByTestId("settings-sync-account-actions");
+    expect(onRevealAboveKeyboard.mock.calls[0][0]).not.toBeNull();
+    expect(within(actions).getByTestId("settings-sync-register-button")).toBeTruthy();
   });
 
   it("guides the owner to the next action via the top guidance banner", async () => {
