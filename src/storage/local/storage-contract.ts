@@ -227,6 +227,11 @@ export type SyncPreferencesWriteOptions = {
   pendingBlobWrites?: readonly SyncPendingBlobWrite[];
 };
 
+export type SyncPreferencesUpdate = {
+  record: SyncPreferencesRecord;
+  options?: SyncPreferencesWriteOptions;
+};
+
 export type ClearAllLocalDataOptions = {
   // Set only by a sync restore. The wipe then commits together with a sync
   // preferences row holding this record marked restore-in-progress, and keeps
@@ -290,6 +295,13 @@ export interface LocalAppStorage {
     record: SyncPreferencesRecord,
     options?: SyncPreferencesWriteOptions,
   ): Promise<void>;
+  // Reads the stored record and, when `update` returns a record, writes it with
+  // the returned options in the same storage operation, so a write issued
+  // meanwhile lands after it, never between the check and the write. `update`
+  // runs synchronously; null writes nothing. Resolves to the record written.
+  updateSyncPreferencesRecord(
+    update: (stored: SyncPreferencesRecord) => SyncPreferencesUpdate | null,
+  ): Promise<SyncPreferencesRecord | null>;
   // Appends one write to the stored `pendingBlobWrites` and changes no other
   // field, in one storage operation, so a write that lands meanwhile is never
   // rolled back.

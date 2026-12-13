@@ -82,6 +82,29 @@ type VolatileWebStorageState = {
 export function createVolatileWebAppStorage(): LocalAppStorage {
   let state = createDefaultVolatileWebStorageState();
 
+  function writeSyncPreferences(
+    record: SyncPreferencesRecord,
+    options?: SyncPreferencesWriteOptions,
+  ): void {
+    const restoreInProgress =
+      options?.restoreInProgress ??
+      state.syncPreferencesRecord.restoreInProgress === true;
+    state = {
+      ...state,
+      syncPreferencesRecord: mergeSyncPreferencesRecord(
+        withSyncPendingBlobWrites(
+          withDataSharingConsent(
+            { ...record, restoreInProgress },
+            options?.dataSharingConsent ??
+              state.syncPreferencesRecord.dataSharingConsent,
+          ),
+          options?.pendingBlobWrites ??
+            state.syncPreferencesRecord.pendingBlobWrites,
+        ),
+      ),
+    };
+  }
+
   return {
     async readBootstrapState(): Promise<LocalBootstrapState> {
       return {
@@ -143,27 +166,17 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
       return mergeSyncPreferencesRecord(state.syncPreferencesRecord);
     },
 
-    async writeSyncPreferencesRecord(
-      record: SyncPreferencesRecord,
-      options?: SyncPreferencesWriteOptions,
-    ): Promise<void> {
-      const restoreInProgress =
-        options?.restoreInProgress ??
-        state.syncPreferencesRecord.restoreInProgress === true;
-      state = {
-        ...state,
-        syncPreferencesRecord: mergeSyncPreferencesRecord(
-          withSyncPendingBlobWrites(
-            withDataSharingConsent(
-              { ...record, restoreInProgress },
-              options?.dataSharingConsent ??
-                state.syncPreferencesRecord.dataSharingConsent,
-            ),
-            options?.pendingBlobWrites ??
-              state.syncPreferencesRecord.pendingBlobWrites,
-          ),
-        ),
-      };
+    async writeSyncPreferencesRecord(record, options): Promise<void> {
+      writeSyncPreferences(record, options);
+    },
+
+    async updateSyncPreferencesRecord(update) {
+      const next = update(mergeSyncPreferencesRecord(state.syncPreferencesRecord));
+      if (!next) {
+        return null;
+      }
+      writeSyncPreferences(next.record, next.options);
+      return next.record;
     },
 
     async appendSyncPendingBlobWrite(write): Promise<void> {

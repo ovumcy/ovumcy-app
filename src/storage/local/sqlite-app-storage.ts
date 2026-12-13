@@ -1193,6 +1193,16 @@ export function createSQLiteAppStorage(
         writeSyncPreferencesRecordInternal(record, options),
       );
     },
+    updateSyncPreferencesRecord(update) {
+      return enqueueStorageOperation(async () => {
+        const next = update(await readSyncPreferencesRecordInternal());
+        if (!next) {
+          return null;
+        }
+        await writeSyncPreferencesRecordInternal(next.record, next.options);
+        return next.record;
+      });
+    },
     appendSyncPendingBlobWrite(write) {
       return enqueueStorageOperation(async () => {
         const stored = await readSyncPreferencesRecordInternal();
