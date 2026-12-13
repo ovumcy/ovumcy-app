@@ -138,8 +138,61 @@ describe("managed-cloud-api-client", () => {
         sessionToken: "sync-session-1",
         sessionExpiresAt: "2026-03-24T01:00:00.000Z",
       },
+      recoveryPhraseFingerprintHex: null,
     });
   });
+
+  it.each([
+    [null, null],
+    ["0123456789abcdef", "0123456789abcdef"],
+  ])("reads the sync-session phrase fingerprint %p", async (wire, expected) => {
+    const fetch = jest.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          account_id: "account-1",
+          session_token: "sync-session-1",
+          session_expires_at: "2026-03-24T01:00:00.000Z",
+          recovery_phrase_fingerprint_hex: wire,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      fetch as unknown as typeof global.fetch,
+    );
+
+    await expect(client.createSyncSession("managed-session-1")).resolves.toMatchObject({
+      ok: true,
+      recoveryPhraseFingerprintHex: expected,
+    });
+  });
+
+  // A malformed value read as "none known" would let a revoked phrase through.
+  it.each(["0123456789ABCDEF", "0123", 42])(
+    "refuses a malformed sync-session phrase fingerprint %p",
+    async (wire) => {
+      const fetch = jest.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            account_id: "account-1",
+            session_token: "sync-session-1",
+            session_expires_at: "2026-03-24T01:00:00.000Z",
+            recovery_phrase_fingerprint_hex: wire,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+      const client = createManagedCloudAPIClient(
+        "http://127.0.0.1:8090",
+        fetch as unknown as typeof global.fetch,
+      );
+
+      await expect(client.createSyncSession("managed-session-1")).resolves.toMatchObject({
+        ok: false,
+      });
+    },
+  );
 
   it("parses billing offers tolerantly: malformed entries drop, valid entries survive", async () => {
     const fetch = jest.fn().mockResolvedValueOnce(

@@ -2338,6 +2338,7 @@ export async function runSyncUpload(
           prepared.secrets.authSessionToken,
           capabilities,
           prepared.secrets.wrappedKey,
+          prepared.managedPhraseFingerprintHex ?? null,
         );
   if (!syncedRecoveryKey.ok) {
     // No blob was sent, so the mark could only evict a real lost write's
@@ -3193,6 +3194,8 @@ async function readPreparedSyncContext(
         authSessionToken: string;
         managedAuthSessionToken: string | null;
       };
+      // Managed only: the mint's phrase fingerprint (MNG-70), never persisted.
+      managedPhraseFingerprintHex?: string | null;
     }
   | ({
       ok: false;
@@ -3293,6 +3296,7 @@ async function readPreparedSyncContext(
         ...nextSecrets,
         managedAuthSessionToken: current.managedAuthSessionToken,
       },
+      managedPhraseFingerprintHex: syncSessionResult.recoveryPhraseFingerprintHex,
     };
   }
 
@@ -4035,18 +4039,35 @@ function isSameRecoveryKeyPackage(
   );
 }
 
+// expectedPhraseFingerprintHex is the fingerprint the managed mint named for
+// the account's current phrase (MNG-70), carried here in memory only. A device
+// holding another phrase was rotated past: it uploads nothing and is sent to
+// restore with the current phrase, and the sync server refuses the same first
+// put with recovery_key_conflict for builds that skip this check.
 async function putRecoveryKeyWithoutStepUp(
   client: SyncAPIClient,
   sessionToken: string,
   capabilities: SyncCapabilityDocument,
   wrappedKey: SyncSecretsRecord["wrappedKey"],
+  expectedPhraseFingerprintHex: string | null,
 ): Promise<
-  { ok: true } | { ok: false; errorCode: SyncAPIErrorCode }
+  | { ok: true }
+  | { ok: false; errorCode: SyncAPIErrorCode | "recovery_key_changed_elsewhere" }
 > {
   if (!capabilities.recoverySupported) {
     return { ok: true };
   }
+  if (
+    expectedPhraseFingerprintHex !== null &&
+    expectedPhraseFingerprintHex !==
+      wrappedKey.phraseFingerprintHex.trim().toLowerCase()
+  ) {
+    return { ok: false, errorCode: "recovery_key_changed_elsewhere" };
+  }
   const result = await client.putRecoveryKey(sessionToken, wrappedKey);
+  if (!result.ok && result.errorCode === "recovery_key_conflict") {
+    return { ok: false, errorCode: "recovery_key_changed_elsewhere" };
+  }
   return result.ok
     ? { ok: true }
     : withRetryAfter({ ok: false, errorCode: result.errorCode }, result);

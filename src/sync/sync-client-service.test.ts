@@ -5022,7 +5022,11 @@ describe("runSyncUpload additional branches", () => {
       },
     );
 
-    async function managedUpload(recoverySupported: boolean, putResult: unknown) {
+    async function managedUpload(
+      recoverySupported: boolean,
+      putResult: unknown,
+      mintedFingerprint: (own: string) => string | null = () => null,
+    ) {
       const preparedSecrets = createSyncSecretsRecord(
         "Pixel 7",
         new Date("2026-03-20T08:00:00.000Z"),
@@ -5056,6 +5060,9 @@ describe("runSyncUpload additional branches", () => {
               sessionToken: "session-1",
               sessionExpiresAt: "2026-03-21T08:00:00.000Z",
             },
+            recoveryPhraseFingerprintHex: mintedFingerprint(
+              preparedSecrets.record.wrappedKey.phraseFingerprintHex,
+            ),
           }),
         }),
       );
@@ -5117,6 +5124,37 @@ describe("runSyncUpload additional branches", () => {
       });
 
       expect(result).toEqual({ ok: false, errorCode: "managed_recovery_key_overwrite" });
+      expect(putBlob).not.toHaveBeenCalled();
+    });
+
+    // MNG-70: a device rotated past holds a revoked phrase; after a lapse erase
+    // its package would otherwise be the first one stored again.
+    it("uploads no recovery key when the managed mint names another phrase", async () => {
+      const { result, putRecoveryKey, putBlob } = await managedUpload(
+        true,
+        { ok: true },
+        (own) => (own === "0123456789abcdef" ? "fedcba9876543210" : "0123456789abcdef"),
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "recovery_key_changed_elsewhere" });
+      expect(putRecoveryKey).not.toHaveBeenCalled();
+      expect(putBlob).not.toHaveBeenCalled();
+    });
+
+    it("uploads when the managed mint names this device's phrase", async () => {
+      const { putRecoveryKey, putBlob } = await managedUpload(true, { ok: true }, (own) => own);
+
+      expect(putRecoveryKey).toHaveBeenCalledWith("session-1", expect.any(Object));
+      expect(putBlob).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads the sync host's first-package conflict as a phrase changed elsewhere", async () => {
+      const { result, putBlob } = await managedUpload(true, {
+        ok: false,
+        errorCode: "recovery_key_conflict",
+      });
+
+      expect(result).toEqual({ ok: false, errorCode: "recovery_key_changed_elsewhere" });
       expect(putBlob).not.toHaveBeenCalled();
     });
 
