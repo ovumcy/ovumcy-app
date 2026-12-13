@@ -228,12 +228,12 @@ const TERMINAL_REFUSAL_CODES: ReadonlySet<ManagedCloudAPIErrorCode> = new Set<
 
 // Only an explicit verdict on the purchase is a refusal; anything else —
 // transport, rate limit, a pending purchase, the session — is retried later.
-// `generic` (an unrecognized 4xx such as `invalid_request` or
-// `account_not_found`) counts as refused but is not terminal: the mark stays
-// and the launch check pauses before asking again.
+// `invalid_request`, `account_not_found` and `generic` (any other unrecognized
+// 4xx) count as refused but are not terminal: the mark stays and the launch
+// check pauses before asking again.
 const REFUSING_ERROR_CODES: ReadonlySet<ManagedCloudAPIErrorCode> = new Set<
   ManagedCloudAPIErrorCode
->([...TERMINAL_REFUSAL_CODES, "generic"]);
+>([...TERMINAL_REFUSAL_CODES, "invalid_request", "account_not_found", "generic"]);
 
 type HandoffPass = {
   sheetsOpenedAtCreation: number;

@@ -2192,10 +2192,17 @@ export async function runSyncUpload(
   // undefined = not probed; null = the server holds no blob.
   let remoteBlob: SyncBlobRecord | null | undefined;
   let overwriteNeedsConfirm = false;
-  const ownPendingWrites = isSameSyncTarget(storedPreferences, preferences)
+  const storedIsSameTarget = isSameSyncTarget(storedPreferences, preferences);
+  const ownPendingWrites = storedIsSameTarget
     ? normalizeSyncPendingBlobWrites(storedPreferences.pendingBlobWrites)
     : [];
-  if (preferences.lastRemoteGeneration === null) {
+  // A floor reset stored since the caller read its copy (a sign-in, a guest
+  // accept) makes this a never-synced device again, so either copy without a
+  // floor probes.
+  const neverSynced =
+    preferences.lastRemoteGeneration === null ||
+    (storedIsSameTarget && storedPreferences.lastRemoteGeneration === null);
+  if (neverSynced) {
     const remoteBlobResult = await client.getBlob(prepared.secrets.authSessionToken);
     if (!remoteBlobResult.ok && remoteBlobResult.errorCode !== "blob_not_found") {
       return withRetryAfter(
@@ -2209,7 +2216,7 @@ export async function runSyncUpload(
     // matching one was sealed from this database since that reset.
     overwriteNeedsConfirm =
       requiresUploadOverBackupConfirmation({
-        lastRemoteGeneration: preferences.lastRemoteGeneration,
+        lastRemoteGeneration: null,
         remoteBackupExists: remoteBlobResult.ok,
       }) &&
       !(remoteBlob !== null && isOwnPendingWrite(remoteBlob, ownPendingWrites));
@@ -2390,6 +2397,11 @@ export async function runSyncUpload(
         );
   if (!putBlobResult.ok) {
     const blobErrorCode = putBlobResult.errorCode;
+    if (isBlobWriteProvenNotLanded(blobErrorCode)) {
+      await storage
+        .dropSyncPendingBlobWrite({ generation, checksumSHA256 })
+        .catch(() => undefined);
+    }
     if (
       blobErrorCode === "remote_backup_changed" ||
       blobErrorCode === "recovery_key_changed_elsewhere" ||
@@ -2407,7 +2419,12 @@ export async function runSyncUpload(
   // and never below a floor stored meanwhile (a restore that ran during the
   // write). The stored record keeps any binding written since the start.
   const latest = await storage.readSyncPreferencesRecord().catch(() => null);
-  const base = latest && isSameSyncTarget(latest, preferences) ? latest : preferences;
+  // The target changed during the write: the stored record belongs to the new
+  // one, and the caller's copy would put the old target back as connected.
+  if (latest && !isSameSyncTarget(latest, preferences)) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
+  const base = latest ?? preferences;
   const nextPreferences = buildSyncedPreferences(
     base,
     Math.max(generation, readRollbackFloor(base) ?? generation),
@@ -2780,6 +2797,8 @@ function mapPreparedContextToDeviceManagementError(
     case "rate_limited":
     case "network_failed":
       return errorCode;
+    case "server_busy":
+      return "network_failed";
     default:
       return "generic";
   }
@@ -3602,6 +3621,30 @@ async function reconcileStalePut(
     }
   }
   return { ok: false, errorCode: "remote_backup_changed" };
+}
+
+// Every blob-step write runs before the next one only after a definite refusal
+// (stale_generation, invalid_json), and an ambiguous answer is passed on as
+// itself unless the blob is seen stored, so a final code naming a refusal means
+// no write of this blob landed. Anything else — a lost reply, a 5xx read as
+// generic, an unreadable 2xx — may have landed and keeps the mark.
+function isBlobWriteProvenNotLanded(errorCode: string): boolean {
+  switch (errorCode) {
+    case "rate_limited":
+    case "sync_disabled":
+    case "unauthorized":
+    case "invalid_blob":
+    case "stale_generation":
+    case "invalid_json":
+    case "origin_not_allowed":
+    case "managed_recovery_key_overwrite":
+    case "recovery_key_conflict":
+    case "remote_backup_changed":
+    case "recovery_key_changed_elsewhere":
+      return true;
+    default:
+      return isRecoveryKeyStepUpCode(errorCode as RecoveryKeyStepUpErrorCode);
+  }
 }
 
 // A network failure or a 5xx leaves the write's outcome unknown; the stored
