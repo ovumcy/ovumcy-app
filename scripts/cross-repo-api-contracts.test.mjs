@@ -295,12 +295,12 @@ test("a body the guard cannot read is drift, not a pass", async () => {
 test("request bodies are read through ternaries, spreads, comments and a shorthand const", () => {
   const calls = extractClientCalls(`
     const body = { a: 1, b: 2 };
-    requestJSON<X>(fetchImpl, normalizedBaseURL, "/one", {
+    requestJSON<RawX>(fetchImpl, normalizedBaseURL, "/one", {
       method: "PUT",
       // a comment with a quote ' and key: value
       body,
     }, isX);
-    requestJSON<X>(fetchImpl, normalizedBaseURL, "/two", {
+    requestJSON<RawX>(fetchImpl, normalizedBaseURL, "/two", {
       method: "POST",
       body: code ? { current_password: p, code } : { current_password: p },
     }, isX);
@@ -312,8 +312,8 @@ test("request bodies are read through ternaries, spreads, comments and a shortha
   assert.deepEqual(
     calls.map((call) => [call.route, call.rawType, [...call.bodyKeys].sort()]),
     [
-      ["PUT /one", "X", ["a", "b"]],
-      ["POST /two", "X", ["code", "current_password"]],
+      ["PUT /one", "RawX", ["a", "b"]],
+      ["POST /two", "RawX", ["code", "current_password"]],
       ["DELETE /three", null, ["code", "current_password"]],
     ],
   );
@@ -329,5 +329,19 @@ test("the openapi outline reads flow refs, block lists and composed schemas", ()
   assert.equal(
     api.operations.get("DELETE /sync/devices/{device_id}").successStatus,
     "204",
+  );
+});
+
+test("a call with a composite generic is read, and an unreadable call shape throws", () => {
+  const [call] = extractClientCalls(`
+    requestJSON<RawX | null>(fetchImpl, normalizedBaseURL, "/x", { method: "GET" }, isX);
+  `);
+  assert.equal(call.rawType, "RawX");
+  assert.throws(
+    () =>
+      extractClientCalls(`
+        requestJSON(fetchImpl, normalizedBaseURL, "/y", opts, isY);
+      `),
+    /cannot read|literal method/,
   );
 });

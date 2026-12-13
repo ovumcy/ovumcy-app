@@ -398,8 +398,13 @@ function objectLiteralKeys(expr) {
 export function extractClientCalls(source) {
   const text = stripComments(source);
   const calls = [];
+  // register/login read whatever Raw type the file's own helper parses.
+  const authResultType =
+    /function\s+requestAuthResult\s*\([\s\S]*?requestJSON\s*<\s*(Raw[A-Za-z0-9_]+)/.exec(
+      text,
+    )?.[1] ?? "RawSyncAuthResult";
   const startRe =
-    /request(AuthResult|JSON|NoPayload)\s*(?:<\s*([A-Za-z0-9_]+)\s*>)?\s*\(\s*fetchImpl\s*,\s*(?:normalizedBaseURL|baseURL)\s*,\s*(`[^`]*`|"[^"]*")\s*,/g;
+    /request(AuthResult|JSON|NoPayload)\s*(?:<([^(]*?)>)?\s*\(\s*fetchImpl\s*,\s*(?:normalizedBaseURL|baseURL)\s*,\s*(`[^`]*`|"[^"]*")\s*,/g;
   for (const m of text.matchAll(startRe)) {
     const open = text.indexOf("(", m.index + m[0].indexOf("("));
     const args = topLevelParts(
@@ -460,13 +465,25 @@ export function extractClientCalls(source) {
       route: `${method} ${route}`,
       rawType:
         kind === "AuthResult"
-          ? "RawSyncAuthResult"
+          ? authResultType
           : kind === "JSON"
-            ? (m[2] ?? null)
+            ? (/\bRaw[A-Za-z0-9_]+/.exec(m[2] ?? "")?.[0] ?? null)
             : null,
       bodyKeys: body,
       expectsPayload: kind !== "NoPayload",
     });
+  }
+  // Fail closed: a literal-path call the pattern above did not read would
+  // otherwise go unchecked while every contract reports in sync.
+  const literalCalls = [
+    ...text.matchAll(
+      /request(?:AuthResult|JSON|NoPayload)\s*(?:<[^(]*?>)?\s*\(\s*fetchImpl\s*,\s*(?:normalizedBaseURL|baseURL)\s*,\s*(?:`[^`]*`|"[^"]*")\s*,/g,
+    ),
+  ].length;
+  if (literalCalls !== calls.length) {
+    throw new Error(
+      `${literalCalls - calls.length} request*(fetchImpl, baseURL, "<path>", ...) call(s) have a shape the call reader cannot read`,
+    );
   }
   return calls;
 }
