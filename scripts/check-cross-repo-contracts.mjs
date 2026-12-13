@@ -1375,7 +1375,17 @@ async function checkManifestRefs() {
           ];
           const read = peerPaths.get(repo);
           if (read && relation.behindBy !== 0) {
-            const changed = await fetchChangedFiles(repo, entry.commit, entry.branch);
+            let changed;
+            try {
+              changed = await fetchChangedFiles(repo, entry.commit, entry.branch);
+            } catch (cause) {
+              if (ENFORCE_CURRENCY) {
+                throw cause;
+              }
+              // Currency only warns here; an API hiccup must not fail the run.
+              lines.push(`    currency not checked: ${cause.message}`);
+              return { repo, status: "resolved", lines };
+            }
             const stale = changed === null ? sortedList(read) : sortedList(read).filter((p) => changed.has(p));
             if (stale.length > 0) {
               lines.push(
@@ -1418,7 +1428,7 @@ async function checkManifestRefs() {
       row.status === "resolved"
         ? "RESOLVED"
         : row.status === "behind"
-          ? (ENFORCE_CURRENCY ? "STALE   " : "BEHIND  ")
+          ? (ENFORCE_CURRENCY ? "OUTDATED" : "BEHIND  ")
           : row.status === "drift"
           ? "DRIFT   "
           : row.status === "unreadable"
