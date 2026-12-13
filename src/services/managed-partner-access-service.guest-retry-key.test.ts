@@ -1,6 +1,7 @@
 import { REFRESH_RETRY_KEY_SHAPE } from "../test/refresh-retry-key";
 import {
   acceptManagedPartnerInviteAsGuest,
+  clearGuestAcceptRetryKey,
   resetGuestAcceptRetryKeyForTests,
   spendGuestAcceptRetryKey,
 } from "./managed-partner-access-service";
@@ -191,5 +192,42 @@ describe("guest accept retry key", () => {
     const [retryB] = sentBodies();
 
     expect(retryB?.retry_key).toBe(keyB);
+  });
+
+  it("forgets the kept key when the device's session state is cleared", async () => {
+    global.fetch = jest.fn().mockImplementation(lost) as typeof fetch;
+    await acceptManagedPartnerInviteAsGuest("invite-a");
+    const [first] = sentBodies();
+    clearGuestAcceptRetryKey();
+    global.fetch = jest.fn().mockResolvedValue(refused()) as typeof fetch;
+    await acceptManagedPartnerInviteAsGuest("invite-a");
+    const [afterClear] = sentBodies();
+
+    expect(afterClear?.retry_key).toMatch(REFRESH_RETRY_KEY_SHAPE);
+    expect(afterClear?.retry_key).not.toBe(first?.retry_key);
+  });
+
+  it("drops the kept key from memory when the retry window ends", async () => {
+    jest.useFakeTimers({ doNotFake: ["Date", "nextTick", "queueMicrotask"] });
+    try {
+      global.fetch = jest.fn().mockImplementation(lost) as typeof fetch;
+      await acceptManagedPartnerInviteAsGuest("invite-a");
+      const [first] = sentBodies();
+      jest.advanceTimersByTime(10 * 60 * 1000 - 1);
+      global.fetch = jest.fn().mockImplementation(lost) as typeof fetch;
+      await acceptManagedPartnerInviteAsGuest("invite-a");
+      const [beforeEnd] = sentBodies();
+      jest.advanceTimersByTime(1);
+      global.fetch = jest.fn().mockResolvedValue(refused()) as typeof fetch;
+      await acceptManagedPartnerInviteAsGuest("invite-a");
+      const [afterEnd] = sentBodies();
+
+      // Date is real here, so only the timer can have dropped the key.
+      expect(beforeEnd?.retry_key).toBe(first?.retry_key);
+      expect(afterEnd?.retry_key).toMatch(REFRESH_RETRY_KEY_SHAPE);
+      expect(afterEnd?.retry_key).not.toBe(first?.retry_key);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

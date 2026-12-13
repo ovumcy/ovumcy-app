@@ -2,6 +2,7 @@ import {
   holdAccountChangeRecoveryPhrase,
   readPendingAccountChangeRecoveryPhrase,
 } from "../sync/account-change-recovery-phrase";
+import * as managedPartnerAccessService from "../services/managed-partner-access-service";
 import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { createSyncSecretsRecord } from "./sync-crypto";
@@ -27,6 +28,24 @@ describe("clearWipeScopeSecrets", () => {
 
     // The record is left in place on purpose: only the in-memory copy is tested.
     await expect(readPendingAccountChangeRecoveryPhrase(secretStore)).resolves.toBeNull();
+  });
+
+  it("forgets the kept guest-accept retry key", async () => {
+    const spy = jest.spyOn(managedPartnerAccessService, "clearGuestAcceptRetryKey");
+
+    await clearWipeScopeSecrets(
+      { clearSyncSecrets: jest.fn().mockResolvedValue(undefined) },
+      {
+        certPinStore: { clearAll: jest.fn().mockResolvedValue(undefined) },
+        entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
+        partnerShareSecretStore: {
+          clearPartnerShareSecrets: jest.fn().mockResolvedValue(undefined),
+        },
+      },
+    );
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
   });
 
   it("advances the sync wipe epoch before the clears and again after them", async () => {
