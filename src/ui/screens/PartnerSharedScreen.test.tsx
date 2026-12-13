@@ -722,6 +722,35 @@ describe("PartnerSharedScreen state orchestration", () => {
     ).toBeTruthy();
   });
 
+  it("shows the access-ended message when the grant is revoked", async () => {
+    setupMocksWithPayload(createProjectionPayload());
+    mockLoadManagedPartnerProjection.mockResolvedValue({
+      ok: false,
+      errorCode: "partner_access_not_found",
+    });
+
+    await renderPartnerSharedScreen();
+
+    await screen.findByTestId("partner-shared-error-banner");
+    expect(
+      screen.getByText("This share has ended. Ask the owner for a new invite link to view it again."),
+    ).toBeTruthy();
+  });
+
+  it("shows the access-unavailable message when the grant is unavailable", async () => {
+    mockLoadManagedPartnerAccess.mockResolvedValue({
+      ok: false,
+      errorCode: "partner_access_unavailable",
+    });
+
+    await renderPartnerSharedScreen();
+
+    await screen.findByTestId("partner-shared-error-banner");
+    expect(
+      screen.getByText("Partner access is not available for this Ovumcy Cloud account right now."),
+    ).toBeTruthy();
+  });
+
   it("maps a not-connected access error to its sign-in message", async () => {
     mockLoadManagedPartnerAccess.mockResolvedValue({ ok: false, errorCode: "not_connected" });
 

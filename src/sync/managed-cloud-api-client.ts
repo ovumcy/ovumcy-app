@@ -74,6 +74,10 @@ export type ManagedCloudAPIErrorCode =
   | "purchase_pending"
   | "purchase_not_verified"
   | "billing_provider_unavailable"
+  // 400 / 404 from the billing and entitlement routes: a malformed request, or
+  // no managed account behind the session.
+  | "invalid_request"
+  | "account_not_found"
   | "network_failed"
   | "invalid_response"
   | "generic";
@@ -1620,6 +1624,8 @@ async function readErrorCode(
       case "purchase_pending":
       case "purchase_not_verified":
       case "billing_provider_unavailable":
+      case "invalid_request":
+      case "account_not_found":
         return payload.error;
       case "invalid_json":
         return invalidJSONCode !== undefined && response.status === 400

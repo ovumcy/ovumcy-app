@@ -75,6 +75,8 @@ const partnerCopyEn = {
     "This device cannot open the shared view because the invite key is missing.",
   sharedViewRekeyed:
     "The owner renewed this share. Open the new invite link from the owner to keep viewing.",
+  sharedViewAccessEnded:
+    "This share has ended. Ask the owner for a new invite link to view it again.",
   sharedViewSummaryHint:
     "Summary access keeps the lighter shared overview without detailed day-by-day history.",
   sharedViewFullHint:
@@ -230,6 +232,8 @@ const partnerCopyDe = {
     "Diese geteilte Ansicht kann auf diesem Gerät nicht geöffnet werden, weil der Einladungsschlüssel fehlt.",
   sharedViewRekeyed:
     "Die Freigabe wurde erneuert. Öffnen Sie den neuen Einladungslink, um weiter mitzulesen.",
+  sharedViewAccessEnded:
+    "Diese Freigabe ist beendet. Bitten Sie um einen neuen Einladungslink, um wieder mitzulesen.",
   sharedViewSummaryHint:
     "Zusammenfassender Zugriff behält die leichtere Übersicht ohne detaillierte Tageshistorie.",
   sharedViewFullHint:
@@ -390,6 +394,8 @@ const partnerCopyFr = {
     "Cet appareil ne peut pas ouvrir la vue partagée, car la clé d’invitation est absente.",
   sharedViewRekeyed:
     "Ce partage a été renouvelé. Ouvrez le nouveau lien d’invitation pour continuer à le consulter.",
+  sharedViewAccessEnded:
+    "Ce partage a pris fin. Demandez un nouveau lien d’invitation pour le consulter à nouveau.",
   sharedViewSummaryHint:
     "L’accès résumé conserve la vue partagée légère sans historique détaillé jour par jour.",
   sharedViewFullHint:
@@ -550,6 +556,8 @@ const partnerCopyRu = {
     "На этом устройстве нельзя открыть общие данные: не найден ключ приглашения.",
   sharedViewRekeyed:
     "Владелец обновил доступ. Откройте новую ссылку-приглашение, чтобы продолжить просмотр.",
+  sharedViewAccessEnded:
+    "Этот доступ закрыт. Попросите владельца прислать новую ссылку-приглашение.",
   sharedViewSummaryHint:
     "Режим сводки сохраняет облегчённый общий обзор без подробной истории по дням.",
   sharedViewFullHint:
@@ -708,6 +716,8 @@ const partnerCopyEs = {
     "Este dispositivo no puede abrir la vista compartida porque falta la clave de invitación.",
   sharedViewRekeyed:
     "Se renovó este acceso compartido. Abre el nuevo enlace de invitación para seguir viéndolo.",
+  sharedViewAccessEnded:
+    "Este acceso compartido terminó. Pide un nuevo enlace de invitación para volver a verlo.",
   sharedViewSummaryHint:
     "El acceso de resumen mantiene la vista compartida ligera sin historial detallado día a día.",
   sharedViewFullHint:
@@ -867,6 +877,8 @@ const partnerCopyIt = {
     "Questo dispositivo non può aprire la vista condivisa perché manca la chiave di invito.",
   sharedViewRekeyed:
     "Questa condivisione è stata rinnovata. Apri il nuovo link di invito per continuare a vederla.",
+  sharedViewAccessEnded:
+    "Questa condivisione è terminata. Chiedi un nuovo link di invito per vederla di nuovo.",
   sharedViewSummaryHint:
     "L'accesso di riepilogo mantiene la panoramica condivisa più leggera senza cronologia dettagliata giorno per giorno.",
   sharedViewFullHint:
@@ -1025,6 +1037,8 @@ const partnerCopyDa = {
     "Denne enhed kan ikke åbne den delte visning, fordi invitationsnøglen mangler.",
   sharedViewRekeyed:
     "Ejeren har fornyet denne deling. Åbn det nye invitationslink fra ejeren for at fortsætte med at se den.",
+  sharedViewAccessEnded:
+    "Denne deling er afsluttet. Bed ejeren om et nyt invitationslink for at se den igen.",
   sharedViewSummaryHint:
     "Med overblik-adgang får du det enklere delte overblik uden detaljeret historik dag for dag.",
   sharedViewFullHint:
@@ -1179,6 +1193,8 @@ const partnerCopyMs = {
     "Peranti ini tidak dapat membuka paparan kongsi kerana kunci jemputan tiada.",
   sharedViewRekeyed:
     "Pemilik telah memperbaharui perkongsian ini. Buka pautan jemputan baharu daripada pemilik untuk terus melihat.",
+  sharedViewAccessEnded:
+    "Perkongsian ini telah tamat. Minta pautan jemputan baharu daripada pemilik untuk melihatnya semula.",
   sharedViewSummaryHint:
     "Akses ringkasan mengekalkan gambaran keseluruhan yang lebih ringan tanpa sejarah terperinci hari demi hari.",
   sharedViewFullHint:
