@@ -305,12 +305,16 @@ function extractBackendTotpKeys(text) {
   return keys;
 }
 
+function goFuncHead(text, funcName) {
+  return new RegExp(`^func (?:\\([^)]*\\) )?${funcName}\\(`, "m").exec(text);
+}
+
 /**
- * Error keys a named Go func writes directly, plus the map*Error helpers it
- * delegates to. The body ends at the first line that is a bare "}".
+ * Error keys a named Go func writes directly, plus the helpers it hands the
+ * response writer to. The body ends at the first line that is a bare "}".
  */
 function extractGoFuncErrorSinks(text, funcName) {
-  const head = new RegExp(`^func (?:\\([^)]*\\) )?${funcName}\\(`, "m").exec(text);
+  const head = goFuncHead(text, funcName);
   if (!head) {
     throw new Error(`Go func ${funcName} not found`);
   }
@@ -321,11 +325,41 @@ function extractGoFuncErrorSinks(text, funcName) {
   for (const match of body.matchAll(/writeError\([^)]*"([a-z_]+)"/g)) {
     keys.add(match[1]);
   }
-  const mappers = new Set();
-  for (const match of body.matchAll(/\b(map[A-Za-z]*Error)\(/g)) {
-    mappers.add(match[1]);
+  const helpers = new Set();
+  for (const match of body.matchAll(/(?<![\w.])(?:s\.)?([A-Za-z]\w*)\(\s*writer\b/g)) {
+    if (!["writeError", "writeJSON", funcName].includes(match[1])) {
+      helpers.add(match[1]);
+    }
   }
-  return { keys, mappers };
+  return { keys, helpers };
+}
+
+/**
+ * Every error key a Go func can write, following each helper it hands the
+ * writer to through the given sources. Helpers found in none are `unread`.
+ */
+function collectGoErrorKeys(sources, funcName) {
+  const keys = new Set();
+  const unread = new Set();
+  const seen = new Set([funcName]);
+  const queue = [funcName];
+  while (queue.length) {
+    const name = queue.shift();
+    const source = sources.find((text) => goFuncHead(text, name));
+    if (!source) {
+      unread.add(name);
+      continue;
+    }
+    const sinks = extractGoFuncErrorSinks(source, name);
+    for (const key of sinks.keys) keys.add(key);
+    for (const helper of sinks.helpers) {
+      if (!seen.has(helper)) {
+        seen.add(helper);
+        queue.push(helper);
+      }
+    }
+  }
+  return { keys, unread };
 }
 
 function extractAppLocales(text) {
@@ -828,18 +862,23 @@ const CONTRACTS = [
     async evaluate(load) {
       const handlerRef = { repo: "ovumcy-managed", path: "internal/api/auth_handlers.go" };
       const totpRef = { repo: "ovumcy-managed", path: "internal/api/totp_handlers.go" };
-      const [handler, totp] = await Promise.all([load(handlerRef), load(totpRef)]);
-      const direct = extractGoFuncErrorSinks(handler.text, "handleDeleteAccount");
-      const keys = new Set(direct.keys);
+      const serverRef = { repo: "ovumcy-managed", path: "internal/api/server.go" };
+      const [handler, totp, server] = await Promise.all([
+        load(handlerRef),
+        load(totpRef),
+        load(serverRef),
+      ]);
+      const { keys, unread } = collectGoErrorKeys(
+        [handler.text, totp.text, server.text],
+        "handleDeleteAccount",
+      );
       const lines = [];
       let inSync = true;
-      for (const mapper of direct.mappers) {
-        if (mapper !== "mapTOTPError") {
-          inSync = false;
-          lines.push(`    -> handleDeleteAccount delegates to ${mapper}, which this check does not read.`);
-          continue;
-        }
-        for (const key of extractGoFuncErrorSinks(totp.text, mapper).keys) keys.add(key);
+      if (unread.size) {
+        inSync = false;
+        lines.push(
+          `    -> the writer reaches ${sortedList(unread).join(", ")}, defined outside the files this check reads.`,
+        );
       }
       const forbidden = ["account_not_found", "invalid_request"].filter((key) => keys.has(key));
       if (forbidden.length) {
@@ -1481,7 +1520,7 @@ const selected = CHECK_MANIFEST_REFS
 
 // Exported for scripts/check-cross-repo-contracts.test.mjs; importing the
 // module runs nothing.
-export { extractAppManagedRoutes, extractGoFuncErrorSinks };
+export { collectGoErrorKeys, extractAppManagedRoutes, extractGoFuncErrorSinks };
 
 if (
   process.argv[1] &&
