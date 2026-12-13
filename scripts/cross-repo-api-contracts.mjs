@@ -51,9 +51,6 @@ const APP_ONLY_ERROR_KEYS = {
     // The app refuses an oversized partner projection before sending it, and
     // maps a bare 413 to it; managed itself answers 413 without this key.
     payload_too_large: "app-local refusal",
-    // Retired by managed (register answers 201 without a trial price); the
-    // app's mapping is dead and is dropped in a follow-up.
-    trial_unavailable: "retired by managed",
   },
   sync: {},
 };
