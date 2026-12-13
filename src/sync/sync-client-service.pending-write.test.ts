@@ -306,6 +306,17 @@ describe("an upload after a write whose reply was lost", () => {
     },
   );
 
+  it("still reports a refused blob write when its mark cannot be dropped", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    api.putBlob.mockResolvedValue({ ok: false, errorCode: "invalid_blob" });
+    jest.mocked(storage.dropSyncPendingBlobWrite).mockRejectedValueOnce(new Error("disk full"));
+
+    const result = await upload();
+
+    expect(result).toEqual(expect.objectContaining({ ok: false }));
+    expect(storage.dropSyncPendingBlobWrite).toHaveBeenCalledTimes(1);
+  });
+
   it("drops its mark when a stale write is answered by another device's blob", async () => {
     const { storage, api, upload } = await setup(selfHosted());
     api.putBlob.mockResolvedValue({ ok: false, errorCode: "stale_generation" });
