@@ -364,6 +364,31 @@ describe("volatile-web-app-storage", () => {
     });
   });
 
+  it("checks and writes a sync-preferences update in one step", async () => {
+    const storage = createVolatileWebAppStorage();
+    const preferences = { ...createDefaultSyncPreferencesRecord(), accountId: "account-a" };
+    const write = { generation: 1_773_994_200_000, checksumSHA256: "aa" };
+    await storage.writeSyncPreferencesRecord(preferences, {
+      restoreInProgress: true,
+      pendingBlobWrites: [write],
+    });
+
+    const update = storage.updateSyncPreferencesRecord((stored) => ({
+      record: { ...stored, lastRemoteGeneration: 200 },
+      options: { pendingBlobWrites: [] },
+    }));
+    const signIn = storage.writeSyncPreferencesRecord({ ...preferences, accountId: "account-b" });
+    await expect(update).resolves.toMatchObject({ accountId: "account-a", lastRemoteGeneration: 200 });
+    await signIn;
+
+    const stored = await storage.readSyncPreferencesRecord();
+    expect(stored).toMatchObject({ accountId: "account-b", restoreInProgress: true });
+    expect(stored).not.toHaveProperty("pendingBlobWrites");
+
+    await expect(storage.updateSyncPreferencesRecord(() => null)).resolves.toBeNull();
+    await expect(storage.readSyncPreferencesRecord()).resolves.toEqual(stored);
+  });
+
   it("wipes for a sync restore with the retained floor already marked in progress", async () => {
     const storage = createVolatileWebAppStorage();
     const retained = {

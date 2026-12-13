@@ -2418,29 +2418,43 @@ export async function runSyncUpload(
   // The floor is the generation this device sealed, never the server's echo,
   // and never below a floor stored meanwhile (a restore that ran during the
   // write). The stored record keeps any binding written since the start.
-  const latest = await storage.readSyncPreferencesRecord().catch(() => null);
-  // The target or account changed during the write: the stored record belongs
-  // to the new one, which must not inherit this write's floor or status. An
-  // unreadable record proves neither, so nothing is written; the kept mark
-  // lets the next upload recognise the landed blob.
-  if (
-    !latest ||
-    !isSameSyncTarget(latest, preferences) ||
-    latest.accountId !== storedPreferences.accountId
-  ) {
+  // The check and the write are one storage operation, so a sign-in landing
+  // meanwhile is written after this, never overwritten by it.
+  let latestRead = false;
+  let nextPreferences: SyncPreferencesRecord | null;
+  try {
+    nextPreferences = await storage.updateSyncPreferencesRecord((latest) => {
+      latestRead = true;
+      // The target or account changed during the write: the stored record
+      // belongs to the new one, which must not inherit this write's floor or
+      // status. The kept mark lets the next upload recognise the landed blob.
+      if (
+        !isSameSyncTarget(latest, preferences) ||
+        latest.accountId !== storedPreferences.accountId ||
+        readSyncWipeEpoch() !== wipeEpoch
+      ) {
+        return null;
+      }
+      return {
+        record: buildSyncedPreferences(
+          latest,
+          Math.max(generation, readRollbackFloor(latest) ?? generation),
+          putBlobResult.blob.updatedAt,
+          "connected",
+        ),
+        options: { pendingBlobWrites: [] },
+      };
+    });
+  } catch (error) {
+    // An unreadable record proves neither target nor account: write nothing.
+    if (!latestRead) {
+      return { ok: false, errorCode: "sync_not_prepared" };
+    }
+    throw error;
+  }
+  if (!nextPreferences) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  const base = latest;
-  const nextPreferences = buildSyncedPreferences(
-    base,
-    Math.max(generation, readRollbackFloor(base) ?? generation),
-    putBlobResult.blob.updatedAt,
-    "connected",
-  );
-  if (readSyncWipeEpoch() !== wipeEpoch) {
-    return { ok: false, errorCode: "sync_not_prepared" };
-  }
-  await storage.writeSyncPreferencesRecord(nextPreferences, { pendingBlobWrites: [] });
 
   return { ok: true, preferences: nextPreferences };
 }

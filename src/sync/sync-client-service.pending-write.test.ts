@@ -422,6 +422,51 @@ describe("an upload after a write whose reply was lost", () => {
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
+  it("surfaces a failed final write instead of reporting it unprepared", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    acceptPut(api);
+    jest.mocked(storage.writeSyncPreferencesRecord).mockRejectedValueOnce(new Error("disk full"));
+
+    await expect(upload()).rejects.toThrow("disk full");
+  });
+
+  it("never overwrites a sign-in that lands after the blob write", async () => {
+    const { storage, api, upload } = await setup(selfHosted({ accountId: "account-a" }));
+    let state = selfHosted({ accountId: "account-a" });
+    const signedIn = selfHosted({ accountId: "account-b", lastRemoteGeneration: null });
+    let signInLanded = false;
+    let blobWritten = false;
+    jest.mocked(storage.readSyncPreferencesRecord).mockImplementation(async () => {
+      const read = state;
+      if (blobWritten && !signInLanded) {
+        signInLanded = true;
+        state = signedIn;
+      }
+      return read;
+    });
+    jest.mocked(storage.writeSyncPreferencesRecord).mockImplementation(async (record) => {
+      state = record;
+    });
+    jest.mocked(storage.updateSyncPreferencesRecord).mockImplementation(async (update) => {
+      const next = update(state);
+      if (next) {
+        state = next.record;
+      }
+      return next?.record ?? null;
+    });
+    api.putBlob.mockImplementation(async (_token: string, input: SyncPendingBlobWrite) => {
+      blobWritten = true;
+      return { ok: true, blob: storedBlob(input, NOW.toISOString()) };
+    });
+
+    await upload();
+    if (!signInLanded) {
+      state = signedIn;
+    }
+
+    expect(state).toEqual(signedIn);
+  });
+
   it("probes and asks when the stored record lost its floor after the caller read its copy", async () => {
     const { api, upload, confirmUploadOverExistingBackup } = await setup(
       selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null }),

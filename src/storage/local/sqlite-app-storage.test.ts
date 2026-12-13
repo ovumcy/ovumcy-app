@@ -1619,6 +1619,42 @@ describe("sqlite-app-storage", () => {
     });
   });
 
+  it("checks and writes a sync-preferences update in one storage operation", async () => {
+    const inspected = createInspectableFakeDatabase();
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn().mockResolvedValue(undefined),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      openDatabase: async () => inspected.database,
+    });
+    const preferences = { ...createDefaultSyncPreferencesRecord(), accountId: "account-a" };
+    const write = { generation: 1_773_994_200_000, checksumSHA256: "aa" };
+    await storage.writeSyncPreferencesRecord(preferences, {
+      restoreInProgress: true,
+      pendingBlobWrites: [write],
+    });
+
+    const seen: (string | null | undefined)[] = [];
+    const update = storage.updateSyncPreferencesRecord((stored) => {
+      seen.push(stored.accountId);
+      return { record: { ...stored, lastRemoteGeneration: 200 }, options: { pendingBlobWrites: [] } };
+    });
+    const signIn = storage.writeSyncPreferencesRecord({ ...preferences, accountId: "account-b" });
+    await expect(update).resolves.toMatchObject({ lastRemoteGeneration: 200 });
+    await signIn;
+
+    expect(seen).toEqual(["account-a"]);
+    const stored = await storage.readSyncPreferencesRecord();
+    expect(stored).toMatchObject({ accountId: "account-b", restoreInProgress: true });
+    expect(stored).not.toHaveProperty("pendingBlobWrites");
+
+    await expect(storage.updateSyncPreferencesRecord(() => null)).resolves.toBeNull();
+    await expect(storage.readSyncPreferencesRecord()).resolves.toEqual(stored);
+  });
+
   it("keeps the floor's account id in the encrypted payload only, and reads an empty one as unbound", async () => {
     const inspected = createInspectableFakeDatabase();
     const storage = createSQLiteAppStorage({
