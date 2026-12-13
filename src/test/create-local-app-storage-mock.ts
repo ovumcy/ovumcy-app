@@ -31,7 +31,18 @@ export function createLocalAppStorageMock(
       .fn()
       .mockResolvedValue(createDefaultSyncPreferencesRecord()),
     writeSyncPreferencesRecord: jest.fn().mockResolvedValue(undefined),
-    updateSyncPreferencesRecord: jest.fn(),
+    // Replays through the read and the write, so tests that assert on either
+    // see the same calls.
+    updateSyncPreferencesRecord: jest.fn(
+      async (update: Parameters<LocalAppStorage["updateSyncPreferencesRecord"]>[0]) => {
+        const next = update(await storage.readSyncPreferencesRecord());
+        if (!next) {
+          return null;
+        }
+        await storage.writeSyncPreferencesRecord(next.record, next.options);
+        return next.record;
+      },
+    ),
     appendSyncPendingBlobWrite: jest.fn().mockResolvedValue(undefined),
     dropSyncPendingBlobWrite: jest.fn().mockResolvedValue(undefined),
     readOnboardingRecord: jest.fn().mockResolvedValue(defaultOnboarding),
@@ -106,20 +117,6 @@ export function createLocalAppStorageMock(
         await storage.writeProfileRecord(change.profile);
       }
     });
-  }
-  if (!overrides.updateSyncPreferencesRecord) {
-    // Replays through the read and the write, so tests that assert on either
-    // see the same calls.
-    storage.updateSyncPreferencesRecord = jest.fn(
-      async (update: Parameters<LocalAppStorage["updateSyncPreferencesRecord"]>[0]) => {
-        const next = update(await storage.readSyncPreferencesRecord());
-        if (!next) {
-          return null;
-        }
-        await storage.writeSyncPreferencesRecord(next.record, next.options);
-        return next.record;
-      },
-    );
   }
   return storage;
 }
