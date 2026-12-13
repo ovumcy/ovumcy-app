@@ -69,16 +69,16 @@ jobs:
       # validated against. The step above never reads it, so a pin left on a
       # since-deleted branch is invisible there; this step validates the file's
       # shape and re-resolves every recorded branch/commit pair through the same
-      # API. It does not require a pin to be current — how far a pin sits behind
-      # its branch tip is reported as a count, not a failure — so refreshing the
-      # manifest stays a decision rather than a merge blocker every peer commit
-      # would trip. Runs even when the step above failed, so one run diagnoses
-      # both.
+      # API. A pin behind a change to a file the contracts read fails the
+      # push-to-main, weekly and manual runs, and only warns on pull requests and
+      # the merge queue, so a peer commit never blocks app work. Runs even when
+      # the step above failed, so one run diagnoses both.
       - name: Verify cross-repo manifest
         if: ${{ !cancelled() }}
         run: node scripts/check-cross-repo-contracts.mjs --check-manifest-refs
         env:
           OVUMCY_CONTRACTS_TOKEN: ${{ secrets.CROSS_REPO_READ_TOKEN }}
+          OVUMCY_ENFORCE_MANIFEST_CURRENCY: ${{ github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           # Fork and Dependabot pull requests receive no secrets; every other run fails
           # closed when the peers cannot be read.
           OVUMCY_ALLOW_UNREADABLE_PEERS: ${{ github.event_name == 'pull_request' && (github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.fork) }}

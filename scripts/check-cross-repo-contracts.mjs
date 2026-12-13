@@ -1308,9 +1308,11 @@ function collectManifestShapeProblems(manifest) {
  * whether every recorded (branch, commit) pair still resolves on its repository.
  * A pin left on a deleted feature branch, or on a commit that a squash-merge
  * orphaned off that branch, is drift — the record no longer describes anything
- * a reader can check out. Being BEHIND the branch tip is not drift: the manifest
- * records what the contracts were last validated against, so currency stays a
- * refresh decision and is reported as a count, never as a failure.
+ * a reader can check out. Being BEHIND the branch tip is drift only when a file
+ * some contract reads changed since the pin: the contracts were then never
+ * validated against what the peer serves now. That is a warning by default and a
+ * failure under OVUMCY_ENFORCE_MANIFEST_CURRENCY (push-to-main and the weekly
+ * run), so a peer commit never blocks an app pull request or the merge queue.
  *
  * Skipped-vs-error follows the same rule as the contract run: with no token at
  * all an unreadable peer is SKIPPED (dependabot and fork runs receive no repo
@@ -1357,6 +1359,7 @@ async function checkManifestRefs() {
   );
   console.log("");
 
+  const peerPaths = await contractPeerPaths();
   const rows = await Promise.all(
     [APP_REPO, ...PEER_REPOS].map(async (repo) => {
       const entry = repos[repo];
@@ -1367,13 +1370,22 @@ async function checkManifestRefs() {
             relation.behindBy === null
               ? ""
               : `, ${relation.behindBy} commit(s) behind the tip`;
-          return {
-            repo,
-            status: "resolved",
-            lines: [
-              `    ${entry.commit.slice(0, 12)} is on ${entry.branch} (tip ${String(relation.tip).slice(0, 12)}${behind})`,
-            ],
-          };
+          const lines = [
+            `    ${entry.commit.slice(0, 12)} is on ${entry.branch} (tip ${String(relation.tip).slice(0, 12)}${behind})`,
+          ];
+          const read = peerPaths.get(repo);
+          if (read && relation.behindBy !== 0) {
+            const changed = await fetchChangedFiles(repo, entry.commit, entry.branch);
+            const stale = changed === null ? sortedList(read) : sortedList(read).filter((p) => changed.has(p));
+            if (stale.length > 0) {
+              lines.push(
+                `    -> contract file(s) changed since the pin${changed === null ? " (diff too large to list)" : ""}: ${stale.join(", ")}`,
+                "    -> re-run the contracts against the tip and refresh this pin.",
+              );
+              return { repo, status: "behind", lines };
+            }
+          }
+          return { repo, status: "resolved", lines };
         }
         return {
           repo,
@@ -1405,7 +1417,9 @@ async function checkManifestRefs() {
     const badge =
       row.status === "resolved"
         ? "RESOLVED"
-        : row.status === "drift"
+        : row.status === "behind"
+          ? (ENFORCE_CURRENCY ? "STALE   " : "BEHIND  ")
+          : row.status === "drift"
           ? "DRIFT   "
           : row.status === "unreadable"
             ? "SKIPPED "
@@ -1420,8 +1434,14 @@ async function checkManifestRefs() {
   const drifted = rows.filter((row) => row.status === "drift");
   const errored = rows.filter((row) => row.status === "error");
   const unreadable = rows.filter((row) => row.status === "unreadable");
+  const behindRows = rows.filter((row) => row.status === "behind");
+  if (behindRows.length > 0) {
+    console.log(
+      `${LOG_PREFIX} ${behindRows.length} pin(s) predate a contract-file change${ENFORCE_CURRENCY ? " (enforced on this run)" : " (warning only on pull requests and the merge queue)"}.`,
+    );
+  }
   console.log(
-    `${LOG_PREFIX} manifest summary: ${rows.length - drifted.length - errored.length - unreadable.length} resolved, ${drifted.length} stale, ${errored.length} not resolved, ${unreadable.length} skipped (repo unreadable)`,
+    `${LOG_PREFIX} manifest summary: ${rows.length - drifted.length - errored.length - unreadable.length - behindRows.length} resolved, ${behindRows.length} behind a contract change, ${drifted.length} stale, ${errored.length} not resolved, ${unreadable.length} skipped (repo unreadable)`,
   );
   if (unreadable.length > 0) {
     console.log(
@@ -1431,7 +1451,66 @@ async function checkManifestRefs() {
   if (FAIL_ON_UNREADABLE && unreadable.length > 0) {
     console.error(`${LOG_PREFIX} FAIL: unreadable peers are not tolerated in CI (set OVUMCY_CONTRACTS_TOKEN).`);
   }
-  return drifted.length === 0 && errored.length === 0 && !(FAIL_ON_UNREADABLE && unreadable.length > 0) ? 0 : 1;
+  return drifted.length === 0 &&
+    errored.length === 0 &&
+    !(ENFORCE_CURRENCY && behindRows.length > 0) &&
+    !(FAIL_ON_UNREADABLE && unreadable.length > 0)
+    ? 0
+    : 1;
+}
+
+const ENFORCE_CURRENCY = /^(1|true)$/i.test(
+  process.env.OVUMCY_ENFORCE_MANIFEST_CURRENCY?.trim() ?? "",
+);
+
+/** Peer files each contract reads, by repo: the contracts run once, recorded. */
+async function contractPeerPaths() {
+  const byRepo = new Map();
+  const recording = (ref) => {
+    if (ref.repo !== APP_REPO) {
+      if (!byRepo.has(ref.repo)) {
+        byRepo.set(ref.repo, new Set());
+      }
+      byRepo.get(ref.repo).add(ref.path);
+    }
+    return loadSource(ref);
+  };
+  for (const contract of CONTRACTS) {
+    try {
+      await contract.evaluate(recording);
+    } catch {
+      // The contract run reports this; only the paths matter here.
+    }
+  }
+  return byRepo;
+}
+
+/**
+ * Files changed from the pin to the branch tip, or null when the compare is too
+ * large for the API to list (300 files) and every read file counts as changed.
+ */
+async function fetchChangedFiles(repo, commit, branch) {
+  const encodedBranch = branch.split("/").map(encodeURIComponent).join("/");
+  const url = `https://api.github.com/repos/${PEER_OWNER}/${repo}/compare/${encodeURIComponent(commit)}...${encodedBranch}?per_page=300`;
+  const response = await githubGet(
+    url,
+    "application/vnd.github+json",
+    repo,
+    `${repo}/compare/${commit.slice(0, 12)}...${branch}`,
+  );
+  const payload = await response.json();
+  const files = Array.isArray(payload.files) ? payload.files : [];
+  if (files.length >= 300) {
+    return null;
+  }
+  const changed = new Set();
+  for (const file of files) {
+    changed.add(file.filename);
+    if (file.previous_filename) {
+      changed.add(file.previous_filename);
+    }
+  }
+  return changed;
 }
 
 // -- runner -----------------------------------------------------------------
