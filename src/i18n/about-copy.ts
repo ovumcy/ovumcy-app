@@ -40,7 +40,7 @@ const aboutCopyEn: AboutCopy = {
     title: "Version",
     value: "Ovumcy %s",
     unknown: "Ovumcy (version unavailable)",
-    hint: "Mention the version when you write to contact@ovumcy.app about a problem.",
+    hint: "Mention the version when you write to support@ovumcy.app about a problem.",
   },
   license: {
     title: "Licence",
@@ -69,7 +69,7 @@ const aboutCopyDe: AboutCopy = {
     title: "Version",
     value: "Ovumcy %s",
     unknown: "Ovumcy (Version nicht verfügbar)",
-    hint: "Nennen Sie die Version, wenn Sie wegen eines Problems an contact@ovumcy.app schreiben.",
+    hint: "Nennen Sie die Version, wenn Sie wegen eines Problems an support@ovumcy.app schreiben.",
   },
   license: {
     title: "Lizenz",
@@ -98,7 +98,7 @@ const aboutCopyFr: AboutCopy = {
     title: "Version",
     value: "Ovumcy %s",
     unknown: "Ovumcy (version indisponible)",
-    hint: "Indiquez la version lorsque vous écrivez à contact@ovumcy.app au sujet d'un problème.",
+    hint: "Indiquez la version lorsque vous écrivez à support@ovumcy.app au sujet d'un problème.",
   },
   license: {
     title: "Licence",
@@ -127,7 +127,7 @@ const aboutCopyRu: AboutCopy = {
     title: "Версия",
     value: "Ovumcy %s",
     unknown: "Ovumcy (версия недоступна)",
-    hint: "Укажите версию, когда пишете о проблеме на contact@ovumcy.app.",
+    hint: "Укажите версию, когда пишете о проблеме на support@ovumcy.app.",
   },
   license: {
     title: "Лицензия",
@@ -156,7 +156,7 @@ const aboutCopyEs: AboutCopy = {
     title: "Versión",
     value: "Ovumcy %s",
     unknown: "Ovumcy (versión no disponible)",
-    hint: "Indica la versión cuando escribas a contact@ovumcy.app por un problema.",
+    hint: "Indica la versión cuando escribas a support@ovumcy.app por un problema.",
   },
   license: {
     title: "Licencia",
@@ -185,7 +185,7 @@ const aboutCopyIt: AboutCopy = {
     title: "Versione",
     value: "Ovumcy %s",
     unknown: "Ovumcy (versione non disponibile)",
-    hint: "Indica la versione quando scrivi a contact@ovumcy.app per un problema.",
+    hint: "Indica la versione quando scrivi a support@ovumcy.app per un problema.",
   },
   license: {
     title: "Licenza",
@@ -214,7 +214,7 @@ const aboutCopyDa: AboutCopy = {
     title: "Version",
     value: "Ovumcy %s",
     unknown: "Ovumcy (versionen er ikke tilgængelig)",
-    hint: "Oplys versionen, når du skriver til contact@ovumcy.app om et problem.",
+    hint: "Oplys versionen, når du skriver til support@ovumcy.app om et problem.",
   },
   license: {
     title: "Licens",
@@ -243,7 +243,7 @@ const aboutCopyMs: AboutCopy = {
     title: "Versi",
     value: "Ovumcy %s",
     unknown: "Ovumcy (versi tidak tersedia)",
-    hint: "Nyatakan versi apabila anda menulis kepada contact@ovumcy.app tentang sesuatu masalah.",
+    hint: "Nyatakan versi apabila anda menulis kepada support@ovumcy.app tentang sesuatu masalah.",
   },
   license: {
     title: "Lesen",
