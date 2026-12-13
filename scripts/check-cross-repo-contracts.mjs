@@ -704,6 +704,33 @@ const CONTRACTS = [
     },
   },
   {
+    id: "entitlement-token-vectors",
+    title: "Entitlement-token signature vectors (byte-identical fixture)",
+    impact:
+      "diverging vectors mean the app verifies entitlement tokens against a different signer contract than ovumcy-managed mints.",
+    async evaluate(load) {
+      const appRef = {
+        repo: APP_REPO,
+        path: "src/security/__fixtures__/entitlement-token-mldsa65-ed25519.json",
+      };
+      const managedRef = {
+        repo: "ovumcy-managed",
+        path: "docs/vectors/entitlement-token-mldsa65-ed25519.json",
+      };
+      const app = await load(appRef);
+      const managed = await load(managedRef);
+      const inSync = app.buffer.equals(managed.buffer);
+      const lines = [
+        `    app copy:           ${appRef.repo}/${appRef.path} (${app.buffer.length} B, sha ${shortSha(app.buffer)})`,
+        `    authoritative copy: ${managedRef.repo}/${managedRef.path} (${managed.buffer.length} B, sha ${shortSha(managed.buffer)})`,
+      ];
+      if (!inSync) {
+        lines.push("    -> byte mismatch: re-vendor the ovumcy-managed vectors into the app fixture verbatim.");
+      }
+      return { status: inSync ? "in-sync" : "drift", lines };
+    },
+  },
+  {
     id: "partner-invite-ttl",
     title: "Partner-invite TTL (defaultPartnerInviteTTL vs README)",
     impact:

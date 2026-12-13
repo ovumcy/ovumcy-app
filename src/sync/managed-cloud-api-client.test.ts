@@ -885,10 +885,7 @@ describe("managed-cloud-api-client", () => {
     ).resolves.toEqual({ ok: false, errorCode: "sync_not_configured" });
   });
 
-  it.each([
-    [404, "entitlement_not_found"],
-    [404, "account_not_found"],
-  ] as const)("keeps a %i %s body generic", async (status, error) => {
+  it.each([[404, "entitlement_not_found"]] as const)("keeps a %i %s body generic", async (status, error) => {
     const fetch = jest.fn().mockResolvedValueOnce(jsonResponse(status, { error }));
     const client = createManagedCloudAPIClient(
       "http://127.0.0.1:8090",

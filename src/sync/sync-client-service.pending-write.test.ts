@@ -292,6 +292,97 @@ describe("an upload after a write whose reply was lost", () => {
     expect(storage.dropSyncPendingBlobWrite).not.toHaveBeenCalled();
   });
 
+  it.each(["rate_limited", "invalid_blob", "unauthorized", "sync_disabled"])(
+    "drops its mark when the blob write is refused with %s",
+    async (errorCode) => {
+      const { storage, api, upload } = await setup(selfHosted());
+      api.putBlob.mockResolvedValue({ ok: false, errorCode });
+
+      await upload();
+
+      const [mark] = jest.mocked(storage.appendSyncPendingBlobWrite).mock.calls[0] ?? [];
+      expect(mark).toBeDefined();
+      expect(storage.dropSyncPendingBlobWrite).toHaveBeenCalledWith(mark);
+    },
+  );
+
+  it("drops its mark when a stale write is answered by another device's blob", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    api.putBlob.mockResolvedValue({ ok: false, errorCode: "stale_generation" });
+    api.getBlob.mockResolvedValue({
+      ok: true,
+      blob: storedBlob({ generation: LOST.generation, checksumSHA256: "other-device" }),
+    });
+
+    const result = await upload();
+
+    expect(result).toEqual({ ok: false, errorCode: "remote_backup_changed" });
+    expect(storage.dropSyncPendingBlobWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["generic", "server_busy", "invalid_response"])(
+    "keeps its mark when the blob write fails with %s",
+    async (errorCode) => {
+      const { storage, api, upload } = await setup(selfHosted());
+      api.putBlob.mockResolvedValue({ ok: false, errorCode });
+      api.getBlob.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+
+      await upload();
+
+      expect(storage.appendSyncPendingBlobWrite).toHaveBeenCalledTimes(1);
+      expect(storage.dropSyncPendingBlobWrite).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps its mark when a refusal follows a retry whose reply was lost", async () => {
+    const { storage, api, upload } = await setup(selfHosted({ pendingBlobWrites: [LOST] }));
+    api.putBlob
+      .mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" })
+      .mockResolvedValueOnce({ ok: false, errorCode: "network_failed" });
+    api.getBlob
+      .mockResolvedValueOnce({ ok: true, blob: storedBlob(LOST) })
+      .mockResolvedValueOnce({ ok: false, errorCode: "rate_limited" });
+
+    await upload();
+
+    expect(api.putBlob).toHaveBeenCalledTimes(2);
+    expect(storage.dropSyncPendingBlobWrite).not.toHaveBeenCalled();
+  });
+
+  it("does not put an old target back as connected when the target changed during the write", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    api.putBlob.mockImplementation(async (_token: string, input: SyncPendingBlobWrite) => {
+      jest
+        .mocked(storage.readSyncPreferencesRecord)
+        .mockResolvedValue(selfHosted({ normalizedEndpoint: "http://192.168.1.30:8080" }));
+      return { ok: true, blob: storedBlob(input, NOW.toISOString()) };
+    });
+
+    const result = await upload();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("probes and asks when the stored record lost its floor after the caller read its copy", async () => {
+    const { api, upload, confirmUploadOverExistingBackup } = await setup(
+      selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null }),
+      selfHosted(),
+    );
+    api.getBlob.mockResolvedValue({
+      ok: true,
+      blob: storedBlob({ generation: LOST.generation, checksumSHA256: "other-device" }),
+    });
+    acceptPut(api);
+
+    const result = await upload();
+
+    expect(api.getBlob).toHaveBeenCalledTimes(1);
+    expect(confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
+    expect(api.putBlob).not.toHaveBeenCalled();
+  });
+
   it("still fails the upload when its mark cannot be dropped", async () => {
     const { storage, api, upload } = await setup(selfHosted());
     api.getRecoveryKey.mockResolvedValue({ ok: false, errorCode: "recovery_package_not_found" });

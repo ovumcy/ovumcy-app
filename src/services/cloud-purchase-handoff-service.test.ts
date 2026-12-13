@@ -284,6 +284,8 @@ describe("cloud purchase handoff service", () => {
 
   it.each([
     ["generic", "refused"],
+    ["invalid_request", "refused"],
+    ["account_not_found", "refused"],
     ["network_failed", "retry_later"],
     ["billing_provider_unavailable", "retry_later"],
     ["purchase_pending", "retry_later"],

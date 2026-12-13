@@ -178,6 +178,9 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
   billing-snapshot boolean) or would trust a token shape the issuer never mints. Note this is distinct from
   the entitlement *public-key placeholder* guard (`scripts/verify-entitlement-pubkeys.mjs`), which fails a
   release that ships the golden test key; this contract checks the token *shape* agreement.
+- **Signature vectors (`entitlement-token-vectors`):** `src/security/__fixtures__/entitlement-token-mldsa65-ed25519.json`
+  must be byte-identical to `ovumcy-managed` `docs/vectors/entitlement-token-mldsa65-ed25519.json`, so the
+  verifier's tests run the issuer's own signatures. The RFC 10073 fixture has no managed copy and is not compared.
 
 ## Manually-reviewed contracts (not automated)
 
