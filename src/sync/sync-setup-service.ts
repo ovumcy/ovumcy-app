@@ -372,9 +372,10 @@ export async function saveSyncPreferencesDraft(
     const writeOptions: SyncPreferencesWriteOptions = {};
     if (shouldResetPreparedState) {
       writeOptions.restoreInProgress = false;
-      writeOptions.pendingBlobWrites = [];
     }
     if (materialChange) {
+      // Marks name blobs on the old target; none may match on the new one.
+      writeOptions.pendingBlobWrites = [];
       const storedConsent = (await storage.readSyncPreferencesRecord())
         .dataSharingConsent;
       const endedPurposes = resolveSyncModeConsentPurposes(
