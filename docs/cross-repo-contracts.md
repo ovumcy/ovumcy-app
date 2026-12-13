@@ -278,7 +278,7 @@ known-compatible" is explicit instead of implicit.
   3. **Currency** — a pin behind its branch tip is checked against the files the contracts read (recorded
      by running them once). When one of those files changed since the pin, the contracts were never
      validated against what the peer serves now: the run prints `BEHIND` with the files. Push-to-main,
-     the weekly run and manual runs set `OVUMCY_ENFORCE_MANIFEST_CURRENCY` and fail on it (`STALE`); pull
+     the weekly run and manual runs set `OVUMCY_ENFORCE_MANIFEST_CURRENCY` and fail on it (`OUTDATED`); pull
      requests and the merge queue only warn, so a peer commit never blocks app work. A pin behind only
      non-contract commits stays a count. Token handling is the same as the contract run: no token at all means an unreadable
   repository is `SKIPPED` locally, but a CI run fails on it (fork and Dependabot pull requests opt out via
