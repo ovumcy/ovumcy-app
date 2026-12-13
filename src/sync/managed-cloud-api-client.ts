@@ -336,10 +336,13 @@ export type ManagedCloudAccountUpgradeResult = {
 };
 
 export type ManagedCloudAPIClient = {
+  // recoveryPhraseFingerprintHex is the fingerprint of the account's current
+  // recovery phrase as managed last saw it (null: none known). A device holding
+  // another phrase must not upload its recovery-key package (MNG-70).
   createSyncSession(
     sessionToken: string,
   ): Promise<
-    | { ok: true; auth: SyncAuthResult }
+    | { ok: true; auth: SyncAuthResult; recoveryPhraseFingerprintHex: string | null }
     | ManagedCloudAPIFailure
   >;
   getBillingSnapshot(
@@ -581,6 +584,10 @@ type RawSyncAuthResult = {
   account_id: string;
   session_token: string;
   session_expires_at: string;
+};
+
+type RawManagedSyncSessionResult = RawSyncAuthResult & {
+  recovery_phrase_fingerprint_hex?: string | null;
 };
 
 type RawManagedCloudTOTPChallenge = {
@@ -1060,7 +1067,7 @@ export function createManagedCloudAPIClient(
     },
 
     async createSyncSession(sessionToken) {
-      return requestJSON<RawSyncAuthResult>(
+      return requestJSON<RawManagedSyncSessionResult>(
         fetchImpl,
         normalizedBaseURL,
         "/auth/sync-session",
@@ -1068,10 +1075,15 @@ export function createManagedCloudAPIClient(
           method: "POST",
           sessionToken,
         },
-        isRawSyncAuthResult,
+        isRawManagedSyncSessionResult,
       ).then((result) =>
         result.ok
-          ? { ok: true, auth: mapSyncAuthResult(result.payload) }
+          ? {
+              ok: true,
+              auth: mapSyncAuthResult(result.payload),
+              recoveryPhraseFingerprintHex:
+                result.payload.recovery_phrase_fingerprint_hex ?? null,
+            }
           : failureOf(result),
       );
     },
@@ -1980,6 +1992,23 @@ function isRawSyncAuthResult(value: unknown): value is RawSyncAuthResult {
     typeof value.account_id === "string" &&
     typeof value.session_token === "string" &&
     typeof value.session_expires_at === "string"
+  );
+}
+
+// A malformed fingerprint is a broken contract, not an absent one: reading it
+// as "none known" would let a stale phrase through.
+function isRawManagedSyncSessionResult(
+  value: unknown,
+): value is RawManagedSyncSessionResult {
+  if (!isRawSyncAuthResult(value)) {
+    return false;
+  }
+  const fingerprint = (value as { recovery_phrase_fingerprint_hex?: unknown })
+    .recovery_phrase_fingerprint_hex;
+  return (
+    fingerprint === undefined ||
+    fingerprint === null ||
+    (typeof fingerprint === "string" && /^[0-9a-f]{16}$/.test(fingerprint))
   );
 }
 
