@@ -292,7 +292,9 @@ describe("an upload after a write whose reply was lost", () => {
 describe("a first upload whose earlier reply was lost", () => {
   const neverSynced = () => selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null });
 
-  it("runSyncUpload skips the overwrite confirm when the probed blob is its own pending write", async () => {
+  // A mark survives an account switch, a new key and an interrupted restore,
+  // so it does not prove the local data still holds what that write held.
+  it("still asks before replacing a probed blob that matches its own mark", async () => {
     const { api, upload, confirmUploadOverExistingBackup } = await setup(
       selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null, pendingBlobWrites: [LOST] }),
       neverSynced(),
@@ -302,11 +304,9 @@ describe("a first upload whose earlier reply was lost", () => {
 
     const result = await upload();
 
-    expect(result.ok).toBe(true);
-    expect(confirmUploadOverExistingBackup).not.toHaveBeenCalled();
-    expect(api.putBlob.mock.calls[0]![1]).toEqual(
-      expect.objectContaining({ expectedGeneration: LOST.generation }),
-    );
+    expect(result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
+    expect(confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+    expect(api.putBlob).not.toHaveBeenCalled();
   });
 
   it("still asks before replacing a probed blob that is not its own", async () => {
