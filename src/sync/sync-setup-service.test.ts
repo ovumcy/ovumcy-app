@@ -443,7 +443,8 @@ describe("sync-setup-service", () => {
 
     expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
       expect.objectContaining({ deviceLabel: "Phone" }),
-      undefined,
+      // A new target drops the old target's pending-write marks only.
+      { pendingBlobWrites: [] },
     );
   });
 
