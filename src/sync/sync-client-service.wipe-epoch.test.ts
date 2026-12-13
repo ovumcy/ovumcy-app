@@ -454,7 +454,7 @@ describe("unfinished-restore mark across an account change", () => {
     await harness.run();
     expect(harness.storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
       expect.objectContaining({ accountId: "acct-b" }),
-      { restoreInProgress: false },
+      { restoreInProgress: false, pendingBlobWrites: [] },
     );
   });
 
@@ -467,7 +467,7 @@ describe("unfinished-restore mark across an account change", () => {
     await harness.run();
     const write = harness.storage.writeSyncPreferencesRecord as jest.Mock;
     expect(write).toHaveBeenCalledTimes(1);
-    expect(write.mock.calls[0]).toHaveLength(1);
+    expect(write.mock.calls[0]?.[1] ?? {}).not.toHaveProperty("restoreInProgress");
   });
 
   it("decides from the stored account, not the caller's stale copy", async () => {
@@ -490,7 +490,7 @@ describe("unfinished-restore mark across an account change", () => {
     );
 
     const write = storage.writeSyncPreferencesRecord as jest.Mock;
-    expect(write.mock.calls[0]).toHaveLength(1);
+    expect(write.mock.calls[0]?.[1] ?? {}).not.toHaveProperty("restoreInProgress");
   });
 });
 
@@ -838,7 +838,7 @@ describe("sign-in flows superseded by a local wipe", () => {
 
     expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
       expect.objectContaining({ accountId: "acct-b" }),
-      { restoreInProgress: false },
+      { restoreInProgress: false, pendingBlobWrites: [] },
     );
   });
 });

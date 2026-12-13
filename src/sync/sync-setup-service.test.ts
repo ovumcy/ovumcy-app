@@ -85,7 +85,7 @@ describe("sync-setup-service", () => {
         setupStatus: "local_ready",
         lastRemoteGeneration: null,
       }),
-      { restoreInProgress: false },
+      { restoreInProgress: false, pendingBlobWrites: [] },
     );
     expect(await secretStore.readSyncSecrets()).toEqual(result.secrets);
   });
@@ -661,7 +661,7 @@ describe("sync key and account binding", () => {
     expect(result.ok && result.preferences.accountId).toBeNull();
     expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
       expect.objectContaining({ accountId: null }),
-      { restoreInProgress: false },
+      { restoreInProgress: false, pendingBlobWrites: [] },
     );
   });
 

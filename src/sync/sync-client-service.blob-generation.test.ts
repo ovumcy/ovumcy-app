@@ -55,7 +55,9 @@ function setup(
   getBlob: jest.Mock = jest.fn().mockResolvedValue({ ok: false, errorCode: "blob_not_found" }),
   capabilityFlags: { atomicRekey?: true; blobCreateIfAbsent?: true } = {},
 ) {
-  const storage = createLocalAppStorageMock();
+  const storage = createLocalAppStorageMock({
+    readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHosted()),
+  });
   const secretStore = createSyncSecretStoreMock({
     ...createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z")).record,
     authSessionToken: "session-1",
