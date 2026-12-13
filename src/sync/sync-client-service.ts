@@ -49,6 +49,7 @@ import {
 import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "./app-partner-share-service";
+import { clearGuestAcceptRetryKey } from "./guest-accept-retry-key";
 import { clearPendingManagedRecoveryRotation } from "./managed-recovery-rotation-service";
 import { normalizeManagedAccountId } from "./managed-account-id";
 import { isPasswordTooLong, isPasswordTooShort } from "./password-policy";
@@ -3052,6 +3053,7 @@ async function clearLocalSyncSessionUnlessSuperseded(
     return keepNewerSession(storage, preferences);
   }
   clearPendingManagedRecoveryRotation();
+  clearGuestAcceptRetryKey();
   if (preferences.mode === "managed") {
     // The cached entitlement token belongs to the managed session that ends
     // here; cleared before the session itself, so no offline read under a

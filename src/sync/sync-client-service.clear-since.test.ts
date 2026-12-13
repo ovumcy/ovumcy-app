@@ -8,6 +8,7 @@ import {
   writeNewManagedSession,
   writeNewSelfHostedSession,
 } from "./managed-session-refresh-service";
+import { clearGuestAcceptRetryKey, guestAcceptRetryKeyFor } from "./guest-accept-retry-key";
 import { clearLocalSyncSessionSince } from "./sync-client-service";
 import {
   createDefaultSyncPreferencesRecord,
@@ -68,6 +69,43 @@ describe("clearLocalSyncSessionSince", () => {
     expect(result.cleared).toBe(true);
     expect(result.preferences.setupStatus).toBe("local_ready");
     expect((await store.readSyncSecrets())?.managedAuthSessionToken).toBeNull();
+  });
+
+  it("forgets the kept guest-accept retry key with the session it ends", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const kept = guestAcceptRetryKeyFor("invite-a");
+
+    await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      readManagedEstablishCount(),
+      entitlementStore(),
+    );
+
+    expect(guestAcceptRetryKeyFor("invite-a")).not.toBe(kept);
+    clearGuestAcceptRetryKey();
+  });
+
+  it("keeps the guest-accept retry key when a newer session stood", async () => {
+    const storage = storageHolding(connected);
+    const store = createSyncSecretStoreMock(managedSecrets("access-1"));
+    const since = readManagedEstablishCount();
+    await establish(store, "access-2");
+    const kept = guestAcceptRetryKeyFor("invite-a");
+
+    const result = await clearLocalSyncSessionSince(
+      storage,
+      store,
+      connected,
+      since,
+      entitlementStore(),
+    );
+
+    expect(result.cleared).toBe(false);
+    expect(guestAcceptRetryKeyFor("invite-a")).toBe(kept);
+    clearGuestAcceptRetryKey();
   });
 
   it("finishes the sign-out after an expiry already cleared the caller's session", async () => {

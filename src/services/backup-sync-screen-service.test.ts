@@ -35,7 +35,6 @@ import {
   upgradeBackupSyncGuestAccount,
 } from "./backup-sync-screen-service";
 import * as cloudPurchaseHandoffService from "./cloud-purchase-handoff-service";
-import * as managedPartnerAccessService from "./managed-partner-access-service";
 import { resetGuestAcceptRetryKeyForTests } from "./managed-partner-access-service";
 import { createEmptySettingsManagedPremiumAccess } from "./settings-view-service";
 import * as settingsStateService from "./settings-state-service";
@@ -2508,34 +2507,6 @@ describe("disconnectBackupSyncAccount after a sign-in during the disconnect", ()
 
     expect(result.superseded).toBe(standing);
     expect(result.state).toBe(reloaded);
-  });
-
-  it("forgets the kept guest-accept retry key before disconnecting", async () => {
-    const currentState = createLoadedSettingsStateFixture({ hasSyncSession: true });
-    const order: string[] = [];
-    jest
-      .spyOn(managedPartnerAccessService, "clearGuestAcceptRetryKey")
-      .mockImplementation(() => {
-        order.push("clear-key");
-      });
-    jest.spyOn(syncClientService, "disconnectSyncAccount").mockImplementation(async () => {
-      order.push("disconnect");
-      return {
-        ok: true,
-        preferences: currentState.savedSyncPreferences,
-        superseded: false,
-        remoteSignOut: "confirmed",
-      };
-    });
-
-    await disconnectBackupSyncAccount(
-      createLocalAppStorageMock(),
-      createSyncSecretStoreMock(null),
-      currentState,
-      new Date(2026, 2, 19),
-    );
-
-    expect(order).toEqual(["clear-key", "disconnect"]);
   });
 
   it("falls back to a built state that still holds the new session when the reload fails", async () => {

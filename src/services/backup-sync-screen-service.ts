@@ -47,7 +47,6 @@ import { handOffCloudPurchases } from "./cloud-purchase-handoff-service";
 import { loadLocalExportState } from "./export-service";
 import {
   acceptManagedPartnerInviteAsGuest,
-  clearGuestAcceptRetryKey,
   spendGuestAcceptRetryKey,
 } from "./managed-partner-access-service";
 import { loadManagedBillingSnapshot } from "./managed-premium-features-service";
@@ -865,7 +864,6 @@ export async function disconnectBackupSyncAccount(
   superseded: boolean;
   remoteSignOut: SyncRemoteSignOut;
 }> {
-  clearGuestAcceptRetryKey();
   const result = await disconnectSyncAccount(
     storage,
     secretStore,
