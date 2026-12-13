@@ -272,6 +272,25 @@ describe("an upload after a write whose reply was lost", () => {
     expect(api.putBlob).not.toHaveBeenCalled();
   });
 
+  it("writes nothing to the server when a wipe lands before the mark is recorded", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    api.getCapabilities.mockImplementationOnce(async () => {
+      jest.mocked(storage.readSyncPreferencesRecord).mockImplementationOnce(async () => {
+        advanceSyncWipeEpoch();
+        return selfHosted();
+      });
+      return { ok: true, capabilities: CAPABILITIES };
+    });
+    acceptPut(api);
+
+    const result = await upload();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.appendSyncPendingBlobWrite).not.toHaveBeenCalled();
+    expect(api.putRecoveryKey).not.toHaveBeenCalled();
+    expect(api.putBlob).not.toHaveBeenCalled();
+  });
+
   it("lets the blob follow a wipe that landed after the mark", async () => {
     const { storage, api, upload } = await setup(selfHosted());
     const wrappedKey = (await api.getRecoveryKey()).recoveryKey;

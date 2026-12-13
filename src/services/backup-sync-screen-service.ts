@@ -343,9 +343,7 @@ export function acceptBackupSyncPartnerInviteAsGuest(
     inviteToken,
     now,
   ).finally(() => {
-    if (inFlightGuestAcceptsAndPersists.get(inviteToken) === outcome) {
-      inFlightGuestAcceptsAndPersists.delete(inviteToken);
-    }
+    inFlightGuestAcceptsAndPersists.delete(inviteToken);
   });
   inFlightGuestAcceptsAndPersists.set(inviteToken, outcome);
   return outcome;
