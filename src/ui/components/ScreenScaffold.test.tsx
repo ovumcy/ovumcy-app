@@ -90,6 +90,28 @@ describe("revealChildAboveKeyboard", () => {
     expect(scrollView.scrollTo).not.toHaveBeenCalled();
   });
 
+  it("does nothing until every ref is mounted", () => {
+    const isVisible = jest.spyOn(Keyboard, "isVisible");
+    const { scrollView, content } = setUp(450);
+
+    revealChildAboveKeyboard(scrollView as unknown as Scroll, content as unknown as Instance, null);
+    jest.runAllTimers();
+
+    expect(isVisible).not.toHaveBeenCalled();
+    expect(scrollView.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("clears the scroll viewport's own bottom when the keyboard reports no metrics", () => {
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    jest.spyOn(Keyboard, "metrics").mockReturnValue(undefined);
+    const { scrollView, content, child } = setUp(450);
+
+    revealChildAboveKeyboard(scrollView as unknown as Scroll, content as unknown as Instance, child as unknown as Instance);
+    jest.runAllTimers();
+
+    expect(scrollView.scrollTo).toHaveBeenCalledWith({ y: 266, animated: false });
+  });
+
   it("waits for the keyboard to show, and gives up without one", () => {
     jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
     const listeners: (() => void)[] = [];

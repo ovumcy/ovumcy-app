@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Platform, View } from "react-native";
+import { Keyboard, Platform, View } from "react-native";
 
 import { getDeviceCopy } from "../../i18n/device-copy";
 import { getPartnerCopy } from "../../i18n/partner-copy";
@@ -1842,6 +1842,35 @@ describe("BackupSyncScreen", () => {
     await fireEvent.press(screen.getByTestId("settings-sync-account-pane-restore"));
     expect(screen.getByTestId("settings-sync-recovery-import-block")).toBeTruthy();
     expect(screen.queryByTestId("settings-sync-managed-account-banner")).toBeNull();
+  });
+
+  it("lifts the account actions above the keyboard when the sync password gains focus", async () => {
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
+    const addListener = jest.spyOn(Keyboard, "addListener");
+    const storage = createSettingsStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue({
+        mode: "managed",
+        endpointInput: "",
+        normalizedEndpoint: "https://sync.ovumcy.cloud",
+        deviceLabel: "Pixel 7",
+        setupStatus: "not_configured",
+        preparedAt: null,
+        lastRemoteGeneration: null,
+        lastSyncedAt: null,
+      }),
+    });
+
+    await render(
+      <BackupSyncScreen
+        now={new Date(2026, 2, 20)}
+        storage={storage}
+        syncSecretStore={createSyncSecretStoreMock()}
+      />,
+    );
+    await fireEvent(await screen.findByTestId("settings-sync-password-input"), "focus");
+
+    expect(addListener).toHaveBeenCalledWith("keyboardDidShow", expect.any(Function));
+    addListener.mockRestore();
   });
 
   it("keeps the device label empty until the owner enters a real value", async () => {
