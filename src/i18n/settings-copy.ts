@@ -343,7 +343,7 @@ const settingsCopyEn = {
     uploadOverBackupAccept: "Replace server copy",
     withdrawalTitle: "Right of withdrawal and refunds (EU/EEA)",
     withdrawalBody:
-      "If you buy an Ovumcy Cloud plan as a consumer in the EU or EEA, you have 14 days to withdraw without giving a reason. Cloud access starts immediately at your request, so the withdrawal right ends once the service has been fully provided; withdraw earlier and you pay only for the part already used. To withdraw or ask about a refund, write to contact@ovumcy.app.",
+      "If you buy an Ovumcy Cloud plan as a consumer in the EU or EEA, you have 14 days to withdraw without giving a reason. Cloud access starts immediately at your request, so the withdrawal right ends once the service has been fully provided; withdraw earlier and you pay only for the part already used. To withdraw or ask about a refund, write to support@ovumcy.app.",
     offerDismissLabel: "Dismiss this offer",
     offerPromoEyebrow: "Offer",
     offerAnnouncementEyebrow: "News",
@@ -1028,7 +1028,7 @@ const settingsCopyDe: SettingsCopy = {
     uploadOverBackupAccept: "Serverkopie ersetzen",
     withdrawalTitle: "Widerrufsrecht und Erstattungen (EU/EWR)",
     withdrawalBody:
-      "Wenn Sie einen Ovumcy-Cloud-Plan als Verbraucherin oder Verbraucher in der EU oder im EWR kaufen, können Sie den Vertrag innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen. Der Cloud-Zugang beginnt auf Ihren Wunsch sofort; das Widerrufsrecht erlischt daher, sobald die Leistung vollständig erbracht ist. Bei früherem Widerruf zahlen Sie nur den bereits genutzten Anteil. Für einen Widerruf oder Fragen zur Erstattung schreiben Sie an contact@ovumcy.app.",
+      "Wenn Sie einen Ovumcy-Cloud-Plan als Verbraucherin oder Verbraucher in der EU oder im EWR kaufen, können Sie den Vertrag innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen. Der Cloud-Zugang beginnt auf Ihren Wunsch sofort; das Widerrufsrecht erlischt daher, sobald die Leistung vollständig erbracht ist. Bei früherem Widerruf zahlen Sie nur den bereits genutzten Anteil. Für einen Widerruf oder Fragen zur Erstattung schreiben Sie an support@ovumcy.app.",
     offerDismissLabel: "Dieses Angebot ausblenden",
     offerPromoEyebrow: "Angebot",
     offerAnnouncementEyebrow: "Neuigkeiten",
@@ -1751,7 +1751,7 @@ const settingsCopyFr: SettingsCopy = {
     uploadOverBackupAccept: "Remplacer la copie serveur",
     withdrawalTitle: "Droit de rétractation et remboursements (UE/EEE)",
     withdrawalBody:
-      "Si vous achetez un forfait Ovumcy Cloud en tant que consommateur dans l'UE ou l'EEE, vous disposez de 14 jours pour vous rétracter sans motif. L'accès au cloud démarre immédiatement à votre demande : le droit de rétractation prend donc fin une fois le service entièrement fourni, et si vous vous rétractez avant, vous ne payez que la part déjà utilisée. Pour vous rétracter ou pour toute question sur un remboursement, écrivez à contact@ovumcy.app.",
+      "Si vous achetez un forfait Ovumcy Cloud en tant que consommateur dans l'UE ou l'EEE, vous disposez de 14 jours pour vous rétracter sans motif. L'accès au cloud démarre immédiatement à votre demande : le droit de rétractation prend donc fin une fois le service entièrement fourni, et si vous vous rétractez avant, vous ne payez que la part déjà utilisée. Pour vous rétracter ou pour toute question sur un remboursement, écrivez à support@ovumcy.app.",
     offerDismissLabel: "Ignorer cette offre",
     offerPromoEyebrow: "Offre",
     offerAnnouncementEyebrow: "Actualité",
@@ -2460,7 +2460,7 @@ const settingsCopyDa: SettingsCopy = {
     uploadOverBackupAccept: "Erstat serverkopi",
     withdrawalTitle: "Fortrydelsesret og refusion (EU/EØS)",
     withdrawalBody:
-      "Hvis du køber et Ovumcy Cloud-abonnement som forbruger i EU eller EØS, har du 14 dages fortrydelsesret uden at skulle give en begrundelse. Cloud-adgangen starter med det samme på din anmodning, så fortrydelsesretten ophører, når tjenesten er leveret fuldt ud. Fortryder du tidligere, betaler du kun for den del, du allerede har brugt. Hvis du vil fortryde eller spørge om refusion, kan du skrive til contact@ovumcy.app.",
+      "Hvis du køber et Ovumcy Cloud-abonnement som forbruger i EU eller EØS, har du 14 dages fortrydelsesret uden at skulle give en begrundelse. Cloud-adgangen starter med det samme på din anmodning, så fortrydelsesretten ophører, når tjenesten er leveret fuldt ud. Fortryder du tidligere, betaler du kun for den del, du allerede har brugt. Hvis du vil fortryde eller spørge om refusion, kan du skrive til support@ovumcy.app.",
     offerDismissLabel: "Afvis dette tilbud",
     offerPromoEyebrow: "Tilbud",
     offerAnnouncementEyebrow: "Nyt",
@@ -3146,7 +3146,7 @@ const settingsCopyMs: SettingsCopy = {
     uploadOverBackupAccept: "Gantikan salinan pelayan",
     withdrawalTitle: "Hak penarikan balik dan bayaran balik (EU/EEA)",
     withdrawalBody:
-      "Jika anda membeli pelan Ovumcy Cloud sebagai pengguna di EU atau EEA, anda mempunyai 14 hari untuk menarik diri tanpa memberi sebab. Akses awan bermula serta-merta atas permintaan anda, jadi hak penarikan balik tamat setelah perkhidmatan disediakan sepenuhnya; jika anda menarik diri lebih awal, anda hanya membayar bahagian yang sudah digunakan. Untuk menarik diri atau bertanya tentang bayaran balik, tulis kepada contact@ovumcy.app.",
+      "Jika anda membeli pelan Ovumcy Cloud sebagai pengguna di EU atau EEA, anda mempunyai 14 hari untuk menarik diri tanpa memberi sebab. Akses awan bermula serta-merta atas permintaan anda, jadi hak penarikan balik tamat setelah perkhidmatan disediakan sepenuhnya; jika anda menarik diri lebih awal, anda hanya membayar bahagian yang sudah digunakan. Untuk menarik diri atau bertanya tentang bayaran balik, tulis kepada support@ovumcy.app.",
     offerDismissLabel: "Tutup tawaran ini",
     offerPromoEyebrow: "Tawaran",
     offerAnnouncementEyebrow: "Berita",
@@ -3839,7 +3839,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       uploadOverBackupAccept: "Заменить копию на сервере",
       withdrawalTitle: "Право на отказ и возврат средств (ЕС/ЕЭЗ)",
       withdrawalBody:
-        "Если Вы покупаете план Ovumcy Cloud как потребитель в ЕС или ЕЭЗ, у Вас есть 14 дней, чтобы отказаться от договора без объяснения причин. Доступ к облаку открывается сразу по Вашему запросу, поэтому право на отказ прекращается, как только услуга оказана полностью; при отказе раньше Вы платите только за уже использованную часть. Чтобы отказаться или запросить возврат, напишите на contact@ovumcy.app.",
+        "Если Вы покупаете план Ovumcy Cloud как потребитель в ЕС или ЕЭЗ, у Вас есть 14 дней, чтобы отказаться от договора без объяснения причин. Доступ к облаку открывается сразу по Вашему запросу, поэтому право на отказ прекращается, как только услуга оказана полностью; при отказе раньше Вы платите только за уже использованную часть. Чтобы отказаться или запросить возврат, напишите на support@ovumcy.app.",
       offerDismissLabel: "Скрыть это предложение",
       offerPromoEyebrow: "Предложение",
       offerAnnouncementEyebrow: "Новости",
@@ -4520,7 +4520,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       uploadOverBackupAccept: "Sustituir copia del servidor",
       withdrawalTitle: "Derecho de desistimiento y reembolsos (UE/EEE)",
       withdrawalBody:
-        "Si compras un plan de Ovumcy Cloud como consumidor en la UE o el EEE, dispones de 14 días para desistir sin dar explicaciones. El acceso a la nube comienza de inmediato a petición tuya, por lo que el derecho de desistimiento se extingue una vez prestado el servicio por completo; si desistes antes, solo pagas la parte ya utilizada. Para desistir o solicitar un reembolso, escribe a contact@ovumcy.app.",
+        "Si compras un plan de Ovumcy Cloud como consumidor en la UE o el EEE, dispones de 14 días para desistir sin dar explicaciones. El acceso a la nube comienza de inmediato a petición tuya, por lo que el derecho de desistimiento se extingue una vez prestado el servicio por completo; si desistes antes, solo pagas la parte ya utilizada. Para desistir o solicitar un reembolso, escribe a support@ovumcy.app.",
       offerDismissLabel: "Descartar esta oferta",
       offerPromoEyebrow: "Oferta",
       offerAnnouncementEyebrow: "Novedades",
@@ -5211,7 +5211,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       uploadOverBackupAccept: "Sostituisci backup del server",
       withdrawalTitle: "Diritto di recesso e rimborsi (UE/SEE)",
       withdrawalBody:
-        "Se acquisti un piano Ovumcy Cloud come consumatore nell'UE o nel SEE, hai 14 giorni per recedere senza doverne indicare il motivo. L'accesso al cloud inizia subito su tua richiesta, quindi il diritto di recesso si estingue una volta che il servizio è stato interamente fornito; se recedi prima, paghi solo la parte già utilizzata. Per recedere o chiedere un rimborso, scrivi a contact@ovumcy.app.",
+        "Se acquisti un piano Ovumcy Cloud come consumatore nell'UE o nel SEE, hai 14 giorni per recedere senza doverne indicare il motivo. L'accesso al cloud inizia subito su tua richiesta, quindi il diritto di recesso si estingue una volta che il servizio è stato interamente fornito; se recedi prima, paghi solo la parte già utilizzata. Per recedere o chiedere un rimborso, scrivi a support@ovumcy.app.",
       offerDismissLabel: "Ignora questa offerta",
       offerPromoEyebrow: "Offerta",
       offerAnnouncementEyebrow: "Novità",
