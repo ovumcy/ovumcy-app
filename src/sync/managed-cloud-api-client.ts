@@ -61,9 +61,6 @@ export type ManagedCloudAPIErrorCode =
   | "totp_replayed"
   | "totp_challenge_invalid"
   | "totp_secret_failed"
-  // 503 at register: the trial could not be started. A live refusal, not a
-  // transport failure.
-  | "trial_unavailable"
   // 503 at recovery-key rotation: no sync bridge, nothing was replaced.
   | "sync_not_configured"
   // Store purchase handoff refusals (POST /account/billing/play/purchases).
@@ -1618,7 +1615,6 @@ async function readErrorCode(
       case "totp_replayed":
       case "totp_challenge_invalid":
       case "totp_secret_failed":
-      case "trial_unavailable":
       case "sync_not_configured":
       case "purchase_bound_to_other_account":
       case "purchase_pending":

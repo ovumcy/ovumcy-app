@@ -49,12 +49,6 @@ describe("managed sign-in refusals", () => {
     ).resolves.toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 5 });
   });
 
-  it("reports a register refused with trial_unavailable as generic, not a network failure", async () => {
-    await expect(
-      connect("register", { ok: false, errorCode: "trial_unavailable" }),
-    ).resolves.toEqual({ ok: false, errorCode: "generic" });
-  });
-
   it("carries Retry-After from a rate-limited managed recovery login to the recovery result", async () => {
     const result = await recoverSyncAccess(
       createLocalAppStorageMock(),

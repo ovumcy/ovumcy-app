@@ -851,20 +851,6 @@ describe("managed-cloud-api-client", () => {
     });
   });
 
-  it("maps a 503 trial_unavailable body to its own code, not to network_failed", async () => {
-    const fetch = jest
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(503, { error: "trial_unavailable" }));
-    const client = createManagedCloudAPIClient(
-      "http://127.0.0.1:8090",
-      fetch as unknown as typeof global.fetch,
-    );
-
-    await expect(
-      client.register({ password: "pw" }),
-    ).resolves.toEqual({ ok: false, errorCode: "trial_unavailable" });
-  });
-
   it("maps a 503 sync_not_configured body to its own code, not to network_failed", async () => {
     const fetch = jest
       .fn()
