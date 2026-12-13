@@ -5,6 +5,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { API_CONTRACTS } from "./cross-repo-api-contracts.mjs";
+
 /**
  * Cross-repo contract freshness guard.
  *
@@ -1112,6 +1114,7 @@ const CONTRACTS = [
       return { status: inSync ? "in-sync" : "drift", lines };
     },
   },
+  ...API_CONTRACTS,
 ];
 
 // -- compatibility manifest -------------------------------------------------

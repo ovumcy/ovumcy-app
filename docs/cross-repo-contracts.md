@@ -182,6 +182,35 @@ secret named **`CROSS_REPO_READ_TOKEN`** as `OVUMCY_CONTRACTS_TOKEN`.
   must be byte-identical to `ovumcy-managed` `docs/vectors/entitlement-token-mldsa65-ed25519.json`, so the
   verifier's tests run the issuer's own signatures. The RFC 10073 fixture has no managed copy and is not compared.
 
+### 8. API surface — app clients vs peer openapi and route tables
+
+Code: `scripts/cross-repo-api-contracts.mjs` (contracts), `scripts/cross-repo-openapi.mjs` (readers), proven by
+`scripts/cross-repo-api-contracts.test.mjs`, where every contract is seeded with a mismatch that must read as drift.
+The openapi reader is an indentation outline, not a YAML parser (the guard runs without `npm ci`); an operation,
+schema or request body it cannot resolve is drift or an error, never a pass.
+
+- **`sync-client-routes-vs-server`:** every `request*(fetchImpl, baseURL, "<path>", …)` call in
+  `src/sync/sync-api-client.ts` must be a route `ovumcy-sync-community` registers (`s.handleRoute`).
+- **`openapi-vs-server-routes`:** each peer's openapi operations equal its served routes, both ways —
+  managed `docs/openapi.yaml` vs `s.public` + `s.operator`, sync `openapi.yaml` vs `s.handleRoute`. The checks
+  below trust the openapi document only because of this one.
+- **`client-request-response-fields`:** for every literal-path call in both clients: the route is an openapi
+  operation; each body key (object literals through ternaries, literal spreads and a `const body = {…}`) is a
+  property reachable from the request schema, and every top-level `required` property is sent; each field of
+  the `Raw*` response type named as the call's generic is a property reachable from the lowest 2xx response
+  schema. A body that is not an object literal is drift.
+- **`client-error-keys-documented`:** every `case "<key>"` in managed `readErrorCode` and sync
+  `mapServerErrorKey` is an error key the peer's openapi names (an `error:` example, a `` `key` `` in prose,
+  or the word after a status code). `APP_ONLY_ERROR_KEYS` lists the app-local exceptions with a reason, and
+  fails when one becomes documented. Statuses are not compared: the clients map by key, and the few
+  status-only branches (401, 413, 599) are app-side.
+- **`entitlement-signer-construction`:** the app verifier (`src/security/composite-mldsa65-ed25519.ts`,
+  `entitlement-token.ts`) and managed signer (`internal/security/entitlement_token.go`) share the RFC 10073
+  Prefix and Label, use the Label as the ML-DSA context, sign and verify with an empty application ctx, put
+  the ML-DSA half first in both the signature and the public key, and agree on the ML-DSA sizes. The HKDF seed
+  labels are signer-only (the app never derives a key) and are covered by the byte-compared vectors; the 24h
+  token TTL is not an app contract (the verifier reads `exp` only).
+
 ## Manually-reviewed contracts (not automated)
 
 Some cross-repo contracts exist but are intentionally **not** automated here because a byte/set comparison
@@ -193,11 +222,10 @@ changes, backed by each repo's own tests and the security documentation.
   swapped between rows or contexts (see `SECURITY.md` and [`docs/sync-trust-model.md`](./sync-trust-model.md)).
   There is no shared artifact to diff: the logic is expressed independently in TypeScript and Go. Parity is
   enforced by each repo's crypto round-trip tests plus live sync smokes, not by this script.
-- **The broader sync / managed error-reason vocabulary.** Beyond the bounded TOTP subset, the API error
-  codes (e.g. `sync_not_allowed`, `origin_not_allowed`, `stale_generation`, `blob_not_found`) form a larger,
-  multi-file, still-evolving surface with no single authoritative sink to parse. TOTP is automated because
-  it has a clean, bounded `mapTOTPError` sink on each backend; the rest is reviewed against the client
-  unions when handlers change.
+- **Error keys the peers send that the app does not map.** Contract 8 proves every key the app maps is
+  documented; the reverse (a documented key the app reads as `generic`) is often deliberate, so it is
+  reviewed against the client unions when handlers change. TOTP is the exception, automated in both
+  directions by contract 3.
 - **Managed billing / entitlement feature keys.** The full premium feature vocabulary in the managed billing
   snapshot (`advanced_fertility`, `extended_reports`, `partner_access`, `reminders`, …) is consumed by the
   app's premium surfaces, but it is a versioned server contract without a vendored file, and premium-authority
