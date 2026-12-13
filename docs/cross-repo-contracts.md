@@ -275,10 +275,12 @@ known-compatible" is explicit instead of implicit.
      must still be reachable from the branch. This is what catches a pin left on a branch that has since
      been deleted, or on a commit a squash-merge orphaned off it: the record no longer describes anything a
      reader can check out.
-  It deliberately does **not** require a pin to be current. How far a pin sits behind its branch tip is
-  printed as a commit count, never as a failure — the manifest records what the contracts were last
-  validated against, so refreshing it stays a decision instead of a merge blocker that every peer commit
-  would trip. Token handling is the same as the contract run: no token at all means an unreadable
+  3. **Currency** — a pin behind its branch tip is checked against the files the contracts read (recorded
+     by running them once). When one of those files changed since the pin, the contracts were never
+     validated against what the peer serves now: the run prints `BEHIND` with the files. Push-to-main,
+     the weekly run and manual runs set `OVUMCY_ENFORCE_MANIFEST_CURRENCY` and fail on it (`STALE`); pull
+     requests and the merge queue only warn, so a peer commit never blocks app work. A pin behind only
+     non-contract commits stays a count. Token handling is the same as the contract run: no token at all means an unreadable
   repository is `SKIPPED` locally, but a CI run fails on it (fork and Dependabot pull requests opt out via
   `OVUMCY_ALLOW_UNREADABLE_PEERS`); a token that fails is an `ERROR`.
 - **Refresh** the peer SHAs when the contracts are re-validated against newer peer commits.
