@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Platform } from "react-native";
 
 import {
@@ -19,6 +19,7 @@ import {
   readManagedPartnerInviteToken,
 } from "../../../security/managed-partner-invite-token-buffer";
 import { derivePartnerShareKeyHex } from "../../../security/partner-share-crypto";
+import { isPartnerShareStoreClearedError } from "../../../security/partner-share-secret-store";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 import type { ManagedCloudPartnerAccessLevel } from "../../../sync/managed-cloud-api-client";
@@ -44,7 +45,16 @@ function isInviteSecretUsable(inviteToken: string, inviteSecretHex: string): boo
  * boundaries handled elsewhere); this hook owns the owner-side UI state and the
  * per-action share-key lifecycle.
  */
+type AcceptedGrantAwaitingKey = {
+  inviteToken: string;
+  grant: Parameters<typeof storeAcceptedManagedPartnerGrantKey>[1];
+  // Read before the accept request, so a partner-share clear since then still
+  // refuses the store.
+  clearEpoch: number;
+};
+
 export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
+  const acceptedGrantAwaitingKey = useRef<AcceptedGrantAwaitingKey | null>(null);
   const {
     effectiveNow,
     partnerCopy,
@@ -160,11 +170,18 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
     }
     setIsPartnerBusy(true);
 
+    const inviteToken = pendingPartnerInviteToken;
+    const held = acceptedGrantAwaitingKey.current;
+    if (held?.inviteToken === inviteToken) {
+      await finishAcceptedInvite(held, inviteSecretHex, state);
+      return;
+    }
+
     const clearEpoch = partnerShareSecretStore.readPartnerShareClearEpoch();
     const result = await acceptManagedPartnerInvite(
       syncSecretStore,
       state.syncPreferences.mode,
-      pendingPartnerInviteToken,
+      inviteToken,
     );
     if (!result.ok) {
       setPartnerErrorMessage(resolvePartnerErrorMessage(result.errorCode, partnerCopy));
@@ -172,26 +189,49 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
       return;
     }
 
+    await finishAcceptedInvite(
+      { inviteToken, grant: result.value.grant, clearEpoch },
+      inviteSecretHex,
+      state,
+    );
+  }
+
+  // The server consumed the invite with the accept, so a grant whose key could
+  // not be stored is held here: the user's retry stores the key again rather
+  // than re-accepting an invite the server now refuses.
+  async function finishAcceptedInvite(
+    accepted: AcceptedGrantAwaitingKey,
+    inviteSecretHex: string,
+    nextState: NonNullable<typeof state>,
+  ) {
+    acceptedGrantAwaitingKey.current = accepted;
     try {
       await storeAcceptedManagedPartnerGrantKey(
         partnerShareSecretStore,
-        result.value.grant,
-        pendingPartnerInviteToken,
+        accepted.grant,
+        accepted.inviteToken,
         inviteSecretHex,
         effectiveNow,
-        clearEpoch,
+        accepted.clearEpoch,
       );
-    } catch {
+    } catch (error) {
+      // A clear since the accept (wipe, disconnect) ended the session the
+      // grant belongs to: its key may never be stored, so the retry asks the
+      // server again.
+      if (isPartnerShareStoreClearedError(error)) {
+        acceptedGrantAwaitingKey.current = null;
+      }
       setPartnerErrorMessage(partnerCopy.errors.generic);
       setIsPartnerBusy(false);
       return;
     }
+    acceptedGrantAwaitingKey.current = null;
 
     setPartnerStatusMessage(partnerCopy.statusInviteAccepted);
     clearManagedPartnerInviteToken();
     setPendingPartnerInviteToken("");
     router.replace("/backup-sync");
-    await reloadPartnerAccess(state);
+    await reloadPartnerAccess(nextState);
     setIsPartnerBusy(false);
   }
 
@@ -237,29 +277,15 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
 
     // The guest session is already persisted: adopt its state before the
     // grant key is stored, so a store failure cannot leave the screen on the
-    // signed-out state while a live guest session sits in secure storage.
+    // signed-out state while a live guest session sits in secure storage. The
+    // retry then comes through the signed-in accept, which stores the held
+    // grant's key without asking the server again.
     setState(result.state);
-    try {
-      await storeAcceptedManagedPartnerGrantKey(
-        partnerShareSecretStore,
-        result.grant,
-        pendingPartnerInviteToken,
-        inviteSecretHex,
-        effectiveNow,
-        clearEpoch,
-      );
-    } catch {
-      setPartnerErrorMessage(partnerCopy.errors.generic);
-      setIsPartnerBusy(false);
-      return;
-    }
-
-    setPartnerStatusMessage(partnerCopy.statusInviteAccepted);
-    clearManagedPartnerInviteToken();
-    setPendingPartnerInviteToken("");
-    router.replace("/backup-sync");
-    await reloadPartnerAccess(result.state);
-    setIsPartnerBusy(false);
+    await finishAcceptedInvite(
+      { inviteToken: pendingPartnerInviteToken, grant: result.grant, clearEpoch },
+      inviteSecretHex,
+      result.state,
+    );
   }
 
   /**

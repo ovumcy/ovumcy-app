@@ -157,9 +157,26 @@ function guestAcceptRetryKeyFor(inviteToken: string): string {
     elapsedMs < 0 ||
     elapsedMs >= GUEST_ACCEPT_RETRY_WINDOW_MS
   ) {
-    pendingGuestAccept = { inviteToken, retryKey: createRetryKey(), createdAtMs: nowMs };
+    const minted = { inviteToken, retryKey: createRetryKey(), createdAtMs: nowMs };
+    pendingGuestAccept = minted;
+    // Past the window the server no longer honours it; drop it from memory.
+    const expiry: unknown = setTimeout(() => {
+      if (pendingGuestAccept === minted) {
+        pendingGuestAccept = null;
+      }
+    }, GUEST_ACCEPT_RETRY_WINDOW_MS);
+    // Node (tests, tooling) would otherwise stay alive for the window.
+    (expiry as { unref?: () => void }).unref?.();
   }
   return pendingGuestAccept.retryKey;
+}
+
+/**
+ * Forgets the kept key: a wipe or a disconnect ends whatever this device was
+ * signed in to, and the key would sign it in to a guest account again.
+ */
+export function clearGuestAcceptRetryKey(): void {
+  pendingGuestAccept = null;
 }
 
 // No answer, an unreadable one, or a server fault (a 5xx maps to

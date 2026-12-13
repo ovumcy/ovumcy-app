@@ -6,6 +6,7 @@ import {
   readManagedPartnerInviteToken,
   stashManagedPartnerInviteToken,
 } from "../../../security/managed-partner-invite-token-buffer";
+import { PartnerShareStoreClearedError } from "../../../security/partner-share-secret-store";
 import * as backupSyncScreenService from "../../../services/backup-sync-screen-service";
 import * as managedPartnerAccessService from "../../../services/managed-partner-access-service";
 import * as managedPartnerShareService from "../../../services/managed-partner-share-service";
@@ -69,6 +70,23 @@ function createGrant(
     createdAt: "2026-03-18T08:00:00.000Z",
     updatedAt: "2026-03-18T08:00:00.000Z",
     ...overrides,
+  };
+}
+
+function acceptedInvite() {
+  return {
+    id: "invite-1",
+    ownerAccountID: "owner-1",
+    accessLevel: "summary" as const,
+    status: "accepted" as const,
+    expiresAt: "2026-04-01T00:00:00.000Z",
+    acceptedAt: "2026-03-20T08:00:00.000Z",
+    acceptedAccountID: "partner-1",
+    revokedAt: null,
+    revokedReason: "",
+    createdBy: "owner-1",
+    createdAt: "2026-03-18T00:00:00.000Z",
+    updatedAt: "2026-03-20T08:00:00.000Z",
   };
 }
 
@@ -449,6 +467,105 @@ describe("useBackupSyncPartnerAccess", () => {
       // state itself — only the guest path does.
       expect(core.setState).not.toHaveBeenCalled();
     });
+
+    it("retries a failed grant-key store without accepting the consumed invite again", async () => {
+      const core = createBackupSyncSessionCoreMock({
+        pendingPartnerInviteToken: INVITE_TOKEN,
+      });
+      const grant = createGrant();
+      mockAcceptManagedPartnerInvite.mockResolvedValue({
+        ok: true,
+        value: { invite: acceptedInvite(), grant },
+      });
+      mockStoreAcceptedManagedPartnerGrantKey
+        .mockRejectedValueOnce(new Error("boom"))
+        .mockResolvedValueOnce(undefined);
+      const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+      await act(async () => {
+        await result.current.handleAcceptPartnerInvite();
+      });
+      await act(async () => {
+        await result.current.handleAcceptPartnerInvite();
+      });
+
+      expect(mockAcceptManagedPartnerInvite).toHaveBeenCalledTimes(1);
+      expect(mockStoreAcceptedManagedPartnerGrantKey).toHaveBeenCalledTimes(2);
+      expect(mockStoreAcceptedManagedPartnerGrantKey).toHaveBeenLastCalledWith(
+        core.partnerShareSecretStore,
+        grant,
+        INVITE_TOKEN,
+        INVITE_SECRET_HEX,
+        core.effectiveNow,
+        0,
+      );
+      expect(core.setPartnerStatusMessage).toHaveBeenCalledWith(
+        core.partnerCopy.statusInviteAccepted,
+      );
+      expect(readManagedPartnerInviteToken()).toBe("");
+    });
+
+    it("drops a held grant once the partner-share store was cleared, so the retry asks the server", async () => {
+      const core = createBackupSyncSessionCoreMock({
+        pendingPartnerInviteToken: INVITE_TOKEN,
+      });
+      mockAcceptManagedPartnerInvite
+        .mockResolvedValueOnce({
+          ok: true,
+          value: { invite: acceptedInvite(), grant: createGrant() },
+        })
+        .mockResolvedValueOnce({ ok: false, errorCode: "invalid_partner_invite" });
+      mockStoreAcceptedManagedPartnerGrantKey.mockRejectedValueOnce(
+        new PartnerShareStoreClearedError(),
+      );
+      const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+      await act(async () => {
+        await result.current.handleAcceptPartnerInvite();
+      });
+      await act(async () => {
+        await result.current.handleAcceptPartnerInvite();
+      });
+
+      expect(mockAcceptManagedPartnerInvite).toHaveBeenCalledTimes(2);
+      expect(mockStoreAcceptedManagedPartnerGrantKey).toHaveBeenCalledTimes(1);
+      expect(core.setPartnerErrorMessage).toHaveBeenLastCalledWith(
+        core.partnerCopy.errors.invalidPartnerInvite,
+      );
+    });
+
+    it("holds a grant for its own invite only", async () => {
+      const core = createBackupSyncSessionCoreMock({
+        pendingPartnerInviteToken: INVITE_TOKEN,
+      });
+      mockAcceptManagedPartnerInvite.mockResolvedValue({
+        ok: true,
+        value: { invite: acceptedInvite(), grant: createGrant() },
+      });
+      mockStoreAcceptedManagedPartnerGrantKey.mockRejectedValueOnce(new Error("boom"));
+      const { result, rerender } = await renderHook(() =>
+        useBackupSyncPartnerAccess(core),
+      );
+
+      await act(async () => {
+        await result.current.handleAcceptPartnerInvite();
+      });
+      const otherToken = `${INVITE_TOKEN}-other`;
+      clearManagedPartnerInviteToken();
+      stashManagedPartnerInviteToken(otherToken, INVITE_SECRET_HEX);
+      core.pendingPartnerInviteToken = otherToken;
+      await rerender({});
+      await act(async () => {
+        await result.current.handleAcceptPartnerInvite();
+      });
+
+      expect(mockAcceptManagedPartnerInvite).toHaveBeenCalledTimes(2);
+      expect(mockAcceptManagedPartnerInvite).toHaveBeenLastCalledWith(
+        core.syncSecretStore,
+        core.state?.syncPreferences.mode,
+        otherToken,
+      );
+    });
   });
 
   describe("invite secret guard", () => {
@@ -622,6 +739,46 @@ describe("useBackupSyncPartnerAccess", () => {
       // instead of staying on the signed-out one.
       expect(core.setState).toHaveBeenCalledWith(guestState);
       expect(core.setPendingPartnerInviteToken).not.toHaveBeenCalled();
+    });
+
+    it("stores the held guest grant's key on the retry without a second accept", async () => {
+      const core = createBackupSyncSessionCoreMock({
+        pendingPartnerInviteToken: INVITE_TOKEN,
+      });
+      const guestState = createLoadedSettingsStateFixture({
+        hasSyncSession: true,
+      });
+      const grant = createGrant();
+      mockAcceptBackupSyncPartnerInviteAsGuest.mockResolvedValue({
+        ok: true,
+        state: guestState,
+        grant,
+      });
+      mockStoreAcceptedManagedPartnerGrantKey
+        .mockRejectedValueOnce(new Error("boom"))
+        .mockResolvedValueOnce(undefined);
+      const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+      await act(async () => {
+        await result.current.handleAcceptPartnerInviteAsGuest();
+      });
+      // With the guest session adopted the screen offers the signed-in accept.
+      await act(async () => {
+        await result.current.handleAcceptPartnerInvite();
+      });
+
+      expect(mockAcceptBackupSyncPartnerInviteAsGuest).toHaveBeenCalledTimes(1);
+      expect(mockAcceptManagedPartnerInvite).not.toHaveBeenCalled();
+      expect(mockStoreAcceptedManagedPartnerGrantKey).toHaveBeenCalledTimes(2);
+      expect(mockStoreAcceptedManagedPartnerGrantKey).toHaveBeenLastCalledWith(
+        core.partnerShareSecretStore,
+        grant,
+        INVITE_TOKEN,
+        INVITE_SECRET_HEX,
+        core.effectiveNow,
+        0,
+      );
+      expect(readManagedPartnerInviteToken()).toBe("");
     });
 
     it("persists the new guest session, clears the invite, navigates, and refreshes partner access on success", async () => {

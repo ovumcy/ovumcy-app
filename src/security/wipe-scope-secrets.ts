@@ -3,6 +3,7 @@ import type { EntitlementTokenStore } from "./entitlement-token-store";
 import type { PartnerShareSecretStore } from "./partner-share-secret-store";
 import type { SyncSecretStore } from "./sync-secret-store";
 import { clearAccountChangeRecoveryPhrase } from "../sync/account-change-recovery-phrase";
+import { clearGuestAcceptRetryKey } from "../services/managed-partner-access-service";
 import { clearPendingManagedRecoveryRotation } from "../sync/managed-recovery-rotation-service";
 import { endManagedSessionRefresh } from "../sync/managed-session-refresh-service";
 import { runSyncWipe } from "../sync/sync-wipe-epoch";
@@ -42,6 +43,7 @@ export async function clearWipeScopeSecrets(
     endManagedSessionRefresh();
     clearPendingManagedRecoveryRotation();
     clearAccountChangeRecoveryPhrase();
+    clearGuestAcceptRetryKey();
     const clears: (() => Promise<void>)[] = [
       () => syncSecretStore.clearSyncSecrets(),
       () => stores.partnerShareSecretStore.clearPartnerShareSecrets(),
