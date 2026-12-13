@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { extractAppManagedRoutes, extractGoFuncErrorSinks } from "./check-cross-repo-contracts.mjs";
+import {
+  collectGoErrorKeys,
+  extractAppManagedRoutes,
+  extractGoFuncErrorSinks,
+} from "./check-cross-repo-contracts.mjs";
 
 test("register and login (object-literal fourth argument) are extracted as POST", () => {
   const routes = extractAppManagedRoutes(`
@@ -60,11 +64,38 @@ func (s *Server) handleOther(writer http.ResponseWriter) {
 	writeError(writer, http.StatusNotFound, "account_not_found")
 }
 `;
-  const { keys, mappers } = extractGoFuncErrorSinks(go, "handleDeleteAccount");
+  const { keys, helpers } = extractGoFuncErrorSinks(go, "handleDeleteAccount");
   assert.deepEqual([...keys], ["sync_purge_unavailable"]);
-  assert.deepEqual([...mappers], ["mapTOTPError"]);
+  assert.deepEqual([...helpers], ["mapTOTPError"]);
 });
 
 test("a missing Go func is refused", () => {
   assert.throws(() => extractGoFuncErrorSinks("func a() {}", "handleDeleteAccount"), /not found/);
+});
+
+test("error keys are followed through every helper the writer reaches", () => {
+  const handler = `
+func (s *Server) handleDeleteAccount(
+	writer http.ResponseWriter,
+) {
+	if !s.allowAuthRequestForSession(writer, request, session) {
+		return
+	}
+	request.Body = http.MaxBytesReader(writer, request.Body, 10)
+	mapTOTPError(writer, request, err)
+}
+`;
+  const server = `
+func (s *Server) allowAuthRequestForSession(writer http.ResponseWriter) bool {
+	writeRateLimited(writer)
+	return false
+}
+
+func writeRateLimited(writer http.ResponseWriter) {
+	writeError(writer, http.StatusTooManyRequests, "rate_limited")
+}
+`;
+  const { keys, unread } = collectGoErrorKeys([handler, server], "handleDeleteAccount");
+  assert.deepEqual([...keys], ["rate_limited"]);
+  assert.deepEqual([...unread], ["mapTOTPError"]);
 });
