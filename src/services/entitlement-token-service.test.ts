@@ -152,6 +152,27 @@ describe("resolveVerifiedEntitlements", () => {
     expect(await store.readEntitlementToken()).toBeNull();
   });
 
+  it.each(["rate_limited", "entitlements_not_configured"])(
+    "keeps the cached token when the mint answers %s, without serving it",
+    async (errorCode) => {
+      const store = createMemoryStore();
+      const cached = signToken(["doctor_pdf"]);
+      await store.writeEntitlementToken({ token: cached });
+
+      const result = await resolveVerifiedEntitlements({
+        store,
+        managedSessionToken: "session-1",
+        expectedSub: SUB,
+        now: NOW,
+        client: clientAnswering({ ok: false, errorCode }),
+        publicKeysByKid: PUBLIC_KEYS,
+      });
+
+      expect(result).toEqual({ status: "unavailable" });
+      expect(await store.readEntitlementToken()).toEqual({ token: cached });
+    },
+  );
+
   it("reports unavailable instead of throwing when the token store fails", async () => {
     const store = createMemoryStore();
     jest.spyOn(store, "readEntitlementToken").mockRejectedValue(new Error("keychain locked"));

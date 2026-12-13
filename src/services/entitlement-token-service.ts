@@ -7,9 +7,16 @@ import {
   createManagedCloudAPIClient,
   isManagedCloudTransportFailure,
   type ManagedCloudAPIClient,
+  type ManagedCloudAPIErrorCode,
 } from "../sync/managed-cloud-api-client";
 import { readManagedSessionEpoch } from "../sync/managed-session-refresh-service";
 import { MANAGED_CLOUD_AUTH_BASE_URL } from "../sync/sync-contract";
+
+const MINT_REFUSALS_KEEPING_TOKEN: ReadonlySet<ManagedCloudAPIErrorCode> = new Set([
+  "unauthorized",
+  "rate_limited",
+  "entitlements_not_configured",
+]);
 
 /**
  * Token lifecycle for the purely-local premium gates.
@@ -152,9 +159,11 @@ async function loadToken(
     // read can revive it. An unauthorized answer may only mean the bearer was
     // rotated mid-request, so it keeps the token; a managed session that is
     // really over ends in clearLocalSyncSession (disconnect, or the
-    // unauthorized sign-out on settings load), which clears the token.
+    // unauthorized sign-out on settings load), which clears the token. A
+    // throttle or an unconfigured signer says nothing about the plan (a lapsed
+    // plan mints an empty list), so it keeps the token but does not serve it.
     if (!isManagedCloudTransportFailure(fetched.errorCode)) {
-      if (fetched.errorCode !== "unauthorized") {
+      if (!MINT_REFUSALS_KEEPING_TOKEN.has(fetched.errorCode)) {
         await input.store.clearEntitlementToken();
       }
       return null;

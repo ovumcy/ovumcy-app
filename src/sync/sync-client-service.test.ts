@@ -5721,6 +5721,52 @@ describe("sync device management additional branches", () => {
     expect(result).toEqual({ ok: false, errorCode: "unauthorized" });
   });
 
+  it("reads a managed sync bridge outage on upload as a busy server, not as offline", async () => {
+    const preparedSecrets = createSyncSecretsRecord(
+      "Pixel 7",
+      new Date("2026-03-20T08:00:00.000Z"),
+    );
+    const secretStore = createSyncSecretStoreMock({
+      ...preparedSecrets.record,
+      managedAuthSessionToken: "managed-session-1",
+    });
+    const apiClientFactory = jest.fn();
+    const managedClientFactory = jest.fn().mockReturnValue(
+      createManagedClientMock({
+        getSession: jest.fn().mockResolvedValue({
+          ok: true,
+          session: {
+            accountID: "managed-account-1",
+            login: "a3f9-0c12-77be-4d01",
+            sessionExpiresAt: "2026-03-21T08:00:00.000Z",
+            entitlement: {
+              syncAllowed: true,
+              source: "manual",
+              updatedAt: "2026-03-20T08:05:00.000Z",
+              effectiveAt: "2026-03-20T08:05:00.000Z",
+              explanation: "beta access",
+            },
+          },
+        }),
+        createSyncSession: jest
+          .fn()
+          .mockResolvedValue({ ok: false, errorCode: "sync_bridge_unavailable" }),
+      }),
+    );
+
+    const result = await runSyncUpload(
+      createLocalAppStorageMock(),
+      secretStore,
+      managedPreferences,
+      new Date("2026-03-20T08:10:00.000Z"),
+      apiClientFactory,
+      managedClientFactory,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "server_busy" });
+    expect(apiClientFactory).not.toHaveBeenCalled();
+  });
+
   it("removeSyncDevice returns the prepared-context failure without calling the API", async () => {
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",

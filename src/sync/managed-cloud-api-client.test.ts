@@ -835,6 +835,22 @@ describe("managed-cloud-api-client", () => {
     ).resolves.toEqual({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 15 });
   });
 
+  it.each([
+    [400, "invalid_request"],
+    [404, "account_not_found"],
+  ])("maps a %i %s body from the entitlement route to its own code", async (status, error) => {
+    const fetch = jest.fn().mockResolvedValueOnce(jsonResponse(status, { error }));
+    const client = createManagedCloudAPIClient(
+      "http://127.0.0.1:8090",
+      fetch as unknown as typeof global.fetch,
+    );
+
+    await expect(client.getEntitlementToken("managed-session-1")).resolves.toEqual({
+      ok: false,
+      errorCode: error,
+    });
+  });
+
   it("maps a 503 trial_unavailable body to its own code, not to network_failed", async () => {
     const fetch = jest
       .fn()

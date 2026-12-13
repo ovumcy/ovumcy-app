@@ -473,6 +473,10 @@ function resolveSharedViewErrorMessage(
       return copy.sharedViewRekeyed;
     case "partner_projection_not_found":
       return copy.sharedViewNotReady;
+    case "partner_access_not_found":
+      return copy.sharedViewAccessEnded;
+    case "partner_access_unavailable":
+      return copy.errors.partnerAccessUnavailable;
     case "invalid_partner_projection":
       return copy.errors.generic;
     case "not_connected":

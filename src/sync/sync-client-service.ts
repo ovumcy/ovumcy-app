@@ -3763,8 +3763,10 @@ function mapManagedRunAPIError(
     case "rate_limited":
     case "network_failed":
       return errorCode;
+    // The managed cloud answered but could not mint a sync session: the server
+    // is reachable, so the device must not read as offline.
     case "sync_bridge_unavailable":
-      return "network_failed";
+      return "server_busy";
     default:
       return "generic";
   }
