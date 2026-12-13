@@ -364,6 +364,38 @@ describe("an upload after a write whose reply was lost", () => {
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
+  it("writes no preferences when the record cannot be re-read after the write", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    api.putBlob.mockImplementation(async (_token: string, input: SyncPendingBlobWrite) => {
+      jest.mocked(storage.readSyncPreferencesRecord).mockRejectedValue(new Error("db locked"));
+      return { ok: true, blob: storedBlob(input, NOW.toISOString()) };
+    });
+
+    const result = await upload();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    expect(storage.dropSyncPendingBlobWrite).not.toHaveBeenCalled();
+  });
+
+  it("probes and asks when the stored floor is unusable", async () => {
+    const { api, upload, confirmUploadOverExistingBackup } = await setup(
+      selfHosted({ lastRemoteGeneration: -1 }),
+      selfHosted({ lastRemoteGeneration: -1 }),
+    );
+    api.getBlob.mockResolvedValue({
+      ok: true,
+      blob: storedBlob({ generation: LOST.generation, checksumSHA256: "other-device" }),
+    });
+    acceptPut(api);
+
+    const result = await upload();
+
+    expect(confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
+    expect(api.putBlob).not.toHaveBeenCalled();
+  });
+
   it("gives a new account on the same target none of this write's floor", async () => {
     const { storage, api, upload } = await setup(selfHosted({ accountId: "account-a" }));
     api.putBlob.mockImplementation(async (_token: string, input: SyncPendingBlobWrite) => {
