@@ -20,6 +20,7 @@ import {
 } from "../../../security/managed-partner-invite-token-buffer";
 import { derivePartnerShareKeyHex } from "../../../security/partner-share-crypto";
 import { isPartnerShareStoreClearedError } from "../../../security/partner-share-secret-store";
+import { readManagedEstablishCount } from "../../../sync/managed-session-refresh-service";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 import type { ManagedCloudPartnerAccessLevel } from "../../../sync/managed-cloud-api-client";
@@ -38,6 +39,17 @@ function isInviteSecretUsable(inviteToken: string, inviteSecretHex: string): boo
   }
 }
 
+type AcceptedGrantAwaitingKey = {
+  inviteToken: string;
+  grant: Parameters<typeof storeAcceptedManagedPartnerGrantKey>[1];
+  // Read before the accept request, so a partner-share clear since then still
+  // refuses the store.
+  clearEpoch: number;
+  // The session the grant was accepted under: any establish since (a sign-out
+  // and sign-in keeps the partner-share epoch) drops the held grant.
+  establishCount: number;
+};
+
 /**
  * Partner-access concern (managed-only): issuing/accepting/revoking invites and
  * grants and opening the read-only shared surface. The pending-invite buffer
@@ -45,14 +57,6 @@ function isInviteSecretUsable(inviteToken: string, inviteSecretHex: string): boo
  * boundaries handled elsewhere); this hook owns the owner-side UI state and the
  * per-action share-key lifecycle.
  */
-type AcceptedGrantAwaitingKey = {
-  inviteToken: string;
-  grant: Parameters<typeof storeAcceptedManagedPartnerGrantKey>[1];
-  // Read before the accept request, so a partner-share clear since then still
-  // refuses the store.
-  clearEpoch: number;
-};
-
 export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
   const acceptedGrantAwaitingKey = useRef<AcceptedGrantAwaitingKey | null>(null);
   const {
@@ -172,10 +176,14 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
 
     const inviteToken = pendingPartnerInviteToken;
     const held = acceptedGrantAwaitingKey.current;
-    if (held?.inviteToken === inviteToken) {
+    if (
+      held?.inviteToken === inviteToken &&
+      held.establishCount === readManagedEstablishCount()
+    ) {
       await finishAcceptedInvite(held, inviteSecretHex, state);
       return;
     }
+    acceptedGrantAwaitingKey.current = null;
 
     const clearEpoch = partnerShareSecretStore.readPartnerShareClearEpoch();
     const result = await acceptManagedPartnerInvite(
@@ -190,7 +198,12 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
     }
 
     await finishAcceptedInvite(
-      { inviteToken, grant: result.value.grant, clearEpoch },
+      {
+        inviteToken,
+        grant: result.value.grant,
+        clearEpoch,
+        establishCount: readManagedEstablishCount(),
+      },
       inviteSecretHex,
       state,
     );
@@ -282,7 +295,13 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
     // grant's key without asking the server again.
     setState(result.state);
     await finishAcceptedInvite(
-      { inviteToken: pendingPartnerInviteToken, grant: result.grant, clearEpoch },
+      {
+        inviteToken: pendingPartnerInviteToken,
+        grant: result.grant,
+        clearEpoch,
+        // Read after the guest session was persisted, so it is that session.
+        establishCount: readManagedEstablishCount(),
+      },
       inviteSecretHex,
       result.state,
     );

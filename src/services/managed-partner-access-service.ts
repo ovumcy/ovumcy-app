@@ -9,9 +9,17 @@ import {
   type ManagedCloudPartnerInviteIssueResult,
 } from "../sync/managed-cloud-api-client";
 import { MANAGED_CLOUD_AUTH_BASE_URL, type SyncMode } from "../sync/sync-contract";
-import { createRetryKey } from "../security/sync-crypto";
+import {
+  clearGuestAcceptRetryKey,
+  guestAcceptRetryKeyFor,
+} from "../sync/guest-accept-retry-key";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { callPartnerWithManagedSession } from "./managed-partner-session";
+
+export {
+  clearGuestAcceptRetryKey,
+  spendGuestAcceptRetryKey,
+} from "../sync/guest-accept-retry-key";
 
 export type ManagedPartnerAccessResult<T> =
   | { ok: true; value: T }
@@ -137,70 +145,15 @@ async function exchangeGuestAccept(inviteToken: string): Promise<GuestAcceptOutc
     : { ok: false, errorCode: result.errorCode };
 }
 
-// The server honours a retry for ten minutes after the accept; the key is made
-// before it, so counting from the key's creation stays inside that window.
-const GUEST_ACCEPT_RETRY_WINDOW_MS = 10 * 60 * 1000;
-
-// In memory only, never stored or logged: the key of the one accept whose
-// answer was lost, with the invite token it was sent with.
-let pendingGuestAccept: {
-  inviteToken: string;
-  retryKey: string;
-  createdAtMs: number;
-} | null = null;
-
-function guestAcceptRetryKeyFor(inviteToken: string): string {
-  const nowMs = Date.now();
-  const elapsedMs = nowMs - (pendingGuestAccept?.createdAtMs ?? nowMs);
-  if (
-    pendingGuestAccept?.inviteToken !== inviteToken ||
-    elapsedMs < 0 ||
-    elapsedMs >= GUEST_ACCEPT_RETRY_WINDOW_MS
-  ) {
-    const minted = { inviteToken, retryKey: createRetryKey(), createdAtMs: nowMs };
-    pendingGuestAccept = minted;
-    // Past the window the server no longer honours it; drop it from memory.
-    const expiry: unknown = setTimeout(() => {
-      if (pendingGuestAccept === minted) {
-        pendingGuestAccept = null;
-      }
-    }, GUEST_ACCEPT_RETRY_WINDOW_MS);
-    // Node (tests, tooling) would otherwise stay alive for the window.
-    (expiry as { unref?: () => void }).unref?.();
-  }
-  return pendingGuestAccept.retryKey;
-}
-
-/**
- * Forgets the kept key: a wipe or a disconnect ends whatever this device was
- * signed in to, and the key would sign it in to a guest account again.
- */
-export function clearGuestAcceptRetryKey(): void {
-  pendingGuestAccept = null;
-}
-
 // No answer, an unreadable one, or a server fault (a 5xx maps to
 // `network_failed` on this call): the accept may have landed.
 function isLostGuestAcceptResponse(errorCode: ManagedCloudAPIErrorCode): boolean {
   return errorCode === "network_failed" || errorCode === "invalid_response";
 }
 
-/**
- * Spends the kept key once the caller has persisted the session the accept
- * returned. Until then the key stays: a refusal says nothing about an earlier
- * send that landed (a rate limit is answered before the invite is read), and a
- * session that never reached secure storage is recovered only by resending
- * this key — the invite itself is already consumed.
- */
-export function spendGuestAcceptRetryKey(inviteToken: string): void {
-  if (pendingGuestAccept?.inviteToken === inviteToken) {
-    pendingGuestAccept = null;
-  }
-}
-
 /** Test seam: forgets the key of an accept whose answer was lost. */
 export function resetGuestAcceptRetryKeyForTests(): void {
-  pendingGuestAccept = null;
+  clearGuestAcceptRetryKey();
   inFlightGuestAccept = null;
 }
 

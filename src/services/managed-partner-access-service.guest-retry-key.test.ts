@@ -226,6 +226,9 @@ describe("guest accept retry key", () => {
       expect(beforeEnd?.retry_key).toBe(first?.retry_key);
       expect(afterEnd?.retry_key).toMatch(REFRESH_RETRY_KEY_SHAPE);
       expect(afterEnd?.retry_key).not.toBe(first?.retry_key);
+      clearGuestAcceptRetryKey();
+      // A forgotten key leaves no timer holding it.
+      expect(jest.getTimerCount()).toBe(0);
     } finally {
       jest.useRealTimers();
     }

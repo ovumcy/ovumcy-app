@@ -2,7 +2,7 @@ import {
   holdAccountChangeRecoveryPhrase,
   readPendingAccountChangeRecoveryPhrase,
 } from "../sync/account-change-recovery-phrase";
-import * as managedPartnerAccessService from "../services/managed-partner-access-service";
+import * as guestAcceptRetryKey from "../sync/guest-accept-retry-key";
 import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { createSyncSecretsRecord } from "./sync-crypto";
@@ -31,7 +31,7 @@ describe("clearWipeScopeSecrets", () => {
   });
 
   it("forgets the kept guest-accept retry key", async () => {
-    const spy = jest.spyOn(managedPartnerAccessService, "clearGuestAcceptRetryKey");
+    const spy = jest.spyOn(guestAcceptRetryKey, "clearGuestAcceptRetryKey");
 
     await clearWipeScopeSecrets(
       { clearSyncSecrets: jest.fn().mockResolvedValue(undefined) },

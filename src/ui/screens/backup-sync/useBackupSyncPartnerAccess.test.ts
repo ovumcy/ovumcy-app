@@ -15,6 +15,7 @@ import {
   createLoadedSettingsStateFixture,
 } from "../../../test/create-backup-sync-session-core-mock";
 import type { ManagedCloudPartnerAccessGrant } from "../../../sync/managed-cloud-api-client";
+import * as managedSessionRefreshService from "../../../sync/managed-session-refresh-service";
 import { createDefaultSyncPreferencesRecord } from "../../../sync/sync-contract";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { useBackupSyncPartnerAccess } from "./useBackupSyncPartnerAccess";
@@ -526,6 +527,42 @@ describe("useBackupSyncPartnerAccess", () => {
       await act(async () => {
         await result.current.handleAcceptPartnerInvite();
       });
+
+      expect(mockAcceptManagedPartnerInvite).toHaveBeenCalledTimes(2);
+      expect(mockStoreAcceptedManagedPartnerGrantKey).toHaveBeenCalledTimes(1);
+      expect(core.setPartnerErrorMessage).toHaveBeenLastCalledWith(
+        core.partnerCopy.errors.invalidPartnerInvite,
+      );
+    });
+
+    it("drops a held grant once another session was established, so the retry asks the server", async () => {
+      const core = createBackupSyncSessionCoreMock({
+        pendingPartnerInviteToken: INVITE_TOKEN,
+      });
+      const establishCount = jest
+        .spyOn(managedSessionRefreshService, "readManagedEstablishCount")
+        .mockReturnValue(1);
+      mockAcceptManagedPartnerInvite
+        .mockResolvedValueOnce({
+          ok: true,
+          value: { invite: acceptedInvite(), grant: createGrant() },
+        })
+        .mockResolvedValueOnce({ ok: false, errorCode: "invalid_partner_invite" });
+      mockStoreAcceptedManagedPartnerGrantKey.mockRejectedValueOnce(new Error("boom"));
+      const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+      try {
+        await act(async () => {
+          await result.current.handleAcceptPartnerInvite();
+        });
+        // A sign-out and a sign-in to another account keep the partner-share epoch.
+        establishCount.mockReturnValue(2);
+        await act(async () => {
+          await result.current.handleAcceptPartnerInvite();
+        });
+      } finally {
+        establishCount.mockRestore();
+      }
 
       expect(mockAcceptManagedPartnerInvite).toHaveBeenCalledTimes(2);
       expect(mockStoreAcceptedManagedPartnerGrantKey).toHaveBeenCalledTimes(1);
