@@ -282,8 +282,9 @@ export interface LocalAppStorage {
   // Keeps the stored `restoreInProgress` and ignores the record's copy unless
   // `options.restoreInProgress` is given; only the sync restore passes it.
   // `dataSharingConsent` is kept the same way: only the consent service passes
-  // `options.dataSharingConsent`. `pendingBlobWrites` likewise: only the
-  // upload passes `options.pendingBlobWrites` (to clear them), and a restore
+  // `options.dataSharingConsent`. `pendingBlobWrites` likewise: the upload
+  // and every floor reset outside upload and restore pass
+  // `options.pendingBlobWrites` (to clear them), and a restore
   // wipe carries the retained copy's, since the server still holds what it held.
   writeSyncPreferencesRecord(
     record: SyncPreferencesRecord,

@@ -416,10 +416,11 @@ describe("sync-setup-service", () => {
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
     expect(entitlementTokenStore.clearEntitlementToken).toHaveBeenCalledTimes(1);
     expect(readManagedSessionEpoch()).toBe(epochBefore + 1);
-    // The cleared secrets end the backup relationship, unfinished-restore mark included.
+    // The cleared secrets end the backup relationship, unfinished-restore and
+    // pending-write marks included.
     expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
       expect.objectContaining({ lastRemoteGeneration: null }),
-      { restoreInProgress: false },
+      { restoreInProgress: false, pendingBlobWrites: [] },
     );
   });
 

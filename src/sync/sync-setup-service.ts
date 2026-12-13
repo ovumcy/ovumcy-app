@@ -372,6 +372,7 @@ export async function saveSyncPreferencesDraft(
     const writeOptions: SyncPreferencesWriteOptions = {};
     if (shouldResetPreparedState) {
       writeOptions.restoreInProgress = false;
+      writeOptions.pendingBlobWrites = [];
     }
     if (materialChange) {
       const storedConsent = (await storage.readSyncPreferencesRecord())
