@@ -2214,11 +2214,6 @@ export async function runSyncUpload(
   const ownPendingWrites = isSameSyncTarget(storedPreferences, preferences)
     ? normalizeSyncPendingBlobWrites(storedPreferences.pendingBlobWrites)
     : [];
-  // The probed blob is this device's own write whose reply was lost: nothing
-  // another device stored is at stake, so there is nothing to confirm.
-  if (remoteBlob && isOwnPendingWrite(remoteBlob, ownPendingWrites)) {
-    overwriteNeedsConfirm = false;
-  }
   // Above every write still pending, so a retry against one of them moves
   // forward; a mark further ahead than the server's write ceiling (sealed
   // under a clock since corrected, and refused) is ignored, as a probed

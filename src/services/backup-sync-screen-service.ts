@@ -332,8 +332,9 @@ export function acceptBackupSyncPartnerInviteAsGuest(
   // The retry key outlives the exchange until the session is persisted, so a
   // second accept of the same invite meanwhile would resend it and revoke the
   // session the first one is storing: it shares the first one's outcome.
-  if (inFlightGuestAcceptAndPersist?.inviteToken === inviteToken) {
-    return inFlightGuestAcceptAndPersist.outcome;
+  const inFlight = inFlightGuestAcceptsAndPersists.get(inviteToken);
+  if (inFlight) {
+    return inFlight;
   }
   const outcome = acceptAndPersistGuestPartnerSession(
     storage,
@@ -342,11 +343,11 @@ export function acceptBackupSyncPartnerInviteAsGuest(
     inviteToken,
     now,
   ).finally(() => {
-    if (inFlightGuestAcceptAndPersist?.outcome === outcome) {
-      inFlightGuestAcceptAndPersist = null;
+    if (inFlightGuestAcceptsAndPersists.get(inviteToken) === outcome) {
+      inFlightGuestAcceptsAndPersists.delete(inviteToken);
     }
   });
-  inFlightGuestAcceptAndPersist = { inviteToken, outcome };
+  inFlightGuestAcceptsAndPersists.set(inviteToken, outcome);
   return outcome;
 }
 
@@ -363,10 +364,10 @@ type GuestAcceptAndPersistOutcome =
       errorCode: ManagedCloudAPIErrorCode | "sync_not_prepared";
     };
 
-let inFlightGuestAcceptAndPersist: {
-  inviteToken: string;
-  outcome: Promise<GuestAcceptAndPersistOutcome>;
-} | null = null;
+const inFlightGuestAcceptsAndPersists = new Map<
+  string,
+  Promise<GuestAcceptAndPersistOutcome>
+>();
 
 async function acceptAndPersistGuestPartnerSession(
   storage: LocalAppStorage,
