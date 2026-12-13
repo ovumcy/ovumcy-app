@@ -5,6 +5,7 @@ import type { SyncAPIClient } from "./sync-api-client";
 import {
   createDefaultSyncPreferencesRecord,
   normalizeSyncPendingBlobWrites,
+  withoutSyncPendingBlobWrite,
   SYNC_PENDING_BLOB_WRITES_LIMIT,
   type SyncCapabilityDocument,
   type SyncPendingBlobWrite,
@@ -427,6 +428,15 @@ describe("a first upload whose earlier reply was lost", () => {
     expect(result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
     expect(confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
     expect(api.putBlob).not.toHaveBeenCalled();
+  });
+});
+
+describe("withoutSyncPendingBlobWrite", () => {
+  it("drops only the entry with the same generation and checksum", () => {
+    const other = { generation: LOST.generation, checksumSHA256: "other" };
+
+    expect(withoutSyncPendingBlobWrite(undefined, LOST)).toEqual([]);
+    expect(withoutSyncPendingBlobWrite([LOST, other], LOST)).toEqual([other]);
   });
 });
 
