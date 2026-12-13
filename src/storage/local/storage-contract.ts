@@ -293,6 +293,9 @@ export interface LocalAppStorage {
   // field, in one storage operation, so a write that lands meanwhile is never
   // rolled back.
   appendSyncPendingBlobWrite(write: SyncPendingBlobWrite): Promise<void>;
+  // Removes every stored entry equal to `write` the same way, for an upload
+  // that stopped before it sent that blob.
+  dropSyncPendingBlobWrite(write: SyncPendingBlobWrite): Promise<void>;
   readOnboardingRecord(): Promise<OnboardingRecord>;
   writeOnboardingRecord(record: OnboardingRecord): Promise<void>;
   readDayLogRecord(date: DayLogRecord["date"]): Promise<DayLogRecord>;

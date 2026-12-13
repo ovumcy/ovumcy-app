@@ -35,6 +35,7 @@ import {
   normalizeSyncSetupStatus,
   withDataSharingConsent,
   withSyncPendingBlobWrites,
+  withoutSyncPendingBlobWrite,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
 import {
@@ -173,6 +174,18 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
             ...(state.syncPreferencesRecord.pendingBlobWrites ?? []),
             write,
           ]),
+        ),
+      };
+    },
+
+    async dropSyncPendingBlobWrite(write): Promise<void> {
+      state = {
+        ...state,
+        syncPreferencesRecord: mergeSyncPreferencesRecord(
+          withSyncPendingBlobWrites(
+            state.syncPreferencesRecord,
+            withoutSyncPendingBlobWrite(state.syncPreferencesRecord.pendingBlobWrites, write),
+          ),
         ),
       };
     },

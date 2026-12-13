@@ -285,8 +285,13 @@ async function writeSignedInPreferences(
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return false;
   }
-  const options = restoreMarkWriteOptions(stored, accountId);
-  if (options) {
+  // With no floor left the next upload probes and may skip its overwrite
+  // confirm for a blob matching a mark, so no mark may predate the reset.
+  const options = {
+    ...restoreMarkWriteOptions(stored, accountId),
+    ...(nextPreferences.lastRemoteGeneration === null ? { pendingBlobWrites: [] } : {}),
+  };
+  if (Object.keys(options).length > 0) {
     await storage.writeSyncPreferencesRecord(nextPreferences, options);
   } else {
     await storage.writeSyncPreferencesRecord(nextPreferences);
@@ -1218,7 +1223,7 @@ export async function persistGuestPartnerSession(
       refreshFields.managedRefreshTokenExpiresAt ?? input.sessionExpiresAt,
     guestSessionRenewable: refreshFields.managedRefreshToken !== null,
   };
-  await storage.writeSyncPreferencesRecord(nextPreferences);
+  await storage.writeSyncPreferencesRecord(nextPreferences, { pendingBlobWrites: [] });
   await discardPreviousSessionBillingCache(storage);
 
   return {
@@ -2186,6 +2191,9 @@ export async function runSyncUpload(
   // undefined = not probed; null = the server holds no blob.
   let remoteBlob: SyncBlobRecord | null | undefined;
   let overwriteNeedsConfirm = false;
+  const ownPendingWrites = isSameSyncTarget(storedPreferences, preferences)
+    ? normalizeSyncPendingBlobWrites(storedPreferences.pendingBlobWrites)
+    : [];
   if (preferences.lastRemoteGeneration === null) {
     const remoteBlobResult = await client.getBlob(prepared.secrets.authSessionToken);
     if (!remoteBlobResult.ok && remoteBlobResult.errorCode !== "blob_not_found") {
@@ -2195,10 +2203,15 @@ export async function runSyncUpload(
       );
     }
     remoteBlob = remoteBlobResult.ok ? remoteBlobResult.blob : null;
-    overwriteNeedsConfirm = requiresUploadOverBackupConfirmation({
-      lastRemoteGeneration: preferences.lastRemoteGeneration,
-      remoteBackupExists: remoteBlobResult.ok,
-    });
+    // Marks are dropped by every floor reset outside upload and restore (a
+    // sign-in that leaves no floor, a guest accept, a new key), so a blob
+    // matching one was sealed from this database since that reset.
+    overwriteNeedsConfirm =
+      requiresUploadOverBackupConfirmation({
+        lastRemoteGeneration: preferences.lastRemoteGeneration,
+        remoteBackupExists: remoteBlobResult.ok,
+      }) &&
+      !(remoteBlob !== null && isOwnPendingWrite(remoteBlob, ownPendingWrites));
   }
 
   const snapshot = await buildSyncSnapshot(storage, now);
@@ -2211,9 +2224,6 @@ export async function runSyncUpload(
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   const payload = encodeSyncSnapshot(snapshot);
-  const ownPendingWrites = isSameSyncTarget(storedPreferences, preferences)
-    ? normalizeSyncPendingBlobWrites(storedPreferences.pendingBlobWrites)
-    : [];
   // Above every write still pending, so a retry against one of them moves
   // forward; a mark further ahead than the server's write ceiling (sealed
   // under a clock since corrected, and refused) is ignored, as a probed
@@ -2292,7 +2302,7 @@ export async function runSyncUpload(
   // reads as another device's, and the user is sent to restore over newer
   // local edits.
   const marked = await recordPendingBlobWrite(storage, preferences, blobInput, wipeEpoch);
-  if (marked === "wiped") {
+  if (marked === "wiped" || marked === "other_target") {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   if (marked === "failed") {
@@ -2322,6 +2332,11 @@ export async function runSyncUpload(
           prepared.secrets.wrappedKey,
         );
   if (!syncedRecoveryKey.ok) {
+    // No blob was sent, so the mark could only evict a real lost write's
+    // from the capped list.
+    await storage
+      .dropSyncPendingBlobWrite({ generation, checksumSHA256 })
+      .catch(() => undefined);
     const errorCode = syncedRecoveryKey.errorCode;
     if (
       errorCode === "recovery_key_changed_elsewhere" ||
@@ -2408,7 +2423,8 @@ export async function runSyncUpload(
 
 // Recorded before the upload writes anything, so a lost reply (or a process
 // killed mid-write) still leaves the device able to recognise the blob as its
-// own. A mark that never lands is harmless: only this exact ciphertext matches.
+// own. Only this exact ciphertext matches a mark; one whose blob was never
+// sent is dropped, as it would only evict others from the capped list.
 async function recordPendingBlobWrite(
   storage: LocalAppStorage,
   preferences: SyncPreferencesRecord,
@@ -2420,8 +2436,7 @@ async function recordPendingBlobWrite(
     if (readSyncWipeEpoch() !== wipeEpoch) {
       return "wiped";
     }
-    // The device no longer syncs with this target, so no later upload there
-    // reads a mark; the stored target's own marks are left alone.
+    // The caller's copy predates a target change: nothing goes to the old one.
     if (!isSameSyncTarget(stored, preferences)) {
       return "other_target";
     }

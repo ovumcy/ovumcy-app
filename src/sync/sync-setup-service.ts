@@ -241,9 +241,11 @@ export async function prepareSyncSetup(
       : { ...nextPreferences, accountId: null };
     // A new sync key can never finish a restore of the old backup, so an
     // unfinished-restore mark would block uploads for good. With the floor
-    // reset, the fresh-install probe asks before overwriting a backup instead.
+    // reset, the fresh-install probe asks before overwriting a backup instead,
+    // and no pending-write mark of the old floor may let it skip that.
     await storage.writeSyncPreferencesRecord(preparedPreferences, {
       restoreInProgress: false,
+      pendingBlobWrites: [],
     });
 
     return {

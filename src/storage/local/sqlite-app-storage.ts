@@ -48,6 +48,7 @@ import {
   normalizeSyncSetupStatus,
   withDataSharingConsent,
   withSyncPendingBlobWrites,
+  withoutSyncPendingBlobWrite,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
 import {
@@ -1197,6 +1198,14 @@ export function createSQLiteAppStorage(
         const stored = await readSyncPreferencesRecordInternal();
         await writeSyncPreferencesRecordInternal(stored, {
           pendingBlobWrites: [...(stored.pendingBlobWrites ?? []), write],
+        });
+      });
+    },
+    dropSyncPendingBlobWrite(write) {
+      return enqueueStorageOperation(async () => {
+        const stored = await readSyncPreferencesRecordInternal();
+        await writeSyncPreferencesRecordInternal(stored, {
+          pendingBlobWrites: withoutSyncPendingBlobWrite(stored.pendingBlobWrites, write),
         });
       });
     },

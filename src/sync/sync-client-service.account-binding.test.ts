@@ -169,16 +169,17 @@ describe("sign-in binds the rollback floor to the account", () => {
       });
       expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
         expect.objectContaining({ accountId: "account-b", lastRemoteGeneration: null }),
-        { restoreInProgress: false },
+        { restoreInProgress: false, pendingBlobWrites: [] },
       );
     },
   );
 
   it.each(["managed", "self_hosted"] as const)(
-    "%s login to the same account keeps the floor",
+    "%s login to the same account keeps the floor and its pending-write marks",
     async (mode) => {
+      const storage = createLocalAppStorageMock();
       const result = await connectSyncAccount(
-        createLocalAppStorageMock(),
+        storage,
         preparedSecretStore(),
         floorFrom("account-a", mode),
         CREDENTIALS,
@@ -194,6 +195,11 @@ describe("sign-in binds the rollback floor to the account", () => {
         lastRemoteGeneration: 1_700_000_000_000,
         lastSyncedAt: "2026-03-19T08:00:00.000Z",
       });
+      const writes = jest.mocked(storage.writeSyncPreferencesRecord).mock.calls;
+      expect(writes.length).toBeGreaterThan(0);
+      for (const [, options] of writes) {
+        expect(options ?? {}).not.toHaveProperty("pendingBlobWrites");
+      }
     },
   );
 
@@ -741,7 +747,7 @@ describe("a guest upgrade retried after its success reply was lost", () => {
       guestSessionExpiresAt: null,
       guestSessionRenewable: false,
     });
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(result.preferences);
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(result.preferences, { pendingBlobWrites: [] });
     const after = await secretStore.readSyncSecrets();
     expect(after?.masterKeyHex).not.toBe(before?.masterKeyHex);
     expect(after?.device.deviceID).not.toBe(before?.device.deviceID);

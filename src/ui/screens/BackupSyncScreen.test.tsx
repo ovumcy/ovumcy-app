@@ -204,7 +204,7 @@ describe("BackupSyncScreen", () => {
           deviceLabel: "Pixel 7",
           setupStatus: "local_ready",
         }),
-        { restoreInProgress: false },
+        { restoreInProgress: false, pendingBlobWrites: [] },
       ),
     );
     expect(screen.getByTestId("settings-sync-recovery-export-button")).toBeTruthy();

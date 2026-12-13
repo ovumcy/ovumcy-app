@@ -183,6 +183,17 @@ export function normalizeSyncPendingBlobWrites(
   return writes.slice(-SYNC_PENDING_BLOB_WRITES_LIMIT);
 }
 
+export function withoutSyncPendingBlobWrite(
+  writes: readonly SyncPendingBlobWrite[] | undefined,
+  dropped: SyncPendingBlobWrite,
+): SyncPendingBlobWrite[] {
+  return (writes ?? []).filter(
+    (write) =>
+      write.generation !== dropped.generation ||
+      write.checksumSHA256 !== dropped.checksumSHA256,
+  );
+}
+
 // Like withDataSharingConsent: the key is omitted when no entry survives.
 export function withSyncPendingBlobWrites<
   T extends { pendingBlobWrites?: readonly SyncPendingBlobWrite[] },

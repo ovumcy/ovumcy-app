@@ -1601,6 +1601,14 @@ describe("sqlite-app-storage", () => {
       dataSharingConsent: { partner_share: grant },
       pendingBlobWrites: [write, next],
     });
+    await storage.dropSyncPendingBlobWrite({ ...next, checksumSHA256: "other" });
+    await storage.dropSyncPendingBlobWrite(next);
+    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
+      restoreInProgress: true,
+      dataSharingConsent: { partner_share: grant },
+      pendingBlobWrites: [write],
+    });
+    await storage.appendSyncPendingBlobWrite(next);
     await storage.writeSyncPreferencesRecord(preferences, { pendingBlobWrites: [] });
     await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
       "pendingBlobWrites",

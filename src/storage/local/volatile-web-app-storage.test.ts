@@ -347,6 +347,12 @@ describe("volatile-web-app-storage", () => {
     const stored = await storage.readSyncPreferencesRecord();
     expect(stored.pendingBlobWrites).toHaveLength(SYNC_PENDING_BLOB_WRITES_LIMIT);
     expect(stored.pendingBlobWrites?.[0]?.generation).toBe(write.generation + 1);
+    const newest = { generation: write.generation + SYNC_PENDING_BLOB_WRITES_LIMIT, checksumSHA256: `c${SYNC_PENDING_BLOB_WRITES_LIMIT}` };
+    await storage.dropSyncPendingBlobWrite({ ...newest, checksumSHA256: "other" });
+    await storage.dropSyncPendingBlobWrite(newest);
+    const afterDrop = await storage.readSyncPreferencesRecord();
+    expect(afterDrop.pendingBlobWrites).toHaveLength(SYNC_PENDING_BLOB_WRITES_LIMIT - 1);
+    expect(afterDrop.pendingBlobWrites).not.toContainEqual(newest);
 
     await storage.writeSyncPreferencesRecord(preferences, { pendingBlobWrites: [] });
     await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(

@@ -258,6 +258,68 @@ describe("an upload after a write whose reply was lost", () => {
     },
   );
 
+  it.each([
+    ["a rate limit", { ok: false, errorCode: "rate_limited" }],
+    ["a lost answer", { ok: false, errorCode: "network_failed" }],
+  ])(
+    "drops its own mark when the recovery-key step stops on %s before any blob write",
+    async (_case, packageResult) => {
+      const { storage, api, upload } = await setup(selfHosted());
+      api.getRecoveryKey.mockResolvedValue({ ok: false, errorCode: "recovery_package_not_found" });
+      api.getBlob.mockResolvedValue({ ok: false, errorCode: "blob_not_found" });
+      api.putRecoveryKey.mockResolvedValue(packageResult);
+      acceptPut(api);
+
+      const result = await upload({ currentPassword: "owner password" });
+
+      expect(result).toEqual(expect.objectContaining({ ok: false }));
+      expect(api.putBlob).not.toHaveBeenCalled();
+      const [mark] = jest.mocked(storage.appendSyncPendingBlobWrite).mock.calls[0] ?? [];
+      expect(mark).toBeDefined();
+      expect(storage.dropSyncPendingBlobWrite).toHaveBeenCalledWith(mark);
+    },
+  );
+
+  it("keeps its mark when the blob write itself may have landed", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    api.putBlob.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    api.getBlob.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+
+    await upload();
+
+    expect(storage.appendSyncPendingBlobWrite).toHaveBeenCalledTimes(1);
+    expect(storage.dropSyncPendingBlobWrite).not.toHaveBeenCalled();
+  });
+
+  it("still fails the upload when its mark cannot be dropped", async () => {
+    const { storage, api, upload } = await setup(selfHosted());
+    api.getRecoveryKey.mockResolvedValue({ ok: false, errorCode: "recovery_package_not_found" });
+    api.getBlob.mockResolvedValue({ ok: false, errorCode: "blob_not_found" });
+    api.putRecoveryKey.mockResolvedValue({ ok: false, errorCode: "rate_limited" });
+    jest.mocked(storage.dropSyncPendingBlobWrite).mockRejectedValueOnce(new Error("disk full"));
+
+    const result = await upload({ currentPassword: "owner password" });
+
+    expect(result).toEqual(
+      expect.objectContaining({ ok: false, errorCode: "recovery_key_step_up_rate_limited" }),
+    );
+  });
+
+  it("writes nothing when the stored sync target is no longer the caller's", async () => {
+    const { storage, api, upload } = await setup(
+      selfHosted({ normalizedEndpoint: "http://192.168.1.30:8080" }),
+    );
+    acceptPut(api);
+
+    const result = await upload();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.appendSyncPendingBlobWrite).not.toHaveBeenCalled();
+    expect(api.putRecoveryKey).not.toHaveBeenCalled();
+    expect(api.putBlob).not.toHaveBeenCalled();
+    expect(api.rekey).not.toHaveBeenCalled();
+  });
+
   it("writes nothing to the server when a wipe lands while the mark is recorded", async () => {
     const { storage, api, upload } = await setup(selfHosted());
     jest.mocked(storage.appendSyncPendingBlobWrite).mockImplementationOnce(async () => {
@@ -311,11 +373,32 @@ describe("an upload after a write whose reply was lost", () => {
 describe("a first upload whose earlier reply was lost", () => {
   const neverSynced = () => selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null });
 
-  // A mark survives an account switch, a new key and an interrupted restore,
-  // so it does not prove the local data still holds what that write held.
-  it("still asks before replacing a probed blob that matches its own mark", async () => {
+  // Every floor reset outside upload and restore (a sign-in that leaves no
+  // floor, a guest accept, a new key) drops the marks, so a mark left here
+  // was sealed from this database since the floor was last reset.
+  it("skips the overwrite confirm when the probed blob is its own pending write", async () => {
     const { api, upload, confirmUploadOverExistingBackup } = await setup(
       selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null, pendingBlobWrites: [LOST] }),
+      neverSynced(),
+    );
+    api.getBlob.mockResolvedValue({ ok: true, blob: storedBlob(LOST) });
+    acceptPut(api);
+
+    const result = await upload();
+
+    expect(result).toEqual(expect.objectContaining({ ok: true }));
+    expect(confirmUploadOverExistingBackup).not.toHaveBeenCalled();
+    expect(api.putBlob).toHaveBeenCalledTimes(1);
+  });
+
+  it("still asks when its own mark belongs to another sync target", async () => {
+    const { api, upload, confirmUploadOverExistingBackup } = await setup(
+      selfHosted({
+        lastRemoteGeneration: null,
+        lastSyncedAt: null,
+        normalizedEndpoint: "http://192.168.1.30:8080",
+        pendingBlobWrites: [LOST],
+      }),
       neverSynced(),
     );
     api.getBlob.mockResolvedValue({ ok: true, blob: storedBlob(LOST) });

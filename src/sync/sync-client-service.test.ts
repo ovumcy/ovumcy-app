@@ -56,6 +56,22 @@ import {
   writeNewManagedSession,
 } from "./managed-session-refresh-service";
 
+// The stored record an upload checks against: same self-hosted target and floor
+// as the preferences those tests pass in.
+function createSelfHostedUploadStorage() {
+  return createLocalAppStorageMock({
+    readSyncPreferencesRecord: jest.fn().mockResolvedValue({
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "self_hosted" as const,
+      endpointInput: "192.168.1.20:8080",
+      normalizedEndpoint: "http://192.168.1.20:8080",
+      deviceLabel: "Pixel 7",
+      setupStatus: "connected" as const,
+      lastRemoteGeneration: 100,
+    }),
+  });
+}
+
 describe("sync-client-service", () => {
   it("registers a prepared managed device through ovumcy-managed without touching the sync endpoint", async () => {
     const storage = createLocalAppStorageMock();
@@ -299,15 +315,6 @@ describe("sync-client-service", () => {
       isPeriod: true,
       notes: "Cycle start",
     };
-    const storage = createLocalAppStorageMock({
-      readDayLogSummary: jest.fn().mockResolvedValue({
-        totalEntries: 1,
-        hasData: true,
-        dateFrom: "2026-03-10",
-        dateTo: "2026-03-10",
-      }),
-      listDayLogRecordsInRange: jest.fn().mockResolvedValue([dayLog]),
-    });
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -325,6 +332,16 @@ describe("sync-client-service", () => {
       setupStatus: "connected" as const,
       preparedAt: "2026-03-20T08:00:00.000Z",
     };
+    const storage = createLocalAppStorageMock({
+      readDayLogSummary: jest.fn().mockResolvedValue({
+        totalEntries: 1,
+        hasData: true,
+        dateFrom: "2026-03-10",
+        dateTo: "2026-03-10",
+      }),
+      listDayLogRecordsInRange: jest.fn().mockResolvedValue([dayLog]),
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+    });
     const putRecoveryKey = jest.fn().mockResolvedValue({
       ok: true,
       recoveryKey: preparedSecrets.record.wrappedKey,
@@ -435,7 +452,6 @@ describe("sync-client-service", () => {
       lastRemoteGeneration: number | null;
       remoteBlobExists: boolean;
     }) {
-      const storage = createLocalAppStorageMock();
       const preparedSecrets = createSyncSecretsRecord(
         "Pixel 7",
         new Date("2026-03-20T08:00:00.000Z"),
@@ -454,6 +470,9 @@ describe("sync-client-service", () => {
         preparedAt: "2026-03-20T08:00:00.000Z",
         lastRemoteGeneration: options.lastRemoteGeneration,
       };
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+      });
       const getBlob = jest.fn().mockResolvedValue(
         options.remoteBlobExists
           ? {
@@ -2516,8 +2535,10 @@ describe("persistGuestPartnerSession", () => {
     expect(storedSecrets?.masterKeyHex.length).toBeGreaterThan(0);
     expect(storedSecrets?.device.deviceID.length).toBeGreaterThan(0);
 
+    // A guest accept resets the floor, so no pending-write mark may outlive it.
     expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
       expect.objectContaining({ mode: "managed", setupStatus: "connected" }),
+      { pendingBlobWrites: [] },
     );
     // New account boundary: the billing cache is reset before and after the
     // session is stored, exactly like a normal managed connect.
@@ -2709,11 +2730,14 @@ describe("upgradeGuestPartnerAccount", () => {
     expect(upgradeGuestAccount).toHaveBeenCalledWith("guest-session-1", {
       password: "very secure password 12345",
     });
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith({
-      ...guestPreferences,
-      accountId: "guest-account-1",
-      guestSessionExpiresAt: null,
-    });
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
+      {
+        ...guestPreferences,
+        accountId: "guest-account-1",
+        guestSessionExpiresAt: null,
+      },
+      { pendingBlobWrites: [] },
+    );
     // No secrets write: the session token that already authenticated this
     // call keeps authenticating every subsequent one, and the master
     // key/device identity stay exactly as prepared.
@@ -2807,7 +2831,9 @@ describe("upgradeGuestPartnerAccount", () => {
       guestSessionExpiresAt: null,
     };
     expect(result).toEqual({ ok: false, errorCode: "account_not_guest", preferences: cleared });
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(cleared);
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(cleared, {
+      pendingBlobWrites: [],
+    });
   });
 
   it.each([
@@ -4854,7 +4880,7 @@ describe("runSyncUpload additional branches", () => {
   ])(
     "maps a recovery-key sync failure %s to %s during upload",
     async (apiErrorCode, expectedErrorCode) => {
-      const storage = createLocalAppStorageMock();
+      const storage = createSelfHostedUploadStorage();
       const preparedSecrets = createSyncSecretsRecord(
         "Pixel 7",
         new Date("2026-03-20T08:00:00.000Z"),
@@ -4949,7 +4975,7 @@ describe("runSyncUpload additional branches", () => {
         }),
       );
       const result = await runSyncUpload(
-        createLocalAppStorageMock(),
+        createSelfHostedUploadStorage(),
         secretStore,
         selfHostedConnected(),
         new Date("2026-03-20T08:10:00.000Z"),
@@ -5193,7 +5219,7 @@ describe("runSyncUpload additional branches", () => {
   });
 
   it("maps a putBlob failure", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedUploadStorage();
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -5828,6 +5854,7 @@ describe("snapshot AAD across devices", () => {
         dateTo: "2026-03-10",
       }),
       listDayLogRecordsInRange: jest.fn().mockResolvedValue([dayLog]),
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences),
     });
   }
 
