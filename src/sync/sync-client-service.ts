@@ -2198,10 +2198,10 @@ export async function runSyncUpload(
     : [];
   // A floor reset stored since the caller read its copy (a sign-in, a guest
   // accept) makes this a never-synced device again, so either copy without a
-  // floor probes.
+  // floor probes. An unusable floor counts as none: it sets no precondition.
   const neverSynced =
-    preferences.lastRemoteGeneration === null ||
-    (storedIsSameTarget && storedPreferences.lastRemoteGeneration === null);
+    readRollbackFloor(preferences) === null ||
+    (storedIsSameTarget && readRollbackFloor(storedPreferences) === null);
   if (neverSynced) {
     const remoteBlobResult = await client.getBlob(prepared.secrets.authSessionToken);
     if (!remoteBlobResult.ok && remoteBlobResult.errorCode !== "blob_not_found") {
@@ -2420,15 +2420,17 @@ export async function runSyncUpload(
   // write). The stored record keeps any binding written since the start.
   const latest = await storage.readSyncPreferencesRecord().catch(() => null);
   // The target or account changed during the write: the stored record belongs
-  // to the new one, which must not inherit this write's floor or status.
+  // to the new one, which must not inherit this write's floor or status. An
+  // unreadable record proves neither, so nothing is written; the kept mark
+  // lets the next upload recognise the landed blob.
   if (
-    latest &&
-    (!isSameSyncTarget(latest, preferences) ||
-      latest.accountId !== storedPreferences.accountId)
+    !latest ||
+    !isSameSyncTarget(latest, preferences) ||
+    latest.accountId !== storedPreferences.accountId
   ) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
-  const base = latest ?? preferences;
+  const base = latest;
   const nextPreferences = buildSyncedPreferences(
     base,
     Math.max(generation, readRollbackFloor(base) ?? generation),
