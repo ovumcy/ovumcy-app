@@ -2419,9 +2419,13 @@ export async function runSyncUpload(
   // and never below a floor stored meanwhile (a restore that ran during the
   // write). The stored record keeps any binding written since the start.
   const latest = await storage.readSyncPreferencesRecord().catch(() => null);
-  // The target changed during the write: the stored record belongs to the new
-  // one, and the caller's copy would put the old target back as connected.
-  if (latest && !isSameSyncTarget(latest, preferences)) {
+  // The target or account changed during the write: the stored record belongs
+  // to the new one, which must not inherit this write's floor or status.
+  if (
+    latest &&
+    (!isSameSyncTarget(latest, preferences) ||
+      latest.accountId !== storedPreferences.accountId)
+  ) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   const base = latest ?? preferences;

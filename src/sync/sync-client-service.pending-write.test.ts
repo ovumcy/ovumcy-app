@@ -364,6 +364,21 @@ describe("an upload after a write whose reply was lost", () => {
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
+  it("gives a new account on the same target none of this write's floor", async () => {
+    const { storage, api, upload } = await setup(selfHosted({ accountId: "account-a" }));
+    api.putBlob.mockImplementation(async (_token: string, input: SyncPendingBlobWrite) => {
+      jest
+        .mocked(storage.readSyncPreferencesRecord)
+        .mockResolvedValue(selfHosted({ accountId: "account-b", lastRemoteGeneration: null }));
+      return { ok: true, blob: storedBlob(input, NOW.toISOString()) };
+    });
+
+    const result = await upload();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
   it("probes and asks when the stored record lost its floor after the caller read its copy", async () => {
     const { api, upload, confirmUploadOverExistingBackup } = await setup(
       selfHosted({ lastRemoteGeneration: null, lastSyncedAt: null }),

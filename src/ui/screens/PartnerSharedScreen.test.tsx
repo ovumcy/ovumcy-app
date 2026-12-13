@@ -631,7 +631,7 @@ describe("PartnerSharedScreen state orchestration", () => {
     },
   );
 
-  it("shows a not-found error when the grant id matches neither an owned nor a shared grant, and the empty-card back button navigates back", async () => {
+  it("shows the access-ended message when the grant id matches neither an owned nor a shared grant (a revoked share's stale link), and the empty-card back button navigates back", async () => {
     mockLoadManagedPartnerAccess.mockResolvedValue({
       ok: true,
       value: { owned: { invites: [], grants: [] }, sharedWithMe: [] },
@@ -643,7 +643,7 @@ describe("PartnerSharedScreen state orchestration", () => {
       expect(screen.getByTestId("partner-shared-error-banner")).toBeTruthy(),
     );
     expect(
-      screen.getByText("This partner access record could not be found."),
+      screen.getByText("This share has ended. Ask the owner for a new invite link to view it again."),
     ).toBeTruthy();
     expect(mockLoadManagedPartnerProjection).not.toHaveBeenCalled();
 

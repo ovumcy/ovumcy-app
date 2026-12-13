@@ -90,7 +90,7 @@ export function PartnerSharedScreen({
           null;
         if (!grant) {
           if (isMounted) {
-            setErrorMessage(copy.errors.partnerAccessNotFound);
+            setErrorMessage(copy.sharedViewAccessEnded);
             setIsLoading(false);
           }
           return;
