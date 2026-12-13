@@ -5136,7 +5136,7 @@ describe("runSyncUpload additional branches", () => {
         (own) => (own === "0123456789abcdef" ? "fedcba9876543210" : "0123456789abcdef"),
       );
 
-      expect(result).toEqual({ ok: false, errorCode: "recovery_key_changed_elsewhere" });
+      expect(result).toEqual({ ok: false, errorCode: "managed_recovery_key_overwrite" });
       expect(putRecoveryKey).not.toHaveBeenCalled();
       expect(putBlob).not.toHaveBeenCalled();
     });
@@ -5154,7 +5154,7 @@ describe("runSyncUpload additional branches", () => {
         errorCode: "recovery_key_conflict",
       });
 
-      expect(result).toEqual({ ok: false, errorCode: "recovery_key_changed_elsewhere" });
+      expect(result).toEqual({ ok: false, errorCode: "managed_recovery_key_overwrite" });
       expect(putBlob).not.toHaveBeenCalled();
     });
 

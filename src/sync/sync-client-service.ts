@@ -4041,19 +4041,17 @@ function isSameRecoveryKeyPackage(
 
 // expectedPhraseFingerprintHex is the fingerprint the managed mint named for
 // the account's current phrase (MNG-70), carried here in memory only. A device
-// holding another phrase was rotated past: it uploads nothing and is sent to
-// restore with the current phrase, and the sync server refuses the same first
-// put with recovery_key_conflict for builds that skip this check.
+// holding another phrase was rotated past: it uploads nothing and gets the
+// managed phrase-change message (sign back in with the current phrase), and the
+// sync server refuses the same first put with recovery_key_conflict for builds
+// that skip this check.
 async function putRecoveryKeyWithoutStepUp(
   client: SyncAPIClient,
   sessionToken: string,
   capabilities: SyncCapabilityDocument,
   wrappedKey: SyncSecretsRecord["wrappedKey"],
   expectedPhraseFingerprintHex: string | null,
-): Promise<
-  | { ok: true }
-  | { ok: false; errorCode: SyncAPIErrorCode | "recovery_key_changed_elsewhere" }
-> {
+): Promise<{ ok: true } | { ok: false; errorCode: SyncAPIErrorCode }> {
   if (!capabilities.recoverySupported) {
     return { ok: true };
   }
@@ -4062,11 +4060,11 @@ async function putRecoveryKeyWithoutStepUp(
     expectedPhraseFingerprintHex !==
       wrappedKey.phraseFingerprintHex.trim().toLowerCase()
   ) {
-    return { ok: false, errorCode: "recovery_key_changed_elsewhere" };
+    return { ok: false, errorCode: "managed_recovery_key_overwrite" };
   }
   const result = await client.putRecoveryKey(sessionToken, wrappedKey);
   if (!result.ok && result.errorCode === "recovery_key_conflict") {
-    return { ok: false, errorCode: "recovery_key_changed_elsewhere" };
+    return { ok: false, errorCode: "managed_recovery_key_overwrite" };
   }
   return result.ok
     ? { ok: true }
