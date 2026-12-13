@@ -113,8 +113,8 @@ Backups of the server database are kept with two other providers; see Retention.
 
 ## Legal bases
 - Health data in sync and partner sharing: your explicit consent, given when you turn the
-  feature on (GDPR Art. 9(2)(a); Serbian Law on Personal Data Protection). You can withdraw
-  it at any time with Settings → Backup & sync → *Withdraw consent*, by disconnecting sync,
+  feature on (GDPR Art. 6(1)(a) and Art. 9(2)(a); Serbian Law on Personal Data Protection).
+  You can withdraw it at any time with Settings → Backup & sync → *Withdraw consent*, by disconnecting sync,
   by revoking a partner or by deleting your account. After you withdraw it, no new backups or
   partner updates leave your device until you agree again. Revoking a partner deletes their
   copy from the server, and deleting your account deletes your data there (see Retention and
