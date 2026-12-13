@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -302,6 +303,29 @@ function extractBackendTotpKeys(text) {
     throw new Error("no writeError(...\"totp_*\") sinks found");
   }
   return keys;
+}
+
+/**
+ * Error keys a named Go func writes directly, plus the map*Error helpers it
+ * delegates to. The body ends at the first line that is a bare "}".
+ */
+function extractGoFuncErrorSinks(text, funcName) {
+  const head = new RegExp(`^func (?:\\([^)]*\\) )?${funcName}\\(`, "m").exec(text);
+  if (!head) {
+    throw new Error(`Go func ${funcName} not found`);
+  }
+  const rest = text.slice(head.index);
+  const end = rest.search(/^}\s*$/m);
+  const body = end === -1 ? rest : rest.slice(0, end);
+  const keys = new Set();
+  for (const match of body.matchAll(/writeError\([^)]*"([a-z_]+)"/g)) {
+    keys.add(match[1]);
+  }
+  const mappers = new Set();
+  for (const match of body.matchAll(/\b(map[A-Za-z]*Error)\(/g)) {
+    mappers.add(match[1]);
+  }
+  return { keys, mappers };
 }
 
 function extractAppLocales(text) {
@@ -793,6 +817,39 @@ const CONTRACTS = [
         },
       ];
       const { inSync, lines } = compareParitySets(entries);
+      return { status: inSync ? "in-sync" : "drift", lines };
+    },
+  },
+  {
+    id: "delete-account-error-keys",
+    title: "Managed DELETE /account never sends a billing-route refusal",
+    impact:
+      "the app reads invalid_request / account_not_found as a server verdict; on DELETE that would hide a deletion whose outcome is unknown.",
+    async evaluate(load) {
+      const handlerRef = { repo: "ovumcy-managed", path: "internal/api/auth_handlers.go" };
+      const totpRef = { repo: "ovumcy-managed", path: "internal/api/totp_handlers.go" };
+      const [handler, totp] = await Promise.all([load(handlerRef), load(totpRef)]);
+      const direct = extractGoFuncErrorSinks(handler.text, "handleDeleteAccount");
+      const keys = new Set(direct.keys);
+      const lines = [];
+      let inSync = true;
+      for (const mapper of direct.mappers) {
+        if (mapper !== "mapTOTPError") {
+          inSync = false;
+          lines.push(`    -> handleDeleteAccount delegates to ${mapper}, which this check does not read.`);
+          continue;
+        }
+        for (const key of extractGoFuncErrorSinks(totp.text, mapper).keys) keys.add(key);
+      }
+      const forbidden = ["account_not_found", "invalid_request"].filter((key) => keys.has(key));
+      if (forbidden.length) {
+        inSync = false;
+        lines.push(
+          `    -> DELETE /account now sends ${forbidden.join(", ")}: decide in account-deletion-service whether it settles the outcome.`,
+        );
+      }
+      lines.push(`    emitted: ${sortedList(keys).join(", ")}`);
+      lines.push(`      - ${locate(handlerRef, handler.text, /func \(s \*Server\) handleDeleteAccount/)}`);
       return { status: inSync ? "in-sync" : "drift", lines };
     },
   },
@@ -1424,7 +1481,7 @@ const selected = CHECK_MANIFEST_REFS
 
 // Exported for scripts/check-cross-repo-contracts.test.mjs; importing the
 // module runs nothing.
-export { extractAppManagedRoutes };
+export { extractAppManagedRoutes, extractGoFuncErrorSinks };
 
 if (
   process.argv[1] &&
