@@ -171,7 +171,7 @@ describe("guest accept retry key", () => {
     expect(afterSession?.retry_key).not.toBe(first?.retry_key);
   });
 
-  it("a session for one invite leaves another invite's kept key alone", async () => {
+  it("spending one invite's key after its session leaves another invite's kept key alone", async () => {
     let answerA: (response: Response) => void = () => undefined;
     global.fetch = jest.fn((_url: unknown, init?: RequestInit) =>
       String(init?.body).includes("invite-a")
@@ -185,6 +185,7 @@ describe("guest accept retry key", () => {
     const keyB = sentBodies().find((body) => body.invite_token === "invite-b")?.retry_key;
     answerA(accepted());
     await acceptA;
+    spendGuestAcceptRetryKey("invite-a");
     global.fetch = jest.fn().mockResolvedValue(refused()) as typeof fetch;
     await acceptManagedPartnerInviteAsGuest("invite-b");
     const [retryB] = sentBodies();
