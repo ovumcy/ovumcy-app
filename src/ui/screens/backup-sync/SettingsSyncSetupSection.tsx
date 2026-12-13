@@ -50,6 +50,7 @@ type SettingsSyncSetupSectionProps = {
   // Bumped to bring the sign-in form into view and focus the login field.
   accountFocusRequest?: number;
   onRevealAccountStep?: (accountStep: HostInstance | null) => void;
+  onRevealAboveKeyboard?: (target: HostInstance | null) => void;
   authLoginValue: string;
   authPasswordValue: string;
   billingOffers?: ResolvedBillingOffer[];
@@ -102,6 +103,7 @@ export function SettingsSyncSetupSection({
   accountChangeRecovery,
   accountFocusRequest = 0,
   onRevealAccountStep,
+  onRevealAboveKeyboard,
   authLoginValue,
   authPasswordValue,
   billingOffers = [],
@@ -159,6 +161,10 @@ export function SettingsSyncSetupSection({
   }, [activeAccountPane, hasStoredSyncSecrets]);
   const accountStepRef = useRef<HostInstance>(null);
   const loginInputRef = useRef<TextInputInstance>(null);
+  const accountActionsRef = useRef<HostInstance>(null);
+  function revealAccountActions() {
+    onRevealAboveKeyboard?.(accountActionsRef.current);
+  }
   useEffect(() => {
     if (accountFocusRequest === 0) {
       return;
@@ -497,6 +503,7 @@ export function SettingsSyncSetupSection({
                     autoCorrect={false}
                     editable={!presentation.accountActionsDisabled}
                     onChangeText={onAuthPasswordChange}
+                    onFocus={revealAccountActions}
                     onSubmitEditing={handleAccountSubmit}
                     placeholder={viewData.passwordPlaceholder}
                     returnKeyType="go"
@@ -556,7 +563,11 @@ export function SettingsSyncSetupSection({
                 ) : null}
 
                 {!hasSyncSession && activeAccountPane === "auth" ? (
-                  <View style={styles.actionsStack}>
+                  <View
+                    ref={accountActionsRef}
+                    style={styles.actionsStack}
+                    testID="settings-sync-account-actions"
+                  >
                     <AppButton
                       disabled={presentation.accountActionButtonsDisabled}
                       label={viewData.registerLabel}

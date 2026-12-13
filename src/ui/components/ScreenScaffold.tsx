@@ -1,6 +1,7 @@
 import type { PropsWithChildren, ReactNode, Ref } from "react";
 import {
   type HostInstance,
+  Keyboard,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
@@ -40,6 +41,58 @@ export function scrollChildIntoView(
   });
 }
 
+const KEYBOARD_REVEAL_MARGIN = 16;
+// The keyboard padding lands a frame or two after keyboardDidShow, and the
+// native ScrollView then re-scrolls the focused input into view, which can
+// clamp or cancel an earlier scroll; the later pass corrects it and is a
+// no-op once the child is already clear.
+const KEYBOARD_SETTLE_PASSES_MS = [150, 500];
+
+// Scrolls just enough that `child`'s bottom edge clears the soft keyboard, so
+// a form's primary button shows with the focused field. The native ScrollView
+// only keeps the focused input itself in view.
+export function revealChildAboveKeyboard(
+  scrollView: ScrollViewInstance | null,
+  content: HostInstance | null,
+  child: HostInstance | null,
+) {
+  if (!scrollView || !content || !child) {
+    return;
+  }
+  const measureAndScroll = () => {
+    const keyboardTop = Keyboard.metrics()?.screenY ?? Number.POSITIVE_INFINITY;
+    scrollView.measureInWindow((_sx, scrollTop, _sw, scrollHeight) => {
+      content.measureInWindow((_cx, contentTop) => {
+        child.measureInWindow((_x, childTop, _w, childHeight) => {
+          const visibleBottom = Math.min(scrollTop + scrollHeight, keyboardTop);
+          const overflow = childTop + childHeight + KEYBOARD_REVEAL_MARGIN - visibleBottom;
+          if (overflow >= 1) {
+            scrollView.scrollTo({ y: scrollTop - contentTop + overflow, animated: false });
+          }
+        });
+      });
+    });
+  };
+  const reveal = () => {
+    for (const delay of KEYBOARD_SETTLE_PASSES_MS) {
+      setTimeout(measureAndScroll, delay);
+    }
+  };
+  if (Keyboard.isVisible()) {
+    reveal();
+    return;
+  }
+  // No keyboard within 3 s (hardware keyboard): drop the listener so a later,
+  // unrelated keyboard does not scroll the screen. keyboardDidShow took 730 ms
+  // after focus on an API 35 emulator.
+  const expiry = setTimeout(() => subscription.remove(), 3000);
+  const subscription = Keyboard.addListener("keyboardDidShow", () => {
+    clearTimeout(expiry);
+    subscription.remove();
+    reveal();
+  });
+}
+
 export function ScreenScaffold({
   eyebrow,
   title,
@@ -62,6 +115,7 @@ export function ScreenScaffold({
       <ScrollView
         ref={scrollViewRef}
         contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+        keyboardShouldPersistTaps="handled"
         style={styles.screen}
         showsVerticalScrollIndicator={false}
       >

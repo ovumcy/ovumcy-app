@@ -304,6 +304,7 @@ export function SettingsFlowScreen({
           styles.screenContent,
           { paddingBottom: resolveBottomContentPadding(insets.bottom) },
         ]}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         style={styles.screen}
       >
