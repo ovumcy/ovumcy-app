@@ -5525,6 +5525,55 @@ describe("runSyncRestore additional branches", () => {
     expect(result).toEqual({ ok: false, errorCode: "invalid_payload" });
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
   });
+
+  it("asks for an app update, before any wipe, on a snapshot of a newer schema version", async () => {
+    const storage = createLocalAppStorageMock();
+    const preparedSecrets = createSyncSecretsRecord(
+      "Pixel 7",
+      new Date("2026-03-20T08:00:00.000Z"),
+    );
+    const newerVersion = SYNC_SNAPSHOT_SCHEMA_VERSION + 1;
+    const payload = new TextEncoder().encode(
+      JSON.stringify({ schemaVersion: newerVersion, createdAt: "2026-03-20T08:00:00.000Z" }),
+    );
+    const encryptedEnvelope = encryptSyncPayload(
+      preparedSecrets.record.masterKeyHex,
+      payload,
+      buildSyncPayloadAad(newerVersion, 1),
+    );
+    const ciphertextBytes = new TextEncoder().encode(JSON.stringify(encryptedEnvelope));
+
+    const result = await runSyncRestore(
+      storage,
+      createSyncSecretStoreMock({ ...preparedSecrets.record, authSessionToken: "session-1" }),
+      {
+        ...createDefaultSyncPreferencesRecord(),
+        mode: "self_hosted",
+        endpointInput: "192.168.1.20:8080",
+        normalizedEndpoint: "http://192.168.1.20:8080",
+        deviceLabel: "Pixel 7",
+        setupStatus: "connected",
+      },
+      jest.fn().mockReturnValue(
+        createAPIClientMock({
+          getBlob: jest.fn().mockResolvedValue({
+            ok: true,
+            blob: {
+              schemaVersion: newerVersion,
+              generation: 1,
+              checksumSHA256: "aa",
+              ciphertextBase64: fromByteArray(ciphertextBytes),
+              ciphertextSize: ciphertextBytes.byteLength,
+              updatedAt: "2026-03-20T08:12:00.000Z",
+            },
+          }),
+        }),
+      ),
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "backup_from_newer_app" });
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+  });
 });
 
 describe("sync device management additional branches", () => {

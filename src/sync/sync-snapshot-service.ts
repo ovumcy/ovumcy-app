@@ -1,5 +1,12 @@
 import type { DayLogRecord } from "../models/day-log";
 import {
+  CHORIONICITY_VALUES,
+  EDD_BASIS_VALUES,
+  FETUS_COUNT_VALUES,
+  MODE_OF_DELIVERY_VALUES,
+  PREGNANCY_END_REASON_VALUES,
+  PREGNANCY_SCHEDULE_PRESET_VALUES,
+  PREGNANCY_STATUS_VALUES,
   sanitizeContractionSession,
   sanitizeKickCountSession,
   sanitizePregnancyRecord,
@@ -8,6 +15,8 @@ import {
   type PregnancyRecord,
 } from "../models/pregnancy";
 import {
+  POSTPARTUM_END_REASON_VALUES,
+  POSTPARTUM_STATUS_VALUES,
   sanitizePostpartumRecord,
   type PostpartumRecord,
 } from "../models/postpartum";
@@ -132,6 +141,13 @@ export function encodeSyncSnapshot(snapshot: SyncSnapshotV3): Uint8Array {
 export function decodeSyncSnapshot(payload: Uint8Array): SyncSnapshotV3 {
   const parsed = JSON.parse(textDecoder.decode(payload)) as EncodedSnapshotShape;
 
+  if (
+    Number.isInteger(parsed?.schemaVersion) &&
+    (parsed.schemaVersion as number) > SYNC_SNAPSHOT_SCHEMA_VERSION
+  ) {
+    throw new SyncSnapshotFromNewerAppError();
+  }
+
   // Shape shared by every accepted version — mirrors the original v1 gate.
   if (
     !parsed?.bootstrapState ||
@@ -244,19 +260,56 @@ export class SyncSnapshotFromNewerAppError extends Error {
   }
 }
 
-// A check-in naming an instrument this build does not know comes from a newer
-// app. One malformed for a KNOWN instrument is corruption and is dropped below.
-export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV3): boolean {
-  return snapshot.screeningResponses.some((response: unknown) => {
-    const instrument =
-      typeof response === "object" && response !== null
-        ? (response as { instrument?: unknown }).instrument
-        : undefined;
-    return (
-      typeof instrument === "string" &&
-      !(SCREENING_INSTRUMENT_VALUES as readonly string[]).includes(instrument)
-    );
+type ClosedEnumField = readonly [name: string, values: readonly (string | number)[]];
+
+const PREGNANCY_ENUM_FIELDS: readonly ClosedEnumField[] = [
+  ["status", PREGNANCY_STATUS_VALUES],
+  ["eddBasis", EDD_BASIS_VALUES],
+  ["schedulePreset", PREGNANCY_SCHEDULE_PRESET_VALUES],
+  ["endReason", PREGNANCY_END_REASON_VALUES],
+  ["modeOfDelivery", MODE_OF_DELIVERY_VALUES],
+  ["fetusCount", FETUS_COUNT_VALUES],
+  ["chorionicity", CHORIONICITY_VALUES],
+];
+
+const POSTPARTUM_ENUM_FIELDS: readonly ClosedEnumField[] = [
+  ["status", POSTPARTUM_STATUS_VALUES],
+  ["endReason", POSTPARTUM_END_REASON_VALUES],
+  ["modeOfDelivery", MODE_OF_DELIVERY_VALUES],
+];
+
+const SCREENING_ENUM_FIELDS: readonly ClosedEnumField[] = [
+  ["instrument", SCREENING_INSTRUMENT_VALUES],
+];
+
+// A value of the enum's own primitive type (a string, or an integer for
+// fetusCount) outside the set this build knows comes from a newer app. A value
+// of another type is corruption and the sanitizer drops it below.
+function holdsUnknownEnumValue(
+  records: readonly unknown[],
+  fields: readonly ClosedEnumField[],
+): boolean {
+  return records.some((record) => {
+    if (typeof record !== "object" || record === null) {
+      return false;
+    }
+    return fields.some(([name, values]) => {
+      const value = (record as Record<string, unknown>)[name];
+      const ofEnumType =
+        typeof values[0] === "number"
+          ? Number.isInteger(value)
+          : typeof value === "string";
+      return ofEnumType && !values.includes(value as string | number);
+    });
   });
+}
+
+export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV3): boolean {
+  return (
+    holdsUnknownEnumValue(snapshot.pregnancies, PREGNANCY_ENUM_FIELDS) ||
+    holdsUnknownEnumValue(snapshot.postpartumRecords, POSTPARTUM_ENUM_FIELDS) ||
+    holdsUnknownEnumValue(snapshot.screeningResponses, SCREENING_ENUM_FIELDS)
+  );
 }
 
 export async function restoreSyncSnapshot(
