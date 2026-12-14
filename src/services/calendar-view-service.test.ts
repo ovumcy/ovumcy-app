@@ -1,5 +1,6 @@
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import { createPostpartumRecord } from "../models/postpartum";
+import { endedPostpartum, endedPregnancy } from "../test/birth-records";
 import { createPregnancyRecord } from "../models/pregnancy";
 import { createDefaultProfileRecord, type ProfileRecord } from "../models/profile";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
@@ -1853,6 +1854,50 @@ describe("loadCalendarScreenState predictionsSuppressed", () => {
     expect(lifted.suppressed).toBe(false);
     expect(lifted.noticeKey).toBeUndefined();
     expect(lifted.painted.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["postpartum never started", [endedPregnancy("birth", "2026-03-01")], []],
+    [
+      "postpartum ended manually",
+      [endedPregnancy("birth", "2026-03-01")],
+      [endedPostpartum("2026-03-01")],
+    ],
+    ["postpartum from a birth date, ended", [], [endedPostpartum("2026-03-01")]],
+  ])(
+    "stays set, painting no prediction, after a birth with no active postpartum (%s)",
+    async (_label, pregnancies, postpartumRecords) => {
+      const storage = await storageWithCycleStart();
+      for (const record of pregnancies) {
+        await storage.writePregnancyRecord(record);
+      }
+      for (const record of postpartumRecords) {
+        await storage.writePostpartumRecord(record);
+      }
+
+      const state = await loadCalendarScreenState(
+        storage,
+        new Date(2026, 2, 25),
+        "2026-03",
+        "2026-03-25",
+      );
+
+      expect(state.predictionsSuppressed).toBe(true);
+      expect(
+        state.viewData.days.filter(
+          (day) => day.stateKey !== "neutral" && day.stateKey !== "period",
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("is clear after a pregnancy loss with no cycle start since", async () => {
+    const storage = await storageWithCycleStart();
+    await storage.writePregnancyRecord(endedPregnancy("loss", "2026-03-01"));
+
+    const state = await loadCalendarScreenState(storage, new Date(2026, 2, 25), "2026-03", "2026-03-25");
+
+    expect(state.predictionsSuppressed).toBe(false);
   });
 
   it("is clear with neither signal", async () => {

@@ -1,5 +1,6 @@
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import { createPostpartumRecord } from "../models/postpartum";
+import { endedPostpartum, endedPregnancy } from "../test/birth-records";
 import { createPregnancyRecord } from "../models/pregnancy";
 import type { ProfileRecord } from "../models/profile";
 import { createDefaultSymptomRecords } from "../models/symptom";
@@ -1909,7 +1910,7 @@ describe("buildStatsViewData postpartum awaiting-cycle suppression", () => {
   });
 
   it("suppresses current-cycle sections and shows the first-period-after-birth hint while no cycle start follows the birth", () => {
-    const viewData = build({ postpartumBirthDate: "2026-03-20" });
+    const viewData = build({ latestBirthDate: "2026-03-20" });
 
     expectCurrentCycleSuppressed(viewData);
     expect(viewData.predictionExplanation).toBe(postpartumCycleHint);
@@ -1924,14 +1925,14 @@ describe("buildStatsViewData postpartum awaiting-cycle suppression", () => {
   });
 
   it("lifts the postpartum gate once a cycle start is logged after the birth", () => {
-    const viewData = build({ postpartumBirthDate: "2026-03-01" });
+    const viewData = build({ latestBirthDate: "2026-03-01" });
 
     expect(viewData.bbtTrend?.points).toHaveLength(5);
     expect(viewData.predictionExplanation).not.toBe(postpartumCycleHint);
   });
 
   it("keeps the positive-test wording, and the pause, for a positive test logged after the birth", () => {
-    const viewData = build({ postpartumBirthDate: "2026-03-16" }, [
+    const viewData = build({ latestBirthDate: "2026-03-16" }, [
       ...records,
       { ...createEmptyDayLogRecord("2026-03-20"), pregnancyTest: "positive" },
     ]);
@@ -1944,7 +1945,7 @@ describe("buildStatsViewData postpartum awaiting-cycle suppression", () => {
 
   it("blanks the hint for an active pregnancy even while postpartum", () => {
     const viewData = build({
-      postpartumBirthDate: "2026-03-20",
+      latestBirthDate: "2026-03-20",
       suppressPredictions: true,
     });
 
@@ -1966,5 +1967,48 @@ describe("buildStatsViewData postpartum awaiting-cycle suppression", () => {
 
     expectCurrentCycleSuppressed(state.viewData);
     expect(state.viewData.predictionExplanation).toBe(postpartumCycleHint);
+  });
+
+  it.each([
+    ["postpartum never started", [endedPregnancy("birth", "2026-03-20")], []],
+    [
+      "postpartum ended manually",
+      [endedPregnancy("birth", "2026-03-20")],
+      [endedPostpartum("2026-03-20")],
+    ],
+    ["postpartum from a birth date, ended", [], [endedPostpartum("2026-03-20")]],
+  ])(
+    "keeps the gate end-to-end after a birth with no active postpartum (%s)",
+    async (_label, pregnancies, postpartumRecords) => {
+      const storage = createVolatileWebAppStorage();
+      await storage.writeProfileRecord(profile);
+      for (const record of records) {
+        await storage.writeDayLogRecord(record);
+      }
+      for (const record of pregnancies) {
+        await storage.writePregnancyRecord(record);
+      }
+      for (const record of postpartumRecords) {
+        await storage.writePostpartumRecord(record);
+      }
+
+      const state = await loadStatsScreenState(storage, now, "en", premiumFeatures);
+
+      expectCurrentCycleSuppressed(state.viewData);
+      expect(state.viewData.predictionExplanation).toBe(postpartumCycleHint);
+    },
+  );
+
+  it("leaves stats predictions on after a pregnancy loss", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord(profile);
+    for (const record of records) {
+      await storage.writeDayLogRecord(record);
+    }
+    await storage.writePregnancyRecord(endedPregnancy("loss", "2026-03-20"));
+
+    const state = await loadStatsScreenState(storage, now, "en", premiumFeatures);
+
+    expect(state.viewData.predictionExplanation).not.toBe(postpartumCycleHint);
   });
 });

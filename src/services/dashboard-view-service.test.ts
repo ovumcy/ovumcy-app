@@ -1,8 +1,9 @@
 import { getDashboardCopy } from "../i18n/dashboard-copy";
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import { createDefaultProfileRecord, type ProfileRecord } from "../models/profile";
-import { createPregnancyRecord } from "../models/pregnancy";
-import { createPostpartumRecord } from "../models/postpartum";
+import { createPregnancyRecord, type PregnancyRecord } from "../models/pregnancy";
+import { createPostpartumRecord, type PostpartumRecord } from "../models/postpartum";
+import { endedPostpartum, endedPregnancy } from "../test/birth-records";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import {
   buildCurrentCycleProjection,
@@ -2005,6 +2006,9 @@ describe("loadDashboardScreenState predictionsSuppressed", () => {
             readActivePostpartum: jest
               .fn()
               .mockResolvedValue(createPostpartumRecord({ startedAt: birthDate })),
+            listPostpartumRecords: jest
+              .fn()
+              .mockResolvedValue([createPostpartumRecord({ startedAt: birthDate })]),
           }),
           new Date(2026, 2, 25),
           "en",
@@ -2015,6 +2019,64 @@ describe("loadDashboardScreenState predictionsSuppressed", () => {
 
     expect(await load("2026-03-01")).toBe(true);
     expect(await load("2026-02-20")).toBe(false);
+  });
+
+  it.each([
+    ["postpartum never started", { pregnancies: [endedPregnancy("birth", "2026-03-01")] }],
+    [
+      "postpartum ended manually",
+      {
+        pregnancies: [endedPregnancy("birth", "2026-03-01")],
+        postpartumRecords: [endedPostpartum("2026-03-01")],
+      },
+    ],
+    ["postpartum from a birth date, ended", { postpartumRecords: [endedPostpartum("2026-03-01")] }],
+  ])(
+    "stays set after a birth with no active postpartum (%s), without reading ownership",
+    async (
+      _label,
+      birth: { pregnancies?: PregnancyRecord[]; postpartumRecords?: PostpartumRecord[] },
+    ) => {
+      const loadPregnancyModuleOwned = jest.fn().mockResolvedValue(false);
+      const state = await loadDashboardScreenState(
+        createLocalAppStorageMock({
+          readProfileRecord: jest.fn().mockResolvedValue(profile),
+          listDayLogRecordsInRange: jest.fn().mockResolvedValue([cycleStart]),
+          listPregnancyRecords: jest.fn().mockResolvedValue(birth.pregnancies ?? []),
+          listPostpartumRecords: jest.fn().mockResolvedValue(birth.postpartumRecords ?? []),
+        }),
+        new Date(2026, 2, 25),
+        "en",
+        {},
+        { loadPregnancyModuleOwned },
+      );
+
+      expect(state.predictionsSuppressed).toBe(true);
+      expect(state.viewData.predictionExplanation).toBe(
+        getDashboardCopy("en").postpartumCycleHint,
+      );
+      expect(loadPregnancyModuleOwned).not.toHaveBeenCalled();
+    },
+  );
+
+  it("lifts after a birth once a cycle start follows it, and ignores a loss", async () => {
+    const load = async (pregnancies: PregnancyRecord[]) =>
+      (
+        await loadDashboardScreenState(
+          createLocalAppStorageMock({
+            readProfileRecord: jest.fn().mockResolvedValue(profile),
+            listDayLogRecordsInRange: jest.fn().mockResolvedValue([cycleStart]),
+            listPregnancyRecords: jest.fn().mockResolvedValue(pregnancies),
+          }),
+          new Date(2026, 2, 25),
+          "en",
+          {},
+          deps,
+        )
+      ).predictionsSuppressed;
+
+    expect(await load([endedPregnancy("birth", "2026-02-20")])).toBe(false);
+    expect(await load([endedPregnancy("loss", "2026-03-01")])).toBe(false);
   });
 
   it("is clear with neither signal", async () => {

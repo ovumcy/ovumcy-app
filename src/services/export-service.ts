@@ -28,6 +28,7 @@ import {
   loadPregnancySpans,
   selectWholeClustersFrom,
 } from "./cycle-history-records";
+import { readLatestBirthDate } from "./cycle-postpartum-gate";
 import {
   buildCycleHistorySummary,
   collectCycleStartDates,
@@ -333,17 +334,16 @@ export async function buildLocalExportArtifact(
           );
     const needsCycleSummaries =
       format === "cycles" || (format === "json" && options.includeCycleSummaries === true);
-    const pregnancySpans =
+    const pregnancyRead =
       needsCycleSummaries || format === "pdf"
-        ? (
-            await loadPregnancySpans(storage, storedDayLogs, now, "on_evidence", {
-              pregnancies: needsPregnancies ? pregnancies : undefined,
-              postpartumRecords: needsPostpartum ? postpartumRecords : undefined,
-              activePregnancy: needsActivePregnancy ? activePregnancy : undefined,
-              activePostpartum: needsActivePregnancy ? activePostpartum : undefined,
-            })
-          ).spans
-        : [];
+        ? await loadPregnancySpans(storage, storedDayLogs, now, "on_evidence", {
+            pregnancies: needsPregnancies ? pregnancies : undefined,
+            postpartumRecords: needsPostpartum ? postpartumRecords : undefined,
+            activePregnancy: needsActivePregnancy ? activePregnancy : undefined,
+            activePostpartum: needsActivePregnancy ? activePostpartum : undefined,
+          })
+        : null;
+    const pregnancySpans = pregnancyRead?.spans ?? [];
     const cycleSummaries = needsCycleSummaries
       ? buildExportCycleSummaries(
           profile,
@@ -354,6 +354,10 @@ export async function buildLocalExportArtifact(
           pregnancySpans,
         )
       : null;
+    const latestBirthDate =
+      format === "pdf"
+        ? await readLatestBirthDate(storage, pregnancyRead ?? {})
+        : null;
     const cycleHistoryLogs =
       format === "pdf"
         ? selectWholeClustersFrom(
@@ -408,7 +412,7 @@ export async function buildLocalExportArtifact(
               now,
               dependencies.buildPDFContent ?? defaultBuildPDFContent,
               activePregnancy !== null,
-              activePostpartum?.startedAt,
+              latestBirthDate ?? undefined,
               pregnancySpans,
             );
 
@@ -538,7 +542,7 @@ async function buildPDFArtifact(
   now: Date,
   buildPDFContent: (input: ExportPDFBuildInput) => Promise<Uint8Array>,
   suppressPredictions: boolean,
-  postpartumBirthDate: string | undefined,
+  latestBirthDate: string | undefined,
   pregnancySpans: readonly PregnancySpan[],
 ): Promise<ExportArtifact> {
   const content = await buildPDFContent({
@@ -548,7 +552,7 @@ async function buildPDFArtifact(
     profile,
     symptomRecords,
     suppressPredictions,
-    ...(postpartumBirthDate !== undefined ? { postpartumBirthDate } : {}),
+    ...(latestBirthDate !== undefined ? { latestBirthDate } : {}),
     pregnancySpans,
   });
 

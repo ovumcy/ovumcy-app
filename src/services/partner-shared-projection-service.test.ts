@@ -1181,7 +1181,7 @@ describe("partner-shared-projection-service", () => {
       "suppresses partner predictions while postpartum awaits a cycle start after the birth, and lifts once one follows it (%s access)",
       (accessLevel) => {
         const now = new Date("2026-02-10T09:00:00.000Z");
-        const build = (postpartumBirthDate: string) =>
+        const build = (latestBirthDate: string) =>
           buildPartnerSharedProjectionPayload(
             {
               accessLevel,
@@ -1193,7 +1193,7 @@ describe("partner-shared-projection-service", () => {
               profile: baseProfile,
               symptomRecords: [],
             },
-            { suppressPredictions: false, postpartumBirthDate },
+            { suppressPredictions: false, latestBirthDate },
           );
 
         // The running cycle opens on the birth date itself: no start after it.

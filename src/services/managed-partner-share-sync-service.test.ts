@@ -1,6 +1,8 @@
 import { createEmptyDayLogRecord } from "../models/day-log";
 import type { PartnerSharedProjectionPayload } from "../models/partner-share";
-import { createPostpartumRecord } from "../models/postpartum";
+import { createPostpartumRecord, type PostpartumRecord } from "../models/postpartum";
+import type { PregnancyRecord } from "../models/pregnancy";
+import { endedPostpartum, endedPregnancy } from "../test/birth-records";
 import {
   PartnerShareStoreClearedError,
   type PartnerShareSecretStore,
@@ -117,7 +119,11 @@ describe("syncManagedPartnerSharedProjections", () => {
     async function pushOneGrant(
       listedLevel: "summary" | "full",
       grantKey: { sourceInviteID: string; accessLevel?: "summary" | "full" },
-      postpartumBirthDate: string | null = null,
+      birth: {
+        activePostpartum?: PostpartumRecord;
+        postpartumRecords?: PostpartumRecord[];
+        pregnancies?: PregnancyRecord[];
+      } = {},
     ) {
       jest.spyOn(syncSetupService, "loadSyncSetupState").mockResolvedValue({
         hasAuthSession: true,
@@ -176,13 +182,13 @@ describe("syncManagedPartnerSharedProjections", () => {
             notes: "private note",
           },
         ]),
-        readActivePostpartum: jest
+        readActivePostpartum: jest.fn().mockResolvedValue(birth.activePostpartum ?? null),
+        listPostpartumRecords: jest
           .fn()
           .mockResolvedValue(
-            postpartumBirthDate === null
-              ? null
-              : createPostpartumRecord({ startedAt: postpartumBirthDate }),
+            birth.postpartumRecords ?? (birth.activePostpartum ? [birth.activePostpartum] : []),
           ),
+        listPregnancyRecords: jest.fn().mockResolvedValue(birth.pregnancies ?? []),
       });
 
       await syncManagedPartnerSharedProjections(
@@ -228,11 +234,38 @@ describe("syncManagedPartnerSharedProjections", () => {
         const projection = await pushOneGrant(
           "full",
           { sourceInviteID: "invite-1", accessLevel: "full" },
-          birthDate,
+          { activePostpartum: createPostpartumRecord({ startedAt: birthDate }) },
         );
         expect(projection.profile.unpredictableCycle).toBe(suppressed);
       },
     );
+
+    it.each([
+      ["a pregnancy ended by birth, postpartum never started", { pregnancies: [endedPregnancy("birth", "2026-03-10")] }],
+      [
+        "postpartum tracking ended manually",
+        { postpartumRecords: [endedPostpartum("2026-03-10")] },
+      ],
+    ])(
+      "keeps partner predictions suppressed after a birth with no active postpartum: %s",
+      async (_label, birth) => {
+        const projection = await pushOneGrant(
+          "full",
+          { sourceInviteID: "invite-1", accessLevel: "full" },
+          birth,
+        );
+        expect(projection.profile.unpredictableCycle).toBe(true);
+      },
+    );
+
+    it("leaves partner predictions on after a pregnancy loss", async () => {
+      const projection = await pushOneGrant(
+        "full",
+        { sourceInviteID: "invite-1", accessLevel: "full" },
+        { pregnancies: [endedPregnancy("loss", "2026-03-10")] },
+      );
+      expect(projection.profile.unpredictableCycle).toBe(false);
+    });
 
     it("builds a summary projection from a legacy key record with no pinned level", async () => {
       const projection = await pushOneGrant("full", { sourceInviteID: "invite-1" });

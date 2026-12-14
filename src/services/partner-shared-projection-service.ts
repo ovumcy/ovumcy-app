@@ -76,10 +76,10 @@ export function buildPartnerSharedProjectionPayload(
     // its own. Defaults to false, so every existing caller/test keeps
     // today's behavior unchanged.
     suppressPredictions?: boolean;
-    // The owner's active postpartum record's startedAt (the birth). With no
+    // The owner's latest recorded birth (resolveLatestBirthDate). With no
     // cycle start after it the owner's own Today and Stats withhold every
     // prediction, so the partner reads the suppressed shape too.
-    postpartumBirthDate?: string;
+    latestBirthDate?: string;
     // Intervals overlapping a pregnancy are no completed cycles
     // (loadPregnancySpans at the sync call site).
     pregnancySpans?: readonly PregnancySpan[];
@@ -132,7 +132,7 @@ export function buildPartnerSharedProjectionPayload(
       input.profile,
       input.dayLogs,
       formatLocalDate(atLocalDay(ownerNow)),
-      options.postpartumBirthDate,
+      options.latestBirthDate,
     ) ||
     // An irregular cycle with fewer than three completed cycles names no date
     // at all (web PredictionsSuppressed), the next period included.

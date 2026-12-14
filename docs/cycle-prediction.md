@@ -495,6 +495,18 @@ record is active. The paused projection keeps its cycle anchor, so every
 anchor-driven surface — dashboard, calendar, stats, reminders, doctor PDF and the
 partner projection (forced to the facts-only shape) — combines both signals itself.
 
+A third signal covers the time after a birth. The latest recorded birth
+(`resolveLatestBirthDate` in
+[`src/services/cycle-postpartum-gate.ts`](../src/services/cycle-postpartum-gate.ts)):
+the end date of a pregnancy record ended with reason `birth`, or the start date of
+any postpartum record, active or ended. Until a cycle start strictly after that
+date is logged (`isAwaitingFirstCycleAfterBirth`), every surface above suppresses
+predictions as it does for the pause, because the anchor may still sit before the
+pregnancy. The signal is free safety logic: it never reads pregnancy-module
+ownership, and declining, ending or deleting postpartum tracking leaves the birth
+on record, so predictions stay off. A pregnancy that ended in a loss or for another
+reason is not a birth and does not set it.
+
 ## Assumptions and limitations
 
 - Luteal phase defaults to a constant 14-day estimate and is only refined when

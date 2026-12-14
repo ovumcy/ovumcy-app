@@ -126,7 +126,7 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
       (record) => record.pregnancyTest !== "positive",
     ), now, "on_evidence", { activePregnancy: null, activePostpartum: null });
 
-    expect(result).toEqual({ spans: [], pregnancies: null });
+    expect(result).toEqual({ spans: [], pregnancies: null, postpartumRecords: null });
     expect(listPregnancyRecords).not.toHaveBeenCalled();
   });
 
@@ -140,6 +140,7 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
     expect(result).toEqual({
       spans: [{ start: "2026-02-15", end: "2026-11-15" }],
       pregnancies: [birth],
+      postpartumRecords: [],
     });
   });
 
@@ -166,6 +167,7 @@ describe("a pregnancy interval is no completed cycle (APP-96)", () => {
 
     const result = await loadPregnancySpans(storage, [], now, "always", {
       pregnancies: [birth],
+      postpartumRecords: [],
       activePostpartum: null,
     });
 
