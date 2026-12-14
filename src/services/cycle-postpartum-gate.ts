@@ -33,11 +33,11 @@ export async function readLatestBirthDate(
   known: {
     pregnancies?: readonly PregnancyRecord[] | null | undefined;
     postpartumRecords?: readonly PostpartumRecord[] | null | undefined;
-  } = {},
+  } | null,
 ): Promise<string | null> {
   const [pregnancies, postpartumRecords] = await Promise.all([
-    known.pregnancies ?? storage.listPregnancyRecords(),
-    known.postpartumRecords ?? storage.listPostpartumRecords(),
+    known?.pregnancies ?? storage.listPregnancyRecords(),
+    known?.postpartumRecords ?? storage.listPostpartumRecords(),
   ]);
   return resolveLatestBirthDate(pregnancies, postpartumRecords);
 }
