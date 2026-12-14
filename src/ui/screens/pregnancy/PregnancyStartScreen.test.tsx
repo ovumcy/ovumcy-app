@@ -9,6 +9,7 @@ import { isPregnancyPurchaseSupported } from "../../../services/pregnancy-purcha
 import { addDays, parseLocalDate } from "../../../services/profile-settings-policy";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
 import { createLocalAppStorageMock } from "../../../test/create-local-app-storage-mock";
+import { readPregnancyEndIntent } from "../../navigation/route-intent";
 import { PregnancyStartFlowScreen } from "./PregnancyStartFlowScreen";
 import { PregnancyStartScreen, resolveStartError } from "./PregnancyStartScreen";
 
@@ -119,6 +120,27 @@ describe("PregnancyStartScreen", () => {
     await fireEvent.press(await screen.findByTestId("pregnancy-start-next-button"));
 
     expect(screen.getByTestId("pregnancy-start-date-input").props.value).toBe("");
+  });
+
+  it("sends someone who already gave birth to the manage screen's birth-date start", async () => {
+    await renderStart();
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-start-already-gave-birth-button"),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith("/pregnancy-end");
+    // A plain manage-screen open: never the just-confirmed-birth step.
+    expect(readPregnancyEndIntent()).toBeNull();
+    expect(screen.getByText(getPregnancyCopy("en").wizard.alreadyGaveBirthCta)).toBeTruthy();
+  });
+
+  it("offers no birth-date start while the module is locked", async () => {
+    mockUnlocked.mockResolvedValue(false);
+    await renderStart();
+
+    await screen.findByTestId("pregnancy-start-lock");
+    expect(screen.queryByTestId("pregnancy-start-already-gave-birth-button")).toBeNull();
   });
 
   it("reads no cycle history while the module is locked", async () => {

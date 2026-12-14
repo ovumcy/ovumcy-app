@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react-native";
 import { Platform } from "react-native";
 
+import { getPregnancyEndCopy } from "../../i18n/pregnancy-end-copy";
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
 import { createEmptyDayLogRecord } from "../../models/day-log";
 import { createDefaultProfileRecord } from "../../models/profile";
@@ -497,7 +498,8 @@ describe("SettingsScreen", () => {
     }
   });
 
-  it("links the pregnancy manage screen only while pregnancy module data is saved", async () => {
+  it("links the pregnancy manage screen: a birth-date start with nothing saved, management once data exists", async () => {
+    const endCopy = getPregnancyEndCopy("en");
     await render(
       <SettingsScreen
         now={new Date(2026, 2, 17)}
@@ -505,8 +507,8 @@ describe("SettingsScreen", () => {
         storage={createSettingsStorageMock()}
       />,
     );
-    await screen.findByTestId("settings-hub-open-cycle");
-    expect(screen.queryByTestId("settings-hub-open-pregnancy")).toBeNull();
+    await screen.findByTestId("settings-hub-open-pregnancy");
+    expect(screen.getByText(endCopy.manage.hubDescriptionStart)).toBeTruthy();
 
     await render(
       <SettingsScreen
@@ -518,6 +520,7 @@ describe("SettingsScreen", () => {
       />,
     );
     const row = await screen.findByTestId("settings-hub-open-pregnancy");
+    expect(await screen.findByText(endCopy.manage.hubDescription)).toBeTruthy();
     mockPush.mockClear();
     await fireEvent.press(row);
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/pregnancy-end"));
@@ -547,6 +550,9 @@ describe("SettingsScreen", () => {
     });
 
     expect(screen.queryByTestId("settings-hub-open-pregnancy")).toBeNull();
+    expect(
+      screen.queryByText(getPregnancyEndCopy("en").manage.hubDescription),
+    ).toBeNull();
   });
 
   it.each([

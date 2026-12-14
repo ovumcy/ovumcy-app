@@ -33,7 +33,7 @@ import {
 } from "./profile-settings-policy";
 
 // Postpartum-mode product logic: starting postpartum from a just-ended
-// birth, ending it, and the postpartum-dashboard view-data. All week-since-
+// birth or from a birth date entered directly, ending it, and the postpartum-dashboard view-data. All week-since-
 // birth math reads only the record's own `startedAt` (the birth date). This
 // module never re-derives cycle predictions or touches the pregnancy pause —
 // cycle-history-service stays the sole owner of that. The cycle-return offer
@@ -118,6 +118,64 @@ export async function startPostpartumFromBirth(
   return { ok: true, record };
 }
 
+export type StartPostpartumFromBirthDateInput = {
+  birthDate: string;
+  modeOfDelivery: ModeOfDelivery | null;
+};
+
+export type StartPostpartumFromBirthDateErrorCode =
+  | PregnancyEndDateErrorCode
+  | "outside_window"
+  | "active_pregnancy_exists"
+  | "active_postpartum_exists"
+  | "save_failed";
+
+export type StartPostpartumFromBirthDateResult =
+  | { ok: true; record: PostpartumRecord }
+  | { ok: false; errorCode: StartPostpartumFromBirthDateErrorCode };
+
+// Starts postpartum tracking from a birth date the owner enters, for someone
+// who never recorded the pregnancy in Ovumcy. No pregnancy record is created:
+// every postpartum consumer reads only the postpartum record's own startedAt.
+// Module ownership is the caller's gate, exactly as for startPregnancy.
+export async function startPostpartumFromBirthDate(
+  storage: LocalAppStorage,
+  input: StartPostpartumFromBirthDateInput,
+  now: Date,
+): Promise<StartPostpartumFromBirthDateResult> {
+  const birthDate = input.birthDate.trim();
+  const dateError = validatePregnancyEndDate(birthDate, null, now);
+  if (dateError) {
+    return { ok: false, errorCode: dateError };
+  }
+  if (
+    diffLocalDays(birthDate, formatLocalDate(now)) >
+    POSTPARTUM_TRACKABLE_WEEKS_MAX * 7
+  ) {
+    return { ok: false, errorCode: "outside_window" };
+  }
+
+  if (await storage.readActivePregnancy()) {
+    return { ok: false, errorCode: "active_pregnancy_exists" };
+  }
+  if (await storage.readActivePostpartum()) {
+    return { ok: false, errorCode: "active_postpartum_exists" };
+  }
+
+  const record = createPostpartumRecord({
+    startedAt: birthDate,
+    modeOfDelivery: input.modeOfDelivery,
+  });
+
+  try {
+    await storage.writePostpartumRecord(record);
+  } catch {
+    return { ok: false, errorCode: "save_failed" };
+  }
+
+  return { ok: true, record };
+}
+
 export type EndPostpartumInput = {
   reason: PostpartumEndReason;
   endedAt?: LocalDateISO;
@@ -195,8 +253,8 @@ export async function updatePostpartumBirthDetails(
   }
 
   // The source is the ended birth pregnancy dated at the record's current
-  // birth date; when none is found (deleted, or imported without it) only the
-  // postpartum record is edited.
+  // birth date; when none is found (deleted, imported without it, or a record
+  // started from a birth date alone) only the postpartum record is edited.
   const pregnancyRecords = await storage.listPregnancyRecords();
   const source = resolveMostRecentEndedBirth(
     pregnancyRecords.filter((record) => record.endedAt === active.startedAt),

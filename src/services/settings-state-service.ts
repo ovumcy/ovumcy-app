@@ -54,9 +54,10 @@ async function loadSettingsManagedPremiumAccess(
 }
 
 // True when any pregnancy, postpartum or screening record exists on the
-// device. Drives the Settings entry to the manage screen; deliberately reads
-// no module entitlement, so saved data stays manageable and deletable after
-// a lapse. A failed read hides the row rather than failing the Settings load.
+// device. Picks the Settings entry's description (manage saved data, or start
+// postpartum from a birth date); deliberately reads no module entitlement —
+// Settings never contacts the store, the manage screen does. A failed read
+// reports false rather than failing the Settings load.
 export async function loadHasPregnancyModuleData(
   storage: LocalAppStorage,
 ): Promise<boolean> {

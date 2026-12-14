@@ -1530,17 +1530,18 @@ export function buildSettingsHubNavigation(
   };
 }
 
-// Hub entry to the pregnancy / postpartum manage screen. Shown only while the
-// device holds any pregnancy, postpartum or check-in data (see
-// settings-state-service.loadHasPregnancyModuleData); it reads no entitlement,
+// Hub entry to the pregnancy / postpartum manage screen, always shown: it
+// manages saved data, or with nothing saved leads to the postpartum start from
+// a birth date. It reads no entitlement — the manage screen gates the start —
 // so managing or deleting saved data never depends on the module unlock.
 export function buildSettingsPregnancyManageRow(
   language: string,
+  hasData: boolean,
 ): Pick<SettingsHubNavigationRow, "title" | "description"> {
   const copy = getPregnancyEndCopy(language);
   return {
     title: copy.manage.hubTitle,
-    description: copy.manage.hubDescription,
+    description: hasData ? copy.manage.hubDescription : copy.manage.hubDescriptionStart,
   };
 }
 

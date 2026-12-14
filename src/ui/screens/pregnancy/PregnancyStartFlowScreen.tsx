@@ -31,6 +31,9 @@ export type PregnancyStartFlowScreenProps = {
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
   onPremiumCTAPress?: (() => void) | undefined;
+  // Someone who already gave birth starts postpartum tracking from a birth
+  // date on the manage screen instead of setting up a pregnancy.
+  onAlreadyGaveBirthPress?: (() => void) | undefined;
   // Multiples(education-only; optional, skippable). `fetusCount`
   // undefined == "One" == singleton, identical to never touching this block
   // -- see PregnancyStartScreen's onFetusCountSelect. `chorionicity` is only
@@ -57,6 +60,7 @@ export function PregnancyStartFlowScreen({
   onConfirm,
   onCancel,
   onPremiumCTAPress,
+  onAlreadyGaveBirthPress,
   fetusCount,
   chorionicity,
   onFetusCountSelect,
@@ -139,6 +143,14 @@ export function PregnancyStartFlowScreen({
               testID="pregnancy-start-next-button"
             />
           </View>
+          {onAlreadyGaveBirthPress ? (
+            <AppButton
+              label={copy.wizard.alreadyGaveBirthCta}
+              onPress={onAlreadyGaveBirthPress}
+              testID="pregnancy-start-already-gave-birth-button"
+              variant="secondary"
+            />
+          ) : null}
         </FeatureCard>
       ) : null}
 

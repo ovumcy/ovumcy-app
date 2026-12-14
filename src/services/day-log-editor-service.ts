@@ -155,22 +155,24 @@ export async function loadDayLogEditorState(
   locale = "en",
   premiumOptions: DayLogEditorPremiumOptions = {},
 ): Promise<LoadedDayLogEditorState> {
-  const [profile, record, symptomRecords, activePregnancy] = await Promise.all([
-    storage.readProfileRecord(),
-    storage.readDayLogRecord(date),
-    storage.listSymptomRecords(),
-    storage.readActivePregnancy(),
-  ]);
+  const [profile, record, symptomRecords, activePregnancy, activePostpartum] =
+    await Promise.all([
+      storage.readProfileRecord(),
+      storage.readDayLogRecord(date),
+      storage.listSymptomRecords(),
+      storage.readActivePregnancy(),
+      storage.readActivePostpartum(),
+    ]);
   const filteredRecord: DayLogRecord = {
     ...record,
     symptomIDs: filterKnownSymptomIDs(symptomRecords, record.symptomIDs),
   };
-  // Pregnancy-metric visibility is derived here, alongside every other
-  // visibility input this function already loads: active-pregnancy status is
-  // available directly from this same storage contract.
+  // Weight/BP visibility: an active pregnancy or postpartum record.
   const resolvedPremiumOptions: DayLogEditorPremiumOptions = {
     ...premiumOptions,
-    ...(activePregnancy ? { showPregnancyMetrics: true as const } : {}),
+    ...(activePregnancy || activePostpartum
+      ? { showPregnancyMetrics: true as const }
+      : {}),
   };
 
   return {

@@ -18,12 +18,16 @@ import type { LocalReminderScheduler } from "../../../services/local-reminder-sc
 import { rebuildLocalReminderScheduleFromStorage } from "../../../services/local-reminder-sync-service";
 import { createPlatformLocalReminderScheduler } from "../../../services/platform-local-reminder-scheduler";
 import { loadPregnancyModuleOwned } from "../../../services/pregnancy-entitlement-service";
+import { isPregnancyPurchaseSupported } from "../../../services/pregnancy-purchase-service";
 import {
   deleteAllPostpartumData,
   endPostpartum,
   hasRecentEndedBirthPregnancy,
+  POSTPARTUM_TRACKABLE_WEEKS_MAX,
   startPostpartumFromBirth,
+  startPostpartumFromBirthDate,
   updatePostpartumBirthDetails,
+  type StartPostpartumFromBirthDateErrorCode,
 } from "../../../services/postpartum-mode-service";
 import { deleteAllScreeningData } from "../../../services/screening-service";
 import {
@@ -45,9 +49,11 @@ import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "../..
 import { syncSecretStore as defaultSyncSecretStore } from "../../../sync/app-sync-service";
 import { pushPartnerProjectionInBackground } from "./push-partner-projection-in-background";
 import { openConfirmation } from "../../confirm/open-confirmation";
+import { openPostpartumScreening } from "../../navigation/route-intent";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
 import {
   PregnancyEndFlowScreen,
+  type DirectPostpartumStart,
   type UpdateDueDateBasis,
 } from "./PregnancyEndFlowScreen";
 
@@ -65,6 +71,9 @@ type PregnancyEndScreenProps = {
   // never gated (lapse posture mirrors pregnancy). Injectable so tests can
   // drive locked/unlocked directly.
   loadPostpartumUnlocked?: () => Promise<boolean>;
+  // Whether this build can sell the one-time unlock; without a store the
+  // locked birth-date start stays informational rather than pointing nowhere.
+  isPurchaseSupported?: () => boolean;
   partnerShareSecretStore?: PartnerShareSecretStore;
   reminderScheduler?: LocalReminderScheduler;
   syncSecretStore?: SyncSecretStore;
@@ -83,6 +92,7 @@ export function PregnancyEndScreen({
   storage = appStorage,
   now,
   loadPostpartumUnlocked = loadPregnancyModuleOwned,
+  isPurchaseSupported = isPregnancyPurchaseSupported,
   partnerShareSecretStore = defaultPartnerShareSecretStore,
   reminderScheduler = createPlatformLocalReminderScheduler(),
   syncSecretStore = defaultSyncSecretStore,
@@ -152,6 +162,16 @@ export function PregnancyEndScreen({
   );
   const [editBirthError, setEditBirthError] = useState("");
   const [isSavingBirthEdit, setIsSavingBirthEdit] = useState(false);
+  // Postpartum start from a birth date alone (no pregnancy recorded here).
+  const [directStartOffered, setDirectStartOffered] = useState(false);
+  const [directStart, setDirectStart] = useState<DirectPostpartumStart>("closed");
+  const [isCheckingDirectStart, setIsCheckingDirectStart] = useState(false);
+  const [directStartDate, setDirectStartDate] = useState("");
+  const [directStartMode, setDirectStartMode] = useState<ModeOfDelivery | null>(
+    null,
+  );
+  const [directStartError, setDirectStartError] = useState("");
+  const [isStartingDirect, setIsStartingDirect] = useState(false);
   const copy = getPregnancyEndCopy(language);
   const pregnancyCopy = getPregnancyCopy(language);
   const postpartumCopy = getPostpartumCopy(language);
@@ -183,8 +203,8 @@ export function PregnancyEndScreen({
 
       // Delayed postpartum-start offer: only when nothing is active and a
       // recent ended-birth pregnancy exists (within the delayed-start window)
-      // AND premium is unlocked — starting postpartum is a premium new-start,
-      // so a lapsed plan blocks the delayed start just like the after-birth
+      // AND the module is owned — starting postpartum is a module new-start,
+      // so a locked module blocks the delayed start just like the after-birth
       // offer. The unlock call runs only in that narrow state.
       const today = formatLocalDate(effectiveNow);
       let startOfferVisible = false;
@@ -208,6 +228,9 @@ export function PregnancyEndScreen({
       setHasPostpartumData(postpartumRecords.length > 0);
       setHasScreeningData(screeningResponses.length > 0);
       setPostpartumStartOfferVisible(startOfferVisible);
+      // Otherwise, with nothing active, the owner may start from a birth date
+      // alone; ownership is read only once that start is chosen.
+      setDirectStartOffered(!active && !activePostpartum && !startOfferVisible);
       // A deep link's ?reason=birth pre-selects the birth step synchronously,
       // before this load resolves. If the gate turns out closed, fall back to
       // the choice screen -- never flash the congratulations card for a
@@ -425,6 +448,71 @@ export function PregnancyEndScreen({
     );
 
     router.replace("/(tabs)/dashboard");
+  }
+
+  // Starting from a birth date is a module new-start: ownership is read when
+  // the owner chooses it (fail-closed), never on load.
+  async function handleDirectStartPress() {
+    setDirectStartError("");
+    setDirectStartDate("");
+    setDirectStartMode(null);
+    setIsCheckingDirectStart(true);
+    const owned = await loadPostpartumUnlocked().catch(() => false);
+    setIsCheckingDirectStart(false);
+    setDirectStart(owned ? "form" : "locked");
+  }
+
+  function handleDirectStartDateChange(value: string) {
+    setDirectStartError("");
+    setDirectStartDate(value);
+  }
+
+  function handleCancelDirectStart() {
+    setDirectStartError("");
+    setDirectStart("closed");
+  }
+
+  async function handleConfirmDirectStart() {
+    setDirectStartError("");
+    setIsStartingDirect(true);
+
+    const result = await startPostpartumFromBirthDate(
+      storage,
+      { birthDate: directStartDate, modeOfDelivery: directStartMode },
+      effectiveNow,
+    );
+    if (!result.ok) {
+      setDirectStartError(
+        resolveDirectStartError(result.errorCode, copy, postpartumCopy),
+      );
+      setIsStartingDirect(false);
+      return;
+    }
+
+    // An active postpartum suppresses predictions until the first cycle after
+    // birth, so reminders and the partner projection follow the new record.
+    await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler, {
+      now,
+    });
+    pushPartnerProjectionInBackground(
+      storage,
+      syncSecretStore,
+      partnerShareSecretStore,
+      now,
+    );
+
+    router.replace("/(tabs)/dashboard");
+  }
+
+  // As on the pregnancy start screen, `replace` keeps a stale locked copy of
+  // this screen off the stack behind the unlock screen.
+  function handleUnlockPress() {
+    router.replace("/pregnancy-unlock");
+  }
+
+  // Reading saved check-ins is never gated by an active record or ownership.
+  function handleOpenScreeningHistory() {
+    openPostpartumScreening(router, "history");
   }
 
   function handleDeclinePostpartum() {
@@ -719,8 +807,44 @@ export function PregnancyEndScreen({
       onEditBirthModeSelect={setEditBirthMode}
       onSaveBirthEdit={handleSaveBirthEdit}
       onCancelBirthEdit={handleCancelBirthEdit}
+      directStartOffered={directStartOffered}
+      directStart={directStart}
+      isCheckingDirectStart={isCheckingDirectStart}
+      directStartDate={directStartDate}
+      directStartMode={directStartMode}
+      directStartError={directStartError}
+      isStartingDirect={isStartingDirect}
+      onDirectStartPress={handleDirectStartPress}
+      onDirectStartDateChange={handleDirectStartDateChange}
+      onDirectStartModeSelect={setDirectStartMode}
+      onConfirmDirectStart={handleConfirmDirectStart}
+      onCancelDirectStart={handleCancelDirectStart}
+      onUnlockPress={isPurchaseSupported() ? handleUnlockPress : undefined}
+      onOpenScreeningHistory={handleOpenScreeningHistory}
     />
   );
+}
+
+export function resolveDirectStartError(
+  code: StartPostpartumFromBirthDateErrorCode,
+  copy: ReturnType<typeof getPregnancyEndCopy>,
+  postpartumCopy: ReturnType<typeof getPostpartumCopy>,
+): string {
+  switch (code) {
+    case "missing_date":
+    case "invalid_date":
+    case "future":
+    case "before_start":
+      return resolveEndDateError(code, copy);
+    case "outside_window":
+      return postpartumCopy.manage.directStartOutsideWindow(
+        POSTPARTUM_TRACKABLE_WEEKS_MAX,
+      );
+    case "active_pregnancy_exists":
+    case "active_postpartum_exists":
+    case "save_failed":
+      return postpartumCopy.status.startFailed;
+  }
 }
 
 // Prefills the update-due-date step from the currently active record so it

@@ -91,6 +91,7 @@ const pregnancyEndCopyEn = {
     hubTitle: "Pregnancy and postpartum",
     hubDescription:
       "Manage or delete saved pregnancy, postpartum and check-in data.",
+    hubDescriptionStart: "Start postpartum tracking from a birth date.",
   },
   // Update due date: clinician re-dating, offered only while a
   // pregnancy is active. Basis labels, the date field, and the live preview
@@ -219,6 +220,7 @@ const pregnancyEndCopyRu: PregnancyEndCopy = {
     hubTitle: "Беременность и послеродовой период",
     hubDescription:
       "Управление сохранёнными данными о беременности, послеродовом периоде и опросах о самочувствии, а также их удаление.",
+    hubDescriptionStart: "Начать отслеживание послеродового периода с даты родов.",
   },
   updateDueDate: {
     rowLabel: "Обновить дату родов",
@@ -340,6 +342,7 @@ const pregnancyEndCopyDe: PregnancyEndCopy = {
     hubTitle: "Schwangerschaft und Wochenbett",
     hubDescription:
       "Gespeicherte Daten zu Schwangerschaft, Wochenbett und Check-ins verwalten oder löschen.",
+    hubDescriptionStart: "Wochenbett-Tracking mit einem Geburtsdatum starten.",
   },
   updateDueDate: {
     rowLabel: "Termin aktualisieren",
@@ -463,6 +466,7 @@ const pregnancyEndCopyFr: PregnancyEndCopy = {
     hubTitle: "Grossesse et post-partum",
     hubDescription:
       "Gérer ou supprimer les données enregistrées de grossesse, de post-partum et de bilans.",
+    hubDescriptionStart: "Démarrer le suivi post-partum à partir d'une date de naissance.",
   },
   updateDueDate: {
     rowLabel: "Mettre à jour la date prévue",
@@ -585,6 +589,7 @@ const pregnancyEndCopyEs: PregnancyEndCopy = {
     hubTitle: "Embarazo y posparto",
     hubDescription:
       "Gestiona o elimina los datos guardados de embarazo, posparto y chequeos.",
+    hubDescriptionStart: "Iniciar el seguimiento posparto desde una fecha de nacimiento.",
   },
   updateDueDate: {
     rowLabel: "Actualizar fecha de parto",
@@ -706,6 +711,7 @@ const pregnancyEndCopyIt: PregnancyEndCopy = {
     hubTitle: "Gravidanza e post-partum",
     hubDescription:
       "Gestisci o elimina i dati salvati di gravidanza, post-partum e controlli.",
+    hubDescriptionStart: "Avvia il monitoraggio post-partum da una data di nascita.",
   },
   updateDueDate: {
     rowLabel: "Aggiorna la data del parto",
@@ -827,6 +833,7 @@ const pregnancyEndCopyDa: PregnancyEndCopy = {
     hubTitle: "Graviditet og efterfødselsperiode",
     hubDescription:
       "Administrer eller slet gemte data om graviditet, efterfødselsperiode og check-ins.",
+    hubDescriptionStart: "Start efterfødselssporing fra en fødselsdato.",
   },
   updateDueDate: {
     rowLabel: "Opdater termin",
@@ -945,6 +952,7 @@ const pregnancyEndCopyMs: PregnancyEndCopy = {
     hubTitle: "Kehamilan dan selepas bersalin",
     hubDescription:
       "Urus atau padam data kehamilan, selepas bersalin dan semakan yang disimpan.",
+    hubDescriptionStart: "Mulakan penjejakan selepas bersalin dari tarikh lahir.",
   },
   updateDueDate: {
     rowLabel: "Kemas kini tarikh jangkaan bersalin",

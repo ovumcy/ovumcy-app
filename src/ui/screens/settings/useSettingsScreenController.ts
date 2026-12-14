@@ -915,9 +915,7 @@ export function useSettingsScreenController({
       onUsageGoalSelect: (value) => {
         applyCycleUpdates({ usageGoal: value });
       },
-      pregnancyManageRow: hasPregnancyData
-        ? buildSettingsPregnancyManageRow(language)
-        : null,
+      pregnancyManageRow: buildSettingsPregnancyManageRow(language, hasPregnancyData),
       rowSymptomDrafts,
       rowSymptomErrorMessages,
       rowSymptomStatusMessages,

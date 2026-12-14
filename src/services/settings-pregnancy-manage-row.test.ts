@@ -19,7 +19,7 @@ describe("loadHasPregnancyModuleData", () => {
     await expect(loadHasPregnancyModuleData(storage)).resolves.toBe(true);
   });
 
-  it("hides the row when a read fails", async () => {
+  it("reports no data when a read fails", async () => {
     const storage = createLocalAppStorageMock({
       listPostpartumRecords: jest.fn().mockRejectedValue(new Error("read failed")),
     });
@@ -30,9 +30,16 @@ describe("loadHasPregnancyModuleData", () => {
 
 describe("buildSettingsPregnancyManageRow", () => {
   it("titles the row for pregnancy and postpartum data", () => {
-    expect(buildSettingsPregnancyManageRow("en")).toEqual({
+    expect(buildSettingsPregnancyManageRow("en", true)).toEqual({
       title: "Pregnancy and postpartum",
       description: "Manage or delete saved pregnancy, postpartum and check-in data.",
+    });
+  });
+
+  it("describes the birth-date start when nothing is saved", () => {
+    expect(buildSettingsPregnancyManageRow("en", false)).toEqual({
+      title: "Pregnancy and postpartum",
+      description: "Start postpartum tracking from a birth date.",
     });
   });
 });

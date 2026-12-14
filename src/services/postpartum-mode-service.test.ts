@@ -11,6 +11,7 @@ import {
   hasRecentEndedBirthPregnancy,
   resolvePostpartumPhase,
   startPostpartumFromBirth,
+  startPostpartumFromBirthDate,
   type PostpartumPhase,
 } from "./postpartum-mode-service";
 
@@ -138,6 +139,137 @@ describe("startPostpartumFromBirth", () => {
     });
 
     const result = await startPostpartumFromBirth(storage);
+
+    expect(result).toEqual({ ok: false, errorCode: "save_failed" });
+  });
+});
+
+describe("startPostpartumFromBirthDate", () => {
+  const NOW = new Date(2026, 5, 15, 12, 0, 0); // 2026-06-15 local.
+
+  function storageWith(overrides: Parameters<typeof createLocalAppStorageMock>[0] = {}) {
+    const written: PostpartumRecord[] = [];
+    const storage = createLocalAppStorageMock({
+      readActivePregnancy: jest.fn().mockResolvedValue(null),
+      readActivePostpartum: jest.fn().mockResolvedValue(null),
+      writePostpartumRecord: jest.fn(async (record: PostpartumRecord) => {
+        written.push(record);
+      }),
+      ...overrides,
+    });
+    return { storage, written };
+  }
+
+  it("creates an active record from the entered birth date and mode, with no pregnancy record", async () => {
+    const { storage, written } = storageWith();
+
+    const result = await startPostpartumFromBirthDate(
+      storage,
+      { birthDate: " 2026-05-20 ", modeOfDelivery: "vaginal" },
+      NOW,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      record: expect.objectContaining({
+        status: "active",
+        startedAt: "2026-05-20",
+        modeOfDelivery: "vaginal",
+        endedAt: null,
+        endReason: null,
+      }),
+    });
+    expect(written).toHaveLength(1);
+    expect(storage.writePregnancyRecord).not.toHaveBeenCalled();
+    // Never derives anything from pregnancy history.
+    expect(storage.listPregnancyRecords).not.toHaveBeenCalled();
+  });
+
+  it("stores a skipped delivery mode as null", async () => {
+    const { storage } = storageWith();
+
+    const result = await startPostpartumFromBirthDate(
+      storage,
+      { birthDate: "2026-06-15", modeOfDelivery: null },
+      NOW,
+    );
+
+    expect(result.ok && result.record.modeOfDelivery).toBeNull();
+  });
+
+  it.each([
+    ["", "missing_date"],
+    ["2026-02-30", "invalid_date"],
+    ["2026-06-16", "future"],
+    // 26 weeks = 182 days before 2026-06-15 is 2025-12-15; one day earlier is out.
+    ["2025-12-14", "outside_window"],
+  ] as const)("rejects birth date %p with %s and writes nothing", async (birthDate, errorCode) => {
+    const { storage } = storageWith();
+
+    const result = await startPostpartumFromBirthDate(
+      storage,
+      { birthDate, modeOfDelivery: null },
+      NOW,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode });
+    expect(storage.writePostpartumRecord).not.toHaveBeenCalled();
+  });
+
+  it("accepts the last day of the trackable window", async () => {
+    const { storage } = storageWith();
+
+    const result = await startPostpartumFromBirthDate(
+      storage,
+      { birthDate: "2025-12-15", modeOfDelivery: null },
+      NOW,
+    );
+
+    expect(result.ok).toBe(true);
+  });
+
+  it("rejects while a pregnancy is active", async () => {
+    const { storage } = storageWith({
+      readActivePregnancy: jest
+        .fn()
+        .mockResolvedValue(endedBirthPregnancy({ status: "active", endedAt: null, endReason: null })),
+    });
+
+    const result = await startPostpartumFromBirthDate(
+      storage,
+      { birthDate: "2026-06-01", modeOfDelivery: null },
+      NOW,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "active_pregnancy_exists" });
+    expect(storage.writePostpartumRecord).not.toHaveBeenCalled();
+  });
+
+  it("rejects while a postpartum record is already active", async () => {
+    const { storage } = storageWith({
+      readActivePostpartum: jest.fn().mockResolvedValue(activePostpartum()),
+    });
+
+    const result = await startPostpartumFromBirthDate(
+      storage,
+      { birthDate: "2026-06-01", modeOfDelivery: null },
+      NOW,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "active_postpartum_exists" });
+    expect(storage.writePostpartumRecord).not.toHaveBeenCalled();
+  });
+
+  it("reports save_failed when the storage write rejects", async () => {
+    const { storage } = storageWith({
+      writePostpartumRecord: jest.fn().mockRejectedValue(new Error("second active")),
+    });
+
+    const result = await startPostpartumFromBirthDate(
+      storage,
+      { birthDate: "2026-06-01", modeOfDelivery: null },
+      NOW,
+    );
 
     expect(result).toEqual({ ok: false, errorCode: "save_failed" });
   });

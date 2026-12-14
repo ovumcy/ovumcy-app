@@ -342,11 +342,12 @@ export async function loadDashboardScreenState(
     now,
     pregnancyRead.spans,
   );
-  // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic) reuse the
-  // activePregnancy read this function already performs for the pregnancy
-  // dashboard below -- no second storage call.
+  // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic) show while a
+  // pregnancy or postpartum record is active, reusing the reads above.
   const editorPremiumOptions = {
-    ...(activePregnancy ? { showPregnancyMetrics: true as const } : {}),
+    ...(activePregnancy || activePostpartum
+      ? { showPregnancyMetrics: true as const }
+      : {}),
   };
 
   // Pregnancy-module ownership is consulted ONLY when the pregnancy pause is
