@@ -374,8 +374,12 @@ export type ScreeningHistorySummaryViewData = {
 export function buildScreeningHistorySummaryViewData(
   responses: readonly ScreeningResponse[],
   language: string,
+  today: LocalDateISO,
 ): ScreeningHistorySummaryViewData | null {
-  const latest = resolveLatestResponse(responses);
+  // Matches the offer cadence, which ignores check-ins after today; with only
+  // future-dated ones the row still shows one so the history stays reachable.
+  const latest =
+    resolveLatestResponse(responses, today) ?? resolveLatestResponse(responses);
   if (!latest) {
     return null;
   }
