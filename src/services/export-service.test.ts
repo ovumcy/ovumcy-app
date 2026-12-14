@@ -221,7 +221,11 @@ describe("export-service", () => {
         .fn()
         .mockResolvedValue([inRangeScreening, outOfRangeScreening]),
     });
-    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
+    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18), {
+      preset: "custom",
+      fromDate: "2026-03-01",
+      toDate: "2026-03-18",
+    });
     if (loaded.errorCode) {
       throw new Error(`unexpected export error ${loaded.errorCode}`);
     }
@@ -245,7 +249,102 @@ describe("export-service", () => {
     expect(payload.screeningResponses).toEqual([inRangeScreening]);
   });
 
-  it("does not fetch postpartum or screening collections when building a CSV artifact (JSON-only)", async () => {
+  it("lets the all preset cover a check-in, session or pregnancy dated before the first day log", async () => {
+    const earlyScreening = screeningResponseFixture({ id: "sc-early", date: "2026-01-20" });
+    const earlyKick = kickSessionFixture({ id: "kick-early", date: "2026-02-05" });
+    const storage = createStorageMock({
+      listScreeningResponses: jest.fn().mockResolvedValue([earlyScreening]),
+      listKickSessions: jest.fn().mockResolvedValue([earlyKick]),
+      listPregnancyRecords: jest
+        .fn()
+        .mockResolvedValue([pregnancyRecordFixture({ startedAt: "2026-02-01" })]),
+    });
+
+    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
+    expect(loaded.errorCode).toBeNull();
+    expect(loaded.state.values).toEqual({
+      preset: "all",
+      fromDate: "2026-01-20",
+      toDate: "2026-03-18",
+    });
+    // The day-log count in the summary is unchanged by the wider range.
+    expect(loaded.state.summary.totalEntries).toBe(2);
+
+    const result = await buildLocalExportArtifact(
+      storage,
+      loaded.state,
+      "json",
+      new Date("2026-03-18T10:00:00.000Z"),
+    );
+    if (!result.ok || typeof result.artifact.content !== "string") {
+      throw new Error("expected a JSON artifact");
+    }
+    const payload = JSON.parse(result.artifact.content);
+    expect(payload.range).toEqual({ fromDate: "2026-01-20", toDate: "2026-03-18" });
+    expect(payload.screeningResponses).toEqual([earlyScreening]);
+  });
+
+  it("exports a JSON backup from a device that holds no day logs", async () => {
+    const screening = screeningResponseFixture({ id: "sc-only", date: "2026-03-05" });
+    const postpartum = postpartumRecordFixture({ startedAt: "2026-02-20" });
+    const storage = createStorageMock({
+      listDayLogRecordsInRange: jest.fn().mockResolvedValue([]),
+      readDayLogSummary: jest.fn().mockResolvedValue(createEmptyExportSummaryForTest()),
+      listScreeningResponses: jest.fn().mockResolvedValue([screening]),
+      listPostpartumRecords: jest.fn().mockResolvedValue([postpartum]),
+    });
+
+    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
+    expect(loaded.errorCode).toBeNull();
+    expect(loaded.state.availableSummary.hasData).toBe(true);
+    expect(loaded.state.values).toEqual({
+      preset: "all",
+      fromDate: "2026-02-20",
+      toDate: "2026-03-18",
+    });
+
+    const result = await buildLocalExportArtifact(
+      storage,
+      loaded.state,
+      "json",
+      new Date("2026-03-18T10:00:00.000Z"),
+    );
+    if (!result.ok || typeof result.artifact.content !== "string") {
+      throw new Error("expected a JSON artifact");
+    }
+    const payload = JSON.parse(result.artifact.content);
+    expect(payload.dayLogs).toEqual([]);
+    expect(payload.screeningResponses).toEqual([screening]);
+    expect(payload.postpartumRecords).toEqual([postpartum]);
+  });
+
+  it("keeps the day-log range when a record collection cannot be read", async () => {
+    const storage = createStorageMock({
+      listScreeningResponses: jest.fn().mockRejectedValue(new Error("read failed")),
+    });
+
+    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
+    expect(loaded.errorCode).toBeNull();
+    expect(loaded.state.values).toEqual({
+      preset: "all",
+      fromDate: "2026-03-01",
+      toDate: "2026-03-18",
+    });
+  });
+
+  it("still offers no range on a device that holds no records at all", async () => {
+    const storage = createStorageMock({
+      listDayLogRecordsInRange: jest.fn().mockResolvedValue([]),
+      readDayLogSummary: jest.fn().mockResolvedValue(createEmptyExportSummaryForTest()),
+    });
+
+    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
+    expect(loaded.errorCode).not.toBeNull();
+    expect(loaded.state.availableSummary.hasData).toBe(false);
+    expect(loaded.state.bounds).toEqual({ minDate: null, maxDate: null });
+  });
+
+  it("builds a CSV artifact with no postpartum or screening content (JSON-only)", async () => {
     const storage = createStorageMock({
       listPostpartumRecords: jest
         .fn()
@@ -269,16 +368,17 @@ describe("export-service", () => {
       throw new Error("expected a CSV artifact");
     }
 
-    // CSV is unchanged by v3: no postpartum/screening columns, and their repos
-    // are never even read for the CSV format.
-    expect(storage.listPostpartumRecords).not.toHaveBeenCalled();
-    expect(storage.listScreeningResponses).not.toHaveBeenCalled();
+    // CSV is unchanged by v3: no postpartum/screening columns. Their repos are
+    // read only for the shared export range, once per state load (the test's
+    // and the build's refresh); the CSV build itself reads neither.
+    expect(storage.listPostpartumRecords).toHaveBeenCalledTimes(2);
+    expect(storage.listScreeningResponses).toHaveBeenCalledTimes(2);
     expect(result.artifact.content).not.toContain("Postpartum");
     expect(result.artifact.content).not.toContain("Check-in");
     expect(result.artifact.content).not.toContain("EPDS");
   });
 
-  it("does not fetch pregnancy-mode collections when building a PDF artifact (pregnancy sections out of v1 PDF scope)", async () => {
+  it("reads pregnancy-mode collections only for the export range when building a PDF artifact (pregnancy sections out of v1 PDF scope)", async () => {
     const storage = createStorageMock({
       listPregnancyRecords: jest.fn().mockResolvedValue([pregnancyRecordFixture()]),
       listKickSessions: jest.fn().mockResolvedValue([kickSessionFixture()]),
@@ -300,9 +400,15 @@ describe("export-service", () => {
     );
 
     expect(result.ok).toBe(true);
-    expect(storage.listPregnancyRecords).not.toHaveBeenCalled();
-    expect(storage.listKickSessions).not.toHaveBeenCalled();
-    expect(storage.listContractionSessions).not.toHaveBeenCalled();
+    // One un-ranged read per state load (the test's and the build's refresh)
+    // for the shared export range; the PDF build itself adds none.
+    expect(storage.listPregnancyRecords).toHaveBeenCalledTimes(2);
+    expect(storage.listKickSessions).toHaveBeenCalledTimes(2);
+    expect(storage.listContractionSessions).toHaveBeenCalledTimes(2);
+    expect(storage.listKickSessions).not.toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+    );
   });
 
   it("never reads the managed billing snapshot, and exports full pregnancy data regardless of premium/plan state", async () => {

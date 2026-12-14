@@ -422,6 +422,31 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
     );
   });
 
+  it("reports skipped check-ins in the preview and the result, and only when there are any", () => {
+    const line = "Check-ins skipped (already on this device or unreadable): 2";
+    const outcome = zeroImportOutcome({ screeningResponsesAdded: 1, screeningResponsesSkipped: 2 });
+    const preview = buildSettingsImportPreviewViewData(previewEnvelope(), outcome, importCopy, "en");
+    expect(preview.detailLines).toContain(line);
+    expect(buildSettingsImportResultMessage(outcome, importCopy)).toContain(line);
+
+    const skippedOnly = buildSettingsImportPreviewViewData(
+      previewEnvelope(),
+      zeroImportOutcome({ screeningResponsesSkipped: 2 }),
+      importCopy,
+      "en",
+    );
+    expect(skippedOnly.detailLines).toContain(line);
+    expect(skippedOnly.canConfirm).toBe(false);
+
+    const none = zeroImportOutcome({ screeningResponsesAdded: 1 });
+    expect(
+      buildSettingsImportPreviewViewData(previewEnvelope(), none, importCopy, "en").detailLines.some(
+        (detail) => detail.startsWith("Check-ins skipped"),
+      ),
+    ).toBe(false);
+    expect(buildSettingsImportResultMessage(none, importCopy)).not.toContain("Check-ins skipped");
+  });
+
   it("offers the reminder opt-in only when the backup carries reminders, and counts it as a change once taken", () => {
     const remindersOnly = zeroImportOutcome({ reminderSettingsAvailable: true });
 

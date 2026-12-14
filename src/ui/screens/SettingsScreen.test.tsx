@@ -525,12 +525,17 @@ describe("SettingsScreen", () => {
 
   it("drops a pregnancy data check that settles after the hub unmounts", async () => {
     let resolvePregnancies: (records: unknown[]) => void = () => {};
-    const listPregnancyRecords = jest.fn(
-      () =>
-        new Promise<unknown[]>((resolve) => {
-          resolvePregnancies = resolve;
-        }),
-    );
+    // The first read is the export range's, made synchronously by the state
+    // load; only the hub's data check, the next one, is held open.
+    const listPregnancyRecords = jest
+      .fn(() => Promise.resolve<unknown[]>([]))
+      .mockImplementationOnce(() => Promise.resolve<unknown[]>([]))
+      .mockImplementationOnce(
+        () =>
+          new Promise<unknown[]>((resolve) => {
+            resolvePregnancies = resolve;
+          }),
+      );
     const view = await render(
       <SettingsScreen
         now={new Date(2026, 2, 17)}
@@ -539,7 +544,9 @@ describe("SettingsScreen", () => {
       />,
     );
     await screen.findByTestId("settings-hub-open-cycle");
-    await waitFor(() => expect(listPregnancyRecords).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(listPregnancyRecords.mock.calls.length).toBeGreaterThanOrEqual(2),
+    );
 
     await view.unmount();
     await act(async () => {
