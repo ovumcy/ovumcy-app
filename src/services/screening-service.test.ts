@@ -332,7 +332,7 @@ describe("buildScreeningHistoryViewData", () => {
 
 describe("buildScreeningHistorySummaryViewData", () => {
   it("is null when no response exists", () => {
-    expect(buildScreeningHistorySummaryViewData([], "en")).toBeNull();
+    expect(buildScreeningHistorySummaryViewData([], "en", "2026-07-10")).toBeNull();
   });
 
   it("summarizes the most recent response as a last-check-in row", () => {
@@ -340,11 +340,28 @@ describe("buildScreeningHistorySummaryViewData", () => {
       response("2026-06-01", answersSumming(5)),
       response("2026-07-01", answersSumming(12)),
     ];
-    const summary = buildScreeningHistorySummaryViewData(responses, "en");
+    const summary = buildScreeningHistorySummaryViewData(responses, "en", "2026-07-10");
     expect(summary?.label).toBe("Last check-in: July 1, 2026, PHQ-9 score 12 of 27");
     expect(
-      buildScreeningHistorySummaryViewData(responses, "de")?.label,
+      buildScreeningHistorySummaryViewData(responses, "de", "2026-07-10")?.label,
     ).toContain("1. Juli 2026");
+  });
+
+  it("names the last check-in on or before today, not a future-dated one", () => {
+    const responses = [
+      response("2026-07-01", answersSumming(12)),
+      response("2026-08-01", answersSumming(3)),
+    ];
+    expect(buildScreeningHistorySummaryViewData(responses, "en", "2026-07-10")?.label).toBe(
+      "Last check-in: July 1, 2026, PHQ-9 score 12 of 27",
+    );
+  });
+
+  it("still shows the row when every check-in is future-dated", () => {
+    const responses = [response("2026-08-01", answersSumming(3))];
+    expect(buildScreeningHistorySummaryViewData(responses, "en", "2026-07-10")?.label).toBe(
+      "Last check-in: August 1, 2026, PHQ-9 score 3 of 27",
+    );
   });
 });
 

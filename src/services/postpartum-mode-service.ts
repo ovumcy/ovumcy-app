@@ -572,6 +572,7 @@ export function buildPostpartumDashboardViewData(
     screeningHistory: buildScreeningHistorySummaryViewData(
       screeningResponses,
       language,
+      today,
     ),
     supportResources: {
       rowLabel: crisisCopy.supportResources.rowLabel,
