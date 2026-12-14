@@ -5,6 +5,7 @@ import {
   type DayFlow,
   type DayLogRecord,
 } from "../models/day-log";
+import { createPostpartumRecord } from "../models/postpartum";
 import { createPregnancyRecord } from "../models/pregnancy";
 import { createDefaultProfileRecord } from "../models/profile";
 import { createDefaultSymptomRecords, type SymptomRecord } from "../models/symptom";
@@ -143,6 +144,19 @@ describe("day-log-editor-service", () => {
     expect(state.viewData.visibility.showPregnancyMetrics).toBe(true);
     expect(state.viewData.labels.weightUnit).toBe("kg");
     expect(state.viewData.labels.bloodPressureUnit).toBe("mmHg");
+  });
+
+  it("shows pregnancy metrics while a postpartum record is active", async () => {
+    const state = await loadDayLogEditorState(
+      createStorageMock({
+        readActivePostpartum: jest
+          .fn()
+          .mockResolvedValue(createPostpartumRecord({ startedAt: "2026-03-01" })),
+      }),
+      "2026-03-17",
+    );
+
+    expect(state.viewData.visibility.showPregnancyMetrics).toBe(true);
   });
 
   it("normalizes day log patches before persisting", async () => {

@@ -23,6 +23,7 @@ import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "../../../sync/app-partner-share-service";
 import { syncSecretStore as defaultSyncSecretStore } from "../../../sync/app-sync-service";
 import { pushPartnerProjectionInBackground } from "./push-partner-projection-in-background";
+import { openPregnancyEnd } from "../../navigation/route-intent";
 import { ScreenScaffold } from "../../components/ScreenScaffold";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
 import { PregnancyStartFlowScreen } from "./PregnancyStartFlowScreen";
@@ -235,6 +236,8 @@ export function PregnancyStartScreen({
       onDateChange={handleDateChange}
       onFetusCountSelect={handleFetusCountSelect}
       onNext={handleNext}
+      // Only the unlocked form renders this, so ownership was already read.
+      onAlreadyGaveBirthPress={() => openPregnancyEnd(router)}
       // Module ownership is a one-time on-device unlock, never a subscription
       // upsell: the card opens the one-time purchase screen, not plan options.
       // `replace` drops this locked screen from the stack — it reads ownership

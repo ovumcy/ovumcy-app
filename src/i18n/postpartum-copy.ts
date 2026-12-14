@@ -140,6 +140,13 @@ const postpartumCopyEn = {
     editHint: "Correct the date of birth or how your baby was born.",
     editSaveCta: "Save changes",
     editCancelCta: "Cancel",
+    directStartRow: "I have already given birth",
+    directStartHint:
+      "Start postpartum tracking from your baby's birth date, even if you did not track the pregnancy here. Cycle predictions pause until you log your first period after the birth.",
+    directStartLockedHint:
+      "Postpartum tracking is part of pregnancy mode, a one-time unlock. Everything you have already logged stays available on this device either way.",
+    directStartOutsideWindow: (weeks: number) =>
+      `Postpartum tracking covers the first ${weeks} weeks after birth. Enter a birth date within that time.`,
     editFailed: "We couldn't save these changes just now. Please try again.",
     endDialog: {
       title: "End postpartum tracking?",
@@ -260,6 +267,13 @@ const postpartumCopyRu: PostpartumCopy = {
     editHint: "Исправьте дату родов или то, как прошли роды.",
     editSaveCta: "Сохранить изменения",
     editCancelCta: "Отмена",
+    directStartRow: "Роды уже позади",
+    directStartHint:
+      "Начните отслеживание послеродового периода с даты рождения малыша, даже если беременность здесь не отслеживалась. Прогнозы цикла приостановлены, пока Вы не отметите первые месячные после родов.",
+    directStartLockedHint:
+      "Отслеживание послеродового периода входит в режим беременности — разовую разблокировку. Всё, что уже записано, в любом случае остаётся доступным на этом устройстве.",
+    directStartOutsideWindow: (weeks: number) =>
+      `Отслеживание послеродового периода охватывает первые ${weeks} недель после родов. Укажите дату родов в этих пределах.`,
     editFailed: "Не удалось сохранить изменения сейчас. Попробуйте снова.",
     endDialog: {
       title: "Завершить отслеживание послеродового периода?",
@@ -380,6 +394,13 @@ const postpartumCopyDe: PostpartumCopy = {
     editHint: "Korrigieren Sie das Geburtsdatum oder die Art der Geburt.",
     editSaveCta: "Änderungen speichern",
     editCancelCta: "Abbrechen",
+    directStartRow: "Ich habe bereits entbunden",
+    directStartHint:
+      "Starten Sie das Wochenbett-Tracking mit dem Geburtsdatum Ihres Babys, auch wenn Sie die Schwangerschaft hier nicht erfasst haben. Die Zyklusvorhersagen pausieren, bis Sie Ihre erste Periode nach der Geburt erfassen.",
+    directStartLockedHint:
+      "Das Wochenbett-Tracking gehört zum Schwangerschaftsmodus, einer einmaligen Freischaltung. Alles, was Sie bereits erfasst haben, bleibt auf diesem Gerät in jedem Fall verfügbar.",
+    directStartOutsideWindow: (weeks: number) =>
+      `Das Wochenbett-Tracking umfasst die ersten ${weeks} Wochen nach der Geburt. Geben Sie ein Geburtsdatum in diesem Zeitraum ein.`,
     editFailed:
       "Wir konnten die Änderungen gerade nicht speichern. Bitte versuchen Sie es erneut.",
     endDialog: {
@@ -503,6 +524,13 @@ const postpartumCopyFr: PostpartumCopy = {
     editHint: "Corrigez la date de naissance ou le mode d'accouchement.",
     editSaveCta: "Enregistrer les modifications",
     editCancelCta: "Annuler",
+    directStartRow: "J'ai déjà accouché",
+    directStartHint:
+      "Démarrez le suivi post-partum à partir de la date de naissance de votre bébé, même si vous n'avez pas suivi la grossesse ici. Les prédictions de cycle sont en pause jusqu'à ce que vous enregistriez vos premières règles après l'accouchement.",
+    directStartLockedHint:
+      "Le suivi post-partum fait partie du mode grossesse, débloqué par un achat unique. Tout ce que vous avez déjà enregistré reste disponible sur cet appareil dans tous les cas.",
+    directStartOutsideWindow: (weeks: number) =>
+      `Le suivi post-partum couvre les ${weeks} premières semaines après la naissance. Saisissez une date de naissance comprise dans cette période.`,
     editFailed:
       "Nous n'avons pas pu enregistrer ces modifications pour le moment. Veuillez réessayer.",
     endDialog: {
@@ -626,6 +654,13 @@ const postpartumCopyEs: PostpartumCopy = {
     editHint: "Corrige la fecha de nacimiento o cómo nació tu bebé.",
     editSaveCta: "Guardar cambios",
     editCancelCta: "Cancelar",
+    directStartRow: "Ya he dado a luz",
+    directStartHint:
+      "Inicia el seguimiento posparto desde la fecha de nacimiento de tu bebé, aunque no hayas registrado el embarazo aquí. Las predicciones del ciclo quedan en pausa hasta que registres tu primera regla después del parto.",
+    directStartLockedHint:
+      "El seguimiento posparto forma parte del modo embarazo, que se desbloquea con una compra única. Todo lo que ya registraste sigue disponible en este dispositivo en cualquier caso.",
+    directStartOutsideWindow: (weeks: number) =>
+      `El seguimiento posparto abarca las primeras ${weeks} semanas después del parto. Introduce una fecha de nacimiento dentro de ese periodo.`,
     editFailed:
       "No pudimos guardar los cambios ahora mismo. Inténtalo de nuevo.",
     endDialog: {
@@ -747,6 +782,13 @@ const postpartumCopyIt: PostpartumCopy = {
     editHint: "Correggi la data della nascita o il tipo di parto.",
     editSaveCta: "Salva le modifiche",
     editCancelCta: "Annulla",
+    directStartRow: "Ho già partorito",
+    directStartHint:
+      "Avvia il monitoraggio post-partum dalla data di nascita del tuo bambino, anche se non hai monitorato la gravidanza qui. Le previsioni del ciclo restano in pausa finché non registri le prime mestruazioni dopo il parto.",
+    directStartLockedHint:
+      "Il monitoraggio post-partum fa parte della modalità gravidanza, sbloccata con un acquisto una tantum. Tutto ciò che hai già registrato resta comunque disponibile su questo dispositivo.",
+    directStartOutsideWindow: (weeks: number) =>
+      `Il monitoraggio post-partum copre le prime ${weeks} settimane dopo il parto. Inserisci una data di nascita compresa in questo periodo.`,
     editFailed:
       "Non siamo riusciti a salvare le modifiche adesso. Riprova.",
     endDialog: {
@@ -868,6 +910,13 @@ const postpartumCopyDa: PostpartumCopy = {
     editHint: "Ret fødselsdatoen, eller hvordan din baby blev født.",
     editSaveCta: "Gem ændringer",
     editCancelCta: "Annuller",
+    directStartRow: "Jeg har allerede født",
+    directStartHint:
+      "Start efterfødselssporing fra din babys fødselsdato, også selvom du ikke har sporet graviditeten her. Cyklusforudsigelserne er sat på pause, indtil du registrerer din første menstruation efter fødslen.",
+    directStartLockedHint:
+      "Efterfødselssporing er en del af graviditetstilstand, som låses op med et engangskøb. Alt, hvad du allerede har registreret, forbliver under alle omstændigheder tilgængeligt på denne enhed.",
+    directStartOutsideWindow: (weeks: number) =>
+      `Efterfødselssporing dækker de første ${weeks} uger efter fødslen. Angiv en fødselsdato inden for den periode.`,
     editFailed: "Vi kunne ikke gemme ændringerne lige nu. Prøv igen.",
     endDialog: {
       title: "Afslut efterfødselssporing?",
@@ -986,6 +1035,13 @@ const postpartumCopyMs: PostpartumCopy = {
     editHint: "Betulkan tarikh kelahiran atau cara bayi anda dilahirkan.",
     editSaveCta: "Simpan perubahan",
     editCancelCta: "Batal",
+    directStartRow: "Saya sudah bersalin",
+    directStartHint:
+      "Mulakan penjejakan selepas bersalin dari tarikh lahir bayi anda, walaupun anda tidak menjejak kehamilan di sini. Ramalan kitaran dijeda sehingga anda merekodkan haid pertama selepas bersalin.",
+    directStartLockedHint:
+      "Penjejakan selepas bersalin ialah sebahagian daripada mod kehamilan, yang dibuka dengan pembelian sekali sahaja. Semua yang telah anda rekodkan tetap tersedia pada peranti ini walau apa pun.",
+    directStartOutsideWindow: (weeks: number) =>
+      `Penjejakan selepas bersalin meliputi ${weeks} minggu pertama selepas kelahiran. Masukkan tarikh lahir dalam tempoh itu.`,
     editFailed: "Kami tidak dapat menyimpan perubahan ini sekarang. Cuba lagi.",
     endDialog: {
       title: "Tamatkan penjejakan selepas bersalin?",

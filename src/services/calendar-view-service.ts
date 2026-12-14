@@ -242,12 +242,13 @@ export async function loadCalendarScreenState(
     filteredSelectedRecord,
     activeDate,
   );
-  // Pregnancy-metric visibility mirrors loadDayLogEditorState: active-pregnancy
-  // status comes from the same storage contract this loader already reads, so
-  // the calendar editor and the dashboard editor gate the weight/BP fields
-  // identically (the calendar is the only editor reachable in pregnancy mode).
+  // Pregnancy-metric visibility mirrors loadDayLogEditorState: an active
+  // pregnancy or postpartum record, both already read here, so the calendar
+  // editor and the dashboard editor gate the weight/BP fields identically.
   const editorPremiumOptions = {
-    ...(activePregnancy ? { showPregnancyMetrics: true as const } : {}),
+    ...(activePregnancy || activePostpartum
+      ? { showPregnancyMetrics: true as const }
+      : {}),
   };
   const editorViewData = buildDayLogEditorViewData(
     profile,

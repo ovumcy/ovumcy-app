@@ -19,8 +19,10 @@ import { getPregnancyCopy } from "../../../i18n/pregnancy-copy";
 import { getPostpartumCopy } from "../../../i18n/postpartum-copy";
 import { getScreeningCopy } from "../../../i18n/screening-copy";
 import { openConfirmation } from "../../confirm/open-confirmation";
+import { readPostpartumScreeningIntent } from "../../navigation/route-intent";
 import {
   PregnancyEndScreen,
+  resolveDirectStartError,
   resolveUpdateDueDatePrefill,
   resolveUpdateEddError,
 } from "./PregnancyEndScreen";
@@ -1938,5 +1940,307 @@ describe("PregnancyEndScreen postpartum birth details edit", () => {
       await screen.findByText(postpartumCopy.manage.editFailed),
     ).toBeTruthy();
     await vanished.unmount();
+  });
+});
+
+describe("PregnancyEndScreen screening history link", () => {
+  function screeningStorage(
+    overrides: Parameters<typeof createLocalAppStorageMock>[0] = {},
+  ) {
+    return createLocalAppStorageMock({
+      listScreeningResponses: jest.fn().mockResolvedValue([
+        createScreeningResponse({
+          date: "2026-05-01",
+          instrument: "phq9",
+          answers: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        }),
+      ]),
+      ...overrides,
+    });
+  }
+
+  afterEach(() => {
+    mockPush.mockReset();
+  });
+
+  it("opens the check-in history after postpartum ended, with the module locked", async () => {
+    const loadUnlocked = jest.fn(() => Promise.resolve(false));
+    const ended = {
+      ...createPostpartumRecord({ startedAt: "2026-01-01" }),
+      status: "ended" as const,
+      endedAt: "2026-04-01",
+      endReason: "manual" as const,
+    };
+    await renderEnd(
+      screeningStorage({ listPostpartumRecords: jest.fn().mockResolvedValue([ended]) }),
+      undefined,
+      new Date(2026, 5, 15),
+      loadUnlocked,
+    );
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-screening-history-button"),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith("/postpartum-screening");
+    expect(readPostpartumScreeningIntent()).toBe("history");
+    expect(screen.getByText(getScreeningCopy("en").history.openCta)).toBeTruthy();
+  });
+
+  it("shows the history link while a pregnancy is active", async () => {
+    await renderEnd(
+      screeningStorage({
+        listPregnancyRecords: jest.fn().mockResolvedValue([activeRecord()]),
+      }),
+    );
+
+    expect(
+      await screen.findByTestId("pregnancy-end-screening-history-card"),
+    ).toBeTruthy();
+  });
+
+  it("shows the history link while a postpartum record is active", async () => {
+    const active = createPostpartumRecord({ startedAt: "2026-06-01" });
+    await renderEnd(
+      screeningStorage({
+        readActivePostpartum: jest.fn().mockResolvedValue(active),
+        listPostpartumRecords: jest.fn().mockResolvedValue([active]),
+      }),
+    );
+
+    expect(
+      await screen.findByTestId("pregnancy-end-screening-history-card"),
+    ).toBeTruthy();
+  });
+
+  it("has no history link when no check-in is saved", async () => {
+    await renderEnd(
+      createLocalAppStorageMock({
+        listPregnancyRecords: jest.fn().mockResolvedValue([endedRecord()]),
+      }),
+    );
+
+    await screen.findByTestId("pregnancy-end-manage-card");
+    expect(screen.queryByTestId("pregnancy-end-screening-history-card")).toBeNull();
+  });
+});
+
+describe("PregnancyEndScreen postpartum start from a birth date", () => {
+  const NOW = new Date(2026, 5, 15);
+  const postpartumCopy = getPostpartumCopy("en");
+
+  function renderDirect(
+    storage: ReturnType<typeof createLocalAppStorageMock>,
+    options: {
+      loadUnlocked?: () => Promise<boolean>;
+      purchaseSupported?: boolean;
+      scheduler?: { sync: jest.Mock };
+    } = {},
+  ) {
+    return render(
+      <AppPreferencesTestProvider languageOverride="en">
+        <PregnancyEndScreen
+          now={NOW}
+          storage={storage}
+          loadPostpartumUnlocked={options.loadUnlocked ?? unlocked}
+          isPurchaseSupported={() => options.purchaseSupported ?? false}
+          reminderScheduler={
+            options.scheduler ?? { sync: jest.fn().mockResolvedValue("scheduled") }
+          }
+        />
+      </AppPreferencesTestProvider>,
+    );
+  }
+
+  function emptyStorage(
+    overrides: Parameters<typeof createLocalAppStorageMock>[0] = {},
+  ) {
+    return createLocalAppStorageMock({
+      readActivePregnancy: jest.fn().mockResolvedValue(null),
+      readActivePostpartum: jest.fn().mockResolvedValue(null),
+      ...overrides,
+    });
+  }
+
+  async function openForm() {
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-direct-start-button"),
+    );
+  }
+
+  beforeEach(() => {
+    mockSyncPartnerProjections.mockClear();
+  });
+
+  afterEach(() => {
+    mockReplace.mockReset();
+  });
+
+  it("starts postpartum from the entered birth date and mode, then refreshes reminders and the partner projection", async () => {
+    const scheduler = { sync: jest.fn().mockResolvedValue("scheduled") };
+    const storage = emptyStorage();
+    const loadUnlocked = jest.fn(() => Promise.resolve(true));
+    await renderDirect(storage, { scheduler, loadUnlocked });
+
+    expect(
+      await screen.findByText(postpartumCopy.manage.directStartHint),
+    ).toBeTruthy();
+    // Ownership is read when the owner chooses the start, not on load.
+    expect(loadUnlocked).not.toHaveBeenCalled();
+    await openForm();
+    expect(loadUnlocked).toHaveBeenCalledTimes(1);
+    await fireEvent.changeText(
+      screen.getByTestId("pregnancy-end-direct-start-date-input"),
+      "2026-05-20",
+    );
+    await fireEvent.press(screen.getByTestId("pregnancy-end-direct-start-mode-cesarean"));
+    await fireEvent.press(screen.getByTestId("pregnancy-end-direct-start-confirm-button"));
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(tabs)/dashboard"));
+    const write = jest.mocked(storage.writePostpartumRecord);
+    expect(write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "active",
+        startedAt: "2026-05-20",
+        modeOfDelivery: "cesarean",
+      }),
+    );
+    expect(storage.writePregnancyRecord).not.toHaveBeenCalled();
+    expect(scheduler.sync).toHaveBeenCalledTimes(1);
+    expect(mockSyncPartnerProjections).toHaveBeenCalledTimes(1);
+    expect(write.mock.invocationCallOrder[0]!).toBeLessThan(
+      scheduler.sync.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("shows the window error for a birth date past the trackable window and writes nothing", async () => {
+    const storage = emptyStorage();
+    await renderDirect(storage);
+
+    await openForm();
+    await fireEvent.changeText(
+      screen.getByTestId("pregnancy-end-direct-start-date-input"),
+      "2025-11-01",
+    );
+    await fireEvent.press(screen.getByTestId("pregnancy-end-direct-start-confirm-button"));
+
+    expect(
+      await screen.findByText(postpartumCopy.manage.directStartOutsideWindow(26)),
+    ).toBeTruthy();
+    expect(storage.writePostpartumRecord).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("closes the form on cancel without writing", async () => {
+    const storage = emptyStorage();
+    await renderDirect(storage);
+
+    await openForm();
+    await fireEvent.press(screen.getByTestId("pregnancy-end-direct-start-cancel-button"));
+
+    expect(screen.queryByTestId("pregnancy-end-direct-start-form")).toBeNull();
+    expect(screen.getByTestId("pregnancy-end-direct-start-card")).toBeTruthy();
+    expect(storage.writePostpartumRecord).not.toHaveBeenCalled();
+  });
+
+  it("offers the delayed start from a recent recorded birth instead of a birth-date start", async () => {
+    await renderDirect(
+      emptyStorage({
+        listPregnancyRecords: jest.fn().mockResolvedValue([endedRecord()]),
+      }),
+    );
+
+    expect(
+      await screen.findByTestId("pregnancy-end-postpartum-start-card"),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("pregnancy-end-direct-start-card")).toBeNull();
+  });
+
+  it("points a locked module at the one-time unlock when the build has a store, never opening the form", async () => {
+    const storage = emptyStorage();
+    await renderDirect(storage, {
+      loadUnlocked: () => Promise.resolve(false),
+      purchaseSupported: true,
+    });
+
+    await openForm();
+    expect(screen.queryByTestId("pregnancy-end-direct-start-form")).toBeNull();
+    expect(screen.getByText(postpartumCopy.manage.directStartLockedHint)).toBeTruthy();
+    await fireEvent.press(
+      screen.getByTestId("pregnancy-end-direct-start-unlock-button"),
+    );
+
+    expect(mockReplace).toHaveBeenCalledWith("/pregnancy-unlock");
+    expect(mockReplace).not.toHaveBeenCalledWith("/backup-sync");
+    expect(storage.writePostpartumRecord).not.toHaveBeenCalled();
+  });
+
+  it("keeps the locked note informational in a build without a store", async () => {
+    await renderDirect(emptyStorage(), {
+      loadUnlocked: () => Promise.resolve(false),
+      purchaseSupported: false,
+    });
+
+    await openForm();
+    expect(
+      screen.getByTestId("pregnancy-end-direct-start-locked-card"),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("pregnancy-end-direct-start-unlock-button")).toBeNull();
+    expect(screen.queryByTestId("pregnancy-end-direct-start-form")).toBeNull();
+  });
+
+  it("fails closed when the ownership read throws", async () => {
+    await renderDirect(emptyStorage(), {
+      loadUnlocked: () => Promise.reject(new Error("store down")),
+    });
+
+    await openForm();
+    expect(screen.queryByTestId("pregnancy-end-direct-start-form")).toBeNull();
+  });
+
+  it("offers no birth-date start while a pregnancy is active", async () => {
+    await renderDirect(
+      emptyStorage({
+        readActivePregnancy: jest.fn().mockResolvedValue(activeRecord()),
+        listPregnancyRecords: jest.fn().mockResolvedValue([activeRecord()]),
+      }),
+    );
+
+    await screen.findByTestId("pregnancy-end-choice-card");
+    expect(screen.queryByTestId("pregnancy-end-direct-start-card")).toBeNull();
+  });
+
+  it("neither reads ownership nor offers a start while a postpartum record is active", async () => {
+    const loadUnlocked = jest.fn(() => Promise.resolve(true));
+    const active = createPostpartumRecord({ startedAt: "2026-06-01" });
+    await renderDirect(
+      emptyStorage({
+        readActivePostpartum: jest.fn().mockResolvedValue(active),
+        listPostpartumRecords: jest.fn().mockResolvedValue([active]),
+      }),
+      { loadUnlocked },
+    );
+
+    await screen.findByTestId("pregnancy-end-postpartum-manage-card");
+    expect(loadUnlocked).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("pregnancy-end-direct-start-card")).toBeNull();
+  });
+});
+
+describe("resolveDirectStartError", () => {
+  const copy = getPregnancyEndCopy("en");
+  const postpartumCopy = getPostpartumCopy("en");
+
+  it.each([
+    ["missing_date", copy.endDate.errors.missingDate],
+    ["invalid_date", copy.endDate.errors.invalidDate],
+    ["future", copy.endDate.errors.future],
+    ["before_start", copy.endDate.errors.beforeStart],
+    ["outside_window", postpartumCopy.manage.directStartOutsideWindow(26)],
+    ["active_pregnancy_exists", postpartumCopy.status.startFailed],
+    ["active_postpartum_exists", postpartumCopy.status.startFailed],
+    ["save_failed", postpartumCopy.status.startFailed],
+  ] as const)("maps %s", (code, message) => {
+    expect(resolveDirectStartError(code, copy, postpartumCopy)).toBe(message);
   });
 });

@@ -1635,6 +1635,24 @@ describe("loadDashboardScreenState pregnancy mode", () => {
     expect(storage.readActivePregnancy).toHaveBeenCalledTimes(1);
   });
 
+  it("shows pregnancy metrics in the day-log editor while a postpartum record is active", async () => {
+    const now = new Date(2026, 6, 12);
+    const storage = createLocalAppStorageMock({
+      readActivePregnancy: jest.fn().mockResolvedValue(null),
+      readActivePostpartum: jest
+        .fn()
+        .mockResolvedValue(createPostpartumRecord({ startedAt: "2026-07-01" })),
+      listDayLogRecordsInRange: jest.fn().mockResolvedValue([]),
+    });
+
+    const state = await loadDashboardScreenState(storage, now, "en", {}, {
+      loadPregnancyModuleOwned: jest.fn().mockResolvedValue(false),
+    });
+
+    expect(state.editorViewData.visibility.showPregnancyMetrics).toBe(true);
+    expect(storage.readActivePostpartum).toHaveBeenCalledTimes(1);
+  });
+
   it("hides pregnancy metrics in the day-log editor with no active pregnancy", async () => {
     const now = new Date(2026, 2, 17);
     const storage = createLocalAppStorageMock({

@@ -258,6 +258,7 @@ describe("store library import boundary", () => {
     ]);
     expect(importersOf("pregnancy-purchase-service")).toEqual([
       "src/ui/screens/DashboardScreen.tsx",
+      "src/ui/screens/pregnancy/PregnancyEndScreen.tsx",
       "src/ui/screens/pregnancy/PregnancyStartScreen.tsx",
       "src/ui/screens/pregnancy/PregnancyUnlockScreen.tsx",
     ]);

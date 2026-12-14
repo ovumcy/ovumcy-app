@@ -28,12 +28,13 @@ export type PostpartumEndReason = (typeof POSTPARTUM_END_REASON_VALUES)[number];
 export type PostpartumRecord = {
   id: string;
   status: PostpartumStatus;
-  // The birth date. Copied from the source pregnancy record's endedAt when
-  // postpartum tracking starts (see startPostpartumFromBirth). All recovery-
-  // phase / week-since-birth math reads only this field.
+  // The birth date. Copied from the source pregnancy record's endedAt
+  // (startPostpartumFromBirth) or entered directly when no pregnancy was
+  // recorded (startPostpartumFromBirthDate). All recovery-phase /
+  // week-since-birth math reads only this field.
   startedAt: LocalDateISO;
-  // Copied from the source pregnancy record at creation; null when the birth
-  // record carried no mode (the owner chose "prefer not to say"). Only ever
+  // Copied from the source pregnancy record or entered with the birth date;
+  // null when no mode was given (the owner chose "prefer not to say"). Only ever
   // adds ONE education line to the recovery card — never a clinical verdict.
   modeOfDelivery: ModeOfDelivery | null;
   endedAt: LocalDateISO | null;

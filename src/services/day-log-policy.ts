@@ -36,9 +36,10 @@ export type DayLogVisibility = {
   showLHTest: boolean;
   showNotes: boolean;
   showCycleFactors: boolean;
-  // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic). Not a profile
-  // field like trackBBT -- pregnancy-active status lives in a separate
-  // repository, so it is threaded in as an option.
+  // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic), shown while a
+  // pregnancy or postpartum record is active. Not a profile field like
+  // trackBBT -- that status lives in separate repositories, so it is
+  // threaded in as an option.
   showPregnancyMetrics: boolean;
 };
 

@@ -1606,6 +1606,39 @@ describe("calendar-view-service", () => {
     expect(state.editorViewData.visibility.showPregnancyMetrics).toBe(true);
   });
 
+  it("shows pregnancy metrics in the calendar day editor while a postpartum record is active", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writePostpartumRecord(createPostpartumRecord({ startedAt: "2026-07-01" }));
+
+    const state = await loadCalendarScreenState(
+      storage,
+      new Date(2026, 6, 12),
+      "2026-07",
+      "2026-07-12",
+    );
+
+    expect(state.editorViewData.visibility.showPregnancyMetrics).toBe(true);
+  });
+
+  it("hides pregnancy metrics again once the postpartum record has ended", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writePostpartumRecord({
+      ...createPostpartumRecord({ startedAt: "2026-05-01" }),
+      status: "ended",
+      endedAt: "2026-07-01",
+      endReason: "manual",
+    });
+
+    const state = await loadCalendarScreenState(
+      storage,
+      new Date(2026, 6, 12),
+      "2026-07",
+      "2026-07-12",
+    );
+
+    expect(state.editorViewData.visibility.showPregnancyMetrics).toBe(false);
+  });
+
   it("keeps pregnancy metrics out of the calendar day editor without an active pregnancy", async () => {
     const storage = createVolatileWebAppStorage();
 

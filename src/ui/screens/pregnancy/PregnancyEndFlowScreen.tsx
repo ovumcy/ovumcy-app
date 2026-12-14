@@ -121,7 +121,29 @@ export type PregnancyEndFlowScreenProps = {
   onEditBirthModeSelect: (mode: ModeOfDelivery | null) => void;
   onSaveBirthEdit: () => void | Promise<void>;
   onCancelBirthEdit: () => void;
+  // Postpartum start from a birth date alone, offered on the manage state when
+  // no pregnancy or postpartum is active and no delayed start from a recent
+  // recorded birth is offered. Choosing it reads ownership: "form" when owned,
+  // "locked" otherwise.
+  directStartOffered: boolean;
+  directStart: DirectPostpartumStart;
+  isCheckingDirectStart: boolean;
+  directStartDate: string;
+  directStartMode: ModeOfDelivery | null;
+  directStartError: string;
+  isStartingDirect: boolean;
+  onDirectStartPress: () => void;
+  onDirectStartDateChange: (value: string) => void;
+  onDirectStartModeSelect: (mode: ModeOfDelivery | null) => void;
+  onConfirmDirectStart: () => void | Promise<void>;
+  onCancelDirectStart: () => void;
+  // The one-time unlock; absent in a build without a store.
+  onUnlockPress?: (() => void) | undefined;
+  // Opens the read-only check-in history; shown whenever a check-in exists.
+  onOpenScreeningHistory: () => void;
 };
+
+export type DirectPostpartumStart = "closed" | "form" | "locked";
 
 export function PregnancyEndFlowScreen({
   language,
@@ -182,6 +204,20 @@ export function PregnancyEndFlowScreen({
   onEditBirthModeSelect,
   onSaveBirthEdit,
   onCancelBirthEdit,
+  directStartOffered,
+  directStart,
+  isCheckingDirectStart,
+  directStartDate,
+  directStartMode,
+  directStartError,
+  isStartingDirect,
+  onDirectStartPress,
+  onDirectStartDateChange,
+  onDirectStartModeSelect,
+  onConfirmDirectStart,
+  onCancelDirectStart,
+  onUnlockPress,
+  onOpenScreeningHistory,
 }: PregnancyEndFlowScreenProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppPreferences();
@@ -278,6 +314,22 @@ export function PregnancyEndFlowScreen({
         testID="pregnancy-end-screening-delete-button"
         variant="danger"
       />
+    </FeatureCard>
+  );
+
+  const screeningHistorySection = (
+    <FeatureCard
+      testID="pregnancy-end-screening-history-card"
+      title={screeningCopy.history.title}
+    >
+      <View style={styles.actionsRow}>
+        <AppButton
+          label={screeningCopy.history.openCta}
+          onPress={onOpenScreeningHistory}
+          testID="pregnancy-end-screening-history-button"
+          variant="secondary"
+        />
+      </View>
     </FeatureCard>
   );
 
@@ -473,6 +525,98 @@ export function PregnancyEndFlowScreen({
           </FeatureCard>
         ) : null}
 
+        {directStartOffered && directStart === "closed" ? (
+          <FeatureCard
+            testID="pregnancy-end-direct-start-card"
+            title={postpartumCopy.manage.directStartRow}
+          >
+            <Text style={styles.bodyText}>{postpartumCopy.manage.directStartHint}</Text>
+            <View style={styles.actionsRow}>
+              <AppButton
+                disabled={isCheckingDirectStart}
+                label={postpartumCopy.manage.startRow}
+                onPress={onDirectStartPress}
+                testID="pregnancy-end-direct-start-button"
+                variant="secondary"
+              />
+            </View>
+          </FeatureCard>
+        ) : null}
+
+        {directStartOffered && directStart === "form" ? (
+          <FeatureCard
+            testID="pregnancy-end-direct-start-form"
+            title={postpartumCopy.manage.directStartRow}
+          >
+            {renderDateInput(
+              copy.endDate.birthLabel,
+              directStartDate,
+              onDirectStartDateChange,
+              "pregnancy-end-direct-start-date-input",
+            )}
+            <View style={styles.formGroup}>
+              <Text style={styles.fieldLabel}>{copy.birth.modeQuestion}</Text>
+              <Text style={styles.helperText}>{copy.birth.modeHint}</Text>
+              <ChoiceGroup<ModeChoice>
+                groupLabel={copy.birth.modeQuestion}
+                layout="grid3"
+                onSelect={(value) =>
+                  onDirectStartModeSelect(value === "skip" ? null : value)
+                }
+                options={[
+                  { value: "vaginal", label: copy.birth.modeOptions.vaginal },
+                  { value: "cesarean", label: copy.birth.modeOptions.cesarean },
+                  { value: "skip", label: copy.birth.modeOptions.skip },
+                ]}
+                selectedValue={directStartMode ?? "skip"}
+                testIDPrefix="pregnancy-end-direct-start-mode"
+              />
+            </View>
+            {directStartError ? (
+              <StatusBanner
+                message={directStartError}
+                testID="pregnancy-end-direct-start-error"
+                tone="error"
+              />
+            ) : null}
+            <View style={styles.actionsRow}>
+              <AppButton
+                label={postpartumCopy.manage.editCancelCta}
+                onPress={onCancelDirectStart}
+                testID="pregnancy-end-direct-start-cancel-button"
+                variant="secondary"
+              />
+              <AppButton
+                disabled={isStartingDirect}
+                label={postpartumCopy.manage.startRow}
+                onPress={onConfirmDirectStart}
+                testID="pregnancy-end-direct-start-confirm-button"
+              />
+            </View>
+          </FeatureCard>
+        ) : null}
+
+        {directStartOffered && directStart === "locked" ? (
+          <FeatureCard
+            testID="pregnancy-end-direct-start-locked-card"
+            title={postpartumCopy.manage.directStartRow}
+          >
+            <Text style={styles.bodyText}>
+              {postpartumCopy.manage.directStartLockedHint}
+            </Text>
+            {onUnlockPress ? (
+              <View style={styles.actionsRow}>
+                <AppButton
+                  label={pregnancyCopy.entryCard.lockedCta}
+                  onPress={onUnlockPress}
+                  testID="pregnancy-end-direct-start-unlock-button"
+                  variant="secondary"
+                />
+              </View>
+            ) : null}
+          </FeatureCard>
+        ) : null}
+
         {hasEndedRecords && !hasActivePostpartum ? (
           <FeatureCard testID="pregnancy-end-manage-card" title={copy.manage.title}>
             <Text style={styles.bodyText}>{copy.manage.noActiveBody}</Text>
@@ -487,6 +631,7 @@ export function PregnancyEndFlowScreen({
           </FeatureCard>
         ) : null}
 
+        {hasScreeningData ? screeningHistorySection : null}
         {hasEndedRecords ? deleteSection : null}
         {hasPostpartumData ? postpartumDeleteSection : null}
         {hasScreeningData ? screeningDeleteSection : null}
@@ -664,6 +809,7 @@ export function PregnancyEndFlowScreen({
           </View>
         </FeatureCard>
         <View style={styles.sectionSeparator} />
+        {hasScreeningData ? screeningHistorySection : null}
         {deleteSection}
       </>
     );
