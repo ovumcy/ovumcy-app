@@ -402,6 +402,7 @@ export type SettingsViewData = {
       staleGeneration: string;
       invalidBlob: string;
       invalidPayload: string;
+      backupFromNewerApp: string;
       networkFailed: string;
       recoveryExportUnavailable: string;
       recoveryExportFailed: string;
@@ -1047,6 +1048,7 @@ export function buildSettingsViewData(
         staleGeneration: settingsCopy.account.errors.staleGeneration,
         invalidBlob: settingsCopy.account.errors.invalidBlob,
         invalidPayload: settingsCopy.account.errors.invalidPayload,
+        backupFromNewerApp: settingsCopy.account.errors.backupFromNewerApp,
         networkFailed: settingsCopy.account.errors.networkFailed,
         recoveryExportUnavailable:
           settingsCopy.account.errors.recoveryExportUnavailable,

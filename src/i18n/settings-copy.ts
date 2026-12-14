@@ -449,6 +449,8 @@ const settingsCopyEn = {
         "The backup on the server was changed by another device. Restore it first, then upload again.",
       invalidPayload:
         "The encrypted backup copy from the server could not be read.",
+      backupFromNewerApp:
+        "This backup was made by a newer version of the app. Update the app, then restore again. Nothing on this device was changed.",
       networkFailed: "Unable to reach the sync server right now.",
       recoveryExportUnavailable:
         "This device cannot export the recovery phrase right now.",
@@ -1147,6 +1149,8 @@ const settingsCopyDe: SettingsCopy = {
         "Die Sicherung auf dem Server wurde von einem anderen Gerät geändert. Stellen Sie sie zuerst wieder her und laden Sie dann erneut hoch.",
       invalidPayload:
         "Die verschlüsselte Sicherungskopie vom Server konnte nicht gelesen werden.",
+      backupFromNewerApp:
+        "Diese Sicherung wurde mit einer neueren Version der App erstellt. Aktualisieren Sie die App und stellen Sie sie dann erneut wieder her. Auf diesem Gerät wurde nichts geändert.",
       networkFailed:
         "Der Sync-Server ist gerade nicht erreichbar.",
       recoveryExportUnavailable:
@@ -1875,6 +1879,8 @@ const settingsCopyFr: SettingsCopy = {
         "La sauvegarde sur le serveur a été modifiée par un autre appareil. Restaurez-la d'abord, puis envoyez à nouveau.",
       invalidPayload:
         "La copie de sauvegarde chiffrée provenant du serveur n'a pas pu être lue.",
+      backupFromNewerApp:
+        "Cette sauvegarde a été créée par une version plus récente de l'application. Mettez l'application à jour, puis restaurez à nouveau. Rien n'a été modifié sur cet appareil.",
       networkFailed:
         "Impossible d'atteindre le serveur de sync pour le moment.",
       recoveryExportUnavailable:
@@ -2577,6 +2583,8 @@ const settingsCopyDa: SettingsCopy = {
         "Backuppen på serveren er blevet ændret af en anden enhed. Gendan den først, og upload derefter igen.",
       invalidPayload:
         "Den krypterede backupkopi fra serveren kunne ikke læses.",
+      backupFromNewerApp:
+        "Denne backup er lavet af en nyere version af appen. Opdater appen, og gendan derefter igen. Intet på denne enhed er blevet ændret.",
       networkFailed: "Kan ikke nå synkroniseringsserveren lige nu.",
       recoveryExportUnavailable:
         "Denne enhed kan ikke eksportere gendannelsesfrasen lige nu.",
@@ -3265,6 +3273,8 @@ const settingsCopyMs: SettingsCopy = {
         "Sandaran pada pelayan telah diubah oleh peranti lain. Pulihkannya dahulu, kemudian muat naik semula.",
       invalidPayload:
         "Salinan sandaran tersulit daripada pelayan tidak dapat dibaca.",
+      backupFromNewerApp:
+        "Sandaran ini dibuat oleh versi aplikasi yang lebih baharu. Kemas kini aplikasi, kemudian pulihkan semula. Tiada apa-apa pada peranti ini yang diubah.",
       networkFailed: "Tidak dapat menghubungi pelayan segerak sekarang.",
       recoveryExportUnavailable:
         "Peranti ini tidak dapat mengeksport frasa pemulihan sekarang.",
@@ -3959,6 +3969,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Резервную копию на сервере изменило другое устройство. Сначала восстановите её, затем загрузите снова.",
         invalidPayload:
           "Не удалось прочитать зашифрованную резервную копию, полученную с сервера.",
+        backupFromNewerApp:
+          "Эта резервная копия создана более новой версией приложения. Обновите приложение и восстановите снова. На этом устройстве ничего не изменилось.",
         networkFailed: "Сейчас не удаётся связаться с сервером синхронизации.",
         recoveryExportUnavailable:
           "Сейчас это устройство не может экспортировать фразу восстановления.",
@@ -4648,6 +4660,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Otro dispositivo cambió la copia de respaldo del servidor. Restáurala primero y luego vuelve a subirla.",
         invalidPayload:
           "No se pudo leer la copia de respaldo cifrada recibida del servidor.",
+        backupFromNewerApp:
+          "Esta copia de respaldo se creó con una versión más reciente de la app. Actualiza la app y vuelve a restaurar. No se cambió nada en este dispositivo.",
         networkFailed:
           "No se puede alcanzar el servidor de sync ahora mismo.",
         recoveryExportUnavailable:
@@ -5341,6 +5355,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Il backup sul server è stato modificato da un altro dispositivo. Ripristinalo prima, poi caricalo di nuovo.",
         invalidPayload:
           "Impossibile leggere il backup cifrato ricevuto dal server.",
+        backupFromNewerApp:
+          "Questo backup è stato creato da una versione più recente dell'app. Aggiorna l'app, poi ripristina di nuovo. Su questo dispositivo non è stato modificato nulla.",
         networkFailed:
           "Impossibile raggiungere il server di sync in questo momento.",
         recoveryExportUnavailable:

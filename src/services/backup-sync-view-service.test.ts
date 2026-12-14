@@ -786,6 +786,7 @@ describe("backup sync view service", () => {
       ["blob_not_found", viewData.account.errors.blobNotFound],
       ["remote_backup_changed", viewData.account.errors.remoteBackupChanged],
       ["invalid_payload", viewData.account.errors.invalidPayload],
+      ["backup_from_newer_app", viewData.account.errors.backupFromNewerApp],
       ["network_failed", viewData.account.errors.networkFailed],
       ["deviceAuthUnavailable", viewData.account.errors.deviceAuthUnavailable],
       [

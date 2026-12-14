@@ -5929,8 +5929,11 @@ describe("snapshot AAD across devices", () => {
   const dayLog = { ...createEmptyDayLogRecord("2026-03-10"), notes: "Cycle start" };
   const uploadedAt = new Date("2026-03-20T08:10:00.000Z");
 
-  function createUploadStorage() {
+  function createUploadStorage(
+    overrides: Parameters<typeof createLocalAppStorageMock>[0] = {},
+  ) {
     return createLocalAppStorageMock({
+      ...overrides,
       readDayLogSummary: jest.fn().mockResolvedValue({
         totalEntries: 1,
         hasData: true,
@@ -5945,9 +5948,10 @@ describe("snapshot AAD across devices", () => {
   async function uploadFromDevice(
     secrets: Secrets,
     echoedGeneration?: number,
+    storageOverrides: Parameters<typeof createLocalAppStorageMock>[0] = {},
   ): Promise<{ blob: UploadedBlob; storage: ReturnType<typeof createUploadStorage> }> {
     const uploads: UploadedBlob[] = [];
-    const storage = createUploadStorage();
+    const storage = createUploadStorage(storageOverrides);
     const putBlob = jest.fn().mockImplementation(async (_token, input) => {
       uploads.push(input);
       return {
@@ -6146,6 +6150,32 @@ describe("snapshot AAD across devices", () => {
 
     expect(result).toEqual({ ok: false, errorCode: "invalid_payload" });
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+  });
+
+  it("refuses before any wipe a backup holding a check-in type this build cannot read", async () => {
+    const deviceA = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
+    const { blob } = await uploadFromDevice(deviceA.record, undefined, {
+      listScreeningResponses: jest.fn().mockResolvedValue([
+        {
+          id: "screening-future",
+          date: "2026-03-12",
+          instrument: "gad7",
+          answers: [0, 1, 2, 3, 0, 1, 2],
+          score: 9,
+          selfHarmFlag: false,
+        },
+      ]),
+    });
+    const guard = confirmGuard(true);
+
+    const { result, storage } = await restoreOnDevice(deviceA.record, blob, {
+      rollbackFloor: blob.generation + 1,
+      guard,
+    });
+
+    expect(result).toEqual({ ok: false, errorCode: "backup_from_newer_app" });
+    expect(guard.confirmRestoreOlderBackup).not.toHaveBeenCalled();
+    expectLocalDataUntouched(storage);
   });
 
   describe("rollback floor", () => {

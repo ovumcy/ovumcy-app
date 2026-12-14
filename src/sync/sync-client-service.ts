@@ -93,6 +93,7 @@ import {
   decodeSyncSnapshot,
   encodeSyncSnapshot,
   restoreSyncSnapshot,
+  snapshotNeedsNewerApp,
   SyncRestoreSupersededError,
   SYNC_SNAPSHOT_SCHEMA_VERSION,
 } from "./sync-snapshot-service";
@@ -157,6 +158,8 @@ export type SyncRunErrorCode =
   | "invalid_payload"
   | "upload_over_backup_declined"
   | "restore_older_backup_declined"
+  // The backup holds a record kind this build cannot read; nothing was wiped.
+  | "backup_from_newer_app"
   // The upload would replace the server's recovery-key package, which a
   // community server allows only after the account password (and a current
   // TOTP code when 2FA is on). The caller prompts and retries with the step-up.
@@ -2572,6 +2575,11 @@ export async function runSyncRestore(
     snapshot = decodeSyncSnapshot(opened.payload);
   } catch {
     return { ok: false, errorCode: "invalid_payload" };
+  }
+  // Before the older-backup confirm and any write: restoring would wipe the
+  // device and then drop records this build cannot read.
+  if (snapshotNeedsNewerApp(snapshot)) {
+    return { ok: false, errorCode: "backup_from_newer_app" };
   }
 
   // The stored record, not the caller's copy: an upload since the screen load
