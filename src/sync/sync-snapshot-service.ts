@@ -153,7 +153,7 @@ export function decodeSyncSnapshot(payload: Uint8Array): SyncSnapshotV3 {
   const parsed = JSON.parse(textDecoder.decode(payload)) as EncodedSnapshotShape;
 
   if (
-    Number.isInteger(parsed?.schemaVersion) &&
+    typeof parsed?.schemaVersion === "number" &&
     (parsed.schemaVersion as number) > SYNC_SNAPSHOT_SCHEMA_VERSION
   ) {
     throw new SyncSnapshotFromNewerAppError();
@@ -424,11 +424,14 @@ function holdsUnknownEnumValue(
         const raw = fieldsOfRecord[name];
         const value =
           looseText && typeof raw === "string" ? raw.trim().toLowerCase() : raw;
-        const ofEnumType =
-          typeof values[0] === "number"
-            ? Number.isInteger(value)
-            : typeof value === "string";
-        return ofEnumType && !values.includes(value as string | number);
+        // A count below or between the known ones is corruption, not growth.
+        if (typeof values[0] === "number") {
+          return (
+            Number.isInteger(value) &&
+            (value as number) > Math.max(...(values as readonly number[]))
+          );
+        }
+        return typeof value === "string" && !values.includes(value);
       })
     );
   });
