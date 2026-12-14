@@ -1644,6 +1644,82 @@ describe("import-service apply (pregnancy-mode collections, v2)", () => {
   });
 });
 
+describe("import-service apply (postpartum restarted for the same birth)", () => {
+  // Ending postpartum and starting it again for the same birth leaves two
+  // records sharing startedAt (the birth date): one ended, one active.
+  const endedSibling = postpartumRecord({
+    id: "pp-ended",
+    status: "ended",
+    endedAt: "2026-04-01",
+    endReason: "manual",
+  });
+  const activeSibling = postpartumRecord({ id: "pp-active", status: "active" });
+
+  it("restores both the ended and the active record onto a fresh install", async () => {
+    const { storage, postpartumRecords } = createStatefulStorage();
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({
+        formatVersion: 3,
+        postpartumRecords: [activeSibling, endedSibling],
+      }),
+    );
+
+    expect(outcome).toMatchObject({
+      postpartumRecordsAdded: 2,
+      postpartumRecordsSkipped: 0,
+    });
+    expect(
+      [...postpartumRecords.values()].map((record) => record.status).sort(),
+    ).toEqual(["active", "ended"]);
+  });
+
+  it("still keeps one active record when the file holds two for the same birth", async () => {
+    const { storage, postpartumRecords } = createStatefulStorage();
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({
+        formatVersion: 3,
+        postpartumRecords: [
+          activeSibling,
+          postpartumRecord({ id: "pp-active-2", status: "active", modeOfDelivery: "cesarean" }),
+        ],
+      }),
+    );
+
+    expect(outcome).toMatchObject({
+      postpartumRecordsAdded: 1,
+      postpartumRecordsSkipped: 1,
+    });
+    expect(
+      [...postpartumRecords.values()].filter((record) => record.status === "active"),
+    ).toHaveLength(1);
+  });
+
+  it("never brings an on-device ended record back as active, even alongside its ended sibling", async () => {
+    const { storage, postpartumRecords } = createStatefulStorage();
+    postpartumRecords.set("pp-device", { ...endedSibling, id: "pp-device" });
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({
+        formatVersion: 3,
+        postpartumRecords: [activeSibling, endedSibling],
+      }),
+    );
+
+    expect(outcome).toMatchObject({
+      postpartumRecordsAdded: 0,
+      postpartumRecordsSkipped: 2,
+    });
+    expect([...postpartumRecords.values()].map((record) => record.status)).toEqual([
+      "ended",
+    ]);
+  });
+});
+
 describe("import-service apply (postpartum + screening collections, v3)", () => {
   it("imports postpartum records and screening responses additively onto a fresh install under fresh ids", async () => {
     const { storage, postpartumRecords, screeningResponses } =

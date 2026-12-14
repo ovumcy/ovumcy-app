@@ -411,6 +411,19 @@ export function PregnancyEndScreen({
       return;
     }
 
+    // An active postpartum suppresses predictions until the first cycle after
+    // birth (cycle-postpartum-gate), so reminders and the partner projection
+    // follow every postpartum status change.
+    await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler, {
+      now,
+    });
+    pushPartnerProjectionInBackground(
+      storage,
+      syncSecretStore,
+      partnerShareSecretStore,
+      now,
+    );
+
     router.replace("/(tabs)/dashboard");
   }
 
@@ -445,6 +458,16 @@ export function PregnancyEndScreen({
       setIsEndingPostpartum(false);
       return;
     }
+
+    await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler, {
+      now,
+    });
+    pushPartnerProjectionInBackground(
+      storage,
+      syncSecretStore,
+      partnerShareSecretStore,
+      now,
+    );
 
     router.replace("/(tabs)/dashboard");
   }
@@ -484,6 +507,16 @@ export function PregnancyEndScreen({
       setIsDeletingPostpartum(false);
       return;
     }
+
+    await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler, {
+      now,
+    });
+    pushPartnerProjectionInBackground(
+      storage,
+      syncSecretStore,
+      partnerShareSecretStore,
+      now,
+    );
 
     router.back();
   }

@@ -1435,6 +1435,182 @@ describe("PregnancyEndScreen partner projection push", () => {
   });
 });
 
+describe("PregnancyEndScreen postpartum status change refresh", () => {
+  // An active postpartum gates predictions (cycle-postpartum-gate), so every
+  // postpartum start/end/delete rebuilds reminders and pushes the partner
+  // projection, exactly as the pregnancy end/delete handlers do.
+  function renderManage(
+    storage: ReturnType<typeof createLocalAppStorageMock>,
+    scheduler: { sync: jest.Mock },
+  ) {
+    return render(
+      <AppPreferencesTestProvider languageOverride="en">
+        <PregnancyEndScreen
+          now={new Date(2026, 5, 15)}
+          reminderScheduler={scheduler}
+          storage={storage}
+          loadPostpartumUnlocked={unlocked}
+        />
+      </AppPreferencesTestProvider>,
+    );
+  }
+
+  function newScheduler() {
+    return { sync: jest.fn().mockResolvedValue("scheduled") };
+  }
+
+  function delayedStartStorage(
+    overrides: Parameters<typeof createLocalAppStorageMock>[0] = {},
+  ) {
+    const recentBirth = {
+      ...endedRecord(),
+      endedAt: "2026-05-01",
+      endReason: "birth" as const,
+    };
+    return createLocalAppStorageMock({
+      readActivePregnancy: jest.fn().mockResolvedValue(null),
+      listPregnancyRecords: jest.fn().mockResolvedValue([recentBirth]),
+      ...overrides,
+    });
+  }
+
+  function activePostpartumStorage(
+    overrides: Parameters<typeof createLocalAppStorageMock>[0] = {},
+  ) {
+    const active = createPostpartumRecord({ startedAt: "2026-06-01" });
+    return createLocalAppStorageMock({
+      readActivePregnancy: jest.fn().mockResolvedValue(null),
+      listPregnancyRecords: jest.fn().mockResolvedValue([]),
+      readActivePostpartum: jest.fn().mockResolvedValue(active),
+      listPostpartumRecords: jest.fn().mockResolvedValue([active]),
+      ...overrides,
+    });
+  }
+
+  function expectRefreshedAfter(
+    scheduler: { sync: jest.Mock },
+    mutation: jest.Mock,
+  ) {
+    expect(scheduler.sync).toHaveBeenCalledTimes(1);
+    expect(mockSyncPartnerProjections).toHaveBeenCalledTimes(1);
+    const mutationOrder = mutation.mock.invocationCallOrder[0]!;
+    expect(mutationOrder).toBeLessThan(scheduler.sync.mock.invocationCallOrder[0]!);
+    expect(mutationOrder).toBeLessThan(
+      mockSyncPartnerProjections.mock.invocationCallOrder[0]!,
+    );
+  }
+
+  beforeEach(() => {
+    mockSyncPartnerProjections.mockClear();
+  });
+
+  afterEach(() => {
+    mockReplace.mockReset();
+    mockBack.mockReset();
+    mockOpenConfirmation.mockReset();
+    mockChallenge.mockReset();
+  });
+
+  it("refreshes after a delayed postpartum start, after the record is written", async () => {
+    const scheduler = newScheduler();
+    const storage = delayedStartStorage();
+    await renderManage(storage, scheduler);
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-postpartum-start-button"),
+    );
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(tabs)/dashboard"));
+    expectRefreshedAfter(scheduler, jest.mocked(storage.writePostpartumRecord));
+  });
+
+  it("does not refresh when the postpartum start fails to save", async () => {
+    const scheduler = newScheduler();
+    const storage = delayedStartStorage({
+      writePostpartumRecord: jest.fn().mockRejectedValue(new Error("busy")),
+    });
+    await renderManage(storage, scheduler);
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-postpartum-start-button"),
+    );
+
+    expect(
+      await screen.findByText(getPostpartumCopy("en").status.startFailed),
+    ).toBeTruthy();
+    expect(scheduler.sync).not.toHaveBeenCalled();
+    expect(mockSyncPartnerProjections).not.toHaveBeenCalled();
+  });
+
+  it("refreshes after a manual postpartum end, after the record is written", async () => {
+    mockOpenConfirmation.mockResolvedValue(true);
+    const scheduler = newScheduler();
+    const storage = activePostpartumStorage();
+    await renderManage(storage, scheduler);
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-postpartum-end-button"),
+    );
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(tabs)/dashboard"));
+    expectRefreshedAfter(scheduler, jest.mocked(storage.writePostpartumRecord));
+  });
+
+  it("does not refresh when the postpartum end fails to save", async () => {
+    mockOpenConfirmation.mockResolvedValue(true);
+    const scheduler = newScheduler();
+    const storage = activePostpartumStorage({
+      writePostpartumRecord: jest.fn().mockRejectedValue(new Error("busy")),
+    });
+    await renderManage(storage, scheduler);
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-postpartum-end-button"),
+    );
+
+    expect(
+      await screen.findByText(getPostpartumCopy("en").status.endFailed),
+    ).toBeTruthy();
+    expect(scheduler.sync).not.toHaveBeenCalled();
+    expect(mockSyncPartnerProjections).not.toHaveBeenCalled();
+  });
+
+  it("refreshes after a postpartum hard delete, after the delete", async () => {
+    mockChallenge.mockResolvedValue({ ok: true });
+    mockOpenConfirmation.mockResolvedValue(true);
+    const scheduler = newScheduler();
+    const storage = activePostpartumStorage();
+    await renderManage(storage, scheduler);
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-postpartum-delete-button"),
+    );
+
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expectRefreshedAfter(scheduler, jest.mocked(storage.deleteAllPostpartumData));
+  });
+
+  it("does not refresh when the postpartum delete fails", async () => {
+    mockChallenge.mockResolvedValue({ ok: true });
+    mockOpenConfirmation.mockResolvedValue(true);
+    const scheduler = newScheduler();
+    const storage = activePostpartumStorage({
+      deleteAllPostpartumData: jest.fn().mockRejectedValue(new Error("busy")),
+    });
+    await renderManage(storage, scheduler);
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-postpartum-delete-button"),
+    );
+
+    expect(
+      await screen.findByText(getPostpartumCopy("en").delete.status.failed),
+    ).toBeTruthy();
+    expect(scheduler.sync).not.toHaveBeenCalled();
+    expect(mockSyncPartnerProjections).not.toHaveBeenCalled();
+  });
+});
+
 describe("resolveUpdateEddError", () => {
   it("maps every update error code to the shared wizard validation copy", () => {
     const copy = getPregnancyCopy("en");
