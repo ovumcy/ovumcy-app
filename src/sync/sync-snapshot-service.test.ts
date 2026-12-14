@@ -494,7 +494,7 @@ describe("sync-snapshot-service", () => {
   it("rejects an unknown schema version (fail-closed)", () => {
     const unknownVersionPayload = JSON.stringify({
       ...baseSnapshot(),
-      schemaVersion: 999,
+      schemaVersion: 0,
     });
     expect(() =>
       decodeSyncSnapshot(new TextEncoder().encode(unknownVersionPayload)),
@@ -1041,6 +1041,65 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
     );
     const nonObjects = [null, "gad7"] as unknown as ScreeningResponse[];
     expect(snapshotNeedsNewerApp(baseSnapshot({ screeningResponses: nonObjects }))).toBe(false);
+  });
+
+  it.each([
+    ["status", "paused"],
+    ["eddBasis", "ivf_transfer"],
+    ["schedulePreset", "nice2021"],
+    ["endReason", "ectopic"],
+    ["modeOfDelivery", "assisted"],
+    ["fetusCount", 4],
+    ["chorionicity", "tcta"],
+  ])("flags a pregnancy whose %s holds a value this build does not know", (field, value) => {
+    const pregnancy = { ...sampleActivePregnancy(), [field]: value } as PregnancyRecord;
+    expect(snapshotNeedsNewerApp(baseSnapshot({ pregnancies: [pregnancy] }))).toBe(true);
+  });
+
+  it.each([
+    ["status", "paused"],
+    ["endReason", "transferred"],
+    ["modeOfDelivery", "assisted"],
+  ])("flags a postpartum record whose %s holds a value this build does not know", (field, value) => {
+    const postpartum = { ...sampleActivePostpartum(), [field]: value } as PostpartumRecord;
+    expect(snapshotNeedsNewerApp(baseSnapshot({ postpartumRecords: [postpartum] }))).toBe(true);
+  });
+
+  it("leaves known values, corrupt types and non-records to the sanitizers", () => {
+    const corrupt = [
+      { ...sampleActivePregnancy(), status: 7, fetusCount: "4" },
+      { ...sampleEndedPregnancy("pregnancy-ended"), fetusCount: 2.5 },
+      null,
+    ] as unknown as PregnancyRecord[];
+    const postpartum = [sampleActivePostpartum(), sampleEndedPostpartum("postpartum-ended")];
+
+    expect(
+      snapshotNeedsNewerApp(baseSnapshot({ pregnancies: corrupt, postpartumRecords: postpartum })),
+    ).toBe(false);
+    expect(
+      snapshotNeedsNewerApp(baseSnapshot({ pregnancies: [sampleActivePregnancy()] })),
+    ).toBe(false);
+  });
+
+  it("refuses to decode a snapshot of a newer schema version", () => {
+    const encoded = new TextEncoder().encode(
+      JSON.stringify({ ...baseSnapshot(), schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION + 1 }),
+    );
+    expect(() => decodeSyncSnapshot(encoded)).toThrow(SyncSnapshotFromNewerAppError);
+  });
+
+  it("refuses before the wipe a backup holding an active pregnancy of an unknown status", async () => {
+    const storage = createLocalAppStorageMock();
+    const pregnancy = { ...sampleActivePregnancy(), status: "paused" } as unknown as PregnancyRecord;
+
+    await expect(
+      restoreSyncSnapshot(
+        storage,
+        baseSnapshot({ pregnancies: [pregnancy] }),
+        createDefaultSyncPreferencesRecord(),
+      ),
+    ).rejects.toBeInstanceOf(SyncSnapshotFromNewerAppError);
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
   });
 
   it("refuses before the wipe, leaving local data and the sync preferences untouched", async () => {

@@ -95,6 +95,7 @@ import {
   restoreSyncSnapshot,
   snapshotNeedsNewerApp,
   SyncRestoreSupersededError,
+  SyncSnapshotFromNewerAppError,
   SYNC_SNAPSHOT_SCHEMA_VERSION,
 } from "./sync-snapshot-service";
 
@@ -2573,8 +2574,14 @@ export async function runSyncRestore(
   let snapshot;
   try {
     snapshot = decodeSyncSnapshot(opened.payload);
-  } catch {
-    return { ok: false, errorCode: "invalid_payload" };
+  } catch (error) {
+    return {
+      ok: false,
+      errorCode:
+        error instanceof SyncSnapshotFromNewerAppError
+          ? "backup_from_newer_app"
+          : "invalid_payload",
+    };
   }
   // Before the older-backup confirm and any write: restoring would wipe the
   // device and then drop records this build cannot read.
