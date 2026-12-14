@@ -2113,6 +2113,25 @@ describe("PregnancyEndScreen postpartum start from a birth date", () => {
     );
   });
 
+  it("stores no delivery mode when the owner switches back to prefer not to say", async () => {
+    const storage = emptyStorage();
+    await renderDirect(storage);
+
+    await openForm();
+    await fireEvent.changeText(
+      screen.getByTestId("pregnancy-end-direct-start-date-input"),
+      "2026-05-20",
+    );
+    await fireEvent.press(screen.getByTestId("pregnancy-end-direct-start-mode-vaginal"));
+    await fireEvent.press(screen.getByTestId("pregnancy-end-direct-start-mode-skip"));
+    await fireEvent.press(screen.getByTestId("pregnancy-end-direct-start-confirm-button"));
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(tabs)/dashboard"));
+    expect(storage.writePostpartumRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ startedAt: "2026-05-20", modeOfDelivery: null }),
+    );
+  });
+
   it("shows the window error for a birth date past the trackable window and writes nothing", async () => {
     const storage = emptyStorage();
     await renderDirect(storage);
