@@ -19,6 +19,7 @@ import {
 import {
   loadManagedPremiumFeaturesForCurrentSession,
 } from "../../services/managed-premium-features-service";
+import { syncManagedPartnerSharedProjections } from "../../services/managed-partner-share-sync-service";
 import { loadPregnancyModuleOwned } from "../../services/pregnancy-entitlement-service";
 import { isPregnancyPurchaseSupported } from "../../services/pregnancy-purchase-service";
 import { createLocalAppStorageMock } from "../../test/create-local-app-storage-mock";
@@ -56,6 +57,20 @@ jest.mock("../confirm/open-confirmation", () => ({
 }));
 
 const mockOpenConfirmation = jest.mocked(openConfirmation);
+
+// Spy only: every pass still runs the real projection sync.
+jest.mock("../../services/managed-partner-share-sync-service", () => {
+  const actual = jest.requireActual(
+    "../../services/managed-partner-share-sync-service",
+  );
+  return {
+    ...actual,
+    syncManagedPartnerSharedProjections: jest.fn(
+      actual.syncManagedPartnerSharedProjections,
+    ),
+  };
+});
+const mockSyncPartnerProjections = jest.mocked(syncManagedPartnerSharedProjections);
 
 jest.mock("../../services/managed-premium-features-service", () => {
   const actual = jest.requireActual(
@@ -2261,6 +2276,7 @@ describe("DashboardScreen", () => {
         active = record.status === "active" ? record : null;
       });
       mockOpenConfirmation.mockResolvedValue(true);
+      mockSyncPartnerProjections.mockClear();
 
       await renderDashboard(
         createStorageMock({
@@ -2286,6 +2302,14 @@ describe("DashboardScreen", () => {
           status: "ended",
           endReason: "cycle_returned",
         }),
+      );
+      // Closing postpartum lifts its prediction suppression, so the partner
+      // projection is pushed after the write.
+      await waitFor(() =>
+        expect(mockSyncPartnerProjections).toHaveBeenCalledTimes(1),
+      );
+      expect(writePostpartumRecord.mock.invocationCallOrder[0]!).toBeLessThan(
+        mockSyncPartnerProjections.mock.invocationCallOrder[0]!,
       );
 
       // The confirm dialog mirrors the manage screen's manual end dialog.
@@ -2561,6 +2585,7 @@ describe("DashboardScreen postpartum action edges", () => {
       writePostpartumRecord: jest.fn().mockRejectedValue(new Error("busy")),
     });
     await renderDashboard(storage, new Date("2026-07-20T10:00:00.000Z"));
+    mockSyncPartnerProjections.mockClear();
 
     await fireEvent.press(
       await screen.findByTestId("dashboard-postpartum-cycle-return-offer-accept"),
@@ -2569,6 +2594,7 @@ describe("DashboardScreen postpartum action edges", () => {
     expect(
       await screen.findByText(getPostpartumCopy("en").status.endFailed),
     ).toBeTruthy();
+    expect(mockSyncPartnerProjections).not.toHaveBeenCalled();
   });
 });
 

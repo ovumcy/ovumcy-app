@@ -35,6 +35,7 @@ import {
   buildManualCycleStartViewData,
 } from "../../services/manual-cycle-start-service";
 import { endPostpartum } from "../../services/postpartum-mode-service";
+import { pushPartnerProjectionInBackground } from "./pregnancy/push-partner-projection-in-background";
 import { isPregnancyPurchaseSupported } from "../../services/pregnancy-purchase-service";
 import { createPlatformLocalReminderScheduler } from "../../services/platform-local-reminder-scheduler";
 import { hasDayLogData } from "../../models/day-log";
@@ -398,6 +399,12 @@ export function DashboardScreen({
     // Reloads readActivePostpartum() (now null) so the dashboard re-renders
     // in plain cycle mode with zero postpartum traces.
     await refresh({ syncReminders: true });
+    pushPartnerProjectionInBackground(
+      storage,
+      syncSecretStore,
+      partnerShareSecretStore,
+      effectiveNow,
+    );
     setIsClosingPostpartum(false);
   }
 
