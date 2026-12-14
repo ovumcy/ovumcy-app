@@ -307,9 +307,13 @@ are in [`SECURITY.md`](../SECURITY.md) and
   The source is the store's record of a one-time `pregnancy_module` purchase,
   read on the device by `src/services/pregnancy-store-entitlement-source.ts`
   with no server, no billing snapshot and no stored copy in the chain; a build
-  flag can add ownership in development builds only. It gates starting new
-  pregnancy data and rendering pregnancy-mode surfaces, not reads or exports of
-  data already logged.
+  flag can add ownership in development builds only. It gates only starting
+  new tracking: the dashboard's pregnancy entry card (read only while
+  predictions are paused and no pregnancy or postpartum record is active), the
+  pregnancy start screen, and the postpartum start — the after-birth offer, the
+  delayed offer and the start from a birth date alone. An active pregnancy or
+  postpartum record renders fully from local data whatever ownership later
+  says, and reads and exports of data already logged never consult it.
   `src/billing` holds the store boundary: `store-contract.ts` is the
   transport-free contract (no consume operation, no purchase token), and
   `store-client.native.ts` is the only file that imports the store library
