@@ -664,7 +664,8 @@ async function importContractionSessions(
   return { added, skipped };
 }
 
-// Additive merge for postpartum records — mirrors importPregnancyRecords,
+// Additive merge for postpartum records — mirrors importPregnancyRecords
+// except that startedAt dedupes against on-device records only (see below),
 // because postpartum carries the same one-active invariant (see
 // postpartum.ts hasActivePostpartum / the storage writePostpartumRecord guard):
 // sanitize once, process ended-before-active so resolution is deterministic
