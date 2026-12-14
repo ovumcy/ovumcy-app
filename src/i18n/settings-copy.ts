@@ -603,7 +603,7 @@ const settingsCopyEn = {
     previewPostpartumRecordsTemplate: "New postpartum records: %d",
     previewScreeningResponsesTemplate: "New check-ins: %d",
     previewScreeningResponsesSkippedTemplate:
-      "Check-ins skipped (already on this device or unreadable): %d",
+      "Check-ins skipped (duplicates or unreadable): %d",
     previewProfileRestore:
       "Cycle settings from the backup will be applied — this device still has the default settings.",
     previewProfileKept: "Your current settings stay unchanged.",
@@ -1316,7 +1316,7 @@ const settingsCopyDe: SettingsCopy = {
     previewPostpartumRecordsTemplate: "Neue Wochenbett-Einträge: %d",
     previewScreeningResponsesTemplate: "Neue Check-ins: %d",
     previewScreeningResponsesSkippedTemplate:
-      "Übersprungene Check-ins (schon auf diesem Gerät oder nicht lesbar): %d",
+      "Übersprungene Check-ins (doppelt oder nicht lesbar): %d",
     previewProfileRestore:
       "Die Zykluseinstellungen aus der Sicherung werden übernommen — dieses Gerät hat noch die Standardeinstellungen.",
     previewProfileKept: "Ihre aktuellen Einstellungen bleiben unverändert.",
@@ -2044,7 +2044,7 @@ const settingsCopyFr: SettingsCopy = {
     previewPostpartumRecordsTemplate: "Nouveaux enregistrements post-partum : %d",
     previewScreeningResponsesTemplate: "Nouveaux points : %d",
     previewScreeningResponsesSkippedTemplate:
-      "Points ignorés (déjà sur cet appareil ou illisibles) : %d",
+      "Points ignorés (en double ou illisibles) : %d",
     previewProfileRestore:
       "Les réglages de cycle de la sauvegarde seront appliqués — cet appareil a encore les réglages par défaut.",
     previewProfileKept: "Vos réglages actuels restent inchangés.",
@@ -2737,7 +2737,7 @@ const settingsCopyDa: SettingsCopy = {
     previewPostpartumRecordsTemplate: "Nye registreringer efter fødslen: %d",
     previewScreeningResponsesTemplate: "Nye tjek-ind: %d",
     previewScreeningResponsesSkippedTemplate:
-      "Sprungne tjek-ind (findes allerede på enheden eller kan ikke læses): %d",
+      "Sprungne tjek-ind (dubletter eller kan ikke læses): %d",
     previewProfileRestore:
       "Cyklusindstillingerne fra backuppen bliver anvendt – denne enhed har stadig standardindstillingerne.",
     previewProfileKept: "Dine nuværende indstillinger forbliver uændrede.",
@@ -3427,7 +3427,7 @@ const settingsCopyMs: SettingsCopy = {
     previewPostpartumRecordsTemplate: "Rekod lepas bersalin baharu: %d",
     previewScreeningResponsesTemplate: "Semakan kendiri baharu: %d",
     previewScreeningResponsesSkippedTemplate:
-      "Semakan kendiri dilangkau (sudah ada pada peranti ini atau tidak boleh dibaca): %d",
+      "Semakan kendiri dilangkau (pendua atau tidak boleh dibaca): %d",
     previewProfileRestore:
       "Tetapan kitaran daripada sandaran akan digunakan - peranti ini masih mempunyai tetapan lalai.",
     previewProfileKept: "Tetapan semasa anda kekal tidak berubah.",
@@ -4115,7 +4115,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewPostpartumRecordsTemplate: "Новых послеродовых записей: %d",
       previewScreeningResponsesTemplate: "Новых проверок: %d",
       previewScreeningResponsesSkippedTemplate:
-        "Пропущено проверок (уже есть на устройстве или не читаются): %d",
+        "Пропущено проверок (повторы или не читаются): %d",
       previewProfileRestore:
         "Настройки цикла из копии будут применены — на этом устройстве ещё стандартные настройки.",
       previewProfileKept: "Ваши текущие настройки останутся без изменений.",
@@ -4806,7 +4806,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewPostpartumRecordsTemplate: "Nuevos registros posparto: %d",
       previewScreeningResponsesTemplate: "Nuevas pausas: %d",
       previewScreeningResponsesSkippedTemplate:
-        "Pausas omitidas (ya están en este dispositivo o no se pueden leer): %d",
+        "Pausas omitidas (duplicadas o ilegibles): %d",
       previewProfileRestore:
         "Se aplicarán los ajustes de ciclo de la copia — este dispositivo aún tiene los ajustes predeterminados.",
       previewProfileKept: "Tus ajustes actuales se mantienen sin cambios.",
@@ -5499,7 +5499,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewPostpartumRecordsTemplate: "Nuovi record post-partum: %d",
       previewScreeningResponsesTemplate: "Nuovi momenti: %d",
       previewScreeningResponsesSkippedTemplate:
-        "Momenti saltati (già su questo dispositivo o non leggibili): %d",
+        "Momenti saltati (duplicati o non leggibili): %d",
       previewProfileRestore:
         "Le impostazioni del ciclo del backup verranno applicate — questo dispositivo ha ancora le impostazioni predefinite.",
       previewProfileKept: "Le tue impostazioni attuali restano invariate.",
