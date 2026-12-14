@@ -18,6 +18,8 @@ import {
   decodeSyncSnapshot,
   encodeSyncSnapshot,
   restoreSyncSnapshot,
+  snapshotNeedsNewerApp,
+  SyncSnapshotFromNewerAppError,
   SYNC_SNAPSHOT_SCHEMA_VERSION,
   type SyncSnapshotV3,
 } from "./sync-snapshot-service";
@@ -1019,5 +1021,54 @@ describe("restoreSyncSnapshot reminder rebuild", () => {
     ).resolves.toBeUndefined();
 
     expect(scheduler.sync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("restoreSyncSnapshot and a backup from a newer app", () => {
+  const futureResponse = {
+    id: "screening-future",
+    date: "2026-05-06",
+    instrument: "gad7",
+    answers: [0, 1, 2, 3, 0, 1, 2],
+    score: 9,
+    selfHarmFlag: false,
+  } as unknown as ScreeningResponse;
+
+  it("flags a check-in whose instrument this build does not know", () => {
+    expect(snapshotNeedsNewerApp(baseSnapshot({ screeningResponses: [futureResponse] }))).toBe(true);
+    expect(snapshotNeedsNewerApp(baseSnapshot({ screeningResponses: [sampleScreeningResponse] }))).toBe(
+      false,
+    );
+  });
+
+  it("refuses before the wipe, leaving local data and the sync preferences untouched", async () => {
+    const storage = createLocalAppStorageMock();
+
+    await expect(
+      restoreSyncSnapshot(
+        storage,
+        baseSnapshot({ screeningResponses: [sampleScreeningResponse, futureResponse] }),
+        createDefaultSyncPreferencesRecord(),
+      ),
+    ).rejects.toBeInstanceOf(SyncSnapshotFromNewerAppError);
+
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.writeScreeningResponse).not.toHaveBeenCalled();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  it("still restores the rest when a check-in of a known instrument is malformed", async () => {
+    const storage = createLocalAppStorageMock();
+    const malformed = { ...sampleScreeningResponse, id: "screening-bad", answers: [1, 2] };
+
+    await restoreSyncSnapshot(
+      storage,
+      baseSnapshot({ screeningResponses: [sampleScreeningResponse, malformed] }),
+      createDefaultSyncPreferencesRecord(),
+    );
+
+    expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
+    expect(storage.writeScreeningResponse).toHaveBeenCalledTimes(1);
+    expect(storage.writeScreeningResponse).toHaveBeenCalledWith(sampleScreeningResponse);
   });
 });

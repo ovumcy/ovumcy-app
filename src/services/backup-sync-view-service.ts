@@ -629,6 +629,8 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.rateLimited;
     case "invalid_payload":
       return viewData.errors.invalidPayload;
+    case "backup_from_newer_app":
+      return viewData.errors.backupFromNewerApp;
     case "network_failed":
       return viewData.errors.networkFailed;
     case "deviceAuthUnavailable":

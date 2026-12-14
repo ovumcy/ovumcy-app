@@ -13,6 +13,7 @@ import {
 } from "../models/postpartum";
 import {
   sanitizeScreeningResponse,
+  SCREENING_INSTRUMENT_VALUES,
   type ScreeningResponse,
 } from "../models/screening";
 import type { ProfileRecord } from "../models/profile";
@@ -231,6 +232,33 @@ export class SyncRestoreSupersededError extends Error {
   }
 }
 
+/**
+ * Thrown before the wipe when the snapshot holds a record kind this build
+ * cannot read: dropping it would delete it here and, on the next upload, from
+ * the server copy too.
+ */
+export class SyncSnapshotFromNewerAppError extends Error {
+  constructor() {
+    super("sync snapshot written by a newer app");
+    this.name = "SyncSnapshotFromNewerAppError";
+  }
+}
+
+// A check-in naming an instrument this build does not know comes from a newer
+// app. One malformed for a KNOWN instrument is corruption and is dropped below.
+export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV3): boolean {
+  return snapshot.screeningResponses.some((response: unknown) => {
+    const instrument =
+      typeof response === "object" && response !== null
+        ? (response as { instrument?: unknown }).instrument
+        : undefined;
+    return (
+      typeof instrument === "string" &&
+      !(SCREENING_INSTRUMENT_VALUES as readonly string[]).includes(instrument)
+    );
+  });
+}
+
 export async function restoreSyncSnapshot(
   storage: LocalAppStorage,
   snapshot: SyncSnapshotV3,
@@ -239,6 +267,9 @@ export async function restoreSyncSnapshot(
   retainedPreferences: SyncPreferencesRecord | null = null,
   wipeEpoch: number | null = null,
 ): Promise<void> {
+  if (snapshotNeedsNewerApp(snapshot)) {
+    throw new SyncSnapshotFromNewerAppError();
+  }
   // Checked synchronously right before each write is queued: a wipe advances
   // the epoch before it queues its own reset, so a write that passed the check
   // is queued ahead of the reset and erased by it.
