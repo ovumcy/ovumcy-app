@@ -721,6 +721,31 @@ describe("PregnancyStartFlowScreen direct states", () => {
     expect(onPremiumCTAPress).toHaveBeenCalled();
   });
 
+  it("offers the birth-date start on the basis step only when a handler is wired", async () => {
+    const onAlreadyGaveBirthPress = jest.fn();
+    const view = await render(
+      <AppPreferencesTestProvider languageOverride="en">
+        <PregnancyStartFlowScreen
+          {...flowProps()}
+          onAlreadyGaveBirthPress={onAlreadyGaveBirthPress}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    await fireEvent.press(
+      screen.getByTestId("pregnancy-start-already-gave-birth-button"),
+    );
+    expect(onAlreadyGaveBirthPress).toHaveBeenCalledTimes(1);
+    await view.unmount();
+
+    await render(
+      <AppPreferencesTestProvider languageOverride="en">
+        <PregnancyStartFlowScreen {...flowProps()} />
+      </AppPreferencesTestProvider>,
+    );
+    expect(screen.queryByTestId("pregnancy-start-already-gave-birth-button")).toBeNull();
+  });
+
   it("renders an empty confirm summary when the preview has no computed dates", async () => {
     await render(
       <AppPreferencesTestProvider languageOverride="en">
