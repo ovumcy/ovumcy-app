@@ -548,6 +548,40 @@ describe("sync-client-service", () => {
       expect(harness.storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
     });
 
+    it("refuses a fresh install's upload over a backup of a newer schema version, asking nothing and sending nothing", async () => {
+      const harness = createUploadGuardHarness({
+        lastRemoteGeneration: null,
+        remoteBlobExists: true,
+      });
+      harness.getBlob.mockResolvedValue({
+        ok: true,
+        blob: {
+          schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION + 1,
+          generation: 999,
+          checksumSHA256: "aa",
+          ciphertextBase64: "bb",
+          ciphertextSize: 2,
+          updatedAt: "2026-03-19T00:00:00.000Z",
+        },
+      });
+      const confirmUploadOverExistingBackup = jest.fn().mockResolvedValue(true);
+
+      const result = await runSyncUpload(
+        harness.storage,
+        harness.secretStore,
+        harness.preferences,
+        new Date("2026-03-20T08:10:00.000Z"),
+        harness.apiClientFactory,
+        undefined,
+        { confirmUploadOverExistingBackup },
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "backup_from_newer_app" });
+      expect(confirmUploadOverExistingBackup).not.toHaveBeenCalled();
+      expect(harness.putBlob).not.toHaveBeenCalled();
+      expect(harness.storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    });
+
     it("proceeds with the upload when the owner explicitly confirms the overwrite", async () => {
       const harness = createUploadGuardHarness({
         lastRemoteGeneration: null,
@@ -5526,20 +5560,40 @@ describe("runSyncRestore additional branches", () => {
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
   });
 
-  it("asks for an app update, before any wipe, on a snapshot of a newer schema version", async () => {
+  it.each([
+    ["an envelope of a newer schema version, before any decrypt", true, false, {}],
+    ["a payload of a newer schema version", false, true, {}],
+    ["a payload holding an unknown top-level key", false, false, { weightLogs: [] }],
+  ])(
+    "asks for an app update, before any wipe, on %s",
+    async (_name, envelopeIsNewer, payloadIsNewer, extraPayloadKeys) => {
     const storage = createLocalAppStorageMock();
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
     );
     const newerVersion = SYNC_SNAPSHOT_SCHEMA_VERSION + 1;
+    const envelopeVersion = envelopeIsNewer ? newerVersion : SYNC_SNAPSHOT_SCHEMA_VERSION;
     const payload = new TextEncoder().encode(
-      JSON.stringify({ schemaVersion: newerVersion, createdAt: "2026-03-20T08:00:00.000Z" }),
+      JSON.stringify({
+        schemaVersion: payloadIsNewer ? newerVersion : SYNC_SNAPSHOT_SCHEMA_VERSION,
+        createdAt: "2026-03-20T08:00:00.000Z",
+        bootstrapState: {},
+        profile: {},
+        symptomRecords: [],
+        dayLogs: [],
+        pregnancies: [],
+        kickSessions: [],
+        contractionSessions: [],
+        postpartumRecords: [],
+        screeningResponses: [],
+        ...extraPayloadKeys,
+      }),
     );
     const encryptedEnvelope = encryptSyncPayload(
       preparedSecrets.record.masterKeyHex,
       payload,
-      buildSyncPayloadAad(newerVersion, 1),
+      buildSyncPayloadAad(envelopeVersion, 1),
     );
     const ciphertextBytes = new TextEncoder().encode(JSON.stringify(encryptedEnvelope));
 
@@ -5559,7 +5613,7 @@ describe("runSyncRestore additional branches", () => {
           getBlob: jest.fn().mockResolvedValue({
             ok: true,
             blob: {
-              schemaVersion: newerVersion,
+              schemaVersion: envelopeVersion,
               generation: 1,
               checksumSHA256: "aa",
               ciphertextBase64: fromByteArray(ciphertextBytes),
@@ -5573,7 +5627,9 @@ describe("runSyncRestore additional branches", () => {
 
     expect(result).toEqual({ ok: false, errorCode: "backup_from_newer_app" });
     expect(storage.clearAllLocalData).not.toHaveBeenCalled();
-  });
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("sync device management additional branches", () => {
