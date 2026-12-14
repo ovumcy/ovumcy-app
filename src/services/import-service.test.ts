@@ -1720,6 +1720,63 @@ describe("import-service apply (postpartum restarted for the same birth)", () =>
   });
 });
 
+describe("import-service apply (pregnancy restarted the same day)", () => {
+  // Ending a pregnancy and starting tracking again on the same day leaves two
+  // records sharing startedAt (the day tracking started): one ended, one active.
+  const endedSibling = pregnancyRecord({
+    id: "p-ended",
+    status: "ended",
+    endedAt: "2026-01-01",
+    endReason: "other",
+  });
+  const activeSibling = pregnancyRecord({ id: "p-active", status: "active", edd: "2026-10-05" });
+
+  it("restores both the ended and the active pregnancy record onto a fresh install", async () => {
+    const { storage, pregnancies } = createStatefulStorage();
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({ formatVersion: 3, pregnancies: [activeSibling, endedSibling] }),
+    );
+
+    expect(outcome).toMatchObject({ pregnanciesAdded: 2, pregnanciesSkipped: 0 });
+    expect([...pregnancies.values()].map((record) => record.status).sort()).toEqual([
+      "active",
+      "ended",
+    ]);
+  });
+
+  it("still keeps one active pregnancy record when the file holds two started the same day", async () => {
+    const { storage, pregnancies } = createStatefulStorage();
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({
+        formatVersion: 3,
+        pregnancies: [activeSibling, pregnancyRecord({ id: "p-active-2", status: "active" })],
+      }),
+    );
+
+    expect(outcome).toMatchObject({ pregnanciesAdded: 1, pregnanciesSkipped: 1 });
+    expect(
+      [...pregnancies.values()].filter((record) => record.status === "active"),
+    ).toHaveLength(1);
+  });
+
+  it("never brings an on-device ended pregnancy record back as active, even alongside its ended sibling", async () => {
+    const { storage, pregnancies } = createStatefulStorage();
+    pregnancies.set("p-device", { ...endedSibling, id: "p-device" });
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({ formatVersion: 3, pregnancies: [activeSibling, endedSibling] }),
+    );
+
+    expect(outcome).toMatchObject({ pregnanciesAdded: 0, pregnanciesSkipped: 2 });
+    expect([...pregnancies.values()].map((record) => record.status)).toEqual(["ended"]);
+  });
+});
+
 describe("import-service apply (postpartum + screening collections, v3)", () => {
   it("imports postpartum records and screening responses additively onto a fresh install under fresh ids", async () => {
     const { storage, postpartumRecords, screeningResponses } =

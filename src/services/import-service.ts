@@ -536,17 +536,20 @@ async function importPregnancyRecords(
 
   const existing = await storage.listPregnancyRecords();
   const seen = new Set(existing.map(contentFingerprint));
-  const seenStarts = new Set(existing.map((record) => record.startedAt));
+  // Start dates of ON-DEVICE records only. startedAt is the day tracking
+  // started, so an ended record and a restart on the same day legitimately
+  // share it within one file; deduping siblings by it would drop the active one.
+  const deviceStarts = new Set(existing.map((record) => record.startedAt));
   let hasActive = existing.some((record) => record.status === "active");
 
   let added = 0;
   for (const sanitizedRecord of sanitized) {
     const fingerprint = contentFingerprint(sanitizedRecord);
-    if (seen.has(fingerprint) || seenStarts.has(sanitizedRecord.startedAt)) {
+    if (seen.has(fingerprint) || deviceStarts.has(sanitizedRecord.startedAt)) {
       // Additive merge: never duplicate a record already on this device (also
-      // catches a record repeated within the same import file). The start
-      // date identifies the record across edits made after the backup, so an
-      // ended record never comes back as a second, active copy.
+      // catches a record repeated verbatim within the same import file). The
+      // start date identifies a device record across edits made after the
+      // backup, so an ended record never comes back as a second, active copy.
       skipped += 1;
       continue;
     }
@@ -565,7 +568,6 @@ async function importPregnancyRecords(
       });
     }
     seen.add(fingerprint);
-    seenStarts.add(sanitizedRecord.startedAt);
     if (sanitizedRecord.status === "active") {
       hasActive = true;
     }
@@ -665,8 +667,8 @@ async function importContractionSessions(
 }
 
 // Additive merge for postpartum records — mirrors importPregnancyRecords
-// except that startedAt dedupes against on-device records only (see below),
-// because postpartum carries the same one-active invariant (see
+// (startedAt dedupes against on-device records only, see below), because
+// postpartum carries the same one-active invariant (see
 // postpartum.ts hasActivePostpartum / the storage writePostpartumRecord guard):
 // sanitize once, process ended-before-active so resolution is deterministic
 // regardless of incoming array order (ended records can never conflict, so they
