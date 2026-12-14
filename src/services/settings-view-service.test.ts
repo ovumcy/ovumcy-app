@@ -423,7 +423,7 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
   });
 
   it("reports skipped check-ins in the preview and the result, and only when there are any", () => {
-    const line = "Check-ins skipped (already on this device or unreadable): 2";
+    const line = "Check-ins skipped (duplicates or unreadable): 2";
     const outcome = zeroImportOutcome({ screeningResponsesAdded: 1, screeningResponsesSkipped: 2 });
     const preview = buildSettingsImportPreviewViewData(previewEnvelope(), outcome, importCopy, "en");
     expect(preview.detailLines).toContain(line);
