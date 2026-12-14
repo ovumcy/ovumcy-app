@@ -318,6 +318,22 @@ describe("export-service", () => {
     expect(payload.postpartumRecords).toEqual([postpartum]);
   });
 
+  it("extends the all preset to a record dated after the last day log", async () => {
+    const storage = createStorageMock({
+      listContractionSessions: jest
+        .fn()
+        .mockResolvedValue([contractionSessionFixture({ date: "2026-03-25" })]),
+    });
+
+    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
+    expect(loaded.errorCode).toBeNull();
+    expect(loaded.state.values).toEqual({
+      preset: "all",
+      fromDate: "2026-03-01",
+      toDate: "2026-03-25",
+    });
+  });
+
   it("keeps the day-log range when a record collection cannot be read", async () => {
     const storage = createStorageMock({
       listScreeningResponses: jest.fn().mockRejectedValue(new Error("read failed")),
