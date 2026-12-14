@@ -1740,6 +1740,15 @@ export function buildSettingsImportPreviewViewData(
       ]),
     );
   }
+  // Includes identical check-ins merged by content, so a restore that adds
+  // fewer check-ins than the file holds says why.
+  if (outcome.screeningResponsesSkipped > 0) {
+    detailLines.push(
+      formatTemplate(viewData.previewScreeningResponsesSkippedTemplate, [
+        String(outcome.screeningResponsesSkipped),
+      ]),
+    );
+  }
 
   // The pregnancy-mode + postpartum/screening counts participate in hasChanges so a v2/v3 backup
   // whose only new content is one of these collections can actually be
@@ -1795,6 +1804,13 @@ export function buildSettingsImportResultMessage(
       ? [
           formatTemplate(viewData.previewSymptomsOverLimitTemplate, [
             String(outcome.symptomsOverLimit),
+          ]),
+        ]
+      : []),
+    ...(outcome.screeningResponsesSkipped > 0
+      ? [
+          formatTemplate(viewData.previewScreeningResponsesSkippedTemplate, [
+            String(outcome.screeningResponsesSkipped),
           ]),
         ]
       : []),

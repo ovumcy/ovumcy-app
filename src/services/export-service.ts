@@ -19,7 +19,7 @@ import type {
 } from "../models/pregnancy";
 import type { PostpartumRecord } from "../models/postpartum";
 import type { ScreeningResponse } from "../models/screening";
-import type { ProfileRecord } from "../models/profile";
+import type { LocalDateISO, ProfileRecord } from "../models/profile";
 import type { SymptomRecord } from "../models/symptom";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import {
@@ -175,8 +175,15 @@ export async function loadLocalExportState(
   now: Date,
   values?: ExportRangeValues,
 ): Promise<LoadExportStateResult> {
-  const availableSummary = await storage.readDayLogSummary();
-  const normalizedAvailable = normalizeExportSummary(availableSummary);
+  const [availableSummary, recordDates] = await Promise.all([
+    storage.readDayLogSummary(),
+    // A failed read keeps the day-log bounds rather than failing Settings.
+    readExportedRecordDateSpan(storage).catch(() => null),
+  ]);
+  const normalizedAvailable = widenSummaryToDateSpan(
+    normalizeExportSummary(availableSummary),
+    recordDates,
+  );
   const bounds = resolveExportBounds(normalizedAvailable, now);
   const draftValues = values
     ? normalizeExportRangeValues(values, bounds, now)
@@ -893,6 +900,64 @@ function normalizeExportSummary(
     hasData: summary.hasData,
     dateFrom: summary.dateFrom,
     dateTo: summary.dateTo,
+  };
+}
+
+type ExportDateSpan = { from: LocalDateISO; to: LocalDateISO };
+
+// The JSON backup carries more than day logs, so the bounds -- and with them
+// the "all" preset -- span every exported collection; otherwise a check-in or
+// session dated before the first day log fell outside "all", and a device with
+// no day logs had no valid range at all. totalEntries stays the day-log count.
+async function readExportedRecordDateSpan(
+  storage: LocalAppStorage,
+): Promise<ExportDateSpan | null> {
+  const [screening, pregnancies, kickSessions, contractionSessions, postpartum] =
+    await Promise.all([
+      storage.listScreeningResponses(),
+      storage.listPregnancyRecords(),
+      storage.listKickSessions(),
+      storage.listContractionSessions(),
+      storage.listPostpartumRecords(),
+    ]);
+  const dates: (LocalDateISO | null)[] = [
+    ...screening.map((response) => response.date),
+    ...kickSessions.map((session) => session.date),
+    ...contractionSessions.map((session) => session.date),
+    ...pregnancies.flatMap((record) => [record.startedAt, record.endedAt]),
+    ...postpartum.flatMap((record) => [record.startedAt, record.endedAt]),
+  ];
+
+  let from: LocalDateISO | null = null;
+  let to: LocalDateISO | null = null;
+  for (const date of dates) {
+    if (!date || !parseLocalDate(date)) {
+      continue;
+    }
+    if (from === null || date < from) {
+      from = date;
+    }
+    if (to === null || date > to) {
+      to = date;
+    }
+  }
+  return from !== null && to !== null ? { from, to } : null;
+}
+
+function widenSummaryToDateSpan(
+  summary: ExportDataSummary,
+  span: ExportDateSpan | null,
+): ExportDataSummary {
+  if (!span) {
+    return summary;
+  }
+  if (!summary.hasData || !summary.dateFrom || !summary.dateTo) {
+    return { ...summary, hasData: true, dateFrom: span.from, dateTo: span.to };
+  }
+  return {
+    ...summary,
+    dateFrom: span.from < summary.dateFrom ? span.from : summary.dateFrom,
+    dateTo: span.to > summary.dateTo ? span.to : summary.dateTo,
   };
 }
 

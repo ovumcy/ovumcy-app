@@ -128,7 +128,9 @@ function isScreeningDue(
     return false;
   }
 
-  const latest = resolveLatestResponse(responses);
+  // A check-in dated after today (imported, synced, or written before the
+  // clock moved back) must not hold the offer back until that future date.
+  const latest = resolveLatestResponse(responses, today);
   if (!latest) {
     // No screening on record yet -> the first offer is always due.
     return true;
@@ -140,10 +142,14 @@ function isScreeningDue(
 
 function resolveLatestResponse(
   responses: readonly ScreeningResponse[],
+  onOrBefore?: LocalDateISO,
 ): ScreeningResponse | null {
   let latest: ScreeningResponse | null = null;
   for (const response of responses) {
     if (!parseLocalDate(response.date)) {
+      continue;
+    }
+    if (onOrBefore !== undefined && response.date > onOrBefore) {
       continue;
     }
     if (!latest || response.date.localeCompare(latest.date) > 0) {

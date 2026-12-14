@@ -130,6 +130,27 @@ describe("buildScreeningOfferViewData", () => {
         .visible,
     ).toBe(true);
   });
+
+  it("ignores a check-in dated after today when computing the cadence", () => {
+    const due = [response("2026-06-01", ZEROS), response("2026-09-01", ZEROS)];
+    expect(
+      buildScreeningOfferViewData(activePostpartum(), due, today, "en").visible,
+    ).toBe(true);
+    expect(
+      buildScreeningOfferViewData(
+        activePostpartum(),
+        [response("2026-08-01", ZEROS)],
+        today,
+        "en",
+      ).visible,
+    ).toBe(true);
+
+    const notDue = [response("2026-06-25", ZEROS), response("2026-09-01", ZEROS)];
+    expect(
+      buildScreeningOfferViewData(activePostpartum(), notDue, today, "en")
+        .visible,
+    ).toBe(false);
+  });
 });
 
 describe("buildScreeningQuestionnaireViewData", () => {
