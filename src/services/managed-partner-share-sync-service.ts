@@ -21,6 +21,7 @@ import {
 } from "./managed-partner-projection-backoff";
 import { buildPartnerSharedProjectionPayload } from "./partner-shared-projection-service";
 import { loadPregnancySpans } from "./cycle-history-records";
+import { readLatestBirthDate } from "./cycle-postpartum-gate";
 import { loadSyncSetupState } from "../sync/sync-setup-service";
 
 type ManagedPartnerProjectionSyncResult = {
@@ -181,10 +182,12 @@ async function projectManagedPartnerShares(
     summary.hasData && summary.dateFrom && summary.dateTo
       ? await storage.listDayLogRecordsInRange(summary.dateFrom, summary.dateTo)
       : [];
-  const { spans: pregnancySpans } = await loadPregnancySpans(storage, dayLogs, now, "on_evidence", {
+  const pregnancyRead = await loadPregnancySpans(storage, dayLogs, now, "on_evidence", {
     activePregnancy,
     activePostpartum,
   });
+  const pregnancySpans = pregnancyRead.spans;
+  const latestBirthDate = await readLatestBirthDate(storage, pregnancyRead);
 
   let syncedCount = 0;
   const reshareRequiredGrantIDs: string[] = [];
@@ -244,9 +247,7 @@ async function projectManagedPartnerShares(
         // (not-yet-lifted) pause internally, since that signal cannot
         // survive the day-log pregnancyTest redaction.
         suppressPredictions: activePregnancy !== null,
-        ...(activePostpartum
-          ? { postpartumBirthDate: activePostpartum.startedAt }
-          : {}),
+        ...(latestBirthDate !== null ? { latestBirthDate } : {}),
       },
     );
 

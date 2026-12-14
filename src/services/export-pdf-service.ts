@@ -109,10 +109,10 @@ export type ExportPDFBuildInput = {
   // itself, so a false here still suppresses for a paused owner. Defaults
   // to false, so a caller without the record keeps pause-driven suppression.
   suppressPredictions?: boolean;
-  // The active postpartum record's startedAt (the birth). With no cycle start
+  // The latest recorded birth (resolveLatestBirthDate). With no cycle start
   // after it the same current-cycle gate closes (isAwaitingFirstCycleAfterBirth
   // over cycleHistoryLogs).
-  postpartumBirthDate?: string;
+  latestBirthDate?: string;
   // Intervals overlapping a pregnancy are no completed cycles, in the listed
   // cycles and in the projection alike.
   pregnancySpans?: readonly PregnancySpan[];
@@ -180,7 +180,7 @@ export function buildExportPDFReport({
   profile,
   symptomRecords,
   suppressPredictions = false,
-  postpartumBirthDate,
+  latestBirthDate,
   pregnancySpans = [],
 }: ExportPDFBuildInput): ExportPDFReport {
   const language = resolveEffectiveLanguage(profile.languageOverride);
@@ -244,7 +244,7 @@ export function buildExportPDFReport({
         profile,
         sortedHistoryLogs,
         todayValue,
-        postpartumBirthDate,
+        latestBirthDate,
       )
       ? null
       : projection.cycleAnchorDate,

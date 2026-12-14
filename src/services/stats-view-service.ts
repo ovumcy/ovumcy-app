@@ -25,7 +25,6 @@ import type { LocalAppStorage } from "../storage/local/storage-contract";
 import {
   listCycleHistoryRecords,
   loadPregnancySpans,
-  readPregnancyRecordsAfterSpans,
 } from "./cycle-history-records";
 import type { PregnancySpan } from "./cycle-history-service";
 import {
@@ -41,7 +40,7 @@ import {
   shouldShowLongCycleNotice,
   shouldShowShortCycleNotice,
 } from "./cycle-history-service";
-import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
+import { isAwaitingFirstCycleAfterBirth, readLatestBirthDate } from "./cycle-postpartum-gate";
 import {
   buildPredictionExplanation,
   isPausedTestConcluded,
@@ -445,28 +444,13 @@ export async function loadStatsScreenState(
     activePostpartum,
   });
   const pregnancySpans = pregnancyRead.spans;
-  // Ended pregnancies only reword the pause hint, so the record list is read
-  // only in the state the dashboard reads it in: paused, with no active
-  // pregnancy or postpartum record. An active postpartum record stands in with
-  // its birth date.
-  let endedPregnancies: Pick<PregnancyRecord, "endedAt">[] = [];
-  if (activePostpartum) {
-    endedPregnancies = [{ endedAt: activePostpartum.startedAt }];
-  } else if (
-    !activePregnancy &&
-    buildCurrentCycleProjection(
-      profile,
-      buildCycleHistorySummary(profile, records, now, pregnancySpans),
-      records,
-      now,
-    ).isPregnancyPaused
-  ) {
-    endedPregnancies = (
-      await readPregnancyRecordsAfterSpans(storage, pregnancyRead)
-    ).filter(
-      (record) => record.status === "ended",
-    );
-  }
+  const latestBirthDate = await readLatestBirthDate(storage, pregnancyRead);
+  // Ended pregnancies only reword the pause hint (read only while paused); the
+  // latest recorded birth stands in for a birth with no pregnancy record.
+  const endedPregnancies: Pick<PregnancyRecord, "endedAt">[] = [
+    ...pregnancies.filter((record) => record.status === "ended"),
+    ...(latestBirthDate !== null ? [{ endedAt: latestBirthDate }] : []),
+  ];
 
   return {
     profile,
@@ -489,9 +473,7 @@ export async function loadStatsScreenState(
         suppressPredictions: activePregnancy !== null,
         endedPregnancies,
         pregnancySpans,
-        ...(activePostpartum
-          ? { postpartumBirthDate: activePostpartum.startedAt }
-          : {}),
+        ...(latestBirthDate !== null ? { latestBirthDate } : {}),
       },
     ),
   };
@@ -527,14 +509,15 @@ export function buildStatsViewData(
     // false, so a caller without the record still gets pause-driven
     // suppression, never less.
     suppressPredictions?: boolean;
-    // Ended pregnancies (a postpartum record as its birth date): a paused
+    // Ended pregnancies (the latest recorded birth included): a paused
     // projection whose positive test one of them concludes gets the neutral
     // post-pregnancy hint instead of the positive-test one. Suppression reads
     // it only through the postpartum gate below, which can only widen it.
     endedPregnancies?: readonly Pick<PregnancyRecord, "endedAt">[];
-    // The active postpartum record's birth date. With no cycle start logged
-    // after it, suppression widens as on the dashboard; never narrows it.
-    postpartumBirthDate?: string;
+    // The latest recorded birth (resolveLatestBirthDate), whatever the
+    // postpartum status. With no cycle start logged after it, suppression
+    // widens as on the dashboard; never narrows it.
+    latestBirthDate?: string;
     // Intervals overlapping a pregnancy are no completed cycles
     // (loadPregnancySpans).
     pregnancySpans?: readonly PregnancySpan[];
@@ -609,11 +592,11 @@ export function buildStatsViewData(
     !hasActivePregnancy &&
     projection.isPregnancyPaused &&
     isPausedTestConcluded(projection, options.endedPregnancies ?? []);
-  // Postpartum with no cycle start after the birth: the projection may still be
+  // A recorded birth with no cycle start after it: the projection may still be
   // anchored before the pregnancy (an LMP-dated one sets no day-log pause).
   // Same signal as the dashboard; a positive test logged after the birth is a
   // new event and keeps its own pause wording.
-  const birthDate = options.postpartumBirthDate;
+  const birthDate = options.latestBirthDate;
   const postpartumAwaitingCycle =
     !hasActivePregnancy &&
     !(projection.isPregnancyPaused && !pausedTestConcluded) &&

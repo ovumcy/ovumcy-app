@@ -5,6 +5,7 @@ import { completedCycleHistory } from "./__fixtures__/completed-cycles";
 import { buildLocalReminderPlans } from "./local-reminder-plan-service";
 import { createDefaultProfileRecord } from "../models/profile";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import { endedPostpartum, endedPregnancy } from "../test/birth-records";
 import { getReminderCopy } from "../i18n/reminder-copy";
 import {
   rebuildLocalReminderScheduleFromStorage,
@@ -227,6 +228,51 @@ describe("local-reminder-sync-service", () => {
 
       expect(storage.readActivePregnancy).toHaveBeenCalledTimes(1);
       expect(syncedPlanKinds(scheduler)).toEqual(["daily_log"]);
+    });
+
+    it.each([
+      ["postpartum never started", [endedPregnancy("birth", "2026-03-28")], []],
+      [
+        "postpartum ended manually",
+        [endedPregnancy("birth", "2026-03-28")],
+        [endedPostpartum("2026-03-28")],
+      ],
+      ["postpartum from a birth date, ended", [], [endedPostpartum("2026-03-28")]],
+    ])(
+      "suppresses them after a birth with no active postpartum (%s)",
+      async (_label, pregnancies, postpartumRecords) => {
+        const storage = createLocalAppStorageMock({
+          listDayLogRecordsInRange: jest.fn().mockResolvedValue(cycleStartRecords),
+          listPregnancyRecords: jest.fn().mockResolvedValue(pregnancies),
+          listPostpartumRecords: jest.fn().mockResolvedValue(postpartumRecords),
+        });
+        const scheduler = createScheduler();
+
+        await syncLocalReminderSchedule(storage, scheduler, cyclePredictionProfile(), { now });
+
+        expect(syncedPlanKinds(scheduler)).toEqual(["daily_log"]);
+      },
+    );
+
+    it("plans them after a birth once a cycle start follows it, and after a loss", async () => {
+      for (const pregnancy of [
+        endedPregnancy("birth", "2026-03-20"),
+        endedPregnancy("loss", "2026-03-28"),
+      ]) {
+        const storage = createLocalAppStorageMock({
+          listDayLogRecordsInRange: jest.fn().mockResolvedValue(cycleStartRecords),
+          listPregnancyRecords: jest.fn().mockResolvedValue([pregnancy]),
+        });
+        const scheduler = createScheduler();
+
+        await syncLocalReminderSchedule(storage, scheduler, cyclePredictionProfile(), { now });
+
+        expect(syncedPlanKinds(scheduler)).toEqual([
+          "daily_log",
+          "upcoming_period",
+          "fertile_window",
+        ]);
+      }
     });
 
     // A profile whose only reminders are cycle-day rules has every toggle off,

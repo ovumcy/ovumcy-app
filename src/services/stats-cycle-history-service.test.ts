@@ -201,7 +201,7 @@ describe("stats cycle history (ovumcy-web WEB-587 part 1)", () => {
       "a birth with no cycle start since",
       {},
       [],
-      { postpartumBirthDate: "2026-03-16" },
+      { latestBirthDate: "2026-03-16" },
       today,
     ],
     ["unpredictable mode", { unpredictableCycle: true }, [], {}, today],

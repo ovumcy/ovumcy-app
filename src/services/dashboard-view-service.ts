@@ -29,7 +29,11 @@ import {
   buildCycleHistorySummary,
   buildCurrentCycleProjection,
 } from "./cycle-history-service";
-import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
+import {
+  isAwaitingFirstCycleAfterBirth,
+  readLatestBirthDate,
+  resolveLatestBirthDate,
+} from "./cycle-postpartum-gate";
 import {
   listCycleHistoryRecords,
   loadPregnancySpans,
@@ -342,6 +346,7 @@ export async function loadDashboardScreenState(
     now,
     pregnancyRead.spans,
   );
+  const latestBirthDate = await readLatestBirthDate(storage, pregnancyRead);
   // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic) show while a
   // pregnancy or postpartum record is active, reusing the reads above.
   const editorPremiumOptions = {
@@ -395,7 +400,7 @@ export async function loadDashboardScreenState(
         profile,
         historyRecords,
         today,
-        activePostpartum?.startedAt,
+        latestBirthDate,
       ),
     todayEntry: filteredTodayEntry,
     viewData: buildDashboardViewData(
@@ -411,6 +416,7 @@ export async function loadDashboardScreenState(
         screeningResponses,
         pregnancyModeUnlocked,
         endedPregnancyRecords,
+        latestBirthDate,
         projection: cycleProjection,
       },
     ),
@@ -447,6 +453,9 @@ export function buildDashboardViewData(
     // Ended pregnancy records, used only to suppress the "start pregnancy"
     // entry card after a pregnancy has concluded (see buildPregnancySection).
     endedPregnancyRecords?: PregnancyRecord[];
+    // The latest recorded birth (resolveLatestBirthDate), whatever the
+    // postpartum status. Absent/null: no birth-based suppression.
+    latestBirthDate?: string | null;
   } = {},
 ): DashboardViewData {
   const dashboardCopy = getDashboardCopy(locale);
@@ -501,24 +510,29 @@ export function buildDashboardViewData(
   // active postpartum record means a birth, and an ended record dated on/after
   // the test covers a loss or other ending. The pause itself is unchanged;
   // only its wording drops the positive test.
+  const latestBirthDate = resolveLatestBirthDate(
+    [],
+    [
+      ...(options.latestBirthDate ? [{ startedAt: options.latestBirthDate }] : []),
+      ...(activePostpartumRecord ? [activePostpartumRecord] : []),
+    ],
+  );
   const pausedTestConcluded =
     !hasActivePregnancy &&
     projectedCycle.isPregnancyPaused &&
     isPausedTestConcluded(projectedCycle, [
       ...(options.endedPregnancyRecords ?? []),
-      // A postpartum record's startedAt is the birth date.
-      ...(activePostpartumRecord ? [{ endedAt: activePostpartumRecord.startedAt }] : []),
+      ...(latestBirthDate !== null ? [{ endedAt: latestBirthDate }] : []),
     ]);
-  // Postpartum with no cycle start logged after the birth: the cycle hero,
-  // explanation and fertility summary read nothing from the projection, which
-  // may still be anchored before the pregnancy. Widens suppression only. A
-  // positive test logged after the birth is a new event and keeps its own
-  // pause wording.
+  // A recorded birth with no cycle start logged after it, whether or not
+  // postpartum tracking is active: the cycle hero, explanation and fertility
+  // summary read nothing from the projection, which may still be anchored
+  // before the pregnancy. Widens suppression only. A positive test logged after
+  // the birth is a new event and keeps its own pause wording.
   const postpartumAwaitingCycle =
-    activePostpartumRecord !== null &&
-    !hasNewCycleStart &&
     !hasActivePregnancy &&
-    !(projectedCycle.isPregnancyPaused && !pausedTestConcluded);
+    !(projectedCycle.isPregnancyPaused && !pausedTestConcluded) &&
+    isAwaitingFirstCycleAfterBirth(profile, historyRecords, todayValue, latestBirthDate);
   const advancedFertilitySummary =
     options.showAdvancedFertilitySummary === true
       ? buildCurrentCycleAdvancedFertilitySummary(

@@ -7,6 +7,7 @@ import type {
 import { createPostpartumRecord, type PostpartumRecord } from "../models/postpartum";
 import type { ScreeningResponse } from "../models/screening";
 import { createDefaultSymptomRecords } from "../models/symptom";
+import { endedPostpartum, endedPregnancy } from "../test/birth-records";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { listCycleHistoryRecords } from "./cycle-history-records";
@@ -417,8 +418,8 @@ describe("export-service", () => {
 
     expect(result.ok).toBe(true);
     // One un-ranged read per state load (the test's and the build's refresh)
-    // for the shared export range; the PDF build itself adds none.
-    expect(storage.listPregnancyRecords).toHaveBeenCalledTimes(2);
+    // for the shared export range, plus the PDF build's recorded-birth read.
+    expect(storage.listPregnancyRecords).toHaveBeenCalledTimes(3);
     expect(storage.listKickSessions).toHaveBeenCalledTimes(2);
     expect(storage.listContractionSessions).toHaveBeenCalledTimes(2);
     expect(storage.listKickSessions).not.toHaveBeenCalledWith(
@@ -637,12 +638,28 @@ describe("export-service", () => {
     );
   });
 
-  it("threads the active postpartum birth date into the PDF content builder", async () => {
-    const storage = createStorageMock({
-      readActivePostpartum: jest
-        .fn()
-        .mockResolvedValue(createPostpartumRecord({ startedAt: "2026-03-01" })),
-    });
+  it.each([
+    [
+      "an active postpartum record",
+      {
+        readActivePostpartum: jest
+          .fn()
+          .mockResolvedValue(createPostpartumRecord({ startedAt: "2026-03-01" })),
+        listPostpartumRecords: jest
+          .fn()
+          .mockResolvedValue([createPostpartumRecord({ startedAt: "2026-03-01" })]),
+      },
+    ],
+    [
+      "a pregnancy ended by birth, postpartum never started",
+      { listPregnancyRecords: jest.fn().mockResolvedValue([endedPregnancy("birth", "2026-03-01")]) },
+    ],
+    [
+      "postpartum tracking ended",
+      { listPostpartumRecords: jest.fn().mockResolvedValue([endedPostpartum("2026-03-01")]) },
+    ],
+  ])("threads the latest recorded birth into the PDF content builder: %s", async (_label, overrides) => {
+    const storage = createStorageMock(overrides);
     const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
     if (loaded.errorCode) {
       throw new Error(`unexpected export error ${loaded.errorCode}`);
@@ -658,8 +675,29 @@ describe("export-service", () => {
     );
 
     expect(buildPDFContent).toHaveBeenCalledWith(
-      expect.objectContaining({ postpartumBirthDate: "2026-03-01" }),
+      expect.objectContaining({ latestBirthDate: "2026-03-01" }),
     );
+  });
+
+  it("threads no birth into the PDF content builder after a pregnancy loss", async () => {
+    const storage = createStorageMock({
+      listPregnancyRecords: jest.fn().mockResolvedValue([endedPregnancy("loss", "2026-03-01")]),
+    });
+    const loaded = await loadLocalExportState(storage, new Date(2026, 2, 18));
+    if (loaded.errorCode) {
+      throw new Error(`unexpected export error ${loaded.errorCode}`);
+    }
+
+    const buildPDFContent = jest.fn().mockResolvedValue(new Uint8Array([0x25]));
+    await buildLocalExportArtifact(
+      storage,
+      loaded.state,
+      "pdf",
+      new Date("2026-03-18T10:00:00.000Z"),
+      { buildPDFContent },
+    );
+
+    expect(buildPDFContent.mock.calls[0]?.[0]).not.toHaveProperty("latestBirthDate");
   });
 
   it("threads suppressPredictions: false into the PDF content builder when there is no active pregnancy record (regression)", async () => {

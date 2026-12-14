@@ -49,21 +49,29 @@ export async function loadPregnancySpans(
     activePregnancy?: PregnancyRecord | null | undefined;
     activePostpartum?: PostpartumRecord | null | undefined;
   } = {},
-): Promise<{ spans: PregnancySpan[]; pregnancies: readonly PregnancyRecord[] | null }> {
+): Promise<{
+  spans: PregnancySpan[];
+  pregnancies: readonly PregnancyRecord[] | null;
+  postpartumRecords: readonly PostpartumRecord[] | null;
+}> {
   if (read === "on_evidence" && !known.pregnancies) {
     const hasEvidence =
       Boolean(known.activePregnancy) ||
       Boolean(known.activePostpartum) ||
       records.some((record) => record.pregnancyTest === "positive");
     if (!hasEvidence) {
-      return { spans: [], pregnancies: null };
+      return { spans: [], pregnancies: null, postpartumRecords: null };
     }
   }
   const [pregnancies, postpartumRecords] = await Promise.all([
     known.pregnancies ?? storage.listPregnancyRecords(),
     known.postpartumRecords ?? storage.listPostpartumRecords(),
   ]);
-  return { spans: buildPregnancySpans(pregnancies, postpartumRecords, now), pregnancies };
+  return {
+    spans: buildPregnancySpans(pregnancies, postpartumRecords, now),
+    pregnancies,
+    postpartumRecords,
+  };
 }
 
 // The pregnancy-record list for a caller that already ran loadPregnancySpans:

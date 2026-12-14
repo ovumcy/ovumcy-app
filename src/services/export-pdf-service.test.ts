@@ -1089,7 +1089,7 @@ describe("doctor PDF: recorded pregnancy tests", () => {
         dayLogs,
         profile: pdfProfile,
         symptomRecords: [],
-        postpartumBirthDate: "2026-02-01",
+        latestBirthDate: "2026-02-01",
       });
       expect(awaiting.advancedFertility).toEqual([]);
       expect(awaiting.cycles).toHaveLength(1);
@@ -1100,7 +1100,7 @@ describe("doctor PDF: recorded pregnancy tests", () => {
         dayLogs,
         profile: pdfProfile,
         symptomRecords: [],
-        postpartumBirthDate: "2026-01-20",
+        latestBirthDate: "2026-01-20",
       });
       expect(lifted.advancedFertility).toEqual(
         expect.arrayContaining([expect.objectContaining({ key: "lh-peak" })]),

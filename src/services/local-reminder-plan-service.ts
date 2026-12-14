@@ -70,8 +70,8 @@ export function buildLocalReminderPlans(
   // Null means no active pregnancy record: no kick_count plan is produced and
   // no record-based suppression applies.
   activePregnancy: PregnancyRecord | null = null,
-  // The active postpartum record's startedAt (the birth), or null.
-  postpartumBirthDate: string | null = null,
+  // The latest recorded birth (resolveLatestBirthDate), or null.
+  latestBirthDate: string | null = null,
   // Intervals overlapping a pregnancy are no completed cycles.
   pregnancySpans: readonly PregnancySpan[] = [],
 ): LocalReminderPlan[] {
@@ -164,7 +164,7 @@ export function buildLocalReminderPlans(
   // fertile window recomputed from the anchor must not outlive that. The gate
   // is read from the projection, never recomputed here, so a change to its
   // length reaches this surface unchanged.
-  // Postpartum with no cycle start after the birth silences them the same way:
+  // A recorded birth with no cycle start after it silences them the same way:
   // the projection may still be anchored before the pregnancy.
   if (
     projection.isPregnancyPaused ||
@@ -174,7 +174,7 @@ export function buildLocalReminderPlans(
       profile,
       mutableRecords,
       formatLocalDate(now),
-      postpartumBirthDate,
+      latestBirthDate,
     )
   ) {
     return plans;

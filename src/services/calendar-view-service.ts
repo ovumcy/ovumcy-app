@@ -23,7 +23,7 @@ import {
   buildCycleHistorySummary,
   buildCurrentCycleProjection,
 } from "./cycle-history-service";
-import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
+import { isAwaitingFirstCycleAfterBirth, readLatestBirthDate } from "./cycle-postpartum-gate";
 import {
   predictFertileWindow,
   type IrregularFertilityRange,
@@ -220,20 +220,22 @@ export async function loadCalendarScreenState(
     ...selectedRecord,
     symptomIDs: filterKnownSymptomIDs(symptomRecords, selectedRecord.symptomIDs),
   };
-  const { spans: pregnancySpans } = await loadPregnancySpans(
+  const pregnancyRead = await loadPregnancySpans(
     storage,
     historyRecords,
     today,
     "always",
     { activePregnancy, activePostpartum },
   );
+  const pregnancySpans = pregnancyRead.spans;
+  const latestBirthDate = await readLatestBirthDate(storage, pregnancyRead);
   const history = buildCycleHistorySummary(profile, historyRecords, today, pregnancySpans);
   const projection = buildCurrentCycleProjection(profile, history, historyRecords, today);
   const postpartumAwaitingCycle = isAwaitingFirstCycleAfterBirth(
     profile,
     historyRecords,
     todayValue,
-    activePostpartum?.startedAt,
+    latestBirthDate,
   );
   const predictionsSuppressed =
     activePregnancy !== null || projection.isPregnancyPaused || postpartumAwaitingCycle;
