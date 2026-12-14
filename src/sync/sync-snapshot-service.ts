@@ -1,4 +1,15 @@
-import type { DayLogRecord } from "../models/day-log";
+import {
+  DAY_BBT_SITE_VALUES,
+  DAY_CERVICAL_MUCUS_VALUES,
+  DAY_CYCLE_FACTOR_KEYS,
+  DAY_FLOW_VALUES,
+  DAY_LH_TEST_VALUES,
+  DAY_MUCUS_APPEARANCE_VALUES,
+  DAY_MUCUS_SENSATION_VALUES,
+  DAY_PREGNANCY_TEST_VALUES,
+  DAY_SEX_ACTIVITY_VALUES,
+  type DayLogRecord,
+} from "../models/day-log";
 import {
   CHORIONICITY_VALUES,
   EDD_BASIS_VALUES,
@@ -159,6 +170,13 @@ export function decodeSyncSnapshot(payload: Uint8Array): SyncSnapshotV3 {
     throw new Error("invalid_sync_snapshot");
   }
 
+  // The result is rebuilt by name below, so a key outside the shape (a newer
+  // app's collection) is checked here on the parsed object; a payload that is
+  // no snapshot at all was refused above.
+  if (holdsUnknownKey([parsed], SYNC_SNAPSHOT_SHAPE.topLevelKeys)) {
+    throw new SyncSnapshotFromNewerAppError();
+  }
+
   // Current version (v3): the three pregnancy collections AND the postpartum + screening
   // collections (postpartum records, screening responses) are required arrays.
   if (parsed.schemaVersion === SYNC_SNAPSHOT_SCHEMA_VERSION) {
@@ -261,54 +279,212 @@ export class SyncSnapshotFromNewerAppError extends Error {
 }
 
 type ClosedEnumField = readonly [name: string, values: readonly (string | number)[]];
+type CollectionShape = {
+  keys: readonly string[];
+  enums: readonly ClosedEnumField[];
+};
 
-const PREGNANCY_ENUM_FIELDS: readonly ClosedEnumField[] = [
-  ["status", PREGNANCY_STATUS_VALUES],
-  ["eddBasis", EDD_BASIS_VALUES],
-  ["schedulePreset", PREGNANCY_SCHEDULE_PRESET_VALUES],
-  ["endReason", PREGNANCY_END_REASON_VALUES],
-  ["modeOfDelivery", MODE_OF_DELIVERY_VALUES],
-  ["fetusCount", FETUS_COUNT_VALUES],
-  ["chorionicity", CHORIONICITY_VALUES],
-];
+// What this schema version keeps of a synced record. The sanitizers rebuild a
+// record by name, so a key or closed-enum value outside these lists would be
+// dropped or coerced here and, on the next upload, from the server copy too.
+// A change to any list needs a new SYNC_SNAPSHOT_SCHEMA_VERSION. Preference-only
+// profile fields (language, theme, units, week start, notice keys) stay out on
+// purpose: they fall back to defaults and no health data is lost.
+export const SYNC_SNAPSHOT_SHAPE = {
+  topLevelKeys: [
+    "schemaVersion",
+    "createdAt",
+    "bootstrapState",
+    "profile",
+    "symptomRecords",
+    "dayLogs",
+    "pregnancies",
+    "kickSessions",
+    "contractionSessions",
+    "postpartumRecords",
+    "screeningResponses",
+  ],
+  pregnancies: {
+    keys: [
+      "id",
+      "status",
+      "edd",
+      "eddBasis",
+      "lmpDate",
+      "schedulePreset",
+      "startedAt",
+      "endedAt",
+      "endReason",
+      "modeOfDelivery",
+      "fetusCount",
+      "chorionicity",
+    ],
+    enums: [
+      ["status", PREGNANCY_STATUS_VALUES],
+      ["eddBasis", EDD_BASIS_VALUES],
+      ["schedulePreset", PREGNANCY_SCHEDULE_PRESET_VALUES],
+      ["endReason", PREGNANCY_END_REASON_VALUES],
+      ["modeOfDelivery", MODE_OF_DELIVERY_VALUES],
+      ["fetusCount", FETUS_COUNT_VALUES],
+      ["chorionicity", CHORIONICITY_VALUES],
+    ],
+  },
+  kickSessions: {
+    keys: ["id", "date", "durationMinutes", "kickCount"],
+    enums: [],
+  },
+  contractionSessions: {
+    keys: ["id", "date", "startedAt", "contractions"],
+    enums: [],
+  },
+  contractionEntries: {
+    keys: ["startedAt", "durationSeconds"],
+    enums: [],
+  },
+  postpartumRecords: {
+    keys: ["id", "status", "startedAt", "modeOfDelivery", "endedAt", "endReason"],
+    enums: [
+      ["status", POSTPARTUM_STATUS_VALUES],
+      ["endReason", POSTPARTUM_END_REASON_VALUES],
+      ["modeOfDelivery", MODE_OF_DELIVERY_VALUES],
+    ],
+  },
+  screeningResponses: {
+    keys: ["id", "date", "instrument", "answers", "score", "selfHarmFlag"],
+    enums: [["instrument", SCREENING_INSTRUMENT_VALUES]],
+  },
+  dayLogs: {
+    keys: [
+      "date",
+      "isPeriod",
+      "cycleStart",
+      "isUncertain",
+      "flow",
+      "mood",
+      "sexActivity",
+      "bbt",
+      "bbtExcluded",
+      "bbtTime",
+      "bbtSite",
+      "newThermometer",
+      "cervicalMucus",
+      "mucusSensation",
+      "mucusAppearance",
+      "lhTest",
+      "pregnancyTest",
+      "cycleFactorKeys",
+      "symptomIDs",
+      "notes",
+      "weightKg",
+      "bpSystolic",
+      "bpDiastolic",
+    ],
+    enums: [
+      ["flow", DAY_FLOW_VALUES],
+      ["sexActivity", DAY_SEX_ACTIVITY_VALUES],
+      ["bbtSite", DAY_BBT_SITE_VALUES],
+      ["cervicalMucus", DAY_CERVICAL_MUCUS_VALUES],
+      ["mucusSensation", DAY_MUCUS_SENSATION_VALUES],
+      ["mucusAppearance", DAY_MUCUS_APPEARANCE_VALUES],
+      ["lhTest", DAY_LH_TEST_VALUES],
+      ["pregnancyTest", DAY_PREGNANCY_TEST_VALUES],
+    ],
+  },
+  dayLogCycleFactorKeys: DAY_CYCLE_FACTOR_KEYS,
+  profile: {
+    keys: [],
+    enums: [
+      ["ageGroup", ["", "under_40", "age_40_45", "age_45_plus"]],
+      ["usageGoal", ["health", "avoid_pregnancy", "trying_to_conceive"]],
+    ],
+  },
+} as const;
 
-const POSTPARTUM_ENUM_FIELDS: readonly ClosedEnumField[] = [
-  ["status", POSTPARTUM_STATUS_VALUES],
-  ["endReason", POSTPARTUM_END_REASON_VALUES],
-  ["modeOfDelivery", MODE_OF_DELIVERY_VALUES],
-];
-
-const SCREENING_ENUM_FIELDS: readonly ClosedEnumField[] = [
-  ["instrument", SCREENING_INSTRUMENT_VALUES],
-];
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
 
 // A value of the enum's own primitive type (a string, or an integer for
 // fetusCount) outside the set this build knows comes from a newer app. A value
-// of another type is corruption and the sanitizer drops it below.
+// of another type is corruption and the sanitizer drops it below. The day-log
+// and profile sanitizers match trimmed and case-insensitively, so a padded or
+// upper-case known value is not a newer app's.
 function holdsUnknownEnumValue(
   records: readonly unknown[],
   fields: readonly ClosedEnumField[],
+  looseText: boolean,
 ): boolean {
   return records.some((record) => {
-    if (typeof record !== "object" || record === null) {
-      return false;
-    }
-    return fields.some(([name, values]) => {
-      const value = (record as Record<string, unknown>)[name];
-      const ofEnumType =
-        typeof values[0] === "number"
-          ? Number.isInteger(value)
-          : typeof value === "string";
-      return ofEnumType && !values.includes(value as string | number);
-    });
+    const fieldsOfRecord = asRecord(record);
+    return (
+      fieldsOfRecord !== null &&
+      fields.some(([name, values]) => {
+        const raw = fieldsOfRecord[name];
+        const value =
+          looseText && typeof raw === "string" ? raw.trim().toLowerCase() : raw;
+        const ofEnumType =
+          typeof values[0] === "number"
+            ? Number.isInteger(value)
+            : typeof value === "string";
+        return ofEnumType && !values.includes(value as string | number);
+      })
+    );
+  });
+}
+
+function holdsUnknownKey(
+  records: readonly unknown[],
+  allowedKeys: readonly string[],
+): boolean {
+  return records.some((record) => {
+    const fieldsOfRecord = asRecord(record);
+    return (
+      fieldsOfRecord !== null &&
+      Object.keys(fieldsOfRecord).some((key) => !allowedKeys.includes(key))
+    );
+  });
+}
+
+function holdsUnknownContent(
+  records: readonly unknown[],
+  shape: CollectionShape,
+  looseText = false,
+): boolean {
+  return (
+    holdsUnknownKey(records, shape.keys) ||
+    holdsUnknownEnumValue(records, shape.enums, looseText)
+  );
+}
+
+function holdsUnknownCycleFactorKey(dayLogs: readonly unknown[]): boolean {
+  const known: readonly string[] = SYNC_SNAPSHOT_SHAPE.dayLogCycleFactorKeys;
+  return dayLogs.some((record) => {
+    const keys = asRecord(record)?.cycleFactorKeys;
+    return (
+      Array.isArray(keys) &&
+      keys.some((key) => typeof key === "string" && !known.includes(key))
+    );
   });
 }
 
 export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV3): boolean {
+  const shape = SYNC_SNAPSHOT_SHAPE;
+  const contractionEntries = snapshot.contractionSessions.flatMap((session) => {
+    const entries = asRecord(session)?.contractions;
+    return Array.isArray(entries) ? (entries as unknown[]) : [];
+  });
   return (
-    holdsUnknownEnumValue(snapshot.pregnancies, PREGNANCY_ENUM_FIELDS) ||
-    holdsUnknownEnumValue(snapshot.postpartumRecords, POSTPARTUM_ENUM_FIELDS) ||
-    holdsUnknownEnumValue(snapshot.screeningResponses, SCREENING_ENUM_FIELDS)
+    holdsUnknownContent(snapshot.pregnancies, shape.pregnancies) ||
+    holdsUnknownContent(snapshot.kickSessions, shape.kickSessions) ||
+    holdsUnknownContent(snapshot.contractionSessions, shape.contractionSessions) ||
+    holdsUnknownContent(contractionEntries, shape.contractionEntries) ||
+    holdsUnknownContent(snapshot.postpartumRecords, shape.postpartumRecords) ||
+    holdsUnknownContent(snapshot.screeningResponses, shape.screeningResponses) ||
+    holdsUnknownContent(snapshot.dayLogs, shape.dayLogs, true) ||
+    holdsUnknownCycleFactorKey(snapshot.dayLogs) ||
+    holdsUnknownEnumValue([snapshot.profile], shape.profile.enums, true)
   );
 }
 

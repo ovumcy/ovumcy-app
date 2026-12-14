@@ -1,7 +1,14 @@
 import { createEmptyDayLogRecord } from "../models/day-log";
 import { createDefaultProfileRecord } from "../models/profile";
+import { sanitizeDayLogRecord } from "../services/day-log-policy";
+import { normalizeAgeGroup, normalizeUsageGoal } from "../services/profile-settings-policy";
+import { sanitizePostpartumRecord } from "../models/postpartum";
+import { sanitizeScreeningResponse } from "../models/screening";
 import {
   createPregnancyRecord,
+  sanitizeContractionSession,
+  sanitizeKickCountSession,
+  sanitizePregnancyRecord,
   type ContractionSession,
   type KickCountSession,
   type PregnancyRecord,
@@ -21,6 +28,7 @@ import {
   snapshotNeedsNewerApp,
   SyncSnapshotFromNewerAppError,
   SYNC_SNAPSHOT_SCHEMA_VERSION,
+  SYNC_SNAPSHOT_SHAPE,
   type SyncSnapshotV3,
 } from "./sync-snapshot-service";
 
@@ -1131,5 +1139,269 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
     expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
     expect(storage.writeScreeningResponse).toHaveBeenCalledTimes(1);
     expect(storage.writeScreeningResponse).toHaveBeenCalledWith(sampleScreeningResponse);
+  });
+});
+
+const anyDay = { ...createEmptyDayLogRecord("2026-05-01") };
+
+describe("restoreSyncSnapshot and content this build cannot keep", () => {
+  const unknownContent: [string, Partial<SyncSnapshotV3>][] = [
+    ["a pregnancy with an unknown key", { pregnancies: [{ ...sampleActivePregnancy(), trimester: 2 }] }],
+    ["a kick session with an unknown key", { kickSessions: [{ ...sampleKickSession, note: "x" }] }],
+    ["a contraction session with an unknown key", { contractionSessions: [{ ...sampleContractionSession, hospital: "x" }] }],
+    [
+      "a contraction entry with an unknown key",
+      {
+        contractionSessions: [
+          {
+            ...sampleContractionSession,
+            contractions: [{ startedAt: "2026-05-10T20:00:00.000Z", durationSeconds: 45, pain: 3 }],
+          },
+        ],
+      },
+    ],
+    ["a postpartum record with an unknown key", { postpartumRecords: [{ ...sampleActivePostpartum(), feeding: "x" }] }],
+    ["a check-in with an unknown key", { screeningResponses: [{ ...sampleScreeningResponse, note: "x" }] }],
+    ["a day log with an unknown key", { dayLogs: [{ ...anyDay, hydration: 3 }] }],
+    ["a day log with an unknown flow", { dayLogs: [{ ...anyDay, flow: "flooding" }] }],
+    ["a day log with an unknown sexActivity", { dayLogs: [{ ...anyDay, sexActivity: "withdrawal" }] }],
+    ["a day log with an unknown lhTest", { dayLogs: [{ ...anyDay, lhTest: "faint" }] }],
+    ["a day log with an unknown pregnancyTest", { dayLogs: [{ ...anyDay, pregnancyTest: "faint" }] }],
+    ["a day log with an unknown bbtSite", { dayLogs: [{ ...anyDay, bbtSite: "ear" }] }],
+    ["a day log with an unknown cervicalMucus", { dayLogs: [{ ...anyDay, cervicalMucus: "sticky" }] }],
+    ["a day log with an unknown mucusSensation", { dayLogs: [{ ...anyDay, mucusSensation: "slick" }] }],
+    ["a day log with an unknown mucusAppearance", { dayLogs: [{ ...anyDay, mucusAppearance: "clumpy" }] }],
+    ["a day log with an unknown cycle factor", { dayLogs: [{ ...anyDay, cycleFactorKeys: ["stress", "hydration"] }] }],
+    ["a profile with an unknown ageGroup", { profile: { ...createDefaultProfileRecord(), ageGroup: "age_70_plus" } }],
+    ["a profile with an unknown usageGoal", { profile: { ...createDefaultProfileRecord(), usageGoal: "perimenopause" } }],
+  ] as unknown as [string, Partial<SyncSnapshotV3>][];
+
+  it.each(unknownContent)("refuses before the wipe %s", async (_name, overrides) => {
+    const storage = createLocalAppStorageMock();
+    const snapshot = baseSnapshot(overrides);
+
+    expect(snapshotNeedsNewerApp(snapshot)).toBe(true);
+    await expect(
+      restoreSyncSnapshot(storage, snapshot, createDefaultSyncPreferencesRecord()),
+    ).rejects.toBeInstanceOf(SyncSnapshotFromNewerAppError);
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
+    expect(storage.writeProfileRecord).not.toHaveBeenCalled();
+  });
+
+  it("refuses to decode a snapshot holding an unknown top-level key", () => {
+    const encoded = new TextEncoder().encode(
+      JSON.stringify({ ...baseSnapshot(), weightLogs: [] }),
+    );
+    expect(() => decodeSyncSnapshot(encoded)).toThrow(SyncSnapshotFromNewerAppError);
+  });
+
+  it("keeps tolerating what the sanitizers normalize, and preference-only profile fields", () => {
+    const tolerated = baseSnapshot({
+      dayLogs: [
+        { ...anyDay, pregnancyTest: " POSITIVE ", flow: "None", cycleFactorKeys: ["stress"] },
+        { ...anyDay, cycleFactorKeys: "stress", flow: 7 },
+        { ...anyDay, cycleFactorKeys: [3, null] },
+        null,
+        ["flow"],
+      ] as unknown as SyncSnapshotV3["dayLogs"],
+      profile: {
+        ...createDefaultProfileRecord(),
+        ageGroup: " Under_40 ",
+        usageGoal: "health",
+        languageOverride: "xx",
+        themeOverride: "sepia",
+        futurePreference: true,
+      } as unknown as SyncSnapshotV3["profile"],
+      contractionSessions: [
+        { ...sampleContractionSession, contractions: "none" },
+        { ...sampleContractionSession, contractions: [null, 3] },
+        null,
+      ] as unknown as SyncSnapshotV3["contractionSessions"],
+    });
+    expect(snapshotNeedsNewerApp(tolerated)).toBe(false);
+    expect(
+      snapshotNeedsNewerApp({ ...tolerated, profile: null } as unknown as SyncSnapshotV3),
+    ).toBe(false);
+  });
+
+  it("still restores a malformed record of a known shape with the old drop and clamp", async () => {
+    const storage = createLocalAppStorageMock();
+    const clamped = { ...sampleKickSession, kickCount: 300 };
+    const badDate = { ...sampleKickSession, id: "kick-2", date: "2026-02-30" };
+
+    await restoreSyncSnapshot(
+      storage,
+      baseSnapshot({ kickSessions: [clamped, badDate] }),
+      createDefaultSyncPreferencesRecord(),
+      { sync: jest.fn().mockResolvedValue("scheduled") },
+    );
+
+    expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
+    expect(storage.writeKickSession).toHaveBeenCalledTimes(1);
+    expect(storage.writeKickSession).toHaveBeenCalledWith(clamped);
+  });
+
+  it("passes a fully populated snapshot of this build through encode, decode and the net", async () => {
+    const source = createVolatileWebAppStorage();
+    await source.writeDayLogRecord({ ...createEmptyDayLogRecord("2026-04-01"), cervicalMucus: "eggwhite" });
+    await source.writeDayLogRecord(fullDayLog());
+    await source.writeKickSession(sampleKickSession);
+    await source.writeContractionSession(sampleContractionSession);
+    await source.writeScreeningResponse(sampleScreeningResponse);
+    await source.writePostpartumRecord(sampleActivePostpartum());
+    await source.writePregnancyRecord({
+      ...sampleEndedPregnancy("pregnancy-twins"),
+      fetusCount: 2,
+      chorionicity: "dcda",
+    });
+    const built = await buildSyncSnapshot(source, new Date("2026-05-20T08:00:00.000Z"));
+    const decoded = decodeSyncSnapshot(encodeSyncSnapshot(built));
+
+    expect(decoded.dayLogs).toHaveLength(2);
+    expect(decoded.pregnancies).toHaveLength(1);
+    expect(snapshotNeedsNewerApp(decoded)).toBe(false);
+    expect(snapshotNeedsNewerApp(baseSnapshot({ dayLogs: [fullDayLog()] }))).toBe(false);
+  });
+});
+
+function fullDayLog() {
+  return sanitizeDayLogRecord({
+    ...createEmptyDayLogRecord("2026-05-01"),
+    isPeriod: true,
+    cycleStart: true,
+    isUncertain: true,
+    flow: "heavy",
+    mood: 3,
+    sexActivity: "protected",
+    bbt: 36.5,
+    bbtExcluded: true,
+    bbtTime: "06:30",
+    bbtSite: "oral",
+    newThermometer: true,
+    mucusSensation: "wet",
+    mucusAppearance: "stretchy",
+    lhTest: "peak",
+    pregnancyTest: "positive",
+    cycleFactorKeys: ["stress"],
+    notes: "n",
+    weightKg: 60,
+    bpSystolic: 120,
+    bpDiastolic: 80,
+  });
+}
+
+describe("the synced snapshot shape", () => {
+  it("stays pinned to the schema version", () => {
+    const pinned = {
+      version: 3,
+      shape: {
+        topLevelKeys: [
+          "schemaVersion", "createdAt", "bootstrapState", "profile", "symptomRecords", "dayLogs",
+          "pregnancies", "kickSessions", "contractionSessions", "postpartumRecords", "screeningResponses",
+        ],
+        pregnancies: {
+          keys: [
+            "id", "status", "edd", "eddBasis", "lmpDate", "schedulePreset", "startedAt", "endedAt",
+            "endReason", "modeOfDelivery", "fetusCount", "chorionicity",
+          ],
+          enums: [
+            ["status", ["active", "ended"]],
+            ["eddBasis", ["lmp", "ultrasound", "manual"]],
+            ["schedulePreset", ["who2016"]],
+            ["endReason", ["birth", "loss", "other"]],
+            ["modeOfDelivery", ["vaginal", "cesarean"]],
+            ["fetusCount", [1, 2, 3]],
+            ["chorionicity", ["dcda", "mcda", "mcma", "unknown"]],
+          ],
+        },
+        kickSessions: { keys: ["id", "date", "durationMinutes", "kickCount"], enums: [] },
+        contractionSessions: { keys: ["id", "date", "startedAt", "contractions"], enums: [] },
+        contractionEntries: { keys: ["startedAt", "durationSeconds"], enums: [] },
+        postpartumRecords: {
+          keys: ["id", "status", "startedAt", "modeOfDelivery", "endedAt", "endReason"],
+          enums: [
+            ["status", ["active", "ended"]],
+            ["endReason", ["cycle_returned", "manual"]],
+            ["modeOfDelivery", ["vaginal", "cesarean"]],
+          ],
+        },
+        screeningResponses: {
+          keys: ["id", "date", "instrument", "answers", "score", "selfHarmFlag"],
+          enums: [["instrument", ["epds", "phq9"]]],
+        },
+        dayLogs: {
+          keys: [
+            "date", "isPeriod", "cycleStart", "isUncertain", "flow", "mood", "sexActivity", "bbt",
+            "bbtExcluded", "bbtTime", "bbtSite", "newThermometer", "cervicalMucus", "mucusSensation",
+            "mucusAppearance", "lhTest", "pregnancyTest", "cycleFactorKeys", "symptomIDs", "notes",
+            "weightKg", "bpSystolic", "bpDiastolic",
+          ],
+          enums: [
+            ["flow", ["none", "spotting", "light", "medium", "heavy"]],
+            ["sexActivity", ["none", "protected", "unprotected"]],
+            ["bbtSite", ["none", "oral", "vaginal", "rectal", "axillary"]],
+            ["cervicalMucus", ["none", "dry", "moist", "creamy", "eggwhite"]],
+            ["mucusSensation", ["none", "dry", "moist", "wet"]],
+            ["mucusAppearance", ["none", "creamy", "stretchy"]],
+            ["lhTest", ["none", "negative", "high", "peak"]],
+            ["pregnancyTest", ["none", "negative", "positive"]],
+          ],
+        },
+        dayLogCycleFactorKeys: [
+          "stress", "illness", "travel", "sleep_disruption", "medication_change", "alcohol",
+        ],
+        profile: {
+          keys: [],
+          enums: [
+            ["ageGroup", ["", "under_40", "age_40_45", "age_45_plus"]],
+            ["usageGoal", ["health", "avoid_pregnancy", "trying_to_conceive"]],
+          ],
+        },
+      },
+    };
+
+    try {
+      expect({
+        version: SYNC_SNAPSHOT_SCHEMA_VERSION,
+        shape: JSON.parse(JSON.stringify(SYNC_SNAPSHOT_SHAPE)),
+      }).toEqual(pinned);
+    } catch (error) {
+      throw new Error(
+        "The synced snapshot shape changed: bump SYNC_SNAPSHOT_SCHEMA_VERSION, add a decode " +
+          `branch for the old version, then update this pin.\n${(error as Error).message}`,
+      );
+    }
+  });
+
+  it("lists exactly the keys the sanitizers keep", () => {
+    const keysOf = (value: object | null) => Object.keys(value ?? {}).sort();
+    const shape = SYNC_SNAPSHOT_SHAPE;
+    const pregnancy = sanitizePregnancyRecord({
+      ...sampleEndedPregnancy("p"),
+      fetusCount: 2,
+      chorionicity: "dcda",
+    });
+    const session = sanitizeContractionSession(sampleContractionSession);
+
+    expect(keysOf(pregnancy)).toEqual([...shape.pregnancies.keys].sort());
+    expect(keysOf(sanitizeKickCountSession(sampleKickSession))).toEqual([...shape.kickSessions.keys].sort());
+    expect(keysOf(session)).toEqual([...shape.contractionSessions.keys].sort());
+    expect(keysOf(session?.contractions[0] ?? null)).toEqual([...shape.contractionEntries.keys].sort());
+    expect(keysOf(sanitizePostpartumRecord(sampleEndedPostpartum("pp")))).toEqual(
+      [...shape.postpartumRecords.keys].sort(),
+    );
+    expect(keysOf(sanitizeScreeningResponse(sampleScreeningResponse))).toEqual(
+      [...shape.screeningResponses.keys].sort(),
+    );
+    expect(keysOf(fullDayLog())).toEqual([...shape.dayLogs.keys].sort());
+  });
+
+  it("lists the profile health values the normalizers produce", () => {
+    const [ageGroup, usageGoal] = SYNC_SNAPSHOT_SHAPE.profile.enums;
+    const probes = ["", "under_40", "age_40_45", "age_45_plus", "health", "avoid_pregnancy", "trying_to_conceive", "zz"];
+
+    expect([...new Set(probes.map(normalizeAgeGroup))].sort()).toEqual([...ageGroup[1]].sort());
+    expect([...new Set(probes.map(normalizeUsageGoal))].sort()).toEqual([...usageGoal[1]].sort());
   });
 });

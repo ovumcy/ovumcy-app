@@ -2215,6 +2215,10 @@ export async function runSyncUpload(
       );
     }
     remoteBlob = remoteBlobResult.ok ? remoteBlobResult.blob : null;
+    // Confirming would replace a backup in a format this build cannot read.
+    if (remoteBlob !== null && remoteBlob.schemaVersion > SYNC_SNAPSHOT_SCHEMA_VERSION) {
+      return { ok: false, errorCode: "backup_from_newer_app" };
+    }
     // Marks are dropped by every floor reset outside upload and restore (a
     // sign-in that leaves no floor, a guest accept, a new key), so a blob
     // matching one was sealed from this database since that reset.
@@ -2552,6 +2556,11 @@ export async function runSyncRestore(
   const reportedGeneration = blobResult.blob.generation;
   if (!isValidSyncGeneration(reportedGeneration)) {
     return { ok: false, errorCode: "invalid_blob" };
+  }
+  // The envelope's version is plaintext metadata bound into the AAD; a newer
+  // one cannot decrypt here, so say so instead of "unreadable".
+  if (blobResult.blob.schemaVersion > SYNC_SNAPSHOT_SCHEMA_VERSION) {
+    return { ok: false, errorCode: "backup_from_newer_app" };
   }
 
   let encryptedEnvelope: EncryptedSyncEnvelope;
