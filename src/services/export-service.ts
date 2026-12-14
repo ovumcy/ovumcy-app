@@ -356,7 +356,7 @@ export async function buildLocalExportArtifact(
       : null;
     const latestBirthDate =
       format === "pdf"
-        ? await readLatestBirthDate(storage, pregnancyRead ?? {})
+        ? await readLatestBirthDate(storage, pregnancyRead)
         : null;
     const cycleHistoryLogs =
       format === "pdf"
