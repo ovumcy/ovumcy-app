@@ -5564,6 +5564,9 @@ describe("runSyncRestore additional branches", () => {
     ["an envelope of a newer schema version, before any decrypt", true, false, {}],
     ["a payload of a newer schema version", false, true, {}],
     ["a payload holding an unknown top-level key", false, false, { weightLogs: [] }],
+    ["a pregnancy of a status this build does not know", false, false, {
+      pregnancies: [{ status: "paused" }],
+    }],
   ])(
     "asks for an app update, before any wipe, on %s",
     async (_name, envelopeIsNewer, payloadIsNewer, extraPayloadKeys) => {

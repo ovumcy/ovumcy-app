@@ -1077,6 +1077,7 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
     const corrupt = [
       { ...sampleActivePregnancy(), status: 7, fetusCount: "4" },
       { ...sampleEndedPregnancy("pregnancy-ended"), fetusCount: 2.5 },
+      { ...sampleEndedPregnancy("pregnancy-zero"), fetusCount: 0 },
       null,
     ] as unknown as PregnancyRecord[];
     const postpartum = [sampleActivePostpartum(), sampleEndedPostpartum("postpartum-ended")];
@@ -1090,10 +1091,10 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
   });
 
   it("refuses to decode a snapshot of a newer schema version", () => {
-    const encoded = new TextEncoder().encode(
-      JSON.stringify({ ...baseSnapshot(), schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION + 1 }),
-    );
-    expect(() => decodeSyncSnapshot(encoded)).toThrow(SyncSnapshotFromNewerAppError);
+    for (const schemaVersion of [SYNC_SNAPSHOT_SCHEMA_VERSION + 1, SYNC_SNAPSHOT_SCHEMA_VERSION + 0.5]) {
+      const encoded = new TextEncoder().encode(JSON.stringify({ ...baseSnapshot(), schemaVersion }));
+      expect(() => decodeSyncSnapshot(encoded)).toThrow(SyncSnapshotFromNewerAppError);
+    }
   });
 
   it("refuses before the wipe a backup holding an active pregnancy of an unknown status", async () => {
