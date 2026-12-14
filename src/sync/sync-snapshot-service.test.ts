@@ -1039,6 +1039,8 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
     expect(snapshotNeedsNewerApp(baseSnapshot({ screeningResponses: [sampleScreeningResponse] }))).toBe(
       false,
     );
+    const nonObjects = [null, "gad7"] as unknown as ScreeningResponse[];
+    expect(snapshotNeedsNewerApp(baseSnapshot({ screeningResponses: nonObjects }))).toBe(false);
   });
 
   it("refuses before the wipe, leaving local data and the sync preferences untouched", async () => {
