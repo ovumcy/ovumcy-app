@@ -68,3 +68,22 @@ written that way, and never set lenient mode in a release or EAS build.
 The Dockerfile pins the Node base image by digest and the Android command-line tools by sha256.
 Bump the Node tag together with `build.base.node` in `eas.json`, and the SDK, build-tools and NDK
 levels with `react-native/gradle/libs.versions.toml`; the build installs anything still missing.
+
+## Vulnerability scanning
+
+OSV-Scanner and the OpenSSF Scorecard Vulnerabilities check parse `verification-metadata.xml` as a
+Maven manifest. It is not one: it lists every artifact Gradle downloaded, so it carries build
+tooling (AGP, the Kotlin compiler, lint and their Netty, Protobuf, Guava and Bouncy Castle
+dependencies) and the losing candidates of version conflicts. The shipped set is the release
+runtime classpath:
+
+```sh
+./gradlew :app:dependencies --configuration releaseRuntimeClasspath
+```
+
+Every advisory the file raises is triaged against that classpath and recorded in
+[`plugins/gradle/osv-scanner.toml`](../../plugins/gradle/osv-scanner.toml), one entry per advisory
+with a reason and an `ignoreUntil`, so an expired entry resurfaces. An advisory against an artifact
+the release runtime classpath actually ships is fixed (a Gradle constraint in a config plugin) or,
+when the vulnerable code is unreachable, recorded with the call sites that rule it out. Re-triage
+in the same pull request as a regeneration.
