@@ -23,6 +23,7 @@ import {
   pinSetExpiration,
   writeNetworkSecurityConfigs,
 } from "../../plugins/withAndroidNetworkSecurityConfig";
+import { copyVerificationMetadata } from "../../plugins/withGradleDependencyVerification";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   MANAGED_SYNC_BASE_URL,
@@ -381,5 +382,40 @@ describe("Android bundled Conscrypt provider", () => {
 
   it("is wired into the app config", () => {
     expect(pluginEntries()).toContain("./plugins/withAndroidConscryptProvider");
+  });
+});
+
+describe("Android Gradle dependency verification", () => {
+  const metadata = fs.readFileSync(
+    path.join(__dirname, "../../plugins/gradle/verification-metadata.xml"),
+    "utf8",
+  );
+
+  it("is wired into the app config", () => {
+    expect(pluginEntries()).toContain("./plugins/withGradleDependencyVerification");
+  });
+
+  it("verifies metadata as well as artifacts, by sha256 only", () => {
+    expect(metadata).toContain("<verify-metadata>true</verify-metadata>");
+    expect(metadata).not.toMatch(/<(md5|sha1|sha512)\s/);
+  });
+
+  it("covers the Linux aapt2 that EAS resolves and the bundled Conscrypt", () => {
+    expect(metadata).toMatch(/<artifact name="aapt2-[^"]+-linux\.jar">/);
+    expect(metadata).toContain(
+      `<component group="org.conscrypt" name="conscrypt-android" version="${CONSCRYPT_VERSION}">`,
+    );
+  });
+
+  it("copies the committed file into the generated android/gradle directory", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "gradle-verification-"));
+    try {
+      await copyVerificationMetadata(path.join(__dirname, "../.."), root);
+      expect(fs.readFileSync(path.join(root, "gradle", "verification-metadata.xml"), "utf8")).toBe(
+        metadata,
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });
