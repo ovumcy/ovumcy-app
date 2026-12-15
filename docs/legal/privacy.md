@@ -29,7 +29,7 @@ yourself is controlled by you, not by us.
 | Your device | Everything you enter: periods and cycles, symptoms (including your own symptom names), mood, notes, sexual activity, basal temperature, cervical mucus, ovulation and pregnancy tests, cycle factors, weight, blood pressure, pregnancy, postpartum and screening answers, reminder labels, an optional crisis-support contact, your usage goal and optional age group, and settings | Only you. Record contents are encrypted with a key kept in the device's secure keystore; a few index fields, such as the date of some pregnancy records, are not encrypted |
 | Your device's notification store | Reminder text and its scheduled time. Text is generic unless you choose to show a custom label. The time can reveal predicted dates or a pregnancy | Your operating system |
 | Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID and the label you give it; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
-| Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); Google Play purchase records (a hash of each purchase token, with product, plan, state and end date) and a random store reference (see Buying through Google Play); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
+| Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); Google Play purchase records (a hash of each purchase token, the token itself encrypted while it may still be needed, with product, plan, state and end date) and a random store reference (see Buying through Google Play); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
 | Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite. At summary level, only a cycle summary computed on your device: current cycle day, next-period estimate, average and last cycle length, average period length and number of logged days, plus your age group and cycle settings; no day-by-day entries. At full level, your age group, cycle settings and last period start, plus day-by-day entries: period days, flow, mood, ovulation tests, cycle factors, symptoms and notes, and also sexual activity, temperature and cervical mucus unless you hide them or turn their tracking off. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
 | Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive the store's order records, never your card details (see Buying through Google Play) |
 
@@ -68,8 +68,10 @@ and nothing else about the purchase; the app does not store the token. Our serve
 Google about the purchase, and asks again whenever Google notifies it that the subscription
 changed. Google tells us the subscription's state, product and plan, start and end dates,
 whether it renews, the store reference, whether it is a test purchase, and which earlier
-purchase it replaced. Our server stores a hash of the purchase token, never the token itself,
-with your account, the product, plan, state, end date, whether it is a test purchase, the
+purchase it replaced. Our server stores, with your account: a hash of the purchase token; the
+token itself, encrypted, only while it may still be needed to confirm the purchase to Google
+or to check it again before it lapses, and erased once the purchase is refunded or revoked,
+replaced by a plan change, or more than 7 days past its end; the product, plan, state, end date, whether it is a test purchase, the
 hashes of the purchase it replaced or was replaced by, and when Google confirmed it and we
 acknowledged it; your
 subscription status (see the table above); and, for each notification from Google, only its
@@ -109,7 +111,6 @@ under a data processing agreement (GDPR Art. 28) signed on 2026-11-25. Its sub-p
 under that agreement, Anexia Holding GmbH and Anexia Cloud Solutions GmbH, are also in the
 EU (Austria and Germany). If we add a provider or location, we will update this
 section first; if netcup changes its sub-processors, we will update it when netcup tells us.
-Backups of the server database are kept with two other providers; see Retention.
 
 ## Legal bases
 - Health data in sync and partner sharing: your explicit consent, given when you turn the
@@ -136,11 +137,9 @@ Backups of the server database are kept with two other providers; see Retention.
   A record that access was revoked is kept so it cannot be restored by mistake. Anything the
   partner already downloaded may remain on their device. A partner account created only to
   view your data is deleted 30 days after its last access is revoked.
-- **Backups:** the server database is copied to our second server in Germany, rented from
-  Hostinger, and from there to pCloud AG (Switzerland), which stores it in its EU data region.
-  Copies are encrypted before upload to pCloud, with a key pCloud does not have. Before
-  upgrades the database is also copied by hand on the Ovumcy server. Every copy is deleted
-  after 30 days; until then, a deleted account can remain in copies made before the deletion.
+- **Server copies:** the server database is copied by hand before upgrades and kept on the
+  same server. A deleted account can remain in such a copy until the copy is removed. Each
+  copy is deleted within 30 days.
 - **Order records:** the order records Google gives us are kept for as long as accounting and
   tax law requires.
 - **Google Play purchases on our server:** deleted with your account. The hash of a token
@@ -190,7 +189,7 @@ subscription. Cancel it first in your store account, or you may keep being charg
 **What remains after deletion.**
 - Entries in another person's account log that mention you (for example, that you accepted
   their partner invite), with your identity replaced by "erased account".
-- Backups made before the deletion, for up to 30 days (see Retention).
+- Server copies made before the deletion, until they are removed (see Retention).
 - Your purchase records at Google Play or the App Store, under their policies, and the order
   records Google gave us (see Retention).
 
