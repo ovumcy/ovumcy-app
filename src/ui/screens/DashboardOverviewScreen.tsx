@@ -816,13 +816,22 @@ function DashboardPostpartumMode({
           is detected the card is superseded by the cycle-return offer above
           (both keyed off the same hasNewCycleStart input) -- never both at
           once. Commonly-discussed education plus talk-to-your-care-team only;
-          no feeding-data field backs this card (deferred, out of scope). */}
+          the noted feeding status only adds an education note. */}
       {lamCard ? (
         <FeatureCard
           description={lamCard.body}
           testID="dashboard-postpartum-lam-card"
           title={lamCard.title}
-        />
+        >
+          {lamCard.note ? (
+            <Text
+              style={styles.helperText}
+              testID="dashboard-postpartum-lam-note"
+            >
+              {lamCard.note}
+            </Text>
+          ) : null}
+        </FeatureCard>
       ) : null}
 
       {/* mood-screening surfacing. Gentle offer card (cadence-driven

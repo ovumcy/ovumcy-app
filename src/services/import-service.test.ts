@@ -216,14 +216,20 @@ describe("import-service parse", () => {
     });
   });
 
-  it("rejects a foreign app or an unknown format version (4)", () => {
+  it("rejects a foreign app or an unknown format version (5)", () => {
     expect(
       parseImportEnvelope(JSON.stringify({ app: "other", formatVersion: 1 })),
     ).toEqual({ ok: false, errorCode: "unrecognized_format" });
-    // 4 is one past the highest known version — still fail-closed.
+    // 5 is one past the highest known version — still fail-closed.
+    expect(
+      parseImportEnvelope(JSON.stringify({ app: "ovumcy", formatVersion: 5 })),
+    ).toEqual({ ok: false, errorCode: "unrecognized_format" });
+  });
+
+  it("accepts formatVersion 4", () => {
     expect(
       parseImportEnvelope(JSON.stringify({ app: "ovumcy", formatVersion: 4 })),
-    ).toEqual({ ok: false, errorCode: "unrecognized_format" });
+    ).toMatchObject({ ok: true });
   });
 
   it("accepts formatVersion 2 and defaults missing pregnancy-mode collections", () => {
@@ -1654,6 +1660,33 @@ describe("import-service apply (postpartum restarted for the same birth)", () =>
     endReason: "manual",
   });
   const activeSibling = postpartumRecord({ id: "pp-active", status: "active" });
+
+  it("keeps a valid feeding status and drops invalid entries on import", async () => {
+    const { storage, postpartumRecords } = createStatefulStorage();
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({
+        formatVersion: 4,
+        postpartumRecords: [
+          postpartumRecord({
+            feedingStatus: [
+              { since: "2026-02-20", status: "exclusive" },
+              { since: "2026-03-01", status: "exclusive" },
+              { since: "2026-04-02", status: "mixed" },
+              { since: "2026-04-10", status: "none" },
+            ],
+          } as unknown as Partial<PostpartumRecord>),
+        ],
+      }),
+    );
+
+    expect(outcome).toMatchObject({ postpartumRecordsAdded: 1 });
+    expect(storedOnly(postpartumRecords).feedingStatus).toEqual([
+      { since: "2026-03-01", status: "exclusive" },
+      { since: "2026-04-10", status: "none" },
+    ]);
+  });
 
   it("restores both the ended and the active record onto a fresh install", async () => {
     const { storage, postpartumRecords } = createStatefulStorage();

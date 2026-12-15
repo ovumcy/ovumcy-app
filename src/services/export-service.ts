@@ -463,7 +463,7 @@ function buildJSONArtifact(
 ): ExportArtifact {
   const payload: ExportBackupEnvelope = {
     app: "ovumcy",
-    formatVersion: 3,
+    formatVersion: 4,
     exportedAt: now.toISOString(),
     preset: values.preset,
     range: {

@@ -29,7 +29,7 @@ import {
   SyncSnapshotFromNewerAppError,
   SYNC_SNAPSHOT_SCHEMA_VERSION,
   SYNC_SNAPSHOT_SHAPE,
-  type SyncSnapshotV3,
+  type SyncSnapshotV4,
 } from "./sync-snapshot-service";
 
 const sampleKickSession: KickCountSession = {
@@ -107,7 +107,7 @@ function sampleEndedPregnancy(id: string): PregnancyRecord {
   };
 }
 
-function baseSnapshot(overrides: Partial<SyncSnapshotV3> = {}): SyncSnapshotV3 {
+function baseSnapshot(overrides: Partial<SyncSnapshotV4> = {}): SyncSnapshotV4 {
   return {
     schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
     createdAt: "2026-05-20T08:00:00.000Z",
@@ -482,6 +482,51 @@ describe("sync-snapshot-service", () => {
     // ...while the postpartum + screening collections default to empty.
     expect(decoded.postpartumRecords).toEqual([]);
     expect(decoded.screeningResponses).toEqual([]);
+  });
+
+  it("decodes a legacy v3 snapshot (no feeding status) into the current shape", async () => {
+    const legacyV3Payload = JSON.stringify({
+      schemaVersion: 3,
+      createdAt: "2026-05-01T08:00:00.000Z",
+      bootstrapState: createDefaultBootstrapState(),
+      profile: createDefaultProfileRecord(),
+      symptomRecords: createDefaultSymptomRecords(),
+      dayLogs: [],
+      pregnancies: [],
+      kickSessions: [],
+      contractionSessions: [],
+      postpartumRecords: [sampleActivePostpartum()],
+      screeningResponses: [sampleScreeningResponse],
+    });
+    const decoded = decodeSyncSnapshot(new TextEncoder().encode(legacyV3Payload));
+
+    expect(decoded.schemaVersion).toBe(SYNC_SNAPSHOT_SCHEMA_VERSION);
+    expect(snapshotNeedsNewerApp(decoded)).toBe(false);
+    const target = createVolatileWebAppStorage();
+    await restoreSyncSnapshot(target, decoded, createDefaultSyncPreferencesRecord());
+    const restored = await target.readActivePostpartum();
+    expect(restored?.id).toBe(sampleActivePostpartum().id);
+    expect(restored).not.toHaveProperty("feedingStatus");
+  });
+
+  it("round-trips the postpartum feeding status through encode -> decode -> restore", async () => {
+    const source = createVolatileWebAppStorage();
+    const feedingStatus = [
+      { since: "2026-05-01", status: "exclusive" as const },
+      { since: "2026-06-12", status: "partial" as const },
+    ];
+    await source.writePostpartumRecord({ ...sampleActivePostpartum(), feedingStatus });
+
+    const snapshot = await buildSyncSnapshot(source, new Date("2026-06-20T08:00:00.000Z"));
+    expect(snapshot.schemaVersion).toBe(4);
+    const decoded = decodeSyncSnapshot(encodeSyncSnapshot(snapshot));
+    expect(snapshotNeedsNewerApp(decoded)).toBe(false);
+
+    const target = createVolatileWebAppStorage();
+    await restoreSyncSnapshot(target, decoded, createDefaultSyncPreferencesRecord());
+    await expect(target.readActivePostpartum()).resolves.toEqual(
+      expect.objectContaining({ feedingStatus }),
+    );
   });
 
   it("rejects a legacy v2 snapshot missing the pregnancy collections (fail-closed)", () => {
@@ -1146,7 +1191,7 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
 const anyDay = { ...createEmptyDayLogRecord("2026-05-01") };
 
 describe("restoreSyncSnapshot and content this build cannot keep", () => {
-  const unknownContent: [string, Partial<SyncSnapshotV3>][] = [
+  const unknownContent: [string, Partial<SyncSnapshotV4>][] = [
     ["a pregnancy with an unknown key", { pregnancies: [{ ...sampleActivePregnancy(), trimester: 2 }] }],
     ["a kick session with an unknown key", { kickSessions: [{ ...sampleKickSession, note: "x" }] }],
     ["a contraction session with an unknown key", { contractionSessions: [{ ...sampleContractionSession, hospital: "x" }] }],
@@ -1162,6 +1207,18 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
       },
     ],
     ["a postpartum record with an unknown key", { postpartumRecords: [{ ...sampleActivePostpartum(), feeding: "x" }] }],
+    [
+      "a feeding status with an unknown value",
+      { postpartumRecords: [{ ...sampleActivePostpartum(), feedingStatus: [{ since: "2026-05-10", status: "pumping" }] }] },
+    ],
+    [
+      "a feeding status entry with an unknown key",
+      {
+        postpartumRecords: [
+          { ...sampleActivePostpartum(), feedingStatus: [{ since: "2026-05-10", status: "partial", side: "left" }] },
+        ],
+      },
+    ],
     ["a check-in with an unknown key", { screeningResponses: [{ ...sampleScreeningResponse, note: "x" }] }],
     ["a day log with an unknown key", { dayLogs: [{ ...anyDay, hydration: 3 }] }],
     ["a day log with an unknown flow", { dayLogs: [{ ...anyDay, flow: "flooding" }] }],
@@ -1175,7 +1232,7 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
     ["a day log with an unknown cycle factor", { dayLogs: [{ ...anyDay, cycleFactorKeys: ["stress", "hydration"] }] }],
     ["a profile with an unknown ageGroup", { profile: { ...createDefaultProfileRecord(), ageGroup: "age_70_plus" } }],
     ["a profile with an unknown usageGoal", { profile: { ...createDefaultProfileRecord(), usageGoal: "perimenopause" } }],
-  ] as unknown as [string, Partial<SyncSnapshotV3>][];
+  ] as unknown as [string, Partial<SyncSnapshotV4>][];
 
   it.each(unknownContent)("refuses before the wipe %s", async (_name, overrides) => {
     const storage = createLocalAppStorageMock();
@@ -1205,7 +1262,7 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
         { ...anyDay, cycleFactorKeys: [3, null] },
         null,
         ["flow"],
-      ] as unknown as SyncSnapshotV3["dayLogs"],
+      ] as unknown as SyncSnapshotV4["dayLogs"],
       profile: {
         ...createDefaultProfileRecord(),
         ageGroup: " Under_40 ",
@@ -1213,16 +1270,16 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
         languageOverride: "xx",
         themeOverride: "sepia",
         futurePreference: true,
-      } as unknown as SyncSnapshotV3["profile"],
+      } as unknown as SyncSnapshotV4["profile"],
       contractionSessions: [
         { ...sampleContractionSession, contractions: "none" },
         { ...sampleContractionSession, contractions: [null, 3] },
         null,
-      ] as unknown as SyncSnapshotV3["contractionSessions"],
+      ] as unknown as SyncSnapshotV4["contractionSessions"],
     });
     expect(snapshotNeedsNewerApp(tolerated)).toBe(false);
     expect(
-      snapshotNeedsNewerApp({ ...tolerated, profile: null } as unknown as SyncSnapshotV3),
+      snapshotNeedsNewerApp({ ...tolerated, profile: null } as unknown as SyncSnapshotV4),
     ).toBe(false);
   });
 
@@ -1250,7 +1307,10 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
     await source.writeKickSession(sampleKickSession);
     await source.writeContractionSession(sampleContractionSession);
     await source.writeScreeningResponse(sampleScreeningResponse);
-    await source.writePostpartumRecord(sampleActivePostpartum());
+    await source.writePostpartumRecord({
+      ...sampleActivePostpartum(),
+      feedingStatus: [{ since: "2026-05-02", status: "exclusive" }],
+    });
     await source.writePregnancyRecord({
       ...sampleEndedPregnancy("pregnancy-twins"),
       fetusCount: 2,
@@ -1295,7 +1355,7 @@ function fullDayLog() {
 describe("the synced snapshot shape", () => {
   it("stays pinned to the schema version", () => {
     const pinned = {
-      version: 3,
+      version: 4,
       shape: {
         topLevelKeys: [
           "schemaVersion", "createdAt", "bootstrapState", "profile", "symptomRecords", "dayLogs",
@@ -1320,12 +1380,16 @@ describe("the synced snapshot shape", () => {
         contractionSessions: { keys: ["id", "date", "startedAt", "contractions"], enums: [] },
         contractionEntries: { keys: ["startedAt", "durationSeconds"], enums: [] },
         postpartumRecords: {
-          keys: ["id", "status", "startedAt", "modeOfDelivery", "endedAt", "endReason"],
+          keys: ["id", "status", "startedAt", "modeOfDelivery", "endedAt", "endReason", "feedingStatus"],
           enums: [
             ["status", ["active", "ended"]],
             ["endReason", ["cycle_returned", "manual"]],
             ["modeOfDelivery", ["vaginal", "cesarean"]],
           ],
+        },
+        postpartumFeedingEntries: {
+          keys: ["since", "status"],
+          enums: [["status", ["exclusive", "partial", "none"]]],
         },
         screeningResponses: {
           keys: ["id", "date", "instrument", "answers", "score", "selfHarmFlag"],
@@ -1389,8 +1453,13 @@ describe("the synced snapshot shape", () => {
     expect(keysOf(sanitizeKickCountSession(sampleKickSession))).toEqual([...shape.kickSessions.keys].sort());
     expect(keysOf(session)).toEqual([...shape.contractionSessions.keys].sort());
     expect(keysOf(session?.contractions[0] ?? null)).toEqual([...shape.contractionEntries.keys].sort());
-    expect(keysOf(sanitizePostpartumRecord(sampleEndedPostpartum("pp")))).toEqual(
-      [...shape.postpartumRecords.keys].sort(),
+    const postpartum = sanitizePostpartumRecord({
+      ...sampleEndedPostpartum("pp"),
+      feedingStatus: [{ since: "2026-05-10", status: "partial" }],
+    });
+    expect(keysOf(postpartum)).toEqual([...shape.postpartumRecords.keys].sort());
+    expect(keysOf(postpartum?.feedingStatus?.[0] ?? null)).toEqual(
+      [...shape.postpartumFeedingEntries.keys].sort(),
     );
     expect(keysOf(sanitizeScreeningResponse(sampleScreeningResponse))).toEqual(
       [...shape.screeningResponses.keys].sort(),

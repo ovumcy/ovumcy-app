@@ -4876,6 +4876,24 @@ describe("sqlite-app-storage", () => {
     expect(row?.status).toBe("ended");
   });
 
+  it("round-trips the feeding status inside the encrypted postpartum payload only", async () => {
+    const { storage, inspected } = createPregnancyStorage();
+    const record = {
+      ...buildPostpartumRecord({ id: "postpartum_feeding", startedAt: "2026-06-01" }),
+      feedingStatus: [
+        { since: "2026-06-01", status: "exclusive" as const },
+        { since: "2026-07-15", status: "partial" as const },
+      ],
+    };
+    await storage.writePostpartumRecord(record);
+
+    await expect(storage.readActivePostpartum()).resolves.toEqual(record);
+    const row = inspected.state.postpartumRecordsRows[0] as Record<string, unknown>;
+    expect(Object.keys(row).sort()).toEqual(["encrypted_payload", "id", "status"]);
+    expect(row.encrypted_payload).not.toContain("exclusive");
+    expect(row.encrypted_payload).not.toContain("2026-07-15");
+  });
+
   it("drops a postpartum row whose ciphertext was copied from a different postpartum id (AAD fail-closed)", async () => {
     const { storage, inspected } = createPregnancyStorage();
 

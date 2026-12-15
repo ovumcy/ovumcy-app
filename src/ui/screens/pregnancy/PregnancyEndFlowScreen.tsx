@@ -5,6 +5,10 @@ import { getPostpartumCopy } from "../../../i18n/postpartum-copy";
 import { getPregnancyCopy } from "../../../i18n/pregnancy-copy";
 import { getPregnancyEndCopy } from "../../../i18n/pregnancy-end-copy";
 import { getScreeningCopy } from "../../../i18n/screening-copy";
+import {
+  FEEDING_STATUS_VALUES,
+  type FeedingStatus,
+} from "../../../models/postpartum";
 import type {
   EddBasis,
   ModeOfDelivery,
@@ -121,6 +125,11 @@ export type PregnancyEndFlowScreenProps = {
   onEditBirthModeSelect: (mode: ModeOfDelivery | null) => void;
   onSaveBirthEdit: () => void | Promise<void>;
   onCancelBirthEdit: () => void;
+  // Current feeding status of the active postpartum record (one tap saves).
+  feedingStatus: FeedingStatus | null;
+  feedingError: string;
+  isSavingFeeding: boolean;
+  onFeedingStatusSelect: (status: FeedingStatus) => void | Promise<void>;
   // Postpartum start from a birth date alone, offered on the manage state when
   // no pregnancy or postpartum is active and no delayed start from a recent
   // recorded birth is offered. Choosing it reads ownership: "form" when owned,
@@ -202,6 +211,10 @@ export function PregnancyEndFlowScreen({
   onEditBirthPress,
   onEditBirthDateChange,
   onEditBirthModeSelect,
+  feedingStatus,
+  feedingError,
+  isSavingFeeding,
+  onFeedingStatusSelect,
   onSaveBirthEdit,
   onCancelBirthEdit,
   directStartOffered,
@@ -498,6 +511,44 @@ export function PregnancyEndFlowScreen({
                 testID="pregnancy-end-postpartum-edit-save-button"
               />
             </View>
+          </FeatureCard>
+        ) : null}
+
+        {hasActivePostpartum ? (
+          <FeatureCard
+            testID="pregnancy-end-postpartum-feeding-card"
+            title={postpartumCopy.manage.feeding.title}
+          >
+            <Text style={styles.bodyText}>
+              {postpartumCopy.manage.feeding.hint}
+            </Text>
+            <View style={styles.formGroup}>
+              <Text style={styles.fieldLabel}>
+                {postpartumCopy.manage.feeding.question}
+              </Text>
+              <ChoiceGroup<FeedingStatus>
+                groupLabel={postpartumCopy.manage.feeding.question}
+                layout="stack"
+                onSelect={(value) => {
+                  if (!isSavingFeeding && value !== feedingStatus) {
+                    void onFeedingStatusSelect(value);
+                  }
+                }}
+                options={FEEDING_STATUS_VALUES.map((value) => ({
+                  value,
+                  label: postpartumCopy.manage.feeding.options[value],
+                }))}
+                selectedValue={feedingStatus ?? undefined}
+                testIDPrefix="pregnancy-end-postpartum-feeding"
+              />
+            </View>
+            {feedingError ? (
+              <StatusBanner
+                message={feedingError}
+                testID="pregnancy-end-postpartum-feeding-error"
+                tone="error"
+              />
+            ) : null}
           </FeatureCard>
         ) : null}
 

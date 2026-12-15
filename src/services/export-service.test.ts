@@ -147,7 +147,7 @@ describe("export-service", () => {
     expect(payload).toEqual(
       expect.objectContaining({
         app: "ovumcy",
-        formatVersion: 3,
+        formatVersion: 4,
         range: {
           fromDate: "2026-03-01",
           toDate: "2026-03-18",
@@ -208,12 +208,16 @@ describe("export-service", () => {
     expect(storage.listPregnancyRecords).toHaveBeenCalledWith();
   });
 
-  it("includes postpartum records (un-ranged) and screening responses (ranged by date) in the v3 JSON envelope", async () => {
+  it("includes postpartum records (un-ranged) and screening responses (ranged by date) in the v4 JSON envelope", async () => {
     // A postpartum record whose birth date sits OUTSIDE the export window still
     // exports (episodic, un-ranged like pregnancies). A screening response
     // inside the window exports; one outside it is filtered out (ranged like
     // sessions).
-    const postpartum = postpartumRecordFixture({ id: "pp1", startedAt: "2025-11-01" });
+    const postpartum = postpartumRecordFixture({
+      id: "pp1",
+      startedAt: "2025-11-01",
+      feedingStatus: [{ since: "2025-11-01", status: "partial" }],
+    });
     const inRangeScreening = screeningResponseFixture({ id: "sc-in", date: "2026-03-10" });
     const outOfRangeScreening = screeningResponseFixture({ id: "sc-out", date: "2020-01-01" });
     const storage = createStorageMock({
@@ -242,7 +246,7 @@ describe("export-service", () => {
     }
 
     const payload = JSON.parse(result.artifact.content);
-    expect(payload.formatVersion).toBe(3);
+    expect(payload.formatVersion).toBe(4);
     // Postpartum: full snapshot regardless of range, fetched with no from/to.
     expect(payload.postpartumRecords).toEqual([postpartum]);
     expect(storage.listPostpartumRecords).toHaveBeenCalledWith();
