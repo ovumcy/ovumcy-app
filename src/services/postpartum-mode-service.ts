@@ -334,11 +334,7 @@ export async function setPostpartumFeedingStatus(
     formatLocalDate(now),
     active.startedAt,
   );
-  const { feedingStatus: _previousFeeding, ...rest } = active;
-  const updated: PostpartumRecord = {
-    ...rest,
-    ...(feedingStatus.length > 0 ? { feedingStatus } : {}),
-  };
+  const updated: PostpartumRecord = { ...active, feedingStatus };
 
   try {
     await storage.writePostpartumRecord(updated);
@@ -757,11 +753,9 @@ function buildLamCard(
 
 // Calendar six months after the birth date, clamped to the month's last day
 // (2026-08-31 -> 2027-02-28).
+// Only called once resolveWeeksSinceBirth has parsed startedAt.
 function addSixMonths(startedAt: LocalDateISO): LocalDateISO {
-  const birth = parseLocalDate(startedAt);
-  if (!birth) {
-    return startedAt;
-  }
+  const birth = parseLocalDate(startedAt) as Date;
   const target = new Date(birth.getFullYear(), birth.getMonth() + 6, 1);
   const lastDay = new Date(
     target.getFullYear(),

@@ -2274,6 +2274,32 @@ describe("PregnancyEndScreen postpartum start from a birth date", () => {
     expect(loadUnlocked).not.toHaveBeenCalled();
   });
 
+  it("ignores a tap on the status already in force and a tap while a save runs", async () => {
+    const active = {
+      ...createPostpartumRecord({ startedAt: "2026-06-01" }),
+      feedingStatus: [{ since: "2026-06-01", status: "exclusive" as const }],
+    };
+    const writePostpartumRecord = jest.fn(() => new Promise<void>(() => {}));
+    await renderDirect(
+      emptyStorage({
+        readActivePostpartum: jest.fn().mockResolvedValue(active),
+        listPostpartumRecords: jest.fn().mockResolvedValue([active]),
+        writePostpartumRecord,
+      }),
+      { loadUnlocked: jest.fn(() => Promise.resolve(true)) },
+    );
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-postpartum-feeding-exclusive"),
+    );
+    expect(writePostpartumRecord).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId("pregnancy-end-postpartum-feeding-partial"));
+    await waitFor(() => expect(writePostpartumRecord).toHaveBeenCalledTimes(1));
+    await fireEvent.press(screen.getByTestId("pregnancy-end-postpartum-feeding-none"));
+    expect(writePostpartumRecord).toHaveBeenCalledTimes(1);
+  });
+
   it("shows an error and keeps the screen when the feeding status cannot be saved", async () => {
     const active = createPostpartumRecord({ startedAt: "2026-06-01" });
     await renderDirect(

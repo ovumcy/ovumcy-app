@@ -188,7 +188,7 @@ export function sanitizeFeedingStatus(
   }
 
   const sorted = [...bySince.entries()].sort(([left], [right]) =>
-    left < right ? -1 : left > right ? 1 : 0,
+    left.localeCompare(right),
   );
   const collapsed: FeedingStatusEntry[] = [];
   for (const [since, status] of sorted) {
