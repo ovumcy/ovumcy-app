@@ -2242,7 +2242,56 @@ describe("PregnancyEndScreen postpartum start from a birth date", () => {
 
     await screen.findByTestId("pregnancy-end-postpartum-manage-card");
     expect(loadUnlocked).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("pregnancy-end-postpartum-feeding-card")).not.toBeNull();
     expect(screen.queryByTestId("pregnancy-end-direct-start-card")).toBeNull();
+  });
+
+  it("records the feeding status with one tap, reading no ownership", async () => {
+    const loadUnlocked = jest.fn(() => Promise.resolve(true));
+    const active = createPostpartumRecord({ startedAt: "2026-06-01" });
+    const writePostpartumRecord = jest.fn().mockResolvedValue(undefined);
+    await renderDirect(
+      emptyStorage({
+        readActivePostpartum: jest.fn().mockResolvedValue(active),
+        listPostpartumRecords: jest.fn().mockResolvedValue([active]),
+        writePostpartumRecord,
+      }),
+      { loadUnlocked },
+    );
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-postpartum-feeding-partial"),
+    );
+
+    await waitFor(() =>
+      expect(writePostpartumRecord).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: active.id,
+          feedingStatus: [expect.objectContaining({ status: "partial" })],
+        }),
+      ),
+    );
+    expect(loadUnlocked).not.toHaveBeenCalled();
+  });
+
+  it("shows an error and keeps the screen when the feeding status cannot be saved", async () => {
+    const active = createPostpartumRecord({ startedAt: "2026-06-01" });
+    await renderDirect(
+      emptyStorage({
+        readActivePostpartum: jest.fn().mockResolvedValue(active),
+        listPostpartumRecords: jest.fn().mockResolvedValue([active]),
+        writePostpartumRecord: jest.fn().mockRejectedValue(new Error("disk")),
+      }),
+      { loadUnlocked: jest.fn(() => Promise.resolve(true)) },
+    );
+
+    await fireEvent.press(
+      await screen.findByTestId("pregnancy-end-postpartum-feeding-none"),
+    );
+
+    expect(
+      await screen.findByTestId("pregnancy-end-postpartum-feeding-error"),
+    ).toBeTruthy();
   });
 });
 

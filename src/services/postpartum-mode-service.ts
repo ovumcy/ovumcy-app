@@ -5,6 +5,10 @@ import {
   CORE_RECOVERY_WEEKS_MAX,
   EARLY_WEEKS_MAX,
   createPostpartumRecord,
+  resolveCurrentFeedingStatus,
+  sanitizeFeedingStatus,
+  type FeedingStatus,
+  type FeedingStatusEntry,
   type PostpartumEndReason,
   type PostpartumRecord,
 } from "../models/postpartum";
@@ -266,10 +270,16 @@ export async function updatePostpartumBirthDetails(
     return { ok: false, errorCode: dateError };
   }
 
+  const feedingStatus = rebaseFeedingStatus(
+    active.feedingStatus ?? [],
+    startedAt,
+  );
+  const { feedingStatus: _previousFeeding, ...rest } = active;
   const updated: PostpartumRecord = {
-    ...active,
+    ...rest,
     startedAt,
     modeOfDelivery: input.modeOfDelivery,
+    ...(feedingStatus.length > 0 ? { feedingStatus } : {}),
   };
 
   let sourceWritten = false;
@@ -297,6 +307,78 @@ export async function updatePostpartumBirthDetails(
   }
 
   return { ok: true, record: updated };
+}
+
+// --- Feeding status --------------------------------------------------------
+
+export type SetPostpartumFeedingStatusResult =
+  | { ok: true; record: PostpartumRecord }
+  | { ok: false; errorCode: "no_active_postpartum" | "save_failed" };
+
+// Records the current feeding status on the ACTIVE postpartum record. Logging
+// inside an already-started record is not new entry into the module, so the
+// module entitlement is deliberately never consulted here.
+export async function setPostpartumFeedingStatus(
+  storage: LocalAppStorage,
+  status: FeedingStatus,
+  now: Date,
+): Promise<SetPostpartumFeedingStatusResult> {
+  const active = await storage.readActivePostpartum();
+  if (!active) {
+    return { ok: false, errorCode: "no_active_postpartum" };
+  }
+
+  const feedingStatus = applyFeedingStatusChange(
+    active.feedingStatus ?? [],
+    status,
+    formatLocalDate(now),
+    active.startedAt,
+  );
+  const { feedingStatus: _previousFeeding, ...rest } = active;
+  const updated: PostpartumRecord = {
+    ...rest,
+    ...(feedingStatus.length > 0 ? { feedingStatus } : {}),
+  };
+
+  try {
+    await storage.writePostpartumRecord(updated);
+  } catch {
+    return { ok: false, errorCode: "save_failed" };
+  }
+  return { ok: true, record: updated };
+}
+
+// A change is dated today (never before the birth). A second change on the
+// same day replaces the first; a change back to the status already in force
+// collapses away (sanitizeFeedingStatus).
+export function applyFeedingStatusChange(
+  entries: readonly FeedingStatusEntry[],
+  status: FeedingStatus,
+  today: LocalDateISO,
+  startedAt: LocalDateISO,
+): FeedingStatusEntry[] {
+  const since = today < startedAt ? startedAt : today;
+  return sanitizeFeedingStatus(
+    [...entries.filter((entry) => entry.since < since), { since, status }],
+    startedAt,
+  );
+}
+
+// After a birth-date correction, the status in force on the new birth date
+// moves onto that date; earlier changes are dropped.
+function rebaseFeedingStatus(
+  entries: readonly FeedingStatusEntry[],
+  startedAt: LocalDateISO,
+): FeedingStatusEntry[] {
+  const before = entries.filter((entry) => entry.since <= startedAt);
+  const inForce = before[before.length - 1];
+  return sanitizeFeedingStatus(
+    [
+      ...(inForce ? [{ since: startedAt, status: inForce.status }] : []),
+      ...entries.filter((entry) => entry.since > startedAt),
+    ],
+    startedAt,
+  );
 }
 
 export type DeletePostpartumDataResult =
@@ -377,6 +459,19 @@ export type PostpartumDashboardCardViewData = {
   body: string;
 };
 
+// "general": no feeding status noted. "conditions_hold": exclusive feeding,
+// baby under six months, no cycle start yet. "conditions_changed": any of
+// those no longer true. Education only -- never a "protected" state.
+export type PostpartumLamCardVariant =
+  | "general"
+  | "conditions_hold"
+  | "conditions_changed";
+
+export type PostpartumLamCardViewData = PostpartumDashboardCardViewData & {
+  variant: PostpartumLamCardVariant;
+  note: string | null;
+};
+
 // Red-flag education content shown, collapsed by default, at the
 // bottom of the postpartum dashboard. This is the STATIC set of item ids that
 // belong to the postpartum context -- never derived from or evaluated against
@@ -442,9 +537,9 @@ export type PostpartumDashboardViewData = {
   // this card is superseded by the offer -- null rather than rendering stale
   // education alongside it. Commonly-discussed education only, never framed
   // as endorsing or configuring a contraception method (SECURITY.md medical-
-  // safety invariant) -- no feeding-data field backs this card anywhere in
-  // the app; deferred, out of scope here.
-  lamCard: PostpartumDashboardCardViewData | null;
+  // safety invariant). The noted feeding status only selects an education
+  // note (PostpartumLamCardVariant).
+  lamCard: PostpartumLamCardViewData | null;
   manageCta: { label: string };
   // Collapsed-by-default "when to contact your care team" education section
   //, same shared section copy as the pregnancy dashboard's.
@@ -552,9 +647,7 @@ export function buildPostpartumDashboardViewData(
       hasNewCycleStart,
       language,
     ),
-    lamCard: hasNewCycleStart
-      ? null
-      : { title: copy.lam.title, body: copy.lam.body },
+    lamCard: hasNewCycleStart ? null : buildLamCard(copy, record, today),
     manageCta: { label: copy.dashboard.manageCta },
     redFlags: {
       title: redFlagCopy.section.title,
@@ -635,6 +728,48 @@ export function buildPostpartumStaleCardViewData(
     body: copy.staleCard.body,
     ctaLabel: copy.dashboard.manageCta,
   };
+}
+
+function buildLamCard(
+  copy: ReturnType<typeof getPostpartumCopy>,
+  record: PostpartumRecord,
+  today: LocalDateISO,
+): PostpartumLamCardViewData {
+  const status = resolveCurrentFeedingStatus(record);
+  const variant: PostpartumLamCardVariant =
+    status === null
+      ? "general"
+      : status === "exclusive" && today < addSixMonths(record.startedAt)
+        ? "conditions_hold"
+        : "conditions_changed";
+  return {
+    title: copy.lam.title,
+    body: copy.lam.body,
+    variant,
+    note:
+      variant === "conditions_hold"
+        ? copy.lam.conditionsHold
+        : variant === "conditions_changed"
+          ? copy.lam.conditionsChanged
+          : null,
+  };
+}
+
+// Calendar six months after the birth date, clamped to the month's last day
+// (2026-08-31 -> 2027-02-28).
+function addSixMonths(startedAt: LocalDateISO): LocalDateISO {
+  const birth = parseLocalDate(startedAt);
+  if (!birth) {
+    return startedAt;
+  }
+  const target = new Date(birth.getFullYear(), birth.getMonth() + 6, 1);
+  const lastDay = new Date(
+    target.getFullYear(),
+    target.getMonth() + 1,
+    0,
+  ).getDate();
+  target.setDate(Math.min(birth.getDate(), lastDay));
+  return formatLocalDate(target);
 }
 
 function resolveRecoveryBody(

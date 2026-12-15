@@ -258,6 +258,28 @@ describe("syncManagedPartnerSharedProjections", () => {
       },
     );
 
+    it.each(["summary", "full"] as const)(
+      "never carries the postpartum feeding status into the %s projection",
+      async (level) => {
+        const record = {
+          ...createPostpartumRecord({ startedAt: "2026-03-10" }),
+          feedingStatus: [
+            { since: "2026-03-10", status: "exclusive" as const },
+            { since: "2026-04-01", status: "partial" as const },
+          ],
+        };
+        const projection = await pushOneGrant(
+          level,
+          { sourceInviteID: "invite-1", accessLevel: level },
+          { activePostpartum: record, postpartumRecords: [record] },
+        );
+        const serialized = JSON.stringify(projection);
+        for (const needle of ["feeding", "exclusive", "partial", "postpartum"]) {
+          expect(serialized).not.toContain(needle);
+        }
+      },
+    );
+
     it("leaves partner predictions on after a pregnancy loss", async () => {
       const projection = await pushOneGrant(
         "full",

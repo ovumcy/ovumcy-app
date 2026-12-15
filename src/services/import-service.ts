@@ -95,8 +95,10 @@ import {
 //     whenever the device (or an earlier record from this same import) already
 //     has an active record — never overwriting, ending, or throwing past it. A
 //     file without these keys imports exactly as before.
-//   - postpartum records / screening responses (written by formatVersion 3
-//     exports; read under any accepted formatVersion like the collections above):
+//   - postpartum records / screening responses (written by formatVersion 3+
+//     exports; formatVersion 4 adds a record's feedingStatus, kept or dropped by
+//     the record sanitizer; read under any accepted formatVersion like the
+//     collections above):
 //     postpartum records mirror the pregnancy path exactly (sanitize-or-skip,
 //     content dedup, fresh ids, ended-before-active ordering + the
 //     one-active-postpartum invariant). Screening responses mirror the session
@@ -200,7 +202,8 @@ export function parseImportEnvelope(rawJson: string): ImportParseResult {
     candidate.app !== "ovumcy" ||
     (candidate.formatVersion !== 1 &&
       candidate.formatVersion !== 2 &&
-      candidate.formatVersion !== 3)
+      candidate.formatVersion !== 3 &&
+      candidate.formatVersion !== 4)
   ) {
     return { ok: false, errorCode: "unrecognized_format" };
   }

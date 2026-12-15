@@ -38,7 +38,7 @@ On Android and iOS the artifact is written into the app cache directory, handed 
 ```json
 {
   "app": "ovumcy",
-  "formatVersion": 3,
+  "formatVersion": 4,
   "exportedAt": "2026-05-17T11:32:01.000Z",
   "preset": "all",
   "range": { "fromDate": "2026-01-01", "toDate": "2026-05-17" },
@@ -63,7 +63,7 @@ The file is pretty-printed with two-space indentation. Keys are camelCase, in th
 
 | Key                                     | Contents                                                                                                                                              | Range applied                      |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `app`, `formatVersion`                  | The literal `"ovumcy"` and the schema version `3`.                                                                                                    | n/a                                |
+| `app`, `formatVersion`                  | The literal `"ovumcy"` and the schema version `4`.                                                                                                    | n/a                                |
 | `exportedAt`                            | UTC instant of the export, ISO 8601 with milliseconds. Web differs: it writes local time with an offset.                                              | n/a                                |
 | `preset`, `range`, `summary`            | The selection and its summary as validated. `range` holds `YYYY-MM-DD` strings; `summary.dateFrom`/`dateTo` are `null` when empty.                    | n/a                                |
 | `profile`                               | The whole settings record: cycle and tracking settings, reminders, appearance, the screen-capture-protection preference, the stored cycle start, and the optional crisis-support contact name and phone. | No, always complete                |
@@ -71,7 +71,7 @@ The file is pretty-printed with two-space indentation. Keys are camelCase, in th
 | `dayLogs`                               | Stored day records inside the range, ascending by date.                                                                                                | Yes                                |
 | `pregnancies`                           | Every pregnancy record on the device.                                                                                                                 | No, episodic                       |
 | `kickSessions`, `contractionSessions`   | Kick-count and contraction sessions.                                                                                                                  | Yes, by session date               |
-| `postpartumRecords`                     | Every postpartum record on the device.                                                                                                                | No, episodic                       |
+| `postpartumRecords`                     | Every postpartum record on the device, with its optional `feedingStatus` change list (`since` date, `status` `exclusive`/`partial`/`none`). | No, episodic                       |
 | `screeningResponses`                    | Mood-screening responses (`instrument` `phq9`, or `epds` for check-ins stored before PHQ-9), including the answer vector.                             | Yes, by completion date            |
 | `cycles`                                | Optional, last: present only when **Include detected cycle summaries** is on, as an array (empty when no cycle qualifies). See [Cycle summaries](#cycle-summaries). Restore ignores it. | Yes, see that section              |
 
@@ -179,13 +179,13 @@ Rejected as a whole, with nothing written:
 | Cause                                                                                | Error                 |
 | ------------------------------------------------------------------------------------ | --------------------- |
 | Not valid JSON, or a top-level value that is not an object                           | `malformed`           |
-| `app` is not `"ovumcy"`, or `formatVersion` is not `1`, `2` or `3` (this includes a web export) | `unrecognized_format` |
+| `app` is not `"ovumcy"`, or `formatVersion` is not `1`, `2`, `3` or `4` (this includes a web export) | `unrecognized_format` |
 | More than 20 000 day logs, kick sessions, contraction sessions or screening responses, more than 200 pregnancies or postpartum records | `too_large`           |
 
 A missing collection is read as empty, so a version 1 or 2 file restores as before. The export-only `cycles` section, like the per-day `cycleNumber`/`cycleDay`, is ignored, so a file with it restores exactly as one without. CSV files cannot be imported.
 
 ## Stability
 
-- The JSON envelope is versioned by `formatVersion`. Version 1 held profile, symptoms and day logs; version 2 added the pregnancy collections; version 3 added postpartum records and screening responses. New collections have so far been introduced under a new version, and the importer keeps reading every earlier version unchanged; optional per-day fields, and the opt-in export-only `cycles` section, are added without one. Renaming or removing a key, or changing a value vocabulary, is a breaking change and ships with a migration note in `CHANGELOG.md`.
+- The JSON envelope is versioned by `formatVersion`. Version 1 held profile, symptoms and day logs; version 2 added the pregnancy collections; version 3 added postpartum records and screening responses; version 4 added a postpartum record's optional `feedingStatus`. New collections have so far been introduced under a new version, and the importer keeps reading every earlier version unchanged; optional per-day fields, and the opt-in export-only `cycles` section, are added without one. Renaming or removing a key, or changing a value vocabulary, is a breaking change and ships with a migration note in `CHANGELOG.md`.
 - CSV columns are stable by position. New columns are appended at the end only; existing columns are not reordered or removed. The `BBT` header text follows the display unit by design.
 - A file with an unknown `formatVersion` is refused rather than partly applied, so a newer export never half-restores on an older app.

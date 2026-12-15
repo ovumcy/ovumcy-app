@@ -38,7 +38,7 @@ const privacyCopyEn: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Your data stays on this device",
-      body: "Cycle history, daily logs, symptoms, and your profile are stored in an encrypted database on this device. The encryption key lives in the device secure store and never leaves it. Tracking, predictions, statistics, and export work with no account and no network connection. Without sync or Ovumcy Cloud your data stays on this device, and the developer receives none of it.",
+      body: "Cycle history, daily logs, symptoms, and your profile are stored in an encrypted database on this device. The encryption key lives in the device secure store and never leaves it. Tracking, predictions, statistics, and export work with no account and no network connection. Without sync or Ovumcy Cloud your data stays on this device, and the developer receives none of it. If you use pregnancy mode, pregnancy and postpartum entries, including the feeding status you note after a birth, are stored the same way and are never shared with a partner.",
     },
     noTracking: {
       title: "No tracking, no ads, no profiling",
@@ -91,7 +91,7 @@ const privacyCopyDe: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Ihre Daten bleiben auf diesem Gerät",
-      body: "Zyklusverlauf, Tageseinträge, Symptome und Ihr Profil liegen in einer verschlüsselten Datenbank auf diesem Gerät. Der Schlüssel liegt im sicheren Speicher des Geräts und verlässt ihn nie. Tracking, Prognosen, Statistiken und Export funktionieren ohne Konto und ohne Netzverbindung. Ohne Synchronisierung oder Ovumcy Cloud bleiben Ihre Daten auf diesem Gerät, und der Entwickler erhält nichts davon.",
+      body: "Zyklusverlauf, Tageseinträge, Symptome und Ihr Profil liegen in einer verschlüsselten Datenbank auf diesem Gerät. Der Schlüssel liegt im sicheren Speicher des Geräts und verlässt ihn nie. Tracking, Prognosen, Statistiken und Export funktionieren ohne Konto und ohne Netzverbindung. Ohne Synchronisierung oder Ovumcy Cloud bleiben Ihre Daten auf diesem Gerät, und der Entwickler erhält nichts davon. Wenn Sie den Schwangerschaftsmodus nutzen, werden Schwangerschafts- und Wochenbetteinträge, auch der nach der Geburt eingetragene Stillstatus, genauso gespeichert und nie mit einer Partnerperson geteilt.",
     },
     noTracking: {
       title: "Kein Tracking, keine Werbung, kein Profiling",
@@ -144,7 +144,7 @@ const privacyCopyFr: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Vos données restent sur cet appareil",
-      body: "L'historique des cycles, les journaux quotidiens, les symptômes et votre profil sont stockés dans une base de données chiffrée sur cet appareil. La clé de chiffrement réside dans le stockage sécurisé de l'appareil et n'en sort jamais. Le suivi, les prévisions, les statistiques et l'export fonctionnent sans compte ni connexion réseau. Sans synchronisation ni Ovumcy Cloud, vos données restent sur cet appareil et le développeur n'en reçoit aucune.",
+      body: "L'historique des cycles, les journaux quotidiens, les symptômes et votre profil sont stockés dans une base de données chiffrée sur cet appareil. La clé de chiffrement réside dans le stockage sécurisé de l'appareil et n'en sort jamais. Le suivi, les prévisions, les statistiques et l'export fonctionnent sans compte ni connexion réseau. Sans synchronisation ni Ovumcy Cloud, vos données restent sur cet appareil et le développeur n'en reçoit aucune. Si vous utilisez le mode grossesse, les entrées de grossesse et de post-partum, y compris le mode d'alimentation noté après la naissance, sont stockées de la même façon et ne sont jamais partagées avec un ou une partenaire.",
     },
     noTracking: {
       title: "Aucun pistage, aucune publicité, aucun profilage",
@@ -197,7 +197,7 @@ const privacyCopyRu: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Данные остаются на этом устройстве",
-      body: "История циклов, дневные записи, симптомы и профиль хранятся в зашифрованной базе данных на этом устройстве. Ключ шифрования находится в защищённом хранилище устройства и никогда его не покидает. Ведение записей, прогнозы, статистика и экспорт работают без аккаунта и без подключения к сети. Без синхронизации и Ovumcy Cloud Ваши данные остаются на этом устройстве, и разработчик не получает ничего из них.",
+      body: "История циклов, дневные записи, симптомы и профиль хранятся в зашифрованной базе данных на этом устройстве. Ключ шифрования находится в защищённом хранилище устройства и никогда его не покидает. Ведение записей, прогнозы, статистика и экспорт работают без аккаунта и без подключения к сети. Без синхронизации и Ovumcy Cloud Ваши данные остаются на этом устройстве, и разработчик не получает ничего из них. Если Вы пользуетесь режимом беременности, записи о беременности и послеродовом периоде, включая отмеченный после родов способ кормления, хранятся так же и никогда не передаются партнёру.",
     },
     noTracking: {
       title: "Ни слежки, ни рекламы, ни профилирования",
@@ -250,7 +250,7 @@ const privacyCopyEs: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Tus datos permanecen en este dispositivo",
-      body: "El historial de ciclos, los registros diarios, los síntomas y tu perfil se guardan en una base de datos cifrada en este dispositivo. La clave de cifrado reside en el almacén seguro del dispositivo y nunca sale de él. El seguimiento, las predicciones, las estadísticas y la exportación funcionan sin cuenta y sin conexión a la red. Sin sincronización ni Ovumcy Cloud, tus datos se quedan en este dispositivo y el desarrollador no recibe ninguno.",
+      body: "El historial de ciclos, los registros diarios, los síntomas y tu perfil se guardan en una base de datos cifrada en este dispositivo. La clave de cifrado reside en el almacén seguro del dispositivo y nunca sale de él. El seguimiento, las predicciones, las estadísticas y la exportación funcionan sin cuenta y sin conexión a la red. Sin sincronización ni Ovumcy Cloud, tus datos se quedan en este dispositivo y el desarrollador no recibe ninguno. Si usas el modo embarazo, los registros de embarazo y posparto, incluido el tipo de alimentación que anotas después del parto, se guardan igual y nunca se comparten con tu pareja.",
     },
     noTracking: {
       title: "Sin rastreo, sin anuncios, sin perfilado",
@@ -303,7 +303,7 @@ const privacyCopyIt: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "I tuoi dati restano su questo dispositivo",
-      body: "Storico dei cicli, registrazioni giornaliere, sintomi e profilo sono conservati in un database cifrato su questo dispositivo. La chiave di cifratura risiede nell'archivio sicuro del dispositivo e non ne esce mai. Registrazione, previsioni, statistiche ed esportazione funzionano senza account e senza connessione di rete. Senza sincronizzazione né Ovumcy Cloud i tuoi dati restano su questo dispositivo e lo sviluppatore non ne riceve nessuno.",
+      body: "Storico dei cicli, registrazioni giornaliere, sintomi e profilo sono conservati in un database cifrato su questo dispositivo. La chiave di cifratura risiede nell'archivio sicuro del dispositivo e non ne esce mai. Registrazione, previsioni, statistiche ed esportazione funzionano senza account e senza connessione di rete. Senza sincronizzazione né Ovumcy Cloud i tuoi dati restano su questo dispositivo e lo sviluppatore non ne riceve nessuno. Se usi la modalità gravidanza, i dati di gravidanza e post-parto, compreso il tipo di alimentazione indicato dopo la nascita, sono conservati allo stesso modo e non vengono mai condivisi con il partner.",
     },
     noTracking: {
       title: "Nessun tracciamento, nessuna pubblicità, nessuna profilazione",
@@ -356,7 +356,7 @@ const privacyCopyDa: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Dine data bliver på denne enhed",
-      body: "Cyklushistorik, daglige registreringer, symptomer og din profil gemmes i en krypteret database på denne enhed. Krypteringsnøglen ligger i enhedens sikre lager og forlader det aldrig. Registrering, forudsigelser, statistik og eksport virker uden konto og uden netforbindelse. Uden synkronisering eller Ovumcy Cloud bliver dine data på denne enhed, og udvikleren modtager intet af dem.",
+      body: "Cyklushistorik, daglige registreringer, symptomer og din profil gemmes i en krypteret database på denne enhed. Krypteringsnøglen ligger i enhedens sikre lager og forlader det aldrig. Registrering, forudsigelser, statistik og eksport virker uden konto og uden netforbindelse. Uden synkronisering eller Ovumcy Cloud bliver dine data på denne enhed, og udvikleren modtager intet af dem. Hvis du bruger graviditetstilstand, gemmes graviditets- og barselsregistreringer, også den ernæring, du noterer efter fødslen, på samme måde og deles aldrig med en partner.",
     },
     noTracking: {
       title: "Ingen sporing, ingen reklamer, ingen profilering",
@@ -409,7 +409,7 @@ const privacyCopyMs: PrivacyNoticeCopy = {
   sections: {
     onDevice: {
       title: "Data anda kekal pada peranti ini",
-      body: "Sejarah kitaran, log harian, simptom dan profil anda disimpan dalam pangkalan data tersulit pada peranti ini. Kunci penyulitan berada dalam storan selamat peranti dan tidak pernah meninggalkannya. Penjejakan, ramalan, statistik dan eksport berfungsi tanpa akaun dan tanpa sambungan rangkaian. Tanpa penyegerakan atau Ovumcy Cloud, data anda kekal pada peranti ini dan pembangun tidak menerima apa-apa daripadanya.",
+      body: "Sejarah kitaran, log harian, simptom dan profil anda disimpan dalam pangkalan data tersulit pada peranti ini. Kunci penyulitan berada dalam storan selamat peranti dan tidak pernah meninggalkannya. Penjejakan, ramalan, statistik dan eksport berfungsi tanpa akaun dan tanpa sambungan rangkaian. Tanpa penyegerakan atau Ovumcy Cloud, data anda kekal pada peranti ini dan pembangun tidak menerima apa-apa daripadanya. Jika anda menggunakan mod kehamilan, catatan kehamilan dan selepas bersalin, termasuk cara penyusuan yang anda catat selepas kelahiran, disimpan dengan cara yang sama dan tidak pernah dikongsi dengan pasangan.",
     },
     noTracking: {
       title: "Tiada penjejakan, tiada iklan, tiada pemprofilan",

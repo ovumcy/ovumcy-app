@@ -3,6 +3,9 @@ import {
   EARLY_WEEKS_MAX,
   createPostpartumRecord,
   hasActivePostpartum,
+  MAX_FEEDING_STATUS_ENTRIES,
+  resolveCurrentFeedingStatus,
+  sanitizeFeedingStatus,
   sanitizePostpartumRecord,
   type PostpartumRecord,
 } from "./postpartum";
@@ -165,5 +168,98 @@ describe("sanitize non-string field guards", () => {
     expect(
       sanitizePostpartumRecord({ ...validRecord, startedAt: 42 }),
     ).toBeNull();
+  });
+});
+
+describe("feeding status sanitize", () => {
+  const base = {
+    id: "postpartum_feed",
+    status: "active",
+    startedAt: "2026-06-01",
+    modeOfDelivery: null,
+    endedAt: null,
+    endReason: null,
+  };
+
+  it("keeps a valid change list and the key stays absent when none was noted", () => {
+    const record = sanitizePostpartumRecord({
+      ...base,
+      feedingStatus: [
+        { since: "2026-06-01", status: "exclusive" },
+        { since: "2026-08-10", status: "partial" },
+      ],
+    });
+    expect(record?.feedingStatus).toEqual([
+      { since: "2026-06-01", status: "exclusive" },
+      { since: "2026-08-10", status: "partial" },
+    ]);
+    expect(resolveCurrentFeedingStatus(record as PostpartumRecord)).toBe(
+      "partial",
+    );
+
+    const bare = sanitizePostpartumRecord(base);
+    expect(bare).not.toHaveProperty("feedingStatus");
+    expect(resolveCurrentFeedingStatus(bare as PostpartumRecord)).toBeNull();
+  });
+
+  it("drops invalid entries, entries before the birth and unknown entry keys", () => {
+    const record = sanitizePostpartumRecord({
+      ...base,
+      feedingStatus: [
+        { since: "2026-05-31", status: "exclusive" },
+        { since: "2026-02-30", status: "partial" },
+        { since: "2026-06-05", status: "mixed" },
+        null,
+        "exclusive",
+        { since: "2026-06-03", status: "none", note: "x" },
+      ],
+    });
+    expect(record?.feedingStatus).toEqual([
+      { since: "2026-06-03", status: "none" },
+    ]);
+  });
+
+  it("omits the field when the value is not an array or every entry is invalid", () => {
+    expect(
+      sanitizePostpartumRecord({ ...base, feedingStatus: "exclusive" }),
+    ).not.toHaveProperty("feedingStatus");
+    expect(
+      sanitizePostpartumRecord({
+        ...base,
+        feedingStatus: [{ since: "2026-01-01", status: "exclusive" }],
+      }),
+    ).not.toHaveProperty("feedingStatus");
+  });
+
+  it("sorts, keeps one entry per day (the later wins) and collapses repeats", () => {
+    expect(
+      sanitizeFeedingStatus(
+        [
+          { since: "2026-07-01", status: "partial" },
+          { since: "2026-06-01", status: "exclusive" },
+          { since: "2026-06-10", status: "exclusive" },
+          { since: "2026-07-01", status: "none" },
+        ],
+        "2026-06-01",
+      ),
+    ).toEqual([
+      { since: "2026-06-01", status: "exclusive" },
+      { since: "2026-07-01", status: "none" },
+    ]);
+  });
+
+  it("caps the list to the most recent entries", () => {
+    const entries = Array.from(
+      { length: MAX_FEEDING_STATUS_ENTRIES + 5 },
+      (_, index) => {
+        const date = new Date(2026, 5, 1 + index);
+        const since = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        return { since, status: index % 2 === 0 ? "exclusive" : "partial" };
+      },
+    );
+    const result = sanitizeFeedingStatus(entries, "2026-06-01");
+    expect(result).toHaveLength(MAX_FEEDING_STATUS_ENTRIES);
+    expect(result[result.length - 1]).toEqual(entries[entries.length - 1]);
+    expect(result[0]).toEqual(entries[5]);
   });
 });

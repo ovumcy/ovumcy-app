@@ -23,6 +23,17 @@ export type PostpartumStatus = (typeof POSTPARTUM_STATUS_VALUES)[number];
 export const POSTPARTUM_END_REASON_VALUES = ["cycle_returned", "manual"] as const;
 export type PostpartumEndReason = (typeof POSTPARTUM_END_REASON_VALUES)[number];
 
+// Current feeding status, for the mother's own LAM / return-of-fertility
+// education only -- never a baby diary and never contraception. "exclusive"
+// covers "fully or nearly fully", LAM's own definition.
+export const FEEDING_STATUS_VALUES = ["exclusive", "partial", "none"] as const;
+export type FeedingStatus = (typeof FEEDING_STATUS_VALUES)[number];
+
+export type FeedingStatusEntry = {
+  since: LocalDateISO;
+  status: FeedingStatus;
+};
+
 // --- Records -----------------------------------------------------------------
 
 export type PostpartumRecord = {
@@ -39,6 +50,10 @@ export type PostpartumRecord = {
   modeOfDelivery: ModeOfDelivery | null;
   endedAt: LocalDateISO | null;
   endReason: PostpartumEndReason | null;
+  // Change list, ascending by `since`, each `since` >= startedAt; the last
+  // entry is the current status. Absent when nothing was ever noted. Lives in
+  // the encrypted payload only. Never part of a reduced-trust projection.
+  feedingStatus?: FeedingStatusEntry[];
 };
 
 // --- Constants -----------------------------------------------------------------
@@ -52,6 +67,8 @@ export type PostpartumRecord = {
 // week 2 is still "early", week 6 is still "core", week 7 is "extended".
 export const EARLY_WEEKS_MAX = 2;
 export const CORE_RECOVERY_WEEKS_MAX = 6;
+
+export const MAX_FEEDING_STATUS_ENTRIES = 50;
 
 // --- Factories -----------------------------------------------------------------
 
@@ -128,6 +145,8 @@ export function sanitizePostpartumRecord(
     return null;
   }
 
+  const feedingStatus = sanitizeFeedingStatus(value.feedingStatus, startedAt);
+
   return {
     id,
     status,
@@ -135,7 +154,57 @@ export function sanitizePostpartumRecord(
     modeOfDelivery: sanitizeNullableModeOfDelivery(value.modeOfDelivery),
     endedAt: sanitizeNullableLocalDateISO(value.endedAt),
     endReason: sanitizeNullableEndReason(value.endReason),
+    ...(feedingStatus.length > 0 ? { feedingStatus } : {}),
   };
+}
+
+// Invalid entries and entries dated before the birth are dropped, never
+// repaired. The result is ascending by `since`, one entry per day (the later
+// one in input order wins), with no repeat of the previous status, capped to
+// the most recent MAX_FEEDING_STATUS_ENTRIES.
+export function sanitizeFeedingStatus(
+  value: unknown,
+  startedAt: LocalDateISO,
+): FeedingStatusEntry[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const bySince = new Map<LocalDateISO, FeedingStatus>();
+  for (const entry of value) {
+    if (!isRecordObject(entry)) {
+      continue;
+    }
+    const since = typeof entry.since === "string" ? entry.since : "";
+    const status = entry.status as FeedingStatus;
+    if (
+      !isValidLocalDateISO(since) ||
+      since < startedAt ||
+      !FEEDING_STATUS_VALUES.includes(status)
+    ) {
+      continue;
+    }
+    bySince.set(since, status);
+  }
+
+  const sorted = [...bySince.entries()].sort(([left], [right]) =>
+    left < right ? -1 : left > right ? 1 : 0,
+  );
+  const collapsed: FeedingStatusEntry[] = [];
+  for (const [since, status] of sorted) {
+    if (collapsed[collapsed.length - 1]?.status === status) {
+      continue;
+    }
+    collapsed.push({ since, status });
+  }
+  return collapsed.slice(-MAX_FEEDING_STATUS_ENTRIES);
+}
+
+export function resolveCurrentFeedingStatus(
+  record: Pick<PostpartumRecord, "feedingStatus">,
+): FeedingStatus | null {
+  const entries = record.feedingStatus ?? [];
+  return entries[entries.length - 1]?.status ?? null;
 }
 
 // --- Internal validation helpers --------------------------------------------

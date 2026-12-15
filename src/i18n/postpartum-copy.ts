@@ -113,11 +113,15 @@ const postpartumCopyEn = {
   },
   // LAM (lactational amenorrhea method) education card: commonly-
   // discussed education only -- never framed as endorsing or configuring a
-  // contraception method (SECURITY.md medical-safety invariant). No feeding
-  // data is collected anywhere in the app; this card is static copy only.
+  // contraception method (SECURITY.md medical-safety invariant). The noted
+  // feeding status only picks conditionsHold / conditionsChanged as a note.
   lam: {
     title: "Breastfeeding and your cycle",
     body: "While fully breastfeeding and before your period returns, many people have reduced fertility. This is commonly discussed as LAM (the lactational amenorrhea method). It is usually described as reliable only while all three conditions hold together: no period since birth, exclusive breastfeeding day and night, and a baby under six months old. Effectiveness changes quickly if any of these change — talk with your care team about what this means for you.",
+    conditionsHold:
+      "From what you have noted (breast milk only or almost only, no period logged since the birth, and your baby under six months), all three conditions still hold for you today. Fertility can still return before the first period, and Ovumcy cannot tell whether you could get pregnant.",
+    conditionsChanged:
+      "From what you have noted, the three conditions no longer all hold, so fertility may already be returning, even before your first period. If you do not want another pregnancy now, this is a good time to talk with your care team about contraception.",
   },
   // Compact dashboard fallback for an active postpartum record whose birth date
   // has drifted past the trackable window (more than ~6 months). Mirrors the
@@ -148,6 +152,17 @@ const postpartumCopyEn = {
     directStartOutsideWindow: (weeks: number) =>
       `Postpartum tracking covers the first ${weeks} weeks after birth. Enter a birth date within that time.`,
     editFailed: "We couldn't save these changes just now. Please try again.",
+    feeding: {
+      title: "Feeding",
+      hint: "How you are feeding your baby right now. It only changes the breastfeeding note on your dashboard. Update it when feeding changes.",
+      question: "How are you feeding right now?",
+      options: {
+        exclusive: "Only or almost only breast milk",
+        partial: "Breast milk and other feeds",
+        none: "No breast milk",
+      },
+      saveFailed: "We couldn't save this just now. Please try again.",
+    },
     endDialog: {
       title: "End postpartum tracking?",
       body: "Ovumcy will stop postpartum tracking and return to your cycle. Your entries stay saved on this device.",
@@ -249,6 +264,10 @@ const postpartumCopyRu: PostpartumCopy = {
   lam: {
     title: "Грудное вскармливание и Ваш цикл",
     body: "Пока Вы кормите грудью полностью и месячные ещё не вернулись, у многих снижается фертильность. Это часто обсуждают как метод лактационной аменореи (МЛА). Обычно его считают надёжным, только если одновременно выполняются три условия: не было месячных после родов, кормление грудью полностью, днём и ночью, и возраст ребёнка меньше шести месяцев. Эффективность резко снижается, если нарушается хотя бы одно из условий — обсудите с врачом, что это значит именно для Вас.",
+    conditionsHold:
+      "По Вашим отметкам (только или почти только грудное молоко, после родов месячные не отмечены, ребёнку меньше шести месяцев) сейчас все три условия соблюдаются. Фертильность может вернуться ещё до первых месячных, и Ovumcy не может определить, возможна ли у Вас беременность.",
+    conditionsChanged:
+      "По Вашим отметкам три условия уже не соблюдаются одновременно, поэтому фертильность, возможно, уже возвращается — даже до первых месячных. Если Вы сейчас не планируете беременность, это хороший момент обсудить контрацепцию с врачом.",
   },
   staleCard: {
     title: "Отслеживание послеродового периода",
@@ -275,6 +294,17 @@ const postpartumCopyRu: PostpartumCopy = {
     directStartOutsideWindow: (weeks: number) =>
       `Отслеживание послеродового периода охватывает первые ${weeks} недель после родов. Укажите дату родов в этих пределах.`,
     editFailed: "Не удалось сохранить изменения сейчас. Попробуйте снова.",
+    feeding: {
+      title: "Кормление",
+      hint: "Как Вы кормите ребёнка сейчас. Это меняет только заметку о грудном вскармливании на главном экране. Обновляйте, когда кормление меняется.",
+      question: "Как Вы кормите сейчас?",
+      options: {
+        exclusive: "Только или почти только грудное молоко",
+        partial: "Грудное молоко и другое питание",
+        none: "Без грудного молока",
+      },
+      saveFailed: "Не удалось сохранить сейчас. Попробуйте снова.",
+    },
     endDialog: {
       title: "Завершить отслеживание послеродового периода?",
       body: "Ovumcy остановит послеродовое отслеживание и вернётся к Вашему циклу. Ваши записи останутся на этом устройстве.",
@@ -376,6 +406,10 @@ const postpartumCopyDe: PostpartumCopy = {
   lam: {
     title: "Stillen und Ihr Zyklus",
     body: "Solange Sie voll stillen und Ihre Periode noch nicht zurückgekehrt ist, ist die Fruchtbarkeit bei vielen Menschen verringert. Dies wird häufig als LAM (Laktationsamenorrhoe-Methode) bezeichnet. Sie gilt üblicherweise nur dann als zuverlässig, wenn alle drei Bedingungen gleichzeitig zutreffen: keine Periode seit der Geburt, ausschließliches Stillen Tag und Nacht, und ein Baby unter sechs Monaten. Die Wirksamkeit ändert sich schnell, sobald sich eine dieser Bedingungen ändert — besprechen Sie mit Ihrem Behandlungsteam, was das für Sie bedeutet.",
+    conditionsHold:
+      "Nach Ihren Angaben (nur oder fast nur Muttermilch, seit der Geburt keine Periode eingetragen, Ihr Baby jünger als sechs Monate) treffen heute noch alle drei Bedingungen zu. Die Fruchtbarkeit kann schon vor der ersten Periode zurückkehren, und Ovumcy kann nicht beurteilen, ob Sie schwanger werden könnten.",
+    conditionsChanged:
+      "Nach Ihren Angaben treffen die drei Bedingungen nicht mehr alle zu, daher kehrt die Fruchtbarkeit möglicherweise schon zurück, auch vor der ersten Periode. Wenn Sie jetzt keine weitere Schwangerschaft möchten, ist ein guter Zeitpunkt, mit Ihrem Behandlungsteam über Verhütung zu sprechen.",
   },
   staleCard: {
     title: "Ihr Wochenbett-Tracking",
@@ -403,6 +437,17 @@ const postpartumCopyDe: PostpartumCopy = {
       `Das Wochenbett-Tracking umfasst die ersten ${weeks} Wochen nach der Geburt. Geben Sie ein Geburtsdatum in diesem Zeitraum ein.`,
     editFailed:
       "Wir konnten die Änderungen gerade nicht speichern. Bitte versuchen Sie es erneut.",
+    feeding: {
+      title: "Ernährung",
+      hint: "Wie Sie Ihr Baby gerade ernähren. Es ändert nur den Stillhinweis auf Ihrer Übersicht. Aktualisieren Sie es, wenn sich das ändert.",
+      question: "Wie ernähren Sie Ihr Baby gerade?",
+      options: {
+        exclusive: "Nur oder fast nur Muttermilch",
+        partial: "Muttermilch und andere Nahrung",
+        none: "Keine Muttermilch",
+      },
+      saveFailed: "Das konnte gerade nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+    },
     endDialog: {
       title: "Wochenbett-Tracking beenden?",
       body: "Ovumcy beendet das Wochenbett-Tracking und kehrt zu Ihrem Zyklus zurück. Ihre Einträge bleiben auf diesem Gerät gespeichert.",
@@ -506,6 +551,10 @@ const postpartumCopyFr: PostpartumCopy = {
   lam: {
     title: "Allaitement et votre cycle",
     body: "Tant que vous allaitez exclusivement et que vos règles ne sont pas revenues, la fertilité de nombreuses personnes est réduite. C'est ce qu'on appelle couramment la méthode MAMA (méthode de l'allaitement maternel et de l'aménorrhée). Elle est généralement décrite comme fiable uniquement si ces trois conditions sont réunies : aucune règle depuis la naissance, allaitement exclusif de jour comme de nuit, et un bébé de moins de six mois. L'efficacité change rapidement dès que l'une de ces conditions change — parlez-en à votre équipe soignante pour savoir ce que cela signifie pour vous.",
+    conditionsHold:
+      "D'après ce que vous avez noté (uniquement ou presque uniquement du lait maternel, aucune règle notée depuis la naissance, et un bébé de moins de six mois), les trois conditions sont encore réunies aujourd'hui. La fertilité peut revenir avant les premières règles, et Ovumcy ne peut pas savoir si une grossesse est possible pour vous.",
+    conditionsChanged:
+      "D'après ce que vous avez noté, les trois conditions ne sont plus toutes réunies : la fertilité est peut-être déjà en train de revenir, même avant vos premières règles. Si vous ne souhaitez pas de nouvelle grossesse maintenant, c'est un bon moment pour parler de contraception avec votre équipe soignante.",
   },
   staleCard: {
     title: "Votre suivi post-partum",
@@ -533,6 +582,17 @@ const postpartumCopyFr: PostpartumCopy = {
       `Le suivi post-partum couvre les ${weeks} premières semaines après la naissance. Saisissez une date de naissance comprise dans cette période.`,
     editFailed:
       "Nous n'avons pas pu enregistrer ces modifications pour le moment. Veuillez réessayer.",
+    feeding: {
+      title: "Alimentation",
+      hint: "Comment vous nourrissez votre bébé en ce moment. Cela modifie seulement la note sur l'allaitement de votre tableau de bord. Mettez-la à jour quand l'alimentation change.",
+      question: "Comment nourrissez-vous votre bébé en ce moment ?",
+      options: {
+        exclusive: "Uniquement ou presque uniquement du lait maternel",
+        partial: "Lait maternel et autres aliments",
+        none: "Pas de lait maternel",
+      },
+      saveFailed: "Impossible d'enregistrer pour le moment. Veuillez réessayer.",
+    },
     endDialog: {
       title: "Terminer le suivi post-partum ?",
       body: "Ovumcy arrêtera le suivi post-partum et reviendra à votre cycle. Vos entrées restent enregistrées sur cet appareil.",
@@ -636,6 +696,10 @@ const postpartumCopyEs: PostpartumCopy = {
   lam: {
     title: "Lactancia y tu ciclo",
     body: "Mientras estés en lactancia exclusiva y tu periodo aún no haya vuelto, muchas personas tienen la fertilidad reducida. Esto se conoce comúnmente como MELA (método de la lactancia y amenorrea). Suele describirse como fiable solo mientras se cumplan las tres condiciones a la vez: sin periodo desde el parto, lactancia exclusiva de día y de noche, y un bebé menor de seis meses. La eficacia cambia rápidamente si alguna de estas condiciones cambia — habla con tu equipo de salud sobre lo que esto significa para ti.",
+    conditionsHold:
+      "Según lo que has anotado (solo o casi solo leche materna, ningún periodo registrado desde el parto y un bebé menor de seis meses), hoy se siguen cumpliendo las tres condiciones. La fertilidad puede volver antes del primer periodo, y Ovumcy no puede saber si podrías quedar embarazada.",
+    conditionsChanged:
+      "Según lo que has anotado, las tres condiciones ya no se cumplen todas, así que la fertilidad puede estar volviendo, incluso antes de tu primer periodo. Si ahora no quieres otro embarazo, es un buen momento para hablar de anticoncepción con tu equipo de salud.",
   },
   staleCard: {
     title: "Tu seguimiento posparto",
@@ -663,6 +727,17 @@ const postpartumCopyEs: PostpartumCopy = {
       `El seguimiento posparto abarca las primeras ${weeks} semanas después del parto. Introduce una fecha de nacimiento dentro de ese periodo.`,
     editFailed:
       "No pudimos guardar los cambios ahora mismo. Inténtalo de nuevo.",
+    feeding: {
+      title: "Alimentación",
+      hint: "Cómo alimentas a tu bebé ahora mismo. Solo cambia la nota sobre la lactancia de tu panel. Actualízalo cuando cambie la alimentación.",
+      question: "¿Cómo alimentas a tu bebé ahora?",
+      options: {
+        exclusive: "Solo o casi solo leche materna",
+        partial: "Leche materna y otros alimentos",
+        none: "Sin leche materna",
+      },
+      saveFailed: "No hemos podido guardarlo ahora. Inténtalo de nuevo.",
+    },
     endDialog: {
       title: "¿Finalizar el seguimiento posparto?",
       body: "Ovumcy detendrá el seguimiento posparto y volverá a tu ciclo. Tus entradas se mantienen guardadas en este dispositivo.",
@@ -764,6 +839,10 @@ const postpartumCopyIt: PostpartumCopy = {
   lam: {
     title: "Allattamento e il tuo ciclo",
     body: "Finché allatti in modo esclusivo e il ciclo non è ancora tornato, molte persone hanno una fertilità ridotta. Questo è comunemente indicato come LAM (metodo dell'amenorrea da allattamento). Viene generalmente descritto come affidabile solo se sussistono contemporaneamente tre condizioni: nessun ciclo dalla nascita, allattamento esclusivo giorno e notte, e un bambino di età inferiore ai sei mesi. L'efficacia cambia rapidamente se una di queste condizioni cambia: parlane con il tuo team di cura per capire cosa significa per te.",
+    conditionsHold:
+      "In base a ciò che hai indicato (solo o quasi solo latte materno, nessun ciclo registrato dalla nascita e un bambino con meno di sei mesi), oggi tutte e tre le condizioni sono ancora presenti. La fertilità può tornare prima del primo ciclo, e Ovumcy non può sapere se potresti rimanere incinta.",
+    conditionsChanged:
+      "In base a ciò che hai indicato, le tre condizioni non sono più tutte presenti, quindi la fertilità potrebbe già tornare, anche prima del primo ciclo. Se ora non desideri un'altra gravidanza, è un buon momento per parlare di contraccezione con il tuo team di cura.",
   },
   staleCard: {
     title: "Il tuo monitoraggio post-partum",
@@ -791,6 +870,17 @@ const postpartumCopyIt: PostpartumCopy = {
       `Il monitoraggio post-partum copre le prime ${weeks} settimane dopo il parto. Inserisci una data di nascita compresa in questo periodo.`,
     editFailed:
       "Non siamo riusciti a salvare le modifiche adesso. Riprova.",
+    feeding: {
+      title: "Alimentazione",
+      hint: "Come stai nutrendo il tuo bambino in questo momento. Cambia solo la nota sull'allattamento nella tua panoramica. Aggiornala quando l'alimentazione cambia.",
+      question: "Come stai nutrendo il bambino ora?",
+      options: {
+        exclusive: "Solo o quasi solo latte materno",
+        partial: "Latte materno e altri alimenti",
+        none: "Niente latte materno",
+      },
+      saveFailed: "Non è stato possibile salvare ora. Riprova.",
+    },
     endDialog: {
       title: "Terminare il monitoraggio post-partum?",
       body: "Ovumcy interromperà il monitoraggio post-partum e tornerà al tuo ciclo. Le tue voci restano salvate su questo dispositivo.",
@@ -892,6 +982,10 @@ const postpartumCopyDa: PostpartumCopy = {
   lam: {
     title: "Amning og din cyklus",
     body: "Mens du ammer fuldt ud, og før din menstruation vender tilbage, har mange nedsat frugtbarhed. Det omtales ofte som LAM (den laktationelle amenorrémetode). Den beskrives som regel kun som pålidelig, så længe alle tre betingelser gælder samtidig: ingen menstruation siden fødslen, udelukkende amning dag og nat og en baby under seks måneder. Effekten ændrer sig hurtigt, hvis en af dem ændrer sig – tal med dit sundhedspersonale om, hvad det betyder for dig.",
+    conditionsHold:
+      "Ud fra det, du har noteret (kun eller næsten kun modermælk, ingen menstruation noteret siden fødslen og en baby under seks måneder), gælder alle tre betingelser stadig i dag. Frugtbarheden kan vende tilbage før den første menstruation, og Ovumcy kan ikke vurdere, om du kan blive gravid.",
+    conditionsChanged:
+      "Ud fra det, du har noteret, gælder de tre betingelser ikke længere alle sammen, så frugtbarheden er måske allerede ved at vende tilbage, også før din første menstruation. Hvis du ikke ønsker en ny graviditet nu, er det et godt tidspunkt at tale med dit sundhedspersonale om prævention.",
   },
   staleCard: {
     title: "Din efterfødselssporing",
@@ -918,6 +1012,17 @@ const postpartumCopyDa: PostpartumCopy = {
     directStartOutsideWindow: (weeks: number) =>
       `Efterfødselssporing dækker de første ${weeks} uger efter fødslen. Angiv en fødselsdato inden for den periode.`,
     editFailed: "Vi kunne ikke gemme ændringerne lige nu. Prøv igen.",
+    feeding: {
+      title: "Ernæring",
+      hint: "Hvordan du giver din baby mad lige nu. Det ændrer kun noten om amning på din oversigt. Opdater det, når det ændrer sig.",
+      question: "Hvordan giver du din baby mad nu?",
+      options: {
+        exclusive: "Kun eller næsten kun modermælk",
+        partial: "Modermælk og anden mad",
+        none: "Ingen modermælk",
+      },
+      saveFailed: "Vi kunne ikke gemme det lige nu. Prøv igen.",
+    },
     endDialog: {
       title: "Afslut efterfødselssporing?",
       body: "Ovumcy stopper efterfødselssporingen og vender tilbage til din cyklus. Dine registreringer forbliver gemt på denne enhed.",
@@ -1017,6 +1122,10 @@ const postpartumCopyMs: PostpartumCopy = {
   lam: {
     title: "Penyusuan dan kitaran anda",
     body: "Semasa menyusu sepenuhnya dan sebelum haid anda kembali, ramai orang mempunyai kesuburan yang berkurangan. Ini lazim dibincangkan sebagai LAM (kaedah amenorea laktasi). Ia biasanya digambarkan sebagai boleh dipercayai hanya apabila ketiga-tiga syarat dipenuhi serentak: tiada haid sejak bersalin, penyusuan eksklusif siang dan malam, dan bayi berumur kurang daripada enam bulan. Keberkesanannya cepat berubah jika mana-mana syarat ini berubah — berbincanglah dengan pasukan penjagaan anda tentang maksudnya untuk anda.",
+    conditionsHold:
+      "Berdasarkan apa yang anda catat (susu ibu sahaja atau hampir sahaja, tiada haid dicatat sejak bersalin, dan bayi berumur kurang daripada enam bulan), ketiga-tiga syarat masih dipenuhi hari ini. Kesuburan boleh kembali sebelum haid pertama, dan Ovumcy tidak dapat menentukan sama ada anda boleh hamil.",
+    conditionsChanged:
+      "Berdasarkan apa yang anda catat, ketiga-tiga syarat tidak lagi dipenuhi semuanya, jadi kesuburan mungkin sudah mula kembali, walaupun sebelum haid pertama anda. Jika anda tidak mahu hamil lagi sekarang, inilah masa yang baik untuk berbincang tentang kontraseptif dengan pasukan penjagaan anda.",
   },
   staleCard: {
     title: "Penjejakan selepas bersalin anda",
@@ -1043,6 +1152,17 @@ const postpartumCopyMs: PostpartumCopy = {
     directStartOutsideWindow: (weeks: number) =>
       `Penjejakan selepas bersalin meliputi ${weeks} minggu pertama selepas kelahiran. Masukkan tarikh lahir dalam tempoh itu.`,
     editFailed: "Kami tidak dapat menyimpan perubahan ini sekarang. Cuba lagi.",
+    feeding: {
+      title: "Penyusuan",
+      hint: "Cara anda memberi makan bayi anda sekarang. Ia hanya mengubah nota penyusuan pada papan pemuka anda. Kemas kini apabila cara penyusuan berubah.",
+      question: "Bagaimana anda memberi makan bayi sekarang?",
+      options: {
+        exclusive: "Susu ibu sahaja atau hampir sahaja",
+        partial: "Susu ibu dan makanan lain",
+        none: "Tiada susu ibu",
+      },
+      saveFailed: "Kami tidak dapat menyimpannya sekarang. Cuba lagi.",
+    },
     endDialog: {
       title: "Tamatkan penjejakan selepas bersalin?",
       body: "Ovumcy akan menghentikan penjejakan selepas bersalin dan kembali ke kitaran anda. Entri anda kekal disimpan pada peranti ini.",

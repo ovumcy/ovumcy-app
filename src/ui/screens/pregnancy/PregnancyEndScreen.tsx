@@ -5,7 +5,11 @@ import { getPostpartumCopy } from "../../../i18n/postpartum-copy";
 import { getPregnancyCopy } from "../../../i18n/pregnancy-copy";
 import { getPregnancyEndCopy } from "../../../i18n/pregnancy-end-copy";
 import { getScreeningCopy } from "../../../i18n/screening-copy";
-import type { PostpartumRecord } from "../../../models/postpartum";
+import {
+  resolveCurrentFeedingStatus,
+  type FeedingStatus,
+  type PostpartumRecord,
+} from "../../../models/postpartum";
 import {
   PREGNANCY_END_REASON_VALUES,
   type ModeOfDelivery,
@@ -26,6 +30,7 @@ import {
   POSTPARTUM_TRACKABLE_WEEKS_MAX,
   startPostpartumFromBirth,
   startPostpartumFromBirthDate,
+  setPostpartumFeedingStatus,
   updatePostpartumBirthDetails,
   type StartPostpartumFromBirthDateErrorCode,
 } from "../../../services/postpartum-mode-service";
@@ -162,6 +167,8 @@ export function PregnancyEndScreen({
   );
   const [editBirthError, setEditBirthError] = useState("");
   const [isSavingBirthEdit, setIsSavingBirthEdit] = useState(false);
+  const [feedingError, setFeedingError] = useState("");
+  const [isSavingFeeding, setIsSavingFeeding] = useState(false);
   // Postpartum start from a birth date alone (no pregnancy recorded here).
   const [directStartOffered, setDirectStartOffered] = useState(false);
   const [directStart, setDirectStart] = useState<DirectPostpartumStart>("closed");
@@ -419,6 +426,25 @@ export function PregnancyEndScreen({
     );
 
     router.replace("/(tabs)/dashboard");
+  }
+
+  // Logging inside an already-started postpartum record is not new entry, so
+  // no module ownership check runs here. The feeding status never reaches the
+  // partner projection or reminders, so neither is refreshed.
+  async function handleFeedingStatusSelect(status: FeedingStatus) {
+    setFeedingError("");
+    setIsSavingFeeding(true);
+    const result = await setPostpartumFeedingStatus(
+      storage,
+      status,
+      effectiveNow,
+    );
+    if (result.ok) {
+      setActivePostpartumRecord(result.record);
+    } else {
+      setFeedingError(postpartumCopy.manage.feeding.saveFailed);
+    }
+    setIsSavingFeeding(false);
   }
 
   async function handleStartPostpartum() {
@@ -807,6 +833,14 @@ export function PregnancyEndScreen({
       onEditBirthModeSelect={setEditBirthMode}
       onSaveBirthEdit={handleSaveBirthEdit}
       onCancelBirthEdit={handleCancelBirthEdit}
+      feedingStatus={
+        activePostpartumRecord
+          ? resolveCurrentFeedingStatus(activePostpartumRecord)
+          : null
+      }
+      feedingError={feedingError}
+      isSavingFeeding={isSavingFeeding}
+      onFeedingStatusSelect={handleFeedingStatusSelect}
       directStartOffered={directStartOffered}
       directStart={directStart}
       isCheckingDirectStart={isCheckingDirectStart}

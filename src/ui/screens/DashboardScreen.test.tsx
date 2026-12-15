@@ -2426,6 +2426,24 @@ describe("DashboardScreen", () => {
       await screen.findByTestId("dashboard-postpartum-lam-card");
       expect(screen.getByText(/no period since birth/)).toBeTruthy();
       expect(screen.getByText(/six months/)).toBeTruthy();
+      expect(screen.queryByTestId("dashboard-postpartum-lam-note")).toBeNull();
+    });
+
+    it("the LAM card adds the note picked by the noted feeding status", async () => {
+      const record = activePostpartumBirth();
+      await renderDashboard(
+        createStorageMock({
+          ...readProfileRecordOverride(),
+          readActivePostpartum: jest.fn().mockResolvedValue({
+            ...record,
+            feedingStatus: [{ since: record.startedAt, status: "none" }],
+          }),
+        }),
+      );
+
+      expect(
+        await screen.findByTestId("dashboard-postpartum-lam-note"),
+      ).toHaveTextContent(/may already be returning/);
     });
   });
 

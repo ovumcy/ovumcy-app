@@ -128,9 +128,10 @@ export type ExportBackupEnvelope = {
   app: "ovumcy";
   // 1: original shape (profile/symptoms/dayLogs only). 2: adds the optional
   // pregnancy-mode collections. 3: adds the optional postpartum + screening
-  // collections below. A v1/v2 object (the newer keys absent) stays
-  // structurally valid so old backups keep parsing unchanged.
-  formatVersion: 1 | 2 | 3;
+  // collections below. 4: postpartum records may carry feedingStatus. A
+  // v1/v2/v3 object (the newer keys absent) stays structurally valid so old
+  // backups keep parsing unchanged.
+  formatVersion: 1 | 2 | 3 | 4;
   exportedAt: string;
   preset: ExportPreset;
   range: {
