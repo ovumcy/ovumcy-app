@@ -209,6 +209,7 @@ describe("feeding status sanitize", () => {
         { since: "2026-05-31", status: "exclusive" },
         { since: "2026-02-30", status: "partial" },
         { since: "2026-06-05", status: "mixed" },
+        { since: 20260604, status: "partial" },
         null,
         "exclusive",
         { since: "2026-06-03", status: "none", note: "x" },
