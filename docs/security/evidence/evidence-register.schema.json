@@ -1,0 +1,71 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/ovumcy/ovumcy-app/docs/security/evidence/evidence-register.schema.json",
+ "title": "Evidence register of the security and privacy program",
+ "type": "object",
+ "required": ["entries"],
+ "additionalProperties": false,
+ "properties": {
+  "entries": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["id", "date", "component", "source", "artifact", "tool", "command", "result", "output"],
+    "additionalProperties": false,
+    "properties": {
+     "id": { "type": "string", "pattern": "^EV-\\d{4,}$" },
+     "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Day the command ran" },
+     "component": { "type": "string", "description": "A key of components.json" },
+     "source": {
+      "type": "object",
+      "required": ["repository", "commit"],
+      "additionalProperties": false,
+      "properties": {
+       "repository": { "type": "string", "description": "owner/name" },
+       "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+      }
+     },
+     "artifact": {
+      "description": "The built artifact under test; null when the check reads source only",
+      "oneOf": [
+       { "type": "null" },
+       {
+        "type": "object",
+        "required": ["name", "digest"],
+        "additionalProperties": false,
+        "properties": {
+         "name": { "type": "string" },
+         "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+        }
+       }
+      ]
+     },
+     "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+     },
+     "command": { "type": "string", "description": "The exact command line, secrets replaced by the variable name" },
+     "result": { "enum": ["pass", "fail", "partial", "blocked", "error"] },
+     "output": {
+      "type": "object",
+      "required": ["location", "sha256", "visibility"],
+      "additionalProperties": false,
+      "properties": {
+       "location": { "type": "string", "description": "Path of the raw output, in this repository or in the private report store" },
+       "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+       "visibility": { "enum": ["public", "private"] }
+      }
+     },
+     "requirements": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional: matrix keys standard|requirement_id|component this run speaks to"
+     },
+     "notes": { "type": "string" }
+    }
+   }
+  }
+ }
+}

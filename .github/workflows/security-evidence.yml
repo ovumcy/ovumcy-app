@@ -1,0 +1,40 @@
+name: Security evidence
+
+# Validates docs/security/evidence: every catalog requirement has a matrix row, statuses use the
+# program's vocabulary, results point at register entries and findings that exist, and public
+# findings withhold unfixed detail. See docs/security/evidence/overview.md.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # Node built-ins only; no `npm ci`.
+      - name: Test the evidence tooling
+        run: node --test scripts/security-evidence/lib.test.mjs
+
+      - name: Check matrix, register and findings
+        run: node scripts/security-evidence/check.mjs
