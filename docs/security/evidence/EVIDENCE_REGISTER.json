@@ -1,3 +1,136 @@
 {
- "entries": []
+ "entries": [
+  {
+   "id": "EV-0001",
+   "date": "2026-12-16",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "jest",
+    "version": "30.5.2"
+   },
+   "command": "jest --ci --silent --testPathPatterns '<the 31 suites listed in the output>'",
+   "result": "pass",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0001-jest-security-suites.txt",
+    "sha256": "2698e33a96fbd326b07e617cd2c1cc33ed08cda80cf6331f3a936cbcd884aa7f",
+    "visibility": "public"
+   },
+   "notes": "Security-relevant unit suites (crypto, AAD binding, endpoint policy, platform config plugins, deletion, consent, projections). JavaScript is platform-neutral; native behaviour is not exercised."
+  },
+  {
+   "id": "EV-0002",
+   "date": "2026-12-16",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "668536d017ea81d22ed0933cbb9a685620def48d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "jest (privacy verification harness, Sync live contract workflow)",
+    "version": "30.5.2"
+   },
+   "command": "npm run test:verify:privacy (OVUMCY_SYNC_LIVE_BASE_URL set by the workflow); CI run 49836665349, artifact privacy-harness-result",
+   "result": "pass",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0002-privacy-harness.json",
+    "sha256": "2356cf3d803a23354c987335d3562c0fbb48c649faf385b8b3908088873967c5",
+    "visibility": "public"
+   },
+   "notes": "Live sync server at the pinned version; canary records, tamper, relabel, cross-account, replay, recovery-package substitution, cross-origin redirect. Method: docs/security/verification-harness.md. src/ and app/ are identical between the baseline 49a07c88 and this commit; only tests, docs and CI differ."
+  },
+  {
+   "id": "EV-0003",
+   "date": "2026-12-16",
+   "component": "app-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "gitleaks",
+    "version": "8.30.1"
+   },
+   "command": "gitleaks git --redact --config gitleaks.toml --log-opts=--all .",
+   "result": "pass",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0003-gitleaks-history.txt",
+    "sha256": "7ea0b8185d005da2e366a290aaa59ede5d174174a1d522a1aa531321e1ac4ec1",
+    "visibility": "public"
+   },
+   "notes": "One hit, triaged as a false positive (synthetic test literal); see SF-0033."
+  },
+  {
+   "id": "EV-0004",
+   "date": "2026-12-16",
+   "component": "app-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "668536d017ea81d22ed0933cbb9a685620def48d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "npm audit (Security workflow, npm-audit-production job)",
+    "version": "npm 11 / node 24"
+   },
+   "command": "npm audit --omit=dev --json; CI run 49836665461, artifact npm-audit-production-report",
+   "result": "pass",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0004-npm-audit-production.json",
+    "sha256": "c8b09bbc945959631a3342ad7181a8828d97aa39ceb3a7ad196488b4aeacf193",
+    "visibility": "public"
+   },
+   "notes": "Production dependency advisories: none. Trivy fs (HIGH, CRITICAL) passed in the same run. src/ and app/ are identical between the baseline 49a07c88 and this commit; only tests, docs and CI differ."
+  },
+  {
+   "id": "EV-0006",
+   "date": "2026-12-16",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "manual source review (three read-only passes: coverage sweep, Android and iOS requirement maps)",
+    "version": "APP-128 baseline"
+   },
+   "command": "read and grep over the tree at the commit; no execution beyond EV-0001",
+   "result": "partial",
+   "output": {
+    "location": "private report store: APP-128/static-review.md",
+    "sha256": "25e1b7301fa880b6fbbce0d18b8807ac161d2aee06c2f8fa602214eb42893729",
+    "visibility": "private"
+   },
+   "notes": "Covers app-android and app-ios configuration and shared JavaScript. Unfixed detail is withheld under PUBLICATION_POLICY.md."
+  },
+  {
+   "id": "EV-0007",
+   "date": "2026-12-16",
+   "component": "app-ios",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "curl",
+    "version": "8.22.0"
+   },
+   "command": "curl -s -o /dev/null -w '%{http_code}' https://invite.ovumcy.cloud/.well-known/apple-app-site-association",
+   "result": "fail",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0007-aasa-probe.txt",
+    "sha256": "cbc4d5cdb4025b8cef902d7756c8f02639be063acd6f46a5ecef36655be7aa23",
+    "visibility": "public"
+   },
+   "notes": "Live host probe; see SF-0002."
+  }
+ ]
 }

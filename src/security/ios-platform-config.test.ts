@@ -95,3 +95,59 @@ describe("iOS App Transport Security root pinning", () => {
     expect(entries).toContain("./plugins/withIosPinnedDomains");
   });
 });
+
+describe("iOS backup exclusion of on-device data stores", () => {
+  const APP_DELEGATE = [
+    "public class AppDelegate: ExpoAppDelegate {",
+    "  public override func application(",
+    "    _ application: UIApplication,",
+    "    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil",
+    "  ) -> Bool {",
+    "    return super.application(application, didFinishLaunchingWithOptions: launchOptions)",
+    "  }",
+    "}",
+  ].join("\n");
+
+  type DelegateConfig = { modResults: { language: string; contents: string } };
+
+  function applyExclusion(language: string, contents: string): DelegateConfig {
+    let result: DelegateConfig | undefined;
+    jest.isolateModules(() => {
+      jest.doMock("expo/config-plugins", () => ({
+        ...jest.requireActual("expo/config-plugins"),
+        withAppDelegate: (config: DelegateConfig, action: (c: DelegateConfig) => DelegateConfig) =>
+          action(config),
+      }));
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- the plugin is CommonJS and must load after the mock
+      const plugin = require("../../plugins/withIosExcludeDataFromICloudBackup");
+      result = plugin({ modResults: { language, contents } });
+    });
+    if (!result) throw new Error("plugin returned nothing");
+    return result;
+  }
+
+  it("is wired into the app config", () => {
+    const entries = appJson.expo.plugins.map((entry) => (Array.isArray(entry) ? entry[0] : entry));
+    expect(entries).toContain("./plugins/withIosExcludeDataFromICloudBackup");
+  });
+
+  it("excludes Documents and Application Support from backup before the launch returns", () => {
+    const out = applyExclusion("swift", APP_DELEGATE).modResults.contents;
+
+    expect(out).toContain("ovumcyResourceValues.isExcludedFromBackup = true");
+    expect(out).toContain("[.documentDirectory, .applicationSupportDirectory]");
+    expect(out.indexOf("isExcludedFromBackup")).toBeLessThan(out.indexOf("return super.application("));
+  });
+
+  it("inserts the exclusion once when applied twice", () => {
+    const once = applyExclusion("swift", APP_DELEGATE).modResults.contents;
+    const twice = applyExclusion("swift", once).modResults.contents;
+
+    expect(twice).toBe(once);
+  });
+
+  it("fails the build when the AppDelegate has no anchor or is not Swift", () => {
+    expect(() => applyExclusion("swift", "class AppDelegate {}")).toThrow();
+    expect(() => applyExclusion("objc", APP_DELEGATE)).toThrow(/Swift AppDelegate/);
+  });
+});

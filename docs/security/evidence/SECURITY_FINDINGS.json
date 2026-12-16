@@ -1,3 +1,897 @@
 {
- "findings": []
+ "findings": [
+  {
+   "id": "SF-0001",
+   "title": "Managed-host pinning has a fixed validity with no update path",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-NETWORK-2",
+    "MASWE-0028"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "plugins/withAndroidNetworkSecurityConfig.js"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "An install that is not updated can lose certificate pinning to the managed hosts.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0002",
+   "title": "iOS universal-link association is not published",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "app-ios",
+   "requirement_ids": [
+    "MASVS-PLATFORM-1",
+    "MASWE-0029"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "docs/deep-link-hosting/site/.well-known/apple-app-site-association"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006",
+    "EV-0007"
+   ],
+   "impact": "iOS partner invites cannot use a verified link. iOS is not released.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0003",
+   "title": "Response validation gap in an account operation",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-AUTH-1",
+    "MASVS-CODE-4",
+    "MASWE-0050"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/sync/sync-api-client.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "A misbehaving intermediary can make the client and the server disagree about an account operation.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0004",
+   "title": "Restore-state handling after a server error",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-CODE-4",
+    "MASWE-0050"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/sync/sync-client-service.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "A server error during restore can weaken the protection of the existing backup.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0005",
+   "title": "Session response validation gap",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-AUTH-1",
+    "MASVS-CODE-4",
+    "MASWE-0050"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/sync/managed-cloud-api-client.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "A hostile managed server can leave the client in an inconsistent session state.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0006",
+   "title": "Partner projection field validation is shape-only",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-CODE-4",
+    "MASWE-0050"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/services/partner-shared-projection-service.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "A malformed shared record can break the partner's view.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0007",
+   "title": "Local-data key resolution path",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-STORAGE-1",
+    "MASWE-0001"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/storage/local/sqlite-app-storage.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Key-handling robustness at launch; no plaintext exposure found.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0008",
+   "title": "Some local metadata columns are not encrypted",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-STORAGE-1",
+    "MASWE-0001"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/storage/local/sqlite-schema-migrations.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "A reader of the database file without the key learns limited metadata.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0009",
+   "title": "Secret cleanup can stop early on an error",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASWE-0024"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/security/entitlement-token-store.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Parts of a stored token may outlive a cleanup.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0010",
+   "title": "An account status read bypasses session renewal",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-AUTH-1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/sync/sync-account-session-service.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Two-factor status may read as unknown after the access token expires.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0011",
+   "title": "Comment describes the self-hosted pin store as active",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/sync/sync-endpoint-policy.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Documentation drift; the store has no production caller.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0012",
+   "title": "iOS allows plain HTTP to local-network self-hosted servers",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "app-ios",
+   "requirement_ids": [
+    "MASVS-NETWORK-1",
+    "MASWE-0026"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/sync/sync-endpoint-policy.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Sync credentials can cross a local network unencrypted on iOS; payloads stay end-to-end encrypted.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0013",
+   "title": "iOS backup exclusion is not covered by a test",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "app-ios",
+   "requirement_ids": [
+    "MASVS-STORAGE-2",
+    "MASWE-0006"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "plugins/withIosExcludeDataFromICloudBackup.js"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "A regression could put local data into iCloud backups without a failing test.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "in-progress",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0014",
+   "title": "Device authentication and key access are not bound to user presence",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-AUTH-2",
+    "MASVS-CRYPTO-2",
+    "MASWE-0016",
+    "MASWE-0017",
+    "MASWE-0020",
+    "MASWE-0021"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/security/sensitive-action-auth.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Stated design; the decision is not recorded in SECURITY.md.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0015",
+   "title": "Unused push-notification entitlement on iOS",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-ios",
+   "requirement_ids": [
+    "MASVS-PRIVACY-1",
+    "MASWE-0066"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "app.json"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Contradicts the no-push statement in SECURITY.md.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0016",
+   "title": "No iOS privacy manifest or export-compliance declaration",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-ios",
+   "requirement_ids": [
+    "MASVS-PRIVACY-3",
+    "MASWE-0073",
+    "MASWE-0074"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "app.json"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Missing store declarations.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0017",
+   "title": "Text inputs lack keyboard-learning and autofill hints",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-STORAGE-2",
+    "MASWE-0019",
+    "MASWE-0036",
+    "MASWE-0040"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/ui/components/DayLogEditorCard.tsx"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Typed health notes or recovery material may reach keyboard dictionaries.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0018",
+   "title": "Some sensitive actions have no device-authentication step",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-AUTH-3",
+    "MASWE-0023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/ui/screens/backup-sync"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Product decision pending on which actions need a device challenge.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0019",
+   "title": "Base-URL guard does not run on every release path",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-build",
+   "requirement_ids": [
+    "MASVS-NETWORK-2",
+    "MASWE-0028"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "scripts/verify-base-urls.mjs"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "A locally built release may skip the endpoint guard.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0020",
+   "title": "No overlay (tapjacking) protection",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-PLATFORM-3",
+    "MASWE-0039"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/ui/confirm/ConfirmDialogProvider.tsx"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Older Android versions are exposed to overlay attacks on confirm dialogs.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0021",
+   "title": "Recovery material is selectable text",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-PLATFORM-3",
+    "MASWE-0030",
+    "MASWE-0036"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/ui/screens/sync-account-security/SyncAccountSecuritySection.tsx"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Conflicts with the clipboard rule in SECURITY.md.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0022",
+   "title": "Nothing prevents console logging in shipped code",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "app-build",
+   "requirement_ids": [
+    "MASVS-STORAGE-2",
+    "MASWE-0005"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "eslint.config.js"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "No current leak; a future log line would ship unnoticed.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "in-progress",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0023",
+   "title": "Screen protection can fail silently",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-PLATFORM-3",
+    "MASVS-STORAGE-2",
+    "MASWE-0038"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/security/app-screen-protection.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Screenshots of sensitive screens may be possible without the user knowing.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0024",
+   "title": "Minimum OS version and update enforcement are inherited defaults",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-CODE-1",
+    "MASVS-CODE-2",
+    "MASWE-0041",
+    "MASWE-0043"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "app.json"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "No recorded decision on old OS versions or forced updates.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0025",
+   "title": "Privacy documentation understates what reaches the billing library",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-PRIVACY-3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "docs/privacy.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Documentation drift from code.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "in-progress",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0026",
+   "title": "Published privacy text carries an internal note and a stale date",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-PRIVACY-3",
+    "MASWE-0072"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "docs/legal/privacy.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Documentation drift.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0027",
+   "title": "Android permissions are pinned by blocklist only",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-PRIVACY-1",
+    "MASWE-0066"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/security/android-platform-config.test.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "A new library permission would pass CI.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0028",
+   "title": "Custom-scheme link handling accepts any route",
+   "severity": "low",
+   "confidence": "likely",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-PLATFORM-1",
+    "MASWE-0029"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/ui/screens/backup-sync/useBackupSyncSessionCore.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Another app can stage an invite; redemption still needs a tap.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0029",
+   "title": "Lookup-key derivation hygiene",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASWE-0009"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/storage/local/sqlite-app-storage.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Not exploitable; key separation could be cleaner.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0030",
+   "title": "No local-data key rotation",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-CRYPTO-2",
+    "MASWE-0015"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/storage/local/sqlite-local-data-key.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Planned as program stage R.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0031",
+   "title": "Sync consent is enforced in the UI layer only",
+   "severity": "low",
+   "confidence": "likely",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASWE-0070"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "src/ui/screens/backup-sync/useBackupSyncActions.ts"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "A future caller could upload without the consent check.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0032",
+   "title": "Gradle verification is checksum-only; build CLI is a version range",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "app-build",
+   "requirement_ids": [
+    "MASWE-0048"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "plugins/gradle/verification-metadata.xml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0006"
+   ],
+   "impact": "Supply-chain hardening opportunity.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0033",
+   "title": "A newer gitleaks flags a synthetic test literal",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "app-build",
+   "requirement_ids": [],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "gitleaks.toml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0003"
+   ],
+   "impact": "A scanner upgrade would fail CI until allowlisted.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  }
+ ]
 }

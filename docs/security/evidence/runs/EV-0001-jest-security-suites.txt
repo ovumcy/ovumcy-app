@@ -1,0 +1,40 @@
+commit: 49a07c88bed8ddf66138b5febacb72df6c8a892e
+tool: jest 30.5.2, node v24.16.0
+suites:
+  src/security/android-platform-config.test.ts
+  src/security/app-screen-protection.test.tsx
+  src/security/deep-link-query-parsing.test.tsx
+  src/security/entitlement-token.test.ts
+  src/security/ios-platform-config.test.ts
+  src/security/local-data-crypto.test.ts
+  src/security/managed-partner-invite-token-buffer.test.ts
+  src/security/partner-share-crypto.test.ts
+  src/security/payload-crypto.property.test.ts
+  src/security/platform-local-data-key-store.test.ts
+  src/security/sensitive-action-auth.test.ts
+  src/security/sync-crypto.test.ts
+  src/security/web-invite-token-scrub.test.ts
+  src/security/wipe-scope-secrets.test.ts
+  src/services/data-sharing-consent-service.test.ts
+  src/services/export-artifact-cleanup.native.test.ts
+  src/services/export-delivery-backup-safety.test.ts
+  src/services/export-delivery.native.test.ts
+  src/services/export-delivery.web.test.ts
+  src/services/export-service.test.ts
+  src/services/import-service.test.ts
+  src/services/partner-shared-projection-service.test.ts
+  src/services/platform-local-reminder-scheduler.native.test.ts
+  src/sync/account-deletion-service.test.ts
+  src/sync/managed-cloud-api-client.base-url.test.ts
+  src/sync/managed-cloud-api-client.redirect.test.ts
+  src/sync/sync-api-client.redirect.test.ts
+  src/sync/sync-endpoint-policy.test.ts
+  src/ui/screens/BackupSyncScreen.consent.test.tsx
+  src/ui/screens/backup-sync/useBackupSyncActions.test.ts
+  src/ui/screens/settings/settings-screen-danger-actions.test.ts
+result:
+  
+  Test Suites: 31 passed, 31 total
+  Tests:       1120 passed, 1120 total
+  Snapshots:   0 total
+  Time:        482.852 s

@@ -1,0 +1,4 @@
+commit: 49a07c88bed8ddf66138b5febacb72df6c8a892e
+tool: gitleaks 8.30.1 (local build)
+scope: full history, --log-opts=--all, 1583 commits, repository gitleaks.toml
+result: 1 hit, triaged false positive: rule generic-api-key on a synthetic token literal in a unit test (src/sync/managed-session-refresh-service.retry-key.test.ts). The CI-pinned gitleaks passes the same history (Gitleaks run 49836665437).

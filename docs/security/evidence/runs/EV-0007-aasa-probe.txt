@@ -1,0 +1,1 @@
+GET https://invite.ovumcy.cloud/.well-known/apple-app-site-association 2026-12-16 -> 404
