@@ -28,6 +28,7 @@
     "test:tz": "node scripts/jest-tz.mjs",
     "test:live:sync": "jest --runInBand --ci --testPathPatterns sync-client-service.live.test",
     "test:live:managed": "jest --runInBand --ci --testPathPatterns sync-client-service.managed.live.test",
+    "test:verify:privacy": "jest --runInBand --ci --testPathPatterns privacy-verification.live.test",
     "doctor": "npx expo-doctor@1.20.1",
     "export:web": "expo export -p web",
     "e2e:web": "playwright test",
