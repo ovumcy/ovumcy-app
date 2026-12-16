@@ -11,6 +11,7 @@ import {
   mergeRows,
   parseMasvs,
   parseMaswe,
+  validateCatalog,
   validateFindings,
   validateMatrix,
   validateRegister,
@@ -180,6 +181,28 @@ test("upstream parsers read the shapes the pinned files use", () => {
     cisLeaves([{ id: "4" }, { id: "4.1" }, { id: "4.10" }, { id: "5" }]).map((e) => e.id),
     ["4.1", "4.10", "5"],
   );
+});
+
+test("catalog must match pinned versions and entry counts", () => {
+  const sources = { MASWE: { version: "v1", entries: 2 }, ASVS: { version: "5.0.0", entries: 1 } };
+  assert.deepEqual(validateCatalog(catalog, sources), []);
+  const trimmed = { standards: [{ ...catalog.standards[0], entries: [catalog.standards[0].entries[0]] }, catalog.standards[1]] };
+  assert.ok(validateCatalog(trimmed, sources).some((e) => e.includes("MASWE has 1 entries")));
+  assert.ok(validateCatalog(catalog, { MASWE: sources.MASWE }).some((e) => e.includes("ASVS has no pinned")));
+});
+
+test("merge refuses to drop an annotated NOT TESTED row", () => {
+  const gen = buildRows(catalog, components);
+  const old = [{ ...gen[0], requirement_id: "MASWE-9998", notes: "needs device" }];
+  assert.equal(mergeRows(gen, old).dropped.length, 1);
+});
+
+test("register entry must state artifact; accepted finding needs a rationale", () => {
+  const { artifact: _omit, ...noArtifact } = evidence();
+  assert.ok(validateRegister({ entries: [noArtifact] }, components).some((e) => e.includes("artifact required")));
+  const accepted = finding({ remediation: { status: "accepted" } });
+  const errors = validateFindings({ findings: [accepted] }, components, new Set(["EV-0001"]));
+  assert.ok(errors.some((e) => e.includes("rationale")));
 });
 
 test("the committed register, findings and matrix validate", () => {

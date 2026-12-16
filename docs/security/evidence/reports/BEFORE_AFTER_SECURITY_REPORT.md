@@ -1,6 +1,6 @@
 # Before/after security report
 
-Owner: APP-139. Status: not started.
+Owning issue: APP-139. Status: not started.
 
 Baseline revisions: ovumcy-app `49a07c88`, ovumcy-sync-community `2d54399`, ovumcy-managed
 `79a8761`. After revisions: recorded at reassessment.

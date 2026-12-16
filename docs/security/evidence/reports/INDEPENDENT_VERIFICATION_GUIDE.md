@@ -1,6 +1,6 @@
 # Independent verification guide
 
-Owner: APP-140. Status: not started.
+Owning issue: APP-140. Status: not started.
 
 How a third party re-runs the program's checks without trusting its authors.
 

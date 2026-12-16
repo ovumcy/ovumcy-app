@@ -213,8 +213,30 @@ export function mergeRows(generated, existing) {
     if (!o) return g;
     return { ...g, status: o.status, evidence_ids: o.evidence_ids, finding_ids: o.finding_ids, notes: o.notes };
   });
-  const dropped = existing.filter((r) => !genKeys.has(rowKey(r)) && r.status !== "NOT TESTED");
+  const filled = (r) => r.status !== "NOT TESTED" || r.evidence_ids || r.finding_ids || r.notes;
+  const dropped = existing.filter((r) => !genKeys.has(rowKey(r)) && filled(r));
   return { rows, dropped };
+}
+
+// catalog.json is generated; a hand edit that drops ids from it would also drop matrix rows
+// unnoticed, so its versions and entry counts must match the pins in sources.json.
+export function validateCatalog(catalog, sources) {
+  const errors = [];
+  const keys = catalog.standards.map((s) => s.key);
+  for (const [key, src] of Object.entries(sources)) {
+    if (src.entries === undefined) continue;
+    const std = catalog.standards.find((s) => s.key === key);
+    if (!std) {
+      errors.push(`catalog: standard ${key} is missing`);
+      continue;
+    }
+    if (std.version !== src.version) errors.push(`catalog: ${key} version ${std.version}, pinned ${src.version}`);
+    if (std.entries.length !== src.entries) {
+      errors.push(`catalog: ${key} has ${std.entries.length} entries, sources.json pins ${src.entries}`);
+    }
+  }
+  for (const k of keys) if (sources[k]?.entries === undefined) errors.push(`catalog: ${k} has no pinned entry count`);
+  return errors;
 }
 
 // --- Validation ---
@@ -241,7 +263,8 @@ export function validateRegister(register, components) {
     if (!components[e.component]) errors.push(`${at}: unknown component ${e.component}`);
     if (!e.source?.repository) errors.push(`${at}: source.repository required`);
     if (!COMMIT.test(e.source?.commit ?? "")) errors.push(`${at}: source.commit must be a full 40-hex SHA`);
-    if (e.artifact != null) {
+    if (!("artifact" in e)) errors.push(`${at}: artifact required (null when only source is checked)`);
+    else if (e.artifact !== null) {
       if (!e.artifact.name) errors.push(`${at}: artifact.name required when artifact is set`);
       if (!DIGEST.test(e.artifact.digest ?? "")) errors.push(`${at}: artifact.digest must be sha256:<64 hex>`);
     }
@@ -282,6 +305,9 @@ export function validateFindings(findings, components, evidenceIds) {
     if (!f.impact) errors.push(`${at}: impact required`);
     if (!REMEDIATION.includes(f.remediation?.status)) {
       errors.push(`${at}: remediation.status must be one of ${REMEDIATION.join(", ")}`);
+    }
+    if (["accepted", "false-positive"].includes(f.remediation?.status) && !f.remediation?.rationale) {
+      errors.push(`${at}: remediation.rationale required for ${f.remediation.status}`);
     }
     // Public file: an unfixed finding carries no reproduction detail (PUBLICATION_POLICY.md).
     const closed = ["fixed", "false-positive"].includes(f.remediation?.status);

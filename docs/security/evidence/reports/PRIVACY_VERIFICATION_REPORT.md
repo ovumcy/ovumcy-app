@@ -1,6 +1,6 @@
 # Privacy verification report
 
-Owner: APP-127; metadata before/after measurements: APP-133. Status: not started.
+Owning issue: APP-127; metadata before/after measurements: APP-133. Status: not started.
 
 What the server operator and the network can observe, measured rather than asserted.
 
