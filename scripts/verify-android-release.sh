@@ -29,7 +29,9 @@ for f in "${files[@]}"; do
 done
 
 step "2. cosign bundles (keyless, bound to the release workflow at this tag)"
-for f in "${files[@]}"; do
+signed=("${files[@]}")
+[ -f "$dir/gradle-release-runtime-classpath.txt" ] && signed+=(gradle-release-runtime-classpath.txt)
+for f in "${signed[@]}"; do
   cosign verify-blob "$dir/$f" --bundle "$dir/$f.sigstore.json" \
     --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" || fail=1
 done

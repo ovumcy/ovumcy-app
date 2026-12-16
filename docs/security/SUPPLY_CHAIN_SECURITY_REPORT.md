@@ -76,10 +76,10 @@ verifiable by design).
 | Build inputs | Actions pinned by commit SHA, images by digest, lockfile sha512 from npm, `npx` at exact versions, no download piped into an interpreter | PASS | `scripts/check-supply-chain-pins.mjs`, run in the required `quality` job |
 | Build inputs | Gradle artifacts verified by sha256 | PASS | `plugins/gradle/verification-metadata.xml`, strict mode in every build |
 | Build inputs | Gradle artifacts verified by PGP signature | FAIL | checksums only; Google Maven publishes no PGP signatures, so signatures could cover only the Maven Central part. Open |
-| Build inputs | Gradle distribution verified by sha256 | PASS once merged | `distributionSha256Sum` from the verification plugin |
-| Build environment | Pinned Linux image: Node, JDK by digest; SDK tools by sha256; SDK/NDK/CMake by version | PASS once merged | `scripts/gradle-verification/gradle-verification.Dockerfile` |
+| Build inputs | Gradle distribution verified by sha256 | PASS | `distributionSha256Sum` from the verification plugin |
+| Build environment | Pinned Linux image: Node, JDK by digest; SDK tools by sha256; SDK/NDK/CMake by version | PASS | `scripts/gradle-verification/gradle-verification.Dockerfile` |
 | Build environment | SDK platform revision pinned | PARTIAL | `sdkmanager` installs the newest revision of a platform level; compile stub only |
-| Reproducibility | Same commit → same APK/AAB contents on two runners | NOT TESTED | `reproducible-build.yml`; status moves to PASS or FAIL with the first run's report |
+| Reproducibility | Same commit → same APK/AAB contents on two runners | PASS | `reproducible-build.yml` run [49783740043](https://github.com/ovumcy/ovumcy-app/actions/runs/49783740043) (2026-12-16): APK 1411 and AAB 1485 entries identical; AAB byte-identical, APK file bytes differ outside the entries ([reproducible-builds.md](reproducible-builds.md)) |
 | Provenance | SLSA provenance on release artifacts | NOT TESTED | `release-artifacts.yml`, runs on the first `v*` tag |
 | SBOM | CycloneDX SBOM of the production npm tree, attested | NOT TESTED | same workflow; the Gradle side ships as a dependency listing, not as CycloneDX: PARTIAL |
 | Signatures | cosign keyless bundle per artifact | NOT TESTED | same workflow |
@@ -87,11 +87,11 @@ verifiable by design).
 | Source binding | Artifact bound to its commit | NOT TESTED | provenance subject + `SOURCE` file + rebuild comparison |
 | Source binding | Signed tags | FAIL | no tag exists yet; signing needs the owner's key |
 | Release pipeline | Default workflow token read-only | PASS | repository setting `default_workflow_permissions: read` (measured 2026-12-16) |
-| Release pipeline | OIDC only in a job that runs no project code | PASS once merged | `release-artifacts.yml`: `build` has no `id-token`, `attest` runs no `npm` |
+| Release pipeline | OIDC only in a job that runs no project code | PASS | `release-artifacts.yml`: `build` has no `id-token`, `attest` runs no `npm` |
 | Release pipeline | Protected `release` environment (reviewer, `v*` tags only) | FAIL | no environment exists yet; a repository setting for the owner |
 | Store delivery | Play-delivered APK compared with the reproduced AAB | BLOCKED | no production release on Play |
 | Store delivery | iOS | BLOCKED | see iOS |
-| Third-party check | Script and guide | PASS once merged | `scripts/verify-android-release.sh`, `INDEPENDENT_VERIFICATION_GUIDE.md` |
+| Third-party check | Script and guide | PASS | `scripts/verify-android-release.sh`, `INDEPENDENT_VERIFICATION_GUIDE.md` |
 
 ## OWASP SCVS
 
