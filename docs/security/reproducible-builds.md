@@ -46,7 +46,7 @@ Exit 0 means the contents match.
 ## CI
 
 `reproducible-build.yml` builds the same commit on two runners and compares: weekly, on demand,
-and on pull requests that touch the image, the build scripts or the Gradle plugin. Advisory, not a
+and on pull requests that touch the image, the build scripts, the config plugins, `app.json` or `eas.json`. Advisory, not a
 required check. The job summary holds both `SHA256SUMS` and the comparison; a run with a
 difference in an entry, or with APKs or AABs that are not byte-identical files, fails.
 
