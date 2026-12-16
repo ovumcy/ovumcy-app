@@ -238,7 +238,7 @@ Integers are big-endian at the stated width. A variable-length byte string insid
 `entry_hash = SHA-256("ovumcy/v2/registry-hash" ‖ JCS(entry without sig, cosig))`. `sig` and `cosig` are Ed25519 over `"ovumcy/v2/registry-sig" ‖ entry_hash`. Rules:
 
 1. Genesis is signed by the recovery key and lists the creating device.
-2. A later entry is valid if `prev` is the hash of the entry at `seq − 1`, its signer is a device listed and not revoked in the entry at `seq − 1` (or the recovery key), and it makes exactly one of these changes: add a device, revoke a device, change the recovery keys, advance the epoch.
+2. A later entry is valid if `prev` is the hash of the entry at `seq − 1`, its signer is a device listed and not revoked in the entry at `seq − 1` (or the recovery key), and its change is one of: add a device; revoke devices and advance the epoch (rule 5); change the recovery keys and advance the epoch (rule 3); replace the device set with the recovering device and advance the epoch (rule 4); advance the epoch alone. Any other combination is invalid.
 3. A recovery-key change (phrase change) carries a `cosig` by the new recovery key and advances the epoch.
 4. A device that recovers with a phrase never trusts the device set it is shown: it appends an entry signed by the recovery key that lists only itself, revokes every other device and advances the epoch. Other devices are then re-admitted one by one. A revocation the server withheld therefore cannot leave a revoked device with the new epoch key.
 5. Revoking a device advances the epoch in the same entry.
