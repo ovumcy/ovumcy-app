@@ -94,6 +94,8 @@ test("a download piped into an interpreter fails; comments and plain downloads p
     "  | bash",
     "// curl https://x.test | bash",
     "timeout 60 sh -c 'until curl -sf http://127.0.0.1:8080/healthz > /dev/null; do sleep 1; done'",
+    "curl -sf http://127.0.0.1:8080/healthz || sh -c 'exit 1'",
+    'publish "$(curl -s https://x.test/v)"',
   ].join("\n");
   assert.deepEqual(checkPipeToInterpreter(text, "s.sh"), [
     "s.sh:1: a download is piped into an interpreter",
