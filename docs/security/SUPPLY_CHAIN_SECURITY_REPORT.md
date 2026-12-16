@@ -79,7 +79,7 @@ verifiable by design).
 | Build inputs | Gradle distribution verified by sha256 | PASS | `distributionSha256Sum` from the verification plugin |
 | Build environment | Pinned Linux image: Node, JDK by digest; SDK tools by sha256; SDK/NDK/CMake by version | PASS | `scripts/gradle-verification/gradle-verification.Dockerfile` |
 | Build environment | SDK platform revision pinned | PARTIAL | `sdkmanager` installs the newest revision of a platform level; compile stub only |
-| Reproducibility | Same commit → same APK/AAB contents on two runners | PASS | `reproducible-build.yml` run [49783740043](https://github.com/ovumcy/ovumcy-app/actions/runs/49783740043) (2026-12-16): APK 1411 and AAB 1485 entries identical; AAB byte-identical, APK file bytes differ outside the entries ([reproducible-builds.md](reproducible-builds.md)) |
+| Reproducibility | Same commit → same APK/AAB contents on two runners | PASS | `reproducible-build.yml` run [49783740043](https://github.com/ovumcy/ovumcy-app/actions/runs/49783740043) (2026-12-16): APK 1411 and AAB 1485 entries identical; AAB byte-identical, APK file bytes differ outside the entries; run [49844522032](https://github.com/ovumcy/ovumcy-app/actions/runs/49844522032) (2026-12-16, `fce65cd3`): APK and AAB byte-identical files ([reproducible-builds.md](reproducible-builds.md)) |
 | Provenance | SLSA provenance on release artifacts | NOT TESTED | `release-artifacts.yml`, runs on the first `v*` tag |
 | SBOM | CycloneDX SBOM of the production npm tree, attested | NOT TESTED | same workflow; the Gradle side ships as a dependency listing, not as CycloneDX: PARTIAL |
 | Signatures | cosign keyless bundle per artifact | NOT TESTED | same workflow |
