@@ -21,5 +21,5 @@ MSYS_NO_PATHCONV=1 docker run --rm --name "ovumcy-android-release-$$" \
   -v "$mount/in:/in:ro" -v "$mount/out:/out" \
   --entrypoint bash ovumcy-android-build /usr/local/bin/android-release-inner.sh
 
-cp "$work/out/app-release.apk" "$work/out/app-release.aab" "$work/out/SHA256SUMS" "$out/"
+cp "$work/out/"* "$out/"
 echo "built $(git -C "$root" rev-parse HEAD) into $out"
