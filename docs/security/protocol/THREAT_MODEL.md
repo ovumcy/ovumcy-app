@@ -33,10 +33,10 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | Id | Actor | Capabilities assumed |
 | --- | --- | --- |
 | T-OP | Malicious or compromised server operator | Full control of a server: database, environment keys, code it runs, TLS termination, what it returns to each client and when. For Ovumcy Cloud, both the account service and the sync server. |
-| T-PH | Holder of an old recovery phrase | Knows a phrase that was valid before a phrase change; may also hold copies of server data from that time. |
+| T-PH | Holder of an old recovery phrase | Knows a phrase that was valid before a phrase change; may also hold earlier data. |
 | T-RD | Revoked device | Kept every key and token it held when it was removed; may still know the account password. |
 | T-NET | Network attacker | Reads and modifies traffic between client and server; may obtain a publicly trusted certificate for a hostname under some conditions. |
-| T-CO | Co-hosted service | Runs on the same host or container network as a server; can reach internal ports. |
+| T-CO | Co-hosted service | Runs beside a server on the same host; can reach services not exposed to the internet. |
 | T-SC | Compromised client or supply chain | Tampered dependency, build step, signing key or distributed binary of the app or a server. |
 | T-AC | Outside account attacker | Holds a stolen password, recovery code, session token or invite link; no server access. |
 | T-PA | Partner | Legitimately accepted a share; may try to read more than granted or after revocation. |
@@ -68,7 +68,7 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | R: the user cannot tell which device made a change | T-OP | Open | none | INV-4 / C |
 | I: keys extracted from a device at rest | T-RD | Accepted | OS secure storage, this-device-only; device compromise is outside the boundary | n/a |
 | I: unused secret material stored beside the master key | n/a | Open | none | INV-7 / H |
-| D: server-chosen generation or clock blocks uploads | T-OP | Partial | client limits on probed values | INV-4 / C (counter) |
+| T: upload ordering depends on client-chosen time | T-OP | Partial | generation sealed in the AAD | INV-4 / C (counter) |
 | E: UI-only gate on sensitive actions bypassed on a compromised device | T-SC | Accepted | OS authentication prompt; device compromise is outside the boundary | n/a |
 
 ### C-SYNC
@@ -108,13 +108,13 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 
 | Threat | Actor | Status | Control at baseline | Invariant / stage |
 | --- | --- | --- | --- | --- |
-| I: database or backup disclosed | T-OP, T-CO | Partial | backups encrypted to an offline public-key recipient; field key kept apart from the artifact | A, M |
+| I: database or backup disclosed | T-OP, T-CO | Partial | backups are encrypted; the field key is not stored with them | A, M |
 
 ### C-BR
 
 | Threat | Actor | Status | Control at baseline | Invariant / stage |
 | --- | --- | --- | --- | --- |
-| S: a party other than the account service mints sync sessions or re-keys accounts | T-CO | Partial | shared bearer token, internal network only | A (bridge authorization) |
+| S: a party other than the account service mints sync sessions or re-keys accounts | T-CO | Partial | service-authenticated calls; no per-account authorization | A (bridge authorization) |
 | I: one account id shared across both services | T-OP | Open | billing identity does not cross the bridge; the account id does | INV-9 / U |
 
 ### C-STORE
@@ -149,7 +149,7 @@ Categories: **L**inking, **I**dentifying, **N**on-repudiation, **D**etecting, **
 | DF-1 Blob upload and download | Linking, Detecting | Blob size tracks data volume closely; generation and update time reveal when the user logs data | Partial | M, C |
 | DF-1 | Data disclosure | Content is ciphertext under a key the server never holds | Mitigated | n/a |
 | DF-2 Recovery package | Identifying | The package tag is a deterministic function of the phrase (safe at 128-bit entropy) | Accepted | R keeps the property explicit |
-| DF-3 Device registry | Identifying, Linking | User-entered device labels and per-device first and last seen times are server-visible | Open | M (D-1) |
+| DF-3 Device registry | Identifying, Linking | User-entered device labels and per-device first and last seen times are server-visible | Open | M (DEC-1) |
 | DF-4 Sign-in and step-up | Data disclosure | Password reaches the server inside TLS | Open | A |
 | DF-4 | Linking | Session activity times per session | Partial | M |
 | DF-5 Sync-session mint over the bridge | Linking | Account service records when sync is used | Open | U, M |
@@ -182,6 +182,6 @@ Every hardening stage starts from this table: the stage's threat model is the ro
 - The operator can always withhold, delay or delete data. The app stays fully usable offline and keeps local export.
 - Network address and coarse timing are visible to whoever terminates TLS.
 - Data that a device or phrase holder already had before revocation stays exposed to them.
-- A single-device user gets no fork detection; recovery from the phrase alone cannot know the newest state (see the specification, section 2.9).
+- A single-device user gets no fork detection; recovery from the phrase alone cannot know the newest state and starts a fresh device set, so the user re-admits the other devices (see the specification, section 2.9).
 - The TOTP factor protects against outsiders, not against the operator.
 - A compromised, unlocked device is outside the boundary.

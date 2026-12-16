@@ -35,7 +35,7 @@ flowchart LR
 | DF-7 Entitlement token | account service → app | account id, premium features, expiry, composite signature | signed, not encrypted | the device; the issuer |
 | DF-8 Partner invite and accept | owner app → account service; link → partner | invite token (URL query); invite secret (URL fragment); grant ids back | the secret never reaches a server | token: operator and link holder; secret: link holder |
 | DF-9 Partner projection | owner app → account service → partner app | projection of shared records; size; keyed digest | ciphertext under the grant key | content: owner and partner; metadata: operator |
-| DF-10 Server backups | each server → operator storage | the server database | encrypted by the operator; contains only what the database holds | operator |
+| DF-10 Server backups | each server → operator storage | the server database | Ovumcy Cloud: encrypted; self-hosted: the operator's choice; contains only what the database holds | operator |
 | DF-11 Transport metadata | every request | source address, timing, sizes | visible to the TLS terminator | operator and its network |
 
 What never leaves the device: the recovery phrase, the master key in clear, the local-data key, device secrets, partner keys `K_invite` and `K_grant`, and any health record in clear. The app sends no analytics, advertising identifier, custom User-Agent, app-version header or device-id header; the platform's HTTP stack adds its own default User-Agent.
