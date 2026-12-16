@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// Checks a release APK and AAB before they leave the build:
+// - both JS bundles embed every entitlement key id of the production profile
+//   (eas.json), so the artifact trusts the production entitlement keys;
+// - the APK Signing Block carries no AGP dependency-metadata pair, which AGP
+//   encrypts with a fresh key per build and which would make the APK differ
+//   between two builds of one commit;
+// - the AAB carries the plain dependency report Play reads.
+// Usage: check-release-artifacts.mjs <apk> <aab> <eas.json>
+// Exit 0: all hold. Exit 1: one fails. Exit 2: usage or a broken archive.
+// docs/security/reproducible-builds.md.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+import { findEndOfCentralDirectory, zipEntries } from "./compare-android-archives.mjs";
+
+export const DEPENDENCY_METADATA_BLOCK_ID = 0x504b4453;
+export const APK_SIGNATURE_V2_BLOCK_ID = 0x7109871a;
+export const BUNDLE_DEPENDENCY_REPORT = "BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb";
+const SIGNING_BLOCK_MAGIC = "APK Sig Block 42";
+
+export function signingBlockPairIds(apk) {
+  const { offset: centralDirectory } = findEndOfCentralDirectory(apk);
+  if (centralDirectory < 32 || apk.toString("latin1", centralDirectory - 16, centralDirectory) !== SIGNING_BLOCK_MAGIC) {
+    throw new Error("no APK Signing Block before the central directory");
+  }
+  const size = Number(apk.readBigUInt64LE(centralDirectory - 24));
+  const start = centralDirectory - size - 8;
+  if (start < 0 || Number(apk.readBigUInt64LE(start)) !== size) throw new Error("malformed APK Signing Block size");
+  const ids = [];
+  for (let at = start + 8; at < centralDirectory - 24; ) {
+    const length = Number(apk.readBigUInt64LE(at));
+    if (length < 4 || at + 8 + length > centralDirectory - 24) throw new Error(`malformed APK Signing Block pair at ${at}`);
+    ids.push(apk.readUInt32LE(at + 8));
+    at += 8 + length;
+  }
+  return ids;
+}
+
+export function productionEntitlementKids(easJson) {
+  const raw = easJson?.build?.production?.env?.EXPO_PUBLIC_ENTITLEMENT_PUBKEYS;
+  const kids = typeof raw === "string" ? Object.keys(JSON.parse(raw)) : [];
+  if (kids.length === 0) throw new Error("the production profile carries no entitlement key ids");
+  return kids;
+}
+
+function entry(archive, name) {
+  for (const found of zipEntries(archive)) if (found.name === name) return found.data;
+  return undefined;
+}
+
+export function checkReleaseArtifacts(apk, aab, easJson) {
+  const failures = [];
+  const kids = productionEntitlementKids(easJson);
+  for (const [label, archive, name] of [
+    ["APK", apk, "assets/index.android.bundle"],
+    ["AAB", aab, "base/assets/index.android.bundle"],
+  ]) {
+    const bundle = entry(archive, name);
+    if (!bundle) failures.push(`${label}: no ${name}`);
+    else for (const kid of kids) if (!bundle.includes(kid)) failures.push(`${label}: bundle lacks production entitlement kid ${kid}`);
+  }
+  const ids = signingBlockPairIds(apk);
+  if (!ids.includes(APK_SIGNATURE_V2_BLOCK_ID)) failures.push("APK: no v2 signature in the APK Signing Block");
+  if (ids.includes(DEPENDENCY_METADATA_BLOCK_ID)) failures.push("APK: the APK Signing Block carries the encrypted dependency metadata");
+  if (!entry(aab, BUNDLE_DEPENDENCY_REPORT)) failures.push(`AAB: no ${BUNDLE_DEPENDENCY_REPORT}`);
+  return { kids: kids.length, failures };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [apk, aab, eas] = process.argv.slice(2);
+  if (!apk || !aab || !eas) {
+    console.error("usage: check-release-artifacts.mjs <apk> <aab> <eas.json>");
+    process.exit(2);
+  }
+  let result;
+  try {
+    result = checkReleaseArtifacts(readFileSync(apk), readFileSync(aab), JSON.parse(readFileSync(eas, "utf8")));
+  } catch (error) {
+    console.error(`check-release-artifacts: ${error.message}`);
+    process.exit(2);
+  }
+  for (const failure of result.failures) console.error(`check-release-artifacts: ${failure}`);
+  if (result.failures.length === 0) {
+    console.log(`check-release-artifacts: ${result.kids} production entitlement kid(s) in both bundles; APK without dependency metadata; AAB with it`);
+  }
+  process.exit(result.failures.length === 0 ? 0 : 1);
+}

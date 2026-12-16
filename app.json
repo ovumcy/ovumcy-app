@@ -22,6 +22,7 @@
       "./plugins/withAndroidConscryptProvider",
       "./plugins/withAndroidExcludeDataFromBackup",
       "./plugins/withGradleDependencyVerification",
+      "./plugins/withAndroidDependenciesInfo",
       "./plugins/withIosExcludeDataFromICloudBackup",
       "./plugins/withIosPinnedDomains",
       "expo-font",

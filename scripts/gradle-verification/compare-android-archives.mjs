@@ -17,7 +17,7 @@ const SIGNATURE_FILE = /^META-INF\/[^/]+\.(?:SF|RSA|EC|DSA)$/i;
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
 
-export function readZipEntries(buffer) {
+export function findEndOfCentralDirectory(buffer) {
   let eocd = -1;
   for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 22 - 0xffff); i -= 1) {
     if (buffer.readUInt32LE(i) === EOCD) {
@@ -29,8 +29,11 @@ export function readZipEntries(buffer) {
   const count = buffer.readUInt16LE(eocd + 10);
   const offset = buffer.readUInt32LE(eocd + 16);
   if (count === 0xffff || offset === 0xffffffff) throw new Error("zip64 archives are not supported");
+  return { count, offset };
+}
 
-  const entries = new Map();
+export function* zipEntries(buffer) {
+  const { count, offset } = findEndOfCentralDirectory(buffer);
   let at = offset;
   for (let n = 0; n < count; n += 1) {
     if (buffer.readUInt32LE(at) !== CENTRAL) throw new Error(`bad central directory entry at ${at}`);
@@ -52,6 +55,13 @@ export function readZipEntries(buffer) {
     else if (method === 8) data = inflateRawSync(raw);
     else throw new Error(`${name}: unsupported compression method ${method}`);
     if (data.length !== size) throw new Error(`${name}: size mismatch after decompression`);
+    yield { name, data };
+  }
+}
+
+export function readZipEntries(buffer) {
+  const entries = new Map();
+  for (const { name, data } of zipEntries(buffer)) {
     if (entries.has(name)) throw new Error(`duplicate entry ${name}`);
     entries.set(name, sha256(data));
   }

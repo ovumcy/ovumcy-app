@@ -113,8 +113,8 @@ of the standards. This report maps the SCVS areas to the controls above:
    `reproducible-builds.md`.
 2. Gradle PGP signature verification for the Maven Central part.
 3. Signed tags (the maintainer's key) and the first Play upload signed from the release workflow's
-   AAB: procedure in [android-release-runbook.md](android-release-runbook.md). The workflow's AAB
-   is not uploadable until the release build carries the `production` profile's environment and
-   checks (see the runbook). Owner decisions: adopting code transparency; publishing the
+   AAB: procedure in [android-release-runbook.md](android-release-runbook.md). The release build
+   carries the `production` profile's environment and checks, and `check-release-artifacts.mjs`
+   confirms the entitlement key ids in the built bundles. Owner decisions: adopting code transparency; publishing the
    artifacts on a GitHub Release (workflow artifacts expire after 90 days; the attestations do
    not).
