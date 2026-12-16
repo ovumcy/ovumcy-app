@@ -11,8 +11,9 @@ on:
   pull_request:
     paths:
       - "scripts/gradle-verification/**"
-      - "plugins/withGradleDependencyVerification.js"
-      - "plugins/withAndroidDependenciesInfo.js"
+      - "plugins/**"
+      - "app.json"
+      - "eas.json"
       - ".github/workflows/reproducible-build.yml"
 
 permissions:
