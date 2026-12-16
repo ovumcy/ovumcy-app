@@ -1,0 +1,57 @@
+{
+ "MASVS": {
+  "version": "v2.1.0",
+  "url": "https://github.com/OWASP/masvs/releases/download/v2.1.0/OWASP_MASVS.yaml",
+  "file": "OWASP_MASVS.yaml",
+  "sha256": "1175fe92ddb846c327b48f8efbd3fcb0148397cfb1ae0bb5a06f8c169e5e34a8",
+  "license": "CC-BY-SA-4.0"
+ },
+ "MASWE": {
+  "version": "v1.0.0",
+  "url": "https://github.com/OWASP/maswe/releases/download/v1.0.0/OWASP_MASWE.yaml",
+  "file": "OWASP_MASWE.yaml",
+  "sha256": "55288b0ff60003691a877a693f28f07455a5352d5c0f9163b434b5a9e4b563d7",
+  "license": "CC-BY-SA-4.0"
+ },
+ "MASTG": {
+  "version": "v2.0.0",
+  "url": "https://github.com/OWASP/mastg/tree/v2.0.0/tests-beta",
+  "checkout": "mastg",
+  "commit": "990472dbcffe126f5556045d60270c4ffdfdde72",
+  "license": "CC-BY-SA-4.0"
+ },
+ "ASVS": {
+  "version": "5.0.0",
+  "url": "https://github.com/OWASP/ASVS/releases/download/latest/OWASP_Application_Security_Verification_Standard_5.0.0_en.flat.json",
+  "file": "OWASP_Application_Security_Verification_Standard_5.0.0_en.flat.json",
+  "sha256": "204169832bc6b023e6a513b313c13cb23674bc8e68d0356f4dbae3b84a100d20",
+  "license": "CC-BY-SA-4.0"
+ },
+ "API-TOP10": {
+  "version": "2023",
+  "url": "https://github.com/OWASP/API-Security/tree/33cea37b2ffde3e2e62f6b5d79a029a22a846633/editions/2023/en",
+  "commit": "33cea37b2ffde3e2e62f6b5d79a029a22a846633",
+  "ids": ["API1:2023", "API2:2023", "API3:2023", "API4:2023", "API5:2023", "API6:2023", "API7:2023", "API8:2023", "API9:2023", "API10:2023"],
+  "license": "CC-BY-SA-4.0"
+ },
+ "SCVS": {
+  "version": "1.0",
+  "url": "https://github.com/OWASP/Software-Component-Verification-Standard/releases/download/1.0/OWASP_SCVS-1.0.json",
+  "file": "OWASP_SCVS-1.0.json",
+  "sha256": "5434c4f78bdbc9042856414acf8a8dd04c9744e01859358fee11577d6632cf63",
+  "license": "CC-BY-SA-4.0"
+ },
+ "SLSA": {
+  "version": "v1.0",
+  "url": "https://slsa.dev/spec/v1.0/levels",
+  "ids": ["Build L1", "Build L2", "Build L3"],
+  "license": "Community Specification License 1.0"
+ },
+ "CIS-DOCKER": {
+  "version": "v1.6.0",
+  "url": "https://github.com/docker/docker-bench-security/tree/v1.6.1/tests",
+  "checkout": "docker-bench-security",
+  "commit": "ba0b402ea56aafbb9a56f09cc13ee629160c58b6",
+  "license": "Apache-2.0 (check list); benchmark text is CIS's and is not copied here"
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "app-android": {
+  "repository": "ovumcy/ovumcy-app",
+  "platform": "android",
+  "description": "Android build of the app",
+  "standards": { "MASVS": "APP-128", "MASWE": "APP-128" }
+ },
+ "app-ios": {
+  "repository": "ovumcy/ovumcy-app",
+  "platform": "ios",
+  "description": "iOS build of the app",
+  "standards": { "MASVS": "APP-128", "MASWE": "APP-128" }
+ },
+ "app-build": {
+  "repository": "ovumcy/ovumcy-app",
+  "description": "App dependency graph, CI and release pipeline",
+  "standards": { "SCVS": "APP-137", "SLSA": "APP-137" }
+ },
+ "sync-server": {
+  "repository": "ovumcy/ovumcy-sync-community",
+  "description": "Sync server API and its storage",
+  "standards": { "ASVS": "SYNC-36", "API-TOP10": "SYNC-36" }
+ },
+ "sync-build": {
+  "repository": "ovumcy/ovumcy-sync-community",
+  "description": "Sync server dependency graph, CI and image pipeline",
+  "standards": { "SCVS": "SYNC-36", "SLSA": "SYNC-43" }
+ },
+ "sync-deploy": {
+  "repository": "ovumcy/ovumcy-sync-community",
+  "description": "Sync server image and compose deployment",
+  "standards": { "CIS-DOCKER": "SYNC-36" }
+ },
+ "managed-server": {
+  "repository": "ovumcy/ovumcy-managed",
+  "description": "Managed service API, billing and admin",
+  "standards": { "ASVS": "MNG-72", "API-TOP10": "MNG-72" }
+ },
+ "managed-build": {
+  "repository": "ovumcy/ovumcy-managed",
+  "description": "Managed service dependency graph, CI and image pipeline",
+  "standards": { "SCVS": "MNG-72", "SLSA": "MNG-77" }
+ },
+ "managed-deploy": {
+  "repository": "ovumcy/ovumcy-managed",
+  "description": "Managed service image and compose deployment",
+  "standards": { "CIS-DOCKER": "MNG-72" }
+ }
+}

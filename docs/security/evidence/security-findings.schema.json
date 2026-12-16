@@ -1,0 +1,60 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/ovumcy/ovumcy-app/docs/security/evidence/security-findings.schema.json",
+ "title": "Security findings of the security and privacy program",
+ "description": "The same shape serves the private findings file and its public derivative, SECURITY_FINDINGS.json. In the public file an unfixed finding has reproduction \"withheld\" (PUBLICATION_POLICY.md).",
+ "type": "object",
+ "required": ["findings"],
+ "additionalProperties": false,
+ "properties": {
+  "findings": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["id", "title", "severity", "confidence", "component", "source_refs", "evidence_ids", "impact", "reproduction", "remediation"],
+    "additionalProperties": false,
+    "properties": {
+     "id": { "type": "string", "pattern": "^SF-\\d{4,}$" },
+     "title": { "type": "string" },
+     "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+     "confidence": { "enum": ["confirmed", "likely", "possible"] },
+     "component": { "type": "string", "description": "A key of components.json" },
+     "requirement_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Exact identifiers the finding fails, e.g. V6.2.1, MASWE-0001, API1:2023"
+     },
+     "source_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "required": ["repository", "commit", "path"],
+       "additionalProperties": false,
+       "properties": {
+        "repository": { "type": "string" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "path": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 }
+       }
+      }
+     },
+     "evidence_ids": { "type": "array", "items": { "type": "string", "pattern": "^EV-\\d{4,}$" } },
+     "impact": { "type": "string" },
+     "reproduction": { "type": "string", "description": "Steps, or \"withheld\" in the public file while unfixed" },
+     "remediation": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+       "status": { "enum": ["open", "in-progress", "fixed", "accepted", "false-positive"] },
+       "issue": { "type": "string", "description": "Tracker key holding the fix" },
+       "fixed_in": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+       "rationale": { "type": "string", "description": "Required in practice for accepted and false-positive" }
+      }
+     }
+    }
+   }
+  }
+ }
+}

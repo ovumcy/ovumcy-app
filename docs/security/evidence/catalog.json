@@ -1,0 +1,5663 @@
+{
+ "standards": [
+  {
+   "key": "MASVS",
+   "version": "v2.1.0",
+   "entries": [
+    {
+     "id": "MASVS-STORAGE-1",
+     "group": "Storage",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0203",
+       "MASTG-TEST-0216",
+       "MASTG-TEST-0231",
+       "MASTG-TEST-0262"
+      ],
+      "ios": [
+       "MASTG-TEST-0215",
+       "MASTG-TEST-0296",
+       "MASTG-TEST-0297",
+       "MASTG-TEST-0298"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-STORAGE-2",
+     "group": "Storage",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0203",
+       "MASTG-TEST-0207",
+       "MASTG-TEST-0231",
+       "MASTG-TEST-0287"
+      ],
+      "ios": [
+       "MASTG-TEST-0296",
+       "MASTG-TEST-0297",
+       "MASTG-TEST-0299",
+       "MASTG-TEST-0300",
+       "MASTG-TEST-0301",
+       "MASTG-TEST-0302",
+       "MASTG-TEST-0388"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-CRYPTO-1",
+     "group": "Cryptography",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0200",
+       "MASTG-TEST-0201",
+       "MASTG-TEST-0202",
+       "MASTG-TEST-0208",
+       "MASTG-TEST-0242",
+       "MASTG-TEST-0243",
+       "MASTG-TEST-0247",
+       "MASTG-TEST-0249",
+       "MASTG-TEST-0307",
+       "MASTG-TEST-0308"
+      ],
+      "ios": [
+       "MASTG-TEST-0209",
+       "MASTG-TEST-0246",
+       "MASTG-TEST-0248",
+       "MASTG-TEST-0303",
+       "MASTG-TEST-0385"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-CRYPTO-2",
+     "group": "Cryptography",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0200",
+       "MASTG-TEST-0201",
+       "MASTG-TEST-0202",
+       "MASTG-TEST-0203",
+       "MASTG-TEST-0208",
+       "MASTG-TEST-0212",
+       "MASTG-TEST-0221",
+       "MASTG-TEST-0231",
+       "MASTG-TEST-0232",
+       "MASTG-TEST-0312",
+       "MASTG-TEST-0328",
+       "MASTG-TEST-0350"
+      ],
+      "ios": [
+       "MASTG-TEST-0209",
+       "MASTG-TEST-0210",
+       "MASTG-TEST-0213",
+       "MASTG-TEST-0214",
+       "MASTG-TEST-0270",
+       "MASTG-TEST-0271",
+       "MASTG-TEST-0296",
+       "MASTG-TEST-0297",
+       "MASTG-TEST-0303",
+       "MASTG-TEST-0317"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-AUTH-1",
+     "group": "Authentication and Authorization",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0242",
+       "MASTG-TEST-0243"
+      ],
+      "ios": [
+       "MASTG-TEST-0385"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-AUTH-2",
+     "group": "Authentication and Authorization",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0221",
+       "MASTG-TEST-0232",
+       "MASTG-TEST-0312",
+       "MASTG-TEST-0350"
+      ],
+      "ios": [
+       "MASTG-TEST-0210",
+       "MASTG-TEST-0211",
+       "MASTG-TEST-0317"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-AUTH-3",
+     "group": "Authentication and Authorization",
+     "parents": [],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASVS-NETWORK-1",
+     "group": "Network Communication",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0204",
+       "MASTG-TEST-0205",
+       "MASTG-TEST-0242",
+       "MASTG-TEST-0243",
+       "MASTG-TEST-0365"
+      ],
+      "ios": [
+       "MASTG-TEST-0311",
+       "MASTG-TEST-0349",
+       "MASTG-TEST-0385"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-NETWORK-2",
+     "group": "Network Communication",
+     "parents": [],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASVS-PLATFORM-1",
+     "group": "Platform Interaction",
+     "parents": [],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASVS-PLATFORM-2",
+     "group": "Platform Interaction",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0366"
+      ],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASVS-PLATFORM-3",
+     "group": "Platform Interaction",
+     "parents": [],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASVS-CODE-1",
+     "group": "Code Quality",
+     "parents": [],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASVS-CODE-2",
+     "group": "Code Quality",
+     "parents": [],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASVS-CODE-3",
+     "group": "Code Quality",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0242",
+       "MASTG-TEST-0243",
+       "MASTG-TEST-0326",
+       "MASTG-TEST-0327",
+       "MASTG-TEST-0328",
+       "MASTG-TEST-0329",
+       "MASTG-TEST-0330"
+      ],
+      "ios": [
+       "MASTG-TEST-0266",
+       "MASTG-TEST-0267",
+       "MASTG-TEST-0268",
+       "MASTG-TEST-0269",
+       "MASTG-TEST-0270",
+       "MASTG-TEST-0271",
+       "MASTG-TEST-0385"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-CODE-4",
+     "group": "Code Quality",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0217",
+       "MASTG-TEST-0218",
+       "MASTG-TEST-0233",
+       "MASTG-TEST-0235",
+       "MASTG-TEST-0326"
+      ],
+      "ios": [
+       "MASTG-TEST-0268",
+       "MASTG-TEST-0269",
+       "MASTG-TEST-0321",
+       "MASTG-TEST-0322",
+       "MASTG-TEST-0323",
+       "MASTG-TEST-0342",
+       "MASTG-TEST-0343",
+       "MASTG-TEST-0344",
+       "MASTG-TEST-0345",
+       "MASTG-TEST-0348"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-RESILIENCE-1",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0234",
+       "MASTG-TEST-0258",
+       "MASTG-TEST-0282",
+       "MASTG-TEST-0283",
+       "MASTG-TEST-0284",
+       "MASTG-TEST-0285",
+       "MASTG-TEST-0286",
+       "MASTG-TEST-0295",
+       "MASTG-TEST-0315",
+       "MASTG-TEST-0316",
+       "MASTG-TEST-0340"
+      ],
+      "ios": [
+       "MASTG-TEST-0276",
+       "MASTG-TEST-0277",
+       "MASTG-TEST-0278",
+       "MASTG-TEST-0279",
+       "MASTG-TEST-0280",
+       "MASTG-TEST-0313",
+       "MASTG-TEST-0314",
+       "MASTG-TEST-0346",
+       "MASTG-TEST-0347",
+       "MASTG-TEST-0396",
+       "MASTG-TEST-0397"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-RESILIENCE-2",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0289",
+       "MASTG-TEST-0291",
+       "MASTG-TEST-0393",
+       "MASTG-TEST-0394"
+      ],
+      "ios": [
+       "MASTG-TEST-0290",
+       "MASTG-TEST-0370",
+       "MASTG-TEST-0371",
+       "MASTG-TEST-0395"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-RESILIENCE-3",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0365"
+      ],
+      "ios": [
+       "MASTG-TEST-0389",
+       "MASTG-TEST-0390"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-RESILIENCE-4",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0258",
+       "MASTG-TEST-0316",
+       "MASTG-TEST-0340",
+       "MASTG-TEST-0355",
+       "MASTG-TEST-0356",
+       "MASTG-TEST-0357",
+       "MASTG-TEST-0366"
+      ],
+      "ios": [
+       "MASTG-TEST-0276",
+       "MASTG-TEST-0277",
+       "MASTG-TEST-0278",
+       "MASTG-TEST-0279",
+       "MASTG-TEST-0280",
+       "MASTG-TEST-0313",
+       "MASTG-TEST-0314",
+       "MASTG-TEST-0346",
+       "MASTG-TEST-0347"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-PRIVACY-1",
+     "group": "Privacy",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0372",
+       "MASTG-TEST-0374",
+       "MASTG-TEST-0381"
+      ],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASVS-PRIVACY-2",
+     "group": "Privacy",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0226",
+       "MASTG-TEST-0227",
+       "MASTG-TEST-0250",
+       "MASTG-TEST-0251",
+       "MASTG-TEST-0252",
+       "MASTG-TEST-0253",
+       "MASTG-TEST-0334",
+       "MASTG-TEST-0398",
+       "MASTG-TEST-0399",
+       "MASTG-TEST-0400"
+      ],
+      "ios": [
+       "MASTG-TEST-0261",
+       "MASTG-TEST-0332",
+       "MASTG-TEST-0333",
+       "MASTG-TEST-0335",
+       "MASTG-TEST-0336",
+       "MASTG-TEST-0376",
+       "MASTG-TEST-0377",
+       "MASTG-TEST-0378",
+       "MASTG-TEST-0379",
+       "MASTG-TEST-0380"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-PRIVACY-3",
+     "group": "Privacy",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0382",
+       "MASTG-TEST-0392"
+      ],
+      "ios": [
+       "MASTG-TEST-0331",
+       "MASTG-TEST-0383",
+       "MASTG-TEST-0384"
+      ]
+     }
+    },
+    {
+     "id": "MASVS-PRIVACY-4",
+     "group": "Privacy",
+     "parents": [],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0245",
+       "MASTG-TEST-0272",
+       "MASTG-TEST-0274"
+      ],
+      "ios": [
+       "MASTG-TEST-0273",
+       "MASTG-TEST-0275"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "MASWE",
+   "version": "v1.0.0",
+   "entries": [
+    {
+     "id": "MASWE-0001",
+     "level": "L2",
+     "group": "Storage",
+     "parents": [
+      "MASVS-STORAGE-1",
+      "MASVS-STORAGE-2",
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0203",
+       "MASTG-TEST-0231"
+      ],
+      "ios": [
+       "MASTG-TEST-0296",
+       "MASTG-TEST-0297"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0002",
+     "level": "L1;L2",
+     "group": "Storage",
+     "parents": [
+      "MASVS-STORAGE-1",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0003",
+     "level": "L1;L2",
+     "group": "Storage",
+     "parents": [
+      "MASVS-STORAGE-1",
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0004",
+     "level": "L1;L2",
+     "group": "Storage",
+     "parents": [
+      "MASVS-STORAGE-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0216",
+       "MASTG-TEST-0262"
+      ],
+      "ios": [
+       "MASTG-TEST-0215",
+       "MASTG-TEST-0298"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0005",
+     "level": "L1;L2",
+     "group": "Storage",
+     "parents": [
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0006",
+     "level": "L1;L2",
+     "group": "Storage",
+     "parents": [
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0207",
+       "MASTG-TEST-0287"
+      ],
+      "ios": [
+       "MASTG-TEST-0299",
+       "MASTG-TEST-0300",
+       "MASTG-TEST-0301",
+       "MASTG-TEST-0302",
+       "MASTG-TEST-0388"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0007",
+     "level": "L1;L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-1",
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0200",
+       "MASTG-TEST-0201",
+       "MASTG-TEST-0202"
+      ],
+      "ios": [
+       "MASTG-TEST-0303"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0008",
+     "level": "L1;L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0247",
+       "MASTG-TEST-0249"
+      ],
+      "ios": [
+       "MASTG-TEST-0246",
+       "MASTG-TEST-0248"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0009",
+     "level": "L1;L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-1",
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0208"
+      ],
+      "ios": [
+       "MASTG-TEST-0209"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0010",
+     "level": "L1;L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-1",
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0011",
+     "level": "L1;L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0012",
+     "level": "L1;L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0307",
+       "MASTG-TEST-0308"
+      ],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0013",
+     "level": "L1;L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0014",
+     "level": "L1;L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0212"
+      ],
+      "ios": [
+       "MASTG-TEST-0213",
+       "MASTG-TEST-0214"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0015",
+     "level": "L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0016",
+     "level": "L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-2",
+      "MASVS-AUTH-2",
+      "MASVS-AUTH-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0017",
+     "level": "L2",
+     "group": "Cryptography",
+     "parents": [
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0018",
+     "level": "L1;L2",
+     "group": "Authentication and Authorization",
+     "parents": [
+      "MASVS-AUTH-1",
+      "MASVS-PLATFORM-1",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0019",
+     "level": "L1;L2",
+     "group": "Authentication and Authorization",
+     "parents": [
+      "MASVS-AUTH-1",
+      "MASVS-AUTH-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0020",
+     "level": "L2",
+     "group": "Authentication and Authorization",
+     "parents": [
+      "MASVS-AUTH-2",
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0221",
+       "MASTG-TEST-0232",
+       "MASTG-TEST-0312",
+       "MASTG-TEST-0350"
+      ],
+      "ios": [
+       "MASTG-TEST-0210",
+       "MASTG-TEST-0317"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0021",
+     "level": "L2",
+     "group": "Authentication and Authorization",
+     "parents": [
+      "MASVS-AUTH-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": [
+       "MASTG-TEST-0211"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0022",
+     "level": "L2",
+     "group": "Authentication and Authorization",
+     "parents": [
+      "MASVS-AUTH-2",
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0023",
+     "level": "L2",
+     "group": "Authentication and Authorization",
+     "parents": [
+      "MASVS-AUTH-3",
+      "MASVS-PLATFORM-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0024",
+     "level": "L2",
+     "group": "Authentication and Authorization",
+     "parents": [
+      "MASVS-AUTH-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0025",
+     "level": "L2",
+     "group": "Authentication and Authorization",
+     "parents": [
+      "MASVS-AUTH-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0026",
+     "level": "L1;L2",
+     "group": "Network Communication",
+     "parents": [
+      "MASVS-NETWORK-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0027",
+     "level": "L1;L2",
+     "group": "Network Communication",
+     "parents": [
+      "MASVS-NETWORK-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0204",
+       "MASTG-TEST-0205"
+      ],
+      "ios": [
+       "MASTG-TEST-0311",
+       "MASTG-TEST-0349"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0028",
+     "level": "L2",
+     "group": "Network Communication",
+     "parents": [
+      "MASVS-NETWORK-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0029",
+     "level": "L1;L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-1",
+      "MASVS-STORAGE-2",
+      "MASVS-CODE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0030",
+     "level": "L1;L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-1",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0031",
+     "level": "L1;L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-1",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0032",
+     "level": "L1;L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-1",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0033",
+     "level": "L1;L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-2",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0034",
+     "level": "L1;L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-2",
+      "MASVS-STORAGE-2",
+      "MASVS-CODE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0035",
+     "level": "L1;L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-2",
+      "MASVS-CODE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0036",
+     "level": "L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-3",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0037",
+     "level": "L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-3",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0038",
+     "level": "L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-3",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0039",
+     "level": "L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-3",
+      "MASVS-CODE-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0040",
+     "level": "L2",
+     "group": "Platform Interaction",
+     "parents": [
+      "MASVS-PLATFORM-3",
+      "MASVS-STORAGE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0041",
+     "level": "L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0042",
+     "level": "L1;L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0043",
+     "level": "L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0044",
+     "level": "L1;L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0327",
+       "MASTG-TEST-0329",
+       "MASTG-TEST-0330"
+      ],
+      "ios": [
+       "MASTG-TEST-0266",
+       "MASTG-TEST-0267"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0045",
+     "level": "L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-3",
+      "MASVS-CODE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0326"
+      ],
+      "ios": [
+       "MASTG-TEST-0268",
+       "MASTG-TEST-0269"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0046",
+     "level": "L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-3",
+      "MASVS-CRYPTO-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0328"
+      ],
+      "ios": [
+       "MASTG-TEST-0270",
+       "MASTG-TEST-0271"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0047",
+     "level": "L1;L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-3",
+      "MASVS-AUTH-1",
+      "MASVS-CRYPTO-1",
+      "MASVS-NETWORK-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0242",
+       "MASTG-TEST-0243"
+      ],
+      "ios": [
+       "MASTG-TEST-0385"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0048",
+     "level": "L1;L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0049",
+     "level": "L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0050",
+     "level": "L1;L2",
+     "group": "Code Quality",
+     "parents": [
+      "MASVS-CODE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0217",
+       "MASTG-TEST-0218",
+       "MASTG-TEST-0233",
+       "MASTG-TEST-0235"
+      ],
+      "ios": [
+       "MASTG-TEST-0321",
+       "MASTG-TEST-0322",
+       "MASTG-TEST-0323",
+       "MASTG-TEST-0342",
+       "MASTG-TEST-0343",
+       "MASTG-TEST-0344",
+       "MASTG-TEST-0345",
+       "MASTG-TEST-0348"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0051",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-1",
+      "MASVS-RESILIENCE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0052",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0234",
+       "MASTG-TEST-0282",
+       "MASTG-TEST-0283",
+       "MASTG-TEST-0284",
+       "MASTG-TEST-0285",
+       "MASTG-TEST-0286",
+       "MASTG-TEST-0295"
+      ],
+      "ios": [
+       "MASTG-TEST-0396",
+       "MASTG-TEST-0397"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0053",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-1",
+      "MASVS-RESILIENCE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0258",
+       "MASTG-TEST-0316",
+       "MASTG-TEST-0340"
+      ],
+      "ios": [
+       "MASTG-TEST-0276",
+       "MASTG-TEST-0277",
+       "MASTG-TEST-0278",
+       "MASTG-TEST-0279",
+       "MASTG-TEST-0280",
+       "MASTG-TEST-0313",
+       "MASTG-TEST-0314",
+       "MASTG-TEST-0346",
+       "MASTG-TEST-0347"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0054",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0315"
+      ],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0055",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0289",
+       "MASTG-TEST-0291"
+      ],
+      "ios": [
+       "MASTG-TEST-0290"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0056",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0057",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-2",
+      "MASVS-CODE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0058",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0393",
+       "MASTG-TEST-0394"
+      ],
+      "ios": [
+       "MASTG-TEST-0370",
+       "MASTG-TEST-0371",
+       "MASTG-TEST-0395"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0059",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0060",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0061",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": [
+       "MASTG-TEST-0389",
+       "MASTG-TEST-0390"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0062",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-3",
+      "MASVS-NETWORK-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0365"
+      ],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0063",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-4",
+      "MASVS-PLATFORM-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0366"
+      ],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0064",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0355",
+       "MASTG-TEST-0356",
+       "MASTG-TEST-0357"
+      ],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0065",
+     "level": "R",
+     "group": "Resilience Against Reverse Engineering and Tampering",
+     "parents": [
+      "MASVS-RESILIENCE-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0066",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0372",
+       "MASTG-TEST-0374",
+       "MASTG-TEST-0381"
+      ],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0067",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0226",
+       "MASTG-TEST-0227"
+      ],
+      "ios": [
+       "MASTG-TEST-0261"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0068",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0069",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0250",
+       "MASTG-TEST-0251",
+       "MASTG-TEST-0252",
+       "MASTG-TEST-0253",
+       "MASTG-TEST-0334"
+      ],
+      "ios": [
+       "MASTG-TEST-0333",
+       "MASTG-TEST-0335",
+       "MASTG-TEST-0336",
+       "MASTG-TEST-0376",
+       "MASTG-TEST-0377",
+       "MASTG-TEST-0378",
+       "MASTG-TEST-0379",
+       "MASTG-TEST-0380"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0070",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0071",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-2"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0398",
+       "MASTG-TEST-0399",
+       "MASTG-TEST-0400"
+      ],
+      "ios": [
+       "MASTG-TEST-0332"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0072",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": [
+       "MASTG-TEST-0331"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0073",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-3",
+      "MASVS-PRIVACY-1"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0074",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0075",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-3"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0382",
+       "MASTG-TEST-0392"
+      ],
+      "ios": [
+       "MASTG-TEST-0383",
+       "MASTG-TEST-0384"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0076",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0272",
+       "MASTG-TEST-0274"
+      ],
+      "ios": [
+       "MASTG-TEST-0273",
+       "MASTG-TEST-0275"
+      ]
+     }
+    },
+    {
+     "id": "MASWE-0077",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [
+       "MASTG-TEST-0245"
+      ],
+      "ios": []
+     }
+    },
+    {
+     "id": "MASWE-0078",
+     "level": "P",
+     "group": "Privacy",
+     "parents": [
+      "MASVS-PRIVACY-4"
+     ],
+     "platforms": [
+      "android",
+      "ios"
+     ],
+     "tests": {
+      "android": [],
+      "ios": []
+     }
+    }
+   ]
+  },
+  {
+   "key": "ASVS",
+   "version": "5.0.0",
+   "entries": [
+    {
+     "id": "V1.1.1",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.1"
+     ]
+    },
+    {
+     "id": "V1.1.2",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.1"
+     ]
+    },
+    {
+     "id": "V1.2.1",
+     "level": "L1",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.2.2",
+     "level": "L1",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.2.3",
+     "level": "L1",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.2.4",
+     "level": "L1",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.2.5",
+     "level": "L1",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.2.6",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.2.7",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.2.8",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.2.9",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.2.10",
+     "level": "L3",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.2"
+     ]
+    },
+    {
+     "id": "V1.3.1",
+     "level": "L1",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.2",
+     "level": "L1",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.3",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.4",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.5",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.6",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.7",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.8",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.9",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.10",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.11",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.3.12",
+     "level": "L3",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.3"
+     ]
+    },
+    {
+     "id": "V1.4.1",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.4"
+     ]
+    },
+    {
+     "id": "V1.4.2",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.4"
+     ]
+    },
+    {
+     "id": "V1.4.3",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.4"
+     ]
+    },
+    {
+     "id": "V1.5.1",
+     "level": "L1",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.5"
+     ]
+    },
+    {
+     "id": "V1.5.2",
+     "level": "L2",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.5"
+     ]
+    },
+    {
+     "id": "V1.5.3",
+     "level": "L3",
+     "group": "V1 Encoding and Sanitization",
+     "parents": [
+      "V1.5"
+     ]
+    },
+    {
+     "id": "V2.1.1",
+     "level": "L1",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.1"
+     ]
+    },
+    {
+     "id": "V2.1.2",
+     "level": "L2",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.1"
+     ]
+    },
+    {
+     "id": "V2.1.3",
+     "level": "L2",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.1"
+     ]
+    },
+    {
+     "id": "V2.2.1",
+     "level": "L1",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.2"
+     ]
+    },
+    {
+     "id": "V2.2.2",
+     "level": "L1",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.2"
+     ]
+    },
+    {
+     "id": "V2.2.3",
+     "level": "L2",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.2"
+     ]
+    },
+    {
+     "id": "V2.3.1",
+     "level": "L1",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.3"
+     ]
+    },
+    {
+     "id": "V2.3.2",
+     "level": "L2",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.3"
+     ]
+    },
+    {
+     "id": "V2.3.3",
+     "level": "L2",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.3"
+     ]
+    },
+    {
+     "id": "V2.3.4",
+     "level": "L2",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.3"
+     ]
+    },
+    {
+     "id": "V2.3.5",
+     "level": "L3",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.3"
+     ]
+    },
+    {
+     "id": "V2.4.1",
+     "level": "L2",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.4"
+     ]
+    },
+    {
+     "id": "V2.4.2",
+     "level": "L3",
+     "group": "V2 Validation and Business Logic",
+     "parents": [
+      "V2.4"
+     ]
+    },
+    {
+     "id": "V3.1.1",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.1"
+     ]
+    },
+    {
+     "id": "V3.2.1",
+     "level": "L1",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.2"
+     ]
+    },
+    {
+     "id": "V3.2.2",
+     "level": "L1",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.2"
+     ]
+    },
+    {
+     "id": "V3.2.3",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.2"
+     ]
+    },
+    {
+     "id": "V3.3.1",
+     "level": "L1",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.3"
+     ]
+    },
+    {
+     "id": "V3.3.2",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.3"
+     ]
+    },
+    {
+     "id": "V3.3.3",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.3"
+     ]
+    },
+    {
+     "id": "V3.3.4",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.3"
+     ]
+    },
+    {
+     "id": "V3.3.5",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.3"
+     ]
+    },
+    {
+     "id": "V3.4.1",
+     "level": "L1",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.4"
+     ]
+    },
+    {
+     "id": "V3.4.2",
+     "level": "L1",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.4"
+     ]
+    },
+    {
+     "id": "V3.4.3",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.4"
+     ]
+    },
+    {
+     "id": "V3.4.4",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.4"
+     ]
+    },
+    {
+     "id": "V3.4.5",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.4"
+     ]
+    },
+    {
+     "id": "V3.4.6",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.4"
+     ]
+    },
+    {
+     "id": "V3.4.7",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.4"
+     ]
+    },
+    {
+     "id": "V3.4.8",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.4"
+     ]
+    },
+    {
+     "id": "V3.5.1",
+     "level": "L1",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.5"
+     ]
+    },
+    {
+     "id": "V3.5.2",
+     "level": "L1",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.5"
+     ]
+    },
+    {
+     "id": "V3.5.3",
+     "level": "L1",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.5"
+     ]
+    },
+    {
+     "id": "V3.5.4",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.5"
+     ]
+    },
+    {
+     "id": "V3.5.5",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.5"
+     ]
+    },
+    {
+     "id": "V3.5.6",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.5"
+     ]
+    },
+    {
+     "id": "V3.5.7",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.5"
+     ]
+    },
+    {
+     "id": "V3.5.8",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.5"
+     ]
+    },
+    {
+     "id": "V3.6.1",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.6"
+     ]
+    },
+    {
+     "id": "V3.7.1",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.7"
+     ]
+    },
+    {
+     "id": "V3.7.2",
+     "level": "L2",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.7"
+     ]
+    },
+    {
+     "id": "V3.7.3",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.7"
+     ]
+    },
+    {
+     "id": "V3.7.4",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.7"
+     ]
+    },
+    {
+     "id": "V3.7.5",
+     "level": "L3",
+     "group": "V3 Web Frontend Security",
+     "parents": [
+      "V3.7"
+     ]
+    },
+    {
+     "id": "V4.1.1",
+     "level": "L1",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.1"
+     ]
+    },
+    {
+     "id": "V4.1.2",
+     "level": "L2",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.1"
+     ]
+    },
+    {
+     "id": "V4.1.3",
+     "level": "L2",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.1"
+     ]
+    },
+    {
+     "id": "V4.1.4",
+     "level": "L3",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.1"
+     ]
+    },
+    {
+     "id": "V4.1.5",
+     "level": "L3",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.1"
+     ]
+    },
+    {
+     "id": "V4.2.1",
+     "level": "L2",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.2"
+     ]
+    },
+    {
+     "id": "V4.2.2",
+     "level": "L3",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.2"
+     ]
+    },
+    {
+     "id": "V4.2.3",
+     "level": "L3",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.2"
+     ]
+    },
+    {
+     "id": "V4.2.4",
+     "level": "L3",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.2"
+     ]
+    },
+    {
+     "id": "V4.2.5",
+     "level": "L3",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.2"
+     ]
+    },
+    {
+     "id": "V4.3.1",
+     "level": "L2",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.3"
+     ]
+    },
+    {
+     "id": "V4.3.2",
+     "level": "L2",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.3"
+     ]
+    },
+    {
+     "id": "V4.4.1",
+     "level": "L1",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.4"
+     ]
+    },
+    {
+     "id": "V4.4.2",
+     "level": "L2",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.4"
+     ]
+    },
+    {
+     "id": "V4.4.3",
+     "level": "L2",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.4"
+     ]
+    },
+    {
+     "id": "V4.4.4",
+     "level": "L2",
+     "group": "V4 API and Web Service",
+     "parents": [
+      "V4.4"
+     ]
+    },
+    {
+     "id": "V5.1.1",
+     "level": "L2",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.1"
+     ]
+    },
+    {
+     "id": "V5.2.1",
+     "level": "L1",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.2"
+     ]
+    },
+    {
+     "id": "V5.2.2",
+     "level": "L1",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.2"
+     ]
+    },
+    {
+     "id": "V5.2.3",
+     "level": "L2",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.2"
+     ]
+    },
+    {
+     "id": "V5.2.4",
+     "level": "L3",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.2"
+     ]
+    },
+    {
+     "id": "V5.2.5",
+     "level": "L3",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.2"
+     ]
+    },
+    {
+     "id": "V5.2.6",
+     "level": "L3",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.2"
+     ]
+    },
+    {
+     "id": "V5.3.1",
+     "level": "L1",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.3"
+     ]
+    },
+    {
+     "id": "V5.3.2",
+     "level": "L1",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.3"
+     ]
+    },
+    {
+     "id": "V5.3.3",
+     "level": "L3",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.3"
+     ]
+    },
+    {
+     "id": "V5.4.1",
+     "level": "L2",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.4"
+     ]
+    },
+    {
+     "id": "V5.4.2",
+     "level": "L2",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.4"
+     ]
+    },
+    {
+     "id": "V5.4.3",
+     "level": "L2",
+     "group": "V5 File Handling",
+     "parents": [
+      "V5.4"
+     ]
+    },
+    {
+     "id": "V6.1.1",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.1"
+     ]
+    },
+    {
+     "id": "V6.1.2",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.1"
+     ]
+    },
+    {
+     "id": "V6.1.3",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.1"
+     ]
+    },
+    {
+     "id": "V6.2.1",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.2",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.3",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.4",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.5",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.6",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.7",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.8",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.9",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.10",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.11",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.2.12",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.2"
+     ]
+    },
+    {
+     "id": "V6.3.1",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.3"
+     ]
+    },
+    {
+     "id": "V6.3.2",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.3"
+     ]
+    },
+    {
+     "id": "V6.3.3",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.3"
+     ]
+    },
+    {
+     "id": "V6.3.4",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.3"
+     ]
+    },
+    {
+     "id": "V6.3.5",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.3"
+     ]
+    },
+    {
+     "id": "V6.3.6",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.3"
+     ]
+    },
+    {
+     "id": "V6.3.7",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.3"
+     ]
+    },
+    {
+     "id": "V6.3.8",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.3"
+     ]
+    },
+    {
+     "id": "V6.4.1",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.4"
+     ]
+    },
+    {
+     "id": "V6.4.2",
+     "level": "L1",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.4"
+     ]
+    },
+    {
+     "id": "V6.4.3",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.4"
+     ]
+    },
+    {
+     "id": "V6.4.4",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.4"
+     ]
+    },
+    {
+     "id": "V6.4.5",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.4"
+     ]
+    },
+    {
+     "id": "V6.4.6",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.4"
+     ]
+    },
+    {
+     "id": "V6.5.1",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.5"
+     ]
+    },
+    {
+     "id": "V6.5.2",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.5"
+     ]
+    },
+    {
+     "id": "V6.5.3",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.5"
+     ]
+    },
+    {
+     "id": "V6.5.4",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.5"
+     ]
+    },
+    {
+     "id": "V6.5.5",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.5"
+     ]
+    },
+    {
+     "id": "V6.5.6",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.5"
+     ]
+    },
+    {
+     "id": "V6.5.7",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.5"
+     ]
+    },
+    {
+     "id": "V6.5.8",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.5"
+     ]
+    },
+    {
+     "id": "V6.6.1",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.6"
+     ]
+    },
+    {
+     "id": "V6.6.2",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.6"
+     ]
+    },
+    {
+     "id": "V6.6.3",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.6"
+     ]
+    },
+    {
+     "id": "V6.6.4",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.6"
+     ]
+    },
+    {
+     "id": "V6.7.1",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.7"
+     ]
+    },
+    {
+     "id": "V6.7.2",
+     "level": "L3",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.7"
+     ]
+    },
+    {
+     "id": "V6.8.1",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.8"
+     ]
+    },
+    {
+     "id": "V6.8.2",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.8"
+     ]
+    },
+    {
+     "id": "V6.8.3",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.8"
+     ]
+    },
+    {
+     "id": "V6.8.4",
+     "level": "L2",
+     "group": "V6 Authentication",
+     "parents": [
+      "V6.8"
+     ]
+    },
+    {
+     "id": "V7.1.1",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.1"
+     ]
+    },
+    {
+     "id": "V7.1.2",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.1"
+     ]
+    },
+    {
+     "id": "V7.1.3",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.1"
+     ]
+    },
+    {
+     "id": "V7.2.1",
+     "level": "L1",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.2"
+     ]
+    },
+    {
+     "id": "V7.2.2",
+     "level": "L1",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.2"
+     ]
+    },
+    {
+     "id": "V7.2.3",
+     "level": "L1",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.2"
+     ]
+    },
+    {
+     "id": "V7.2.4",
+     "level": "L1",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.2"
+     ]
+    },
+    {
+     "id": "V7.3.1",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.3"
+     ]
+    },
+    {
+     "id": "V7.3.2",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.3"
+     ]
+    },
+    {
+     "id": "V7.4.1",
+     "level": "L1",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.4"
+     ]
+    },
+    {
+     "id": "V7.4.2",
+     "level": "L1",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.4"
+     ]
+    },
+    {
+     "id": "V7.4.3",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.4"
+     ]
+    },
+    {
+     "id": "V7.4.4",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.4"
+     ]
+    },
+    {
+     "id": "V7.4.5",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.4"
+     ]
+    },
+    {
+     "id": "V7.5.1",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.5"
+     ]
+    },
+    {
+     "id": "V7.5.2",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.5"
+     ]
+    },
+    {
+     "id": "V7.5.3",
+     "level": "L3",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.5"
+     ]
+    },
+    {
+     "id": "V7.6.1",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.6"
+     ]
+    },
+    {
+     "id": "V7.6.2",
+     "level": "L2",
+     "group": "V7 Session Management",
+     "parents": [
+      "V7.6"
+     ]
+    },
+    {
+     "id": "V8.1.1",
+     "level": "L1",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.1"
+     ]
+    },
+    {
+     "id": "V8.1.2",
+     "level": "L2",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.1"
+     ]
+    },
+    {
+     "id": "V8.1.3",
+     "level": "L3",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.1"
+     ]
+    },
+    {
+     "id": "V8.1.4",
+     "level": "L3",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.1"
+     ]
+    },
+    {
+     "id": "V8.2.1",
+     "level": "L1",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.2"
+     ]
+    },
+    {
+     "id": "V8.2.2",
+     "level": "L1",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.2"
+     ]
+    },
+    {
+     "id": "V8.2.3",
+     "level": "L2",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.2"
+     ]
+    },
+    {
+     "id": "V8.2.4",
+     "level": "L3",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.2"
+     ]
+    },
+    {
+     "id": "V8.3.1",
+     "level": "L1",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.3"
+     ]
+    },
+    {
+     "id": "V8.3.2",
+     "level": "L3",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.3"
+     ]
+    },
+    {
+     "id": "V8.3.3",
+     "level": "L3",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.3"
+     ]
+    },
+    {
+     "id": "V8.4.1",
+     "level": "L2",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.4"
+     ]
+    },
+    {
+     "id": "V8.4.2",
+     "level": "L3",
+     "group": "V8 Authorization",
+     "parents": [
+      "V8.4"
+     ]
+    },
+    {
+     "id": "V9.1.1",
+     "level": "L1",
+     "group": "V9 Self-contained Tokens",
+     "parents": [
+      "V9.1"
+     ]
+    },
+    {
+     "id": "V9.1.2",
+     "level": "L1",
+     "group": "V9 Self-contained Tokens",
+     "parents": [
+      "V9.1"
+     ]
+    },
+    {
+     "id": "V9.1.3",
+     "level": "L1",
+     "group": "V9 Self-contained Tokens",
+     "parents": [
+      "V9.1"
+     ]
+    },
+    {
+     "id": "V9.2.1",
+     "level": "L1",
+     "group": "V9 Self-contained Tokens",
+     "parents": [
+      "V9.2"
+     ]
+    },
+    {
+     "id": "V9.2.2",
+     "level": "L2",
+     "group": "V9 Self-contained Tokens",
+     "parents": [
+      "V9.2"
+     ]
+    },
+    {
+     "id": "V9.2.3",
+     "level": "L2",
+     "group": "V9 Self-contained Tokens",
+     "parents": [
+      "V9.2"
+     ]
+    },
+    {
+     "id": "V9.2.4",
+     "level": "L2",
+     "group": "V9 Self-contained Tokens",
+     "parents": [
+      "V9.2"
+     ]
+    },
+    {
+     "id": "V10.1.1",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.1"
+     ]
+    },
+    {
+     "id": "V10.1.2",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.1"
+     ]
+    },
+    {
+     "id": "V10.2.1",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.2"
+     ]
+    },
+    {
+     "id": "V10.2.2",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.2"
+     ]
+    },
+    {
+     "id": "V10.2.3",
+     "level": "L3",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.2"
+     ]
+    },
+    {
+     "id": "V10.3.1",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.3"
+     ]
+    },
+    {
+     "id": "V10.3.2",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.3"
+     ]
+    },
+    {
+     "id": "V10.3.3",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.3"
+     ]
+    },
+    {
+     "id": "V10.3.4",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.3"
+     ]
+    },
+    {
+     "id": "V10.3.5",
+     "level": "L3",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.3"
+     ]
+    },
+    {
+     "id": "V10.4.1",
+     "level": "L1",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.2",
+     "level": "L1",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.3",
+     "level": "L1",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.4",
+     "level": "L1",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.5",
+     "level": "L1",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.6",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.7",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.8",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.9",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.10",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.11",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.12",
+     "level": "L3",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.13",
+     "level": "L3",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.14",
+     "level": "L3",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.15",
+     "level": "L3",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.4.16",
+     "level": "L3",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.4"
+     ]
+    },
+    {
+     "id": "V10.5.1",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.5"
+     ]
+    },
+    {
+     "id": "V10.5.2",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.5"
+     ]
+    },
+    {
+     "id": "V10.5.3",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.5"
+     ]
+    },
+    {
+     "id": "V10.5.4",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.5"
+     ]
+    },
+    {
+     "id": "V10.5.5",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.5"
+     ]
+    },
+    {
+     "id": "V10.6.1",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.6"
+     ]
+    },
+    {
+     "id": "V10.6.2",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.6"
+     ]
+    },
+    {
+     "id": "V10.7.1",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.7"
+     ]
+    },
+    {
+     "id": "V10.7.2",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.7"
+     ]
+    },
+    {
+     "id": "V10.7.3",
+     "level": "L2",
+     "group": "V10 OAuth and OIDC",
+     "parents": [
+      "V10.7"
+     ]
+    },
+    {
+     "id": "V11.1.1",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.1"
+     ]
+    },
+    {
+     "id": "V11.1.2",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.1"
+     ]
+    },
+    {
+     "id": "V11.1.3",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.1"
+     ]
+    },
+    {
+     "id": "V11.1.4",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.1"
+     ]
+    },
+    {
+     "id": "V11.2.1",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.2"
+     ]
+    },
+    {
+     "id": "V11.2.2",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.2"
+     ]
+    },
+    {
+     "id": "V11.2.3",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.2"
+     ]
+    },
+    {
+     "id": "V11.2.4",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.2"
+     ]
+    },
+    {
+     "id": "V11.2.5",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.2"
+     ]
+    },
+    {
+     "id": "V11.3.1",
+     "level": "L1",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.3"
+     ]
+    },
+    {
+     "id": "V11.3.2",
+     "level": "L1",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.3"
+     ]
+    },
+    {
+     "id": "V11.3.3",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.3"
+     ]
+    },
+    {
+     "id": "V11.3.4",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.3"
+     ]
+    },
+    {
+     "id": "V11.3.5",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.3"
+     ]
+    },
+    {
+     "id": "V11.4.1",
+     "level": "L1",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.4"
+     ]
+    },
+    {
+     "id": "V11.4.2",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.4"
+     ]
+    },
+    {
+     "id": "V11.4.3",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.4"
+     ]
+    },
+    {
+     "id": "V11.4.4",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.4"
+     ]
+    },
+    {
+     "id": "V11.5.1",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.5"
+     ]
+    },
+    {
+     "id": "V11.5.2",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.5"
+     ]
+    },
+    {
+     "id": "V11.6.1",
+     "level": "L2",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.6"
+     ]
+    },
+    {
+     "id": "V11.6.2",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.6"
+     ]
+    },
+    {
+     "id": "V11.7.1",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.7"
+     ]
+    },
+    {
+     "id": "V11.7.2",
+     "level": "L3",
+     "group": "V11 Cryptography",
+     "parents": [
+      "V11.7"
+     ]
+    },
+    {
+     "id": "V12.1.1",
+     "level": "L1",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.1"
+     ]
+    },
+    {
+     "id": "V12.1.2",
+     "level": "L2",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.1"
+     ]
+    },
+    {
+     "id": "V12.1.3",
+     "level": "L2",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.1"
+     ]
+    },
+    {
+     "id": "V12.1.4",
+     "level": "L3",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.1"
+     ]
+    },
+    {
+     "id": "V12.1.5",
+     "level": "L3",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.1"
+     ]
+    },
+    {
+     "id": "V12.2.1",
+     "level": "L1",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.2"
+     ]
+    },
+    {
+     "id": "V12.2.2",
+     "level": "L1",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.2"
+     ]
+    },
+    {
+     "id": "V12.3.1",
+     "level": "L2",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.3"
+     ]
+    },
+    {
+     "id": "V12.3.2",
+     "level": "L2",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.3"
+     ]
+    },
+    {
+     "id": "V12.3.3",
+     "level": "L2",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.3"
+     ]
+    },
+    {
+     "id": "V12.3.4",
+     "level": "L2",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.3"
+     ]
+    },
+    {
+     "id": "V12.3.5",
+     "level": "L3",
+     "group": "V12 Secure Communication",
+     "parents": [
+      "V12.3"
+     ]
+    },
+    {
+     "id": "V13.1.1",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.1"
+     ]
+    },
+    {
+     "id": "V13.1.2",
+     "level": "L3",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.1"
+     ]
+    },
+    {
+     "id": "V13.1.3",
+     "level": "L3",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.1"
+     ]
+    },
+    {
+     "id": "V13.1.4",
+     "level": "L3",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.1"
+     ]
+    },
+    {
+     "id": "V13.2.1",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.2"
+     ]
+    },
+    {
+     "id": "V13.2.2",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.2"
+     ]
+    },
+    {
+     "id": "V13.2.3",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.2"
+     ]
+    },
+    {
+     "id": "V13.2.4",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.2"
+     ]
+    },
+    {
+     "id": "V13.2.5",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.2"
+     ]
+    },
+    {
+     "id": "V13.2.6",
+     "level": "L3",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.2"
+     ]
+    },
+    {
+     "id": "V13.3.1",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.3"
+     ]
+    },
+    {
+     "id": "V13.3.2",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.3"
+     ]
+    },
+    {
+     "id": "V13.3.3",
+     "level": "L3",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.3"
+     ]
+    },
+    {
+     "id": "V13.3.4",
+     "level": "L3",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.3"
+     ]
+    },
+    {
+     "id": "V13.4.1",
+     "level": "L1",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.4"
+     ]
+    },
+    {
+     "id": "V13.4.2",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.4"
+     ]
+    },
+    {
+     "id": "V13.4.3",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.4"
+     ]
+    },
+    {
+     "id": "V13.4.4",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.4"
+     ]
+    },
+    {
+     "id": "V13.4.5",
+     "level": "L2",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.4"
+     ]
+    },
+    {
+     "id": "V13.4.6",
+     "level": "L3",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.4"
+     ]
+    },
+    {
+     "id": "V13.4.7",
+     "level": "L3",
+     "group": "V13 Configuration",
+     "parents": [
+      "V13.4"
+     ]
+    },
+    {
+     "id": "V14.1.1",
+     "level": "L2",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.1"
+     ]
+    },
+    {
+     "id": "V14.1.2",
+     "level": "L2",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.1"
+     ]
+    },
+    {
+     "id": "V14.2.1",
+     "level": "L1",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.2"
+     ]
+    },
+    {
+     "id": "V14.2.2",
+     "level": "L2",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.2"
+     ]
+    },
+    {
+     "id": "V14.2.3",
+     "level": "L2",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.2"
+     ]
+    },
+    {
+     "id": "V14.2.4",
+     "level": "L2",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.2"
+     ]
+    },
+    {
+     "id": "V14.2.5",
+     "level": "L3",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.2"
+     ]
+    },
+    {
+     "id": "V14.2.6",
+     "level": "L3",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.2"
+     ]
+    },
+    {
+     "id": "V14.2.7",
+     "level": "L3",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.2"
+     ]
+    },
+    {
+     "id": "V14.2.8",
+     "level": "L3",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.2"
+     ]
+    },
+    {
+     "id": "V14.3.1",
+     "level": "L1",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.3"
+     ]
+    },
+    {
+     "id": "V14.3.2",
+     "level": "L2",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.3"
+     ]
+    },
+    {
+     "id": "V14.3.3",
+     "level": "L2",
+     "group": "V14 Data Protection",
+     "parents": [
+      "V14.3"
+     ]
+    },
+    {
+     "id": "V15.1.1",
+     "level": "L1",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.1"
+     ]
+    },
+    {
+     "id": "V15.1.2",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.1"
+     ]
+    },
+    {
+     "id": "V15.1.3",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.1"
+     ]
+    },
+    {
+     "id": "V15.1.4",
+     "level": "L3",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.1"
+     ]
+    },
+    {
+     "id": "V15.1.5",
+     "level": "L3",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.1"
+     ]
+    },
+    {
+     "id": "V15.2.1",
+     "level": "L1",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.2"
+     ]
+    },
+    {
+     "id": "V15.2.2",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.2"
+     ]
+    },
+    {
+     "id": "V15.2.3",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.2"
+     ]
+    },
+    {
+     "id": "V15.2.4",
+     "level": "L3",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.2"
+     ]
+    },
+    {
+     "id": "V15.2.5",
+     "level": "L3",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.2"
+     ]
+    },
+    {
+     "id": "V15.3.1",
+     "level": "L1",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.3"
+     ]
+    },
+    {
+     "id": "V15.3.2",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.3"
+     ]
+    },
+    {
+     "id": "V15.3.3",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.3"
+     ]
+    },
+    {
+     "id": "V15.3.4",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.3"
+     ]
+    },
+    {
+     "id": "V15.3.5",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.3"
+     ]
+    },
+    {
+     "id": "V15.3.6",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.3"
+     ]
+    },
+    {
+     "id": "V15.3.7",
+     "level": "L2",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.3"
+     ]
+    },
+    {
+     "id": "V15.4.1",
+     "level": "L3",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.4"
+     ]
+    },
+    {
+     "id": "V15.4.2",
+     "level": "L3",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.4"
+     ]
+    },
+    {
+     "id": "V15.4.3",
+     "level": "L3",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.4"
+     ]
+    },
+    {
+     "id": "V15.4.4",
+     "level": "L3",
+     "group": "V15 Secure Coding and Architecture",
+     "parents": [
+      "V15.4"
+     ]
+    },
+    {
+     "id": "V16.1.1",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.1"
+     ]
+    },
+    {
+     "id": "V16.2.1",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.2"
+     ]
+    },
+    {
+     "id": "V16.2.2",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.2"
+     ]
+    },
+    {
+     "id": "V16.2.3",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.2"
+     ]
+    },
+    {
+     "id": "V16.2.4",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.2"
+     ]
+    },
+    {
+     "id": "V16.2.5",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.2"
+     ]
+    },
+    {
+     "id": "V16.3.1",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.3"
+     ]
+    },
+    {
+     "id": "V16.3.2",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.3"
+     ]
+    },
+    {
+     "id": "V16.3.3",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.3"
+     ]
+    },
+    {
+     "id": "V16.3.4",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.3"
+     ]
+    },
+    {
+     "id": "V16.4.1",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.4"
+     ]
+    },
+    {
+     "id": "V16.4.2",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.4"
+     ]
+    },
+    {
+     "id": "V16.4.3",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.4"
+     ]
+    },
+    {
+     "id": "V16.5.1",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.5"
+     ]
+    },
+    {
+     "id": "V16.5.2",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.5"
+     ]
+    },
+    {
+     "id": "V16.5.3",
+     "level": "L2",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.5"
+     ]
+    },
+    {
+     "id": "V16.5.4",
+     "level": "L3",
+     "group": "V16 Security Logging and Error Handling",
+     "parents": [
+      "V16.5"
+     ]
+    },
+    {
+     "id": "V17.1.1",
+     "level": "L2",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.1"
+     ]
+    },
+    {
+     "id": "V17.1.2",
+     "level": "L3",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.1"
+     ]
+    },
+    {
+     "id": "V17.2.1",
+     "level": "L2",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.2"
+     ]
+    },
+    {
+     "id": "V17.2.2",
+     "level": "L2",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.2"
+     ]
+    },
+    {
+     "id": "V17.2.3",
+     "level": "L2",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.2"
+     ]
+    },
+    {
+     "id": "V17.2.4",
+     "level": "L2",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.2"
+     ]
+    },
+    {
+     "id": "V17.2.5",
+     "level": "L3",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.2"
+     ]
+    },
+    {
+     "id": "V17.2.6",
+     "level": "L3",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.2"
+     ]
+    },
+    {
+     "id": "V17.2.7",
+     "level": "L3",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.2"
+     ]
+    },
+    {
+     "id": "V17.2.8",
+     "level": "L3",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.2"
+     ]
+    },
+    {
+     "id": "V17.3.1",
+     "level": "L2",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.3"
+     ]
+    },
+    {
+     "id": "V17.3.2",
+     "level": "L2",
+     "group": "V17 WebRTC",
+     "parents": [
+      "V17.3"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "API-TOP10",
+   "version": "2023",
+   "entries": [
+    {
+     "id": "API1:2023"
+    },
+    {
+     "id": "API2:2023"
+    },
+    {
+     "id": "API3:2023"
+    },
+    {
+     "id": "API4:2023"
+    },
+    {
+     "id": "API5:2023"
+    },
+    {
+     "id": "API6:2023"
+    },
+    {
+     "id": "API7:2023"
+    },
+    {
+     "id": "API8:2023"
+    },
+    {
+     "id": "API9:2023"
+    },
+    {
+     "id": "API10:2023"
+    }
+   ]
+  },
+  {
+   "key": "SCVS",
+   "version": "1.0",
+   "entries": [
+    {
+     "id": "1.1",
+     "level": "L1",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "1.2",
+     "level": "L1",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "1.3",
+     "level": "L1",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "1.4",
+     "level": "L1",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "1.5",
+     "level": "L2",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "1.6",
+     "level": "L3",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "1.7",
+     "level": "L1",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "1.8",
+     "level": "L3",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "1.9",
+     "level": "L3",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "1.10",
+     "level": "L3",
+     "group": "V1 Inventory"
+    },
+    {
+     "id": "2.1",
+     "level": "L1",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.2",
+     "level": "L2",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.3",
+     "level": "L1",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.4",
+     "level": "L2",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.5",
+     "level": "L2",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.6",
+     "level": "L3",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.7",
+     "level": "L1",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.8",
+     "level": "L1",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.9",
+     "level": "L1",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.10",
+     "level": "L2",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.11",
+     "level": "L2",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.12",
+     "level": "L1",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.13",
+     "level": "L3",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.14",
+     "level": "L1",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.15",
+     "level": "L2",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.16",
+     "level": "L3",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.17",
+     "level": "L3",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "2.18",
+     "level": "L3",
+     "group": "V2 Software Bill of Materials"
+    },
+    {
+     "id": "3.1",
+     "level": "L1",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.2",
+     "level": "L1",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.3",
+     "level": "L1",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.4",
+     "level": "L2",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.5",
+     "level": "L2",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.6",
+     "level": "L2",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.7",
+     "level": "L1",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.8",
+     "level": "L3",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.9",
+     "level": "L3",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.10",
+     "level": "L2",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.11",
+     "level": "L2",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.12",
+     "level": "L3",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.13",
+     "level": "L3",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.14",
+     "level": "L3",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.15",
+     "level": "L2",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.16",
+     "level": "L3",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.17",
+     "level": "L1",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.18",
+     "level": "L1",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.19",
+     "level": "L2",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.20",
+     "level": "L3",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "3.21",
+     "level": "L3",
+     "group": "V3 Build Environment"
+    },
+    {
+     "id": "4.1",
+     "level": "L1",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.2",
+     "level": "L1",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.3",
+     "level": "L2",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.4",
+     "level": "L2",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.5",
+     "level": "L3",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.6",
+     "level": "L2",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.7",
+     "level": "L3",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.8",
+     "level": "L2",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.9",
+     "level": "L3",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.10",
+     "level": "L2",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.11",
+     "level": "L1",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.12",
+     "level": "L2",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.13",
+     "level": "L1",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.14",
+     "level": "L1",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.15",
+     "level": "L1",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.16",
+     "level": "L1",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.17",
+     "level": "L3",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.18",
+     "level": "L1",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "4.19",
+     "level": "L1",
+     "group": "V4 Package Management"
+    },
+    {
+     "id": "5.1",
+     "level": "L1",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.2",
+     "level": "L2",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.3",
+     "level": "L2",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.4",
+     "level": "L1",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.5",
+     "level": "L3",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.6",
+     "level": "L1",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.7",
+     "level": "L1",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.8",
+     "level": "L3",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.9",
+     "level": "L2",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.10",
+     "level": "L3",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.11",
+     "level": "L1",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "5.12",
+     "level": "L1",
+     "group": "V5 Component Analysis"
+    },
+    {
+     "id": "6.1",
+     "level": "L2",
+     "group": "V6 Pedigree and Provenance"
+    },
+    {
+     "id": "6.2",
+     "level": "L3",
+     "group": "V6 Pedigree and Provenance"
+    },
+    {
+     "id": "6.3",
+     "level": "L1",
+     "group": "V6 Pedigree and Provenance"
+    },
+    {
+     "id": "6.4",
+     "level": "L2",
+     "group": "V6 Pedigree and Provenance"
+    },
+    {
+     "id": "6.5",
+     "level": "L2",
+     "group": "V6 Pedigree and Provenance"
+    },
+    {
+     "id": "6.6",
+     "level": "L1",
+     "group": "V6 Pedigree and Provenance"
+    },
+    {
+     "id": "6.7",
+     "level": "L1",
+     "group": "V6 Pedigree and Provenance"
+    }
+   ]
+  },
+  {
+   "key": "SLSA",
+   "version": "v1.0",
+   "entries": [
+    {
+     "id": "Build L1"
+    },
+    {
+     "id": "Build L2"
+    },
+    {
+     "id": "Build L3"
+    }
+   ]
+  },
+  {
+   "key": "CIS-DOCKER",
+   "version": "v1.6.0",
+   "entries": [
+    {
+     "id": "1.1.1",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.2",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.3",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.4",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.5",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.6",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.7",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.8",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.9",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.10",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.11",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.12",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.13",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.14",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.15",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.16",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.17",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.1.18",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.2.1",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "1.2.2",
+     "group": "1 host configuration"
+    },
+    {
+     "id": "2.1",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.2",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.3",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.4",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.5",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.6",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.7",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.8",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.9",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.10",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.11",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.12",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.13",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.14",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.15",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.16",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.17",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "2.18",
+     "group": "2 docker daemon configuration"
+    },
+    {
+     "id": "3.1",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.2",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.3",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.4",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.5",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.6",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.7",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.8",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.9",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.10",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.11",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.12",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.13",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.14",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.15",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.16",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.17",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.18",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.19",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.20",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.21",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.22",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.23",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "3.24",
+     "group": "3 docker daemon configuration files"
+    },
+    {
+     "id": "4.1",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.2",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.3",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.4",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.5",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.6",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.7",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.8",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.9",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.10",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.11",
+     "group": "4 container images"
+    },
+    {
+     "id": "4.12",
+     "group": "4 container images"
+    },
+    {
+     "id": "5.1",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.2",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.3",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.4",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.5",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.6",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.7",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.8",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.9",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.10",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.11",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.12",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.13",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.14",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.15",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.16",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.17",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.18",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.19",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.20",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.21",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.22",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.23",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.24",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.25",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.26",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.27",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.28",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.29",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.30",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.31",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "5.32",
+     "group": "5 container runtime"
+    },
+    {
+     "id": "6.1",
+     "group": "6 docker security operations"
+    },
+    {
+     "id": "6.2",
+     "group": "6 docker security operations"
+    },
+    {
+     "id": "7.1",
+     "group": "7 docker swarm configuration"
+    },
+    {
+     "id": "7.2",
+     "group": "7 docker swarm configuration"
+    },
+    {
+     "id": "7.3",
+     "group": "7 docker swarm configuration"
+    },
+    {
+     "id": "7.4",
+     "group": "7 docker swarm configuration"
+    },
+    {
+     "id": "7.5",
+     "group": "7 docker swarm configuration"
+    },
+    {
+     "id": "7.6",
+     "group": "7 docker swarm configuration"
+    },
+    {
+     "id": "7.7",
+     "group": "7 docker swarm configuration"
+    },
+    {
+     "id": "7.8",
+     "group": "7 docker swarm configuration"
+    },
+    {
+     "id": "7.9",
+     "group": "7 docker swarm configuration"
+    }
+   ]
+  }
+ ]
+}
