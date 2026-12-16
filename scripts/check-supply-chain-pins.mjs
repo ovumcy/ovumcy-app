@@ -5,7 +5,7 @@
 // undeclared package without an exact version, or a download piped into an
 // interpreter. See docs/security/supply-chain.md.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,10 +13,10 @@ const SHA40 = /^[0-9a-f]{40}$/;
 const DIGEST = /@sha256:[0-9a-f]{64}$/;
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const REGISTRY = "https://registry.npmjs.org/";
-const INTERPRETER = String.raw`(?:sudo\s+)?(?:(?:ba|z|da)?sh|python3?|node|perl|ruby)\b`;
+const INTERPRETER = String.raw`(?<![\w./-])(?:sudo\s+)?(?:(?:ba|z|da)?sh|python3?|node|perl|ruby)\b`;
 const PIPE_TO_INTERPRETER = [
-  // curl ... | [tee ... |] bash
-  new RegExp(String.raw`\b(?:curl|wget)\b.*\|\s*${INTERPRETER}`),
+  // curl ... | [tee ... |] bash; a `||` is not a pipe
+  new RegExp(String.raw`\b(?:curl|wget)\b.*(?<!\|)\|(?!\|)\s*${INTERPRETER}`),
   // bash <(curl ...), sh -c "$(curl ...)"
   new RegExp(String.raw`${INTERPRETER}.*(?:<\(|\$\()\s*(?:curl|wget)\b`),
 ];
@@ -113,7 +113,7 @@ export function checkRepository(root) {
   const errors = [];
   const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
     .split("\0")
-    .filter(Boolean);
+    .filter((name) => name && existsSync(join(root, name)));
 
   for (const name of files) {
     const text = () => readFileSync(join(root, name), "utf8");
