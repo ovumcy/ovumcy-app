@@ -4,7 +4,12 @@
     "plugins": [
       "expo-router",
       "@react-native-community/datetimepicker",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/branding/ovumcy-notification.png"
+        }
+      ],
       "expo-sqlite",
       [
         "expo-secure-store",
@@ -40,12 +45,16 @@
         {
           "image": "./assets/branding/ovumcy-splash.png",
           "resizeMode": "contain",
-          "imageWidth": 400,
+          "imageWidth": 220,
+          "dark": {
+            "backgroundColor": "#21162C",
+            "image": "./assets/branding/ovumcy-splash-dark.png"
+          },
           "backgroundColor": "#f7f0e6"
         }
       ]
     ],
-    "icon": "./assets/branding/ovumcy-icon-512.png",
+    "icon": "./assets/branding/ovumcy-icon-1024.png",
     "version": "1.0.0",
     "android": {
       "package": "app.ovumcy.mobile",
@@ -64,7 +73,8 @@
         "com.google.android.c2dm.permission.RECEIVE"
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/branding/ovumcy-icon-512-maskable.png",
+        "foregroundImage": "./assets/branding/ovumcy-adaptive-light.png",
+        "monochromeImage": "./assets/branding/ovumcy-adaptive-mono.png",
         "backgroundColor": "#f7f0e6"
       },
       "intentFilters": [
@@ -86,6 +96,11 @@
       ]
     },
     "ios": {
+      "icon": {
+        "light": "./assets/branding/ovumcy-icon-1024.png",
+        "dark": "./assets/branding/ovumcy-icon-1024-dark.png",
+        "tinted": "./assets/branding/ovumcy-icon-tinted.png"
+      },
       "bundleIdentifier": "app.ovumcy.mobile",
       "associatedDomains": [
         "applinks:invite.ovumcy.cloud"

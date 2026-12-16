@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/readme/ovumcy-logo-horizontal.svg" alt="Ovumcy" width="640">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/ovumcy-logo-horizontal-dark.svg">
+    <img src="docs/readme/ovumcy-logo-horizontal.svg" alt="Ovumcy" width="640">
+  </picture>
 </p>
 
 <p align="center">
