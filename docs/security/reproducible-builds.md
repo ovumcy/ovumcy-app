@@ -55,6 +55,7 @@ difference in an entry, or with APKs or AABs that are not byte-identical files, 
 | Run | Commit | APK | AAB |
 |---|---|---|---|
 | [49783740043](https://github.com/ovumcy/ovumcy-app/actions/runs/49783740043), 2026-12-16 | `ad1e54fa` | PASS: 1411 entries identical; file bytes differ | PASS: 1485 entries identical; byte-identical |
+| [49844522032](https://github.com/ovumcy/ovumcy-app/actions/runs/49844522032), 2026-12-16 | `fce65cd3` | PASS: 1411 entries identical; byte-identical | PASS: 1485 entries identical; byte-identical |
 
 ## Known sources of difference
 
