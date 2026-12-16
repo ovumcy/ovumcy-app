@@ -153,6 +153,10 @@ standards.push({
 for (const s of standards) {
   const ids = s.entries.map((e) => e.id);
   if (new Set(ids).size !== ids.length) throw new Error(`${s.key}: duplicate ids`);
+  if (sources[s.key].entries !== ids.length) {
+    console.error(`${s.key}: ${ids.length} entries; pin "entries": ${ids.length} in sources.json after review`);
+    process.exitCode = 1;
+  }
   console.log(`${s.key} ${s.version}: ${ids.length} entries`);
 }
 

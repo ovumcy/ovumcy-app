@@ -1,6 +1,6 @@
 # Security audit report (public summary)
 
-Owner: APP-128 (ovumcy-app), SYNC-36 (ovumcy-sync-community), MNG-72 (ovumcy-managed); the
+Owning issue: APP-128 (ovumcy-app), SYNC-36 (ovumcy-sync-community), MNG-72 (ovumcy-managed); the
 reassessment section: APP-139. Status: not started.
 
 Sanitized derivative of the internal audit reports in the private report store

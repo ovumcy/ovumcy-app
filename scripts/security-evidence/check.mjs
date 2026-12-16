@@ -5,6 +5,7 @@ import {
   STATUSES,
   buildRows,
   csvToMatrix,
+  validateCatalog,
   validateFindings,
   validateMatrix,
   validateRegister,
@@ -15,11 +16,13 @@ const components = readJson("components.json");
 const register = readJson("EVIDENCE_REGISTER.json");
 const findings = readJson("SECURITY_FINDINGS.json");
 const rows = csvToMatrix(readText(MATRIX) ?? "");
-const expected = buildRows(readJson("catalog.json"), components);
+const catalog = readJson("catalog.json");
+const expected = buildRows(catalog, components);
 
 const evidenceIds = new Set((register.entries ?? []).map((e) => e.id));
 const findingIds = new Set((findings.findings ?? []).map((f) => f.id));
 const errors = [
+  ...validateCatalog(catalog, readJson("sources.json")),
   ...validateRegister(register, components),
   ...validateFindings(findings, components, evidenceIds),
   ...validateMatrix(rows, expected, evidenceIds, findingIds),

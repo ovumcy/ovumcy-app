@@ -1,6 +1,6 @@
 # Supply chain security report
 
-Owner: APP-137 (app releases); SYNC-43 and MNG-77 for the server images. Status: not started.
+Owning issue: APP-137 (app releases); SYNC-43 and MNG-77 for the server images. Status: not started.
 
 ## Per artifact
 

@@ -1,6 +1,6 @@
 # Formal verification report
 
-Owner: APP-138. Status: not started.
+Owning issue: APP-138. Status: not started.
 
 ## Models
 

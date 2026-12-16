@@ -50,7 +50,7 @@
        "status": { "enum": ["open", "in-progress", "fixed", "accepted", "false-positive"] },
        "issue": { "type": "string", "description": "Tracker key holding the fix" },
        "fixed_in": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
-       "rationale": { "type": "string", "description": "Required in practice for accepted and false-positive" }
+       "rationale": { "type": "string", "description": "Required for accepted and false-positive" }
       }
      }
     }
