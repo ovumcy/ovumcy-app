@@ -91,7 +91,7 @@ verifiable by design).
 | Release pipeline | Protected `release` environment (reviewer, `v*` tags only) | FAIL | no environment exists yet; a repository setting for the owner |
 | Store delivery | Play-delivered APK compared with the reproduced AAB | BLOCKED | no production release on Play |
 | Store delivery | iOS | BLOCKED | see iOS |
-| Third-party check | Script and guide | PASS | `scripts/verify-android-release.sh`, `INDEPENDENT_VERIFICATION_GUIDE.md` |
+| Third-party check | Script and guide | NOT TESTED | `scripts/verify-android-release.sh`, `INDEPENDENT_VERIFICATION_GUIDE.md`; first run on the first `v*` tag |
 
 ## OWASP SCVS
 
