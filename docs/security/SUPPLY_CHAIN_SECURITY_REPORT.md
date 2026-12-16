@@ -88,7 +88,8 @@ verifiable by design).
 | Source binding | Signed tags | FAIL | no tag exists yet; signing needs the owner's key |
 | Release pipeline | Default workflow token read-only | PASS | repository setting `default_workflow_permissions: read` (measured 2026-12-16) |
 | Release pipeline | OIDC only in a job that runs no project code | PASS | `release-artifacts.yml`: `build` has no `id-token`, `attest` runs no `npm` |
-| Release pipeline | Protected `release` environment (reviewer, `v*` tags only) | FAIL | no environment exists yet; a repository setting for the owner |
+| Release pipeline | Protected `release` environment (reviewer, `v*` tags only) | PASS | repository settings (measured 2026-12-16): required reviewer, deployment policy `v*` tags only |
+| Release pipeline | `v*` tags created only by admins, never moved or deleted | PASS | tag rulesets on `refs/tags/v*` (measured 2026-12-16) |
 | Store delivery | Play-delivered APK compared with the reproduced AAB | BLOCKED | no production release on Play |
 | Store delivery | iOS | BLOCKED | see iOS |
 | Third-party check | Script and guide | NOT TESTED | `scripts/verify-android-release.sh`, `INDEPENDENT_VERIFICATION_GUIDE.md`; first run on the first `v*` tag |
@@ -111,7 +112,9 @@ of the standards. This report maps the SCVS areas to the controls above:
 1. First two-runner reproducibility report; record any difference and its cause in
    `reproducible-builds.md`.
 2. Gradle PGP signature verification for the Maven Central part.
-3. Owner decisions: protected `release` environment and a tag ruleset; signed tags; building the
-   Play upload in the pinned image and signing that file instead of an EAS build; adopting code
-   transparency; publishing the artifacts on a GitHub Release (workflow artifacts expire after 90
-   days; the attestations do not).
+3. Signed tags (the maintainer's key) and the first Play upload signed from the release workflow's
+   AAB: procedure in [android-release-runbook.md](android-release-runbook.md). The workflow's AAB
+   is not uploadable until the release build carries the `production` profile's environment and
+   checks (see the runbook). Owner decisions: adopting code transparency; publishing the
+   artifacts on a GitHub Release (workflow artifacts expire after 90 days; the attestations do
+   not).
