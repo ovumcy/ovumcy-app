@@ -1,0 +1,65 @@
+# Privacy verification harness
+
+Checks that a sync server operator sees no health data or key material, and that the app refuses
+what a hostile operator can send. It runs the app's real sync code against a real
+ovumcy-sync-community server; every request and answer passes through a harness that records it
+and, per case, rewrites it the way an operator controlling the server could.
+
+Code: `src/test/verification/` (canary scanner, traffic harness, with their own tests) and
+`src/sync/privacy-verification.live.test.ts` (the cases). CI runs it in the `Sync live contract`
+workflow against the server commit pinned in `cross-repo-manifest.json` and keeps the Jest result as
+the `privacy-harness-result` artifact.
+
+## Running it
+
+```sh
+# A throwaway server, as the CI job starts it (see .github/workflows/sync-live.yml):
+# BIND_ADDR=127.0.0.1:8080 DB_PATH=/tmp/sync.sqlite FIELD_ENCRYPTION_KEY=$(openssl rand -hex 32)
+#   ovumcy-sync-community migrate && ovumcy-sync-community serve > /tmp/sync.log 2>&1
+OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 \
+OVUMCY_SYNC_LIVE_DB_PATH=/tmp/sync.sqlite \
+OVUMCY_SYNC_LIVE_SERVER_LOG=/tmp/sync.log \
+  npm run test:verify:privacy
+```
+
+Without `OVUMCY_SYNC_LIVE_BASE_URL` the suite is skipped. The two file variables are optional;
+without them the server-side scan is skipped and the network checks still run.
+
+## Canary method
+
+Each run mints values unique to it and plants them in a day log: a note, a temperature and a
+weight. The recovery phrase, master key and device secret of every account the run creates are
+added as canaries too. A canary counts as found in any of these forms: plain, lower or upper case,
+percent-encoded, hex, UTF-16LE, standard or URL-safe base64 at every byte alignment, and its
+SHA-256 as hex, base64 or raw bytes (a bare hash of a low-entropy value lets the holder guess it).
+
+Encrypted-looking output is not taken as proof: the check is that the canary is absent in every
+form, and a positive control shows the path carried it (the restored record holds the canaries;
+the login, sent by design, is found in the registration request).
+
+Scanned: every URL, header, request body and response body; the app's console output; and, when
+configured, the server's SQLite database, its WAL file and its log.
+
+## Operator attacks (today's protocol)
+
+| Case | The operator | Expected app behaviour |
+|---|---|---|
+| Altered ciphertext | flips one byte and recomputes the checksum | restore refused, local data kept |
+| Relabelled generation | serves the blob under another generation | restore refused |
+| Another account's blob | serves a different account's valid blob | restore refused, nothing written |
+| Replayed older blob | serves this account's earlier blob | the user is asked; on no, local data kept |
+| Substituted recovery package | answers with another wrapped key and fingerprint | upload stops, nothing written |
+| Cross-origin redirect | answers through a redirect to another host | answer refused |
+
+## Limits of this check
+
+- The capture sits at the app's JavaScript fetch boundary. Traffic from native code, the OS, DNS
+  or third-party SDKs is not seen; that needs an emulator behind a TLS proxy (not built yet).
+- Community sync in self-hosted mode only. Managed cloud, partner sharing, device enrollment and
+  revocation, account recovery, billing and account deletion are not driven yet.
+- Rollback and fork resistance are checked only in the replay case above; the wider properties
+  belong to the state-chain and fork-consistency stages of the security program.
+- iOS runtime: BLOCKED (no macOS host and no device). Play purchases: BLOCKED (no production
+  artifact).
+
+A passing run is evidence for the cases above at the commit it ran on, nothing broader.

@@ -74,6 +74,14 @@ OVUMCY_MANAGED_LIVE_ADMIN_TOKEN=... \
 OVUMCY_MANAGED_LIVE_ADMIN_BASE_URL=... \
   npm run test:live:managed
 
+# Privacy verification harness against the same community server: canary leak
+# scan and operator-attack cases (docs/security/verification-harness.md). The
+# DB and log paths are optional and add a server-side canary scan.
+OVUMCY_SYNC_LIVE_BASE_URL=http://127.0.0.1:8080 \
+OVUMCY_SYNC_LIVE_DB_PATH=/tmp/sync.sqlite \
+OVUMCY_SYNC_LIVE_SERVER_LOG=/tmp/sync.log \
+  npm run test:verify:privacy
+
 # Render the doctor PDF to e2e/screenshots/ per locale (en/ru/de/fr/es/it)
 OVUMCY_PDF_SAMPLE=1 npx jest export-pdf-service.sample
 ```

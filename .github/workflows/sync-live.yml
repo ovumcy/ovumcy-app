@@ -117,6 +117,33 @@ jobs:
               process.exit(1);
             }'
 
+      # APP-127 privacy harness: canary leak scan of traffic, the server's
+      # database and log, and the operator-attack cases. Pin leg only: the
+      # attacks target today's protocol, not the oldest supported server.
+      - name: Privacy verification harness
+        if: ${{ matrix.leg == 'pin' }}
+        env:
+          OVUMCY_SYNC_LIVE_BASE_URL: http://127.0.0.1:8080
+          OVUMCY_SYNC_LIVE_DB_PATH: ${{ runner.temp }}/sync-live.sqlite
+          OVUMCY_SYNC_LIVE_SERVER_LOG: ${{ runner.temp }}/sync-server.log
+        run: |
+          npm run test:verify:privacy -- --json --outputFile="$RUNNER_TEMP/privacy-harness.json"
+          node -e '
+            const r = require(process.env.RUNNER_TEMP + "/privacy-harness.json");
+            if (r.numPassedTests === 0 || r.numPendingTests > 0) {
+              console.error(`privacy harness did not run: passed=${r.numPassedTests} pending=${r.numPendingTests}`);
+              process.exit(1);
+            }'
+
+      - name: Upload privacy harness result
+        if: ${{ always() && matrix.leg == 'pin' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: privacy-harness-result
+          path: ${{ runner.temp }}/privacy-harness.json
+          if-no-files-found: ignore
+          retention-days: 30
+
       - name: Server log
         if: ${{ failure() }}
         run: cat "$RUNNER_TEMP/sync-server.log" || true
