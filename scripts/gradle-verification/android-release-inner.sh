@@ -5,7 +5,7 @@
 set -euo pipefail
 : "${SOURCE_DATE_EPOCH:?SOURCE_DATE_EPOCH must be the commit time}"
 umask 022
-export TZ=UTC LC_ALL=C.UTF-8 LANG=C.UTF-8 EAS_BUILD_PROFILE=production NODE_ENV=production
+export TZ=UTC LC_ALL=C.UTF-8 LANG=C.UTF-8 EAS_BUILD_PROFILE=production
 
 tar -xf /in/src.tar -C /w
 
@@ -15,6 +15,7 @@ eval "$(node -e '
   const env = require("./eas.json").build.production.env ?? {};
   for (const [key, value] of Object.entries(env)) {
     if (!/^EXPO_PUBLIC_[A-Z0-9_]+$/.test(key)) throw new Error(`unexpected env key ${key}`);
+    if (/[\x00-\x1f\x7f]/.test(String(value))) throw new Error(`control character in ${key}`);
     console.log(`export ${key}=${JSON.stringify(String(value)).replace(/\$/g, "\\$").replace(/`/g, "\\`")}`);
   }
 ')"
