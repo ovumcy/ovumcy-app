@@ -1,57 +1,49 @@
 import { Image, StyleSheet, Text, View } from "react-native";
 
-import type { AppThemeColors } from "../theme/tokens";
-import { spacing } from "../theme/tokens";
-import { useThemedStyles } from "../theme/useThemedStyles";
+import { useAppTheme } from "../theme/useThemedStyles";
 
 type BrandLockupProps = {
   subtitle?: string;
 };
 
+const logos = {
+  light: require("../../../assets/branding/ovumcy-logo-light.png"),
+  dark: require("../../../assets/branding/ovumcy-logo-dark.png"),
+};
+
 export function BrandLockup({ subtitle }: BrandLockupProps) {
-  const styles = useThemedStyles(createStyles);
+  const { theme, colors } = useAppTheme();
 
   return (
     <View style={styles.lockup}>
-      {/* The mark repeats the wordmark that follows it, so it is decorative:
-          announcing it would make a screen reader say "Ovumcy" twice. */}
       <Image
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        source={require("../../../assets/branding/ovumcy-icon-192.png")}
-        style={styles.icon}
+        accessible
+        accessibilityLabel="Ovumcy"
+        accessibilityRole="image"
+        resizeMode="contain"
+        source={logos[theme]}
+        style={styles.logo}
       />
-      <View style={styles.copy}>
-        <Text style={styles.title}>Ovumcy</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-      </View>
+      {subtitle ? (
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+          {subtitle}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
-const createStyles = (colors: AppThemeColors) =>
-  StyleSheet.create({
-    lockup: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: spacing.sm,
-    },
-    icon: {
-      borderRadius: 14,
-      height: 32,
-      width: 32,
-    },
-    copy: {
-      gap: 1,
-    },
-    title: {
-      color: colors.brand,
-      fontSize: 18,
-      fontWeight: "800",
-    },
-    subtitle: {
-      color: colors.textMuted,
-      fontSize: 12,
-      lineHeight: 16,
-    },
-  });
+const styles = StyleSheet.create({
+  lockup: {
+    alignItems: "flex-start",
+    gap: 1,
+  },
+  logo: {
+    width: 144,
+    height: 32,
+  },
+  subtitle: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+});
