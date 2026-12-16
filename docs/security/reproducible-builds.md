@@ -48,10 +48,21 @@ and on pull requests that touch the image, the build scripts or the Gradle plugi
 required check. The job summary holds both `SHA256SUMS` and the comparison; a run with a
 difference fails and lists the entries.
 
+## Results
+
+| Run | Commit | APK | AAB |
+|---|---|---|---|
+| [49783740043](https://github.com/ovumcy/ovumcy-app/actions/runs/49783740043), 2026-12-16 | `ad1e54fa` | PASS: 1411 entries identical; file bytes differ | PASS: 1485 entries identical; byte-identical |
+
 ## Known sources of difference
 
 Recorded here as runs find them; each entry names the entry pattern, the cause and the fix or
 why it stays.
+
+- APK file bytes: the two APKs differ as files while every entry, `META-INF/` included, is
+  identical, so the difference sits in the container (entry order, alignment, compression, or the
+  APK Signing Block outside the entries). Not yet located; it does not affect the contents claim.
+  Locating it is the step before claiming a byte-identical APK.
 
 - SDK platform revision: `sdkmanager` installs the newest revision of `platforms;android-37.0`.
   Two builds on different days can see different `android.jar` revisions; it is a compile-time
