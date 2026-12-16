@@ -47,7 +47,7 @@ trap 'git worktree remove --force "$work/src" >/dev/null 2>&1 || true; rm -rf "$
 git worktree add --quiet --detach "$work/src" "$commit"
 (cd "$work/src" && scripts/gradle-verification/android-release-build.sh "$work/rebuilt")
 for f in "${files[@]}"; do
-  node scripts/gradle-verification/compare-android-archives.mjs "$dir/$f" "$work/rebuilt/$f" || fail=1
+  node "$(git rev-parse --show-toplevel)/scripts/gradle-verification/compare-android-archives.mjs" "$dir/$f" "$work/rebuilt/$f" || fail=1
 done
 
 if [ "$fail" = 0 ]; then
