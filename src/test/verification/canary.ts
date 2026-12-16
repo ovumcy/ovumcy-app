@@ -4,7 +4,8 @@ import { fromByteArray } from "base64-js";
 
 // A canary is a synthetic value unique to one run, planted in a health record
 // or a secret, so finding it anywhere outside the device proves a leak.
-export type Canary = { label: string; value: string };
+// A byte canary (a key) is matched by its raw bytes and their encodings.
+export type Canary = { label: string; value: string | Uint8Array };
 
 export type CanaryHit = { label: string; encoding: string; source: string };
 
@@ -44,21 +45,28 @@ function utf16le(value: string): Uint8Array {
 }
 
 function needlesFor(canary: Canary): Needle[] {
-  const raw = utf8ToBytes(canary.value);
+  const value = canary.value;
+  const raw = typeof value === "string" ? utf8ToBytes(value) : value;
   const digest = sha256(raw);
-  const text = (encoding: string, value: string): Needle => ({
+  const text = (encoding: string, encoded: string): Needle => ({
     label: canary.label,
     encoding,
-    bytes: utf8ToBytes(value),
+    bytes: utf8ToBytes(encoded),
   });
+  const textForms =
+    typeof value === "string"
+      ? [
+          text("plain-lowercase", value.toLowerCase()),
+          text("plain-uppercase", value.toUpperCase()),
+          text("percent", encodeURIComponent(value)),
+          { label: canary.label, encoding: "utf16le", bytes: utf16le(value) },
+        ]
+      : [];
   return [
-    { label: canary.label, encoding: "plain", bytes: raw },
-    text("plain-lowercase", canary.value.toLowerCase()),
-    text("plain-uppercase", canary.value.toUpperCase()),
-    text("percent", encodeURIComponent(canary.value)),
+    { label: canary.label, encoding: typeof value === "string" ? "plain" : "raw", bytes: raw },
+    ...textForms,
     text("hex", bytesToHex(raw)),
     text("hex-upper", bytesToHex(raw).toUpperCase()),
-    { label: canary.label, encoding: "utf16le", bytes: utf16le(canary.value) },
     ...base64Variants(raw).map((variant) => text("base64", variant)),
     // A bare hash of a low-entropy health value lets the holder guess it.
     text("sha256-hex", bytesToHex(digest)),

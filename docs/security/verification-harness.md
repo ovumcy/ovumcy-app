@@ -37,8 +37,12 @@ Encrypted-looking output is not taken as proof: the check is that the canary is 
 form, and a positive control shows the path carried it (the restored record holds the canaries;
 the login, sent by design, is found in the registration request).
 
-Scanned: every URL, header, request body and response body; the app's console output; and, when
-configured, the server's SQLite database, its WAL file and its log.
+Keys are also matched as raw bytes and the encodings of those bytes.
+
+Scanned, in the last case so that every case's traffic is covered: every URL, header, request
+body and response body; the app's console output; and, when configured, the server's SQLite
+database, its WAL file and its log. A configured file that is missing fails the run. The log scan
+leaves out the two short numeric canaries, which free-text log lines could match by chance.
 
 ## Operator attacks (today's protocol)
 
