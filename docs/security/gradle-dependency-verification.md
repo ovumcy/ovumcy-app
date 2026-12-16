@@ -65,7 +65,11 @@ written that way, and never set lenient mode in a release or EAS build.
 
 ## Updating the image pins
 
-The Dockerfile pins the Node base image by digest and the Android command-line tools by sha256.
+The same image builds the reproducible release ([reproducible-builds.md](reproducible-builds.md)).
+The Dockerfile pins the Node base image and the JDK image by digest and the Android command-line
+tools by sha256. The Gradle distribution itself is pinned by the plugin's
+`GRADLE_DISTRIBUTION_SHA256` table: prebuild fails when Expo moves to a Gradle version the table
+does not list, so add the published checksum in the same pull request as that upgrade.
 Bump the Node tag together with `build.base.node` in `eas.json`, and the SDK, build-tools and NDK
 levels with `react-native/gradle/libs.versions.toml`; the build installs anything still missing.
 

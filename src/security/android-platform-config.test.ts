@@ -23,7 +23,10 @@ import {
   pinSetExpiration,
   writeNetworkSecurityConfigs,
 } from "../../plugins/withAndroidNetworkSecurityConfig";
-import { copyVerificationMetadata } from "../../plugins/withGradleDependencyVerification";
+import {
+  copyVerificationMetadata,
+  pinWrapperDistribution,
+} from "../../plugins/withGradleDependencyVerification";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   MANAGED_SYNC_BASE_URL,
@@ -417,5 +420,28 @@ describe("Android Gradle dependency verification", () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it("pins the Gradle distribution of the Expo template by sha256", () => {
+    const template = [
+      "distributionBase=GRADLE_USER_HOME",
+      "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.4.1-bin.zip",
+      "validateDistributionUrl=true",
+    ].join("\n");
+    const pinned = pinWrapperDistribution(template);
+    expect(pinned).toMatch(/^distributionSha256Sum=[0-9a-f]{64}$/m);
+    expect(pinWrapperDistribution(pinned)).toBe(pinned);
+    expect(pinWrapperDistribution(`${template}\ndistributionSha256Sum=00\n`)).toBe(pinned);
+  });
+
+  it("refuses a Gradle distribution with no pinned checksum", () => {
+    expect(() =>
+      pinWrapperDistribution(
+        "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.9-bin.zip\n",
+      ),
+    ).toThrow(/no pinned sha256 for the Gradle distribution/);
+    expect(() => pinWrapperDistribution("distributionBase=GRADLE_USER_HOME\n")).toThrow(
+      /\(none\)/,
+    );
   });
 });
