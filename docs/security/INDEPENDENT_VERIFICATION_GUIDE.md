@@ -10,14 +10,14 @@ from the public source at a given tag. The claims and their limits are in
 |---|---|---|
 | Was this APK/AAB produced by the project's release workflow at this tag? | yes | step 1 and 2: Sigstore attestations and cosign bundle, recorded in the public Rekor log |
 | Does the tag's source rebuild to the same contents? | yes | step 4: rebuild in the pinned image, entry-by-entry comparison |
-| Which dependencies are inside? | yes | the SBOM attestation and `gradle-release-runtime-classpath.txt` |
+| Which dependencies are inside? | yes | the npm SBOM attestation, and `gradle-release-runtime-classpath.txt` with its cosign bundle |
 | Is the APK Google Play installed on my phone built from that source? | partly, by hand | "Play-delivered APKs" below; not automated |
 | Is the iOS app built from that source? | no | App Store binaries are encrypted per device and cannot be compared (BLOCKED) |
 
 ## Requirements
 
-`git`, [`gh`](https://cli.github.com/) 2.49 or later, [`cosign`](https://docs.sigstore.dev/cosign/system_config/installation/)
-2.x or later, Docker with about 40 GB of free disk and 8 GB of memory (set `LOW_MEMORY=1` below
+`git`, a current [`gh`](https://cli.github.com/) (the script uses `gh attestation verify --source-ref`),
+[`cosign`](https://docs.sigstore.dev/cosign/system_config/installation/) 3.x (the release workflow writes 3.x bundles), Docker with about 40 GB of free disk and 8 GB of memory (set `LOW_MEMORY=1` below
 that), Node 24. Linux or macOS; on Windows use Git Bash. A rebuild takes one to three hours.
 
 ## Getting the files
@@ -36,7 +36,8 @@ scripts/verify-android-release.sh v1.2.3 /path/to/downloaded/files
 
 The script exits 0 and prints `VERIFIED` only when every step passes.
 
-1. **Provenance.** `gh attestation verify` checks the SLSA provenance attestation: signed by a
+1. **Provenance and SBOM.** `gh attestation verify` checks the SLSA provenance and the CycloneDX
+   SBOM attestations: signed by a
    short-lived Sigstore certificate issued to the release workflow of `ovumcy/ovumcy-app` running
    for `refs/tags/<tag>`, and present in Rekor. It names the commit the workflow built.
 2. **cosign bundle.** The same binding checked with cosign alone, without GitHub's API:
