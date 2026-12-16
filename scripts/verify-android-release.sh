@@ -23,6 +23,9 @@ for f in "${files[@]}"; do
   gh attestation verify "$dir/$f" --repo "$repo" \
     --signer-workflow "$repo/$workflow" --source-ref "refs/tags/$tag" \
     --predicate-type https://slsa.dev/provenance/v1 || fail=1
+  gh attestation verify "$dir/$f" --repo "$repo" \
+    --signer-workflow "$repo/$workflow" --source-ref "refs/tags/$tag" \
+    --predicate-type https://cyclonedx.org/bom || fail=1
 done
 
 step "2. cosign bundles (keyless, bound to the release workflow at this tag)"

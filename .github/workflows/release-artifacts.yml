@@ -100,7 +100,7 @@ jobs:
       - name: Sign with cosign (keyless)
         working-directory: out
         run: |
-          for f in app-release.apk app-release.aab; do
+          for f in app-release.apk app-release.aab gradle-release-runtime-classpath.txt; do
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
           done
 
