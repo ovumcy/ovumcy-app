@@ -18,6 +18,7 @@ export type CapturedExchange = CapturedRequest & {
 
 // Stands where a hostile operator stands: sees the request after TLS, may
 // forward it, rewrite the upstream answer, or answer without forwarding.
+// Null passes the upstream answer through, so its body must stay unread.
 export type Interceptor = (
   request: CapturedRequest,
   forward: () => Promise<Response>,
@@ -97,6 +98,9 @@ export function createTrafficHarness(input: {
     };
     const response = interceptor ? await interceptor(request, forward) : await forward();
     const final = response ?? (forwarded as Response | null) ?? (await forward());
+    if (final.bodyUsed) {
+      throw new Error("traffic harness: interceptor read the answer and returned null");
+    }
     exchange.tampered = final !== forwarded;
 
     const buffer = new Uint8Array(await final.arrayBuffer());

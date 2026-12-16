@@ -57,6 +57,17 @@ describe("canary scanner", () => {
     expect(scanner.scan("other", '{"notes":"CANARY-note-000000"}')).toEqual([]);
   });
 
+  it("finds a byte canary raw, as hex and as base64 of its bytes", () => {
+    const key = Uint8Array.from({ length: 32 }, (_, index) => (index * 37 + 11) & 0xff);
+    const keyScanner = createCanaryScanner([{ label: "key", value: key }]);
+    const found = (data: Uint8Array | string) =>
+      keyScanner.scan("sample", data).map((hit) => hit.encoding);
+    expect(found(key)).toContain("raw");
+    expect(found(bytesToHex(key))).toContain("hex");
+    expect(found(`{"k":"${fromByteArray(key)}"}`)).toContain("base64");
+    expect(found("unrelated")).toEqual([]);
+  });
+
   it("names the label and source of every hit", () => {
     expect(scanner.scan("PUT /sync/blob", value)).toContainEqual({
       label: "note",
@@ -161,6 +172,20 @@ describe("traffic harness", () => {
     harness.setInterceptor(null);
     await harness.fetch(`${base}/sync/blob`);
     expect(upstream).toHaveBeenCalledTimes(3);
+  });
+
+  it("fails loudly when an interceptor reads the answer and passes it through", async () => {
+    const harness = createTrafficHarness({
+      upstream: upstreamReturning(200, "{}"),
+      allowedOrigins: [base],
+    });
+    harness.setInterceptor(async (_request, forward) => {
+      await (await forward()).text();
+      return null;
+    });
+    await expect(harness.fetch(`${base}/sync/blob`)).rejects.toThrow(
+      "interceptor read the answer",
+    );
   });
 
   it("keeps the redirect markers of a forged answer", async () => {

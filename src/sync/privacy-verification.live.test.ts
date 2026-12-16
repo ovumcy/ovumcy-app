@@ -1,5 +1,5 @@
 import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex } from "@noble/hashes/utils.js";
+import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
 
 import type { DayLogRecord } from "../models/day-log";
@@ -44,11 +44,9 @@ jest.mock("expo/fetch", () => ({
 
 const liveBaseURL = (process.env.OVUMCY_SYNC_LIVE_BASE_URL ?? "").replace(/\/+$/, "");
 // Optional: the server's database and log, scanned for canaries at the end.
-const serverFiles = [
-  process.env.OVUMCY_SYNC_LIVE_DB_PATH,
-  process.env.OVUMCY_SYNC_LIVE_DB_PATH && `${process.env.OVUMCY_SYNC_LIVE_DB_PATH}-wal`,
-  process.env.OVUMCY_SYNC_LIVE_SERVER_LOG,
-].filter((path): path is string => Boolean(path));
+// Once named, each must exist; only the WAL file may be absent.
+const serverDBPath = process.env.OVUMCY_SYNC_LIVE_DB_PATH ?? "";
+const serverLogPath = process.env.OVUMCY_SYNC_LIVE_SERVER_LOG ?? "";
 const describeIfLive = liveBaseURL ? describe : describe.skip;
 
 const password = "CorrectHorseBattery42!";
@@ -65,7 +63,8 @@ type RawBlob = {
 };
 
 const canaryNote = makeCanaryToken("CANARY-NOTE");
-// Two decimals: the day-log model rounds both values to that.
+// Two decimals: the day-log model rounds both values to that. Too short to
+// scan free-text server logs without chance matches, so the log scan skips them.
 const canaryBBT = 36.79;
 const canaryWeight = 63.43;
 const healthCanaries: Canary[] = [
@@ -126,7 +125,9 @@ async function connectedDevice(label: string) {
   secretCanaries.push(
     { label: "recovery phrase", value: prepared.recoveryPhrase },
     { label: "master key", value: prepared.secrets.masterKeyHex },
+    { label: "master key bytes", value: hexToBytes(prepared.secrets.masterKeyHex) },
     { label: "device secret", value: prepared.secrets.deviceSecretHex },
+    { label: "device secret bytes", value: hexToBytes(prepared.secrets.deviceSecretHex) },
   );
   const login = `${makeCanaryToken("harness").toLowerCase()}@ovumcy.test`;
   const connected = await connectSyncAccount(
@@ -214,9 +215,7 @@ describeIfLive("privacy verification harness (community server)", () => {
       weightKg: canaryWeight,
     });
 
-    const scanner = createCanaryScanner([...healthCanaries, ...secretCanaries]);
-    const hits: CanaryHit[] = [];
-    const exchanges = harnesses.flatMap((each) => each.exchanges);
+    const exchanges = device.harness.exchanges;
     expect(exchanges.some((each) => each.path === "/sync/blob" && each.method === "PUT")).toBe(
       true,
     );
@@ -228,18 +227,7 @@ describeIfLive("privacy verification harness (community server)", () => {
         register!.body,
       ),
     ).not.toEqual([]);
-    for (const exchange of exchanges) {
-      const source = `${exchange.method} ${exchange.path}`;
-      hits.push(
-        ...scanner.scan(`${source} url`, exchange.url),
-        ...scanner.scan(`${source} headers`, JSON.stringify(exchange.headers)),
-        ...scanner.scan(`${source} request`, exchange.body),
-        ...scanner.scan(`${source} response`, exchange.responseBody),
-      );
-    }
-    hits.push(...scanner.scan("app console", consoleOutput.join("\n")));
-    expect(hits).toEqual([]);
-    expect(harnesses.flatMap((each) => each.refusedOrigins)).toEqual([]);
+    // The leak scan of this traffic runs in the last case, with every other case's.
   });
 
   it("refuses a blob whose ciphertext the server altered, keeping local data", async () => {
@@ -286,8 +274,8 @@ describeIfLive("privacy verification harness (community server)", () => {
     victim.harness.setInterceptor(onBlobGet(() => foreign));
     const result = await runSyncRestore(victim.storage, victim.secretStore, victim.preferences);
     expect(result).toEqual({ ok: false, errorCode: "invalid_payload" });
-    await expect(victim.storage.readDayLogRecord("2026-03-18")).resolves.toMatchObject({
-      notes: "",
+    await expect(victim.storage.readDayLogRecord("2026-03-17")).resolves.toMatchObject({
+      notes: canaryNote,
     });
   });
 
@@ -373,18 +361,40 @@ describeIfLive("privacy verification harness (community server)", () => {
     expect(result).toEqual({ ok: false, errorCode: "network_failed" });
   });
 
-  it("leaves no canary or secret in the server's database or log", () => {
-    // Runs last: every earlier case has written to the server by now.
-    const fs = jest.requireActual("node:fs") as typeof import("node:fs");
-    const present = serverFiles.filter((path) => fs.existsSync(path));
-    if (present.length === 0) {
-      // Not configured for this run: the network-side checks above still hold.
-      return;
-    }
+  it("leaves no canary or secret in any traffic, the app console, or the server's files", () => {
+    // Runs last, so it covers every exchange of every case, attacks included.
     const scanner = createCanaryScanner([...healthCanaries, ...secretCanaries]);
-    const hits = present.flatMap((path) =>
-      scanner.scan(path, new Uint8Array(fs.readFileSync(path))),
-    );
+    const hits: CanaryHit[] = [];
+    const exchanges = harnesses.flatMap((each) => each.exchanges);
+    expect(exchanges.length).toBeGreaterThan(0);
+    for (const exchange of exchanges) {
+      const source = `${exchange.method} ${exchange.path}`;
+      hits.push(
+        ...scanner.scan(`${source} url`, exchange.url),
+        ...scanner.scan(`${source} headers`, JSON.stringify(exchange.headers)),
+        ...scanner.scan(`${source} request`, exchange.body),
+        ...scanner.scan(`${source} response`, exchange.responseBody),
+      );
+    }
+    hits.push(...scanner.scan("app console", consoleOutput.join("\n")));
+    expect(harnesses.flatMap((each) => each.refusedOrigins)).toEqual([]);
+
+    const fs = jest.requireActual("node:fs") as typeof import("node:fs");
+    const read = (path: string) => new Uint8Array(fs.readFileSync(path));
+    if (serverDBPath) {
+      hits.push(...scanner.scan(serverDBPath, read(serverDBPath)));
+      const wal = `${serverDBPath}-wal`;
+      if (fs.existsSync(wal)) {
+        hits.push(...scanner.scan(wal, read(wal)));
+      }
+    }
+    if (serverLogPath) {
+      const logScanner = createCanaryScanner([
+        ...healthCanaries.filter((each) => each.value === canaryNote),
+        ...secretCanaries,
+      ]);
+      hits.push(...logScanner.scan(serverLogPath, read(serverLogPath)));
+    }
     expect(hits).toEqual([]);
   });
 });
