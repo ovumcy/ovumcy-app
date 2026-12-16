@@ -20,7 +20,7 @@ S0 (this specification)
 all stages ──> reassessment ──> published per-release evidence
 ```
 
-C and the padding part of M share the v4 blob format: one migration, not two.
+C and the padding part of M share the v5 blob format: one migration, not two.
 
 ## Units
 
@@ -55,8 +55,8 @@ C and the padding part of M share the v4 blob format: one migration, not two.
 
 | # | Repo | Unit |
 | --- | --- | --- |
-| C1 | app | Blob envelope v4 writer and reader (header, signature, Padmé), counter semantics, header-chain verification. |
-| C2 | sync | Header log per account (append-only, served by range); counter accepted without the clock ceiling for format 4. |
+| C1 | app | Blob envelope v5 writer and reader (header, signature, Padmé), counter semantics, header-chain verification. |
+| C2 | sync | Header log per account (append-only, served by range); counter accepted without the clock ceiling for format 5. |
 | C3 | app | Rollback floor replaced by the verified head; migration from the v1 floor. |
 
 ### F: Fork consistency
@@ -83,7 +83,7 @@ C and the padding part of M share the v4 blob format: one migration, not two.
 | H1 | app | Local lookup keys move to HMAC under `ovumcy/v2/local-lookup` with a local migration. |
 | H2 | app | Remove the unkeyed partner digest fallback once no supported version writes it. |
 | H3 | cloud | Remove the legacy plaintext projection checksum path. |
-| H4 | app | Remove v1 and v2 snapshot AAD fallbacks after migration step M5 of the specification. |
+| H4 | app | Remove v1 and v2 snapshot AAD fallbacks after migration step MIG-5 of the specification. |
 
 ### A: Authentication
 
@@ -101,7 +101,7 @@ C and the padding part of M share the v4 blob format: one migration, not two.
 | --- | --- | --- |
 | U1 | cloud | Privacy Pass issuer (type `0x0002`) for paying accounts. |
 | U2 | sync | Token-redeemed storage accounts with no account-service id. |
-| U3 | app | Token issuance, storage and redemption; move of existing hosted accounts (specification step M7). |
+| U3 | app | Token issuance, storage and redemption; move of existing hosted accounts (specification step MIG-7). |
 
 ### B: Verifiable builds
 

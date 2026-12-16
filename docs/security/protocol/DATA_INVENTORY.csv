@@ -13,7 +13,7 @@ I-11,sync,sessions,token_hash,session bearer,SHA-256,bearer on each request,hash
 I-12,sync,sessions,created_at / last_seen_at / expires_at,session activity times,plaintext,implicit,yes,none,M
 I-13,sync,sessions,device_id,device bound to the session,plaintext,yes,yes,none,D
 I-14,sync,devices,device_id,random 16-byte id,plaintext,yes,yes,other sessions of the account,D
-I-15,sync,devices,device_label,user-entered device name,plaintext,yes,yes,other sessions of the account,M (D-1: encrypted in the registry)
+I-15,sync,devices,device_label,user-entered device name,plaintext,yes,yes,other sessions of the account,M (DEC-1: encrypted in the registry)
 I-16,sync,devices,created_at / last_seen_at,device activity times,plaintext,implicit,yes,other sessions of the account,M
 I-17,sync,encrypted_blobs,ciphertext,whole health database,ciphertext (master key),yes,no,none,
 I-18,sync,encrypted_blobs,ciphertext_size,length of the ciphertext; tracks data volume,plaintext,yes,yes,none,M (padding)

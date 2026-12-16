@@ -46,7 +46,7 @@ The app has no signing key of its own and no asymmetric key agreement. Every key
 | Wrapping key | `HKDF-SHA256(IKM = BIP-39 seed, salt = none, info = "ovumcy-sync-wrap", L = 32)` | derived on use | never |
 | Phrase fingerprint | `HKDF-SHA256(IKM = BIP-39 seed, salt = none, info = "ovumcy-sync-fingerprint", L = 8)` | in the recovery package | yes, as package metadata |
 | Device id | 16 random bytes | secure storage | yes, in the device registry |
-| Device secret (`deviceSecretHex`) | 32 random bytes | secure storage | never; no code reads it (see decision D-3) |
+| Device secret (`deviceSecretHex`) | 32 random bytes | secure storage | never; no code reads it (see decision DEC-3) |
 | Partner invite secret `S` | 32 random bytes per invite | not stored after the link is built | only in the invite link fragment |
 | `K_invite`, `K_grant` | HKDF, see 1.5 | secure storage | never |
 
@@ -71,7 +71,7 @@ The master key is used directly as the snapshot AEAD key; no subkey is derived f
 | `CompositeAlgorithmSignatures2025`, `COMPSIG-MLDSA65-Ed25519-SHA512` | RFC 10073 prefix and label | entitlement token |
 | `ovumcy-managed` / `ovumcy-app` | JWT `iss` / `aud` | entitlement token |
 
-Server-side field encryption (TOTP secrets and, on Ovumcy Cloud, retained store purchase tokens) uses AES-256-GCM under a key derived by HKDF from an operator-held environment key, with per-service salt and info labels (`ovumcy.sync-community.field-crypto.*.v1`, `ovumcy-managed.field-crypto.*.v1`). That key is the operator's, so this encryption protects against database-only exposure, not against the operator.
+Server-side field encryption (TOTP secrets and, on Ovumcy Cloud, retained store purchase tokens) uses AES-256-GCM under a key derived by HKDF from an operator-held environment key, with per-service salt and info labels. That key is the operator's, so this encryption protects against database-only exposure, not against the operator.
 
 ### 1.4 Objects
 
@@ -81,7 +81,7 @@ Server-side field encryption (TOTP secrets and, on Ovumcy Cloud, retained store 
 
 **Generation.** Wall-clock milliseconds chosen by the uploading device: `max(now, floor + 1)`, raised above a probed remote generation that is at most 15 minutes ahead. The server accepts a generation strictly greater than the stored one and at most 15 minutes ahead of its own clock. `expected_generation` is an optional compare-and-swap; `0` means "create only if absent".
 
-**Rollback floor.** Each device stores the highest generation it has uploaded or restored, inside its encrypted local preferences. Restore asks for confirmation when the sealed generation is below the floor or the blob is a legacy format with no sealed generation. The floor is reset when the account, the endpoint or the device's keys change, and on recovery.
+**Rollback floor.** Each device stores the highest generation it has uploaded or restored, inside its encrypted local preferences. Restore asks for confirmation when the sealed generation is below the floor or the blob is a legacy format with no sealed generation. The floor is reset when the account or the endpoint changes, and on recovery.
 
 **Recovery package.** `{ algorithm: "xchacha20poly1305", kdf: "bip39_seed_hkdf_sha256", mnemonic_word_count: 12, wrap_nonce_hex, wrapped_master_key_hex, phrase_fingerprint_hex }`. The server validates the shape only. The fingerprint is checked before the AEAD is attempted.
 
@@ -93,13 +93,13 @@ Server-side field encryption (TOTP secrets and, on Ovumcy Cloud, retained store 
 
 ### 1.5 Flows
 
-**Setup.** The device generates the phrase, the master key and a device id, wraps the master key, and shows the phrase once. Self-hosted: register or sign in with login and password, read capabilities, attach the device, upload the package with a password step-up. Ovumcy Cloud: register with a password (the service draws the sign-in Account ID), then for each sync call obtain a sync-server session from the account service, which mints it over its bridge to the sync server.
+**Setup.** The device generates the phrase, the master key and a device id, wraps the master key, and shows the phrase once. Self-hosted: register or sign in with login and password, read capabilities, attach the device and, on registration, upload the package with a password step-up. Ovumcy Cloud: register with a password (the service draws the sign-in Account ID), then for each sync call obtain a sync-server session from the account service, which mints it over its bridge to the sync server.
 
 **Upload.** Build the snapshot, choose the generation, encrypt, checksum, read capabilities, make sure the package is current, then `PUT /sync/blob` or, when the package changes, `PUT /sync/rekey` (package and blob in one transaction, `expected_generation` required).
 
 **Restore and new device.** Sign in (password, plus TOTP when enrolled), fetch the package, derive the wrapping key from the typed phrase, check the fingerprint, unwrap, attach a new device id, fetch and decrypt the blob. The phrase never leaves the device.
 
-**Phrase change.** Self-hosted key regeneration creates a new master key and phrase and re-uploads through `/sync/rekey`. On Ovumcy Cloud a phrase change wraps the existing master key under a new phrase and replaces the package through the account service, with a compare-and-swap on the expected fingerprint. Neither path has key epochs.
+**Phrase change.** Self-hosted key regeneration creates a new master key and phrase and re-uploads through `/sync/rekey`. On Ovumcy Cloud a phrase change replaces the recovery package through the account service, with a compare-and-swap on the expected fingerprint. Neither path has key epochs.
 
 **Password reset.** Login plus recovery code yields a 30-minute reset token; the reset sets a new password, rotates the recovery code, turns TOTP off and revokes every session. Encryption keys are untouched.
 
@@ -141,7 +141,7 @@ The v2 protocol keeps every v1 confidentiality property and adds integrity and a
 | INV-4 | Every snapshot is signed by an authorized device, names its predecessor, and carries a strictly increasing counter. A device never accepts a state older than the newest it has verified. | C |
 | INV-5 | Two devices that exchange checkpoints detect any divergence of the history they were shown. | F |
 | INV-6 | Ciphertext length reveals the snapshot size only to within the padding bucket; no server-visible field carries wall-clock time chosen by the client or a user-entered label. | M |
-| INV-7 | Every hash or KDF input is domain-separated and keyed where it covers secret or low-entropy data. No unused secret is generated or stored. | H |
+| INV-7 | Every hash or KDF input is domain-separated and keyed where it covers secret or low-entropy data; the one exception is `recovery_key_id` (section 2.5), an unkeyed tag that is safe only because the phrase has 128 bits of entropy. No unused secret is generated or stored. | H |
 | INV-8 | The password never reaches the server, and a server-side account compromise cannot authorize a device, rotate an epoch or replace a recovery package. | A (with D, R) |
 | INV-9 | The party that sees the payment cannot link it to the storage account, and the storage server cannot learn the payment identity. | U |
 | INV-10 | A client never silently downgrades: a protocol version or security feature it has seen in use for an account is required from then on. | all |
@@ -238,10 +238,12 @@ Integers are big-endian at the stated width. A variable-length byte string insid
 `entry_hash = SHA-256("ovumcy/v2/registry-hash" ‖ JCS(entry without sig, cosig))`. `sig` and `cosig` are Ed25519 over `"ovumcy/v2/registry-sig" ‖ entry_hash`. Rules:
 
 1. Genesis is signed by the recovery key and lists the creating device.
-2. A later entry is valid if `prev` is the hash of the entry at `seq − 1`, its signer is a device listed and not revoked in that entry (or the recovery key), and it makes exactly one of these changes: add a device, revoke a device, change the recovery keys, advance the epoch.
-3. A recovery-key change (phrase change) carries a `cosig` by the new recovery key and advances the epoch. A device that recovers with a phrase anchors trust at the newest entry signed or cosigned by its derived recovery key and verifies every later entry from there.
-4. Revoking a device advances the epoch in the same entry.
-5. The server stores entries and serves them in order; it never creates one.
+2. A later entry is valid if `prev` is the hash of the entry at `seq − 1`, its signer is a device listed and not revoked in the entry at `seq − 1` (or the recovery key), and it makes exactly one of these changes: add a device, revoke a device, change the recovery keys, advance the epoch.
+3. A recovery-key change (phrase change) carries a `cosig` by the new recovery key and advances the epoch.
+4. A device that recovers with a phrase never trusts the device set it is shown: it appends an entry signed by the recovery key that lists only itself, revokes every other device and advances the epoch. Other devices are then re-admitted one by one. A revocation the server withheld therefore cannot leave a revoked device with the new epoch key.
+5. Revoking a device advances the epoch in the same entry.
+6. Genesis records the v1 phrase fingerprint and the last v1 generation the creating device knew, so a later device can tell a genuine first genesis from a second one and never falls back to the v1 package.
+7. The server stores entries and serves them in order; it never creates one.
 
 **Epoch and key delivery.** On every epoch advance the rotating device draws `K_{e+1}`, re-encrypts the snapshot under it, and for each listed device produces
 
@@ -255,17 +257,17 @@ sig      = Ed25519(sender sig_sk, "ovumcy/v2/epoch-delivery-sig" ‖ SHA-256(JCS
 
 The **recovery package v2** is the same object addressed to the recovery key (recipient id `"recovery"`, `info` prefix `ovumcy/v2/recovery-package`). Its server-visible tag `recovery_key_id = SHA-256(recovery_kem_pk)[0..16]` replaces the v1 phrase fingerprint as the compare-and-swap value. Like the v1 fingerprint it is a deterministic function of the phrase and is safe only because the phrase has 128 bits of entropy. Because the sync server keeps one blob per account and the blob is re-encrypted at every epoch, only the current epoch key is needed to read current data.
 
-**Blob envelope v4 (binary).** Sent base64-encoded in the existing `ciphertext_base64` field, with `schema_version` set to 4.
+**Blob envelope v5 (binary).** Sent base64-encoded in the existing `ciphertext_base64` field, with `schema_version` set to 5 (snapshot schema 4 is already in use, and a v1 client refuses any value above 4 as "from a newer app").
 
 ```
 header:
-  format          u8      = 4
+  format          u8      = 5
   suite           u8      = 1   (XChaCha20-Poly1305, Ed25519, SHA-256, Padmé)
   scope_id        [16]
   epoch           u32
-  counter         u64     strictly increasing, 1 for the first v4 blob
+  counter         u64     strictly increasing; the first v5 blob uses the stored v1 generation + 1
   registry_seq    u64     registry entry the author had verified
-  prev_head       [32]    zeros for the first v4 blob
+  prev_head       [32]    zeros for the first v5 blob
   author_id       [16]
 nonce             [24]
 ciphertext        AEAD(K_blob, nonce, aad = "ovumcy/v2/blob-aad" ‖ header, pt = padded)
@@ -275,9 +277,9 @@ padded = u32 plaintext_length ‖ snapshot bytes ‖ zero bytes up to Padmé(4 +
 head   = SHA-256("ovumcy/v2/head" ‖ header ‖ nonce ‖ SHA-256(ciphertext))
 ```
 
-The wire `generation` carries `counter`; the server's strictly-greater check is unchanged and its clock ceiling does not apply to v4 blobs. The snapshot schema version moves inside the plaintext. A reader rejects the blob unless the author was listed and not revoked at `registry_seq`, the epoch matches that entry, and the signature verifies.
+The wire `generation` carries `counter`; the server's strictly-greater check is unchanged and its clock ceiling does not apply to v5 blobs. The snapshot schema version moves inside the plaintext. A reader rejects the blob unless the signature verifies, the author is listed and not revoked in the newest registry entry the reader has verified, `registry_seq` and `epoch` are not lower than those of the predecessor blob, and `epoch` is the current epoch of that newest entry. Checkpoints signed by a revoked device are ignored.
 
-**State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v4 headers with their nonce, `SHA-256(ciphertext)` and signature (about 170 bytes each). A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference. A checkpoint is
+**State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v5 headers with their nonce, `SHA-256(ciphertext)` and signature (about 170 bytes each). A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference. A checkpoint is
 
 ```
 { scope_id, device_id, counter, head, registry_seq, registry_hash, epoch, sig }
@@ -286,7 +288,7 @@ sig = Ed25519(device sig_sk, "ovumcy/v2/checkpoint-sig" ‖ SHA-256(JCS(fields w
 
 Each device posts its latest checkpoint after every verified upload or restore, and on every sync fetches the others' and checks that each head lies on the chain it has verified, fetching headers back to that counter when needed. A mismatch is a detected fork: the app stops syncing for the account and tells the user. The app can also show a short code derived from the latest checkpoint so two devices can be compared by eye.
 
-**Encrypted device label.** `label_ct = AEAD(K_label, aad = "ovumcy/v2/label-aad" ‖ scope_id ‖ device_id, label)`. The plaintext `device_label` field is sent as a fixed placeholder until the server drops it.
+**Encrypted device label.** `label_ct = AEAD(K_label, aad = "ovumcy/v2/label-aad" ‖ scope_id ‖ device_id, label)`. The entry that advances the epoch re-encrypts every listed label under the new `K_label`, so a device admitted later can read them. The plaintext `device_label` field is sent as a fixed placeholder until the server drops it.
 
 **Partner share.** The key schedule is kept. The next partner format adds the owner's device signature over each projection, replaces the grant HKDF salt with `ovumcy/v2/partner-grant`, removes the unkeyed digest fallback, and pads projections with Padmé.
 
@@ -310,16 +312,16 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 
 1. The capability document gains `protocol_versions` (list of integers) and `features` (list of strings). A v2 client requires `2` in the list for any account whose registry exists.
 2. `min_protocol` in the signed registry is authoritative: once an account has a registry, a client refuses v3 blobs, v1 packages and the v1 AAD fallbacks for it, whatever the capability document says.
-3. A security-relevant feature that the registry or local state shows in use (compare-and-swap, atomic re-key, recovery package) is never dropped because a capability flag is absent or a request is rejected; the client stops and reports the server as incompatible.
-4. A server that stores no recovery package is shown to the user as such; the client never skips the package silently.
+3. Compare-and-swap, atomic re-key and a stored recovery package are required for a v2 account. A server that lacks any of them is reported to the user as incompatible.
+4. A v2 client never writes a v3 blob or a v1 package for an account, and treats a server that reports no registry for an account whose genesis it has seen as incompatible.
 5. Unknown `format`, `suite` or `min_protocol` values are refused, never parsed best-effort.
 
 ### 2.9 Limits of a fresh install and of a device with no trusted state
 
-- **Recovery from the phrase alone.** The phrase anchors the registry (rule 3 in 2.5), so a recovering device cannot be given a forged device set or a forged epoch key. It cannot know the newest counter: the server can present an older genuine head. The device learns of a newer state only when another device's checkpoint reaches it, or when the user compares checkpoint codes between devices.
+- **Recovery from the phrase alone.** The phrase anchors the registry, and the recovering device starts a fresh device set and epoch (rule 4 in 2.5), so it cannot be given a forged device set or a key a revoked device knows. The other devices must be re-admitted afterwards. It cannot know the newest counter: the server can present an older genuine head. The device learns of a newer state only when another device's checkpoint reaches it, or when the user compares checkpoint codes between devices.
 - **A single-device user** gets rollback protection relative to that device's own history and no fork detection, because there is nothing to compare with.
 - **A device offline for a long time** detects divergence only for the part of history that another device's checkpoint covers.
-- **Fork detection depends on the relay.** The operator relays checkpoints and can withhold them. The guarantee is fork consistency: once the devices exchange any checkpoint, a split is detected. An independent witness or transparency log would remove the dependence on the operator's relay (decision D-4).
+- **Fork detection depends on the relay.** The operator relays checkpoints and can withhold them. The guarantee is fork consistency: once the devices exchange any checkpoint, a split is detected. An independent witness or transparency log would remove the dependence on the operator's relay (decision DEC-4).
 - **Data a revoked device or a superseded phrase already had** stays exposed. Rotation protects later epochs only.
 - **A fresh install with no account** has no remote state and no trust decision to make; local tracking never depends on sync.
 
@@ -327,13 +329,13 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 
 | Id | Decision | Why | Reversible by |
 | --- | --- | --- | --- |
-| D-1 | The device label leaves the server-visible fields and moves, encrypted under `K_label`, into the signed registry. | Labels are user-entered text visible to the operator; the registry is where devices are named. | Keeping a server-visible label field if operator-side support by name is needed. |
-| D-2 | The generation becomes a counter. | Wall-clock values leak timing and can be pushed ahead of real time; ordering needs only monotonicity. | The wire field stays an integer; a later format can carry time again inside the ciphertext. |
-| D-3 | `deviceSecretHex` is removed, not given a role. | Device signing and KEM keys are generated separately; an unused secret beside the master key adds exposure and no function. | Re-adding a field to the secrets record. |
-| D-4 | Fork detection uses device-to-device checkpoints relayed by the sync server, plus an optional checkpoint code compared by eye; no independent witness or transparency log yet. | No new infrastructure or third party; a witness has no demonstrated advantage for multi-device users that outweighs a new dependency. It is the next step if single-device or long-offline users need more. | Adding a witness that countersigns checkpoints; the checkpoint already carries what a witness would sign. |
-| D-5 | Recovery uses asymmetric keys derived from the phrase. | Devices seal new epochs to the recovery key without the phrase; a revoked device learns nothing from the public key. | A symmetric wrap as in v1, at the cost of needing the phrase at every rotation. |
-| D-6 | Signed JSON objects use RFC 8785; the blob header is fixed-width binary. | Registry entries and checkpoints are small and inspectable; the blob is large and hashed. | Deterministic CBOR in a later registry `format`. |
-| D-7 | Padmé padding. | Leaks O(log log L) bits with at most about 12 % overhead and needs no bucket table. | Power-of-two buckets in a later `suite`. |
+| DEC-1 | The device label leaves the server-visible fields and moves, encrypted under `K_label`, into the signed registry. | Labels are user-entered text visible to the operator; the registry is where devices are named. | Keeping a server-visible label field if operator-side support by name is needed. |
+| DEC-2 | The generation becomes a counter. | Wall-clock values leak timing and can be pushed ahead of real time; ordering needs only monotonicity. | The wire field stays an integer; a later format can carry time again inside the ciphertext. |
+| DEC-3 | `deviceSecretHex` is removed, not given a role. | Device signing and KEM keys are generated separately; an unused secret beside the master key adds exposure and no function. | Re-adding a field to the secrets record. |
+| DEC-4 | Fork detection uses device-to-device checkpoints relayed by the sync server, plus an optional checkpoint code compared by eye; no independent witness or transparency log yet. | No new infrastructure or third party; a witness has no demonstrated advantage for multi-device users that outweighs a new dependency. It is the next step if single-device or long-offline users need more. | Adding a witness that countersigns checkpoints; the checkpoint already carries what a witness would sign. |
+| DEC-5 | Recovery uses asymmetric keys derived from the phrase. | Devices seal new epochs to the recovery key without the phrase; a revoked device learns nothing from the public key. | A symmetric wrap as in v1, at the cost of needing the phrase at every rotation. |
+| DEC-6 | Signed JSON objects use RFC 8785; the blob header is fixed-width binary. | Registry entries and checkpoints are small and inspectable; the blob is large and hashed. | Deterministic CBOR in a later registry `format`. |
+| DEC-7 | Padmé padding. | Leaks O(log log L) bits with at most about 12 % overhead and needs no bucket table. | Power-of-two buckets in a later `suite`. |
 
 ## Part 3: Migration plan
 
@@ -341,13 +343,13 @@ No step deletes user data. Each step ships separately on each side with a migrat
 
 | Step | Change | Data handling | Rollback |
 | --- | --- | --- | --- |
-| M0 | Servers store opaque registry entries, deliveries, headers and checkpoints; the capability document lists `protocol_versions`. | Additive tables and routes; v1 clients unaffected. | Remove the routes; the tables are ignored. |
-| M1 | Client creates device keys and drops `deviceSecretHex`. | Secrets record gains keys; nothing uploaded. | An older client ignores the new fields. |
-| M2 | Genesis: the first v2 device asks the user to type the current phrase (or to create a new one if it is lost), derives the recovery keys, writes the registry genesis, draws `K_1`, and uploads the v4 blob and a recovery package v2. The v1 package stays until M5. | The v3 blob is replaced by a v4 blob of the same data; the device keeps its local database throughout. | Until M5 the v1 package and master key still exist; a client can re-upload a v3 blob from local data. |
-| M3 | Other devices verify the registry on their next sync and are admitted by a signed entry (from a device that approves them, or from the recovery key after the user types the phrase), then receive `K_1`. | A device that has not upgraded sees a v4 blob it cannot read and reports that an update is required; its local data is untouched. | As M2. |
-| M4 | Rollback floor and generation move to counter semantics, checked against the header chain. | The local floor is replaced by the verified head. | Keep the old floor until M5. |
-| M5 | Once every listed device has upgraded, or the user confirms, the client deletes the v1 package and sets `min_protocol` 2 for the account. | The v1 master key is erased from secure storage. | None: from here the account is v2 only. The app announces the step before it runs. |
-| M6 | OPAQUE registration at the next sign-in; the server keeps the bcrypt hash until the OPAQUE record exists, then deletes it. | Accounts that never sign in again keep the bcrypt hash. | Before deletion, fall back to the hash; after, OPAQUE only. |
-| M7 | Storage accounts redeemed with Privacy Pass tokens; existing hosted accounts are offered a move that creates a storage account and re-uploads under it. | The old storage account is purged only after the new one holds a verified blob. | Keep the bridge-minted account until the user confirms. |
+| MIG-0 | Servers store opaque registry entries, deliveries, headers and checkpoints; the capability document lists `protocol_versions`; the server refuses blob writes with `schema_version` below 5 for an account that has a registry. | Additive tables and routes; v1 clients unaffected until their account has a registry. | Remove the routes; the tables are ignored. |
+| MIG-1 | Client creates device keys and drops `deviceSecretHex`. | Secrets record gains keys; nothing uploaded. | An older client ignores the new fields. |
+| MIG-2 | Genesis: the first v2 device asks the user to type the current phrase (or to create a new one if it is lost), derives the recovery keys, writes the registry genesis, draws `K_1`, and uploads the v5 blob and a recovery package v2. The v1 package stays until MIG-5. | The v3 blob is replaced by a v5 blob of the same data; the device keeps its local database throughout. | A v2 client never writes v3 again (2.8, rule 4). Until MIG-5 the v1 package and master key still exist, so a release that withdraws v2 can restore the account to v1 from any device's local data; that is a release rollback, not a client fallback. |
+| MIG-3 | Other devices verify the registry on their next sync and are admitted by a signed entry (from a device that approves them, or from the recovery key after the user types the phrase), then receive `K_1`. | A device that has not upgraded sees blob format 5, refuses it as from a newer app and reports that an update is required; its local data is untouched. | As MIG-2. |
+| MIG-4 | Rollback floor and generation move to counter semantics, checked against the header chain. | The local floor is replaced by the verified head. | Keep the old floor until MIG-5. |
+| MIG-5 | Once every listed device has upgraded, or the user confirms, the client deletes the v1 package and sets `min_protocol` 2 for the account. | The v1 master key is erased from secure storage. | None: from here the account is v2 only. The app announces the step before it runs. |
+| MIG-6 | OPAQUE registration at the next sign-in; the server keeps the bcrypt hash until the OPAQUE record exists, then deletes it. | Accounts that never sign in again keep the bcrypt hash. | Before deletion, fall back to the hash; after, OPAQUE only. |
+| MIG-7 | Storage accounts redeemed with Privacy Pass tokens; existing hosted accounts are offered a move that creates a storage account and re-uploads under it. | The old storage account is purged only after the new one holds a verified blob. | Keep the bridge-minted account until the user confirms. |
 
 A device with unsynced local changes always keeps them: every step that replaces remote state first checks that the local database is the newest known state, or asks the user, as the v1 upload-over-backup confirmation does.
