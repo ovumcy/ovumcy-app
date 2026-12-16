@@ -12,6 +12,7 @@ on:
     paths:
       - "scripts/gradle-verification/**"
       - "plugins/withGradleDependencyVerification.js"
+      - "plugins/withAndroidDependenciesInfo.js"
       - ".github/workflows/reproducible-build.yml"
 
 permissions:
@@ -76,6 +77,12 @@ jobs:
           for f in app-release.apk app-release.aab; do
             node scripts/gradle-verification/compare-android-archives.mjs \
               "$BUILDS/android-release-a/$f" "$BUILDS/android-release-b/$f" >> "$report" 2>&1 || status=1
+            if cmp -s "$BUILDS/android-release-a/$f" "$BUILDS/android-release-b/$f"; then
+              echo "$f: byte-identical" >> "$report"
+            else
+              echo "$f: files differ" >> "$report"
+              status=1
+            fi
           done
           cat "$report"
           {

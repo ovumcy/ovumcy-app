@@ -2,7 +2,8 @@
 
 **Claim.** The release APK and AAB built from a commit in the pinned Linux image have the same
 contents every time, on any machine with Docker: every archive entry (code, resources, native
-libraries, the JS bundle) is byte-identical. Signature files are compared apart (below).
+libraries, the JS bundle) is byte-identical. Signature files are compared apart (below). With the
+template's public debug signature, both files are byte-identical as a whole as well.
 
 **Not claimed here.** That an EAS cloud build, or the APKs Google Play delivers to a device, match
 this artifact. Those are separate claims with their own limits:
@@ -21,7 +22,8 @@ this artifact. Those are separate claims with their own limits:
 | Gradle distribution | `distributionSha256Sum`, written by `plugins/withGradleDependencyVerification.js` |
 | Maven artifacts | sha256 in `plugins/gradle/verification-metadata.xml` ([gradle-dependency-verification.md](gradle-dependency-verification.md)) |
 | Build environment | `SOURCE_DATE_EPOCH` = commit time, `TZ=UTC`, `C.UTF-8`, fixed path `/w`, umask 022, no build cache |
-| Build-time config | the `production` profile's `env` from `eas.json`, `EAS_BUILD_PROFILE=production`, both release guards |
+| Build-time config | the `production` profile's `env` from `eas.json`, `EAS_BUILD_PROFILE=production`, both release guards before `npm ci`; after the build `check-release-artifacts.mjs` requires every production entitlement key id in both JS bundles |
+| Dependency report | `plugins/withAndroidDependenciesInfo.js`: in the AAB only (`BUNDLE-METADATA/`), not in the APK Signing Block; checked by `check-release-artifacts.mjs` |
 
 The release signing config is the Expo template's: the release variant is signed with the
 template's public debug keystore. That signature proves nothing about origin; it only makes the
@@ -46,7 +48,7 @@ Exit 0 means the contents match.
 `reproducible-build.yml` builds the same commit on two runners and compares: weekly, on demand,
 and on pull requests that touch the image, the build scripts or the Gradle plugin. Advisory, not a
 required check. The job summary holds both `SHA256SUMS` and the comparison; a run with a
-difference fails and lists the entries.
+difference in an entry, or with APKs or AABs that are not byte-identical files, fails.
 
 ## Results
 
@@ -59,10 +61,14 @@ difference fails and lists the entries.
 Recorded here as runs find them; each entry names the entry pattern, the cause and the fix or
 why it stays.
 
-- APK file bytes: the two APKs differ as files while every entry, `META-INF/` included, is
-  identical, so the difference sits in the container (entry order, alignment, compression, or the
-  APK Signing Block outside the entries). Not yet located; it does not affect the contents claim.
-  Locating it is the step before claiming a byte-identical APK.
+- APK Signing Block, pair `0x504b4453` (fixed): the Android Gradle Plugin's dependency report,
+  encrypted to a Google key with a fresh ephemeral key per build, so its ciphertext differed on
+  every build while every entry, the v2 signature and the central directory matched (run
+  49783740043: 13 322 differing bytes, all inside that pair). Only Google can read it, and Play
+  reads the plain copy the AAB carries as
+  `BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb`.
+  `plugins/withAndroidDependenciesInfo.js` sets `includeInApk = false`, `includeInBundle = true`.
+  To compare an older APK, strip that pair from both files and compare the rest.
 
 - SDK platform revision: `sdkmanager` installs the newest revision of `platforms;android-37.0`.
   Two builds on different days can see different `android.jar` revisions; it is a compile-time

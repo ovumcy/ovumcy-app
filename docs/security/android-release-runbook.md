@@ -91,12 +91,12 @@ scripts/verify-android-release.sh v1.2.3 release-v1.2.3   # one to three hours: 
 
 ## 5. Play upload signed with the upload key
 
-> **Not usable yet.** The release workflow builds without the `production` profile's
-> environment (`eas.json` → `build.production.env`, which carries
-> `EXPO_PUBLIC_ENTITLEMENT_PUBKEYS`) and without the checks `eas-build-pre-install` runs
-> (`verify-entitlement-pubkeys`, `verify-base-urls`). A release build without the key map trusts
-> no entitlement key, so managed premium would fail closed. Do not upload the workflow's AAB to
-> Play until the workflow sets that environment and runs both checks.
+The workflow's build carries the `production` profile's environment (`eas.json`, which holds
+`EXPO_PUBLIC_ENTITLEMENT_PUBKEYS`) and runs the two checks `eas-build-pre-install` runs on EAS
+(`verify-entitlement-pubkeys`, `verify-base-urls`) before `npm ci`. After the build,
+`check-release-artifacts.mjs` fails the run unless both JS bundles embed every production
+entitlement key id and the AAB carries the dependency report Play reads. A release build without
+that key map would trust no entitlement key, and managed premium would fail closed.
 
 The workflow's AAB carries a JAR signature from the Expo template's public debug keystore. Play
 needs the upload key's signature instead, so the debug signature files are removed first:

@@ -9,6 +9,7 @@ import {
   CONSCRYPT_VERSION,
   installConscryptProvider,
 } from "../../plugins/withAndroidConscryptProvider";
+import { setDependenciesInfo } from "../../plugins/withAndroidDependenciesInfo";
 import {
   BACKUP_DOMAINS,
   applyBackupRulesToManifest,
@@ -443,5 +444,28 @@ describe("Android Gradle dependency verification", () => {
     expect(() => pinWrapperDistribution("distributionBase=GRADLE_USER_HOME\n")).toThrow(
       /\(none\)/,
     );
+  });
+});
+
+describe("Android dependency report placement", () => {
+  it("keeps the dependency report out of the APK and in the App Bundle, once", () => {
+    const once = setDependenciesInfo(PREBUILT_APP_BUILD_GRADLE);
+    expect(once.startsWith(PREBUILT_APP_BUILD_GRADLE)).toBe(true);
+    expect(once).toMatch(
+      /android \{\n {4}dependenciesInfo \{\n {8}includeInApk = false\n {8}includeInBundle = true\n {4}\}\n\}\n$/,
+    );
+    expect(setDependenciesInfo(once)).toBe(once);
+  });
+
+  it("fails the prebuild when the template already configures dependenciesInfo", () => {
+    expect(() =>
+      setDependenciesInfo(
+        `${PREBUILT_APP_BUILD_GRADLE}android { dependenciesInfo { includeInApk = true } }\n`,
+      ),
+    ).toThrow("already configures dependenciesInfo");
+  });
+
+  it("is wired into the app config", () => {
+    expect(pluginEntries()).toContain("./plugins/withAndroidDependenciesInfo");
   });
 });

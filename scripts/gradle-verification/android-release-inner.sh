@@ -43,6 +43,7 @@ fi
 
 (cd android && ./gradlew "${flags[@]}" :app:assembleRelease :app:bundleRelease)
 cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/bundle/release/app-release.aab /out/
+node scripts/gradle-verification/check-release-artifacts.mjs /out/app-release.apk /out/app-release.aab eas.json
 (cd /out && sha256sum app-release.apk app-release.aab > SHA256SUMS)
 cat /out/SHA256SUMS
 

@@ -44,7 +44,7 @@ jobs:
         run: npm run typecheck
 
       - name: Android archive comparison self-test
-        run: node --test scripts/gradle-verification/compare-android-archives.test.mjs
+        run: node --test scripts/gradle-verification/compare-android-archives.test.mjs scripts/gradle-verification/check-release-artifacts.test.mjs
 
       # Advisory until the unused production files/exports it reports are
       # removed; then drop continue-on-error to make it blocking.
