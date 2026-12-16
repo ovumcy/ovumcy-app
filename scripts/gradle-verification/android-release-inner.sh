@@ -45,3 +45,7 @@ fi
 cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/bundle/release/app-release.aab /out/
 (cd /out && sha256sum app-release.apk app-release.aab > SHA256SUMS)
 cat /out/SHA256SUMS
+
+# What ships: the release runtime classpath (Gradle) and the production npm tree.
+(cd android && ./gradlew "${flags[@]}" -q :app:dependencies --configuration releaseRuntimeClasspath) > /out/gradle-release-runtime-classpath.txt
+npm sbom --omit dev --sbom-format cyclonedx --package-lock-only > /out/sbom.npm.cdx.json
