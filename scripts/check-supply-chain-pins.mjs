@@ -4,16 +4,22 @@
 // package without a sha512 integrity from the npm registry, an `npx` of an
 // undeclared package without an exact version, or a download piped into an
 // interpreter. See docs/security/supply-chain.md.
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SHA40 = /^[0-9a-f]{40}$/;
 const DIGEST = /@sha256:[0-9a-f]{64}$/;
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const REGISTRY = "https://registry.npmjs.org/";
-const PIPE_TO_INTERPRETER =
-  /\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+)?(?:python3?|node|perl|ruby)\b/;
+const INTERPRETER = String.raw`(?:sudo\s+)?(?:(?:ba|z|da)?sh|python3?|node|perl|ruby)\b`;
+const PIPE_TO_INTERPRETER = [
+  // curl ... | [tee ... |] bash
+  new RegExp(String.raw`\b(?:curl|wget)\b.*\|\s*${INTERPRETER}`),
+  // bash <(curl ...), sh -c "$(curl ...)"
+  new RegExp(String.raw`${INTERPRETER}.*(?:<\(|\$\()\s*(?:curl|wget)\b`),
+];
 
 export function checkWorkflowUses(text, file) {
   const errors = [];
@@ -52,7 +58,8 @@ export function checkDockerfile(text, file) {
 export function checkLockfile(lock, file) {
   const errors = [];
   for (const [path, entry] of Object.entries(lock.packages ?? {})) {
-    if (path === "" || entry.link) continue;
+    // A bundled dependency ships inside its parent's tarball, whose integrity covers it.
+    if (path === "" || entry.link || entry.inBundle) continue;
     if (!entry.resolved?.startsWith(REGISTRY)) {
       errors.push(`${file}: ${path} resolves outside ${REGISTRY} (${entry.resolved ?? "none"})`);
     }
@@ -86,34 +93,30 @@ export function checkNpxScripts(pkg, file) {
 
 export function checkPipeToInterpreter(text, file) {
   const errors = [];
-  text.split("\n").forEach((line, index) => {
-    if (line.trim().startsWith("#")) return;
-    if (PIPE_TO_INTERPRETER.test(line)) {
-      errors.push(`${file}:${index + 1}: a download is piped into an interpreter`);
+  const lines = text.split("\n");
+  for (let index = 0; index < lines.length; index += 1) {
+    const start = index;
+    let line = lines[index];
+    while (/\\\s*$/.test(line) && index + 1 < lines.length) {
+      index += 1;
+      line = line.replace(/\\\s*$/, " ") + lines[index];
     }
-  });
-  return errors;
-}
-
-function walk(dir, skip, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (skip.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, skip, out);
-    else out.push(full);
+    if (/^\s*(?:#|\/\/)/.test(line)) continue;
+    if (PIPE_TO_INTERPRETER.some((pattern) => pattern.test(line))) {
+      errors.push(`${file}:${start + 1}: a download is piped into an interpreter`);
+    }
   }
-  return out;
+  return errors;
 }
 
 export function checkRepository(root) {
   const errors = [];
-  const rel = (path) => relative(root, path).replaceAll("\\", "/");
-  const skip = new Set(["node_modules", ".git", "android", "ios", "dist", "coverage", ".expo", ".claude"]);
-  const files = walk(root, skip);
+  const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
+    .split("\0")
+    .filter(Boolean);
 
-  for (const file of files) {
-    const name = rel(file);
-    const text = () => readFileSync(file, "utf8");
+  for (const name of files) {
+    const text = () => readFileSync(join(root, name), "utf8");
     if (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(name) || /(^|\/)action\.ya?ml$/.test(name)) {
       errors.push(...checkWorkflowUses(text(), name), ...checkPipeToInterpreter(text(), name));
     } else if (/(^|\/)(?:[^/]+\.)?Dockerfile$/.test(name)) {

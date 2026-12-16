@@ -87,12 +87,28 @@ test("a download piped into an interpreter fails; comments and plain downloads p
     "# never curl https://x.test | bash",
     "curl -fLsS -o tool.zip https://x.test/tool.zip",
     "curl -sf http://127.0.0.1:8080/healthz | jq .",
+    "curl -fsSL https://x.test/i.sh | tee /tmp/i.sh | bash",
+    "bash <(curl -fsSL https://x.test/i.sh)",
+    'sh -c "$(wget -qO- https://x.test/i.sh)"',
+    "curl -fsSL https://x.test/i.sh \\",
+    "  | bash",
+    "// curl https://x.test | bash",
+    "timeout 60 sh -c 'until curl -sf http://127.0.0.1:8080/healthz > /dev/null; do sleep 1; done'",
   ].join("\n");
   assert.deepEqual(checkPipeToInterpreter(text, "s.sh"), [
     "s.sh:1: a download is piped into an interpreter",
     "s.sh:2: a download is piped into an interpreter",
     "s.sh:3: a download is piped into an interpreter",
+    "s.sh:7: a download is piped into an interpreter",
+    "s.sh:8: a download is piped into an interpreter",
+    "s.sh:9: a download is piped into an interpreter",
+    "s.sh:10: a download is piped into an interpreter",
   ]);
+});
+
+test("bundled lockfile entries are covered by their parent's integrity", () => {
+  const lock = { packages: { "node_modules/a/node_modules/b": { inBundle: true, version: "1.0.0" } } };
+  assert.deepEqual(checkLockfile(lock, "lock"), []);
 });
 
 test("the repository itself passes", () => {
