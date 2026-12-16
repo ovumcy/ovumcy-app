@@ -2,7 +2,7 @@
 
 _Part of the [Ovumcy security policy](../../SECURITY.md)._
 
-This document is the structured inventory of every cryptographic operation in the app. It describes what each operation uses and where its key lives; the claims themselves are bound to named tests in the [Test Enforcement Matrix](../../SECURITY.md#test-enforcement-matrix), which this document links to instead of restating. The trust model behind the sync and partner-share operations is in [sync-trust-model.md](../sync-trust-model.md).
+This document is the structured inventory of every cryptographic operation in the app. It describes what each operation uses and where its key lives; the claims themselves are bound to named tests in the [Test Enforcement Matrix](../../SECURITY.md#test-enforcement-matrix), which this document links to instead of restating. The trust model behind the sync and partner-share operations is in [sync-trust-model.md](../sync-trust-model.md). The protocol across the app and both servers, its threat model and the planned v2 formats are in [protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md](protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md).
 
 ## Primitives and Libraries
 
@@ -51,7 +51,7 @@ Enforcement rows: [Local-data encryption at rest](../../SECURITY.md#local-data-e
 | Key storage | `SyncSecretsRecord` (master key, device secret, wrapped key, session tokens) as one JSON value in `expo-secure-store` under `ovumcy.sync-secrets`, `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`. On web preview, memory only. |
 | Nonce | Random 24 bytes per upload. |
 | AAD | `ovumcy-sync-v3\|<schemaVersion>\|<generation>`, built by `buildSyncPayloadAad` from the blob's `schemaVersion` and `generation`; no device id, so a recovered device with a fresh id opens a snapshot another device uploaded. The sealed generation is what restore's rollback floor compares (see [Restore Freshness](../sync-trust-model.md#restore-freshness)). Restore (`decryptSyncSnapshotPayload`) falls back to `ovumcy-sync-v2\|<schemaVersion>` and then to the legacy `ovumcy-sync-v1\|<deviceID>` built from the local device id, which opens only blobs this device wrote earlier; neither fallback seals a generation, and the next upload rewrites the blob under v3. |
-| Envelope version | AAD label `ovumcy-sync-v3` (`ovumcy-sync-v2` and `ovumcy-sync-v1` read-only fallbacks); outer `schemaVersion` (currently 3; versions 1 and 2 are still read and upgraded, anything else is refused). |
+| Envelope version | AAD label `ovumcy-sync-v3` (`ovumcy-sync-v2` and `ovumcy-sync-v1` read-only fallbacks); outer `schemaVersion` (currently 4; versions 1 to 3 are still read and upgraded, anything else is refused). |
 | Rotation / rekey | Setting up sync again (`src/sync/sync-setup-service.ts`) generates a new master key, device identity and recovery phrase; the next upload encrypts under the new key. There is no re-encryption of an existing remote blob under a rotated key. |
 
 Enforcement: the test matrix has no row for the sync envelope; its behaviour is covered by [src/security/sync-crypto.test.ts](../../src/security/sync-crypto.test.ts) and [src/sync/sync-client-service.test.ts](../../src/sync/sync-client-service.test.ts). The generic AEAD properties are pinned under [Local-data encryption at rest](../../SECURITY.md#local-data-encryption-at-rest).

@@ -1,0 +1,49 @@
+id,location,object,field,content,form,sent_by_app,operator_can_read,also_readable_by,target_stage
+I-01,app,local store,encrypted_payload,every health record,ciphertext (local-data key),no,no,none,
+I-02,app,local store,day_logs/symptoms primary key,opaque lookup key of a date or id,unkeyed SHA-256 with key in preimage,no,no,none,H
+I-03,app,secure storage,local-data key / master key / device keys,keys,plaintext in OS secure storage,no,no,none,
+I-04,app,secure storage,deviceSecretHex,unused random secret,plaintext in OS secure storage,no,no,none,H (removed)
+I-05,sync,accounts,id,random account id; on Ovumcy Cloud equals the account-service id,plaintext,yes,yes,account service,U
+I-06,sync,accounts,login,self-hosted: user-chosen login; Ovumcy Cloud: derived from the account id,plaintext,yes,yes,none,
+I-07,sync,accounts,password_hash,password,bcrypt cost 12,password in clear inside TLS,hash only; password at sign-in,none,A (OPAQUE)
+I-08,sync,accounts,recovery_code_hash,password-reset code,bcrypt cost 12,code in clear inside TLS,hash only; code at use,none,A
+I-09,sync,accounts,totp_secret_encrypted,TOTP secret,AES-256-GCM under operator key,enrolment response,yes,none,A
+I-10,sync,accounts,mode / premium_active / lapsed_at / ordering stamps,account state,plaintext,no,yes,account service,
+I-11,sync,sessions,token_hash,session bearer,SHA-256,bearer on each request,hash only,none,
+I-12,sync,sessions,created_at / last_seen_at / expires_at,session activity times,plaintext,implicit,yes,none,M
+I-13,sync,sessions,device_id,device bound to the session,plaintext,yes,yes,none,D
+I-14,sync,devices,device_id,random 16-byte id,plaintext,yes,yes,other sessions of the account,D
+I-15,sync,devices,device_label,user-entered device name,plaintext,yes,yes,other sessions of the account,M (D-1: encrypted in the registry)
+I-16,sync,devices,created_at / last_seen_at,device activity times,plaintext,implicit,yes,other sessions of the account,M
+I-17,sync,encrypted_blobs,ciphertext,whole health database,ciphertext (master key),yes,no,none,
+I-18,sync,encrypted_blobs,ciphertext_size,length of the ciphertext; tracks data volume,plaintext,yes,yes,none,M (padding)
+I-19,sync,encrypted_blobs,generation,client wall-clock milliseconds of the upload,plaintext,yes,yes,none,C (counter)
+I-20,sync,encrypted_blobs,schema_version,blob format version,plaintext,yes,yes,none,
+I-21,sync,encrypted_blobs,checksum_sha256,unkeyed hash of the ciphertext,plaintext,yes,yes,none,
+I-22,sync,encrypted_blobs,created_at / updated_at,upload times,plaintext,implicit,yes,none,M
+I-23,sync,recovery_key_packages,wrapped_master_key_hex / wrap_nonce_hex,master key wrapped under the phrase,ciphertext (phrase-derived key),yes,no,none,R
+I-24,sync,recovery_key_packages,phrase_fingerprint_hex,8-byte phrase-derived tag,plaintext,yes,yes,account service,R (recovery_key_id)
+I-25,sync,recovery_key_packages,algorithm / kdf / mnemonic_word_count / updated_at,package metadata,plaintext,yes,yes,none,
+I-26,sync,password_reset_tokens / totp_challenges,token hashes and expiry,short-lived secrets,SHA-256,yes,hash only,none,
+I-27,sync,memory only,rate-limit keys,client network address and route,plaintext in process memory,implicit,yes,none,
+I-28,account service,accounts,id,random account id; equals the sync account id and the entitlement subject,plaintext,no,yes,sync server,U
+I-29,account service,accounts,login,random sign-in Account ID shown to the user,plaintext,yes,yes,none,
+I-30,account service,accounts,password_hash / recovery_code_hash,password and reset code,bcrypt cost 12,in clear inside TLS,hash only; secret at use,none,A
+I-31,account service,accounts,totp_secret_encrypted,TOTP secret,AES-256-GCM under operator key,enrolment response,yes,none,A
+I-32,account service,accounts,store_account_ref,random reference given to the app store,plaintext,yes (to the store),yes,app store,U
+I-33,account service,accounts,recovery_phrase_fingerprint_hex,8-byte phrase-derived tag of the current phrase,plaintext,yes,yes,sync server,R
+I-34,account service,accounts,created_at / last_sign_in_at,account times (sign-in at day resolution),plaintext,implicit,yes,none,M
+I-35,account service,sessions / refresh_tokens,token hashes and times,bearer and refresh tokens,SHA-256,yes,hash only,none,
+I-36,account service,sync_entitlements,sync_allowed / source / sync_minted_at,entitlement and last sync-session mint time,plaintext,no,yes,none,U
+I-37,account service,subscriptions / billing events,plan / interval / status / period / catalog amount,subscription state,plaintext,no,yes,none,U
+I-38,account service,store purchases,purchase token,store purchase token,SHA-256 plus AES-256-GCM copy under operator key while needed,yes,yes,app store,U
+I-39,account service,partner invites,token_hash / access_level / status / expiry,invite,SHA-256 of token,yes,hash only for the token; rest yes,none,M
+I-40,account service,partner grants,owner and partner account ids / access level / accepted_at / last_seen_at,who shares with whom and when the partner last read,plaintext,implicit,yes,none,M
+I-41,account service,partner projections,ciphertext,projection of shared records,ciphertext (K_grant),yes,no,partner,
+I-42,account service,partner projections,ciphertext_size / checksum_sha256 / schema_version,projection metadata,plaintext (checksum is keyed HMAC),yes,yes,partner,M
+I-43,account service,memory only,rate-limit keys,client network address and route,plaintext in process memory,implicit,yes,none,
+I-44,invite link,URL query,invite_token,single-use invite token,plaintext,shared by the owner,yes when the link is opened against a server,link holder,M
+I-45,invite link,URL fragment,k,invite secret S,plaintext; never sent to a server,shared by the owner,no,link holder,
+I-46,app,entitlement token,sub / entitlements / exp,account id and premium features,signed (not encrypted),received,yes (issuer),device,U
+I-47,all servers,network,source address / timing / request sizes,transport metadata,plaintext to the TLS terminator,implicit,yes,TLS terminator,
+I-48,app store,purchase,purchaser identity and payment instrument,purchase,store-held,n/a,no,app store,
