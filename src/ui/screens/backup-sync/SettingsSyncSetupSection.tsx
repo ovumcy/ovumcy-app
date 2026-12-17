@@ -1076,7 +1076,7 @@ const createStyles = (colors: AppThemeColors) =>
     },
     modalBackdrop: {
       alignItems: "center",
-      backgroundColor: "rgba(23, 16, 12, 0.58)",
+      backgroundColor: colors.scrim,
       flex: 1,
       justifyContent: "center",
       padding: spacing.md,

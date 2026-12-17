@@ -157,7 +157,7 @@ Screen reader (VoiceOver on iOS, TalkBack on Android):
    its disabled state.
 6. On backup and sync, the mode picker announces what it switches, and the
    recovery, account, plan, and sync actions each announce a role and a state.
-7. Nothing decorative is in the reading order: the background glow/stripes, the
+7. Nothing decorative is in the reading order: the page background, the
    calendar state swatches, and the insights skeleton placeholders are skipped.
 
 OS text size (iOS Settings → Accessibility → Display & Text Size → Larger Text
