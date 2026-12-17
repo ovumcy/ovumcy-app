@@ -98,6 +98,21 @@ async function openMap() {
 }
 
 describe("DashboardCycleHero", () => {
+  it("keeps the withheld-fertility explainer in view when no phase is drawn", async () => {
+    await renderHero({
+      phaseSegments: [],
+      phaseCards: [],
+      progressPercent: null,
+      currentTone: "neutral",
+      upcomingOvulationLabel: "Fertile details wait for your first completed cycle.",
+    });
+
+    expect(screen.queryByTestId("dashboard-cycle-map-toggle")).toBeNull();
+    expect(
+      screen.getByTestId("dashboard-cycle-hero-upcoming-ovulation"),
+    ).toHaveTextContent("Fertile details wait for your first completed cycle.");
+  });
+
   it("shows a dedicated ovulation marker when ovulation is not the current phase", async () => {
     await renderHero();
     await openMap();

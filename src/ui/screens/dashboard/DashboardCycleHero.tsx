@@ -33,12 +33,11 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
   const showsDetailUnderPhase = activePhase !== null && viewData.state === "approximate";
   const mapDetail =
     activePhase !== null && viewData.state === "regular" ? viewData.detail : "";
-  const showsUpcomingInMap = !showsRibbon;
+  // Beside the phase grid the ovulation line is forecast detail; without one it
+  // explains what is withheld, so it stays in view.
+  const showsUpcomingInMap = !showsRibbon && viewData.phaseCards.length > 0;
   const hasMapContent =
-    !showsRibbon &&
-    (viewData.phaseCards.length > 0 ||
-      mapDetail.length > 0 ||
-      viewData.upcomingOvulationLabel !== null);
+    !showsRibbon && (viewData.phaseCards.length > 0 || mapDetail.length > 0);
 
   return (
     <View style={styles.card} testID="dashboard-cycle-hero">
