@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Text,
   View,
-  type LayoutChangeEvent,
 } from "react-native";
 
 import type { DayLogRecord } from "../../models/day-log";
@@ -42,12 +41,7 @@ type DayLogEditorCardProps = {
   bleedingSafetyHint?: string | null;
   cancelLabel?: string;
   entryExists: boolean;
-  highlightedSection?: DayLogEditorSectionKey | null;
   isSaving: boolean;
-  onSectionLayout?: (
-    key: DayLogEditorSectionKey,
-    y: number,
-  ) => void;
   variant?: "dashboard" | "calendar";
   record: DayLogRecord;
   statusMessage: string;
@@ -60,27 +54,11 @@ type DayLogEditorCardProps = {
   showsSaveAction?: boolean;
 };
 
-export type DayLogEditorSectionKey =
-  | "period"
-  | "symptoms"
-  | "mood"
-  | "cycleFactors"
-  | "flow"
-  | "intimacy"
-  | "bbt"
-  | "cervicalMucus"
-  | "lhTest"
-  | "pregnancyTest"
-  | "pregnancyMetrics"
-  | "notes";
-
 export function DayLogEditorCard({
   bleedingSafetyHint = null,
   cancelLabel,
   entryExists,
-  highlightedSection = null,
   isSaving,
-  onSectionLayout,
   variant = "dashboard",
   record,
   statusMessage,
@@ -263,21 +241,10 @@ export function DayLogEditorCard({
     );
   }
 
-  function handleSectionLayout(key: DayLogEditorSectionKey) {
-    return (event: LayoutChangeEvent) => {
-      onSectionLayout?.(key, event.nativeEvent.layout.y);
-    };
-  }
-
-  function resolveSectionStyle(key: DayLogEditorSectionKey, baseStyle?: object) {
-    return [baseStyle ?? null, highlightedSection === key ? styles.sectionHighlighted : null];
-  }
-
   // The dashboard reads mood before symptoms; the calendar keeps symptoms first.
   const moodSection = (
     <View
-      onLayout={handleSectionLayout("mood")}
-      style={resolveSectionStyle("mood", styles.section)}
+      style={styles.section}
     >
       <MoodFaceScale
         groupLabel={viewData.labels.mood}
@@ -294,8 +261,7 @@ export function DayLogEditorCard({
   // (calendar puts BBT first, dashboard puts it last). Define each once.
   const bbtSection = viewData.visibility.showBBT ? (
     <View
-      onLayout={handleSectionLayout("bbt")}
-      style={resolveSectionStyle("bbt", styles.section)}
+      style={styles.section}
     >
       <Text style={styles.sectionLabel}>{viewData.labels.bbt}</Text>
       <Text style={styles.sectionHint}>{viewData.labels.bbtHint}</Text>
@@ -375,8 +341,7 @@ export function DayLogEditorCard({
   const [mucusSensation, mucusAppearance] = resolveDayMucusPair(record);
   const cervicalMucusSection = viewData.visibility.showCervicalMucus ? (
     <View
-      onLayout={handleSectionLayout("cervicalMucus")}
-      style={resolveSectionStyle("cervicalMucus", styles.section)}
+      style={styles.section}
     >
       <Text style={styles.sectionLabel}>{viewData.labels.cervicalMucus}</Text>
       <Text style={styles.sectionHint}>
@@ -405,8 +370,7 @@ export function DayLogEditorCard({
 
   const lhTestSection = viewData.visibility.showLHTest ? (
     <View
-      onLayout={handleSectionLayout("lhTest")}
-      style={resolveSectionStyle("lhTest", styles.section)}
+      style={styles.section}
     >
       <Text style={styles.sectionLabel}>{viewData.labels.lhTest}</Text>
       <Text style={styles.sectionHint}>{viewData.labels.lhTestHint}</Text>
@@ -423,8 +387,7 @@ export function DayLogEditorCard({
 
   const pregnancyTestSection = (
     <View
-      onLayout={handleSectionLayout("pregnancyTest")}
-      style={resolveSectionStyle("pregnancyTest", styles.section)}
+      style={styles.section}
     >
       <Text style={styles.sectionLabel}>
         {viewData.labels.pregnancyTest}
@@ -450,8 +413,7 @@ export function DayLogEditorCard({
       titleSize={showsCalendarOrder ? "default" : "large"}
     >
       <View
-        onLayout={handleSectionLayout("period")}
-        style={resolveSectionStyle("period", styles.periodRow)}
+        style={styles.periodRow}
       >
         <BinaryToggleCard
           label={viewData.labels.periodDay}
@@ -465,8 +427,7 @@ export function DayLogEditorCard({
 
       {record.isPeriod ? (
         <View
-          onLayout={handleSectionLayout("flow")}
-          style={resolveSectionStyle("flow", styles.section)}
+          style={styles.section}
         >
           <Text style={styles.sectionLabel}>{viewData.labels.flow}</Text>
           <ChoiceGroup
@@ -488,8 +449,7 @@ export function DayLogEditorCard({
       {showsCalendarOrder ? null : moodSection}
 
       <View
-        onLayout={handleSectionLayout("symptoms")}
-        style={resolveSectionStyle("symptoms", styles.section)}
+        style={styles.section}
       >
         <Text style={styles.sectionLabel}>{viewData.labels.symptoms}</Text>
         <MultiSelectChipGroup
@@ -537,8 +497,7 @@ export function DayLogEditorCard({
 
       {viewData.visibility.showCycleFactors ? (
         <View
-          onLayout={handleSectionLayout("cycleFactors")}
-          style={resolveSectionStyle("cycleFactors", styles.section)}
+          style={styles.section}
         >
           <Text style={styles.sectionLabel}>{viewData.labels.cycleFactors}</Text>
           <Text style={styles.sectionHint}>{viewData.labels.cycleFactorsHint}</Text>
@@ -560,8 +519,7 @@ export function DayLogEditorCard({
 
       {viewData.visibility.showSexActivity ? (
         <View
-          onLayout={handleSectionLayout("intimacy")}
-          style={resolveSectionStyle("intimacy", styles.section)}
+          style={styles.section}
         >
           <Text style={styles.sectionLabel}>{viewData.labels.intimacy}</Text>
           <ChoiceGroup
@@ -593,8 +551,7 @@ export function DayLogEditorCard({
 
       {viewData.visibility.showPregnancyMetrics ? (
         <View
-          onLayout={handleSectionLayout("pregnancyMetrics")}
-          style={resolveSectionStyle("pregnancyMetrics", styles.section)}
+          style={styles.section}
         >
           <View style={styles.metricGroup}>
             <Text style={styles.sectionLabel}>{viewData.labels.weight}</Text>
@@ -675,8 +632,7 @@ export function DayLogEditorCard({
 
       {viewData.visibility.showNotes ? (
         <View
-          onLayout={handleSectionLayout("notes")}
-          style={resolveSectionStyle("notes", styles.section)}
+          style={styles.section}
         >
           <View style={styles.notesSection}>
             <Text style={styles.sectionLabel}>{viewData.labels.notes}</Text>
@@ -741,13 +697,6 @@ const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
     section: {
       gap: spacing.sm,
-    },
-    sectionHighlighted: {
-      backgroundColor: colors.accentSoft,
-      borderColor: colors.accentStrong,
-      borderRadius: 18,
-      borderWidth: 1,
-      padding: spacing.sm,
     },
     sectionLabel: {
       color: colors.text,

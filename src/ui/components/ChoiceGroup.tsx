@@ -20,7 +20,7 @@ type ChoiceGroupProps<T extends string | number> = {
   }[];
   selectedValue?: T | undefined;
   onSelect: (value: T) => void;
-  layout?: "stack" | "grid2" | "grid3" | "grid5";
+  layout?: "stack" | "grid2" | "grid3";
   contentAlign?: "leading" | "center";
   compact?: boolean;
   /**
@@ -71,7 +71,6 @@ export function ChoiceGroup<T extends string | number>({
       style={[
         styles.group,
         compact ? styles.groupCompact : null,
-        resolvedColumnCount === 5 ? styles.groupFive : null,
         resolvedColumnCount > 1 ? styles.groupWrapped : null,
       ]}
       testID={testIDPrefix ? `${testIDPrefix}-group` : undefined}
@@ -95,8 +94,6 @@ export function ChoiceGroup<T extends string | number>({
             compact ? styles.tileCompact : null,
             resolvedColumnCount === 2 ? styles.tileGridTwo : null,
             resolvedColumnCount === 3 ? styles.tileGridThree : null,
-            resolvedColumnCount === 5 ? styles.tileGridFive : null,
-            resolvedColumnCount === 5 && compact ? styles.tileGridFiveCompact : null,
             contentAlign === "center" ? styles.tileCentered : null,
             selectedValue === option.value ? styles.tileActive : null,
           ]}
@@ -137,11 +134,6 @@ const createStyles = (colors: AppThemeColors) =>
     groupCompact: {
       gap: spacing.xs,
     },
-    groupFive: {
-      columnGap: 0,
-      justifyContent: "space-between",
-      rowGap: spacing.xs,
-    },
     groupWrapped: {
       flexDirection: "row",
       flexWrap: "wrap",
@@ -172,17 +164,6 @@ const createStyles = (colors: AppThemeColors) =>
       flexBasis: "31%",
       flexGrow: 1,
       minWidth: 0,
-    },
-    tileGridFive: {
-      flexBasis: "18%",
-      flexGrow: 0,
-      flexShrink: 0,
-      minWidth: 0,
-    },
-    tileGridFiveCompact: {
-      minHeight: 32,
-      paddingHorizontal: 4,
-      paddingVertical: 4,
     },
     tileCentered: {
       alignItems: "center",
@@ -224,14 +205,6 @@ export function resolveChoiceGroupColumnCount(
 
   if (layout === "grid3") {
     return availableWidth >= 360 ? 3 : 2;
-  }
-
-  if (layout === "grid5") {
-    if (availableWidth >= 430) {
-      return 5;
-    }
-
-    return availableWidth >= 300 ? 3 : 2;
   }
 
   if (!compact) {

@@ -13,7 +13,7 @@ import {
   buildNextDayLogRecordPatch,
   type DayLogEditorPremiumOptions,
 } from "../../services/day-log-editor-service";
-import { DayLogEditorCard, type DayLogEditorSectionKey } from "./DayLogEditorCard";
+import { DayLogEditorCard } from "./DayLogEditorCard";
 
 async function renderBbtCard(bbt = 0, temperatureUnit: "c" | "f" = "c") {
   const profile = { ...createDefaultProfileRecord(), trackBBT: true, temperatureUnit };
@@ -258,14 +258,12 @@ type RenderCardOptions = {
   cancelLabel?: string;
   date?: string;
   entryExists?: boolean;
-  highlightedSection?: DayLogEditorSectionKey | null;
   isSaving?: boolean;
   onCancel?: () => void;
   bleedingSafetyHint?: string | null;
   onDelete?: () => void | Promise<void>;
   onPatch?: jest.Mock;
   onSave?: jest.Mock;
-  onSectionLayout?: (key: DayLogEditorSectionKey, y: number) => void;
   premiumOptions?: DayLogEditorPremiumOptions;
   profileOverrides?: Partial<ProfileRecord>;
   record?: Partial<DayLogRecord>;
@@ -300,9 +298,6 @@ function buildCardElement(options: RenderCardOptions) {
     ...(options.cancelLabel !== undefined ? { cancelLabel: options.cancelLabel } : {}),
     ...(options.onCancel !== undefined ? { onCancel: options.onCancel } : {}),
     ...(options.onDelete !== undefined ? { onDelete: options.onDelete } : {}),
-    ...(options.onSectionLayout !== undefined
-      ? { onSectionLayout: options.onSectionLayout }
-      : {}),
   };
 
   const element = (
@@ -310,7 +305,6 @@ function buildCardElement(options: RenderCardOptions) {
       {...optionalHandlerProps}
       bleedingSafetyHint={options.bleedingSafetyHint ?? null}
       entryExists={options.entryExists ?? false}
-      highlightedSection={options.highlightedSection ?? null}
       isSaving={options.isSaving ?? false}
       onPatch={onPatch}
       onSave={onSave}
@@ -347,25 +341,6 @@ async function renderCard(options: RenderCardOptions = {}) {
       return { record: rebuilt.record, viewData: rebuilt.viewData };
     },
   };
-}
-
-// The section wrapper (onLayout + highlight style) is DayLogEditorCard's own
-// <View> around a ChoiceGroup/MultiSelectChipGroup. Reaching it from the
-// group's root testID climbs to the nearest ancestor carrying an onLayout
-// handler.
-function sectionWrapperOf(testID: string) {
-  let node = screen.getByTestId(testID).parent;
-  while (node && typeof node.props.onLayout !== "function") {
-    node = node.parent;
-  }
-  if (!node) {
-    throw new Error(`Expected a section wrapper above testID "${testID}"`);
-  }
-  return node;
-}
-
-function flattenStyle(style: unknown): unknown[] {
-  return Array.isArray(style) ? style.flat(Infinity) : [style];
 }
 
 describe("DayLogEditorCard field interactions", () => {
@@ -573,31 +548,6 @@ describe("DayLogEditorCard field interactions", () => {
     await rerenderWith({ date: "2026-06-01", record: { bbt: 36.8 } });
 
     expect(input().props.value).toBe("36.80");
-  });
-
-  it("applies the highlighted style only to the matching section", async () => {
-    await renderCard({ highlightedSection: "symptoms" });
-
-    const highlighted = flattenStyle(sectionWrapperOf("day-log-symptom-group").props.style);
-    const notHighlighted = flattenStyle(sectionWrapperOf("day-log-mood-group").props.style);
-
-    expect(highlighted).toEqual(
-      expect.arrayContaining([expect.objectContaining({ borderWidth: 1 })]),
-    );
-    expect(notHighlighted).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ borderWidth: 1 })]),
-    );
-  });
-
-  it("reports the measured section offset through onSectionLayout", async () => {
-    const onSectionLayout = jest.fn();
-    await renderCard({ onSectionLayout });
-
-    await fireEvent(sectionWrapperOf("day-log-symptom-group"), "layout", {
-      nativeEvent: { layout: { height: 40, width: 300, x: 0, y: 123 } },
-    });
-
-    expect(onSectionLayout).toHaveBeenCalledWith("symptoms", 123);
   });
 
   it("orders BBT relative to cervical mucus, LH test, and pregnancy test differently per variant", async () => {
