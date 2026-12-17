@@ -139,6 +139,9 @@ export function OnboardingStepTwoPanel({
           selectedValue={stepTwoValues.predictionMode}
           testIDPrefix="onboarding-prediction-mode"
         />
+        <Text style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
+          {viewData.stepTwo.predictionModeHint}
+        </Text>
       </View>
 
       <View style={[styles.formGroup, compact ? styles.formGroupCompact : null]}>

@@ -476,3 +476,42 @@ describe("OnboardingFlowScreen step 1 picker", () => {
     expect(screen.getByRole("button", { name: "Increase: Typical cycle length" })).toBeTruthy();
   });
 });
+
+describe("OnboardingFlowScreen resumed date", () => {
+  it("moves the calendar to a date that arrives after mount", async () => {
+    const view = await renderFlow(createState());
+    expect(screen.getByTestId("onboarding-month-title")).toHaveTextContent("March 2026");
+
+    const resumed = createState({ selectedDate: "2026-02-10" });
+    await view.rerender(
+      <OnboardingFlowScreen
+        guidance={buildCycleGuidanceState(28, 5)}
+        isDarkTheme={false}
+        isSaving={false}
+        locale="en"
+        onAutoPeriodFillChange={jest.fn()}
+        onBack={jest.fn()}
+        onCycleLengthChange={jest.fn()}
+        onDateSelected={jest.fn()}
+        onFinish={jest.fn()}
+        onPredictionModeSelect={jest.fn()}
+        onNext={jest.fn()}
+        onOpenPrivacyNotice={jest.fn()}
+        onPeriodLengthChange={jest.fn()}
+        onSkipStepOne={jest.fn()}
+        onSkipUsageGoal={jest.fn()}
+        onToggleTheme={jest.fn()}
+        onUsageGoalSelect={jest.fn()}
+        state={resumed}
+        stepOneNotice={null}
+        stepOneError=""
+        stepTwoError=""
+        themeToggleLabel="Dark theme"
+        viewData={buildOnboardingViewData(resumed.record, new Date(2026, 2, 17), "en")}
+      />,
+    );
+
+    expect(screen.getByTestId("onboarding-month-title")).toHaveTextContent("February 2026");
+    expect(screen.getByRole("button", { name: "February 10, 2026", selected: true })).toBeTruthy();
+  });
+});
