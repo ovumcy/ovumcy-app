@@ -29,7 +29,7 @@ export function AppButton({
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.base,
         variant === "primary"
           ? styles.primary
@@ -38,7 +38,6 @@ export function AppButton({
             : variant === "danger_secondary"
               ? styles.dangerSecondary
             : styles.secondary,
-        pressed && !disabled ? styles.pressed : null,
         disabled ? styles.disabled : null,
       ]}
       testID={testID}
@@ -93,9 +92,6 @@ const createStyles = (colors: AppThemeColors) =>
   dangerSecondary: {
     backgroundColor: colors.surface,
     borderColor: colors.destructiveBorder,
-  },
-  pressed: {
-    opacity: 0.85,
   },
   label: {
     fontSize: 14,
