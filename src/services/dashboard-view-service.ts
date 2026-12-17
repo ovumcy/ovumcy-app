@@ -180,7 +180,8 @@ export type DashboardViewData = {
   // Contextual day-save confirmation shown after the today-journal autosaves,
   // ported from ovumcy-web's day-feedback policy. Computed for today from the
   // canonical projection (pregnancy pause included) plus the active-pregnancy
-  // record — see resolveDaySaveMessage.
+  // record — see resolveDaySaveMessage. loadDashboardScreenState swaps in the
+  // plain saved label while the journal card edits yesterday.
   daySaveMessage: string;
 };
 
