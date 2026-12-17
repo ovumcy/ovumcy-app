@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 
 import { getPregnancyEndCopy } from "../../i18n/pregnancy-end-copy";
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
@@ -681,6 +681,23 @@ describe("SettingsScreen", () => {
       "settings-hub-open-danger",
     ]);
     expect(screen.getByTestId("settings-theme-toggle")).toBeTruthy();
+  });
+
+  it("keeps the wide hub index in the index column instead of the full width", async () => {
+    const widthSpy = mockWindowWidth(1200);
+    try {
+      const storage = createSettingsStorageMock();
+
+      await render(<SettingsScreen now={new Date(2026, 2, 17)} section="hub" storage={storage} />);
+
+      await screen.findByTestId("settings-hub-index");
+      const column = screen.getByTestId("settings-wide-index-column");
+      expect(StyleSheet.flatten(column.props.style).width).toBe(340);
+      expect(within(column).getByTestId("settings-hub-index")).toBeTruthy();
+      expect(screen.getByTestId("settings-theme-toggle")).toBeTruthy();
+    } finally {
+      widthSpy.mockRestore();
+    }
   });
 
   it("keeps the index beside the open section on a wide window", async () => {

@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 import {
   buildSettingsHubNavigation,
   buildSettingsViewData,
+  type SettingsHubSectionKey,
   type SettingsSyncSummaryViewData,
 } from "../../../services/settings-view-service";
 import { holdDown } from "../../../test/press-and-window";
@@ -15,7 +16,11 @@ const syncSummary = {
   statusMessage: "Not set up yet.",
 } as SettingsSyncSummaryViewData;
 
-function renderCard(pregnancyManageRow: { title: string; description: string } | null) {
+function renderCard(
+  pregnancyManageRow: { title: string; description: string } | null,
+  selectedSection: SettingsHubSectionKey | null = null,
+  onOpenSection: (sectionKey: SettingsHubSectionKey) => void = jest.fn(),
+) {
   return render(
     <SettingsHubIndexCard
       hubNavigation={buildSettingsHubNavigation(viewData)}
@@ -23,9 +28,9 @@ function renderCard(pregnancyManageRow: { title: string; description: string } |
       onOpenBackupSync={jest.fn()}
       onOpenPregnancyManage={jest.fn()}
       onOpenPrivacyNotice={jest.fn()}
-      onOpenSection={jest.fn()}
+      onOpenSection={onOpenSection}
       pregnancyManageRow={pregnancyManageRow}
-      selectedSection={null}
+      selectedSection={selectedSection}
       syncSummary={syncSummary}
       viewData={viewData}
     />,
@@ -38,6 +43,18 @@ describe("SettingsHubIndexCard", () => {
 
     expect(screen.getByTestId("settings-hub-open-cycle")).toBeTruthy();
     expect(screen.queryByTestId("settings-hub-open-pregnancy")).toBeNull();
+  });
+
+  it("ignores a press on the section that is already open", async () => {
+    const onOpenSection = jest.fn();
+    await renderCard(null, "interface", onOpenSection);
+
+    await fireEvent.press(screen.getByTestId("settings-hub-open-interface"));
+    expect(onOpenSection).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId("settings-hub-open-cycle"));
+    expect(onOpenSection).toHaveBeenCalledTimes(1);
+    expect(onOpenSection).toHaveBeenCalledWith("cycle");
   });
 
   it("dims a row while it is pressed", async () => {

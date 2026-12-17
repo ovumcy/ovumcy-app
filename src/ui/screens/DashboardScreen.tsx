@@ -265,7 +265,10 @@ export function DashboardScreen({
     state.entry,
     effectiveNow,
     language,
-    { predictionsSuppressed: state.predictionsSuppressed },
+    {
+      namesYesterday: true,
+      predictionsSuppressed: state.predictionsSuppressed,
+    },
   );
 
   // Crisis-support view-data for the postpartum support-resources row. Built

@@ -61,7 +61,6 @@ type SettingsCopy = ReturnType<typeof getSettingsCopy>;
 
 export type SettingsViewData = {
   title: string;
-  description: string;
   common: SettingsCopy["common"];
   cycle: {
     title: string;
@@ -244,8 +243,6 @@ export type SettingsViewData = {
   account: {
     title: string;
     subtitle: string;
-    hubSubtitle: string;
-    openHubLabel: string;
     backToSettingsLabel: string;
     localStepTitle: string;
     localStepHint: string;
@@ -569,12 +566,6 @@ export type LoadedSettingsState = {
 
 export type SettingsSyncSummaryViewData = {
   title: string;
-  description: string;
-  destinationLabel: string;
-  destinationValue: string;
-  lastSyncLabel: string;
-  lastSyncValue: string;
-  actionLabel: string;
   statusMessage: string;
   statusTone: "success" | "info";
 };
@@ -641,7 +632,6 @@ export function buildSettingsViewData(
 
   return {
     title: settingsCopy.title,
-    description: settingsCopy.subtitle,
     common: settingsCopy.common,
     cycle: {
       title: settingsCopy.cycle.title,
@@ -871,8 +861,6 @@ export function buildSettingsViewData(
     account: {
       title: settingsCopy.account.title,
       subtitle: settingsCopy.account.subtitle,
-      hubSubtitle: settingsCopy.account.hubSubtitle,
-      openHubLabel: settingsCopy.account.openHubLabel,
       backToSettingsLabel: settingsCopy.account.backToSettingsLabel,
       localStepTitle: settingsCopy.account.localStepTitle,
       localStepHint: settingsCopy.account.localStepHint,
@@ -1435,17 +1423,8 @@ export function buildSettingsSyncSummary(
     | "syncPreferences"
   >,
   viewData: SettingsViewData["account"],
-  notSetLabel: string,
-  locale?: string,
 ): SettingsSyncSummaryViewData {
   const isManaged = state.syncPreferences.mode === "managed";
-  const destinationValue = isManaged
-    ? viewData.modeOptions.find((option) => option.value === "managed")?.label ??
-      "managed"
-    : state.syncPreferences.endpointInput.trim() || notSetLabel;
-  const lastSyncValue = state.syncPreferences.lastSyncedAt
-    ? formatSettingsLastSync(state.syncPreferences.lastSyncedAt, locale)
-    : viewData.lastSyncNever;
 
   let statusMessage = viewData.stateMissing;
   let statusTone: SettingsSyncSummaryViewData["statusTone"] = "info";
@@ -1480,12 +1459,6 @@ export function buildSettingsSyncSummary(
 
   return {
     title: viewData.title,
-    description: viewData.hubSubtitle,
-    destinationLabel: viewData.modeRowLabel,
-    destinationValue,
-    lastSyncLabel: viewData.lastSyncLabel,
-    lastSyncValue,
-    actionLabel: viewData.openHubLabel,
     statusMessage,
     statusTone,
   };

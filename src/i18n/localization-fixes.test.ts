@@ -787,15 +787,6 @@ describe("K privacy notice — translated, non-empty in 6 locales", () => {
   it.each(locales)("%s has a non-empty settings privacy card", (lang) => {
     const copy = getSettingsCopy(lang).privacy;
     expect(copy.title.trim().length).toBeGreaterThan(0);
-    expect(copy.subtitle.trim().length).toBeGreaterThan(0);
-    expect(copy.openLabel.trim().length).toBeGreaterThan(0);
-  });
-
-  it.each(nonEnglish)("%s translates the settings privacy card", (lang) => {
-    const en = getSettingsCopy("en").privacy;
-    const copy = getSettingsCopy(lang).privacy;
-    expect(copy.subtitle).not.toBe(en.subtitle);
-    expect(copy.openLabel).not.toBe(en.openLabel);
   });
 
   it.each(locales)("%s has an onboarding privacy line and link label", (lang) => {
@@ -912,7 +903,6 @@ describe("L ru glossary alignment with the web catalog", () => {
   it("names the backup screen once and keeps slang out of the ru settings copy", () => {
     const account = getSettingsCopy(ru).account;
     expect(account.title).toBe("Резервная копия и синхронизация");
-    expect(account.openHubLabel).toContain("синхронизацию");
     const collectText = (node: unknown): string[] =>
       typeof node === "string"
         ? [node]

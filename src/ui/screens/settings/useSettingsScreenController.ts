@@ -465,12 +465,7 @@ export function useSettingsScreenController({
     ? cycleDateDraftValue
     : readyState.cycleValues.lastPeriodStart ?? "";
   const cycleGuidance = buildSettingsCycleGuidance(readyState.cycleValues);
-  const syncSummary = buildSettingsSyncSummary(
-    readyState,
-    viewData.account,
-    viewData.common.notSet,
-    language,
-  );
+  const syncSummary = buildSettingsSyncSummary(readyState, viewData.account);
 
   const symptomActionContext = {
     createSymptomDraft,

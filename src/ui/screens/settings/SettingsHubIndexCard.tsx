@@ -69,7 +69,11 @@ export function SettingsHubIndexCard({
   const sectionRow = (sectionKey: SettingsHubSectionKey): IndexRow => ({
     icon: SECTION_ICONS[sectionKey],
     key: sectionKey,
-    onPress: () => onOpenSection(sectionKey),
+    onPress: () => {
+      if (sectionKey !== selectedSection) {
+        onOpenSection(sectionKey);
+      }
+    },
     sectionKey,
     testID: `settings-hub-open-${sectionKey}`,
     title: hubNavigation[sectionKey].title,
