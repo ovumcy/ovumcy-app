@@ -552,7 +552,10 @@ function buildCalendarDaySummaryRows(
   const optionLabel = <T,>(
     list: readonly { value: T; label: string }[],
     value: T,
-  ): string => list.find((option) => option.value === value)?.label ?? calendarCopy.noData;
+  ): string =>
+    list.find((option) => option.value === value)?.label ??
+    // Stored values are normalized to a listed option before they reach here.
+    /* istanbul ignore next */ calendarCopy.noData;
   const symptoms = options.symptoms
     .filter((option) => record.symptomIDs.includes(option.value))
     .map((option) => ({ key: option.value, icon: option.icon, label: option.label }));

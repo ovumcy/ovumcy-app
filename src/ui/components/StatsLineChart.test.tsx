@@ -73,6 +73,7 @@ describe("StatsLineChart", () => {
 
   it("draws the previous cycle as a dotted overlay where it has readings", async () => {
     await renderChart({
+      numberLocale: "de",
       points: [
         { key: "a", label: "D1", overlayValue: 36.3, value: 36.4 },
         { key: "b", label: "D2", overlayValue: 36.35, value: 36.45 },
@@ -84,6 +85,7 @@ describe("StatsLineChart", () => {
     expect(screen.getByTestId("line-overlay-a", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByTestId("line-overlay-b", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByTestId("line-overlay-c", { includeHiddenElements: true })).toBeNull();
+    expect(chartStrings()).toContain("36,4");
   });
 
   it("prints range ticks with plain decimals when no locale is given", async () => {
