@@ -35,7 +35,7 @@ export function OnboardingPrimaryButton({
         grow ? styles.buttonGrow : null,
         compact ? styles.primaryButtonCompact : null,
         disabled ? styles.buttonDisabled : null,
-        pressed && !disabled ? styles.pressed : null,
+        pressed ? styles.pressed : null,
       ]}
       testID={testID}
     >
@@ -73,7 +73,7 @@ export function OnboardingSecondaryButton({
         grow ? styles.buttonGrow : null,
         compact ? styles.secondaryButtonCompact : null,
         disabled ? styles.buttonDisabled : null,
-        pressed && !disabled ? styles.pressed : null,
+        pressed ? styles.pressed : null,
       ]}
       testID={testID}
     >
@@ -99,7 +99,7 @@ export function OnboardingLinkButton({
       style={({ pressed }) => [
         styles.linkButton,
         disabled ? styles.buttonDisabled : null,
-        pressed && !disabled ? styles.pressed : null,
+        pressed ? styles.pressed : null,
       ]}
       testID={testID}
     >

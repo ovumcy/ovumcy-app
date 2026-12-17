@@ -9,7 +9,6 @@ import {
   shiftMonthKey,
   type OnboardingMonthCell,
 } from "../../../services/onboarding-month-view";
-import { parseLocalDate } from "../../../services/onboarding-policy";
 import type { OnboardingViewData } from "../../../services/onboarding-view-service";
 import { StatusBanner } from "../../components/StatusBanner";
 import { fontScale } from "../../theme/tokens";
@@ -17,7 +16,6 @@ import {
   OnboardingLinkButton,
   OnboardingPrimaryButton,
 } from "./OnboardingButtons";
-import { formatOnboardingLongDate } from "./onboarding-flow-format";
 import type { OnboardingFlowStyles } from "./onboarding-flow-styles";
 
 type OnboardingStepOnePanelProps = {
@@ -167,7 +165,6 @@ export function OnboardingStepOnePanel({
                 key={cell ? cell.value : `empty-${weekIndex}-${dayIndex}`}
                 cell={cell}
                 isSelected={cell !== null && cell.value === selectedDateValue}
-                locale={locale}
                 onPress={selectDate}
                 styles={styles}
               />
@@ -252,12 +249,11 @@ function MonthNavButton({ disabled, icon, label, onPress, styles, testID }: Mont
 type DayCellProps = {
   cell: OnboardingMonthCell | null;
   isSelected: boolean;
-  locale: string;
   onPress: (value: string) => void;
   styles: OnboardingFlowStyles;
 };
 
-function DayCell({ cell, isSelected, locale, onPress, styles }: DayCellProps) {
+function DayCell({ cell, isSelected, onPress, styles }: DayCellProps) {
   if (!cell) {
     return <View style={styles.dayCell} />;
   }
@@ -277,10 +273,9 @@ function DayCell({ cell, isSelected, locale, onPress, styles }: DayCellProps) {
     );
   }
 
-  const date = parseLocalDate(cell.value);
   return (
     <Pressable
-      accessibilityLabel={date ? formatOnboardingLongDate(date, locale) : cell.value}
+      accessibilityLabel={cell.label}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
       onPress={() => onPress(cell.value)}

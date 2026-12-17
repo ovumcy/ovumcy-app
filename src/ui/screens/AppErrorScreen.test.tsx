@@ -5,6 +5,7 @@ import {
   rememberEffectiveLanguage,
   resolveDeviceLanguage,
 } from "../../i18n/runtime";
+import { holdDown } from "../../test/press-and-window";
 import { AppErrorScreen } from "./AppErrorScreen";
 
 // Before the preferences provider resolves a language the screen falls back to
@@ -64,5 +65,15 @@ describe("getErrorCopy", () => {
     }
 
     expect(seenTitles.size).toBe(locales.length);
+  });
+});
+
+describe("AppErrorScreen retry", () => {
+  it("dims the retry button while it is held", async () => {
+    await render(<AppErrorScreen onRetry={jest.fn()} />);
+
+    const retry = screen.getByRole("button", { name: deviceCopy.retryAction });
+    await holdDown(retry);
+    expect(retry).toHaveStyle({ opacity: 0.8 });
   });
 });

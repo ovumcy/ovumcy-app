@@ -68,3 +68,31 @@ describe("ChoiceGroup radio rows", () => {
     expect(onSelect).toHaveBeenCalledWith("avoid");
   });
 });
+
+describe("ChoiceGroup centered content", () => {
+  it("centres tile labels but keeps radio rows start-aligned", async () => {
+    const options = [{ value: "a", label: "Alpha", secondaryLabel: "First" }];
+    const view = await render(
+      <ChoiceGroup
+        contentAlign="center"
+        onSelect={() => {}}
+        options={options}
+        testIDPrefix="tiles"
+      />,
+    );
+    expect(screen.getByText("Alpha")).toHaveStyle({ textAlign: "center" });
+    expect(screen.getByText("First")).toHaveStyle({ textAlign: "center" });
+
+    await view.rerender(
+      <ChoiceGroup
+        appearance="radio"
+        contentAlign="center"
+        onSelect={() => {}}
+        options={options}
+        testIDPrefix="tiles"
+      />,
+    );
+    expect(screen.getByText("Alpha")).not.toHaveStyle({ textAlign: "center" });
+    expect(screen.getByText("First")).not.toHaveStyle({ textAlign: "center" });
+  });
+});

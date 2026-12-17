@@ -8,6 +8,8 @@ export type OnboardingMonthKey = LocalDateISO;
 export type OnboardingMonthCell = {
   value: LocalDateISO;
   day: number;
+  // Full date for assistive technology ("March 10, 2026").
+  label: string;
   selectable: boolean;
   isToday: boolean;
 };
@@ -68,11 +70,18 @@ export function buildOnboardingMonthView(
   const leading = (first.getDay() - weekStart + 7) % 7;
 
   const cells: (OnboardingMonthCell | null)[] = Array.from({ length: leading }, () => null);
+  const longDateFormatter = new Intl.DateTimeFormat(safeLocale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
   for (let day = 1; day <= daysInMonth; day += 1) {
-    const value = formatLocalDate(new Date(year, month, day));
+    const date = new Date(year, month, day);
+    const value = formatLocalDate(date);
     cells.push({
       value,
       day,
+      label: longDateFormatter.format(date),
       selectable: value >= minDate && value <= maxDate,
       isToday: value === maxDate,
     });
