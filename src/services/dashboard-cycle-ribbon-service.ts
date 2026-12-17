@@ -298,6 +298,19 @@ function resolveStartWindow(
   return endDay >= startDay ? { startDay, endDay } : null;
 }
 
+// The running cycle's fertile window as cycle days, for the hero ring's outer
+// arc. The caller has already applied every suppression gate.
+export function resolveCurrentCycleFertileDays(
+  projection: ReturnType<typeof buildCurrentCycleProjection>,
+  today: Date,
+): DayRange | null {
+  if (projection.currentCycleDay === null || projection.fertilitySuppressed) {
+    return null;
+  }
+  const cycleStart = addDays(today, -(projection.currentCycleDay - 1));
+  return resolveFertileDays(projection, formatLocalDate(cycleStart));
+}
+
 // Web dashboardCycleHeroFertileSpan: the window the calendar shades, the
 // irregular range mode's widened one included.
 function resolveFertileDays(

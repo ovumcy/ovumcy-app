@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   type LayoutChangeEvent,
@@ -28,6 +29,8 @@ type MultiSelectChipGroupProps<T extends string> = {
    */
   groupLabel?: string | undefined;
   testIDPrefix?: string;
+  // "tile": two-column tiles with a check on the chosen ones (day editor).
+  variant?: "chip" | "tile";
 };
 
 export function MultiSelectChipGroup<T extends string>({
@@ -37,15 +40,20 @@ export function MultiSelectChipGroup<T extends string>({
   compact = false,
   groupLabel,
   testIDPrefix,
+  variant = "chip",
 }: MultiSelectChipGroupProps<T>) {
+  const isTile = variant === "tile";
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const selected = new Set(selectedValues);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
-  const compactColumnCount = resolveMultiSelectChipColumnCount(
-    compact,
-    measuredWidth ?? width,
-  );
+  const availableWidth = measuredWidth ?? width;
+  // Tiles fit two to a row on a phone card; chips need the wider breakpoints.
+  const compactColumnCount = isTile
+    ? availableWidth >= 280
+      ? 2
+      : 1
+    : resolveMultiSelectChipColumnCount(compact, availableWidth);
 
   function handleLayout(event: LayoutChangeEvent) {
     const nextWidth = event.nativeEvent.layout.width;
@@ -70,7 +78,7 @@ export function MultiSelectChipGroup<T extends string>({
             // The chip's emoji is decoration for the word next to it; naming
             // the chip explicitly keeps the announcement to the option itself
             // instead of "grimacing face, Cramps" (same pattern as the
-            // dashboard quick actions).
+            // mood faces).
             accessibilityLabel={option.label}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: isActive }}
@@ -82,6 +90,9 @@ export function MultiSelectChipGroup<T extends string>({
               compact && compactColumnCount === 2 ? styles.chipCompactTwo : null,
               compact && compactColumnCount === 3 ? styles.chipCompactThree : null,
               isActive ? styles.chipActive : null,
+              isTile ? styles.tile : null,
+              isTile && compactColumnCount === 1 ? styles.chipCompactSingle : null,
+              isTile && isActive ? styles.tileActive : null,
             ]}
             testID={testIDPrefix ? `${testIDPrefix}-${option.value}` : undefined}
           >
@@ -95,10 +106,23 @@ export function MultiSelectChipGroup<T extends string>({
             ) : null}
             <Text
               maxFontSizeMultiplier={fontScale.compact}
-              style={[styles.label, isActive ? styles.labelActive : null]}
+              style={[
+                styles.label,
+                isTile ? styles.tileLabel : null,
+                isActive ? styles.labelActive : null,
+              ]}
             >
               {option.label}
             </Text>
+            {isTile && isActive ? (
+              <Feather
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                name="check"
+                size={18}
+                style={styles.check}
+              />
+            ) : null}
           </Pressable>
         );
       })}
@@ -147,6 +171,27 @@ const createStyles = (colors: AppThemeColors) =>
     chipActive: {
       backgroundColor: colors.accentSoft,
       borderColor: colors.accentStrong,
+    },
+    tile: {
+      alignItems: "center",
+      borderColor: colors.lineSoft,
+      borderRadius: 16,
+      gap: 6,
+      minHeight: 56,
+      paddingHorizontal: spacing.sm,
+    },
+    tileActive: {
+      backgroundColor: colors.accentSoft,
+      borderColor: colors.accent,
+      borderWidth: 2,
+    },
+    tileLabel: {
+      fontSize: 15,
+      fontWeight: "500",
+      lineHeight: 21,
+    },
+    check: {
+      color: colors.accentText,
     },
     icon: {
       fontSize: 16,

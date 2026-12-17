@@ -512,14 +512,17 @@ describe("DashboardScreen", () => {
       expect(
         screen.getByTestId("dashboard-cycle-hero-upcoming-ovulation").props.children,
       ).toBe("Ovulation: Mar 23");
-      expect(screen.getByTestId("dashboard-cycle-hero-title").props.children).toBe("Day");
       expect(screen.getByTestId("dashboard-cycle-hero-value").props.children).toBe(
         "8",
       );
-      expect(screen.getByTestId("dashboard-cycle-hero-phase-card-period")).toBeTruthy();
-      expect(screen.getByTestId("dashboard-cycle-hero-phase-card-follicular")).toBeTruthy();
-      expect(screen.getByTestId("dashboard-cycle-hero-phase-card-ovulation")).toBeTruthy();
-      expect(screen.getByTestId("dashboard-cycle-hero-phase-card-luteal")).toBeTruthy();
+      expect(screen.getByTestId("dashboard-cycle-hero-phase").props.children).toBe(
+        "Follicular",
+      );
+      expect(screen.getByTestId("dashboard-cycle-hero-next-period-value")).toBeTruthy();
+      // The ribbon carries the phases, so the collapsible map is absent.
+      expect(screen.getByTestId("dashboard-cycle-ribbon")).toBeTruthy();
+      expect(screen.queryByTestId("dashboard-cycle-map-toggle")).toBeNull();
+      expect(screen.queryByTestId("dashboard-cycle-hero-phase-card-period")).toBeNull();
     },
   );
 
@@ -593,12 +596,14 @@ describe("DashboardScreen", () => {
     expect(storage.clearUnreadableEntriesNotice).not.toHaveBeenCalled();
   });
 
-  it("uses the symptoms list icon on the symptom quick action, not a capsule", async () => {
-    await renderDashboard(createStorageMock());
+  it("shows the tab name and the weekday date as the page heading", async () => {
+    await renderDashboard(createStorageMock(), new Date(2026, 2, 17));
 
-    const symptomAction = await screen.findByTestId("dashboard-quick-action-symptom");
-    expect(within(symptomAction).getByText("🧾")).toBeTruthy();
-    expect(within(symptomAction).queryByText("💊")).toBeNull();
+    const title = await screen.findByTestId("dashboard-page-title");
+    expect(title.props.children).toBe("Today");
+    expect(title.props.accessibilityRole).toBe("header");
+    expect(screen.getByTestId("dashboard-page-date").props.children).toBe("Tue, March 17");
+    expect(screen.queryByText("March 17, 2026")).toBeNull();
   });
 
   it("stores the one-tap theme switch at once and flips the app theme", async () => {
@@ -872,9 +877,6 @@ describe("DashboardScreen", () => {
     await waitFor(() =>
       expect(screen.getByTestId("dashboard-prediction-explanation")).toBeTruthy(),
     );
-    expect(screen.getByTestId("dashboard-cycle-hero-title").props.children).toBe(
-      "Day",
-    );
     expect(screen.getByTestId("dashboard-cycle-hero-detail").props.children).toBe(
       "Predictions off",
     );
@@ -960,55 +962,64 @@ describe("DashboardScreen", () => {
     );
 
     expect(await screen.findByText("Спазмы")).toBeTruthy();
-    expect(screen.getByTestId("dashboard-cycle-hero-title").props.children).toBe(
-      "День",
-    );
+    expect(screen.getByText("день цикла")).toBeTruthy();
   });
 
-  it("shows quick actions and reveals flow controls when period is toggled from the shortcut", async () => {
+  it("reveals flow controls when the period toggle is switched on", async () => {
     // A held autosave keeps a save-then-refresh from resetting the draft
     // before the synchronous flow-control lookup.
     await renderDashboard(createStorageMock(), undefined, "en", 60_000);
 
-    await screen.findByTestId("dashboard-quick-action-period");
-    expect(screen.getByTestId("dashboard-quick-actions-title")).toBeTruthy();
+    await screen.findByTestId("day-log-period-toggle");
     expect(screen.getByTestId("dashboard-manual-cycle-start-button")).toBeTruthy();
+    expect(screen.queryByTestId("dashboard-quick-actions-title")).toBeNull();
     expect(screen.queryByTestId("day-log-flow-none")).toBeNull();
 
-    await fireEvent.press(screen.getByTestId("dashboard-quick-action-period"));
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
 
     expect(screen.getByTestId("day-log-flow-none")).toBeTruthy();
   });
 
-  it("clears temporary quick action highlight state after the timeout window", async () => {
-    await renderDashboard(createStorageMock());
+  it("shows the chosen mood word and clears the mood when the same face is tapped again", async () => {
+    await renderDashboard(createStorageMock(), undefined, "en", 60_000);
 
-    await screen.findByTestId("dashboard-quick-action-mood");
-    jest.useFakeTimers();
+    await screen.findByTestId("day-log-mood-group");
+    expect(screen.queryByTestId("day-log-mood-selected-label")).toBeNull();
+    const face = screen.getByTestId("day-log-mood-4");
+    expect(face.props.accessibilityRole).toBe("radio");
+    expect(face.props.accessibilityLabel).toBe("Good");
 
-    const moodAction = screen.getByTestId("dashboard-quick-action-mood");
+    await fireEvent.press(face);
 
-    await fireEvent.press(moodAction);
-
-    expect(screen.getByTestId("dashboard-quick-action-mood").props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: true }),
+    expect(screen.getByTestId("day-log-mood-selected-label").props.children).toBe("Good");
+    expect(screen.getByTestId("day-log-mood-4").props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: true }),
     );
 
-    await act(() => {
-      jest.advanceTimersByTime(1500);
-    });
+    await fireEvent.press(screen.getByTestId("day-log-mood-4"));
 
-    expect(screen.getByTestId("dashboard-quick-action-mood").props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: false }),
+    expect(screen.queryByTestId("day-log-mood-selected-label")).toBeNull();
+    expect(screen.getByTestId("day-log-mood-4").props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: false }),
+    );
+  });
+
+  it("lists mood before symptoms on the dashboard", async () => {
+    await renderDashboard(createStorageMock());
+
+    await screen.findByTestId("day-log-mood-group");
+    const order = JSON.stringify(screen.toJSON());
+    expect(order.indexOf("day-log-mood-group")).toBeLessThan(
+      order.indexOf("day-log-symptom-group"),
     );
   });
 
   it("clears an unsaved dashboard draft back to the empty day state", async () => {
     await renderDashboard(createStorageMock());
 
-    await screen.findByTestId("dashboard-quick-action-period");
+    await screen.findByTestId("day-log-period-toggle");
 
-    await fireEvent.press(screen.getByTestId("dashboard-quick-action-period"));
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
 
     await waitFor(() =>
       expect(screen.getByTestId("day-log-delete-button")).toBeTruthy(),
@@ -1051,7 +1062,7 @@ describe("DashboardScreen", () => {
 
     await screen.findByTestId("day-log-period-toggle");
 
-    await fireEvent.press(screen.getByTestId("dashboard-quick-action-period"));
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
 
     await waitFor(() =>
       expect(screen.getByTestId("day-log-status-banner")).toBeTruthy(),
@@ -1089,7 +1100,7 @@ describe("DashboardScreen", () => {
     await renderDashboard(storage, new Date(2026, 2, 17), "en", 1);
 
     await screen.findByTestId("day-log-period-toggle");
-    await fireEvent.press(screen.getByTestId("dashboard-quick-action-period"));
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
     expect(screen.queryByTestId("day-log-save-button")).toBeNull();
 
     await waitFor(() =>
@@ -1126,7 +1137,7 @@ describe("DashboardScreen", () => {
     const view = await renderDashboard(storage, new Date(2026, 2, 17), "en", 1000);
 
     await screen.findByTestId("day-log-period-toggle");
-    await fireEvent.press(screen.getByTestId("dashboard-quick-action-period"));
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
 
     await view.unmount();
 
@@ -1151,19 +1162,19 @@ describe("DashboardScreen", () => {
           <DashboardScreen autosaveDebounceMs={60_000} storage={storage} />
         </AppPreferencesTestProvider>,
       );
-      await screen.findByText("June 1, 2026");
-      await fireEvent.press(screen.getByTestId("dashboard-quick-action-period"));
+      await screen.findByText("Mon, June 1");
+      await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
 
       jest.setSystemTime(new Date(2026, 5, 2, 7, 15, 0));
       await appState.foreground();
 
-      await screen.findByText("June 2, 2026");
+      await screen.findByText("Tue, June 2");
       expect(await storage.readDayLogRecord("2026-06-01")).toEqual(
         expect.objectContaining({ date: "2026-06-01", isPeriod: true }),
       );
       expect((await storage.readDayLogRecord("2026-06-02")).isPeriod).toBe(false);
 
-      await fireEvent.press(screen.getByTestId("dashboard-quick-action-period"));
+      await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
       await view.unmount();
 
       await waitFor(async () =>
@@ -1190,13 +1201,13 @@ describe("DashboardScreen", () => {
           <DashboardScreen autosaveDebounceMs={60_000} storage={storage} />
         </AppPreferencesTestProvider>,
       );
-      await screen.findByText("June 1, 2026");
-      await fireEvent.press(screen.getByTestId("dashboard-quick-action-period"));
+      await screen.findByText("Mon, June 1");
+      await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
 
       jest.setSystemTime(new Date(2026, 5, 2, 7, 15, 0));
       await appState.foreground();
 
-      await screen.findByText("June 2, 2026");
+      await screen.findByText("Tue, June 2");
       // The reloaded new-day record is not an edit: no re-save, error kept.
       expect(
         screen.getByText("Unable to save this entry. Please try again."),
@@ -1411,7 +1422,7 @@ describe("DashboardScreen", () => {
     ).toBeNull();
 
     // The pause never blocks logging today's entry.
-    await fireEvent.press(screen.getByTestId("dashboard-quick-action-period"));
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
     expect(screen.getByTestId("day-log-flow-none")).toBeTruthy();
   });
 
@@ -1453,7 +1464,7 @@ describe("DashboardScreen", () => {
     ).toBeNull();
   });
 
-  it("announces the day-logging surface: headers, named quick actions, and grouped phase cards", async () => {
+  it("announces the day-logging surface: heading, option groups, and the hero summary", async () => {
     const storage = createStorageMock({
       listDayLogRecordsInRange: jest
         .fn()
@@ -1464,19 +1475,12 @@ describe("DashboardScreen", () => {
 
     await screen.findByTestId("day-log-period-toggle");
 
-    // Section headings a rotor can jump between.
-    expect(
-      screen.getByTestId("dashboard-quick-actions-title").props
-        .accessibilityRole,
-    ).toBe("header");
+    // Section heading a rotor can jump to.
+    expect(screen.getByTestId("dashboard-page-title").props.accessibilityRole).toBe("header");
 
-    // Quick actions are icon+word buttons: the announcement is the word, and
-    // the period action reports whether today is already marked.
-    const periodAction = screen.getByTestId("dashboard-quick-action-period");
-    expect(periodAction.props.accessibilityRole).toBe("button");
-    expect(periodAction.props.accessibilityLabel).toBeTruthy();
-    expect(periodAction.props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: false }),
+    // The period toggle reports whether today is already marked.
+    expect(screen.getByTestId("day-log-period-toggle").props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: false }),
     );
 
     // Day-log fields: each option group states which question it answers.
@@ -1487,12 +1491,10 @@ describe("DashboardScreen", () => {
       screen.getByTestId("day-log-mood-group").props.accessibilityRole,
     ).toBe("radiogroup");
 
-    // The cycle-hero phase cards are one fact each (phase plus day range).
-    const phaseCard = screen.getByTestId(
-      "dashboard-cycle-hero-phase-card-period",
-    );
-    expect(phaseCard.props.accessibilityLabel).toMatch(/\. /);
-    expect(phaseCard.props.accessible).toBe(true);
+    // The cycle hero is one accessible element reading the whole summary.
+    const summary = screen.getByTestId("dashboard-cycle-hero-summary");
+    expect(summary.props.accessible).toBe(true);
+    expect(summary.props.accessibilityLabel).toMatch(/\. /);
   });
 
   it("keeps the locked pregnancy entry card informational where the build has no store", async () => {
@@ -2041,10 +2043,10 @@ describe("DashboardScreen", () => {
       expect(screen.getByTestId("dashboard-postpartum-lochia-card")).toBeTruthy();
       expect(screen.getByTestId("dashboard-postpartum-disclaimer")).toBeTruthy();
 
-      // Additive, not a takeover: cycle journal + quick actions stay visible
+      // Additive, not a takeover: cycle journal stays visible
       // (bleeding/lochia logging matters postpartum). Pregnancy surfaces absent.
       expect(screen.getByTestId("dashboard-cycle-hero")).toBeTruthy();
-      expect(screen.getByTestId("dashboard-quick-actions-title")).toBeTruthy();
+      expect(screen.getByTestId("dashboard-page-title")).toBeTruthy();
       expect(screen.queryByTestId("dashboard-pregnancy-mode")).toBeNull();
       expect(screen.queryByTestId("dashboard-pregnancy-entry-card")).toBeNull();
     });

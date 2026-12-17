@@ -17,7 +17,7 @@ Run on an Android emulator or physical device.
 3. Step 2 renders without clipped sliders, toggles, or buttons.
 4. Finish redirects to dashboard.
 5. Relaunch keeps the completed onboarding state.
-6. Dashboard shows a real cycle snapshot and today-journal surface, not shell placeholder copy, with a distinct ovulation marker and four equal-sized phase cards under the cycle hero. A moon/sun button at its top right switches light/dark in one tap; the theme persists after a restart, and the `Interface` settings screen shows it as saved (no unsaved-changes prompt). The symptom quick action shows the list icon, not a capsule.
+6. Dashboard shows a real cycle snapshot and today-journal surface, not shell placeholder copy, with a "Today" heading and weekday date, a segmented phase ring (or a large day number) beside the forecast phase, a "≈" next-period row, and the ribbon or a collapsible cycle map. A moon/sun button at its top right switches light/dark in one tap; the theme persists after a restart, and the `Interface` settings screen shows it as saved (no unsaved-changes prompt). The journal card shows a period-day switch, five mood faces and two-column symptom tiles.
 7. Editing a today-journal entry on the dashboard autosaves locally, shows save feedback, and persists after returning to the app.
 8. Calendar opens the current month with all visible weeks fitting above the tab bar on a narrow screen, and any extra calendar help stays secondary instead of pushing the month grid off-screen.
 9. Selecting a marked day in the calendar opens the same saved day details instead of an empty editor.
@@ -62,7 +62,7 @@ Run on an iOS simulator or physical device.
 3. Step 2 renders without clipped sliders, toggles, or buttons.
 4. Finish redirects to dashboard.
 5. Relaunch keeps the completed onboarding state.
-6. Dashboard shows a real cycle snapshot and today-journal surface, not shell placeholder copy, with a distinct ovulation marker and four equal-sized phase cards under the cycle hero. A moon/sun button at its top right switches light/dark in one tap; the theme persists after a restart, and the `Interface` settings screen shows it as saved (no unsaved-changes prompt). The symptom quick action shows the list icon, not a capsule.
+6. Dashboard shows a real cycle snapshot and today-journal surface, not shell placeholder copy, with a "Today" heading and weekday date, a segmented phase ring (or a large day number) beside the forecast phase, a "≈" next-period row, and the ribbon or a collapsible cycle map. A moon/sun button at its top right switches light/dark in one tap; the theme persists after a restart, and the `Interface` settings screen shows it as saved (no unsaved-changes prompt). The journal card shows a period-day switch, five mood faces and two-column symptom tiles.
 7. Editing a today-journal entry on the dashboard autosaves locally, shows save feedback, and persists after returning to the app.
 8. Calendar opens the current month with all visible weeks fitting above the tab bar on a narrow screen, and any extra calendar help stays secondary instead of pushing the month grid off-screen.
 9. Selecting a marked day in the calendar opens the same saved day details instead of an empty editor.
@@ -121,7 +121,7 @@ Run when web support, branding, or app-shell navigation is touched.
    - the settings export/restore screen reflects the current logged range, CSV/JSON downloads succeed with local file downloads instead of opening sensitive data in the URL, and PDF stays disabled until an active managed cloud plan is present
    - if managed `Partner access` is unlocked, the owner can create a link-only invite without entering partner email, copy the canonical invite URL, and still revoke pending or accepted access
    - opening a valid partner invite link in a fresh browser session (no managed session) lands on `Backup & sync` with the accept card visible immediately — no onboarding wizard, token scrubbed from the URL bar — and nothing is redeemed until `Accept as guest` or sign-in is explicitly chosen
-   - the day editor includes a pregnancy test field with `None`, `Negative`, `Positive` choices; logging `Positive` from the dashboard quick action surfaces the localized predictions-paused banner on dashboard reload and removes predicted period and fertility cells from the calendar grid for the upcoming weeks
+   - the day editor includes a pregnancy test field with `None`, `Negative`, `Positive` choices; logging `Positive` from the dashboard journal surfaces the localized predictions-paused banner on dashboard reload and removes predicted period and fertility cells from the calendar grid for the upcoming weeks
    - without an Ovumcy Cloud plan, stats premium sections render as unified `PREMIUM` lock cards with an `Open Ovumcy Cloud` CTA that routes to `Backup & sync`, instead of silently disappearing
    - the danger-zone section screen requires typed confirmation before clearing local data, and a confirmed clear returns the browser shell to onboarding
    - reloading the web preview resets the app to onboarding instead of retaining health data as durable browser storage
@@ -143,8 +143,8 @@ Screen reader (VoiceOver on iOS, TalkBack on Android):
    heading, the progress line as a progress indicator, every day chip as a
    button that says whether it is selected, and each option group announces the
    question it answers before its options.
-2. On the dashboard, the quick actions announce their word (not their emoji) and
-   report whether today is already marked. Every day-log field announces its own
+2. On the dashboard, the period-day switch reports whether today is marked and
+   each mood face announces its word, not a face. Every day-log field announces its own
    label; the notes and BBT inputs are named, not bare text fields.
 3. On the calendar, move through the month grid: each day announces its date and
    what is recorded or predicted for it, and the selected day says so. The

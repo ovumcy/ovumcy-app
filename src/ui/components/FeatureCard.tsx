@@ -9,12 +9,14 @@ type FeatureCardProps = PropsWithChildren<{
   title?: string | undefined;
   description?: string | undefined;
   testID?: string;
+  titleSize?: "default" | "large";
 }>;
 
 export function FeatureCard({
   title,
   description,
   testID,
+  titleSize = "default",
   children,
 }: FeatureCardProps) {
   const styles = useThemedStyles(createStyles);
@@ -25,7 +27,10 @@ export function FeatureCard({
       {hasHeader ? (
         <View style={styles.header}>
           {title ? (
-            <Text accessibilityRole="header" style={styles.title}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, titleSize === "large" ? styles.titleLarge : null]}
+            >
               {title}
             </Text>
           ) : null}
@@ -59,6 +64,11 @@ const createStyles = (colors: AppThemeColors) =>
     fontSize: 17,
     fontWeight: "700",
     lineHeight: 24,
+  },
+  titleLarge: {
+    fontSize: 30,
+    letterSpacing: -0.4,
+    lineHeight: 36,
   },
   description: {
     color: colors.textMuted,

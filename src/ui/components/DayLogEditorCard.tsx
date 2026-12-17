@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import {
   Pressable,
@@ -27,6 +28,7 @@ import { AppTextInput } from "./AppTextInput";
 import { BinaryToggleCard } from "./BinaryToggleCard";
 import { ChoiceGroup } from "./ChoiceGroup";
 import { FeatureCard } from "./FeatureCard";
+import { MoodFaceScale } from "./MoodFaceScale";
 import { MultiSelectChipGroup } from "./MultiSelectChipGroup";
 import { StatusBanner } from "./StatusBanner";
 import type { AppThemeColors } from "../theme/tokens";
@@ -271,6 +273,23 @@ export function DayLogEditorCard({
     return [baseStyle ?? null, highlightedSection === key ? styles.sectionHighlighted : null];
   }
 
+  // The dashboard reads mood before symptoms; the calendar keeps symptoms first.
+  const moodSection = (
+    <View
+      onLayout={handleSectionLayout("mood")}
+      style={resolveSectionStyle("mood", styles.section)}
+    >
+      <MoodFaceScale
+        groupLabel={viewData.labels.mood}
+        onClearSelection={() => onPatch({ mood: 0 })}
+        onSelect={(value) => onPatch({ mood: value })}
+        options={viewData.options.mood}
+        selectedValue={record.mood}
+        testIDPrefix="day-log-mood"
+      />
+    </View>
+  );
+
   // These four sections render in both layouts; only their order differs
   // (calendar puts BBT first, dashboard puts it last). Define each once.
   const bbtSection = viewData.visibility.showBBT ? (
@@ -428,14 +447,19 @@ export function DayLogEditorCard({
     <FeatureCard
       title={viewData.title}
       description={headerDescription}
+      titleSize={showsCalendarOrder ? "default" : "large"}
     >
-      <View onLayout={handleSectionLayout("period")} style={resolveSectionStyle("period")}>
+      <View
+        onLayout={handleSectionLayout("period")}
+        style={resolveSectionStyle("period", styles.periodRow)}
+      >
         <BinaryToggleCard
-          icon="🩸"
           label={viewData.labels.periodDay}
+          leading={<Feather name="droplet" size={22} style={styles.periodIcon} />}
           onValueChange={(value) => onPatch({ isPeriod: value })}
           testID="day-log-period-toggle"
           value={record.isPeriod}
+          variant="row"
         />
       </View>
 
@@ -461,6 +485,8 @@ export function DayLogEditorCard({
         </View>
       ) : null}
 
+      {showsCalendarOrder ? null : moodSection}
+
       <View
         onLayout={handleSectionLayout("symptoms")}
         style={resolveSectionStyle("symptoms", styles.section)}
@@ -468,6 +494,7 @@ export function DayLogEditorCard({
         <Text style={styles.sectionLabel}>{viewData.labels.symptoms}</Text>
         <MultiSelectChipGroup
           compact
+          variant="tile"
           groupLabel={viewData.labels.symptoms}
           onToggle={(value) => {
             const next = record.symptomIDs.includes(value)
@@ -492,32 +519,21 @@ export function DayLogEditorCard({
             style={styles.moreSymptomsButton}
             testID="day-log-more-symptoms-button"
           >
+            <Feather
+              name={showsAllSymptoms ? "minus" : "plus"}
+              size={20}
+              style={styles.moreSymptomsIcon}
+            />
             <Text style={styles.moreSymptomsText}>
               {showsAllSymptoms
                 ? viewData.labels.showFewerSymptoms
-                : `${viewData.labels.showMoreSymptoms} (${collapsedSymptomsState.hiddenCount})`}
+                : viewData.labels.showMoreSymptoms}
             </Text>
           </Pressable>
         ) : null}
       </View>
 
-      <View
-        onLayout={handleSectionLayout("mood")}
-        style={resolveSectionStyle("mood", styles.section)}
-      >
-        <Text style={styles.sectionLabel}>{viewData.labels.mood}</Text>
-        <ChoiceGroup
-          compact
-          contentAlign="center"
-          groupLabel={viewData.labels.mood}
-          layout="grid5"
-          onClearSelection={() => onPatch({ mood: 0 })}
-          onSelect={(value) => onPatch({ mood: value })}
-          options={viewData.options.mood}
-          selectedValue={record.mood}
-          testIDPrefix="day-log-mood"
-        />
-      </View>
+      {showsCalendarOrder ? moodSection : null}
 
       {viewData.visibility.showCycleFactors ? (
         <View
@@ -735,8 +751,16 @@ const createStyles = (colors: AppThemeColors) =>
     },
     sectionLabel: {
       color: colors.text,
-      fontSize: 15,
-      fontWeight: "700",
+      fontSize: 18,
+      fontWeight: "600",
+    },
+    periodRow: {
+      borderBottomColor: colors.lineSoft,
+      borderBottomWidth: 1,
+      paddingBottom: 4,
+    },
+    periodIcon: {
+      color: colors.ribbonMenstrual,
     },
     sectionHint: {
       color: colors.textMuted,
@@ -796,14 +820,19 @@ const createStyles = (colors: AppThemeColors) =>
       gap: spacing.sm,
     },
     moreSymptomsButton: {
+      alignItems: "center",
       alignSelf: "flex-start",
-      justifyContent: "center",
+      flexDirection: "row",
+      gap: spacing.xs,
       minHeight: 44,
+    },
+    moreSymptomsIcon: {
+      color: colors.accentText,
     },
     moreSymptomsText: {
       color: colors.accentText,
-      fontSize: 13,
-      fontWeight: "700",
+      fontSize: 17,
+      fontWeight: "600",
     },
     notesSection: {
       gap: spacing.sm,

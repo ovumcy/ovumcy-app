@@ -1,9 +1,8 @@
 import { Feather } from "@expo/vector-icons";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   Pressable,
   ScrollView,
-  type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
@@ -26,10 +25,7 @@ import type { CrisisSupportViewData } from "../../i18n/crisis-copy";
 import { AppButton } from "../components/AppButton";
 import { BrandLockup } from "../components/BrandLockup";
 import { CrisisSupportCard } from "../components/CrisisSupportCard";
-import {
-  DayLogEditorCard,
-  type DayLogEditorSectionKey,
-} from "../components/DayLogEditorCard";
+import { DayLogEditorCard } from "../components/DayLogEditorCard";
 import { FeatureCard } from "../components/FeatureCard";
 import { InsightSummaryCard } from "../components/InsightSummaryCard";
 import { ManualCycleStartAction } from "../components/ManualCycleStartAction";
@@ -43,8 +39,6 @@ import type { AppThemeColors } from "../theme/tokens";
 import { fontScale, spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 import { DashboardCycleHero } from "./dashboard/DashboardCycleHero";
-
-type DashboardQuickActionKey = "period" | "mood" | "symptom";
 
 type DashboardOverviewScreenProps = {
   bleedingSafetyHint: string | null;
@@ -129,85 +123,6 @@ export function DashboardOverviewScreen({
 }: DashboardOverviewScreenProps) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const scrollViewRef = useRef<ScrollViewInstance | null>(null);
-  const editorCardOffsetRef = useRef(0);
-  const quickActionFrameRef = useRef<number | null>(null);
-  const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sectionOffsetsRef = useRef<
-    Partial<Record<DayLogEditorSectionKey, number>>
-  >({});
-  const [activeQuickAction, setActiveQuickAction] = useState<DashboardQuickActionKey | null>(
-    null,
-  );
-  const [highlightedSection, setHighlightedSection] = useState<DayLogEditorSectionKey | null>(
-    null,
-  );
-
-  useEffect(() => {
-    return () => {
-      if (quickActionFrameRef.current !== null) {
-        cancelAnimationFrame(quickActionFrameRef.current);
-        quickActionFrameRef.current = null;
-      }
-      if (highlightTimeoutRef.current) {
-        clearTimeout(highlightTimeoutRef.current);
-        highlightTimeoutRef.current = null;
-      }
-    };
-  }, []);
-
-  function scrollToSection(key: DayLogEditorSectionKey) {
-    const offset = sectionOffsetsRef.current[key];
-    if (offset === undefined) {
-      return;
-    }
-
-    scrollViewRef.current?.scrollTo({
-      animated: true,
-      y: Math.max(offset - 156, 0),
-    });
-  }
-
-  function highlightSection(
-    key: DayLogEditorSectionKey,
-    action: DashboardQuickActionKey,
-  ) {
-    if (highlightTimeoutRef.current) {
-      clearTimeout(highlightTimeoutRef.current);
-    }
-
-    setActiveQuickAction(action);
-    setHighlightedSection(key);
-    highlightTimeoutRef.current = setTimeout(() => {
-      setActiveQuickAction((current) => (current === action ? null : current));
-      setHighlightedSection((current) => (current === key ? null : current));
-      highlightTimeoutRef.current = null;
-    }, 1500);
-  }
-
-  function handleQuickAction(action: DashboardQuickActionKey) {
-    switch (action) {
-      case "period":
-        onPatch({ isPeriod: !record.isPeriod });
-        highlightSection("period", action);
-        if (quickActionFrameRef.current !== null) {
-          cancelAnimationFrame(quickActionFrameRef.current);
-        }
-        quickActionFrameRef.current = requestAnimationFrame(() => {
-          scrollToSection("period");
-          quickActionFrameRef.current = null;
-        });
-        break;
-      case "mood":
-        highlightSection("mood", action);
-        scrollToSection("mood");
-        break;
-      case "symptom":
-        highlightSection("symptoms", action);
-        scrollToSection("symptoms");
-        break;
-    }
-  }
 
   const isPregnancyMode =
     viewData.mode === "pregnancy" && Boolean(viewData.pregnancyDashboard);
@@ -219,7 +134,6 @@ export function DashboardOverviewScreen({
           styles.screenContent,
           { paddingBottom: resolveBottomContentPadding(insets.bottom) },
         ]}
-        ref={scrollViewRef}
         showsVerticalScrollIndicator={false}
         style={styles.screen}
       >
@@ -246,6 +160,18 @@ export function DashboardOverviewScreen({
               </Pressable>
             </View>
           ) : null}
+          <View style={styles.pageHeading}>
+            <Text
+              accessibilityRole="header"
+              style={styles.pageTitle}
+              testID="dashboard-page-title"
+            >
+              {viewData.pageTitle}
+            </Text>
+            <Text style={styles.pageDate} testID="dashboard-page-date">
+              {viewData.pageDateLabel}
+            </Text>
+          </View>
           {noticeMessage ? (
             <StatusBanner
               message={noticeMessage}
@@ -347,67 +273,24 @@ export function DashboardOverviewScreen({
             />
           ) : null}
 
-          <View style={styles.quickActionsBlock}>
-            <Text
-              accessibilityRole="header"
-              style={styles.quickActionsTitle}
-              testID="dashboard-quick-actions-title"
-            >
-              {viewData.quickActionsTitle}
-            </Text>
-            <View style={styles.quickActions}>
-              <QuickActionButton
-                active={record.isPeriod}
-                icon="🩸"
-                label={viewData.quickActions.period}
-                onPress={() => handleQuickAction("period")}
-                testID="dashboard-quick-action-period"
-              />
-              <QuickActionButton
-                active={activeQuickAction === "mood"}
-                icon="😊"
-                label={viewData.quickActions.mood}
-                onPress={() => handleQuickAction("mood")}
-                testID="dashboard-quick-action-mood"
-              />
-              <QuickActionButton
-                active={activeQuickAction === "symptom"}
-                icon="🧾"
-                label={viewData.quickActions.symptom}
-                onPress={() => handleQuickAction("symptom")}
-                testID="dashboard-quick-action-symptom"
-              />
-            </View>
-          </View>
-
-          <View
-            onLayout={(event) => {
-              editorCardOffsetRef.current = event.nativeEvent.layout.y;
+          <DayLogEditorCard
+            bleedingSafetyHint={bleedingSafetyHint}
+            entryExists={entryExists}
+            isSaving={isSaving}
+            onDelete={onDelete}
+            onPatch={onPatch}
+            onSave={onSave}
+            record={record}
+            showsSaveAction={showsSaveAction}
+            statusMessage={statusMessage}
+            statusTone={statusTone}
+            viewData={{
+              ...editorViewData,
+              title: viewData.journal.title,
+              subtitle: "",
+              dateLabel: "",
             }}
-          >
-            <DayLogEditorCard
-              bleedingSafetyHint={bleedingSafetyHint}
-              entryExists={entryExists}
-              highlightedSection={highlightedSection}
-              isSaving={isSaving}
-              onDelete={onDelete}
-              onPatch={onPatch}
-              onSave={onSave}
-              onSectionLayout={(key, y) => {
-                sectionOffsetsRef.current[key] = editorCardOffsetRef.current + y;
-              }}
-              record={record}
-              showsSaveAction={showsSaveAction}
-              statusMessage={statusMessage}
-              statusTone={statusTone}
-              viewData={{
-                ...editorViewData,
-                title: viewData.journal.title,
-                subtitle: viewData.journal.dateLabel,
-                dateLabel: "",
-              }}
-            />
-          </View>
+          />
 
           {manualCycleStart && onManualCycleStart ? (
             <ManualCycleStartAction
@@ -422,38 +305,6 @@ export function DashboardOverviewScreen({
         </View>
       </ScrollView>
     </AppScreenSurface>
-  );
-}
-
-function QuickActionButton({
-  active = false,
-  icon,
-  label,
-  onPress,
-  testID,
-}: {
-  active?: boolean;
-  icon: string;
-  label: string;
-  onPress: () => void;
-  testID: string;
-}) {
-  const styles = useThemedStyles(createStyles);
-
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      style={[styles.quickActionButton, active ? styles.quickActionButtonActive : null]}
-      testID={testID}
-    >
-      <Text style={styles.quickActionIcon}>{icon}</Text>
-      <Text style={[styles.quickActionLabel, active ? styles.quickActionLabelActive : null]}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -697,7 +548,7 @@ function DashboardPregnancyMode({
 }
 
 // Presentational postpartum-mode block. Additive: it renders ABOVE the
-// still-visible cycle journal/quick actions (bleeding/lochia logging matters
+// still-visible cycle journal (bleeding/lochia logging matters
 // postpartum), unlike the pregnancy block which replaces the cycle surface.
 // Pure view-data — no week math, record reads, or pause checks (all decided in
 // dashboard-view-service). PregnancyDisclaimer renders unconditionally here.
@@ -1248,49 +1099,22 @@ const createStyles = (colors: AppThemeColors) =>
     themeToggleIcon: {
       color: colors.text,
     },
-    quickActionsBlock: {
-      gap: spacing.xs,
-    },
-    quickActionsTitle: {
-      color: colors.text,
-      fontSize: 13,
-      fontWeight: "700",
-      textTransform: "uppercase",
-    },
-    quickActions: {
+    pageHeading: {
+      alignItems: "baseline",
+      columnGap: spacing.sm,
       flexDirection: "row",
-      gap: spacing.sm,
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      marginTop: spacing.xs,
     },
-    quickActionButton: {
-      alignItems: "center",
-      backgroundColor: colors.surfaceTint,
-      borderColor: colors.lineSoft,
-      borderRadius: 999,
-      borderWidth: 1,
-      overflow: "hidden",
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      shadowColor: colors.shadowSoft,
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.72,
-      shadowRadius: 14,
-    },
-    quickActionButtonActive: {
-      backgroundColor: colors.accentSoft,
-      borderColor: colors.accentStrong,
-    },
-    quickActionIcon: {
+    pageTitle: {
       color: colors.text,
-      fontSize: 18,
-      lineHeight: 18,
-    },
-    quickActionLabel: {
-      color: colors.textMuted,
-      fontSize: 11,
+      fontSize: 34,
       fontWeight: "700",
-      marginTop: 4,
+      letterSpacing: -0.5,
     },
-    quickActionLabelActive: {
-      color: colors.accentText,
+    pageDate: {
+      color: colors.textMuted,
+      fontSize: 16,
     },
   });

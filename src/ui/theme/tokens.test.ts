@@ -106,4 +106,22 @@ describe.each([
       expect(contrast(ink, flatten(fill, colors.surface))).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it("marks a chosen tile and an on switch at 3:1 against card and selection", () => {
+    for (const background of [colors.surface, colors.accentSoft]) {
+      expect(contrast(colors.accent, background)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("draws mood-face features at 3:1 on every face", () => {
+    for (const face of [
+      colors.moodFaceVeryBad,
+      colors.moodFaceBad,
+      colors.moodFaceOkay,
+      colors.moodFaceGood,
+      colors.moodFaceGreat,
+    ]) {
+      expect(contrast(colors.moodFaceInk, face)).toBeGreaterThanOrEqual(3);
+    }
+  });
 });
