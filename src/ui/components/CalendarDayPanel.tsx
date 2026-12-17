@@ -1,3 +1,5 @@
+import { Feather } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import type { DayLogRecord } from "../../models/day-log";
@@ -6,12 +8,12 @@ import type { DayLogEditorViewData } from "../../services/day-log-editor-service
 import type { ManualCycleStartViewData } from "../../services/manual-cycle-start-service";
 import { AppButton } from "./AppButton";
 import { DayLogEditorCard } from "./DayLogEditorCard";
-import { FeatureCard } from "./FeatureCard";
 import { InsightSummaryCard } from "./InsightSummaryCard";
 import { ManualCycleStartAction } from "./ManualCycleStartAction";
+import { MoodFaceGlyph } from "./MoodFaceScale";
 import { StatusBanner } from "./StatusBanner";
 import type { AppThemeColors } from "../theme/tokens";
-import { spacing } from "../theme/tokens";
+import { radii, spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
 type CalendarDayPanelProps = {
@@ -110,12 +112,36 @@ export function CalendarDayPanel({
     );
   }
 
+  const stateTone = summaryViewData.stateTone;
+
   return (
-    <FeatureCard
-      description={summaryViewData.subtitle}
-      testID="calendar-day-panel"
-      title={summaryViewData.dateLabel}
-    >
+    <View style={styles.card} testID="calendar-day-panel">
+      <View style={styles.head}>
+        <Text style={styles.kicker} testID="calendar-day-kicker">
+          {summaryViewData.kicker}
+        </Text>
+        <Text accessibilityRole="header" style={styles.dateHeading}>
+          {summaryViewData.dateLabel}
+        </Text>
+        {stateTone !== "none" ? (
+          // The pill names the day's state; its explanation rides along for a
+          // screen reader instead of taking a paragraph on screen.
+          <View
+            accessibilityLabel={`${summaryViewData.stateSummary.label}. ${summaryViewData.stateSummary.value}. ${summaryViewData.stateSummary.hint}`}
+            accessible
+            style={[styles.statePill, toneStyle(styles, stateTone)]}
+            testID="calendar-day-state-pill"
+          >
+            <Feather
+              name={STATE_ICONS[stateTone]}
+              size={15}
+              style={[styles.statePillIcon, toneIconStyle(styles, stateTone)]}
+            />
+            <Text style={styles.statePillText}>{summaryViewData.stateSummary.value}</Text>
+          </View>
+        ) : null}
+      </View>
+
       {summaryViewData.advancedFertilitySummary ? (
         <InsightSummaryCard
           testID="calendar-advanced-fertility-summary"
@@ -137,86 +163,113 @@ export function CalendarDayPanel({
         />
       ) : null}
 
-      <View style={styles.summaryCard}>
-        <Text style={styles.summaryLabel}>{summaryViewData.stateSummary.label}</Text>
-        <Text style={styles.summaryValue}>{summaryViewData.stateSummary.value}</Text>
-        <Text style={styles.summaryHint}>{summaryViewData.stateSummary.hint}</Text>
-        {summaryViewData.markerSummary ? (
-          <View
-            accessibilityLabel={`${summaryViewData.markerSummary.label}. ${summaryViewData.markerSummary.value}.`}
-            accessible
-            style={styles.markerSummary}
-          >
-            <Text style={styles.summaryLabel}>
-              {summaryViewData.markerSummary.label}
-            </Text>
-            <Text style={styles.summaryValue}>
-              {summaryViewData.markerSummary.value}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-
       {entryExists ? (
-        <>
-          <View style={styles.summaryCard}>
-            {summaryViewData.summaryRows.map((row) => (
+        <View testID="calendar-day-summary-rows">
+          {summaryViewData.summaryRows.map((row) =>
+            row.key === "notes" ? (
               <View
                 accessibilityLabel={`${row.label}. ${row.value}.`}
                 accessible
                 key={row.key}
-                style={styles.summaryRow}
+                style={[styles.row, styles.rowStacked]}
+                testID={`calendar-day-row-${row.key}`}
               >
-                <Text style={styles.summaryLabel}>{row.label}</Text>
-                <Text style={styles.summaryValue}>{row.value}</Text>
+                <Text style={styles.rowLabel}>{row.label}</Text>
+                <Text style={styles.notesText}>{row.value}</Text>
               </View>
-            ))}
-          </View>
-
-          <View
-            accessibilityLabel={`${summaryViewData.symptomsLabel}. ${summaryViewData.symptomsValue}.`}
-            accessible
-            style={styles.summarySection}
-          >
-            <Text style={styles.summaryLabel}>{summaryViewData.symptomsLabel}</Text>
-            <Text style={styles.summaryValue}>{summaryViewData.symptomsValue}</Text>
-          </View>
-
-          <View style={styles.actionsRow}>
-            <AppButton
-              label={summaryViewData.actions.editEntryLabel}
-              onPress={onEdit}
-              testID="calendar-day-edit-button"
-              variant="secondary"
-            />
-          </View>
-        </>
+            ) : (
+              <View
+                accessibilityLabel={`${row.label}. ${row.value}.`}
+                accessible
+                key={row.key}
+                style={styles.row}
+                testID={`calendar-day-row-${row.key}`}
+              >
+                <Text style={styles.rowLabel}>{row.label}</Text>
+                {row.items ? (
+                  <View style={styles.rowItems}>
+                    {row.items.map((item) => (
+                      <Text key={item.key} style={styles.rowValue}>
+                        {`${item.icon} ${item.label}`}
+                      </Text>
+                    ))}
+                  </View>
+                ) : (
+                  <View style={styles.rowValueGroup}>
+                    {row.moodLevel ? (
+                      <MoodFaceGlyph size={28} value={row.moodLevel} />
+                    ) : null}
+                    <Text style={styles.rowValue}>{row.value}</Text>
+                  </View>
+                )}
+              </View>
+            ),
+          )}
+        </View>
       ) : (
-        <>
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyStateText}>{summaryViewData.noEntryLabel}</Text>
-          </View>
-
-          <View style={styles.actionsRow}>
-            <AppButton
-              label={summaryViewData.actions.addEntryLabel}
-              onPress={onAdd}
-              testID="calendar-day-add-button"
-            />
-          </View>
-        </>
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyStateText}>{summaryViewData.noEntryLabel}</Text>
+        </View>
       )}
 
-      {manualCycleStart && onManualCycleStart ? (
-        <ManualCycleStartAction
-          disabled={isSaving}
-          onPress={onManualCycleStart}
-          testID="calendar-day-cycle-start-button"
-          viewData={manualCycleStart}
-        />
-      ) : null}
-    </FeatureCard>
+      <View style={styles.actions}>
+        {entryExists ? (
+          <AppButton
+            icon="edit-2"
+            label={summaryViewData.actions.editEntryLabel}
+            onPress={onEdit}
+            testID="calendar-day-edit-button"
+          />
+        ) : (
+          <AppButton
+            icon="plus"
+            label={summaryViewData.actions.addEntryLabel}
+            onPress={onAdd}
+            testID="calendar-day-add-button"
+          />
+        )}
+        {manualCycleStart && onManualCycleStart ? (
+          <ManualCycleStartAction
+            appearance="text"
+            disabled={isSaving}
+            onPress={onManualCycleStart}
+            testID="calendar-day-cycle-start-button"
+            viewData={manualCycleStart}
+          />
+        ) : null}
+      </View>
+    </View>
   );
+}
+
+type PanelStyles = ReturnType<typeof createStyles>;
+type StateTone = Exclude<CalendarDaySummaryViewData["stateTone"], "none">;
+
+const STATE_ICONS: Record<StateTone, ComponentProps<typeof Feather>["name"]> = {
+  fertile: "feather",
+  neutral: "circle",
+  period: "droplet",
+  predicted: "calendar",
+};
+
+function toneStyle(styles: PanelStyles, tone: StateTone) {
+  return tone === "period"
+    ? styles.statePillPeriod
+    : tone === "predicted"
+      ? styles.statePillPredicted
+      : tone === "fertile"
+        ? styles.statePillFertile
+        : styles.statePillNeutral;
+}
+
+function toneIconStyle(styles: PanelStyles, tone: StateTone) {
+  return tone === "period"
+    ? styles.statePillIconPeriod
+    : tone === "predicted"
+      ? styles.statePillIconPredicted
+      : tone === "fertile"
+        ? styles.statePillIconFertile
+        : null;
 }
 
 const createStyles = (colors: AppThemeColors) =>
@@ -224,46 +277,121 @@ const createStyles = (colors: AppThemeColors) =>
     editingStack: {
       gap: spacing.md,
     },
-    summaryCard: {
-      backgroundColor: colors.surfaceTint,
-      borderRadius: 14,
+    card: {
+      backgroundColor: colors.surface,
       borderColor: colors.lineSoft,
+      borderRadius: radii.card,
       borderWidth: 1,
-      gap: spacing.sm,
-      padding: 14,
+      gap: spacing.md,
+      padding: 20,
     },
-    summaryRow: {
-      gap: 4,
+    head: {
+      alignItems: "flex-start",
+      gap: 6,
     },
-    summaryLabel: {
-      color: colors.textMuted,
-      fontSize: 13,
+    kicker: {
+      color: colors.accentText,
+      fontSize: 14,
       fontWeight: "600",
     },
-    summaryValue: {
+    dateHeading: {
       color: colors.text,
-      fontSize: 15,
+      fontSize: 26,
       fontWeight: "700",
+      letterSpacing: -0.3,
     },
-    summaryHint: {
+    statePill: {
+      alignItems: "center",
+      borderRadius: radii.pill,
+      borderWidth: 1,
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 4,
+      maxWidth: "100%",
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+    },
+    statePillPeriod: {
+      backgroundColor: colors.calendarPeriodBg,
+      borderColor: colors.calendarPeriodBorder,
+    },
+    statePillPredicted: {
+      backgroundColor: colors.surfaceMuted,
+      borderColor: colors.calendarPredictedBorder,
+      borderStyle: "dashed",
+    },
+    statePillFertile: {
+      backgroundColor: colors.calendarFertilityEdgeBg,
+      borderColor: colors.calendarFertilityEdgeBorder,
+    },
+    statePillNeutral: {
+      backgroundColor: colors.surfaceMuted,
+      borderColor: colors.lineSoft,
+    },
+    statePillIcon: {
       color: colors.textMuted,
-      fontSize: 13,
-      lineHeight: 19,
     },
-    markerSummary: {
+    statePillIconPeriod: {
+      color: colors.calendarPeriodBorder,
+    },
+    statePillIconPredicted: {
+      color: colors.calendarPredictedBorder,
+    },
+    statePillIconFertile: {
+      color: colors.calendarFertilityPeakBorder,
+    },
+    statePillText: {
+      color: colors.text,
+      flexShrink: 1,
+      fontSize: 14,
+      fontWeight: "600",
+    },
+    row: {
+      alignItems: "center",
       borderTopColor: colors.lineSoft,
       borderTopWidth: 1,
-      gap: 4,
-      paddingTop: spacing.sm,
+      columnGap: spacing.md,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      minHeight: 48,
+      paddingVertical: 10,
     },
-    summarySection: {
+    rowStacked: {
+      alignItems: "flex-start",
+      flexDirection: "column",
       gap: 4,
+    },
+    rowLabel: {
+      color: colors.textMuted,
+      flexShrink: 1,
+      fontSize: 16,
+    },
+    rowValueGroup: {
+      alignItems: "center",
+      flexDirection: "row",
+      flexShrink: 1,
+      gap: 8,
+    },
+    rowItems: {
+      alignItems: "flex-end",
+      flexShrink: 1,
+      gap: 2,
+    },
+    rowValue: {
+      color: colors.text,
+      flexShrink: 1,
+      fontSize: 16,
+      fontWeight: "600",
+      textAlign: "right",
+    },
+    notesText: {
+      color: colors.text,
+      fontSize: 15,
+      lineHeight: 22,
     },
     emptyState: {
-      backgroundColor: colors.surfaceTint,
-      borderRadius: 14,
-      borderColor: colors.lineSoft,
-      borderWidth: 1,
+      backgroundColor: colors.surfaceMuted,
+      borderRadius: radii.control,
       padding: 14,
     },
     emptyStateText: {
@@ -271,9 +399,7 @@ const createStyles = (colors: AppThemeColors) =>
       fontSize: 14,
       lineHeight: 21,
     },
-    actionsRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: spacing.sm,
+    actions: {
+      gap: spacing.xs,
     },
   });

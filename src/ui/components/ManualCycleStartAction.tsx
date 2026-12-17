@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { ManualCycleStartViewData } from "../../services/manual-cycle-start-service";
 import type { AppThemeColors } from "../theme/tokens";
@@ -10,10 +10,13 @@ type ManualCycleStartActionProps = {
   disabled?: boolean;
   onPress: () => void | Promise<void>;
   testID?: string;
+  // "text": a full-width accent "+ label" action (the calendar day card).
+  appearance?: "button" | "text";
   viewData: ManualCycleStartViewData;
 };
 
 export function ManualCycleStartAction({
+  appearance = "button",
   disabled = false,
   onPress,
   testID,
@@ -28,16 +31,43 @@ export function ManualCycleStartAction({
   ].filter((message): message is string => Boolean(message));
 
   const buttonProps = testID ? { testID } : {};
+  const isDisabled = disabled || viewData.isBlocked === true;
 
   return (
     <View style={styles.container}>
-      <AppButton
-        disabled={disabled || viewData.isBlocked === true}
-        label={viewData.buttonLabel}
-        onPress={onPress}
-        variant={viewData.isActive ? "primary" : "secondary"}
-        {...buttonProps}
-      />
+      {appearance === "text" ? (
+        <Pressable
+          accessibilityLabel={viewData.buttonLabel}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isDisabled }}
+          aria-disabled={isDisabled}
+          disabled={isDisabled}
+          onPress={onPress}
+          style={({ pressed }) => [
+            styles.textAction,
+            pressed ? styles.textActionPressed : null,
+            isDisabled ? styles.textActionDisabled : null,
+          ]}
+          {...buttonProps}
+        >
+          <Text
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.textActionPlus}
+          >
+            +
+          </Text>
+          <Text style={styles.textActionLabel}>{viewData.buttonLabel}</Text>
+        </Pressable>
+      ) : (
+        <AppButton
+          disabled={isDisabled}
+          label={viewData.buttonLabel}
+          onPress={onPress}
+          variant={viewData.isActive ? "primary" : "secondary"}
+          {...buttonProps}
+        />
+      )}
       {notices.length > 0 ? (
         // The notices qualify the button above them (spotting block, future
         // date, suggested date, implantation caveat). Grouping them into one element keeps
@@ -63,6 +93,29 @@ const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
     container: {
       gap: spacing.sm,
+    },
+    textAction: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 6,
+      justifyContent: "center",
+      minHeight: 44,
+    },
+    textActionPressed: {
+      opacity: 0.7,
+    },
+    textActionDisabled: {
+      opacity: 0.5,
+    },
+    textActionPlus: {
+      color: colors.accentText,
+      fontSize: 18,
+      fontWeight: "700",
+    },
+    textActionLabel: {
+      color: colors.accentText,
+      fontSize: 15,
+      fontWeight: "600",
     },
     noticeGroup: {
       gap: spacing.xs,

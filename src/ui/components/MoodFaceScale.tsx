@@ -79,11 +79,21 @@ export function MoodFaceScale({
 
 type MoodFaceLevel = 0 | 1 | 2 | 3 | 4;
 
+// A logged mood's face outside the picker (the calendar day card): `value` is
+// the stored 1–5 mood.
+export function MoodFaceGlyph({ size, value }: { size: number; value: number }) {
+  const styles = useThemedStyles(createStyles);
+  const level = Math.min(Math.max(Math.round(value) - 1, 0), 4) as MoodFaceLevel;
+  return <MoodFace level={level} size={size} styles={styles} />;
+}
+
 function MoodFace({
   level,
+  size = 34,
   styles,
 }: {
   level: MoodFaceLevel;
+  size?: number;
   styles: ReturnType<typeof createStyles>;
 }) {
   const fills = [
@@ -101,10 +111,10 @@ function MoodFace({
   return (
     <Svg
       accessibilityElementsHidden
-      height={34}
+      height={size}
       importantForAccessibility="no-hide-descendants"
       viewBox="0 0 40 40"
-      width={34}
+      width={size}
     >
       <Circle cx={20} cy={20} fill={fill} r={19} />
       {level === 4 ? (

@@ -43,6 +43,8 @@ import {
 } from "./profile-settings-policy";
 import { resolveConfirmedCurrentCycleShift } from "./confirmed-current-cycle-shift";
 import { filterKnownSymptomIDs } from "./symptom-policy";
+import { resolveDayMucusPair } from "./day-mucus-policy";
+import { celsiusToUnit, formatLocaleTemperature } from "./temperature-policy";
 import {
   buildCalendarPredictionNotice,
   type CalendarPredictionNoticeViewData,
@@ -78,26 +80,42 @@ export type CalendarDayCellViewData = {
   hasTentativeOvulationMarker: boolean;
 };
 
+export type CalendarDaySummaryRowKey =
+  | "period"
+  | "flow"
+  | "mood"
+  | "symptoms"
+  | "cycleFactors"
+  | "sex"
+  | "bbt"
+  | "mucusSensation"
+  | "mucusAppearance"
+  | "lhTest"
+  | "pregnancyTest"
+  | "notes";
+
 export type CalendarDaySummaryViewData = {
   dateLabel: string;
+  // "Daily log", led by "Today" when the selected day is today.
+  kicker: string;
   subtitle: string;
   advancedFertilitySummary: CurrentCycleAdvancedFertilitySummaryViewData | null;
-  markerSummary: {
-    label: string;
-    value: string;
-  } | null;
   stateSummary: {
     hint: string;
     label: string;
     value: string;
   };
+  // Which day-state family the state pill is painted in; "none" hides it.
+  stateTone: "none" | "period" | "predicted" | "fertile" | "neutral";
   noEntryLabel: string;
-  symptomsLabel: string;
-  symptomsValue: string;
   summaryRows: {
-    key: "period" | "mood" | "flow";
+    key: CalendarDaySummaryRowKey;
     label: string;
     value: string;
+    // 1–5 for a logged mood, drawn as its face beside the word.
+    moodLevel?: number;
+    // Icon + label per logged symptom or factor, listed under the label.
+    items?: { key: string; icon: string; label: string }[];
   }[];
   actions: {
     addEntryLabel: string;
@@ -476,45 +494,19 @@ function buildCalendarDaySummaryViewData(
   locale: string,
 ): CalendarDaySummaryViewData {
   const calendarCopy = getCalendarCopy(locale);
-  const selectedSymptoms = editorViewData.options.symptoms
-    .filter((option) => record.symptomIDs.includes(option.value))
-    .map((option) => option.label);
-  const moodLabel =
-    editorViewData.options.mood.find((option) => option.value === record.mood)?.label ??
-    calendarCopy.noData;
-  const flowLabel =
-    editorViewData.options.flow.find((option) => option.value === record.flow)?.label ??
-    calendarCopy.noData;
+  const stateSummary = buildCalendarStateSummary(selectedDay, calendarCopy);
 
   return {
     dateLabel: formatCalendarSummaryDate(record.date, locale),
+    kicker: selectedDay?.isToday
+      ? `${calendarCopy.legend.today} · ${calendarCopy.dayEditorSubtitle}`
+      : calendarCopy.dayEditorSubtitle,
     subtitle: calendarCopy.dayEditorSubtitle,
     advancedFertilitySummary,
-    markerSummary: buildCalendarMarkerSummary(selectedDay, calendarCopy),
-    stateSummary: buildCalendarStateSummary(selectedDay, calendarCopy),
+    stateSummary,
+    stateTone: resolveCalendarStateTone(selectedDay),
     noEntryLabel: calendarCopy.noEntry,
-    symptomsLabel: editorViewData.labels.symptoms,
-    symptomsValue:
-      selectedSymptoms.length > 0
-        ? selectedSymptoms.join(", ")
-        : calendarCopy.noData,
-    summaryRows: [
-      {
-        key: "period",
-        label: editorViewData.labels.periodDay,
-        value: record.isPeriod ? calendarCopy.periodDayYes : calendarCopy.periodDayNo,
-      },
-      {
-        key: "mood",
-        label: editorViewData.labels.mood,
-        value: moodLabel,
-      },
-      {
-        key: "flow",
-        label: editorViewData.labels.flow,
-        value: record.isPeriod ? flowLabel : editorViewData.options.flow[0]?.label ?? calendarCopy.noData,
-      },
-    ],
+    summaryRows: buildCalendarDaySummaryRows(record, editorViewData, calendarCopy, locale),
     actions: {
       addEntryLabel: calendarCopy.addEntry,
       editEntryLabel: calendarCopy.editEntry,
@@ -524,36 +516,142 @@ function buildCalendarDaySummaryViewData(
   };
 }
 
-function buildCalendarMarkerSummary(
+function resolveCalendarStateTone(
   day: CalendarDayCellViewData | null,
-  calendarCopy: ReturnType<typeof getCalendarCopy>,
-): {
-  label: string;
-  value: string;
-} | null {
+): CalendarDaySummaryViewData["stateTone"] {
   if (!day) {
-    return null;
+    return "none";
+  }
+  if (day.isPeriod) {
+    return "period";
+  }
+  switch (day.stateKey) {
+    case "predicted":
+      return "predicted";
+    case "fertility_edge":
+    case "fertility_peak":
+    case "ovulation":
+      return "fertile";
+    case "pre_fertile":
+    case "ovulation_tentative":
+      return "neutral";
+    default:
+      return "none";
+  }
+}
+
+// Web log_summary order: period, flow, mood, symptoms, factors, then the
+// observations, then notes. Optional rows appear only when logged.
+function buildCalendarDaySummaryRows(
+  record: DayLogRecord,
+  editorViewData: DayLogEditorViewData,
+  calendarCopy: ReturnType<typeof getCalendarCopy>,
+  locale: string,
+): CalendarDaySummaryViewData["summaryRows"] {
+  const { labels, options } = editorViewData;
+  const optionLabel = <T,>(
+    list: readonly { value: T; label: string }[],
+    value: T,
+  ): string => list.find((option) => option.value === value)?.label ?? calendarCopy.noData;
+  const symptoms = options.symptoms
+    .filter((option) => record.symptomIDs.includes(option.value))
+    .map((option) => ({ key: option.value, icon: option.icon, label: option.label }));
+  const factors = options.cycleFactors
+    .filter((option) => record.cycleFactorKeys.includes(option.value))
+    .map((option) => ({ key: option.value, icon: option.icon, label: option.label }));
+  const rows: CalendarDaySummaryViewData["summaryRows"] = [
+    {
+      key: "period",
+      label: labels.periodDay,
+      value: record.isPeriod ? calendarCopy.periodDayYes : calendarCopy.periodDayNo,
+    },
+  ];
+
+  if (record.isPeriod) {
+    rows.push({ key: "flow", label: labels.flow, value: optionLabel(options.flow, record.flow) });
+  }
+  rows.push(
+    record.mood > 0
+      ? {
+          key: "mood",
+          label: labels.mood,
+          value: optionLabel(options.mood, record.mood),
+          moodLevel: record.mood,
+        }
+      : { key: "mood", label: labels.mood, value: calendarCopy.noData },
+  );
+  rows.push({
+    key: "symptoms",
+    label: labels.symptoms,
+    value:
+      symptoms.length > 0
+        ? symptoms.map((item) => item.label).join(", ")
+        : calendarCopy.noData,
+    ...(symptoms.length > 0 ? { items: symptoms } : {}),
+  });
+  if (factors.length > 0) {
+    rows.push({
+      key: "cycleFactors",
+      label: labels.cycleFactors,
+      value: factors.map((item) => item.label).join(", "),
+      items: factors,
+    });
+  }
+  if (record.sexActivity !== "none") {
+    rows.push({
+      key: "sex",
+      label: labels.intimacy,
+      value: optionLabel(options.sexActivity, record.sexActivity),
+    });
+  }
+  if (record.bbt > 0) {
+    const unit = editorViewData.temperatureUnit;
+    rows.push({
+      key: "bbt",
+      label: labels.bbt,
+      value: `${formatLocaleTemperature(
+        celsiusToUnit(record.bbt, unit),
+        locale,
+        2,
+        unit === "f",
+      )} ${unit === "f" ? "°F" : "°C"}`,
+    });
+  }
+  const [mucusSensation, mucusAppearance] = resolveDayMucusPair(record);
+  if (mucusSensation !== "none") {
+    rows.push({
+      key: "mucusSensation",
+      label: labels.mucusSensation,
+      value: optionLabel(options.mucusSensation, mucusSensation),
+    });
+  }
+  if (mucusAppearance !== "none") {
+    rows.push({
+      key: "mucusAppearance",
+      label: labels.mucusAppearance,
+      value: optionLabel(options.mucusAppearance, mucusAppearance),
+    });
+  }
+  if (record.lhTest !== "none") {
+    rows.push({
+      key: "lhTest",
+      label: labels.lhTest,
+      value: optionLabel(options.lhTest, record.lhTest),
+    });
+  }
+  if (record.pregnancyTest !== "none") {
+    rows.push({
+      key: "pregnancyTest",
+      label: labels.pregnancyTest,
+      value: optionLabel(options.pregnancyTest, record.pregnancyTest),
+    });
+  }
+  const notes = record.notes.trim();
+  if (notes.length > 0) {
+    rows.push({ key: "notes", label: labels.notes, value: notes });
   }
 
-  const markers: string[] = [];
-  if (day.hasData) {
-    markers.push(calendarCopy.legend.loggedEntry);
-  }
-  if (day.hasSex) {
-    markers.push(calendarCopy.legend.sexLogged);
-  }
-  if (day.isToday) {
-    markers.push(calendarCopy.legend.today);
-  }
-
-  if (markers.length === 0) {
-    return null;
-  }
-
-  return {
-    label: calendarCopy.calendarMarkers,
-    value: markers.join(" · "),
-  };
+  return rows;
 }
 
 function buildCalendarDayAccessibilityLabel(
@@ -1319,9 +1417,9 @@ function formatCalendarSummaryDate(value: string, locale: string): string {
   }
 
   return new Intl.DateTimeFormat(locale, {
-    weekday: "short",
+    weekday: "long",
     day: "numeric",
-    month: "short",
+    month: "long",
   }).format(parsed);
 }
 

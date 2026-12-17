@@ -112,13 +112,11 @@ describe("dynamic type on fixed-geometry surfaces", () => {
             createDay({ date: "2026-03-22" }),
           ]}
           onSelectDay={() => {}}
-          todayLabel="Today"
           weekdayLabels={["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]}
         />
       </AppPreferencesTestProvider>,
     );
 
-    // The grid measures itself before it can show the today pill.
     const capsInGrid = screen.container
       .queryAll((node) => node.type === "Text")
       .map((node) => node.props.maxFontSizeMultiplier);
