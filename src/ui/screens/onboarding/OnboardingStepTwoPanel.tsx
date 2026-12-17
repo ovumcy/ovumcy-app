@@ -12,6 +12,7 @@ import { ChoiceGroup } from "../../components/ChoiceGroup";
 import { LabeledSliderField } from "../../components/LabeledSliderField";
 import { StatusBanner } from "../../components/StatusBanner";
 import {
+  OnboardingLinkButton,
   OnboardingPrimaryButton,
   OnboardingSecondaryButton,
 } from "./OnboardingButtons";
@@ -57,15 +58,27 @@ export function OnboardingStepTwoPanel({
   const effectiveStepTwoError = guidance.invalid
     ? viewData.stepTwo.messages.errorIncompatible
     : stepTwoError;
+  const stepper = {
+    decreaseLabel: viewData.stepTwo.decreaseLabel,
+    increaseLabel: viewData.stepTwo.increaseLabel,
+  };
+  const guidanceMessages = [
+    guidance.adjusted ? viewData.stepTwo.messages.infoAdjusted : null,
+    guidance.periodLong ? viewData.stepTwo.messages.infoPeriodLong : null,
+    guidance.cycleLong ? viewData.stepTwo.messages.infoCycleLong : null,
+    guidance.cycleShort ? viewData.stepTwo.messages.infoCycleShort : null,
+  ].filter((message): message is string => message !== null);
 
   return (
-    <>
+    <View style={styles.stepBody}>
       <LabeledSliderField
         compact={compact}
+        hint={viewData.stepTwo.cycleLengthHint}
         label={viewData.stepTwo.cycleLengthLabel}
         maximumValue={90}
         minimumValue={15}
         onValueChange={onCycleLengthChange}
+        stepper={stepper}
         testID="onboarding-cycle-length-slider"
         value={stepTwoValues.cycleLength}
         valueSuffix={` ${viewData.stepTwo.daysShort}`}
@@ -73,37 +86,26 @@ export function OnboardingStepTwoPanel({
 
       <LabeledSliderField
         compact={compact}
+        hint={viewData.stepTwo.periodLengthHint}
         label={viewData.stepTwo.periodLengthLabel}
         maximumValue={14}
         minimumValue={1}
         onValueChange={onPeriodLengthChange}
+        stepper={stepper}
         testID="onboarding-period-length-slider"
         value={stepTwoValues.periodLength}
         valueSuffix={` ${viewData.stepTwo.daysShort}`}
       />
 
-      <View style={[styles.messageStack, compact ? styles.messageStackCompact : null]}>
-        {guidance.adjusted ? (
-          <Text style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
-            {viewData.stepTwo.messages.infoAdjusted}
-          </Text>
-        ) : null}
-        {guidance.periodLong ? (
-          <Text style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
-            {viewData.stepTwo.messages.infoPeriodLong}
-          </Text>
-        ) : null}
-        {guidance.cycleLong ? (
-          <Text style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
-            {viewData.stepTwo.messages.infoCycleLong}
-          </Text>
-        ) : null}
-        {guidance.cycleShort ? (
-          <Text style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
-            {viewData.stepTwo.messages.infoCycleShort}
-          </Text>
-        ) : null}
-      </View>
+      {guidanceMessages.length > 0 ? (
+        <View style={[styles.messageStack, compact ? styles.messageStackCompact : null]}>
+          {guidanceMessages.map((message) => (
+            <Text key={message} style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
+              {message}
+            </Text>
+          ))}
+        </View>
+      ) : null}
 
       {effectiveStepTwoError ? (
         <StatusBanner
@@ -115,51 +117,41 @@ export function OnboardingStepTwoPanel({
         />
       ) : null}
 
-      <BinaryToggleCard
-        compact={compact}
-        description={viewData.stepTwo.autoPeriodFillHint}
-        descriptionPosition="below"
-        icon="🩸"
-        label={viewData.stepTwo.autoPeriodFillLabel}
-        onValueChange={onAutoPeriodFillChange}
-        testID="onboarding-toggle-auto-period-fill"
-        value={stepTwoValues.autoPeriodFill}
-      />
+      <View style={styles.switchSection}>
+        <BinaryToggleCard
+          compact={compact}
+          description={viewData.stepTwo.autoPeriodFillHint}
+          label={viewData.stepTwo.autoPeriodFillLabel}
+          onValueChange={onAutoPeriodFillChange}
+          testID="onboarding-toggle-auto-period-fill"
+          value={stepTwoValues.autoPeriodFill}
+          variant="row"
+        />
+      </View>
 
       <View style={[styles.formGroup, compact ? styles.formGroupCompact : null]}>
-        <Text style={[styles.fieldLabel, compact ? styles.fieldLabelCompact : null]}>
-          {viewData.stepTwo.predictionModeLabel}
-        </Text>
+        <Text style={styles.sectionTitle}>{viewData.stepTwo.predictionModeLabel}</Text>
         <ChoiceGroup
-          contentAlign={compact ? "leading" : "center"}
+          appearance="radio"
           groupLabel={viewData.stepTwo.predictionModeLabel}
-          layout={compact ? "stack" : "grid3"}
           onSelect={(value) => onPredictionModeSelect(value as PredictionMode)}
           options={viewData.stepTwo.predictionModeOptions}
           selectedValue={stepTwoValues.predictionMode}
           testIDPrefix="onboarding-prediction-mode"
         />
-        <Text style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
-          {viewData.stepTwo.predictionModeHint}
-        </Text>
       </View>
 
       <View style={[styles.formGroup, compact ? styles.formGroupCompact : null]}>
-        <Text style={[styles.fieldLabel, compact ? styles.fieldLabelCompact : null]}>
-          {viewData.stepTwo.usageGoalLabel}
-        </Text>
+        <Text style={styles.sectionTitle}>{viewData.stepTwo.usageGoalLabel}</Text>
         <ChoiceGroup
-          compact={compact}
-          contentAlign={compact ? "center" : "leading"}
+          appearance="radio"
           groupLabel={viewData.stepTwo.usageGoalLabel}
-          layout={compact ? "grid2" : "stack"}
           onSelect={onUsageGoalSelect}
           options={viewData.stepTwo.usageGoalOptions}
           selectedValue={stepTwoValues.usageGoal}
           testIDPrefix="onboarding-usage-goal"
         />
-        <OnboardingSecondaryButton
-          compact={compact}
+        <OnboardingLinkButton
           disabled={isSaving || guidance.invalid}
           label={viewData.stepTwo.usageGoalSkipLabel}
           onPress={onSkipUsageGoal}
@@ -168,25 +160,30 @@ export function OnboardingStepTwoPanel({
         />
       </View>
 
-      <View style={[styles.buttonRow, compact ? styles.buttonRowCompact : null]}>
-        <OnboardingSecondaryButton
-          compact={compact}
-          grow
-          label={viewData.stepTwo.backLabel}
-          onPress={onBack}
-          styles={styles}
-          testID="onboarding-back-button"
-        />
-        <OnboardingPrimaryButton
-          compact={compact}
-          disabled={isSaving || guidance.invalid}
-          grow
-          label={viewData.stepTwo.finishLabel}
-          onPress={onFinish}
-          styles={styles}
-          testID="onboarding-finish-button"
-        />
+      <View style={styles.footerStack}>
+        <Text style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
+          {viewData.stepTwo.changeLater}
+        </Text>
+        <View style={[styles.buttonRow, compact ? styles.buttonRowCompact : null]}>
+          <OnboardingSecondaryButton
+            compact={compact}
+            grow
+            label={viewData.stepTwo.backLabel}
+            onPress={onBack}
+            styles={styles}
+            testID="onboarding-back-button"
+          />
+          <OnboardingPrimaryButton
+            compact={compact}
+            disabled={isSaving || guidance.invalid}
+            grow
+            label={viewData.stepTwo.finishLabel}
+            onPress={onFinish}
+            styles={styles}
+            testID="onboarding-finish-button"
+          />
+        </View>
       </View>
-    </>
+    </View>
   );
 }

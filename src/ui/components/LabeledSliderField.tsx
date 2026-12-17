@@ -1,8 +1,9 @@
+import { Feather } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { AppThemeColors } from "../theme/tokens";
-import { fontScale, spacing } from "../theme/tokens";
+import { fontScale, radii, spacing } from "../theme/tokens";
 import { useAppTheme, useThemedStyles } from "../theme/useThemedStyles";
 
 type LabeledSliderFieldProps = {
@@ -16,6 +17,9 @@ type LabeledSliderFieldProps = {
   valueSuffix?: string;
   showRange?: boolean;
   compact?: boolean;
+  // −/+ buttons beside the value. Each label is a "%s" template filled with
+  // the field label ("Decrease: Cycle length").
+  stepper?: { decreaseLabel: string; increaseLabel: string };
 };
 
 export function LabeledSliderField({
@@ -29,6 +33,7 @@ export function LabeledSliderField({
   valueSuffix = "",
   showRange = false,
   compact = false,
+  stepper,
 }: LabeledSliderFieldProps) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -67,14 +72,43 @@ export function LabeledSliderField({
         <Text style={[styles.label, compact ? styles.labelCompact : null]}>
           {label}
         </Text>
-        <Text
-          maxFontSizeMultiplier={fontScale.compact}
-          numberOfLines={1}
-          style={[styles.inlineValue, compact ? styles.inlineValueCompact : null]}
-        >
-          {value}
-          {valueSuffix}
-        </Text>
+        {stepper ? (
+          <View style={styles.stepper}>
+            <StepperButton
+              disabled={value <= minimumValue}
+              icon="minus"
+              label={stepper.decreaseLabel.replace("%s", label)}
+              onPress={() => nudge(-1)}
+              styles={styles}
+              testID={`${testID}-decrease`}
+            />
+            <Text
+              maxFontSizeMultiplier={fontScale.compact}
+              numberOfLines={1}
+              style={styles.stepperValue}
+            >
+              {value}
+              {valueSuffix}
+            </Text>
+            <StepperButton
+              disabled={value >= maximumValue}
+              icon="plus"
+              label={stepper.increaseLabel.replace("%s", label)}
+              onPress={() => nudge(1)}
+              styles={styles}
+              testID={`${testID}-increase`}
+            />
+          </View>
+        ) : (
+          <Text
+            maxFontSizeMultiplier={fontScale.compact}
+            numberOfLines={1}
+            style={[styles.inlineValue, compact ? styles.inlineValueCompact : null]}
+          >
+            {value}
+            {valueSuffix}
+          </Text>
+        )}
       </View>
       <Slider
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
@@ -130,6 +164,35 @@ export function LabeledSliderField({
   );
 }
 
+type StepperButtonProps = {
+  disabled: boolean;
+  icon: "minus" | "plus";
+  label: string;
+  onPress: () => void;
+  styles: ReturnType<typeof createStyles>;
+  testID: string;
+};
+
+function StepperButton({ disabled, icon, label, onPress, styles, testID }: StepperButtonProps) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.stepperButton,
+        disabled ? styles.stepperButtonDisabled : null,
+        pressed && !disabled ? styles.stepperButtonPressed : null,
+      ]}
+      testID={testID}
+    >
+      <Feather name={icon} size={18} style={styles.stepperIcon} />
+    </Pressable>
+  );
+}
+
 const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
   group: {
@@ -138,7 +201,38 @@ const createStyles = (colors: AppThemeColors) =>
   row: {
     alignItems: "center",
     flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
     justifyContent: "space-between",
+  },
+  stepper: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.xs,
+  },
+  stepperButton: {
+    alignItems: "center",
+    backgroundColor: colors.accentSoft,
+    borderRadius: radii.control,
+    height: 44,
+    justifyContent: "center",
+    width: 44,
+  },
+  stepperButtonDisabled: {
+    opacity: 0.45,
+  },
+  stepperButtonPressed: {
+    opacity: 0.75,
+  },
+  stepperIcon: {
+    color: colors.accentText,
+  },
+  stepperValue: {
+    color: colors.accentText,
+    fontSize: 18,
+    fontWeight: "700",
+    minWidth: 56,
+    textAlign: "center",
   },
   label: {
     color: colors.text,

@@ -1,16 +1,15 @@
 import { useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 import {
   buildAboutViewData,
   readAppVersion,
 } from "../../services/about-view-service";
-import { FeatureCard } from "../components/FeatureCard";
+import { InfoSheet, type InfoSheetSection } from "../components/InfoSheet";
 import { InlineBackButton } from "../components/InlineBackButton";
 import { ScreenScaffold } from "../components/ScreenScaffold";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
 import type { AppThemeColors } from "../theme/tokens";
-import { spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
 export type AboutScreenProps = {
@@ -43,41 +42,50 @@ export function AboutScreen({ appVersion = readAppVersion() }: AboutScreenProps)
         />
       }
     >
-      <View style={styles.stack}>
-        <FeatureCard
-          description={viewData.version.hint}
-          testID="about-version"
-          title={viewData.version.title}
-        >
-          <Text selectable style={styles.version} testID="about-version-value">
-            {viewData.version.value}
-          </Text>
-        </FeatureCard>
-
-        {viewData.sections.map((section) => (
-          <FeatureCard
-            key={section.id}
-            description={section.body}
-            testID={`about-section-${section.id}`}
-            title={section.title}
-          />
-        ))}
-
-        <FeatureCard testID="about-font-license" title={viewData.fontLicense.title}>
-          <Text selectable style={styles.licenseText}>
-            {viewData.fontLicense.text}
-          </Text>
-        </FeatureCard>
-      </View>
+      <InfoSheet
+        sections={[
+          {
+            id: "version",
+            title: viewData.version.title,
+            body: viewData.version.hint,
+            icon: "smartphone",
+            testID: "about-version",
+            children: (
+              <Text selectable style={styles.version} testID="about-version-value">
+                {viewData.version.value}
+              </Text>
+            ),
+          },
+          ...viewData.sections.map((section) => ({
+            ...section,
+            icon: ABOUT_SECTION_ICONS[section.id],
+            testID: `about-section-${section.id}`,
+          })),
+          {
+            id: "font-license",
+            title: viewData.fontLicense.title,
+            icon: "type" as const,
+            testID: "about-font-license",
+            children: (
+              <Text selectable style={styles.licenseText}>
+                {viewData.fontLicense.text}
+              </Text>
+            ),
+          },
+        ]}
+      />
     </ScreenScaffold>
   );
 }
 
+const ABOUT_SECTION_ICONS: Record<string, InfoSheetSection["icon"]> = {
+  license: "file-text",
+  fonts: "edit-3",
+  components: "package",
+};
+
 const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
-    stack: {
-      gap: spacing.md,
-    },
     version: {
       color: colors.text,
       fontSize: 16,

@@ -1,25 +1,34 @@
+import { Feather } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import type { DayOption } from "../../../models/onboarding";
+import type { WeekStartDay } from "../../../models/profile";
+import {
+  buildOnboardingMonthView,
+  monthKeyOf,
+  shiftMonthKey,
+  type OnboardingMonthCell,
+} from "../../../services/onboarding-month-view";
+import { parseLocalDate } from "../../../services/onboarding-policy";
 import type { OnboardingViewData } from "../../../services/onboarding-view-service";
 import { StatusBanner } from "../../components/StatusBanner";
+import { fontScale } from "../../theme/tokens";
 import {
+  OnboardingLinkButton,
   OnboardingPrimaryButton,
-  OnboardingSecondaryButton,
 } from "./OnboardingButtons";
+import { formatOnboardingLongDate } from "./onboarding-flow-format";
 import type { OnboardingFlowStyles } from "./onboarding-flow-styles";
 
 type OnboardingStepOnePanelProps = {
   compact: boolean;
-  dayOptionColumns: number;
   displayedDate: string;
   isSaving: boolean;
+  locale: string;
   onDayOptionPress: (value: string) => void;
   onDismissStepOneError: (() => void | Promise<void>) | undefined;
   onDismissStepOneNotice: (() => void | Promise<void>) | undefined;
   onNext: () => void | Promise<void>;
-  onOpenPrivacyNotice: () => void | Promise<void>;
   onSkip: () => void | Promise<void>;
   selectedDateValue: string;
   stepOneError: string;
@@ -29,204 +38,259 @@ type OnboardingStepOnePanelProps = {
   } | null;
   styles: OnboardingFlowStyles;
   viewData: OnboardingViewData;
-};
-
-type DayOptionButtonProps = {
-  columns: number;
-  compact: boolean;
-  isSelected: boolean;
-  onPress: () => void;
-  option: DayOption;
-  styles: OnboardingFlowStyles;
-  width: number | null;
+  weekStart: WeekStartDay;
 };
 
 export function OnboardingStepOnePanel({
   compact,
-  dayOptionColumns,
   displayedDate,
   isSaving,
+  locale,
   onDayOptionPress,
   onDismissStepOneError,
   onDismissStepOneNotice,
   onNext,
-  onOpenPrivacyNotice,
   onSkip,
   selectedDateValue,
   stepOneError,
   stepOneNotice,
   styles,
   viewData,
+  weekStart,
 }: OnboardingStepOnePanelProps) {
-  const [dayOptionGridWidth, setDayOptionGridWidth] = useState(0);
-  const dayOptionWidth = useMemo(() => {
-    if (dayOptionGridWidth <= 0) {
-      return null;
-    }
+  const { maxDate, minDate } = viewData.stepOne;
+  const [visibleMonth, setVisibleMonth] = useState(() =>
+    monthKeyOf(selectedDateValue || maxDate),
+  );
+  const monthView = useMemo(
+    () => buildOnboardingMonthView(visibleMonth, minDate, maxDate, weekStart, locale),
+    [locale, maxDate, minDate, visibleMonth, weekStart],
+  );
+  const shortcuts = viewData.stepOne.dayOptions.slice(0, 2);
+  const shortcutLabels = [viewData.stepOne.todayLabel, viewData.stepOne.yesterdayLabel];
 
-    const gap = 6;
-    return Math.floor(
-      (dayOptionGridWidth - gap * (dayOptionColumns - 1)) / dayOptionColumns,
-    );
-  }, [dayOptionColumns, dayOptionGridWidth]);
+  const selectDate = (value: string) => {
+    setVisibleMonth(monthKeyOf(value));
+    onDayOptionPress(value);
+  };
 
   return (
-    <View style={styles.stepOneLayout}>
-      <View style={styles.stepOneHeaderStack}>
-        {stepOneNotice ? (
-          <StatusBanner
-            dismissLabel={stepOneNotice.dismissLabel}
-            message={stepOneNotice.message}
-            onDismiss={onDismissStepOneNotice}
-            testID="onboarding-step-one-note"
-            tone="info"
-          />
-        ) : null}
+    <View style={styles.stepBody}>
+      <Text style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
+        {viewData.stepOne.privacyNotice}
+      </Text>
 
-        <View style={[styles.formGroup, compact ? styles.formGroupCompact : null]}>
-          <View style={[styles.dateFieldShell, compact ? styles.dateFieldShellCompact : null]}>
-            {selectedDateValue ? (
-              <Text style={styles.selectedDateLabel}>
-                {viewData.stepOne.selectedDateLabel}
-              </Text>
-            ) : null}
-            <Text
-              style={[
-                styles.dateFieldValue,
-                !selectedDateValue ? styles.dateFieldValueMuted : null,
-              ]}
-            >
-              {displayedDate}
-            </Text>
-          </View>
-        </View>
-      </View>
+      {stepOneNotice ? (
+        <StatusBanner
+          dismissLabel={stepOneNotice.dismissLabel}
+          message={stepOneNotice.message}
+          onDismiss={onDismissStepOneNotice}
+          testID="onboarding-step-one-note"
+          tone="info"
+        />
+      ) : null}
 
-      <View style={styles.stepOneScrollRegion}>
-        <ScrollView
-          contentContainerStyle={[styles.dayOptionGrid, compact ? styles.dayOptionGridCompact : null]}
-          nestedScrollEnabled
-          onLayout={(event) => setDayOptionGridWidth(event.nativeEvent.layout.width)}
-          persistentScrollbar
-          showsVerticalScrollIndicator
-          style={[
-            styles.dayOptionScroll,
-            compact ? styles.dayOptionScrollCompact : null,
-          ]}
-        >
-          {viewData.stepOne.dayOptions.map((option) => (
-            <DayOptionButton
+      <View style={styles.shortcutRow}>
+        {shortcuts.map((option, index) => {
+          const isSelected = selectedDateValue === option.value;
+          return (
+            <Pressable
               key={option.value}
-              columns={dayOptionColumns}
-              compact={compact}
-              isSelected={selectedDateValue === option.value}
-              onPress={() => onDayOptionPress(option.value)}
-              option={option}
-              styles={styles}
-              width={dayOptionWidth}
-            />
-          ))}
-        </ScrollView>
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              onPress={() => selectDate(option.value)}
+              style={({ pressed }) => [
+                styles.shortcutButton,
+                isSelected ? styles.shortcutButtonActive : null,
+                pressed ? styles.pressed : null,
+              ]}
+              testID={`onboarding-shortcut-${index === 0 ? "today" : "yesterday"}`}
+            >
+              <Text style={styles.shortcutLabel}>{shortcutLabels[index]}</Text>
+            </Pressable>
+          );
+        })}
       </View>
 
-      <View style={styles.stepOneFooter}>
-        {stepOneError ? (
-          <StatusBanner
-            dismissLabel={viewData.errors.dismissError}
-            message={stepOneError}
-            onDismiss={onDismissStepOneError}
-            testID="onboarding-step-one-error"
-            tone="error"
-          />
-        ) : null}
-
-        <OnboardingPrimaryButton
-          compact={compact}
-          disabled={isSaving}
-          label={viewData.stepOne.nextLabel}
-          onPress={onNext}
+      <View style={styles.monthNavRow}>
+        <MonthNavButton
+          disabled={!monthView.canGoPrevious}
+          icon="chevron-left"
+          label={viewData.stepOne.previousMonthLabel}
+          onPress={() => setVisibleMonth((current) => shiftMonthKey(current, -1))}
           styles={styles}
-          testID="onboarding-next-button"
+          testID="onboarding-month-previous"
         />
-
-        <OnboardingSecondaryButton
-          compact={compact}
-          disabled={isSaving}
-          label={viewData.stepOne.skipLabel}
-          onPress={onSkip}
+        <Text
+          accessibilityLiveRegion="polite"
+          accessibilityRole="header"
+          style={styles.monthTitle}
+          testID="onboarding-month-title"
+        >
+          {monthView.title}
+        </Text>
+        <MonthNavButton
+          disabled={!monthView.canGoNext}
+          icon="chevron-right"
+          label={viewData.stepOne.nextMonthLabel}
+          onPress={() => setVisibleMonth((current) => shiftMonthKey(current, 1))}
           styles={styles}
-          testID="onboarding-skip-date-button"
+          testID="onboarding-month-next"
         />
+      </View>
 
-        <View style={styles.privacyNoticeRow}>
-          {/* One size at every width: this line is already the small style,
-              and a compact variant would only shave a pixel off text that has
-              to stay legible on the narrowest phone. */}
-          <Text style={styles.infoText}>
-            {viewData.stepOne.privacyNotice}
-          </Text>
-          <Pressable
-            accessibilityRole="link"
-            hitSlop={12}
-            onPress={onOpenPrivacyNotice}
-            testID="onboarding-privacy-notice-link"
-          >
-            <Text style={styles.privacyNoticeLink}>
-              {viewData.stepOne.privacyNoticeLink}
+      <View>
+        <View importantForAccessibility="no-hide-descendants" style={styles.weekRow}>
+          {monthView.weekdays.map((weekday) => (
+            <Text
+              key={weekday}
+              accessibilityElementsHidden
+              maxFontSizeMultiplier={fontScale.dense}
+              style={styles.weekdayLabel}
+            >
+              {weekday}
             </Text>
-          </Pressable>
+          ))}
         </View>
+        {monthView.weeks.map((week, weekIndex) => (
+          <View key={`week-${weekIndex}`} style={styles.weekRow}>
+            {week.map((cell, dayIndex) => (
+              <DayCell
+                key={cell ? cell.value : `empty-${weekIndex}-${dayIndex}`}
+                cell={cell}
+                isSelected={cell !== null && cell.value === selectedDateValue}
+                locale={locale}
+                onPress={selectDate}
+                styles={styles}
+              />
+            ))}
+          </View>
+        ))}
       </View>
+
+      {selectedDateValue ? (
+        <View accessibilityLiveRegion="polite" style={styles.selectedRow}>
+          <Text style={styles.selectedRowLabel}>{viewData.stepOne.selectedDateLabel}</Text>
+          <Text style={styles.selectedRowValue} testID="onboarding-selected-date">
+            {displayedDate}
+          </Text>
+        </View>
+      ) : null}
+
+      {stepOneError ? (
+        <StatusBanner
+          dismissLabel={viewData.errors.dismissError}
+          message={stepOneError}
+          onDismiss={onDismissStepOneError}
+          testID="onboarding-step-one-error"
+          tone="error"
+        />
+      ) : null}
+
+      <OnboardingPrimaryButton
+        compact={compact}
+        disabled={isSaving}
+        iconAfter="arrow-right"
+        label={viewData.stepOne.nextLabel}
+        onPress={onNext}
+        styles={styles}
+        testID="onboarding-next-button"
+      />
+
+      <OnboardingLinkButton
+        disabled={isSaving}
+        label={viewData.stepOne.skipLabel}
+        onPress={onSkip}
+        styles={styles}
+        testID="onboarding-skip-date-button"
+      />
+      <Text style={[styles.infoText, compact ? styles.infoTextCompact : null]}>
+        {viewData.stepOne.skipHint}
+      </Text>
     </View>
   );
 }
 
-function DayOptionButton({
-  columns,
-  compact,
-  isSelected,
-  onPress,
-  option,
-  styles,
-  width,
-}: DayOptionButtonProps) {
-  const widthStyle =
-    width !== null
-      ? { width }
-      : columns >= 6
-        ? styles.dayOptionButtonSixColumns
-        : columns === 4
-          ? styles.dayOptionButtonFourColumns
-          : styles.dayOptionButtonThreeColumns;
+type MonthNavButtonProps = {
+  disabled: boolean;
+  icon: "chevron-left" | "chevron-right";
+  label: string;
+  onPress: () => void;
+  styles: OnboardingFlowStyles;
+  testID: string;
+};
 
+function MonthNavButton({ disabled, icon, label, onPress, styles, testID }: MonthNavButtonProps) {
   return (
     <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={4}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.monthNavButton,
+        disabled ? styles.monthNavButtonDisabled : null,
+        pressed ? styles.pressed : null,
+      ]}
+      testID={testID}
+    >
+      <Feather name={icon} size={20} style={styles.monthNavIcon} />
+    </Pressable>
+  );
+}
+
+type DayCellProps = {
+  cell: OnboardingMonthCell | null;
+  isSelected: boolean;
+  locale: string;
+  onPress: (value: string) => void;
+  styles: OnboardingFlowStyles;
+};
+
+function DayCell({ cell, isSelected, locale, onPress, styles }: DayCellProps) {
+  if (!cell) {
+    return <View style={styles.dayCell} />;
+  }
+
+  if (!cell.selectable) {
+    return (
+      <View style={styles.dayCell}>
+        <Text
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          maxFontSizeMultiplier={fontScale.dense}
+          style={[styles.dayCellLabel, styles.dayCellLabelMuted]}
+        >
+          {cell.day}
+        </Text>
+      </View>
+    );
+  }
+
+  const date = parseLocalDate(cell.value);
+  return (
+    <Pressable
+      accessibilityLabel={date ? formatOnboardingLongDate(date, locale) : cell.value}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
-      onPress={onPress}
-      style={[
-        styles.dayOptionButton,
-        compact ? styles.dayOptionButtonCompact : null,
-        widthStyle,
-        option.isToday ? styles.dayOptionButtonToday : null,
-        isSelected ? styles.dayOptionButtonActive : null,
+      onPress={() => onPress(cell.value)}
+      style={({ pressed }) => [
+        styles.dayCell,
+        styles.dayCellButton,
+        cell.isToday ? styles.dayCellToday : null,
+        isSelected ? styles.dayCellSelected : null,
+        pressed ? styles.pressed : null,
       ]}
-      testID={`onboarding-day-option-${option.value}`}
+      testID={`onboarding-day-option-${cell.value}`}
     >
-      <Text style={[styles.dayOptionLabel, isSelected ? styles.dayOptionLabelActive : null]}>
-        {option.label}
+      <Text
+        maxFontSizeMultiplier={fontScale.dense}
+        style={[styles.dayCellLabel, isSelected ? styles.dayCellLabelSelected : null]}
+      >
+        {cell.day}
       </Text>
-      {option.secondaryLabel ? (
-        <Text
-          style={[
-            styles.dayOptionSecondaryLabel,
-            compact ? styles.dayOptionSecondaryLabelCompact : null,
-            isSelected ? styles.dayOptionLabelActive : null,
-          ]}
-        >
-          {option.secondaryLabel}
-        </Text>
-      ) : null}
     </Pressable>
   );
 }

@@ -7,7 +7,7 @@ import {
   openPrivacyPolicy as openPrivacyPolicyURL,
 } from "../../services/privacy-notice-service";
 import { AppButton } from "../components/AppButton";
-import { FeatureCard } from "../components/FeatureCard";
+import { InfoSheet, type InfoSheetSection } from "../components/InfoSheet";
 import { InlineBackButton } from "../components/InlineBackButton";
 import { ScreenScaffold } from "../components/ScreenScaffold";
 import { StatusBanner } from "../components/StatusBanner";
@@ -57,35 +57,40 @@ export function PrivacyNoticeScreen({
       }
     >
       <View style={styles.stack}>
-        {viewData.sections.map((section) => (
-          <FeatureCard
-            key={section.id}
-            description={section.body}
-            testID={`privacy-notice-section-${section.id}`}
-            title={section.title}
-          />
-        ))}
-
-        <FeatureCard
-          description={viewData.policyLink.hint}
-          testID="privacy-notice-policy-link"
-          title={viewData.policyLink.title}
-        >
-          <Text style={styles.url}>{viewData.policyLink.url}</Text>
-          <AppButton
-            label={viewData.policyLink.actionLabel}
-            onPress={handleOpenPolicy}
-            testID="privacy-notice-open-policy-button"
-            variant="secondary"
-          />
-          {linkErrorMessage ? (
-            <StatusBanner
-              message={linkErrorMessage}
-              testID="privacy-notice-policy-link-error"
-              tone="error"
-            />
-          ) : null}
-        </FeatureCard>
+        <InfoSheet
+          sections={[
+            ...viewData.sections.map((section) => ({
+              ...section,
+              icon: PRIVACY_SECTION_ICONS[section.id],
+              testID: `privacy-notice-section-${section.id}`,
+            })),
+            {
+              id: "policy-link",
+              title: viewData.policyLink.title,
+              body: viewData.policyLink.hint,
+              icon: "external-link" as const,
+              testID: "privacy-notice-policy-link",
+              children: (
+                <>
+                  <Text style={styles.url}>{viewData.policyLink.url}</Text>
+                  <AppButton
+                    label={viewData.policyLink.actionLabel}
+                    onPress={handleOpenPolicy}
+                    testID="privacy-notice-open-policy-button"
+                    variant="secondary"
+                  />
+                  {linkErrorMessage ? (
+                    <StatusBanner
+                      message={linkErrorMessage}
+                      testID="privacy-notice-policy-link-error"
+                      tone="error"
+                    />
+                  ) : null}
+                </>
+              ),
+            },
+          ]}
+        />
 
         <Text style={styles.revision} testID="privacy-notice-revision">
           {viewData.revisionText}
@@ -94,6 +99,18 @@ export function PrivacyNoticeScreen({
     </ScreenScaffold>
   );
 }
+
+const PRIVACY_SECTION_ICONS: Record<string, InfoSheetSection["icon"]> = {
+  "on-device": "smartphone",
+  "no-tracking": "shield",
+  "leaves-device": "upload-cloud",
+  "store-purchase": "shopping-bag",
+  exports: "download",
+  rights: "key",
+  retention: "clock",
+  predictions: "info",
+  contact: "mail",
+};
 
 const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({

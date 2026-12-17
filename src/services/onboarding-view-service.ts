@@ -24,6 +24,11 @@ export type OnboardingViewData = {
     privacyNoticeLink: string;
     nextLabel: string;
     skipLabel: string;
+    skipHint: string;
+    todayLabel: string;
+    yesterdayLabel: string;
+    previousMonthLabel: string;
+    nextMonthLabel: string;
     dayOptions: ReturnType<typeof buildDayOptions>;
     minDate: string;
     maxDate: string;
@@ -42,6 +47,9 @@ export type OnboardingViewData = {
     usageGoalLabel: string;
     usageGoalHint: string;
     usageGoalSkipLabel: string;
+    changeLater: string;
+    decreaseLabel: string;
+    increaseLabel: string;
     backLabel: string;
     finishLabel: string;
     messages: {
@@ -97,7 +105,12 @@ export function buildOnboardingViewData(
       privacyNotice: onboardingCopy.step1.privacyNotice,
       privacyNoticeLink: onboardingCopy.step1.privacyNoticeLink,
       nextLabel: onboardingCopy.buttons.next,
-      skipLabel: onboardingCopy.buttons.skip,
+      skipLabel: onboardingCopy.step1.skipDate,
+      skipHint: onboardingCopy.step1.skipHint,
+      todayLabel: onboardingCopy.step1.today,
+      yesterdayLabel: onboardingCopy.step1.yesterday,
+      previousMonthLabel: onboardingCopy.step1.previousMonth,
+      nextMonthLabel: onboardingCopy.step1.nextMonth,
       dayOptions: buildDayOptions(bounds.minDate, bounds.maxDate, locale, {
         today: onboardingCopy.step1.today,
         yesterday: onboardingCopy.step1.yesterday,
@@ -120,6 +133,9 @@ export function buildOnboardingViewData(
       usageGoalLabel: onboardingCopy.step2.usageGoal,
       usageGoalHint: onboardingCopy.step2.usageGoalHint,
       usageGoalSkipLabel: onboardingCopy.buttons.skip,
+      changeLater: onboardingCopy.step2.changeLater,
+      decreaseLabel: onboardingCopy.step2.decrease,
+      increaseLabel: onboardingCopy.step2.increase,
       backLabel: onboardingCopy.buttons.back,
       finishLabel: onboardingCopy.buttons.finish,
       messages: {
@@ -149,16 +165,16 @@ export function buildOnboardingViewData(
       ],
       usageGoalOptions: [
         {
+          value: "health",
+          label: onboardingCopy.usageGoal.health,
+        },
+        {
           value: "avoid_pregnancy",
           label: onboardingCopy.usageGoal.avoidPregnancy,
         },
         {
           value: "trying_to_conceive",
           label: onboardingCopy.usageGoal.tryingToConceive,
-        },
-        {
-          value: "health",
-          label: onboardingCopy.usageGoal.health,
         },
       ],
       initialValues: initialStepTwoValues,

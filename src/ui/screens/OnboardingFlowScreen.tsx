@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useWindowDimensions } from "react-native";
+import { Pressable, Text, useWindowDimensions } from "react-native";
 
 import type { OnboardingViewData } from "../../services/onboarding-view-service";
 import type { LoadedOnboardingState } from "../../services/onboarding-screen-service";
@@ -8,7 +8,11 @@ import {
   parseLocalDate,
 } from "../../services/onboarding-policy";
 import type { UsageGoal } from "../../models/onboarding";
-import type { PredictionMode } from "../../models/profile";
+import {
+  defaultWeekStartForLanguage,
+  type InterfaceLanguage,
+  type PredictionMode,
+} from "../../models/profile";
 import { getOnboardingCopy } from "../../i18n/app-copy";
 import { useThemedStyles } from "../theme/useThemedStyles";
 import { formatOnboardingLongDate } from "./onboarding/onboarding-flow-format";
@@ -19,8 +23,10 @@ import { OnboardingStepTwoPanel } from "./onboarding/OnboardingStepTwoPanel";
 
 export type OnboardingFlowScreenProps = {
   guidance: ReturnType<typeof buildCycleGuidanceState>;
+  isDarkTheme: boolean;
   isSaving: boolean;
   locale: string;
+  onToggleTheme: () => void | Promise<void>;
   onAutoPeriodFillChange: (value: boolean) => void;
   onBack: () => void;
   onCycleLengthChange: (value: number) => void;
@@ -43,13 +49,16 @@ export type OnboardingFlowScreenProps = {
   } | null;
   stepOneError: string;
   stepTwoError: string;
+  themeToggleLabel: string;
   viewData: OnboardingViewData;
 };
 
 export function OnboardingFlowScreen({
   guidance,
+  isDarkTheme,
   isSaving,
   locale,
+  onToggleTheme,
   onAutoPeriodFillChange,
   onBack,
   onCycleLengthChange,
@@ -69,14 +78,15 @@ export function OnboardingFlowScreen({
   stepOneNotice,
   stepOneError,
   stepTwoError,
+  themeToggleLabel,
   viewData,
 }: OnboardingFlowScreenProps) {
   const styles = useThemedStyles(createOnboardingFlowStyles);
-  const { height, width } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const onboardingCopy = getOnboardingCopy(locale);
   const selectedDate = parseLocalDate(state.selectedDate);
   const compactLayout = width < 430;
-  const dayOptionColumns = width >= 1180 ? 6 : width >= 820 ? 4 : 3;
+  const weekStart = defaultWeekStartForLanguage(locale as InterfaceLanguage);
   const displayedDate = useMemo(() => {
     if (selectedDate === null) {
       return viewData.stepOne.datePlaceholder;
@@ -88,35 +98,48 @@ export function OnboardingFlowScreen({
   return (
     <OnboardingShell
       compact={compactLayout}
+      footer={
+        state.step === 1 ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={onOpenPrivacyNotice}
+            style={styles.footerLinkHit}
+            testID="onboarding-privacy-notice-link"
+          >
+            <Text style={styles.footerLink}>{viewData.stepOne.privacyNoticeLink}</Text>
+          </Pressable>
+        ) : undefined
+      }
+      isDarkTheme={isDarkTheme}
+      onToggleTheme={onToggleTheme}
       progressLabel={
         state.step === 1
           ? onboardingCopy.progress.step1
           : onboardingCopy.progress.step2
       }
-      progressPercent={state.step === 1 ? 50 : 100}
-      screenHeight={height}
-      scrollEnabled={state.step !== 1}
+      step={state.step === 1 ? 1 : 2}
       styles={styles}
       subtitle={state.step === 1 ? viewData.stepOne.subtitle : undefined}
+      themeToggleLabel={themeToggleLabel}
       title={state.step === 1 ? viewData.stepOne.title : viewData.stepTwo.title}
     >
       {state.step === 1 ? (
         <OnboardingStepOnePanel
           compact={compactLayout}
-          dayOptionColumns={dayOptionColumns}
           displayedDate={displayedDate}
           isSaving={isSaving}
+          locale={locale}
           onDayOptionPress={onDateSelected}
           onDismissStepOneError={onDismissStepOneError}
           onDismissStepOneNotice={onDismissStepOneNotice}
           onNext={onNext}
-          onOpenPrivacyNotice={onOpenPrivacyNotice}
           onSkip={onSkipStepOne}
           selectedDateValue={state.selectedDate}
           stepOneError={stepOneError}
           stepOneNotice={stepOneNotice}
           styles={styles}
           viewData={viewData}
+          weekStart={weekStart}
         />
       ) : (
         <OnboardingStepTwoPanel

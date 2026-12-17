@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 
 import type { AppThemeColors } from "../../theme/tokens";
-import { spacing } from "../../theme/tokens";
+import { radii, spacing } from "../../theme/tokens";
 
 export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
@@ -13,107 +13,74 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
       alignItems: "center",
       flexGrow: 1,
       paddingHorizontal: 16,
-      paddingVertical: 18,
       width: "100%",
     },
     screenContentCompact: {
       paddingHorizontal: 14,
-      paddingVertical: 14,
     },
-    screenContentPinned: {
-      flex: 1,
+    column: {
+      gap: spacing.lg,
+      maxWidth: 560,
+      width: "100%",
     },
     heroCard: {
       backgroundColor: colors.surfaceElevated,
       borderColor: colors.lineSoft,
-      borderRadius: 20,
+      borderRadius: radii.card,
       borderWidth: 1,
-      gap: 8,
-      maxWidth: 840,
-      overflow: "hidden",
-      padding: 16,
-      shadowColor: colors.shadowSoft,
-      shadowOffset: { width: 0, height: 12 },
-      shadowOpacity: 0.82,
-      shadowRadius: 26,
+      gap: spacing.lg,
+      padding: 24,
       width: "100%",
     },
-    heroCardPinned: {
-      flex: 1,
-    },
     heroCardCompact: {
-      borderRadius: 18,
-      gap: 6,
-      padding: 14,
+      padding: 20,
     },
     loadingBlock: {
       alignItems: "center",
       paddingVertical: spacing.xl,
     },
     panel: {
-      flex: 1,
-      gap: 8,
-    },
-    panelPinned: {
-      minHeight: 0,
-    },
-    panelCompact: {
-      gap: 6,
+      gap: spacing.sm,
     },
     progressBlock: {
-      gap: 6,
-    },
-    progressBlockCompact: {
-      gap: 4,
+      gap: spacing.sm,
     },
     kicker: {
       color: colors.accentText,
-      fontSize: 13,
-      fontWeight: "700",
-      letterSpacing: 1.1,
-      textTransform: "uppercase",
-    },
-    kickerCompact: {
-      fontSize: 12,
-    },
-    progressPanel: {
-      backgroundColor: colors.surfaceTint,
-      borderRadius: 14,
-      padding: 6,
-    },
-    progressPanelCompact: {
-      padding: 5,
+      fontSize: 15,
+      fontWeight: "600",
     },
     progressTrack: {
-      backgroundColor: "rgba(232,196,168,0.35)",
-      borderRadius: 999,
-      height: 8,
-      overflow: "hidden",
+      flexDirection: "row",
+      gap: 8,
     },
-    progressFill: {
+    progressSegment: {
+      backgroundColor: colors.lineSoft,
+      borderRadius: radii.pill,
+      flex: 1,
+      height: 6,
+    },
+    progressSegmentDone: {
       backgroundColor: colors.accent,
-      borderRadius: 999,
-      height: 8,
     },
     heroTitle: {
       color: colors.text,
-      fontSize: 26,
+      fontSize: 30,
       fontWeight: "800",
-      lineHeight: 31,
+      lineHeight: 36,
     },
     heroTitleCompact: {
-      fontSize: 23,
-      lineHeight: 31,
-      paddingTop: 2,
+      fontSize: 26,
+      lineHeight: 32,
     },
-    heroMuted: {
+    heroLead: {
       color: colors.textMuted,
-      fontSize: 13,
-      lineHeight: 20,
+      fontSize: 16,
+      lineHeight: 24,
     },
-    heroMutedCompact: {
-      fontSize: 12,
-      lineHeight: 18,
+    stepBody: {
+      gap: spacing.md,
+      paddingTop: spacing.xs,
     },
     formGroup: {
       gap: spacing.sm,
@@ -121,109 +88,127 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
     formGroupCompact: {
       gap: spacing.xs,
     },
-    dateFieldShell: {
-      backgroundColor: colors.surfaceTint,
-      borderColor: colors.lineSoft,
-      borderRadius: 12,
-      borderWidth: 1,
-      gap: 4,
-      justifyContent: "center",
-      minHeight: 72,
-      paddingHorizontal: 12,
-      paddingVertical: 9,
-    },
-    dateFieldShellCompact: {
-      minHeight: 64,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
-    },
-    selectedDateLabel: {
-      color: colors.textMuted,
-      fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.3,
-      textTransform: "uppercase",
-    },
-    dateFieldValue: {
+    sectionTitle: {
       color: colors.text,
-      fontSize: 14,
-      fontWeight: "600",
+      fontSize: 17,
+      fontWeight: "700",
     },
-    dateFieldValueMuted: {
-      color: colors.textMuted,
-    },
-    dayOptionGrid: {
+    shortcutRow: {
       flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 6,
+      gap: spacing.sm,
     },
-    dayOptionGridCompact: {
-      gap: 4,
-    },
-    dayOptionScroll: {
-      flex: 1,
-      minHeight: 0,
-      width: "100%",
-    },
-    dayOptionScrollCompact: {
-      minHeight: 0,
-    },
-    dayOptionButton: {
-      backgroundColor: colors.surfaceTint,
-      borderColor: colors.lineSoft,
-      borderRadius: 12,
-      borderWidth: 1,
-      justifyContent: "center",
-      minHeight: 44,
-      paddingHorizontal: 8,
-      paddingVertical: 6,
-    },
-    dayOptionButtonCompact: {
-      borderRadius: 10,
-      minHeight: 44,
-      paddingHorizontal: 6,
-      paddingVertical: 5,
-    },
-    dayOptionButtonThreeColumns: {
-      flexBasis: "31.8%",
-    },
-    dayOptionButtonFourColumns: {
-      flexBasis: "23.75%",
-    },
-    dayOptionButtonSixColumns: {
-      flexBasis: "15.8%",
-    },
-    dayOptionButtonToday: {
-      minHeight: 48,
-    },
-    dayOptionButtonActive: {
+    shortcutButton: {
+      alignItems: "center",
       backgroundColor: colors.accentSoft,
+      borderColor: colors.accentSoft,
+      borderRadius: radii.control,
+      borderWidth: 1.5,
+      flex: 1,
+      justifyContent: "center",
+      minHeight: 48,
+      paddingHorizontal: spacing.sm,
+    },
+    shortcutButtonActive: {
       borderColor: colors.accentStrong,
     },
-    dayOptionLabel: {
-      color: colors.text,
-      fontSize: 12,
-      fontWeight: "700",
-    },
-    dayOptionSecondaryLabel: {
-      color: colors.textMuted,
-      fontSize: 10,
-      marginTop: 2,
-    },
-    dayOptionSecondaryLabelCompact: {
-      fontSize: 9,
-      marginTop: 1,
-    },
-    dayOptionLabelActive: {
+    shortcutLabel: {
       color: colors.accentText,
+      fontSize: 16,
+      fontWeight: "600",
+      textAlign: "center",
     },
-    fieldLabel: {
+    monthNavRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: spacing.xs,
+      justifyContent: "space-between",
+    },
+    monthNavButton: {
+      alignItems: "center",
+      borderRadius: radii.pill,
+      height: 44,
+      justifyContent: "center",
+      width: 44,
+    },
+    monthNavButtonDisabled: {
+      opacity: 0.35,
+    },
+    monthNavIcon: {
       color: colors.text,
+    },
+    monthTitle: {
+      color: colors.text,
+      flexShrink: 1,
+      fontSize: 17,
+      fontWeight: "700",
+      textAlign: "center",
+    },
+    weekRow: {
+      flexDirection: "row",
+    },
+    weekdayLabel: {
+      color: colors.textMuted,
+      flex: 1,
       fontSize: 13,
+      fontWeight: "600",
+      paddingVertical: 6,
+      textAlign: "center",
+    },
+    dayCell: {
+      alignItems: "center",
+      aspectRatio: 1,
+      flex: 1,
+      justifyContent: "center",
+      margin: 2,
+      maxHeight: 56,
+      minHeight: 40,
+    },
+    dayCellButton: {
+      borderColor: "transparent",
+      borderRadius: radii.control,
+      borderWidth: 1.5,
+    },
+    dayCellToday: {
+      borderColor: colors.accentStrong,
+    },
+    dayCellSelected: {
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
+    },
+    dayCellLabel: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: "500",
+    },
+    dayCellLabelMuted: {
+      color: colors.textMuted,
+      opacity: 0.7,
+    },
+    dayCellLabelSelected: {
+      color: colors.accentContrastText,
       fontWeight: "700",
     },
-    fieldLabelCompact: {
-      fontSize: 12,
+    selectedRow: {
+      alignItems: "baseline",
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: spacing.xs,
+      justifyContent: "space-between",
+    },
+    selectedRowLabel: {
+      color: colors.textMuted,
+      fontSize: 15,
+    },
+    selectedRowValue: {
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: "700",
+    },
+    switchSection: {
+      borderBottomWidth: 1,
+      borderColor: colors.lineSoft,
+      borderTopWidth: 1,
+      paddingVertical: spacing.xs,
     },
     messageStack: {
       gap: spacing.xs,
@@ -233,42 +218,28 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
     },
     infoText: {
       color: colors.textMuted,
-      fontSize: 13,
-      lineHeight: 19,
+      fontSize: 14,
+      lineHeight: 21,
     },
     infoTextCompact: {
-      fontSize: 12,
-      lineHeight: 17,
-    },
-    stepOneLayout: {
-      flex: 1,
-      gap: spacing.sm,
-      minHeight: 0,
-    },
-    stepOneHeaderStack: {
-      gap: spacing.sm,
-    },
-    stepOneScrollRegion: {
-      flex: 1,
-      minHeight: 0,
-    },
-    stepOneFooter: {
-      gap: spacing.sm,
-      paddingTop: spacing.xs,
-    },
-    privacyNoticeRow: {
-      alignItems: "center",
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 4,
-      justifyContent: "center",
-    },
-    privacyNoticeLink: {
-      color: colors.accentText,
       fontSize: 13,
-      fontWeight: "600",
       lineHeight: 19,
+    },
+    footerStack: {
+      gap: spacing.sm,
+    },
+    footer: {
+      alignItems: "center",
+    },
+    footerLink: {
+      color: colors.textMuted,
+      fontSize: 15,
       textDecorationLine: "underline",
+    },
+    footerLinkHit: {
+      justifyContent: "center",
+      minHeight: 44,
+      paddingHorizontal: spacing.xs,
     },
     buttonRow: {
       flexDirection: "row",
@@ -283,53 +254,66 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
     primaryButton: {
       alignItems: "center",
       backgroundColor: colors.accent,
-      borderColor: colors.accentStrong,
-      borderRadius: 999,
-      borderWidth: 1,
+      borderRadius: radii.control,
+      flexDirection: "row",
+      gap: spacing.xs,
       justifyContent: "center",
-      minHeight: 44,
+      minHeight: 52,
       paddingHorizontal: 18,
-      paddingVertical: 9,
-      shadowColor: colors.accentStrong,
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.22,
-      shadowRadius: 16,
+      paddingVertical: 10,
     },
     primaryButtonCompact: {
-      minHeight: 44,
+      minHeight: 48,
       paddingHorizontal: 16,
-      paddingVertical: 0,
     },
     primaryButtonText: {
       color: colors.accentContrastText,
-      fontSize: 14,
+      flexShrink: 1,
+      fontSize: 16,
       fontWeight: "700",
       textAlign: "center",
+    },
+    primaryButtonIcon: {
+      color: colors.accentContrastText,
     },
     secondaryButton: {
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderColor: colors.border,
-      borderRadius: 999,
+      borderColor: colors.buttonSurfaceBorder,
+      borderRadius: radii.control,
       borderWidth: 1,
       justifyContent: "center",
-      minHeight: 44,
+      minHeight: 52,
       paddingHorizontal: 18,
-      paddingVertical: 9,
+      paddingVertical: 10,
     },
     secondaryButtonCompact: {
-      minHeight: 44,
+      minHeight: 48,
       paddingHorizontal: 16,
-      paddingVertical: 0,
     },
     secondaryButtonText: {
-      color: colors.text,
-      fontSize: 14,
+      color: colors.accentText,
+      fontSize: 16,
       fontWeight: "700",
+      textAlign: "center",
+    },
+    linkButton: {
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: 44,
+      paddingHorizontal: spacing.xs,
+    },
+    linkButtonText: {
+      color: colors.accentText,
+      fontSize: 16,
+      fontWeight: "600",
       textAlign: "center",
     },
     buttonDisabled: {
       opacity: 0.6,
+    },
+    pressed: {
+      opacity: 0.8,
     },
   });
 
