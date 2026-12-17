@@ -276,9 +276,6 @@ export function DashboardScreen({
   );
 
   async function handleSelectEntryDay(day: JournalEntryDay) {
-    if (day === entryDay) {
-      return;
-    }
     // The open draft is written on its own day before the card moves; a
     // failed write keeps the card, and its error, on that day.
     const flushed = await flushPendingDraft();

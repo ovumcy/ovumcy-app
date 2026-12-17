@@ -9,13 +9,13 @@ import { radii } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
 type JournalEntryDaySwitchProps = {
-  disabled?: boolean;
+  disabled: boolean;
   onSelect: (day: JournalEntryDay) => void;
   viewData: JournalEntrySwitchViewData;
 };
 
 export function JournalEntryDaySwitch({
-  disabled = false,
+  disabled,
   onSelect,
   viewData,
 }: JournalEntryDaySwitchProps) {
