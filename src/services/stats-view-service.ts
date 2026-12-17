@@ -229,6 +229,7 @@ export type StatsViewData = {
     legendActualLabel: string;
     // The average line's caption carries its value: "Average · 28 d".
     legendAverageLabel: string;
+    baselineLabel: string;
     baselineValue: number | null;
     points: {
       key: string;
@@ -873,6 +874,7 @@ export function buildStatsViewData(
       title: statsCopy.cycleLengthCard,
       ...buildCycleLengthSummary(history, statsCopy),
       legendActualLabel: statsCopy.chartActualLabel,
+      baselineLabel: statsCopy.chartAverageLabel,
       baselineValue:
         history.averageCycleLength > 0 ? history.averageCycleLength : null,
       points: trendPoints.map((point) => ({

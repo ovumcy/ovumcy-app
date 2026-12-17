@@ -142,6 +142,7 @@ export function CalendarOverviewScreen({
   const isWide = width >= 960;
   const scrollViewRef = useRef<ScrollViewInstance | null>(null);
   const editorColumnOffsetRef = useRef(0);
+  const mainGridOffsetRef = useRef(0);
   const legendEntries = buildLegendEntries(viewData);
   const manualCycleStartProps =
     manualCycleStart !== undefined ? { manualCycleStart } : {};
@@ -218,7 +219,13 @@ export function CalendarOverviewScreen({
             />
           ) : null}
 
-          <View style={[styles.mainGrid, isWide ? styles.mainGridWide : null]}>
+          <View
+            onLayout={(event) => {
+              mainGridOffsetRef.current = event.nativeEvent.layout.y;
+            }}
+            style={[styles.mainGrid, isWide ? styles.mainGridWide : null]}
+            testID="calendar-main-grid"
+          >
             <View style={[styles.monthColumn, isWide ? styles.monthColumnWide : null]}>
               <View style={styles.monthCard} testID="calendar-month-card">
                 <CalendarMonthGrid
@@ -229,7 +236,10 @@ export function CalendarOverviewScreen({
                       requestAnimationFrame(() => {
                         scrollViewRef.current?.scrollTo({
                           animated: true,
-                          y: Math.max(editorColumnOffsetRef.current - 20, 0),
+                          y: Math.max(
+                            mainGridOffsetRef.current + editorColumnOffsetRef.current - 20,
+                            0,
+                          ),
                         });
                       });
                     }

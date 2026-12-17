@@ -182,7 +182,7 @@ export function StatsOverviewTrendSections({
                 trendChart.points,
                 ` ${trendChart.valueSuffix}`,
                 trendChart.baselineValue,
-                trendChart.legendAverageLabel,
+                trendChart.baselineLabel,
               )}
               baselineValue={trendChart.baselineValue}
               emptyLabel={trendChart.emptyLabel}

@@ -276,7 +276,7 @@ function resolveDomain(
 
 // The range domain pads at least 0.1 each side, so a step never needs to be
 // finer than 0.1.
-const NICE_STEPS = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20];
+const NICE_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
 
 function resolveTicks(
   min: number,
