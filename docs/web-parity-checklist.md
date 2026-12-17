@@ -227,28 +227,32 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   - mobile padding: `0.42rem`
   - border radius: `0.9rem`
 - Selected day:
-  - blue selection ring, not a tall pillar-like column
-- Today pill:
-  - compact
-  - hidden inside the cell on mobile when it harms density
+  - 2px accent ring, not a tall pillar-like column
+- Today:
+  - accent day number plus an inset 1px accent line; no in-cell pill
 - Legend:
-  - sits directly under the grid
+  - inside the month card after a divider, listing only the states the month draws;
+    estimates keep the `(estimate)` wording plus a `≈` mark
+  - the forecast disclaimer sits under the card with an info icon
 - Day editor:
   - separate aside/card
   - should not be pushed far below the month grid on mobile
   - defaults to view-first summary mode for days that already have data
   - empty past or current days may open directly in edit mode
   - summary mode shows `Edit entry` / `Add entry`, not a permanently open editor
+  - summary card: kicker, long date, state pill, then label/value rows in web order (period,
+    flow, mood, symptoms, factors, observations, notes); the cycle start is an accent `+` action
 
 ### Stats
 
 - Top order:
-  - title + subtitle
+  - title + completed-cycle count
   - empty state hero when insights are locked
   - otherwise notice panels
-  - top cards
-  - cycle overview
+  - top cards (the phase tile spans the phone width), then the disclaimer
   - factor context
+  - BBT line chart (readings table disclosure), then the cycle-length line chart
+    (range · median subtitle, `Actual` / `Average · N d` legend)
 - Empty state:
   - one hero illustration block
   - compact progress meter
@@ -258,7 +262,7 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
 - Unlock thresholds:
   - `< 3 completed cycles`: empty hero (web `statsMinimumInsightsCycles` = 3), plus the recent
     completed-cycle list below once `2` cycles are complete
-  - `3 completed cycles`: top cards, cycle overview, trend, symptom frequency
+  - `3 completed cycles`: top cards, cycle-length chart, symptom frequency
   - `3+ completed cycles`: stronger reliability state and deeper stats sections as data allows
 - Recent completed cycles (web Insights cycle stack, `stats_cycle_ribbon.go`):
   - Free list of the latest `4` completed cycles (start, cycle length, period length), newest

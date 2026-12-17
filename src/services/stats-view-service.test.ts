@@ -72,6 +72,24 @@ describe("buildStatsViewData", () => {
     });
   });
 
+  it("summarizes uneven cycle lengths as a range with the median", () => {
+    const viewData = buildStatsViewData(
+      createProfileRecord(),
+      [
+        createPeriodRecord("2025-12-20"),
+        createPeriodRecord("2026-01-15"),
+        createPeriodRecord("2026-02-14"),
+        createPeriodRecord("2026-03-14"),
+      ],
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 19),
+    );
+
+    expect(viewData.trendChart?.subtitle).toBe(
+      "Your cycles: 26 to 30 days · Median 28 d",
+    );
+  });
+
   it("builds trend, symptom, phase, and bbt insight sections after local history unlocks stats", () => {
     const viewData = buildStatsViewData(
       createProfileRecord({
@@ -138,8 +156,13 @@ describe("buildStatsViewData", () => {
         }),
       ]),
     );
-    expect(viewData.trendChart?.title).toBe("Cycle trend");
+    expect(viewData.trendChart?.title).toBe("Cycle length");
     expect(viewData.trendChart?.points).toHaveLength(3);
+    expect(viewData.completedCyclesLabel).toBe("3 completed cycles");
+    expect(viewData.trendChart?.subtitle).toBe("28 d · Median 28 d");
+    expect(viewData.trendChart?.legendAverageLabel).toBe("Average · 28 d");
+    expect(viewData.bbtTrend?.tableLabel).toBe("Readings as a table");
+    expect(viewData.bbtTrend?.points[0]?.displayValue).toBe("36.45 °C");
     expect(viewData.symptomFrequency?.items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "cramps" }),
@@ -351,6 +374,7 @@ describe("buildStatsViewData", () => {
     expect(fahrenheit.bbtTrend?.excludedNote).toContain(
       "below 95 °F or above 100.04 °F",
     );
+    expect(fahrenheit.bbtTrend?.points[4]?.displayValue).toMatch(/^\[100\.\d\d °F\]$/);
 
     const clean = buildStatsViewData(
       createProfileRecord({ trackBBT: true }),
@@ -680,8 +704,8 @@ describe("buildStatsViewData", () => {
     it("renders English day counts, chart suffix and cycle day", () => {
       const viewData = buildLocalizedStats("en");
 
-      expect(viewData.cycleOverview?.averageValue).toBe("28 d");
-      expect(viewData.cycleOverview?.medianValue).toBe("28 d");
+      expect(viewData.trendChart?.averageValue).toBe("28 d");
+      expect(viewData.trendChart?.medianValue).toBe("28 d");
       expect(cardValue(viewData, "last-cycle-length")).toBe("28 d");
       expect(viewData.trendChart?.valueSuffix).toBe("d");
       expect(
@@ -696,8 +720,8 @@ describe("buildStatsViewData", () => {
     it("renders Russian day counts, chart suffix and cycle day", () => {
       const viewData = buildLocalizedStats("ru");
 
-      expect(viewData.cycleOverview?.averageValue).toBe("28 д.");
-      expect(viewData.cycleOverview?.medianValue).toBe("28 д.");
+      expect(viewData.trendChart?.averageValue).toBe("28 д.");
+      expect(viewData.trendChart?.medianValue).toBe("28 д.");
       expect(cardValue(viewData, "last-cycle-length")).toBe("28 д.");
       expect(viewData.trendChart?.valueSuffix).toBe("д.");
       expect(
@@ -710,7 +734,7 @@ describe("buildStatsViewData", () => {
     });
 
     it("renders German, French, Spanish and Italian day counts and cycle day", () => {
-      expect(buildLocalizedStats("de").cycleOverview?.averageValue).toBe(
+      expect(buildLocalizedStats("de").trendChart?.averageValue).toBe(
         "28 T.",
       );
       expect(buildLocalizedStats("de").trendChart?.valueSuffix).toBe("T.");
@@ -720,21 +744,21 @@ describe("buildStatsViewData", () => {
         )?.description,
       ).toBe("Zyklustag 6");
 
-      expect(buildLocalizedStats("fr").cycleOverview?.averageValue).toBe("28 j");
+      expect(buildLocalizedStats("fr").trendChart?.averageValue).toBe("28 j");
       expect(
         buildLocalizedStats("fr").topCards.find(
           (card) => card.key === "current-phase",
         )?.description,
       ).toBe("Jour 6 du cycle");
 
-      expect(buildLocalizedStats("es").cycleOverview?.averageValue).toBe("28 d");
+      expect(buildLocalizedStats("es").trendChart?.averageValue).toBe("28 d");
       expect(
         buildLocalizedStats("es").topCards.find(
           (card) => card.key === "current-phase",
         )?.description,
       ).toBe("Día 6 del ciclo");
 
-      expect(buildLocalizedStats("it").cycleOverview?.averageValue).toBe("28 g");
+      expect(buildLocalizedStats("it").trendChart?.averageValue).toBe("28 g");
       expect(buildLocalizedStats("it").trendChart?.valueSuffix).toBe("g");
       expect(
         buildLocalizedStats("it").topCards.find(

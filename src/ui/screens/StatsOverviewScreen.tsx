@@ -13,8 +13,9 @@ import type {
 } from "../../services/stats-view-service";
 import { AppScreenSurface } from "../components/AppScreenSurface";
 import { PredictionDisclaimer } from "../components/PredictionDisclaimer";
+import { ScreenTopBar } from "../components/ScreenTopBar";
 import { resolveBottomContentPadding } from "../layout/bottom-content-padding";
-import { useAppTheme, useThemedStyles } from "../theme/useThemedStyles";
+import { useThemedStyles } from "../theme/useThemedStyles";
 import { StatsOverviewEmptyState } from "./stats/StatsOverviewEmptyState";
 import { StatsOverviewCompletedCycleListSection } from "./stats/StatsOverviewCompletedCycleListSection";
 import { StatsOverviewCycleHistorySection } from "./stats/StatsOverviewCycleHistorySection";
@@ -28,27 +29,35 @@ import { StatsOverviewTrendSections } from "./stats/StatsOverviewTrendSections";
 import { createStatsOverviewStyles } from "./stats/stats-overview-styles";
 
 type StatsOverviewScreenProps = {
+  isDarkTheme?: boolean;
   onEmptyStateAction?: ((action: StatsEmptyActionKind) => void) | undefined;
   onPremiumCTAPress?: (() => void) | undefined;
+  onToggleTheme?: (() => void | Promise<void>) | undefined;
+  themeToggleLabel?: string;
   viewData: StatsViewData;
 };
 
 export function StatsOverviewScreen({
+  isDarkTheme = false,
   onEmptyStateAction,
   onPremiumCTAPress,
+  onToggleTheme,
+  themeToggleLabel = "",
   viewData,
 }: StatsOverviewScreenProps) {
   const styles = useThemedStyles(createStatsOverviewStyles);
-  const { colors } = useAppTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const cardColumns = width >= 1080 ? 4 : width >= 760 ? 2 : 1;
-  const cardWidth: DimensionValue =
-    cardColumns === 4 ? "23.5%" : cardColumns === 2 ? "48.5%" : "100%";
+  const isWide = width >= 1024;
   const pairWidth: DimensionValue = width >= 920 ? "48.5%" : "100%";
-  const trendPrimaryWidth: DimensionValue = width >= 1080 ? "65.5%" : "100%";
-  const trendSecondaryWidth: DimensionValue =
-    width >= 1080 ? "32.5%" : "100%";
+  // BBT and cycle length sit side by side on a wide screen.
+  const chartWidth: DimensionValue = isWide ? "48.5%" : "100%";
+  const disclaimer = (
+    <PredictionDisclaimer
+      testID="stats-prediction-disclaimer"
+      text={viewData.predictionDisclaimer}
+    />
+  );
 
   return (
     <AppScreenSurface>
@@ -61,6 +70,14 @@ export function StatsOverviewScreen({
         style={styles.screen}
       >
         <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+          {onToggleTheme ? (
+            <ScreenTopBar
+              isDarkTheme={isDarkTheme}
+              onToggleTheme={onToggleTheme}
+              testID="stats-theme-toggle"
+              toggleLabel={themeToggleLabel}
+            />
+          ) : null}
           <View style={styles.header}>
             <Text
               accessibilityRole="header"
@@ -69,8 +86,15 @@ export function StatsOverviewScreen({
             >
               {viewData.title}
             </Text>
-            <Text style={styles.headerDescription}>{viewData.description}</Text>
+            {viewData.completedCyclesLabel ? (
+              <Text style={styles.headerCount} testID="stats-completed-cycles">
+                {viewData.completedCyclesLabel}
+              </Text>
+            ) : null}
           </View>
+          {!viewData.completedCyclesLabel ? (
+            <Text style={styles.headerDescription}>{viewData.description}</Text>
+          ) : null}
 
           {!viewData.hasInsights ? (
             <StatsOverviewEmptyState
@@ -115,16 +139,15 @@ export function StatsOverviewScreen({
           {viewData.hasInsights ? (
             <>
               <StatsOverviewSummarySections
-                cardWidth={cardWidth}
+                isWide={isWide}
                 styles={styles}
                 viewData={viewData}
               />
+              {disclaimer}
               <StatsOverviewTrendSections
-                colors={colors}
+                chartWidth={chartWidth}
                 pairWidth={pairWidth}
                 styles={styles}
-                trendPrimaryWidth={trendPrimaryWidth}
-                trendSecondaryWidth={trendSecondaryWidth}
                 viewData={viewData}
               />
               <StatsOverviewPremiumSections
@@ -162,10 +185,7 @@ export function StatsOverviewScreen({
             </>
           ) : null}
 
-          <PredictionDisclaimer
-            testID="stats-prediction-disclaimer"
-            text={viewData.predictionDisclaimer}
-          />
+          {!viewData.hasInsights ? disclaimer : null}
         </View>
       </ScrollView>
     </AppScreenSurface>

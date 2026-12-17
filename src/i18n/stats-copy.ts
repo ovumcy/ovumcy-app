@@ -25,6 +25,8 @@ const statsCopyEn = {
   emptyProgressHint: "Predictions become clearer after at least 3 completed cycles.",
   emptyActionLabel: "Log today to speed this up",
   completedCyclesProgress: (count: number) => `Cycle ${count} of 3 completed`,
+  completedCyclesCount: (count: number) =>
+    count === 1 ? `${count} completed cycle` : `${count} completed cycles`,
   irregularNotice: (minDays: number, maxDays: number) =>
     `Your cycles vary from ${minDays} to ${maxDays} days. This is an irregular rhythm. Predictions are approximate.`,
   irregularRecommendation: "Consider enabling irregular cycle mode in settings.",
@@ -143,6 +145,7 @@ const statsCopyEn = {
   statementSymptomRecurrence: (count: number, total: number) =>
     `Logged in ${count} of ${total} recorded ${total === 1 ? "phase" : "phases"}.`,
   bbtTitle: "BBT trend",
+  bbtTableToggle: "Readings as a table",
   bbtNeedReadings: (required: number, count: number) =>
     `The chart needs at least ${required} readings in this cycle; you have recorded ${count} so far.`,
   bbtUnitCelsius: "°C",
@@ -415,6 +418,8 @@ const statsCopyDe: StatsCopy = {
     "Vorhersagen werden nach mindestens 3 abgeschlossenen Zyklen klarer.",
   emptyActionLabel: "Heute eintragen, damit es schneller geht",
   completedCyclesProgress: (count: number) => `Zyklus ${count} von 3 abgeschlossen`,
+  completedCyclesCount: (count: number) =>
+    count === 1 ? `${count} abgeschlossener Zyklus` : `${count} abgeschlossene Zyklen`,
   irregularNotice: (minDays: number, maxDays: number) =>
     `Ihre Zyklen schwanken zwischen ${minDays} und ${maxDays} Tagen. Das ist ein unregelmäßiger Rhythmus. Vorhersagen sind nur ungefähr.`,
   irregularRecommendation:
@@ -541,6 +546,7 @@ const statsCopyDe: StatsCopy = {
   statementSymptomRecurrence: (count: number, total: number) =>
     `Erfasst in ${count} von ${total} ${total === 1 ? "erfassten Phase" : "erfassten Phasen"}.`,
   bbtTitle: "BBT-Trend",
+  bbtTableToggle: "Messungen als Tabelle",
   bbtNeedReadings: (required: number, count: number) =>
     `Das Diagramm benötigt mindestens ${required} Messungen in diesem Zyklus; bisher erfasst: ${count}.`,
   bbtUnitCelsius: "°C",
@@ -806,6 +812,8 @@ const statsCopyFr: StatsCopy = {
     "Les prédictions deviennent plus claires après au moins 3 cycles terminés.",
   emptyActionLabel: "Noter aujourd'hui pour aller plus vite",
   completedCyclesProgress: (count: number) => `Cycle ${count} sur 3 terminé`,
+  completedCyclesCount: (count: number) =>
+    count < 2 ? `${count} cycle terminé` : `${count} cycles terminés`,
   irregularNotice: (minDays: number, maxDays: number) =>
     `Vos cycles varient entre ${minDays} et ${maxDays} jours. C'est un rythme irrégulier. Les prédictions restent approximatives.`,
   irregularRecommendation:
@@ -934,6 +942,7 @@ const statsCopyFr: StatsCopy = {
   statementSymptomRecurrence: (count: number, total: number) =>
     `Enregistré dans ${count} sur ${total} ${total <= 1 ? "phase enregistrée" : "phases enregistrées"}.`,
   bbtTitle: "Tendance TB",
+  bbtTableToggle: "Mesures sous forme de tableau",
   bbtNeedReadings: (required: number, count: number) =>
     `Le graphique nécessite au moins ${required} mesures sur ce cycle ; ${count} ${count <= 1 ? "enregistrée" : "enregistrées"} pour l'instant.`,
   bbtUnitCelsius: "°C",
@@ -1199,6 +1208,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     emptyProgressHint: "Прогнозы становятся точнее как минимум после 3 завершённых циклов.",
     emptyActionLabel: "Записать сегодня, чтобы открыть быстрее",
     completedCyclesProgress: (count: number) => `Завершён цикл ${count} из 3`,
+    completedCyclesCount: (count: number) =>
+      `${count} ${ruPlural(count, "завершённый цикл", "завершённых цикла", "завершённых циклов")}`,
     irregularNotice: (minDays: number, maxDays: number) =>
       `Ваши циклы варьируются от ${minDays} до ${maxDays} ${ruDayWordGenitive(maxDays)}. Это нерегулярный ритм. Прогнозы приблизительны.`,
     irregularRecommendation: "Подумайте о включении режима нерегулярного цикла в настройках.",
@@ -1313,6 +1324,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Отмечено в ${count} из ${total} ${ruPlural(total, "фазы", "фаз", "фаз")} с записями.`,
     bbtTitle: "Тренд БТТ",
+    bbtTableToggle: "Измерения таблицей",
     bbtNeedReadings: (required: number, count: number) =>
       `Для графика нужно не менее ${required} измерений в этом цикле; сейчас записано: ${count}.`,
     bbtUnitCelsius: "°C",
@@ -1573,6 +1585,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     emptyProgressHint: "Las predicciones se vuelven más claras tras al menos 3 ciclos completos.",
     emptyActionLabel: "Registrar hoy para desbloquear antes",
     completedCyclesProgress: (count: number) => `Ciclo ${count} de 3 completado`,
+    completedCyclesCount: (count: number) =>
+      count === 1 ? `${count} ciclo completado` : `${count} ciclos completados`,
     irregularNotice: (minDays: number, maxDays: number) =>
       `Tus ciclos varían entre ${minDays} y ${maxDays} días. Es un ritmo irregular. Las predicciones son aproximadas.`,
     irregularRecommendation: "Considera activar el modo de ciclo irregular en ajustes.",
@@ -1692,6 +1706,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Registrado en ${count} de ${total} ${total === 1 ? "fase registrada" : "fases registradas"}.`,
     bbtTitle: "Tendencia de TCB",
+    bbtTableToggle: "Mediciones en forma de tabla",
     bbtNeedReadings: (required: number, count: number) =>
       `El gráfico necesita al menos ${required} mediciones en este ciclo; llevas ${count} registradas.`,
     bbtUnitCelsius: "°C",
@@ -1953,6 +1968,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     emptyProgressHint: "Le previsioni diventano più chiare dopo almeno 3 cicli completati.",
     emptyActionLabel: "Registra oggi per sbloccare prima",
     completedCyclesProgress: (count: number) => `Ciclo ${count} di 3 completato`,
+    completedCyclesCount: (count: number) =>
+      count === 1 ? `${count} ciclo completato` : `${count} cicli completati`,
     irregularNotice: (minDays: number, maxDays: number) =>
       `I tuoi cicli variano da ${minDays} a ${maxDays} giorni. È un ritmo irregolare. Le previsioni sono approssimative.`,
     irregularRecommendation: "Valuta di attivare la modalità ciclo irregolare nelle impostazioni.",
@@ -2068,6 +2085,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Registrato in ${count} di ${total} ${total === 1 ? "fase registrata" : "fasi registrate"}.`,
     bbtTitle: "Tendenza BBT",
+    bbtTableToggle: "Rilevazioni in forma di tabella",
     bbtNeedReadings: (required: number, count: number) =>
       `Il grafico richiede almeno ${required} rilevazioni in questo ciclo; finora ne hai registrate ${count}.`,
     bbtUnitCelsius: "°C",
@@ -2331,6 +2349,8 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     emptyProgressHint: "Forudsigelserne bliver tydeligere efter mindst 3 afsluttede cyklusser.",
     emptyActionLabel: "Registrer i dag, så går det hurtigere",
     completedCyclesProgress: (count: number) => `Cyklus ${count} af 3 afsluttet`,
+    completedCyclesCount: (count: number) =>
+      count === 1 ? `${count} afsluttet cyklus` : `${count} afsluttede cyklusser`,
     irregularNotice: (minDays: number, maxDays: number) =>
       `Dine cyklusser varierer fra ${minDays} til ${maxDays} dage. Det er en uregelmæssig rytme. Forudsigelserne er omtrentlige.`,
     irregularRecommendation: "Overvej at slå tilstanden for uregelmæssig cyklus til under Indstillinger.",
@@ -2446,6 +2466,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Registreret i ${count} af ${total} registrerede ${total === 1 ? "fase" : "faser"}.`,
     bbtTitle: "BBT-udvikling",
+    bbtTableToggle: "Målinger som tabel",
     bbtNeedReadings: (required: number, count: number) =>
       `Grafen kræver mindst ${required} målinger i denne cyklus; indtil videre har du registreret ${count}.`,
     bbtUnitCelsius: "°C",
@@ -2705,6 +2726,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     emptyProgressHint: "Ramalan menjadi lebih jelas selepas sekurang-kurangnya 3 kitaran selesai.",
     emptyActionLabel: "Rekod hari ini untuk mempercepatkannya",
     completedCyclesProgress: (count: number) => `Kitaran ${count} daripada 3 selesai`,
+    completedCyclesCount: (count: number) => `${count} kitaran selesai`,
     irregularNotice: (minDays: number, maxDays: number) =>
       `Kitaran anda berbeza daripada ${minDays} hingga ${maxDays} hari. Ini ialah rentak yang tidak teratur. Ramalan bersifat anggaran.`,
     irregularRecommendation: "Pertimbangkan untuk menghidupkan mod kitaran tidak teratur dalam tetapan.",
@@ -2819,6 +2841,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     statementSymptomRecurrence: (count: number, total: number) =>
       `Direkodkan dalam ${count} daripada ${total} fasa yang direkodkan.`,
     bbtTitle: "Trend BBT",
+    bbtTableToggle: "Bacaan sebagai jadual",
     bbtNeedReadings: (required: number, count: number) =>
       `Carta memerlukan sekurang-kurangnya ${required} bacaan dalam kitaran ini; setakat ini anda telah merekod ${count}.`,
     bbtUnitCelsius: "°C",

@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
+import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { getShellCopy } from "../../i18n/shell-copy";
 import { appStorage } from "../../services/app-bootstrap-service";
 import { buildEntitlementTokenGate } from "../../services/entitlement-token-gate-service";
@@ -21,6 +22,7 @@ import { ScreenScaffold } from "../components/ScreenScaffold";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
 import { useLocalCivilNow } from "./day-log/use-local-civil-now";
 import { StatsOverviewScreen } from "./StatsOverviewScreen";
+import { useQuickThemeToggle } from "./use-quick-theme-toggle";
 import { useLocalFirstPremium } from "./use-local-first-premium";
 
 type StatsScreenProps = {
@@ -35,6 +37,7 @@ export function StatsScreen({
   syncSecretStore = defaultSyncSecretStore,
 }: StatsScreenProps) {
   const { colors, language } = useAppPreferences();
+  const { isDarkTheme, toggleTheme } = useQuickThemeToggle(storage);
   const router = useRouter();
   const effectiveNow = useLocalCivilNow({ now });
   const [isLoading, setIsLoading] = useState(true);
@@ -96,6 +99,7 @@ export function StatsScreen({
 
   return (
     <StatsOverviewScreen
+      isDarkTheme={isDarkTheme}
       onEmptyStateAction={(action) => {
         if (action === "open_logging") {
           router.push("/(tabs)/dashboard");
@@ -104,6 +108,8 @@ export function StatsScreen({
       onPremiumCTAPress={() => {
         router.push("/backup-sync");
       }}
+      onToggleTheme={toggleTheme}
+      themeToggleLabel={getDashboardCopy(language).darkThemeToggle}
       viewData={state.viewData}
     />
   );

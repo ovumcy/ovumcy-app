@@ -138,7 +138,7 @@ describe("overdue gate on stats", () => {
     mockForceOverdueGate = true;
     const gated = build();
     expect(gated.personalForecasts).toBeUndefined();
-    expect(gated.cycleOverview).toEqual(open.cycleOverview);
+    expect(gated.trendChart).toEqual(open.trendChart);
     expect(gated.bbtTrend).toEqual(open.bbtTrend);
     expect(open.historyStatements?.items.map((item) => item.key)).toEqual([
       "cycle_length_trend",
