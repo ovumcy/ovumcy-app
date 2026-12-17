@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import type { AppThemeColors } from "../theme/tokens";
@@ -8,6 +8,8 @@ import { useThemedStyles } from "../theme/useThemedStyles";
 type FeatureCardProps = PropsWithChildren<{
   title?: string | undefined;
   description?: string | undefined;
+  // Beside the title; wraps under it when the row is too narrow.
+  headerAccessory?: ReactNode;
   testID?: string;
   titleSize?: "default" | "large";
 }>;
@@ -15,24 +17,30 @@ type FeatureCardProps = PropsWithChildren<{
 export function FeatureCard({
   title,
   description,
+  headerAccessory,
   testID,
   titleSize = "default",
   children,
 }: FeatureCardProps) {
   const styles = useThemedStyles(createStyles);
-  const hasHeader = Boolean(title || description);
+  const hasHeader = Boolean(title || description || headerAccessory);
 
   return (
     <View style={styles.card} testID={testID}>
       {hasHeader ? (
         <View style={styles.header}>
-          {title ? (
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, titleSize === "large" ? styles.titleLarge : null]}
-            >
-              {title}
-            </Text>
+          {title || headerAccessory ? (
+            <View style={styles.titleRow}>
+              {title ? (
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.title, titleSize === "large" ? styles.titleLarge : null]}
+                >
+                  {title}
+                </Text>
+              ) : null}
+              {headerAccessory}
+            </View>
           ) : null}
           {description ? <Text style={styles.description}>{description}</Text> : null}
         </View>
@@ -59,8 +67,17 @@ const createStyles = (colors: AppThemeColors) =>
   header: {
     gap: 4,
   },
+  titleRow: {
+    alignItems: "center",
+    columnGap: 12,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 8,
+  },
   title: {
     color: colors.text,
+    flexShrink: 1,
     fontSize: 17,
     fontWeight: "700",
     lineHeight: 24,

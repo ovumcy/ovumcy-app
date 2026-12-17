@@ -13,7 +13,9 @@ import { completedCycleHistory } from "./__fixtures__/completed-cycles";
 import { predictCycleWindow } from "./cycle-prediction-policy";
 import {
   buildDashboardViewData,
+  buildJournalEntrySwitchViewData,
   loadDashboardScreenState,
+  resolveJournalEntryDate,
   resolveDaySaveMessage,
   resolveDaySaveMessageKey,
 } from "./dashboard-view-service";
@@ -2157,5 +2159,65 @@ describe("loadDashboardScreenState predictionsSuppressed", () => {
     const state = await loadDashboardScreenState(storage, new Date(2026, 2, 25), "en", {}, deps);
 
     expect(state.predictionsSuppressed).toBe(false);
+  });
+});
+
+describe("journal entry day", () => {
+  it("resolves yesterday as the previous local civil date across month, year and clock changes", () => {
+    expect(resolveJournalEntryDate(new Date(2026, 2, 1, 0, 5), "yesterday")).toBe("2026-02-28");
+    expect(resolveJournalEntryDate(new Date(2027, 0, 1, 0, 5), "yesterday")).toBe("2026-12-31");
+    // The days after the EU and US daylight-saving changes, near midnight.
+    expect(resolveJournalEntryDate(new Date(2026, 2, 30, 0, 30), "yesterday")).toBe("2026-03-29");
+    expect(resolveJournalEntryDate(new Date(2026, 10, 2, 23, 30), "yesterday")).toBe("2026-11-01");
+    expect(resolveJournalEntryDate(new Date(2026, 10, 2, 23, 30), "today")).toBe("2026-11-02");
+  });
+
+  it("names the edited day only while it is not today", () => {
+    const now = new Date(2026, 5, 3, 9, 0);
+    const today = buildJournalEntrySwitchViewData(now, "today", "ru");
+    const yesterday = buildJournalEntrySwitchViewData(now, "yesterday", "ru");
+
+    expect(today.entryDateLabel).toBeNull();
+    expect(today.groupLabel).toBe("Изменить дату записи");
+    expect(today.options.map((option) => [option.day, option.date, option.label])).toEqual([
+      ["yesterday", "2026-06-02", "Вчера"],
+      ["today", "2026-06-03", "Сегодня"],
+    ]);
+    expect(yesterday.selected).toBe("yesterday");
+    expect(yesterday.entryDateLabel).toMatch(/2 июня/);
+  });
+
+  it("loads yesterday's record and editor for the chosen day, with the plain save message", async () => {
+    const yesterdayRecord: DayLogRecord = {
+      ...createEmptyDayLogRecord("2026-06-02"),
+      mood: 4,
+    };
+    const readDayLogRecord = jest.fn(async (date: string) =>
+      date === "2026-06-02" ? yesterdayRecord : createEmptyDayLogRecord(date),
+    );
+    const storage = createLocalAppStorageMock({
+      readProfileRecord: jest.fn().mockResolvedValue({
+        ...createDefaultProfileRecord(),
+        lastPeriodStart: "2026-05-25",
+      }),
+      readDayLogRecord,
+    });
+    const now = new Date(2026, 5, 3, 9, 0);
+
+    const state = await loadDashboardScreenState(storage, now, "en", {
+      entryDay: "yesterday",
+    });
+    const todayState = await loadDashboardScreenState(storage, now, "en");
+
+    expect(readDayLogRecord).toHaveBeenCalledWith("2026-06-02");
+    expect(state.entry).toEqual(expect.objectContaining({ date: "2026-06-02", mood: 4 }));
+    expect(state.entrySwitch.selected).toBe("yesterday");
+    expect(state.editorViewData.dateLabel).not.toBe(todayState.editorViewData.dateLabel);
+    expect(state.viewData.daySaveMessage).toBe(state.editorViewData.actions.savedLabel);
+    expect(todayState.entry.date).toBe("2026-06-03");
+    expect(todayState.entrySwitch.selected).toBe("today");
+    expect(todayState.viewData.daySaveMessage).not.toBe(
+      todayState.editorViewData.actions.savedLabel,
+    );
   });
 });

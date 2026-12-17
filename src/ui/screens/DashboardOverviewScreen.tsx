@@ -14,6 +14,8 @@ import type { ManualCycleStartViewData } from "../../services/manual-cycle-start
 import type { DayLogEditorViewData } from "../../services/day-log-editor-service";
 import type {
   DashboardViewData,
+  JournalEntryDay,
+  JournalEntrySwitchViewData,
   PregnancyEntryCardViewData,
 } from "../../services/dashboard-view-service";
 import type { PregnancyDashboardViewData } from "../../services/pregnancy-mode-service";
@@ -27,6 +29,7 @@ import { CrisisSupportCard } from "../components/CrisisSupportCard";
 import { DayLogEditorCard } from "../components/DayLogEditorCard";
 import { FeatureCard } from "../components/FeatureCard";
 import { InsightSummaryCard } from "../components/InsightSummaryCard";
+import { JournalEntryDaySwitch } from "../components/JournalEntryDaySwitch";
 import { ManualCycleStartAction } from "../components/ManualCycleStartAction";
 import { PredictionDisclaimer } from "../components/PredictionDisclaimer";
 import { PregnancyDisclaimer } from "../components/PregnancyDisclaimer";
@@ -86,11 +89,16 @@ type DashboardOverviewScreenProps = {
   // One-tap light/dark switch, stored at once by the container.
   isDarkTheme?: boolean;
   onToggleTheme?: (() => void | Promise<void>) | undefined;
+  // Yesterday | Today on the journal card; absent, the card edits today only.
+  entrySwitch?: JournalEntrySwitchViewData | undefined;
+  onSelectEntryDay?: ((day: JournalEntryDay) => void) | undefined;
 };
 
 export function DashboardOverviewScreen({
   bleedingSafetyHint,
   entryExists,
+  entrySwitch,
+  onSelectEntryDay,
   editorViewData,
   isSaving,
   onDelete,
@@ -262,6 +270,15 @@ export function DashboardOverviewScreen({
           <DayLogEditorCard
             bleedingSafetyHint={bleedingSafetyHint}
             entryExists={entryExists}
+            headerAccessory={
+              entrySwitch && onSelectEntryDay ? (
+                <JournalEntryDaySwitch
+                  disabled={isSaving}
+                  onSelect={onSelectEntryDay}
+                  viewData={entrySwitch}
+                />
+              ) : null
+            }
             isSaving={isSaving}
             onDelete={onDelete}
             onPatch={onPatch}
@@ -274,7 +291,7 @@ export function DashboardOverviewScreen({
               ...editorViewData,
               title: viewData.journal.title,
               subtitle: "",
-              dateLabel: "",
+              dateLabel: entrySwitch?.entryDateLabel ?? "",
             }}
           />
 

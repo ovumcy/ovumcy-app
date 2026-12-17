@@ -76,15 +76,17 @@ export function useDayLogAutosave({
     latestSavedCallbackRef.current = onSaved;
   }, [onSaved]);
 
-  const flushDraft = useCallback(async (draft: AutosaveDraft) => {
+  // Resolves false only when the persist itself failed; a draft queued
+  // behind a running save is written on its own date when that save ends.
+  const flushDraft = useCallback(async (draft: AutosaveDraft): Promise<boolean> => {
     const activeLabels = latestLabelsRef.current;
     if (!activeLabels || draft.version <= lastSavedVersionRef.current) {
-      return;
+      return true;
     }
 
     if (isSavingRef.current) {
       pendingDraftRef.current = draft;
-      return;
+      return true;
     }
 
     isSavingRef.current = true;
@@ -99,7 +101,7 @@ export function useDayLogAutosave({
     try {
       const result = await latestPersistRef.current(draft.record);
       if (!isMountedRef.current) {
-        return;
+        return result.ok;
       }
 
       if (!result.ok) {
@@ -108,7 +110,7 @@ export function useDayLogAutosave({
           message: activeLabels.saveFailedLabel,
           tone: "error",
         });
-        return;
+        return false;
       }
 
       lastSavedVersionRef.current = draft.version;
@@ -117,7 +119,7 @@ export function useDayLogAutosave({
       if (latestDraftVersionRef.current === draft.version) {
         await latestSavedCallbackRef.current?.(result.record);
         if (!isMountedRef.current) {
-          return;
+          return true;
         }
 
         setStatus({
@@ -125,6 +127,7 @@ export function useDayLogAutosave({
           tone: "success",
         });
       }
+      return true;
     } finally {
       isSavingRef.current = false;
       if (isMountedRef.current) {
@@ -207,10 +210,10 @@ export function useDayLogAutosave({
     setStatus(null);
   }
 
-  const flushPendingDraft = useCallback(async () => {
+  const flushPendingDraft = useCallback(async (): Promise<boolean> => {
     const draft = latestDraftRef.current;
     if (!draft) {
-      return;
+      return true;
     }
 
     if (timeoutRef.current) {
@@ -219,8 +222,13 @@ export function useDayLogAutosave({
     }
 
     pendingDraftRef.current = null;
-    await flushDraft(draft);
+    return flushDraft(draft);
   }, [flushDraft]);
+
+  // Drops the shown status without touching drafts: a queued save still runs.
+  const clearStatus = useCallback(() => {
+    setStatus(null);
+  }, []);
 
   async function saveNow() {
     const draft = latestDraftRef.current;
@@ -237,6 +245,7 @@ export function useDayLogAutosave({
   }
 
   return {
+    clearStatus,
     hasSaveError,
     isAutosaving,
     flushPendingDraft,

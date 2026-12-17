@@ -18,7 +18,7 @@ Run on an Android emulator or physical device.
 4. Finish redirects to dashboard.
 5. Relaunch keeps the completed onboarding state.
 6. Dashboard shows a real cycle snapshot and today-journal surface, not shell placeholder copy, with a "Today" heading and weekday date, a segmented phase ring (or a large day number) beside the forecast phase, a "≈" next-period row, and the ribbon or a collapsible cycle map. A moon/sun button at its top right switches light/dark in one tap; the theme persists after a restart, and the `Interface` settings screen shows it as saved (no unsaved-changes prompt). The journal card shows a period-day switch, five mood faces and two-column symptom tiles.
-7. Editing a today-journal entry on the dashboard autosaves locally, shows save feedback, and persists after returning to the app.
+7. Editing a today-journal entry on the dashboard autosaves locally, shows save feedback, and persists after returning to the app. The Yesterday | Today switch on the journal card moves the card to yesterday (its date appears under the title) after writing any open edit on its own day; edits then land on yesterday only, and past midnight the card returns to the new today.
 8. Calendar opens the current month with all visible weeks fitting above the tab bar on a narrow screen, and any extra calendar help stays secondary instead of pushing the month grid off-screen.
 9. Selecting a marked day in the calendar opens the same saved day details instead of an empty editor.
 10. Empty days open directly in the editor, existing entries can still be edited from summary mode, and switching days or deleting an entry does not lose the last saved local state or leave the editor stuck half-open.
@@ -63,7 +63,7 @@ Run on an iOS simulator or physical device.
 4. Finish redirects to dashboard.
 5. Relaunch keeps the completed onboarding state.
 6. Dashboard shows a real cycle snapshot and today-journal surface, not shell placeholder copy, with a "Today" heading and weekday date, a segmented phase ring (or a large day number) beside the forecast phase, a "≈" next-period row, and the ribbon or a collapsible cycle map. A moon/sun button at its top right switches light/dark in one tap; the theme persists after a restart, and the `Interface` settings screen shows it as saved (no unsaved-changes prompt). The journal card shows a period-day switch, five mood faces and two-column symptom tiles.
-7. Editing a today-journal entry on the dashboard autosaves locally, shows save feedback, and persists after returning to the app.
+7. Editing a today-journal entry on the dashboard autosaves locally, shows save feedback, and persists after returning to the app. The Yesterday | Today switch on the journal card moves the card to yesterday (its date appears under the title) after writing any open edit on its own day; edits then land on yesterday only, and past midnight the card returns to the new today.
 8. Calendar opens the current month with all visible weeks fitting above the tab bar on a narrow screen, and any extra calendar help stays secondary instead of pushing the month grid off-screen.
 9. Selecting a marked day in the calendar opens the same saved day details instead of an empty editor.
 10. Empty days open directly in the editor, existing entries can still be edited from summary mode, and switching days or deleting an entry does not lose the last saved local state or leave the editor stuck half-open.

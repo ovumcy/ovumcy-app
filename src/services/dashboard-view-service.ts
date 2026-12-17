@@ -54,6 +54,7 @@ import {
 import { resolveConfirmedCurrentCycleShift } from "./confirmed-current-cycle-shift";
 import { filterKnownSymptomIDs } from "./symptom-policy";
 import {
+  addDays,
   diffLocalDays,
   formatLocalDate,
   parseLocalDate,
@@ -299,13 +300,70 @@ export function resolveDaySaveMessage(
   }
 }
 
+// The day the journal card edits, relative to the screen's local civil date.
+export type JournalEntryDay = "today" | "yesterday";
+
+export type JournalEntrySwitchViewData = {
+  groupLabel: string;
+  selected: JournalEntryDay;
+  // Named under the card title only while the entry is not today's: the page
+  // heading already names today.
+  entryDateLabel: string | null;
+  options: readonly {
+    day: JournalEntryDay;
+    date: string;
+    label: string;
+    accessibilityLabel: string;
+  }[];
+};
+
+export function resolveJournalEntryDate(
+  now: Date,
+  entryDay: JournalEntryDay,
+): string {
+  return formatLocalDate(entryDay === "yesterday" ? addDays(now, -1) : now);
+}
+
+export function buildJournalEntrySwitchViewData(
+  now: Date,
+  entryDay: JournalEntryDay,
+  locale = "en",
+): JournalEntrySwitchViewData {
+  const dashboardCopy = getDashboardCopy(locale);
+  const yesterday = addDays(now, -1);
+  const yesterdayLabel = formatPageDate(yesterday, locale);
+  const todayLabel = formatPageDate(now, locale);
+  return {
+    groupLabel: dashboardCopy.entryDaySwitchLabel,
+    selected: entryDay,
+    entryDateLabel: entryDay === "yesterday" ? yesterdayLabel : null,
+    // Time order, as on the web dashboard: yesterday first.
+    options: [
+      {
+        day: "yesterday",
+        date: formatLocalDate(yesterday),
+        label: dashboardCopy.entryDayYesterday,
+        accessibilityLabel: `${dashboardCopy.entryDayYesterday}, ${yesterdayLabel}`,
+      },
+      {
+        day: "today",
+        date: formatLocalDate(now),
+        label: dashboardCopy.entryDayToday,
+        accessibilityLabel: `${dashboardCopy.entryDayToday}, ${todayLabel}`,
+      },
+    ],
+  };
+}
+
 export type LoadedDashboardState = {
   historyRecords: DayLogRecord[];
   profile: ProfileRecord;
   // Either medical-safety suppression signal: an ACTIVE pregnancy record or
   // the day-log pregnancy pause.
   predictionsSuppressed: boolean;
-  todayEntry: DayLogRecord;
+  // The journal card's record: today's, or yesterday's when that day is chosen.
+  entry: DayLogRecord;
+  entrySwitch: JournalEntrySwitchViewData;
   viewData: DashboardViewData;
   editorViewData: DayLogEditorViewData;
 };
@@ -318,22 +376,25 @@ export async function loadDashboardScreenState(
     // The managed advancedFertility unlock: drives only the derived
     // current-cycle fertility summary. LH entry is the free profile setting.
     showAdvancedFertility?: boolean;
+    entryDay?: JournalEntryDay;
   } = {},
   deps: {
     loadPregnancyModuleOwned?: () => Promise<boolean>;
   } = {},
 ): Promise<LoadedDashboardState> {
   const today = formatLocalDate(now);
+  const entryDay = options.entryDay ?? "today";
+  const entryDate = resolveJournalEntryDate(now, entryDay);
   const [
     profile,
-    todayEntry,
+    storedEntry,
     historyRecords,
     symptomRecords,
     activePregnancy,
     activePostpartum,
   ] = await Promise.all([
     storage.readProfileRecord(),
-    storage.readDayLogRecord(today),
+    storage.readDayLogRecord(entryDate),
     listCycleHistoryRecords(storage, now),
     storage.listSymptomRecords(),
     storage.readActivePregnancy(),
@@ -345,9 +406,9 @@ export async function loadDashboardScreenState(
   const screeningResponses: ScreeningResponse[] = activePostpartum
     ? await storage.listScreeningResponses()
     : [];
-  const filteredTodayEntry: DayLogRecord = {
-    ...todayEntry,
-    symptomIDs: filterKnownSymptomIDs(symptomRecords, todayEntry.symptomIDs),
+  const filteredEntry: DayLogRecord = {
+    ...storedEntry,
+    symptomIDs: filterKnownSymptomIDs(symptomRecords, storedEntry.symptomIDs),
   };
   const pregnancyRead = await loadPregnancySpans(storage, historyRecords, now, "always", {
     activePregnancy,
@@ -402,6 +463,35 @@ export async function loadDashboardScreenState(
   }
   const cycleProjection =
     projection ?? buildCurrentCycleProjection(profile, history, historyRecords, now);
+  const editorViewData = buildDayLogEditorViewData(
+    profile,
+    entryDate,
+    symptomRecords,
+    filteredEntry.symptomIDs,
+    locale,
+    editorPremiumOptions,
+    {
+      historyRecords,
+      now,
+    },
+  );
+  const viewData = buildDashboardViewData(
+    profile,
+    historyRecords,
+    history,
+    now,
+    locale,
+    {
+      showAdvancedFertilitySummary: options.showAdvancedFertility === true,
+      activePregnancy,
+      activePostpartum,
+      screeningResponses,
+      pregnancyModeUnlocked,
+      endedPregnancyRecords,
+      latestBirthDate,
+      projection: cycleProjection,
+    },
+  );
 
   return {
     historyRecords,
@@ -415,36 +505,15 @@ export async function loadDashboardScreenState(
         today,
         latestBirthDate,
       ),
-    todayEntry: filteredTodayEntry,
-    viewData: buildDashboardViewData(
-      profile,
-      historyRecords,
-      history,
-      now,
-      locale,
-      {
-        showAdvancedFertilitySummary: options.showAdvancedFertility === true,
-        activePregnancy,
-        activePostpartum,
-        screeningResponses,
-        pregnancyModeUnlocked,
-        endedPregnancyRecords,
-        latestBirthDate,
-        projection: cycleProjection,
-      },
-    ),
-    editorViewData: buildDayLogEditorViewData(
-      profile,
-      today,
-      symptomRecords,
-      filteredTodayEntry.symptomIDs,
-      locale,
-      editorPremiumOptions,
-      {
-        historyRecords,
-        now,
-      },
-    ),
+    entry: filteredEntry,
+    entrySwitch: buildJournalEntrySwitchViewData(now, entryDay, locale),
+    // The phase-aware save message describes today; a save on yesterday gets
+    // the plain one.
+    viewData:
+      entryDay === "today"
+        ? viewData
+        : { ...viewData, daySaveMessage: editorViewData.actions.savedLabel },
+    editorViewData,
   };
 }
 

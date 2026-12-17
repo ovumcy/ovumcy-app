@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -41,6 +41,7 @@ type DayLogEditorCardProps = {
   bleedingSafetyHint?: string | null;
   cancelLabel?: string;
   entryExists: boolean;
+  headerAccessory?: ReactNode;
   isSaving: boolean;
   variant?: "dashboard" | "calendar";
   record: DayLogRecord;
@@ -58,6 +59,7 @@ export function DayLogEditorCard({
   bleedingSafetyHint = null,
   cancelLabel,
   entryExists,
+  headerAccessory,
   isSaving,
   variant = "dashboard",
   record,
@@ -410,6 +412,7 @@ export function DayLogEditorCard({
     <FeatureCard
       title={viewData.title}
       description={headerDescription}
+      headerAccessory={headerAccessory}
       titleSize={showsCalendarOrder ? "default" : "large"}
     >
       <View
