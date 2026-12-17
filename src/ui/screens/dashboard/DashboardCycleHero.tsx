@@ -33,11 +33,10 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
   const showsDetailUnderPhase = activePhase !== null && viewData.state === "approximate";
   const mapDetail =
     activePhase !== null && viewData.state === "regular" ? viewData.detail : "";
-  // Beside the phase grid the ovulation line is forecast detail; without one it
-  // explains what is withheld, so it stays in view.
-  const showsUpcomingInMap = !showsRibbon && viewData.phaseCards.length > 0;
-  const hasMapContent =
-    !showsRibbon && (viewData.phaseCards.length > 0 || mapDetail.length > 0);
+  // The map holds the phase grid (and the regular detail, which needs an active
+  // phase). Without a grid the ovulation line explains what is withheld, so it
+  // stays in view instead.
+  const showsMap = !showsRibbon && viewData.phaseCards.length > 0;
 
   return (
     <View style={styles.card} testID="dashboard-cycle-hero">
@@ -118,14 +117,14 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
           </Text>
         ) : null}
 
-        {!showsUpcomingInMap && viewData.upcomingOvulationLabel ? (
+        {!showsMap && viewData.upcomingOvulationLabel ? (
           <Text style={styles.mutedLine} testID="dashboard-cycle-hero-upcoming-ovulation">
             {viewData.upcomingOvulationLabel}
           </Text>
         ) : null}
       </View>
 
-      {hasMapContent ? (
+      {showsMap ? (
         <>
           <Pressable
             accessibilityRole="button"
@@ -144,11 +143,9 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
           </Pressable>
           {isMapOpen ? (
             <View style={styles.mapBody} testID="dashboard-cycle-map">
-              {viewData.phaseCards.length > 0 ? (
-                <DashboardPhaseGrid phaseCards={viewData.phaseCards} />
-              ) : null}
+              <DashboardPhaseGrid phaseCards={viewData.phaseCards} />
               {mapDetail ? <Text style={styles.mutedLine}>{mapDetail}</Text> : null}
-              {showsUpcomingInMap && viewData.upcomingOvulationLabel ? (
+              {viewData.upcomingOvulationLabel ? (
                 <Text
                   style={styles.mutedLine}
                   testID="dashboard-cycle-hero-upcoming-ovulation"

@@ -68,7 +68,7 @@ export function MoodFaceScale({
               ]}
               testID={`${testIDPrefix}-${String(option.value)}`}
             >
-              <MoodFace level={Math.min(index, 4)} styles={styles} />
+              <MoodFace level={Math.min(index, 4) as MoodFaceLevel} styles={styles} />
             </Pressable>
           );
         })}
@@ -77,11 +77,13 @@ export function MoodFaceScale({
   );
 }
 
+type MoodFaceLevel = 0 | 1 | 2 | 3 | 4;
+
 function MoodFace({
   level,
   styles,
 }: {
-  level: number;
+  level: MoodFaceLevel;
   styles: ReturnType<typeof createStyles>;
 }) {
   const fills = [
@@ -90,8 +92,8 @@ function MoodFace({
     styles.faceOkay,
     styles.faceGood,
     styles.faceGreat,
-  ];
-  const fill = color(fills[level] ?? styles.faceOkay);
+  ] as const;
+  const fill = color(fills[level]);
   const ink = color(styles.faceInk);
   const cheek = color(styles.faceCheek);
   const stroke = { fill: "none", stroke: ink, strokeLinecap: "round" as const, strokeWidth: 2 };
