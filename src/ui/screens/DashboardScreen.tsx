@@ -105,13 +105,9 @@ export function DashboardScreen({
       ? "yesterday"
       : "today";
   // Any civil-date change, a clock set back included, drops the choice.
-  useEffect(() => {
-    setEntryChoice((current) =>
-      current.civilDate === civilToday
-        ? current
-        : { civilDate: civilToday, day: "today" },
-    );
-  }, [civilToday]);
+  if (entryChoice.civilDate !== civilToday) {
+    setEntryChoice({ civilDate: civilToday, day: "today" });
+  }
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [state, setState] = useState<LoadedDashboardState | null>(null);
