@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
+import { holdDown } from "../../test/press-and-window";
 import { LabeledSliderField } from "./LabeledSliderField";
 
 function renderSlider(value: number, onValueChange: (value: number) => void) {
@@ -109,5 +110,47 @@ describe("LabeledSliderField stepper", () => {
     expect(decrease).toBeDisabled();
     await fireEvent.press(decrease);
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("LabeledSliderField pressed and compact states", () => {
+  it("dims a held stepper button", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <LabeledSliderField
+          label="Cycle length"
+          maximumValue={30}
+          minimumValue={20}
+          onValueChange={() => {}}
+          stepper={{ decreaseLabel: "Decrease: %s", increaseLabel: "Increase: %s" }}
+          testID="slider"
+          value={25}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    const increase = screen.getByTestId("slider-increase");
+    await holdDown(increase);
+    expect(increase).toHaveStyle({ opacity: 0.75 });
+  });
+
+  it("shows the inline value in the compact layout without a stepper", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <LabeledSliderField
+          compact
+          label="Cycle length"
+          maximumValue={30}
+          minimumValue={20}
+          onValueChange={() => {}}
+          testID="slider"
+          value={25}
+          valueSuffix=" d"
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(screen.getByText("25 d")).toBeTruthy();
+    expect(screen.queryByTestId("slider-increase")).toBeNull();
   });
 });

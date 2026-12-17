@@ -6,6 +6,7 @@ import type { OnboardingRecord } from "../../models/onboarding";
 import { buildCycleGuidanceState } from "../../services/onboarding-policy";
 import type { LoadedOnboardingState } from "../../services/onboarding-screen-service";
 import { buildOnboardingViewData } from "../../services/onboarding-view-service";
+import { holdDown, mockWindowWidth } from "../../test/press-and-window";
 import { OnboardingFlowScreen } from "./OnboardingFlowScreen";
 
 function createOnboardingRecord(
@@ -513,5 +514,107 @@ describe("OnboardingFlowScreen resumed date", () => {
 
     expect(screen.getByTestId("onboarding-month-title")).toHaveTextContent("February 2026");
     expect(screen.getByRole("button", { name: "February 10, 2026", selected: true })).toBeTruthy();
+  });
+});
+
+describe("OnboardingFlowScreen held and edge states", () => {
+  it("keeps the shown month when the selected date is cleared", async () => {
+    const view = await renderFlow(createState({ selectedDate: "2026-02-10" }));
+    expect(screen.getByTestId("onboarding-month-title")).toHaveTextContent("February 2026");
+
+    const cleared = createState();
+    await view.rerender(
+      <OnboardingFlowScreen
+        guidance={buildCycleGuidanceState(28, 5)}
+        isDarkTheme={false}
+        isSaving={false}
+        locale="en"
+        onAutoPeriodFillChange={jest.fn()}
+        onBack={jest.fn()}
+        onCycleLengthChange={jest.fn()}
+        onDateSelected={jest.fn()}
+        onFinish={jest.fn()}
+        onPredictionModeSelect={jest.fn()}
+        onNext={jest.fn()}
+        onOpenPrivacyNotice={jest.fn()}
+        onPeriodLengthChange={jest.fn()}
+        onSkipStepOne={jest.fn()}
+        onSkipUsageGoal={jest.fn()}
+        onToggleTheme={jest.fn()}
+        onUsageGoalSelect={jest.fn()}
+        state={cleared}
+        stepOneNotice={null}
+        stepOneError=""
+        stepTwoError=""
+        themeToggleLabel="Dark theme"
+        viewData={buildOnboardingViewData(cleared.record, new Date(2026, 2, 17), "en")}
+      />,
+    );
+
+    expect(screen.getByTestId("onboarding-month-title")).toHaveTextContent("February 2026");
+    expect(screen.queryByTestId("onboarding-selected-date")).toBeNull();
+  });
+
+  it("dims step-one controls while they are held", async () => {
+    await renderFlow(createState());
+
+    for (const testID of [
+      "onboarding-shortcut-today",
+      "onboarding-month-previous",
+      "onboarding-day-option-2026-03-10",
+      "onboarding-next-button",
+      "onboarding-skip-date-button",
+    ]) {
+      const control = screen.getByTestId(testID);
+      await holdDown(control);
+      expect(control).toHaveStyle({ opacity: 0.8 });
+    }
+  });
+
+  it("dims the step-two back button while it is held", async () => {
+    await renderFlow(createState({ step: 2 }));
+
+    const back = screen.getByTestId("onboarding-back-button");
+    await holdDown(back);
+    expect(back).toHaveStyle({ opacity: 0.8 });
+  });
+
+  it("lays out every guidance hint compactly and locks the goal skip while saving", async () => {
+    const restore = mockWindowWidth(390);
+    try {
+      const state = createState({ step: 2 });
+      await renderFlow(state, {
+        guidance: {
+          ...buildCycleGuidanceState(28, 5),
+          adjusted: true,
+          cycleLong: true,
+          cycleShort: true,
+          periodLong: true,
+        },
+        isSaving: true,
+      });
+      const viewData = buildOnboardingViewData(state.record, new Date(2026, 2, 17), "en");
+
+      for (const message of [
+        viewData.stepTwo.messages.infoAdjusted,
+        viewData.stepTwo.messages.infoPeriodLong,
+        viewData.stepTwo.messages.infoCycleLong,
+        viewData.stepTwo.messages.infoCycleShort,
+      ]) {
+        expect(screen.getByText(message)).toBeTruthy();
+      }
+      expect(screen.getByTestId("onboarding-usage-goal-skip")).toBeDisabled();
+    } finally {
+      restore.mockRestore();
+    }
+  });
+
+  it("locks the goal skip while the cycle values conflict", async () => {
+    await renderFlow(createState({ step: 2 }), {
+      guidance: { ...buildCycleGuidanceState(28, 5), invalid: true },
+    });
+
+    expect(screen.getByTestId("onboarding-usage-goal-skip")).toBeDisabled();
+    expect(screen.getByTestId("onboarding-step-two-error")).toBeTruthy();
   });
 });

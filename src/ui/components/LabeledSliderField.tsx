@@ -184,7 +184,7 @@ function StepperButton({ disabled, icon, label, onPress, styles, testID }: Stepp
       style={({ pressed }) => [
         styles.stepperButton,
         disabled ? styles.stepperButtonDisabled : null,
-        pressed && !disabled ? styles.stepperButtonPressed : null,
+        pressed ? styles.stepperButtonPressed : null,
       ]}
       testID={testID}
     >
