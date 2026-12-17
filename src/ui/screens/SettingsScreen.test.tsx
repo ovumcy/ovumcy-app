@@ -701,6 +701,8 @@ describe("SettingsScreen", () => {
         screen.getByTestId("settings-hub-open-cycle").props.accessibilityState,
       ).toEqual({ selected: false });
       expect(screen.queryByTestId("settings-section-back-button")).toBeNull();
+      // The quick theme switch would bypass the section's unsaved draft.
+      expect(screen.queryByTestId("settings-theme-toggle")).toBeNull();
     } finally {
       widthSpy.mockRestore();
     }

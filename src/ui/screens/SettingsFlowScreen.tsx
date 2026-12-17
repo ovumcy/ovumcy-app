@@ -535,12 +535,16 @@ export function SettingsFlowScreen({
         <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
           {showHeading ? (
             <>
-              <ScreenTopBar
-                isDarkTheme={topBar.isDarkTheme}
-                onToggleTheme={topBar.onToggleTheme}
-                testID="settings-theme-toggle"
-                toggleLabel={topBar.toggleLabel}
-              />
+              {/* The quick theme switch writes the profile directly, so it
+                  stays off section screens that hold an unsaved draft. */}
+              {section === "hub" ? (
+                <ScreenTopBar
+                  isDarkTheme={topBar.isDarkTheme}
+                  onToggleTheme={topBar.onToggleTheme}
+                  testID="settings-theme-toggle"
+                  toggleLabel={topBar.toggleLabel}
+                />
+              ) : null}
               <Text accessibilityRole="header" style={styles.headerTitle}>
                 {viewData.title}
               </Text>
