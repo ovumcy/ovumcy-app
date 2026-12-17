@@ -116,6 +116,7 @@ const createStyles = (colors: AppThemeColors) =>
     borderColor: colors.destructiveBorder,
   },
   label: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: "700",
     textAlign: "center",

@@ -136,6 +136,7 @@ describe("Cycle length chart", () => {
         medianValue: "29 d",
         legendActualLabel: "Actual",
         legendAverageLabel: "Average · 29 d",
+        baselineLabel: "Average",
         baselineValue: 29,
         points: [
           { key: "c1", label: "Jan 1", value: 30 },
@@ -151,6 +152,9 @@ describe("Cycle length chart", () => {
       "Your cycles: 28 to 30 days · Median 29 d",
     );
     expect(screen.getByText("Average · 29 d")).toBeTruthy();
+    expect(screen.getByTestId("stats-trend-chart").props.accessibilityLabel).toContain(
+      "Average: 29",
+    );
     expect(screen.getByTestId("line-value-c3")).toBeTruthy();
     expect(screen.getByTestId("stats-trend-chart-baseline")).toBeTruthy();
   });
@@ -164,6 +168,7 @@ describe("Cycle length chart", () => {
         medianValue: "-",
         legendActualLabel: "Actual",
         legendAverageLabel: "Average",
+        baselineLabel: "Average",
         baselineValue: null,
         points: [],
         valueSuffix: "d",

@@ -13,7 +13,7 @@ type StatsOverviewSummarySectionsProps = {
 };
 
 const HALF_TILE_KEYS = new Set(["last-cycle-length", "last-period-length"]);
-const MODE_TILE_KEYS = new Set(["current-phase", "facts-only"]);
+const MODE_TILE_KEYS = new Set(["current-phase", "facts-only", "mucus-fertility"]);
 
 export function StatsOverviewSummarySections({
   isWide,

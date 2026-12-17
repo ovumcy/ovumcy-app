@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native";
-import { AppState, type AppStateStatus, Dimensions, StyleSheet } from "react-native";
+import { AppState, type AppStateStatus, Dimensions, ScrollView, StyleSheet } from "react-native";
 
 import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { createEmptyDayLogRecord, type DayLogRecord } from "../../models/day-log";
@@ -1289,6 +1289,38 @@ describe("CalendarScreen", () => {
       expect(row.flexDirection).toBe("row");
     } finally {
       spy.mockRestore();
+    }
+  });
+
+  it("scrolls a tapped day's card into view below the screen header", async () => {
+    const scrollTo = jest.fn();
+    const scrollSpy = jest
+      .spyOn(ScrollView.prototype, "scrollTo")
+      .mockImplementation(scrollTo);
+    const frameSpy = jest
+      .spyOn(global, "requestAnimationFrame")
+      .mockImplementation((callback) => {
+        callback(0);
+        return 0;
+      });
+
+    try {
+      await render(
+        <CalendarScreen now={new Date(2026, 2, 17)} storage={createStorageMock()} />,
+      );
+      await waitForCalendarReady();
+      await fireEvent(screen.getByTestId("calendar-main-grid"), "layout", {
+        nativeEvent: { layout: { height: 900, width: 390, x: 0, y: 300 } },
+      });
+      await fireEvent(screen.getByTestId("calendar-day-panel").parent!, "layout", {
+        nativeEvent: { layout: { height: 400, width: 390, x: 0, y: 500 } },
+      });
+      await fireEvent.press(screen.getByTestId("calendar-day-2026-03-10"));
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ animated: true, y: 780 });
+    } finally {
+      scrollSpy.mockRestore();
+      frameSpy.mockRestore();
     }
   });
 
