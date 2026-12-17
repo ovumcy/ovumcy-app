@@ -30,7 +30,9 @@ type MultiSelectChipGroupProps<T extends string> = {
   groupLabel?: string | undefined;
   testIDPrefix?: string;
   // "tile": two-column tiles with a check on the chosen ones (day editor).
-  variant?: "chip" | "tile";
+  // "check": centred tiles, the chosen ones with a leading check and an
+  // accent edge (settings choices).
+  variant?: "chip" | "tile" | "check";
 };
 
 export function MultiSelectChipGroup<T extends string>({
@@ -43,6 +45,7 @@ export function MultiSelectChipGroup<T extends string>({
   variant = "chip",
 }: MultiSelectChipGroupProps<T>) {
   const isTile = variant === "tile";
+  const isCheck = variant === "check";
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const selected = new Set(selectedValues);
@@ -93,9 +96,20 @@ export function MultiSelectChipGroup<T extends string>({
               isTile ? styles.tile : null,
               isTile && compactColumnCount === 1 ? styles.chipCompactSingle : null,
               isTile && isActive ? styles.tileActive : null,
+              isCheck ? styles.checkTile : null,
+              isCheck && isActive ? styles.tileActive : null,
             ]}
             testID={testIDPrefix ? `${testIDPrefix}-${option.value}` : undefined}
           >
+            {isCheck && isActive ? (
+              <Feather
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                name="check"
+                size={16}
+                style={styles.check}
+              />
+            ) : null}
             {option.icon ? (
               <Text
                 maxFontSizeMultiplier={fontScale.compact}
@@ -108,7 +122,8 @@ export function MultiSelectChipGroup<T extends string>({
               maxFontSizeMultiplier={fontScale.compact}
               style={[
                 styles.label,
-                isTile ? styles.tileLabel : null,
+                isTile || isCheck ? styles.tileLabel : null,
+                isCheck ? styles.checkLabel : null,
                 isActive ? styles.labelActive : null,
               ]}
             >
@@ -184,6 +199,15 @@ const createStyles = (colors: AppThemeColors) =>
       backgroundColor: colors.accentSoft,
       borderColor: colors.accent,
       borderWidth: 2,
+    },
+    checkTile: {
+      alignItems: "center",
+      borderRadius: 16,
+      justifyContent: "center",
+      minHeight: 48,
+    },
+    checkLabel: {
+      flexGrow: 0,
     },
     tileLabel: {
       fontSize: 15,

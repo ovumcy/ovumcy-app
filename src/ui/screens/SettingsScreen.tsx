@@ -1,5 +1,6 @@
 import { ActivityIndicator, View } from "react-native";
 
+import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { appStorage } from "../../services/app-bootstrap-service";
 import {
   createPlatformExportDeliveryClient,
@@ -21,6 +22,7 @@ import {
   type SettingsScreenSection,
 } from "./SettingsFlowScreen";
 import { useSettingsScreenController } from "./settings/useSettingsScreenController";
+import { useQuickThemeToggle } from "./use-quick-theme-toggle";
 
 type SettingsScreenProps = {
   exportDeliveryClient?: ExportDeliveryClient;
@@ -54,6 +56,8 @@ export function SettingsScreen({
       syncSecretStore,
     });
 
+  const { isDarkTheme, toggleTheme } = useQuickThemeToggle(storage);
+
   if (!flowProps) {
     return (
       <ScreenScaffold description={loadingDescription} title={loadingTitle}>
@@ -69,5 +73,15 @@ export function SettingsScreen({
     );
   }
 
-  return <SettingsFlowScreen {...flowProps} section={section} />;
+  return (
+    <SettingsFlowScreen
+      {...flowProps}
+      section={section}
+      topBar={{
+        isDarkTheme,
+        onToggleTheme: toggleTheme,
+        toggleLabel: getDashboardCopy(flowProps.locale).darkThemeToggle,
+      }}
+    />
+  );
 }

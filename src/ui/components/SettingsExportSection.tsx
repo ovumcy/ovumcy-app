@@ -13,7 +13,7 @@ import { FeatureCard } from "./FeatureCard";
 import { PremiumLockCard } from "./PremiumLockCard";
 import { StatusBanner } from "./StatusBanner";
 import type { AppThemeColors } from "../theme/tokens";
-import { spacing } from "../theme/tokens";
+import { radii, spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
 type SettingsExportSectionProps = {
@@ -75,6 +75,7 @@ export function SettingsExportSection({
           <View style={styles.formGroup}>
             <Text style={styles.fieldLabel}>{viewData.presetLabel}</Text>
             <ChoiceGroup
+              appearance="check"
               groupLabel={viewData.presetLabel}
               layout="grid2"
               onSelect={onPresetSelect}
@@ -279,9 +280,9 @@ const createStyles = (colors: AppThemeColors) =>
     },
     dateFieldButton: {
       backgroundColor: colors.surface,
-      borderColor: colors.border,
-      borderRadius: 16,
-      borderWidth: 1,
+      borderColor: colors.borderField,
+      borderRadius: radii.control,
+      borderWidth: 1.5,
       justifyContent: "center",
       minHeight: 52,
       paddingHorizontal: spacing.md,
@@ -296,16 +297,14 @@ const createStyles = (colors: AppThemeColors) =>
       color: colors.textMuted,
     },
     summaryCard: {
-      backgroundColor: colors.surfaceMuted,
-      borderColor: colors.border,
-      borderRadius: 18,
-      borderWidth: 1,
+      backgroundColor: colors.accentSoft,
+      borderRadius: radii.control,
       gap: spacing.xs,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.md,
     },
     summaryText: {
-      color: colors.textMuted,
+      color: colors.text,
       fontSize: 14,
       lineHeight: 21,
     },

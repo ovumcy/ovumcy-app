@@ -69,6 +69,33 @@ describe("ChoiceGroup radio rows", () => {
   });
 });
 
+describe("ChoiceGroup check tiles", () => {
+  it("gives only the chosen tile the accent edge, and its check stays out of the name", async () => {
+    await render(
+      <ChoiceGroup
+        appearance="check"
+        groupLabel="Theme"
+        onSelect={jest.fn()}
+        options={[
+          { value: "light", label: "Light" },
+          { value: "dark", label: "Dark" },
+        ]}
+        selectedValue="light"
+        testIDPrefix="theme"
+      />,
+    );
+
+    expect(screen.getByRole("radio", { name: "Light", checked: true })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Dark", checked: false })).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId("theme-light").props.style)).toMatchObject({
+      borderWidth: 2,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId("theme-dark").props.style)).toMatchObject({
+      borderWidth: 1,
+    });
+  });
+});
+
 describe("ChoiceGroup centered content", () => {
   it("centres tile labels but keeps radio rows start-aligned", async () => {
     const options = [{ value: "a", label: "Alpha", secondaryLabel: "First" }];

@@ -65,6 +65,9 @@ export type SettingsViewData = {
   common: SettingsCopy["common"];
   cycle: {
     title: string;
+    subtitle: string;
+    decreaseLabel: string;
+    increaseLabel: string;
     dateBounds: ReturnType<typeof getSettingsCycleStartDateBounds>;
     cycleLengthLabel: string;
     periodLengthLabel: string;
@@ -576,10 +579,9 @@ export type SettingsSyncSummaryViewData = {
   statusTone: "success" | "info";
 };
 
-// One key per settings section that moved to its own route. "data" hosts the
-// export + import pair — the issue-level "import-export" grouping. Sync and
-// privacy are not keys here: their hub cards already navigate to dedicated
-// screens (/backup-sync, /privacy).
+// One key per settings section that lives on its own route: "data" is the
+// export, "import" the offline restore. Sync and privacy are not keys here:
+// their hub rows navigate to dedicated screens (/backup-sync, /privacy).
 export type SettingsHubSectionKey =
   | "cycle"
   | "symptoms"
@@ -587,6 +589,7 @@ export type SettingsHubSectionKey =
   | "reminders"
   | "interface"
   | "data"
+  | "import"
   | "danger";
 
 export type SettingsHubNavigationRow = {
@@ -642,6 +645,9 @@ export function buildSettingsViewData(
     common: settingsCopy.common,
     cycle: {
       title: settingsCopy.cycle.title,
+      subtitle: settingsCopy.cycle.subtitle,
+      decreaseLabel: settingsCopy.cycle.decrease,
+      increaseLabel: settingsCopy.cycle.increase,
       dateBounds: getSettingsCycleStartDateBounds(now),
       cycleLengthLabel: settingsCopy.cycle.cycleLength,
       periodLengthLabel: settingsCopy.cycle.periodLength,
@@ -1487,9 +1493,7 @@ export function buildSettingsSyncSummary(
 
 // Assemble the hub navigation rows from the section copy that already exists —
 // the route split reuses each section's own title (and subtitle where the
-// section has one) so no new locale keys are introduced. The "data" row pairs
-// the export title with the import title so both halves of that screen are
-// named on the hub.
+// section has one).
 export function buildSettingsHubNavigation(
   viewData: SettingsViewData,
 ): Record<SettingsHubSectionKey, SettingsHubNavigationRow> {
@@ -1497,7 +1501,7 @@ export function buildSettingsHubNavigation(
     cycle: {
       key: "cycle",
       title: viewData.cycle.title,
-      description: "",
+      description: viewData.cycle.subtitle,
     },
     symptoms: {
       key: "symptoms",
@@ -1522,7 +1526,12 @@ export function buildSettingsHubNavigation(
     data: {
       key: "data",
       title: viewData.export.title,
-      description: viewData.import.title,
+      description: viewData.export.subtitle,
+    },
+    import: {
+      key: "import",
+      title: viewData.import.title,
+      description: viewData.import.subtitle,
     },
     danger: {
       key: "danger",

@@ -164,12 +164,12 @@ test("web onboarding reaches dashboard and stats unlock after local cycle histor
 
   await page.locator(tabLink("/settings")).click();
   await expect(page).toHaveURL(/\/settings$/);
-  // The settings tab is a hub: summary cards plus one navigation row per
-  // extracted section route.
+  // The settings tab is an index: one row per section route plus the
+  // account and privacy destinations.
   await expect(page.getByTestId("settings-hub-open-interface")).toBeVisible();
   await expect(page.getByTestId("settings-hub-open-reminders")).toBeVisible();
-  await expect(page.getByTestId("settings-sync-summary-card")).toBeVisible();
-  await expect(page.getByTestId("settings-privacy-card")).toBeVisible();
+  await expect(page.getByTestId("settings-open-backup-sync-button")).toBeVisible();
+  await expect(page.getByTestId("settings-open-privacy-notice-button")).toBeVisible();
   await page.getByTestId("settings-hub-open-reminders").click();
   await expect(page).toHaveURL(/\/settings\/reminders$/);
   await expect(page.getByTestId("settings-reminders-section")).toBeVisible();
@@ -253,7 +253,6 @@ test("web onboarding reaches dashboard and stats unlock after local cycle histor
   await page.getByTestId("settings-hub-open-data").click();
   await expect(page).toHaveURL(/\/settings\/data$/);
   await expect(page.getByTestId("settings-export-section")).toBeVisible();
-  await expect(page.getByTestId("settings-import-section")).toBeVisible();
   await expect(page.getByTestId("settings-export-csv-button")).toBeVisible();
 
   const [csvDownload] = await Promise.all([
@@ -275,6 +274,12 @@ test("web onboarding reaches dashboard and stats unlock after local cycle histor
     "aria-disabled",
     "true",
   );
+  await page.getByTestId("settings-section-back-button").click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByTestId("settings-hub-open-import").click();
+  await expect(page).toHaveURL(/\/settings\/import$/);
+  await expect(page.getByTestId("settings-import-section")).toBeVisible();
+  await expect(page.getByTestId("settings-import-pick-button")).toBeVisible();
   await page.getByTestId("settings-section-back-button").click();
   await expect(page).toHaveURL(/\/settings$/);
 

@@ -17,6 +17,7 @@ import * as importService from "../../services/import-service";
 import type { LocalReminderScheduler } from "../../services/local-reminder-scheduler-contract";
 import { createSettingsStorageMock } from "../../test/create-settings-storage-mock";
 import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
+import { mockWindowWidth } from "../../test/press-and-window";
 import { openConfirmation, openLeaveConfirmation } from "../confirm/open-confirmation";
 import { SettingsScreen } from "./SettingsScreen";
 
@@ -373,24 +374,24 @@ describe("SettingsScreen", () => {
     );
   });
 
-  it("opens the dedicated backup and sync screen from the summary card", async () => {
+  it("opens the dedicated backup and sync screen from its hub row", async () => {
     const storage = createSettingsStorageMock();
 
     await render(<SettingsScreen now={new Date(2026, 2, 17)} section="hub" storage={storage} />);
 
-    await screen.findByTestId("settings-sync-summary-card");
+    await screen.findByTestId("settings-open-backup-sync-button");
 
     await fireEvent.press(screen.getByTestId("settings-open-backup-sync-button"));
 
     expect(mockPush).toHaveBeenCalledWith("/backup-sync");
   });
 
-  it("opens the privacy notice from the settings privacy card", async () => {
+  it("opens the privacy notice from its hub row", async () => {
     const storage = createSettingsStorageMock();
 
     await render(<SettingsScreen now={new Date(2026, 2, 17)} section="hub" storage={storage} />);
 
-    await screen.findByTestId("settings-privacy-card");
+    await screen.findByTestId("settings-open-privacy-notice-button");
 
     await fireEvent.press(screen.getByTestId("settings-open-privacy-notice-button"));
 
@@ -451,12 +452,14 @@ describe("SettingsScreen", () => {
     expect(screen.getByTestId("settings-hub-open-reminders")).toBeTruthy();
     expect(screen.getByTestId("settings-hub-open-interface")).toBeTruthy();
     expect(screen.getByTestId("settings-hub-open-data")).toBeTruthy();
+    expect(screen.getByTestId("settings-hub-open-import")).toBeTruthy();
     expect(screen.getByTestId("settings-hub-open-danger")).toBeTruthy();
-    expect(screen.getByTestId("settings-sync-summary-card")).toBeTruthy();
+    expect(screen.getByTestId("settings-hub-index")).toBeTruthy();
+    // The account row carries the sync status under its title.
     expect(
-      screen.getByTestId("settings-sync-summary-details").props.accessibilityLabel,
-    ).toBe("Destination. Ovumcy Cloud. Last sync. Not synced yet.");
-    expect(screen.getByTestId("settings-privacy-card")).toBeTruthy();
+      screen.getByTestId("settings-open-backup-sync-button").props.accessibilityLabel,
+    ).toMatch(/^Backup & sync\. \S/);
+    expect(screen.getByTestId("settings-open-privacy-notice-button")).toBeTruthy();
     // Section editors and the pending-save action all moved to the section
     // routes; the hub itself has nothing to edit or save.
     expect(screen.queryByTestId("settings-cycle-section")).toBeNull();
@@ -486,6 +489,7 @@ describe("SettingsScreen", () => {
       reminders: "/settings/reminders",
       interface: "/settings/interface",
       data: "/settings/data",
+      import: "/settings/import",
       danger: "/settings/danger",
     } as const;
 
@@ -569,6 +573,7 @@ describe("SettingsScreen", () => {
     ["reminders", "settings-reminders-section"],
     ["interface", "settings-interface-section"],
     ["data", "settings-export-section"],
+    ["import", "settings-import-section"],
     ["danger", "settings-danger-zone-section"],
   ] as const)(
     "renders the extracted %s section on its own route with a back action and no hub rows",
@@ -587,8 +592,9 @@ describe("SettingsScreen", () => {
 
       expect(screen.getByTestId("settings-section-back-button")).toBeTruthy();
       expect(screen.queryByTestId("settings-hub-open-cycle")).toBeNull();
-      expect(screen.queryByTestId("settings-sync-summary-card")).toBeNull();
-      expect(screen.queryByTestId("settings-privacy-card")).toBeNull();
+      expect(screen.queryByTestId("settings-hub-index")).toBeNull();
+      expect(screen.queryByTestId("settings-open-backup-sync-button")).toBeNull();
+      expect(screen.queryByTestId("settings-open-privacy-notice-button")).toBeNull();
     },
   );
 
@@ -612,9 +618,92 @@ describe("SettingsScreen", () => {
     );
 
     await screen.findByTestId("settings-export-section");
-    expect(screen.getByTestId("settings-import-section")).toBeTruthy();
+    expect(screen.queryByTestId("settings-import-section")).toBeNull();
     expect(screen.getByTestId("settings-export-pdf-button")).toBeTruthy();
     expect(screen.getByTestId("settings-export-pdf-lock")).toBeTruthy();
+  });
+
+  it("steps the cycle and period length with the −/+ buttons beside each range", async () => {
+    const storage = createSettingsStorageMock();
+
+    await render(<SettingsScreen now={new Date(2026, 2, 17)} section="cycle" storage={storage} />);
+
+    await screen.findByTestId("settings-cycle-section");
+    const initialCycleLength = screen.getByTestId("settings-cycle-length-slider").props
+      .value as number;
+    const initialPeriodLength = screen.getByTestId("settings-period-length-slider").props
+      .value as number;
+
+    const increase = screen.getByTestId("settings-cycle-length-slider-increase");
+    expect(increase.props.accessibilityLabel).toBe("Increase: Typical cycle length");
+    await fireEvent.press(increase);
+    await fireEvent.press(screen.getByTestId("settings-cycle-length-slider-increase"));
+    await fireEvent.press(screen.getByTestId("settings-cycle-length-slider-decrease"));
+    await fireEvent.press(screen.getByTestId("settings-period-length-slider-decrease"));
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+
+    await waitFor(() =>
+      expect(storage.writeProfileRecord).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cycleLength: initialCycleLength + 1,
+          periodLength: initialPeriodLength - 1,
+        }),
+      ),
+    );
+  });
+
+  it("orders the hub index like the web settings page, danger zone last", async () => {
+    const storage = createSettingsStorageMock();
+
+    await render(<SettingsScreen now={new Date(2026, 2, 17)} section="hub" storage={storage} />);
+
+    await screen.findByTestId("settings-hub-index");
+    const ids = screen
+      .getAllByRole("button")
+      .map((node) => node.props.testID as unknown)
+      .filter(
+        (testID): testID is string =>
+          typeof testID === "string" && /^settings-(hub-open|open)-/.test(testID),
+      );
+
+    expect(ids).toEqual([
+      "settings-hub-open-cycle",
+      "settings-hub-open-symptoms",
+      "settings-hub-open-tracking",
+      "settings-hub-open-pregnancy",
+      "settings-hub-open-reminders",
+      "settings-hub-open-interface",
+      "settings-open-backup-sync-button",
+      "settings-hub-open-data",
+      "settings-hub-open-import",
+      "settings-open-privacy-notice-button",
+      "settings-hub-open-about",
+      "settings-hub-open-danger",
+    ]);
+    expect(screen.getByTestId("settings-theme-toggle")).toBeTruthy();
+  });
+
+  it("keeps the index beside the open section on a wide window", async () => {
+    const widthSpy = mockWindowWidth(1200);
+    try {
+      const storage = createSettingsStorageMock();
+
+      await render(
+        <SettingsScreen now={new Date(2026, 2, 17)} section="interface" storage={storage} />,
+      );
+
+      await screen.findByTestId("settings-interface-section");
+      expect(screen.getByTestId("settings-hub-index")).toBeTruthy();
+      expect(
+        screen.getByTestId("settings-hub-open-interface").props.accessibilityState,
+      ).toEqual({ selected: true });
+      expect(
+        screen.getByTestId("settings-hub-open-cycle").props.accessibilityState,
+      ).toEqual({ selected: false });
+      expect(screen.queryByTestId("settings-section-back-button")).toBeNull();
+    } finally {
+      widthSpy.mockRestore();
+    }
   });
 
   it("returns to the settings hub from the section back action", async () => {
@@ -1588,7 +1677,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1663,7 +1752,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1712,7 +1801,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1739,7 +1828,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1767,7 +1856,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1793,7 +1882,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1817,7 +1906,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1860,7 +1949,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1917,7 +2006,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1958,7 +2047,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -1987,7 +2076,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -2032,7 +2121,7 @@ describe("SettingsScreen", () => {
       <SettingsScreen
         importFilePickerClient={importFilePickerClient}
         now={new Date(2026, 2, 17)}
-        section="data"
+        section="import"
         storage={storage}
       />,
     );
@@ -2857,6 +2946,7 @@ describe("SettingsScreen", () => {
       "settings-hub-open-reminders",
       "settings-hub-open-interface",
       "settings-hub-open-data",
+      "settings-hub-open-import",
       "settings-hub-open-danger",
     ]) {
       const row = screen.getByTestId(testID);

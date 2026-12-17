@@ -9,7 +9,7 @@ import { BinaryToggleCard } from "./BinaryToggleCard";
 import { FeatureCard } from "./FeatureCard";
 import { StatusBanner } from "./StatusBanner";
 import type { AppThemeColors } from "../theme/tokens";
-import { spacing } from "../theme/tokens";
+import { radii, spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
 type SettingsImportSectionProps = {
@@ -150,10 +150,8 @@ function composePreviewAccessibilityLabel(lines: readonly string[]): string {
 const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
     previewCard: {
-      backgroundColor: colors.surfaceMuted,
-      borderColor: colors.border,
-      borderRadius: 18,
-      borderWidth: 1,
+      backgroundColor: colors.accentSoft,
+      borderRadius: radii.control,
       gap: spacing.xs,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.md,
@@ -167,7 +165,7 @@ const createStyles = (colors: AppThemeColors) =>
       fontWeight: "700",
     },
     previewText: {
-      color: colors.textMuted,
+      color: colors.text,
       fontSize: 14,
       lineHeight: 21,
     },

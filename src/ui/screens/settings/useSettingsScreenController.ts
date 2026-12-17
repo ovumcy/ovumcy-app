@@ -100,8 +100,12 @@ type UseSettingsScreenControllerOptions = {
 };
 
 // The route the section arrives on is owned by the route file; the controller
-// only supplies the handlers, so its props omit `section`.
-type SettingsControllerFlowProps = Omit<SettingsFlowScreenProps, "section">;
+// only supplies the handlers, so its props omit `section`; the container adds
+// the top bar's theme switch.
+type SettingsControllerFlowProps = Omit<
+  SettingsFlowScreenProps,
+  "section" | "topBar"
+>;
 
 type SettingsScreenControllerResult = {
   accentColor: string;
@@ -121,6 +125,7 @@ const SETTINGS_SECTION_HREFS: Record<
   | "/settings/reminders"
   | "/settings/interface"
   | "/settings/data"
+  | "/settings/import"
   | "/settings/danger"
 > = {
   cycle: "/settings/cycle",
@@ -129,6 +134,7 @@ const SETTINGS_SECTION_HREFS: Record<
   reminders: "/settings/reminders",
   interface: "/settings/interface",
   data: "/settings/data",
+  import: "/settings/import",
   danger: "/settings/danger",
 };
 
