@@ -306,13 +306,14 @@ describe("StatsScreen", () => {
     expect(screen.getByTestId("stats-bbt-shift-rule").props.children).toContain(
       "standard rule",
     );
-    expect(screen.getByText("[38.20 °C]")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("stats-bbt-table-toggle"));
+    expect(await screen.findByText("[38.20 °C]")).toBeTruthy();
     expect(screen.getByLabelText(/\[38\.2 °C\] \(outside the detection range\)/)).toBeTruthy();
     expect(screen.getByTestId("stats-bbt-excluded-note").props.children).toContain(
       "below 35 °C or above 37.8 °C",
     );
     expect(screen.getByTestId("stats-factor-context")).toBeTruthy();
-    expect(screen.getByLabelText(/Cycle trend/)).toBeTruthy();
+    expect(screen.getByLabelText(/Cycle length/)).toBeTruthy();
     expect(screen.getByLabelText(/Prediction reliability\. Variable pattern\./)).toBeTruthy();
   });
 

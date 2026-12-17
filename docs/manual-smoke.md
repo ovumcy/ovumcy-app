@@ -148,8 +148,8 @@ Screen reader (VoiceOver on iOS, TalkBack on Android):
    label; the notes and BBT inputs are named, not bare text fields.
 3. On the calendar, move through the month grid: each day announces its date and
    what is recorded or predicted for it, and the selected day says so. The
-   legend entries announce the state each swatch stands for. The calendar-key
-   toggle announces expanded or collapsed.
+   legend entries announce the state each swatch stands for, and the day card's
+   state pill announces the state with its meaning.
 4. On insights, each stat panel is announced as one sentence (title, figure,
    qualifier) instead of loose fragments, and each chart announces its summary.
 5. On the settings hub, every navigation row announces its destination, and each
@@ -166,8 +166,9 @@ Android Settings → Display → Font size at maximum):
 
 8. The calendar month grid keeps all six week rows on screen with every day
    still tappable, no clipped day numbers, and no cell overlapping another.
-9. The insights bar charts keep their value and axis labels readable and inside
-   the chart card, with no label overlapping a bar.
+9. The insights line charts keep their value and axis labels inside the chart
+   card (chart text is SVG and does not scale; the chart accessibility label
+   reads every value).
 10. The dashboard cycle hero keeps the phase cards legible without text spilling
     outside the card, and the ring stays intact.
 11. The bottom tab bar keeps all four labels readable and unclipped, and stays

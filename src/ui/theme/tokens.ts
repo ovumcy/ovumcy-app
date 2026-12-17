@@ -34,6 +34,9 @@ export const lightColors = {
   scrim: "rgba(24, 16, 28, 0.5)",
   border: "#e2d8de",
   lineSoft: "#eae3e5",
+  // Chart hairlines (ovumcy-web --chart-grid); the series is accentText and
+  // the reference line borderField, as on web.
+  chartGrid: "rgba(139, 126, 141, 0.2)",
   brand: "#5e2f8e",
   headerBg: "#fffefd",
   headerBorder: "#eae3e5",
@@ -121,6 +124,7 @@ export const darkColors = {
   scrim: "rgba(6, 4, 10, 0.6)",
   border: "#4a4054",
   lineSoft: "#3c3444",
+  chartGrid: "rgba(169, 146, 184, 0.22)",
   brand: "#f1e4ff",
   headerBg: "#1d1a23",
   headerBorder: "#3c3444",
@@ -220,8 +224,9 @@ export const spacing = {
 export const fontScale = {
   /**
    * Fixed-geometry grids and focal figures whose container cannot grow with the
-   * text: the calendar month-grid cells and weekday/today chrome, the stats bar
-   * chart columns, and the dashboard cycle-hero number. Tight, but still allows
+   * text: the calendar month-grid cells and weekday/today chrome, and the
+   * dashboard cycle-hero number. The stats line charts draw SVG text, which
+   * does not scale; their accessibility label carries the values. Tight, but still allows
    * a meaningful bump on top of the shrink-to-fit these surfaces already use.
    */
   dense: 1.3,

@@ -4,7 +4,7 @@ import type { CalendarDayCellViewData } from "../../services/calendar-view-servi
 import type { DashboardCycleHeroViewData } from "../../services/dashboard-view-service";
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
 import { CalendarMonthGrid } from "../components/CalendarMonthGrid";
-import { StatsBarChart } from "../components/StatsBarChart";
+import { StatsLineChart } from "../components/StatsLineChart";
 import { DashboardCycleHero } from "../screens/dashboard/DashboardCycleHero";
 import { ContractionTimerFlowScreen } from "../screens/pregnancy/ContractionTimerFlowScreen";
 import { KickCounterFlowScreen } from "../screens/pregnancy/KickCounterFlowScreen";
@@ -23,7 +23,7 @@ import { fontScale } from "./tokens";
  * OS font scaling is never switched off in this app: `allowFontScaling` stays
  * at its React Native default everywhere, so body copy grows with the user's
  * system setting without limit. The exception is fixed-geometry surfaces — the
- * calendar month grid, the stats bar chart, the dashboard cycle hero — whose
+ * calendar month grid, the dashboard cycle hero — whose
  * containers cannot grow with their text. Those cap `maxFontSizeMultiplier`
  * instead, so an enormous system font shrinks-to-fit inside its own cell rather
  * than overlapping a neighbour or breaking the grid.
@@ -127,10 +127,10 @@ describe("dynamic type on fixed-geometry surfaces", () => {
     }
   });
 
-  it("caps the stats bar chart value and axis labels at the dense tier", async () => {
+  it("draws the stats line chart labels as fixed-size chart text, never as scaling text", async () => {
     await render(
       <AppPreferencesTestProvider>
-        <StatsBarChart
+        <StatsLineChart
           baselineValue={28}
           emptyLabel="No data yet"
           points={[
@@ -139,20 +139,17 @@ describe("dynamic type on fixed-geometry surfaces", () => {
             { key: "c3", label: "Cycle 3", value: 31 },
           ]}
           testID="stats-chart"
-          valueSuffix=" days"
         />
       </AppPreferencesTestProvider>,
     );
+    await fireEvent(screen.getByTestId("stats-chart"), "layout", {
+      nativeEvent: { layout: { height: 200, width: 320, x: 0, y: 0 } },
+    });
 
-    const caps = textNodesWithin("stats-chart").map(
-      (node) => node.props.maxFontSizeMultiplier,
-    );
-
-    // Two labels per column: the value above the bar and the axis label below.
-    expect(caps).toHaveLength(6);
-    for (const cap of caps) {
-      expect(cap).toBe(fontScale.dense);
-    }
+    // The chart's numbers are SVG text inside a fixed-height canvas; the
+    // values reach a large-text user through the chart's accessibility label.
+    expect(textNodesWithin("stats-chart")).toHaveLength(0);
+    expect(screen.getByTestId("line-value-c3")).toBeTruthy();
   });
 
   it("caps the dashboard phase cards at the dense tier", async () => {

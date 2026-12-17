@@ -786,8 +786,7 @@ test("dense screens stay usable at a 1.5x font scale (dynamic type)", async ({
   await todayCell.click();
   await expect(page.getByTestId("day-log-period-toggle").last()).toBeVisible();
 
-  // Stats: the bar chart is the other fixed-geometry surface (a constant bar
-  // track between two labels inside a min-height shell).
+  // Stats: the empty state and disclaimer stay on screen at a large text size.
   await page.locator(tabLink("/stats")).click();
   await expect(page).toHaveURL(/\/stats$/);
   await expect(page.getByTestId("stats-screen-title")).toBeVisible();

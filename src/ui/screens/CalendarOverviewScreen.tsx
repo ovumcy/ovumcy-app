@@ -221,7 +221,7 @@ export function CalendarOverviewScreen({
           ) : null}
 
           <View style={[styles.mainGrid, isWide ? styles.mainGridWide : null]}>
-            <View style={styles.monthColumn}>
+            <View style={[styles.monthColumn, isWide ? styles.monthColumnWide : null]}>
               <View style={styles.monthCard} testID="calendar-month-card">
                 <CalendarMonthGrid
                   days={viewData.days}
@@ -281,7 +281,7 @@ export function CalendarOverviewScreen({
               onLayout={(event) => {
                 editorColumnOffsetRef.current = event.nativeEvent.layout.y;
               }}
-              style={styles.editorColumn}
+              style={isWide ? styles.editorColumnWide : null}
             >
               <CalendarDayPanel
                 bleedingSafetyHint={bleedingSafetyHint}
@@ -388,8 +388,10 @@ const createStyles = (colors: AppThemeColors) =>
       flexDirection: "row",
     },
     monthColumn: {
-      flex: 1.75,
       gap: spacing.md,
+    },
+    monthColumnWide: {
+      flex: 1.75,
       minWidth: 0,
     },
     monthCard: {
@@ -424,7 +426,7 @@ const createStyles = (colors: AppThemeColors) =>
     disclaimer: {
       paddingHorizontal: 2,
     },
-    editorColumn: {
+    editorColumnWide: {
       flex: 1,
       minWidth: 0,
     },

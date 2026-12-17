@@ -1,4 +1,4 @@
-import { type DimensionValue, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import type { StatsViewData } from "../../../services/stats-view-service";
 import { FeatureCard } from "../../components/FeatureCard";
@@ -7,88 +7,52 @@ import { composeStatsAccessibilityLabel } from "./StatsOverviewShared";
 import type { StatsOverviewStyles } from "./stats-overview-styles";
 
 type StatsOverviewSummarySectionsProps = {
-  cardWidth: DimensionValue;
+  isWide: boolean;
   styles: StatsOverviewStyles;
   viewData: StatsViewData;
 };
 
+const HALF_TILE_KEYS = new Set(["last-cycle-length", "last-period-length"]);
+const MODE_TILE_KEYS = new Set(["current-phase", "facts-only"]);
+
 export function StatsOverviewSummarySections({
-  cardWidth,
+  isWide,
   styles,
   viewData,
 }: StatsOverviewSummarySectionsProps) {
   return (
     <>
       <View style={styles.cardGrid}>
-        {viewData.topCards.map((card) => (
-          <View
-            accessibilityLabel={buildSummaryCardAccessibilityLabel(card)}
-            accessible
-            key={card.key}
-            style={[styles.statCard, { width: cardWidth }]}
-          >
-            <Text style={styles.cardLabel}>{card.title}</Text>
-            <Text style={styles.cardValue}>{card.value}</Text>
-            {card.description ? (
-              <Text style={styles.cardDescription}>{card.description}</Text>
-            ) : null}
-          </View>
-        ))}
-      </View>
-
-      {viewData.cycleOverview ? (
-        <FeatureCard title={viewData.cycleOverview.title}>
-          <View style={styles.overviewGrid}>
-            <View style={styles.panel}>
-              <View
-                accessibilityLabel={composeStatsAccessibilityLabel([
-                  viewData.cycleOverview.averageLabel,
-                  viewData.cycleOverview.averageValue,
-                ])}
-                accessible
-                style={styles.row}
-              >
-                <Text style={styles.rowLabel}>
-                  {viewData.cycleOverview.averageLabel}
-                </Text>
-                <Text style={styles.rowValue}>
-                  {viewData.cycleOverview.averageValue}
-                </Text>
-              </View>
-              <View
-                accessibilityLabel={composeStatsAccessibilityLabel([
-                  viewData.cycleOverview.medianLabel,
-                  viewData.cycleOverview.medianValue,
-                ])}
-                accessible
-                style={styles.row}
-              >
-                <Text style={styles.rowLabel}>
-                  {viewData.cycleOverview.medianLabel}
-                </Text>
-                <Text style={styles.rowValue}>
-                  {viewData.cycleOverview.medianValue}
-                </Text>
-              </View>
-            </View>
+        {viewData.topCards.map((card) => {
+          const isMode = MODE_TILE_KEYS.has(card.key);
+          const isHalf = HALF_TILE_KEYS.has(card.key);
+          return (
             <View
-              accessibilityLabel={composeStatsAccessibilityLabel([
-                viewData.cycleOverview.rangeTitle,
-                viewData.cycleOverview.rangeValue,
-              ])}
+              accessibilityLabel={buildSummaryCardAccessibilityLabel(card)}
               accessible
-              style={styles.panel}
+              key={card.key}
+              style={[
+                styles.statCard,
+                isMode ? styles.statCardMode : null,
+                isHalf
+                  ? { flexBasis: isWide ? "26%" : "40%", flexGrow: 1 }
+                  : { flexBasis: isWide && isMode ? "36%" : "100%", flexGrow: isWide ? 1.35 : 1 },
+              ]}
+              testID={`stats-tile-${card.key}`}
             >
-              <Text style={styles.cardLabel}>
-                {viewData.cycleOverview.rangeTitle}
+              <Text style={styles.cardLabel}>{card.title}</Text>
+              <Text style={[styles.cardValue, isMode ? styles.cardValueMode : null]}>
+                {card.value}
               </Text>
-              <Text style={styles.cardValue}>
-                {viewData.cycleOverview.rangeValue}
-              </Text>
+              {card.description ? (
+                <Text style={[styles.cardDescription, isMode ? { width: "100%" } : null]}>
+                  {card.description}
+                </Text>
+              ) : null}
             </View>
-          </View>
-        </FeatureCard>
-      ) : null}
+          );
+        })}
+      </View>
 
       {viewData.factorContext ? (
         <FeatureCard

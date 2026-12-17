@@ -218,9 +218,16 @@ export type StatsViewData = {
     };
   };
   notices: string[];
+  // "N completed cycles" beside the title once insights exist.
+  completedCyclesLabel?: string;
   trendChart?: {
     title: string;
+    // Range, then the median: "Your cycles: 26 to 31 days · Median 28 d".
+    subtitle: string;
+    averageValue: string;
+    medianValue: string;
     legendActualLabel: string;
+    // The average line's caption carries its value: "Average · 28 d".
     legendAverageLabel: string;
     baselineValue: number | null;
     points: {
@@ -320,12 +327,17 @@ export type StatsViewData = {
   bbtTrend?: {
     title: string;
     caption: string;
+    // The readings-as-a-table disclosure under the chart.
+    tableLabel: string;
     unitLabel: string;
     valueSuffix: string;
     points: {
       key: string;
       label: string;
       value: number;
+      // The reading as the table prints it: locale decimals plus the unit,
+      // bracketed when the shift detector leaves it out.
+      displayValue: string;
       // Set for a reading the shift detector skips: drawn in brackets with
       // this reason (ovumcy-web WEB-578).
       excludedReason: string | null;
@@ -363,15 +375,6 @@ export type StatsViewData = {
     } | null;
   };
   topCards: StatsTopCardViewData[];
-  cycleOverview?: {
-    title: string;
-    averageLabel: string;
-    averageValue: string;
-    medianLabel: string;
-    medianValue: string;
-    rangeTitle: string;
-    rangeValue: string;
-  };
   factorContext?: {
     title: string;
     description: string;
@@ -773,6 +776,14 @@ export function buildStatsViewData(
   // Web PredictionsSuppressed (unpredictable mode, the pause, the overdue gate,
   // an irregular cycle awaiting history), ORed with this screen's own
   // pregnancy and postpartum signals.
+  const averageValue =
+    history.averageCycleLength > 0
+      ? statsCopy.daysValue(Math.round(history.averageCycleLength))
+      : statsCopy.noData;
+  const medianValue =
+    history.medianCycleLength > 0
+      ? statsCopy.daysValue(history.medianCycleLength)
+      : statsCopy.noData;
   const cycleHistory = buildStatsCycleHistory(
     profile,
     history,
@@ -865,10 +876,17 @@ export function buildStatsViewData(
           ? dashboardCopy.pregnancyConcludedPausedHint
           : buildPredictionExplanation(profile, projection, locale),
     notices: buildStatsNotices(profile, history, statsCopy),
+    completedCyclesLabel: statsCopy.completedCyclesCount(history.completedCycleCount),
     trendChart: {
-      title: statsCopy.cycleTrend,
+      title: statsCopy.cycleLengthCard,
+      subtitle: buildCycleLengthSubtitle(history, statsCopy),
+      averageValue,
+      medianValue,
       legendActualLabel: statsCopy.chartActualLabel,
-      legendAverageLabel: statsCopy.chartAverageLabel,
+      legendAverageLabel:
+        history.averageCycleLength > 0
+          ? `${statsCopy.chartAverageLabel} · ${averageValue}`
+          : statsCopy.chartAverageLabel,
       baselineValue:
         history.averageCycleLength > 0 ? history.averageCycleLength : null,
       points: trendPoints.map((point) => ({
@@ -954,6 +972,7 @@ export function buildStatsViewData(
           bbtTrend: {
             title: statsCopy.bbtTitle,
             caption: statsCopy.bbtCaption,
+            tableLabel: statsCopy.bbtTableToggle,
             unitLabel:
               profile.temperatureUnit === "f"
                 ? statsCopy.bbtUnitFahrenheit
@@ -967,6 +986,13 @@ export function buildStatsViewData(
               label: point.label,
               value: roundTemperature(
                 celsiusToUnit(point.value, profile.temperatureUnit),
+              ),
+              displayValue: formatBBTDisplayValue(
+                roundTemperature(celsiusToUnit(point.value, profile.temperatureUnit)),
+                profile.temperatureUnit,
+                locale,
+                point.exclusion !== null,
+                statsCopy,
               ),
               previousValue: toChartTemperature(
                 bbtPreviousCycleValues?.[index] ?? null,
@@ -1014,27 +1040,6 @@ export function buildStatsViewData(
       suppressPredictions,
       bbtCurrentCycleShift !== null,
     ),
-    cycleOverview: {
-      title: statsCopy.cycleLengthCard,
-      averageLabel: statsCopy.averageLabel,
-      averageValue:
-        history.averageCycleLength > 0
-          ? statsCopy.daysValue(Math.round(history.averageCycleLength))
-          : statsCopy.noData,
-      medianLabel: statsCopy.medianLabel,
-      medianValue:
-        history.medianCycleLength > 0
-          ? statsCopy.daysValue(history.medianCycleLength)
-          : statsCopy.noData,
-      rangeTitle: statsCopy.cycleRange,
-      rangeValue:
-        history.minCycleLength > 0
-          ? statsCopy.cycleRangeSummary(
-              history.minCycleLength,
-              history.maxCycleLength,
-            )
-          : statsCopy.noData,
-    },
     ...(factorContext
       ? {
           factorContext: {
@@ -1074,6 +1079,35 @@ export function buildStatsViewData(
         }
       : {}),
   };
+}
+
+function formatBBTDisplayValue(
+  value: number,
+  unit: ProfileRecord["temperatureUnit"],
+  locale: string,
+  excluded: boolean,
+  statsCopy: ReturnType<typeof getStatsCopy>,
+): string {
+  const text = `${formatLocaleTemperature(value, locale, 2, unit === "f")} ${
+    unit === "f" ? statsCopy.bbtUnitFahrenheit : statsCopy.bbtUnitCelsius
+  }`;
+  return excluded ? `[${text}]` : text;
+}
+
+function buildCycleLengthSubtitle(
+  history: ReturnType<typeof buildCycleHistorySummary>,
+  statsCopy: ReturnType<typeof getStatsCopy>,
+): string {
+  if (history.minCycleLength <= 0) {
+    return statsCopy.noData;
+  }
+  const range =
+    history.minCycleLength === history.maxCycleLength
+      ? statsCopy.daysValue(history.minCycleLength)
+      : statsCopy.cycleRangeSummary(history.minCycleLength, history.maxCycleLength);
+  return history.medianCycleLength > 0
+    ? `${range} · ${statsCopy.medianLabel} ${statsCopy.daysValue(history.medianCycleLength)}`
+    : range;
 }
 
 function toChartTemperature(
