@@ -80,7 +80,7 @@ describe("dashboard-view-service", () => {
     );
   });
 
-  it("uses a date-only journal header and exposes the projected current phase", () => {
+  it("uses a plain journal title, a page heading with the weekday date, and exposes the projected current phase", () => {
     const profile: ProfileRecord = {
       lastPeriodStart: "2026-03-10",
       cycleLength: 29,
@@ -148,10 +148,79 @@ describe("dashboard-view-service", () => {
       expect.objectContaining({ key: "ovulation", label: "Ovulation", rangeLabel: "Day 15" }),
       expect.objectContaining({ key: "luteal", label: "Luteal", rangeLabel: "Days 16-29" }),
     ]);
-    expect(viewData.journal).toEqual({
-      title: "Today journal",
-      dateLabel: "March 17, 2026",
+    expect(viewData.journal).toEqual({ title: "Journal" });
+    expect(viewData.pageTitle).toBe("Today");
+    expect(viewData.pageDateLabel).toBe("Tue, March 17");
+    expect(viewData.cycleHero.dayCaption).toBe("cycle day");
+    expect(viewData.cycleHero.nextPeriod?.label).toBe("Next period");
+    expect(viewData.cycleHero.nextPeriod?.value).toMatch(/^≈ /);
+    expect(viewData.cycleHero.fertileSegment).not.toBeNull();
+    // Day 8 of 29 lies before the fertile window.
+    expect(viewData.cycleHero.fertileWindowLabel).toBeNull();
+  });
+
+  it("names the fertile window on the hero only while today lies inside it", () => {
+    const profile: ProfileRecord = {
+      lastPeriodStart: "2026-03-10",
+      cycleLength: 29,
+      periodLength: 5,
+      autoPeriodFill: true,
+      irregularCycle: false,
+      unpredictableCycle: false,
+      ageGroup: "",
+      usageGoal: "health",
+      trackBBT: false,
+      temperatureUnit: "c",
+      trackCervicalMucus: false,
+      hideSexChip: false,
+      languageOverride: null,
+      themeOverride: null,
+    };
+    const historyRecords = completedCycleHistory({
+      currentStart: "2026-03-10",
+      cycleLength: 29,
     });
+    const build = (today: Date) =>
+      buildDashboardViewData(
+        profile,
+        historyRecords,
+        buildCycleHistorySummary(profile, historyRecords, today),
+        today,
+      ).cycleHero;
+
+    // Cycle day 14 of 29: one day before the estimated ovulation day.
+    expect(build(new Date(2026, 2, 23)).fertileWindowLabel).toBe("Fertile window");
+    expect(build(new Date(2026, 2, 17)).fertileWindowLabel).toBeNull();
+  });
+
+  it("publishes no fertile chip, arc or next-period row without a cycle history", () => {
+    const profile: ProfileRecord = {
+      lastPeriodStart: "",
+      cycleLength: 28,
+      periodLength: 5,
+      autoPeriodFill: true,
+      irregularCycle: false,
+      unpredictableCycle: false,
+      ageGroup: "",
+      usageGoal: "health",
+      trackBBT: false,
+      temperatureUnit: "c",
+      trackCervicalMucus: false,
+      hideSexChip: false,
+      languageOverride: null,
+      themeOverride: null,
+    };
+    const today = new Date(2026, 2, 17);
+    const hero = buildDashboardViewData(
+      profile,
+      [],
+      buildCycleHistorySummary(profile, [], today),
+      today,
+    ).cycleHero;
+
+    expect(hero.fertileWindowLabel).toBeNull();
+    expect(hero.fertileSegment).toBeNull();
+    expect(hero.nextPeriod).toBeNull();
   });
 
   it("uses compact hero-only phase labels for narrow localized dashboard chrome", () => {

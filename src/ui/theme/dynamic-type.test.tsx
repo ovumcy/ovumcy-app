@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import type { CalendarDayCellViewData } from "../../services/calendar-view-service";
 import type { DashboardCycleHeroViewData } from "../../services/dashboard-view-service";
@@ -58,6 +58,12 @@ const heroViewData: DashboardCycleHeroViewData = {
   value: "12",
   detail: "of a 28-day cycle",
   caption: "Next period in 16 days",
+  dayCaption: "cycle day",
+  forecastEyebrow: "Forecast",
+  fertileWindowLabel: null,
+  fertileSegment: null,
+  nextPeriod: null,
+  cycleMapLabel: "Cycle map and forecast",
   upcomingOvulationLabel: "Ovulation around 20 March",
   progressPercent: 42,
   currentTone: "follicular",
@@ -158,11 +164,13 @@ describe("dynamic type on fixed-geometry surfaces", () => {
       </AppPreferencesTestProvider>,
     );
 
+    await fireEvent.press(screen.getByTestId("dashboard-cycle-map-toggle"));
     const caps = textNodesWithin("dashboard-cycle-hero-phase-grid").map(
       (node) => node.props.maxFontSizeMultiplier,
     );
 
-    expect(caps).toHaveLength(4);
+    // A name and a day range per card.
+    expect(caps).toHaveLength(heroViewData.phaseCards.length * 2);
     for (const cap of caps) {
       expect(cap).toBe(fontScale.dense);
     }
@@ -175,6 +183,7 @@ describe("dynamic type on fixed-geometry surfaces", () => {
       </AppPreferencesTestProvider>,
     );
 
+    await fireEvent.press(screen.getByTestId("dashboard-cycle-map-toggle"));
     // Captions sit below the fixed ring in a growable column, so they take the
     // user's font size in full — capping them would shrink copy for no reason.
     expect(

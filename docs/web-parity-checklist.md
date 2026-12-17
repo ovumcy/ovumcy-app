@@ -177,7 +177,6 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   - factor hint or missed-days prompt when needed
   - today editor card
 - Today editor:
-  - quick actions
   - period toggle
   - symptoms
   - mood

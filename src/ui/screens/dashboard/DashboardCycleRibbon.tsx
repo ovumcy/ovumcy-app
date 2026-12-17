@@ -44,27 +44,34 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
       style={styles.root}
       testID="dashboard-cycle-ribbon"
     >
-      <View style={styles.axisRow}>
-        <Text
-          maxFontSizeMultiplier={fontScale.dense}
-          numberOfLines={1}
+      <View style={styles.todayAxisRow}>
+        <View
           style={[
-            styles.todayLabel,
-            axisLabelPosition(
-              viewData.todayDay,
-              axisDays,
-              viewData.todayMarkerAlign,
-              axisWidth,
-              AXIS_LABEL_WIDTH,
+            styles.todayMarker,
+            todayMarkerAlignment(
+              axisLabelPosition(
+                viewData.todayDay,
+                axisDays,
+                viewData.todayMarkerAlign,
+                axisWidth,
+                AXIS_LABEL_WIDTH,
+              ),
             ),
           ]}
-          testID="dashboard-cycle-ribbon-today-marker"
         >
-          {viewData.todayLabel}
-        </Text>
+          <Text
+            maxFontSizeMultiplier={fontScale.dense}
+            numberOfLines={1}
+            style={styles.todayLabel}
+            testID="dashboard-cycle-ribbon-today-marker"
+          >
+            {viewData.todayLabel}
+          </Text>
+          <View style={styles.todayPointer} />
+        </View>
       </View>
 
-      <View style={styles.cells}>
+      <View style={[styles.cells, axisDays > 40 ? styles.cellsDense : null]}>
         {viewData.days.map((day) => (
           <View
             key={day.day}
@@ -78,6 +85,22 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
           >
             <CellOverlays flags={day} styles={styles} />
           </View>
+        ))}
+      </View>
+
+      <View style={[styles.fertileRow, axisDays > 40 ? styles.cellsDense : null]}>
+        {viewData.days.map((day) => (
+          <View
+            key={day.day}
+            style={[
+              styles.fertileSlot,
+              day.isFertile
+                ? day.isFertilePeak
+                  ? styles.fertilePeakFill
+                  : styles.fertileFill
+                : null,
+            ]}
+          />
         ))}
       </View>
 
@@ -142,10 +165,7 @@ function CellOverlays({
   return (
     <>
       {flags.isStartWindow ? <View style={styles.startWindow} /> : null}
-      {flags.isLogged ? <View style={styles.loggedStrip} /> : null}
-      {flags.isFertile ? (
-        <View style={flags.isFertilePeak ? styles.fertilePeakStrip : styles.fertileStrip} />
-      ) : null}
+      {flags.isLogged ? <View style={styles.loggedDot} /> : null}
     </>
   );
 }
@@ -157,10 +177,11 @@ function Swatch({
   flags: CycleRibbonCellFlags;
   styles: ReturnType<typeof createStyles>;
 }) {
-  if (flags.phase === "beyond" && (flags.isFertile || flags.isLogged)) {
-    return (
-      <View style={[styles.swatchStrip, flags.isFertile ? styles.fertileFill : styles.loggedFill]} />
-    );
+  if (flags.phase === "beyond" && flags.isFertile) {
+    return <View style={[styles.swatchStrip, styles.fertileFill]} />;
+  }
+  if (flags.phase === "beyond" && flags.isLogged) {
+    return <View style={[styles.swatchDot, styles.loggedFill]} />;
   }
   return (
     <View
@@ -210,6 +231,19 @@ function axisLabelPosition(
     marginLeft: -AXIS_LABEL_WIDTH / 2,
     textAlign: "center" as const,
     width: AXIS_LABEL_WIDTH,
+  };
+}
+
+function todayMarkerAlignment(position: ReturnType<typeof axisLabelPosition>) {
+  const { textAlign, ...placement } = position;
+  return {
+    ...placement,
+    alignItems:
+      textAlign === "left"
+        ? ("flex-start" as const)
+        : textAlign === "right"
+          ? ("flex-end" as const)
+          : ("center" as const),
   };
 }
 
@@ -268,12 +302,29 @@ const createStyles = (colors: AppThemeColors) =>
       height: 18,
       position: "relative",
     },
-    todayLabel: {
-      color: colors.text,
-      fontSize: 12,
-      fontWeight: "700",
+    todayAxisRow: {
+      height: 26,
+      position: "relative",
+    },
+    todayMarker: {
       position: "absolute",
       top: 0,
+    },
+    todayLabel: {
+      color: colors.text,
+      fontSize: 13,
+      fontWeight: "700",
+    },
+    todayPointer: {
+      borderLeftColor: "transparent",
+      borderLeftWidth: 5,
+      borderRightColor: "transparent",
+      borderRightWidth: 5,
+      borderTopColor: colors.text,
+      borderTopWidth: 6,
+      height: 0,
+      marginTop: 1,
+      width: 0,
     },
     scaleLabel: {
       color: colors.textMuted,
@@ -287,20 +338,23 @@ const createStyles = (colors: AppThemeColors) =>
       fontWeight: "700",
     },
     cells: {
-      backgroundColor: colors.surfaceMuted,
-      borderRadius: 4,
       flexDirection: "row",
+      gap: 3,
+      height: 36,
+    },
+    cellsDense: {
       gap: 1,
-      height: 32,
-      overflow: "hidden",
     },
     cell: {
+      borderRadius: 4,
       flex: 1,
+      overflow: "hidden",
       position: "relative",
     },
     todayCell: {
       borderColor: colors.text,
-      borderWidth: 2,
+      borderRadius: 6,
+      borderWidth: 2.5,
     },
     // Estimated days read lighter than recorded ones.
     predictedFlow: {
@@ -315,29 +369,26 @@ const createStyles = (colors: AppThemeColors) =>
       backgroundColor: colors.text,
       opacity: 0.28,
     },
-    loggedStrip: {
+    loggedDot: {
+      alignSelf: "center",
       backgroundColor: colors.text,
-      height: 4,
-      left: 0,
-      position: "absolute",
-      right: 0,
-      top: 0,
-    },
-    fertileStrip: {
-      backgroundColor: colors.ribbonFertile,
-      bottom: 0,
-      height: 6,
-      left: 0,
-      position: "absolute",
-      right: 0,
-    },
-    fertilePeakStrip: {
-      backgroundColor: colors.ribbonFertilePeak,
-      bottom: 0,
+      borderColor: colors.surface,
+      borderRadius: 4,
+      borderWidth: 1.5,
       height: 8,
-      left: 0,
-      position: "absolute",
-      right: 0,
+      marginTop: 3,
+      width: 8,
+    },
+    fertileRow: {
+      flexDirection: "row",
+      gap: 3,
+      height: 4,
+    },
+    fertileSlot: {
+      flex: 1,
+    },
+    fertilePeakFill: {
+      backgroundColor: colors.ribbonFertilePeak,
     },
     legend: {
       columnGap: spacing.md,
@@ -348,19 +399,24 @@ const createStyles = (colors: AppThemeColors) =>
     legendItem: {
       alignItems: "center",
       flexDirection: "row",
-      gap: 4,
+      gap: 6,
     },
     legendLabel: {
       color: colors.textMuted,
-      fontSize: 12,
+      fontSize: 13,
     },
     swatch: {
       borderColor: colors.lineSoft,
-      borderRadius: 3,
+      borderRadius: 4,
       borderWidth: 1,
       height: 14,
       overflow: "hidden",
-      width: 20,
+      width: 14,
+    },
+    swatchDot: {
+      borderRadius: 4,
+      height: 8,
+      width: 8,
     },
     swatchStrip: {
       borderRadius: 2,

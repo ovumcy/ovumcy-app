@@ -51,12 +51,21 @@ async function renderLaidOut(todayDay: number) {
 
 const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
 
+// The Today label sits in a pointer wrapper that carries the placement.
+function todayPlacement() {
+  let node = screen.getByTestId("dashboard-cycle-ribbon-today-marker").parent;
+  while (node && StyleSheet.flatten(node.props.style)?.width === undefined) {
+    node = node.parent;
+  }
+  return StyleSheet.flatten(node?.props.style);
+}
+
 describe("DashboardCycleRibbon axis labels", () => {
   it.each([4, 5, 6])("keeps Today inside the row on day %i of a 60-day axis", async (day) => {
     await renderLaidOut(day);
 
-    expect(styleOf("dashboard-cycle-ribbon-today-marker")).toEqual(
-      expect.objectContaining({ left: 0, textAlign: "left", width: 96 }),
+    expect(todayPlacement()).toEqual(
+      expect.objectContaining({ alignItems: "flex-start", left: 0, width: 96 }),
     );
     // Day 1 would print over today's number three cells away.
     expect(screen.queryByTestId("dashboard-cycle-ribbon-scale-1")).toBeNull();
@@ -67,8 +76,8 @@ describe("DashboardCycleRibbon axis labels", () => {
   it("centres Today on its cell mid-axis and keeps both edge numbers", async () => {
     await renderLaidOut(30);
 
-    expect(styleOf("dashboard-cycle-ribbon-today-marker")).toEqual(
-      expect.objectContaining({ left: 147.5 - 48, textAlign: "center", width: 96 }),
+    expect(todayPlacement()).toEqual(
+      expect.objectContaining({ alignItems: "center", left: 147.5 - 48, width: 96 }),
     );
     expect(screen.getByTestId("dashboard-cycle-ribbon-scale-1")).toBeTruthy();
     expect(screen.getByTestId("dashboard-cycle-ribbon-scale-60")).toBeTruthy();
@@ -84,8 +93,8 @@ describe("DashboardCycleRibbon axis labels", () => {
   it("slides Today back inside the right edge near the last day", async () => {
     await renderLaidOut(56);
 
-    expect(styleOf("dashboard-cycle-ribbon-today-marker")).toEqual(
-      expect.objectContaining({ left: 300 - 96, textAlign: "right" }),
+    expect(todayPlacement()).toEqual(
+      expect.objectContaining({ alignItems: "flex-end", left: 300 - 96 }),
     );
     expect(screen.queryByTestId("dashboard-cycle-ribbon-scale-60")).toBeNull();
     expect(screen.getByTestId("dashboard-cycle-ribbon-scale-1")).toBeTruthy();

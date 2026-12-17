@@ -1,5 +1,6 @@
 import { getDashboardCopy } from "../i18n/dashboard-copy";
 import { getPregnancyCopy } from "../i18n/pregnancy-copy";
+import { getShellCopy } from "../i18n/shell-copy";
 import { getStatsCopy } from "../i18n/stats-copy";
 import type { DayLogRecord } from "../models/day-log";
 import type { PregnancyRecord } from "../models/pregnancy";
@@ -42,6 +43,7 @@ import {
 import { calcOvulationDay, predictFertileWindow } from "./cycle-prediction-policy";
 import {
   buildDashboardCycleRibbon,
+  resolveCurrentCycleFertileDays,
   resolveCycleUndeterminedEnd,
   type DashboardCycleRibbonViewData,
 } from "./dashboard-cycle-ribbon-service";
@@ -98,6 +100,21 @@ export type DashboardCycleHeroViewData = {
     tone: DashboardCycleHeroPhaseKey;
     active: boolean;
   }[];
+  // Lower-case caption under the day number ("cycle day").
+  dayCaption: string;
+  // Eyebrow over the current phase name; shown only beside a drawn phase.
+  forecastEyebrow: string;
+  // The leaf chip under the phase name: today sits in the estimated fertile
+  // window (web data-fertile-window). Null on every suppressed path.
+  fertileWindowLabel: string | null;
+  // The ring's outer fertile arc, as fractions of the cycle. Null when the
+  // fertile window is withheld or no phase is drawn.
+  fertileSegment: { startPercent: number; endPercent: number } | null;
+  // The next-period row: a label and a "≈ date" value. Null when no date is
+  // projected; `caption` then carries the reason as text.
+  nextPeriod: { label: string; value: string } | null;
+  // The collapsible map under the ring when the ribbon is off.
+  cycleMapLabel: string;
   // Interface preference (web settings.interface.cycle_view): the ring hides,
   // the day number and phase cards stay.
   showRing: boolean;
@@ -153,15 +170,11 @@ export type DashboardViewData = {
   temperatureShiftBanner?: { summary: string; qualifier: string };
   advancedFertilitySummary?: CurrentCycleAdvancedFertilitySummaryViewData;
   darkThemeToggleLabel: string;
-  quickActionsTitle: string;
-  quickActions: {
-    period: string;
-    mood: string;
-    symptom: string;
-  };
+  // Page heading row: the tab's name and today's weekday date.
+  pageTitle: string;
+  pageDateLabel: string;
   journal: {
     title: string;
-    dateLabel: string;
   };
   // Contextual day-save confirmation shown after the today-journal autosaves,
   // ported from ovumcy-web's day-feedback policy. Computed for today from the
@@ -584,6 +597,7 @@ export function buildDashboardViewData(
         locale,
         suppressPredictions,
         postpartumAwaitingCycle,
+        today,
       ),
       showRing: cycleViews.showCycleRing,
       ribbon: cycleViews.showCycleRibbon
@@ -625,19 +639,10 @@ export function buildDashboardViewData(
       : {}),
     ...(advancedFertilitySummary ? { advancedFertilitySummary } : {}),
     darkThemeToggleLabel: dashboardCopy.darkThemeToggle,
-    quickActionsTitle: dashboardCopy.quickActionsTitle,
-    quickActions: {
-      period: dashboardCopy.quickActions.period,
-      mood: dashboardCopy.quickActions.mood,
-      symptom: dashboardCopy.quickActions.symptom,
-    },
+    pageTitle: getShellCopy(locale).tabs.dashboard,
+    pageDateLabel: formatPageDate(today, locale),
     journal: {
       title: dashboardCopy.todayEditor,
-      dateLabel: new Intl.DateTimeFormat(locale, {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(today),
     },
     daySaveMessage: resolveDaySaveMessage(
       formatLocalDate(now),
@@ -769,7 +774,98 @@ function buildPregnancySection(
   return { mode: "cycle" };
 }
 
+type DashboardCycleHeroCore = Omit<
+  DashboardCycleHeroViewData,
+  | "showRing"
+  | "ribbon"
+  | "dayCaption"
+  | "forecastEyebrow"
+  | "fertileWindowLabel"
+  | "fertileSegment"
+  | "nextPeriod"
+  | "cycleMapLabel"
+>;
+
 function buildDashboardCycleHero(
+  profile: ProfileRecord,
+  projection: ReturnType<typeof buildCurrentCycleProjection>,
+  history: ReturnType<typeof buildCycleHistorySummary>,
+  locale: string,
+  suppressPredictions: boolean,
+  postpartumAwaitingCycle: boolean,
+  today: Date,
+): Omit<DashboardCycleHeroViewData, "showRing" | "ribbon"> {
+  const dashboardCopy = getDashboardCopy(locale);
+  const core = buildDashboardCycleHeroCore(
+    profile,
+    projection,
+    history,
+    locale,
+    suppressPredictions,
+    postpartumAwaitingCycle,
+  );
+  // Phase segments exist only on the fully projected, unsuppressed branch, so
+  // the fertile chip and arc inherit every gate that branch passed.
+  const phasesDrawn = core.phaseSegments.length > 0;
+  const fertileDays = phasesDrawn
+    ? resolveCurrentCycleFertileDays(projection, today)
+    : null;
+  const cycleLength = Math.max(projection.predictionCycleLength, 1);
+  const todayIsFertile =
+    phasesDrawn &&
+    (projection.currentPhase === "fertile" || projection.currentPhase === "ovulation");
+
+  return {
+    ...core,
+    dayCaption: dashboardCopy.cycleHeroDayCaption,
+    forecastEyebrow: dashboardCopy.forecastEyebrow,
+    fertileWindowLabel: todayIsFertile ? dashboardCopy.fertileWindow : null,
+    fertileSegment: fertileDays
+      ? {
+          startPercent: clampPercent((fertileDays.startDay - 1) / cycleLength),
+          endPercent: clampPercent(fertileDays.endDay / cycleLength),
+        }
+      : null,
+    nextPeriod: buildDashboardNextPeriodRow(profile, projection, history, core, locale),
+    cycleMapLabel: dashboardCopy.cycleMap,
+  };
+}
+
+// The "≈ date" half of the hero caption, on the branches whose caption names a
+// projected date. Every other branch keeps its caption as plain text.
+function buildDashboardNextPeriodRow(
+  profile: ProfileRecord,
+  projection: ReturnType<typeof buildCurrentCycleProjection>,
+  history: ReturnType<typeof buildCycleHistorySummary>,
+  core: DashboardCycleHeroCore,
+  locale: string,
+): DashboardCycleHeroViewData["nextPeriod"] {
+  if (
+    core.state === "unknown" ||
+    core.state === "facts_only" ||
+    core.caption.length === 0 ||
+    (profile.irregularCycle && !history.hasReliableTrend) ||
+    !projection.nextPeriodDate
+  ) {
+    return null;
+  }
+  const dashboardCopy = getDashboardCopy(locale);
+  const range =
+    core.state === "stale" ? null : buildDashboardCycleHeroDateRange(projection, locale);
+  const value = range ?? formatDisplayDate(projection.nextPeriodDate, locale);
+  return { label: dashboardCopy.nextPeriod, value: `≈ ${value}` };
+}
+
+function formatPageDate(today: Date, locale: string): string {
+  const label = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    weekday: "short",
+  }).format(today);
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
+}
+
+function buildDashboardCycleHeroCore(
   profile: ProfileRecord,
   projection: ReturnType<typeof buildCurrentCycleProjection>,
   history: ReturnType<typeof buildCycleHistorySummary>,
@@ -777,7 +873,7 @@ function buildDashboardCycleHero(
   // Active pregnancy record OR the day-log pause — see buildDashboardViewData.
   suppressPredictions: boolean,
   postpartumAwaitingCycle: boolean,
-): Omit<DashboardCycleHeroViewData, "showRing" | "ribbon"> {
+): DashboardCycleHeroCore {
   const dashboardCopy = getDashboardCopy(locale);
   const statsCopy = getStatsCopy(locale);
   const cycleDayValue =

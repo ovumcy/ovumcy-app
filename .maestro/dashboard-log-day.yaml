@@ -12,20 +12,16 @@ appId: ${APP_ID}
 ---
 - launchApp
 
-# We need to be on the dashboard with the quick actions visible.
+# The dashboard opens with today's journal card.
 - assertVisible:
-    id: "dashboard-quick-action-period"
+    id: "day-log-period-toggle"
 
-# Open the day-log editor for today via the period quick action.
-- tapOn:
-    id: "dashboard-quick-action-period"
-- assertVisible:
-    id: "day-log-flow-none"
-
-# Mark the day as a period day.
+# Mark the day as a period day; the flow choices appear.
 - tapOn:
     id: "day-log-period-toggle"
     index: 0
+- assertVisible:
+    id: "day-log-flow-none"
 
 # Add a symptom (cramps) to the same day.
 - tapOn:

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet, processColor } from "react-native";
 
 import type {
@@ -16,6 +16,12 @@ const baseViewData: DashboardCycleHeroViewData = {
   value: "8",
   detail: "Cycle 28 days",
   caption: "Next period: Apr 22",
+  dayCaption: "cycle day",
+  forecastEyebrow: "Forecast",
+  fertileWindowLabel: null,
+  fertileSegment: null,
+  nextPeriod: { label: "Next period", value: "≈ Apr 22" },
+  cycleMapLabel: "Cycle map and forecast",
   upcomingOvulationLabel: null,
   progressPercent: 7 / 28,
   currentTone: "period" as const,
@@ -87,9 +93,14 @@ async function renderHero(overrides: Partial<typeof baseViewData> = {}) {
   );
 }
 
+async function openMap() {
+  await fireEvent.press(screen.getByTestId("dashboard-cycle-map-toggle"));
+}
+
 describe("DashboardCycleHero", () => {
   it("shows a dedicated ovulation marker when ovulation is not the current phase", async () => {
     await renderHero();
+    await openMap();
 
     expect(screen.getByTestId("dashboard-cycle-hero-ovulation-marker")).toBeTruthy();
     expect(
@@ -97,42 +108,42 @@ describe("DashboardCycleHero", () => {
     ).toEqual(expect.objectContaining({ selected: false }));
   });
 
-  it("keeps all phase cards on the same fixed-size grid", async () => {
+  it("keeps the phase cards out of view until the cycle map is opened", async () => {
     await renderHero();
 
-    const gridStyle = StyleSheet.flatten(
-      screen.getByTestId("dashboard-cycle-hero-phase-grid").props.style,
-    );
-    const periodCardStyle = StyleSheet.flatten(
-      screen.getByTestId("dashboard-cycle-hero-phase-card-period").props.style,
-    );
-    const ovulationCardStyle = StyleSheet.flatten(
-      screen.getByTestId("dashboard-cycle-hero-phase-card-ovulation").props.style,
-    );
+    const toggle = screen.getByTestId("dashboard-cycle-map-toggle");
+    expect(toggle.props.accessibilityRole).toBe("button");
+    expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+    expect(screen.getByText("Cycle map and forecast")).toBeTruthy();
+    expect(screen.queryByTestId("dashboard-cycle-hero-phase-grid")).toBeNull();
 
-    expect(gridStyle).toEqual(
-      expect.objectContaining({
-        alignSelf: "center",
-        maxWidth: 304,
-        width: "100%",
-      }),
-    );
-    expect(periodCardStyle).toEqual(
-      expect.objectContaining({
-        minHeight: 80,
-        width: "48.25%",
-      }),
-    );
-    expect(ovulationCardStyle).toEqual(
-      expect.objectContaining({
-        minHeight: 80,
-        width: "48.25%",
-      }),
-    );
+    await openMap();
+
+    expect(screen.getByTestId("dashboard-cycle-map-toggle").props.accessibilityState).toEqual({
+      expanded: true,
+    });
+    expect(screen.getByTestId("dashboard-cycle-hero-phase-card-period")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-cycle-hero-phase-card-luteal")).toBeTruthy();
+
+    await openMap();
+
+    expect(screen.queryByTestId("dashboard-cycle-hero-phase-grid")).toBeNull();
   });
 
-  it("outlines the current card more strongly than the ovulation card without shadows", async () => {
-    // Cycle day 8 of 28: follicular. Android draws no shadow* props.
+  it("lays every phase card out with the same two-column basis", async () => {
+    await renderHero();
+    await openMap();
+
+    const styleOf = (key: string) =>
+      StyleSheet.flatten(
+        screen.getByTestId(`dashboard-cycle-hero-phase-card-${key}`).props.style,
+      );
+    expect(styleOf("period").flexBasis).toBe("47%");
+    expect(styleOf("ovulation").flexBasis).toBe("47%");
+  });
+
+  it("outlines only the current phase card with the accent border", async () => {
+    // Cycle day 8 of 28: follicular.
     await renderHero({
       currentTone: "follicular",
       progressPercent: 7 / 28,
@@ -141,16 +152,17 @@ describe("DashboardCycleHero", () => {
         active: phaseCard.key === "follicular",
       })),
     });
+    await openMap();
 
     const styleOf = (key: string) =>
       StyleSheet.flatten(
         screen.getByTestId(`dashboard-cycle-hero-phase-card-${key}`).props.style,
       );
     expect(styleOf("follicular")).toEqual(
-      expect.objectContaining({ borderColor: lightColors.text, borderWidth: 2, opacity: 1 }),
+      expect.objectContaining({ borderColor: lightColors.accent, borderWidth: 2 }),
     );
     expect(styleOf("ovulation").borderWidth).toBeLessThan(2);
-    expect(styleOf("ovulation").opacity).toBeLessThan(1);
+    expect(styleOf("ovulation").borderColor).toBe(lightColors.lineSoft);
   });
 
   it("drops the extra ovulation marker when ovulation is already active", async () => {
@@ -162,6 +174,7 @@ describe("DashboardCycleHero", () => {
         active: phaseCard.key === "ovulation",
       })),
     });
+    await openMap();
 
     expect(screen.queryByTestId("dashboard-cycle-hero-ovulation-marker")).toBeNull();
     expect(
@@ -169,8 +182,11 @@ describe("DashboardCycleHero", () => {
     ).toEqual(expect.objectContaining({ selected: true }));
   });
 
-  it("renders the upcoming-ovulation line next to the next-period caption", async () => {
+  it("renders the upcoming-ovulation line inside the cycle map and reads it with the hero", async () => {
     await renderHero({ upcomingOvulationLabel: "Ovulation: Apr 24" });
+
+    expect(screen.queryByTestId("dashboard-cycle-hero-upcoming-ovulation")).toBeNull();
+    await openMap();
 
     expect(
       screen.getByTestId("dashboard-cycle-hero-upcoming-ovulation").props.children,
@@ -184,6 +200,7 @@ describe("DashboardCycleHero", () => {
 
   it("omits the upcoming-ovulation line entirely when the projection has no upcoming date", async () => {
     await renderHero({ upcomingOvulationLabel: null });
+    await openMap();
 
     expect(screen.queryByTestId("dashboard-cycle-hero-upcoming-ovulation")).toBeNull();
   });
@@ -194,6 +211,7 @@ describe("DashboardCycleHero", () => {
       value: "Unknown",
       detail: "Predictions paused",
       caption: "",
+      nextPeriod: null,
       progressPercent: null,
       currentTone: "neutral",
       phaseSegments: [],
@@ -204,6 +222,12 @@ describe("DashboardCycleHero", () => {
     expect(value.props.children).toBe("—");
     expect(value.props.numberOfLines).toBe(1);
     expect(screen.getByLabelText("Day: unknown. Predictions paused")).toBeTruthy();
+    // Without a drawn phase the detail is the headline and there is no map.
+    expect(screen.getByTestId("dashboard-cycle-hero-detail").props.children).toBe(
+      "Predictions paused",
+    );
+    expect(screen.queryByTestId("dashboard-cycle-hero-phase")).toBeNull();
+    expect(screen.queryByTestId("dashboard-cycle-map-toggle")).toBeNull();
   });
 
   it("joins a sentence detail into the screen-reader label with one full stop", async () => {
@@ -215,7 +239,7 @@ describe("DashboardCycleHero", () => {
       phaseCards: [],
     });
 
-    expect(screen.getByTestId("dashboard-cycle-hero").props.accessibilityLabel).toBe(
+    expect(screen.getByTestId("dashboard-cycle-hero-summary").props.accessibilityLabel).toBe(
       "Day ~41. Cycle data may be outdated. Log your period when it starts. Next period: Apr 22",
     );
   });
@@ -232,6 +256,7 @@ describe("DashboardCycleHero", () => {
     expect(screen.queryByTestId("dashboard-cycle-hero-ovulation-marker")).toBeNull();
     expect(screen.getByTestId("dashboard-cycle-hero-lead")).toBeTruthy();
     expect(screen.getByTestId("dashboard-cycle-hero-value").props.children).toBe("8");
+    await openMap();
     expect(screen.getByTestId("dashboard-cycle-hero-phase-grid")).toBeTruthy();
   });
 
@@ -288,7 +313,7 @@ describe("DashboardCycleHero", () => {
     expect(screen.getByTestId("dashboard-cycle-ribbon-legend-phase-menstrual")).toBeTruthy();
     expect(screen.queryByTestId("dashboard-cycle-ribbon-truncated")).toBeNull();
     expect(
-      screen.getByTestId("dashboard-cycle-hero").props.accessibilityLabel,
+      screen.getByTestId("dashboard-cycle-hero-summary").props.accessibilityLabel,
     ).toContain("Cycle map: today is cycle day 3 of about 4.");
   });
 
@@ -415,9 +440,122 @@ describe("DashboardCycleHero", () => {
       StyleSheet.flatten(screen.getByTestId("dashboard-cycle-ribbon-day-1").props.style)
         .backgroundColor,
     ).toBe(lightColors.ribbonWithheld);
+    // The ribbon replaces the phase cards.
+    expect(screen.queryByTestId("dashboard-cycle-hero-phase-card-unknown")).toBeNull();
+  });
+
+  it("keeps the unknown phase card on the muted surface", async () => {
+    await renderHero({
+      phaseCards: [
+        ...baseViewData.phaseCards.slice(0, 3),
+        { key: "unknown", label: "Unknown", rangeLabel: "Days 15-18", tone: "unknown", active: false },
+        { key: "luteal", label: "Luteal", rangeLabel: "Days 19-28", tone: "luteal", active: false },
+      ],
+    });
+    await openMap();
+
     expect(
       StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero-phase-card-unknown").props.style)
         .backgroundColor,
     ).toBe(lightColors.surfaceMuted);
+  });
+
+  it("shows the forecast eyebrow, the active phase name and the fertile chip on the drawn-phase path", async () => {
+    await renderHero({
+      currentTone: "follicular",
+      fertileWindowLabel: "Fertile window",
+      phaseCards: baseViewData.phaseCards.map((phaseCard) => ({
+        ...phaseCard,
+        active: phaseCard.key === "follicular",
+      })),
+    });
+
+    expect(screen.getByText("Forecast")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-cycle-hero-phase").props.children).toBe("Follicular");
+    expect(screen.getByText("Fertile window")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-cycle-hero-fertile")).toBeTruthy();
+    expect(screen.getByLabelText(/Follicular\. Fertile window\. Cycle 28 days/)).toBeTruthy();
+  });
+
+  it("hides the fertile chip when the fertile window is withheld", async () => {
+    await renderHero({ fertileWindowLabel: null });
+    expect(screen.queryByTestId("dashboard-cycle-hero-fertile")).toBeNull();
+  });
+
+  it("omits the fertile chip without an active phase even when a label is passed", async () => {
+    await renderHero({
+      fertileWindowLabel: "Fertile window",
+      phaseCards: baseViewData.phaseCards.map((phaseCard) => ({ ...phaseCard, active: false })),
+    });
+
+    expect(screen.queryByTestId("dashboard-cycle-hero-fertile")).toBeNull();
+    expect(screen.queryByTestId("dashboard-cycle-hero-phase")).toBeNull();
+  });
+
+  it("draws the fertile arc only when the view data carries a fertile segment", async () => {
+    await renderHero({ fertileSegment: { startPercent: 8 / 28, endPercent: 14 / 28 } });
+    expect(screen.getByTestId("dashboard-cycle-hero-fertile-arc")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-cycle-hero-today-marker")).toBeTruthy();
+  });
+
+  it("draws no fertile arc without a fertile segment", async () => {
+    await renderHero({ fertileSegment: null });
+    expect(screen.queryByTestId("dashboard-cycle-hero-fertile-arc")).toBeNull();
+  });
+
+  it("shows the approximate next-period value and drops the plain caption", async () => {
+    await renderHero({ nextPeriod: { label: "Next period", value: "≈ Dec 30 — Jan 1" } });
+
+    expect(screen.getByTestId("dashboard-cycle-hero-next-period")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-cycle-hero-next-period-value").props.children).toBe(
+      "≈ Dec 30 — Jan 1",
+    );
+    expect(screen.queryByTestId("dashboard-cycle-hero-caption")).toBeNull();
+  });
+
+  it("falls back to the plain caption when no next-period date is projected", async () => {
+    await renderHero({ nextPeriod: null, caption: "Log your period when it starts." });
+
+    expect(screen.queryByTestId("dashboard-cycle-hero-next-period")).toBeNull();
+    expect(screen.getByTestId("dashboard-cycle-hero-caption").props.children).toBe(
+      "Log your period when it starts.",
+    );
+  });
+
+  it("shows the regular cycle length only inside the map", async () => {
+    await renderHero();
+    expect(screen.queryByTestId("dashboard-cycle-hero-detail")).toBeNull();
+    await openMap();
+    expect(screen.getByText("Cycle 28 days")).toBeTruthy();
+  });
+
+  it("keeps the approximate qualifier visible under the phase name", async () => {
+    await renderHero({ state: "approximate", detail: "Approximate cycle" });
+
+    expect(screen.getByTestId("dashboard-cycle-hero-detail").props.children).toBe(
+      "Approximate cycle",
+    );
+  });
+
+  it("places upcoming ovulation under the next-period row and drops the map when the ribbon is on", async () => {
+    await renderHero({
+      upcomingOvulationLabel: "Ovulation: Apr 24",
+      ribbon: {
+        accessibilityLabel: "Cycle map: today is cycle day 1 of about 1.",
+        todayLabel: "Today",
+        todayDay: 1,
+        todayMarkerAlign: "start",
+        days: [],
+        legendLabel: "Legend",
+        legend: [],
+        truncatedNote: null,
+      },
+    });
+
+    expect(screen.queryByTestId("dashboard-cycle-map-toggle")).toBeNull();
+    expect(screen.queryByTestId("dashboard-cycle-hero-phase-grid")).toBeNull();
+    expect(
+      screen.getByTestId("dashboard-cycle-hero-upcoming-ovulation").props.children,
+    ).toBe("Ovulation: Apr 24");
   });
 });
