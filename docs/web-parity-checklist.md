@@ -187,6 +187,9 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   - BBT if enabled
   - note disclosure
   - autosave status row, with an explicit save action shown only as retry on failure
+  - Yesterday | Today switch beside the title (web `dashboard-entry-switch`); the app edits
+    yesterday in place instead of opening the calendar editor, names the date under the title,
+    and returns to today at local midnight
 - No extra summary card should push the editor down before the main journal.
 - Cycle hero (web `dashboard_cycle_hero.go`, `dashboard_cycle_ribbon.html`):
   - phase ring, then the cycle ribbon under it; each can be hidden in Settings → Interface,

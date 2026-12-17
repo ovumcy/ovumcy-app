@@ -8,7 +8,10 @@ import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { getPostpartumCopy } from "../../i18n/postpartum-copy";
 import { getShellCopy } from "../../i18n/shell-copy";
 import { appStorage } from "../../services/app-bootstrap-service";
-import { sanitizeCrisisContactValues } from "../../services/profile-settings-policy";
+import {
+  formatLocalDate,
+  sanitizeCrisisContactValues,
+} from "../../services/profile-settings-policy";
 import { loadManagedPremiumFeaturesForCurrentSession } from "../../services/managed-premium-features-service";
 import { syncManagedPartnerSharedProjections } from "../../services/managed-partner-share-sync-service";
 import {
@@ -19,6 +22,7 @@ import {
 } from "../../services/day-log-editor-service";
 import {
   loadDashboardScreenState,
+  type JournalEntryDay,
   type LoadedDashboardState,
 } from "../../services/dashboard-view-service";
 import type { LocalReminderScheduler } from "../../services/local-reminder-scheduler-contract";
@@ -81,11 +85,25 @@ export function DashboardScreen({
   const router = useRouter();
   // The autosave hook below needs the date, and the rollover needs the
   // autosave flush; the ref breaks that cycle.
-  const flushBeforeRolloverRef = useRef<(() => Promise<void>) | null>(null);
+  const flushBeforeRolloverRef = useRef<(() => Promise<unknown>) | null>(null);
   const effectiveNow = useLocalCivilNow({
     now,
-    onBeforeRollover: () => flushBeforeRolloverRef.current?.(),
+    onBeforeRollover: async () => {
+      await flushBeforeRolloverRef.current?.();
+    },
   });
+  // The journal card's day. Kept with the civil date it was chosen on, so a
+  // choice made before midnight falls back to the new today instead of
+  // silently shifting to the day that was "today" when it was made.
+  const [entryChoice, setEntryChoice] = useState<{
+    civilDate: string;
+    day: JournalEntryDay;
+  }>(() => ({ civilDate: formatLocalDate(effectiveNow), day: "today" }));
+  const civilToday = formatLocalDate(effectiveNow);
+  const entryDay: JournalEntryDay =
+    entryChoice.day === "yesterday" && entryChoice.civilDate === civilToday
+      ? "yesterday"
+      : "today";
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [state, setState] = useState<LoadedDashboardState | null>(null);
@@ -108,23 +126,24 @@ export function DashboardScreen({
         loadLocal: (premiumFeatures) =>
           loadDashboardScreenState(storage, effectiveNow, language, {
             showAdvancedFertility: premiumFeatures.advancedFertility,
+            entryDay,
           }),
         loadPremium: () =>
           loadManagedPremiumFeaturesForCurrentSession(storage, syncSecretStore),
         apply: (loadedState, phase) => {
-          // The editor draft lives in todayEntry until autosave persists it;
+          // The editor draft lives in entry until autosave persists it;
           // a premium reload read from storage must not replace it.
           setState((current) =>
             phase === "premium" &&
             current &&
-            current.todayEntry.date === loadedState.todayEntry.date
-              ? { ...loadedState, todayEntry: current.todayEntry }
+            current.entry.date === loadedState.entry.date
+              ? { ...loadedState, entry: current.entry }
               : loadedState,
           );
           setIsLoading(false);
         },
       }),
-    [effectiveNow, language, runLocalFirstPass, storage, syncSecretStore],
+    [effectiveNow, entryDay, language, runLocalFirstPass, storage, syncSecretStore],
   );
 
   const refresh = useCallback(async (options?: { syncReminders?: boolean }) => {
@@ -172,6 +191,7 @@ export function DashboardScreen({
   }, [noticeMessage, storage]);
 
   const {
+    clearStatus: clearAutosaveStatus,
     flushPendingDraft,
     hasSaveError,
     isAutosaving,
@@ -200,7 +220,7 @@ export function DashboardScreen({
         effectiveNow,
       );
     },
-    record: state?.todayEntry ?? null,
+    record: state?.entry ?? null,
     ...(autosaveDebounceMs !== undefined ? { debounceMs: autosaveDebounceMs } : {}),
   });
 
@@ -238,7 +258,7 @@ export function DashboardScreen({
   const manualCycleStart = buildManualCycleStartViewData(
     state.profile,
     state.historyRecords,
-    state.todayEntry,
+    state.entry,
     effectiveNow,
     language,
     { predictionsSuppressed: state.predictionsSuppressed },
@@ -255,13 +275,28 @@ export function DashboardScreen({
     state.profile.crisisContactPhone,
   );
 
+  async function handleSelectEntryDay(day: JournalEntryDay) {
+    if (day === entryDay) {
+      return;
+    }
+    // The open draft is written on its own day before the card moves; a
+    // failed write keeps the card, and its error, on that day.
+    const flushed = await flushPendingDraft();
+    if (!flushed) {
+      return;
+    }
+    setStatus(null);
+    clearAutosaveStatus();
+    setEntryChoice({ civilDate: formatLocalDate(effectiveNow), day });
+  }
+
   async function handleDelete() {
     if (!state) {
       return;
     }
 
     const hasPersistedEntry = state.historyRecords.some(
-      (record) => record.date === state.todayEntry.date && hasDayLogData(record),
+      (record) => record.date === state.entry.date && hasDayLogData(record),
     );
     if (hasPersistedEntry) {
       const confirmed = await openConfirmation(
@@ -280,7 +315,7 @@ export function DashboardScreen({
 
     const result = await clearDayLogEditorRecord(
       storage,
-      state.todayEntry.date,
+      state.entry.date,
       effectiveNow,
     );
     if (!result.ok) {
@@ -296,7 +331,7 @@ export function DashboardScreen({
       current
         ? {
             ...current,
-            todayEntry: result.record,
+            entry: result.record,
           }
         : current,
     );
@@ -330,7 +365,7 @@ export function DashboardScreen({
       manualCycleStart,
       now: effectiveNow,
       profile: state.profile,
-      record: state.todayEntry,
+      record: state.entry,
       records: state.historyRecords,
       storage,
     });
@@ -421,11 +456,13 @@ export function DashboardScreen({
   return (
     <DashboardOverviewScreen
       bleedingSafetyHint={resolveBleedingSafetyHint(
-        state.todayEntry,
+        state.entry,
         state.historyRecords,
         language,
       )}
-      entryExists={hasDayLogData(state.todayEntry)}
+      entryExists={hasDayLogData(state.entry)}
+      entrySwitch={state.entrySwitch}
+      onSelectEntryDay={(day) => void handleSelectEntryDay(day)}
       isSaving={isSaving || isAutosaving}
       onDelete={handleDelete}
       onManualCycleStart={handleManualCycleStart}
@@ -436,7 +473,7 @@ export function DashboardScreen({
           current
             ? {
                 ...current,
-                todayEntry: buildNextDayLogRecordPatch(current.todayEntry, updates),
+                entry: buildNextDayLogRecordPatch(current.entry, updates),
               }
             : current,
         );
@@ -444,7 +481,7 @@ export function DashboardScreen({
       onSave={saveNow}
       isDarkTheme={isDarkTheme}
       onToggleTheme={toggleTheme}
-      record={state.todayEntry}
+      record={state.entry}
       showsSaveAction={hasSaveError}
       statusMessage={status?.message ?? autosaveStatus?.message ?? ""}
       statusTone={status?.tone ?? autosaveStatus?.tone}

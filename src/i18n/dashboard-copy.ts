@@ -97,6 +97,9 @@ const dashboardCopyEn = {
   cycleHeroDayRange: (startDay: number, endDay: number) =>
     startDay === endDay ? `Day ${startDay}` : `Days ${startDay}-${endDay}`,
   todayEditor: "Journal",
+  entryDayYesterday: "Yesterday",
+  entryDayToday: "Today",
+  entryDaySwitchLabel: "Change entry date",
   darkThemeToggle: "Dark theme",
   periodDay: "Period day",
   symptoms: "Symptoms",
@@ -241,6 +244,9 @@ const dashboardCopyDe: DashboardCopy = {
   cycleHeroDayRange: (startDay: number, endDay: number) =>
     startDay === endDay ? `T. ${startDay}` : `T. ${startDay}-${endDay}`,
   todayEditor: "Tagebuch",
+  entryDayYesterday: "Gestern",
+  entryDayToday: "Heute",
+  entryDaySwitchLabel: "Eintragsdatum ändern",
   darkThemeToggle: "Dunkles Design",
   periodDay: "Periodentag",
   symptoms: "Symptome",
@@ -385,6 +391,9 @@ const dashboardCopyFr: DashboardCopy = {
   cycleHeroDayRange: (startDay: number, endDay: number) =>
     startDay === endDay ? `j. ${startDay}` : `j. ${startDay}-${endDay}`,
   todayEditor: "Journal",
+  entryDayYesterday: "Hier",
+  entryDayToday: "Aujourd'hui",
+  entryDaySwitchLabel: "Changer la date de l'entrée",
   darkThemeToggle: "Thème sombre",
   periodDay: "Jour de règles",
   symptoms: "Symptômes",
@@ -556,6 +565,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroDayRange: (startDay: number, endDay: number) =>
       startDay === endDay ? `д. ${startDay}` : `д. ${startDay}-${endDay}`,
     todayEditor: "Дневник",
+    entryDayYesterday: "Вчера",
+    entryDayToday: "Сегодня",
+    entryDaySwitchLabel: "Изменить дату записи",
     darkThemeToggle: "Тёмная тема",
     periodDay: "День месячных",
     symptoms: "Симптомы",
@@ -699,6 +711,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroDayRange: (startDay: number, endDay: number) =>
       startDay === endDay ? `d. ${startDay}` : `d. ${startDay}-${endDay}`,
     todayEditor: "Diario",
+    entryDayYesterday: "Ayer",
+    entryDayToday: "Hoy",
+    entryDaySwitchLabel: "Cambiar la fecha de la entrada",
     darkThemeToggle: "Tema oscuro",
     periodDay: "Día de período",
     symptoms: "Síntomas",
@@ -842,6 +857,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroDayRange: (startDay: number, endDay: number) =>
       startDay === endDay ? `g. ${startDay}` : `g. ${startDay}-${endDay}`,
     todayEditor: "Diario",
+    entryDayYesterday: "Ieri",
+    entryDayToday: "Oggi",
+    entryDaySwitchLabel: "Cambia la data della voce",
     darkThemeToggle: "Tema scuro",
     periodDay: "Giorno di mestruazioni",
     symptoms: "Sintomi",
@@ -984,6 +1002,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroDayRange: (startDay: number, endDay: number) =>
       startDay === endDay ? `Dag ${startDay}` : `Dag ${startDay}-${endDay}`,
     todayEditor: "Dagbog",
+    entryDayYesterday: "I går",
+    entryDayToday: "I dag",
+    entryDaySwitchLabel: "Skift dato for registrering",
     darkThemeToggle: "Mørkt tema",
     periodDay: "Menstruationsdag",
     symptoms: "Symptomer",
@@ -1126,6 +1147,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleHeroDayRange: (startDay: number, endDay: number) =>
       startDay === endDay ? `Hari ${startDay}` : `Hari ${startDay}-${endDay}`,
     todayEditor: "Jurnal",
+    entryDayYesterday: "Semalam",
+    entryDayToday: "Hari ini",
+    entryDaySwitchLabel: "Tukar tarikh entri",
     darkThemeToggle: "Tema gelap",
     periodDay: "Hari haid",
     symptoms: "Simptom",

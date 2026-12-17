@@ -2618,3 +2618,180 @@ describe("DashboardScreen postpartum action edges", () => {
   });
 });
 
+
+describe("DashboardScreen journal day switch", () => {
+  const NOW = new Date(2026, 5, 3, 12, 0, 0);
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  function entryDayRadio(day: "today" | "yesterday") {
+    return screen.getByTestId(`journal-entry-day-${day}`);
+  }
+
+  it("opens on today and names both days with their dates for screen readers", async () => {
+    const storage = await createRolloverStorage();
+    await renderDashboard(storage, NOW, "en", 1);
+
+    const group = await screen.findByTestId("journal-entry-day-switch");
+    expect(group.props.accessibilityRole).toBe("radiogroup");
+    expect(group.props.accessibilityLabel).toBe("Change entry date");
+    expect(entryDayRadio("yesterday").props.accessibilityLabel).toBe(
+      "Yesterday, Tue, June 2",
+    );
+    expect(entryDayRadio("today").props.accessibilityLabel).toBe(
+      "Today, Wed, June 3",
+    );
+    expect(entryDayRadio("today").props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: true }),
+    );
+    expect(entryDayRadio("yesterday").props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: false }),
+    );
+    expect(screen.queryByText("Tue, June 2")).toBeNull();
+  });
+
+  it("saves edits made after switching on yesterday and never on today", async () => {
+    const storage = await createRolloverStorage();
+    await renderDashboard(storage, NOW, "en", 1);
+    await screen.findByTestId("journal-entry-day-switch");
+
+    await fireEvent.press(entryDayRadio("yesterday"));
+    await waitFor(() =>
+      expect(entryDayRadio("yesterday").props.accessibilityState).toEqual(
+        expect.objectContaining({ checked: true }),
+      ),
+    );
+    expect(screen.getByText("Tue, June 2")).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await waitFor(async () =>
+      expect(await storage.readDayLogRecord("2026-06-02")).toEqual(
+        expect.objectContaining({ date: "2026-06-02", isPeriod: true }),
+      ),
+    );
+    expect((await storage.readDayLogRecord("2026-06-03")).isPeriod).toBe(false);
+    // A save on yesterday gets the plain confirmation, not today's phase note.
+    await screen.findByText("Entry saved locally.");
+
+    await fireEvent.press(entryDayRadio("today"));
+    await waitFor(() =>
+      expect(entryDayRadio("today").props.accessibilityState).toEqual(
+        expect.objectContaining({ checked: true }),
+      ),
+    );
+    expect(screen.queryByText("Tue, June 2")).toBeNull();
+    expect(screen.queryByText("Entry saved locally.")).toBeNull();
+    expect(screen.getByTestId("day-log-period-toggle").props.accessibilityState)
+      .toEqual(expect.objectContaining({ checked: false }));
+
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await waitFor(async () =>
+      expect(await storage.readDayLogRecord("2026-06-03")).toEqual(
+        expect.objectContaining({ date: "2026-06-03", isPeriod: true }),
+      ),
+    );
+    expect((await storage.readDayLogRecord("2026-06-02")).isPeriod).toBe(true);
+  });
+
+  it("writes a pending draft on its own day before the card moves to the other one", async () => {
+    const storage = await createRolloverStorage();
+    await renderDashboard(storage, NOW, "en", 60_000);
+    await screen.findByTestId("journal-entry-day-switch");
+
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await fireEvent.press(entryDayRadio("yesterday"));
+
+    await waitFor(() =>
+      expect(entryDayRadio("yesterday").props.accessibilityState).toEqual(
+        expect.objectContaining({ checked: true }),
+      ),
+    );
+    expect(await storage.readDayLogRecord("2026-06-03")).toEqual(
+      expect.objectContaining({ date: "2026-06-03", isPeriod: true }),
+    );
+    expect((await storage.readDayLogRecord("2026-06-02")).isPeriod).toBe(false);
+    expect(screen.getByTestId("day-log-period-toggle").props.accessibilityState)
+      .toEqual(expect.objectContaining({ checked: false }));
+  });
+
+  it("keeps the card on its day when the pending draft cannot be written", async () => {
+    const storage = await createRolloverStorage();
+    jest
+      .spyOn(storage, "commitDayLogChanges")
+      .mockRejectedValueOnce(new Error("disk full"));
+    await renderDashboard(storage, NOW, "en", 60_000);
+    await screen.findByTestId("journal-entry-day-switch");
+
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await fireEvent.press(entryDayRadio("yesterday"));
+
+    await screen.findByText("Unable to save this entry. Please try again.");
+    expect(entryDayRadio("today").props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: true }),
+    );
+    expect((await storage.readDayLogRecord("2026-06-02")).isPeriod).toBe(false);
+
+    await fireEvent.press(screen.getByTestId("day-log-save-button"));
+    await waitFor(async () =>
+      expect(await storage.readDayLogRecord("2026-06-03")).toEqual(
+        expect.objectContaining({ date: "2026-06-03", isPeriod: true }),
+      ),
+    );
+    expect((await storage.readDayLogRecord("2026-06-02")).isPeriod).toBe(false);
+  });
+
+  it("ignores a press on the day already being edited", async () => {
+    const storage = await createRolloverStorage();
+    const read = jest.spyOn(storage, "readDayLogRecord");
+    await renderDashboard(storage, NOW, "en", 1);
+    await screen.findByTestId("journal-entry-day-switch");
+    const readsBefore = read.mock.calls.length;
+
+    await fireEvent.press(entryDayRadio("today"));
+
+    expect(read.mock.calls.length).toBe(readsBefore);
+    expect(read.mock.calls.every(([date]) => date === "2026-06-03")).toBe(true);
+  });
+
+  it("saves yesterday's open draft on its date and returns the card to the new today at midnight", async () => {
+    fakeDateOnly(new Date(2026, 5, 1, 23, 59, 30));
+    const appState = captureAppStateHandlers();
+
+    try {
+      const storage = await createRolloverStorage();
+      await render(
+        <AppPreferencesTestProvider languageOverride="en">
+          <DashboardScreen autosaveDebounceMs={60_000} storage={storage} />
+        </AppPreferencesTestProvider>,
+      );
+      await screen.findByText("Mon, June 1");
+      await fireEvent.press(entryDayRadio("yesterday"));
+      await screen.findByText("Sun, May 31");
+      await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+
+      jest.setSystemTime(new Date(2026, 5, 2, 0, 0, 5));
+      await appState.foreground();
+
+      await screen.findByText("Tue, June 2");
+      await waitFor(() =>
+        expect(entryDayRadio("today").props.accessibilityState).toEqual(
+          expect.objectContaining({ checked: true }),
+        ),
+      );
+      expect(entryDayRadio("yesterday").props.accessibilityLabel).toBe(
+        "Yesterday, Mon, June 1",
+      );
+      expect(screen.queryByText("Sun, May 31")).toBeNull();
+      expect(await storage.readDayLogRecord("2026-05-31")).toEqual(
+        expect.objectContaining({ date: "2026-05-31", isPeriod: true }),
+      );
+      expect((await storage.readDayLogRecord("2026-06-01")).isPeriod).toBe(false);
+      expect((await storage.readDayLogRecord("2026-06-02")).isPeriod).toBe(false);
+    } finally {
+      appState.restore();
+    }
+  });
+});
