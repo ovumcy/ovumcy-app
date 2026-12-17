@@ -1,5 +1,6 @@
+import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import { act, render, screen, waitFor, within } from "@testing-library/react-native";
 import { AppState, Dimensions, Platform, Text, View } from "react-native";
 
 import { createLocalAppStorageMock } from "../../test/create-local-app-storage-mock";
@@ -62,15 +63,28 @@ jest.mock("expo-router", () => {
     options,
   }: {
     name: string;
-    options?: { title?: string; tabBarAccessibilityLabel?: string };
+    options?: {
+      title?: string;
+      tabBarAccessibilityLabel?: string;
+      tabBarIcon?: (props: { color: string; focused: boolean; size: number }) => React.ReactNode;
+    };
   }) {
     return mockReact.createElement(
-      mockText,
-      {
-        testID: `protected-tab-${name}`,
-        accessibilityLabel: options?.tabBarAccessibilityLabel,
-      },
-      options?.title ?? name,
+      mockView,
+      null,
+      mockReact.createElement(
+        mockText,
+        {
+          testID: `protected-tab-${name}`,
+          accessibilityLabel: options?.tabBarAccessibilityLabel,
+        },
+        options?.title ?? name,
+      ),
+      mockReact.createElement(
+        mockView,
+        { testID: `protected-tab-icon-${name}` },
+        options?.tabBarIcon?.({ color: "#000", focused: false, size: 24 }),
+      ),
     );
   };
 
@@ -114,6 +128,15 @@ describe("ProtectedTabsLayout", () => {
     expect(screen.getByTestId("protected-tab-calendar")).toBeTruthy();
     expect(screen.getByTestId("protected-tab-stats")).toBeTruthy();
     expect(screen.getByTestId("protected-tab-settings")).toBeTruthy();
+  });
+
+  it("marks the Today tab with the cycle icon", async () => {
+    await render(<ProtectedTabsLayout storage={createStorageMock(true)} />);
+
+    const icon = await screen.findByTestId("protected-tab-icon-dashboard");
+    const glyph = String.fromCodePoint(Number(Feather.glyphMap["rotate-cw"]));
+
+    expect(within(icon).getByText(glyph)).toBeTruthy();
   });
 
   it("keeps the tab bar from shrinking below its band on web", async () => {

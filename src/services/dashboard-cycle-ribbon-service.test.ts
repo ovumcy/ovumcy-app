@@ -14,6 +14,7 @@ import {
 import {
   CYCLE_RIBBON_MAX_AXIS_DAYS,
   buildDashboardCycleRibbon,
+  resolveCurrentCycleFertileDays,
   resolveCycleUndeterminedEnd,
   type BuildDashboardCycleRibbonInput,
   type CycleRibbonDayViewData,
@@ -444,5 +445,17 @@ describe("cycle view preference", () => {
     const ribbonOnly = build(profileOf({ showCycleRing: false }));
     expect(ribbonOnly.showRing).toBe(false);
     expect(ribbonOnly.ribbon).not.toBeNull();
+  });
+
+  it("resolves the running cycle's fertile days for the hero ring and withholds them behind every gate", () => {
+    const { projection, today } = inputFor(profileOf(), recordsWith(3), MARCH_12);
+
+    expect(resolveCurrentCycleFertileDays(projection, today)).toEqual({ startDay: 9, endDay: 14 });
+    expect(
+      resolveCurrentCycleFertileDays({ ...projection, currentCycleDay: null }, today),
+    ).toBeNull();
+    expect(
+      resolveCurrentCycleFertileDays({ ...projection, fertilitySuppressed: true }, today),
+    ).toBeNull();
   });
 });

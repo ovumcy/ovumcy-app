@@ -544,6 +544,27 @@ describe("DashboardCycleHero", () => {
     expect(screen.getByText("Cycle 28 days")).toBeTruthy();
   });
 
+  it("opens a map without the cycle length when the reading is approximate", async () => {
+    await renderHero({ state: "approximate", detail: "Approximate cycle" });
+    await openMap();
+
+    expect(screen.getByTestId("dashboard-cycle-hero-phase-grid")).toBeTruthy();
+    expect(screen.getAllByText("Approximate cycle")).toHaveLength(1);
+  });
+
+  it("skips a ring arc for a phase with no length", async () => {
+    await renderHero({
+      phaseSegments: [
+        { key: "period", startPercent: 0, endPercent: 0.5, tone: "period" },
+        { key: "ovulation", startPercent: 0.5, endPercent: 0.5, tone: "ovulation" },
+        { key: "luteal", startPercent: 0.5, endPercent: 1, tone: "luteal" },
+      ],
+    });
+
+    expect(screen.getByTestId("dashboard-cycle-hero-arc-period")).toBeTruthy();
+    expect(screen.queryByTestId("dashboard-cycle-hero-arc-ovulation")).toBeNull();
+  });
+
   it("keeps the approximate qualifier visible under the phase name", async () => {
     await renderHero({ state: "approximate", detail: "Approximate cycle" });
 

@@ -89,4 +89,36 @@ describe("MultiSelectChipGroup", () => {
       }),
     ).toBeTruthy();
   });
+
+  it("stacks symptom tiles in one column when the card is too narrow for two", async () => {
+    await render(
+      <MultiSelectChipGroup
+        onToggle={() => {}}
+        options={[
+          { value: "cramps", label: "Cramps" },
+          { value: "bloating", label: "Bloating" },
+        ]}
+        selectedValues={["cramps"]}
+        testIDPrefix="symptom"
+        variant="tile"
+      />,
+    );
+
+    await fireEvent(screen.getByTestId("symptom-group"), "layout", {
+      nativeEvent: { layout: { height: 80, width: 240, x: 0, y: 0 } },
+    });
+
+    expect(StyleSheet.flatten(screen.getByTestId("symptom-bloating").props.style)).toEqual(
+      expect.objectContaining({ flexBasis: "100%" }),
+    );
+
+    await fireEvent(screen.getByTestId("symptom-group"), "layout", {
+      nativeEvent: { layout: { height: 80, width: 320, x: 0, y: 0 } },
+    });
+
+    expect(
+      StyleSheet.flatten(screen.getByTestId("symptom-bloating").props.style).flexBasis,
+    ).not.toBe("100%");
+  });
 });
+
