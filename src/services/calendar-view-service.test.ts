@@ -939,6 +939,70 @@ describe("calendar-view-service", () => {
     expect(noShift.days.some((day) => day.hasOvulationMarker === true)).toBe(false);
   });
 
+  it("lists every logged field as a day-card row in the web summary order", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      lastPeriodStart: "2026-03-14",
+      temperatureUnit: "f",
+      trackLHTest: true,
+    });
+    await storage.writeDayLogRecord({
+      ...createEmptyDayLogRecord("2026-03-17"),
+      isPeriod: true,
+      flow: "medium",
+      sexActivity: "protected",
+      bbt: 36.5,
+      cervicalMucus: "creamy",
+      lhTest: "peak",
+      pregnancyTest: "negative",
+      cycleFactorKeys: ["stress"],
+      symptomIDs: [],
+      notes: "  a note  ",
+    });
+
+    const today = await loadCalendarScreenState(
+      storage,
+      new Date(2026, 2, 17),
+      "2026-03",
+      "2026-03-17",
+    );
+    const summary = today.selectedDaySummary;
+
+    expect(summary.kicker).toBe("Today · Daily log");
+    expect(summary.stateTone).toBe("period");
+    expect(summary.dateLabel).toBe("Tuesday, March 17");
+    expect(summary.summaryRows.map((row) => row.key)).toEqual([
+      "period",
+      "flow",
+      "mood",
+      "symptoms",
+      "cycleFactors",
+      "sex",
+      "bbt",
+      "mucusAppearance",
+      "lhTest",
+      "pregnancyTest",
+      "notes",
+    ]);
+    const byKey = new Map(summary.summaryRows.map((row) => [row.key, row]));
+    expect(byKey.get("bbt")?.value).toBe("97.7 °F");
+    expect(byKey.get("notes")?.value).toBe("a note");
+    expect(byKey.get("mood")?.moodLevel).toBeUndefined();
+    expect(byKey.get("cycleFactors")?.items).toEqual([
+      expect.objectContaining({ key: "stress" }),
+    ]);
+
+    const predicted = await loadCalendarScreenState(
+      storage,
+      new Date(2026, 2, 17),
+      "2026-04",
+      "2026-04-12",
+    );
+    expect(predicted.selectedDaySummary.stateTone).toBe("predicted");
+    expect(predicted.selectedDaySummary.kicker).toBe("Daily log");
+  });
+
   it("explains saved markers separately from the selected day meaning", async () => {
     const storage = createVolatileWebAppStorage();
     await storage.writeProfileRecord({
@@ -988,10 +1052,17 @@ describe("calendar-view-service", () => {
     expect(state.selectedDaySummary.stateSummary.value).toBe(
       "Before the fertile window (estimate)",
     );
-    expect(state.selectedDaySummary.markerSummary).toEqual({
-      label: "Extra markers",
-      value: "Logged entry · Intimacy logged",
-    });
+    expect(state.selectedDaySummary.stateTone).toBe("neutral");
+    expect(state.selectedDaySummary.kicker).toBe("Daily log");
+    expect(state.selectedDaySummary.summaryRows.map((row) => row.key)).toEqual([
+      "period",
+      "mood",
+      "symptoms",
+      "sex",
+    ]);
+    expect(state.selectedDaySummary.summaryRows[1]).toEqual(
+      expect.objectContaining({ moodLevel: 4 }),
+    );
   });
 
   it("hides predicted period and fertility cells when pregnancy predictions are paused", () => {
@@ -1125,6 +1196,9 @@ describe("calendar-view-service", () => {
         label: "What this day means",
         value: "Ovulation day",
       });
+      expect(edge.selectedDaySummary.stateTone).toBe("fertile");
+      expect(peak.selectedDaySummary.stateTone).toBe("fertile");
+      expect(ovulation.selectedDaySummary.stateTone).toBe("fertile");
     });
 
     it("surfaces the tentative-ovulation hint when BBT shows no thermal shift", async () => {
@@ -1197,7 +1271,7 @@ describe("calendar-view-service", () => {
         "2026-03",
         "2026-09-15",
       );
-      expect(state.selectedDaySummary.markerSummary).toBeNull();
+      expect(state.selectedDaySummary.stateTone).toBe("none");
       expect(state.selectedDaySummary.stateSummary).toEqual({
         hint: "No recorded or predicted event is attached to this day yet.",
         label: "What this day means",

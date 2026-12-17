@@ -3,24 +3,28 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { CalendarDayCellViewData } from "../../services/calendar-view-service";
 import type { AppThemeColors } from "../theme/tokens";
-import { fontScale, spacing } from "../theme/tokens";
-import { useThemedStyles } from "../theme/useThemedStyles";
-import { CalendarStateDecor } from "./CalendarStateDecor";
+import { fontScale } from "../theme/tokens";
+import { useAppTheme, useThemedStyles } from "../theme/useThemedStyles";
+import { CalendarStateDecor, HatchFill } from "./CalendarStateDecor";
 
 type CalendarMonthGridProps = {
   days: CalendarDayCellViewData[];
   onSelectDay: (day: CalendarDayCellViewData) => void;
-  todayLabel: string;
   weekdayLabels: string[];
 };
+
+const CELL_GAP = 4;
+// 44pt is the touch-target floor; wider phones get near-square cells.
+const MIN_CELL_HEIGHT = 44;
+const MAX_CELL_HEIGHT = 60;
 
 export function CalendarMonthGrid({
   days,
   onSelectDay,
-  todayLabel,
   weekdayLabels,
 }: CalendarMonthGridProps) {
   const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
   const [gridWidth, setGridWidth] = useState(0);
   const weeks = useMemo(() => {
     const rows: CalendarDayCellViewData[][] = [];
@@ -29,22 +33,13 @@ export function CalendarMonthGrid({
     }
     return rows;
   }, [days]);
-  const metrics = useMemo(() => {
-    if (gridWidth <= 0) {
-      return {
-        cellMinHeight: 56,
-        showTodayPill: false,
-      };
-    }
-
-    const gap = spacing.xs;
-    const cellWidth = (gridWidth - gap * 6) / 7;
-
-    return {
-      cellMinHeight: Math.max(48, Math.min(60, Math.round(cellWidth * 0.92))),
-      showTodayPill: cellWidth >= 66,
-    };
-  }, [gridWidth]);
+  const cellHeight =
+    gridWidth > 0
+      ? Math.max(
+          MIN_CELL_HEIGHT,
+          Math.min(MAX_CELL_HEIGHT, Math.round((gridWidth - CELL_GAP * 6) / 7)),
+        )
+      : MIN_CELL_HEIGHT;
 
   return (
     <View style={styles.wrapper}>
@@ -67,72 +62,75 @@ export function CalendarMonthGrid({
       >
         {weeks.map((week, weekIndex) => (
           <View key={`week-${weekIndex}`} style={styles.weekRow}>
-            {week.map((day) => (
-              <View
-                key={day.date}
-                style={[
-                  styles.cellFrame,
-                  { minHeight: metrics.cellMinHeight },
-                  day.isSelected ? styles.cellFrameSelected : null,
-                ]}
-              >
+            {week.map((day) => {
+              const isPlainOutside = !day.isCurrentMonth && day.stateKey === "neutral";
+
+              return (
                 <Pressable
                   accessibilityLabel={day.accessibilityLabel}
                   accessibilityRole="button"
                   accessibilityState={{ selected: day.isSelected }}
                   aria-selected={day.isSelected}
+                  key={day.date}
                   onPress={() => onSelectDay(day)}
                   style={[
                     styles.cell,
-                    !day.isCurrentMonth ? styles.cellOutsideMonth : null,
+                    { minHeight: cellHeight },
+                    isPlainOutside ? styles.cellOutsideMonth : null,
                     day.stateKey === "period" ? styles.cellPeriod : null,
                     day.stateKey === "predicted" ? styles.cellPredicted : null,
                     day.stateKey === "pre_fertile" ? styles.cellPreFertile : null,
-                    day.stateKey === "fertility_edge" ||
-                    day.stateKey === "fertility_peak" ||
-                    day.stateKey === "ovulation"
-                      ? styles.cellFertile
-                      : null,
                     day.stateKey === "fertility_edge" ? styles.cellFertilityEdge : null,
-                    day.stateKey === "fertility_peak" ? styles.cellFertilityPeak : null,
-                    day.stateKey === "ovulation" ? styles.cellOvulation : null,
+                    day.stateKey === "fertility_peak" || day.stateKey === "ovulation"
+                      ? styles.cellFertilityPeak
+                      : null,
                     day.stateKey === "ovulation_tentative"
                       ? styles.cellOvulationTentative
                       : null,
+                    !day.isCurrentMonth && !isPlainOutside ? styles.cellOutsideFaded : null,
                   ]}
                   testID={`calendar-day-${day.date}`}
                 >
-                  <View style={styles.cellHeader}>
+                  {day.stateKey === "predicted" ? (
+                    <HatchFill color={colors.calendarPredictedHatch} />
+                  ) : null}
+                  {day.stateKey === "pre_fertile" ? (
+                    <View pointerEvents="none" style={styles.preFertileRing} />
+                  ) : null}
+                  {day.isSelected ? (
+                    <View
+                      pointerEvents="none"
+                      style={styles.selectedOutline}
+                      testID={`calendar-selected-${day.date}`}
+                    />
+                  ) : day.isToday ? (
+                    <View
+                      pointerEvents="none"
+                      style={styles.todayOutline}
+                      testID={`calendar-today-${day.date}`}
+                    />
+                  ) : null}
+
+                  <View style={styles.numberSlot}>
+                    {day.stateKey === "ovulation" ? (
+                      <CalendarStateDecor stateKey="ovulation" variant="grid" />
+                    ) : null}
                     <Text
-                      adjustsFontSizeToFit
                       maxFontSizeMultiplier={fontScale.dense}
-                      minimumFontScale={0.9}
                       numberOfLines={1}
                       style={[
                         styles.dayLabel,
                         !day.isCurrentMonth ? styles.dayLabelMuted : null,
-                        day.isSelected ? styles.dayLabelSelected : null,
+                        day.isToday || day.isSelected ? styles.dayLabelAccent : null,
                       ]}
                     >
                       {day.label}
                     </Text>
-                    {day.isToday && metrics.showTodayPill ? (
-                      <View style={styles.todayPill}>
-                        <Text
-                          maxFontSizeMultiplier={fontScale.dense}
-                          numberOfLines={1}
-                          style={styles.todayPillText}
-                        >
-                          {todayLabel}
-                        </Text>
-                      </View>
-                    ) : null}
                   </View>
 
                   <View style={styles.markers}>
-                    {(day.stateKey === "ovulation" ||
-                      day.stateKey === "ovulation_tentative") ? (
-                      <CalendarStateDecor stateKey={day.stateKey} variant="grid" />
+                    {day.stateKey === "ovulation_tentative" ? (
+                      <CalendarStateDecor stateKey="ovulation_tentative" variant="grid" />
                     ) : null}
                     {day.hasData ? (
                       <View
@@ -141,11 +139,9 @@ export function CalendarMonthGrid({
                       />
                     ) : null}
                     {day.hasSex ? (
-                      // Glyph marker inside the fixed-geometry cell footer: it
-                      // shares the row with the data dot, so it takes the same
-                      // dense cap as the rest of the grid. The day cell's
-                      // accessibility label already states what it means, so
-                      // the raw "♥" stays out of the reading order.
+                      // The day cell's accessibility label already states what
+                      // the heart means, so the raw "♥" stays out of the
+                      // reading order.
                       <Text
                         accessibilityElementsHidden
                         importantForAccessibility="no-hide-descendants"
@@ -158,8 +154,8 @@ export function CalendarMonthGrid({
                     ) : null}
                   </View>
                 </Pressable>
-              </View>
-            ))}
+              );
+            })}
           </View>
         ))}
       </View>
@@ -170,50 +166,46 @@ export function CalendarMonthGrid({
 const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
     wrapper: {
-      gap: spacing.xs,
+      gap: 8,
     },
     weekdayRow: {
       flexDirection: "row",
+      gap: CELL_GAP,
     },
     weekdayLabel: {
       color: colors.textMuted,
       flex: 1,
-      fontSize: 9,
-      fontWeight: "700",
+      fontSize: 12,
+      fontWeight: "600",
       textAlign: "center",
-      textTransform: "uppercase",
     },
     grid: {
-      gap: spacing.xs,
+      gap: CELL_GAP,
     },
     weekRow: {
       flexDirection: "row",
-      gap: spacing.xs,
-    },
-    cellFrame: {
-      borderColor: "transparent",
-      borderRadius: 14,
-      borderWidth: 2,
-      flex: 1,
-      padding: 1,
-    },
-    cellFrameSelected: {
-      borderColor: colors.calendarSelectedBorder,
+      gap: CELL_GAP,
     },
     cell: {
+      alignItems: "center",
       backgroundColor: colors.surface,
-      borderColor: colors.border,
-      borderRadius: 13,
+      borderColor: colors.lineSoft,
+      borderRadius: 14,
       borderWidth: 1,
       flex: 1,
-      gap: 4,
+      gap: 2,
+      justifyContent: "center",
+      minWidth: 0,
       overflow: "hidden",
-      paddingHorizontal: 6,
-      paddingVertical: 5,
+      paddingVertical: 4,
       position: "relative",
     },
     cellOutsideMonth: {
-      opacity: 0.48,
+      backgroundColor: "transparent",
+      borderColor: "transparent",
+    },
+    cellOutsideFaded: {
+      opacity: 0.6,
     },
     cellPeriod: {
       backgroundColor: colors.calendarPeriodBg,
@@ -227,11 +219,6 @@ const createStyles = (colors: AppThemeColors) =>
     cellPreFertile: {
       backgroundColor: colors.calendarPreFertileBg,
       borderColor: colors.calendarPreFertileBorder,
-      borderStyle: "dashed",
-    },
-    cellFertile: {
-      backgroundColor: colors.calendarFertileBg,
-      borderColor: colors.calendarFertileBorder,
     },
     cellFertilityEdge: {
       backgroundColor: colors.calendarFertilityEdgeBg,
@@ -241,65 +228,81 @@ const createStyles = (colors: AppThemeColors) =>
       backgroundColor: colors.calendarFertilityPeakBg,
       borderColor: colors.calendarFertilityPeakBorder,
     },
-    cellOvulation: {
-      backgroundColor: colors.calendarOvulationBg,
-      borderColor: colors.calendarOvulationBorder,
-      borderWidth: 2,
-    },
     cellOvulationTentative: {
       backgroundColor: colors.calendarTentativeBg,
       borderColor: colors.calendarTentativeBorder,
       borderStyle: "dashed",
     },
-    cellHeader: {
-      alignItems: "flex-start",
-      flexDirection: "row",
-      justifyContent: "space-between",
-      minHeight: 16,
+    preFertileRing: {
+      borderColor: colors.calendarPreFertileBorder,
+      borderRadius: 11,
+      borderWidth: 1,
+      bottom: 2,
+      left: 2,
+      position: "absolute",
+      right: 2,
+      top: 2,
+    },
+    // The selected day: a 2pt accent edge drawn over the state border.
+    selectedOutline: {
+      borderColor: colors.accentText,
+      borderRadius: 14,
+      borderWidth: 2,
+      bottom: -1,
+      left: -1,
+      position: "absolute",
+      right: -1,
+      top: -1,
+    },
+    // Today: a 1pt accent line inside the state border, so it reads over any
+    // fill without replacing the state's own edge.
+    todayOutline: {
+      borderColor: colors.accentText,
+      borderRadius: 13,
+      borderWidth: 1,
+      bottom: 0,
+      left: 0,
+      position: "absolute",
+      right: 0,
+      top: 0,
+    },
+    numberSlot: {
+      alignItems: "center",
+      height: 30,
+      justifyContent: "center",
+      width: 30,
     },
     dayLabel: {
       color: colors.text,
-      fontSize: 12,
-      fontWeight: "700",
-      lineHeight: 14,
-      minWidth: 14,
+      fontSize: 16,
+      fontVariant: ["tabular-nums"],
+      fontWeight: "600",
+      textAlign: "center",
     },
     dayLabelMuted: {
       color: colors.textMuted,
     },
-    dayLabelSelected: {
-      color: colors.calendarSelectedBorder,
-    },
-    todayPill: {
-      backgroundColor: colors.surfaceMuted,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      paddingHorizontal: 4,
-      paddingVertical: 1,
-    },
-    todayPillText: {
-      color: colors.textMuted,
-      fontSize: 7,
+    dayLabelAccent: {
+      color: colors.accentText,
       fontWeight: "700",
     },
     markers: {
       alignItems: "center",
       flexDirection: "row",
-      gap: 4,
-      justifyContent: "flex-start",
-      marginTop: "auto",
-      minHeight: 10,
+      gap: 3,
+      height: 8,
+      justifyContent: "center",
     },
     dataMarker: {
-      backgroundColor: colors.calendarDataMarkerBg,
+      backgroundColor: colors.textMuted,
       borderRadius: 999,
-      height: 6,
-      width: 6,
+      height: 5,
+      width: 5,
     },
     heartMarker: {
-      color: colors.accentText,
-      fontSize: 11,
+      color: colors.calendarSexMarker,
+      fontSize: 9,
       fontWeight: "700",
+      lineHeight: 10,
     },
   });

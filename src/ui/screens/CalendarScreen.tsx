@@ -40,6 +40,7 @@ import { runManualCycleStartAction } from "./day-log/run-manual-cycle-start-acti
 import { useDayLogAutosave } from "./day-log/use-day-log-autosave";
 import { useLocalCivilNow } from "./day-log/use-local-civil-now";
 import { CalendarOverviewScreen } from "./CalendarOverviewScreen";
+import { useQuickThemeToggle } from "./use-quick-theme-toggle";
 
 type CalendarScreenProps = {
   autosaveDebounceMs?: number;
@@ -70,6 +71,7 @@ export function CalendarScreen({
   syncSecretStore = defaultSyncSecretStore,
 }: CalendarScreenProps) {
   const { colors, language } = useAppPreferences();
+  const { isDarkTheme, toggleTheme } = useQuickThemeToggle(storage);
   // The autosave hook below needs the date, and the rollover needs the
   // autosave flush and the current selection; the ref breaks that cycle.
   const rolloverRef = useRef<((previous: Date, next: Date) => Promise<void>) | null>(
@@ -436,6 +438,7 @@ export function CalendarScreen({
       )}
       entryExists={hasDayLogData(state.selectedRecord)}
       editorViewData={state.editorViewData}
+      isDarkTheme={isDarkTheme}
       isEditing={editorMode === "edit"}
       isFutureDate={selectedDate > formatLocalDate(effectiveNow)}
       isSaving={isSaving || isAutosaving}
@@ -501,11 +504,13 @@ export function CalendarScreen({
         setSelectedDate(today);
         setEditorMode("view");
       }}
+      onToggleTheme={toggleTheme}
       record={state.selectedRecord ?? createEmptyDayLogRecord(selectedDate)}
       showsSaveAction={hasSaveError}
       statusMessage={status?.message ?? autosaveStatus?.message ?? ""}
       statusTone={status?.tone ?? autosaveStatus?.tone}
       summaryViewData={state.selectedDaySummary}
+      themeToggleLabel={dashboardCopy.darkThemeToggle}
       viewData={visibleViewData}
     />
   );

@@ -365,14 +365,14 @@ describe("CalendarScreen", () => {
     await act(async () => {
       pendingReads[1]?.();
     });
-    await waitForSelectedDayPanel("Mon, Mar 16");
+    await waitForSelectedDayPanel("Monday, March 16");
 
     await act(async () => {
       pendingReads[0]?.();
     });
 
-    expect(screen.getByText("Mon, Mar 16")).toBeTruthy();
-    expect(screen.queryByText("Sun, Mar 15")).toBeNull();
+    expect(screen.getByText("Monday, March 16")).toBeTruthy();
+    expect(screen.queryByText("Sunday, March 15")).toBeNull();
   });
 
   it("shows calendar legend as grouped day styles and marker samples", async () => {
@@ -417,23 +417,13 @@ describe("CalendarScreen", () => {
 
     expect(screen.queryByTestId("calendar-state-badge-2026-03-24")).toBeNull();
     expect(screen.getByText(/Logged period|Месячные \(записано\)/)).toBeTruthy();
-    expect(
-      screen.getByText(/Predicted period|Прогноз: дни месячных/),
-    ).toBeTruthy();
-    expect(
-      screen.getAllByText(/Before the fertile window \(estimate\)|До фертильного окна \(оценка\)/)
-        .length,
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText(/^Fertile window \(estimate\)$|^Фертильное окно \(оценка\)$/).length,
-    ).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Ovulation day|Предполагаемая овуляция/).length).toBeGreaterThan(
-      0,
-    );
-    expect(screen.getAllByText(/Logged entry|Есть запись/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Intimacy logged|Секс/).length).toBeGreaterThan(
-      0,
-    );
+    // The legend explains only what this month paints: the next period
+    // falls in April, so March carries no predicted-period entry.
+    expect(screen.queryByTestId("calendar-legend-predicted")).toBeNull();
+    const legendKinds = screen
+      .getAllByTestId(/^calendar-legend-/)
+      .map((node) => String(node.props.testID).replace("calendar-legend-", ""));
+    expect(legendKinds).toEqual(["period", "logged"]);
   });
 
   it("shows custom symptoms in the selected-day editor and keeps archived selected symptoms visible", async () => {
@@ -477,7 +467,7 @@ describe("CalendarScreen", () => {
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
 
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(
       () => expect(screen.getByTestId("calendar-day-edit-button")).toBeTruthy(),
       { timeout: 3000 },
@@ -510,7 +500,7 @@ describe("CalendarScreen", () => {
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
 
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(
       () => expect(screen.getByTestId("calendar-day-edit-button")).toBeTruthy(),
       { timeout: 3000 },
@@ -952,7 +942,7 @@ describe("CalendarScreen", () => {
 
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(() =>
       expect(screen.getByTestId("calendar-day-edit-button")).toBeTruthy(),
     );
@@ -1003,7 +993,7 @@ describe("CalendarScreen", () => {
 
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await fireEvent.press(await screen.findByTestId("calendar-day-edit-button"));
     await fireEvent.press(await screen.findByTestId("day-log-delete-button"));
 
@@ -1021,7 +1011,7 @@ describe("CalendarScreen", () => {
 
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(() =>
       expect(screen.getByTestId("calendar-day-edit-button")).toBeTruthy(),
     );
@@ -1064,7 +1054,7 @@ describe("CalendarScreen", () => {
 
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(() =>
       expect(screen.getByTestId("calendar-day-edit-button")).toBeTruthy(),
     );
@@ -1089,7 +1079,7 @@ describe("CalendarScreen", () => {
 
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(() =>
       expect(screen.getByTestId("calendar-day-edit-button")).toBeTruthy(),
     );
@@ -1109,7 +1099,7 @@ describe("CalendarScreen", () => {
 
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(() =>
       expect(screen.getByTestId("calendar-day-cycle-start-button")).toBeTruthy(),
     );
@@ -1139,7 +1129,7 @@ describe("CalendarScreen", () => {
 
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(() =>
       expect(screen.getByTestId("calendar-day-cycle-start-button")).toBeTruthy(),
     );
@@ -1163,7 +1153,7 @@ describe("CalendarScreen", () => {
 
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(() =>
       expect(screen.getByTestId("calendar-day-cycle-start-button")).toBeTruthy(),
     );
@@ -1185,7 +1175,7 @@ describe("CalendarScreen", () => {
 
     await waitForCalendarReady();
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-14"));
-    await waitForSelectedDayPanel("Sat, Mar 14");
+    await waitForSelectedDayPanel("Saturday, March 14");
     await waitFor(() =>
       expect(screen.getByTestId("calendar-day-cycle-start-button")).toBeTruthy(),
     );
@@ -1258,10 +1248,7 @@ describe("CalendarScreen", () => {
     expect(screen.getByLabelText("Logged entry")).toBeTruthy();
   });
 
-  it("reports the calendar-key toggle state on the narrow phone layout", async () => {
-    // Under 430pt the month grid wins over an always-on legend, so the key
-    // collapses behind a toggle. A collapsed disclosure that never says it is
-    // collapsed leaves a screen-reader user unaware the key exists.
+  it("keeps the legend on screen with the month on a phone and marks estimates", async () => {
     jest.spyOn(Dimensions, "get").mockReturnValue({
       fontScale: 1,
       height: 844,
@@ -1276,22 +1263,11 @@ describe("CalendarScreen", () => {
 
       await waitForCalendarReady();
 
-      const toggle = screen.getByTestId("calendar-legend-toggle");
-      expect(toggle.props.accessibilityRole).toBe("button");
-      expect(toggle.props.accessibilityLabel).toBe("Show calendar key");
-      expect(toggle.props.accessibilityState).toEqual(
-        expect.objectContaining({ expanded: false }),
+      expect(screen.queryByTestId("calendar-legend-toggle")).toBeNull();
+      expect(screen.getByTestId("calendar-legend")).toBeTruthy();
+      expect(screen.getByTestId("calendar-month-title").props.accessibilityRole).toBe(
+        "header",
       );
-      expect(screen.queryByTestId("calendar-legend-expanded")).toBeNull();
-
-      await fireEvent.press(toggle);
-
-      const expandedToggle = screen.getByTestId("calendar-legend-toggle");
-      expect(expandedToggle.props.accessibilityLabel).toBe("Hide calendar key");
-      expect(expandedToggle.props.accessibilityState).toEqual(
-        expect.objectContaining({ expanded: true }),
-      );
-      expect(screen.getByTestId("calendar-legend-expanded")).toBeTruthy();
     } finally {
       jest.restoreAllMocks();
     }

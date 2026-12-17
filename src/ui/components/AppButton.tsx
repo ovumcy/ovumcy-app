@@ -1,3 +1,5 @@
+import { Feather } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 
 import type { AppThemeColors } from "../theme/tokens";
@@ -8,6 +10,8 @@ type AppButtonProps = {
   label: string;
   onPress: () => void | Promise<void>;
   disabled?: boolean;
+  // A leading glyph; the label stays the accessible name.
+  icon?: ComponentProps<typeof Feather>["name"];
   testID?: string;
   variant?: "primary" | "secondary" | "danger" | "danger_secondary";
 };
@@ -16,6 +20,7 @@ export function AppButton({
   label,
   onPress,
   disabled = false,
+  icon,
   testID,
   variant = "primary",
 }: AppButtonProps) {
@@ -42,6 +47,21 @@ export function AppButton({
       ]}
       testID={testID}
     >
+      {icon ? (
+        <Feather
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          name={icon}
+          size={18}
+          style={[
+            variant === "primary"
+              ? styles.primaryLabel
+              : variant === "danger" || variant === "danger_secondary"
+                ? styles.dangerLabel
+                : styles.secondaryLabel,
+          ]}
+        />
+      ) : null}
       <Text
         style={[
           styles.label,
@@ -68,6 +88,8 @@ const createStyles = (colors: AppThemeColors) =>
     alignItems: "center",
     borderRadius: radii.pill,
     borderWidth: 1,
+    columnGap: 8,
+    flexDirection: "row",
     justifyContent: "center",
     minHeight: 44,
     paddingHorizontal: 18,

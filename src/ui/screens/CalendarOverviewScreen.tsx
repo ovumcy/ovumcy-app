@@ -1,4 +1,5 @@
-import { type ReactNode, useRef, useState } from "react";
+import { Feather } from "@expo/vector-icons";
+import { useRef } from "react";
 import {
   Pressable,
   ScrollView,
@@ -18,22 +19,26 @@ import type {
 } from "../../services/calendar-view-service";
 import type { DayLogEditorViewData } from "../../services/day-log-editor-service";
 import type { ManualCycleStartViewData } from "../../services/manual-cycle-start-service";
-import { AppButton } from "../components/AppButton";
 import { AppScreenSurface } from "../components/AppScreenSurface";
 import { CalendarDayPanel } from "../components/CalendarDayPanel";
 import { CalendarMonthGrid } from "../components/CalendarMonthGrid";
-import { CalendarStateDecor } from "../components/CalendarStateDecor";
+import {
+  CalendarLegendSwatch,
+  type CalendarLegendSwatchKind,
+} from "../components/CalendarStateDecor";
 import { PredictionDisclaimer } from "../components/PredictionDisclaimer";
+import { ScreenTopBar } from "../components/ScreenTopBar";
 import { StatusBanner } from "../components/StatusBanner";
 import { resolveBottomContentPadding } from "../layout/bottom-content-padding";
 import type { AppThemeColors } from "../theme/tokens";
-import { spacing } from "../theme/tokens";
+import { radii, spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
 type CalendarOverviewScreenProps = {
   bleedingSafetyHint: string | null;
   entryExists: boolean;
   editorViewData: DayLogEditorViewData;
+  isDarkTheme?: boolean;
   isEditing: boolean;
   isSaving: boolean;
   isFutureDate?: boolean;
@@ -50,18 +55,62 @@ type CalendarOverviewScreenProps = {
   onSelectDay: (day: CalendarDayCellViewData) => void;
   onStartEdit: () => void;
   onToday: () => void;
+  onToggleTheme?: (() => void | Promise<void>) | undefined;
   record: DayLogRecord;
   statusMessage: string;
   statusTone?: "error" | "info" | "success" | undefined;
   showsSaveAction?: boolean;
   summaryViewData: CalendarDaySummaryViewData;
+  themeToggleLabel?: string;
   viewData: CalendarViewData;
 };
+
+type LegendEntry = {
+  kind: CalendarLegendSwatchKind;
+  label: string;
+  // An estimate carries the "≈" mark after its caption.
+  isEstimate: boolean;
+};
+
+// Only the states the visible month actually paints are explained.
+function buildLegendEntries(viewData: CalendarViewData): LegendEntry[] {
+  const present = new Set(viewData.days.map((day) => day.stateKey));
+  const { legend } = viewData;
+  const entries: LegendEntry[] = [];
+  const add = (
+    condition: boolean,
+    kind: CalendarLegendSwatchKind,
+    label: string,
+    isEstimate: boolean,
+  ) => {
+    if (condition) {
+      entries.push({ kind, label, isEstimate });
+    }
+  };
+
+  add(present.has("period"), "period", legend.recordedPeriod, false);
+  add(present.has("predicted"), "predicted", legend.predictedPeriod, true);
+  add(present.has("pre_fertile"), "pre_fertile", legend.lowProbability, true);
+  add(present.has("fertility_edge"), "fertility_edge", legend.fertilityEdge, true);
+  add(present.has("fertility_peak"), "fertility_peak", legend.fertilityPeak, true);
+  add(present.has("ovulation"), "ovulation", legend.ovulation, true);
+  add(
+    present.has("ovulation_tentative"),
+    "ovulation_tentative",
+    legend.ovulationTentative,
+    true,
+  );
+  add(viewData.days.some((day) => day.hasData), "logged", legend.loggedEntry, false);
+  add(viewData.days.some((day) => day.hasSex), "sex", legend.sexLogged, false);
+
+  return entries;
+}
 
 export function CalendarOverviewScreen({
   bleedingSafetyHint,
   entryExists,
   editorViewData,
+  isDarkTheme = false,
   isEditing,
   isSaving,
   isFutureDate = false,
@@ -78,26 +127,22 @@ export function CalendarOverviewScreen({
   onSelectDay,
   onStartEdit,
   onToday,
+  onToggleTheme,
   record,
   statusMessage,
   statusTone,
   showsSaveAction = true,
   summaryViewData,
+  themeToggleLabel = "",
   viewData,
 }: CalendarOverviewScreenProps) {
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isWide = width >= 960;
-  const isCompact = width < 430;
-  const [isLegendExpanded, setIsLegendExpanded] = useState(false);
-  const showLegendToggle = isCompact;
-  const showLegend = !isCompact || isLegendExpanded;
-  const hasTentativeOvulationDays = viewData.days.some(
-    (day) => day.stateKey === "ovulation_tentative",
-  );
   const scrollViewRef = useRef<ScrollViewInstance | null>(null);
   const editorColumnOffsetRef = useRef(0);
+  const legendEntries = buildLegendEntries(viewData);
   const manualCycleStartProps =
     manualCycleStart !== undefined ? { manualCycleStart } : {};
   const manualCycleStartHandlerProps = onManualCycleStart
@@ -116,53 +161,68 @@ export function CalendarOverviewScreen({
         style={styles.screen}
       >
         <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+          {onToggleTheme ? (
+            <ScreenTopBar
+              isDarkTheme={isDarkTheme}
+              onToggleTheme={onToggleTheme}
+              testID="calendar-theme-toggle"
+              toggleLabel={themeToggleLabel}
+            />
+          ) : null}
+
+          <View style={styles.pageHead}>
+            <Text
+              accessibilityLabel={`${viewData.title}. ${viewData.monthLabel}`}
+              accessibilityRole="header"
+              style={styles.monthTitle}
+              testID="calendar-month-title"
+            >
+              {viewData.monthLabel}
+            </Text>
+            <View style={styles.monthControls}>
+              <Pressable
+                accessibilityLabel={viewData.actions.todayLabel}
+                accessibilityRole="button"
+                onPress={onToday}
+                style={({ pressed }) => [styles.todayPill, pressed ? styles.pressed : null]}
+                testID="calendar-today-button"
+              >
+                <Text style={styles.todayPillText}>{viewData.actions.todayLabel}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityLabel={viewData.actions.prevLabel}
+                accessibilityRole="button"
+                onPress={onPrevMonth}
+                style={({ pressed }) => [styles.navArrow, pressed ? styles.pressed : null]}
+                testID="calendar-prev-button"
+              >
+                <Feather name="chevron-left" size={20} style={styles.navArrowIcon} />
+              </Pressable>
+              <Pressable
+                accessibilityLabel={viewData.actions.nextLabel}
+                accessibilityRole="button"
+                onPress={onNextMonth}
+                style={({ pressed }) => [styles.navArrow, pressed ? styles.pressed : null]}
+                testID="calendar-next-button"
+              >
+                <Feather name="chevron-right" size={20} style={styles.navArrowIcon} />
+              </Pressable>
+            </View>
+          </View>
+
+          {viewData.predictionNotice ? (
+            <StatusBanner
+              dismissLabel={viewData.predictionNotice.dismissLabel}
+              message={viewData.predictionNotice.message}
+              onDismiss={onDismissPredictionNotice}
+              testID="calendar-prediction-mode-banner"
+              tone="info"
+            />
+          ) : null}
+
           <View style={[styles.mainGrid, isWide ? styles.mainGridWide : null]}>
             <View style={styles.monthColumn}>
-              <View style={styles.monthCard}>
-                <View
-                  style={[
-                    styles.monthCardHeader,
-                    isCompact ? styles.monthCardHeaderCompact : null,
-                  ]}
-                >
-                  <View style={styles.headerCopy}>
-                    <Text accessibilityRole="header" style={styles.headerTitle}>
-                      {viewData.title}
-                    </Text>
-                    <Text style={styles.headerDescription}>{viewData.monthLabel}</Text>
-                  </View>
-                  <View
-                    style={[styles.actions, isCompact ? styles.actionsCompact : null]}
-                  >
-                    <AppButton
-                      label={viewData.actions.prevLabel}
-                      onPress={onPrevMonth}
-                      testID="calendar-prev-button"
-                      variant="secondary"
-                    />
-                    <AppButton
-                      label={viewData.actions.nextLabel}
-                      onPress={onNextMonth}
-                      testID="calendar-next-button"
-                      variant="secondary"
-                    />
-                    <AppButton
-                      label={viewData.actions.todayLabel}
-                      onPress={onToday}
-                      testID="calendar-today-button"
-                    />
-                  </View>
-                </View>
-
-                {viewData.predictionNotice ? (
-                  <StatusBanner
-                    dismissLabel={viewData.predictionNotice.dismissLabel}
-                    message={viewData.predictionNotice.message}
-                    onDismiss={onDismissPredictionNotice}
-                    testID="calendar-prediction-mode-banner"
-                    tone="info"
-                  />
-                ) : null}
+              <View style={styles.monthCard} testID="calendar-month-card">
                 <CalendarMonthGrid
                   days={viewData.days}
                   onSelectDay={(day) => {
@@ -176,94 +236,44 @@ export function CalendarOverviewScreen({
                       });
                     }
                   }}
-                  todayLabel={viewData.legend.today}
                   weekdayLabels={viewData.weekdayLabels}
                 />
 
-                {showLegendToggle ? (
-                  <Pressable
-                    accessibilityLabel={
-                      showLegend
-                        ? viewData.legend.hideLegend
-                        : viewData.legend.showLegend
-                    }
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: showLegend }}
-                    onPress={() => {
-                      setIsLegendExpanded((current) => !current);
-                    }}
-                    style={styles.legendToggle}
-                    testID="calendar-legend-toggle"
-                  >
-                    <Text style={styles.legendToggleLabel}>
-                      {showLegend
-                        ? viewData.legend.hideLegend
-                        : viewData.legend.showLegend}
-                    </Text>
-                    {/* The +/− glyph repeats the expanded state the label and
-                        accessibilityState already carry; announcing "plus"
-                        after the label is noise. */}
-                    <Text
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                      style={styles.legendToggleIcon}
-                    >
-                      {showLegend ? "−" : "+"}
-                    </Text>
-                  </Pressable>
-                ) : null}
-
-                {showLegend ? (
-                  <View
-                    style={styles.legendBlock}
-                    testID={isCompact ? "calendar-legend-expanded" : "calendar-legend"}
-                  >
-                    <View style={styles.legendFlow}>
-                      <LegendItem label={viewData.legend.recordedPeriod} styles={styles}>
-                      <View style={[styles.legendDot, styles.legendDotPeriod]} />
-                    </LegendItem>
-                    {!viewData.isPredictionDisabled ? (
-                      <>
-                        <LegendItem label={viewData.legend.predictedPeriod} styles={styles}>
-                          <View style={[styles.legendDot, styles.legendDotPredicted]} />
-                        </LegendItem>
-                        <LegendItem label={viewData.legend.lowProbability} styles={styles}>
-                          <View style={styles.legendOutline} />
-                        </LegendItem>
-                        <LegendItem label={viewData.legend.fertilityEdge} styles={styles}>
-                          <View style={[styles.legendDot, styles.legendDotFertilityEdge]} />
-                        </LegendItem>
-                        <LegendItem label={viewData.legend.fertilityPeak} styles={styles}>
-                          <View style={[styles.legendDot, styles.legendDotFertilityPeak]} />
-                        </LegendItem>
-                        <LegendItem label={viewData.legend.ovulation} styles={styles}>
-                          <CalendarStateDecor stateKey="ovulation" variant="legend" />
-                        </LegendItem>
-                        {hasTentativeOvulationDays ? (
-                          <LegendItem label={viewData.legend.ovulationTentative} styles={styles}>
-                            <CalendarStateDecor
-                              stateKey="ovulation_tentative"
-                              variant="legend"
-                            />
-                          </LegendItem>
-                        ) : null}
-                      </>
-                    ) : null}
-                    <LegendItem label={viewData.legend.loggedEntry} styles={styles}>
-                      <View style={[styles.legendDot, styles.legendDotData]} />
-                    </LegendItem>
-                    <LegendItem label={viewData.legend.sexLogged} styles={styles}>
-                      <Text
-                        accessibilityElementsHidden
-                        importantForAccessibility="no-hide-descendants"
-                        style={styles.legendHeart}
+                {legendEntries.length > 0 ? (
+                  <View style={styles.legend} testID="calendar-legend">
+                    {legendEntries.map((entry) => (
+                      // Swatch + caption are one legend entry, announced
+                      // together rather than as a box and a stray word.
+                      <View
+                        accessibilityLabel={entry.label}
+                        accessible
+                        key={entry.kind}
+                        style={styles.legendItem}
+                        testID={`calendar-legend-${entry.kind}`}
                       >
-                        ♥
-                      </Text>
-                    </LegendItem>
-                  </View>
+                        <CalendarLegendSwatch kind={entry.kind} />
+                        <Text style={styles.legendLabel}>
+                          {entry.label}
+                          {entry.isEstimate ? (
+                            <Text
+                              accessibilityElementsHidden
+                              importantForAccessibility="no-hide-descendants"
+                            >
+                              {" ≈"}
+                            </Text>
+                          ) : null}
+                        </Text>
+                      </View>
+                    ))}
                   </View>
                 ) : null}
+              </View>
+
+              <View style={styles.disclaimer}>
+                <PredictionDisclaimer
+                  testID="calendar-prediction-disclaimer"
+                  text={viewData.predictionDisclaimer}
+                />
               </View>
             </View>
 
@@ -296,36 +306,9 @@ export function CalendarOverviewScreen({
               />
             </View>
           </View>
-
-          <PredictionDisclaimer
-            testID="calendar-prediction-disclaimer"
-            text={viewData.predictionDisclaimer}
-          />
         </View>
       </ScrollView>
     </AppScreenSurface>
-  );
-}
-
-function LegendItem({
-  children,
-  label,
-  styles,
-}: {
-  children: ReactNode;
-  label: string;
-  styles: ReturnType<typeof createStyles>;
-}) {
-  return (
-    // Swatch + caption are one legend entry: the swatch is the meaning and the
-    // caption is its name, so they are announced together rather than as an
-    // unlabelled box followed by a stray word.
-    <View accessibilityLabel={label} accessible style={styles.legendItem}>
-      {children}
-      <Text numberOfLines={2} style={styles.legendLabel}>
-        {label}
-      </Text>
-    </View>
   );
 }
 
@@ -346,148 +329,103 @@ const createStyles = (colors: AppThemeColors) =>
       paddingTop: 16,
       width: "100%",
     },
-    monthCardHeader: {
-      gap: spacing.sm,
-    },
-    monthCardHeaderCompact: {
-      gap: spacing.xs,
-    },
-    headerCopy: {
-      gap: 4,
-    },
-    headerTitle: {
-      color: colors.text,
-      fontSize: 17,
-      fontWeight: "700",
-      lineHeight: 22,
-    },
-    headerDescription: {
-      color: colors.textMuted,
-      fontSize: 12,
-      lineHeight: 18,
-    },
-    actions: {
+    pageHead: {
+      alignItems: "center",
+      columnGap: spacing.sm,
       flexDirection: "row",
       flexWrap: "wrap",
-      gap: spacing.sm,
+      justifyContent: "space-between",
+      marginTop: spacing.xs,
+      rowGap: spacing.xs,
     },
-    actionsCompact: {
-      gap: spacing.xs,
+    monthTitle: {
+      color: colors.text,
+      flexShrink: 1,
+      fontSize: 28,
+      fontWeight: "700",
+      letterSpacing: -0.4,
+    },
+    monthControls: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 6,
+      marginLeft: "auto",
+    },
+    todayPill: {
+      alignItems: "center",
+      backgroundColor: colors.accentSoft,
+      borderRadius: radii.pill,
+      justifyContent: "center",
+      minHeight: 44,
+      paddingHorizontal: 16,
+    },
+    todayPillText: {
+      color: colors.accentText,
+      fontSize: 15,
+      fontWeight: "600",
+    },
+    navArrow: {
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderColor: colors.buttonSurfaceBorder,
+      borderRadius: radii.pill,
+      borderWidth: 1,
+      height: 44,
+      justifyContent: "center",
+      width: 44,
+    },
+    navArrowIcon: {
+      color: colors.text,
+    },
+    pressed: {
+      opacity: 0.7,
     },
     mainGrid: {
-      gap: 16,
+      gap: spacing.md,
     },
     mainGridWide: {
+      alignItems: "flex-start",
       flexDirection: "row",
     },
     monthColumn: {
-      flex: 2,
+      flex: 1.75,
+      gap: spacing.md,
       minWidth: 0,
     },
     monthCard: {
-      backgroundColor: colors.surfaceElevated,
-      borderColor: colors.lineSoft,
-      borderRadius: 18,
-      borderWidth: 1,
-      gap: spacing.sm,
-      padding: 14,
-      shadowColor: colors.shadowSoft,
-      shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: 0.82,
-      shadowRadius: 24,
-    },
-    editorColumn: {
-      flex: 1,
-      minWidth: 0,
-    },
-    legendBlock: {
-      gap: spacing.xs,
-      marginTop: 2,
-    },
-    legendToggle: {
-      alignItems: "center",
-      alignSelf: "flex-start",
       backgroundColor: colors.surface,
       borderColor: colors.lineSoft,
-      borderRadius: 999,
+      borderRadius: radii.card,
       borderWidth: 1,
-      flexDirection: "row",
-      gap: 8,
-      marginTop: 2,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
+      padding: 12,
     },
-    legendToggleLabel: {
-      color: colors.text,
-      fontSize: 12,
-      fontWeight: "600",
-      lineHeight: 16,
-    },
-    legendToggleIcon: {
-      color: colors.textMuted,
-      fontSize: 16,
-      fontWeight: "700",
-      lineHeight: 16,
-      marginTop: -1,
-    },
-    legendFlow: {
+    legend: {
+      borderTopColor: colors.lineSoft,
+      borderTopWidth: 1,
+      columnGap: 14,
       flexDirection: "row",
       flexWrap: "wrap",
-      gap: spacing.xs,
+      marginTop: 14,
+      paddingTop: 12,
+      rowGap: 8,
     },
     legendItem: {
       alignItems: "center",
       flexDirection: "row",
       gap: 6,
+      maxWidth: "100%",
     },
     legendLabel: {
-      color: colors.text,
+      color: colors.textMuted,
       flexShrink: 1,
-      fontSize: 11,
-      fontWeight: "600",
-      lineHeight: 14,
+      fontSize: 13,
+      lineHeight: 18,
     },
-    legendDot: {
-      borderRadius: 999,
-      flexShrink: 0,
-      height: 10,
-      width: 10,
+    disclaimer: {
+      paddingHorizontal: 2,
     },
-    legendDotPeriod: {
-      backgroundColor: colors.calendarPeriodBorder,
-    },
-    legendDotPredicted: {
-      backgroundColor: colors.calendarPredictedBorder,
-    },
-    legendDotFertilityEdge: {
-      backgroundColor: colors.calendarFertilityEdgeBorder,
-      borderRadius: 3,
-    },
-    legendDotFertilityPeak: {
-      backgroundColor: colors.calendarFertilityPeakBorder,
-      borderRadius: 3,
-    },
-    legendDotData: {
-      backgroundColor: colors.calendarDataMarkerBg,
-      shadowColor: colors.calendarDataMarkerBg,
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0.25,
-      shadowRadius: 4,
-    },
-    legendOutline: {
-      backgroundColor: colors.surface,
-      borderColor: colors.calendarPreFertileBorder,
-      borderRadius: 3,
-      borderStyle: "dashed",
-      borderWidth: 1,
-      flexShrink: 0,
-      height: 10,
-      width: 10,
-    },
-    legendHeart: {
-      color: colors.accentText,
-      fontSize: 11,
-      fontWeight: "700",
-      lineHeight: 12,
+    editorColumn: {
+      flex: 1,
+      minWidth: 0,
     },
   });
