@@ -327,7 +327,7 @@ export function resolveJournalEntryDate(
 export function buildJournalEntrySwitchViewData(
   now: Date,
   entryDay: JournalEntryDay,
-  locale = "en",
+  locale: string,
 ): JournalEntrySwitchViewData {
   const dashboardCopy = getDashboardCopy(locale);
   const yesterday = addDays(now, -1);

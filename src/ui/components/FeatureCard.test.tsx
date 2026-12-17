@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
+import { Text } from "react-native";
 
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
 import { FeatureCard } from "./FeatureCard";
@@ -21,6 +22,17 @@ describe("FeatureCard", () => {
       </AppPreferencesTestProvider>,
     );
 
+    expect(screen.queryByRole("header")).toBeNull();
+  });
+
+  it("renders a header accessory without a title", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <FeatureCard headerAccessory={<Text>Accessory</Text>} />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(screen.getByText("Accessory")).toBeTruthy();
     expect(screen.queryByRole("header")).toBeNull();
   });
 });

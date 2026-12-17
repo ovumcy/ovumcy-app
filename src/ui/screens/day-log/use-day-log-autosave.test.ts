@@ -440,4 +440,37 @@ describe("useDayLogAutosave", () => {
       tone: "success",
     });
   });
+
+  it("reports a flushed draft as written when the screen unmounts during the saved callback", async () => {
+    const saved = createDeferred<void>();
+    const onPersist = jest.fn(async (record: DayLogRecord) => ({ ok: true as const, record }));
+    const onSaved = jest.fn(() => saved.promise);
+    const { result, rerender, unmount } = await renderAutosave({
+      debounceMs: 60_000,
+      draftVersion: 0,
+      labels,
+      onPersist,
+      onSaved,
+      record: buildRecord(),
+    });
+    await rerender({
+      debounceMs: 60_000,
+      draftVersion: 1,
+      labels,
+      onPersist,
+      onSaved,
+      record: buildRecord({ mood: 3 }),
+    });
+
+    let flushed: Promise<boolean> | undefined;
+    await act(async () => {
+      flushed = result.current.flushPendingDraft();
+    });
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    await unmount();
+    saved.resolve();
+
+    await expect(flushed).resolves.toBe(true);
+    expect(onPersist).toHaveBeenCalledWith(expect.objectContaining({ mood: 3 }));
+  });
 });
