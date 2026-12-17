@@ -1,132 +1,100 @@
 import type { ReactNode } from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppScreenSurface } from "../../components/AppScreenSurface";
+import { ScreenTopBar } from "../../components/ScreenTopBar";
 import type { OnboardingFlowStyles } from "./onboarding-flow-styles";
 
 type OnboardingShellProps = {
   children: ReactNode;
   compact: boolean;
+  footer?: ReactNode;
+  isDarkTheme: boolean;
+  onToggleTheme: () => void | Promise<void>;
   progressLabel: string;
-  progressPercent: number;
-  screenHeight: number;
-  scrollEnabled: boolean;
+  step: 1 | 2;
   styles: OnboardingFlowStyles;
   subtitle?: string | undefined;
+  themeToggleLabel: string;
   title: string;
 };
 
 export function OnboardingShell({
   children,
   compact,
+  footer,
+  isDarkTheme,
+  onToggleTheme,
   progressLabel,
-  progressPercent,
-  screenHeight,
-  scrollEnabled,
+  step,
   styles,
   subtitle,
+  themeToggleLabel,
   title,
 }: OnboardingShellProps) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const minCardHeight =
-    width < 760
-      ? Math.max(screenHeight - insets.top - insets.bottom - 42, 0)
-      : 0;
-
   const contentPadding = {
     paddingTop: insets.top + (compact ? 10 : 12),
     paddingBottom: Math.max(insets.bottom + (compact ? 14 : 18), compact ? 18 : 24),
   };
 
-  const progressContent = (
-    <>
-      {/* "Step 1 of 2" plus the fill bar are one control to a screen reader:
-          the bar alone is an unlabelled box, and the label alone loses the
-          proportion. `progressbar` + `accessibilityValue` announces both. */}
-      <View
-        accessibilityLabel={progressLabel}
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: 100, now: progressPercent }}
-        accessible
-        style={[styles.progressBlock, compact ? styles.progressBlockCompact : null]}
-        testID="onboarding-progress"
-      >
-        <Text style={[styles.kicker, compact ? styles.kickerCompact : null]}>{progressLabel}</Text>
-        <View style={[styles.progressPanel, compact ? styles.progressPanelCompact : null]}>
-          <View style={styles.progressTrack}>
-            <View
-              style={[
-                styles.progressFill,
-                { width: `${progressPercent}%` },
-              ]}
-            />
-          </View>
-        </View>
-      </View>
-      <View style={[styles.panel, scrollEnabled ? null : styles.panelPinned, compact ? styles.panelCompact : null]}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.heroTitle, compact ? styles.heroTitleCompact : null]}
-        >
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text style={[styles.heroMuted, compact ? styles.heroMutedCompact : null]}>
-            {subtitle}
-          </Text>
-        ) : null}
-        {children}
-      </View>
-    </>
-  );
-
   return (
     <AppScreenSurface>
-      <View style={styles.screen}>
-        {scrollEnabled ? (
-          <ScrollView
-            contentContainerStyle={[
-              styles.screenContent,
-              compact ? styles.screenContentCompact : null,
-              contentPadding,
-            ]}
-            showsVerticalScrollIndicator={false}
-            style={styles.screen}
-          >
+      <ScrollView
+        contentContainerStyle={[
+          styles.screenContent,
+          compact ? styles.screenContentCompact : null,
+          contentPadding,
+        ]}
+        keyboardShouldPersistTaps="handled"
+        style={styles.screen}
+      >
+        <View style={styles.column}>
+          <ScreenTopBar
+            isDarkTheme={isDarkTheme}
+            onToggleTheme={onToggleTheme}
+            testID="onboarding-theme-toggle"
+            toggleLabel={themeToggleLabel}
+          />
+          <View style={[styles.heroCard, compact ? styles.heroCardCompact : null]}>
+            {/* "Step 1 of 2" plus the segmented bar are one control to a screen
+                reader: the bar alone is an unlabelled box, and the label alone
+                loses the proportion. `progressbar` + `accessibilityValue`
+                announces both. */}
             <View
-              style={[
-                styles.heroCard,
-                compact ? styles.heroCardCompact : null,
-                minCardHeight > 0 ? { minHeight: minCardHeight } : null,
-              ]}
+              accessibilityLabel={progressLabel}
+              accessibilityRole="progressbar"
+              accessibilityValue={{ min: 0, max: 100, now: step === 1 ? 50 : 100 }}
+              accessible
+              style={styles.progressBlock}
+              testID="onboarding-progress"
             >
-              {progressContent}
+              <Text style={styles.kicker}>{progressLabel}</Text>
+              <View style={styles.progressTrack}>
+                <View style={[styles.progressSegment, styles.progressSegmentDone]} />
+                <View
+                  style={[
+                    styles.progressSegment,
+                    step === 2 ? styles.progressSegmentDone : null,
+                  ]}
+                />
+              </View>
             </View>
-          </ScrollView>
-        ) : (
-          <View
-            style={[
-              styles.screenContent,
-              styles.screenContentPinned,
-              compact ? styles.screenContentCompact : null,
-              contentPadding,
-            ]}
-          >
-            <View
-              style={[
-                styles.heroCard,
-                styles.heroCardPinned,
-                compact ? styles.heroCardCompact : null,
-                minCardHeight > 0 ? { height: minCardHeight } : null,
-              ]}
-            >
-              {progressContent}
+            <View style={styles.panel}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.heroTitle, compact ? styles.heroTitleCompact : null]}
+              >
+                {title}
+              </Text>
+              {subtitle ? <Text style={styles.heroLead}>{subtitle}</Text> : null}
+              {children}
             </View>
           </View>
-        )}
-      </View>
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
+        </View>
+      </ScrollView>
     </AppScreenSurface>
   );
 }

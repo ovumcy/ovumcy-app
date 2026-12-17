@@ -1,8 +1,9 @@
+import { Feather } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getErrorCopy } from "../../i18n/error-copy";
 import { resolveLastEffectiveLanguage } from "../../i18n/runtime";
-import { lightColors, spacing } from "../theme/tokens";
+import { lightColors, radii, spacing } from "../theme/tokens";
 
 type AppErrorScreenProps = {
   onRetry: () => void;
@@ -20,12 +21,21 @@ export function AppErrorScreen({ onRetry }: AppErrorScreenProps) {
   return (
     <View style={styles.screen}>
       <View style={styles.card}>
-        <Text style={styles.title}>{copy.title}</Text>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.iconTile}
+        >
+          <Feather color={lightColors.accentText} name="alert-triangle" size={24} />
+        </View>
+        <Text accessibilityRole="header" style={styles.title}>
+          {copy.title}
+        </Text>
         <Text style={styles.description}>{copy.description}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={onRetry}
-          style={styles.retryButton}
+          style={({ pressed }) => [styles.retryButton, pressed ? styles.retryPressed : null]}
         >
           <Text style={styles.retryLabel}>{copy.retryAction}</Text>
         </Pressable>
@@ -46,17 +56,27 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: lightColors.surfaceElevated,
     borderColor: lightColors.lineSoft,
-    borderRadius: 24,
+    borderRadius: radii.card,
     borderWidth: 1,
     gap: spacing.sm,
     maxWidth: 480,
     padding: 24,
     width: "100%",
   },
+  iconTile: {
+    alignItems: "center",
+    backgroundColor: lightColors.accentSoft,
+    borderRadius: radii.control,
+    height: 52,
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+    width: 52,
+  },
   title: {
     color: lightColors.text,
-    fontSize: 22,
+    fontSize: 26,
     fontWeight: "800",
+    lineHeight: 32,
   },
   description: {
     color: lightColors.textMuted,
@@ -66,17 +86,19 @@ const styles = StyleSheet.create({
   retryButton: {
     alignItems: "center",
     backgroundColor: lightColors.accent,
-    borderColor: lightColors.accentStrong,
-    borderRadius: 999,
-    borderWidth: 1,
+    borderRadius: radii.control,
     justifyContent: "center",
-    minHeight: 44,
+    marginTop: spacing.xs,
+    minHeight: 52,
     paddingHorizontal: 18,
     paddingVertical: 10,
   },
+  retryPressed: {
+    opacity: 0.8,
+  },
   retryLabel: {
     color: lightColors.accentContrastText,
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "700",
   },
 });

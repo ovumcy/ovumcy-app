@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   type LayoutChangeEvent,
   Pressable,
+  type StyleProp,
   StyleSheet,
   Text,
   View,
+  type ViewStyle,
   useWindowDimensions,
 } from "react-native";
 
@@ -33,6 +35,8 @@ type ChoiceGroupProps<T extends string | number> = {
   groupLabel?: string | undefined;
   onClearSelection?: () => void;
   testIDPrefix?: string;
+  // "radio": full-width rows with a leading radio mark (onboarding goal list).
+  appearance?: "tile" | "radio";
 };
 
 export function ChoiceGroup<T extends string | number>({
@@ -45,16 +49,16 @@ export function ChoiceGroup<T extends string | number>({
   groupLabel,
   onClearSelection,
   testIDPrefix,
+  appearance = "tile",
 }: ChoiceGroupProps<T>) {
+  const isRadio = appearance === "radio";
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   const availableWidth = measuredWidth ?? width;
-  const resolvedColumnCount = resolveChoiceGroupColumnCount(
-    layout,
-    compact,
-    availableWidth,
-  );
+  const resolvedColumnCount = isRadio
+    ? 1
+    : resolveChoiceGroupColumnCount(layout, compact, availableWidth);
 
   function handleLayout(event: LayoutChangeEvent) {
     const nextWidth = event.nativeEvent.layout.width;
@@ -94,32 +98,49 @@ export function ChoiceGroup<T extends string | number>({
             compact ? styles.tileCompact : null,
             resolvedColumnCount === 2 ? styles.tileGridTwo : null,
             resolvedColumnCount === 3 ? styles.tileGridThree : null,
-            contentAlign === "center" ? styles.tileCentered : null,
+            contentAlign === "center" && !isRadio ? styles.tileCentered : null,
+            isRadio ? styles.tileRadio : null,
             selectedValue === option.value ? styles.tileActive : null,
           ]}
           testID={testIDPrefix ? `${testIDPrefix}-${option.value}` : undefined}
         >
-          <Text
-            style={[
-              styles.label,
-              contentAlign === "center" ? styles.labelCentered : null,
-              selectedValue === option.value ? styles.labelActive : null,
-            ]}
-          >
-            {option.label}
-          </Text>
-          {option.secondaryLabel ? (
-            <Text
-              maxFontSizeMultiplier={fontScale.compact}
+          {isRadio ? (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
               style={[
-                styles.secondaryLabel,
-                contentAlign === "center" ? styles.labelCentered : null,
+                styles.radioMark,
+                selectedValue === option.value ? styles.radioMarkActive : null,
+              ]}
+            >
+              {selectedValue === option.value ? <View style={styles.radioDot} /> : null}
+            </View>
+          ) : null}
+          <ChoiceLabels isRadio={isRadio} style={styles.radioCopy}>
+            <Text
+              style={[
+                styles.label,
+                isRadio ? styles.labelRadio : null,
+                contentAlign === "center" && !isRadio ? styles.labelCentered : null,
                 selectedValue === option.value ? styles.labelActive : null,
               ]}
             >
-              {option.secondaryLabel}
+              {option.label}
             </Text>
-          ) : null}
+            {option.secondaryLabel ? (
+              <Text
+                maxFontSizeMultiplier={fontScale.compact}
+                style={[
+                  styles.secondaryLabel,
+                  isRadio ? styles.secondaryLabelRadio : null,
+                  contentAlign === "center" && !isRadio ? styles.labelCentered : null,
+                  selectedValue === option.value ? styles.labelActive : null,
+                ]}
+              >
+                {option.secondaryLabel}
+              </Text>
+            ) : null}
+          </ChoiceLabels>
         </Pressable>
       ))}
     </View>
@@ -169,6 +190,38 @@ const createStyles = (colors: AppThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
     },
+    tileRadio: {
+      alignItems: "center",
+      borderRadius: 14,
+      flexDirection: "row",
+      gap: spacing.sm,
+      minHeight: 48,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    radioCopy: {
+      flex: 1,
+      gap: 2,
+      minWidth: 0,
+    },
+    radioMark: {
+      alignItems: "center",
+      borderColor: colors.borderField,
+      borderRadius: 999,
+      borderWidth: 1.5,
+      height: 20,
+      justifyContent: "center",
+      width: 20,
+    },
+    radioMarkActive: {
+      borderColor: colors.accentStrong,
+    },
+    radioDot: {
+      backgroundColor: colors.accent,
+      borderRadius: 999,
+      height: 10,
+      width: 10,
+    },
     tileActive: {
       backgroundColor: colors.accentSoft,
       borderColor: colors.accentStrong,
@@ -189,10 +242,32 @@ const createStyles = (colors: AppThemeColors) =>
       fontSize: 10,
       lineHeight: 13,
     },
+    labelRadio: {
+      fontSize: 15,
+      fontWeight: "500",
+    },
+    secondaryLabelRadio: {
+      fontSize: 12,
+      lineHeight: 16,
+    },
     labelActive: {
       color: colors.accentText,
     },
   });
+
+// Radio rows wrap the labels in one flexible column beside the mark; tiles keep
+// the labels as direct children so their centring is unchanged.
+function ChoiceLabels({
+  children,
+  isRadio,
+  style,
+}: {
+  children: ReactNode;
+  isRadio: boolean;
+  style: StyleProp<ViewStyle>;
+}) {
+  return isRadio ? <View style={style}>{children}</View> : <>{children}</>;
+}
 
 export function resolveChoiceGroupColumnCount(
   layout: NonNullable<ChoiceGroupProps<string | number>["layout"]>,

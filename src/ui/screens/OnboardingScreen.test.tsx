@@ -56,8 +56,11 @@ async function renderFlow(
         state.stepTwoValues.cycleLength,
         state.stepTwoValues.periodLength,
       )}
+      isDarkTheme={false}
       isSaving={false}
       locale="en"
+      onToggleTheme={jest.fn()}
+      themeToggleLabel="Dark theme"
       onAutoPeriodFillChange={jest.fn()}
       onBack={jest.fn()}
       onCycleLengthChange={jest.fn()}
@@ -132,8 +135,11 @@ describe("OnboardingFlowScreen", () => {
           state.stepTwoValues.cycleLength,
           state.stepTwoValues.periodLength,
         )}
+        isDarkTheme={false}
         isSaving={false}
         locale="en"
+        onToggleTheme={jest.fn()}
+        themeToggleLabel="Dark theme"
         onAutoPeriodFillChange={jest.fn()}
         onBack={jest.fn()}
         onCycleLengthChange={jest.fn()}
@@ -199,8 +205,11 @@ describe("OnboardingFlowScreen", () => {
           state.stepTwoValues.cycleLength,
           state.stepTwoValues.periodLength,
         )}
+        isDarkTheme={false}
         isSaving={false}
         locale="en"
+        onToggleTheme={jest.fn()}
+        themeToggleLabel="Dark theme"
         onAutoPeriodFillChange={jest.fn()}
         onBack={jest.fn()}
         onCycleLengthChange={onCycleLengthChange}
@@ -424,5 +433,46 @@ describe("OnboardingFlowScreen", () => {
     expect(
       screen.getByTestId("onboarding-back-button").props.accessibilityRole,
     ).toBe("button");
+  });
+});
+
+describe("OnboardingFlowScreen step 1 picker", () => {
+  it("picks today and yesterday from the shortcuts", async () => {
+    const onDateSelected = jest.fn();
+    await renderFlow(createState(), { onDateSelected });
+
+    await fireEvent.press(screen.getByTestId("onboarding-shortcut-today"));
+    await fireEvent.press(screen.getByTestId("onboarding-shortcut-yesterday"));
+
+    expect(onDateSelected.mock.calls).toEqual([["2026-03-17"], ["2026-03-16"]]);
+  });
+
+  it("pages back through the allowed months and no further", async () => {
+    const onDateSelected = jest.fn();
+    await renderFlow(createState(), { onDateSelected });
+
+    expect(screen.getByTestId("onboarding-month-title")).toHaveTextContent("March 2026");
+    expect(screen.getByTestId("onboarding-month-next")).toBeDisabled();
+    expect(screen.queryByTestId("onboarding-day-option-2026-03-18")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("onboarding-month-previous"));
+    expect(screen.getByTestId("onboarding-month-title")).toHaveTextContent("February 2026");
+    await fireEvent.press(screen.getByTestId("onboarding-day-option-2026-02-10"));
+    expect(onDateSelected).toHaveBeenCalledWith("2026-02-10");
+
+    await fireEvent.press(screen.getByTestId("onboarding-month-previous"));
+    expect(screen.getByTestId("onboarding-month-title")).toHaveTextContent("January 2026");
+    expect(screen.getByTestId("onboarding-month-previous")).toBeDisabled();
+    await fireEvent.press(screen.getByTestId("onboarding-month-next"));
+    expect(screen.getByTestId("onboarding-month-title")).toHaveTextContent("February 2026");
+  });
+
+  it("shows the chosen date and the step-two footer copy", async () => {
+    await renderFlow(createState({ selectedDate: "2026-03-10" }));
+    expect(screen.getByTestId("onboarding-selected-date")).toHaveTextContent("March 10, 2026");
+
+    await renderFlow(createState({ step: 2 }));
+    expect(screen.getByText("You can change these values later in Settings.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Increase: Typical cycle length" })).toBeTruthy();
   });
 });

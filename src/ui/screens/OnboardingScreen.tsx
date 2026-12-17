@@ -6,6 +6,7 @@ import {
   buildOnboardingDayOneNotice,
   dismissOnboardingDayOneNotice,
 } from "../../services/onboarding-notice-service";
+import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import type { LocalAppStorage } from "../../storage/local/storage-contract";
 import { buildCycleGuidanceState } from "../../services/onboarding-policy";
 import {
@@ -22,6 +23,7 @@ import { buildOnboardingViewData } from "../../services/onboarding-view-service"
 import { appStorage } from "../../services/app-bootstrap-service";
 import { OnboardingFlowScreen } from "./OnboardingFlowScreen";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
+import { useQuickThemeToggle } from "./use-quick-theme-toggle";
 
 type OnboardingScreenProps = {
   storage?: LocalAppStorage;
@@ -38,6 +40,7 @@ export function OnboardingScreen({
 }: OnboardingScreenProps) {
   const router = useRouter();
   const { language: locale } = useAppPreferences();
+  const { isDarkTheme, toggleTheme } = useQuickThemeToggle(storage);
   const initialFreshStateRef = useRef(createFreshOnboardingScreenState());
   const [isSaving, setIsSaving] = useState(false);
   const [state, setState] = useState<LoadedOnboardingState | null>(
@@ -167,8 +170,11 @@ export function OnboardingScreen({
   return (
     <OnboardingFlowScreen
       guidance={readyGuidance}
+      isDarkTheme={isDarkTheme}
       isSaving={isSaving}
       locale={locale}
+      onToggleTheme={toggleTheme}
+      themeToggleLabel={getDashboardCopy(locale).darkThemeToggle}
       onAutoPeriodFillChange={(value) => {
         setState((current) =>
           current

@@ -44,3 +44,27 @@ describe("ChoiceGroup", () => {
     ).toBeUndefined();
   });
 });
+
+describe("ChoiceGroup radio rows", () => {
+  it("draws one row per option with the mark on the checked one only", async () => {
+    const onSelect = jest.fn();
+    await render(
+      <ChoiceGroup
+        appearance="radio"
+        groupLabel="Goal"
+        onSelect={onSelect}
+        options={[
+          { value: "health", label: "Health", secondaryLabel: "Track" },
+          { value: "avoid", label: "Avoid" },
+        ]}
+        selectedValue="health"
+        testIDPrefix="goal"
+      />,
+    );
+
+    expect(screen.getByRole("radio", { name: "Health Track", checked: true })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Avoid", checked: false })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("goal-avoid"));
+    expect(onSelect).toHaveBeenCalledWith("avoid");
+  });
+});

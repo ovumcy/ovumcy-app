@@ -71,3 +71,43 @@ describe("LabeledSliderField accessibility", () => {
     expect(onValueChange.mock.calls).toEqual([[29], [27], [15], [60]]);
   });
 });
+
+describe("LabeledSliderField stepper", () => {
+  async function renderStepper(value: number, onValueChange: (value: number) => void) {
+    await render(
+      <AppPreferencesTestProvider>
+        <LabeledSliderField
+          label="Cycle length"
+          maximumValue={30}
+          minimumValue={20}
+          onValueChange={onValueChange}
+          stepper={{ decreaseLabel: "Decrease: %s", increaseLabel: "Increase: %s" }}
+          testID="slider"
+          value={value}
+          valueSuffix=" d"
+        />
+      </AppPreferencesTestProvider>,
+    );
+  }
+
+  it("names each button after the field and moves the value by one", async () => {
+    const onValueChange = jest.fn();
+    await renderStepper(25, onValueChange);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Decrease: Cycle length" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Increase: Cycle length" }));
+
+    expect(onValueChange.mock.calls).toEqual([[24], [26]]);
+    expect(screen.getByText("25 d")).toBeTruthy();
+  });
+
+  it("disables the button that would leave the range", async () => {
+    const onValueChange = jest.fn();
+    await renderStepper(20, onValueChange);
+
+    const decrease = screen.getByTestId("slider-decrease");
+    expect(decrease).toBeDisabled();
+    await fireEvent.press(decrease);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});

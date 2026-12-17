@@ -99,6 +99,20 @@ function parseLocalDate(value: string): Date {
   return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
 }
 
+// The step-one picker shows one month; earlier dates sit behind the
+// previous-month button (the range is the last 60 days, so at most 3 months).
+async function revealOnboardingDay(page: Page, isoDate: string): Promise<void> {
+  const day = page.getByTestId(`onboarding-day-option-${isoDate}`);
+  for (let attempt = 0; attempt < 3 && (await day.count()) === 0; attempt += 1) {
+    await page.getByTestId("onboarding-month-previous").click();
+  }
+}
+
+async function pickOnboardingDay(page: Page, isoDate: string): Promise<void> {
+  await revealOnboardingDay(page, isoDate);
+  await page.getByTestId(`onboarding-day-option-${isoDate}`).click();
+}
+
 function tabLink(route: "/dashboard" | "/calendar" | "/stats" | "/settings") {
   return `a[href="${route}"]`;
 }
@@ -113,6 +127,7 @@ test("web onboarding reaches dashboard and stats unlock after local cycle histor
   await page.goto("/");
 
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
+  await revealOnboardingDay(page, onboardingStart);
   await expect(
     page.getByTestId(`onboarding-day-option-${onboardingStart}`),
   ).toBeVisible();
@@ -125,7 +140,7 @@ test("web onboarding reaches dashboard and stats unlock after local cycle histor
   await page.goBack();
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
 
-  await page.getByTestId(`onboarding-day-option-${onboardingStart}`).click();
+  await pickOnboardingDay(page, onboardingStart);
   await page.getByTestId("onboarding-next-button").click();
 
   await expect(page.getByTestId("onboarding-cycle-length-slider")).toBeVisible();
@@ -314,7 +329,7 @@ test("stats surfaces the perimenopause hint for a 45+ user even in the empty sta
 
   await page.goto("/");
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
-  await page.getByTestId(`onboarding-day-option-${onboardingStart}`).click();
+  await pickOnboardingDay(page, onboardingStart);
   await page.getByTestId("onboarding-next-button").click();
 
   // Onboarding no longer asks for age (web parity); it is set in Settings.
@@ -354,7 +369,7 @@ test("stats shows the data-driven range explainer after three completed cycles w
 
   await page.goto("/");
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
-  await page.getByTestId(`onboarding-day-option-${onboardingStart}`).click();
+  await pickOnboardingDay(page, onboardingStart);
   await page.getByTestId("onboarding-next-button").click();
 
   await expect(page.getByTestId("onboarding-finish-button")).toBeVisible();
@@ -405,7 +420,7 @@ test("stats shows premium lock placeholders when entitlements are missing and th
 
   await page.goto("/");
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
-  await page.getByTestId(`onboarding-day-option-${onboardingStart}`).click();
+  await pickOnboardingDay(page, onboardingStart);
   await page.getByTestId("onboarding-next-button").click();
 
   await expect(page.getByTestId("onboarding-finish-button")).toBeVisible();
@@ -457,7 +472,7 @@ test("visual verify pregnancy test field and paused predictions banner", async (
 
   await page.goto("/");
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
-  await page.getByTestId(`onboarding-day-option-${onboardingStart}`).click();
+  await pickOnboardingDay(page, onboardingStart);
   await page.getByTestId("onboarding-next-button").click();
   await expect(page.getByTestId("onboarding-finish-button")).toBeVisible();
   await page.getByTestId("onboarding-finish-button").click();
@@ -512,7 +527,7 @@ test("locale visual sweep: every non-English locale, pregnancy + reminders + pay
 
   await page.goto("/");
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
-  await page.getByTestId(`onboarding-day-option-${onboardingStart}`).click();
+  await pickOnboardingDay(page, onboardingStart);
   await page.getByTestId("onboarding-next-button").click();
   await expect(page.getByTestId("onboarding-finish-button")).toBeVisible();
   await page.getByTestId("onboarding-finish-button").click();
@@ -607,7 +622,7 @@ test("visual verify partner access section UI", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
-  await page.getByTestId(`onboarding-day-option-${onboardingStart}`).click();
+  await pickOnboardingDay(page, onboardingStart);
   await page.getByTestId("onboarding-next-button").click();
   await expect(page.getByTestId("onboarding-finish-button")).toBeVisible();
   await page.getByTestId("onboarding-finish-button").click();
@@ -644,7 +659,7 @@ test("visual verify calendar screen with positive pregnancy test", async ({
 
   await page.goto("/");
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
-  await page.getByTestId(`onboarding-day-option-${onboardingStart}`).click();
+  await pickOnboardingDay(page, onboardingStart);
   await page.getByTestId("onboarding-next-button").click();
   await expect(page.getByTestId("onboarding-finish-button")).toBeVisible();
   await page.getByTestId("onboarding-finish-button").click();
@@ -749,7 +764,7 @@ test("dense screens stay usable at a 1.5x font scale (dynamic type)", async ({
   await expect(page.getByTestId("onboarding-progress")).toBeVisible();
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
 
-  await page.getByTestId(`onboarding-day-option-${onboardingStart}`).click();
+  await pickOnboardingDay(page, onboardingStart);
   await page.getByTestId("onboarding-next-button").click();
   await expect(page.getByTestId("onboarding-finish-button")).toBeVisible();
   await page.getByTestId("onboarding-finish-button").click();
