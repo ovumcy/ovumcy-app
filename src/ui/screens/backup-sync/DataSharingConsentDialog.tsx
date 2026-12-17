@@ -108,7 +108,7 @@ const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
     backdrop: {
       alignItems: "center",
-      backgroundColor: "rgba(0, 0, 0, 0.45)",
+      backgroundColor: colors.scrim,
       flex: 1,
       justifyContent: "center",
       padding: spacing.lg,

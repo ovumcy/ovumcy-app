@@ -59,3 +59,51 @@ describe("accent text call sites", () => {
     expect(contrast(colors.accentContrastText, colors.accent)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+function flatten(color: string, backdrop: string): string {
+  const match = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(color);
+  if (!match) {
+    return color;
+  }
+  const alpha = Number(match[4]);
+  const mix = (index: number) => {
+    const under = parseInt(backdrop.slice(1 + (index - 1) * 2, 3 + (index - 1) * 2), 16);
+    const value = Math.round(Number(match[index]) * alpha + under * (1 - alpha));
+    return value.toString(16).padStart(2, "0");
+  };
+  return `#${mix(1)}${mix(2)}${mix(3)}`;
+}
+
+describe.each([
+  ["light", lightColors],
+  ["dark", darkColors],
+] as const)("%s palette contrast (WCAG 2.x)", (_name, colors) => {
+  const readingSurfaces = [colors.background, colors.surface, colors.accentSoft];
+
+  it("keeps body, muted and accent text at 4.5:1 on page, card and selection", () => {
+    for (const background of readingSurfaces) {
+      expect(contrast(colors.text, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.textMuted, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.accentText, background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("gives field borders and the focus ring 3:1 against page and card", () => {
+    for (const background of [colors.background, colors.surface]) {
+      expect(contrast(colors.borderField, background)).toBeGreaterThanOrEqual(3);
+      expect(contrast(colors.focusRing, background)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("keeps status and destructive text readable on their own fills", () => {
+    const pairs = [
+      [colors.statusSuccessText, colors.statusSuccessBg],
+      [colors.statusErrorText, colors.statusErrorBg],
+      [colors.text, colors.statusInfoBg],
+      [colors.destructiveText, colors.destructiveBg],
+    ] as const;
+    for (const [ink, fill] of pairs) {
+      expect(contrast(ink, flatten(fill, colors.surface))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

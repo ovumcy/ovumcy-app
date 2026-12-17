@@ -10,7 +10,7 @@ import {
 
 import { getStatusBannerCopy } from "../../i18n/status-banner-copy";
 import type { AppThemeColors } from "../theme/tokens";
-import { fontScale, spacing } from "../theme/tokens";
+import { fontScale, radii, spacing } from "../theme/tokens";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
@@ -139,7 +139,7 @@ export function StatusBanner({
 const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
   banner: {
-    borderRadius: 14,
+    borderRadius: radii.control,
     borderWidth: 1,
     gap: spacing.xs,
     paddingHorizontal: 12,

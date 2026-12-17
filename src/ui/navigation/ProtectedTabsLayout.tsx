@@ -28,7 +28,7 @@ import {
   TAB_BAR_LABEL_LINE_HEIGHT,
 } from "../layout/tab-bar-metrics";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
-import { fontScale } from "../theme/tokens";
+import { fontScale, radii } from "../theme/tokens";
 import { GuardedTabBarButton } from "./GuardedTabBarButton";
 import { TabLeaveGuardProvider } from "./TabLeaveGuardContext";
 
@@ -162,14 +162,18 @@ export function ProtectedTabsLayout({
         screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: "transparent" },
-          tabBarActiveTintColor: colors.accentStrong,
+          tabBarActiveTintColor: colors.accentText,
+          tabBarActiveBackgroundColor: colors.accentSoft,
           tabBarInactiveTintColor: colors.textMuted,
           tabBarHideOnKeyboard: true,
           tabBarIconStyle: {
             marginBottom: 0,
           },
           tabBarItemStyle: {
+            borderRadius: radii.control,
+            marginHorizontal: 2,
             minHeight: 44,
+            overflow: "hidden",
             paddingHorizontal: isNarrowWebTabBar ? 0 : 4,
             paddingVertical: 2,
           },
@@ -209,11 +213,9 @@ export function ProtectedTabsLayout({
             paddingBottom: tabBarBottomPadding,
             paddingHorizontal: 8,
             paddingTop: 6,
-            shadowColor: colors.shadowSoft,
-            shadowOffset: { width: 0, height: -2 },
-            shadowOpacity: Platform.OS === "ios" ? 0.14 : 0,
-            shadowRadius: 8,
-            elevation: Platform.OS === "android" ? 10 : 0,
+            // A solid bar with a hairline, like the web tab bar: no shadow.
+            elevation: 0,
+            shadowOpacity: 0,
           },
         }}
       >

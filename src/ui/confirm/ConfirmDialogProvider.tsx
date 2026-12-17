@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { AppThemeColors } from "../theme/tokens";
-import { spacing } from "../theme/tokens";
+import { radii, spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 import { AppButton } from "../components/AppButton";
 import {
@@ -104,23 +104,24 @@ const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
     backdrop: {
       alignItems: "center",
-      backgroundColor: "rgba(0, 0, 0, 0.45)",
+      backgroundColor: colors.scrim,
       flex: 1,
       justifyContent: "center",
       paddingHorizontal: spacing.lg,
     },
     dialog: {
-      backgroundColor: colors.surface,
+      backgroundColor: colors.surfaceElevated,
       borderColor: colors.lineSoft,
-      borderRadius: 18,
+      borderRadius: radii.card,
       borderWidth: 1,
+      elevation: 8,
       gap: spacing.lg,
       maxWidth: 420,
       padding: spacing.lg,
       shadowColor: colors.shadowStrong,
       shadowOffset: { width: 0, height: 12 },
-      shadowOpacity: 0.32,
-      shadowRadius: 24,
+      shadowOpacity: 1,
+      shadowRadius: 28,
       width: "100%",
     },
     message: {

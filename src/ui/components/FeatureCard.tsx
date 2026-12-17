@@ -2,6 +2,7 @@ import type { PropsWithChildren } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import type { AppThemeColors } from "../theme/tokens";
+import { radii } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
 type FeatureCardProps = PropsWithChildren<{
@@ -41,14 +42,14 @@ const createStyles = (colors: AppThemeColors) =>
   card: {
     backgroundColor: colors.surfaceElevated,
     borderColor: colors.lineSoft,
-    borderRadius: 18,
+    borderRadius: radii.card,
     borderWidth: 1,
     gap: 10,
     padding: 18,
     shadowColor: colors.shadowSoft,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.8,
-    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 10,
   },
   header: {
     gap: 4,

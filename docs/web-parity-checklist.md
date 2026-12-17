@@ -27,25 +27,30 @@ that owns the canonical web UX).
 
 ### Tokens
 
-- Background: `#fff9f0`
-- Card background: `#ffffff`
-- Soft surface: `#fff4e8`
-- Text primary: `#5a4a3a`
-- Text muted: `#6f5f50`
-- Accent primary: `#d4a574`
-- Accent secondary: `#e8c4a8`
-- Accent strong: `#ba8350`
-- Border: `#ecd9c6`
+Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.test.ts`):
+
+- Background: `#faf7f4` / `#18151d`
+- Card background: `#fffefd` / `#24202c`
+- Soft surface: `#f6f1ee` / `#2c2735`
+- Text primary: `#332339` / `#f9f2fa`
+- Text muted: `#6f6271` / `#bcb1c5`
+- Accent (action fill, accent text): `#783eb0` / `#d4adff`; ink on the fill
+  `#ffffff` / `#2a1838` (the dark primary button is a light fill with dark text)
+- Selection fill (active tab, chosen chip): `#f4ecf9` / `#3a2e49`
+- Field border (3:1): `#8b7e8d` / `#857a90`
+- Hairline: `#eae3e5` / `#3c3444`
+- Radii: card `24`, control `14`, pill
+- No decorative page texture (glows, stripes); the forecast hatching on the
+  calendar is meaningful and stays.
 
 ### Cards and Panels
 
-- `.journal-card`
-  - border radius: `1rem`
-  - border: `1px solid var(--line-soft)`
-  - soft hover lift only
+- `.card`
+  - border radius: `var(--radius-card)` (1.5rem)
+  - border: `1px solid var(--border-hairline)`
+  - flat card fill, soft shadow, no hover lift
 - `.journal-hero`
   - border radius: `1.2rem`
-  - warm white-to-cream gradient
 - `.journal-panel`
   - border radius: `0.95rem`
   - padding: `0.9rem 1rem`
@@ -59,7 +64,7 @@ that owns the canonical web UX).
   - desktop: `1.26rem`
   - mobile: `1.08rem`
 - `.journal-kicker`
-  - uppercase, compact, amber
+  - uppercase, compact, accent ink
 
 ### Buttons
 
@@ -67,10 +72,14 @@ that owns the canonical web UX).
   - min-height: `2.75rem`
   - horizontal padding: `0.58rem 1.12rem`
   - full rounded pill
-  - warm amber gradient
+  - solid accent fill (a flat colour, so its text contrast is verifiable)
 - `.btn-secondary`
   - same height and pill geometry
-  - white background with soft border
+  - card background with a visible border
+- Destructive: soft red fill, red border and ink (app `danger`); the quieter
+  destructive action keeps the card fill (app `danger_secondary`)
+- Fields (`.input-field`): control radius, 1.5px `--border-field` edge, accent
+  border while focused
 - Buttons should feel compact and dense, not oversized.
 
 ### Sliders
@@ -78,7 +87,7 @@ that owns the canonical web UX).
 - `.range-field`
   - track height: `0.56rem`
   - thumb size: `1.22rem`
-  - warm amber track and thumb
+  - accent track and thumb
 
 ### Binary Toggles
 
@@ -103,7 +112,7 @@ that owns the canonical web UX).
   - padding: `0.42rem 0.28rem`
   - compact, not oversized
 - Active tab:
-  - warm muted amber fill
+  - selection fill with accent icon and label; solid bar, hairline top border
 
 ## Screen Contract
 
