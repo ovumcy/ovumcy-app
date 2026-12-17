@@ -37,10 +37,7 @@ const VALUE_FONT = 12;
 const CHAR_WIDTH = 7;
 const POINT_RADIUS = 4.5;
 // SVG text on web falls back to the browser serif without an explicit family.
-const SVG_FONT_PROPS =
-  Platform.OS === "web"
-    ? { fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" }
-    : {};
+const WEB_SVG_FONT = { fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" };
 
 export function StatsLineChart({
   accessibilityLabel,
@@ -55,6 +52,7 @@ export function StatsLineChart({
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const [width, setWidth] = useState(0);
+  const svgFontProps = Platform.OS === "web" ? WEB_SVG_FONT : {};
 
   if (points.length === 0) {
     return (
@@ -127,7 +125,7 @@ export function StatsLineChart({
             <SvgText
               fill={colors.textMuted}
               fontSize={AXIS_FONT}
-              {...SVG_FONT_PROPS}
+              {...svgFontProps}
               key={`tick-${tick}`}
               textAnchor="end"
               x={PAD.left - 8}
@@ -185,7 +183,7 @@ export function StatsLineChart({
               <SvgText
                 fill={colors.text}
                 fontSize={VALUE_FONT}
-                {...SVG_FONT_PROPS}
+                {...svgFontProps}
                 key={`point-${point.key}`}
                 testID={`line-point-${point.key}`}
                 textAnchor="middle"
@@ -212,7 +210,7 @@ export function StatsLineChart({
               <SvgText
                 fill={colors.text}
                 fontSize={VALUE_FONT}
-                {...SVG_FONT_PROPS}
+                {...svgFontProps}
                 fontWeight="600"
                 key={`value-${point.key}`}
                 testID={`line-value-${point.key}`}
@@ -229,7 +227,7 @@ export function StatsLineChart({
               <SvgText
                 fill={colors.textMuted}
                 fontSize={AXIS_FONT}
-                {...SVG_FONT_PROPS}
+                {...svgFontProps}
                 key={`axis-${point.key}`}
                 textAnchor={
                   points.length > 1 && index === points.length - 1 ? "end" : "middle"
@@ -276,7 +274,9 @@ function resolveDomain(
   return { min: min - padding, max: max + padding };
 }
 
-const NICE_STEPS = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20];
+// The range domain pads at least 0.1 each side, so a step never needs to be
+// finer than 0.1.
+const NICE_STEPS = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20];
 
 function resolveTicks(
   min: number,
@@ -295,7 +295,7 @@ function resolveTicks(
 }
 
 function decimalsFor(step: number): number {
-  return step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+  return step >= 1 ? 0 : 1;
 }
 
 // Every n-th label from the first, the last always kept, with n growing until
@@ -311,12 +311,11 @@ export function thinIndexes(widths: number[], plotWidth: number, count: number):
   for (let index = 0; index < count; index += step) {
     kept.add(index);
   }
+  // The minimal step leaves the last label closer than one step to the label
+  // before it, so that one always gives way.
   const last = count - 1;
   if (!kept.has(last)) {
-    const previous = last - (last % step);
-    if (previous !== last && (last - previous) * slot < widest + 4) {
-      kept.delete(previous);
-    }
+    kept.delete(last - (last % step));
     kept.add(last);
   }
   return kept;

@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import type { ManualCycleStartViewData } from "../../services/manual-cycle-start-service";
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
+import { holdDown } from "../../test/press-and-window";
 import { ManualCycleStartAction } from "./ManualCycleStartAction";
 
 function createViewData(
@@ -125,5 +127,30 @@ describe("ManualCycleStartAction", () => {
     );
 
     expect(screen.queryByText("That date is in the future.")).toBeNull();
+  });
+});
+
+describe("ManualCycleStartAction text appearance", () => {
+  it("renders an accent text action that dims while pressed", async () => {
+    const onPress = jest.fn();
+    await render(
+      <AppPreferencesTestProvider>
+        <ManualCycleStartAction
+          appearance="text"
+          onPress={onPress}
+          testID="manual-cycle-start"
+          viewData={createViewData()}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    const action = screen.getByTestId("manual-cycle-start");
+    expect(screen.getByText(/Mark new cycle start/)).toBeTruthy();
+    await holdDown(action);
+    expect(StyleSheet.flatten(screen.getByTestId("manual-cycle-start").props.style).opacity).toBe(
+      0.7,
+    );
+    await fireEvent.press(action);
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

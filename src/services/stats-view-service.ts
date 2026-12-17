@@ -776,14 +776,6 @@ export function buildStatsViewData(
   // Web PredictionsSuppressed (unpredictable mode, the pause, the overdue gate,
   // an irregular cycle awaiting history), ORed with this screen's own
   // pregnancy and postpartum signals.
-  const averageValue =
-    history.averageCycleLength > 0
-      ? statsCopy.daysValue(Math.round(history.averageCycleLength))
-      : statsCopy.noData;
-  const medianValue =
-    history.medianCycleLength > 0
-      ? statsCopy.daysValue(history.medianCycleLength)
-      : statsCopy.noData;
   const cycleHistory = buildStatsCycleHistory(
     profile,
     history,
@@ -879,14 +871,8 @@ export function buildStatsViewData(
     completedCyclesLabel: statsCopy.completedCyclesCount(history.completedCycleCount),
     trendChart: {
       title: statsCopy.cycleLengthCard,
-      subtitle: buildCycleLengthSubtitle(history, statsCopy),
-      averageValue,
-      medianValue,
+      ...buildCycleLengthSummary(history, statsCopy),
       legendActualLabel: statsCopy.chartActualLabel,
-      legendAverageLabel:
-        history.averageCycleLength > 0
-          ? `${statsCopy.chartAverageLabel} · ${averageValue}`
-          : statsCopy.chartAverageLabel,
       baselineValue:
         history.averageCycleLength > 0 ? history.averageCycleLength : null,
       points: trendPoints.map((point) => ({
@@ -1094,20 +1080,42 @@ function formatBBTDisplayValue(
   return excluded ? `[${text}]` : text;
 }
 
-function buildCycleLengthSubtitle(
-  history: ReturnType<typeof buildCycleHistorySummary>,
+// The cycle-length chart's header and legend figures: "range · median" and
+// "Average · N d", each falling back to the no-data label on its own.
+export function buildCycleLengthSummary(
+  history: Pick<
+    ReturnType<typeof buildCycleHistorySummary>,
+    "averageCycleLength" | "maxCycleLength" | "medianCycleLength" | "minCycleLength"
+  >,
   statsCopy: ReturnType<typeof getStatsCopy>,
-): string {
-  if (history.minCycleLength <= 0) {
-    return statsCopy.noData;
+): { averageValue: string; legendAverageLabel: string; medianValue: string; subtitle: string } {
+  const hasAverage = history.averageCycleLength > 0;
+  const averageValue = hasAverage
+    ? statsCopy.daysValue(Math.round(history.averageCycleLength))
+    : statsCopy.noData;
+  const medianValue =
+    history.medianCycleLength > 0
+      ? statsCopy.daysValue(history.medianCycleLength)
+      : statsCopy.noData;
+  let subtitle = statsCopy.noData;
+  if (history.minCycleLength > 0) {
+    const range =
+      history.minCycleLength === history.maxCycleLength
+        ? statsCopy.daysValue(history.minCycleLength)
+        : statsCopy.cycleRangeSummary(history.minCycleLength, history.maxCycleLength);
+    subtitle =
+      history.medianCycleLength > 0
+        ? `${range} · ${statsCopy.medianLabel} ${medianValue}`
+        : range;
   }
-  const range =
-    history.minCycleLength === history.maxCycleLength
-      ? statsCopy.daysValue(history.minCycleLength)
-      : statsCopy.cycleRangeSummary(history.minCycleLength, history.maxCycleLength);
-  return history.medianCycleLength > 0
-    ? `${range} · ${statsCopy.medianLabel} ${statsCopy.daysValue(history.medianCycleLength)}`
-    : range;
+  return {
+    averageValue,
+    legendAverageLabel: hasAverage
+      ? `${statsCopy.chartAverageLabel} · ${averageValue}`
+      : statsCopy.chartAverageLabel,
+    medianValue,
+    subtitle,
+  };
 }
 
 function toChartTemperature(

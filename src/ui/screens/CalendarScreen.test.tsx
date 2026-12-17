@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native";
-import { AppState, type AppStateStatus, Dimensions } from "react-native";
+import { AppState, type AppStateStatus, Dimensions, StyleSheet } from "react-native";
 
 import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { createEmptyDayLogRecord, type DayLogRecord } from "../../models/day-log";
@@ -17,6 +17,7 @@ import { createLocalAppStorageMock } from "../../test/create-local-app-storage-m
 import { createVolatileWebAppStorage } from "../../storage/local/volatile-web-app-storage";
 import { openConfirmation } from "../confirm/open-confirmation";
 import { CalendarScreen } from "./CalendarScreen";
+import { holdDown, mockWindowWidth } from "../../test/press-and-window";
 
 const mockUseEffect = React.useEffect;
 const mockUseState = React.useState;
@@ -1270,6 +1271,34 @@ describe("CalendarScreen", () => {
       );
     } finally {
       jest.restoreAllMocks();
+    }
+  });
+
+  it("sets the month and the day card side by side on a wide window", async () => {
+    const spy = mockWindowWidth(1280);
+
+    try {
+      await render(
+        <CalendarScreen now={new Date(2026, 2, 17)} storage={createStorageMock()} />,
+      );
+      await waitForCalendarReady();
+
+      const row = StyleSheet.flatten(
+        screen.getByTestId("calendar-month-card").parent?.parent?.props.style,
+      );
+      expect(row.flexDirection).toBe("row");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("dims the month controls while pressed", async () => {
+    await render(<CalendarScreen now={new Date(2026, 2, 17)} storage={createStorageMock()} />);
+    await waitForCalendarReady();
+
+    for (const id of ["calendar-today-button", "calendar-prev-button", "calendar-next-button"]) {
+      await holdDown(screen.getByTestId(id));
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style).opacity).toBe(0.7);
     }
   });
 });

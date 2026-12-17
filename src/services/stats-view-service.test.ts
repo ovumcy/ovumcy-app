@@ -14,7 +14,12 @@ import {
   formatLocalDate,
   parseLocalDate,
 } from "./profile-settings-policy";
-import { buildStatsViewData, loadStatsScreenState } from "./stats-view-service";
+import { getStatsCopy } from "../i18n/stats-copy";
+import {
+  buildCycleLengthSummary,
+  buildStatsViewData,
+  loadStatsScreenState,
+} from "./stats-view-service";
 
 function createProfileRecord(
   overrides?: Partial<ProfileRecord>,
@@ -70,6 +75,29 @@ describe("buildStatsViewData", () => {
       kind: "open_logging",
       label: "Log today to speed this up",
     });
+  });
+
+  it("falls back to the no-data label for each missing cycle-length figure", () => {
+    const statsCopy = getStatsCopy("en");
+
+    expect(
+      buildCycleLengthSummary(
+        { averageCycleLength: 0, maxCycleLength: 0, medianCycleLength: 0, minCycleLength: 0 },
+        statsCopy,
+      ),
+    ).toEqual({
+      averageValue: statsCopy.noData,
+      legendAverageLabel: "Average",
+      medianValue: statsCopy.noData,
+      subtitle: statsCopy.noData,
+    });
+    expect(
+      buildCycleLengthSummary(
+        { averageCycleLength: 27.6, maxCycleLength: 30, medianCycleLength: 0, minCycleLength: 26 },
+        statsCopy,
+      ).subtitle,
+    ).toBe("Your cycles: 26 to 30 days");
+    expect(statsCopy.completedCyclesCount(1)).toBe("1 completed cycle");
   });
 
   it("summarizes uneven cycle lengths as a range with the median", () => {
