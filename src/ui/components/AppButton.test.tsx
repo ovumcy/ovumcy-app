@@ -1,0 +1,38 @@
+import { render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+
+import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
+import { darkColors, lightColors } from "../theme/tokens";
+import { AppButton } from "./AppButton";
+
+type Variant = "primary" | "secondary" | "danger" | "danger_secondary";
+
+async function renderButton(variant: Variant, disabled = false) {
+  await render(
+    <AppPreferencesTestProvider>
+      <AppButton disabled={disabled} label="Save" onPress={() => undefined} testID="button" variant={variant} />
+    </AppPreferencesTestProvider>,
+  );
+  return StyleSheet.flatten(screen.getByTestId("button").props.style);
+}
+
+describe("AppButton", () => {
+  it.each([
+    ["primary", lightColors.accent],
+    ["secondary", lightColors.surface],
+    ["danger", lightColors.destructiveBg],
+    ["danger_secondary", lightColors.surface],
+  ] as const)("paints the %s variant from the web button set", async (variant, fill) => {
+    expect((await renderButton(variant)).backgroundColor).toBe(fill);
+  });
+
+  it("fades a disabled button", async () => {
+    expect((await renderButton("primary", true)).opacity).toBe(0.5);
+    expect((await renderButton("primary")).opacity).toBeUndefined();
+  });
+
+  it("keeps the dark primary a light fill under dark ink", () => {
+    expect(darkColors.accent).toBe("#d4adff");
+    expect(darkColors.accentContrastText).toBe("#2a1838");
+  });
+});
