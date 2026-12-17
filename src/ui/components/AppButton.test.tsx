@@ -36,3 +36,21 @@ describe("AppButton", () => {
     expect(darkColors.accentContrastText).toBe("#2a1838");
   });
 });
+
+describe("AppButton icon", () => {
+  it.each(["primary", "secondary", "danger", "danger_secondary"] as const)(
+    "inks the %s icon like its label",
+    async (variant) => {
+    await render(
+      <AppPreferencesTestProvider>
+        <AppButton icon="edit-2" label="Edit" onPress={() => undefined} testID="button" variant={variant} />
+      </AppPreferencesTestProvider>,
+    );
+    const label = StyleSheet.flatten(screen.getByText("Edit").props.style);
+    const icon = screen
+      .getAllByText(/.+/, { includeHiddenElements: true })
+      .find((node) => node !== screen.getByText("Edit"))!;
+    expect(StyleSheet.flatten(icon.props.style).color).toBe(label.color);
+    },
+  );
+});

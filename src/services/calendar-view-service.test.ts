@@ -1001,6 +1001,24 @@ describe("calendar-view-service", () => {
     );
     expect(predicted.selectedDaySummary.stateTone).toBe("predicted");
     expect(predicted.selectedDaySummary.kicker).toBe("Daily log");
+
+    await storage.writeDayLogRecord({
+      ...createEmptyDayLogRecord("2026-03-18"),
+      mucusSensation: "moist",
+      mucusAppearance: "stretchy",
+      pregnancyTest: "unknown-value" as never,
+    });
+    const mucus = await loadCalendarScreenState(
+      storage,
+      new Date(2026, 2, 18),
+      "2026-03",
+      "2026-03-18",
+    );
+    const mucusRows = new Map(
+      mucus.selectedDaySummary.summaryRows.map((row) => [row.key, row.value]),
+    );
+    expect(mucusRows.has("mucusSensation")).toBe(true);
+    expect(mucusRows.has("mucusAppearance")).toBe(true);
   });
 
   it("explains saved markers separately from the selected day meaning", async () => {

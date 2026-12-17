@@ -12,6 +12,7 @@ import * as entitlementTokenGateService from "../../services/entitlement-token-g
 import { createLocalAppStorageMock } from "../../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
+import { mockWindowWidth } from "../../test/press-and-window";
 import type { StatsViewData } from "../../services/stats-view-service";
 import { lightColors } from "../theme/tokens";
 import { StatsScreen } from "./StatsScreen";
@@ -158,6 +159,23 @@ describe("StatsScreen", () => {
     expect(disclaimer.props.children).toBe(
       "These are estimates, not medical advice or a method of contraception.",
     );
+  });
+
+  it("keeps the header, theme switch and disclaimer on a wide window", async () => {
+    const spy = mockWindowWidth(1280);
+
+    try {
+      await render(
+        <AppPreferencesTestProvider>
+          <StatsScreen now={new Date(2026, 2, 17)} storage={createStorageMock()} />
+        </AppPreferencesTestProvider>,
+      );
+
+      expect(await screen.findByTestId("stats-prediction-disclaimer")).toBeTruthy();
+      expect(screen.getByTestId("stats-theme-toggle")).toBeTruthy();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("routes back to logging from the empty-state CTA", async () => {

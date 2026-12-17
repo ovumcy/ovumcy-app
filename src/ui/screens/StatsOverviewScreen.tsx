@@ -29,20 +29,20 @@ import { StatsOverviewTrendSections } from "./stats/StatsOverviewTrendSections";
 import { createStatsOverviewStyles } from "./stats/stats-overview-styles";
 
 type StatsOverviewScreenProps = {
-  isDarkTheme?: boolean;
+  isDarkTheme: boolean;
   onEmptyStateAction?: ((action: StatsEmptyActionKind) => void) | undefined;
   onPremiumCTAPress?: (() => void) | undefined;
-  onToggleTheme?: (() => void | Promise<void>) | undefined;
-  themeToggleLabel?: string;
+  onToggleTheme: () => void | Promise<void>;
+  themeToggleLabel: string;
   viewData: StatsViewData;
 };
 
 export function StatsOverviewScreen({
-  isDarkTheme = false,
+  isDarkTheme,
   onEmptyStateAction,
   onPremiumCTAPress,
   onToggleTheme,
-  themeToggleLabel = "",
+  themeToggleLabel,
   viewData,
 }: StatsOverviewScreenProps) {
   const styles = useThemedStyles(createStatsOverviewStyles);
@@ -70,14 +70,12 @@ export function StatsOverviewScreen({
         style={styles.screen}
       >
         <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
-          {onToggleTheme ? (
-            <ScreenTopBar
-              isDarkTheme={isDarkTheme}
-              onToggleTheme={onToggleTheme}
-              testID="stats-theme-toggle"
-              toggleLabel={themeToggleLabel}
-            />
-          ) : null}
+          <ScreenTopBar
+            isDarkTheme={isDarkTheme}
+            onToggleTheme={onToggleTheme}
+            testID="stats-theme-toggle"
+            toggleLabel={themeToggleLabel}
+          />
           <View style={styles.header}>
             <Text
               accessibilityRole="header"

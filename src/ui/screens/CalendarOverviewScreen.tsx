@@ -38,7 +38,7 @@ type CalendarOverviewScreenProps = {
   bleedingSafetyHint: string | null;
   entryExists: boolean;
   editorViewData: DayLogEditorViewData;
-  isDarkTheme?: boolean;
+  isDarkTheme: boolean;
   isEditing: boolean;
   isSaving: boolean;
   isFutureDate?: boolean;
@@ -55,13 +55,13 @@ type CalendarOverviewScreenProps = {
   onSelectDay: (day: CalendarDayCellViewData) => void;
   onStartEdit: () => void;
   onToday: () => void;
-  onToggleTheme?: (() => void | Promise<void>) | undefined;
+  onToggleTheme: () => void | Promise<void>;
   record: DayLogRecord;
   statusMessage: string;
   statusTone?: "error" | "info" | "success" | undefined;
   showsSaveAction?: boolean;
   summaryViewData: CalendarDaySummaryViewData;
-  themeToggleLabel?: string;
+  themeToggleLabel: string;
   viewData: CalendarViewData;
 };
 
@@ -110,7 +110,7 @@ export function CalendarOverviewScreen({
   bleedingSafetyHint,
   entryExists,
   editorViewData,
-  isDarkTheme = false,
+  isDarkTheme,
   isEditing,
   isSaving,
   isFutureDate = false,
@@ -133,7 +133,7 @@ export function CalendarOverviewScreen({
   statusTone,
   showsSaveAction = true,
   summaryViewData,
-  themeToggleLabel = "",
+  themeToggleLabel,
   viewData,
 }: CalendarOverviewScreenProps) {
   const styles = useThemedStyles(createStyles);
@@ -161,14 +161,12 @@ export function CalendarOverviewScreen({
         style={styles.screen}
       >
         <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
-          {onToggleTheme ? (
-            <ScreenTopBar
-              isDarkTheme={isDarkTheme}
-              onToggleTheme={onToggleTheme}
-              testID="calendar-theme-toggle"
-              toggleLabel={themeToggleLabel}
-            />
-          ) : null}
+          <ScreenTopBar
+            isDarkTheme={isDarkTheme}
+            onToggleTheme={onToggleTheme}
+            testID="calendar-theme-toggle"
+            toggleLabel={themeToggleLabel}
+          />
 
           <View style={styles.pageHead}>
             <Text
