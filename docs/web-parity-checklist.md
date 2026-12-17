@@ -189,7 +189,8 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   - autosave status row, with an explicit save action shown only as retry on failure
   - Yesterday | Today switch beside the title (web `dashboard-entry-switch`); the app edits
     yesterday in place instead of opening the calendar editor, names the date under the title,
-    and returns to today at local midnight
+    and returns to today at local midnight; while yesterday is open, the manual cycle-start
+    action under the card says it marks yesterday
 - No extra summary card should push the editor down before the main journal.
 - Cycle hero (web `dashboard_cycle_hero.go`, `dashboard_cycle_ribbon.html`):
   - phase ring, then the cycle ribbon under it; each can be hidden in Settings → Interface,
@@ -295,7 +296,8 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   `/settings/data` for export, `/settings/import` for restore, `/settings/danger`). This is an
   allowed navigation deviation for phone-scale cognitive load; each section's
   content, copy, and control order below are unchanged and stay the parity
-  contract. From 900 pt wide the index stays beside the open section, as on web's wide layout;
+  contract. From 900 pt wide the index keeps its own column (the hub included) and stays beside
+  the open section, as on web's wide layout; tapping the open section's row does nothing;
   narrower, a section opens on its own screen with a back action. Web's phone layout expands a
   section inside the list instead; the app keeps one route per section so each keeps its own
   save action and leave guard.

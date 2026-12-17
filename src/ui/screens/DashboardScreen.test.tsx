@@ -2653,6 +2653,27 @@ describe("DashboardScreen journal day switch", () => {
     expect(screen.queryByText("Tue, June 2")).toBeNull();
   });
 
+  it.each([
+    ["en", "Mark new cycle start", "Mark yesterday as a new cycle start"],
+    ["ru", "Отметить новое начало цикла", "Отметить вчера как начало нового цикла"],
+  ] as const)(
+    "names yesterday on the cycle-start action while yesterday is open (%s)",
+    async (language, todayLabel, yesterdayLabel) => {
+      const storage = await createRolloverStorage();
+      await renderDashboard(storage, NOW, language, 1);
+      await screen.findByTestId("journal-entry-day-switch");
+      expect(screen.getByText(todayLabel)).toBeTruthy();
+
+      await fireEvent.press(entryDayRadio("yesterday"));
+      expect(await screen.findByText(yesterdayLabel)).toBeTruthy();
+      expect(screen.queryByText(todayLabel)).toBeNull();
+
+      await fireEvent.press(entryDayRadio("today"));
+      expect(await screen.findByText(todayLabel)).toBeTruthy();
+      expect(screen.queryByText(yesterdayLabel)).toBeNull();
+    },
+  );
+
   it("saves edits made after switching on yesterday and never on today", async () => {
     const storage = await createRolloverStorage();
     await renderDashboard(storage, NOW, "en", 1);

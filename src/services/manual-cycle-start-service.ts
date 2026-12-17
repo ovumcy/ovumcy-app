@@ -72,9 +72,16 @@ export function buildManualCycleStartViewData(
     predictionsSuppressed?: boolean;
     pregnancyEndDates?: readonly string[];
     pregnancySpans?: readonly PregnancySpan[];
+    // Today's journal card can hold yesterday; its action then says so.
+    namesYesterday?: boolean;
   } = {},
 ): ManualCycleStartViewData | null {
   const dashboardCopy = getDashboardCopy(locale);
+  const buttonLabel =
+    options.namesYesterday === true &&
+    record.date === formatLocalDate(addDays(atLocalDay(now), -1))
+      ? dashboardCopy.manualCycleStartYesterday
+      : dashboardCopy.manualCycleStart;
 
   if (!isAllowedManualCycleStartDate(record.date, now)) {
     return null;
@@ -84,7 +91,7 @@ export function buildManualCycleStartViewData(
   // change nothing visible, so the action is shown blocked with the reason.
   if (isSpottingRecord(record)) {
     return {
-      buttonLabel: dashboardCopy.manualCycleStart,
+      buttonLabel,
       isActive: record.cycleStart,
       isBlocked: true,
       prompts: [],
@@ -136,7 +143,7 @@ export function buildManualCycleStartViewData(
   }
 
   return {
-    buttonLabel: dashboardCopy.manualCycleStart,
+    buttonLabel,
     isActive: record.cycleStart,
     isBlocked: false,
     prompts,

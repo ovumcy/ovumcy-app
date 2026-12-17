@@ -639,8 +639,6 @@ describe("buildSettingsSyncSummary (managed status)", () => {
         syncPreferences: { ...createDefaultSyncPreferencesRecord(), mode: "managed" },
       },
       account,
-      "Not set",
-      "en",
     );
 
   it("names an active plan whose server refuses sync as not including sync, not as active", () => {

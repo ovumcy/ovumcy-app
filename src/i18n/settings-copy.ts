@@ -4,8 +4,6 @@ import { resolveCopyLanguage } from "./runtime";
 
 const settingsCopyEn = {
   title: "Settings",
-  subtitle:
-    "Manage cycle parameters, tracking fields, export actions, and local profile behavior.",
   common: {
     cancelAction: "Cancel",
     confirmAction: "Confirm",
@@ -228,16 +226,11 @@ const settingsCopyEn = {
   },
   privacy: {
     title: "Privacy",
-    subtitle: "What Ovumcy stores on this device and what never leaves it.",
-    openLabel: "Open privacy notice",
   },
   account: {
     title: "Backup & sync",
     subtitle:
       "Protect this device first, then connect either Ovumcy Cloud or your own sync server.",
-    hubSubtitle:
-      "Open recovery phrase, account connection, cloud plan, and sync actions on a separate screen.",
-    openHubLabel: "Open backup & sync",
     backToSettingsLabel: "Back to settings",
     localStepTitle: "1. Protect this device",
     localStepHint:
@@ -680,8 +673,6 @@ type SettingsCopy = WidenLiteral<typeof settingsCopyEn>;
 const settingsCopyDe: SettingsCopy = {
   ...settingsCopyEn,
   title: "Einstellungen",
-  subtitle:
-    "Verwalten Sie Zyklusparameter, Tracking-Felder, Exportaktionen und das lokale Profilverhalten.",
   common: {
     ...settingsCopyEn.common,
     cancelAction: "Abbrechen",
@@ -915,18 +906,12 @@ const settingsCopyDe: SettingsCopy = {
   },
   privacy: {
     title: "Datenschutz",
-    subtitle:
-      "Was Ovumcy auf diesem Gerät speichert und was es nie verlässt.",
-    openLabel: "Datenschutzhinweis öffnen",
   },
   account: {
     ...settingsCopyEn.account,
     title: "Backup & Sync",
     subtitle:
       "Schützen Sie zuerst dieses Gerät und verbinden Sie dann entweder Ovumcy Cloud oder Ihren eigenen Sync-Server.",
-    hubSubtitle:
-      "Öffnen Sie Wiederherstellungsphrase, Kontoverbindung, Cloud-Tarif und Sync-Aktionen auf einem separaten Bildschirm.",
-    openHubLabel: "Backup & Sync öffnen",
     backToSettingsLabel: "Zurück zu den Einstellungen",
     localStepTitle: "1. Dieses Gerät schützen",
     localStepHint:
@@ -1407,8 +1392,6 @@ const settingsCopyDe: SettingsCopy = {
 const settingsCopyFr: SettingsCopy = {
   ...settingsCopyEn,
   title: "Réglages",
-  subtitle:
-    "Gérez les paramètres du cycle, les champs de suivi, les actions d'export et le comportement local du profil.",
   common: {
     ...settingsCopyEn.common,
     cancelAction: "Annuler",
@@ -1643,18 +1626,12 @@ const settingsCopyFr: SettingsCopy = {
   },
   privacy: {
     title: "Confidentialité",
-    subtitle:
-      "Ce qu'Ovumcy enregistre sur cet appareil et ce qui n'en sort jamais.",
-    openLabel: "Ouvrir l'avis de confidentialité",
   },
   account: {
     ...settingsCopyEn.account,
     title: "Sauvegarde et sync",
     subtitle:
       "Protégez d'abord cet appareil, puis connectez Ovumcy Cloud ou votre propre serveur de sync.",
-    hubSubtitle:
-      "Ouvrez un écran séparé pour la phrase de récupération, la connexion du compte, le plan cloud et les actions de sync.",
-    openHubLabel: "Ouvrir sauvegarde et sync",
     backToSettingsLabel: "Retour aux réglages",
     localStepTitle: "1. Protéger cet appareil",
     localStepHint:
@@ -2137,8 +2114,6 @@ const settingsCopyFr: SettingsCopy = {
 
 const settingsCopyDa: SettingsCopy = {
   title: "Indstillinger",
-  subtitle:
-    "Administrer cyklusparametre, registreringsfelter, eksport og den lokale profils opførsel.",
   common: {
     cancelAction: "Annullér",
     confirmAction: "Bekræft",
@@ -2365,16 +2340,11 @@ const settingsCopyDa: SettingsCopy = {
   },
   privacy: {
     title: "Privatliv",
-    subtitle: "Hvad Ovumcy gemmer på denne enhed, og hvad der aldrig forlader den.",
-    openLabel: "Åbn privatlivsmeddelelsen",
   },
   account: {
     title: "Backup og synkronisering",
     subtitle:
       "Beskyt først denne enhed, og forbind derefter enten Ovumcy Cloud eller din egen synkroniseringsserver.",
-    hubSubtitle:
-      "Åbn gendannelsesfrase, kontoforbindelse, cloud-abonnement og synkronisering på en separat skærm.",
-    openHubLabel: "Åbn backup og synkronisering",
     backToSettingsLabel: "Tilbage til indstillinger",
     localStepTitle: "1. Beskyt denne enhed",
     localStepHint:
@@ -2828,8 +2798,6 @@ const settingsCopyDa: SettingsCopy = {
 
 const settingsCopyMs: SettingsCopy = {
   title: "Tetapan",
-  subtitle:
-    "Urus parameter kitaran, ruangan penjejakan, tindakan eksport dan tingkah laku profil setempat.",
   common: {
     cancelAction: "Batal",
     confirmAction: "Sahkan",
@@ -3058,17 +3026,11 @@ const settingsCopyMs: SettingsCopy = {
   },
   privacy: {
     title: "Privasi",
-    subtitle:
-      "Apa yang Ovumcy simpan pada peranti ini dan apa yang tidak pernah keluar daripadanya.",
-    openLabel: "Buka notis privasi",
   },
   account: {
     title: "Sandaran & segerak",
     subtitle:
       "Lindungi peranti ini dahulu, kemudian sambungkan Ovumcy Cloud atau pelayan segerak anda sendiri.",
-    hubSubtitle:
-      "Buka frasa pemulihan, sambungan akaun, pelan awan dan tindakan segerak pada skrin berasingan.",
-    openHubLabel: "Buka sandaran & segerak",
     backToSettingsLabel: "Kembali ke tetapan",
     localStepTitle: "1. Lindungi peranti ini",
     localStepHint:
@@ -3526,8 +3488,6 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
   en: settingsCopyEn,
   ru: {
     title: "Настройки",
-    subtitle:
-      "Управляйте параметрами цикла, дополнительным отслеживанием, экспортом и локальным поведением профиля.",
     common: {
       cancelAction: "Отмена",
       confirmAction: "Подтвердить",
@@ -3757,17 +3717,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     },
     privacy: {
       title: "Конфиденциальность",
-      subtitle:
-        "Что Ovumcy хранит на этом устройстве и что его никогда не покидает.",
-      openLabel: "Открыть уведомление о конфиденциальности",
     },
     account: {
       title: "Резервная копия и синхронизация",
       subtitle:
         "Сначала защитите данные на этом устройстве, затем подключите Ovumcy Cloud или свой сервер синхронизации.",
-      hubSubtitle:
-        "Откройте отдельный экран, чтобы увидеть фразу восстановления, подключение аккаунта, план Ovumcy Cloud и действия синхронизации.",
-      openHubLabel: "Открыть резервную копию и синхронизацию",
       backToSettingsLabel: "Назад в настройки",
       localStepTitle: "1. Защитить это устройство",
       localStepHint:
@@ -4214,8 +4168,6 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
   },
   es: {
     title: "Ajustes",
-    subtitle:
-      "Gestiona parámetros del ciclo, campos de seguimiento, acciones de exportación y el comportamiento local del perfil.",
     common: {
       cancelAction: "Cancelar",
       confirmAction: "Confirmar",
@@ -4445,17 +4397,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     },
     privacy: {
       title: "Privacidad",
-      subtitle:
-        "Qué guarda Ovumcy en este dispositivo y qué nunca sale de él.",
-      openLabel: "Abrir el aviso de privacidad",
     },
     account: {
       title: "Copia y sync",
       subtitle:
         "Primero protege este dispositivo y luego conecta Ovumcy Cloud o tu propio servidor de sync.",
-      hubSubtitle:
-        "Abre una pantalla separada para ver la frase de recuperación, la conexión de la cuenta, el plan cloud y las acciones de sync.",
-      openHubLabel: "Abrir copia y sync",
       backToSettingsLabel: "Volver a ajustes",
       localStepTitle: "1. Proteger este dispositivo",
       localStepHint:
@@ -4912,8 +4858,6 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
   },
   it: {
     title: "Impostazioni",
-    subtitle:
-      "Gestisci i parametri del ciclo, i campi di tracciamento, le azioni di esportazione e il comportamento locale del profilo.",
     common: {
       cancelAction: "Annulla",
       confirmAction: "Conferma",
@@ -5143,17 +5087,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     },
     privacy: {
       title: "Privacy",
-      subtitle:
-        "Cosa conserva Ovumcy su questo dispositivo e cosa non lo lascia mai.",
-      openLabel: "Apri l'informativa sulla privacy",
     },
     account: {
       title: "Backup & sync",
       subtitle:
         "Prima proteggi questo dispositivo, poi collega Ovumcy Cloud o il tuo server di sync.",
-      hubSubtitle:
-        "Apre una schermata separata per la frase di recupero, la connessione dell'account, il piano cloud e le azioni di sync.",
-      openHubLabel: "Apri backup & sync",
       backToSettingsLabel: "Torna alle impostazioni",
       localStepTitle: "1. Proteggi questo dispositivo",
       localStepHint:

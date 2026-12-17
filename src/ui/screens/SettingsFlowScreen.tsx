@@ -539,9 +539,14 @@ export function SettingsFlowScreen({
             </Text>
           ) : null}
 
-          {isWide && section !== "hub" ? (
+          {isWide ? (
             <View style={styles.wideColumns}>
-              <View style={styles.wideIndexColumn}>{indexCard}</View>
+              <View
+                style={styles.wideIndexColumn}
+                testID="settings-wide-index-column"
+              >
+                {indexCard}
+              </View>
               <View style={styles.wideContentColumn}>{sectionContent}</View>
             </View>
           ) : (

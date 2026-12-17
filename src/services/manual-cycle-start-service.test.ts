@@ -287,6 +287,28 @@ describe("manual-cycle-start-service", () => {
     expect(viewData?.buttonLabel).toBe("Neuen Zyklusbeginn markieren");
   });
 
+  it("names yesterday in the button label only when asked and only for yesterday", () => {
+    const profile = createProfileRecord();
+    const now = new Date(2026, 2, 17);
+    const label = (date: string, namesYesterday?: boolean, locale = "en") =>
+      buildManualCycleStartViewData(
+        profile,
+        [],
+        { ...createEmptyDayLogRecord(date), isPeriod: true },
+        now,
+        locale,
+        namesYesterday === undefined ? {} : { namesYesterday },
+      )?.buttonLabel;
+
+    expect(label("2026-03-16", true)).toBe("Mark yesterday as a new cycle start");
+    expect(label("2026-03-16", true, "ru")).toBe(
+      "Отметить вчера как начало нового цикла",
+    );
+    expect(label("2026-03-17", true)).toBe("Mark new cycle start");
+    expect(label("2026-03-15", true)).toBe("Mark new cycle start");
+    expect(label("2026-03-16")).toBe("Mark new cycle start");
+  });
+
   it("rejects future dates for manual cycle starts", async () => {
     const storage = createLocalAppStorageMock();
     const profile = createProfileRecord();
