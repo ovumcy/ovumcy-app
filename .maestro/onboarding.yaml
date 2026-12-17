@@ -34,6 +34,6 @@ appId: ${APP_ID}
 
 # --- Landed on the dashboard ("Today" tab) ---
 - assertVisible:
-    id: "dashboard-quick-action-period"
+    id: "day-log-period-toggle"
 - assertVisible:
     id: "dashboard-manual-cycle-start-button"

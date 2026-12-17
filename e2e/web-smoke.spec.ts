@@ -135,11 +135,11 @@ test("web onboarding reaches dashboard and stats unlock after local cycle histor
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("day-log-period-toggle").last()).toBeVisible();
-  await expect(page.getByTestId("dashboard-quick-action-symptom")).toBeVisible();
+  await expect(page.getByTestId("day-log-symptom-cramps").first()).toBeVisible();
   await expect(page.getByTestId("dashboard-manual-cycle-start-button")).toBeVisible();
 
-  await page.getByTestId("dashboard-quick-action-period").click();
-  await expect(page.getByTestId("day-log-flow-none")).toBeVisible();
+  await page.getByTestId("day-log-period-toggle").last().click();
+  await expect(page.getByTestId("day-log-flow-none").first()).toBeVisible();
   await page.getByTestId("day-log-symptom-cramps").first().click();
 
   await expect(page.getByTestId("day-log-status-banner").last()).toBeVisible();
@@ -463,7 +463,6 @@ test("visual verify pregnancy test field and paused predictions banner", async (
   await page.getByTestId("onboarding-finish-button").click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.getByTestId("dashboard-quick-action-period").click();
   await expect(page.getByTestId("day-log-pregnancy-none").first()).toBeVisible();
   await page
     .getByTestId("day-log-pregnancy-none")
@@ -578,7 +577,6 @@ test("locale visual sweep: every non-English locale, pregnancy + reminders + pay
     // Pregnancy banner on dashboard — only render once we log positive
     await page.locator(tabLink("/dashboard")).click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await page.getByTestId("dashboard-quick-action-period").click();
     await page
       .getByTestId("day-log-pregnancy-positive")
       .first()
@@ -594,7 +592,6 @@ test("locale visual sweep: every non-English locale, pregnancy + reminders + pay
     });
 
     // Reset for next locale: log a fresh period as the cycle start
-    await page.getByTestId("dashboard-quick-action-period").click();
     await page
       .getByTestId("day-log-pregnancy-none")
       .first()
@@ -654,7 +651,6 @@ test("visual verify calendar screen with positive pregnancy test", async ({
   await expect(page).toHaveURL(/\/dashboard$/);
 
   // Log positive pregnancy test on today
-  await page.getByTestId("dashboard-quick-action-period").click();
   await page
     .getByTestId("day-log-pregnancy-positive")
     .first()
@@ -760,7 +756,6 @@ test("dense screens stay usable at a 1.5x font scale (dynamic type)", async ({
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await applyFontScale(page, 1.5);
-  await expect(page.getByTestId("dashboard-quick-action-period")).toBeVisible();
   await expect(page.getByTestId("day-log-period-toggle").last()).toBeVisible();
 
   // Calendar: the fixed-geometry surface. Every day cell caps its own text, so
