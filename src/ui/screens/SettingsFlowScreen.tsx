@@ -461,22 +461,6 @@ export function SettingsFlowScreen({
         />
       ) : null}
 
-      {section === "data" &&
-      flowState.exportSection.supportsNativeDatePicker &&
-      showExportDatePicker ? (
-        <DateTimePicker
-          display="default"
-          maximumDate={flowState.exportPickerMaximumDate ?? now}
-          mode="date"
-          onChange={onExportDatePickerChange}
-          {...(flowState.exportPickerMinimumDate
-            ? { minimumDate: flowState.exportPickerMinimumDate }
-            : {})}
-          testID="settings-export-date-picker"
-          value={flowState.exportPickerValue}
-        />
-      ) : null}
-
       {section === "import" ? (
         <SettingsImportSection
           errorMessage={importErrorMessage}
@@ -533,22 +517,15 @@ export function SettingsFlowScreen({
         style={styles.screen}
       >
         <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
-          {showHeading ? (
-            <>
-              {/* The quick theme switch writes the profile directly, so it
-                  stays off section screens that hold an unsaved draft. */}
-              {section === "hub" ? (
-                <ScreenTopBar
-                  isDarkTheme={topBar.isDarkTheme}
-                  onToggleTheme={topBar.onToggleTheme}
-                  testID="settings-theme-toggle"
-                  toggleLabel={topBar.toggleLabel}
-                />
-              ) : null}
-              <Text accessibilityRole="header" style={styles.headerTitle}>
-                {viewData.title}
-              </Text>
-            </>
+          {/* The quick theme switch writes the profile directly, so it stays
+              off section screens that hold an unsaved draft. */}
+          {section === "hub" ? (
+            <ScreenTopBar
+              isDarkTheme={topBar.isDarkTheme}
+              onToggleTheme={topBar.onToggleTheme}
+              testID="settings-theme-toggle"
+              toggleLabel={topBar.toggleLabel}
+            />
           ) : (
             <InlineBackButton
               label={viewData.account.backToSettingsLabel}
@@ -556,6 +533,11 @@ export function SettingsFlowScreen({
               testID="settings-section-back-button"
             />
           )}
+          {showHeading ? (
+            <Text accessibilityRole="header" style={styles.headerTitle}>
+              {viewData.title}
+            </Text>
+          ) : null}
 
           {isWide && section !== "hub" ? (
             <View style={styles.wideColumns}>
@@ -568,6 +550,22 @@ export function SettingsFlowScreen({
               {sectionContent}
             </>
           )}
+
+          {section === "data" &&
+          flowState.exportSection.supportsNativeDatePicker &&
+          showExportDatePicker ? (
+            <DateTimePicker
+              display="default"
+              maximumDate={flowState.exportPickerMaximumDate ?? now}
+              mode="date"
+              onChange={onExportDatePickerChange}
+              {...(flowState.exportPickerMinimumDate
+                ? { minimumDate: flowState.exportPickerMinimumDate }
+                : {})}
+              testID="settings-export-date-picker"
+              value={flowState.exportPickerValue}
+            />
+          ) : null}
         </View>
       </ScrollView>
     </AppScreenSurface>
