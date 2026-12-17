@@ -16,7 +16,7 @@ appId: ${APP_ID}
 # --- Today (dashboard) ---
 - tapOn: "Today"
 - assertVisible:
-    id: "dashboard-quick-actions-title"
+    id: "dashboard-page-title"
 
 # --- Calendar ---
 - tapOn: "Calendar"
@@ -38,4 +38,4 @@ appId: ${APP_ID}
 # --- back to Today ---
 - tapOn: "Today"
 - assertVisible:
-    id: "dashboard-quick-actions-title"
+    id: "dashboard-page-title"
