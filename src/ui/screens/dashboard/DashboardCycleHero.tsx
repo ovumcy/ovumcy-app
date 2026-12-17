@@ -148,7 +148,7 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
                 <DashboardPhaseGrid phaseCards={viewData.phaseCards} />
               ) : null}
               {mapDetail ? <Text style={styles.mutedLine}>{mapDetail}</Text> : null}
-              {viewData.upcomingOvulationLabel ? (
+              {showsUpcomingInMap && viewData.upcomingOvulationLabel ? (
                 <Text
                   style={styles.mutedLine}
                   testID="dashboard-cycle-hero-upcoming-ovulation"
