@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import type { WeekStartDay } from "../../../models/profile";
@@ -63,11 +63,13 @@ export function OnboardingStepOnePanel({
     monthKeyOf(selectedDateValue || maxDate),
   );
   // The stored date can arrive after mount (resume): show its month then.
-  useEffect(() => {
+  const [syncedDate, setSyncedDate] = useState(selectedDateValue);
+  if (syncedDate !== selectedDateValue) {
+    setSyncedDate(selectedDateValue);
     if (selectedDateValue) {
       setVisibleMonth(monthKeyOf(selectedDateValue));
     }
-  }, [selectedDateValue]);
+  }
   const monthView = useMemo(
     () => buildOnboardingMonthView(visibleMonth, minDate, maxDate, weekStart, locale),
     [locale, maxDate, minDate, visibleMonth, weekStart],
