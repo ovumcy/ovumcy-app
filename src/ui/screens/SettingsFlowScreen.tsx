@@ -1,7 +1,13 @@
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
-import { Platform, ScrollView, Text, View } from "react-native";
+import {
+  Platform,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type {
@@ -31,20 +37,19 @@ import { SettingsDangerZoneSection } from "../components/SettingsDangerZoneSecti
 import { SettingsExportSection } from "../components/SettingsExportSection";
 import { SettingsImportSection } from "../components/SettingsImportSection";
 import { SettingsInterfaceSection } from "../components/SettingsInterfaceSection";
-import { SettingsPrivacyCard } from "../components/SettingsPrivacyCard";
-import { SettingsSyncSummaryCard } from "../components/SettingsSyncSummaryCard";
+import { ScreenTopBar } from "../components/ScreenTopBar";
 import { SettingsSymptomsSection } from "../components/SettingsSymptomsSection";
 import { resolveBottomContentPadding } from "../layout/bottom-content-padding";
 import { useThemedStyles } from "../theme/useThemedStyles";
 import { SettingsCycleSection } from "./settings/SettingsCycleSection";
-import { SettingsHubNavigationRow } from "./settings/SettingsHubNavigationRow";
+import { SettingsHubIndexCard } from "./settings/SettingsHubIndexCard";
 import { SettingsRemindersSection } from "./settings/SettingsRemindersSection";
 import { createSettingsFlowStyles } from "./settings/settings-flow-styles";
 import type { PendingImportPreview } from "./settings/settings-screen-import-actions";
 import { SettingsTrackingSection } from "./settings/SettingsTrackingSection";
 
-// "hub" is the settings tab root (summary + navigation); every other value is
-// one extracted section living on its own route under /settings/*.
+// "hub" is the settings tab root (the section index); every other value is
+// one section living on its own route under /settings/*.
 export type SettingsScreenSection = "hub" | SettingsHubSectionKey;
 
 // Sections whose fields participate in the pending-save dirty state; each of
@@ -55,6 +60,9 @@ const EDITABLE_SETTINGS_SECTIONS: readonly SettingsScreenSection[] = [
   "reminders",
   "interface",
 ];
+
+// From this width the index stays beside the open section.
+const WIDE_SETTINGS_MIN_WIDTH = 900;
 
 export type SettingsFlowScreenProps = {
   section: SettingsScreenSection;
@@ -170,6 +178,11 @@ export type SettingsFlowScreenProps = {
   showExportDatePicker: "from" | "to" | null;
   state: LoadedSettingsState;
   syncSummary: SettingsSyncSummaryViewData;
+  topBar: {
+    isDarkTheme: boolean;
+    onToggleTheme: () => void | Promise<void>;
+    toggleLabel: string;
+  };
   trackingStatusMessage: string;
   viewData: SettingsViewData;
 };
@@ -273,6 +286,7 @@ export function SettingsFlowScreen({
   showExportDatePicker,
   state,
   syncSummary,
+  topBar,
   trackingStatusMessage,
   viewData,
 }: SettingsFlowScreenProps) {
@@ -296,6 +310,216 @@ export function SettingsFlowScreen({
       )
     : null;
   const hubNavigation = buildSettingsHubNavigation(viewData);
+  const { width } = useWindowDimensions();
+  const isWide = width >= WIDE_SETTINGS_MIN_WIDTH;
+  const showIndex = section === "hub" || isWide;
+  const showHeading = section === "hub" || isWide;
+
+  const sectionContent = (
+    <>
+      {section === "cycle" ? (
+        <SettingsCycleSection
+          cycleErrorMessage={cycleErrorMessage}
+          cycleDateInputValue={cycleDateInputValue}
+          cycleGuidance={cycleGuidance}
+          cyclePickerMaximumDate={flowState.cyclePickerMaximumDate}
+          cyclePickerMinimumDate={flowState.cyclePickerMinimumDate}
+          cyclePickerValue={flowState.cyclePickerValue}
+          cycleStatusMessage={cycleStatusMessage}
+          displayedCycleStartDate={flowState.displayedCycleStartDate}
+          now={now}
+          onAgeGroupSelect={onAgeGroupSelect}
+          onAutoPeriodFillChange={onAutoPeriodFillChange}
+          onClearLastPeriodStart={onClearLastPeriodStart}
+          onCycleLengthChange={onCycleLengthChange}
+          onCycleDateInputChange={onCycleDateInputChange}
+          onDatePickerCancel={onDatePickerCancel}
+          onDatePickerChange={onDatePickerChange}
+          onDatePickerConfirm={onDatePickerConfirm}
+          onDatePickerToggle={onDatePickerToggle}
+          onPeriodLengthChange={onPeriodLengthChange}
+          onPredictionModeSelect={onPredictionModeSelect}
+          onUsageGoalSelect={onUsageGoalSelect}
+          predictionMode={flowState.predictionMode}
+          showDatePicker={showDatePicker}
+          state={state}
+          styles={styles}
+          supportsNativeDatePicker={flowState.exportSection.supportsNativeDatePicker}
+          viewData={viewData}
+        />
+      ) : null}
+
+      {section === "symptoms" ? (
+        <SettingsSymptomsSection
+          createDraft={createSymptomDraft}
+          createErrorMessage={createSymptomErrorMessage}
+          createStatusMessage={createSymptomStatusMessage}
+          onArchive={onArchiveSymptom}
+          onCreate={onCreateSymptom}
+          onCreateDraftChange={onCreateSymptomDraftChange}
+          onRestore={onRestoreSymptom}
+          onRowDraftChange={onSymptomDraftChange}
+          onUpdate={onUpdateSymptom}
+          rowDrafts={rowSymptomDrafts}
+          rowErrorMessages={rowSymptomErrorMessages}
+          rowStatusMessages={rowSymptomStatusMessages}
+          viewData={viewData.symptoms}
+          visibleState={flowState.symptomsState}
+        />
+      ) : null}
+
+      {section === "tracking" ? (
+        <SettingsTrackingSection
+          onHideNotesChange={onHideNotesChange}
+          onShowHistoricalPhasesChange={onShowHistoricalPhasesChange}
+          onHideCycleFactorsChange={onHideCycleFactorsChange}
+          onHideSexChipChange={onHideSexChipChange}
+          onTemperatureUnitSelect={onTemperatureUnitSelect}
+          onTrackBBTChange={onTrackBBTChange}
+          onTrackBBTDetailsChange={onTrackBBTDetailsChange}
+          onTrackCervicalMucusChange={onTrackCervicalMucusChange}
+          onTrackLHTestChange={onTrackLHTestChange}
+          state={state}
+          styles={styles}
+          trackingStatusMessage={trackingStatusMessage}
+          viewData={viewData}
+        />
+      ) : null}
+
+      {section === "reminders" ? (
+        <SettingsRemindersSection
+          onCycleDayRemindersChange={onCycleDayRemindersChange}
+          onDailyLogReminderChange={onDailyLogReminderChange}
+          onFertileWindowReminderChange={onFertileWindowReminderChange}
+          onReminderLeadDaysChange={onReminderLeadDaysChange}
+          onReminderTimeChange={onReminderTimeChange}
+          onUpcomingPeriodReminderChange={onUpcomingPeriodReminderChange}
+          reminderStatusMessage={reminderStatusMessage}
+          reminderStatusTone={reminderStatusTone}
+          state={state}
+          styles={styles}
+          viewData={viewData}
+        />
+      ) : null}
+
+      {section === "interface" ? (
+        <SettingsInterfaceSection
+          errorMessage={interfaceErrorMessage}
+          onCycleViewToggle={onCycleViewToggle}
+          onFirstDayOfWeekSelect={onInterfaceFirstDayOfWeekSelect}
+          onLanguageSelect={onInterfaceLanguageSelect}
+          onScreenCaptureProtectionChange={onScreenCaptureProtectionChange}
+          onThemeSelect={onInterfaceThemeSelect}
+          statusMessage={interfaceStatusMessage}
+          value={state.interfaceValues}
+          viewData={viewData.interface}
+        />
+      ) : null}
+
+      {EDITABLE_SETTINGS_SECTIONS.includes(section) ? (
+        <View style={styles.formGroup}>
+          <AppButton
+            disabled={
+              !hasUnsavedSettingsChanges ||
+              isSavingSettings ||
+              cycleGuidance.invalid
+            }
+            label={
+              isSavingSettings
+                ? viewData.common.saving
+                : viewData.common.saveChanges
+            }
+            onPress={onSavePendingSettings}
+            testID="settings-save-all-button"
+          />
+        </View>
+      ) : null}
+
+      {section === "data" ? (
+        <SettingsExportSection
+          errorMessage={exportErrorMessage}
+          exportState={state.exportState}
+          includeCycleSummaries={includeCycleSummaries}
+          isExporting={isExporting}
+          onCSVExport={onExportCSV}
+          onCyclesExport={onExportCycles}
+          onIncludeCyclesChange={onExportIncludeCyclesChange}
+          onFromDateChange={onExportFromDateChange}
+          onFromDatePress={onExportFromDatePress}
+          onJSONExport={onExportJSON}
+          onPDFExport={onExportPDF}
+          onPremiumCTAPress={() => {
+            void onOpenBackupSync();
+          }}
+          onPresetSelect={onExportPresetSelect}
+          onToDateChange={onExportToDateChange}
+          onToDatePress={onExportToDatePress}
+          premiumLockCopy={viewData.premiumLock}
+          presentationState={flowState.exportSection}
+          statusMessage={exportStatusMessage}
+          viewData={viewData.export}
+        />
+      ) : null}
+
+      {section === "data" &&
+      flowState.exportSection.supportsNativeDatePicker &&
+      showExportDatePicker ? (
+        <DateTimePicker
+          display="default"
+          maximumDate={flowState.exportPickerMaximumDate ?? now}
+          mode="date"
+          onChange={onExportDatePickerChange}
+          {...(flowState.exportPickerMinimumDate
+            ? { minimumDate: flowState.exportPickerMinimumDate }
+            : {})}
+          testID="settings-export-date-picker"
+          value={flowState.exportPickerValue}
+        />
+      ) : null}
+
+      {section === "import" ? (
+        <SettingsImportSection
+          errorMessage={importErrorMessage}
+          isImporting={isImporting}
+          onCancel={onImportCancel}
+          onConfirm={onImportConfirm}
+          onPickFile={onImportPickFile}
+          onRestoreRemindersChange={onImportRestoreRemindersChange}
+          preview={importPreview}
+          restoreReminders={pendingImportPreview?.restoreReminders ?? false}
+          statusMessage={importStatusMessage}
+          viewData={viewData.import}
+        />
+      ) : null}
+
+      {section === "danger" ? (
+        <SettingsDangerZoneSection
+          confirmationValue={clearDataConfirmationValue}
+          errorMessage={clearDataErrorMessage}
+          isClearingData={isClearingData}
+          onChangeConfirmationValue={onClearDataConfirmationChange}
+          onSubmit={onClearAllData}
+          statusMessage={clearDataStatusMessage}
+          viewData={viewData.danger}
+        />
+      ) : null}
+    </>
+  );
+
+  const indexCard = showIndex ? (
+    <SettingsHubIndexCard
+      hubNavigation={hubNavigation}
+      onOpenAbout={onOpenAbout}
+      onOpenBackupSync={onOpenBackupSync}
+      onOpenPregnancyManage={onOpenPregnancyManage}
+      onOpenPrivacyNotice={onOpenPrivacyNotice}
+      onOpenSection={onOpenSettingsSection}
+      pregnancyManageRow={pregnancyManageRow}
+      selectedSection={section === "hub" ? null : section}
+      syncSummary={syncSummary}
+      viewData={viewData}
+    />
+  ) : null;
 
   return (
     <AppScreenSurface>
@@ -309,13 +533,18 @@ export function SettingsFlowScreen({
         style={styles.screen}
       >
         <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
-          {section === "hub" ? (
-            <View style={styles.header}>
+          {showHeading ? (
+            <>
+              <ScreenTopBar
+                isDarkTheme={topBar.isDarkTheme}
+                onToggleTheme={topBar.onToggleTheme}
+                testID="settings-theme-toggle"
+                toggleLabel={topBar.toggleLabel}
+              />
               <Text accessibilityRole="header" style={styles.headerTitle}>
                 {viewData.title}
               </Text>
-              <Text style={styles.headerDescription}>{viewData.description}</Text>
-            </View>
+            </>
           ) : (
             <InlineBackButton
               label={viewData.account.backToSettingsLabel}
@@ -324,270 +553,17 @@ export function SettingsFlowScreen({
             />
           )}
 
-          {section === "hub" ? (
-            <SettingsHubNavigationRow
-              onPress={() => onOpenSettingsSection("cycle")}
-              row={hubNavigation.cycle}
-              testID="settings-hub-open-cycle"
-            />
-          ) : null}
-          {section === "hub" ? (
-            <SettingsHubNavigationRow
-              onPress={() => onOpenSettingsSection("symptoms")}
-              row={hubNavigation.symptoms}
-              testID="settings-hub-open-symptoms"
-            />
-          ) : null}
-          {section === "hub" ? (
-            <SettingsHubNavigationRow
-              onPress={() => onOpenSettingsSection("tracking")}
-              row={hubNavigation.tracking}
-              testID="settings-hub-open-tracking"
-            />
-          ) : null}
-          {section === "hub" ? (
-            <SettingsHubNavigationRow
-              onPress={() => onOpenSettingsSection("reminders")}
-              row={hubNavigation.reminders}
-              testID="settings-hub-open-reminders"
-            />
-          ) : null}
-          {section === "hub" ? (
-            <SettingsHubNavigationRow
-              onPress={() => onOpenSettingsSection("interface")}
-              row={hubNavigation.interface}
-              testID="settings-hub-open-interface"
-            />
-          ) : null}
-          {section === "hub" && pregnancyManageRow ? (
-            <SettingsHubNavigationRow
-              onPress={onOpenPregnancyManage}
-              row={pregnancyManageRow}
-              testID="settings-hub-open-pregnancy"
-            />
-          ) : null}
-
-          {section === "cycle" ? (
-            <SettingsCycleSection
-              cycleErrorMessage={cycleErrorMessage}
-              cycleDateInputValue={cycleDateInputValue}
-              cycleGuidance={cycleGuidance}
-              cyclePickerMaximumDate={flowState.cyclePickerMaximumDate}
-              cyclePickerMinimumDate={flowState.cyclePickerMinimumDate}
-              cyclePickerValue={flowState.cyclePickerValue}
-              cycleStatusMessage={cycleStatusMessage}
-              displayedCycleStartDate={flowState.displayedCycleStartDate}
-              now={now}
-              onAgeGroupSelect={onAgeGroupSelect}
-              onAutoPeriodFillChange={onAutoPeriodFillChange}
-              onClearLastPeriodStart={onClearLastPeriodStart}
-              onCycleLengthChange={onCycleLengthChange}
-              onCycleDateInputChange={onCycleDateInputChange}
-              onDatePickerCancel={onDatePickerCancel}
-              onDatePickerChange={onDatePickerChange}
-              onDatePickerConfirm={onDatePickerConfirm}
-              onDatePickerToggle={onDatePickerToggle}
-              onPeriodLengthChange={onPeriodLengthChange}
-              onPredictionModeSelect={onPredictionModeSelect}
-              onUsageGoalSelect={onUsageGoalSelect}
-              predictionMode={flowState.predictionMode}
-              showDatePicker={showDatePicker}
-              state={state}
-              styles={styles}
-              supportsNativeDatePicker={flowState.exportSection.supportsNativeDatePicker}
-              viewData={viewData}
-            />
-          ) : null}
-
-          {section === "symptoms" ? (
-            <SettingsSymptomsSection
-              createDraft={createSymptomDraft}
-              createErrorMessage={createSymptomErrorMessage}
-              createStatusMessage={createSymptomStatusMessage}
-              onArchive={onArchiveSymptom}
-              onCreate={onCreateSymptom}
-              onCreateDraftChange={onCreateSymptomDraftChange}
-              onRestore={onRestoreSymptom}
-              onRowDraftChange={onSymptomDraftChange}
-              onUpdate={onUpdateSymptom}
-              rowDrafts={rowSymptomDrafts}
-              rowErrorMessages={rowSymptomErrorMessages}
-              rowStatusMessages={rowSymptomStatusMessages}
-              viewData={viewData.symptoms}
-              visibleState={flowState.symptomsState}
-            />
-          ) : null}
-
-          {section === "tracking" ? (
-            <SettingsTrackingSection
-              onHideNotesChange={onHideNotesChange}
-              onShowHistoricalPhasesChange={onShowHistoricalPhasesChange}
-              onHideCycleFactorsChange={onHideCycleFactorsChange}
-              onHideSexChipChange={onHideSexChipChange}
-              onTemperatureUnitSelect={onTemperatureUnitSelect}
-              onTrackBBTChange={onTrackBBTChange}
-              onTrackBBTDetailsChange={onTrackBBTDetailsChange}
-              onTrackCervicalMucusChange={onTrackCervicalMucusChange}
-              onTrackLHTestChange={onTrackLHTestChange}
-              state={state}
-              styles={styles}
-              trackingStatusMessage={trackingStatusMessage}
-              viewData={viewData}
-            />
-          ) : null}
-
-          {section === "reminders" ? (
-            <SettingsRemindersSection
-              onCycleDayRemindersChange={onCycleDayRemindersChange}
-              onDailyLogReminderChange={onDailyLogReminderChange}
-              onFertileWindowReminderChange={onFertileWindowReminderChange}
-              onReminderLeadDaysChange={onReminderLeadDaysChange}
-              onReminderTimeChange={onReminderTimeChange}
-              onUpcomingPeriodReminderChange={onUpcomingPeriodReminderChange}
-              reminderStatusMessage={reminderStatusMessage}
-              reminderStatusTone={reminderStatusTone}
-              state={state}
-              styles={styles}
-              viewData={viewData}
-            />
-          ) : null}
-
-          {section === "interface" ? (
-            <SettingsInterfaceSection
-              errorMessage={interfaceErrorMessage}
-              onCycleViewToggle={onCycleViewToggle}
-              onFirstDayOfWeekSelect={onInterfaceFirstDayOfWeekSelect}
-              onLanguageSelect={onInterfaceLanguageSelect}
-              onScreenCaptureProtectionChange={onScreenCaptureProtectionChange}
-              onThemeSelect={onInterfaceThemeSelect}
-              statusMessage={interfaceStatusMessage}
-              value={state.interfaceValues}
-              viewData={viewData.interface}
-            />
-          ) : null}
-
-          {EDITABLE_SETTINGS_SECTIONS.includes(section) ? (
-            <View style={styles.formGroup}>
-              <AppButton
-                disabled={
-                  !hasUnsavedSettingsChanges ||
-                  isSavingSettings ||
-                  cycleGuidance.invalid
-                }
-                label={
-                  isSavingSettings
-                    ? viewData.common.saving
-                    : viewData.common.saveChanges
-                }
-                onPress={onSavePendingSettings}
-                testID="settings-save-all-button"
-              />
+          {isWide && section !== "hub" ? (
+            <View style={styles.wideColumns}>
+              <View style={styles.wideIndexColumn}>{indexCard}</View>
+              <View style={styles.wideContentColumn}>{sectionContent}</View>
             </View>
-          ) : null}
-
-          {section === "hub" ? (
-            <SettingsSyncSummaryCard
-              onOpen={onOpenBackupSync}
-              summary={syncSummary}
-            />
-          ) : null}
-          {section === "hub" ? (
-            <SettingsHubNavigationRow
-              onPress={() => onOpenSettingsSection("data")}
-              row={hubNavigation.data}
-              testID="settings-hub-open-data"
-            />
-          ) : null}
-
-          {section === "data" ? (
-            <SettingsExportSection
-              errorMessage={exportErrorMessage}
-              exportState={state.exportState}
-              includeCycleSummaries={includeCycleSummaries}
-              isExporting={isExporting}
-              onCSVExport={onExportCSV}
-              onCyclesExport={onExportCycles}
-              onIncludeCyclesChange={onExportIncludeCyclesChange}
-              onFromDateChange={onExportFromDateChange}
-              onFromDatePress={onExportFromDatePress}
-              onJSONExport={onExportJSON}
-              onPDFExport={onExportPDF}
-              onPremiumCTAPress={() => {
-                void onOpenBackupSync();
-              }}
-              onPresetSelect={onExportPresetSelect}
-              onToDateChange={onExportToDateChange}
-              onToDatePress={onExportToDatePress}
-              premiumLockCopy={viewData.premiumLock}
-              presentationState={flowState.exportSection}
-              statusMessage={exportStatusMessage}
-              viewData={viewData.export}
-            />
-          ) : null}
-
-          {section === "data" &&
-          flowState.exportSection.supportsNativeDatePicker &&
-          showExportDatePicker ? (
-            <DateTimePicker
-              display="default"
-              maximumDate={flowState.exportPickerMaximumDate ?? now}
-              mode="date"
-              onChange={onExportDatePickerChange}
-              {...(flowState.exportPickerMinimumDate
-                ? { minimumDate: flowState.exportPickerMinimumDate }
-                : {})}
-              testID="settings-export-date-picker"
-              value={flowState.exportPickerValue}
-            />
-          ) : null}
-
-          {section === "data" ? (
-            <SettingsImportSection
-              errorMessage={importErrorMessage}
-              isImporting={isImporting}
-              onCancel={onImportCancel}
-              onConfirm={onImportConfirm}
-              onPickFile={onImportPickFile}
-              onRestoreRemindersChange={onImportRestoreRemindersChange}
-              preview={importPreview}
-              restoreReminders={pendingImportPreview?.restoreReminders ?? false}
-              statusMessage={importStatusMessage}
-              viewData={viewData.import}
-            />
-          ) : null}
-
-          {section === "hub" ? (
-            <SettingsPrivacyCard
-              onOpen={onOpenPrivacyNotice}
-              viewData={viewData.privacy}
-            />
-          ) : null}
-          {section === "hub" ? (
-            <SettingsHubNavigationRow
-              onPress={onOpenAbout}
-              row={viewData.about}
-              testID="settings-hub-open-about"
-            />
-          ) : null}
-          {section === "hub" ? (
-            <SettingsHubNavigationRow
-              onPress={() => onOpenSettingsSection("danger")}
-              row={hubNavigation.danger}
-              testID="settings-hub-open-danger"
-            />
-          ) : null}
-
-          {section === "danger" ? (
-            <SettingsDangerZoneSection
-              confirmationValue={clearDataConfirmationValue}
-              errorMessage={clearDataErrorMessage}
-              isClearingData={isClearingData}
-              onChangeConfirmationValue={onClearDataConfirmationChange}
-              onSubmit={onClearAllData}
-              statusMessage={clearDataStatusMessage}
-              viewData={viewData.danger}
-            />
-          ) : null}
+          ) : (
+            <>
+              {indexCard}
+              {sectionContent}
+            </>
+          )}
         </View>
       </ScrollView>
     </AppScreenSurface>

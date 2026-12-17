@@ -20,19 +20,24 @@ export const createSettingsFlowStyles = (colors: AppThemeColors) =>
       paddingTop: 16,
       width: "100%",
     },
-    header: {
-      gap: 6,
-    },
     headerTitle: {
       color: colors.text,
-      fontSize: 29,
-      fontWeight: "800",
-      lineHeight: 34,
+      fontSize: 34,
+      fontWeight: "700",
+      lineHeight: 40,
     },
-    headerDescription: {
-      color: colors.textMuted,
-      fontSize: 14,
-      lineHeight: 21,
+    wideColumns: {
+      alignItems: "flex-start",
+      flexDirection: "row",
+      gap: spacing.lg,
+    },
+    wideIndexColumn: {
+      width: 340,
+    },
+    wideContentColumn: {
+      flex: 1,
+      gap: spacing.md,
+      minWidth: 0,
     },
     formGroup: {
       gap: spacing.sm,

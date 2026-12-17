@@ -85,14 +85,23 @@ export function SettingsCycleSection({
   const effectiveCycleErrorMessage = cycleGuidance.invalid
     ? viewData.cycle.messages.errorIncompatible
     : cycleErrorMessage;
+  const stepper = {
+    decreaseLabel: viewData.cycle.decreaseLabel,
+    increaseLabel: viewData.cycle.increaseLabel,
+  };
 
   return (
-    <FeatureCard testID="settings-cycle-section" title={viewData.cycle.title}>
+    <FeatureCard
+      description={viewData.cycle.subtitle}
+      testID="settings-cycle-section"
+      title={viewData.cycle.title}
+    >
       <LabeledSliderField
         label={viewData.cycle.cycleLengthLabel}
         maximumValue={90}
         minimumValue={15}
         onValueChange={(value) => onCycleLengthChange(Math.round(value))}
+        stepper={stepper}
         testID="settings-cycle-length-slider"
         value={state.cycleValues.cycleLength}
         valueSuffix={` ${viewData.common.daysShort}`}
@@ -103,6 +112,7 @@ export function SettingsCycleSection({
         maximumValue={14}
         minimumValue={1}
         onValueChange={(value) => onPeriodLengthChange(Math.round(value))}
+        stepper={stepper}
         testID="settings-period-length-slider"
         value={state.cycleValues.periodLength}
         valueSuffix={` ${viewData.common.daysShort}`}

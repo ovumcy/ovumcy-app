@@ -18,6 +18,9 @@ const settingsCopyEn = {
   },
   cycle: {
     title: "Cycle Parameters",
+    subtitle: "Cycle and period length, your last period and goal.",
+    decrease: "Decrease: %s",
+    increase: "Increase: %s",
     cycleLength: "Typical cycle length",
     periodLength: "Period duration",
     lastPeriodStart: "Last period start date",
@@ -693,6 +696,9 @@ const settingsCopyDe: SettingsCopy = {
   cycle: {
     ...settingsCopyEn.cycle,
     title: "Zyklusparameter",
+    subtitle: "Zyklus- und Periodenlänge, letzte Periode und Ziel.",
+    decrease: "Verringern: %s",
+    increase: "Erhöhen: %s",
     cycleLength: "Übliche Zykluslänge",
     periodLength: "Periodendauer",
     lastPeriodStart: "Startdatum der letzten Periode",
@@ -1417,6 +1423,9 @@ const settingsCopyFr: SettingsCopy = {
   cycle: {
     ...settingsCopyEn.cycle,
     title: "Paramètres du cycle",
+    subtitle: "Durée du cycle et des règles, dernières règles et objectif.",
+    decrease: "Diminuer : %s",
+    increase: "Augmenter : %s",
     cycleLength: "Durée habituelle du cycle",
     periodLength: "Durée des règles",
     lastPeriodStart: "Date de début des dernières règles",
@@ -2142,6 +2151,9 @@ const settingsCopyDa: SettingsCopy = {
   },
   cycle: {
     title: "Cyklusparametre",
+    subtitle: "Cyklus- og menstruationslængde, seneste menstruation og mål.",
+    decrease: "Mindsk: %s",
+    increase: "Øg: %s",
     cycleLength: "Typisk cykluslængde",
     periodLength: "Menstruationens varighed",
     lastPeriodStart: "Startdato for seneste menstruation",
@@ -2830,6 +2842,9 @@ const settingsCopyMs: SettingsCopy = {
   },
   cycle: {
     title: "Parameter kitaran",
+    subtitle: "Panjang kitaran dan haid, haid terakhir dan matlamat.",
+    decrease: "Kurangkan: %s",
+    increase: "Tambah: %s",
     cycleLength: "Panjang kitaran biasa",
     periodLength: "Tempoh haid",
     lastPeriodStart: "Tarikh mula haid terakhir",
@@ -3525,6 +3540,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     },
     cycle: {
       title: "Параметры цикла",
+      subtitle: "Длина цикла и месячных, последние месячные и цель.",
+      decrease: "Уменьшить: %s",
+      increase: "Увеличить: %s",
       cycleLength: "Обычная длина цикла",
       periodLength: "Длина месячных",
       lastPeriodStart: "Дата начала последних месячных",
@@ -4210,6 +4228,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     },
     cycle: {
       title: "Parámetros del ciclo",
+      subtitle: "Duración del ciclo y del periodo, último periodo y objetivo.",
+      decrease: "Reducir: %s",
+      increase: "Aumentar: %s",
       cycleLength: "Duración habitual del ciclo",
       periodLength: "Duración del período",
       lastPeriodStart: "Fecha de inicio del último período",
@@ -4905,6 +4926,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     },
     cycle: {
       title: "Parametri del ciclo",
+      subtitle: "Durata del ciclo e delle mestruazioni, ultime mestruazioni e obiettivo.",
+      decrease: "Diminuisci: %s",
+      increase: "Aumenta: %s",
       cycleLength: "Lunghezza tipica del ciclo",
       periodLength: "Durata delle mestruazioni",
       lastPeriodStart: "Data di inizio dell'ultimo ciclo",

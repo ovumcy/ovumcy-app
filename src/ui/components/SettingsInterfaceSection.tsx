@@ -51,8 +51,8 @@ export function SettingsInterfaceSection({
     >
       <View style={styles.formGroup}>
         <Text style={styles.fieldLabel}>{viewData.languageLabel}</Text>
-        <Text style={styles.helperText}>{viewData.languageHint}</Text>
         <ChoiceGroup
+          appearance="check"
           groupLabel={viewData.languageLabel}
           layout="grid3"
           onSelect={onLanguageSelect}
@@ -62,12 +62,13 @@ export function SettingsInterfaceSection({
           selectedValue={resolveEffectiveLanguage(value.languageOverride)}
           testIDPrefix="settings-interface-language"
         />
+        <Text style={styles.helperText}>{viewData.languageHint}</Text>
       </View>
 
       <View style={styles.formGroup}>
         <Text style={styles.fieldLabel}>{viewData.themeLabel}</Text>
-        <Text style={styles.helperText}>{viewData.themeHint}</Text>
         <ChoiceGroup
+          appearance="check"
           groupLabel={viewData.themeLabel}
           layout="grid3"
           onSelect={onThemeSelect}
@@ -75,24 +76,11 @@ export function SettingsInterfaceSection({
           selectedValue={value.themeOverride ?? "light"}
           testIDPrefix="settings-interface-theme"
         />
-      </View>
-
-      <View style={styles.formGroup}>
-        <Text style={styles.fieldLabel}>{viewData.firstDayOfWeekLabel}</Text>
-        <Text style={styles.helperText}>{viewData.firstDayOfWeekHint}</Text>
-        <ChoiceGroup
-          groupLabel={viewData.firstDayOfWeekLabel}
-          layout="grid2"
-          onSelect={onFirstDayOfWeekSelect}
-          options={viewData.firstDayOfWeekOptions}
-          selectedValue={value.firstDayOfWeek}
-          testIDPrefix="settings-interface-first-day-of-week"
-        />
+        <Text style={styles.helperText}>{viewData.themeHint}</Text>
       </View>
 
       <View style={styles.formGroup}>
         <Text style={styles.fieldLabel}>{viewData.cycleViewLabel}</Text>
-        <Text style={styles.helperText}>{viewData.cycleViewHint}</Text>
         <MultiSelectChipGroup
           compact
           groupLabel={viewData.cycleViewLabel}
@@ -100,7 +88,23 @@ export function SettingsInterfaceSection({
           options={viewData.cycleViewOptions}
           selectedValues={selectedCycleViews(value)}
           testIDPrefix="settings-interface-cycle-view"
+          variant="check"
         />
+        <Text style={styles.helperText}>{viewData.cycleViewHint}</Text>
+      </View>
+
+      <View style={styles.formGroup}>
+        <Text style={styles.fieldLabel}>{viewData.firstDayOfWeekLabel}</Text>
+        <ChoiceGroup
+          appearance="check"
+          groupLabel={viewData.firstDayOfWeekLabel}
+          layout="grid2"
+          onSelect={onFirstDayOfWeekSelect}
+          options={viewData.firstDayOfWeekOptions}
+          selectedValue={value.firstDayOfWeek}
+          testIDPrefix="settings-interface-first-day-of-week"
+        />
+        <Text style={styles.helperText}>{viewData.firstDayOfWeekHint}</Text>
       </View>
 
       <BinaryToggleCard

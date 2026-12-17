@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { type ReactNode, useState } from "react";
 import {
   type LayoutChangeEvent,
@@ -36,7 +37,8 @@ type ChoiceGroupProps<T extends string | number> = {
   onClearSelection?: () => void;
   testIDPrefix?: string;
   // "radio": full-width rows with a leading radio mark (onboarding goal list).
-  appearance?: "tile" | "radio";
+  // "check": centred tiles, the chosen one with a check and an accent edge.
+  appearance?: "tile" | "radio" | "check";
 };
 
 export function ChoiceGroup<T extends string | number>({
@@ -52,6 +54,7 @@ export function ChoiceGroup<T extends string | number>({
   appearance = "tile",
 }: ChoiceGroupProps<T>) {
   const isRadio = appearance === "radio";
+  const isCheck = appearance === "check";
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
@@ -82,6 +85,8 @@ export function ChoiceGroup<T extends string | number>({
       {options.map((option) => (
         <Pressable
           key={option.value}
+          // The check glyph is decoration; the tile is named by its label.
+          {...(isCheck ? { accessibilityLabel: option.label } : {})}
           accessibilityRole="radio"
           accessibilityState={{ checked: selectedValue === option.value }}
           aria-checked={selectedValue === option.value}
@@ -100,7 +105,9 @@ export function ChoiceGroup<T extends string | number>({
             resolvedColumnCount === 3 ? styles.tileGridThree : null,
             contentAlign === "center" && !isRadio ? styles.tileCentered : null,
             isRadio ? styles.tileRadio : null,
+            isCheck ? styles.tileCheck : null,
             selectedValue === option.value ? styles.tileActive : null,
+            isCheck && selectedValue === option.value ? styles.tileCheckActive : null,
           ]}
           testID={testIDPrefix ? `${testIDPrefix}-${option.value}` : undefined}
         >
@@ -116,11 +123,21 @@ export function ChoiceGroup<T extends string | number>({
               {selectedValue === option.value ? <View style={styles.radioDot} /> : null}
             </View>
           ) : null}
+          {isCheck && selectedValue === option.value ? (
+            <Feather
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              name="check"
+              size={16}
+              style={styles.check}
+            />
+          ) : null}
           <ChoiceLabels isRadio={isRadio} style={styles.radioCopy}>
             <Text
               style={[
                 styles.label,
                 isRadio ? styles.labelRadio : null,
+                isCheck ? styles.labelCheck : null,
                 contentAlign === "center" && !isRadio ? styles.labelCentered : null,
                 selectedValue === option.value ? styles.labelActive : null,
               ]}
@@ -199,6 +216,21 @@ const createStyles = (colors: AppThemeColors) =>
       paddingHorizontal: 16,
       paddingVertical: 10,
     },
+    tileCheck: {
+      alignItems: "center",
+      borderRadius: 16,
+      flexDirection: "row",
+      gap: 6,
+      justifyContent: "center",
+      minHeight: 48,
+    },
+    tileCheckActive: {
+      borderColor: colors.accent,
+      borderWidth: 2,
+    },
+    check: {
+      color: colors.accentText,
+    },
     radioCopy: {
       flex: 1,
       gap: 2,
@@ -241,6 +273,10 @@ const createStyles = (colors: AppThemeColors) =>
       color: colors.textMuted,
       fontSize: 10,
       lineHeight: 13,
+    },
+    labelCheck: {
+      fontSize: 15,
+      fontWeight: "500",
     },
     labelRadio: {
       fontSize: 15,

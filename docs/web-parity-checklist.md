@@ -289,24 +289,29 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
 
 ### Settings
 
-- Web renders one settings page; the app splits the same content into a
-  settings hub plus one route per section (`/settings/cycle`, `/settings/symptoms`,
+- Web renders one settings page with a section index; the app splits the same content into a
+  settings index plus one route per section (`/settings/cycle`, `/settings/symptoms`,
   `/settings/tracking`, `/settings/reminders`, `/settings/interface`,
-  `/settings/data` for export + restore, `/settings/danger`). This is an
+  `/settings/data` for export, `/settings/import` for restore, `/settings/danger`). This is an
   allowed navigation deviation for phone-scale cognitive load; each section's
   content, copy, and control order below are unchanged and stay the parity
-  contract.
-- Hub order (mirrors web's page order):
-  - page title + subtitle
-  - cycle entry
-  - symptoms entry
-  - tracking entry
-  - reminders entry
-  - interface entry
-  - account / recovery summary card (opens `Backup & sync`)
-  - data / export entry
-  - privacy card
-  - danger zone entry
+  contract. From 900 pt wide the index stays beside the open section, as on web's wide layout;
+  narrower, a section opens on its own screen with a back action. Web's phone layout expands a
+  section inside the list instead; the app keeps one route per section so each keeps its own
+  save action and leave guard.
+- Index (one card of icon + label + chevron rows, mirrors web's order; logo + theme switch
+  above the title):
+  - cycle
+  - symptoms
+  - tracking
+  - pregnancy / postpartum (app-only, when shown)
+  - reminders (app-only, in the slot of web's outbound-data section)
+  - interface
+  - account (`Backup & sync`, with the sync status under the label; sign-out lives there)
+  - your data (export)
+  - restore from backup (import)
+  - privacy notice and about (app-only)
+  - danger zone (destructive ink, last)
 - Cycle section:
   - sliders
   - last period start field

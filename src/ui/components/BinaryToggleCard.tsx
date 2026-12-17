@@ -233,8 +233,8 @@ const createStyles = (colors: AppThemeColors) =>
     width: 38,
   },
   toggleTrackActive: {
-    backgroundColor: colors.accentSecondary,
-    borderColor: colors.accentStrong,
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   toggleTrackRow: {
     height: 30,
@@ -253,7 +253,7 @@ const createStyles = (colors: AppThemeColors) =>
   },
   toggleThumbActive: {
     alignSelf: "flex-end",
-    backgroundColor: colors.accentStrong,
+    backgroundColor: colors.accentContrastText,
   },
   toggleThumbRow: {
     backgroundColor: colors.surface,

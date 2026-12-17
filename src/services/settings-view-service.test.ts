@@ -121,7 +121,7 @@ describe("settings view service", () => {
     ).toBe("Защита скриншотов");
   });
 
-  it("builds every hub navigation row from the section copy that already exists", () => {
+  it("builds every hub navigation row from the section copy", () => {
     const viewData = buildSettingsViewData(new Date(2026, 2, 22), "en");
 
     const rows = buildSettingsHubNavigation(viewData);
@@ -129,7 +129,7 @@ describe("settings view service", () => {
     expect(rows.cycle).toEqual({
       key: "cycle",
       title: viewData.cycle.title,
-      description: "",
+      description: viewData.cycle.subtitle,
     });
     expect(rows.symptoms).toEqual({
       key: "symptoms",
@@ -151,11 +151,15 @@ describe("settings view service", () => {
       title: viewData.interface.title,
       description: viewData.interface.subtitle,
     });
-    // The data row names both halves of the combined export + import screen.
     expect(rows.data).toEqual({
       key: "data",
       title: viewData.export.title,
-      description: viewData.import.title,
+      description: viewData.export.subtitle,
+    });
+    expect(rows.import).toEqual({
+      key: "import",
+      title: viewData.import.title,
+      description: viewData.import.subtitle,
     });
     expect(rows.danger).toEqual({
       key: "danger",
