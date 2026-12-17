@@ -266,8 +266,8 @@ const createStyles = (colors: AppThemeColors) =>
       fontWeight: "800",
       textAlign: "center",
     },
-    // The running state fills the button with `accent`; amber text on it is
-    // under 3:1 in both themes.
+    // The running state fills the button with `accent`; accent-coloured text
+    // would vanish on it, so the label takes the fill's own ink.
     toggleLabelActive: {
       color: colors.accentContrastText,
     },
