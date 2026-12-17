@@ -24,6 +24,7 @@ import type {
 } from "../../services/postpartum-mode-service";
 import type { CrisisSupportViewData } from "../../i18n/crisis-copy";
 import { AppButton } from "../components/AppButton";
+import { BrandLockup } from "../components/BrandLockup";
 import { CrisisSupportCard } from "../components/CrisisSupportCard";
 import {
   DayLogEditorCard,
@@ -225,6 +226,7 @@ export function DashboardOverviewScreen({
         <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
           {onToggleTheme ? (
             <View style={styles.topBar}>
+              <BrandLockup />
               <Pressable
                 accessibilityLabel={viewData.darkThemeToggleLabel}
                 accessibilityRole="switch"
@@ -1230,12 +1232,12 @@ const createStyles = (colors: AppThemeColors) =>
     topBar: {
       alignItems: "center",
       flexDirection: "row",
-      justifyContent: "flex-end",
+      justifyContent: "space-between",
       marginBottom: -spacing.sm,
     },
     themeToggle: {
       alignItems: "center",
-      backgroundColor: colors.surfaceTint,
+      backgroundColor: colors.surface,
       borderColor: colors.lineSoft,
       borderRadius: 999,
       borderWidth: 1,
