@@ -6,7 +6,7 @@ import { AppButton } from "../components/AppButton";
 import { BrandLockup } from "../components/BrandLockup";
 import { StatusBanner } from "../components/StatusBanner";
 import type { AppThemeColors } from "../theme/tokens";
-import { radii, spacing } from "../theme/tokens";
+import { fontScale, radii, spacing } from "../theme/tokens";
 import { useAppTheme, useThemedStyles } from "../theme/useThemedStyles";
 
 export type AppLockScreenProps = {
@@ -50,7 +50,11 @@ export function AppLockScreen({
         >
           <Feather color={colors.accentText} name="lock" size={28} />
         </View>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={fontScale.compact}
+          style={styles.title}
+        >
           {title}
         </Text>
         <Text style={styles.body}>{body}</Text>
@@ -77,7 +81,7 @@ function createStyles(colors: AppThemeColors) {
       alignItems: "center",
       flexGrow: 1,
       justifyContent: "center",
-      paddingHorizontal: 20,
+      paddingHorizontal: spacing.md,
     },
     card: {
       backgroundColor: colors.surfaceElevated,
@@ -86,7 +90,7 @@ function createStyles(colors: AppThemeColors) {
       borderWidth: 1,
       gap: spacing.md,
       maxWidth: 440,
-      padding: spacing.lg,
+      padding: 20,
       width: "100%",
     },
     iconTile: {
