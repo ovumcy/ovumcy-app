@@ -328,6 +328,37 @@ describe("AppLockGate", () => {
     expect(screen.queryByTestId("app-lock-cover")).toBeNull();
   });
 
+  it("opens one prompt for two taps that land before the screen updates", async () => {
+    const { unlock } = await renderGate({
+      unlock: jest.fn<Promise<AppUnlockOutcome>, [string]>().mockResolvedValue({
+        reason: "cancelled",
+        unlocked: false,
+      }),
+    });
+    const button = screen.getByTestId("app-lock-unlock-button");
+
+    await act(async () => {
+      void fireEvent.press(button);
+      void fireEvent.press(button);
+    });
+
+    expect(unlock).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the app with the real device hooks when the lock is off", async () => {
+    await render(
+      <AppPreferencesContextProvider
+        value={createAppPreferencesContextValue({ appLockEnabled: false, isReady: true })}
+      >
+        <AppLockGate>
+          <Text testID="app-content">Day 12 of the cycle</Text>
+        </AppLockGate>
+      </AppPreferencesContextProvider>,
+    );
+
+    expect(screen.getByTestId("app-content")).toBeTruthy();
+  });
+
   it("takes a lock turned on in Settings from the next background, and drops it when turned off", async () => {
     const { rerenderWith } = await renderGate({ appLockEnabled: false });
 

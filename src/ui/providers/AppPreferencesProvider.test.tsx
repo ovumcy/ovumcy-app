@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
 import * as ReactNative from "react-native";
 
@@ -70,9 +70,50 @@ async function renderLanguageProbe(languageOverride: ProfileRecord["languageOver
   return screen.getByTestId("app-language-probe").props.children;
 }
 
+function AppLockProbe() {
+  const { appLockEnabled, isReady, syncProfilePreferences } = useAppPreferences();
+
+  return (
+    <Text
+      onPress={() => {
+        syncProfilePreferences({
+          appLockEnabled: false,
+          languageOverride: "en",
+          screenCaptureProtectionEnabled: true,
+          themeOverride: null,
+        });
+      }}
+      testID="app-lock-probe"
+    >
+      {isReady ? String(appLockEnabled) : "loading"}
+    </Text>
+  );
+}
+
 describe("AppPreferencesProvider", () => {
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it("keeps the app locked when the stored settings cannot be read, and takes a wipe's reset", async () => {
+    const storage = createLocalAppStorageMock({
+      readProfileRecord: jest.fn().mockRejectedValue(new Error("unreadable")),
+    });
+
+    await render(
+      <AppPreferencesProvider storage={storage}>
+        <AppLockProbe />
+      </AppPreferencesProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("app-lock-probe").props.children).toBe("true"),
+    );
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("app-lock-probe"));
+    });
+    expect(screen.getByTestId("app-lock-probe").props.children).toBe("false");
   });
 
   it("follows the device language when no language override is stored", async () => {

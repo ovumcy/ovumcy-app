@@ -194,7 +194,7 @@ export type SettingsFlowScreenProps = {
 };
 
 export function SettingsFlowScreen({
-  appLock = null,
+  appLock,
   section,
   onBackToSettingsHub,
   onOpenSettingsSection,
