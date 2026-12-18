@@ -145,6 +145,7 @@ describe("Cycle length chart", () => {
         ],
         valueSuffix: "d",
         emptyLabel: "No data",
+        tableLabel: "Cycle lengths as a table",
       },
     } as unknown as StatsViewData);
 
@@ -157,6 +158,44 @@ describe("Cycle length chart", () => {
     );
     expect(screen.getByTestId("line-value-c3")).toBeTruthy();
     expect(screen.getByTestId("stats-trend-chart-baseline")).toBeTruthy();
+  });
+
+  it("lists the cycle lengths as a table behind a disclosure, as the BBT chart does", async () => {
+    await renderTrend({
+      trendChart: {
+        title: "Cycle length",
+        subtitle: "-",
+        averageValue: "-",
+        medianValue: "-",
+        legendActualLabel: "Actual",
+        legendAverageLabel: "Average",
+        baselineLabel: "Average",
+        baselineValue: null,
+        points: [
+          { key: "c1", label: "Jan 1", value: 30 },
+          { key: "c2", label: "Jan 31", value: 28 },
+        ],
+        valueSuffix: "d",
+        emptyLabel: "No data",
+        tableLabel: "Cycle lengths as a table",
+      },
+    } as unknown as StatsViewData);
+
+    const toggle = screen.getByTestId("stats-trend-table-toggle");
+    expect(screen.getByText("Cycle lengths as a table")).toBeTruthy();
+    expect(toggle.props.accessibilityState).toEqual(
+      expect.objectContaining({ expanded: false }),
+    );
+    expect(screen.queryByTestId("stats-trend-table")).toBeNull();
+
+    await fireEvent.press(toggle);
+
+    expect(screen.getByTestId("stats-trend-table")).toBeTruthy();
+    expect(screen.getByLabelText("Jan 1: 30 d")).toBeTruthy();
+    expect(screen.getByText("28 d")).toBeTruthy();
+
+    await fireEvent.press(toggle);
+    expect(screen.queryByTestId("stats-trend-table")).toBeNull();
   });
 
   it("says so instead of drawing an empty chart", async () => {
@@ -178,6 +217,7 @@ describe("Cycle length chart", () => {
 
     expect(screen.getByText("No cycle data yet")).toBeTruthy();
     expect(screen.queryByText("Actual")).toBeNull();
+    expect(screen.queryByTestId("stats-trend-table-toggle")).toBeNull();
   });
 });
 

@@ -90,6 +90,36 @@ describe("DashboardCycleRibbon axis labels", () => {
     expect(screen.getByTestId("dashboard-cycle-ribbon-scale-60")).toBeTruthy();
   });
 
+  it("draws the fertile window as one line with rounded ends at the cells' edges", async () => {
+    const viewData = ribbonOf(30);
+    for (const day of viewData.days) {
+      day.isFertile = day.day >= 10 && day.day <= 12;
+      day.isFertilePeak = day.day === 11;
+    }
+    await render(
+      <AppPreferencesTestProvider>
+        <DashboardCycleRibbon viewData={viewData} />
+      </AppPreferencesTestProvider>,
+    );
+
+    // A 60-day axis packs its cells one point apart: a run's ends stop half
+    // that short of the joined slots.
+    expect(styleOf("dashboard-cycle-ribbon-fertile-10")).toEqual(
+      expect.objectContaining({ borderTopLeftRadius: 2, left: 0.5, right: 0 }),
+    );
+    expect(styleOf("dashboard-cycle-ribbon-fertile-11")).toEqual(
+      expect.objectContaining({ left: 0, right: 0 }),
+    );
+    expect(styleOf("dashboard-cycle-ribbon-fertile-11").borderTopLeftRadius).toBeUndefined();
+    expect(styleOf("dashboard-cycle-ribbon-fertile-11").backgroundColor).not.toBe(
+      styleOf("dashboard-cycle-ribbon-fertile-10").backgroundColor,
+    );
+    expect(styleOf("dashboard-cycle-ribbon-fertile-12")).toEqual(
+      expect.objectContaining({ borderTopRightRadius: 2, left: 0, right: 0.5 }),
+    );
+    expect(screen.queryByTestId("dashboard-cycle-ribbon-fertile-13")).toBeNull();
+  });
+
   it("slides Today back inside the right edge near the last day", async () => {
     await renderLaidOut(56);
 

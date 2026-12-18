@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import type { CalendarDayCellViewData } from "../../services/calendar-view-service";
@@ -63,6 +64,61 @@ describe("CalendarMonthGrid", () => {
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-03"));
     expect(onSelectDay).toHaveBeenCalledWith(
       expect.objectContaining({ date: "2026-03-03" }),
+    );
+  });
+
+  it("sizes cells by the column: web's 66pt cell on a wide grid, the narrow step on a phone", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <CalendarMonthGrid
+          days={[
+            createDay({ date: "2026-03-01", hasData: true }),
+            createDay({ date: "2026-03-02", stateKey: "pre_fertile", isToday: true }),
+          ]}
+          onSelectDay={() => {}}
+          weekdayLabels={WEEKDAYS}
+        />
+      </AppPreferencesTestProvider>,
+    );
+    const grid = screen.getByTestId("calendar-day-2026-03-01").parent!.parent!;
+    const cellStyle = () => StyleSheet.flatten(screen.getByTestId("calendar-day-2026-03-01").props.style);
+    const numberStyle = () => StyleSheet.flatten(screen.getByText("1").props.style);
+    const markerRow = () =>
+      StyleSheet.flatten(screen.getByTestId("calendar-marker-data-2026-03-01").parent!.props.style);
+
+    // Phone: a 358pt grid gives ~44pt columns.
+    await fireEvent(grid, "layout", { nativeEvent: { layout: { height: 300, width: 358, x: 0, y: 0 } } });
+    expect(cellStyle()).toEqual(expect.objectContaining({ borderRadius: 12, minHeight: 44 }));
+    expect(numberStyle()).toEqual(expect.objectContaining({ fontSize: 18, fontWeight: "500" }));
+    expect(markerRow()).toEqual(expect.objectContaining({ bottom: 2, position: "absolute" }));
+
+    // Tablet: the column outgrows the cap, so the cell stops at 66pt.
+    await fireEvent(grid, "layout", { nativeEvent: { layout: { height: 600, width: 700, x: 0, y: 0 } } });
+    expect(cellStyle()).toEqual(expect.objectContaining({ borderRadius: 16, minHeight: 66 }));
+    expect(numberStyle()).toEqual(expect.objectContaining({ fontSize: 20 }));
+    expect(markerRow()).toEqual(expect.objectContaining({ bottom: 7 }));
+    // Today: a 2pt ring and a bold accent number.
+    expect(StyleSheet.flatten(screen.getByTestId("calendar-today-2026-03-02").props.style)).toEqual(
+      expect.objectContaining({ borderRadius: 15, borderWidth: 2 }),
+    );
+    expect(StyleSheet.flatten(screen.getByText("2").props.style)).toEqual(
+      expect.objectContaining({ fontWeight: "700" }),
+    );
+  });
+
+  it("rings the ovulation day's number with a dashed circle", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <CalendarMonthGrid
+          days={[createDay({ date: "2026-03-05", stateKey: "ovulation" })]}
+          onSelectDay={() => {}}
+          weekdayLabels={WEEKDAYS}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(StyleSheet.flatten(screen.getByTestId("calendar-ovulation-ring").props.style)).toEqual(
+      expect.objectContaining({ borderStyle: "dashed", borderWidth: 1.5, minWidth: 27 }),
     );
   });
 

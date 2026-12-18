@@ -42,9 +42,24 @@ describe("StatsOverviewSummarySections tiles", () => {
 
     expect(half.flexBasis).toBe("40%");
     expect(mode.flexBasis).toBe("100%");
-    expect(mode.backgroundColor).toBe(lightColors.accentSoft);
     expect(other.flexBasis).toBe("100%");
     expect(other.flexGrow).toBe(1);
+  });
+
+  it("fades the phase tile from the selection tint into the card, and only that tile", async () => {
+    const { mode } = await tileStyles(false);
+
+    expect(mode.overflow).toBe("hidden");
+    expect(
+      screen.getAllByTestId("stats-mode-tile-tint", { includeHiddenElements: true }),
+    ).toHaveLength(1);
+    // The selection tint is painted by the fade alone, no longer as a fill.
+    expect(mode.backgroundColor).toBe(lightColors.surface);
+    // react-native-svg hands the stops to native as [offset, ARGB int, ...].
+    const argb = (hex: string) => (0xff000000 | parseInt(hex.slice(1), 16)) >> 0;
+    expect(JSON.stringify(screen.toJSON())).toContain(
+      `"gradient":[0,${argb(lightColors.accentSoft)},0.85,${argb(lightColors.surface)}]`,
+    );
   });
 
   it("sets every tile in one row on a wide window, the phase tile widest", async () => {

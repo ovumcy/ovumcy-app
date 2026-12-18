@@ -80,7 +80,7 @@ async function renderFlow(
       state={state}
       stepOneNotice={{
         dismissLabel: "Dismiss note",
-        message: "Day 1 is the first day of full flow, not spotting.",
+        message: "Day 1 is the first day of full flow.",
       }}
       stepOneError=""
       stepTwoError=""
@@ -97,7 +97,7 @@ describe("OnboardingFlowScreen", () => {
     expect(screen.getByText("When did your last period start?")).toBeTruthy();
     expect(screen.getByText("Choose a date from the last 60 days.")).toBeTruthy();
     expect(
-      screen.getByText("Day 1 is the first day of full flow, not spotting."),
+      screen.getByText("Day 1 is the first day of full flow."),
     ).toBeTruthy();
     expect(
       screen.queryByText(
@@ -159,7 +159,7 @@ describe("OnboardingFlowScreen", () => {
         state={state}
         stepOneNotice={{
           dismissLabel: "Dismiss note",
-          message: "Day 1 is the first day of full flow, not spotting.",
+          message: "Day 1 is the first day of full flow.",
         }}
         stepOneError=""
         stepTwoError=""
@@ -353,7 +353,7 @@ describe("OnboardingFlowScreen", () => {
 
     const expectations: [string, string][] = [
       ["onboarding-prediction-mode-group", "How predictable is your cycle?"],
-      ["onboarding-usage-goal-group", "Why are you using Ovumcy?"],
+      ["onboarding-usage-goal-group", "Your goal"],
     ];
 
     for (const [testID, label] of expectations) {
@@ -474,7 +474,7 @@ describe("OnboardingFlowScreen step 1 picker", () => {
 
     await renderFlow(createState({ step: 2 }));
     expect(screen.getByText("You can change these values later in Settings.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Increase: Typical cycle length" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Increase: Cycle length" })).toBeTruthy();
   });
 });
 

@@ -21,7 +21,7 @@ const appCopyEn = {
     step1: {
       title: "When did your last period start?",
       subtitle: "Choose a date from the last 60 days.",
-      day1Tip: "Day 1 is the first day of full flow, not spotting.",
+      day1Tip: "Day 1 is the first day of full flow.",
       dismissTip: "Dismiss note",
         today: "Today",
         yesterday: "Yesterday",
@@ -32,7 +32,7 @@ const appCopyEn = {
           "Everything you enter is stored on this device. No account, no tracking.",
         privacyNoticeLink: "Privacy notice",
         skipDate: "I don't remember — I'll add it later",
-        skipHint: "Not sure of the date? Skip it and add it later in Settings; estimates start once you have.",
+        skipHint: "You can add the date later. Estimates appear then.",
         previousMonth: "Previous month",
         nextMonth: "Next month",
     },
@@ -40,14 +40,14 @@ const appCopyEn = {
       changeLater: "You can change these values later in Settings.",
       decrease: "Decrease: %s",
       increase: "Increase: %s",
-      title: "Set up cycle parameters",
-      cycleLength: "Typical cycle length",
+      title: "Cycle parameters",
+      cycleLength: "Cycle length",
       daysShort: "d",
       cycleLengthHint:
-        "Move the slider to the cycle length you usually see from one period start to the next. A common baseline is about 21-35 days.",
+        "From the start of one period to the start of the next, usually 24–38 days.",
       periodLength: "Period duration",
       periodLengthHint:
-        "This is the number of days with actual period flow, not spotting before it starts.",
+        "Count the days of full flow.",
       errorIncompatible:
         "Period duration is incompatible with cycle length. Menstruation cannot take up almost the whole cycle.",
       warningApproximate:
@@ -60,9 +60,9 @@ const appCopyEn = {
         "A cycle longer than 45 days is less common; please discuss with a doctor.",
       infoCycleShort:
         "A cycle shorter than 24 days is less common; please discuss with a doctor.",
-      autoPeriodFill: "Auto-mark period days",
+      autoPeriodFill: "Auto-fill",
       autoPeriodFillHint:
-        "When enabled, marking the first day auto-fills the next days based on your period length.",
+        "After the first mark, the rest of the period days are added.",
       predictionMode: "How predictable is your cycle?",
       predictionModeHint: "Choose the option that sounds most like you.",
       predictionModeRegular: "Usually regular",
@@ -71,7 +71,7 @@ const appCopyEn = {
       predictionModeIrregularHint: "Show approximate dates.",
       predictionModeFactsOnly: "No predictions",
       predictionModeFactsOnlyHint: "Show your records only.",
-      usageGoal: "Why are you using Ovumcy?",
+      usageGoal: "Your goal",
       usageGoalHint:
         "Optional. This changes UI emphasis only, not the prediction algorithm.",
     },
@@ -112,7 +112,7 @@ const appCopyDe: AppCopy = {
     step1: {
       title: "Wann hat Ihre letzte Periode begonnen?",
       subtitle: "Wählen Sie ein Datum aus den letzten 60 Tagen.",
-      day1Tip: "Tag 1 ist der erste Tag mit voller Blutung, nicht Schmierblutung.",
+      day1Tip: "Tag 1 ist der erste Tag mit voller Blutung.",
       dismissTip: "Hinweis schließen",
       today: "Heute",
       yesterday: "Gestern",
@@ -123,7 +123,7 @@ const appCopyDe: AppCopy = {
         "Alles, was Sie eingeben, bleibt auf diesem Gerät. Kein Konto, kein Tracking.",
       privacyNoticeLink: "Datenschutzhinweis",
       skipDate: "Ich weiß es nicht mehr — ich trage es später ein",
-      skipHint: "Sie sind sich beim Datum nicht sicher? Überspringen Sie es und tragen Sie es später in den Einstellungen ein; Schätzungen gibt es, sobald Sie es getan haben.",
+      skipHint: "Sie können das Datum später ergänzen. Dann erscheinen Vorhersagen.",
       previousMonth: "Vorheriger Monat",
       nextMonth: "Nächster Monat",
     },
@@ -131,14 +131,14 @@ const appCopyDe: AppCopy = {
       changeLater: "Sie können diese Werte später in den Einstellungen ändern.",
       decrease: "Verringern: %s",
       increase: "Erhöhen: %s",
-      title: "Zyklusparameter einrichten",
-      cycleLength: "Übliche Zykluslänge",
+      title: "Zyklusparameter",
+      cycleLength: "Zykluslänge",
       daysShort: "T",
       cycleLengthHint:
-        "Stellen Sie den Regler auf die Zykluslänge ein, die Sie normalerweise vom Beginn einer Periode bis zum Beginn der nächsten sehen. Ein häufiger Ausgangswert liegt bei etwa 21 bis 35 Tagen.",
+        "Vom Beginn einer Periode bis zum Beginn der nächsten, meist 24–38 Tage.",
       periodLength: "Periodendauer",
       periodLengthHint:
-        "Das ist die Anzahl der Tage mit echter Blutung, nicht mit Schmierblutung davor.",
+        "Zählen Sie die Tage mit voller Blutung.",
       errorIncompatible:
         "Die Periodendauer passt nicht zur Zykluslänge. Die Menstruation kann nicht fast den ganzen Zyklus einnehmen.",
       warningApproximate:
@@ -151,9 +151,9 @@ const appCopyDe: AppCopy = {
         "Ein Zyklus von mehr als 45 Tagen ist seltener. Sprechen Sie darüber mit einer Ärztin oder einem Arzt.",
       infoCycleShort:
         "Ein Zyklus unter 24 Tagen ist seltener. Sprechen Sie darüber mit einer Ärztin oder einem Arzt.",
-      autoPeriodFill: "Periodentage automatisch markieren",
+      autoPeriodFill: "Automatisch ausfüllen",
       autoPeriodFillHint:
-        "Wenn diese Option aktiviert ist, füllt das Markieren des ersten Tages die folgenden Tage automatisch auf Basis Ihrer Periodendauer aus.",
+        "Nach der ersten Markierung werden die übrigen Periodentage ergänzt.",
       predictionMode: "Wie vorhersagbar ist Ihr Zyklus?",
       predictionModeHint: "Wählen Sie die Option, die am ehesten zu Ihnen passt.",
       predictionModeRegular: "Meist regelmäßig",
@@ -162,7 +162,7 @@ const appCopyDe: AppCopy = {
       predictionModeIrregularHint: "Ungefähre Daten anzeigen.",
       predictionModeFactsOnly: "Keine Vorhersagen",
       predictionModeFactsOnlyHint: "Nur Ihre Einträge anzeigen.",
-      usageGoal: "Wofür nutzen Sie Ovumcy?",
+      usageGoal: "Ihr Ziel",
       usageGoalHint:
         "Optional. Das verändert nur die Betonung in der Oberfläche, nicht den Vorhersagealgorithmus.",
     },
@@ -203,7 +203,7 @@ const appCopyFr: AppCopy = {
     step1: {
       title: "Quand vos dernières règles ont-elles commencé ?",
       subtitle: "Choisissez une date dans les 60 derniers jours.",
-      day1Tip: "Le jour 1 est le premier jour de flux abondant, pas de spotting.",
+      day1Tip: "Le jour 1 est le premier jour de véritable flux.",
       dismissTip: "Fermer la note",
       today: "Aujourd'hui",
       yesterday: "Hier",
@@ -214,7 +214,7 @@ const appCopyFr: AppCopy = {
         "Tout ce que vous saisissez reste sur cet appareil. Sans compte, sans pistage.",
       privacyNoticeLink: "Avis de confidentialité",
       skipDate: "Je ne m'en souviens pas — je l'ajouterai plus tard",
-      skipHint: "Vous ne vous souvenez pas de la date exacte ? Passez cette étape et ajoutez-la plus tard dans les Paramètres ; les estimations commenceront une fois la date saisie.",
+      skipHint: "Vous pourrez ajouter la date plus tard. Les estimations apparaîtront alors.",
       previousMonth: "Mois précédent",
       nextMonth: "Mois suivant",
     },
@@ -222,14 +222,14 @@ const appCopyFr: AppCopy = {
       changeLater: "Vous pourrez modifier ces valeurs plus tard dans les Paramètres.",
       decrease: "Diminuer : %s",
       increase: "Augmenter : %s",
-      title: "Configurer les paramètres du cycle",
-      cycleLength: "Durée habituelle du cycle",
+      title: "Paramètres du cycle",
+      cycleLength: "Durée du cycle",
       daysShort: "j",
       cycleLengthHint:
-        "Déplacez le curseur vers la durée du cycle que vous observez habituellement entre le début d'une période et le début de la suivante. Une base fréquente se situe autour de 21 à 35 jours.",
+        "Du début des règles au début des suivantes, en général 24 à 38 jours.",
       periodLength: "Durée des règles",
       periodLengthHint:
-        "Il s'agit du nombre de jours avec un vrai flux, pas des légers saignements avant.",
+        "Comptez les jours de véritable flux.",
       errorIncompatible:
         "La durée des règles n'est pas compatible avec la durée du cycle. Les règles ne peuvent pas occuper presque tout le cycle.",
       warningApproximate:
@@ -242,9 +242,9 @@ const appCopyFr: AppCopy = {
         "Un cycle de plus de 45 jours est moins courant. Parlez-en avec un médecin.",
       infoCycleShort:
         "Un cycle inférieur à 24 jours est moins courant. Parlez-en avec un médecin.",
-      autoPeriodFill: "Marquer automatiquement les jours de règles",
+      autoPeriodFill: "Remplissage automatique",
       autoPeriodFillHint:
-        "Quand cette option est activée, marquer le premier jour remplit automatiquement les jours suivants selon la durée de vos règles.",
+        "Après le premier jour marqué, les autres jours de règles sont ajoutés.",
       predictionMode: "À quel point votre cycle est-il prévisible ?",
       predictionModeHint: "Choisissez l'option qui vous correspond le mieux.",
       predictionModeRegular: "Plutôt régulier",
@@ -253,7 +253,7 @@ const appCopyFr: AppCopy = {
       predictionModeIrregularHint: "Afficher des dates approximatives.",
       predictionModeFactsOnly: "Pas de prédictions",
       predictionModeFactsOnlyHint: "Afficher seulement vos enregistrements.",
-      usageGoal: "Pourquoi utilisez-vous Ovumcy ?",
+      usageGoal: "Votre objectif",
       usageGoalHint:
         "Optionnel. Cela change seulement l'accent mis dans l'interface, pas l'algorithme de prédiction.",
     },
@@ -296,7 +296,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
       step1: {
         title: "Когда начались последние месячные?",
         subtitle: "Выберите дату за последние 60 дней.",
-        day1Tip: "День 1 — это первый день полноценного кровотечения, а не мажущих выделений.",
+        day1Tip: "Первый день — начало полноценных месячных.",
         dismissTip: "Скрыть подсказку",
         today: "Сегодня",
         yesterday: "Вчера",
@@ -307,7 +307,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Всё, что Вы вводите, хранится на этом устройстве. Без аккаунта и без слежки.",
         privacyNoticeLink: "Уведомление о конфиденциальности",
         skipDate: "Не помню — отмечу позже",
-        skipHint: "Не уверены в дате? Пропустите её и добавьте позже в настройках; оценки появятся, как только Вы это сделаете.",
+        skipHint: "Дату можно добавить позже. Тогда появятся оценки.",
         previousMonth: "Предыдущий месяц",
         nextMonth: "Следующий месяц",
       },
@@ -315,14 +315,14 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         changeLater: "Значения можно изменить позже в настройках.",
         decrease: "Уменьшить: %s",
         increase: "Увеличить: %s",
-        title: "Настройте параметры цикла",
-        cycleLength: "Обычная длина цикла",
+        title: "Параметры цикла",
+        cycleLength: "Длина цикла",
         daysShort: "д",
         cycleLengthHint:
-          "Передвиньте ползунок к длине цикла от начала одних месячных до начала следующих. Часто ориентиром считают диапазон около 24-38 дней.",
+          "От начала одних месячных до начала следующих, обычно 24–38 дней.",
         periodLength: "Длина месячных",
         periodLengthHint:
-          "Это число дней с полноценным кровотечением, а не с мажущими выделениями до него.",
+          "Учитывайте дни полноценных месячных.",
         errorIncompatible:
           "Длина месячных несовместима с длиной цикла. Месячные не могут занимать почти весь цикл.",
         warningApproximate:
@@ -335,9 +335,9 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Цикл длиннее 45 дней встречается реже; обсудите это с врачом.",
         infoCycleShort:
           "Цикл короче 24 дней встречается реже; обсудите это с врачом.",
-        autoPeriodFill: "Автоматически отмечать дни месячных",
+        autoPeriodFill: "Автозаполнение",
         autoPeriodFillHint:
-          "Когда опция включена, отметка первого дня автоматически заполнит следующие дни на основе длительности месячных.",
+          "После первой отметки добавятся остальные дни месячных.",
         predictionMode: "Насколько регулярен Ваш цикл?",
         predictionModeHint: "Выберите вариант, который Вам ближе.",
         predictionModeRegular: "Обычно регулярный",
@@ -346,7 +346,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         predictionModeIrregularHint: "Показывать примерные даты.",
         predictionModeFactsOnly: "Без прогнозов",
         predictionModeFactsOnlyHint: "Показывать только Ваши записи.",
-        usageGoal: "Зачем Вы используете Ovumcy?",
+        usageGoal: "Ваша цель",
         usageGoalHint:
           "Необязательно. Это меняет только акценты интерфейса, а не алгоритм прогноза.",
       },
@@ -385,7 +385,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
       step1: {
         title: "¿Cuándo empezó tu último período?",
         subtitle: "Elige una fecha de los últimos 60 días.",
-        day1Tip: "El día 1 es el primer día de flujo completo, no de manchado.",
+        day1Tip: "El día 1 es el primer día de flujo real.",
         dismissTip: "Cerrar nota",
         today: "Hoy",
         yesterday: "Ayer",
@@ -396,7 +396,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Todo lo que introduces se guarda en este dispositivo. Sin cuenta y sin rastreo.",
         privacyNoticeLink: "Aviso de privacidad",
         skipDate: "No lo recuerdo — lo añadiré más tarde",
-        skipHint: "¿No recuerdas la fecha exacta? Omítela y añádela más tarde en Ajustes; las estimaciones empezarán cuando lo hagas.",
+        skipHint: "Puedes añadir la fecha más tarde. Entonces aparecerán las estimaciones.",
         previousMonth: "Mes anterior",
         nextMonth: "Mes siguiente",
       },
@@ -404,14 +404,14 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         changeLater: "Puedes cambiar estos valores más tarde en Configuración.",
         decrease: "Reducir: %s",
         increase: "Aumentar: %s",
-        title: "Configura los parámetros del ciclo",
-        cycleLength: "Duración habitual del ciclo",
+        title: "Parámetros del ciclo",
+        cycleLength: "Duración del ciclo",
         daysShort: "d",
         cycleLengthHint:
-          "Mueve el control hasta la duración del ciclo que sueles ver desde el inicio de un período hasta el siguiente. Un punto de partida común es entre 21 y 35 días.",
+          "Desde el inicio de un periodo hasta el inicio del siguiente, normalmente 24–38 días.",
         periodLength: "Duración del período",
         periodLengthHint:
-          "Es el número de días con flujo real, no el manchado previo.",
+          "Cuenta los días de flujo real.",
         errorIncompatible:
           "La duración del período es incompatible con la duración del ciclo. La menstruación no puede ocupar casi todo el ciclo.",
         warningApproximate:
@@ -424,9 +424,9 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Un ciclo de más de 45 días es menos común; coméntalo con un profesional de la salud.",
         infoCycleShort:
           "Un ciclo más corto de 24 días es menos común; coméntalo con un profesional de la salud.",
-        autoPeriodFill: "Marcar automáticamente los días del período",
+        autoPeriodFill: "Autocompletar",
         autoPeriodFillHint:
-          "Cuando está activado, marcar el primer día completa automáticamente los días siguientes según la duración del período.",
+          "Tras la primera marca se añadirán los demás días del periodo.",
         predictionMode: "¿Qué tan predecible es tu ciclo?",
         predictionModeHint: "Elige la opción que más se parece a ti.",
         predictionModeRegular: "Suele ser regular",
@@ -435,7 +435,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         predictionModeIrregularHint: "Mostrar fechas aproximadas.",
         predictionModeFactsOnly: "Sin predicciones",
         predictionModeFactsOnlyHint: "Mostrar solo tus registros.",
-        usageGoal: "¿Por qué usas Ovumcy?",
+        usageGoal: "Tu objetivo",
         usageGoalHint:
           "Opcional. Esto solo cambia el énfasis de la interfaz, no el algoritmo de predicción.",
       },
@@ -474,7 +474,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
       step1: {
         title: "Quando è iniziato il tuo ultimo ciclo?",
         subtitle: "Scegli una data negli ultimi 60 giorni.",
-        day1Tip: "Il Giorno 1 è il primo giorno di flusso pieno, non di perdite.",
+        day1Tip: "Il Giorno 1 è il primo giorno di flusso pieno.",
         dismissTip: "Chiudi nota",
         today: "Oggi",
         yesterday: "Ieri",
@@ -485,7 +485,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Tutto ciò che inserisci resta su questo dispositivo. Nessun account, nessun tracciamento.",
         privacyNoticeLink: "Informativa sulla privacy",
         skipDate: "Non ricordo — lo aggiungerò più tardi",
-        skipHint: "Non ricordi la data esatta? Saltala e aggiungila più tardi nelle Impostazioni; le stime partiranno quando lo avrai fatto.",
+        skipHint: "Puoi aggiungere la data più tardi. Allora compariranno le stime.",
         previousMonth: "Mese precedente",
         nextMonth: "Mese successivo",
       },
@@ -493,14 +493,14 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         changeLater: "Puoi modificare questi valori più tardi nelle Impostazioni.",
         decrease: "Diminuisci: %s",
         increase: "Aumenta: %s",
-        title: "Imposta i parametri del ciclo",
-        cycleLength: "Lunghezza tipica del ciclo",
+        title: "Parametri del ciclo",
+        cycleLength: "Lunghezza del ciclo",
         daysShort: "g",
         cycleLengthHint:
-          "Sposta il cursore sulla lunghezza del ciclo che vedi di solito da un inizio del ciclo al successivo. Una base comune è circa 21-35 giorni.",
+          "Dall'inizio di un periodo all'inizio del successivo, di solito 24–38 giorni.",
         periodLength: "Durata delle mestruazioni",
         periodLengthHint:
-          "Questo è il numero di giorni con flusso effettivo, non le perdite prima dell'inizio.",
+          "Conta i giorni di flusso pieno.",
         errorIncompatible:
           "La durata delle mestruazioni è incompatibile con la lunghezza del ciclo. La mestruazione non può occupare quasi tutto il ciclo.",
         warningApproximate:
@@ -513,9 +513,9 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Un ciclo più lungo di 45 giorni è meno comune; parlane con un medico.",
         infoCycleShort:
           "Un ciclo più corto di 24 giorni è meno comune; parlane con un medico.",
-        autoPeriodFill: "Segna automaticamente i giorni di ciclo",
+        autoPeriodFill: "Compilazione automatica",
         autoPeriodFillHint:
-          "Se abilitato, segnare il primo giorno compila automaticamente i giorni successivi in base alla durata delle mestruazioni.",
+          "Dopo il primo segno, vengono aggiunti gli altri giorni del periodo.",
         predictionMode: "Quanto è prevedibile il tuo ciclo?",
         predictionModeHint: "Scegli l'opzione che ti somiglia di più.",
         predictionModeRegular: "Di solito regolare",
@@ -524,7 +524,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         predictionModeIrregularHint: "Mostra date approssimative.",
         predictionModeFactsOnly: "Nessuna previsione",
         predictionModeFactsOnlyHint: "Mostra solo i tuoi dati.",
-        usageGoal: "Perché usi Ovumcy?",
+        usageGoal: "Il tuo obiettivo",
         usageGoalHint:
           "Opzionale. Modifica solo l'enfasi dell'interfaccia, non l'algoritmo di previsione.",
       },
@@ -563,7 +563,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
       step1: {
         title: "Hvornår startede din seneste menstruation?",
         subtitle: "Vælg en dato inden for de seneste 60 dage.",
-        day1Tip: "Dag 1 er den første dag med rigtig blødning – ikke pletblødning.",
+        day1Tip: "Dag 1 er den første dag med rigtig blødning.",
         dismissTip: "Luk note",
         today: "I dag",
         yesterday: "I går",
@@ -574,7 +574,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Alt, hvad du skriver, bliver gemt på denne enhed. Ingen konto, ingen sporing.",
         privacyNoticeLink: "Privatlivsoplysninger",
         skipDate: "Jeg kan ikke huske det – jeg tilføjer det senere",
-        skipHint: "Kan du ikke huske datoen? Spring over, og tilføj den senere under Indstillinger. Så snart den er tilføjet, begynder Ovumcy at lave estimater.",
+        skipHint: "Du kan tilføje datoen senere. Så vises estimaterne.",
         previousMonth: "Forrige måned",
         nextMonth: "Næste måned",
       },
@@ -582,14 +582,14 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         changeLater: "Du kan ændre værdierne senere under Indstillinger.",
         decrease: "Mindsk: %s",
         increase: "Øg: %s",
-        title: "Opsæt cyklusparametre",
-        cycleLength: "Typisk cykluslængde",
+        title: "Cyklusparametre",
+        cycleLength: "Cykluslængde",
         daysShort: "d",
         cycleLengthHint:
-          "Flyt skyderen til den cykluslængde, du plejer at have fra første dag i en menstruation til første dag i den næste. Et almindeligt udgangspunkt er omkring 21-35 dage.",
+          "Fra én menstruation starter, til den næste starter, typisk 24–38 dage.",
         periodLength: "Menstruationens varighed",
         periodLengthHint:
-          "Tæl kun dagene med rigtig blødning – ikke pletblødning op til.",
+          "Tæl dagene med rigtig blødning.",
         errorIncompatible:
           "Menstruationen er for lang i forhold til cyklussen. Den kan ikke fylde næsten hele cyklussen.",
         warningApproximate:
@@ -602,9 +602,9 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Det er mindre almindeligt med en cyklus på over 45 dage. Tal gerne med en læge om det.",
         infoCycleShort:
           "Det er mindre almindeligt med en cyklus på under 24 dage. Tal gerne med en læge om det.",
-        autoPeriodFill: "Markér menstruationsdage automatisk",
+        autoPeriodFill: "Automatisk udfyldning",
         autoPeriodFillHint:
-          "Når du markerer første menstruationsdag, bliver de næste dage markeret automatisk ud fra, hvor længe din menstruation plejer at vare.",
+          "Efter første markering tilføjes resten af menstruationsdagene.",
         predictionMode: "Hvor forudsigelig er din cyklus?",
         predictionModeHint: "Vælg det, der passer bedst på dig.",
         predictionModeRegular: "Som regel regelmæssig",
@@ -613,7 +613,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         predictionModeIrregularHint: "Vis omtrentlige datoer.",
         predictionModeFactsOnly: "Ingen forudsigelser",
         predictionModeFactsOnlyHint: "Vis kun dine registreringer.",
-        usageGoal: "Hvorfor bruger du Ovumcy?",
+        usageGoal: "Dit mål",
         usageGoalHint:
           "Valgfrit. Det ændrer kun, hvad appen fremhæver, ikke forudsigelsesalgoritmen.",
       },
@@ -651,7 +651,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
       step1: {
         title: "Bilakah haid terakhir anda bermula?",
         subtitle: "Pilih tarikh dalam 60 hari terakhir.",
-        day1Tip: "Hari 1 ialah hari pertama aliran penuh, bukan bintik darah.",
+        day1Tip: "Hari 1 ialah hari pertama aliran penuh.",
         dismissTip: "Tutup nota",
         today: "Hari ini",
         yesterday: "Semalam",
@@ -662,7 +662,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Semua yang anda masukkan disimpan pada peranti ini. Tiada akaun, tiada penjejakan.",
         privacyNoticeLink: "Notis privasi",
         skipDate: "Saya tidak ingat - saya akan tambah kemudian",
-        skipHint: "Tidak pasti tarikhnya? Langkau dahulu dan tambah kemudian dalam Tetapan; anggaran bermula selepas itu.",
+        skipHint: "Anda boleh tambah tarikh kemudian. Anggaran akan dipaparkan selepas itu.",
         previousMonth: "Bulan sebelumnya",
         nextMonth: "Bulan seterusnya",
       },
@@ -670,14 +670,14 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         changeLater: "Anda boleh menukar nilai ini kemudian dalam Tetapan.",
         decrease: "Kurangkan: %s",
         increase: "Tambah: %s",
-        title: "Tetapkan parameter kitaran",
-        cycleLength: "Panjang kitaran biasa",
+        title: "Parameter kitaran",
+        cycleLength: "Panjang kitaran",
         daysShort: "h",
         cycleLengthHint:
-          "Gerakkan peluncur ke panjang kitaran yang biasanya anda alami dari permulaan haid ke permulaan haid seterusnya. Asas yang biasa ialah kira-kira 21-35 hari.",
+          "Dari permulaan satu haid hingga permulaan haid berikutnya, biasanya 24–38 hari.",
         periodLength: "Tempoh haid",
         periodLengthHint:
-          "Ini bilangan hari dengan aliran haid sebenar, bukan bintik darah sebelum ia bermula.",
+          "Kira hari dengan aliran haid sebenar.",
         errorIncompatible:
           "Tempoh haid tidak serasi dengan panjang kitaran. Haid tidak mungkin mengambil hampir seluruh kitaran.",
         warningApproximate:
@@ -690,9 +690,9 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
           "Kitaran yang lebih panjang daripada 45 hari kurang lazim; sila berbincang dengan doktor.",
         infoCycleShort:
           "Kitaran yang lebih pendek daripada 24 hari kurang lazim; sila berbincang dengan doktor.",
-        autoPeriodFill: "Tanda hari haid secara automatik",
+        autoPeriodFill: "Isi automatik",
         autoPeriodFillHint:
-          "Apabila dihidupkan, menanda hari pertama akan mengisi hari berikutnya secara automatik berdasarkan tempoh haid anda.",
+          "Selepas tanda pertama, hari haid yang lain akan ditambah.",
         predictionMode: "Sejauh mana kitaran anda boleh diramal?",
         predictionModeHint: "Pilih pilihan yang paling menggambarkan anda.",
         predictionModeRegular: "Biasanya teratur",
@@ -701,7 +701,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         predictionModeIrregularHint: "Tunjukkan tarikh anggaran.",
         predictionModeFactsOnly: "Tiada ramalan",
         predictionModeFactsOnlyHint: "Tunjukkan rekod anda sahaja.",
-        usageGoal: "Mengapa anda menggunakan Ovumcy?",
+        usageGoal: "Matlamat anda",
         usageGoalHint:
           "Pilihan. Ini hanya mengubah penekanan UI, bukan algoritma ramalan.",
       },

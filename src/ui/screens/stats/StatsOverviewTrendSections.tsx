@@ -30,7 +30,6 @@ export function StatsOverviewTrendSections({
   viewData,
 }: StatsOverviewTrendSectionsProps) {
   const [overlayVisible, setOverlayVisible] = useState(readBBTOverlayPreference);
-  const [tableOpen, setTableOpen] = useState(false);
   const bbtTrend = viewData.bbtTrend;
   const previousCycle = bbtTrend?.previousCycle ?? null;
   const showOverlay = previousCycle !== null && overlayVisible;
@@ -121,37 +120,16 @@ export function StatsOverviewTrendSections({
                 {bbtTrend.excludedNote}
               </Text>
             ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: tableOpen }}
-              onPress={() => setTableOpen((open) => !open)}
-              style={styles.tableToggle}
-              testID="stats-bbt-table-toggle"
-            >
-              <Text style={styles.tableToggleText}>{bbtTrend.tableLabel}</Text>
-              <Feather
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                name={tableOpen ? "chevron-up" : "chevron-down"}
-                size={20}
-                style={styles.tableToggleText}
-              />
-            </Pressable>
-            {tableOpen ? (
-              <View testID="stats-bbt-table">
-                {bbtTrend.points.map((point) => (
-                  <View
-                    accessibilityLabel={`${point.label}: ${point.displayValue}`}
-                    accessible
-                    key={point.key}
-                    style={styles.tableRow}
-                  >
-                    <Text style={styles.tableCellMuted}>{point.label}</Text>
-                    <Text style={styles.tableCell}>{point.displayValue}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
+            <ChartReadingsTable
+              label={bbtTrend.tableLabel}
+              rows={bbtTrend.points.map((point) => ({
+                key: point.key,
+                label: point.label,
+                value: point.displayValue,
+              }))}
+              styles={styles}
+              testID="stats-bbt-table"
+            />
           </View>
         ) : null}
 
@@ -206,6 +184,18 @@ export function StatsOverviewTrendSections({
                   </View>
                 ) : null}
               </View>
+            ) : null}
+            {trendChart.points.length > 0 ? (
+              <ChartReadingsTable
+                label={trendChart.tableLabel}
+                rows={trendChart.points.map((point) => ({
+                  key: point.key,
+                  label: point.label,
+                  value: `${point.value} ${trendChart.valueSuffix}`,
+                }))}
+                styles={styles}
+                testID="stats-trend-table"
+              />
             ) : null}
           </View>
         ) : null}
@@ -271,6 +261,58 @@ export function StatsOverviewTrendSections({
           </View>
         ) : null}
       </View>
+    </>
+  );
+}
+
+// A chart's text alternative: a collapsed list of the plotted values, one row
+// per point, each read as "label: value".
+function ChartReadingsTable({
+  label,
+  rows,
+  styles,
+  testID,
+}: {
+  label: string;
+  rows: { key: string; label: string; value: string }[];
+  styles: StatsOverviewStyles;
+  testID: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((value) => !value)}
+        style={styles.tableToggle}
+        testID={`${testID}-toggle`}
+      >
+        <Text style={styles.tableToggleText}>{label}</Text>
+        <Feather
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          name={open ? "chevron-up" : "chevron-down"}
+          size={20}
+          style={styles.tableToggleText}
+        />
+      </Pressable>
+      {open ? (
+        <View testID={testID}>
+          {rows.map((row) => (
+            <View
+              accessibilityLabel={`${row.label}: ${row.value}`}
+              accessible
+              key={row.key}
+              style={styles.tableRow}
+            >
+              <Text style={styles.tableCellMuted}>{row.label}</Text>
+              <Text style={styles.tableCell}>{row.value}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </>
   );
 }

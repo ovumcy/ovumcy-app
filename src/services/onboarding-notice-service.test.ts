@@ -12,7 +12,7 @@ describe("onboarding-notice-service", () => {
     ).toEqual({
       dismissLabel: "Dismiss note",
       key: "onboarding_day1_tip_notice_v1",
-      message: "Day 1 is the first day of full flow, not spotting.",
+      message: "Day 1 is the first day of full flow.",
     });
 
     expect(

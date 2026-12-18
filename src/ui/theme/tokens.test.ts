@@ -113,6 +113,46 @@ describe.each([
     }
   });
 
+  // Calendar cells (web --cal-*): every fill sits on the card, so the alpha
+  // fills are measured flattened onto `surface`.
+  const calendarFills = [
+    colors.calendarPeriodBg,
+    colors.calendarPredictedBg,
+    colors.calendarPreFertileBg,
+    colors.calendarFertilityEdgeBg,
+    colors.calendarFertilityPeakBg,
+    colors.calendarTentativeBg,
+  ].map((fill) => flatten(fill, colors.surface));
+
+  it("keeps the day number readable on every calendar fill", () => {
+    for (const fill of calendarFills) {
+      expect(contrast(colors.text, fill)).toBeGreaterThanOrEqual(4.5);
+      // Today's and the selected day's number: bold, 18pt+, so large text.
+      expect(contrast(colors.accentText, fill)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("draws calendar state edges and markers at 3:1 against the card", () => {
+    for (const mark of [
+      colors.calendarPeriodBorder,
+      colors.calendarPredictedBorder,
+      colors.calendarFertilityEdgeBorder,
+      colors.calendarFertilityPeakBorder,
+      colors.calendarOvulationRing,
+      colors.calendarTentativeDash,
+      colors.calendarSexMarker,
+    ]) {
+      expect(contrast(flatten(mark, colors.surface), colors.surface)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("draws the chart series and baseline at 3:1 and keeps the grid a hairline", () => {
+    expect(contrast(colors.accentText, colors.surface)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colors.borderField, colors.surface)).toBeGreaterThanOrEqual(3);
+    // The grid must never compete with the series it frames.
+    expect(contrast(flatten(colors.chartGrid, colors.surface), colors.surface)).toBeLessThan(2);
+  });
+
   it("draws mood-face features at 3:1 on every face", () => {
     for (const face of [
       colors.moodFaceVeryBad,

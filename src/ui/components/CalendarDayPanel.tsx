@@ -354,7 +354,7 @@ const createStyles = (colors: AppThemeColors) =>
       flexDirection: "row",
       justifyContent: "space-between",
       minHeight: 48,
-      paddingVertical: 10,
+      paddingVertical: 16,
     },
     rowStacked: {
       alignItems: "flex-start",
@@ -389,15 +389,17 @@ const createStyles = (colors: AppThemeColors) =>
       fontSize: 15,
       lineHeight: 22,
     },
+    // An unlogged day: its sentence sits on the card under a hairline, no
+    // inset box (web `day-panel-empty`).
     emptyState: {
-      backgroundColor: colors.surfaceMuted,
-      borderRadius: radii.control,
-      padding: 14,
+      borderTopColor: colors.lineSoft,
+      borderTopWidth: 1,
+      paddingTop: 16,
     },
     emptyStateText: {
-      color: colors.text,
-      fontSize: 14,
-      lineHeight: 21,
+      color: colors.textMuted,
+      fontSize: 16,
+      lineHeight: 24,
     },
     actions: {
       gap: spacing.xs,

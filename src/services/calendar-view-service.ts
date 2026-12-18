@@ -155,8 +155,6 @@ export type CalendarViewData = {
     guide: string;
     meaningTitle: string;
     markersTitle: string;
-    showLegend: string;
-    hideLegend: string;
     recordedPeriod: string;
     predictedPeriod: string;
     lowProbability: string;
@@ -470,8 +468,6 @@ export function buildCalendarViewData(
       guide: calendarCopy.legendGuide,
       meaningTitle: calendarCopy.legend.meaningTitle,
       markersTitle: calendarCopy.legend.markersTitle,
-      showLegend: calendarCopy.legend.showLegend,
-      hideLegend: calendarCopy.legend.hideLegend,
       recordedPeriod: calendarCopy.legend.recordedPeriod,
       predictedPeriod: calendarCopy.legend.predictedPeriod,
       lowProbability: calendarCopy.legend.lowProbability,

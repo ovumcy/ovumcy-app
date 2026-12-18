@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, processColor } from "react-native";
+import { Dimensions, StyleSheet, processColor } from "react-native";
 
 import type {
   CycleRibbonDayViewData,
@@ -93,6 +93,32 @@ async function renderHero(overrides: Partial<typeof baseViewData> = {}) {
   );
 }
 
+// Where a ring arc starts and ends, as fractions of the cycle from the top.
+function arcSpan(testID: string) {
+  const d = String(screen.getByTestId(testID).props.d);
+  const numbers = d.match(/-?\d+(\.\d+)?(e-?\d+)?/g)?.map(Number) ?? [];
+  const toPercent = (x: number, y: number) =>
+    (((Math.atan2(y - 60, x - 60) + Math.PI / 2) / (2 * Math.PI)) % 1 + 1) % 1;
+  const start = toPercent(numbers[0] ?? 0, numbers[1] ?? 0);
+  const end = toPercent(numbers[numbers.length - 2] ?? 0, numbers[numbers.length - 1] ?? 0);
+  return { start, end, centre: (start + end) / 2, length: end - start };
+}
+
+const ringGap = 10 / (2 * Math.PI * 48);
+
+const ringBox = () => StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero-ring").props.style);
+
+const emptyRibbon: DashboardCycleRibbonViewData = {
+  accessibilityLabel: "Cycle map: today is cycle day 1 of about 1.",
+  todayLabel: "Today",
+  todayDay: 1,
+  todayMarkerAlign: "start",
+  days: [],
+  legendLabel: "Legend",
+  legend: [],
+  truncatedNote: null,
+};
+
 async function openMap() {
   await fireEvent.press(screen.getByTestId("dashboard-cycle-map-toggle"));
 }
@@ -113,11 +139,12 @@ describe("DashboardCycleHero", () => {
     ).toHaveTextContent("Fertile details wait for your first completed cycle.");
   });
 
-  it("shows a dedicated ovulation marker when ovulation is not the current phase", async () => {
+  it("draws ovulation as its own arc, with no separate marker on the ring", async () => {
     await renderHero();
     await openMap();
 
-    expect(screen.getByTestId("dashboard-cycle-hero-ovulation-marker")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-cycle-hero-arc-ovulation")).toBeTruthy();
+    expect(screen.queryByTestId("dashboard-cycle-hero-ovulation-marker")).toBeNull();
     expect(
       screen.getByTestId("dashboard-cycle-hero-phase-card-ovulation").props.accessibilityState,
     ).toEqual(expect.objectContaining({ selected: false }));
@@ -384,7 +411,9 @@ describe("DashboardCycleHero", () => {
       StyleSheet.flatten(screen.getByTestId("dashboard-cycle-ribbon-day-3").props.style)
         .backgroundColor,
     ).toBe("transparent");
-    expect(screen.getByTestId("dashboard-cycle-ribbon-day-2").children).toHaveLength(1);
+    // The start window and today's outline.
+    expect(screen.getByTestId("dashboard-cycle-ribbon-day-2").children).toHaveLength(2);
+    expect(screen.getByTestId("dashboard-cycle-ribbon-today-outline")).toBeTruthy();
     expect(
       StyleSheet.flatten(screen.getByTestId("dashboard-cycle-ribbon-scale-3").props.style)
         .textAlign,
@@ -513,6 +542,84 @@ describe("DashboardCycleHero", () => {
     expect(screen.getByTestId("dashboard-cycle-hero-today-marker")).toBeTruthy();
   });
 
+  it("draws round-capped phase arcs centred on their days with the web ring's gap", async () => {
+    await renderHero();
+
+    const period = screen.getByTestId("dashboard-cycle-hero-arc-period");
+    expect(period.props.strokeWidth).toBe(6.5);
+    expect(screen.queryByTestId("dashboard-cycle-hero-ring-track")).toBeNull();
+    const span = arcSpan("dashboard-cycle-hero-arc-follicular");
+    expect(span.centre).toBeCloseTo(9 / 28, 5);
+    expect(span.length).toBeCloseTo(8 / 28 - ringGap, 5);
+    expect(screen.getByTestId("dashboard-cycle-hero-today-marker").props.r).toBe(4.5);
+  });
+
+  it("caps the gap at one day, so a one-day phase on a long cycle stays a dot", async () => {
+    await renderHero({
+      phaseSegments: [
+        { key: "period", startPercent: 0, endPercent: 5 / 60, tone: "period" },
+        { key: "ovulation", startPercent: 30 / 60, endPercent: 31 / 60, tone: "ovulation" },
+        { key: "luteal", startPercent: 31 / 60, endPercent: 1, tone: "luteal" },
+      ],
+    });
+
+    const ovulation = arcSpan("dashboard-cycle-hero-arc-ovulation");
+    expect(ovulation.centre).toBeCloseTo(30.5 / 60, 5);
+    expect(ovulation.length).toBeCloseTo(0.5 / (2 * Math.PI * 48), 5);
+    expect(arcSpan("dashboard-cycle-hero-arc-period").length).toBeCloseTo(4 / 60, 5);
+  });
+
+  it("keeps a track where no phase is drawn", async () => {
+    await renderHero({ phaseSegments: [], phaseCards: [], progressPercent: null });
+
+    expect(screen.getByTestId("dashboard-cycle-hero-ring-track")).toBeTruthy();
+  });
+
+  it("draws the ring large when it is shown alone", async () => {
+    await renderHero();
+    expect(ringBox()).toEqual(expect.objectContaining({ height: 144, width: 144 }));
+  });
+
+  it("draws the ring smaller beside the ribbon", async () => {
+    await renderHero({ ribbon: emptyRibbon });
+    expect(ringBox()).toEqual(expect.objectContaining({ height: 112, width: 112 }));
+    expect(
+      StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero-value").props.style).fontSize,
+    ).toBe(32);
+  });
+
+  it("stacks the ring over the phase at large text on a phone", async () => {
+    jest.spyOn(Dimensions, "get").mockReturnValue({
+      fontScale: 2,
+      height: 844,
+      scale: 3,
+      width: 390,
+    });
+    try {
+      await renderHero({ ribbon: emptyRibbon });
+
+      expect(
+        StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero-lead-row").props.style),
+      ).toEqual(expect.objectContaining({ flexDirection: "column" }));
+      expect(ringBox()).toEqual(expect.objectContaining({ width: 144 }));
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
+  it("keeps the ring beside the phase at the default text size", async () => {
+    await renderHero({ ribbon: emptyRibbon });
+
+    expect(
+      StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero-lead-row").props.style),
+    ).toEqual(expect.objectContaining({ flexDirection: "row" }));
+  });
+
+  it("draws no fertile arc for an empty fertile segment", async () => {
+    await renderHero({ fertileSegment: { startPercent: 0.5, endPercent: 0.5 } });
+    expect(screen.queryByTestId("dashboard-cycle-hero-fertile-arc")).toBeNull();
+  });
+
   it("draws no fertile arc without a fertile segment", async () => {
     await renderHero({ fertileSegment: null });
     expect(screen.queryByTestId("dashboard-cycle-hero-fertile-arc")).toBeNull();
@@ -576,16 +683,7 @@ describe("DashboardCycleHero", () => {
   it("places upcoming ovulation under the next-period row and drops the map when the ribbon is on", async () => {
     await renderHero({
       upcomingOvulationLabel: "Ovulation: Apr 24",
-      ribbon: {
-        accessibilityLabel: "Cycle map: today is cycle day 1 of about 1.",
-        todayLabel: "Today",
-        todayDay: 1,
-        todayMarkerAlign: "start",
-        days: [],
-        legendLabel: "Legend",
-        legend: [],
-        truncatedNote: null,
-      },
+      ribbon: emptyRibbon,
     });
 
     expect(screen.queryByTestId("dashboard-cycle-map-toggle")).toBeNull();
