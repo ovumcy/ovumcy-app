@@ -515,12 +515,9 @@ export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV4): boolean {
   );
 }
 
+// A failed read aborts the restore before the wipe rather than dropping the lock.
 async function readLocalAppLockEnabled(storage: LocalAppStorage): Promise<boolean> {
-  try {
-    return (await storage.readProfileRecord()).appLockEnabled === true;
-  } catch {
-    return false;
-  }
+  return (await storage.readProfileRecord()).appLockEnabled === true;
 }
 
 export async function restoreSyncSnapshot(

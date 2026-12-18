@@ -52,6 +52,7 @@ type PreferenceOverrides = Pick<
   ProfileRecord,
   "languageOverride" | "themeOverride"
 > & {
+  appLockEnabled?: boolean;
   screenCaptureProtectionEnabled: boolean;
 };
 
@@ -177,6 +178,9 @@ export function AppPreferencesProvider({
         themeOverride: null,
         screenCaptureProtectionEnabled: true,
       });
+      // An unreadable setting fails closed. Nobody is stranded: on a device
+      // without a passcode the lock screen opens on its first tap.
+      setAppLockEnabled(true);
       setPreviewOverrides(null);
     } finally {
       setIsReady(true);
@@ -215,7 +219,7 @@ export function AppPreferencesProvider({
         });
       },
       refreshPreferences,
-        screenCaptureProtectionEnabled:
+      screenCaptureProtectionEnabled:
         effectiveOverrides.screenCaptureProtectionEnabled,
       setAppLockEnabled,
       syncProfilePreferences: (profile) => {
@@ -226,6 +230,10 @@ export function AppPreferencesProvider({
             profile.screenCaptureProtectionEnabled,
           ),
         });
+        // Only a caller that rewrote the whole profile (a wipe) passes the lock.
+        if ("appLockEnabled" in profile) {
+          setAppLockEnabled(resolveAppLockEnabled(profile.appLockEnabled));
+        }
         setPreviewOverrides(null);
       },
       theme,

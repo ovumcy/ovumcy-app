@@ -1,9 +1,9 @@
 import {
-  Modal,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { LockAwareModal } from "../../navigation/app-lock-context";
 
 import type {
   AccountSecurityCopy,
@@ -644,7 +644,7 @@ export function SyncAccountSecuritySection({
         )}
       </FeatureCard>
 
-      <Modal
+      <LockAwareModal
         animationType="fade"
         // Back must not discard a code that is shown only once; only the
         // explicit confirm button acknowledges it.
@@ -684,7 +684,7 @@ export function SyncAccountSecuritySection({
             />
           </View>
         </View>
-      </Modal>
+      </LockAwareModal>
     </View>
   );
 }

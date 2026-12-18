@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { LockAwareModal } from "../../navigation/app-lock-context";
 
 import type { DataSharingConsentViewData } from "../../../services/data-sharing-consent-service";
 import { openPrivacyPolicy } from "../../../services/privacy-notice-service";
@@ -36,7 +37,7 @@ export function DataSharingConsentDialog({
   }
 
   return (
-    <Modal
+    <LockAwareModal
       animationType="fade"
       onRequestClose={() => answer(false)}
       transparent
@@ -100,7 +101,7 @@ export function DataSharingConsentDialog({
           </View>
         ) : null}
       </View>
-    </Modal>
+    </LockAwareModal>
   );
 }
 

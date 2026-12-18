@@ -448,6 +448,7 @@ describe("useBackupSyncAccountDeletion", () => {
       expect(readManagedPartnerInviteToken()).toBe("");
       expect(core.setPendingPartnerInviteToken).toHaveBeenCalledWith("");
       expect(core.syncProfilePreferences).toHaveBeenCalledWith({
+        appLockEnabled: false,
         languageOverride: null,
         themeOverride: null,
         screenCaptureProtectionEnabled: true,

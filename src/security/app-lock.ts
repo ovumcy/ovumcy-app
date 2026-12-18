@@ -9,11 +9,17 @@ export type AppUnlockOutcome =
 // The app lock adds a screen over the system prompt, not a second secret.
 // With no passcode or biometrics left on the device the app opens as it does
 // without the lock (nobody can be stranded); a lockout still has a passcode
-// behind it, so it never opens.
+// behind it, so it never opens. "unavailable" also covers a sensor that is
+// briefly unavailable, so it opens only once the enrolled level confirms it.
 export async function requestAppUnlock(promptMessage: string): Promise<AppUnlockOutcome> {
   const result = await runLocalAuthentication(promptMessage);
-  if (result.ok || result.reason === "unavailable") {
+  if (result.ok) {
     return { unlocked: true };
+  }
+  if (result.reason === "unavailable") {
+    return (await deviceHasCredential())
+      ? { unlocked: false, reason: "failed" }
+      : { unlocked: true };
   }
   return { unlocked: false, reason: result.reason };
 }
@@ -41,7 +47,10 @@ export async function requestAppLockChange(
   promptMessage: string,
 ): Promise<AppLockChangeOutcome> {
   const result = await runLocalAuthentication(promptMessage);
-  if (result.ok || (!enable && result.reason === "unavailable")) {
+  if (result.ok) {
+    return { allowed: true };
+  }
+  if (!enable && result.reason === "unavailable" && !(await deviceHasCredential())) {
     return { allowed: true };
   }
   return { allowed: false, reason: result.reason };

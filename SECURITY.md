@@ -140,11 +140,14 @@ follows from that:
 - **App lock (opt-in, off by default).** When turned on, a lock screen covers
   the app on launch (the app tree is not mounted until the first unlock) and as
   soon as it leaves the foreground (iOS: on "inactive", before the app-switcher
-  snapshot); its Unlock button calls the same system biometric / passcode prompt
+  snapshot), except while a system prompt is open, where leaving the app locks
+  once that prompt ends without a success. The app's own dialogs hide while it is
+  locked, so nothing draws above the lock screen; its Unlock button calls the same system biometric / passcode prompt
   as sensitive actions. There is no app PIN, no second secret and no attempt
   counter: a cancelled or failed prompt keeps the screen up with a retry, a
   biometric lockout never unlocks (the next tap offers the device passcode), and
-  a device with no passcode or biometrics opens as it does without the lock.
+  a device with no passcode or biometrics (confirmed by its enrolled level, not
+  by a sensor error alone) opens as it does without the lock.
   Turning the lock on or off needs a passed device check (turning it off is also
   allowed once the device can no longer check). The flag is a setting of this
   device: it is never written to a JSON export or a sync snapshot, and neither a
@@ -736,8 +739,8 @@ items) are intentionally excluded — they are reviewed by humans, not by
 | --- | --- |
 | With app lock on, nothing of the app is mounted before the first unlock, and after it the app is covered and hidden from screen readers as soon as it goes to the background (iOS: inactive) | `does not mount the app under the lock screen on launch`, `renders nothing until the stored setting has been read`, `covers the mounted app and hides it from screen readers when it goes to the background`, `locks on iOS as soon as the app turns inactive, before the switcher snapshot` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx) |
 | A cancelled, failed or thrown prompt keeps the lock screen with a retry and no attempt limit; a biometric lockout never unlocks | `keeps the screen with a retry when the prompt is cancelled or fails`, `stays locked on a biometric lockout and points to the passcode` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx); `never unlocks on a biometric lockout`, `stays locked on %s`, `stays locked when the prompt throws` in [src/security/app-lock.test.ts](src/security/app-lock.test.ts) |
-| A device with no passcode or biometrics opens as without the lock | `opens as without the lock on a device with no passcode or biometrics` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx); `opens as without the lock when the device can no longer check (%s)`, `reads no passcode and no biometrics as no credential` in [src/security/app-lock.test.ts](src/security/app-lock.test.ts) |
-| A system prompt does not re-lock the app, but leaving the app during a prompt that then fails does | `does not lock for a system prompt, but locks when the user left during a prompt that then failed` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx) |
+| A device with no passcode or biometrics opens as without the lock | `opens as without the lock on a device with no passcode or biometrics` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx); `opens as without the lock when the device can no longer check (%s)`, `stays locked on %s while the device still reports a passcode or biometrics`, `reads no passcode and no biometrics as no credential` in [src/security/app-lock.test.ts](src/security/app-lock.test.ts) |
+| A system prompt does not re-lock the app, but leaving the app during a prompt that then fails does; the app's own modals hide while locked | `does not lock for a system prompt, but locks when the app went to the background during a prompt that then failed`, `hides the app's own modals while locked and brings them back on unlock` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx) |
 | Turning app lock on or off needs a passed device check; a refused, cancelled or locked-out check changes nothing | `turns the lock on after the device check and saves it at once`, `asks the device before turning the lock off`, `changes nothing when the check answers %s`, `changes nothing and says nothing when the prompt is cancelled` in [src/ui/screens/settings/useAppLockSetting.test.tsx](src/ui/screens/settings/useAppLockSetting.test.tsx); `refuses to turn the lock on where the device cannot check`, `refuses on a lockout (enable: %s)` in [src/security/app-lock.test.ts](src/security/app-lock.test.ts) |
 | The lock flag never leaves the device and no import or restore changes it | `leaves the flag out of the JSON export`, `leaves the flag out of the sync snapshot`, `keeps the device's own lock through a sync restore and ignores one in the snapshot`, `never takes the flag from a JSON backup and keeps the device's own` in [src/services/app-lock-device-only.test.ts](src/services/app-lock-device-only.test.ts) |
 

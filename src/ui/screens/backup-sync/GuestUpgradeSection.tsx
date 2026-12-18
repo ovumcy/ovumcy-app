@@ -1,4 +1,5 @@
-import { Modal, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { LockAwareModal } from "../../navigation/app-lock-context";
 
 import type { PartnerCopy } from "../../../i18n/partner-copy";
 import { AppButton } from "../../components/AppButton";
@@ -90,7 +91,7 @@ export function GuestUpgradeSection({
         </FeatureCard>
       ) : null}
 
-      <Modal animationType="fade" onRequestClose={onCancelForm} transparent visible={isFormOpen}>
+      <LockAwareModal animationType="fade" onRequestClose={onCancelForm} transparent visible={isFormOpen}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard} testID="backup-sync-guest-upgrade-form-modal">
             <Text style={styles.modalTitle}>{upgradeCopy.formTitle}</Text>
@@ -141,9 +142,9 @@ export function GuestUpgradeSection({
             </View>
           </View>
         </View>
-      </Modal>
+      </LockAwareModal>
 
-      <Modal
+      <LockAwareModal
         animationType="fade"
         onRequestClose={ignoreRequestClose}
         transparent
@@ -181,7 +182,7 @@ export function GuestUpgradeSection({
             />
           </View>
         </View>
-      </Modal>
+      </LockAwareModal>
     </>
   );
 }

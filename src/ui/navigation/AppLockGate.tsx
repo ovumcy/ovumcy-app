@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Modal, Platform, View } from "react-native";
+import { AppState, BackHandler, Platform, StyleSheet, View } from "react-native";
 
 import { getAppLockCopy } from "../../i18n/app-lock-copy";
 import {
@@ -13,6 +13,7 @@ import {
 } from "../../security/sensitive-action-auth";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
 import { AppLockScreen } from "../screens/AppLockScreen";
+import { AppLockedContext } from "./app-lock-context";
 
 type AppLockGateProps = PropsWithChildren<{
   deviceHasCredential?: typeof defaultDeviceHasCredential;
@@ -25,7 +26,7 @@ type LockMessage = "cancelled" | "failed" | "lockout";
 // Covers the app with the lock screen on launch and whenever it leaves the
 // foreground while app lock is on. Before the first unlock the app tree is not
 // mounted at all; afterwards it stays mounted (drafts survive) under an opaque
-// modal and is hidden from screen readers.
+// overlay and is hidden from screen readers.
 export function AppLockGate({
   children,
   deviceHasCredential = defaultDeviceHasCredential,
@@ -114,6 +115,17 @@ export function AppLockGate({
     };
   }, [active, lock, platformOS]);
 
+  // Back must not reach the navigator under the lock.
+  useEffect(() => {
+    if (locked !== true || !contentMounted) {
+      return;
+    }
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => {
+      subscription.remove();
+    };
+  }, [contentMounted, locked]);
+
   // A passcode removed since the lock was turned on: open as without the lock.
   useEffect(() => {
     if (locked !== true || !active) {
@@ -187,8 +199,10 @@ export function AppLockGate({
     return lockScreen;
   }
 
+  // Drawn in the same tree, above the app; the app's own modals hide while
+  // locked (LockAwareModal), so nothing native sits on top of it.
   return (
-    <>
+    <AppLockedContext.Provider value={locked}>
       <View
         accessibilityElementsHidden={locked}
         importantForAccessibility={locked ? "no-hide-descendants" : "auto"}
@@ -197,17 +211,7 @@ export function AppLockGate({
       >
         {children}
       </View>
-      <Modal
-        animationType="none"
-        onRequestClose={() => {
-          // Back never dismisses the lock.
-        }}
-        statusBarTranslucent
-        supportedOrientations={["portrait", "landscape"]}
-        visible={locked}
-      >
-        {lockScreen}
-      </Modal>
-    </>
+      {locked ? <View style={StyleSheet.absoluteFill}>{lockScreen}</View> : null}
+    </AppLockedContext.Provider>
   );
 }

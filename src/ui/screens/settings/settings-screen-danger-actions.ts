@@ -24,7 +24,9 @@ type DangerActionContext = {
   setIsClearingData: (value: boolean) => void;
   reminderScheduler: LocalReminderScheduler;
   storage: LocalAppStorage;
-  syncProfilePreferences: (profile: InterfaceSettingsValues) => void;
+  syncProfilePreferences: (
+    profile: InterfaceSettingsValues & { appLockEnabled?: boolean },
+  ) => void;
   syncSecretStore: SyncSecretStore;
   viewData: SettingsViewData;
   wipeScopeSecretStores: WipeScopeSecretStores;
@@ -87,6 +89,7 @@ export async function runClearAllDataAction(context: DangerActionContext) {
   }
 
   syncProfilePreferences({
+    appLockEnabled: false,
     languageOverride: null,
     themeOverride: null,
     firstDayOfWeek: DEFAULT_WEEK_START_DAY,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { LockAwareModal } from "../navigation/app-lock-context";
 
 import type { AppThemeColors } from "../theme/tokens";
 import { radii, spacing } from "../theme/tokens";
@@ -42,7 +43,7 @@ export function ConfirmDialogProvider({ children }: ConfirmDialogProviderProps) 
   return (
     <>
       {children}
-      <Modal
+      <LockAwareModal
         animationType="fade"
         onRequestClose={() => resolveWith("dismiss")}
         transparent
@@ -95,7 +96,7 @@ export function ConfirmDialogProvider({ children }: ConfirmDialogProviderProps) 
             </View>
           </Pressable>
         </Pressable>
-      </Modal>
+      </LockAwareModal>
     </>
   );
 }
