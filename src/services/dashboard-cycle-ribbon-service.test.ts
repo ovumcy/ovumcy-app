@@ -15,6 +15,7 @@ import {
   CYCLE_RIBBON_MAX_AXIS_DAYS,
   buildDashboardCycleRibbon,
   resolveCurrentCycleFertileDays,
+  resolveCurrentCycleStartWindow,
   resolveCycleUndeterminedEnd,
   type BuildDashboardCycleRibbonInput,
   type CycleRibbonDayViewData,
@@ -462,5 +463,15 @@ describe("cycle view preference", () => {
     expect(
       resolveCurrentCycleFertileDays({ ...projection, fertilitySuppressed: true }, today),
     ).toBeNull();
+  });
+});
+
+describe("resolveCurrentCycleStartWindow", () => {
+  it("has no start window without a running cycle day", () => {
+    const projection = {
+      currentCycleDay: null,
+    } as unknown as ReturnType<typeof buildCurrentCycleProjection>;
+
+    expect(resolveCurrentCycleStartWindow(projection, new Date(2026, 3, 10))).toBeNull();
   });
 });
