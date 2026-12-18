@@ -1,7 +1,6 @@
 import { type PropsWithChildren, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Modal,
   Platform,
   type StyleProp,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import { LockAwareModal } from "../../navigation/app-lock-context";
 
 import type { SettingsViewData } from "../../../services/settings-view-service";
 import type { AccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
@@ -785,7 +785,7 @@ export function SettingsSyncSetupSection({
           <Text style={styles.summaryValue}>{presentation.lastSyncValue}</Text>
         </View>
 
-        <Modal
+        <LockAwareModal
           animationType="fade"
           onRequestClose={ignoreRequestClose}
           transparent
@@ -823,9 +823,9 @@ export function SettingsSyncSetupSection({
               </View>
             </View>
           </View>
-        </Modal>
+        </LockAwareModal>
 
-        <Modal
+        <LockAwareModal
           animationType="fade"
           onRequestClose={ignoreRequestClose}
           transparent
@@ -878,7 +878,7 @@ export function SettingsSyncSetupSection({
               </View>
             </View>
           </View>
-        </Modal>
+        </LockAwareModal>
       </View>
     </FeatureCard>
   );

@@ -546,7 +546,8 @@ export function useSettingsScreenController({
   return {
     accentColor: colors.accent,
     flowProps: {
-      appLock,
+      // A save in flight wrote its profile copy before the toggle could patch it.
+      appLock: appLock && isSavingSettings ? { ...appLock, isChanging: true } : appLock,
       createSymptomDraft,
       createSymptomErrorMessage,
       createSymptomStatusMessage,

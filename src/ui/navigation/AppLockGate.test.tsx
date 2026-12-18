@@ -6,6 +6,7 @@ import {
   AppPreferencesContextProvider,
   createAppPreferencesContextValue,
 } from "../providers/AppPreferencesProvider";
+import { LockAwareModal } from "./app-lock-context";
 import { AppLockGate } from "./AppLockGate";
 
 const mockPromptState = { inFlight: false, settled: [] as ((ok: boolean) => void)[] };
@@ -258,7 +259,7 @@ describe("AppLockGate", () => {
     expect(screen.queryByTestId("app-lock-screen")).toBeNull();
   });
 
-  it("does not lock for a system prompt, but locks when the user left during a prompt that then failed", async () => {
+  it("does not lock for a system prompt, but locks when the app went to the background during a prompt that then failed", async () => {
     await renderGate();
     await pressUnlock();
 
@@ -322,5 +323,32 @@ describe("AppLockGate", () => {
         "Биометрия временно заблокирована. Нажмите «Разблокировать», чтобы ввести код телефона.",
       ),
     ).toBeTruthy();
+  });
+  it("hides the app's own modals while locked and brings them back on unlock", async () => {
+    await render(
+      <AppPreferencesContextProvider
+        value={createAppPreferencesContextValue({ appLockEnabled: true, languageOverride: "en" })}
+      >
+        <AppLockGate
+          deviceHasCredential={jest.fn().mockResolvedValue(true)}
+          platformOS="ios"
+          requestAppUnlock={jest.fn().mockResolvedValue({ unlocked: true })}
+        >
+          <LockAwareModal visible>
+            <Text testID="dialog-content">Delete this day?</Text>
+          </LockAwareModal>
+        </AppLockGate>
+      </AppPreferencesContextProvider>,
+    );
+    await pressUnlock();
+    expect(screen.getByTestId("dialog-content")).toBeTruthy();
+
+    await emitAppState("inactive");
+
+    expect(screen.getByTestId("app-lock-screen")).toBeTruthy();
+    expect(screen.queryByTestId("dialog-content", { includeHiddenElements: true })).toBeNull();
+
+    await pressUnlock();
+    expect(screen.getByTestId("dialog-content")).toBeTruthy();
   });
 });

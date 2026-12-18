@@ -351,6 +351,7 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
     clearManagedPartnerInviteToken();
     setPendingPartnerInviteToken("");
     syncProfilePreferences({
+      appLockEnabled: false,
       languageOverride: null,
       themeOverride: null,
       screenCaptureProtectionEnabled: true,

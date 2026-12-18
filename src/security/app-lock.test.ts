@@ -38,7 +38,20 @@ describe("requestAppUnlock", () => {
     "opens as without the lock when the device can no longer check (%s)",
     async (error) => {
       answer(error);
+      mockEnrolledLevel.mockResolvedValueOnce(LocalAuthentication.SecurityLevel.NONE);
       await expect(requestAppUnlock("Unlock Ovumcy")).resolves.toEqual({ unlocked: true });
+    },
+  );
+
+  it.each(["not_available", "not_enrolled", "passcode_not_set"])(
+    "stays locked on %s while the device still reports a passcode or biometrics",
+    async (error) => {
+      answer(error);
+      mockEnrolledLevel.mockResolvedValueOnce(LocalAuthentication.SecurityLevel.SECRET);
+      await expect(requestAppUnlock("Unlock Ovumcy")).resolves.toEqual({
+        unlocked: false,
+        reason: "failed",
+      });
     },
   );
 
@@ -83,7 +96,17 @@ describe("requestAppLockChange", () => {
 
   it("lets the lock be turned off where the device can no longer check", async () => {
     answer("not_enrolled");
+    mockEnrolledLevel.mockResolvedValueOnce(LocalAuthentication.SecurityLevel.NONE);
     await expect(requestAppLockChange(false, "Turn off")).resolves.toEqual({ allowed: true });
+  });
+
+  it("keeps the lock on when the check reports unavailable but the device still has a passcode", async () => {
+    answer("not_available");
+    mockEnrolledLevel.mockResolvedValueOnce(LocalAuthentication.SecurityLevel.SECRET);
+    await expect(requestAppLockChange(false, "Turn off")).resolves.toEqual({
+      allowed: false,
+      reason: "unavailable",
+    });
   });
 
   it.each([true, false])("refuses on a lockout (enable: %s)", async (enable) => {

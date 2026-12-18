@@ -140,8 +140,11 @@ export async function dismissCalendarPredictionNotice(
     return profile;
   }
 
+  // The screen's copy can predate an app-lock change made in Settings.
+  const stored = await storage.readProfileRecord();
   const nextProfile: ProfileRecord = {
     ...profile,
+    appLockEnabled: stored.appLockEnabled === true,
     dismissedCalendarPredictionNoticeKey: key,
   };
   await storage.writeProfileRecord(nextProfile);
