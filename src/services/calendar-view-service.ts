@@ -166,6 +166,17 @@ export type CalendarViewData = {
     sexLogged: string;
     today: string;
   };
+  // Visible legend captions; `legend` above keeps the full screen-reader wording.
+  legendShort: {
+    recordedPeriod: string;
+    predictedPeriod: string;
+    lowProbability: string;
+    fertilityEdge: string;
+    fertilityPeak: string;
+    ovulation: string;
+    ovulationUnconfirmed: string;
+    loggedEntry: string;
+  };
 };
 
 export type LoadedCalendarState = {
@@ -334,6 +345,7 @@ export async function loadCalendarScreenState(
       selectedDay,
       advancedFertilitySummary,
       locale,
+      today,
     ),
     editorViewData,
     viewData,
@@ -479,6 +491,7 @@ export function buildCalendarViewData(
       sexLogged: calendarCopy.legend.sexLogged,
       today: calendarCopy.legend.today,
     },
+    legendShort: { ...calendarCopy.legendShort },
   };
 }
 
@@ -488,12 +501,13 @@ function buildCalendarDaySummaryViewData(
   selectedDay: CalendarDayCellViewData | null,
   advancedFertilitySummary: CurrentCycleAdvancedFertilitySummaryViewData | null,
   locale: string,
+  today: Date,
 ): CalendarDaySummaryViewData {
   const calendarCopy = getCalendarCopy(locale);
   const stateSummary = buildCalendarStateSummary(selectedDay, calendarCopy);
 
   return {
-    dateLabel: formatCalendarSummaryDate(record.date, locale),
+    dateLabel: formatCalendarSummaryDate(record.date, locale, today),
     kicker: selectedDay?.isToday
       ? `${calendarCopy.legend.today} · ${calendarCopy.dayEditorSubtitle}`
       : calendarCopy.dayEditorSubtitle,
@@ -1409,17 +1423,22 @@ function formatMonthValue(value: Date): string {
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function formatCalendarSummaryDate(value: string, locale: string): string {
+// The day card heading: the full weekday, capitalised ("Четверг, 17 декабря"),
+// with the year only when the day is outside today's year (web
+// LocalizedDayHeading).
+function formatCalendarSummaryDate(value: string, locale: string, today: Date): string {
   const parsed = parseLocalDate(value);
   if (!parsed) {
     return value;
   }
 
-  return new Intl.DateTimeFormat(locale, {
+  const label = new Intl.DateTimeFormat(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
+    ...(parsed.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}),
   }).format(parsed);
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 }
 
 function startOfMonth(value: Date): Date {

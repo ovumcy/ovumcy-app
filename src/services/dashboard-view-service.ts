@@ -44,6 +44,7 @@ import { calcOvulationDay, predictFertileWindow } from "./cycle-prediction-polic
 import {
   buildDashboardCycleRibbon,
   resolveCurrentCycleFertileDays,
+  resolveCurrentCycleStartWindow,
   resolveCycleUndeterminedEnd,
   type DashboardCycleRibbonViewData,
 } from "./dashboard-cycle-ribbon-service";
@@ -111,6 +112,11 @@ export type DashboardCycleHeroViewData = {
   // The ring's outer fertile arc, as fractions of the cycle. Null when the
   // fertile window is withheld or no phase is drawn.
   fertileSegment: { startPercent: number; endPercent: number } | null;
+  // The ring's scale (web DashboardCycleHeroRing.TickPath / WindowDots): the
+  // days the ring spans, one tick each, and the cycle days inside that span
+  // the next period may start on, drawn as dots instead of a phase arc. Null
+  // when no phase is drawn.
+  ringScale: { days: number; windowDays: number[] } | null;
   // The next-period row: a label and a "≈ date" value. Null when no date is
   // projected; `caption` then carries the reason as text.
   nextPeriod: { label: string; value: string } | null;
@@ -852,6 +858,7 @@ type DashboardCycleHeroCore = Omit<
   | "forecastEyebrow"
   | "fertileWindowLabel"
   | "fertileSegment"
+  | "ringScale"
   | "nextPeriod"
   | "cycleMapLabel"
 >;
@@ -881,6 +888,7 @@ function buildDashboardCycleHero(
     ? resolveCurrentCycleFertileDays(projection, today)
     : null;
   const cycleLength = Math.max(projection.predictionCycleLength, 1);
+  const startWindow = phasesDrawn ? resolveCurrentCycleStartWindow(projection, today) : null;
   const todayIsFertile =
     phasesDrawn &&
     (projection.currentPhase === "fertile" || projection.currentPhase === "ovulation");
@@ -895,6 +903,9 @@ function buildDashboardCycleHero(
           startPercent: clampPercent((fertileDays.startDay - 1) / cycleLength),
           endPercent: clampPercent(fertileDays.endDay / cycleLength),
         }
+      : null,
+    ringScale: phasesDrawn
+      ? { days: cycleLength, windowDays: ringWindowDays(startWindow, cycleLength) }
       : null,
     nextPeriod: buildDashboardNextPeriodRow(profile, projection, history, core, locale),
     cycleMapLabel: dashboardCopy.cycleMap,
@@ -920,9 +931,16 @@ function buildDashboardNextPeriodRow(
     return null;
   }
   const dashboardCopy = getDashboardCopy(locale);
-  const range =
-    core.state === "stale" ? null : buildDashboardCycleHeroDateRange(projection, locale);
-  const value = range ?? formatDisplayDate(projection.nextPeriodDate, locale);
+  // Web formatLocalizedDate "daymonth": "≈ 30 дек — 1 янв".
+  const startDate = projection.nextPeriodWindowStartDate;
+  const endDate = projection.nextPeriodWindowEndDate;
+  const value =
+    core.state !== "stale" && startDate && endDate && startDate !== endDate
+      ? dashboardCopy.ovulationRange(
+          formatCardDayMonth(startDate, locale),
+          formatCardDayMonth(endDate, locale),
+        )
+      : formatCardDayMonth(projection.nextPeriodDate, locale);
   return { label: dashboardCopy.nextPeriod, value: `≈ ${value}` };
 }
 
@@ -1392,6 +1410,30 @@ function formatDisplayDate(value: string, locale: string): string {
     day: "numeric",
     month: "short",
   }).format(parsed);
+}
+
+// The start-window days the ring spans; a window past the cycle's end shows
+// on the ribbon only.
+function ringWindowDays(
+  startWindow: { startDay: number; endDay: number } | null,
+  ringDays: number,
+): number[] {
+  const days: number[] = [];
+  if (!startWindow) {
+    return days;
+  }
+  const lastDay = Math.min(startWindow.endDay, ringDays);
+  for (let day = startWindow.startDay; day <= lastDay; day += 1) {
+    days.push(day);
+  }
+  return days;
+}
+
+// The cycle card's compact day and month (web LocalizedDateDayMonthWords):
+// Russian drops the abbreviation's full stop ("30 дек", not "30 дек.").
+function formatCardDayMonth(value: string, locale: string): string {
+  const label = formatDisplayDate(value, locale);
+  return locale.toLowerCase().startsWith("ru") ? label.replace(/\.$/, "") : label;
 }
 
 function formatDisplayDateRange(

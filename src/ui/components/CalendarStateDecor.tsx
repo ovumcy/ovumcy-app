@@ -15,8 +15,8 @@ const hidden = {
   pointerEvents: "none",
 } as const;
 
-// 45° stripes over the cell's base fill: an estimate is hatched, a recorded
-// fact is solid (web --cal-fill-predicted, 4px stripe in a 9px period).
+// Thin -45° stripes over the cell's base fill: an estimate is hatched, a
+// recorded fact is solid (web --cal-fill-predicted, a 1px stripe every 6px).
 export function HatchFill({ color }: { color: string }) {
   const patternId = `hatch-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
@@ -25,13 +25,13 @@ export function HatchFill({ color }: { color: string }) {
       <Svg height="100%" width="100%">
         <Defs>
           <Pattern
-            height={9}
+            height={6}
             id={patternId}
-            patternTransform="rotate(45)"
+            patternTransform="rotate(-45)"
             patternUnits="userSpaceOnUse"
-            width={9}
+            width={6}
           >
-            <Rect fill={color} height={9} width={4} x={0} y={0} />
+            <Rect fill={color} height={6} width={1} x={5} y={0} />
           </Pattern>
         </Defs>
         <Rect fill={`url(#${patternId})`} height="100%" width="100%" x={0} y={0} />

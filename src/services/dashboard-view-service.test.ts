@@ -157,6 +157,8 @@ describe("dashboard-view-service", () => {
     expect(viewData.cycleHero.nextPeriod?.label).toBe("Next period");
     expect(viewData.cycleHero.nextPeriod?.value).toMatch(/^≈ /);
     expect(viewData.cycleHero.fertileSegment).not.toBeNull();
+    // A single next-period date paints no start window on the ring.
+    expect(viewData.cycleHero.ringScale).toEqual({ days: 29, windowDays: [] });
     // Day 8 of 29 lies before the fertile window.
     expect(viewData.cycleHero.fertileWindowLabel).toBeNull();
   });
@@ -223,6 +225,7 @@ describe("dashboard-view-service", () => {
     expect(hero.fertileWindowLabel).toBeNull();
     expect(hero.fertileSegment).toBeNull();
     expect(hero.nextPeriod).toBeNull();
+    expect(hero.ringScale).toBeNull();
   });
 
   it("uses compact hero-only phase labels for narrow localized dashboard chrome", () => {
@@ -448,6 +451,21 @@ describe("dashboard-view-service", () => {
         caption: "Next period: Apr 13 — Apr 15",
       }),
     );
+    expect(viewData.cycleHero.nextPeriod?.value).toBe("≈ Apr 13 — Apr 15");
+    // The ring's scale spans the cycle; the window days inside it are dots.
+    const ringScale = viewData.cycleHero.ringScale!;
+    expect(ringScale.days).toBeGreaterThan(0);
+    expect(ringScale.windowDays.every((day) => day >= 1 && day <= ringScale.days)).toBe(true);
+
+    // Russian names the month without the abbreviation's full stop.
+    const ru = buildDashboardViewData(
+      { ...profile, languageOverride: "ru" },
+      historyRecords,
+      history,
+      new Date(2026, 2, 26),
+      "ru",
+    );
+    expect(ru.cycleHero.nextPeriod?.value).toBe("≈ 13 апр — 15 апр");
   });
 
   it("does not widen the next-period window for the 45+ age group (medical correctness)", () => {

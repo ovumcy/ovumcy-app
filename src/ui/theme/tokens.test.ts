@@ -132,6 +132,11 @@ describe.each([
     }
   });
 
+  it("draws the predicted-period hatch stripe at 3:1 on the predicted fill", () => {
+    const fill = flatten(colors.calendarPredictedBg, colors.surface);
+    expect(contrast(colors.calendarPredictedHatch, fill)).toBeGreaterThanOrEqual(3);
+  });
+
   it("draws calendar state edges and markers at 3:1 against the card", () => {
     for (const mark of [
       colors.calendarPeriodBorder,
@@ -162,6 +167,32 @@ describe.each([
       colors.moodFaceGreat,
     ]) {
       expect(contrast(colors.moodFaceInk, face)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // The Today cycle card (web stage 06 tails): its glows are measured stop by
+  // stop, the plain card and each tint's full strength.
+  const cycleCardStops = [colors.surface, colors.cycleCardTintWarm, colors.cycleCardTintCool];
+
+  it("draws the cycle card's phase fills at 3:1 on the card and both glows", () => {
+    for (const background of cycleCardStops) {
+      for (const fill of [
+        colors.ribbonMenstrual,
+        colors.ribbonFollicular,
+        colors.ribbonOvulation,
+        colors.ribbonLuteal,
+      ]) {
+        expect(contrast(fill, background)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("keeps the cycle card's text and start-window hatch at 4.5:1 on both glows", () => {
+    for (const background of cycleCardStops) {
+      expect(contrast(colors.text, background)).toBeGreaterThanOrEqual(4.5);
+      // The hatch is drawn in the muted text colour straight on the card.
+      expect(contrast(colors.textMuted, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.accentText, background)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

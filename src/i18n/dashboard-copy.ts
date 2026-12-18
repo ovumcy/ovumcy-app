@@ -44,7 +44,7 @@ const dashboardCopyEn = {
     "These are estimates, not medical advice or a method of contraception.",
   cycleHeroDayLabel: "Day",
   cycleHeroDayCaption: "cycle day",
-  forecastEyebrow: "Forecast",
+  forecastEyebrow: "By the forecast",
   fertileWindow: "Fertile window",
   cycleMap: "Cycle map and forecast",
   cycleHeroRegular: (days: number) => `Cycle ${days} days`,
@@ -76,6 +76,13 @@ const dashboardCopyEn = {
     daySingle: (day: number) => `cycle day ${day}.`,
     daysRange: (start: number, end: number) => `cycle days ${start}–${end}.`,
     legendLabel: "Cycle map legend",
+    // The ribbon key's short names; "≈" marks them as estimates.
+    legend: {
+      ovulation: "Ovulation",
+      fertile: "Fertile window",
+      startWindow: "Cycle start",
+    },
+    estimateMark: "≈",
     colon: ":",
     truncated: (days: number) =>
       `The ribbon shows the first ${days} days of this cycle; days beyond that are not drawn.`,
@@ -224,6 +231,13 @@ const dashboardCopyDe: DashboardCopy = {
     daySingle: (day: number) => `Zyklustag ${day}.`,
     daysRange: (start: number, end: number) => `Zyklustage ${start}–${end}.`,
     legendLabel: "Legende der Zykluskarte",
+    // The ribbon key's short names; "≈" marks them as estimates.
+    legend: {
+      ovulation: "Eisprung",
+      fertile: "Fruchtbares Fenster",
+      startWindow: "Zyklusbeginn",
+    },
+    estimateMark: "≈",
     colon: ":",
     truncated: (days: number) =>
       `Das Band zeigt die ersten ${days} Tage dieses Zyklus; spätere Tage werden nicht dargestellt.`,
@@ -372,6 +386,13 @@ const dashboardCopyFr: DashboardCopy = {
     daySingle: (day: number) => `jour du cycle ${day}.`,
     daysRange: (start: number, end: number) => `jours du cycle ${start}–${end}.`,
     legendLabel: "Légende de la carte du cycle",
+    // The ribbon key's short names; "≈" marks them as estimates.
+    legend: {
+      ovulation: "Ovulation",
+      fertile: "Fenêtre fertile",
+      startWindow: "Début du cycle",
+    },
+    estimateMark: "≈",
     colon: " :",
     truncated: (days: number) =>
       `Le ruban montre les ${days} premiers jours de ce cycle ; les jours suivants ne sont pas représentés.`,
@@ -547,6 +568,13 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       daySingle: (day: number) => `день цикла ${day}.`,
       daysRange: (start: number, end: number) => `дни цикла ${start}–${end}.`,
       legendLabel: "Обозначения карты цикла",
+      // The ribbon key's short names; "≈" marks them as estimates.
+      legend: {
+        ovulation: "Овуляция",
+        fertile: "Фертильное окно",
+        startWindow: "Начало цикла",
+      },
+      estimateMark: "≈",
       colon: ":",
       truncated: (days: number) =>
         `Лента показывает первые ${days} дней этого цикла; последующие дни не отображаются.`,
@@ -694,6 +722,13 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       daySingle: (day: number) => `día del ciclo ${day}.`,
       daysRange: (start: number, end: number) => `días del ciclo ${start}–${end}.`,
       legendLabel: "Leyenda del mapa del ciclo",
+      // The ribbon key's short names; "≈" marks them as estimates.
+      legend: {
+        ovulation: "Ovulación",
+        fertile: "Ventana fértil",
+        startWindow: "Inicio del ciclo",
+      },
+      estimateMark: "≈",
       colon: ":",
       truncated: (days: number) =>
         `La cinta muestra los primeros ${days} días de este ciclo; los días posteriores no se dibujan.`,
@@ -841,6 +876,13 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       daySingle: (day: number) => `giorno del ciclo ${day}.`,
       daysRange: (start: number, end: number) => `giorni del ciclo ${start}–${end}.`,
       legendLabel: "Legenda della mappa del ciclo",
+      // The ribbon key's short names; "≈" marks them as estimates.
+      legend: {
+        ovulation: "Ovulazione",
+        fertile: "Finestra fertile",
+        startWindow: "Inizio del ciclo",
+      },
+      estimateMark: "≈",
       colon: ":",
       truncated: (days: number) =>
         `Il nastro mostra i primi ${days} giorni di questo ciclo; i giorni successivi non sono disegnati.`,
@@ -987,6 +1029,13 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       daySingle: (day: number) => `cyklusdag ${day}.`,
       daysRange: (start: number, end: number) => `cyklusdag ${start}–${end}.`,
       legendLabel: "Forklaring til cyklusoversigten",
+      // The ribbon key's short names; "≈" marks them as estimates.
+      legend: {
+        ovulation: "Ægløsning",
+        fertile: "Frugtbart vindue",
+        startWindow: "Cyklusstart",
+      },
+      estimateMark: "≈",
       colon: ":",
       truncated: (days: number) =>
         `Båndet viser de første ${days} dage af denne cyklus. Dage ud over dem er ikke tegnet.`,
@@ -1101,7 +1150,7 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Ini ialah anggaran, bukan nasihat perubatan dan bukan kaedah pencegahan kehamilan.",
     cycleHeroDayLabel: "Hari",
     cycleHeroDayCaption: "hari kitaran",
-    forecastEyebrow: "Mengikut ramalan",
+    forecastEyebrow: "Menurut ramalan",
     fertileWindow: "Tetingkap subur",
     cycleMap: "Peta kitaran dan ramalan",
     cycleHeroRegular: (days: number) => `Kitaran ${days} hari`,
@@ -1133,6 +1182,13 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       daySingle: (day: number) => `hari kitaran ${day}.`,
       daysRange: (start: number, end: number) => `hari kitaran ${start}–${end}.`,
       legendLabel: "Legenda peta kitaran",
+      // The ribbon key's short names; "≈" marks them as estimates.
+      legend: {
+        ovulation: "Ovulasi",
+        fertile: "Tempoh subur",
+        startWindow: "Permulaan kitaran",
+      },
+      estimateMark: "≈",
       colon: ":",
       truncated: (days: number) =>
         `Reben memaparkan ${days} hari pertama kitaran ini; hari selepas itu tidak dilukis.`,

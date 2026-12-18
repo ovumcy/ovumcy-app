@@ -20,6 +20,7 @@ const baseViewData: DashboardCycleHeroViewData = {
   forecastEyebrow: "Forecast",
   fertileWindowLabel: null,
   fertileSegment: null,
+  ringScale: { days: 28, windowDays: [] },
   nextPeriod: { label: "Next period", value: "≈ Apr 22" },
   cycleMapLabel: "Cycle map and forecast",
   upcomingOvulationLabel: null,
@@ -411,6 +412,12 @@ describe("DashboardCycleHero", () => {
       StyleSheet.flatten(screen.getByTestId("dashboard-cycle-ribbon-day-3").props.style)
         .backgroundColor,
     ).toBe("transparent");
+    // A start-window day inside the cycle drops its phase fill for the hatch.
+    expect(
+      StyleSheet.flatten(screen.getByTestId("dashboard-cycle-ribbon-day-2").props.style)
+        .backgroundColor,
+    ).toBe("transparent");
+    expect(screen.getAllByTestId("dashboard-cycle-ribbon-start-hatch").length).toBeGreaterThan(0);
     // The start window and today's outline.
     expect(screen.getByTestId("dashboard-cycle-ribbon-day-2").children).toHaveLength(2);
     expect(screen.getByTestId("dashboard-cycle-ribbon-today-outline")).toBeTruthy();
@@ -554,19 +561,119 @@ describe("DashboardCycleHero", () => {
     expect(screen.getByTestId("dashboard-cycle-hero-today-marker").props.r).toBe(4.5);
   });
 
-  it("caps the gap at one day, so a one-day phase on a long cycle stays a dot", async () => {
+  it("cuts a phase narrower than the gap square, so no caps collide on a long cycle", async () => {
+    const circumference = 2 * Math.PI * 48;
+    for (const length of [28, 45, 60, 75, 90]) {
+      const view = await renderHero({
+        ringScale: { days: length, windowDays: [] },
+        phaseSegments: [
+          { key: "period", startPercent: 0, endPercent: 5 / length, tone: "period" },
+          { key: "follicular", startPercent: 5 / length, endPercent: 13 / length, tone: "follicular" },
+          { key: "ovulation", startPercent: 13 / length, endPercent: 14 / length, tone: "ovulation" },
+          { key: "luteal", startPercent: 14 / length, endPercent: 1, tone: "luteal" },
+        ],
+      });
+      const keys = ["period", "follicular", "ovulation", "luteal"];
+      // The visible extent: a round cap adds half the stroke to each end.
+      const extents = keys.map((key) => {
+        const node = screen.getByTestId(`dashboard-cycle-hero-arc-${key}`);
+        const span = arcSpan(`dashboard-cycle-hero-arc-${key}`);
+        // react-native-svg hands the native layer the cap as a number: 0 butt, 1 round.
+        const cap = node.props.strokeLinecap === 1 ? 3.25 / circumference : 0;
+        return { start: span.start - cap, end: span.end + cap, centre: span.centre };
+      });
+      for (let index = 1; index < extents.length; index += 1) {
+        expect(extents[index]!.start - extents[index - 1]!.end).toBeGreaterThan(0);
+      }
+      expect(extents[0]!.start + 1 - extents[3]!.end).toBeGreaterThan(0);
+      expect(extents[2]!.centre).toBeCloseTo(13.5 / length, 5);
+      if (length === 60) {
+        // The one-day ovulation arc is square-capped, the rest round.
+        expect(
+          screen.getByTestId("dashboard-cycle-hero-arc-ovulation").props.strokeLinecap,
+        ).toBe(0);
+        expect(screen.getByTestId("dashboard-cycle-hero-arc-period").props.strokeLinecap).toBe(
+          1,
+        );
+      }
+      await view.unmount();
+    }
+  });
+
+  it("draws a scale tick per day and the start window as dots in the top gap", async () => {
+    await renderHero({ ringScale: { days: 28, windowDays: [26, 27, 28] } });
+
+    const ticks = String(screen.getByTestId("dashboard-cycle-hero-ring-ticks").props.d);
+    expect(ticks.match(/M/g)).toHaveLength(28);
+    expect(screen.getByTestId("dashboard-cycle-hero-ring-window-26")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-cycle-hero-ring-window-28").props.fill.payload).toBe(
+      processColor(lightColors.ribbonMenstrual),
+    );
+    // The luteal arc stops short of the window's first day.
+    expect(arcSpan("dashboard-cycle-hero-arc-luteal").end).toBeLessThan(25 / 28);
+  });
+
+  it("splits a phase around start-window days inside it", async () => {
+    await renderHero({ ringScale: { days: 28, windowDays: [20, 21] } });
+
+    expect(arcSpan("dashboard-cycle-hero-arc-luteal").end).toBeLessThan(19 / 28);
+    expect(arcSpan("dashboard-cycle-hero-arc-luteal-2").start).toBeGreaterThan(21 / 28);
+  });
+
+  it("drops an arc too short to draw", async () => {
     await renderHero({
+      ringScale: null,
       phaseSegments: [
-        { key: "period", startPercent: 0, endPercent: 5 / 60, tone: "period" },
-        { key: "ovulation", startPercent: 30 / 60, endPercent: 31 / 60, tone: "ovulation" },
-        { key: "luteal", startPercent: 31 / 60, endPercent: 1, tone: "luteal" },
+        ...baseViewData.phaseSegments,
+        { key: "unknown", startPercent: 0.99, endPercent: 0.99002, tone: "unknown" },
       ],
     });
+    expect(screen.queryByTestId("dashboard-cycle-hero-arc-unknown")).toBeNull();
+    expect(screen.getByTestId("dashboard-cycle-hero-arc-luteal")).toBeTruthy();
+  });
 
-    const ovulation = arcSpan("dashboard-cycle-hero-arc-ovulation");
-    expect(ovulation.centre).toBeCloseTo(30.5 / 60, 5);
-    expect(ovulation.length).toBeCloseTo(0.5 / (2 * Math.PI * 48), 5);
-    expect(arcSpan("dashboard-cycle-hero-arc-period").length).toBeCloseTo(4 / 60, 5);
+  it("draws no scale without a ring span", async () => {
+    await renderHero({ ringScale: null });
+    expect(screen.queryByTestId("dashboard-cycle-hero-ring-ticks")).toBeNull();
+  });
+
+  it("dresses the card with glows and the sprig, hidden from screen readers", async () => {
+    await renderHero();
+
+    const decor = screen.getByTestId("dashboard-cycle-hero-decor", { includeHiddenElements: true });
+    expect(decor.props.importantForAccessibility).toBe("no-hide-descendants");
+    // Wider than a phone: the 28 radius.
+    expect(
+      StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero").props.style).borderRadius,
+    ).toBe(28);
+  });
+
+  it("rounds the card at 23 on a phone", async () => {
+    jest.spyOn(Dimensions, "get").mockReturnValue({
+      fontScale: 1,
+      height: 844,
+      scale: 3,
+      width: 390,
+    });
+    try {
+      await renderHero();
+      expect(
+        StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero").props.style).borderRadius,
+      ).toBe(23);
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
+  it("names no forecast over an unknown phase band", async () => {
+    await renderHero({
+      phaseCards: [
+        ...baseViewData.phaseCards.map((phaseCard) => ({ ...phaseCard, active: false })),
+        { key: "unknown", label: "Unknown", rangeLabel: "Days 15-18", tone: "unknown", active: true },
+      ],
+    });
+    expect(screen.queryByTestId("dashboard-cycle-hero-eyebrow")).toBeNull();
+    expect(screen.getByTestId("dashboard-cycle-hero-phase").props.children).toBe("Unknown");
   });
 
   it("keeps a track where no phase is drawn", async () => {

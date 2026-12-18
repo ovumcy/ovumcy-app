@@ -241,11 +241,16 @@ describe("dashboard cycle ribbon", () => {
     ]);
     expect(daysWhere(withWindow!.days, (day) => day.phase === "beyond")).toEqual([29, 30, 31]);
     expect(withWindow!.legend.map((item) => item.key)).not.toContain("phase-beyond");
-    expect(
-      withWindow!.legend
-        .find((item) => item.key === "start-window")!
-        .swatches.map((swatch) => swatch.phase),
-    ).toEqual(["luteal", "beyond"]);
+    // A start-window day claims no phase: one hatch stands for the window.
+    const startWindowItem = withWindow!.legend.find((item) => item.key === "start-window")!;
+    expect(startWindowItem.swatches.map((swatch) => swatch.phase)).toEqual(["beyond"]);
+    expect(startWindowItem.label).toBe("Cycle start ≈");
+    expect(withWindow!.legend.find((item) => item.key === "phase-ovulation")!.label).toBe(
+      "Ovulation ≈",
+    );
+    expect(withWindow!.legend.find((item) => item.key === "fertile")!.label).toBe(
+      "Fertile window ≈",
+    );
     expect(withWindow!.accessibilityLabel).toContain(
       "Predicted start window: cycle days 26–31.",
     );
