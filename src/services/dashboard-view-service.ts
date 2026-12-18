@@ -1186,20 +1186,20 @@ function buildDashboardCycleHeroCaption(
   const dashboardCopy = getDashboardCopy(locale);
   const rangeLabel = buildDashboardCycleHeroDateRange(projection, locale);
 
+  // The caption is the hero's spoken next-period line; the visible row marks
+  // the date "≈", so the caption says the estimate in words on every branch.
   if (rangeLabel) {
-    return `${dashboardCopy.nextPeriod}: ${rangeLabel}`;
+    return `${dashboardCopy.nextPeriod}: ${dashboardCopy.approximateDatePrefix} ${rangeLabel}`;
   }
 
   if (!projection.nextPeriodDate) {
     return "";
   }
 
-  const nextPeriodValue = profile.irregularCycle
-    ? `${dashboardCopy.approximateDatePrefix} ${formatDisplayDate(
-        projection.nextPeriodDate,
-        locale,
-      )}`
-    : formatDisplayDate(projection.nextPeriodDate, locale);
+  const nextPeriodValue = `${dashboardCopy.approximateDatePrefix} ${formatDisplayDate(
+    projection.nextPeriodDate,
+    locale,
+  )}`;
 
   const suffix =
     profile.irregularCycle && !history.hasReliableTrend
@@ -1292,7 +1292,9 @@ function resolveDashboardCycleHeroProgressPercent(
   }
 
   const denominator = Math.max(projection.predictionCycleLength, 1);
-  const normalized = (projection.currentCycleDay - 1) / denominator;
+  // The centre of today's day, where the ring's ticks and window dots sit
+  // (web dashboardCycleRingPoint: (index + 0.5) / ringDays).
+  const normalized = (projection.currentCycleDay - 0.5) / denominator;
 
   return clampPercent(normalized);
 }

@@ -1212,7 +1212,7 @@ describe("calendar-view-service", () => {
       expect(ovulation.selectedDaySummary.stateSummary).toEqual({
         hint: "This is the predicted ovulation day based on the current cycle model.",
         label: "What this day means",
-        value: "Ovulation day",
+        value: "Ovulation day (estimate)",
       });
       expect(edge.selectedDaySummary.stateTone).toBe("fertile");
       expect(peak.selectedDaySummary.stateTone).toBe("fertile");

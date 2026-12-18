@@ -187,6 +187,24 @@ describe.each([
     }
   });
 
+  it("draws the ribbon's withheld cells and fertile line at 3:1 on the card and both glows", () => {
+    for (const background of cycleCardStops) {
+      for (const fill of [
+        colors.ribbonWithheld,
+        colors.ribbonFertile,
+        colors.ribbonFertilePeak,
+      ]) {
+        expect(contrast(flatten(fill, background), background)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("keeps the fertile peak a distinct tone from the fertile run", () => {
+    expect(
+      contrast(colors.ribbonFertilePeak, flatten(colors.ribbonFertile, colors.surface)),
+    ).toBeGreaterThanOrEqual(1.2);
+  });
+
   it("keeps the cycle card's text and start-window hatch at 4.5:1 on both glows", () => {
     for (const background of cycleCardStops) {
       expect(contrast(colors.text, background)).toBeGreaterThanOrEqual(4.5);

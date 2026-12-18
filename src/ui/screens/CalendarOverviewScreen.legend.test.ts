@@ -35,7 +35,7 @@ describe("buildLegendEntries", () => {
       ["pre_fertile", "Before the window ≈", "Before the fertile window (estimate)"],
       ["fertility_edge", "Fertile window ≈", "Fertile window (estimate)"],
       ["fertility_peak", "Before ovulation ≈", "Days before ovulation (estimate)"],
-      ["ovulation", "Ovulation ≈", "Ovulation day"],
+      ["ovulation", "Ovulation ≈", "Ovulation day (estimate)"],
       [
         "ovulation_tentative",
         "Ovulation ≈ · dash: not yet confirmed",
@@ -54,6 +54,20 @@ describe("buildLegendEntries", () => {
       "Есть запись",
       "Секс",
     ]);
+  });
+
+  it.each(["en", "de", "fr", "es", "it", "da", "ms"])(
+    "speaks the ovulation day as an estimate in %s, like the other estimated entries",
+    (language) => {
+      const { legend } = getCalendarCopy(language);
+      const estimateSuffix = /\([^)]+\)$/.exec(legend.fertilityEdge)?.[0];
+      expect(estimateSuffix).toBeDefined();
+      expect(legend.ovulation.endsWith(estimateSuffix as string)).toBe(true);
+    },
+  );
+
+  it("speaks the ovulation day as an estimate in ru", () => {
+    expect(getCalendarCopy("ru").legend.ovulation).toMatch(/^Предполагаемая/);
   });
 
   it.each(["en", "ru", "de", "fr", "es", "it", "da", "ms"])(
