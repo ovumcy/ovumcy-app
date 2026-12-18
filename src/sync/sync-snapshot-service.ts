@@ -37,7 +37,7 @@ import {
   SCREENING_INSTRUMENT_VALUES,
   type ScreeningResponse,
 } from "../models/screening";
-import type { ProfileRecord } from "../models/profile";
+import { type ProfileRecord, withoutDeviceAppLockState } from "../models/profile";
 import type { SymptomRecord } from "../models/symptom";
 import type {
   LocalAppStorage,
@@ -137,7 +137,7 @@ export async function buildSyncSnapshot(
     schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
     createdAt: now.toISOString(),
     bootstrapState,
-    profile: withoutStoredCycleStartRepointState(profile),
+    profile: withoutDeviceAppLockState(withoutStoredCycleStartRepointState(profile)),
     symptomRecords,
     dayLogs,
     pregnancies,
@@ -515,6 +515,14 @@ export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV4): boolean {
   );
 }
 
+async function readLocalAppLockEnabled(storage: LocalAppStorage): Promise<boolean> {
+  try {
+    return (await storage.readProfileRecord()).appLockEnabled === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function restoreSyncSnapshot(
   storage: LocalAppStorage,
   snapshot: SyncSnapshotV4,
@@ -535,6 +543,10 @@ export async function restoreSyncSnapshot(
     }
   };
   ensureNotWiped();
+  // App lock is a setting of this device, not of the snapshot: it survives the
+  // wipe below, and a lock flag inside the snapshot is ignored.
+  const localAppLockEnabled = await readLocalAppLockEnabled(storage);
+  ensureNotWiped();
   // The wipe resets the sync preferences, and with them the rollback floor.
   // The floor the device held before the restore goes back in the wipe itself:
   // the storage commits the wipe and a sync preferences row holding that floor,
@@ -551,9 +563,10 @@ export async function restoreSyncSnapshot(
   await storage.writeBootstrapState(snapshot.bootstrapState);
   ensureNotWiped();
   await storage.writeProfileRecord({
-    ...snapshot.profile,
+    ...withoutDeviceAppLockState(snapshot.profile),
     lastPeriodStart: sanitizeRestoredLastPeriodStart(snapshot.profile.lastPeriodStart),
     cycleDayReminders: normalizeCycleDayReminders(snapshot.profile.cycleDayReminders),
+    ...(localAppLockEnabled ? { appLockEnabled: true } : {}),
   });
 
   for (const symptomRecord of snapshot.symptomRecords) {

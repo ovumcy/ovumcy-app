@@ -9,6 +9,7 @@ import { createPlatformLocalReminderScheduler } from "../src/services/platform-l
 import { useAppScreenProtection } from "../src/security/app-screen-protection";
 import { syncSecretStore } from "../src/sync/app-sync-service";
 import { ConfirmDialogProvider } from "../src/ui/confirm/ConfirmDialogProvider";
+import { AppLockGate } from "../src/ui/navigation/AppLockGate";
 import {
   AppPreferencesProvider,
   useAppPreferences,
@@ -65,25 +66,27 @@ function RootNavigator() {
     <GestureHandlerRootView
       style={{ backgroundColor: colors.background, flex: 1 }}
     >
-      <ConfirmDialogProvider>
-        <View style={{ flex: 1 }}>
-          <Stack
-            screenOptions={{
-              contentStyle: { backgroundColor: "transparent" },
-              headerShown: false,
-            }}
-          >
-            <Stack.Screen name="index" />
-            <Stack.Screen name="onboarding" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="backup-sync" />
-            <Stack.Screen name="sync-account-security" />
-            <Stack.Screen name="partner-shared" />
-            <Stack.Screen name="privacy" />
-            <Stack.Screen name="about" />
-          </Stack>
-        </View>
-      </ConfirmDialogProvider>
+      <AppLockGate>
+        <ConfirmDialogProvider>
+          <View style={{ flex: 1 }}>
+            <Stack
+              screenOptions={{
+                contentStyle: { backgroundColor: "transparent" },
+                headerShown: false,
+              }}
+            >
+              <Stack.Screen name="index" />
+              <Stack.Screen name="onboarding" />
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="backup-sync" />
+              <Stack.Screen name="sync-account-security" />
+              <Stack.Screen name="partner-shared" />
+              <Stack.Screen name="privacy" />
+              <Stack.Screen name="about" />
+            </Stack>
+          </View>
+        </ConfirmDialogProvider>
+      </AppLockGate>
     </GestureHandlerRootView>
   );
 }

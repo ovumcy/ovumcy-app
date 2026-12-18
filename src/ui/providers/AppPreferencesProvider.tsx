@@ -17,6 +17,7 @@ import type {
 } from "../../models/profile";
 import {
   DEFAULT_RESOLVED_THEME,
+  resolveAppLockEnabled,
   resolveScreenCaptureProtectionEnabled,
 } from "../../models/profile";
 import { appStorage } from "../../services/app-bootstrap-service";
@@ -55,6 +56,8 @@ type PreferenceOverrides = Pick<
 };
 
 type AppPreferencesContextValue = {
+  // Persisted value only: an unsaved settings draft never previews it.
+  appLockEnabled: boolean;
   clearPreferencePreview: () => void;
   colors: AppThemeColors;
   isReady: boolean;
@@ -63,6 +66,7 @@ type AppPreferencesContextValue = {
   previewProfilePreferences: (profile: PreferenceOverrides) => void;
   refreshPreferences: () => Promise<void>;
   screenCaptureProtectionEnabled: boolean;
+  setAppLockEnabled: (enabled: boolean) => void;
   syncProfilePreferences: (profile: PreferenceOverrides) => void;
   // The resolved theme the UI renders — always "light" or "dark", never
   // "system" (that stored value is collapsed via the live OS color scheme).
@@ -71,6 +75,7 @@ type AppPreferencesContextValue = {
 };
 
 type StaticAppPreferencesOverrides = {
+  appLockEnabled?: boolean;
   isReady?: boolean;
   languageOverride?: InterfaceLanguage | null;
   screenCaptureProtectionEnabled?: boolean;
@@ -89,6 +94,7 @@ export function createAppPreferencesContextValue(
   const theme = resolveTheme(themeOverride, overrides.systemColorScheme ?? null);
 
   return {
+    appLockEnabled: resolveAppLockEnabled(overrides.appLockEnabled),
     clearPreferencePreview: () => {},
     colors: theme === "dark" ? darkColors : lightColors,
     isReady: overrides.isReady ?? true,
@@ -99,6 +105,7 @@ export function createAppPreferencesContextValue(
     screenCaptureProtectionEnabled: resolveScreenCaptureProtectionEnabled(
       overrides.screenCaptureProtectionEnabled,
     ),
+    setAppLockEnabled: () => {},
     syncProfilePreferences: () => {},
     theme,
     themeOverride,
@@ -141,6 +148,7 @@ export function AppPreferencesProvider({
     null,
   );
   const [isReady, setIsReady] = useState(false);
+  const [appLockEnabled, setAppLockEnabled] = useState(false);
   // Live OS color scheme. useColorScheme subscribes to Appearance change
   // events on native and to the prefers-color-scheme media query on
   // react-native-web, so a mid-session OS theme switch re-renders here and,
@@ -161,6 +169,7 @@ export function AppPreferencesProvider({
           profile.screenCaptureProtectionEnabled,
         ),
       });
+      setAppLockEnabled(resolveAppLockEnabled(profile.appLockEnabled));
       setPreviewOverrides(null);
     } catch {
       setPersistedOverrides({
@@ -188,6 +197,7 @@ export function AppPreferencesProvider({
     );
 
     return {
+      appLockEnabled,
       clearPreferencePreview: () => {
         setPreviewOverrides(null);
       },
@@ -205,8 +215,9 @@ export function AppPreferencesProvider({
         });
       },
       refreshPreferences,
-      screenCaptureProtectionEnabled:
+        screenCaptureProtectionEnabled:
         effectiveOverrides.screenCaptureProtectionEnabled,
+      setAppLockEnabled,
       syncProfilePreferences: (profile) => {
         setPersistedOverrides({
           languageOverride: profile.languageOverride,
@@ -221,6 +232,7 @@ export function AppPreferencesProvider({
       themeOverride: effectiveOverrides.themeOverride,
     };
   }, [
+    appLockEnabled,
     persistedOverrides,
     isReady,
     previewOverrides,

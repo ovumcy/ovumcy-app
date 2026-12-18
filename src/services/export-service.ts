@@ -19,7 +19,11 @@ import type {
 } from "../models/pregnancy";
 import type { PostpartumRecord } from "../models/postpartum";
 import type { ScreeningResponse } from "../models/screening";
-import type { LocalDateISO, ProfileRecord } from "../models/profile";
+import {
+  type LocalDateISO,
+  type ProfileRecord,
+  withoutDeviceAppLockState,
+} from "../models/profile";
 import type { SymptomRecord } from "../models/symptom";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import {
@@ -471,7 +475,7 @@ function buildJSONArtifact(
       toDate: values.toDate || null,
     },
     summary,
-    profile: withoutStoredCycleStartRepointState(profile),
+    profile: withoutDeviceAppLockState(withoutStoredCycleStartRepointState(profile)),
     symptoms: symptomRecords,
     dayLogs: dayLogs.map((record) => withExportCyclePosition(record, cycleStarts)),
     // Pregnancy records are episodic (they can span far beyond the selected

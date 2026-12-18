@@ -1031,8 +1031,9 @@ describe("restoreSyncSnapshot reminder rebuild", () => {
 
     it("marks the device when the kill lands right after the wipe", async () => {
       const target = await seedDeviceWithData();
-      // Step 0 is the wipe; step 1 is whatever the restore does next.
-      await restoreKilledBefore(target, 1);
+      // Step 0 reads this device's app lock, step 1 is the wipe; step 2 is
+      // whatever the restore does next.
+      await restoreKilledBefore(target, 2);
 
       await expect(target.readSyncPreferencesRecord()).resolves.toMatchObject({
         lastRemoteGeneration: 100,

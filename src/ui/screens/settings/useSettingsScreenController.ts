@@ -84,6 +84,7 @@ import {
   replaceExportDraftValues,
   replaceInterfaceValues,
 } from "./settings-screen-updaters";
+import { useAppLockSetting } from "./useAppLockSetting";
 import { useSettingsExitGuards } from "./useSettingsExitGuards";
 
 type UseSettingsScreenControllerOptions = {
@@ -258,6 +259,17 @@ export function useSettingsScreenController({
   const commitState = useCallback((nextState: LoadedSettingsState) => {
     setState(nextState);
   }, []);
+
+  // The other sections save `{ ...state.profile, ... }`; keep that copy in
+  // step so a later save cannot write the old lock value back.
+  const onAppLockSaved = useCallback((enabled: boolean) => {
+    setState((current) =>
+      current
+        ? { ...current, profile: { ...current.profile, appLockEnabled: enabled } }
+        : current,
+    );
+  }, []);
+  const appLock = useAppLockSetting({ onSaved: onAppLockSaved, storage });
 
   const revertUnsavedSettings = useCallback(() => {
     clearPreferencePreview();
@@ -534,6 +546,7 @@ export function useSettingsScreenController({
   return {
     accentColor: colors.accent,
     flowProps: {
+      appLock,
       createSymptomDraft,
       createSymptomErrorMessage,
       createSymptomStatusMessage,

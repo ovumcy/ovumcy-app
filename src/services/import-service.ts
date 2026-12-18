@@ -869,7 +869,11 @@ async function restorePristineProfile(
   }
 
   if (apply) {
-    await storage.writeProfileRecord(imported);
+    // A backup never carries app lock (sanitizeImportedProfileRecord picks
+    // fields by name); the device keeps its own.
+    await storage.writeProfileRecord(
+      current.appLockEnabled === true ? { ...imported, appLockEnabled: true } : imported,
+    );
   }
   return { restored: true, reminderSettingsAvailable };
 }

@@ -42,6 +42,10 @@ import { SettingsSymptomsSection } from "../components/SettingsSymptomsSection";
 import { resolveBottomContentPadding } from "../layout/bottom-content-padding";
 import { useThemedStyles } from "../theme/useThemedStyles";
 import { SettingsCycleSection } from "./settings/SettingsCycleSection";
+import {
+  SettingsAppLockSection,
+  type SettingsAppLockSectionProps,
+} from "./settings/SettingsAppLockSection";
 import { SettingsHubIndexCard } from "./settings/SettingsHubIndexCard";
 import { SettingsRemindersSection } from "./settings/SettingsRemindersSection";
 import { createSettingsFlowStyles } from "./settings/settings-flow-styles";
@@ -65,6 +69,8 @@ const EDITABLE_SETTINGS_SECTIONS: readonly SettingsScreenSection[] = [
 const WIDE_SETTINGS_MIN_WIDTH = 900;
 
 export type SettingsFlowScreenProps = {
+  // Null where the device has no system prompt (web).
+  appLock?: SettingsAppLockSectionProps | null;
   section: SettingsScreenSection;
   onBackToSettingsHub: () => void;
   onOpenSettingsSection: (sectionKey: SettingsHubSectionKey) => void;
@@ -188,6 +194,7 @@ export type SettingsFlowScreenProps = {
 };
 
 export function SettingsFlowScreen({
+  appLock = null,
   section,
   onBackToSettingsHub,
   onOpenSettingsSection,
@@ -434,6 +441,8 @@ export function SettingsFlowScreen({
           />
         </View>
       ) : null}
+
+      {section === "interface" && appLock ? <SettingsAppLockSection {...appLock} /> : null}
 
       {section === "data" ? (
         <SettingsExportSection

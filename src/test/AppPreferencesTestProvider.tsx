@@ -10,6 +10,7 @@ import {
 } from "../ui/providers/AppPreferencesProvider";
 
 type AppPreferencesTestProviderProps = PropsWithChildren<{
+  appLockEnabled?: boolean;
   isReady?: boolean;
   languageOverride?: InterfaceLanguage | null;
   screenCaptureProtectionEnabled?: boolean;
