@@ -1,0 +1,3 @@
+### Added
+
+- **App lock.** An opt-in switch under Settings → Interface covers the app with a lock screen on launch and whenever it goes to the background, including the recent-apps preview. «Unlock» opens the phone's own Face ID, fingerprint or passcode prompt; there is no separate PIN and no attempt limit. Cancelling keeps the screen with a retry, a temporary biometric lockout leads to the passcode instead of opening, and a phone without any passcode opens as before. Turning the lock on or off needs the same check. The setting stays on the phone: exports, sync and restores never carry or change it. All eight languages.

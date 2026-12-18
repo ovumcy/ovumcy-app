@@ -137,6 +137,21 @@ follows from that:
 - **Screen-capture protection.** In production builds, screenshots and the iOS
   app-switcher snapshot are blocked while the app shell is mounted; the user can
   turn this off, and it is disabled in development.
+- **App lock (opt-in, off by default).** When turned on, a lock screen covers
+  the app on launch (the app tree is not mounted until the first unlock) and as
+  soon as it leaves the foreground (iOS: on "inactive", before the app-switcher
+  snapshot); its Unlock button calls the same system biometric / passcode prompt
+  as sensitive actions. There is no app PIN, no second secret and no attempt
+  counter: a cancelled or failed prompt keeps the screen up with a retry, a
+  biometric lockout never unlocks (the next tap offers the device passcode), and
+  a device with no passcode or biometrics opens as it does without the lock.
+  Turning the lock on or off needs a passed device check (turning it off is also
+  allowed once the device can no longer check). The flag is a setting of this
+  device: it is never written to a JSON export or a sync snapshot, and neither a
+  JSON import nor a sync restore changes it. Not on web. On Android the
+  recents thumbnail is kept out by screen-capture protection (FLAG_SECURE); with
+  that turned off, the lock screen is drawn when the app is backgrounded and
+  the thumbnail may be taken before it.
 - **Sensitive-action re-auth.** High-sensitivity actions request a device
   biometric / passcode challenge (`expo-local-authentication`); browser preview
   is treated as unavailable unless a caller explicitly opts into a web bypass
@@ -715,11 +730,22 @@ items) are intentionally excluded — they are reviewed by humans, not by
 | Production builds prevent screen capture (and the iOS app-switcher snapshot) while the shell is mounted, and release it on unmount | `enables privacy protection while the production app shell is mounted` in [src/security/app-screen-protection.test.tsx](src/security/app-screen-protection.test.tsx) |
 | Protection is skipped in development and when the user turns it off, and is cleaned up on toggle-off | `skips privacy protection in development`, `skips privacy protection when the user turns it off`, `cleans up privacy protection when the user turns it off` in [src/security/app-screen-protection.test.tsx](src/security/app-screen-protection.test.tsx) |
 
+### App lock
+
+| Claim | Enforced by |
+| --- | --- |
+| With app lock on, nothing of the app is mounted before the first unlock, and after it the app is covered and hidden from screen readers as soon as it goes to the background (iOS: inactive) | `does not mount the app under the lock screen on launch`, `renders nothing until the stored setting has been read`, `covers the mounted app and hides it from screen readers when it goes to the background`, `locks on iOS as soon as the app turns inactive, before the switcher snapshot` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx) |
+| A cancelled, failed or thrown prompt keeps the lock screen with a retry and no attempt limit; a biometric lockout never unlocks | `keeps the screen with a retry when the prompt is cancelled or fails`, `stays locked on a biometric lockout and points to the passcode` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx); `never unlocks on a biometric lockout`, `stays locked on %s`, `stays locked when the prompt throws` in [src/security/app-lock.test.ts](src/security/app-lock.test.ts) |
+| A device with no passcode or biometrics opens as without the lock | `opens as without the lock on a device with no passcode or biometrics` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx); `opens as without the lock when the device can no longer check (%s)`, `reads no passcode and no biometrics as no credential` in [src/security/app-lock.test.ts](src/security/app-lock.test.ts) |
+| A system prompt does not re-lock the app, but leaving the app during a prompt that then fails does | `does not lock for a system prompt, but locks when the user left during a prompt that then failed` in [src/ui/navigation/AppLockGate.test.tsx](src/ui/navigation/AppLockGate.test.tsx) |
+| Turning app lock on or off needs a passed device check; a refused, cancelled or locked-out check changes nothing | `turns the lock on after the device check and saves it at once`, `asks the device before turning the lock off`, `changes nothing when the check answers %s`, `changes nothing and says nothing when the prompt is cancelled` in [src/ui/screens/settings/useAppLockSetting.test.tsx](src/ui/screens/settings/useAppLockSetting.test.tsx); `refuses to turn the lock on where the device cannot check`, `refuses on a lockout (enable: %s)` in [src/security/app-lock.test.ts](src/security/app-lock.test.ts) |
+| The lock flag never leaves the device and no import or restore changes it | `leaves the flag out of the JSON export`, `leaves the flag out of the sync snapshot`, `keeps the device's own lock through a sync restore and ignores one in the snapshot`, `never takes the flag from a JSON backup and keeps the device's own` in [src/services/app-lock-device-only.test.ts](src/services/app-lock-device-only.test.ts) |
+
 ### Sensitive-action re-authentication
 
 | Claim | Enforced by |
 | --- | --- |
-| A sensitive action succeeds only on a successful device challenge; unavailable security and user cancellation are distinguished | `succeeds when local authentication succeeds`, `maps unavailable device security to an unavailable result`, `maps user cancellation to a cancelled result` in [src/security/sensitive-action-auth.test.ts](src/security/sensitive-action-auth.test.ts) |
+| A sensitive action succeeds only on a successful device challenge; unavailable security and user cancellation are distinguished | `succeeds when local authentication succeeds`, `maps unavailable device security to an unavailable result`, `maps user cancellation to a cancelled result` in [src/security/sensitive-action-auth.test.ts](src/security/sensitive-action-auth.test.ts); `still refuses a sensitive action on a lockout, with the device-security reason` in [src/security/app-lock.test.ts](src/security/app-lock.test.ts) |
 | Browser preview is unavailable for device challenges unless the caller opts into an explicit web bypass | `treats browser preview as unavailable for sensitive device challenges`, `allows an explicit web bypass when the caller already has another guard` in [src/security/sensitive-action-auth.test.ts](src/security/sensitive-action-auth.test.ts) |
 | A confirm dialog dismissed by the backdrop, the system back action or a concurrent request never resolves to accept: a two-way prompt resolves false and a three-way prompt resolves its dismiss outcome; with no dialog host registered a request resolves false. The backdrop is not a screen-reader node, so a screen reader dismisses with Back or the dialog's own buttons | `resolves false when the backdrop is pressed`, `resolves false when the system dismisses the modal via onRequestClose`, `resolves a concurrent request to the safe dismiss outcome without disturbing the visible dialog`, `resolves dismiss when a three-way prompt is dismissed via the backdrop`, `keeps the backdrop and dialog wrapper out of the screen-reader tree` in [src/ui/confirm/ConfirmDialogProvider.test.tsx](src/ui/confirm/ConfirmDialogProvider.test.tsx); `resolves to false when no listener has registered`, `falls back to false after the listener unregisters` in [src/ui/confirm/confirmation-bridge.test.ts](src/ui/confirm/confirmation-bridge.test.ts) |
 | Clear local data asks for the typed confirmation word first and the device challenge second, and wipes only after both. The typed word is this reset's explicit confirm: a wrong word asks for no challenge and wipes nothing, and a refused challenge wipes nothing | `asks for no device challenge and wipes nothing until the typed confirmation is CLEAR (%p)`, `wipes only after the typed confirmation and then a passed device challenge`, `wipes nothing and leaves the schedule untouched when the device challenge is refused (%s)` in [src/ui/screens/settings/settings-screen-danger-actions.test.ts](src/ui/screens/settings/settings-screen-danger-actions.test.ts); `validates the destructive confirmation phrase strictly` in [src/services/settings-danger-zone-service.test.ts](src/services/settings-danger-zone-service.test.ts) |

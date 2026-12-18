@@ -19,7 +19,7 @@ Every table keeps its real values in an `encrypted_payload` column, sealed with 
 | Table | Content | Health data | Plaintext besides the ciphertext |
 |---|---|---|---|
 | `bootstrap_state` | onboarding completion and step | no | defaults only |
-| `profile_settings` | cycle and period lengths, last period start, age group, usage goal, tracking toggles, language and theme override, notification and screen-capture preferences, optional crisis-support contact | yes | defaults only |
+| `profile_settings` | cycle and period lengths, last period start, age group, usage goal, tracking toggles, language and theme override, notification, screen-capture and app-lock preferences, optional crisis-support contact | yes | defaults only |
 | `day_logs` | period, flow, mood, sex activity, basal temperature, cervical mucus, LH and pregnancy tests, cycle factors, symptom references, notes | yes | opaque lookup key |
 | `symptoms` | symptom catalog (labels, icon, colour, archive flag) | yes (custom labels are free text) | opaque lookup key; label, icon and colour columns hold placeholders |
 | `sync_preferences` | sync mode, endpoint, device label, setup status, last sync time and generation; the data-sharing consent record (purpose, consent-text revision, date accepted) | no | defaults only |
@@ -124,6 +124,10 @@ Whether and how long the backend retains data after account deletion is determin
 ## Screenshots and Screen Capture
 
 In production native builds, screenshots and screen recording are blocked while the app shell is mounted (`expo-screen-capture`), and on iOS the app-switcher snapshot is blurred. The owner can switch this off in settings; it is disabled in development and does nothing on web. It is best-effort hardening and does not defend a compromised device.
+
+## App Lock
+
+Off by default. When the owner turns it on in Settings → Interface (behind a passed device check), a lock screen covers the app on launch and whenever it leaves the foreground, and its Unlock button calls the system biometric / passcode prompt. There is no app PIN and no attempt counter; a cancelled or failed prompt keeps the screen with a retry, and a device with no passcode or biometrics opens as without the lock. The setting stays on the device: it is not written to JSON exports or sync snapshots, and an import or restore never changes it. Not available on web. See SECURITY.md, "App lock".
 
 ## Notifications
 

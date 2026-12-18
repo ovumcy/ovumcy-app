@@ -165,6 +165,10 @@ export type ProfileRecord = {
   themeOverride: ThemePreference | null;
   firstDayOfWeek?: WeekStartDay;
   screenCaptureProtectionEnabled?: boolean;
+  // Device-only: never exported, synced or imported (withoutDeviceAppLockState),
+  // and changed only behind the device check (SECURITY.md, app lock). Absent
+  // reads as off.
+  appLockEnabled?: boolean;
   // Today's cycle views (web settings.interface.cycle_view): absent reads as
   // shown; both hidden reads as the ribbon shown (resolveCycleViews).
   showCycleRing?: boolean;
@@ -265,6 +269,16 @@ export function resolveScreenCaptureProtectionEnabled(
   value: boolean | null | undefined,
 ): boolean {
   return value !== false;
+}
+
+export function resolveAppLockEnabled(value: unknown): boolean {
+  return value === true;
+}
+
+export function withoutDeviceAppLockState(profile: ProfileRecord): ProfileRecord {
+  const outgoing = { ...profile };
+  delete outgoing.appLockEnabled;
+  return outgoing;
 }
 
 export function normalizeCalendarPredictionNoticeKey(

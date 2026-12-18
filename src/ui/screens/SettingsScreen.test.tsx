@@ -10,7 +10,10 @@ import {
 import { Platform, StyleSheet } from "react-native";
 
 import { getPregnancyEndCopy } from "../../i18n/pregnancy-end-copy";
-import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
+import {
+  requestSensitiveActionChallenge,
+  runLocalAuthentication,
+} from "../../security/sensitive-action-auth";
 import { createEmptyDayLogRecord } from "../../models/day-log";
 import { createDefaultProfileRecord } from "../../models/profile";
 import * as importService from "../../services/import-service";
@@ -121,7 +124,10 @@ jest.mock("../confirm/open-confirmation", () => {
 
 jest.mock("../../security/sensitive-action-auth", () => {
   return {
+    isLocalAuthenticationInFlight: jest.fn(() => false),
     requestSensitiveActionChallenge: jest.fn(),
+    runLocalAuthentication: jest.fn(),
+    subscribeLocalAuthenticationSettled: jest.fn(() => () => {}),
   };
 });
 
@@ -249,6 +255,32 @@ describe("SettingsScreen", () => {
         expect.objectContaining({
           screenCaptureProtectionEnabled: false,
         }),
+      ),
+    );
+  });
+
+  it("turns app lock on at once behind the device check, and a later interface save keeps it", async () => {
+    const storage = createSettingsStorageMock();
+    jest.mocked(runLocalAuthentication).mockResolvedValueOnce({ ok: true });
+
+    await render(<SettingsScreen now={new Date(2026, 2, 17)} section="interface" storage={storage} />);
+    await screen.findByTestId("settings-app-lock-section");
+
+    await fireEvent(screen.getByTestId("settings-toggle-app-lock"), "valueChange", true);
+
+    await waitFor(() =>
+      expect(storage.writeProfileRecord).toHaveBeenCalledWith(
+        expect.objectContaining({ appLockEnabled: true }),
+      ),
+    );
+    expect(runLocalAuthentication).toHaveBeenCalledWith("Turn on app lock");
+
+    await fireEvent.press(screen.getByTestId("settings-toggle-screen-capture-protection"));
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+
+    await waitFor(() =>
+      expect(storage.writeProfileRecord).toHaveBeenLastCalledWith(
+        expect.objectContaining({ appLockEnabled: true, screenCaptureProtectionEnabled: false }),
       ),
     );
   });

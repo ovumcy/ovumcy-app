@@ -348,6 +348,8 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   - theme block
   - cycle views: ring and ribbon toggles (web `settings_interface.html`; web keeps the choice
     per browser, the app in the device's encrypted profile)
+  - app lock (app only, native builds): a switch that applies at once behind the device check,
+    and a lock screen whose Unlock button calls the system prompt; web has no counterpart
 - Backup & sync section:
   - local encrypted sync setup block
   - managed account status block

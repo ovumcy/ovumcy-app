@@ -55,7 +55,8 @@ Dependency rules:
   repoint has finished, failed or run past a ten-second timeout, so no screen
   reads a pre-repoint profile unless the repoint hangs; it
   also applies screen-capture protection
-  (`src/security/app-screen-protection`).
+  (`src/security/app-screen-protection`) and wraps the app in the app-lock gate
+  (`src/ui/navigation/AppLockGate`).
 - Screens call services and pass them `appStorage`. They never import a concrete
   storage adapter; only tests do, to construct fixtures.
 - Services depend on the `LocalAppStorage` interface in
@@ -101,8 +102,9 @@ plus a `.web.ts` override.
    runs on boot. The web variant is a no-op counterpart for the preview build.
 3. `AppPreferencesProvider` reads the profile record through `appStorage` and
    resolves the interface language and theme overrides and the screen-capture
-   protection flag. `RootNavigator` applies `useAppScreenProtection`, mounts the
-   confirm-dialog provider and declares the `Stack`.
+   protection and app-lock flags. `RootNavigator` applies `useAppScreenProtection`,
+   mounts the app-lock gate (with app lock on, nothing below it mounts before the
+   first unlock), the confirm-dialog provider and declares the `Stack`.
 4. `app/index.tsx` renders `AppEntryScreen`, which calls
    `resolveInitialEntryHref` in `src/services/app-bootstrap-service.ts`. That
    reads the bootstrap state and returns `/(tabs)/dashboard` when onboarding is
