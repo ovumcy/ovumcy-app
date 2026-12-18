@@ -88,6 +88,14 @@ describe("DashboardCycleRibbon axis labels", () => {
 
     expect(screen.getByTestId("dashboard-cycle-ribbon-scale-1")).toBeTruthy();
     expect(screen.getByTestId("dashboard-cycle-ribbon-scale-60")).toBeTruthy();
+    // No cell to point at: the marker is not drawn over day 60 or off-screen.
+    expect(screen.queryByTestId("dashboard-cycle-ribbon-today-marker")).toBeNull();
+  });
+
+  it("draws the Today marker on the axis's last day", async () => {
+    await renderLaidOut(60);
+
+    expect(screen.getByTestId("dashboard-cycle-ribbon-today-marker")).toBeTruthy();
   });
 
   it("draws the fertile window as one line with rounded ends at the cells' edges", async () => {

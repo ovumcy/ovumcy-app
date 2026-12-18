@@ -86,9 +86,11 @@ export const lightColors = {
   ribbonFollicular: "#5088c8",
   ribbonOvulation: "#28967a",
   ribbonLuteal: "#966ac4",
-  ribbonWithheld: "rgb(179, 174, 168)",
-  ribbonFertile: "rgba(112, 155, 120, 0.9)",
-  ribbonFertilePeak: "rgb(142, 203, 134)",
+  // Withheld and fertile darkened the same way; the peak a deeper green than
+  // the fertile run, so the fertile confidence tiers stay apart.
+  ribbonWithheld: "#8d857c",
+  ribbonFertile: "rgba(93, 133, 101, 0.9)",
+  ribbonFertilePeak: "#3f7f37",
   // The cycle card's glows and botanical sprig (web --card-tint-*, --card-leaf).
   cycleCardTintWarm: "#ffeadf",
   cycleCardTintCool: "#f1e8f9",
@@ -178,9 +180,9 @@ export const darkColors = {
   ribbonFollicular: "#8abcef",
   ribbonOvulation: "#5bc9ad",
   ribbonLuteal: "#bf9ae6",
-  ribbonWithheld: "rgb(112, 108, 118)",
+  ribbonWithheld: "#807c87",
   ribbonFertile: "rgba(164, 203, 174, 0.9)",
-  ribbonFertilePeak: "rgb(152, 212, 148)",
+  ribbonFertilePeak: "#98d494",
   cycleCardTintWarm: "#472d37",
   cycleCardTintCool: "#392e50",
   cycleCardLeaf: "#d4a1cb",

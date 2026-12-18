@@ -138,7 +138,9 @@ describe("dashboard-view-service", () => {
         currentTone: "follicular",
       }),
     );
-    expect(viewData.cycleHero.progressPercent).toBeCloseTo(7 / 29, 3);
+    // Day 8's centre, where the ring's ticks and window dots sit.
+    expect(viewData.cycleHero.progressPercent).toBeCloseTo(7.5 / 29, 3);
+    expect(viewData.cycleHero.ringScale?.days).toBe(29);
     expect(viewData.cycleHero.phaseCards).toEqual([
       expect.objectContaining({ key: "period", label: "Period", rangeLabel: "Days 1-5" }),
       expect.objectContaining({
@@ -448,7 +450,7 @@ describe("dashboard-view-service", () => {
     expect(viewData.cycleHero).toEqual(
       expect.objectContaining({
         state: "approximate",
-        caption: "Next period: Apr 13 — Apr 15",
+        caption: "Next period: around Apr 13 — Apr 15",
       }),
     );
     expect(viewData.cycleHero.nextPeriod?.value).toBe("≈ Apr 13 — Apr 15");
@@ -563,7 +565,7 @@ describe("dashboard-view-service", () => {
     expect(viewData.cycleHero).toEqual(
       expect.objectContaining({
         state: "approximate",
-        caption: "Next period: Apr 13 — Apr 15",
+        caption: "Next period: around Apr 13 — Apr 15",
       }),
     );
   });
@@ -763,7 +765,7 @@ describe("dashboard-view-service", () => {
         detail: "Cycle 28 days",
         // With <3 completed cycles the data-driven range is no longer emitted —
         // dashboard falls back to a single date.
-        caption: "Next period: Apr 22",
+        caption: "Next period: around Apr 22",
         // One completed cycle is under the fertility floor (web
         // DashboardAwaitingMoreCycles): the phases name the ovulation day, so
         // the hero drops them while the next-period line keeps its settings

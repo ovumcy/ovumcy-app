@@ -340,12 +340,15 @@ function DashboardCycleRing({
         >
           {resolveDisplayedHeroValue(viewData)}
         </Text>
+        {/* A long locale's caption wraps to a second centred line instead of
+            being cut off inside the ring. */}
         <Text
           adjustsFontSizeToFit
           maxFontSizeMultiplier={fontScale.dense}
           minimumFontScale={0.8}
-          numberOfLines={1}
+          numberOfLines={2}
           style={styles.dayCaption}
+          testID="dashboard-cycle-hero-day-caption"
         >
           {viewData.dayCaption}
         </Text>
@@ -686,6 +689,7 @@ const createStyles = (colors: AppThemeColors) =>
       color: colors.textMuted,
       fontSize: 13,
       fontWeight: "500",
+      textAlign: "center",
     },
     statusColumn: {
       flexBasis: 150,

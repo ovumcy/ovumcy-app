@@ -742,6 +742,16 @@ describe("DashboardCycleHero", () => {
     expect(screen.queryByTestId("dashboard-cycle-hero-caption")).toBeNull();
   });
 
+  it("lets the ring's day caption wrap to two centred lines rather than truncate", async () => {
+    await renderHero({ dayCaption: "Zyklustag des aktuellen Zyklus" });
+
+    const caption = screen.getByTestId("dashboard-cycle-hero-day-caption");
+    expect(caption.props.numberOfLines).toBe(2);
+    expect(StyleSheet.flatten(caption.props.style)).toEqual(
+      expect.objectContaining({ textAlign: "center" }),
+    );
+  });
+
   it("falls back to the plain caption when no next-period date is projected", async () => {
     await renderHero({ nextPeriod: null, caption: "Log your period when it starts." });
 

@@ -49,30 +49,35 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
       testID="dashboard-cycle-ribbon"
     >
       <View style={styles.todayAxisRow}>
-        <View
-          style={[
-            styles.todayMarker,
-            todayMarkerAlignment(
-              axisLabelPosition(
-                viewData.todayDay,
-                axisDays,
-                viewData.todayMarkerAlign,
-                axisWidth,
-                AXIS_LABEL_WIDTH,
+        {/* A cycle longer than the capped axis can put today past its last
+            day: no cell to point at, and the truncated note already says the
+            later days are not drawn. */}
+        {viewData.todayDay <= axisDays ? (
+          <View
+            style={[
+              styles.todayMarker,
+              todayMarkerAlignment(
+                axisLabelPosition(
+                  viewData.todayDay,
+                  axisDays,
+                  viewData.todayMarkerAlign,
+                  axisWidth,
+                  AXIS_LABEL_WIDTH,
+                ),
               ),
-            ),
-          ]}
-        >
-          <Text
-            maxFontSizeMultiplier={fontScale.dense}
-            numberOfLines={1}
-            style={styles.todayLabel}
-            testID="dashboard-cycle-ribbon-today-marker"
+            ]}
           >
-            {viewData.todayLabel}
-          </Text>
-          <View style={styles.todayPointer} />
-        </View>
+            <Text
+              maxFontSizeMultiplier={fontScale.dense}
+              numberOfLines={1}
+              style={styles.todayLabel}
+              testID="dashboard-cycle-ribbon-today-marker"
+            >
+              {viewData.todayLabel}
+            </Text>
+            <View style={styles.todayPointer} />
+          </View>
+        ) : null}
       </View>
 
       <View style={[styles.cells, { gap: cellGap }]}>
