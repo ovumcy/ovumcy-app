@@ -287,6 +287,47 @@ describe("AppLockGate", () => {
     expect(screen.getByTestId("app-lock-screen")).toBeTruthy();
   });
 
+  it("covers the app on iOS while a prompt is open and the app is inactive, without locking", async () => {
+    await renderGate({ platformOS: "ios" });
+    await pressUnlock();
+
+    mockPromptState.inFlight = true;
+    await emitAppState("inactive");
+    expect(screen.getByTestId("app-lock-cover")).toBeTruthy();
+    expect(screen.queryByTestId("app-lock-screen")).toBeNull();
+    expect(contentIsHidden()).toBe(true);
+
+    mockPromptState.inFlight = false;
+    await act(async () => {
+      for (const listener of mockPromptState.settled) {
+        listener(true);
+      }
+    });
+    await emitAppState("active");
+    expect(screen.queryByTestId("app-lock-cover")).toBeNull();
+    expect(screen.queryByTestId("app-lock-screen")).toBeNull();
+    expect(contentIsHidden()).toBe(false);
+  });
+
+  it("keeps the cover until the lock lands when the user left during a prompt on iOS", async () => {
+    await renderGate({ platformOS: "ios" });
+    await pressUnlock();
+
+    mockPromptState.inFlight = true;
+    await emitAppState("inactive");
+    await emitAppState("background");
+    expect(screen.getByTestId("app-lock-cover")).toBeTruthy();
+
+    mockPromptState.inFlight = false;
+    await act(async () => {
+      for (const listener of mockPromptState.settled) {
+        listener(false);
+      }
+    });
+    expect(screen.getByTestId("app-lock-screen")).toBeTruthy();
+    expect(screen.queryByTestId("app-lock-cover")).toBeNull();
+  });
+
   it("takes a lock turned on in Settings from the next background, and drops it when turned off", async () => {
     const { rerenderWith } = await renderGate({ appLockEnabled: false });
 

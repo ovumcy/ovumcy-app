@@ -33,7 +33,7 @@ export function AppLockGate({
   platformOS = Platform.OS,
   requestAppUnlock = defaultRequestAppUnlock,
 }: AppLockGateProps) {
-  const { appLockEnabled, isReady, language } = useAppPreferences();
+  const { appLockEnabled, colors, isReady, language } = useAppPreferences();
   const supported = platformOS !== "web";
   const active = supported && appLockEnabled;
   // null until the stored setting is read: nothing renders in between.
@@ -41,6 +41,9 @@ export function AppLockGate({
   const [contentMounted, setContentMounted] = useState(false);
   const [message, setMessage] = useState<LockMessage | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);
+  // An opaque cover while a system prompt is open and the app is out of the
+  // foreground: not a lock, it drops when the app is active again.
+  const [covered, setCovered] = useState(false);
   const unlockInFlight = useRef(false);
   const missedBackground = useRef(false);
   const mounted = useRef(true);
@@ -81,6 +84,7 @@ export function AppLockGate({
     }
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
+        setCovered(false);
         return;
       }
       // iOS takes the task-switcher snapshot after "inactive"; Android reports
@@ -89,9 +93,11 @@ export function AppLockGate({
         return;
       }
       // A system prompt (this screen's or a sensitive action's) moves the app
-      // out of "active" itself. Leaving the app during a prompt still locks,
-      // once that prompt ends without a success.
+      // out of "active" itself, so it only raises the cover: a snapshot taken
+      // under the prompt shows no content. Leaving the app during a prompt
+      // still locks, once that prompt ends without a success.
       if (isLocalAuthenticationInFlight()) {
+        setCovered(true);
         if (nextState === "background") {
           missedBackground.current = true;
         }
@@ -112,6 +118,7 @@ export function AppLockGate({
       subscription.remove();
       unsubscribe();
       missedBackground.current = false;
+      setCovered(false);
     };
   }, [active, lock, platformOS]);
 
@@ -201,17 +208,25 @@ export function AppLockGate({
 
   // Drawn in the same tree, above the app; the app's own modals hide while
   // locked (LockAwareModal), so nothing native sits on top of it.
+  const hidden = locked || covered;
   return (
     <AppLockedContext.Provider value={locked}>
       <View
-        accessibilityElementsHidden={locked}
-        importantForAccessibility={locked ? "no-hide-descendants" : "auto"}
+        accessibilityElementsHidden={hidden}
+        importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
         style={{ flex: 1 }}
         testID="app-lock-content"
       >
         {children}
       </View>
-      {locked ? <View style={StyleSheet.absoluteFill}>{lockScreen}</View> : null}
+      {locked ? (
+        <View style={StyleSheet.absoluteFill}>{lockScreen}</View>
+      ) : covered ? (
+        <View
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
+          testID="app-lock-cover"
+        />
+      ) : null}
     </AppLockedContext.Provider>
   );
 }
