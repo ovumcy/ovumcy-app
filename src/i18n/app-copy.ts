@@ -27,7 +27,7 @@ const appCopyEn = {
         yesterday: "Yesterday",
         twoDaysAgo: "2 days ago",
         datePlaceholder: "dd.mm.yyyy",
-        selectedDate: "Selected date",
+        selectedDate: "Selected",
         privacyNotice:
           "Everything you enter is stored on this device. No account, no tracking.",
         privacyNoticeLink: "Privacy notice",
@@ -118,7 +118,7 @@ const appCopyDe: AppCopy = {
       yesterday: "Gestern",
       twoDaysAgo: "Vor 2 Tagen",
       datePlaceholder: "tt.mm.jjjj",
-      selectedDate: "Ausgewähltes Datum",
+      selectedDate: "Ausgewählt",
       privacyNotice:
         "Alles, was Sie eingeben, bleibt auf diesem Gerät. Kein Konto, kein Tracking.",
       privacyNoticeLink: "Datenschutzhinweis",
@@ -209,7 +209,7 @@ const appCopyFr: AppCopy = {
       yesterday: "Hier",
       twoDaysAgo: "Il y a 2 jours",
       datePlaceholder: "jj.mm.aaaa",
-      selectedDate: "Date sélectionnée",
+      selectedDate: "Sélectionné",
       privacyNotice:
         "Tout ce que vous saisissez reste sur cet appareil. Sans compte, sans pistage.",
       privacyNoticeLink: "Avis de confidentialité",
@@ -302,7 +302,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         yesterday: "Вчера",
         twoDaysAgo: "2 дня назад",
         datePlaceholder: "дд.мм.гггг",
-        selectedDate: "Выбранная дата",
+        selectedDate: "Выбрано",
         privacyNotice:
           "Всё, что Вы вводите, хранится на этом устройстве. Без аккаунта и без слежки.",
         privacyNoticeLink: "Уведомление о конфиденциальности",
@@ -391,7 +391,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         yesterday: "Ayer",
         twoDaysAgo: "Hace 2 días",
         datePlaceholder: "dd.mm.aaaa",
-        selectedDate: "Fecha seleccionada",
+        selectedDate: "Seleccionado",
         privacyNotice:
           "Todo lo que introduces se guarda en este dispositivo. Sin cuenta y sin rastreo.",
         privacyNoticeLink: "Aviso de privacidad",
@@ -480,7 +480,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         yesterday: "Ieri",
         twoDaysAgo: "2 giorni fa",
         datePlaceholder: "gg.mm.aaaa",
-        selectedDate: "Data selezionata",
+        selectedDate: "Selezionato",
         privacyNotice:
           "Tutto ciò che inserisci resta su questo dispositivo. Nessun account, nessun tracciamento.",
         privacyNoticeLink: "Informativa sulla privacy",
@@ -569,7 +569,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         yesterday: "I går",
         twoDaysAgo: "For 2 dage siden",
         datePlaceholder: "dd.mm.åååå",
-        selectedDate: "Valgt dato",
+        selectedDate: "Valgt",
         privacyNotice:
           "Alt, hvad du skriver, bliver gemt på denne enhed. Ingen konto, ingen sporing.",
         privacyNoticeLink: "Privatlivsoplysninger",
@@ -657,7 +657,7 @@ const appCopyCatalog: Record<InterfaceLanguage, AppCopy> = {
         yesterday: "Semalam",
         twoDaysAgo: "2 hari lalu",
         datePlaceholder: "hh.bb.tttt",
-        selectedDate: "Tarikh dipilih",
+        selectedDate: "Dipilih",
         privacyNotice:
           "Semua yang anda masukkan disimpan pada peranti ini. Tiada akaun, tiada penjejakan.",
         privacyNoticeLink: "Notis privasi",

@@ -417,7 +417,12 @@ describe("CalendarScreen", () => {
     await waitForCalendarReady();
 
     expect(screen.queryByTestId("calendar-state-badge-2026-03-24")).toBeNull();
-    expect(screen.getByText(/Logged period|Месячные \(записано\)/)).toBeTruthy();
+    // The short caption is what shows; the full wording is the entry's label.
+    const periodEntry = screen.getByTestId("calendar-legend-period");
+    expect(periodEntry.props.accessibilityLabel).toMatch(
+      /Logged period|Месячные \(записано\)/,
+    );
+    expect(screen.getByText(/^(Period|Месячные)$/, { includeHiddenElements: true })).toBeTruthy();
     // The legend explains only what this month paints: the next period
     // falls in April, so March carries no predicted-period entry.
     expect(screen.queryByTestId("calendar-legend-predicted")).toBeNull();

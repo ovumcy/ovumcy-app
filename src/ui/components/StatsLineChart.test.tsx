@@ -50,6 +50,20 @@ describe("StatsLineChart", () => {
     expect(screen.queryByTestId("chart-baseline", { includeHiddenElements: true })).toBeNull();
   });
 
+  it("draws the series with the thicker line and larger points of the web chart", async () => {
+    await renderChart({
+      points: [
+        { key: "a", label: "Mar 1", value: 28 },
+        { key: "b", label: "Mar 29", value: 30 },
+      ],
+    });
+
+    const series = screen.getByTestId("chart-series-0", { includeHiddenElements: true });
+    expect(series.props.strokeWidth).toBe(2.6);
+    const point = screen.getByTestId("line-point-a", { includeHiddenElements: true });
+    expect(point.props.r).toBe(5);
+  });
+
   it("names the baseline after the default id when the chart has none", async () => {
     await render(
       <AppPreferencesTestProvider>

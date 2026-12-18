@@ -64,7 +64,9 @@ export const lightColors = {
   calendarPeriodBg: "rgba(199, 117, 109, 0.2)",
   calendarPeriodBorder: "#c25f55",
   calendarPredictedBg: "rgba(212, 165, 116, 0.08)",
-  calendarPredictedHatch: "rgba(212, 165, 116, 0.34)",
+  // Opaque amber stripe, 3:1 on the predicted fill (web darkened the hatch;
+  // the predicted period stays amber here).
+  calendarPredictedHatch: "#a8743a",
   calendarPredictedBorder: "#a8743a",
   calendarPreFertileBg: "rgba(255, 255, 255, 0.94)",
   calendarPreFertileBorder: "rgba(172, 136, 96, 0.56)",
@@ -77,14 +79,20 @@ export const lightColors = {
   calendarTentativeBorder: "rgba(149, 149, 149, 0.78)",
   calendarTentativeDash: "rgba(120, 120, 120, 0.88)",
   calendarSexMarker: "#d34957",
-  // Cycle ribbon (ovumcy-web --ribbon-phase / --cal-fertile-*).
-  ribbonMenstrual: "rgb(199, 117, 109)",
-  ribbonFollicular: "rgb(160, 196, 232)",
-  ribbonOvulation: "rgb(24, 152, 142)",
-  ribbonLuteal: "rgb(183, 161, 212)",
+  // Cycle card ring and ribbon (ovumcy-web --phase-* scoped to the Today
+  // cycle card, --ribbon-phase withheld, --cal-fertile-ink): the mockup's
+  // saturated fills, darkened to 3:1 on the card and on both tint glows.
+  ribbonMenstrual: "#d65870",
+  ribbonFollicular: "#5088c8",
+  ribbonOvulation: "#28967a",
+  ribbonLuteal: "#966ac4",
   ribbonWithheld: "rgb(179, 174, 168)",
   ribbonFertile: "rgba(112, 155, 120, 0.9)",
   ribbonFertilePeak: "rgb(142, 203, 134)",
+  // The cycle card's glows and botanical sprig (web --card-tint-*, --card-leaf).
+  cycleCardTintWarm: "#ffeadf",
+  cycleCardTintCool: "#f1e8f9",
+  cycleCardLeaf: "#b583a4",
   // Mood-scale faces (decoration; each tile is named by its word).
   moodFaceVeryBad: "#e3d5f5",
   moodFaceBad: "#d3e4f7",
@@ -152,7 +160,7 @@ export const darkColors = {
   calendarPeriodBg: "rgba(222, 143, 136, 0.24)",
   calendarPeriodBorder: "rgba(222, 143, 136, 0.7)",
   calendarPredictedBg: "rgba(212, 165, 116, 0.08)",
-  calendarPredictedHatch: "rgba(212, 165, 116, 0.34)",
+  calendarPredictedHatch: "#93745a",
   calendarPredictedBorder: "rgba(210, 147, 92, 0.82)",
   calendarPreFertileBg: "rgba(39, 32, 52, 0.92)",
   calendarPreFertileBorder: "rgba(148, 126, 181, 0.62)",
@@ -165,14 +173,17 @@ export const darkColors = {
   calendarTentativeBorder: "rgba(170, 170, 170, 0.72)",
   calendarTentativeDash: "rgba(209, 209, 209, 0.88)",
   calendarSexMarker: "#e87d88",
-  // Cycle ribbon (ovumcy-web --ribbon-phase / --cal-fertile-*).
-  ribbonMenstrual: "rgb(222, 143, 136)",
-  ribbonFollicular: "rgb(68, 110, 160)",
-  ribbonOvulation: "rgb(92, 210, 192)",
-  ribbonLuteal: "rgb(121, 96, 160)",
+  // Cycle card ring and ribbon (see the light palette).
+  ribbonMenstrual: "#f58da0",
+  ribbonFollicular: "#8abcef",
+  ribbonOvulation: "#5bc9ad",
+  ribbonLuteal: "#bf9ae6",
   ribbonWithheld: "rgb(112, 108, 118)",
   ribbonFertile: "rgba(164, 203, 174, 0.9)",
   ribbonFertilePeak: "rgb(152, 212, 148)",
+  cycleCardTintWarm: "#472d37",
+  cycleCardTintCool: "#392e50",
+  cycleCardLeaf: "#d4a1cb",
   // Mood-scale faces (decoration; each tile is named by its word).
   moodFaceVeryBad: "#e3d5f5",
   moodFaceBad: "#d3e4f7",
@@ -190,9 +201,12 @@ export const darkColors = {
 
 export type AppThemeColors = typeof lightColors;
 
-// Web `--radius-card` (1.5rem), `--radius-control` (0.875rem), `--radius-pill`.
+// Web `--radius-card` (1.5rem), `--radius-control` (0.875rem), `--radius-pill`;
+// the Today cycle card is rounder (28px, 23 at 640px and under).
 export const radii = {
   card: 24,
+  cycleCard: 28,
+  cycleCardCompact: 23,
   control: 14,
   pill: 999,
 } as const;

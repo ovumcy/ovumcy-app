@@ -783,7 +783,7 @@ describe("StatsScreen", () => {
     );
 
     await screen.findByTestId("stats-trend-section");
-    expect(screen.getAllByLabelText(/Current phase\. ✨ Fertile/)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/Phase · estimate\. ✨ Fertile/)).toHaveLength(1);
   });
 
   it("renders premium lock cards (never silent-hides) and wires the CTA to backup-sync once insights unlock", async () => {

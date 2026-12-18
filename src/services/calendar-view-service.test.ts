@@ -1316,6 +1316,21 @@ describe("calendar-view-service", () => {
       );
       expect(state.selectedDaySummary.dateLabel).toBe("not-a-real-date");
     });
+
+    it("adds the year to the day heading only for a day outside today's year", async () => {
+      const storage = createVolatileWebAppStorage();
+      await storage.writeProfileRecord(
+        baseStorageProfile({ lastPeriodStart: "2026-03-14" }),
+      );
+
+      const state = await loadCalendarScreenState(
+        storage,
+        new Date(2026, 2, 17),
+        "2025-12",
+        "2025-12-18",
+      );
+      expect(state.selectedDaySummary.dateLabel).toBe("Thursday, December 18, 2025");
+    });
   });
 
   describe("loadCalendarScreenState defaults when monthValue/selectedDate are omitted or malformed", () => {

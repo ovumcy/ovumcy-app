@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -6,6 +6,7 @@ import {
   type DimensionValue,
   type LayoutChangeEvent,
 } from "react-native";
+import Svg, { Defs, Pattern, Rect } from "react-native-svg";
 
 import type {
   CycleRibbonCellFlags,
@@ -80,7 +81,7 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
             key={day.day}
             style={[
               styles.cell,
-              { backgroundColor: phaseFill(styles, day.phase) },
+              { backgroundColor: cellFill(styles, day) },
               day.isPredictedFlow ? styles.predictedFlow : null,
               day.isToday ? styles.todayCell : null,
             ]}
@@ -104,6 +105,8 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
               <View
                 style={[
                   styles.fertileLine,
+                  // The peak keeps its own tone (fertile confidence tiers stay
+                  // distinguishable; web #1586 drew the run in one tone).
                   day.isFertilePeak ? styles.fertilePeakFill : styles.fertileFill,
                   viewData.days[index - 1]?.isFertile
                     ? null
@@ -179,7 +182,7 @@ function CellOverlays({
 }) {
   return (
     <>
-      {flags.isStartWindow ? <View style={styles.startWindow} /> : null}
+      {flags.isStartWindow ? <StartWindowHatch styles={styles} /> : null}
       {flags.isLogged ? <View style={styles.loggedDot} /> : null}
     </>
   );
@@ -202,11 +205,11 @@ function Swatch({
     <View
       style={[
         styles.swatch,
-        { backgroundColor: phaseFill(styles, flags.phase) },
+        { backgroundColor: cellFill(styles, flags) },
         flags.isPredictedFlow ? styles.predictedFlow : null,
       ]}
     >
-      {flags.isStartWindow ? <View style={styles.startWindow} /> : null}
+      {flags.isStartWindow ? <StartWindowHatch styles={styles} /> : null}
     </View>
   );
 }
@@ -286,6 +289,42 @@ function edgeLabelCollidesWithToday(
     axisWidth - SCALE_LABEL_WIDTH / 2,
   );
   return Math.abs(todayCenter - edgeCenter) < SCALE_LABEL_WIDTH;
+}
+
+// The mockup's "Cycle start ≈" tail (web --ribbon-fill-start-window): no
+// phase fill, since the phase of a day the period may start on is not claimed,
+// and a hatch in the muted text colour straight on the card, 4.5:1 or more in
+// both themes.
+function StartWindowHatch({ styles }: { styles: ReturnType<typeof createStyles> }) {
+  const patternId = `ribbon-start-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const ink = String(StyleSheet.flatten(styles.startWindowInk)?.backgroundColor);
+
+  return (
+    <View
+      pointerEvents="none"
+      style={styles.startWindow}
+      testID="dashboard-cycle-ribbon-start-hatch"
+    >
+      <Svg height="100%" width="100%">
+        <Defs>
+          <Pattern
+            height={4}
+            id={patternId}
+            patternTransform="rotate(-48)"
+            patternUnits="userSpaceOnUse"
+            width={4}
+          >
+            <Rect fill={ink} height={4} width={1.5} x={2.5} y={0} />
+          </Pattern>
+        </Defs>
+        <Rect fill={`url(#${patternId})`} height="100%" width="100%" x={0} y={0} />
+      </Svg>
+    </View>
+  );
+}
+
+function cellFill(styles: ReturnType<typeof createStyles>, flags: CycleRibbonCellFlags): string {
+  return flags.isStartWindow ? "transparent" : phaseFill(styles, flags.phase);
 }
 
 function phaseFill(styles: ReturnType<typeof createStyles>, phase: CycleRibbonPhase): string {
@@ -382,14 +421,16 @@ const createStyles = (colors: AppThemeColors) =>
       opacity: 0.45,
     },
     startWindow: {
+      borderRadius: 4,
       bottom: 0,
       left: 0,
+      overflow: "hidden",
       position: "absolute",
       right: 0,
       top: 0,
-      backgroundColor: colors.text,
-      borderRadius: 4,
-      opacity: 0.28,
+    },
+    startWindowInk: {
+      backgroundColor: colors.textMuted,
     },
     loggedDot: {
       alignSelf: "center",

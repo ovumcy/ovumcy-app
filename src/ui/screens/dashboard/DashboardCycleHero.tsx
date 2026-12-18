@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import type { DashboardCycleHeroViewData } from "../../../services/dashboard-view-service";
 import type { AppThemeColors } from "../../theme/tokens";
@@ -32,6 +32,20 @@ const RING_SIZE_ALONE = 144;
 const STACK_AT_CARD_EMS = 16;
 const SCREEN_GUTTERS = 32;
 const BASE_FONT_SIZE = 16;
+// The scale ticks start just inside the arcs (radius 48 less half the stroke);
+// a longer tick every fifth day (web dashboardCycleRingTicks).
+const RING_TICK_RADIUS = 42;
+const RING_TICK_LENGTH = 1.6;
+const RING_TICK_LENGTH_LONG = 2.8;
+const RING_WINDOW_DOT_RADIUS = 1.9;
+// Web's phone breakpoint: the card's radius and glows step down at 640px.
+const COMPACT_CARD_WIDTH = 640;
+// The glows, in points (web 5.5rem / 4.5rem at 3rem on a phone, 10rem / 8rem
+// at 5rem wider), confined to the ring part of the card.
+const CARD_GLOWS = {
+  compact: { warmRadius: 88, coolCentre: 48, coolRadius: 72 },
+  wide: { warmRadius: 160, coolCentre: 80, coolRadius: 128 },
+} as const;
 
 export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
   const styles = useThemedStyles(createStyles);
@@ -51,9 +65,16 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
   const isStacked =
     (windowWidth - SCREEN_GUTTERS) / (BASE_FONT_SIZE * osFontScale) <= STACK_AT_CARD_EMS;
   const ringSize = showsRibbon && !isStacked ? RING_SIZE_BESIDE_RIBBON : RING_SIZE_ALONE;
+  const isCompact = windowWidth <= COMPACT_CARD_WIDTH;
+  // The phase is read off the projected cycle; an unknown band names none.
+  const showsForecastEyebrow = activePhase !== null && activePhase.key !== "unknown";
 
   return (
-    <View style={styles.card} testID="dashboard-cycle-hero">
+    <View
+      style={[styles.card, isCompact ? styles.cardCompact : null]}
+      testID="dashboard-cycle-hero"
+    >
+      <CycleCardDecor isCompact={isCompact} />
       <View
         accessibilityLabel={buildDashboardCycleHeroAccessibilityLabel(viewData)}
         accessible
@@ -85,7 +106,11 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
           <View style={[styles.statusColumn, isStacked ? styles.statusColumnStacked : null]}>
             {activePhase ? (
               <>
-                <Text style={styles.eyebrow}>{viewData.forecastEyebrow}</Text>
+                {showsForecastEyebrow ? (
+                  <Text style={styles.eyebrow} testID="dashboard-cycle-hero-eyebrow">
+                    {viewData.forecastEyebrow}
+                  </Text>
+                ) : null}
                 <Text style={styles.phaseName} testID="dashboard-cycle-hero-phase">
                   {activePhase.label}
                 </Text>
@@ -186,26 +211,21 @@ function DashboardCycleRing({
   viewData: DashboardCycleHeroViewData;
 }) {
   const styles = useThemedStyles(createStyles);
-  const arcs = useMemo(() => {
-    const drawn = viewData.phaseSegments.filter(
-      (segment) => segment.endPercent > segment.startPercent,
-    );
-    // The ovulation phase is one day, so the shortest segment is one day's
-    // share of the ring. On a long cycle a day is narrower than the gap: the
-    // gap never takes more than one day (web dashboardCycleRingArc).
-    const perDay = Math.min(
-      ...drawn.map((segment) => segment.endPercent - segment.startPercent),
-    );
-    const gap = Math.min(RING_GAP / RING_CIRCUMFERENCE, perDay);
-    const minDash = 0.5 / RING_CIRCUMFERENCE;
-    return drawn.flatMap((segment) => {
-      // Centred on its own days; a one-day arc on a long cycle stays a dot.
-      const dash = Math.max(segment.endPercent - segment.startPercent - gap, minDash);
-      const start = (segment.startPercent + segment.endPercent - dash) / 2;
-      const d = buildArcPath(start, start + dash, RING_RADIUS);
-      return d ? [{ d, key: segment.key, tone: segment.tone }] : [];
-    });
-  }, [viewData.phaseSegments]);
+  const ringDays = viewData.ringScale?.days ?? 0;
+  const arcs = useMemo(
+    () =>
+      splitAroundStartWindow(viewData.phaseSegments, viewData.ringScale).flatMap((segment) => {
+        const arc = resolveRingArc(segment.startPercent, segment.endPercent);
+        const d = buildArcPath(arc.start, arc.end, RING_RADIUS);
+        return d ? [{ d, key: segment.key, short: arc.short, tone: segment.tone }] : [];
+      }),
+    [viewData.phaseSegments, viewData.ringScale],
+  );
+  const ticks = useMemo(() => buildRingTicks(ringDays), [ringDays]);
+  const windowDots = (viewData.ringScale?.windowDays ?? []).map((day) => ({
+    day,
+    ...resolveArcPoint((day - 0.5) / ringDays, RING_RADIUS),
+  }));
   const fertileArc = viewData.fertileSegment
     ? buildArcPath(
         viewData.fertileSegment.startPercent,
@@ -243,13 +263,26 @@ function DashboardCycleRing({
             testID="dashboard-cycle-hero-ring-track"
           />
         ) : null}
+        {ticks ? (
+          <Path
+            d={ticks}
+            fill="none"
+            opacity={0.36}
+            stroke={resolveColor(styles.ringTicks)}
+            strokeLinecap="round"
+            strokeWidth={0.7}
+            testID="dashboard-cycle-hero-ring-ticks"
+          />
+        ) : null}
         {arcs.map((segment) => (
           <Path
             d={segment.d}
             fill="none"
             key={segment.key}
             stroke={resolveArcStrokeColor(styles, segment.tone)}
-            strokeLinecap="round"
+            // An arc narrower than a round-capped dash and its gap is cut
+            // square, so its caps cannot reach into a neighbour.
+            strokeLinecap={segment.short ? "butt" : "round"}
             strokeWidth={RING_STROKE_WIDTH}
             testID={`dashboard-cycle-hero-arc-${segment.key}`}
           />
@@ -264,6 +297,18 @@ function DashboardCycleRing({
             testID="dashboard-cycle-hero-fertile-arc"
           />
         ) : null}
+        {/* The days the next period may start on: dots where the arcs leave
+            the gap at 12 o'clock open. */}
+        {windowDots.map((dot) => (
+          <Circle
+            cx={dot.x}
+            cy={dot.y}
+            fill={resolveColor(styles.phaseSegmentPeriod)}
+            key={dot.day}
+            r={RING_WINDOW_DOT_RADIUS}
+            testID={`dashboard-cycle-hero-ring-window-${String(dot.day)}`}
+          />
+        ))}
         {todayPoint ? (
           <>
             <Circle
@@ -279,7 +324,9 @@ function DashboardCycleRing({
           </>
         ) : null}
       </Svg>
-      <View style={[styles.ringCenter, { maxWidth: size * 0.62 }]}>
+      {/* The inner edge of the arcs is 0.75 of the box wide; 0.72 keeps the
+          caption ("день цикла") whole at the 112 pt size. */}
+      <View style={[styles.ringCenter, { maxWidth: size * 0.72 }]}>
         <Text
           adjustsFontSizeToFit
           maxFontSizeMultiplier={fontScale.dense}
@@ -306,6 +353,68 @@ function DashboardCycleRing({
     </View>
   );
 }
+
+// The mockup's card dressing: a peach glow top left, a lavender one on the
+// right, the botanical sprig behind the text. Decoration only.
+function CycleCardDecor({ isCompact }: { isCompact: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  const glows = isCompact ? CARD_GLOWS.compact : CARD_GLOWS.wide;
+  const height = glows.coolCentre + glows.coolRadius;
+  const warm = resolveColor(styles.cardTintWarm);
+  const cool = resolveColor(styles.cardTintCool);
+
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      testID="dashboard-cycle-hero-decor"
+    >
+      <Svg height={height} style={styles.glow} width="100%">
+        <Defs>
+          <RadialGradient
+            cx={-0.05}
+            cy={0}
+            id="cycle-card-glow-warm"
+            rx={0.7}
+            ry={glows.warmRadius / height}
+          >
+            <Stop offset={0} stopColor={warm} stopOpacity={1} />
+            <Stop offset={1} stopColor={warm} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient
+            cx={1.05}
+            cy={glows.coolCentre / height}
+            id="cycle-card-glow-cool"
+            rx={0.6}
+            ry={glows.coolRadius / height}
+          >
+            <Stop offset={0} stopColor={cool} stopOpacity={1} />
+            <Stop offset={1} stopColor={cool} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect fill="url(#cycle-card-glow-warm)" height="100%" width="100%" />
+        <Rect fill="url(#cycle-card-glow-cool)" height="100%" width="100%" />
+      </Svg>
+      <View style={[styles.sprig, isCompact ? styles.sprigCompact : null]}>
+        <Svg fill="none" height="100%" viewBox="0 0 180 225" width="100%">
+          <Path
+            d={SPRIG_LEAVES}
+            stroke={resolveColor(styles.cardLeaf)}
+            strokeWidth={1.1}
+          />
+          <Path d={SPRIG_VEINS} stroke={resolveColor(styles.cardLeaf)} strokeWidth={1.1} />
+        </Svg>
+      </View>
+    </View>
+  );
+}
+
+// Web dashboard.html .dashboard-cycle-sprig.
+const SPRIG_LEAVES =
+  "M196-5C152 24 104 78 67 183M126 64C81 64 58 105 24 107 57 116 97 96 126 64ZM152 35Q109-1 76 5C105 24 125 36 152 35ZM90 128Q152 124 174 76 120 83 90 128ZM110 84Q93 31 43 27 82 59 110 84ZM80 148Q122 139 130 217 109 174 80 148ZM102 101Q66 123 53 152 101 134 102 101Z";
+const SPRIG_VEINS = "M126 64Q85 97 24 107M90 128Q150 100 174 76M152 35 76 5M110 84Q82 43 43 27M80 148 130 217";
 
 function DashboardPhaseGrid({
   phaseCards,
@@ -376,6 +485,77 @@ function buildDashboardCycleHeroAccessibilityLabel(
     .join(". ");
 }
 
+type RingSegment = DashboardCycleHeroViewData["phaseSegments"][number];
+
+// The start-window days take no part in a phase arc (web
+// dashboardCycleHeroRingFor): each phase is cut around them, so the gap at
+// 12 o'clock opens up and reads "the cycle may end anywhere here".
+function splitAroundStartWindow(
+  segments: readonly RingSegment[],
+  ringScale: DashboardCycleHeroViewData["ringScale"],
+): RingSegment[] {
+  const windowDays = new Set(ringScale?.windowDays ?? []);
+  if (!ringScale || windowDays.size === 0) {
+    return segments.filter((segment) => segment.endPercent > segment.startPercent);
+  }
+  const ringDays = ringScale.days;
+  return segments.flatMap((segment) => {
+    const runs: RingSegment[] = [];
+    const firstDay = Math.round(segment.startPercent * ringDays) + 1;
+    const lastDay = Math.round(segment.endPercent * ringDays);
+    let runStart: number | null = null;
+    for (let day = firstDay; day <= lastDay + 1; day += 1) {
+      const drawn = day <= lastDay && !windowDays.has(day);
+      if (drawn && runStart === null) {
+        runStart = day;
+      } else if (!drawn && runStart !== null) {
+        runs.push({
+          ...segment,
+          key: runs.length === 0 ? segment.key : `${segment.key}-${String(runs.length + 1)}`,
+          startPercent: (runStart - 1) / ringDays,
+          endPercent: (day - 1) / ringDays,
+        } as RingSegment);
+        runStart = null;
+      }
+    }
+    return runs;
+  });
+}
+
+// Web dashboardCycleRingArc: an arc centred on its days, RING_GAP short of
+// them; round caps add half the stroke to each end, so the gap that shows is
+// RING_GAP less the stroke. An arc whose days are narrower than the gap (a
+// cycle past ~60 days) is drawn square-capped instead, as long as the gap
+// that should show leaves it, never longer than its days.
+function resolveRingArc(startPercent: number, endPercent: number) {
+  const span = (endPercent - startPercent) * RING_CIRCUMFERENCE;
+  let dash = span - RING_GAP;
+  let gap = RING_GAP;
+  const short = dash < 0;
+  if (short) {
+    dash = Math.min(Math.max(span - (RING_GAP - RING_STROKE_WIDTH), 0.5), span);
+    gap = span - dash;
+  }
+  const start = startPercent + gap / 2 / RING_CIRCUMFERENCE;
+  return { end: start + dash / RING_CIRCUMFERENCE, short, start };
+}
+
+// One short tick per day just inside the arcs, a longer one every fifth day.
+function buildRingTicks(ringDays: number): string | null {
+  if (ringDays <= 0) {
+    return null;
+  }
+  const parts: string[] = [];
+  for (let index = 0; index < ringDays; index += 1) {
+    const percent = (index + 0.5) / ringDays;
+    const length = index % 5 === 0 ? RING_TICK_LENGTH_LONG : RING_TICK_LENGTH;
+    const outer = resolveArcPoint(percent, RING_TICK_RADIUS);
+    const inner = resolveArcPoint(percent, RING_TICK_RADIUS - length);
+    parts.push(`M${outer.x.toFixed(2)} ${outer.y.toFixed(2)}L${inner.x.toFixed(2)} ${inner.y.toFixed(2)}`);
+  }
+  return parts.join("");
+}
+
 function buildArcPath(startPercent: number, endPercent: number, radius: number) {
   if (endPercent <= startPercent + 0.0001) {
     return null;
@@ -434,16 +614,48 @@ function resolvePhaseDotStyle(styles: ReturnType<typeof createStyles>, tone: Pha
 
 const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
-    // No tint behind the ribbon and legend: their cells keep 3:1 against the
-    // plain card surface in both themes.
+    // The glows stay in the ring part of the card; every phase fill, the
+    // hatch and the text keep their contrast on each glow's full strength too
+    // (tokens.test.ts).
     card: {
       backgroundColor: colors.surface,
       borderColor: colors.lineSoft,
-      borderRadius: radii.card,
+      borderRadius: radii.cycleCard,
       borderWidth: 1,
+      overflow: "hidden",
       gap: spacing.sm,
       paddingHorizontal: 20,
       paddingVertical: 20,
+    },
+    cardCompact: {
+      borderRadius: radii.cycleCardCompact,
+    },
+    glow: {
+      left: 0,
+      position: "absolute",
+      top: 0,
+    },
+    cardTintWarm: {
+      backgroundColor: colors.cycleCardTintWarm,
+    },
+    cardTintCool: {
+      backgroundColor: colors.cycleCardTintCool,
+    },
+    cardLeaf: {
+      backgroundColor: colors.cycleCardLeaf,
+    },
+    sprig: {
+      aspectRatio: 180 / 225,
+      maxWidth: 224,
+      opacity: 0.32,
+      position: "absolute",
+      right: 0,
+      top: 0,
+      width: "27%",
+    },
+    sprigCompact: {
+      opacity: 0.27,
+      width: "26%",
     },
     summary: {
       gap: spacing.md,
@@ -603,6 +815,9 @@ const createStyles = (colors: AppThemeColors) =>
     },
     ringTrack: {
       backgroundColor: colors.lineSoft,
+    },
+    ringTicks: {
+      backgroundColor: colors.textMuted,
     },
     ringToday: {
       backgroundColor: colors.text,

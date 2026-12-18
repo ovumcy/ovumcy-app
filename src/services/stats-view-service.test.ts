@@ -96,7 +96,7 @@ describe("buildStatsViewData", () => {
         { averageCycleLength: 27.6, maxCycleLength: 30, medianCycleLength: 0, minCycleLength: 26 },
         statsCopy,
       ).subtitle,
-    ).toBe("Your cycles: 26 to 30 days");
+    ).toBe("From 26 to 30 days");
     expect(statsCopy.completedCyclesCount(1)).toBe("1 completed cycle");
   });
 
@@ -114,7 +114,7 @@ describe("buildStatsViewData", () => {
     );
 
     expect(viewData.trendChart?.subtitle).toBe(
-      "Your cycles: 26 to 30 days · Median 28 d",
+      "From 26 to 30 days · median 28 d",
     );
   });
 
@@ -187,7 +187,7 @@ describe("buildStatsViewData", () => {
     expect(viewData.trendChart?.title).toBe("Cycle length");
     expect(viewData.trendChart?.points).toHaveLength(3);
     expect(viewData.completedCyclesLabel).toBe("3 completed cycles");
-    expect(viewData.trendChart?.subtitle).toBe("28 d · Median 28 d");
+    expect(viewData.trendChart?.subtitle).toBe("28 d · median 28 d");
     expect(viewData.trendChart?.legendAverageLabel).toBe("Average · 28 d");
     expect(viewData.bbtTrend?.tableLabel).toBe("Readings as a table");
     expect(viewData.bbtTrend?.points[0]?.displayValue).toBe("36.45 °C");

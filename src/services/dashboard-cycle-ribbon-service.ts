@@ -182,15 +182,18 @@ export function buildDashboardCycleRibbon({
     summaryParts.push(`${copy.startWindow}${copy.colon} ${formatRange(startWindowRange)}`);
   }
 
+  // The key marks what is estimated with "≈" (web dashboard.cycle_legend_*);
+  // the words stay in the summary above, which is what a screen reader hears.
+  const estimated = (label: string) => `${label} ${copy.estimateMark}`;
   const legend: CycleRibbonLegendItemViewData[] = distinctPhases(days).map((phase) => ({
     key: `phase-${phase}`,
-    label: phaseLabel(phase),
+    label: phase === "ovulation" ? estimated(copy.legend.ovulation) : phaseLabel(phase),
     swatches: [swatch(phase)],
   }));
   if (fertileRange) {
     legend.push({
       key: "fertile",
-      label: copy.fertile,
+      label: estimated(copy.legend.fertile),
       swatches: [{ ...swatch("beyond"), isFertile: true }],
     });
   }
@@ -204,11 +207,9 @@ export function buildDashboardCycleRibbon({
   if (startWindowRange) {
     legend.push({
       key: "start-window",
-      label: copy.startWindow,
-      swatches: startWindowPhases(days).map((phase) => ({
-        ...swatch(phase),
-        isStartWindow: true,
-      })),
+      label: estimated(copy.legend.startWindow),
+      // A start-window day claims no phase: one hatch stands for all of them.
+      swatches: [{ ...swatch("beyond"), isStartWindow: true }],
     });
   }
   if (days.some((day) => day.isLogged)) {
@@ -298,6 +299,20 @@ function resolveStartWindow(
   return endDay >= startDay ? { startDay, endDay } : null;
 }
 
+// The running cycle's predicted start window as cycle days, for the hero
+// ring's start-window dots. The caller has already applied every suppression
+// gate.
+export function resolveCurrentCycleStartWindow(
+  projection: ReturnType<typeof buildCurrentCycleProjection>,
+  today: Date,
+): DayRange | null {
+  if (projection.currentCycleDay === null) {
+    return null;
+  }
+  const cycleStart = addDays(today, -(projection.currentCycleDay - 1));
+  return resolveStartWindow(projection, formatLocalDate(cycleStart));
+}
+
 // The running cycle's fertile window as cycle days, for the hero ring's outer
 // arc. The caller has already applied every suppression gate.
 export function resolveCurrentCycleFertileDays(
@@ -369,16 +384,6 @@ function distinctPhases(days: readonly CycleRibbonDayViewData[]): InCyclePhase[]
   const phases: InCyclePhase[] = [];
   for (const day of days) {
     if (day.phase !== "beyond" && !phases.includes(day.phase)) {
-      phases.push(day.phase);
-    }
-  }
-  return phases;
-}
-
-function startWindowPhases(days: readonly CycleRibbonDayViewData[]): CycleRibbonPhase[] {
-  const phases: CycleRibbonPhase[] = [];
-  for (const day of days) {
-    if (day.isStartWindow && phases[phases.length - 1] !== day.phase) {
       phases.push(day.phase);
     }
   }

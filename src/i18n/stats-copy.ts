@@ -38,9 +38,9 @@ const statsCopyEn = {
     "Several of your recent cycles are shorter than 24 days. Cycles this short are less common — consider discussing them with a health professional.",
   longCycleNotice:
     "Several of your recent cycles are longer than 45 days. Cycles this long are less common and can have many causes — consider discussing them with a health professional.",
-  lastCycleLength: "Last cycle length",
-  lastPeriodLength: "Period length",
-  currentPhase: "Current phase",
+  lastCycleLength: "Last cycle",
+  lastPeriodLength: "Period",
+  currentPhase: "Phase · estimate",
   currentCycleDayValue: (day: number) => `Cycle day ${day}`,
   predictionReliability: "Prediction reliability",
   factsOnlyTitle: "Facts only",
@@ -54,9 +54,9 @@ const statsCopyEn = {
   cycleLengthCard: "Cycle length",
   cycleRange: "Range",
   averageLabel: "Average",
-  medianLabel: "Median",
+  medianLabel: "median",
   cycleRangeSummary: (minDays: number, maxDays: number) =>
-    `Your cycles: ${minDays} to ${maxDays} days`,
+    `From ${minDays} to ${maxDays} days`,
   // Whole-day card values and the cycle-trend chart suffix. The abbreviation
   // matches the premium sections' `daysValue` so one stats screen never mixes
   // two day abbreviations.
@@ -88,7 +88,7 @@ const statsCopyEn = {
     "Temperatures were recorded on most days of this cycle and show no confirmed shift.",
   noShiftNote:
     "No shift: temperatures were recorded on most days of that cycle and the shift check found no sustained rise. That cycle is left out of your luteal-phase estimate and its estimated phases are not drawn. This describes your recorded readings only.",
-  chartActualLabel: "Actual",
+  chartActualLabel: "Cycle days",
   chartAverageLabel: "Average",
   symptomFrequency: "Symptom frequency",
   symptomFrequencySummary: (count: number) =>
@@ -433,9 +433,9 @@ const statsCopyDe: StatsCopy = {
     "Mehrere Ihrer letzten Zyklen sind kürzer als 24 Tage. So kurze Zyklen sind seltener — besprechen Sie das gegebenenfalls mit einer Ärztin oder einem Arzt.",
   longCycleNotice:
     "Mehrere Ihrer letzten Zyklen sind länger als 45 Tage. So lange Zyklen sind seltener und können viele Ursachen haben — besprechen Sie das gegebenenfalls mit einer Ärztin oder einem Arzt.",
-  lastCycleLength: "Länge des letzten Zyklus",
-  lastPeriodLength: "Periodendauer",
-  currentPhase: "Aktuelle Phase",
+  lastCycleLength: "Letzter Zyklus",
+  lastPeriodLength: "Periode",
+  currentPhase: "Phase · Schätzung",
   currentCycleDayValue: (day: number) => `Zyklustag ${day}`,
   predictionReliability: "Zuverlässigkeit der Vorhersage",
   factsOnlyTitle: "Nur Fakten",
@@ -451,7 +451,7 @@ const statsCopyDe: StatsCopy = {
   averageLabel: "Durchschnitt",
   medianLabel: "Median",
   cycleRangeSummary: (minDays: number, maxDays: number) =>
-    `Ihre Zyklen: ${minDays} bis ${maxDays} Tage`,
+    `Von ${minDays} bis ${maxDays} Tagen`,
   daysShort: "T.",
   daysValue: (days: number) => `${days} T.`,
   factorContextTitle: "Jüngste Zyklusfaktoren",
@@ -481,7 +481,7 @@ const statsCopyDe: StatsCopy = {
     "In diesem Zyklus wurde an den meisten Tagen gemessen; die Temperaturen zeigen keinen bestätigten Anstieg.",
   noShiftNote:
     "Kein Anstieg: In diesem Zyklus wurde an den meisten Tagen gemessen, und die Anstiegsprüfung fand keinen anhaltenden Anstieg. Der Zyklus fließt nicht in die Schätzung Ihrer Lutealphase ein, und seine geschätzten Phasen werden nicht gezeichnet. Das beschreibt nur Ihre erfassten Werte.",
-  chartActualLabel: "Tatsächlich",
+  chartActualLabel: "Zyklustage",
   chartAverageLabel: "Durchschnitt",
   symptomFrequency: "Symptomhäufigkeit",
   symptomFrequencySummary: (count: number) =>
@@ -828,9 +828,9 @@ const statsCopyFr: StatsCopy = {
     "Plusieurs de vos cycles récents durent moins de 24 jours. Des cycles aussi courts sont moins fréquents — pensez à en parler à un médecin.",
   longCycleNotice:
     "Plusieurs de vos cycles récents durent plus de 45 jours. Des cycles aussi longs sont moins fréquents et peuvent avoir de nombreuses causes — pensez à en parler à un médecin.",
-  lastCycleLength: "Durée du dernier cycle",
-  lastPeriodLength: "Durée des règles",
-  currentPhase: "Phase actuelle",
+  lastCycleLength: "Dernier cycle",
+  lastPeriodLength: "Règles",
+  currentPhase: "Phase · estimation",
   currentCycleDayValue: (day: number) => `Jour ${day} du cycle`,
   predictionReliability: "Fiabilité de la prédiction",
   factsOnlyTitle: "Seulement les faits",
@@ -844,9 +844,9 @@ const statsCopyFr: StatsCopy = {
   cycleLengthCard: "Durée du cycle",
   cycleRange: "Plage",
   averageLabel: "Moyenne",
-  medianLabel: "Médiane",
+  medianLabel: "médiane",
   cycleRangeSummary: (minDays: number, maxDays: number) =>
-    `Vos cycles : de ${minDays} à ${maxDays} jours`,
+    `De ${minDays} à ${maxDays} jours`,
   daysShort: "j",
   daysValue: (days: number) => `${days} j`,
   factorContextTitle: "Facteurs récents du cycle",
@@ -877,7 +877,7 @@ const statsCopyFr: StatsCopy = {
     "La température a été relevée la plupart des jours de ce cycle et ne montre aucune montée confirmée.",
   noShiftNote:
     "Pas de montée : la température a été relevée la plupart des jours de ce cycle et la vérification n'a trouvé aucune montée durable. Ce cycle est exclu de l'estimation de votre phase lutéale et ses phases estimées ne sont pas dessinées. Cela décrit uniquement vos relevés enregistrés.",
-  chartActualLabel: "Réel",
+  chartActualLabel: "Jours du cycle",
   chartAverageLabel: "Moyenne",
   symptomFrequency: "Fréquence des symptômes",
   symptomFrequencySummary: (count: number) =>
@@ -1224,9 +1224,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Несколько Ваших недавних циклов короче 24 дней. Такие короткие циклы встречаются реже — возможно, стоит обсудить это с врачом.",
     longCycleNotice:
       "Несколько Ваших недавних циклов длиннее 45 дней. Такие длинные циклы встречаются реже и могут иметь разные причины — возможно, стоит обсудить это с врачом.",
-    lastCycleLength: "Длина последнего цикла",
-    lastPeriodLength: "Длина месячных",
-    currentPhase: "Текущая фаза",
+    lastCycleLength: "Последний цикл",
+    lastPeriodLength: "Месячные",
+    currentPhase: "Фаза · оценка",
     currentCycleDayValue: (day: number) => `${day}-й день цикла`,
     predictionReliability: "Надёжность прогноза",
     factsOnlyTitle: "Только факты",
@@ -1240,9 +1240,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     cycleLengthCard: "Длина цикла",
     cycleRange: "Диапазон",
     averageLabel: "Среднее",
-    medianLabel: "Медиана",
+    medianLabel: "медиана",
     cycleRangeSummary: (minDays: number, maxDays: number) =>
-      `Ваши циклы: от ${minDays} до ${maxDays} ${ruDayWordGenitive(maxDays)}`,
+      `От ${minDays} до ${maxDays} ${ruDayWordGenitive(maxDays)}`,
     daysShort: "д.",
     daysValue: (days: number) => `${days} д.`,
     factorContextTitle: "Недавние факторы цикла",
@@ -1271,7 +1271,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Температура в этом цикле записана в большинство дней и не показывает подтверждённого подъёма.",
     noShiftNote:
       "Без подъёма: температура в этом цикле записана в большинство дней, и проверка не нашла устойчивого подъёма. Такой цикл не учитывается в оценке Вашей лютеиновой фазы, и его предполагаемые фазы не рисуются. Это описывает только Ваши записанные значения.",
-    chartActualLabel: "Факт",
+    chartActualLabel: "Дни цикла",
     chartAverageLabel: "Среднее",
     symptomFrequency: "Частота симптомов",
     symptomFrequencySummary: (count: number) =>
@@ -1602,9 +1602,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Varios de tus ciclos recientes duran menos de 24 días. Los ciclos tan cortos son menos comunes; considera comentarlo con un profesional de la salud.",
     longCycleNotice:
       "Varios de tus ciclos recientes duran más de 45 días. Los ciclos tan largos son menos comunes y pueden tener muchas causas; considera comentarlo con un profesional de la salud.",
-    lastCycleLength: "Duración del último ciclo",
-    lastPeriodLength: "Duración del período",
-    currentPhase: "Fase actual",
+    lastCycleLength: "Último ciclo",
+    lastPeriodLength: "Periodo",
+    currentPhase: "Fase · estimación",
     currentCycleDayValue: (day: number) => `Día ${day} del ciclo`,
     predictionReliability: "Fiabilidad de la predicción",
     factsOnlyTitle: "Solo hechos",
@@ -1618,9 +1618,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     cycleLengthCard: "Duración del ciclo",
     cycleRange: "Rango",
     averageLabel: "Promedio",
-    medianLabel: "Mediana",
+    medianLabel: "mediana",
     cycleRangeSummary: (minDays: number, maxDays: number) =>
-      `Tus ciclos: de ${minDays} a ${maxDays} días`,
+      `De ${minDays} a ${maxDays} días`,
     daysShort: "d",
     daysValue: (days: number) => `${days} d`,
     factorContextTitle: "Factores recientes del ciclo",
@@ -1650,7 +1650,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "La temperatura se registró la mayoría de los días de este ciclo y no muestra un ascenso confirmado.",
     noShiftNote:
       "Sin ascenso: la temperatura se registró la mayoría de los días de ese ciclo y la comprobación no encontró un ascenso sostenido. Ese ciclo queda fuera de la estimación de tu fase lútea y sus fases estimadas no se dibujan. Esto describe solo tus lecturas registradas.",
-    chartActualLabel: "Real",
+    chartActualLabel: "Días del ciclo",
     chartAverageLabel: "Promedio",
     symptomFrequency: "Frecuencia de síntomas",
     symptomFrequencySummary: (count: number) =>
@@ -1986,9 +1986,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Diversi dei tuoi cicli recenti sono più corti di 24 giorni. Cicli così brevi sono meno comuni — considera di discuterne con un professionista sanitario.",
     longCycleNotice:
       "Diversi dei tuoi cicli recenti sono più lunghi di 45 giorni. Cicli così lunghi sono meno comuni e possono avere molte cause — considera di discuterne con un professionista sanitario.",
-    lastCycleLength: "Lunghezza dell'ultimo ciclo",
-    lastPeriodLength: "Durata delle mestruazioni",
-    currentPhase: "Fase corrente",
+    lastCycleLength: "Ultimo ciclo",
+    lastPeriodLength: "Periodo",
+    currentPhase: "Fase · stima",
     currentCycleDayValue: (day: number) => `Giorno ${day} del ciclo`,
     predictionReliability: "Affidabilità della previsione",
     factsOnlyTitle: "Solo fatti",
@@ -2002,9 +2002,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     cycleLengthCard: "Lunghezza del ciclo",
     cycleRange: "Intervallo",
     averageLabel: "Media",
-    medianLabel: "Mediana",
+    medianLabel: "mediana",
     cycleRangeSummary: (minDays: number, maxDays: number) =>
-      `I tuoi cicli: da ${minDays} a ${maxDays} giorni`,
+      `Da ${minDays} a ${maxDays} giorni`,
     daysShort: "g",
     daysValue: (days: number) => `${days} g`,
     factorContextTitle: "Fattori recenti del ciclo",
@@ -2033,7 +2033,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "La temperatura è stata registrata nella maggior parte dei giorni di questo ciclo e non mostra un rialzo confermato.",
     noShiftNote:
       "Nessun rialzo: la temperatura è stata registrata nella maggior parte dei giorni di quel ciclo e il controllo non ha trovato un rialzo sostenuto. Quel ciclo è escluso dalla stima della tua fase luteale e le sue fasi stimate non vengono disegnate. Descrive solo le tue misurazioni registrate.",
-    chartActualLabel: "Reale",
+    chartActualLabel: "Giorni del ciclo",
     chartAverageLabel: "Media",
     symptomFrequency: "Frequenza dei sintomi",
     symptomFrequencySummary: (count: number) =>
@@ -2368,9 +2368,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Flere af dine seneste cyklusser er kortere end 24 dage. Så korte cyklusser er mindre almindelige – overvej at tale med en sundhedsfaglig om det.",
     longCycleNotice:
       "Flere af dine seneste cyklusser er længere end 45 dage. Så lange cyklusser er mindre almindelige og kan have mange årsager – overvej at tale med en sundhedsfaglig om det.",
-    lastCycleLength: "Seneste cykluslængde",
-    lastPeriodLength: "Menstruationslængde",
-    currentPhase: "Nuværende fase",
+    lastCycleLength: "Seneste cyklus",
+    lastPeriodLength: "Menstruation",
+    currentPhase: "Fase · skøn",
     currentCycleDayValue: (day: number) => `Cyklusdag ${day}`,
     predictionReliability: "Forudsigelsens pålidelighed",
     factsOnlyTitle: "Kun fakta",
@@ -2384,9 +2384,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     cycleLengthCard: "Cykluslængde",
     cycleRange: "Interval",
     averageLabel: "Gennemsnit",
-    medianLabel: "Median",
+    medianLabel: "median",
     cycleRangeSummary: (minDays: number, maxDays: number) =>
-      `Dine cyklusser: ${minDays} til ${maxDays} dage`,
+      `Fra ${minDays} til ${maxDays} dage`,
     daysShort: "d",
     daysValue: (days: number) => `${days} d`,
     factorContextTitle: "Seneste cyklusfaktorer",
@@ -2415,7 +2415,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Temperaturen blev registreret de fleste dage i denne cyklus og viser ingen bekræftet stigning.",
     noShiftNote:
       "Ingen stigning: Temperaturen blev registreret de fleste dage i den cyklus, og kontrollen af temperaturstigningen fandt ingen vedvarende stigning. Den cyklus er udeladt fra dit estimat af lutealfasen, og dens estimerede faser tegnes ikke. Det beskriver kun dine registrerede målinger.",
-    chartActualLabel: "Faktisk",
+    chartActualLabel: "Cyklusdage",
     chartAverageLabel: "Gennemsnit",
     symptomFrequency: "Symptomhyppighed",
     symptomFrequencySummary: (count: number) =>
@@ -2745,9 +2745,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Beberapa kitaran terkini anda lebih pendek daripada 24 hari. Kitaran sependek ini kurang lazim — pertimbangkan untuk membincangkannya dengan profesional kesihatan.",
     longCycleNotice:
       "Beberapa kitaran terkini anda lebih panjang daripada 45 hari. Kitaran sepanjang ini kurang lazim dan boleh mempunyai banyak punca — pertimbangkan untuk membincangkannya dengan profesional kesihatan.",
-    lastCycleLength: "Panjang kitaran terakhir",
-    lastPeriodLength: "Tempoh haid",
-    currentPhase: "Fasa semasa",
+    lastCycleLength: "Kitaran terakhir",
+    lastPeriodLength: "Haid",
+    currentPhase: "Fasa · anggaran",
     currentCycleDayValue: (day: number) => `Hari kitaran ${day}`,
     predictionReliability: "Kebolehpercayaan ramalan",
     factsOnlyTitle: "Fakta sahaja",
@@ -2761,9 +2761,9 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
     cycleLengthCard: "Panjang kitaran",
     cycleRange: "Julat",
     averageLabel: "Purata",
-    medianLabel: "Median",
+    medianLabel: "median",
     cycleRangeSummary: (minDays: number, maxDays: number) =>
-      `Kitaran anda: ${minDays} hingga ${maxDays} hari`,
+      `Dari ${minDays} hingga ${maxDays} hari`,
     // Whole-day card values and the cycle-trend chart suffix. The abbreviation
     // matches the premium sections' `daysValue` so one stats screen never mixes
     // two day abbreviations.
@@ -2795,7 +2795,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Suhu direkodkan pada kebanyakan hari kitaran ini dan tidak menunjukkan peralihan yang disahkan.",
     noShiftNote:
       "Tiada peralihan: suhu direkodkan pada kebanyakan hari kitaran itu dan pemeriksaan peralihan tidak menemui kenaikan berterusan. Kitaran itu dikecualikan daripada anggaran fasa luteal anda dan fasa anggarannya tidak dilukis. Ini hanya menggambarkan bacaan yang anda rekodkan.",
-    chartActualLabel: "Sebenar",
+    chartActualLabel: "Hari kitaran",
     chartAverageLabel: "Purata",
     symptomFrequency: "Kekerapan simptom",
     symptomFrequencySummary: (count: number) => `${count} hari`,

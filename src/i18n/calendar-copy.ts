@@ -61,6 +61,18 @@ const calendarCopyEn = {
     sexLogged: "Intimacy logged",
     today: "Today",
   },
+  // The legend's visible captions (web calendar.legend_short.*); the full
+  // wording above stays the entry's screen-reader label.
+  legendShort: {
+    recordedPeriod: "Period",
+    predictedPeriod: "Cycle start",
+    lowProbability: "Before the window",
+    fertilityEdge: "Fertile window",
+    fertilityPeak: "Before ovulation",
+    ovulation: "Ovulation",
+    ovulationUnconfirmed: "dash: not yet confirmed",
+    loggedEntry: "Logged",
+  },
 } as const;
 
 type CalendarCopy = WidenLiteral<typeof calendarCopyEn>;
@@ -124,6 +136,16 @@ const calendarCopyDe: CalendarCopy = {
     loggedEntry: "Eintrag gespeichert",
     sexLogged: "Intimität erfasst",
     today: "Heute",
+  },
+  legendShort: {
+    recordedPeriod: "Periode",
+    predictedPeriod: "Zyklusbeginn",
+    lowProbability: "Vor dem Fenster",
+    fertilityEdge: "Fruchtbares Fenster",
+    fertilityPeak: "Vor dem Eisprung",
+    ovulation: "Eisprung",
+    ovulationUnconfirmed: "Strich: noch nicht bestätigt",
+    loggedEntry: "Eintrag vorhanden",
   },
 };
 
@@ -189,6 +211,16 @@ const calendarCopyFr: CalendarCopy = {
     sexLogged: "Intimité enregistrée",
     today: "Aujourd'hui",
   },
+  legendShort: {
+    recordedPeriod: "Règles",
+    predictedPeriod: "Début du cycle",
+    lowProbability: "Avant la fenêtre",
+    fertilityEdge: "Fenêtre fertile",
+    fertilityPeak: "Avant l'ovulation",
+    ovulation: "Ovulation",
+    ovulationUnconfirmed: "tiret : pas encore confirmée",
+    loggedEntry: "Saisie faite",
+  },
 };
 
 const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
@@ -252,6 +284,16 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       sexLogged: "Секс",
       today: "Сегодня",
     },
+    legendShort: {
+      recordedPeriod: "Месячные",
+      predictedPeriod: "Начало цикла",
+      lowProbability: "Перед окном",
+      fertilityEdge: "Фертильное окно",
+      fertilityPeak: "Перед овуляцией",
+      ovulation: "Овуляция",
+      ovulationUnconfirmed: "штрих — ещё не подтверждена",
+      loggedEntry: "Есть запись",
+    },
   },
   es: {
     title: "Calendario",
@@ -313,6 +355,16 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       sexLogged: "Intimidad registrada",
       today: "Hoy",
     },
+    legendShort: {
+      recordedPeriod: "Menstruación",
+      predictedPeriod: "Inicio del ciclo",
+      lowProbability: "Antes de la ventana",
+      fertilityEdge: "Ventana fértil",
+      fertilityPeak: "Antes de la ovulación",
+      ovulation: "Ovulación",
+      ovulationUnconfirmed: "trazo: aún sin confirmar",
+      loggedEntry: "Con registro",
+    },
   },
   it: {
     title: "Calendario",
@@ -372,6 +424,16 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       loggedEntry: "Voce registrata",
       sexLogged: "Intimità registrata",
       today: "Oggi",
+    },
+    legendShort: {
+      recordedPeriod: "Mestruazioni",
+      predictedPeriod: "Inizio del ciclo",
+      lowProbability: "Prima della finestra",
+      fertilityEdge: "Finestra fertile",
+      fertilityPeak: "Prima dell'ovulazione",
+      ovulation: "Ovulazione",
+      ovulationUnconfirmed: "tratteggio: non ancora confermata",
+      loggedEntry: "Con registrazione",
     },
   },
   da: {
@@ -433,6 +495,16 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       sexLogged: "Intimitet registreret",
       today: "I dag",
     },
+    legendShort: {
+      recordedPeriod: "Menstruation",
+      predictedPeriod: "Cyklusstart",
+      lowProbability: "Før vinduet",
+      fertilityEdge: "Frugtbart vindue",
+      fertilityPeak: "Før ægløsning",
+      ovulation: "Ægløsning",
+      ovulationUnconfirmed: "streg: endnu ikke bekræftet",
+      loggedEntry: "Registreret",
+    },
   },
   ms: {
     title: "Kalendar",
@@ -492,6 +564,16 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
       loggedEntry: "Entri direkodkan",
       sexLogged: "Keintiman direkodkan",
       today: "Hari ini",
+    },
+    legendShort: {
+      recordedPeriod: "Haid",
+      predictedPeriod: "Permulaan kitaran",
+      lowProbability: "Sebelum tetingkap",
+      fertilityEdge: "Tempoh subur",
+      fertilityPeak: "Sebelum ovulasi",
+      ovulation: "Ovulasi",
+      ovulationUnconfirmed: "garis putus: belum disahkan",
+      loggedEntry: "Ada catatan",
     },
   },
   de: calendarCopyDe,

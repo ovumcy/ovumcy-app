@@ -35,7 +35,9 @@ const PAD = { top: 24, right: 12, bottom: 28, left: 40 };
 const AXIS_FONT = 12;
 const VALUE_FONT = 12;
 const CHAR_WIDTH = 7;
-const POINT_RADIUS = 4.5;
+// Web chart-lite MARKER_RADIUS / SERIES_LINE_WIDTH (stage 06 tails).
+const POINT_RADIUS = 5;
+const SERIES_LINE_WIDTH = 2.6;
 // SVG text on web falls back to the browser serif without an explicit family.
 const WEB_SVG_FONT = { fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" };
 
@@ -175,7 +177,8 @@ export function StatsLineChart({
               key={`series-${index}`}
               stroke={colors.accentText}
               strokeLinejoin="round"
-              strokeWidth={2.5}
+              strokeWidth={SERIES_LINE_WIDTH}
+              testID={`${testID ?? "line"}-series-${index}`}
             />
           ))}
           {points.map((point, index) =>

@@ -67,41 +67,68 @@ type CalendarOverviewScreenProps = {
 
 type LegendEntry = {
   kind: CalendarLegendSwatchKind;
+  // The full wording, announced by screen readers.
   label: string;
-  // An estimate carries the "≈" mark after its caption.
-  isEstimate: boolean;
+  // The short visible caption; an estimate carries the "≈" mark in it.
+  caption: string;
 };
 
 // Only the states the visible month actually paints are explained.
-function buildLegendEntries(viewData: CalendarViewData): LegendEntry[] {
+export function buildLegendEntries(viewData: CalendarViewData): LegendEntry[] {
   const present = new Set(viewData.days.map((day) => day.stateKey));
-  const { legend } = viewData;
+  const { legend, legendShort } = viewData;
   const entries: LegendEntry[] = [];
   const add = (
     condition: boolean,
     kind: CalendarLegendSwatchKind,
     label: string,
-    isEstimate: boolean,
+    caption: string,
   ) => {
     if (condition) {
-      entries.push({ kind, label, isEstimate });
+      entries.push({ kind, label, caption });
     }
   };
+  const estimate = (caption: string) => `${caption} ≈`;
 
-  add(present.has("period"), "period", legend.recordedPeriod, false);
-  add(present.has("predicted"), "predicted", legend.predictedPeriod, true);
-  add(present.has("pre_fertile"), "pre_fertile", legend.lowProbability, true);
-  add(present.has("fertility_edge"), "fertility_edge", legend.fertilityEdge, true);
-  add(present.has("fertility_peak"), "fertility_peak", legend.fertilityPeak, true);
-  add(present.has("ovulation"), "ovulation", legend.ovulation, true);
+  add(present.has("period"), "period", legend.recordedPeriod, legendShort.recordedPeriod);
+  add(
+    present.has("predicted"),
+    "predicted",
+    legend.predictedPeriod,
+    estimate(legendShort.predictedPeriod),
+  );
+  add(
+    present.has("pre_fertile"),
+    "pre_fertile",
+    legend.lowProbability,
+    estimate(legendShort.lowProbability),
+  );
+  add(
+    present.has("fertility_edge"),
+    "fertility_edge",
+    legend.fertilityEdge,
+    estimate(legendShort.fertilityEdge),
+  );
+  add(
+    present.has("fertility_peak"),
+    "fertility_peak",
+    legend.fertilityPeak,
+    estimate(legendShort.fertilityPeak),
+  );
+  add(present.has("ovulation"), "ovulation", legend.ovulation, estimate(legendShort.ovulation));
   add(
     present.has("ovulation_tentative"),
     "ovulation_tentative",
     legend.ovulationTentative,
-    true,
+    `${estimate(legendShort.ovulation)} · ${legendShort.ovulationUnconfirmed}`,
   );
-  add(viewData.days.some((day) => day.hasData), "logged", legend.loggedEntry, false);
-  add(viewData.days.some((day) => day.hasSex), "sex", legend.sexLogged, false);
+  add(
+    viewData.days.some((day) => day.hasData),
+    "logged",
+    legend.loggedEntry,
+    legendShort.loggedEntry,
+  );
+  add(viewData.days.some((day) => day.hasSex), "sex", legend.sexLogged, legend.sexLogged);
 
   return entries;
 }
@@ -251,7 +278,8 @@ export function CalendarOverviewScreen({
                   <View style={styles.legend} testID="calendar-legend">
                     {legendEntries.map((entry) => (
                       // Swatch + caption are one legend entry, announced
-                      // together rather than as a box and a stray word.
+                      // together with the full wording; the short caption
+                      // (with its "≈") is the visible text only.
                       <View
                         accessibilityLabel={entry.label}
                         accessible
@@ -260,16 +288,12 @@ export function CalendarOverviewScreen({
                         testID={`calendar-legend-${entry.kind}`}
                       >
                         <CalendarLegendSwatch kind={entry.kind} />
-                        <Text style={styles.legendLabel}>
-                          {entry.label}
-                          {entry.isEstimate ? (
-                            <Text
-                              accessibilityElementsHidden
-                              importantForAccessibility="no-hide-descendants"
-                            >
-                              {" ≈"}
-                            </Text>
-                          ) : null}
+                        <Text
+                          accessibilityElementsHidden
+                          importantForAccessibility="no-hide-descendants"
+                          style={styles.legendLabel}
+                        >
+                          {entry.caption}
                         </Text>
                       </View>
                     ))}

@@ -60,6 +60,7 @@ const heroViewData: DashboardCycleHeroViewData = {
   caption: "Next period in 16 days",
   dayCaption: "cycle day",
   forecastEyebrow: "Forecast",
+  ringScale: null,
   fertileWindowLabel: null,
   fertileSegment: null,
   nextPeriod: null,
