@@ -38,7 +38,7 @@ const settingsCopyEn = {
       "A cycle shorter than 24 days is less common; please discuss with a doctor.",
     autoPeriodFill: "Auto-fill period days",
     autoPeriodFillHint:
-      "When enabled, marking the first day auto-fills the next days based on your period length.",
+      "After the first mark, the rest of the period days are added.",
     predictionModeLabel: "Prediction mode",
     predictionModeHint: "Choose how Ovumcy should show date predictions.",
     predictionModeRegular: "Regular",
@@ -709,7 +709,7 @@ const settingsCopyDe: SettingsCopy = {
       "Ein Zyklus unter 24 Tagen ist seltener. Sprechen Sie darüber mit einer Ärztin oder einem Arzt.",
     autoPeriodFill: "Periodentage automatisch ausfüllen",
     autoPeriodFillHint:
-      "Wenn diese Option aktiviert ist, füllt das Markieren des ersten Tages die folgenden Tage automatisch auf Basis Ihrer Periodendauer aus.",
+      "Nach der ersten Markierung werden die übrigen Periodentage ergänzt.",
     predictionModeLabel: "Vorhersagemodus",
     predictionModeHint: "Wählen Sie, wie Ovumcy Datumsvorhersagen anzeigen soll.",
     predictionModeRegular: "Regelmäßig",
@@ -1428,7 +1428,7 @@ const settingsCopyFr: SettingsCopy = {
       "Un cycle inférieur à 24 jours est moins courant. Parlez-en avec un médecin.",
     autoPeriodFill: "Remplir automatiquement les jours de règles",
     autoPeriodFillHint:
-      "Quand cette option est activée, marquer le premier jour remplit automatiquement les jours suivants selon la durée de vos règles.",
+      "Après le premier jour marqué, les autres jours de règles sont ajoutés.",
     predictionModeLabel: "Mode de prédiction",
     predictionModeHint: "Choisissez comment Ovumcy doit afficher les prévisions de dates.",
     predictionModeRegular: "Régulier",
@@ -2148,7 +2148,7 @@ const settingsCopyDa: SettingsCopy = {
       "Det er mindre almindeligt med en cyklus på under 24 dage. Tal gerne med en læge om det.",
     autoPeriodFill: "Udfyld menstruationsdage automatisk",
     autoPeriodFillHint:
-      "Når du markerer første menstruationsdag, bliver de næste dage markeret automatisk ud fra, hvor længe din menstruation plejer at vare.",
+      "Efter første markering tilføjes resten af menstruationsdagene.",
     predictionModeLabel: "Forudsigelsestilstand",
     predictionModeHint: "Vælg, hvordan Ovumcy skal vise forudsigelser af datoer.",
     predictionModeRegular: "Regelmæssig",
@@ -2832,7 +2832,7 @@ const settingsCopyMs: SettingsCopy = {
       "Kitaran yang lebih pendek daripada 24 hari kurang lazim; sila berbincang dengan doktor.",
     autoPeriodFill: "Isi hari haid secara automatik",
     autoPeriodFillHint:
-      "Apabila dihidupkan, menanda hari pertama akan mengisi hari berikutnya secara automatik berdasarkan tempoh haid anda.",
+      "Selepas tanda pertama, hari haid yang lain akan ditambah.",
     predictionModeLabel: "Mod ramalan",
     predictionModeHint: "Pilih cara Ovumcy memaparkan ramalan tarikh.",
     predictionModeRegular: "Teratur",
@@ -3522,7 +3522,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Цикл короче 24 дней встречается реже; обсудите это с врачом.",
       autoPeriodFill: "Автозаполнение дней месячных",
       autoPeriodFillHint:
-        "Когда опция включена, отметка первого дня автоматически заполнит следующие дни по длительности месячных.",
+        "После первой отметки добавятся остальные дни месячных.",
       predictionModeLabel: "Режим прогнозов",
       predictionModeHint: "Выберите, как Ovumcy должен показывать прогнозы дат.",
       predictionModeRegular: "Обычный",
@@ -4202,7 +4202,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Un ciclo de menos de 24 días es menos común; coméntalo con un profesional de la salud.",
       autoPeriodFill: "Autocompletar días de período",
       autoPeriodFillHint:
-        "Cuando está activado, marcar el primer día completa automáticamente los siguientes días según la duración del período.",
+        "Tras la primera marca se añadirán los demás días del periodo.",
       predictionModeLabel: "Modo de predicción",
       predictionModeHint: "Elige cómo debe mostrar Ovumcy las predicciones de fechas.",
       predictionModeRegular: "Normal",
@@ -4892,7 +4892,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Un ciclo più corto di 24 giorni è meno comune; parlane con un medico.",
       autoPeriodFill: "Compila automaticamente i giorni di ciclo",
       autoPeriodFillHint:
-        "Se abilitato, segnare il primo giorno compila automaticamente i giorni successivi in base alla durata delle mestruazioni.",
+        "Dopo il primo segno, vengono aggiunti gli altri giorni del periodo.",
       predictionModeLabel: "Modalità di previsione",
       predictionModeHint: "Scegli come Ovumcy deve mostrare le previsioni delle date.",
       predictionModeRegular: "Normale",

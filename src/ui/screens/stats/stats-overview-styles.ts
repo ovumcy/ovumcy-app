@@ -182,22 +182,24 @@ export const createStatsOverviewStyles = (colors: AppThemeColors) =>
     },
     // The mode tile (current phase / facts only): full width, label left and
     // value right, on the selection tint.
+    // The tint is a left-to-right fade drawn by the tile (web stage 06).
     statCardMode: {
       alignItems: "center",
-      backgroundColor: colors.accentSoft,
       columnGap: spacing.md,
       flexDirection: "row",
       flexWrap: "wrap",
+      overflow: "hidden",
     },
     cardLabel: {
       color: colors.textMuted,
-      fontSize: 15,
+      fontSize: 14,
+      fontWeight: "400",
     },
     cardValue: {
       color: colors.text,
-      fontSize: 24,
-      fontWeight: "700",
-      lineHeight: 30,
+      fontSize: 26,
+      fontWeight: "600",
+      lineHeight: 32,
     },
     cardValueMode: {
       flexShrink: 1,
@@ -258,9 +260,10 @@ export const createStatsOverviewStyles = (colors: AppThemeColors) =>
       lineHeight: 20,
     },
     sectionGrid: {
+      columnGap: spacing.lg,
       flexDirection: "row",
       flexWrap: "wrap",
-      gap: spacing.md,
+      rowGap: spacing.md,
     },
     listStack: {
       gap: spacing.sm,
@@ -354,8 +357,8 @@ export const createStatsOverviewStyles = (colors: AppThemeColors) =>
     },
     chartTitle: {
       color: colors.text,
-      fontSize: 20,
-      fontWeight: "700",
+      fontSize: 22,
+      fontWeight: "600",
     },
     chartSubtitle: {
       color: colors.textMuted,

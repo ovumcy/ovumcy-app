@@ -25,12 +25,15 @@ type Align = "start" | "center" | "end";
 const AXIS_LABEL_WIDTH = 96;
 // Fits a two-digit day at the dense font cap (12 pt × 1.3).
 const SCALE_LABEL_WIDTH = 28;
+const CELL_GAP = 2;
+const DENSE_CELL_GAP = 1;
 
 // The hero card is one accessible element whose label already carries the
 // ribbon summary, so nothing here is read on its own.
 export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
   const styles = useThemedStyles(createStyles);
   const axisDays = viewData.days.length;
+  const cellGap = axisDays > 40 ? DENSE_CELL_GAP : CELL_GAP;
   const [axisWidth, setAxisWidth] = useState(0);
   const scaleDays = viewData.days.filter(
     (day) =>
@@ -71,7 +74,7 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
         </View>
       </View>
 
-      <View style={[styles.cells, axisDays > 40 ? styles.cellsDense : null]}>
+      <View style={[styles.cells, { gap: cellGap }]}>
         {viewData.days.map((day) => (
           <View
             key={day.day}
@@ -84,23 +87,35 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
             testID={`dashboard-cycle-ribbon-day-${String(day.day)}`}
           >
             <CellOverlays flags={day} styles={styles} />
+            {day.isToday ? (
+              <View style={styles.todayOutline} testID="dashboard-cycle-ribbon-today-outline" />
+            ) : null}
           </View>
         ))}
       </View>
 
-      <View style={[styles.fertileRow, axisDays > 40 ? styles.cellsDense : null]}>
-        {viewData.days.map((day) => (
-          <View
-            key={day.day}
-            style={[
-              styles.fertileSlot,
-              day.isFertile
-                ? day.isFertilePeak
-                  ? styles.fertilePeakFill
-                  : styles.fertileFill
-                : null,
-            ]}
-          />
+      {/* One continuous line: each slot is its cell plus half the gap on
+          either side, so a run's stretches join; a run's ends stop at the
+          cell's edge and are rounded. */}
+      <View style={[styles.fertileRow, { marginHorizontal: -cellGap / 2 }]}>
+        {viewData.days.map((day, index) => (
+          <View key={day.day} style={styles.fertileSlot}>
+            {day.isFertile ? (
+              <View
+                style={[
+                  styles.fertileLine,
+                  day.isFertilePeak ? styles.fertilePeakFill : styles.fertileFill,
+                  viewData.days[index - 1]?.isFertile
+                    ? null
+                    : [styles.fertileRunStart, { left: cellGap / 2 }],
+                  viewData.days[index + 1]?.isFertile
+                    ? null
+                    : [styles.fertileRunEnd, { right: cellGap / 2 }],
+                ]}
+                testID={`dashboard-cycle-ribbon-fertile-${String(day.day)}`}
+              />
+            ) : null}
+          </View>
         ))}
       </View>
 
@@ -302,8 +317,10 @@ const createStyles = (colors: AppThemeColors) =>
       height: 18,
       position: "relative",
     },
+    // Room for the pointer above today's outline.
     todayAxisRow: {
       height: 26,
+      marginBottom: 3,
       position: "relative",
     },
     todayMarker: {
@@ -339,22 +356,26 @@ const createStyles = (colors: AppThemeColors) =>
     },
     cells: {
       flexDirection: "row",
-      gap: 3,
-      height: 36,
+      height: 26,
     },
-    cellsDense: {
-      gap: 1,
-    },
+    // Not clipped: today's outline sits outside its cell.
     cell: {
       borderRadius: 4,
       flex: 1,
-      overflow: "hidden",
       position: "relative",
     },
     todayCell: {
+      zIndex: 1,
+    },
+    todayOutline: {
       borderColor: colors.text,
-      borderRadius: 6,
-      borderWidth: 2.5,
+      borderRadius: 7,
+      borderWidth: 2,
+      bottom: -3,
+      left: -3,
+      position: "absolute",
+      right: -3,
+      top: -3,
     },
     // Estimated days read lighter than recorded ones.
     predictedFlow: {
@@ -367,6 +388,7 @@ const createStyles = (colors: AppThemeColors) =>
       right: 0,
       top: 0,
       backgroundColor: colors.text,
+      borderRadius: 4,
       opacity: 0.28,
     },
     loggedDot: {
@@ -374,18 +396,35 @@ const createStyles = (colors: AppThemeColors) =>
       backgroundColor: colors.text,
       borderColor: colors.surface,
       borderRadius: 4,
-      borderWidth: 1.5,
+      borderWidth: 1,
       height: 8,
       marginTop: 3,
       width: 8,
     },
+    // Hangs 2–6 pt under the cells (the root's gap is 4).
     fertileRow: {
       flexDirection: "row",
-      gap: 3,
       height: 4,
+      marginTop: -2,
     },
     fertileSlot: {
       flex: 1,
+      position: "relative",
+    },
+    fertileLine: {
+      bottom: 0,
+      left: 0,
+      position: "absolute",
+      right: 0,
+      top: 0,
+    },
+    fertileRunStart: {
+      borderBottomLeftRadius: 2,
+      borderTopLeftRadius: 2,
+    },
+    fertileRunEnd: {
+      borderBottomRightRadius: 2,
+      borderTopRightRadius: 2,
     },
     fertilePeakFill: {
       backgroundColor: colors.ribbonFertilePeak,
@@ -414,14 +453,14 @@ const createStyles = (colors: AppThemeColors) =>
       width: 14,
     },
     swatchDot: {
-      borderRadius: 4,
-      height: 8,
-      width: 8,
+      borderRadius: 3.5,
+      height: 7,
+      width: 7,
     },
     swatchStrip: {
       borderRadius: 2,
-      height: 6,
-      width: 20,
+      height: 4,
+      width: 14,
     },
     fertileFill: {
       backgroundColor: colors.ribbonFertile,

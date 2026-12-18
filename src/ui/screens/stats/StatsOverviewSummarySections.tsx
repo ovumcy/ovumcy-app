@@ -1,8 +1,10 @@
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import type { StatsViewData } from "../../../services/stats-view-service";
 import { FeatureCard } from "../../components/FeatureCard";
 import { fontScale } from "../../theme/tokens";
+import { useAppTheme } from "../../theme/useThemedStyles";
 import { composeStatsAccessibilityLabel } from "./StatsOverviewShared";
 import type { StatsOverviewStyles } from "./stats-overview-styles";
 
@@ -40,6 +42,7 @@ export function StatsOverviewSummarySections({
               ]}
               testID={`stats-tile-${card.key}`}
             >
+              {isMode ? <ModeTileTint /> : null}
               <Text style={styles.cardLabel}>{card.title}</Text>
               <Text style={[styles.cardValue, isMode ? styles.cardValueMode : null]}>
                 {card.value}
@@ -126,6 +129,32 @@ export function StatsOverviewSummarySections({
         </FeatureCard>
       ) : null}
     </>
+  );
+}
+
+// Web `linear-gradient(90deg, var(--selection-surface), var(--bg-card) 85%)`
+// behind the mode tile: decoration only, so it stays out of the a11y tree.
+function ModeTileTint() {
+  const { colors } = useAppTheme();
+
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      testID="stats-mode-tile-tint"
+    >
+      <Svg height="100%" width="100%">
+        <Defs>
+          <LinearGradient id="stats-mode-tile-tint" x1="0" x2="1" y1="0" y2="0">
+            <Stop offset="0" stopColor={colors.accentSoft} />
+            <Stop offset="0.85" stopColor={colors.surface} />
+          </LinearGradient>
+        </Defs>
+        <Rect fill="url(#stats-mode-tile-tint)" height="100%" width="100%" x={0} y={0} />
+      </Svg>
+    </View>
   );
 }
 

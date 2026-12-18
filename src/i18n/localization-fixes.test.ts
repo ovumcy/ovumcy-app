@@ -896,9 +896,29 @@ describe("L ru glossary alignment with the web catalog", () => {
   it("hedges the fertile save message and uses the web cycle-length range", () => {
     expect(getDashboardCopy(ru).saveMessageFertile).toContain("вероятно");
     expect(getOnboardingCopy(ru).step2.cycleLengthHint).toContain(
-      "24-38",
+      "24–38",
     );
   });
+
+  it.each(["en", "ru", "de", "fr", "es", "it", "da", "ms"])(
+    "keeps the %s onboarding step-two copy short and paired with settings",
+    (language) => {
+      const onboarding = getOnboardingCopy(language);
+      const settings = getSettingsCopy(language);
+      expect(onboarding.step2.autoPeriodFillHint).toBe(settings.cycle.autoPeriodFillHint);
+      expect(onboarding.step2.cycleLengthHint).toMatch(/24.{1,3}38/);
+      for (const text of [
+        onboarding.step1.day1Tip,
+        onboarding.step1.skipHint,
+        onboarding.step2.periodLengthHint,
+        onboarding.step2.autoPeriodFillHint,
+      ]) {
+        expect(text.length).toBeLessThanOrEqual(80);
+      }
+      expect(onboarding.step2.title.length).toBeLessThanOrEqual(20);
+      expect(onboarding.step2.usageGoal.length).toBeLessThanOrEqual(20);
+    },
+  );
 
   it("names the backup screen once and keeps slang out of the ru settings copy", () => {
     const account = getSettingsCopy(ru).account;

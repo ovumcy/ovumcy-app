@@ -47,7 +47,7 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
     },
     kicker: {
       color: colors.accentText,
-      fontSize: 15,
+      fontSize: 16,
       fontWeight: "600",
     },
     progressTrack: {
@@ -149,7 +149,7 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
     weekdayLabel: {
       color: colors.textMuted,
       flex: 1,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: "600",
       paddingVertical: 6,
       textAlign: "center",

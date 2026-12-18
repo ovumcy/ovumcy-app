@@ -45,22 +45,13 @@ type CalendarStateDecorProps = {
   variant: "grid" | "legend";
 };
 
-// The estimated ovulation day is a dashed ring (around the day number in the
-// grid); a tentative one — no temperature shift yet — is a short dash.
+// The estimated ovulation day is a dashed ring (the grid draws it on the day
+// number itself); a tentative one — no temperature shift yet — is a short dash.
 export function CalendarStateDecor({ stateKey, variant }: CalendarStateDecorProps) {
   const styles = useThemedStyles(createStyles);
 
   if (stateKey === "ovulation") {
-    return (
-      <View
-        {...hidden}
-        style={[
-          styles.ovulationRing,
-          variant === "grid" ? styles.ovulationRingGrid : styles.ovulationRingLegend,
-        ]}
-        testID={variant === "grid" ? "calendar-ovulation-ring" : undefined}
-      />
-    );
+    return <View {...hidden} style={styles.ovulationRing} />;
   }
 
   if (stateKey === "ovulation_tentative") {
@@ -134,13 +125,6 @@ const createStyles = (colors: AppThemeColors) =>
       borderRadius: 999,
       borderStyle: "dashed",
       borderWidth: 1.5,
-    },
-    ovulationRingGrid: {
-      height: 30,
-      position: "absolute",
-      width: 30,
-    },
-    ovulationRingLegend: {
       height: 14,
       width: 14,
     },

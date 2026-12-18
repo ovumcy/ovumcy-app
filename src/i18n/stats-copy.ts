@@ -146,6 +146,7 @@ const statsCopyEn = {
     `Logged in ${count} of ${total} recorded ${total === 1 ? "phase" : "phases"}.`,
   bbtTitle: "BBT trend",
   bbtTableToggle: "Readings as a table",
+  cycleTableToggle: "Cycle lengths as a table",
   bbtNeedReadings: (required: number, count: number) =>
     `The chart needs at least ${required} readings in this cycle; you have recorded ${count} so far.`,
   bbtUnitCelsius: "°C",
@@ -547,6 +548,7 @@ const statsCopyDe: StatsCopy = {
     `Erfasst in ${count} von ${total} ${total === 1 ? "erfassten Phase" : "erfassten Phasen"}.`,
   bbtTitle: "BBT-Trend",
   bbtTableToggle: "Messungen als Tabelle",
+  cycleTableToggle: "Zykluslängen als Tabelle",
   bbtNeedReadings: (required: number, count: number) =>
     `Das Diagramm benötigt mindestens ${required} Messungen in diesem Zyklus; bisher erfasst: ${count}.`,
   bbtUnitCelsius: "°C",
@@ -943,6 +945,7 @@ const statsCopyFr: StatsCopy = {
     `Enregistré dans ${count} sur ${total} ${total <= 1 ? "phase enregistrée" : "phases enregistrées"}.`,
   bbtTitle: "Tendance TB",
   bbtTableToggle: "Mesures sous forme de tableau",
+  cycleTableToggle: "Durées des cycles sous forme de tableau",
   bbtNeedReadings: (required: number, count: number) =>
     `Le graphique nécessite au moins ${required} mesures sur ce cycle ; ${count} ${count <= 1 ? "enregistrée" : "enregistrées"} pour l'instant.`,
   bbtUnitCelsius: "°C",
@@ -1325,6 +1328,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Отмечено в ${count} из ${total} ${ruPlural(total, "фазы", "фаз", "фаз")} с записями.`,
     bbtTitle: "Тренд БТТ",
     bbtTableToggle: "Измерения таблицей",
+    cycleTableToggle: "Длины циклов таблицей",
     bbtNeedReadings: (required: number, count: number) =>
       `Для графика нужно не менее ${required} измерений в этом цикле; сейчас записано: ${count}.`,
     bbtUnitCelsius: "°C",
@@ -1707,6 +1711,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Registrado en ${count} de ${total} ${total === 1 ? "fase registrada" : "fases registradas"}.`,
     bbtTitle: "Tendencia de TCB",
     bbtTableToggle: "Mediciones en forma de tabla",
+    cycleTableToggle: "Duraciones de los ciclos en forma de tabla",
     bbtNeedReadings: (required: number, count: number) =>
       `El gráfico necesita al menos ${required} mediciones en este ciclo; llevas ${count} registradas.`,
     bbtUnitCelsius: "°C",
@@ -2086,6 +2091,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Registrato in ${count} di ${total} ${total === 1 ? "fase registrata" : "fasi registrate"}.`,
     bbtTitle: "Tendenza BBT",
     bbtTableToggle: "Rilevazioni in forma di tabella",
+    cycleTableToggle: "Durate dei cicli in forma di tabella",
     bbtNeedReadings: (required: number, count: number) =>
       `Il grafico richiede almeno ${required} rilevazioni in questo ciclo; finora ne hai registrate ${count}.`,
     bbtUnitCelsius: "°C",
@@ -2467,6 +2473,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Registreret i ${count} af ${total} registrerede ${total === 1 ? "fase" : "faser"}.`,
     bbtTitle: "BBT-udvikling",
     bbtTableToggle: "Målinger som tabel",
+    cycleTableToggle: "Cykluslængder som tabel",
     bbtNeedReadings: (required: number, count: number) =>
       `Grafen kræver mindst ${required} målinger i denne cyklus; indtil videre har du registreret ${count}.`,
     bbtUnitCelsius: "°C",
@@ -2842,6 +2849,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       `Direkodkan dalam ${count} daripada ${total} fasa yang direkodkan.`,
     bbtTitle: "Trend BBT",
     bbtTableToggle: "Bacaan sebagai jadual",
+    cycleTableToggle: "Panjang kitaran sebagai jadual",
     bbtNeedReadings: (required: number, count: number) =>
       `Carta memerlukan sekurang-kurangnya ${required} bacaan dalam kitaran ini; setakat ini anda telah merekod ${count}.`,
     bbtUnitCelsius: "°C",

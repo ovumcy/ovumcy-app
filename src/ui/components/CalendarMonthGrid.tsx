@@ -13,10 +13,16 @@ type CalendarMonthGridProps = {
   weekdayLabels: string[];
 };
 
-const CELL_GAP = 4;
-// 44pt is the touch-target floor; wider phones get near-square cells.
+// Web stage 06: 8pt gaps, cells up to 66pt with a 16pt radius and a 20pt
+// number. A phone column (~44pt) takes web's narrow step: 12pt radius, 18pt
+// number, markers closer to the foot.
+const CELL_GAP = 8;
+// 44pt is the touch-target floor; wider screens get near-square cells.
 const MIN_CELL_HEIGHT = 44;
-const MAX_CELL_HEIGHT = 60;
+const MAX_CELL_HEIGHT = 66;
+const ROOMY_CELL_HEIGHT = 56;
+const ROOMY = { markerBottom: 7, number: 20, ring: 1.75, radius: 16 };
+const COMPACT = { markerBottom: 2, number: 18, ring: 1.5, radius: 12 };
 
 export function CalendarMonthGrid({
   days,
@@ -40,6 +46,14 @@ export function CalendarMonthGrid({
           Math.min(MAX_CELL_HEIGHT, Math.round((gridWidth - CELL_GAP * 6) / 7)),
         )
       : MIN_CELL_HEIGHT;
+  const size = cellHeight >= ROOMY_CELL_HEIGHT ? ROOMY : COMPACT;
+  const ringSize = Math.round(size.number * size.ring);
+  const cellSize = {
+    borderRadius: size.radius,
+    minHeight: cellHeight,
+    // The foot keeps the absolutely placed marker row off the number.
+    paddingBottom: size.markerBottom + Math.round(size.number * 0.65),
+  };
 
   return (
     <View style={styles.wrapper}>
@@ -75,7 +89,7 @@ export function CalendarMonthGrid({
                   onPress={() => onSelectDay(day)}
                   style={[
                     styles.cell,
-                    { minHeight: cellHeight },
+                    cellSize,
                     isPlainOutside ? styles.cellOutsideMonth : null,
                     day.stateKey === "period" ? styles.cellPeriod : null,
                     day.stateKey === "predicted" ? styles.cellPredicted : null,
@@ -95,31 +109,41 @@ export function CalendarMonthGrid({
                     <HatchFill color={colors.calendarPredictedHatch} />
                   ) : null}
                   {day.stateKey === "pre_fertile" ? (
-                    <View pointerEvents="none" style={styles.preFertileRing} />
+                    <View
+                      pointerEvents="none"
+                      style={[styles.preFertileRing, { borderRadius: size.radius - 3 }]}
+                    />
                   ) : null}
                   {day.isSelected ? (
                     <View
                       pointerEvents="none"
-                      style={styles.selectedOutline}
+                      style={[styles.selectedOutline, { borderRadius: size.radius }]}
                       testID={`calendar-selected-${day.date}`}
                     />
                   ) : day.isToday ? (
                     <View
                       pointerEvents="none"
-                      style={styles.todayOutline}
+                      style={[styles.todayOutline, { borderRadius: size.radius - 1 }]}
                       testID={`calendar-today-${day.date}`}
                     />
                   ) : null}
 
-                  <View style={styles.numberSlot}>
-                    {day.stateKey === "ovulation" ? (
-                      <CalendarStateDecor stateKey="ovulation" variant="grid" />
-                    ) : null}
+                  {/* The estimated ovulation day rings its number with the dashed
+                      circle the legend repeats; the ring grows with the text. */}
+                  <View
+                    style={[
+                      styles.numberSlot,
+                      { minHeight: ringSize, minWidth: ringSize },
+                      day.stateKey === "ovulation" ? styles.numberSlotOvulation : null,
+                    ]}
+                    testID={day.stateKey === "ovulation" ? "calendar-ovulation-ring" : undefined}
+                  >
                     <Text
                       maxFontSizeMultiplier={fontScale.dense}
                       numberOfLines={1}
                       style={[
                         styles.dayLabel,
+                        { fontSize: size.number },
                         !day.isCurrentMonth ? styles.dayLabelMuted : null,
                         day.isToday || day.isSelected ? styles.dayLabelAccent : null,
                       ]}
@@ -128,7 +152,7 @@ export function CalendarMonthGrid({
                     </Text>
                   </View>
 
-                  <View style={styles.markers}>
+                  <View style={[styles.markers, { bottom: size.markerBottom }]}>
                     {day.stateKey === "ovulation_tentative" ? (
                       <CalendarStateDecor stateKey="ovulation_tentative" variant="grid" />
                     ) : null}
@@ -175,7 +199,7 @@ const createStyles = (colors: AppThemeColors) =>
     weekdayLabel: {
       color: colors.textMuted,
       flex: 1,
-      fontSize: 12,
+      fontSize: 14,
       fontWeight: "600",
       textAlign: "center",
     },
@@ -190,14 +214,12 @@ const createStyles = (colors: AppThemeColors) =>
       alignItems: "center",
       backgroundColor: colors.surface,
       borderColor: colors.lineSoft,
-      borderRadius: 14,
       borderWidth: 1,
       flex: 1,
-      gap: 2,
       justifyContent: "center",
       minWidth: 0,
       overflow: "hidden",
-      paddingVertical: 4,
+      paddingTop: 3,
       position: "relative",
     },
     cellOutsideMonth: {
@@ -235,7 +257,6 @@ const createStyles = (colors: AppThemeColors) =>
     },
     preFertileRing: {
       borderColor: colors.calendarPreFertileBorder,
-      borderRadius: 11,
       borderWidth: 1,
       bottom: 2,
       left: 2,
@@ -246,7 +267,6 @@ const createStyles = (colors: AppThemeColors) =>
     // The selected day: a 2pt accent edge drawn over the state border.
     selectedOutline: {
       borderColor: colors.accentText,
-      borderRadius: 14,
       borderWidth: 2,
       bottom: -1,
       left: -1,
@@ -254,12 +274,12 @@ const createStyles = (colors: AppThemeColors) =>
       right: -1,
       top: -1,
     },
-    // Today: a 1pt accent line inside the state border, so it reads over any
-    // fill without replacing the state's own edge.
+    // Today: a 2pt accent ring inside the state border, so it reads over any
+    // fill without replacing the state's own edge; the bold accent number
+    // keeps a selected today apart.
     todayOutline: {
       borderColor: colors.accentText,
-      borderRadius: 13,
-      borderWidth: 1,
+      borderWidth: 2,
       bottom: 0,
       left: 0,
       position: "absolute",
@@ -268,15 +288,23 @@ const createStyles = (colors: AppThemeColors) =>
     },
     numberSlot: {
       alignItems: "center",
-      height: 30,
+      borderRadius: 999,
       justifyContent: "center",
-      width: 30,
+      maxWidth: "100%",
+      // Padding, not a transparent border, so the ovulation ring does not
+      // shift the number.
+      padding: 1.5,
+    },
+    numberSlotOvulation: {
+      borderColor: colors.calendarOvulationRing,
+      borderStyle: "dashed",
+      borderWidth: 1.5,
+      padding: 0,
     },
     dayLabel: {
       color: colors.text,
-      fontSize: 16,
       fontVariant: ["tabular-nums"],
-      fontWeight: "600",
+      fontWeight: "500",
       textAlign: "center",
     },
     dayLabelMuted: {
@@ -286,12 +314,16 @@ const createStyles = (colors: AppThemeColors) =>
       color: colors.accentText,
       fontWeight: "700",
     },
+    // Pinned to the cell's foot: the number keeps the cell's centre.
     markers: {
       alignItems: "center",
       flexDirection: "row",
       gap: 3,
       height: 8,
       justifyContent: "center",
+      left: 0,
+      position: "absolute",
+      right: 0,
     },
     dataMarker: {
       backgroundColor: colors.textMuted,

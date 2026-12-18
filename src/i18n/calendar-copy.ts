@@ -50,8 +50,6 @@ const calendarCopyEn = {
   legend: {
     meaningTitle: "Day styles",
     markersTitle: "Your markers",
-    showLegend: "Show calendar key",
-    hideLegend: "Hide calendar key",
     recordedPeriod: "Logged period",
     predictedPeriod: "Predicted period",
     lowProbability: "Before the fertile window (estimate)",
@@ -116,8 +114,6 @@ const calendarCopyDe: CalendarCopy = {
   legend: {
     meaningTitle: "Tagesstile",
     markersTitle: "Ihre Marker",
-    showLegend: "Kalenderhilfe anzeigen",
-    hideLegend: "Kalenderhilfe ausblenden",
     recordedPeriod: "Erfasste Periode",
     predictedPeriod: "Vorhergesagte Periode",
     lowProbability: "Vor dem fruchtbaren Fenster (Schätzung)",
@@ -182,8 +178,6 @@ const calendarCopyFr: CalendarCopy = {
   legend: {
     meaningTitle: "Styles de jour",
     markersTitle: "Vos marqueurs",
-    showLegend: "Afficher l'aide du calendrier",
-    hideLegend: "Masquer l'aide du calendrier",
     recordedPeriod: "Règles enregistrées",
     predictedPeriod: "Règles prévues",
     lowProbability: "Avant la fenêtre fertile (estimation)",
@@ -247,8 +241,6 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     legend: {
       meaningTitle: "Стили дней",
       markersTitle: "Ваши отметки",
-      showLegend: "Показать подсказку",
-      hideLegend: "Скрыть подсказку",
       recordedPeriod: "Месячные (записано)",
       predictedPeriod: "Прогноз: дни месячных",
       lowProbability: "До фертильного окна (оценка)",
@@ -310,8 +302,6 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     legend: {
       meaningTitle: "Estilos de día",
       markersTitle: "Tus marcadores",
-      showLegend: "Mostrar la leyenda",
-      hideLegend: "Ocultar la leyenda",
       recordedPeriod: "Período registrado",
       predictedPeriod: "Período previsto",
       lowProbability: "Antes de la ventana fértil (estimación)",
@@ -372,8 +362,6 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     legend: {
       meaningTitle: "Stili del giorno",
       markersTitle: "I tuoi marcatori",
-      showLegend: "Mostra la legenda del calendario",
-      hideLegend: "Nascondi la legenda del calendario",
       recordedPeriod: "Mestruazioni registrate",
       predictedPeriod: "Mestruazioni previste",
       lowProbability: "Prima della finestra fertile (stima)",
@@ -434,8 +422,6 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     legend: {
       meaningTitle: "Dagstyper",
       markersTitle: "Dine markeringer",
-      showLegend: "Vis kalenderforklaring",
-      hideLegend: "Skjul kalenderforklaring",
       recordedPeriod: "Registreret menstruation",
       predictedPeriod: "Forventet menstruation",
       lowProbability: "Før det frugtbare vindue (estimat)",
@@ -496,8 +482,6 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     legend: {
       meaningTitle: "Gaya hari",
       markersTitle: "Penanda anda",
-      showLegend: "Tunjukkan panduan kalendar",
-      hideLegend: "Sembunyikan panduan kalendar",
       recordedPeriod: "Haid direkodkan",
       predictedPeriod: "Haid dijangka",
       lowProbability: "Sebelum tempoh subur (anggaran)",

@@ -238,6 +238,8 @@ export type StatsViewData = {
     }[];
     valueSuffix: string;
     emptyLabel: string;
+    // The chart's text alternative: the same points as a list.
+    tableLabel: string;
   };
   symptomFrequency?: {
     title: string;
@@ -884,6 +886,7 @@ export function buildStatsViewData(
       })),
       valueSuffix: statsCopy.daysShort,
       emptyLabel: statsCopy.noCycleData,
+      tableLabel: statsCopy.cycleTableToggle,
     },
     symptomFrequency: {
       title: statsCopy.symptomFrequency,

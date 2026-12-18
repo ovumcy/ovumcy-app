@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import type { DashboardCycleHeroViewData } from "../../../services/dashboard-view-service";
@@ -15,13 +15,23 @@ type DashboardCycleHeroProps = {
 
 type PhaseTone = DashboardCycleHeroViewData["phaseSegments"][number]["tone"];
 
-const RING_SIZE = 136;
-const RING_STROKE_WIDTH = 8;
-const RING_RADIUS = RING_SIZE / 2 - 14;
-const RING_FERTILE_RADIUS = RING_RADIUS + 9;
-// Each phase arc gives up this much of the circle at both ends, so the phases
-// read as separate segments.
-const RING_SEGMENT_GAP = 0.012;
+// The ring is drawn in the web ring's 120-unit viewBox
+// (dashboard_cycle_hero_ring.go) and scaled to its box.
+const RING_VIEWBOX = 120;
+const RING_RADIUS = 48;
+const RING_FERTILE_RADIUS = 55;
+const RING_STROKE_WIDTH = 6.5;
+// Two arcs are this far apart along the circle, in viewBox units; the round
+// caps take the stroke width out of it, so the gap that shows is 3.5.
+const RING_GAP = 10;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const RING_SIZE_BESIDE_RIBBON = 112;
+const RING_SIZE_ALONE = 144;
+// The web card stacks its cycle column once it is 16em wide or less, which a
+// phone reaches at large text sizes. 32 stands in for the screen's gutters.
+const STACK_AT_CARD_EMS = 16;
+const SCREEN_GUTTERS = 32;
+const BASE_FONT_SIZE = 16;
 
 export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
   const styles = useThemedStyles(createStyles);
@@ -37,6 +47,10 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
   // phase). Without a grid the ovulation line explains what is withheld, so it
   // stays in view instead.
   const showsMap = !showsRibbon && viewData.phaseCards.length > 0;
+  const { fontScale: osFontScale, width: windowWidth } = useWindowDimensions();
+  const isStacked =
+    (windowWidth - SCREEN_GUTTERS) / (BASE_FONT_SIZE * osFontScale) <= STACK_AT_CARD_EMS;
+  const ringSize = showsRibbon && !isStacked ? RING_SIZE_BESIDE_RIBBON : RING_SIZE_ALONE;
 
   return (
     <View style={styles.card} testID="dashboard-cycle-hero">
@@ -46,9 +60,12 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
         style={styles.summary}
         testID="dashboard-cycle-hero-summary"
       >
-        <View style={styles.leadRow}>
+        <View
+          style={[styles.leadRow, isStacked ? styles.leadRowStacked : null]}
+          testID="dashboard-cycle-hero-lead-row"
+        >
           {viewData.showRing ? (
-            <DashboardCycleRing viewData={viewData} />
+            <DashboardCycleRing size={ringSize} viewData={viewData} />
           ) : (
             <View style={styles.leadPlain} testID="dashboard-cycle-hero-lead">
               <Text
@@ -65,7 +82,7 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
             </View>
           )}
 
-          <View style={styles.statusColumn}>
+          <View style={[styles.statusColumn, isStacked ? styles.statusColumnStacked : null]}>
             {activePhase ? (
               <>
                 <Text style={styles.eyebrow}>{viewData.forecastEyebrow}</Text>
@@ -161,22 +178,34 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
   );
 }
 
-function DashboardCycleRing({ viewData }: { viewData: DashboardCycleHeroViewData }) {
+function DashboardCycleRing({
+  size,
+  viewData,
+}: {
+  size: number;
+  viewData: DashboardCycleHeroViewData;
+}) {
   const styles = useThemedStyles(createStyles);
-  const arcs = useMemo(
-    () =>
-      viewData.phaseSegments.flatMap((segment) => {
-        const length = segment.endPercent - segment.startPercent;
-        const gap = length > RING_SEGMENT_GAP * 3 ? RING_SEGMENT_GAP : 0;
-        const d = buildArcPath(
-          segment.startPercent + gap,
-          segment.endPercent - gap,
-          RING_RADIUS,
-        );
-        return d ? [{ d, key: segment.key, tone: segment.tone }] : [];
-      }),
-    [viewData.phaseSegments],
-  );
+  const arcs = useMemo(() => {
+    const drawn = viewData.phaseSegments.filter(
+      (segment) => segment.endPercent > segment.startPercent,
+    );
+    // The ovulation phase is one day, so the shortest segment is one day's
+    // share of the ring. On a long cycle a day is narrower than the gap: the
+    // gap never takes more than one day (web dashboardCycleRingArc).
+    const perDay = Math.min(
+      ...drawn.map((segment) => segment.endPercent - segment.startPercent),
+    );
+    const gap = Math.min(RING_GAP / RING_CIRCUMFERENCE, perDay);
+    const minDash = 0.5 / RING_CIRCUMFERENCE;
+    return drawn.flatMap((segment) => {
+      // Centred on its own days; a one-day arc on a long cycle stays a dot.
+      const dash = Math.max(segment.endPercent - segment.startPercent - gap, minDash);
+      const start = (segment.startPercent + segment.endPercent - dash) / 2;
+      const d = buildArcPath(start, start + dash, RING_RADIUS);
+      return d ? [{ d, key: segment.key, tone: segment.tone }] : [];
+    });
+  }, [viewData.phaseSegments]);
   const fertileArc = viewData.fertileSegment
     ? buildArcPath(
         viewData.fertileSegment.startPercent,
@@ -184,36 +213,36 @@ function DashboardCycleRing({ viewData }: { viewData: DashboardCycleHeroViewData
         RING_FERTILE_RADIUS,
       )
     : null;
-  const ovulationMarkerPercent = resolveOvulationMarkerPercent(
-    viewData.phaseSegments,
-    viewData.currentTone,
-  );
   const todayPoint =
     viewData.progressPercent !== null
       ? resolveArcPoint(viewData.progressPercent, RING_RADIUS)
       : null;
-  const ovulationPoint =
-    ovulationMarkerPercent !== null
-      ? resolveArcPoint(ovulationMarkerPercent, RING_RADIUS)
-      : null;
   const palette = StyleSheet.flatten(styles.ringPalette) as { color: string };
 
   return (
-    <View style={styles.ringShell} testID="dashboard-cycle-hero-ring">
+    <View
+      style={[styles.ringShell, { height: size, width: size }]}
+      testID="dashboard-cycle-hero-ring"
+    >
       <Svg
-        height={RING_SIZE}
+        height={size}
         style={styles.ringSvg}
-        viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
-        width={RING_SIZE}
+        viewBox={`0 0 ${String(RING_VIEWBOX)} ${String(RING_VIEWBOX)}`}
+        width={size}
       >
-        <Circle
-          cx={RING_SIZE / 2}
-          cy={RING_SIZE / 2}
-          fill="none"
-          r={RING_RADIUS}
-          stroke={resolveColor(styles.ringTrack)}
-          strokeWidth={RING_STROKE_WIDTH}
-        />
+        {/* The phases draw the ring; a track shows only where none is drawn,
+            so an unknown day still sits in a ring. */}
+        {arcs.length === 0 ? (
+          <Circle
+            cx={RING_VIEWBOX / 2}
+            cy={RING_VIEWBOX / 2}
+            fill="none"
+            r={RING_RADIUS}
+            stroke={resolveColor(styles.ringTrack)}
+            strokeWidth={RING_STROKE_WIDTH}
+            testID="dashboard-cycle-hero-ring-track"
+          />
+        ) : null}
         {arcs.map((segment) => (
           <Path
             d={segment.d}
@@ -231,19 +260,8 @@ function DashboardCycleRing({ viewData }: { viewData: DashboardCycleHeroViewData
             fill="none"
             stroke={resolveColor(styles.ringFertile)}
             strokeLinecap="round"
-            strokeWidth={2.5}
+            strokeWidth={1.8}
             testID="dashboard-cycle-hero-fertile-arc"
-          />
-        ) : null}
-        {ovulationPoint ? (
-          <Circle
-            cx={ovulationPoint.x}
-            cy={ovulationPoint.y}
-            fill={resolveColor(styles.phaseSegmentOvulation)}
-            r={5}
-            stroke={palette.color}
-            strokeWidth={2}
-            testID="dashboard-cycle-hero-ovulation-marker"
           />
         ) : null}
         {todayPoint ? (
@@ -252,22 +270,25 @@ function DashboardCycleRing({ viewData }: { viewData: DashboardCycleHeroViewData
               cx={todayPoint.x}
               cy={todayPoint.y}
               fill={resolveColor(styles.ringToday)}
-              r={7.5}
+              r={4.5}
               stroke={palette.color}
-              strokeWidth={2.5}
+              strokeWidth={1.2}
               testID="dashboard-cycle-hero-today-marker"
             />
-            <Circle cx={todayPoint.x} cy={todayPoint.y} fill={palette.color} r={2.5} />
+            <Circle cx={todayPoint.x} cy={todayPoint.y} fill={palette.color} r={1.5} />
           </>
         ) : null}
       </Svg>
-      <View style={styles.ringCenter}>
+      <View style={[styles.ringCenter, { maxWidth: size * 0.62 }]}>
         <Text
           adjustsFontSizeToFit
           maxFontSizeMultiplier={fontScale.dense}
           minimumFontScale={0.7}
           numberOfLines={1}
-          style={styles.ringValue}
+          style={[
+            styles.ringValue,
+            { fontSize: Math.round(size * 0.29), lineHeight: Math.round(size * 0.29) + 6 },
+          ]}
           testID="dashboard-cycle-hero-value"
         >
           {resolveDisplayedHeroValue(viewData)}
@@ -369,7 +390,7 @@ function buildArcPath(startPercent: number, endPercent: number, radius: number) 
 
 function resolveArcPoint(percent: number, radius: number) {
   const angle = percent * Math.PI * 2 - Math.PI / 2;
-  const center = RING_SIZE / 2;
+  const center = RING_VIEWBOX / 2;
 
   return {
     x: center + Math.cos(angle) * radius,
@@ -411,26 +432,6 @@ function resolvePhaseDotStyle(styles: ReturnType<typeof createStyles>, tone: Pha
   }
 }
 
-function resolveOvulationMarkerPercent(
-  phaseSegments: DashboardCycleHeroViewData["phaseSegments"],
-  currentTone: DashboardCycleHeroViewData["currentTone"],
-): number | null {
-  if (currentTone === "ovulation") {
-    return null;
-  }
-
-  const ovulationSegment = phaseSegments.find((segment) => segment.key === "ovulation");
-
-  if (!ovulationSegment) {
-    return null;
-  }
-
-  return Math.max(
-    0,
-    Math.min(1, (ovulationSegment.startPercent + ovulationSegment.endPercent) / 2),
-  );
-}
-
 const createStyles = (colors: AppThemeColors) =>
   StyleSheet.create({
     // No tint behind the ribbon and legend: their cells keep 3:1 against the
@@ -453,6 +454,10 @@ const createStyles = (colors: AppThemeColors) =>
       flexDirection: "row",
       flexWrap: "wrap",
       rowGap: spacing.sm,
+    },
+    leadRowStacked: {
+      alignItems: "center",
+      flexDirection: "column",
     },
     leadPlain: {
       alignItems: "flex-start",
@@ -477,6 +482,10 @@ const createStyles = (colors: AppThemeColors) =>
       gap: 6,
       minWidth: 0,
     },
+    statusColumnStacked: {
+      alignSelf: "stretch",
+      flexBasis: "auto",
+    },
     eyebrow: {
       color: colors.textMuted,
       fontSize: 14,
@@ -485,7 +494,7 @@ const createStyles = (colors: AppThemeColors) =>
     phaseName: {
       color: colors.text,
       fontSize: 24,
-      fontWeight: "700",
+      fontWeight: "600",
       lineHeight: 30,
     },
     statusHeadline: {
@@ -502,7 +511,7 @@ const createStyles = (colors: AppThemeColors) =>
       flexDirection: "row",
       gap: 6,
       marginTop: 2,
-      paddingHorizontal: spacing.sm,
+      paddingHorizontal: 14,
       paddingVertical: 6,
     },
     fertileChipIcon: {
@@ -575,23 +584,18 @@ const createStyles = (colors: AppThemeColors) =>
     },
     ringShell: {
       alignItems: "center",
-      height: RING_SIZE,
       justifyContent: "center",
-      width: RING_SIZE,
     },
     ringSvg: {
       position: "absolute",
     },
     ringCenter: {
       alignItems: "center",
-      maxWidth: RING_RADIUS * 2 - RING_STROKE_WIDTH * 2,
     },
     ringValue: {
       color: colors.text,
-      fontSize: 42,
       fontWeight: "500",
       letterSpacing: -1,
-      lineHeight: 48,
     },
     // Colours read by the SVG ring; the ribbon reads the same family.
     ringPalette: {
