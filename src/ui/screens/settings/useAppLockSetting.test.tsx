@@ -62,6 +62,19 @@ describe("useAppLockSetting", () => {
     expect(onSaved).toHaveBeenCalledWith(true);
   });
 
+  it("ignores a change to the value already set, and a second change while one is open", async () => {
+    const { hook, requestChange } = await setup();
+
+    await toggle(hook, false);
+    expect(requestChange).not.toHaveBeenCalled();
+
+    await act(async () => {
+      hook.result.current?.onChange(true);
+      hook.result.current?.onChange(true);
+    });
+    expect(requestChange).toHaveBeenCalledTimes(1);
+  });
+
   it("asks the device before turning the lock off", async () => {
     const { hook, requestChange, storage } = await setup({ appLockEnabled: true });
     expect(hook.result.current?.stateText).toBe(

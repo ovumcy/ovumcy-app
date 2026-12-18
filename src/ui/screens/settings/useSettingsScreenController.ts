@@ -264,6 +264,7 @@ export function useSettingsScreenController({
   // step so a later save cannot write the old lock value back.
   const onAppLockSaved = useCallback((enabled: boolean) => {
     setState((current) =>
+      /* istanbul ignore next -- the section renders only once the settings state has loaded */
       current
         ? { ...current, profile: { ...current.profile, appLockEnabled: enabled } }
         : current,

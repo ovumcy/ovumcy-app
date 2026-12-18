@@ -46,14 +46,6 @@ export function AppLockGate({
   const [covered, setCovered] = useState(false);
   const unlockInFlight = useRef(false);
   const missedBackground = useRef(false);
-  const mounted = useRef(true);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
 
   // Adjusted during render, so the first committed frame already has the
   // answer. Turning the lock on in Settings has just passed the device check,
@@ -160,9 +152,6 @@ export function AppLockGate({
     setMessage(null);
     void requestAppUnlock(copy.prompt)
       .then((outcome) => {
-        if (!mounted.current) {
-          return;
-        }
         if (outcome.unlocked) {
           unlock();
         } else {
@@ -170,15 +159,11 @@ export function AppLockGate({
         }
       })
       .catch(() => {
-        if (mounted.current) {
-          setMessage("failed");
-        }
+        setMessage("failed");
       })
       .finally(() => {
         unlockInFlight.current = false;
-        if (mounted.current) {
-          setIsUnlocking(false);
-        }
+        setIsUnlocking(false);
       });
   }, [copy.prompt, requestAppUnlock, unlock]);
 
