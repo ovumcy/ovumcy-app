@@ -5695,6 +5695,35 @@ describe("sqlite-app-storage", () => {
       expect(localDataKeyStore.readLocalDataKey).toHaveBeenCalledTimes(1);
     });
 
+    it("keeps data written after a first-operation Clear data across the next launch", async () => {
+      const inspected = createInspectableFakeDatabase({
+        bootstrapRow: encryptedBootstrapRow({
+          hasCompletedOnboarding: true,
+          profileVersion: 3,
+          incompleteOnboardingStep: null,
+        }),
+      });
+      const localDataKeyStore = createFakeLocalDataKeyStore("a".repeat(64));
+      const mount = () =>
+        createSQLiteAppStorage({
+          legacyStorageSource: createInertLegacySource(),
+          localDataKeyStore,
+          openDatabase: async () => inspected.database,
+        });
+      const written = {
+        hasCompletedOnboarding: true,
+        profileVersion: 3,
+        incompleteOnboardingStep: null,
+      };
+
+      const storage = mount();
+      await storage.clearAllLocalData();
+      await storage.writeBootstrapState(written);
+
+      expect(await localDataKeyStore.readLocalDataKey()).not.toBe("a".repeat(64));
+      await expect(mount().readBootstrapState()).resolves.toEqual(written);
+    });
+
     it("resets once on a key mismatch at launch, without a second wipe", async () => {
       const inspected = createInspectableFakeDatabase({
         bootstrapRow: encryptedBootstrapRow({
