@@ -6,6 +6,7 @@ import {
   readManagedPartnerInviteToken,
   stashManagedPartnerInviteToken,
 } from "../../../security/managed-partner-invite-token-buffer";
+import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { buildSignedOutBackupSyncState } from "../../../services/backup-sync-screen-service";
 import {
   buildBackupSyncDeviceListView,
@@ -29,9 +30,13 @@ jest.mock("../../confirm/open-confirmation", () => ({
   openLeaveConfirmation: jest.fn(),
 }));
 
+jest.mock("../../../security/sensitive-action-auth", () => ({
+  requestSensitiveActionChallenge: jest.fn(),
+}));
 jest.mock("../../../sync/sync-client-service");
 
 const mockOpenConfirmation = jest.mocked(openConfirmation);
+const mockChallenge = jest.mocked(requestSensitiveActionChallenge);
 const mockListSyncDevices = jest.mocked(syncClientService.listSyncDevices);
 const mockRemoveSyncDevice = jest.mocked(syncClientService.removeSyncDevice);
 
@@ -77,6 +82,86 @@ describe("useBackupSyncDeviceManagement", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearManagedPartnerInviteToken();
+    mockChallenge.mockResolvedValue({ ok: true });
+  });
+
+  describe("device-auth gate", () => {
+    it("challenges after the confirm and before the removal request", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      const { result } = await renderHookWithLoadedDevices(
+        core,
+        [DEVICE_A, DEVICE_B],
+        "device-a",
+      );
+      mockOpenConfirmation.mockResolvedValue(true);
+      mockRemoveSyncDevice.mockResolvedValue({
+        ok: false,
+        errorCode: "device_not_found",
+      } as never);
+      mockListSyncDevices.mockResolvedValue({
+        ok: true,
+        devices: [DEVICE_A],
+        currentDeviceID: "device-a",
+      });
+
+      await act(async () => {
+        await result.current.handleRemoveDevice("device-b");
+      });
+
+      expect(mockChallenge).toHaveBeenCalledTimes(1);
+      expect(mockOpenConfirmation.mock.invocationCallOrder[0]).toBeLessThan(
+        mockChallenge.mock.invocationCallOrder[0] ?? 0,
+      );
+      expect(mockChallenge.mock.invocationCallOrder[0]).toBeLessThan(
+        mockRemoveSyncDevice.mock.invocationCallOrder[0] ?? 0,
+      );
+    });
+
+    it("does not challenge when the confirm is declined", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      const { result } = await renderHookWithLoadedDevices(
+        core,
+        [DEVICE_A, DEVICE_B],
+        "device-a",
+      );
+      mockOpenConfirmation.mockResolvedValue(false);
+
+      await act(async () => {
+        await result.current.handleRemoveDevice("device-b");
+      });
+
+      expect(mockChallenge).not.toHaveBeenCalled();
+      expect(mockRemoveSyncDevice).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["cancelled", ""],
+      ["failed", "Unable to confirm device security right now. Please try again."],
+      [
+        "unavailable",
+        "Set up a device passcode or biometrics on this device to continue.",
+      ],
+    ] as const)("a %s challenge removes nothing", async (reason, message) => {
+      const core = createBackupSyncSessionCoreMock();
+      const { result } = await renderHookWithLoadedDevices(
+        core,
+        [DEVICE_A, DEVICE_B],
+        "device-a",
+      );
+      mockOpenConfirmation.mockResolvedValue(true);
+      mockChallenge.mockResolvedValue({ ok: false, reason });
+      mockListSyncDevices.mockClear();
+
+      await act(async () => {
+        await result.current.handleRemoveDevice("device-b");
+      });
+
+      expect(mockRemoveSyncDevice).not.toHaveBeenCalled();
+      expect(mockListSyncDevices).not.toHaveBeenCalled();
+      expect(result.current.deviceErrorMessage).toBe(message);
+      expect(result.current.deviceStatusMessage).toBe("");
+      expect(result.current.isDeviceBusy).toBe(false);
+    });
   });
 
   describe("handleLoadDevices", () => {

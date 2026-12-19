@@ -21,7 +21,9 @@ import {
 import { derivePartnerShareKeyHex } from "../../../security/partner-share-crypto";
 import { isPartnerShareStoreClearedError } from "../../../security/partner-share-secret-store";
 import { readManagedEstablishCount } from "../../../sync/managed-session-refresh-service";
+import { selectDeviceAuthGateCopy } from "../../../i18n/device-auth-gate-copy";
 import { openConfirmation } from "../../confirm/open-confirmation";
+import { runDeviceAuthGate } from "../device-auth-gate";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 import type { ManagedCloudPartnerAccessLevel } from "../../../sync/managed-cloud-api-client";
 import { resolvePartnerErrorMessage } from "./backup-sync-partner-errors";
@@ -61,6 +63,7 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
   const acceptedGrantAwaitingKey = useRef<AcceptedGrantAwaitingKey | null>(null);
   const {
     effectiveNow,
+    language,
     partnerCopy,
     partnerShareSecretStore,
     pendingPartnerInviteToken,
@@ -322,6 +325,17 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
     resetPartnerFeedback();
   }
 
+  // Revoking is confirmed first, then the device challenge; a cancelled or
+  // failed challenge returns before any request goes out.
+  async function passPartnerRevokeGate(): Promise<boolean> {
+    const gateCopy = selectDeviceAuthGateCopy(language);
+    const gate = await runDeviceAuthGate(gateCopy.partnerRevokePrompt, gateCopy);
+    if (!gate.ok && gate.message) {
+      setPartnerErrorMessage(gate.message);
+    }
+    return gate.ok;
+  }
+
   async function handleRevokePartnerInvite(inviteID: string) {
     if (!state) {
       return;
@@ -334,6 +348,9 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
       viewData.common.cancelAction,
     );
     if (!confirmed) {
+      return;
+    }
+    if (!(await passPartnerRevokeGate())) {
       return;
     }
 
@@ -376,6 +393,9 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
       viewData.common.cancelAction,
     );
     if (!confirmed) {
+      return;
+    }
+    if (!(await passPartnerRevokeGate())) {
       return;
     }
 

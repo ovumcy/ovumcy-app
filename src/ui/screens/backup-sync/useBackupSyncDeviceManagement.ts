@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 
+import { selectDeviceAuthGateCopy } from "../../../i18n/device-auth-gate-copy";
 import { getDeviceCopy } from "../../../i18n/device-copy";
 import { selectRecoveryKeyStepUpCopy } from "../../../i18n/recovery-key-stepup-copy";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
@@ -16,6 +17,7 @@ import {
   type SyncDeviceManagementErrorCode,
 } from "../../../sync/sync-client-service";
 import { openConfirmation } from "../../confirm/open-confirmation";
+import { runDeviceAuthGate } from "../device-auth-gate";
 import type { RecoveryKeyStepUpPrompt } from "./useBackupSyncActions";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 
@@ -145,6 +147,16 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
       viewData.common.cancelAction,
     );
     if (!confirmed) {
+      return;
+    }
+
+    // Confirm first, then the device challenge; a refusal sends no request.
+    const gateCopy = selectDeviceAuthGateCopy(language);
+    const gate = await runDeviceAuthGate(gateCopy.deviceRemovalPrompt, gateCopy);
+    if (!gate.ok) {
+      if (gate.message) {
+        setDeviceErrorMessage(gate.message);
+      }
       return;
     }
 

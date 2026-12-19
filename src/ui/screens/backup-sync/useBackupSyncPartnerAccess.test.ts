@@ -17,6 +17,7 @@ import {
 import type { ManagedCloudPartnerAccessGrant } from "../../../sync/managed-cloud-api-client";
 import * as managedSessionRefreshService from "../../../sync/managed-session-refresh-service";
 import { createDefaultSyncPreferencesRecord } from "../../../sync/sync-contract";
+import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { useBackupSyncPartnerAccess } from "./useBackupSyncPartnerAccess";
 
@@ -25,11 +26,15 @@ jest.mock("../../confirm/open-confirmation", () => ({
   openLeaveConfirmation: jest.fn(),
 }));
 
+jest.mock("../../../security/sensitive-action-auth", () => ({
+  requestSensitiveActionChallenge: jest.fn(),
+}));
 jest.mock("../../../services/managed-partner-access-service");
 jest.mock("../../../services/managed-partner-share-service");
 jest.mock("../../../services/backup-sync-screen-service");
 
 const mockOpenConfirmation = jest.mocked(openConfirmation);
+const mockChallenge = jest.mocked(requestSensitiveActionChallenge);
 const mockIssueManagedPartnerInvite = jest.mocked(
   managedPartnerAccessService.issueManagedPartnerInvite,
 );
@@ -100,6 +105,7 @@ describe("useBackupSyncPartnerAccess", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearManagedPartnerInviteToken();
+    mockChallenge.mockResolvedValue({ ok: true });
     stashManagedPartnerInviteToken(INVITE_TOKEN, INVITE_SECRET_HEX);
     mockStoreIssuedManagedPartnerInviteKey.mockResolvedValue(SHAREABLE_INVITE_LINK);
     mockStoreAcceptedManagedPartnerGrantKey.mockResolvedValue(undefined);
@@ -885,6 +891,91 @@ describe("useBackupSyncPartnerAccess", () => {
       // still works afterward.
       expect(readManagedPartnerInviteToken()).toBe(INVITE_TOKEN);
     });
+  });
+
+  describe("revoke device-auth gate", () => {
+    const revoke = {
+      invite: (r: { current: ReturnType<typeof useBackupSyncPartnerAccess> }) =>
+        r.current.handleRevokePartnerInvite("invite-1"),
+      grant: (r: { current: ReturnType<typeof useBackupSyncPartnerAccess> }) =>
+        r.current.handleRevokePartnerGrant("grant-1"),
+    };
+
+    it.each(["invite", "grant"] as const)(
+      "asks for the device challenge after the confirm and before revoking a %s",
+      async (kind) => {
+        const core = createBackupSyncSessionCoreMock();
+        mockOpenConfirmation.mockResolvedValue(true);
+        mockRevokeManagedPartnerInvite.mockResolvedValue({ ok: false, errorCode: "not_connected" });
+        mockRevokeManagedPartnerGrant.mockResolvedValue({ ok: false, errorCode: "not_connected" });
+        const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+        await act(async () => {
+          await revoke[kind](result);
+        });
+
+        expect(mockChallenge).toHaveBeenCalledTimes(1);
+        const revoked =
+          kind === "invite" ? mockRevokeManagedPartnerInvite : mockRevokeManagedPartnerGrant;
+        expect(revoked).toHaveBeenCalledTimes(1);
+        expect(mockOpenConfirmation.mock.invocationCallOrder[0]).toBeLessThan(
+          mockChallenge.mock.invocationCallOrder[0] ?? 0,
+        );
+        expect(mockChallenge.mock.invocationCallOrder[0]).toBeLessThan(
+          revoked.mock.invocationCallOrder[0] ?? 0,
+        );
+      },
+    );
+
+    it.each(["invite", "grant"] as const)(
+      "does not challenge when the %s confirm is declined",
+      async (kind) => {
+        const core = createBackupSyncSessionCoreMock();
+        mockOpenConfirmation.mockResolvedValue(false);
+        const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+        await act(async () => {
+          await revoke[kind](result);
+        });
+
+        expect(mockChallenge).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ["invite", "cancelled", ""],
+      ["invite", "failed", "Unable to confirm device security right now. Please try again."],
+      ["invite", "unavailable", "Set up a device passcode or biometrics on this device to continue."],
+      ["grant", "cancelled", ""],
+      ["grant", "failed", "Unable to confirm device security right now. Please try again."],
+      ["grant", "unavailable", "Set up a device passcode or biometrics on this device to continue."],
+    ] as const)(
+      "a %s revoke with a %s challenge sends no request and changes nothing",
+      async (kind, reason, message) => {
+        const core = createBackupSyncSessionCoreMock();
+        mockOpenConfirmation.mockResolvedValue(true);
+        mockChallenge.mockResolvedValue({ ok: false, reason });
+        const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+        await act(async () => {
+          await revoke[kind](result);
+        });
+
+        expect(mockRevokeManagedPartnerInvite).not.toHaveBeenCalled();
+        expect(mockRevokeManagedPartnerGrant).not.toHaveBeenCalled();
+        expect(mockClearManagedPartnerGrantKey).not.toHaveBeenCalled();
+        expect(core.reloadPartnerAccess).not.toHaveBeenCalled();
+        expect(core.setPartnerStatusMessage).not.toHaveBeenCalled();
+        if (message) {
+          expect(core.setPartnerErrorMessage).toHaveBeenCalledWith(message);
+        } else {
+          expect(core.setPartnerErrorMessage).not.toHaveBeenCalledWith(
+            expect.stringContaining("confirm"),
+          );
+        }
+        expect(result.current.isPartnerBusy).toBe(false);
+      },
+    );
   });
 
   describe("handleRevokePartnerInvite", () => {
