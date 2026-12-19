@@ -119,7 +119,8 @@ describe("DashboardCycleRibbon axis labels", () => {
       expect.objectContaining({ left: 0, right: 0 }),
     );
     expect(styleOf("dashboard-cycle-ribbon-fertile-11").borderTopLeftRadius).toBeUndefined();
-    expect(styleOf("dashboard-cycle-ribbon-fertile-11").backgroundColor).not.toBe(
+    // The peak day takes the run's tone (web #1596).
+    expect(styleOf("dashboard-cycle-ribbon-fertile-11").backgroundColor).toBe(
       styleOf("dashboard-cycle-ribbon-fertile-10").backgroundColor,
     );
     expect(styleOf("dashboard-cycle-ribbon-fertile-12")).toEqual(

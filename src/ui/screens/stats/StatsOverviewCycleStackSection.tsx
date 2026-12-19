@@ -115,7 +115,6 @@ export function StatsOverviewCycleStackSection({
               <FertileRunRow
                 cellGap={CELL_GAP}
                 days={row.days}
-                distinctPeak={false}
                 style={styles.fertileRow}
                 testIDPrefix={`stats-cycle-stack-fertile-${row.key}`}
               />

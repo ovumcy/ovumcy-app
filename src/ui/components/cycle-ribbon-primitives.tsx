@@ -33,15 +33,11 @@ export function ribbonPhaseFill(colors: AppThemeColors, phase: CycleRibbonPhase)
 export type FertileRunDay = {
   day: number;
   isFertile: boolean;
-  isFertilePeak?: boolean;
 };
 
 type FertileRunRowProps = {
   days: readonly FertileRunDay[];
   cellGap: number;
-  // The Today ribbon keeps the peak in its own tone (confidence tiers stay
-  // distinguishable); the cycle stack draws the whole run in one tone.
-  distinctPeak: boolean;
   style?: StyleProp<ViewStyle>;
   testIDPrefix: string;
 };
@@ -52,7 +48,6 @@ type FertileRunRowProps = {
 export function FertileRunRow({
   days,
   cellGap,
-  distinctPeak,
   style,
   testIDPrefix,
 }: FertileRunRowProps) {
@@ -66,12 +61,7 @@ export function FertileRunRow({
             <View
               style={[
                 fertileStyles.line,
-                {
-                  backgroundColor:
-                    distinctPeak && day.isFertilePeak
-                      ? colors.ribbonFertilePeak
-                      : colors.ribbonFertile,
-                },
+                { backgroundColor: colors.ribbonFertile },
                 days[index - 1]?.isFertile
                   ? null
                   : [fertileStyles.runStart, { left: cellGap / 2 }],

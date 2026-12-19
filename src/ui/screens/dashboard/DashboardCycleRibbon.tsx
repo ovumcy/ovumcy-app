@@ -105,12 +105,10 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
         ))}
       </View>
 
-      {/* The peak keeps its own tone (fertile confidence tiers stay
-          distinguishable; web #1586 drew the run in one tone). */}
+      {/* The peak day takes the run's tone, as on web (#1596). */}
       <FertileRunRow
         cellGap={cellGap}
         days={viewData.days}
-        distinctPeak
         style={styles.fertileRow}
         testIDPrefix="dashboard-cycle-ribbon-fertile"
       />
