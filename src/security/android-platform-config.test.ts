@@ -29,6 +29,14 @@ import {
   writeNetworkSecurityConfigs,
 } from "../../plugins/withAndroidNetworkSecurityConfig";
 import {
+  PROVIDER_PATH_FILES,
+  writeCacheOnlyProviderPaths,
+} from "../../plugins/withAndroidCacheOnlyFileProviders";
+import {
+  REMOVED_COMPONENTS,
+  applyStripPushComponents,
+} from "../../plugins/withAndroidStripPushComponents";
+import {
   copyVerificationMetadata,
   pinWrapperDistribution,
 } from "../../plugins/withGradleDependencyVerification";
@@ -242,6 +250,23 @@ describe("Android release permissions", () => {
   // expo-screen-capture's pre-Android-14 screenshot listener, expo-file-system's
   // legacy external storage, the template's overlay permission, and FCM receive
   // (reminders are local notifications only).
+  // The vendor launcher-badge permissions are declared by the ShortcutBadger
+  // library expo-notifications bundles; the app never sets a badge count.
+  const BADGE_PERMISSIONS = [
+    "com.htc.launcher.permission.READ_SETTINGS",
+    "com.htc.launcher.permission.UPDATE_SHORTCUT",
+    "com.sonyericsson.home.permission.BROADCAST_BADGE",
+    "com.sec.android.provider.badge.permission.READ",
+    "com.sec.android.provider.badge.permission.WRITE",
+    "com.huawei.android.launcher.permission.CHANGE_BADGE",
+    "com.huawei.android.launcher.permission.READ_SETTINGS",
+    "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+    "android.permission.READ_APP_BADGE",
+    "com.oppo.launcher.permission.READ_SETTINGS",
+    "com.oppo.launcher.permission.WRITE_SETTINGS",
+    "me.everything.badger.permission.BADGE_COUNT_READ",
+    "me.everything.badger.permission.BADGE_COUNT_WRITE",
+  ];
   const UNUSED_PERMISSIONS = [
     "android.permission.READ_MEDIA_IMAGES",
     "android.permission.READ_MEDIA_VIDEO",
@@ -250,7 +275,77 @@ describe("Android release permissions", () => {
     "android.permission.WRITE_EXTERNAL_STORAGE",
     "android.permission.SYSTEM_ALERT_WINDOW",
     "com.google.android.c2dm.permission.RECEIVE",
+    ...BADGE_PERMISSIONS,
   ];
+
+  // The complete release permission set and why each is requested. A permission
+  // missing here fails the allowlist test below, so adding one is deliberate.
+  const ALLOWED_PERMISSIONS: Record<string, string> = {
+    "android.permission.INTERNET": "sync and managed-cloud requests",
+    "android.permission.ACCESS_NETWORK_STATE": "network reachability for the HTTP stack",
+    "android.permission.VIBRATE": "notification and haptic feedback",
+    "android.permission.USE_BIOMETRIC": "device-auth gate",
+    "android.permission.USE_FINGERPRINT": "device-auth gate on Android 8 and 9",
+    "android.permission.POST_NOTIFICATIONS": "local reminders on Android 13+",
+    "android.permission.RECEIVE_BOOT_COMPLETED": "rebuild scheduled reminders after a reboot",
+    "android.permission.WAKE_LOCK": "notification delivery",
+    "android.permission.DETECT_SCREEN_CAPTURE": "screen-capture module start on Android 14+",
+    "com.android.vending.BILLING": "Google Play purchases",
+    "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE":
+      "Play billing library install referrer",
+  };
+
+  // Permissions declared by the JS libraries' own Android manifests, read from
+  // the installed packages, so a dependency bump that adds one is seen here.
+  function libraryDeclaredPermissions(): string[] {
+    const modulesDir = path.join(__dirname, "../../node_modules");
+    const names = new Set<string>();
+    const scan = (dir: string) => {
+      const manifest = path.join(dir, "android", "src", "main", "AndroidManifest.xml");
+      if (!fs.existsSync(manifest)) return;
+      for (const m of fs
+        .readFileSync(manifest, "utf8")
+        .matchAll(/<uses-permission[^>]*android:name="([^"]+)"/g)) {
+        names.add(m[1] ?? "");
+      }
+    };
+    for (const entry of fs.readdirSync(modulesDir)) {
+      if (entry.startsWith("@")) {
+        for (const inner of fs.readdirSync(path.join(modulesDir, entry))) {
+          scan(path.join(modulesDir, entry, inner));
+        }
+      } else {
+        scan(path.join(modulesDir, entry));
+      }
+    }
+    return [...names];
+  }
+
+  it("requests nothing beyond the allowlist: every library and app permission is allowed or blocked", () => {
+    const requested = new Set([
+      ...libraryDeclaredPermissions(),
+      ...(appJson.expo.android.permissions as string[]),
+    ]);
+    const unexpected = [...requested].filter(
+      (permission) =>
+        !(permission in ALLOWED_PERMISSIONS) && !blockedPermissions().includes(permission),
+    );
+    expect(unexpected).toEqual([]);
+  });
+
+  it("keeps the allowlist and the blocklist disjoint, and every allowed permission justified", () => {
+    for (const [permission, reason] of Object.entries(ALLOWED_PERMISSIONS)) {
+      expect(blockedPermissions()).not.toContain(permission);
+      expect(reason.length).toBeGreaterThan(0);
+    }
+    expect(Object.keys(ALLOWED_PERMISSIONS)).toHaveLength(11);
+  });
+
+  it("blocks every launcher-badge permission", () => {
+    for (const permission of BADGE_PERMISSIONS) {
+      expect(blockedPermissions()).toContain(permission);
+    }
+  });
 
   function blockedPermissions(): string[] {
     return (appJson.expo.android as { blockedPermissions?: string[] }).blockedPermissions ?? [];
@@ -591,5 +686,122 @@ describe("Android obscured-touch filter (SF-0020)", () => {
 
   it("is wired into the app config", () => {
     expect(pluginEntries()).toContain("./plugins/withAndroidFilterObscuredTouches");
+describe("Android push-messaging components", () => {
+  type Entry = { $: Record<string, string> };
+  type Manifest = {
+    manifest: { $: Record<string, string>; application: Record<string, Entry[] | unknown>[] };
+  };
+
+  const templateManifest = (): Manifest => ({
+    manifest: {
+      $: { "xmlns:android": "http://schemas.android.com/apk/res/android" },
+      application: [
+        {
+          $: { "android:name": ".MainApplication" },
+          activity: [{ $: { "android:name": ".MainActivity" } }],
+        },
+      ],
+    },
+  });
+
+  it("marks every Firebase messaging entry point for removal at manifest merge", () => {
+    const result = applyStripPushComponents(templateManifest() as never) as unknown as Manifest;
+    const application = result.manifest.application[0] ?? {};
+
+    expect(result.manifest.$["xmlns:tools"]).toBe("http://schemas.android.com/tools");
+    for (const [tag, names] of Object.entries(REMOVED_COMPONENTS)) {
+      const entries = (application[tag] as Entry[]).map((entry) => entry.$);
+      for (const name of names as string[]) {
+        expect(entries).toContainEqual({ "android:name": name, "tools:node": "remove" });
+      }
+    }
+  });
+
+  it("removes the exported instance-id receiver, the Firebase init provider and the transport services", () => {
+    expect(REMOVED_COMPONENTS.receiver).toContain("com.google.firebase.iid.FirebaseInstanceIdReceiver");
+    expect(REMOVED_COMPONENTS.provider).toEqual(["com.google.firebase.provider.FirebaseInitProvider"]);
+    expect(REMOVED_COMPONENTS.service).toEqual(
+      expect.arrayContaining([
+        "expo.modules.notifications.service.ExpoFirebaseMessagingService",
+        "com.google.firebase.messaging.FirebaseMessagingService",
+        "com.google.firebase.components.ComponentDiscoveryService",
+      ]),
+    );
+  });
+
+  it("never removes what local reminders need: the notification receiver, its forwarder activity and the app's own components", () => {
+    const result = applyStripPushComponents(templateManifest() as never) as unknown as Manifest;
+    const application = result.manifest.application[0] ?? {};
+    const removed = Object.values(REMOVED_COMPONENTS).flat();
+
+    expect(removed).not.toContain("expo.modules.notifications.service.NotificationsService");
+    expect(removed).not.toContain("expo.modules.notifications.service.NotificationForwarderActivity");
+    expect((application.activity as Entry[]).map((entry) => entry.$)).toEqual([
+      { "android:name": ".MainActivity" },
+    ]);
+  });
+
+  it("is idempotent and upgrades an existing entry instead of duplicating it", () => {
+    const manifest = templateManifest();
+    manifest.manifest.application[0] = {
+      ...manifest.manifest.application[0],
+      provider: [{ $: { "android:name": "com.google.firebase.provider.FirebaseInitProvider" } }],
+    };
+    const once = applyStripPushComponents(manifest as never);
+    const twice = applyStripPushComponents(JSON.parse(JSON.stringify(once)));
+
+    expect(twice).toEqual(once);
+    const providers = (manifest.manifest.application[0]?.provider as Entry[]) ?? [];
+    expect(providers).toEqual([
+      {
+        $: {
+          "android:name": "com.google.firebase.provider.FirebaseInitProvider",
+          "tools:node": "remove",
+        },
+      },
+    ]);
+  });
+
+  it("is wired into the app config", () => {
+    expect(pluginEntries()).toContain("./plugins/withAndroidStripPushComponents");
+  });
+});
+
+describe("Android FileProvider paths", () => {
+  it("overrides both library providers' path files with the cache directory alone", async () => {
+    await writeCacheOnlyProviderPaths(projectRoot);
+
+    expect([...PROVIDER_PATH_FILES].sort()).toEqual([
+      "file_system_provider_paths",
+      "sharing_provider_paths",
+    ]);
+    for (const name of PROVIDER_PATH_FILES) {
+      const xml = readXml("main", name);
+      const roots = [...xml.matchAll(/<([a-z-]+-path)\s/g)].map((m) => m[1]);
+      expect(roots).toEqual(["cache-path"]);
+      expect(xml).toContain('path="."');
+      expect(xml).not.toMatch(/external|files-path|root-path/);
+    }
+  });
+
+  it("is wired into the app config", () => {
+    expect(pluginEntries()).toContain("./plugins/withAndroidCacheOnlyFileProviders");
+  });
+
+  it("matches where exports are written: the cache directory", () => {
+    const delivery = fs.readFileSync(
+      path.join(__dirname, "../services/export-delivery.native.ts"),
+      "utf8",
+    );
+    expect(delivery).toContain("new File(Paths.cache, artifact.filename)");
+  });
+});
+
+describe("Android minimum SDK", () => {
+  it("pins minSdkVersion 24 in the build properties, so a change is deliberate", () => {
+    const entry = appJson.expo.plugins.find(
+      (plugin) => Array.isArray(plugin) && plugin[0] === "expo-build-properties",
+    ) as [string, { android: { minSdkVersion?: number } }] | undefined;
+    expect(entry?.[1].android.minSdkVersion).toBe(24);
   });
 });
