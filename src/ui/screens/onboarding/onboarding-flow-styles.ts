@@ -195,6 +195,12 @@ export const createOnboardingFlowStyles = (colors: AppThemeColors) =>
       gap: spacing.xs,
       justifyContent: "space-between",
     },
+    dateError: {
+      color: colors.statusErrorText,
+      fontSize: 15,
+      fontWeight: "600",
+      marginTop: spacing.xs,
+    },
     selectedRowLabel: {
       color: colors.textMuted,
       fontSize: 15,

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 
 import type { OnboardingRecord } from "../../models/onboarding";
 import { createDefaultProfileRecord } from "../../models/profile";
@@ -122,7 +123,7 @@ describe("OnboardingScreen", () => {
 
     await fireEvent.press(screen.getByTestId("onboarding-next-button"));
 
-    await screen.findByTestId("onboarding-step-one-error");
+    await screen.findByTestId("onboarding-start-date-error");
 
     await act(async () => {
       await view.rerender(
@@ -133,7 +134,7 @@ describe("OnboardingScreen", () => {
     expect(screen.queryByTestId("onboarding-next-button")).toBeTruthy();
     await screen.findByTestId("onboarding-next-button");
     await waitFor(() =>
-      expect(screen.queryByTestId("onboarding-step-one-error")).toBeNull(),
+      expect(screen.queryByTestId("onboarding-start-date-error")).toBeNull(),
     );
     expect(screen.getByTestId("onboarding-step-one-note")).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
@@ -188,11 +189,11 @@ describe("OnboardingScreen", () => {
 
     // Pressing Next with no date selected surfaces the step-1 validation error.
     await fireEvent.press(screen.getByTestId("onboarding-next-button"));
-    await screen.findByTestId("onboarding-step-one-error");
+    await screen.findByTestId("onboarding-start-date-error");
 
     // Picking a date runs onDateSelected: clears the error and records the date.
     await fireEvent.press(screen.getByTestId("onboarding-day-option-2026-03-19"));
-    expect(screen.queryByTestId("onboarding-step-one-error")).toBeNull();
+    expect(screen.queryByTestId("onboarding-start-date-error")).toBeNull();
 
     await fireEvent.press(screen.getByTestId("onboarding-next-button"));
 
@@ -410,7 +411,7 @@ describe("OnboardingScreen", () => {
     );
   });
 
-  it("dismisses the step-one validation error without resubmitting", async () => {
+  it("shows a missing date under the picker, announced and tied to the days, and writes nothing", async () => {
     const storage = createLocalAppStorageMock({
       readBootstrapState: jest.fn().mockResolvedValue({
         hasCompletedOnboarding: false,
@@ -426,13 +427,55 @@ describe("OnboardingScreen", () => {
     await render(<OnboardingScreen now={new Date(2026, 2, 20)} storage={storage} />);
 
     await screen.findByTestId("onboarding-next-button");
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
     await fireEvent.press(screen.getByTestId("onboarding-next-button"));
-    await screen.findByTestId("onboarding-step-one-error");
+    const error = await screen.findByTestId("onboarding-start-date-error");
 
-    await fireEvent.press(screen.getByTestId("onboarding-step-one-error-dismiss"));
-
+    expect(error.props.role).toBe("alert");
+    expect(error.props.nativeID).toBe("onboarding-start-date-error");
+    expect(announce).toHaveBeenCalledWith("Please select a date.");
+    expect(
+      screen.getByTestId("onboarding-day-option-2026-03-19").props.accessibilityHint,
+    ).toBe("Please select a date.");
     expect(screen.queryByTestId("onboarding-step-one-error")).toBeNull();
     expect(storage.writeOnboardingRecord).not.toHaveBeenCalled();
+    announce.mockRestore();
+  });
+
+  it("on web describes the picker with the missing-date message instead of announcing it", async () => {
+    const originalOS = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    try {
+      const storage = createLocalAppStorageMock({
+        readBootstrapState: jest.fn().mockResolvedValue({
+          hasCompletedOnboarding: false,
+          profileVersion: 2,
+          incompleteOnboardingStep: 1,
+        }),
+        readOnboardingRecord: jest
+          .fn()
+          .mockResolvedValue(createOnboardingRecordFixture()),
+        readProfileRecord: jest.fn().mockResolvedValue(createDefaultProfileRecord()),
+      });
+
+      await render(<OnboardingScreen now={new Date(2026, 2, 20)} storage={storage} />);
+      await screen.findByTestId("onboarding-next-button");
+      expect(
+        screen.getByTestId("onboarding-start-date-picker").props["aria-describedby"],
+      ).toBeUndefined();
+
+      await fireEvent.press(screen.getByTestId("onboarding-next-button"));
+      await screen.findByTestId("onboarding-start-date-error");
+
+      expect(
+        screen.getByTestId("onboarding-start-date-picker").props["aria-describedby"],
+      ).toBe("onboarding-start-date-error");
+      expect(announce).not.toHaveBeenCalledWith("Please select a date.");
+    } finally {
+      announce.mockRestore();
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOS });
+    }
   });
 
   it("updates every step-two field, finishes onboarding into a single canonical profile write, and redirects to dashboard", async () => {

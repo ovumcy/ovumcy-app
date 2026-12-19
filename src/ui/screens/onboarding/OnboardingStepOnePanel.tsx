@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { AccessibilityInfo, Platform, Pressable, Text, View } from "react-native";
 
 import type { WeekStartDay } from "../../../models/profile";
 import {
@@ -29,6 +29,7 @@ type OnboardingStepOnePanelProps = {
   onNext: () => void | Promise<void>;
   onSkip: () => void | Promise<void>;
   selectedDateValue: string;
+  stepOneDateError: string;
   stepOneError: string;
   stepOneNotice: {
     dismissLabel: string;
@@ -50,6 +51,7 @@ export function OnboardingStepOnePanel({
   onNext,
   onSkip,
   selectedDateValue,
+  stepOneDateError,
   stepOneError,
   stepOneNotice,
   styles,
@@ -74,6 +76,17 @@ export function OnboardingStepOnePanel({
   );
   const shortcuts = viewData.stepOne.dayOptions.slice(0, 2);
   const shortcutLabels = [viewData.stepOne.todayLabel, viewData.stepOne.yesterdayLabel];
+
+  // Native live regions miss a view that mounts holding its text.
+  useEffect(() => {
+    if (Platform.OS !== "web" && stepOneDateError) {
+      AccessibilityInfo.announceForAccessibility(stepOneDateError);
+    }
+  }, [stepOneDateError]);
+  // Read by the web build; native has no describedby and reads the cell hints.
+  const pickerDescribedBy = stepOneDateError
+    ? ({ "aria-describedby": START_DATE_ERROR_ID } as object)
+    : null;
 
   const selectDate = (value: string) => {
     setVisibleMonth(monthKeyOf(value));
@@ -145,7 +158,12 @@ export function OnboardingStepOnePanel({
         />
       </View>
 
-      <View>
+      <View
+        accessibilityLabel={viewData.stepOne.title}
+        role="group"
+        testID="onboarding-start-date-picker"
+        {...pickerDescribedBy}
+      >
         <View importantForAccessibility="no-hide-descendants" style={styles.weekRow}>
           {monthView.weekdays.map((weekday) => (
             <Text
@@ -164,6 +182,7 @@ export function OnboardingStepOnePanel({
               <DayCell
                 key={cell ? cell.value : `empty-${weekIndex}-${dayIndex}`}
                 cell={cell}
+                errorHint={stepOneDateError}
                 isSelected={cell !== null && cell.value === selectedDateValue}
                 onPress={selectDate}
                 styles={styles}
@@ -172,6 +191,17 @@ export function OnboardingStepOnePanel({
           </View>
         ))}
       </View>
+
+      {stepOneDateError ? (
+        <Text
+          nativeID={START_DATE_ERROR_ID}
+          role="alert"
+          style={styles.dateError}
+          testID="onboarding-start-date-error"
+        >
+          {stepOneDateError}
+        </Text>
+      ) : null}
 
       {selectedDateValue ? (
         <View accessibilityLiveRegion="polite" style={styles.selectedRow}>
@@ -216,6 +246,8 @@ export function OnboardingStepOnePanel({
   );
 }
 
+const START_DATE_ERROR_ID = "onboarding-start-date-error";
+
 type MonthNavButtonProps = {
   disabled: boolean;
   icon: "chevron-left" | "chevron-right";
@@ -248,12 +280,13 @@ function MonthNavButton({ disabled, icon, label, onPress, styles, testID }: Mont
 
 type DayCellProps = {
   cell: OnboardingMonthCell | null;
+  errorHint: string;
   isSelected: boolean;
   onPress: (value: string) => void;
   styles: OnboardingFlowStyles;
 };
 
-function DayCell({ cell, isSelected, onPress, styles }: DayCellProps) {
+function DayCell({ cell, errorHint, isSelected, onPress, styles }: DayCellProps) {
   if (!cell) {
     return <View style={styles.dayCell} />;
   }
@@ -275,6 +308,7 @@ function DayCell({ cell, isSelected, onPress, styles }: DayCellProps) {
 
   return (
     <Pressable
+      accessibilityHint={errorHint || undefined}
       accessibilityLabel={cell.label}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
