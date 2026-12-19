@@ -950,10 +950,10 @@ function buildDashboardNextPeriodRow(
   return { label: dashboardCopy.nextPeriod, value: `≈ ${value}` };
 }
 
-function predictedPeriodDays(
+export function predictedPeriodDays(
   start: string,
-  projection: ReturnType<typeof buildCurrentCycleProjection>,
-  profile: ProfileRecord,
+  projection: { projectedPeriodLength?: number },
+  profile: Pick<ProfileRecord, "periodLength">,
 ): [string, string] {
   const length = projection.projectedPeriodLength ?? profile.periodLength;
   const startDay = parseLocalDate(start);
@@ -961,6 +961,19 @@ function predictedPeriodDays(
     return [start, start];
   }
   return [start, formatLocalDate(addDays(startDay, length - 1))];
+}
+
+// The spoken form of the same days, full dates.
+export function formatPredictedPeriodDays(
+  start: string,
+  projection: { projectedPeriodLength?: number },
+  profile: Pick<ProfileRecord, "periodLength">,
+  locale: string,
+): string {
+  const [first, last] = predictedPeriodDays(start, projection, profile);
+  return first === last
+    ? formatDisplayDate(first, locale)
+    : formatDisplayDateRange(first, last, locale);
 }
 
 function formatPageDate(today: Date, locale: string): string {
@@ -1215,17 +1228,17 @@ function buildDashboardCycleHeroCaption(
     return "";
   }
 
-  const thinIrregular = profile.irregularCycle && !history.hasReliableTrend;
-  const [first, last] = thinIrregular
-    ? [projection.nextPeriodDate, projection.nextPeriodDate]
-    : predictedPeriodDays(projection.nextPeriodDate, projection, profile);
-  const nextPeriodValue = `${dashboardCopy.approximateDatePrefix} ${
-    first === last
-      ? formatDisplayDate(first, locale)
-      : formatDisplayDateRange(first, last, locale)
-  }`;
+  const nextPeriodValue = `${dashboardCopy.approximateDatePrefix} ${formatPredictedPeriodDays(
+    projection.nextPeriodDate,
+    projection,
+    profile,
+    locale,
+  )}`;
 
-  const suffix = thinIrregular ? ` · ${dashboardCopy.nextPeriodNeedsMoreCycles}` : "";
+  const suffix =
+    profile.irregularCycle && !history.hasReliableTrend
+      ? ` · ${dashboardCopy.nextPeriodNeedsMoreCycles}`
+      : "";
 
   return `${dashboardCopy.nextPeriod}: ${nextPeriodValue}${suffix}`;
 }

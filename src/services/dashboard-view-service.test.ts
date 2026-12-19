@@ -13,6 +13,8 @@ import { completedCycleHistory } from "./__fixtures__/completed-cycles";
 import { predictCycleWindow } from "./cycle-prediction-policy";
 import {
   buildDashboardViewData,
+  formatPredictedPeriodDays,
+  predictedPeriodDays,
   buildJournalEntrySwitchViewData,
   loadDashboardScreenState,
   resolveJournalEntryDate,
@@ -159,6 +161,38 @@ describe("dashboard-view-service", () => {
     expect(viewData.cycleHero.nextPeriod?.label).toBe("Next period");
     expect(viewData.cycleHero.nextPeriod?.value).toBe("≈ Apr 8 — Apr 12");
     expect(viewData.cycleHero.caption).toBe("Next period: around Apr 8 — Apr 12");
+
+    // First to last predicted period day; a one-day period or an unreadable
+    // date names the start alone.
+    expect(predictedPeriodDays("2026-04-08", { projectedPeriodLength: 5 }, profile)).toEqual([
+      "2026-04-08",
+      "2026-04-12",
+    ]);
+    expect(predictedPeriodDays("2026-04-08", {}, { periodLength: 3 })).toEqual([
+      "2026-04-08",
+      "2026-04-10",
+    ]);
+    expect(predictedPeriodDays("2026-04-08", { projectedPeriodLength: 1 }, profile)).toEqual([
+      "2026-04-08",
+      "2026-04-08",
+    ]);
+    expect(predictedPeriodDays("bad", { projectedPeriodLength: 5 }, profile)).toEqual(["bad", "bad"]);
+    expect(formatPredictedPeriodDays("2026-04-08", { projectedPeriodLength: 1 }, profile, "en")).toBe(
+      "Apr 8",
+    );
+
+    // An irregular cycle without a reliable trend keeps one date and says why.
+    const irregular = { ...profile, irregularCycle: true };
+    const irregularView = buildDashboardViewData(
+      irregular,
+      historyRecords,
+      {
+        ...buildCycleHistorySummary(irregular, historyRecords, new Date(2026, 2, 17)),
+        hasReliableTrend: false,
+      },
+      new Date(2026, 2, 17),
+    );
+    expect(irregularView.cycleHero.nextPeriod).toBeNull();
     expect(viewData.cycleHero.fertileSegment).not.toBeNull();
     // A single next-period date paints no start window on the ring.
     expect(viewData.cycleHero.ringScale).toEqual({ days: 29, windowDays: [] });
