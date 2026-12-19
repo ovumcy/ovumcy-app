@@ -201,351 +201,351 @@ MASWE,v1.0.0,MASWE-0075,app-ios,P,Privacy,MASVS-PRIVACY-3,MASTG-TEST-0383;MASTG-
 MASWE,v1.0.0,MASWE-0076,app-ios,P,Privacy,MASVS-PRIVACY-4,MASTG-TEST-0273;MASTG-TEST-0275,APP-128,PASS,EV-0001,,"shared JavaScript, platform-neutral tests; iOS runtime not observed"
 MASWE,v1.0.0,MASWE-0077,app-ios,P,Privacy,MASVS-PRIVACY-4,,APP-128,BLOCKED,,,needs macOS and an iOS device; none available
 MASWE,v1.0.0,MASWE-0078,app-ios,P,Privacy,MASVS-PRIVACY-4,,APP-128,PASS,EV-0001,,"shared JavaScript, platform-neutral tests; iOS runtime not observed"
-ASVS,5.0.0,V1.1.1,sync-server,L2,V1 Encoding and Sanitization,V1.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.1.2,sync-server,L2,V1 Encoding and Sanitization,V1.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.1,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.2,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.3,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.4,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.5,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.6,sync-server,L2,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.7,sync-server,L2,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.8,sync-server,L2,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.9,sync-server,L2,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.2.10,sync-server,L3,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.1,sync-server,L1,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.2,sync-server,L1,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.3,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.4,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.5,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.6,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.7,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.8,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.9,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.10,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.11,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.3.12,sync-server,L3,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.4.1,sync-server,L2,V1 Encoding and Sanitization,V1.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.4.2,sync-server,L2,V1 Encoding and Sanitization,V1.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.4.3,sync-server,L2,V1 Encoding and Sanitization,V1.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.5.1,sync-server,L1,V1 Encoding and Sanitization,V1.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.5.2,sync-server,L2,V1 Encoding and Sanitization,V1.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V1.5.3,sync-server,L3,V1 Encoding and Sanitization,V1.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.1.1,sync-server,L1,V2 Validation and Business Logic,V2.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.1.2,sync-server,L2,V2 Validation and Business Logic,V2.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.1.3,sync-server,L2,V2 Validation and Business Logic,V2.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.2.1,sync-server,L1,V2 Validation and Business Logic,V2.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.2.2,sync-server,L1,V2 Validation and Business Logic,V2.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.2.3,sync-server,L2,V2 Validation and Business Logic,V2.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.3.1,sync-server,L1,V2 Validation and Business Logic,V2.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.3.2,sync-server,L2,V2 Validation and Business Logic,V2.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.3.3,sync-server,L2,V2 Validation and Business Logic,V2.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.3.4,sync-server,L2,V2 Validation and Business Logic,V2.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.3.5,sync-server,L3,V2 Validation and Business Logic,V2.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.4.1,sync-server,L2,V2 Validation and Business Logic,V2.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V2.4.2,sync-server,L3,V2 Validation and Business Logic,V2.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.1.1,sync-server,L3,V3 Web Frontend Security,V3.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.2.1,sync-server,L1,V3 Web Frontend Security,V3.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.2.2,sync-server,L1,V3 Web Frontend Security,V3.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.2.3,sync-server,L3,V3 Web Frontend Security,V3.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.3.1,sync-server,L1,V3 Web Frontend Security,V3.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.3.2,sync-server,L2,V3 Web Frontend Security,V3.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.3.3,sync-server,L2,V3 Web Frontend Security,V3.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.3.4,sync-server,L2,V3 Web Frontend Security,V3.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.3.5,sync-server,L3,V3 Web Frontend Security,V3.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.4.1,sync-server,L1,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.4.2,sync-server,L1,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.4.3,sync-server,L2,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.4.4,sync-server,L2,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.4.5,sync-server,L2,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.4.6,sync-server,L2,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.4.7,sync-server,L3,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.4.8,sync-server,L3,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.5.1,sync-server,L1,V3 Web Frontend Security,V3.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.5.2,sync-server,L1,V3 Web Frontend Security,V3.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.5.3,sync-server,L1,V3 Web Frontend Security,V3.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.5.4,sync-server,L2,V3 Web Frontend Security,V3.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.5.5,sync-server,L2,V3 Web Frontend Security,V3.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.5.6,sync-server,L3,V3 Web Frontend Security,V3.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.5.7,sync-server,L3,V3 Web Frontend Security,V3.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.5.8,sync-server,L3,V3 Web Frontend Security,V3.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.6.1,sync-server,L3,V3 Web Frontend Security,V3.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.7.1,sync-server,L2,V3 Web Frontend Security,V3.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.7.2,sync-server,L2,V3 Web Frontend Security,V3.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.7.3,sync-server,L3,V3 Web Frontend Security,V3.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.7.4,sync-server,L3,V3 Web Frontend Security,V3.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V3.7.5,sync-server,L3,V3 Web Frontend Security,V3.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.1.1,sync-server,L1,V4 API and Web Service,V4.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.1.2,sync-server,L2,V4 API and Web Service,V4.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.1.3,sync-server,L2,V4 API and Web Service,V4.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.1.4,sync-server,L3,V4 API and Web Service,V4.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.1.5,sync-server,L3,V4 API and Web Service,V4.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.2.1,sync-server,L2,V4 API and Web Service,V4.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.2.2,sync-server,L3,V4 API and Web Service,V4.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.2.3,sync-server,L3,V4 API and Web Service,V4.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.2.4,sync-server,L3,V4 API and Web Service,V4.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.2.5,sync-server,L3,V4 API and Web Service,V4.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.3.1,sync-server,L2,V4 API and Web Service,V4.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.3.2,sync-server,L2,V4 API and Web Service,V4.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.4.1,sync-server,L1,V4 API and Web Service,V4.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.4.2,sync-server,L2,V4 API and Web Service,V4.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.4.3,sync-server,L2,V4 API and Web Service,V4.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V4.4.4,sync-server,L2,V4 API and Web Service,V4.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.1.1,sync-server,L2,V5 File Handling,V5.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.2.1,sync-server,L1,V5 File Handling,V5.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.2.2,sync-server,L1,V5 File Handling,V5.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.2.3,sync-server,L2,V5 File Handling,V5.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.2.4,sync-server,L3,V5 File Handling,V5.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.2.5,sync-server,L3,V5 File Handling,V5.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.2.6,sync-server,L3,V5 File Handling,V5.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.3.1,sync-server,L1,V5 File Handling,V5.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.3.2,sync-server,L1,V5 File Handling,V5.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.3.3,sync-server,L3,V5 File Handling,V5.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.4.1,sync-server,L2,V5 File Handling,V5.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.4.2,sync-server,L2,V5 File Handling,V5.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V5.4.3,sync-server,L2,V5 File Handling,V5.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.1.1,sync-server,L1,V6 Authentication,V6.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.1.2,sync-server,L2,V6 Authentication,V6.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.1.3,sync-server,L2,V6 Authentication,V6.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.1,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.2,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.3,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.4,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.5,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.6,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.7,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.8,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.9,sync-server,L2,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.10,sync-server,L2,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.11,sync-server,L2,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.2.12,sync-server,L2,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.3.1,sync-server,L1,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.3.2,sync-server,L1,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.3.3,sync-server,L2,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.3.4,sync-server,L2,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.3.5,sync-server,L3,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.3.6,sync-server,L3,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.3.7,sync-server,L3,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.3.8,sync-server,L3,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.4.1,sync-server,L1,V6 Authentication,V6.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.4.2,sync-server,L1,V6 Authentication,V6.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.4.3,sync-server,L2,V6 Authentication,V6.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.4.4,sync-server,L2,V6 Authentication,V6.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.4.5,sync-server,L3,V6 Authentication,V6.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.4.6,sync-server,L3,V6 Authentication,V6.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.5.1,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.5.2,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.5.3,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.5.4,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.5.5,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.5.6,sync-server,L3,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.5.7,sync-server,L3,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.5.8,sync-server,L3,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.6.1,sync-server,L2,V6 Authentication,V6.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.6.2,sync-server,L2,V6 Authentication,V6.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.6.3,sync-server,L2,V6 Authentication,V6.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.6.4,sync-server,L3,V6 Authentication,V6.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.7.1,sync-server,L3,V6 Authentication,V6.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.7.2,sync-server,L3,V6 Authentication,V6.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.8.1,sync-server,L2,V6 Authentication,V6.8,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.8.2,sync-server,L2,V6 Authentication,V6.8,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.8.3,sync-server,L2,V6 Authentication,V6.8,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V6.8.4,sync-server,L2,V6 Authentication,V6.8,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.1.1,sync-server,L2,V7 Session Management,V7.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.1.2,sync-server,L2,V7 Session Management,V7.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.1.3,sync-server,L2,V7 Session Management,V7.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.2.1,sync-server,L1,V7 Session Management,V7.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.2.2,sync-server,L1,V7 Session Management,V7.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.2.3,sync-server,L1,V7 Session Management,V7.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.2.4,sync-server,L1,V7 Session Management,V7.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.3.1,sync-server,L2,V7 Session Management,V7.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.3.2,sync-server,L2,V7 Session Management,V7.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.4.1,sync-server,L1,V7 Session Management,V7.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.4.2,sync-server,L1,V7 Session Management,V7.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.4.3,sync-server,L2,V7 Session Management,V7.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.4.4,sync-server,L2,V7 Session Management,V7.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.4.5,sync-server,L2,V7 Session Management,V7.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.5.1,sync-server,L2,V7 Session Management,V7.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.5.2,sync-server,L2,V7 Session Management,V7.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.5.3,sync-server,L3,V7 Session Management,V7.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.6.1,sync-server,L2,V7 Session Management,V7.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V7.6.2,sync-server,L2,V7 Session Management,V7.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.1.1,sync-server,L1,V8 Authorization,V8.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.1.2,sync-server,L2,V8 Authorization,V8.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.1.3,sync-server,L3,V8 Authorization,V8.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.1.4,sync-server,L3,V8 Authorization,V8.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.2.1,sync-server,L1,V8 Authorization,V8.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.2.2,sync-server,L1,V8 Authorization,V8.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.2.3,sync-server,L2,V8 Authorization,V8.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.2.4,sync-server,L3,V8 Authorization,V8.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.3.1,sync-server,L1,V8 Authorization,V8.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.3.2,sync-server,L3,V8 Authorization,V8.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.3.3,sync-server,L3,V8 Authorization,V8.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.4.1,sync-server,L2,V8 Authorization,V8.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V8.4.2,sync-server,L3,V8 Authorization,V8.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V9.1.1,sync-server,L1,V9 Self-contained Tokens,V9.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V9.1.2,sync-server,L1,V9 Self-contained Tokens,V9.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V9.1.3,sync-server,L1,V9 Self-contained Tokens,V9.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V9.2.1,sync-server,L1,V9 Self-contained Tokens,V9.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V9.2.2,sync-server,L2,V9 Self-contained Tokens,V9.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V9.2.3,sync-server,L2,V9 Self-contained Tokens,V9.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V9.2.4,sync-server,L2,V9 Self-contained Tokens,V9.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.1.1,sync-server,L2,V10 OAuth and OIDC,V10.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.1.2,sync-server,L2,V10 OAuth and OIDC,V10.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.2.1,sync-server,L2,V10 OAuth and OIDC,V10.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.2.2,sync-server,L2,V10 OAuth and OIDC,V10.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.2.3,sync-server,L3,V10 OAuth and OIDC,V10.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.3.1,sync-server,L2,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.3.2,sync-server,L2,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.3.3,sync-server,L2,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.3.4,sync-server,L2,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.3.5,sync-server,L3,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.1,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.2,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.3,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.4,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.5,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.6,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.7,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.8,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.9,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.10,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.11,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.12,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.13,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.14,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.15,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.4.16,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.5.1,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.5.2,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.5.3,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.5.4,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.5.5,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.6.1,sync-server,L2,V10 OAuth and OIDC,V10.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.6.2,sync-server,L2,V10 OAuth and OIDC,V10.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.7.1,sync-server,L2,V10 OAuth and OIDC,V10.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.7.2,sync-server,L2,V10 OAuth and OIDC,V10.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V10.7.3,sync-server,L2,V10 OAuth and OIDC,V10.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.1.1,sync-server,L2,V11 Cryptography,V11.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.1.2,sync-server,L2,V11 Cryptography,V11.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.1.3,sync-server,L3,V11 Cryptography,V11.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.1.4,sync-server,L3,V11 Cryptography,V11.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.2.1,sync-server,L2,V11 Cryptography,V11.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.2.2,sync-server,L2,V11 Cryptography,V11.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.2.3,sync-server,L2,V11 Cryptography,V11.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.2.4,sync-server,L3,V11 Cryptography,V11.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.2.5,sync-server,L3,V11 Cryptography,V11.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.3.1,sync-server,L1,V11 Cryptography,V11.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.3.2,sync-server,L1,V11 Cryptography,V11.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.3.3,sync-server,L2,V11 Cryptography,V11.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.3.4,sync-server,L3,V11 Cryptography,V11.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.3.5,sync-server,L3,V11 Cryptography,V11.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.4.1,sync-server,L1,V11 Cryptography,V11.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.4.2,sync-server,L2,V11 Cryptography,V11.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.4.3,sync-server,L2,V11 Cryptography,V11.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.4.4,sync-server,L2,V11 Cryptography,V11.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.5.1,sync-server,L2,V11 Cryptography,V11.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.5.2,sync-server,L3,V11 Cryptography,V11.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.6.1,sync-server,L2,V11 Cryptography,V11.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.6.2,sync-server,L3,V11 Cryptography,V11.6,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.7.1,sync-server,L3,V11 Cryptography,V11.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V11.7.2,sync-server,L3,V11 Cryptography,V11.7,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.1.1,sync-server,L1,V12 Secure Communication,V12.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.1.2,sync-server,L2,V12 Secure Communication,V12.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.1.3,sync-server,L2,V12 Secure Communication,V12.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.1.4,sync-server,L3,V12 Secure Communication,V12.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.1.5,sync-server,L3,V12 Secure Communication,V12.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.2.1,sync-server,L1,V12 Secure Communication,V12.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.2.2,sync-server,L1,V12 Secure Communication,V12.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.3.1,sync-server,L2,V12 Secure Communication,V12.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.3.2,sync-server,L2,V12 Secure Communication,V12.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.3.3,sync-server,L2,V12 Secure Communication,V12.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.3.4,sync-server,L2,V12 Secure Communication,V12.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V12.3.5,sync-server,L3,V12 Secure Communication,V12.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.1.1,sync-server,L2,V13 Configuration,V13.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.1.2,sync-server,L3,V13 Configuration,V13.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.1.3,sync-server,L3,V13 Configuration,V13.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.1.4,sync-server,L3,V13 Configuration,V13.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.2.1,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.2.2,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.2.3,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.2.4,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.2.5,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.2.6,sync-server,L3,V13 Configuration,V13.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.3.1,sync-server,L2,V13 Configuration,V13.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.3.2,sync-server,L2,V13 Configuration,V13.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.3.3,sync-server,L3,V13 Configuration,V13.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.3.4,sync-server,L3,V13 Configuration,V13.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.4.1,sync-server,L1,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.4.2,sync-server,L2,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.4.3,sync-server,L2,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.4.4,sync-server,L2,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.4.5,sync-server,L2,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.4.6,sync-server,L3,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V13.4.7,sync-server,L3,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.1.1,sync-server,L2,V14 Data Protection,V14.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.1.2,sync-server,L2,V14 Data Protection,V14.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.2.1,sync-server,L1,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.2.2,sync-server,L2,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.2.3,sync-server,L2,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.2.4,sync-server,L2,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.2.5,sync-server,L3,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.2.6,sync-server,L3,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.2.7,sync-server,L3,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.2.8,sync-server,L3,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.3.1,sync-server,L1,V14 Data Protection,V14.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.3.2,sync-server,L2,V14 Data Protection,V14.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V14.3.3,sync-server,L2,V14 Data Protection,V14.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.1.1,sync-server,L1,V15 Secure Coding and Architecture,V15.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.1.2,sync-server,L2,V15 Secure Coding and Architecture,V15.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.1.3,sync-server,L2,V15 Secure Coding and Architecture,V15.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.1.4,sync-server,L3,V15 Secure Coding and Architecture,V15.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.1.5,sync-server,L3,V15 Secure Coding and Architecture,V15.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.2.1,sync-server,L1,V15 Secure Coding and Architecture,V15.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.2.2,sync-server,L2,V15 Secure Coding and Architecture,V15.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.2.3,sync-server,L2,V15 Secure Coding and Architecture,V15.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.2.4,sync-server,L3,V15 Secure Coding and Architecture,V15.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.2.5,sync-server,L3,V15 Secure Coding and Architecture,V15.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.3.1,sync-server,L1,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.3.2,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.3.3,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.3.4,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.3.5,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.3.6,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.3.7,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.4.1,sync-server,L3,V15 Secure Coding and Architecture,V15.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.4.2,sync-server,L3,V15 Secure Coding and Architecture,V15.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.4.3,sync-server,L3,V15 Secure Coding and Architecture,V15.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V15.4.4,sync-server,L3,V15 Secure Coding and Architecture,V15.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.1.1,sync-server,L2,V16 Security Logging and Error Handling,V16.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.2.1,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.2.2,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.2.3,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.2.4,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.2.5,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.3.1,sync-server,L2,V16 Security Logging and Error Handling,V16.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.3.2,sync-server,L2,V16 Security Logging and Error Handling,V16.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.3.3,sync-server,L2,V16 Security Logging and Error Handling,V16.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.3.4,sync-server,L2,V16 Security Logging and Error Handling,V16.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.4.1,sync-server,L2,V16 Security Logging and Error Handling,V16.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.4.2,sync-server,L2,V16 Security Logging and Error Handling,V16.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.4.3,sync-server,L2,V16 Security Logging and Error Handling,V16.4,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.5.1,sync-server,L2,V16 Security Logging and Error Handling,V16.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.5.2,sync-server,L2,V16 Security Logging and Error Handling,V16.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.5.3,sync-server,L2,V16 Security Logging and Error Handling,V16.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V16.5.4,sync-server,L3,V16 Security Logging and Error Handling,V16.5,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.1.1,sync-server,L2,V17 WebRTC,V17.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.1.2,sync-server,L3,V17 WebRTC,V17.1,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.2.1,sync-server,L2,V17 WebRTC,V17.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.2.2,sync-server,L2,V17 WebRTC,V17.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.2.3,sync-server,L2,V17 WebRTC,V17.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.2.4,sync-server,L2,V17 WebRTC,V17.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.2.5,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.2.6,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.2.7,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.2.8,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.3.1,sync-server,L2,V17 WebRTC,V17.3,,SYNC-36,NOT TESTED,,,
-ASVS,5.0.0,V17.3.2,sync-server,L2,V17 WebRTC,V17.3,,SYNC-36,NOT TESTED,,,
+ASVS,5.0.0,V1.1.1,sync-server,L2,V1 Encoding and Sanitization,V1.1,,SYNC-36,PASS,EV-0100;EV-0109,,Bodies are decoded once by encoding/json; bridge keys and instants are validated on the decoded value.
+ASVS,5.0.0,V1.1.2,sync-server,L2,V1 Encoding and Sanitization,V1.1,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Values are encoded at the interpreter boundary: JSON by encoding/json and SQL values as bound placeholders.
+ASVS,5.0.0,V1.2.1,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,PASS,EV-0100;EV-0109,,Every response is JSON with an explicit content type and a restrictive CSP; no HTML is produced.
+ASVS,5.0.0,V1.2.2,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The server builds no URLs from untrusted data; path ids are matched by the mux and never interpolated.
+ASVS,5.0.0,V1.2.3,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. All JSON output goes through json.NewEncoder and error bodies carry fixed keys only.
+ASVS,5.0.0,V1.2.4,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,PASS,EV-0101;EV-0102;EV-0109;EV-0111,,Values are bound; the only concatenations splice package constants or a fixed table allowlist and migrations are embedded files.
+ASVS,5.0.0,V1.2.5,sync-server,L1,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. No OS command execution in the server.
+ASVS,5.0.0,V1.2.6,sync-server,L2,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT APPLICABLE,,,No LDAP usage in the server.
+ASVS,5.0.0,V1.2.7,sync-server,L2,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT APPLICABLE,,,No XPath usage in the server.
+ASVS,5.0.0,V1.2.8,sync-server,L2,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT APPLICABLE,,,No LaTeX processing.
+ASVS,5.0.0,V1.2.9,sync-server,L2,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT APPLICABLE,,,No regex is built from untrusted input; all patterns are fixed literals.
+ASVS,5.0.0,V1.2.10,sync-server,L3,V1 Encoding and Sanitization,V1.2,,SYNC-36,NOT APPLICABLE,,,The server exports no CSV.
+ASVS,5.0.0,V1.3.1,sync-server,L1,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT APPLICABLE,,,No HTML input or WYSIWYG content is accepted.
+ASVS,5.0.0,V1.3.2,sync-server,L1,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. No dynamic code execution.
+ASVS,5.0.0,V1.3.3,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Identifiers and checksums are pattern-validated and DB_PATH query pragmas are refused.
+ASVS,5.0.0,V1.3.4,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT APPLICABLE,,,No SVG or scriptable content is accepted.
+ASVS,5.0.0,V1.3.5,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT APPLICABLE,,,"No Markdown, CSS or template language content is accepted."
+ASVS,5.0.0,V1.3.6,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The server makes no outbound requests from untrusted data; the healthcheck targets loopback only.
+ASVS,5.0.0,V1.3.7,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT APPLICABLE,,,No templates are built.
+ASVS,5.0.0,V1.3.8,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT APPLICABLE,,,No JNDI in a Go service.
+ASVS,5.0.0,V1.3.9,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT APPLICABLE,,,No memcache integration.
+ASVS,5.0.0,V1.3.10,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Format strings are constants and untrusted data is never used as one.
+ASVS,5.0.0,V1.3.11,sync-server,L2,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT APPLICABLE,,,The server sends no mail.
+ASVS,5.0.0,V1.3.12,sync-server,L3,V1 Encoding and Sanitization,V1.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Go regexp is RE2 (linear time) and all patterns are anchored fixed literals.
+ASVS,5.0.0,V1.4.1,sync-server,L2,V1 Encoding and Sanitization,V1.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Memory-safe runtime; no unsafe pointer code in the server.
+ASVS,5.0.0,V1.4.2,sync-server,L2,V1 Encoding and Sanitization,V1.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Blob size is range-checked and capped at a 64 MiB ceiling before arithmetic.
+ASVS,5.0.0,V1.4.3,sync-server,L2,V1 Encoding and Sanitization,V1.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Managed runtime releases memory and request bodies are closed.
+ASVS,5.0.0,V1.5.1,sync-server,L1,V1 Encoding and Sanitization,V1.5,,SYNC-36,NOT APPLICABLE,,,No XML parsing.
+ASVS,5.0.0,V1.5.2,sync-server,L2,V1 Encoding and Sanitization,V1.5,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Only typed struct targets with unknown fields disallowed; no native or polymorphic deserialization.
+ASVS,5.0.0,V1.5.3,sync-server,L3,V1 Encoding and Sanitization,V1.5,,SYNC-36,PARTIAL,EV-0109,SF-0149,One JSON parser is used throughout but repeated or case-folded keys are refused on bridge routes only.
+ASVS,5.0.0,V2.1.1,sync-server,L1,V2 Validation and Business Logic,V2.1,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Field shapes lengths and patterns are documented in the OpenAPI schema.
+ASVS,5.0.0,V2.1.2,sync-server,L2,V2 Validation and Business Logic,V2.1,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Checksum-to-ciphertext generation-to-expected-generation and the bridge precondition pairing are documented.
+ASVS,5.0.0,V2.1.3,sync-server,L2,V2 Validation and Business Logic,V2.1,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Device blob session and rate limits are documented per account and server-wide.
+ASVS,5.0.0,V2.2.1,sync-server,L1,V2 Validation and Business Logic,V2.2,,SYNC-36,PARTIAL,EV-0100;EV-0109;EV-0111,SF-0136;SF-0138,Most inputs use patterns or length caps but device id and label have no character allow-list and bridge decoding has leniencies.
+ASVS,5.0.0,V2.2.2,sync-server,L1,V2 Validation and Business Logic,V2.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Validation lives in the service layer and is shared by session and bridge routes.
+ASVS,5.0.0,V2.2.3,sync-server,L2,V2 Validation and Business Logic,V2.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Checksum versus ciphertext generation versus expectation and the single-precondition rule are checked together.
+ASVS,5.0.0,V2.3.1,sync-server,L1,V2 Validation and Business Logic,V2.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Sync and bridge flows enforce their order (revoke stamps blob expectations single device binding); TOTP and reset step order is in the authn slice.
+ASVS,5.0.0,V2.3.2,sync-server,L2,V2 Validation and Business Logic,V2.3,,SYNC-36,PASS,EV-0100;EV-0109,,Device cap blob size concurrency slots and per-account rate limits are enforced as documented.
+ASVS,5.0.0,V2.3.3,sync-server,L2,V2 Validation and Business Logic,V2.3,,SYNC-36,PARTIAL,EV-0109,SF-0139,Sync writes are single transactions but the managed mint provisions the account before its own authorization checks.
+ASVS,5.0.0,V2.3.4,sync-server,L2,V2 Validation and Business Logic,V2.3,,SYNC-36,PARTIAL,EV-0109,SF-0110;SF-0112,Device slots and expected-generation writes are race-safe in one statement but recovery-key preconditions are coarse and the blob write has an unconditional form.
+ASVS,5.0.0,V2.3.5,sync-server,L3,V2 Validation and Business Logic,V2.3,,SYNC-36,NOT APPLICABLE,,,Accounts are single-owner with no multi-party roles to require a second approver.
+ASVS,5.0.0,V2.4.1,sync-server,L2,V2 Validation and Business Logic,V2.4,,SYNC-36,PASS,EV-0100;EV-0109,,Auth sync and read routes are limited per IP and per account; the bridge is deliberately unlimited (see API4).
+ASVS,5.0.0,V2.4.2,sync-server,L3,V2 Validation and Business Logic,V2.4,,SYNC-36,NOT APPLICABLE,,,Clients are native apps and a bridge peer so human-timing checks do not fit this API.
+ASVS,5.0.0,V3.1.1,sync-server,L3,V3 Web Frontend Security,V3.1,,SYNC-36,PARTIAL,EV-0109,SF-0150,"Docs state HSTS, CORS and Host expectations but give no browser-feature list; the server serves no page."
+ASVS,5.0.0,V3.2.1,sync-server,L1,V3 Web Frontend Security,V3.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Responses are application/json with nosniff and a default-src none CSP.
+ASVS,5.0.0,V3.2.2,sync-server,L1,V3 Web Frontend Security,V3.2,,SYNC-36,NOT APPLICABLE,,,The server ships no client-side code or pages.
+ASVS,5.0.0,V3.2.3,sync-server,L3,V3 Web Frontend Security,V3.2,,SYNC-36,NOT APPLICABLE,,,The server ships no client-side JavaScript.
+ASVS,5.0.0,V3.3.1,sync-server,L1,V3 Web Frontend Security,V3.3,,SYNC-36,NOT APPLICABLE,,,The server sets no cookies; bearer tokens travel in the Authorization header.
+ASVS,5.0.0,V3.3.2,sync-server,L2,V3 Web Frontend Security,V3.3,,SYNC-36,NOT APPLICABLE,,,The server sets no cookies.
+ASVS,5.0.0,V3.3.3,sync-server,L2,V3 Web Frontend Security,V3.3,,SYNC-36,NOT APPLICABLE,,,The server sets no cookies.
+ASVS,5.0.0,V3.3.4,sync-server,L2,V3 Web Frontend Security,V3.3,,SYNC-36,NOT APPLICABLE,,,The server sets no cookies.
+ASVS,5.0.0,V3.3.5,sync-server,L3,V3 Web Frontend Security,V3.3,,SYNC-36,NOT APPLICABLE,,,The server sets no cookies.
+ASVS,5.0.0,V3.4.1,sync-server,L1,V3 Web Frontend Security,V3.4,,SYNC-36,PARTIAL,EV-0109,SF-0119,The app sets no HSTS itself and relies on the documented TLS edge whose examples do set it.
+ASVS,5.0.0,V3.4.2,sync-server,L1,V3 Web Frontend Security,V3.4,,SYNC-36,PASS,EV-0100;EV-0109;EV-0112,,Allow-Origin echoes only an exact allowlist entry with Vary Origin; no wildcard or null.
+ASVS,5.0.0,V3.4.3,sync-server,L2,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. CSP default-src none is set on every response including host and origin refusals.
+ASVS,5.0.0,V3.4.4,sync-server,L2,V3 Web Frontend Security,V3.4,,SYNC-36,PASS,EV-0109;EV-0112,,nosniff is set before any gate on every response.
+ASVS,5.0.0,V3.4.5,sync-server,L2,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Referrer-Policy no-referrer is set on every response.
+ASVS,5.0.0,V3.4.6,sync-server,L2,V3 Web Frontend Security,V3.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. frame-ancestors none plus X-Frame-Options DENY on every response.
+ASVS,5.0.0,V3.4.7,sync-server,L3,V3 Web Frontend Security,V3.4,,SYNC-36,PARTIAL,EV-0109,SF-0151,The CSP names no report location; the server serves no document so the practical value is nil.
+ASVS,5.0.0,V3.4.8,sync-server,L3,V3 Web Frontend Security,V3.4,,SYNC-36,NOT APPLICABLE,,,No response initiates document rendering.
+ASVS,5.0.0,V3.5.1,sync-server,L1,V3 Web Frontend Security,V3.5,,SYNC-36,PASS,EV-0100;EV-0109,,Unlisted Origin and cross-site fetch metadata are refused before any limiter or handler.
+ASVS,5.0.0,V3.5.2,sync-server,L1,V3 Web Frontend Security,V3.5,,SYNC-36,PASS,EV-0100;EV-0109,,Non-JSON bodies get 415 so simple cross-origin requests cannot reach the handlers.
+ASVS,5.0.0,V3.5.3,sync-server,L1,V3 Web Frontend Security,V3.5,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. All state changes use POST PUT or DELETE and GET routes only read.
+ASVS,5.0.0,V3.5.4,sync-server,L2,V3 Web Frontend Security,V3.5,,SYNC-36,NOT APPLICABLE,,,The server is a single API and hosts no separate web applications.
+ASVS,5.0.0,V3.5.5,sync-server,L2,V3 Web Frontend Security,V3.5,,SYNC-36,NOT APPLICABLE,,,No client-side code uses postMessage.
+ASVS,5.0.0,V3.5.6,sync-server,L3,V3 Web Frontend Security,V3.5,,SYNC-36,NOT APPLICABLE,,,No JSONP; responses are plain JSON with no callback parameter.
+ASVS,5.0.0,V3.5.7,sync-server,L3,V3 Web Frontend Security,V3.5,,SYNC-36,NOT APPLICABLE,,,The server serves no script resources.
+ASVS,5.0.0,V3.5.8,sync-server,L3,V3 Web Frontend Security,V3.5,,SYNC-36,NOT APPLICABLE,,,The server serves no embeddable authenticated media or documents.
+ASVS,5.0.0,V3.6.1,sync-server,L3,V3 Web Frontend Security,V3.6,,SYNC-36,NOT APPLICABLE,,,The server loads no client-side assets.
+ASVS,5.0.0,V3.7.1,sync-server,L2,V3 Web Frontend Security,V3.7,,SYNC-36,NOT APPLICABLE,,,The server uses no client-side technologies.
+ASVS,5.0.0,V3.7.2,sync-server,L2,V3 Web Frontend Security,V3.7,,SYNC-36,NOT APPLICABLE,,,The server performs no redirects.
+ASVS,5.0.0,V3.7.3,sync-server,L3,V3 Web Frontend Security,V3.7,,SYNC-36,NOT APPLICABLE,,,The server performs no redirects.
+ASVS,5.0.0,V3.7.4,sync-server,L3,V3 Web Frontend Security,V3.7,,SYNC-36,NOT APPLICABLE,,,The hostname is operator-owned; HSTS preload is not a server decision and the server has no fixed domain.
+ASVS,5.0.0,V3.7.5,sync-server,L3,V3 Web Frontend Security,V3.7,,SYNC-36,NOT APPLICABLE,,,The server serves no pages that depend on browser features.
+ASVS,5.0.0,V4.1.1,sync-server,L1,V4 API and Web Service,V4.1,,SYNC-36,PASS,EV-0100;EV-0109;EV-0111,,JSON responses carry application/json with charset and stdlib error pages and the metrics exposition set their own matching type.
+ASVS,5.0.0,V4.1.2,sync-server,L2,V4 API and Web Service,V4.1,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The server serves plain HTTP behind a TLS proxy and performs no transparent redirects.
+ASVS,5.0.0,V4.1.3,sync-server,L2,V4 API and Web Service,V4.1,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Forwarded client address is honoured only from a configured trusted proxy range.
+ASVS,5.0.0,V4.1.4,sync-server,L3,V4 API and Web Service,V4.1,,SYNC-36,PARTIAL,EV-0100;EV-0109,SF-0134,Unsupported methods get 405 but OPTIONS is answered 204 on any path and HEAD is served on GET routes.
+ASVS,5.0.0,V4.1.5,sync-server,L3,V4 API and Web Service,V4.1,,SYNC-36,PARTIAL,EV-0109,SF-0137,Bridge requests rely on a bearer token over proxy-terminated TLS with no per-message signature.
+ASVS,5.0.0,V4.2.1,sync-server,L2,V4 API and Web Service,V4.2,,SYNC-36,NOT TESTED,,,Framing is done by net/http and no test pins it; fronting proxies are operator-owned.
+ASVS,5.0.0,V4.2.2,sync-server,L3,V4 API and Web Service,V4.2,,SYNC-36,NOT TESTED,,,"No handler sets Content-Length itself so the stdlib frames responses, but no test pins it."
+ASVS,5.0.0,V4.2.3,sync-server,L3,V4 API and Web Service,V4.2,,SYNC-36,NOT APPLICABLE,,,"The listener is plain HTTP/1.1 with no TLS or h2c configured, so HTTP/2 and HTTP/3 are handled only by the proxy."
+ASVS,5.0.0,V4.2.4,sync-server,L3,V4 API and Web Service,V4.2,,SYNC-36,NOT APPLICABLE,,,Same as V4.2.3: the application accepts no HTTP/2 or HTTP/3 requests.
+ASVS,5.0.0,V4.2.5,sync-server,L3,V4 API and Web Service,V4.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The only outbound request is the healthcheck to the configured bind address with a URL built from parsed parts.
+ASVS,5.0.0,V4.3.1,sync-server,L2,V4 API and Web Service,V4.3,,SYNC-36,NOT APPLICABLE,,,No GraphQL or data-layer query language is exposed.
+ASVS,5.0.0,V4.3.2,sync-server,L2,V4 API and Web Service,V4.3,,SYNC-36,NOT APPLICABLE,,,No GraphQL endpoint exists.
+ASVS,5.0.0,V4.4.1,sync-server,L1,V4 API and Web Service,V4.4,,SYNC-36,NOT APPLICABLE,,,No WebSocket endpoint exists.
+ASVS,5.0.0,V4.4.2,sync-server,L2,V4 API and Web Service,V4.4,,SYNC-36,NOT APPLICABLE,,,No WebSocket endpoint exists.
+ASVS,5.0.0,V4.4.3,sync-server,L2,V4 API and Web Service,V4.4,,SYNC-36,NOT APPLICABLE,,,No WebSocket endpoint exists.
+ASVS,5.0.0,V4.4.4,sync-server,L2,V4 API and Web Service,V4.4,,SYNC-36,NOT APPLICABLE,,,No WebSocket endpoint exists.
+ASVS,5.0.0,V5.1.1,sync-server,L2,V5 File Handling,V5.1,,SYNC-36,PARTIAL,EV-0109,SF-0152,The blob size cap is documented but the absence of file types and extensions for opaque ciphertext is not stated.
+ASVS,5.0.0,V5.2.1,sync-server,L1,V5 File Handling,V5.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Blob bodies are capped by MaxBytesReader at base64 size plus slack then by decoded size and the config ceiling is 64 MiB.
+ASVS,5.0.0,V5.2.2,sync-server,L1,V5 File Handling,V5.2,,SYNC-36,NOT APPLICABLE,,,Uploads are opaque client-encrypted ciphertext with no extension or type and the server cannot parse them by design.
+ASVS,5.0.0,V5.2.3,sync-server,L2,V5 File Handling,V5.2,,SYNC-36,NOT APPLICABLE,,,No compressed files are accepted; blobs are stored opaque.
+ASVS,5.0.0,V5.2.4,sync-server,L3,V5 File Handling,V5.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. One blob row per account each at most MAX_BLOB_BYTES; account creation is governed by registration controls.
+ASVS,5.0.0,V5.2.5,sync-server,L3,V5 File Handling,V5.2,,SYNC-36,NOT APPLICABLE,,,No compressed files are accepted.
+ASVS,5.0.0,V5.2.6,sync-server,L3,V5 File Handling,V5.2,,SYNC-36,NOT APPLICABLE,,,No images are accepted or processed.
+ASVS,5.0.0,V5.3.1,sync-server,L1,V5 File Handling,V5.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Uploads are database rows never files and are never executed or served as files.
+ASVS,5.0.0,V5.3.2,sync-server,L1,V5 File Handling,V5.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. No user-influenced file path exists; the only path is operator-set DB_PATH.
+ASVS,5.0.0,V5.3.3,sync-server,L3,V5 File Handling,V5.3,,SYNC-36,NOT APPLICABLE,,,The server extracts no archives.
+ASVS,5.0.0,V5.4.1,sync-server,L2,V5 File Handling,V5.4,,SYNC-36,NOT APPLICABLE,,,The server serves no named file downloads and sets no Content-Disposition.
+ASVS,5.0.0,V5.4.2,sync-server,L2,V5 File Handling,V5.4,,SYNC-36,NOT APPLICABLE,,,The server serves no named file downloads.
+ASVS,5.0.0,V5.4.3,sync-server,L2,V5 File Handling,V5.4,,SYNC-36,NOT APPLICABLE,,,Blobs are opaque ciphertext the server cannot scan and never serves as files.
+ASVS,5.0.0,V6.1.1,sync-server,L1,V6 Authentication,V6.1,,SYNC-36,PARTIAL,EV-0109,SF-0100,"Rate limits and their settings are documented, but no adaptive response is described and the documented design lets a known login be locked out by others."
+ASVS,5.0.0,V6.1.2,sync-server,L2,V6 Authentication,V6.1,,SYNC-36,FAIL,EV-0109,SF-0101,No list of context-specific words is documented.
+ASVS,5.0.0,V6.1.3,sync-server,L2,V6 Authentication,V6.1,,SYNC-36,PARTIAL,EV-0109,SF-0108,"Pathways are listed route by route, but the authentication strength each must hold is not stated and the TOTP-clearing reset is documented only elsewhere."
+ASVS,5.0.0,V6.2.1,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,PASS,EV-0100;EV-0109,,Minimum is 12 characters; above 8 but below the recommended 15.
+ASVS,5.0.0,V6.2.2,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Authenticated users can change their password.
+ASVS,5.0.0,V6.2.3,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,PASS,EV-0100;EV-0109,,Change requires the current password and a different new password.
+ASVS,5.0.0,V6.2.4,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,FAIL,EV-0109,SF-0101,Registration and change accept any password of sufficient length with no common-password check.
+ASVS,5.0.0,V6.2.5,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. No composition rules are enforced.
+ASVS,5.0.0,V6.2.6,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT APPLICABLE,,,Server serves no password input fields; masking is a client matter.
+ASVS,5.0.0,V6.2.7,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,NOT APPLICABLE,,,Server serves no UI; it does not restrict paste or password managers.
+ASVS,5.0.0,V6.2.8,sync-server,L1,V6 Authentication,V6.2,,SYNC-36,PARTIAL,EV-0109,SF-0107,Login and step-up compare accepts an over-length input that matches the first 72 bytes of the stored password.
+ASVS,5.0.0,V6.2.9,sync-server,L2,V6 Authentication,V6.2,,SYNC-36,PARTIAL,EV-0100;EV-0109,SF-0107,"64 ASCII characters are accepted, but 64 multi-byte characters can exceed the 72-byte cap and be refused."
+ASVS,5.0.0,V6.2.10,sync-server,L2,V6 Authentication,V6.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Passwords never expire.
+ASVS,5.0.0,V6.2.11,sync-server,L2,V6 Authentication,V6.2,,SYNC-36,FAIL,EV-0109,SF-0101,No context-specific word check exists.
+ASVS,5.0.0,V6.2.12,sync-server,L2,V6 Authentication,V6.2,,SYNC-36,FAIL,EV-0109,SF-0101,No breached-password screening on registration or change.
+ASVS,5.0.0,V6.3.1,sync-server,L1,V6 Authentication,V6.3,,SYNC-36,PASS,EV-0100;EV-0109,,Implemented controls match the documented budgets (limiter state is per process and in memory).
+ASVS,5.0.0,V6.3.2,sync-server,L1,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. No default or built-in accounts exist.
+ASVS,5.0.0,V6.3.3,sync-server,L2,V6 Authentication,V6.3,,SYNC-36,PARTIAL,EV-0109,SF-0131,A password alone grants access unless the user opts into TOTP; the operator cannot require a second factor.
+ASVS,5.0.0,V6.3.4,sync-server,L2,V6 Authentication,V6.3,,SYNC-36,PARTIAL,EV-0109,SF-0108,"No undocumented pathway found, but recovery-code reset yields weaker strength than a TOTP-protected login."
+ASVS,5.0.0,V6.3.5,sync-server,L3,V6 Authentication,V6.3,,SYNC-36,FAIL,EV-0109,SF-0132,Users are not told about suspicious or failed sign-in attempts.
+ASVS,5.0.0,V6.3.6,sync-server,L3,V6 Authentication,V6.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Email is not used as an authentication factor.
+ASVS,5.0.0,V6.3.7,sync-server,L3,V6 Authentication,V6.3,,SYNC-36,FAIL,EV-0109,SF-0132,Users are not notified when the password or recovery code changes.
+ASVS,5.0.0,V6.3.8,sync-server,L3,V6 Authentication,V6.3,,SYNC-36,FAIL,EV-0100;EV-0109,SF-0109,"Login and forgot-password are enumeration-safe, but registration reveals whether a login is taken."
+ASVS,5.0.0,V6.4.1,sync-server,L1,V6 Authentication,V6.4,,SYNC-36,NOT APPLICABLE,,,No system-generated initial password or activation code exists.
+ASVS,5.0.0,V6.4.2,sync-server,L1,V6 Authentication,V6.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. No hints or knowledge-based authentication.
+ASVS,5.0.0,V6.4.3,sync-server,L2,V6 Authentication,V6.4,,SYNC-36,FAIL,EV-0100;EV-0109,SF-0108,A recovery-code reset removes an enrolled TOTP factor.
+ASVS,5.0.0,V6.4.4,sync-server,L2,V6 Authentication,V6.4,,SYNC-36,PARTIAL,EV-0109,SF-0108,The recovery code is a strong secret but is a single factor that replaces the lost second factor.
+ASVS,5.0.0,V6.4.5,sync-server,L3,V6 Authentication,V6.4,,SYNC-36,NOT APPLICABLE,,,No expiring authenticator that needs renewal reminders.
+ASVS,5.0.0,V6.4.6,sync-server,L3,V6 Authentication,V6.4,,SYNC-36,NOT APPLICABLE,,,There are no admin users; operators have no password-reset function.
+ASVS,5.0.0,V6.5.1,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,PARTIAL,EV-0100;EV-0109,SF-0133,"TOTP codes are single-use, but a recovery code can pass forgot-password repeatedly until a reset consumes it."
+ASVS,5.0.0,V6.5.2,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Lookup secrets carry at least 112 bits and are hashed.
+ASVS,5.0.0,V6.5.3,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. All codes seeds and tokens use crypto/rand.
+ASVS,5.0.0,V6.5.4,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Entropy at or above the minimum.
+ASVS,5.0.0,V6.5.5,sync-server,L2,V6 Authentication,V6.5,,SYNC-36,PARTIAL,EV-0100;EV-0109,SF-0106,TOTP codes are accepted across a three-step window longer than the 30-second maximum.
+ASVS,5.0.0,V6.5.6,sync-server,L3,V6 Authentication,V6.5,,SYNC-36,PASS,EV-0100;EV-0109,,TOTP and recovery code can be revoked; sessions and devices can be removed.
+ASVS,5.0.0,V6.5.7,sync-server,L3,V6 Authentication,V6.5,,SYNC-36,NOT APPLICABLE,,,Biometrics are not used.
+ASVS,5.0.0,V6.5.8,sync-server,L3,V6 Authentication,V6.5,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. TOTP is checked against the server's own clock.
+ASVS,5.0.0,V6.6.1,sync-server,L2,V6 Authentication,V6.6,,SYNC-36,NOT APPLICABLE,,,No phone-based authentication exists.
+ASVS,5.0.0,V6.6.2,sync-server,L2,V6 Authentication,V6.6,,SYNC-36,NOT APPLICABLE,,,No out-of-band authentication exists.
+ASVS,5.0.0,V6.6.3,sync-server,L2,V6 Authentication,V6.6,,SYNC-36,NOT APPLICABLE,,,No out-of-band code exists.
+ASVS,5.0.0,V6.6.4,sync-server,L3,V6 Authentication,V6.6,,SYNC-36,NOT APPLICABLE,,,No push notifications for MFA.
+ASVS,5.0.0,V6.7.1,sync-server,L3,V6 Authentication,V6.7,,SYNC-36,NOT APPLICABLE,,,No cryptographic authenticators.
+ASVS,5.0.0,V6.7.2,sync-server,L3,V6 Authentication,V6.7,,SYNC-36,NOT APPLICABLE,,,No cryptographic authenticators.
+ASVS,5.0.0,V6.8.1,sync-server,L2,V6 Authentication,V6.8,,SYNC-36,NOT APPLICABLE,,,No IdP federation.
+ASVS,5.0.0,V6.8.2,sync-server,L2,V6 Authentication,V6.8,,SYNC-36,NOT APPLICABLE,,,No JWT or SAML assertions.
+ASVS,5.0.0,V6.8.3,sync-server,L2,V6 Authentication,V6.8,,SYNC-36,NOT APPLICABLE,,,No SAML.
+ASVS,5.0.0,V6.8.4,sync-server,L2,V6 Authentication,V6.8,,SYNC-36,NOT APPLICABLE,,,No separate IdP asserting strength; bridge freshness is checked separately.
+ASVS,5.0.0,V7.1.1,sync-server,L2,V7 Session Management,V7.1,,SYNC-36,PARTIAL,EV-0109,SF-0125,Absolute lifetime is documented; no inactivity timeout exists and no NIST 800-63B justification is recorded.
+ASVS,5.0.0,V7.1.2,sync-server,L2,V7 Session Management,V7.1,,SYNC-36,PASS,EV-0100;EV-0109,,Per-account session cap and oldest-evicted behavior are documented and tested.
+ASVS,5.0.0,V7.1.3,sync-server,L2,V7 Session Management,V7.1,,SYNC-36,NOT APPLICABLE,,,No federated identity or SSO; the server is its own and only session issuer.
+ASVS,5.0.0,V7.2.1,sync-server,L1,V7 Session Management,V7.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Every session route verifies the bearer token server-side against the stored hash.
+ASVS,5.0.0,V7.2.2,sync-server,L1,V7 Session Management,V7.2,,SYNC-36,NOT TESTED,,,"Holds on source reading; no run backs it yet. Session tokens are minted per sign-in; the only static secret is the machine bridge token, not a user session."
+ASVS,5.0.0,V7.2.3,sync-server,L1,V7 Session Management,V7.2,,SYNC-36,PASS,EV-0100;EV-0109,,Opaque reference tokens carry 256 bits from crypto/rand and are stored as SHA-256 hashes.
+ASVS,5.0.0,V7.2.4,sync-server,L1,V7 Session Management,V7.2,,SYNC-36,PARTIAL,EV-0109,SF-0154,Each sign-in mints a fresh token; step-up reauthentication keeps the current token and sign-in does not end an older one.
+ASVS,5.0.0,V7.3.1,sync-server,L2,V7 Session Management,V7.3,,SYNC-36,FAIL,EV-0109,SF-0125,No inactivity timeout: last-seen is recorded but never enforced.
+ASVS,5.0.0,V7.3.2,sync-server,L2,V7 Session Management,V7.3,,SYNC-36,PASS,EV-0100;EV-0109,,"Fixed expiry set at mint (SESSION_TTL, default 720h) is enforced on every lookup and never extended."
+ASVS,5.0.0,V7.4.1,sync-server,L1,V7 Session Management,V7.4,,SYNC-36,PASS,EV-0100;EV-0109;EV-0111,,Logout and expiry delete or refuse the session row; session writes re-check liveness and expiry in-transaction.
+ASVS,5.0.0,V7.4.2,sync-server,L1,V7 Session Management,V7.4,,SYNC-36,PASS,EV-0100;EV-0109,,Account deletion cascades sessions and an entitlement lapse revokes all managed sessions; there is no other disable state.
+ASVS,5.0.0,V7.4.3,sync-server,L2,V7 Session Management,V7.4,,SYNC-36,PASS,EV-0100;EV-0109;EV-0111,,"Password change, reset and TOTP enable/disable revoke other sessions automatically, stricter than an option."
+ASVS,5.0.0,V7.4.4,sync-server,L2,V7 Session Management,V7.4,,SYNC-36,NOT APPLICABLE,,,The server exposes only an API with no pages; logout is DELETE /auth/session and UI placement is a client concern.
+ASVS,5.0.0,V7.4.5,sync-server,L2,V7 Session Management,V7.4,,SYNC-36,PARTIAL,EV-0100;EV-0109,SF-0126,The bridge can revoke one managed account's sessions; self-hosted operators have no admin revoke for one or all users.
+ASVS,5.0.0,V7.5.1,sync-server,L2,V7 Session Management,V7.5,,SYNC-36,PASS,EV-0100;EV-0109,,"Password change, recovery-code regen, TOTP disable and recovery-key overwrite require the current password plus a TOTP code when enrolled; no email or phone attribute exists."
+ASVS,5.0.0,V7.5.2,sync-server,L2,V7 Session Management,V7.5,,SYNC-36,FAIL,EV-0109,SF-0126,No endpoint lists the account's sessions or revokes a chosen or all other sessions on demand.
+ASVS,5.0.0,V7.5.3,sync-server,L3,V7 Session Management,V7.5,,SYNC-36,PASS,EV-0100;EV-0109,,"Account deletion, device removal, recovery-key overwrite and re-key require the password and a TOTP code when enrolled."
+ASVS,5.0.0,V7.6.1,sync-server,L2,V7 Session Management,V7.6,,SYNC-36,NOT APPLICABLE,,,No federated relying-party or identity-provider relationship.
+ASVS,5.0.0,V7.6.2,sync-server,L2,V7 Session Management,V7.6,,SYNC-36,NOT TESTED,,,"Holds on source reading; no run backs it yet. Sessions are created only by an explicit login, TOTP challenge completion, or an authenticated bridge call."
+ASVS,5.0.0,V8.1.1,sync-server,L1,V8 Authorization,V8.1,,SYNC-36,PARTIAL,EV-0109,SF-0140,Access rules exist per route and per threat but are not collected in one authorization document.
+ASVS,5.0.0,V8.1.2,sync-server,L2,V8 Authorization,V8.1,,SYNC-36,PARTIAL,EV-0109,SF-0140,Field-level write rules are visible in the schema but no read/write field matrix is documented.
+ASVS,5.0.0,V8.1.3,sync-server,L3,V8 Authorization,V8.1,,SYNC-36,NOT APPLICABLE,,,No authorization decision uses environmental or contextual attributes; IP and Host are used only for throttling and request gating.
+ASVS,5.0.0,V8.1.4,sync-server,L3,V8 Authorization,V8.1,,SYNC-36,NOT APPLICABLE,,,Same as V8.1.3: no contextual factors take part in authorization decisions.
+ASVS,5.0.0,V8.2.1,sync-server,L1,V8 Authorization,V8.2,,SYNC-36,PASS,EV-0100;EV-0109;EV-0111,,Every non-probe route sits behind a session or the bridge token; managed sessions are refused account erase and package overwrite.
+ASVS,5.0.0,V8.2.2,sync-server,L1,V8 Authorization,V8.2,,SYNC-36,PASS,EV-0100;EV-0109;EV-0111,,No route takes a foreign account id from a session caller; every device blob and package query is keyed by the session account.
+ASVS,5.0.0,V8.2.3,sync-server,L2,V8 Authorization,V8.2,,SYNC-36,NOT TESTED,,,"Holds on source reading; no run backs it yet. Unknown request fields are refused and responses use explicit structs, so account mode or entitlement cannot be client-set."
+ASVS,5.0.0,V8.2.4,sync-server,L3,V8 Authorization,V8.2,,SYNC-36,NOT APPLICABLE,,,No adaptive control based on contextual attributes is claimed or needed for the authentication model.
+ASVS,5.0.0,V8.3.1,sync-server,L1,V8 Authorization,V8.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Authorization is enforced server side on every request from the stored session and account row.
+ASVS,5.0.0,V8.3.2,sync-server,L3,V8 Authorization,V8.3,,SYNC-36,PASS,EV-0100;EV-0109,,Session expiry and entitlement are re-read per request and a lapse deletes sessions in the same transaction.
+ASVS,5.0.0,V8.3.3,sync-server,L3,V8 Authorization,V8.3,,SYNC-36,PARTIAL,EV-0109,SF-0137,The bridge acts for any managed account on one shared credential with no per-subject assertion.
+ASVS,5.0.0,V8.4.1,sync-server,L2,V8 Authorization,V8.4,,SYNC-36,PASS,EV-0100;EV-0109,,Data rows are keyed by account and bridge writes are scoped to mode=managed so self-hosted accounts are untouched.
+ASVS,5.0.0,V8.4.2,sync-server,L3,V8 Authorization,V8.4,,SYNC-36,NOT APPLICABLE,,,The server has no administrative interface; /metrics is the only operator surface and is token gated.
+ASVS,5.0.0,V9.1.1,sync-server,L1,V9 Self-contained Tokens,V9.1,,SYNC-36,NOT APPLICABLE,,,"No self-contained tokens (JWT, JWS, signed entitlement or bridge tokens) exist; sessions are opaque reference tokens and the bridge uses a static shared bearer."
+ASVS,5.0.0,V9.1.2,sync-server,L1,V9 Self-contained Tokens,V9.1,,SYNC-36,NOT APPLICABLE,,,"No self-contained tokens (JWT, JWS, signed entitlement or bridge tokens) exist; sessions are opaque reference tokens and the bridge uses a static shared bearer."
+ASVS,5.0.0,V9.1.3,sync-server,L1,V9 Self-contained Tokens,V9.1,,SYNC-36,NOT APPLICABLE,,,"No self-contained tokens (JWT, JWS, signed entitlement or bridge tokens) exist; sessions are opaque reference tokens and the bridge uses a static shared bearer."
+ASVS,5.0.0,V9.2.1,sync-server,L1,V9 Self-contained Tokens,V9.2,,SYNC-36,NOT APPLICABLE,,,"No self-contained tokens (JWT, JWS, signed entitlement or bridge tokens) exist; sessions are opaque reference tokens and the bridge uses a static shared bearer."
+ASVS,5.0.0,V9.2.2,sync-server,L2,V9 Self-contained Tokens,V9.2,,SYNC-36,NOT APPLICABLE,,,"No self-contained tokens (JWT, JWS, signed entitlement or bridge tokens) exist; sessions are opaque reference tokens and the bridge uses a static shared bearer."
+ASVS,5.0.0,V9.2.3,sync-server,L2,V9 Self-contained Tokens,V9.2,,SYNC-36,NOT APPLICABLE,,,"No self-contained tokens (JWT, JWS, signed entitlement or bridge tokens) exist; sessions are opaque reference tokens and the bridge uses a static shared bearer."
+ASVS,5.0.0,V9.2.4,sync-server,L2,V9 Self-contained Tokens,V9.2,,SYNC-36,NOT APPLICABLE,,,"No self-contained tokens (JWT, JWS, signed entitlement or bridge tokens) exist; sessions are opaque reference tokens and the bridge uses a static shared bearer."
+ASVS,5.0.0,V10.1.1,sync-server,L2,V10 OAuth and OIDC,V10.1,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.1.2,sync-server,L2,V10 OAuth and OIDC,V10.1,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.2.1,sync-server,L2,V10 OAuth and OIDC,V10.2,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.2.2,sync-server,L2,V10 OAuth and OIDC,V10.2,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.2.3,sync-server,L3,V10 OAuth and OIDC,V10.2,,SYNC-36,NOT APPLICABLE,,,"L3: the server is neither an OAuth/OIDC client, resource server nor authorization server; it has no OAuth or OIDC code."
+ASVS,5.0.0,V10.3.1,sync-server,L2,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.3.2,sync-server,L2,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.3.3,sync-server,L2,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.3.4,sync-server,L2,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.3.5,sync-server,L3,V10 OAuth and OIDC,V10.3,,SYNC-36,NOT APPLICABLE,,,"L3: the server is neither an OAuth/OIDC client, resource server nor authorization server; it has no OAuth or OIDC code."
+ASVS,5.0.0,V10.4.1,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.2,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.3,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.4,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.5,sync-server,L1,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.6,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.7,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.8,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.9,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.10,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.11,sync-server,L2,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.4.12,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,"L3: the server is neither an OAuth/OIDC client, resource server nor authorization server; it has no OAuth or OIDC code."
+ASVS,5.0.0,V10.4.13,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,"L3: the server is neither an OAuth/OIDC client, resource server nor authorization server; it has no OAuth or OIDC code."
+ASVS,5.0.0,V10.4.14,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,"L3: the server is neither an OAuth/OIDC client, resource server nor authorization server; it has no OAuth or OIDC code."
+ASVS,5.0.0,V10.4.15,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,"L3: the server is neither an OAuth/OIDC client, resource server nor authorization server; it has no OAuth or OIDC code."
+ASVS,5.0.0,V10.4.16,sync-server,L3,V10 OAuth and OIDC,V10.4,,SYNC-36,NOT APPLICABLE,,,"L3: the server is neither an OAuth/OIDC client, resource server nor authorization server; it has no OAuth or OIDC code."
+ASVS,5.0.0,V10.5.1,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.5.2,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.5.3,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.5.4,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.5.5,sync-server,L2,V10 OAuth and OIDC,V10.5,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.6.1,sync-server,L2,V10 OAuth and OIDC,V10.6,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.6.2,sync-server,L2,V10 OAuth and OIDC,V10.6,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.7.1,sync-server,L2,V10 OAuth and OIDC,V10.7,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.7.2,sync-server,L2,V10 OAuth and OIDC,V10.7,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V10.7.3,sync-server,L2,V10 OAuth and OIDC,V10.7,,SYNC-36,NOT APPLICABLE,,,The server implements no OAuth or OIDC role; authentication is its own password plus optional TOTP.
+ASVS,5.0.0,V11.1.1,sync-server,L2,V11 Cryptography,V11.1,,SYNC-36,PARTIAL,EV-0109,SF-0114,Key handling is documented per key but there is no key-lifecycle policy and no in-place rotation of the field key.
+ASVS,5.0.0,V11.1.2,sync-server,L2,V11 Cryptography,V11.1,,SYNC-36,PARTIAL,EV-0109,SF-0146,"Cryptography is described in several places but there is no single maintained inventory of keys, algorithms and certificates."
+ASVS,5.0.0,V11.1.3,sync-server,L3,V11 Cryptography,V11.1,,SYNC-36,PARTIAL,EV-0109,SF-0146,gosec runs in CI but no dedicated discovery of cryptographic use is maintained.
+ASVS,5.0.0,V11.1.4,sync-server,L3,V11 Cryptography,V11.1,,SYNC-36,FAIL,EV-0109,SF-0146,No documented plan for migrating to new cryptographic standards.
+ASVS,5.0.0,V11.2.1,sync-server,L2,V11 Cryptography,V11.2,,SYNC-36,NOT TESTED,,,"Holds on source reading; no run backs it yet. Only Go stdlib crypto and golang.org/x/crypto (bcrypt, hkdf) are used."
+ASVS,5.0.0,V11.2.2,sync-server,L2,V11 Cryptography,V11.2,,SYNC-36,PARTIAL,EV-0109,SF-0114,bcrypt cost can be upgraded but the field-encryption ciphertext carries no version or key id.
+ASVS,5.0.0,V11.2.3,sync-server,L2,V11 Cryptography,V11.2,,SYNC-36,PARTIAL,EV-0109,SF-0148,Primitives are 128-bit or stronger except the 64-bit phrase tag and the 6-digit SHA-1 TOTP code the authenticator standard fixes.
+ASVS,5.0.0,V11.2.4,sync-server,L3,V11 Cryptography,V11.2,,SYNC-36,PARTIAL,EV-0109,SF-0144,Secret compares are constant-time but the TOTP step loop returns at the first match and timing equalization is tested by call count only.
+ASVS,5.0.0,V11.2.5,sync-server,L3,V11 Cryptography,V11.2,,SYNC-36,PASS,EV-0100;EV-0109,,A failed field decryption fails closed with a generic 503 and no AEAD detail in the response.
+ASVS,5.0.0,V11.3.1,sync-server,L1,V11 Cryptography,V11.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Only AES-GCM is used; no ECB or PKCS#1 v1.5 anywhere.
+ASVS,5.0.0,V11.3.2,sync-server,L1,V11 Cryptography,V11.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. AES-256-GCM server-side; the recovery package is pinned to XChaCha20-Poly1305 and is opaque to the server.
+ASVS,5.0.0,V11.3.3,sync-server,L2,V11 Cryptography,V11.3,,SYNC-36,PARTIAL,EV-0109,SF-0147,Server-held TOTP ciphertext is AEAD-protected but the blob checksum is an unkeyed client-supplied SHA-256.
+ASVS,5.0.0,V11.3.4,sync-server,L3,V11 Cryptography,V11.3,,SYNC-36,PASS,EV-0100;EV-0109,,"Fresh 96-bit random nonce per encryption from crypto/rand under one key, stored with the ciphertext."
+ASVS,5.0.0,V11.3.5,sync-server,L3,V11 Cryptography,V11.3,,SYNC-36,NOT APPLICABLE,,,No separate cipher plus MAC combination exists; only AEAD is used.
+ASVS,5.0.0,V11.4.1,sync-server,L1,V11 Cryptography,V11.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. SHA-256 and HKDF-SHA256; SHA-1 appears only inside the RFC 6238 TOTP HMAC.
+ASVS,5.0.0,V11.4.2,sync-server,L2,V11 Cryptography,V11.4,,SYNC-36,PASS,EV-0100;EV-0109,,Passwords and recovery codes use bcrypt cost 12 with a 72-byte input limit enforced.
+ASVS,5.0.0,V11.4.3,sync-server,L2,V11 Cryptography,V11.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Hashes used for integrity and token storage are SHA-256.
+ASVS,5.0.0,V11.4.4,sync-server,L2,V11 Cryptography,V11.4,,SYNC-36,NOT APPLICABLE,,,The server derives no key from a password; HKDF is applied to a high-entropy operator key.
+ASVS,5.0.0,V11.5.1,sync-server,L2,V11 Cryptography,V11.5,,SYNC-36,PASS,EV-0100;EV-0109,,"Tokens are 256-bit and ids, recovery codes and nonces 128 bits or more from crypto/rand; no math/rand in production code."
+ASVS,5.0.0,V11.5.2,sync-server,L3,V11 Cryptography,V11.5,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. crypto/rand is OS-backed and has no seeded state to exhaust under load.
+ASVS,5.0.0,V11.6.1,sync-server,L2,V11 Cryptography,V11.6,,SYNC-36,NOT APPLICABLE,,,"The server performs no public-key generation, signing or verification."
+ASVS,5.0.0,V11.6.2,sync-server,L3,V11 Cryptography,V11.6,,SYNC-36,NOT APPLICABLE,,,The server performs no key exchange itself; TLS is terminated at the edge.
+ASVS,5.0.0,V11.7.1,sync-server,L3,V11 Cryptography,V11.7,,SYNC-36,BLOCKED,,,Memory encryption is a host or hypervisor property outside the repository.
+ASVS,5.0.0,V11.7.2,sync-server,L3,V11 Cryptography,V11.7,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Server stores only ciphertext and opens the TOTP secret per verification without keeping it.
+ASVS,5.0.0,V12.1.1,sync-server,L1,V12 Secure Communication,V12.1,,SYNC-36,BLOCKED,,,The app does not terminate TLS; the nginx example pins TLS 1.2 and 1.3 and the other proxies rely on defaults.
+ASVS,5.0.0,V12.1.2,sync-server,L2,V12 Secure Communication,V12.1,,SYNC-36,BLOCKED,,,Cipher policy lives at the operator edge; the nginx example sets none and the others use proxy defaults.
+ASVS,5.0.0,V12.1.3,sync-server,L2,V12 Secure Communication,V12.1,,SYNC-36,NOT APPLICABLE,,,No mTLS client certificates are used.
+ASVS,5.0.0,V12.1.4,sync-server,L3,V12 Secure Communication,V12.1,,SYNC-36,PARTIAL,EV-0109,SF-0116,The nginx example does not enable OCSP stapling.
+ASVS,5.0.0,V12.1.5,sync-server,L3,V12 Secure Communication,V12.1,,SYNC-36,PARTIAL,EV-0109,SF-0116,No reference edge enables Encrypted Client Hello.
+ASVS,5.0.0,V12.2.1,sync-server,L1,V12 Secure Communication,V12.2,,SYNC-36,PARTIAL,EV-0109,SF-0145,The service speaks plain HTTP and cannot detect or refuse an unencrypted request; protection depends on the edge.
+ASVS,5.0.0,V12.2.2,sync-server,L1,V12 Secure Communication,V12.2,,SYNC-36,BLOCKED,,,Certificates are the operator's; the Caddy and Traefik examples obtain public ACME certificates.
+ASVS,5.0.0,V12.3.1,sync-server,L2,V12 Secure Communication,V12.3,,SYNC-36,PARTIAL,EV-0109,SF-0102,The managed bridge and metrics routes are plain HTTP with a bearer token only.
+ASVS,5.0.0,V12.3.2,sync-server,L2,V12 Secure Communication,V12.3,,SYNC-36,NOT APPLICABLE,,,The only outbound client is a loopback health probe over plain HTTP; no TLS client exists.
+ASVS,5.0.0,V12.3.3,sync-server,L2,V12 Secure Communication,V12.3,,SYNC-36,PARTIAL,EV-0109,SF-0102,Edge to app and bridge to app traffic is plain HTTP on a private network.
+ASVS,5.0.0,V12.3.4,sync-server,L2,V12 Secure Communication,V12.3,,SYNC-36,NOT APPLICABLE,,,"No internal TLS connections exist, so no internal certificates are used."
+ASVS,5.0.0,V12.3.5,sync-server,L3,V12 Secure Communication,V12.3,,SYNC-36,PARTIAL,EV-0109,SF-0102,The bridge caller is authenticated by a static shared bearer token; the bridge never verifies the server.
+ASVS,5.0.0,V13.1.1,sync-server,L2,V13 Configuration,V13.1,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Trust boundaries and the absence of outbound services are documented.
+ASVS,5.0.0,V13.1.2,sync-server,L3,V13 Configuration,V13.1,,SYNC-36,PARTIAL,EV-0109,SF-0123,The SQLite pool limit is documented; behaviour when the limit is reached is not stated.
+ASVS,5.0.0,V13.1.3,sync-server,L3,V13 Configuration,V13.1,,SYNC-36,PARTIAL,EV-0109,SF-0123,Resource limits exist in config comments and self-hosting notes but no per-resource strategy document.
+ASVS,5.0.0,V13.1.4,sync-server,L3,V13 Configuration,V13.1,,SYNC-36,PARTIAL,EV-0109,SF-0122,Critical secrets and rotation side effects are documented; no rotation schedule is.
+ASVS,5.0.0,V13.2.1,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,PASS,EV-0100;EV-0109,,The bridge authenticates with a long constant-time-compared bearer token distinct from user sessions.
+ASVS,5.0.0,V13.2.2,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The process runs as non-root with dropped capabilities and a read-only root filesystem.
+ASVS,5.0.0,V13.2.3,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,PASS,EV-0100;EV-0109,,Placeholder and published dev tokens are refused at startup unless explicitly opted in.
+ASVS,5.0.0,V13.2.4,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,NOT APPLICABLE,,,The server makes no outbound requests other than a loopback self-probe; host egress filtering is deployment configuration.
+ASVS,5.0.0,V13.2.5,sync-server,L2,V13 Configuration,V13.2,,SYNC-36,NOT APPLICABLE,,,No code path sends requests or loads files from external systems; any egress allowlist is host configuration.
+ASVS,5.0.0,V13.2.6,sync-server,L3,V13 Configuration,V13.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The only backend connection follows its documented pool and timeout settings.
+ASVS,5.0.0,V13.3.1,sync-server,L2,V13 Configuration,V13.3,,SYNC-36,PARTIAL,EV-0107;EV-0109,SF-0122,Secrets are read only from process environment variables with no vault or file-secret support.
+ASVS,5.0.0,V13.3.2,sync-server,L2,V13 Configuration,V13.3,,SYNC-36,BLOCKED,,,Who can read the environment or compose file is operator host configuration.
+ASVS,5.0.0,V13.3.3,sync-server,L3,V13 Configuration,V13.3,,SYNC-36,FAIL,EV-0109,SF-0122,Field encryption runs in process memory with the key from the environment; no isolated security module is used.
+ASVS,5.0.0,V13.3.4,sync-server,L3,V13 Configuration,V13.3,,SYNC-36,PARTIAL,EV-0109,SF-0122,Secrets do not expire and rotation is a manual operator action.
+ASVS,5.0.0,V13.4.1,sync-server,L1,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The image contains only the binary and data directory and no source-control metadata.
+ASVS,5.0.0,V13.4.2,sync-server,L2,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. No debug or profiling endpoints are registered.
+ASVS,5.0.0,V13.4.3,sync-server,L2,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The server serves no files or directories.
+ASVS,5.0.0,V13.4.4,sync-server,L2,V13 Configuration,V13.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Only declared methods are routed so TRACE gets 405; no dedicated test pins it.
+ASVS,5.0.0,V13.4.5,sync-server,L2,V13 Configuration,V13.4,,SYNC-36,PASS,EV-0100;EV-0109,,Metrics are off by default and need a bearer token when on; the API spec is not served.
+ASVS,5.0.0,V13.4.6,sync-server,L3,V13 Configuration,V13.4,,SYNC-36,PARTIAL,EV-0109,SF-0153,The Go runtime version is exposed only to holders of the metrics token.
+ASVS,5.0.0,V13.4.7,sync-server,L3,V13 Configuration,V13.4,,SYNC-36,NOT APPLICABLE,,,The server is a JSON API with no static file serving.
+ASVS,5.0.0,V14.1.1,sync-server,L2,V14 Data Protection,V14.1,,SYNC-36,PARTIAL,EV-0109,SF-0118,Data is classified per table but two stored columns are missing from the inventory.
+ASVS,5.0.0,V14.1.2,sync-server,L2,V14 Data Protection,V14.1,,SYNC-36,PARTIAL,EV-0109,SF-0118,Handling is documented per table but there is no requirements set per protection level.
+ASVS,5.0.0,V14.2.1,sync-server,L1,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. No route reads a query string; credentials travel in the Authorization header or JSON body.
+ASVS,5.0.0,V14.2.2,sync-server,L2,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Every response carries no-store and no reference proxy defines a cache.
+ASVS,5.0.0,V14.2.3,sync-server,L2,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The server makes no outbound calls to third parties and sends no data to trackers.
+ASVS,5.0.0,V14.2.4,sync-server,L2,V14 Data Protection,V14.2,,SYNC-36,PARTIAL,EV-0109,SF-0117,Retention and logging are documented but the guidance on keeping the field key with backups contradicts itself.
+ASVS,5.0.0,V14.2.5,sync-server,L3,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. All responses are no-store JSON and no reference proxy caches responses.
+ASVS,5.0.0,V14.2.6,sync-server,L3,V14 Data Protection,V14.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Hashes and ciphertext are never returned; the TOTP secret is returned only once at enrollment.
+ASVS,5.0.0,V14.2.7,sync-server,L3,V14 Data Protection,V14.2,,SYNC-36,PARTIAL,EV-0109,SF-0115,"Credential rows expire on a schedule but blob, device and package rows of a self-hosted account stay until the account is deleted."
+ASVS,5.0.0,V14.2.8,sync-server,L3,V14 Data Protection,V14.2,,SYNC-36,NOT APPLICABLE,,,"The server accepts no user files, only an opaque encrypted blob."
+ASVS,5.0.0,V14.3.1,sync-server,L1,V14 Data Protection,V14.3,,SYNC-36,NOT APPLICABLE,,,The server is an API with no browser client storage.
+ASVS,5.0.0,V14.3.2,sync-server,L2,V14 Data Protection,V14.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Cache-Control no-store is set on every response including errors.
+ASVS,5.0.0,V14.3.3,sync-server,L2,V14 Data Protection,V14.3,,SYNC-36,NOT APPLICABLE,,,The server sets no cookies and has no browser storage.
+ASVS,5.0.0,V15.1.1,sync-server,L1,V15 Secure Coding and Architecture,V15.1,,SYNC-36,FAIL,EV-0109,SF-0123,No documented remediation time frames for vulnerable or outdated components.
+ASVS,5.0.0,V15.1.2,sync-server,L2,V15 Secure Coding and Architecture,V15.1,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. CycloneDX and SPDX SBOMs are generated and attested for each image and modules are checksum-pinned.
+ASVS,5.0.0,V15.1.3,sync-server,L2,V15 Secure Coding and Architecture,V15.1,,SYNC-36,PARTIAL,EV-0109,SF-0123,Heavy functions are mentioned across documents without a consolidated section on preventing availability loss.
+ASVS,5.0.0,V15.1.4,sync-server,L3,V15 Secure Coding and Architecture,V15.1,,SYNC-36,FAIL,EV-0109,SF-0123,No documentation names risky third-party components.
+ASVS,5.0.0,V15.1.5,sync-server,L3,V15 Secure Coding and Architecture,V15.1,,SYNC-36,PARTIAL,EV-0109,SF-0123,The bridge token is flagged as high-value but dangerous functionality is not catalogued.
+ASVS,5.0.0,V15.2.1,sync-server,L1,V15 Secure Coding and Architecture,V15.2,,SYNC-36,NOT TESTED,,,Compliance depends on time frames that are not documented and no scan was run here.
+ASVS,5.0.0,V15.2.2,sync-server,L2,V15 Secure Coding and Architecture,V15.2,,SYNC-36,PASS,EV-0100;EV-0105;EV-0109,,"Server timeouts, body caps, blob slots and rate limiters bound expensive work."
+ASVS,5.0.0,V15.2.3,sync-server,L2,V15 Secure Coding and Architecture,V15.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The production image carries only the server binary and no test or sample routes.
+ASVS,5.0.0,V15.2.4,sync-server,L3,V15 Secure Coding and Architecture,V15.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. All modules come from the public proxy with checksums and no replace directives.
+ASVS,5.0.0,V15.2.5,sync-server,L3,V15 Secure Coding and Architecture,V15.2,,SYNC-36,PASS,EV-0100;EV-0109,,"Bridge purge and sweep functions have token floors, strict decoding and deletion caps."
+ASVS,5.0.0,V15.3.1,sync-server,L1,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Handlers return explicit view structs rather than stored rows.
+ASVS,5.0.0,V15.3.2,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The only HTTP client probes the server's own bound address.
+ASVS,5.0.0,V15.3.3,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,PASS,EV-0100;EV-0109,,Request bodies decode into fixed structs and reject unknown fields.
+ASVS,5.0.0,V15.3.4,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Forwarded headers are honoured only from trusted proxy ranges and X-Real-IP is ignored.
+ASVS,5.0.0,V15.3.5,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Typed Go structs with strict decoding leave no loose type coercion.
+ASVS,5.0.0,V15.3.6,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT APPLICABLE,,,The server contains no JavaScript.
+ASVS,5.0.0,V15.3.7,sync-server,L2,V15 Secure Coding and Architecture,V15.3,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The API reads no query or form parameters so parameter pollution has no surface.
+ASVS,5.0.0,V15.4.1,sync-server,L3,V15 Secure Coding and Architecture,V15.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Shared state is guarded by mutexes or sync types and CI runs the race detector; not re-run here.
+ASVS,5.0.0,V15.4.2,sync-server,L3,V15 Secure Coding and Architecture,V15.4,,SYNC-36,PARTIAL,EV-0109,SF-0124,Most checks and writes share one transaction but known compare-and-swap gaps remain.
+ASVS,5.0.0,V15.4.3,sync-server,L3,V15 Secure Coding and Architecture,V15.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. One connection with bounded busy timeout and bounded blob slot waits avoids unbounded lock waits; no deadlock found by reading.
+ASVS,5.0.0,V15.4.4,sync-server,L3,V15 Secure Coding and Architecture,V15.4,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Blob slots and waits are bounded so one caller cannot hold resources indefinitely.
+ASVS,5.0.0,V16.1.1,sync-server,L2,V16 Security Logging and Error Handling,V16.1,,SYNC-36,PARTIAL,EV-0109,SF-0120,A logging inventory exists but covers only application logs and gives no access-control guidance.
+ASVS,5.0.0,V16.2.1,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,PARTIAL,EV-0109,SF-0103;SF-0121,Log entries carry a timestamp and message but no actor or source fields.
+ASVS,5.0.0,V16.2.2,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,PARTIAL,EV-0109,SF-0121,Timestamps use Go's default local-time format without an explicit zone and time sync is undocumented.
+ASVS,5.0.0,V16.2.3,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. The code logs only to standard error as documented.
+ASVS,5.0.0,V16.2.4,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,PARTIAL,EV-0109,SF-0121,Logs are unstructured text with multi-line stack traces.
+ASVS,5.0.0,V16.2.5,sync-server,L2,V16 Security Logging and Error Handling,V16.2,,SYNC-36,PASS,EV-0100;EV-0109,,"No credentials, tokens or payloads reach any log call."
+ASVS,5.0.0,V16.3.1,sync-server,L2,V16 Security Logging and Error Handling,V16.3,,SYNC-36,FAIL,EV-0109,SF-0103,Successful and failed authentication attempts are not logged.
+ASVS,5.0.0,V16.3.2,sync-server,L2,V16 Security Logging and Error Handling,V16.3,,SYNC-36,FAIL,EV-0109,SF-0103,Failed authorization attempts are not logged.
+ASVS,5.0.0,V16.3.3,sync-server,L2,V16 Security Logging and Error Handling,V16.3,,SYNC-36,PARTIAL,EV-0109,SF-0103,Only panics and background jobs are logged; rate-limit and gate refusals are not.
+ASVS,5.0.0,V16.3.4,sync-server,L2,V16 Security Logging and Error Handling,V16.3,,SYNC-36,PARTIAL,EV-0109,SF-0120,Panics and sweep errors are logged but store failures answered as 500 are not.
+ASVS,5.0.0,V16.4.1,sync-server,L2,V16 Security Logging and Error Handling,V16.4,,SYNC-36,PASS,EV-0100;EV-0109,,"Request-derived log values are stripped of control, format and separator characters."
+ASVS,5.0.0,V16.4.2,sync-server,L2,V16 Security Logging and Error Handling,V16.4,,SYNC-36,BLOCKED,,,Log storage and access control belong to the container runtime or service manager.
+ASVS,5.0.0,V16.4.3,sync-server,L2,V16 Security Logging and Error Handling,V16.4,,SYNC-36,BLOCKED,,,The application writes to standard error only and shipping to a separate system is operator infrastructure.
+ASVS,5.0.0,V16.5.1,sync-server,L2,V16 Security Logging and Error Handling,V16.5,,SYNC-36,PASS,EV-0100;EV-0109,,Unexpected errors map to fixed error keys with no internal detail.
+ASVS,5.0.0,V16.5.2,sync-server,L2,V16 Security Logging and Error Handling,V16.5,,SYNC-36,PASS,EV-0100;EV-0109,,Store or key failures refuse the request or report not ready; the only backend is local SQLite.
+ASVS,5.0.0,V16.5.3,sync-server,L2,V16 Security Logging and Error Handling,V16.5,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Failures deny the request and bad configuration stops startup.
+ASVS,5.0.0,V16.5.4,sync-server,L3,V16 Security Logging and Error Handling,V16.5,,SYNC-36,PARTIAL,EV-0109,SF-0120,HTTP handlers are recovered but background sweep goroutines have no recover and would end the process.
+ASVS,5.0.0,V17.1.1,sync-server,L2,V17 WebRTC,V17.1,,SYNC-36,NOT APPLICABLE,,,The server has no TURN component.
+ASVS,5.0.0,V17.1.2,sync-server,L3,V17 WebRTC,V17.1,,SYNC-36,NOT APPLICABLE,,,The server has no TURN component.
+ASVS,5.0.0,V17.2.1,sync-server,L2,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The server has no media server or DTLS.
+ASVS,5.0.0,V17.2.2,sync-server,L2,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The server has no media server or DTLS.
+ASVS,5.0.0,V17.2.3,sync-server,L2,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The server has no media server or SRTP.
+ASVS,5.0.0,V17.2.4,sync-server,L2,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The server has no media server or SRTP.
+ASVS,5.0.0,V17.2.5,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The server has no media server or SRTP.
+ASVS,5.0.0,V17.2.6,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The server has no DTLS stack.
+ASVS,5.0.0,V17.2.7,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The server has no media recording.
+ASVS,5.0.0,V17.2.8,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The server has no DTLS or SDP.
+ASVS,5.0.0,V17.3.1,sync-server,L2,V17 WebRTC,V17.3,,SYNC-36,NOT APPLICABLE,,,The server has no WebRTC signaling component.
+ASVS,5.0.0,V17.3.2,sync-server,L2,V17 WebRTC,V17.3,,SYNC-36,NOT APPLICABLE,,,The server has no WebRTC signaling component.
 ASVS,5.0.0,V1.1.1,managed-server,L2,V1 Encoding and Sanitization,V1.1,,MNG-72,NOT TESTED,,,
 ASVS,5.0.0,V1.1.2,managed-server,L2,V1 Encoding and Sanitization,V1.1,,MNG-72,NOT TESTED,,,
 ASVS,5.0.0,V1.2.1,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
@@ -891,16 +891,16 @@ ASVS,5.0.0,V17.2.7,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
 ASVS,5.0.0,V17.2.8,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
 ASVS,5.0.0,V17.3.1,managed-server,L2,V17 WebRTC,V17.3,,MNG-72,NOT TESTED,,,
 ASVS,5.0.0,V17.3.2,managed-server,L2,V17 WebRTC,V17.3,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API1:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
-API-TOP10,2023,API2:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
-API-TOP10,2023,API3:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
-API-TOP10,2023,API4:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
-API-TOP10,2023,API5:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
-API-TOP10,2023,API6:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
-API-TOP10,2023,API7:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
-API-TOP10,2023,API8:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
-API-TOP10,2023,API9:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
-API-TOP10,2023,API10:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,
+API-TOP10,2023,API1:2023,sync-server,,,,,SYNC-36,PASS,EV-0100;EV-0109;EV-0111,,Object access is by session account only and device removal is scoped by account and device id.
+API-TOP10,2023,API2:2023,sync-server,,,,,SYNC-36,PASS,EV-0109;EV-0111,,Session bridge and metrics bearers are checked server side with constant-time digest comparison; password flows are in the authn slice.
+API-TOP10,2023,API3:2023,sync-server,,,,,SYNC-36,PASS,EV-0109;EV-0111,,Unknown fields are refused and responses are explicit structs without internal fields.
+API-TOP10,2023,API4:2023,sync-server,,,,,SYNC-36,PARTIAL,EV-0109,SF-0111,Body caps timeouts slots and limiters are present but there is no global account or storage cap and the bridge is unmetered.
+API-TOP10,2023,API5:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Bridge metrics and entitlement-gated functions are separated and a managed session cannot erase the account or replace a package.
+API-TOP10,2023,API6:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. Registration and sign-in carry per-IP and per-account throttles and an operator switch to close registration.
+API-TOP10,2023,API7:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,Holds on source reading; no run backs it yet. No server code path fetches a caller-supplied URL; the only outbound request is the local healthcheck.
+API-TOP10,2023,API8:2023,sync-server,,,,,SYNC-36,PASS,EV-0109;EV-0112,,Security headers origin and host gates and panic recovery apply to every route; deployment configuration is audited in other slices.
+API-TOP10,2023,API9:2023,sync-server,,,,,SYNC-36,PARTIAL,EV-0109,SF-0135,The spec and router match exactly today but no test pins the route set to the spec.
+API-TOP10,2023,API10:2023,sync-server,,,,,SYNC-36,PARTIAL,EV-0109,SF-0136;SF-0137,Bridge input is strictly decoded and bounded but a few leniencies remain and the peer holds broad authority.
 API-TOP10,2023,API1:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
 API-TOP10,2023,API2:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
 API-TOP10,2023,API3:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
@@ -998,93 +998,93 @@ SCVS,1.0,6.4,app-build,L2,V6 Pedigree and Provenance,,,APP-137,NOT TESTED,,,
 SCVS,1.0,6.5,app-build,L2,V6 Pedigree and Provenance,,,APP-137,NOT TESTED,,,
 SCVS,1.0,6.6,app-build,L1,V6 Pedigree and Provenance,,,APP-137,NOT TESTED,,,
 SCVS,1.0,6.7,app-build,L1,V6 Pedigree and Provenance,,,APP-137,NOT TESTED,,,
-SCVS,1.0,1.1,sync-build,L1,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,1.2,sync-build,L1,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,1.3,sync-build,L1,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,1.4,sync-build,L1,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,1.5,sync-build,L2,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,1.6,sync-build,L3,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,1.7,sync-build,L1,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,1.8,sync-build,L3,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,1.9,sync-build,L3,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,1.10,sync-build,L3,V1 Inventory,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.1,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.2,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.3,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.4,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.5,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.6,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.7,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.8,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.9,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.10,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.11,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.12,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.13,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.14,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.15,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.16,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.17,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,2.18,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.1,sync-build,L1,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.2,sync-build,L1,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.3,sync-build,L1,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.4,sync-build,L2,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.5,sync-build,L2,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.6,sync-build,L2,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.7,sync-build,L1,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.8,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.9,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.10,sync-build,L2,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.11,sync-build,L2,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.12,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.13,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.14,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.15,sync-build,L2,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.16,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.17,sync-build,L1,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.18,sync-build,L1,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.19,sync-build,L2,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.20,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,3.21,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.1,sync-build,L1,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.2,sync-build,L1,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.3,sync-build,L2,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.4,sync-build,L2,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.5,sync-build,L3,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.6,sync-build,L2,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.7,sync-build,L3,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.8,sync-build,L2,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.9,sync-build,L3,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.10,sync-build,L2,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.11,sync-build,L1,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.12,sync-build,L2,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.13,sync-build,L1,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.14,sync-build,L1,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.15,sync-build,L1,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.16,sync-build,L1,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.17,sync-build,L3,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.18,sync-build,L1,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,4.19,sync-build,L1,V4 Package Management,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.1,sync-build,L1,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.2,sync-build,L2,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.3,sync-build,L2,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.4,sync-build,L1,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.5,sync-build,L3,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.6,sync-build,L1,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.7,sync-build,L1,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.8,sync-build,L3,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.9,sync-build,L2,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.10,sync-build,L3,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.11,sync-build,L1,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,5.12,sync-build,L1,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,6.1,sync-build,L2,V6 Pedigree and Provenance,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,6.2,sync-build,L3,V6 Pedigree and Provenance,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,6.3,sync-build,L1,V6 Pedigree and Provenance,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,6.4,sync-build,L2,V6 Pedigree and Provenance,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,6.5,sync-build,L2,V6 Pedigree and Provenance,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,6.6,sync-build,L1,V6 Pedigree and Provenance,,,SYNC-36,NOT TESTED,,,
-SCVS,1.0,6.7,sync-build,L1,V6 Pedigree and Provenance,,,SYNC-36,NOT TESTED,,,
+SCVS,1.0,1.1,sync-build,L1,V1 Inventory,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Module graph is pinned in go.mod/go.sum and an image SBOM is generated per publish.
+SCVS,1.0,1.2,sync-build,L1,V1 Inventory,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,All third-party Go code comes through Go modules.
+SCVS,1.0,1.3,sync-build,L1,V1 Inventory,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Machine-readable inventory exists as go.mod/go.sum and attested SBOMs.
+SCVS,1.0,1.4,sync-build,L1,V1 Inventory,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,SBOMs are generated and attested for the public image; live v0.4.7 attestation not confirmed (see raw-4).
+SCVS,1.0,1.5,sync-build,L2,V1 Inventory,,,SYNC-36,NOT APPLICABLE,,,Procurement requirement; single-developer project buys nothing.
+SCVS,1.0,1.6,sync-build,L3,V1 Inventory,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,SBOM regenerated on every publish.
+SCVS,1.0,1.7,sync-build,L1,V1 Inventory,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Components identified by Go module path and version.
+SCVS,1.0,1.8,sync-build,L3,V1 Inventory,,,SYNC-36,NOT TESTED,,,SBOM content was not inspected (live attestation check returned no output).
+SCVS,1.0,1.9,sync-build,L3,V1 Inventory,,,SYNC-36,FAIL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0127,No recorded function per component beyond direct/indirect.
+SCVS,1.0,1.10,sync-build,L3,V1 Inventory,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Origin is the module path with sumdb-verified hashes.
+SCVS,1.0,2.1,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,SPDX and CycloneDX JSON SBOMs are produced.
+SCVS,1.0,2.2,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,PARTIAL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0104,Generation is automated but no rebuild check existed at the baseline.
+SCVS,1.0,2.3,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,Document identifiers (SPDX namespace / CycloneDX serial) not inspected.
+SCVS,1.0,2.4,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,SBOMs are signed as Sigstore attestations.
+SCVS,1.0,2.5,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Verification commands are documented and available.
+SCVS,1.0,2.6,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,Local verify attempts printed no output so no verification was confirmed.
+SCVS,1.0,2.7,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,Timestamps in SBOM/attestation not inspected.
+SCVS,1.0,2.8,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Image and module graph are scanned for risk; the SBOM file itself is not the scan input.
+SCVS,1.0,2.9,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,SBOM completeness not compared to the image (SBOM not retrieved).
+SCVS,1.0,2.10,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,PARTIAL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0129,Test-only modules are not in the image SBOM; they are listed by hand.
+SCVS,1.0,2.11,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,SBOM metadata not inspected.
+SCVS,1.0,2.12,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,SBOM identifiers not inspected.
+SCVS,1.0,2.13,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,PURL presence in SBOM not inspected.
+SCVS,1.0,2.14,sync-build,L1,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,SBOM license data not inspected.
+SCVS,1.0,2.15,sync-build,L2,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,SPDX license IDs in SBOM not inspected.
+SCVS,1.0,2.16,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,Copyright statements in SBOM not inspected.
+SCVS,1.0,2.17,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT APPLICABLE,,,No modified third-party components exist.
+SCVS,1.0,2.18,sync-build,L3,V2 Software Bill of Materials,,,SYNC-36,NOT TESTED,,,Hashes in the SBOM were not inspected.
+SCVS,1.0,3.1,sync-build,L1,V3 Build Environment,,,SYNC-36,PARTIAL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0104,Inputs are digest-pinned but the image was not shown to rebuild identically at the baseline.
+SCVS,1.0,3.2,sync-build,L1,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Build instructions exist.
+SCVS,1.0,3.3,sync-build,L1,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,CI builds and publishes.
+SCVS,1.0,3.4,sync-build,L2,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Build runs in an ephemeral GitHub-hosted job.
+SCVS,1.0,3.5,sync-build,L2,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,No package-manager setting is altered.
+SCVS,1.0,3.6,sync-build,L2,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Actions are pinned and untrusted PRs get a read-only token.
+SCVS,1.0,3.7,sync-build,L1,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Publish only builds main-lineage source.
+SCVS,1.0,3.8,sync-build,L3,V3 Build Environment,,,SYNC-36,BLOCKED,,,Runner network is GitHub-hosted infrastructure the owner does not control.
+SCVS,1.0,3.9,sync-build,L3,V3 Build Environment,,,SYNC-36,BLOCKED,,,Runner trust store is GitHub-hosted infrastructure.
+SCVS,1.0,3.10,sync-build,L2,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,GitHub authentication plus a deployment-gated environment.
+SCVS,1.0,3.11,sync-build,L2,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Main and release tags are ruleset-protected; one bypass actor exists for tag creation.
+SCVS,1.0,3.12,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT APPLICABLE,,,Single developer; no separation of duties possible.
+SCVS,1.0,3.13,sync-build,L3,V3 Build Environment,,,SYNC-36,BLOCKED,,,Audit log needs owner-level settings access not used here.
+SCVS,1.0,3.14,sync-build,L3,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Workflow changes land through reviewed PR history.
+SCVS,1.0,3.15,sync-build,L2,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Stack is updated on a weekly cadence.
+SCVS,1.0,3.16,sync-build,L3,V3 Build Environment,,,SYNC-36,PARTIAL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0128,CI tools are fetched by version tag via sumdb rather than pinned by hash.
+SCVS,1.0,3.17,sync-build,L1,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Build-time transformations are one explicit command.
+SCVS,1.0,3.18,sync-build,L1,V3 Build Environment,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Module hashes in go.sum and image digest in attestations.
+SCVS,1.0,3.19,sync-build,L2,V3 Build Environment,,,SYNC-36,PARTIAL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0130,Checksums travel as attestations; the release page lists no digest.
+SCVS,1.0,3.20,sync-build,L3,V3 Build Environment,,,SYNC-36,PARTIAL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0105,No automated unused-dependency check in CI.
+SCVS,1.0,3.21,sync-build,L3,V3 Build Environment,,,SYNC-36,NOT TESTED,,,Tidiness of go.mod not run (go mod verify/tidy checks did not complete).
+SCVS,1.0,4.1,sync-build,L1,V4 Package Management,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Modules come from the Go module proxy.
+SCVS,1.0,4.2,sync-build,L1,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public Go proxy and its operator.
+SCVS,1.0,4.3,sync-build,L2,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.4,sync-build,L2,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.5,sync-build,L3,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Concerns upstream publishers.
+SCVS,1.0,4.6,sync-build,L2,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.7,sync-build,L3,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.8,sync-build,L2,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.9,sync-build,L3,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.10,sync-build,L2,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.11,sync-build,L1,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.12,sync-build,L2,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.13,sync-build,L1,V4 Package Management,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,go verifies downloaded modules against go.sum and the sumdb.
+SCVS,1.0,4.14,sync-build,L1,V4 Package Management,,,SYNC-36,PARTIAL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0105,Module-cache integrity re-check is not run in CI.
+SCVS,1.0,4.15,sync-build,L1,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.16,sync-build,L1,V4 Package Management,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Default Go TLS validation is in force.
+SCVS,1.0,4.17,sync-build,L3,V4 Package Management,,,SYNC-36,NOT APPLICABLE,,,Property of the public package repository.
+SCVS,1.0,4.18,sync-build,L1,V4 Package Management,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Module download and build do not run dependency code.
+SCVS,1.0,4.19,sync-build,L1,V4 Package Management,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Installed versions are recorded in go.mod and go.sum.
+SCVS,1.0,5.1,sync-build,L1,V5 Component Analysis,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Static analysis tooling is available and run.
+SCVS,1.0,5.2,sync-build,L2,V5 Component Analysis,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Analysis runs in CI before merge.
+SCVS,1.0,5.3,sync-build,L2,V5 Component Analysis,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Dependabot bumps go through the same CI.
+SCVS,1.0,5.4,sync-build,L1,V5 Component Analysis,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Vulnerabilities are scanned automatically.
+SCVS,1.0,5.5,sync-build,L3,V5 Component Analysis,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Reachability analysis is automated.
+SCVS,1.0,5.6,sync-build,L1,V5 Component Analysis,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Versions are pinned and drift is checked.
+SCVS,1.0,5.7,sync-build,L1,V5 Component Analysis,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Out-of-date components are detected weekly.
+SCVS,1.0,5.8,sync-build,L3,V5 Component Analysis,,,SYNC-36,PARTIAL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0128,No tool targets end-of-life components.
+SCVS,1.0,5.9,sync-build,L2,V5 Component Analysis,,,SYNC-36,NOT TESTED,,,Component types in tool output not inspected.
+SCVS,1.0,5.10,sync-build,L3,V5 Component Analysis,,,SYNC-36,FAIL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0127,No automated process identifies component function.
+SCVS,1.0,5.11,sync-build,L1,V5 Component Analysis,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Tools count components in each build.
+SCVS,1.0,5.12,sync-build,L1,V5 Component Analysis,,,SYNC-36,PARTIAL,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,SF-0105,License review is manual with no CI gate.
+SCVS,1.0,6.1,sync-build,L2,V6 Pedigree and Provenance,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Source and binary origin is verifiable via sumdb and provenance.
+SCVS,1.0,6.2,sync-build,L3,V6 Pedigree and Provenance,,,SYNC-36,PASS,EV-0105;EV-0106;EV-0107;EV-0108;EV-0110,,Source custody is in version control and image provenance is attested.
+SCVS,1.0,6.3,sync-build,L1,V6 Pedigree and Provenance,,,SYNC-36,NOT APPLICABLE,,,No modified components.
+SCVS,1.0,6.4,sync-build,L2,V6 Pedigree and Provenance,,,SYNC-36,NOT APPLICABLE,,,No modified components.
+SCVS,1.0,6.5,sync-build,L2,V6 Pedigree and Provenance,,,SYNC-36,NOT APPLICABLE,,,No modified components.
+SCVS,1.0,6.6,sync-build,L1,V6 Pedigree and Provenance,,,SYNC-36,NOT APPLICABLE,,,No modified components.
+SCVS,1.0,6.7,sync-build,L1,V6 Pedigree and Provenance,,,SYNC-36,NOT APPLICABLE,,,No modified components.
 SCVS,1.0,1.1,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,
 SCVS,1.0,1.2,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,
 SCVS,1.0,1.3,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,
@@ -1181,123 +1181,123 @@ SLSA,v1.0,Build L3,sync-build,,,,,SYNC-43,NOT TESTED,,,
 SLSA,v1.0,Build L1,managed-build,,,,,MNG-77,NOT TESTED,,,
 SLSA,v1.0,Build L2,managed-build,,,,,MNG-77,NOT TESTED,,,
 SLSA,v1.0,Build L3,managed-build,,,,,MNG-77,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.1,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.2,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.3,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.4,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.5,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.6,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.7,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.8,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.9,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.10,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.11,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.12,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.13,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.14,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.15,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.16,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.17,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.18,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.2.1,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.2.2,sync-deploy,,1 host configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.1,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.2,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.3,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.4,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.5,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.6,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.7,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.8,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.9,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.10,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.11,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.12,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.13,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.14,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.15,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.16,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.17,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.18,sync-deploy,,2 docker daemon configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.1,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.2,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.3,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.4,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.5,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.6,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.7,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.8,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.9,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.10,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.11,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.12,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.13,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.14,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.15,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.16,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.17,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.18,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.19,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.20,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.21,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.22,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.23,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.24,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.1,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.2,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.3,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.4,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.5,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.6,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.7,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.8,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.9,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.10,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.11,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.12,sync-deploy,,4 container images,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.1,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.2,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.3,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.4,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.5,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.6,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.7,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.8,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.9,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.10,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.11,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.12,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.13,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.14,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.15,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.16,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.17,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.18,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.19,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.20,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.21,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.22,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.23,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.24,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.25,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.26,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.27,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.28,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.29,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.30,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.31,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.32,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,6.1,sync-deploy,,6 docker security operations,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,6.2,sync-deploy,,6 docker security operations,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.1,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.2,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.3,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.4,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.5,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.6,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.7,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.8,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.9,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT TESTED,,,
+CIS-DOCKER,v1.6.0,1.1.1,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.2,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.3,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.4,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.5,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.6,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.7,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.8,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.9,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.10,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.11,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.12,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.13,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.14,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.15,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.16,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.17,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.1.18,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.2.1,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,1.2.2,sync-deploy,,1 host configuration,,,SYNC-36,BLOCKED,,,Operator Linux host setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.1,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.2,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.3,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.4,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.5,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.6,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.7,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.8,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.9,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.10,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.11,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.12,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.13,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.14,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.15,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.16,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.17,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,2.18,sync-deploy,,2 docker daemon configuration,,,SYNC-36,BLOCKED,,,Operator Docker daemon setting; no production host available and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,3.1,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.2,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.3,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.4,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.5,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.6,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.7,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.8,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.9,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.10,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.11,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.12,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.13,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.14,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.15,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.16,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.17,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.18,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.19,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.20,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.21,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.22,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.23,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,3.24,sync-deploy,,3 docker daemon configuration files,,,SYNC-36,BLOCKED,,,Operator host file ownership or permission; no production host available.
+CIS-DOCKER,v1.6.0,4.1,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,Image runs as a non-root user.
+CIS-DOCKER,v1.6.0,4.2,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,Base images are official and digest-pinned; trust in them is a judgement call.
+CIS-DOCKER,v1.6.0,4.3,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,"The runtime image holds only the binary, CA data and base files."
+CIS-DOCKER,v1.6.0,4.4,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,Image is scanned in CI and at audit time with no HIGH or CRITICAL finding; 4 UNKNOWN-severity base-OS entries.
+CIS-DOCKER,v1.6.0,4.5,sync-deploy,,4 container images,,,SYNC-36,BLOCKED,,,DOCKER_CONTENT_TRUST is an operator client setting; the project signs with cosign and does not prescribe it.
+CIS-DOCKER,v1.6.0,4.6,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,Image defines a HEALTHCHECK.
+CIS-DOCKER,v1.6.0,4.7,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,No package-manager update instruction exists in the Dockerfile.
+CIS-DOCKER,v1.6.0,4.8,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,No setuid or setgid file in the built image.
+CIS-DOCKER,v1.6.0,4.9,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,Dockerfile uses COPY only; the bench report matches an environment variable name.
+CIS-DOCKER,v1.6.0,4.10,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,No secret in the Dockerfile or image history; the encryption key is passed at runtime.
+CIS-DOCKER,v1.6.0,4.11,sync-deploy,,4 container images,,,SYNC-36,PASS,EV-0113;EV-0114,,Only Go modules checked against go.sum are installed; no OS packages are added.
+CIS-DOCKER,v1.6.0,4.12,sync-deploy,,4 container images,,,SYNC-36,PARTIAL,EV-0113;EV-0114,SF-0141,"Release artifacts are signed and verifiable, but signatures of the base images are not verified at build time."
+CIS-DOCKER,v1.6.0,5.1,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Deployment does not use swarm mode.
+CIS-DOCKER,v1.6.0,5.2,sync-deploy,,5 container runtime,,,SYNC-36,BLOCKED,,,Depends on the host LSM; the compose files leave the Docker default profile alone and the operator host must have AppArmor on.
+CIS-DOCKER,v1.6.0,5.3,sync-deploy,,5 container runtime,,,SYNC-36,BLOCKED,,,Only meaningful on an SELinux host; the operator must enable it there and the repo docs do not prescribe it.
+CIS-DOCKER,v1.6.0,5.4,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,All capabilities dropped; the few added back are minimal.
+CIS-DOCKER,v1.6.0,5.5,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,No service is privileged.
+CIS-DOCKER,v1.6.0,5.6,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,No sensitive host directory is mounted.
+CIS-DOCKER,v1.6.0,5.7,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,No SSH daemon in the image.
+CIS-DOCKER,v1.6.0,5.8,sync-deploy,,5 container runtime,,,SYNC-36,PARTIAL,EV-0113;EV-0114,SF-0143,Base stack maps only 8080; the optional Caddy overlay maps host ports 80 and 443 by design.
+CIS-DOCKER,v1.6.0,5.9,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,The service publishes only its single needed port.
+CIS-DOCKER,v1.6.0,5.10,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Host network namespace is not shared.
+CIS-DOCKER,v1.6.0,5.11,sync-deploy,,5 container runtime,,,SYNC-36,FAIL,EV-0113;EV-0114,SF-0113,No memory limit is set on the service.
+CIS-DOCKER,v1.6.0,5.12,sync-deploy,,5 container runtime,,,SYNC-36,FAIL,EV-0113;EV-0114,SF-0113,No CPU priority or limit is set on the service.
+CIS-DOCKER,v1.6.0,5.13,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Root filesystem is read-only; only /data and a capped tmpfs are writable.
+CIS-DOCKER,v1.6.0,5.14,sync-deploy,,5 container runtime,,,SYNC-36,PARTIAL,EV-0113;EV-0114,SF-0143,Base stack binds loopback only; the optional Caddy overlay binds 80 and 443 on every interface by design.
+CIS-DOCKER,v1.6.0,5.15,sync-deploy,,5 container runtime,,,SYNC-36,FAIL,EV-0113;EV-0114,SF-0142,Restart policy is unless-stopped instead of on-failure:5.
+CIS-DOCKER,v1.6.0,5.16,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Host process namespace is not shared.
+CIS-DOCKER,v1.6.0,5.17,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Host IPC namespace is not shared.
+CIS-DOCKER,v1.6.0,5.18,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,No host device is exposed.
+CIS-DOCKER,v1.6.0,5.19,sync-deploy,,5 container runtime,,,SYNC-36,NOT TESTED,,,No ulimit override is set; whether the default is adequate under load was not measured.
+CIS-DOCKER,v1.6.0,5.20,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,No shared mount propagation.
+CIS-DOCKER,v1.6.0,5.21,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Host UTS namespace is not shared.
+CIS-DOCKER,v1.6.0,5.22,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Default seccomp profile is not disabled.
+CIS-DOCKER,v1.6.0,5.23,sync-deploy,,5 container runtime,,,SYNC-36,BLOCKED,,,Concerns how the operator uses docker exec; not decidable from the repo.
+CIS-DOCKER,v1.6.0,5.24,sync-deploy,,5 container runtime,,,SYNC-36,BLOCKED,,,Concerns how the operator uses docker exec; not decidable from the repo.
+CIS-DOCKER,v1.6.0,5.25,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Default cgroup placement is used.
+CIS-DOCKER,v1.6.0,5.26,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,no-new-privileges is set on every service.
+CIS-DOCKER,v1.6.0,5.27,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,The sync service reports health at runtime; the Caddy image health was not inspected.
+CIS-DOCKER,v1.6.0,5.28,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,"Images are pinned by digest, no latest tag."
+CIS-DOCKER,v1.6.0,5.29,sync-deploy,,5 container runtime,,,SYNC-36,FAIL,EV-0113;EV-0114,SF-0113,No PIDs limit is set on the service.
+CIS-DOCKER,v1.6.0,5.30,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,"Compose places services on a user-defined network, not docker0."
+CIS-DOCKER,v1.6.0,5.31,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Host user namespace is not shared.
+CIS-DOCKER,v1.6.0,5.32,sync-deploy,,5 container runtime,,,SYNC-36,PASS,EV-0113;EV-0114,,Docker socket is not mounted into any service.
+CIS-DOCKER,v1.6.0,6.1,sync-deploy,,6 docker security operations,,,SYNC-36,BLOCKED,,,Operator housekeeping of unused images; not decidable from the repo.
+CIS-DOCKER,v1.6.0,6.2,sync-deploy,,6 docker security operations,,,SYNC-36,BLOCKED,,,Operator housekeeping of unused containers; not decidable from the repo.
+CIS-DOCKER,v1.6.0,7.1,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
+CIS-DOCKER,v1.6.0,7.2,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
+CIS-DOCKER,v1.6.0,7.3,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
+CIS-DOCKER,v1.6.0,7.4,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
+CIS-DOCKER,v1.6.0,7.5,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
+CIS-DOCKER,v1.6.0,7.6,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
+CIS-DOCKER,v1.6.0,7.7,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
+CIS-DOCKER,v1.6.0,7.8,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
+CIS-DOCKER,v1.6.0,7.9,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
 CIS-DOCKER,v1.6.0,1.1.1,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
 CIS-DOCKER,v1.6.0,1.1.2,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
 CIS-DOCKER,v1.6.0,1.1.3,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
