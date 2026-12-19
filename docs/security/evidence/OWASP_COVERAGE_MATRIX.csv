@@ -8,20 +8,20 @@ MASVS,v2.1.0,MASVS-AUTH-2,app-android,,Authentication and Authorization,,MASTG-T
 MASVS,v2.1.0,MASVS-AUTH-3,app-android,,Authentication and Authorization,,,APP-128,PARTIAL,EV-0001;EV-0006,SF-0018,
 MASVS,v2.1.0,MASVS-NETWORK-1,app-android,,Network Communication,,MASTG-TEST-0204;MASTG-TEST-0205;MASTG-TEST-0242;MASTG-TEST-0243;MASTG-TEST-0365,APP-128,PASS,EV-0001;EV-0002,,
 MASVS,v2.1.0,MASVS-NETWORK-2,app-android,,Network Communication,,,APP-128,PARTIAL,EV-0001;EV-0006,SF-0001;SF-0019,wrong-pin handshake on an APK not run
-MASVS,v2.1.0,MASVS-PLATFORM-1,app-android,,Platform Interaction,,,APP-128,PARTIAL,EV-0001;EV-0006,SF-0028,merged-manifest exported components not inspected
+MASVS,v2.1.0,MASVS-PLATFORM-1,app-android,,Platform Interaction,,,APP-128,PARTIAL,EV-0001;EV-0006;EV-0012,SF-0028;SF-0034,"merged manifest read from the release APK (EV-0012): no exported activity, service or provider; two exported receivers, both guarded by a platform or Play services permission"
 MASVS,v2.1.0,MASVS-PLATFORM-2,app-android,,Platform Interaction,,MASTG-TEST-0366,APP-128,NOT APPLICABLE,,,"no WebView: no react-native-webview, expo-web-browser or WebView usage in src, app, package.json"
 MASVS,v2.1.0,MASVS-PLATFORM-3,app-android,,Platform Interaction,,,APP-128,PARTIAL,EV-0006,SF-0020;SF-0021;SF-0023,
 MASVS,v2.1.0,MASVS-CODE-1,app-android,,Code Quality,,,APP-128,PARTIAL,EV-0006,SF-0024,
 MASVS,v2.1.0,MASVS-CODE-2,app-android,,Code Quality,,,APP-128,FAIL,EV-0006,SF-0024,
-MASVS,v2.1.0,MASVS-CODE-3,app-android,,Code Quality,,MASTG-TEST-0242;MASTG-TEST-0243;MASTG-TEST-0326;MASTG-TEST-0327;MASTG-TEST-0328;MASTG-TEST-0329;MASTG-TEST-0330,APP-128,NOT TESTED,,,npm production advisories pass in CI (EV-0004); Gradle and native dependencies not scanned in this pass
+MASVS,v2.1.0,MASVS-CODE-3,app-android,,Code Quality,,MASTG-TEST-0242;MASTG-TEST-0243;MASTG-TEST-0326;MASTG-TEST-0327;MASTG-TEST-0328;MASTG-TEST-0329;MASTG-TEST-0330,APP-128,PARTIAL,EV-0004;EV-0010,SF-0035,"npm production advisories pass in CI (EV-0004); OSV over the Gradle checksum set at the baseline (EV-0010), not gated"
 MASVS,v2.1.0,MASVS-CODE-4,app-android,,Code Quality,,MASTG-TEST-0217;MASTG-TEST-0218;MASTG-TEST-0233;MASTG-TEST-0235;MASTG-TEST-0326,APP-128,PARTIAL,EV-0001;EV-0002;EV-0006,SF-0003;SF-0004;SF-0005;SF-0006,
 MASVS,v2.1.0,MASVS-RESILIENCE-1,app-android,,Resilience Against Reverse Engineering and Tampering,,MASTG-TEST-0234;MASTG-TEST-0258;MASTG-TEST-0282;MASTG-TEST-0283;MASTG-TEST-0284;MASTG-TEST-0285;MASTG-TEST-0286;MASTG-TEST-0295;MASTG-TEST-0315;MASTG-TEST-0316;MASTG-TEST-0340,APP-128,NOT APPLICABLE,,,Resilience profile not targeted: SECURITY.md puts a compromised device out of scope; open-source client
 MASVS,v2.1.0,MASVS-RESILIENCE-2,app-android,,Resilience Against Reverse Engineering and Tampering,,MASTG-TEST-0289;MASTG-TEST-0291;MASTG-TEST-0393;MASTG-TEST-0394,APP-128,NOT APPLICABLE,,,Resilience profile not targeted: SECURITY.md puts a compromised device out of scope; open-source client
 MASVS,v2.1.0,MASVS-RESILIENCE-3,app-android,,Resilience Against Reverse Engineering and Tampering,,MASTG-TEST-0365,APP-128,NOT APPLICABLE,,,Resilience profile not targeted: SECURITY.md puts a compromised device out of scope; open-source client
 MASVS,v2.1.0,MASVS-RESILIENCE-4,app-android,,Resilience Against Reverse Engineering and Tampering,,MASTG-TEST-0258;MASTG-TEST-0316;MASTG-TEST-0340;MASTG-TEST-0355;MASTG-TEST-0356;MASTG-TEST-0357;MASTG-TEST-0366,APP-128,NOT APPLICABLE,,,Resilience profile not targeted: SECURITY.md puts a compromised device out of scope; open-source client
-MASVS,v2.1.0,MASVS-PRIVACY-1,app-android,,Privacy,,MASTG-TEST-0372;MASTG-TEST-0374;MASTG-TEST-0381,APP-128,PARTIAL,EV-0001;EV-0006,SF-0027,
-MASVS,v2.1.0,MASVS-PRIVACY-2,app-android,,Privacy,,MASTG-TEST-0226;MASTG-TEST-0227;MASTG-TEST-0250;MASTG-TEST-0251;MASTG-TEST-0252;MASTG-TEST-0253;MASTG-TEST-0334;MASTG-TEST-0398;MASTG-TEST-0399;MASTG-TEST-0400,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; network capture of a fresh install not run
-MASVS,v2.1.0,MASVS-PRIVACY-3,app-android,,Privacy,,MASTG-TEST-0382;MASTG-TEST-0392,APP-128,PARTIAL,EV-0006,SF-0025;SF-0026,
+MASVS,v2.1.0,MASVS-PRIVACY-1,app-android,,Privacy,,MASTG-TEST-0372;MASTG-TEST-0374;MASTG-TEST-0381,APP-128,PARTIAL,EV-0001;EV-0006;EV-0012,SF-0027;SF-0034,
+MASVS,v2.1.0,MASVS-PRIVACY-2,app-android,,Privacy,,MASTG-TEST-0226;MASTG-TEST-0227;MASTG-TEST-0250;MASTG-TEST-0251;MASTG-TEST-0252;MASTG-TEST-0253;MASTG-TEST-0334;MASTG-TEST-0398;MASTG-TEST-0399;MASTG-TEST-0400,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; network capture of a fresh install not run; the APK carries unconfigured push components (SF-0034) the capture must cover
+MASVS,v2.1.0,MASVS-PRIVACY-3,app-android,,Privacy,,MASTG-TEST-0382;MASTG-TEST-0392,APP-128,PARTIAL,EV-0006;EV-0012,SF-0025;SF-0026;SF-0034,
 MASVS,v2.1.0,MASVS-PRIVACY-4,app-android,,Privacy,,MASTG-TEST-0245;MASTG-TEST-0272;MASTG-TEST-0274,APP-128,PASS,EV-0001,,
 MASVS,v2.1.0,MASVS-STORAGE-1,app-ios,,Storage,,MASTG-TEST-0215;MASTG-TEST-0296;MASTG-TEST-0297;MASTG-TEST-0298,APP-128,PARTIAL,EV-0001;EV-0006,SF-0007;SF-0008,shared JavaScript; iOS runtime not observed
 MASVS,v2.1.0,MASVS-STORAGE-2,app-ios,,Storage,,MASTG-TEST-0296;MASTG-TEST-0297;MASTG-TEST-0299;MASTG-TEST-0300;MASTG-TEST-0301;MASTG-TEST-0302;MASTG-TEST-0388,APP-128,PARTIAL,EV-0006,SF-0013;SF-0017,
@@ -50,7 +50,7 @@ MASVS,v2.1.0,MASVS-PRIVACY-4,app-ios,,Privacy,,MASTG-TEST-0273;MASTG-TEST-0275,A
 MASWE,v1.0.0,MASWE-0001,app-android,L2,Storage,MASVS-STORAGE-1;MASVS-STORAGE-2;MASVS-CRYPTO-2,MASTG-TEST-0203;MASTG-TEST-0231,APP-128,PARTIAL,EV-0006,SF-0007;SF-0008,
 MASWE,v1.0.0,MASWE-0002,app-android,L1;L2,Storage,MASVS-STORAGE-1;MASVS-STORAGE-2,,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; receiving app's copy after share not observed
 MASWE,v1.0.0,MASWE-0003,app-android,L1;L2,Storage,MASVS-STORAGE-1;MASVS-CRYPTO-2,,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; Keystore backing not observed
-MASWE,v1.0.0,MASWE-0004,app-android,L1;L2,Storage,MASVS-STORAGE-1,MASTG-TEST-0216;MASTG-TEST-0262,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; strings scan of a release APK not run
+MASWE,v1.0.0,MASWE-0004,app-android,L1;L2,Storage,MASVS-STORAGE-1,MASTG-TEST-0216;MASTG-TEST-0262,APP-128,PASS,EV-0012,,no credential-format string in the unpacked release APK; entropy candidates are library constants (EV-0012)
 MASWE,v1.0.0,MASWE-0005,app-android,L1;L2,Storage,MASVS-STORAGE-2,,APP-128,NOT TESTED,,SF-0022,static review holds at the baseline (EV-0006); no run backs it; logcat not captured; nothing pins it
 MASWE,v1.0.0,MASWE-0006,app-android,L1;L2,Storage,MASVS-STORAGE-2,MASTG-TEST-0207;MASTG-TEST-0287,APP-128,PASS,EV-0001,,plugin and app.json level; the built APK's backup rules not inspected
 MASWE,v1.0.0,MASWE-0007,app-android,L1;L2,Cryptography,MASVS-CRYPTO-1;MASVS-CRYPTO-2,MASTG-TEST-0200;MASTG-TEST-0201;MASTG-TEST-0202,APP-128,PASS,EV-0001,,
@@ -73,11 +73,11 @@ MASWE,v1.0.0,MASWE-0023,app-android,L2,Authentication and Authorization,MASVS-AU
 MASWE,v1.0.0,MASWE-0024,app-android,L2,Authentication and Authorization,MASVS-AUTH-3,,APP-128,PARTIAL,EV-0001;EV-0006,SF-0009,
 MASWE,v1.0.0,MASWE-0025,app-android,L2,Authentication and Authorization,MASVS-AUTH-3,,APP-128,NOT APPLICABLE,,,the app signs no user transactions
 MASWE,v1.0.0,MASWE-0026,app-android,L1;L2,Network Communication,MASVS-NETWORK-1,,APP-128,PASS,EV-0001,,
-MASWE,v1.0.0,MASWE-0027,app-android,L1;L2,Network Communication,MASVS-NETWORK-1,MASTG-TEST-0204;MASTG-TEST-0205,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; merged network security config not inspected
+MASWE,v1.0.0,MASWE-0027,app-android,L1;L2,Network Communication,MASVS-NETWORK-1,MASTG-TEST-0204;MASTG-TEST-0205,APP-128,PARTIAL,EV-0012,SF-0001,"merged network security config read from the release APK: cleartext off for all domains, no user trust anchors, pins for the sync and managed hosts with an expiry (EV-0012); runtime wrong-pin handshake not run"
 MASWE,v1.0.0,MASWE-0028,app-android,L2,Network Communication,MASVS-NETWORK-2,,APP-128,PARTIAL,EV-0001;EV-0006,SF-0001;SF-0019,
 MASWE,v1.0.0,MASWE-0029,app-android,L1;L2,Platform Interaction,MASVS-PLATFORM-1;MASVS-STORAGE-2;MASVS-CODE-4,,APP-128,PARTIAL,EV-0001;EV-0006,SF-0028,
 MASWE,v1.0.0,MASWE-0030,app-android,L1;L2,Platform Interaction,MASVS-PLATFORM-1;MASVS-STORAGE-2,,APP-128,PARTIAL,EV-0006,SF-0021,
-MASWE,v1.0.0,MASWE-0032,app-android,L1;L2,Platform Interaction,MASVS-PLATFORM-1;MASVS-STORAGE-2,,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; FileProvider scope in the merged manifest not inspected
+MASWE,v1.0.0,MASWE-0032,app-android,L1;L2,Platform Interaction,MASVS-PLATFORM-1;MASVS-STORAGE-2,,APP-128,PARTIAL,EV-0012,SF-0036,FileProvider paths read from the release APK (EV-0012); both providers not exported
 MASWE,v1.0.0,MASWE-0033,app-android,L1;L2,Platform Interaction,MASVS-PLATFORM-2;MASVS-STORAGE-2,,APP-128,NOT APPLICABLE,,,no WebView in the app
 MASWE,v1.0.0,MASWE-0034,app-android,L1;L2,Platform Interaction,MASVS-PLATFORM-2;MASVS-STORAGE-2;MASVS-CODE-4,,APP-128,NOT APPLICABLE,,,no WebView in the app
 MASWE,v1.0.0,MASWE-0035,app-android,L1;L2,Platform Interaction,MASVS-PLATFORM-2;MASVS-CODE-4,,APP-128,NOT APPLICABLE,,,no WebView in the app
@@ -87,9 +87,9 @@ MASWE,v1.0.0,MASWE-0038,app-android,L2,Platform Interaction,MASVS-PLATFORM-3;MAS
 MASWE,v1.0.0,MASWE-0039,app-android,L2,Platform Interaction,MASVS-PLATFORM-3;MASVS-CODE-1,,APP-128,FAIL,EV-0006,SF-0020,
 MASWE,v1.0.0,MASWE-0040,app-android,L2,Platform Interaction,MASVS-PLATFORM-3;MASVS-STORAGE-2,,APP-128,PARTIAL,EV-0006,SF-0017,
 MASWE,v1.0.0,MASWE-0041,app-android,L2,Code Quality,MASVS-CODE-1,,APP-128,FAIL,EV-0006,SF-0024,
-MASWE,v1.0.0,MASWE-0042,app-android,L1;L2,Code Quality,MASVS-CODE-1,,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; target SDK not read from a built AAB
+MASWE,v1.0.0,MASWE-0042,app-android,L1;L2,Code Quality,MASVS-CODE-1,,APP-128,PASS,EV-0012,,targetSdk 36 read from the release APK of the reproducible build (EV-0012)
 MASWE,v1.0.0,MASWE-0043,app-android,L2,Code Quality,MASVS-CODE-2,,APP-128,FAIL,EV-0006,SF-0024,
-MASWE,v1.0.0,MASWE-0044,app-android,L1;L2,Code Quality,MASVS-CODE-3,MASTG-TEST-0327;MASTG-TEST-0329;MASTG-TEST-0330,APP-128,NOT TESTED,,,npm production advisories pass in CI (EV-0004); Gradle and native dependencies not scanned in this pass
+MASWE,v1.0.0,MASWE-0044,app-android,L1;L2,Code Quality,MASVS-CODE-3,MASTG-TEST-0327;MASTG-TEST-0329;MASTG-TEST-0330,APP-128,PARTIAL,EV-0004;EV-0010,SF-0035,"npm production advisories pass in CI (EV-0004); OSV over the Gradle checksum set at the baseline (EV-0010), not gated"
 MASWE,v1.0.0,MASWE-0045,app-android,L2,Code Quality,MASVS-CODE-3;MASVS-CODE-4,MASTG-TEST-0326,APP-128,NOT TESTED,,,needs a runtime check on a release APK; not run in this pass
 MASWE,v1.0.0,MASWE-0046,app-android,L2,Code Quality,MASVS-CODE-3;MASVS-CRYPTO-2,MASTG-TEST-0328,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; lint report of a release build not run
 MASWE,v1.0.0,MASWE-0047,app-android,L1;L2,Code Quality,MASVS-CODE-3;MASVS-AUTH-1;MASVS-CRYPTO-1;MASVS-NETWORK-1,MASTG-TEST-0242;MASTG-TEST-0243,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it
@@ -111,10 +111,10 @@ MASWE,v1.0.0,MASWE-0062,app-android,R,Resilience Against Reverse Engineering and
 MASWE,v1.0.0,MASWE-0063,app-android,R,Resilience Against Reverse Engineering and Tampering,MASVS-RESILIENCE-4;MASVS-PLATFORM-2,MASTG-TEST-0366,APP-128,NOT TESTED,,,needs a runtime check on a release APK; not run in this pass
 MASWE,v1.0.0,MASWE-0064,app-android,R,Resilience Against Reverse Engineering and Tampering,MASVS-RESILIENCE-4,MASTG-TEST-0355;MASTG-TEST-0356;MASTG-TEST-0357,APP-128,NOT APPLICABLE,,,Resilience profile not targeted: SECURITY.md puts a compromised device out of scope; open-source client
 MASWE,v1.0.0,MASWE-0065,app-android,R,Resilience Against Reverse Engineering and Tampering,MASVS-RESILIENCE-4,,APP-128,NOT APPLICABLE,,,Resilience profile not targeted: SECURITY.md puts a compromised device out of scope; open-source client
-MASWE,v1.0.0,MASWE-0066,app-android,P,Privacy,MASVS-PRIVACY-1,MASTG-TEST-0372;MASTG-TEST-0374;MASTG-TEST-0381,APP-128,PARTIAL,EV-0001;EV-0006,SF-0027,
+MASWE,v1.0.0,MASWE-0066,app-android,P,Privacy,MASVS-PRIVACY-1,MASTG-TEST-0372;MASTG-TEST-0374;MASTG-TEST-0381,APP-128,PARTIAL,EV-0001;EV-0006;EV-0012,SF-0027;SF-0034,
 MASWE,v1.0.0,MASWE-0067,app-android,P,Privacy,MASVS-PRIVACY-2,MASTG-TEST-0226;MASTG-TEST-0227,APP-128,PASS,EV-0001,,
 MASWE,v1.0.0,MASWE-0068,app-android,P,Privacy,MASVS-PRIVACY-2,,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it
-MASWE,v1.0.0,MASWE-0069,app-android,P,Privacy,MASVS-PRIVACY-2,MASTG-TEST-0250;MASTG-TEST-0251;MASTG-TEST-0252;MASTG-TEST-0253;MASTG-TEST-0334,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; network capture of a fresh install not run
+MASWE,v1.0.0,MASWE-0069,app-android,P,Privacy,MASVS-PRIVACY-2,MASTG-TEST-0250;MASTG-TEST-0251;MASTG-TEST-0252;MASTG-TEST-0253;MASTG-TEST-0334,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it; network capture of a fresh install not run; the APK carries unconfigured push components (SF-0034) the capture must cover
 MASWE,v1.0.0,MASWE-0070,app-android,P,Privacy,MASVS-PRIVACY-2,,APP-128,PARTIAL,EV-0001;EV-0006,SF-0031,
 MASWE,v1.0.0,MASWE-0071,app-android,P,Privacy,MASVS-PRIVACY-2,MASTG-TEST-0398;MASTG-TEST-0399;MASTG-TEST-0400,APP-128,NOT TESTED,,,static review holds at the baseline (EV-0006); no run backs it
 MASWE,v1.0.0,MASWE-0072,app-android,P,Privacy,MASVS-PRIVACY-3,,APP-128,PARTIAL,EV-0006,SF-0026,

@@ -104,7 +104,7 @@
    "command": "read and grep over the tree at the commit; no execution beyond EV-0001",
    "result": "partial",
    "output": {
-    "location": "private report store: APP-128/static-review.md",
+    "location": "ovumcy/ovumcy-security-internal: app/APP-128/static-review.md",
     "sha256": "25e1b7301fa880b6fbbce0d18b8807ac161d2aee06c2f8fa602214eb42893729",
     "visibility": "private"
    },
@@ -175,6 +175,85 @@
     "visibility": "public"
    },
    "notes": "Metadata BEFORE numbers for the M stage: stored blob size against day-log count, a pregnancy record and note length; no padding. Partial: request timing and cadence NOT TESTED (needs the emulator capture); battery and CPU BLOCKED (no Android device or emulator on the verification host)."
+  },
+  {
+   "id": "EV-0010",
+   "date": "2026-12-19",
+   "component": "app-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "osv-scanner",
+    "version": "2.2.4"
+   },
+   "command": "docker run --rm -v <tree-at-49a07c88>:/src:ro ghcr.io/google/osv-scanner:v2.2.4 scan source -r --format json /src",
+   "result": "partial",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal: app/APP-128/runs/osv.json",
+    "sha256": "5a8c8094da2932d2e64b6b53cb34030c5b95b3389b04c3aeb459f26def3fae9c",
+    "visibility": "private"
+   },
+   "requirements": [
+    "OWASP MASWE|MASWE-0044|app-android",
+    "OWASP MASVS|MASVS-CODE-3|app-android"
+   ],
+   "notes": "First OSV run over the Gradle checksum set and the npm lockfile at the baseline. Advisories are raised against the checksum allowlist, which includes build tooling and losing conflict candidates; they were triaged against the release runtime classpath only after the baseline, and no CI job gates them (SF-0035)."
+  },
+  {
+   "id": "EV-0011",
+   "date": "2026-12-19",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "semgrep",
+    "version": "1.135.0"
+   },
+   "command": "docker run --rm -v <tree-at-49a07c88>:/src:ro semgrep/semgrep:1.135.0 semgrep scan --no-git-ignore --exclude .git --exclude node_modules --config p/javascript --config p/typescript --config p/react --config p/secrets --config p/owasp-top-ten --metrics=off --json /src",
+   "result": "pass",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal: app/APP-128/runs/semgrep.json",
+    "sha256": "ca0b03c9154f4263420f141ce8fde83f4818d67698567b7815a21f2be469ecff",
+    "visibility": "private"
+   },
+   "notes": "SAST over the whole tree: 1242 files, 148 rules. No result in application source; one result in build tooling (SF-0037). Three rule timeouts on large test files and six partial parses (workflow YAML, one script, one test)."
+  },
+  {
+   "id": "EV-0012",
+   "date": "2026-12-19",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e"
+   },
+   "artifact": {
+    "name": "app-release.apk (CI reproducible build run 49783740043, artifact android-release-a)",
+    "digest": "sha256:f9671526ed1f638d31dc94788905960ddedddd12510421c4c917d1ad40c4528d"
+   },
+   "tool": {
+    "name": "MobSF",
+    "version": "4.7.1"
+   },
+   "command": "MobSF REST upload, scan and report_json on the APK in a loopback-only container; grep -raoE <credential formats> over the unpacked APK; manual triage of every high result",
+   "result": "partial",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal: app/APP-128/runs/mobsf-report.json",
+    "sha256": "c219f184924517231eabd393f647261ed2db53dcf07396cc62796c1c0b11f92c",
+    "visibility": "private"
+   },
+   "requirements": [
+    "OWASP MASWE|MASWE-0004|app-android",
+    "OWASP MASWE|MASWE-0027|app-android",
+    "OWASP MASWE|MASWE-0032|app-android",
+    "OWASP MASWE|MASWE-0042|app-android"
+   ],
+   "notes": "Static scan of the release APK built by CI from ad1e54fa, which differs from the baseline in build checksum handling, one test and a build-only npm override, with no runtime source change. Debug-signed CI artifact, not the Play build. Merged manifest, network security config, FileProvider paths and permissions read from the APK; no tracker signatures; no credential-format string. The high results are library code or the CI signing key; triage in the private review."
   }
  ]
 }
