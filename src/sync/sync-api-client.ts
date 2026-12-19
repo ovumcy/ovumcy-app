@@ -18,8 +18,15 @@ import {
   responseLeftRequestOrigin,
   type RedirectRefusingFetch,
 } from "./redirect-refusing-fetch";
+import {
+  appUpdateRequiredResponse,
+  isManagedPinSetExpired,
+} from "./managed-pin-expiry";
 
 export type SyncAPIErrorCode =
+  // This build's TLS pin set is past its expiry; the app refuses the pinned
+  // official hosts until it is updated.
+  | "app_update_required"
   | "invalid_registration_input"
   | "registration_failed"
   | "invalid_credentials"
@@ -934,6 +941,9 @@ async function performFetch(
     timeoutMs?: number;
   },
 ): Promise<Response> {
+  if (isManagedPinSetExpired(url)) {
+    return appUpdateRequiredResponse();
+  }
   const headers = new Headers();
   headers.set("Accept", "application/json");
   if (options.sessionToken) {
@@ -1061,6 +1071,7 @@ export function parseRetryAfterSeconds(value: string | null): number | null {
 // added later reads as `generic` until it is listed.
 export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCode {
   switch (key) {
+    case "app_update_required":
     case "invalid_registration_input":
     case "registration_failed":
     case "registration_disabled":

@@ -13,9 +13,16 @@ import {
   MAX_RESPONSE_BYTES,
   readBoundedResponseText,
 } from "./bounded-response-body";
+import {
+  appUpdateRequiredResponse,
+  isManagedPinSetExpired,
+} from "./managed-pin-expiry";
 import { normalizeSyncEndpoint } from "./sync-endpoint-policy";
 
 export type ManagedCloudAPIErrorCode =
+  // This build's TLS pin set is past its expiry; the app refuses the pinned
+  // official hosts until it is updated.
+  | "app_update_required"
   | "invalid_registration_input"
   | "registration_failed"
   | "account_not_guest"
@@ -1544,6 +1551,9 @@ async function performFetch(
     sessionToken?: string;
   },
 ): Promise<Response> {
+  if (isManagedPinSetExpired(url)) {
+    return appUpdateRequiredResponse();
+  }
   const headers = new Headers();
   headers.set("Accept", "application/json");
   if (options.sessionToken) {
@@ -1640,6 +1650,7 @@ async function readErrorCode(
   try {
     const payload = (await response.json()) as ErrorPayload;
     switch (payload?.error) {
+      case "app_update_required":
       case "invalid_registration_input":
       case "registration_failed":
       case "account_not_guest":

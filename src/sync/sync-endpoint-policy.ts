@@ -13,22 +13,30 @@ export type NormalizeSyncEndpointErrorCode =
   | "insecure_public_http"
   | "cleartext_not_permitted";
 
-// Mirrors DEV_CLEARTEXT_HOSTS in plugins/withAndroidNetworkSecurityConfig.js:
-// the only hosts an Android build's network security config can ever exempt
-// from its cleartext ban (debug variant and the `local` EAS profile only).
-const ANDROID_CLEARTEXT_HOSTS: readonly string[] = [
+// Mirrors DEV_CLEARTEXT_HOSTS in plugins/withAndroidNetworkSecurityConfig.js
+// and plugins/withIosLocalCleartext.js: the only hosts a mobile build's native
+// network config can ever exempt from its cleartext ban (the Android debug
+// variant, and the `local` / `development` EAS profiles). An iOS build refuses
+// cleartext to a LAN host exactly as an Android one does, so a password or
+// bearer token never crosses the local network in the clear.
+const MOBILE_CLEARTEXT_HOSTS: readonly string[] = [
   "10.0.2.2",
   "127.0.0.1",
   "localhost",
 ];
 
+function isMobilePlatform(platform: string): boolean {
+  return platform === "android" || platform === "ios";
+}
+
 // NormalizeSyncEndpointOptions carries side-channel state that the policy
 // layer threads into the resulting `NormalizedSyncEndpoint` without itself
-// owning that state. For self-hosted, the pin set is read by the caller
-// from `cert-pin-store` (a SecureStore-backed map keyed by host). For
-// managed, the pin set comes from build-time constants — callers don't
-// need to supply it because the policy resolves it from `sync-contract`
-// constants on its own.
+// owning that state. For self-hosted, `pinnedSPKIFingerprints` is a seam for
+// a future enforcement path: nothing in the app writes or reads self-hosted
+// pins today (`cert-pin-store` is only wiped with the other secrets, and no
+// caller passes a pin set), so a self-hosted endpoint is not pinned. For
+// managed, the hosts are pinned natively at build time — callers don't need
+// to supply anything.
 export type NormalizeSyncEndpointOptions = {
   pinnedSPKIFingerprints?: readonly string[] | null;
   platform?: string;
@@ -76,8 +84,8 @@ export function normalizeSyncEndpoint(
     }
     if (
       !managedIsSecure &&
-      (options?.platform ?? Platform.OS) === "android" &&
-      !ANDROID_CLEARTEXT_HOSTS.includes(managedHost)
+      isMobilePlatform(options?.platform ?? Platform.OS) &&
+      !MOBILE_CLEARTEXT_HOSTS.includes(managedHost)
     ) {
       return {
         ok: false,
@@ -107,8 +115,8 @@ export function normalizeSyncEndpoint(
     };
   }
 
-  const isAndroid = (options?.platform ?? Platform.OS) === "android";
-  const normalizedInput = ensureEndpointScheme(trimmed, isAndroid);
+  const isMobile = isMobilePlatform(options?.platform ?? Platform.OS);
+  const normalizedInput = ensureEndpointScheme(trimmed, isMobile);
 
   let parsed: URL;
   try {
@@ -138,9 +146,9 @@ export function normalizeSyncEndpoint(
     };
   }
 
-  // Android ships with cleartext off at the OS layer, so an http endpoint to
-  // any other host would save and then fail on every connect.
-  if (!isSecure && isAndroid && !ANDROID_CLEARTEXT_HOSTS.includes(host)) {
+  // Android and iOS ship with cleartext off at the OS layer, so an http
+  // endpoint to any other host would save and then fail on every connect.
+  if (!isSecure && isMobile && !MOBILE_CLEARTEXT_HOSTS.includes(host)) {
     return {
       ok: false,
       errorCode: "cleartext_not_permitted",
@@ -206,14 +214,14 @@ function resolveManagedPinSet(): readonly string[] | null {
   return null;
 }
 
-function ensureEndpointScheme(input: string, isAndroid: boolean): string {
+function ensureEndpointScheme(input: string, isMobile: boolean): string {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) {
     return input;
   }
 
   const host = extractHostCandidate(input);
-  const defaultsToHttp = isAndroid
-    ? ANDROID_CLEARTEXT_HOSTS.includes(host)
+  const defaultsToHttp = isMobile
+    ? MOBILE_CLEARTEXT_HOSTS.includes(host)
     : isLocalNetworkHost(host);
   return defaultsToHttp ? `http://${input}` : `https://${input}`;
 }

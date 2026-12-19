@@ -382,6 +382,7 @@ export type SettingsViewData = {
       unsupportedScheme: string;
       insecurePublicHttp: string;
       cleartextNotPermitted: string;
+      appUpdateRequired: string;
       invalidRegistrationInput: string;
       registrationFailed: string;
       invalidCredentials: string;
@@ -1014,6 +1015,7 @@ export function buildSettingsViewData(
         unsupportedScheme: settingsCopy.account.errors.unsupportedScheme,
         insecurePublicHttp: settingsCopy.account.errors.insecurePublicHttp,
         cleartextNotPermitted: settingsCopy.account.errors.cleartextNotPermitted,
+        appUpdateRequired: settingsCopy.account.errors.appUpdateRequired,
         invalidRegistrationInput:
           settingsCopy.account.errors.invalidRegistrationInput,
         registrationFailed: settingsCopy.account.errors.registrationFailed,

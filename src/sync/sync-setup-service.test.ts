@@ -10,6 +10,9 @@ import {
   saveSyncPreferencesDraft,
   syncDraftClearsStoredSecrets,
 } from "./sync-setup-service";
+import { runAsWebPlatform } from "../test/lan-http-platform";
+
+runAsWebPlatform();
 
 describe("sync-setup-service", () => {
   it("loads sync preferences together with secret presence", async () => {

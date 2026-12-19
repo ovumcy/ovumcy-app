@@ -101,6 +101,7 @@ import {
 
 export type SyncConnectErrorCode =
   | NormalizeSyncEndpointErrorCode
+  | "app_update_required"
   | "sync_not_prepared"
   | "login_required"
   | "account_id_invalid"
@@ -125,6 +126,7 @@ export type SyncConnectErrorCode =
 
 export type SyncRecoverErrorCode =
   | NormalizeSyncEndpointErrorCode
+  | "app_update_required"
   | "device_label_required"
   | "device_label_invalid_length"
   | "recovery_phrase_required"
@@ -146,6 +148,7 @@ export type SyncRecoverErrorCode =
   | "generic";
 
 export type SyncRunErrorCode =
+  | "app_update_required"
   | "sync_not_prepared"
   | "not_connected"
   | "sync_not_allowed"
@@ -3750,6 +3753,7 @@ function decodeEncryptedEnvelope(ciphertextBytes: Uint8Array): EncryptedSyncEnve
 
 function mapConnectAPIError(errorCode: SyncAPIErrorCode): SyncConnectErrorCode {
   switch (errorCode) {
+    case "app_update_required":
     case "invalid_registration_input":
     case "registration_failed":
     case "registration_disabled":
@@ -3775,6 +3779,7 @@ function mapManagedConnectAPIError(
   errorCode: ManagedCloudAPIErrorCode,
 ): SyncConnectErrorCode {
   switch (errorCode) {
+    case "app_update_required":
     case "invalid_registration_input":
     case "registration_failed":
     case "invalid_credentials":
@@ -3792,6 +3797,7 @@ function mapManagedConnectAPIError(
 
 function mapRecoverAPIError(errorCode: SyncAPIErrorCode): SyncRecoverErrorCode {
   switch (errorCode) {
+    case "app_update_required":
     case "invalid_credentials":
     case "unauthorized":
     case "too_many_devices":
@@ -3814,6 +3820,7 @@ function mapManagedRecoverAPIError(
   errorCode: ManagedCloudAPIErrorCode,
 ): SyncRecoverErrorCode {
   switch (errorCode) {
+    case "app_update_required":
     case "invalid_credentials":
     case "unauthorized":
     case "sync_not_allowed":
@@ -3829,6 +3836,7 @@ function mapManagedRecoverAPIError(
 
 function mapRunAPIError(errorCode: SyncAPIErrorCode): SyncRunErrorCode {
   switch (errorCode) {
+    case "app_update_required":
     case "unauthorized":
     case "invalid_blob":
     case "stale_generation":
@@ -3849,6 +3857,7 @@ function mapManagedRunAPIError(
   errorCode: ManagedCloudAPIErrorCode,
 ): SyncRunErrorCode {
   switch (errorCode) {
+    case "app_update_required":
     case "unauthorized":
     case "sync_not_allowed":
     case "rate_limited":

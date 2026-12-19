@@ -585,6 +585,8 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.insecurePublicHttp;
     case "cleartext_not_permitted":
       return viewData.errors.cleartextNotPermitted;
+    case "app_update_required":
+      return viewData.errors.appUpdateRequired;
     case "invalid_registration_input":
       return viewData.errors.invalidRegistrationInput;
     case "registration_failed":

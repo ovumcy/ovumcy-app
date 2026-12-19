@@ -40,6 +40,9 @@ import { createEmptySettingsManagedPremiumAccess } from "./settings-view-service
 import * as settingsStateService from "./settings-state-service";
 import { loadSettingsScreenState } from "./settings-state-service";
 import { writeNewManagedSession } from "../sync/managed-session-refresh-service";
+import { runAsWebPlatform } from "../test/lan-http-platform";
+
+runAsWebPlatform();
 
 const originalFetch = global.fetch;
 

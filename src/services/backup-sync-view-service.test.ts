@@ -768,6 +768,7 @@ describe("backup sync view service", () => {
       ["unsupported_scheme", viewData.account.errors.unsupportedScheme],
       ["insecure_public_http", viewData.account.errors.insecurePublicHttp],
       ["cleartext_not_permitted", viewData.account.errors.cleartextNotPermitted],
+      ["app_update_required", viewData.account.errors.appUpdateRequired],
       [
         "invalid_registration_input",
         viewData.account.errors.invalidRegistrationInput,

@@ -30,6 +30,7 @@
       "./plugins/withAndroidDependenciesInfo",
       "./plugins/withIosExcludeDataFromICloudBackup",
       "./plugins/withIosPinnedDomains",
+      "./plugins/withIosLocalCleartext",
       "expo-font",
       [
         "expo-iap",

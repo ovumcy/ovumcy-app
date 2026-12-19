@@ -1,4 +1,18 @@
+import { Platform } from "react-native";
+
 import { normalizeSyncEndpoint } from "./sync-endpoint-policy";
+
+// The private-network classification suites below call the policy without a
+// platform option; iOS and Android refuse cleartext to LAN hosts, so they run
+// as web, where that classification is observable. The native suites at the
+// end pass their platform explicitly.
+const originalPlatformOS = Platform.OS;
+beforeAll(() => {
+  Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
+});
+afterAll(() => {
+  Object.defineProperty(Platform, "OS", { configurable: true, value: originalPlatformOS });
+});
 
 describe("sync-endpoint-policy", () => {
   it("returns the canonical managed endpoint", () => {
@@ -516,14 +530,57 @@ describe("sync-endpoint-policy on Android native", () => {
     }
   });
 
-  it("keeps private-network http off Android", () => {
+  it("keeps private-network http on web, which is neither Android nor iOS", () => {
     expect(
       normalizeSyncEndpoint("self_hosted", "http://192.168.1.20:8080", {
-        platform: "ios",
+        platform: "web",
       }),
     ).toEqual({
       ok: true,
       endpoint: expect.objectContaining({ isSecure: false, isLocalNetwork: true }),
+    });
+  });
+});
+
+describe("sync-endpoint-policy on iOS native", () => {
+  const ios = { platform: "ios" };
+
+  it.each([
+    "http://192.168.1.20:8080",
+    "http://10.0.0.5",
+    "http://nas.local",
+    "http://[::1]:8080",
+  ])("refuses cleartext to a private host on iOS: %s", (input) => {
+    expect(normalizeSyncEndpoint("self_hosted", input, ios)).toEqual({
+      ok: false,
+      errorCode: "cleartext_not_permitted",
+    });
+  });
+
+  it.each([
+    ["192.168.1.20:8080", "https://192.168.1.20:8080"],
+    ["nas.local", "https://nas.local"],
+  ])("defaults a scheme-less private host to https on iOS: %s", (input, baseURL) => {
+    expect(normalizeSyncEndpoint("self_hosted", input, ios)).toEqual({
+      ok: true,
+      endpoint: expect.objectContaining({ baseURL, isSecure: true }),
+    });
+  });
+
+  it.each([
+    ["127.0.0.1:8080", "http://127.0.0.1:8080"],
+    ["localhost:8080", "http://localhost:8080"],
+  ])("keeps http to the loopback dev hosts on iOS: %s", (input, baseURL) => {
+    expect(normalizeSyncEndpoint("self_hosted", input, ios)).toEqual({
+      ok: true,
+      endpoint: expect.objectContaining({ baseURL, isSecure: false }),
+    });
+  });
+
+  it("still reports public http as insecure_public_http on iOS", () => {
+    expect(normalizeSyncEndpoint("self_hosted", "http://example.com", ios)).toEqual({
+      ok: false,
+      errorCode: "insecure_public_http",
     });
   });
 });

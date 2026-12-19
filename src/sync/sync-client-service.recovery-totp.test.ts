@@ -15,6 +15,9 @@ import {
   recoverSyncAccess,
 } from "./sync-client-service";
 import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
+import { runAsWebPlatform } from "../test/lan-http-platform";
+
+runAsWebPlatform();
 
 const NOW = new Date("2026-03-20T08:05:00.000Z");
 
