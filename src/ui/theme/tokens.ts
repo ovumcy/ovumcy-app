@@ -95,14 +95,6 @@ export const lightColors = {
   cycleCardTintWarm: "#ffeadf",
   cycleCardTintCool: "#f1e8f9",
   cycleCardLeaf: "#b583a4",
-  // Mood-scale faces (decoration; each tile is named by its word).
-  moodFaceVeryBad: "#e3d5f5",
-  moodFaceBad: "#d3e4f7",
-  moodFaceOkay: "#f6e3a1",
-  moodFaceGood: "#ffd2ad",
-  moodFaceGreat: "#f8c2d3",
-  moodFaceInk: "#3b2a40",
-  moodFaceCheek: "rgba(236, 120, 120, 0.55)",
   dangerCardBg: "#fff7f7",
   dangerCardBorder: "rgba(220, 38, 38, 0.22)",
   dangerTitle: "#b91c1c",
@@ -186,14 +178,6 @@ export const darkColors = {
   cycleCardTintWarm: "#472d37",
   cycleCardTintCool: "#392e50",
   cycleCardLeaf: "#d4a1cb",
-  // Mood-scale faces (decoration; each tile is named by its word).
-  moodFaceVeryBad: "#e3d5f5",
-  moodFaceBad: "#d3e4f7",
-  moodFaceOkay: "#f6e3a1",
-  moodFaceGood: "#ffd2ad",
-  moodFaceGreat: "#f8c2d3",
-  moodFaceInk: "#3b2a40",
-  moodFaceCheek: "rgba(236, 120, 120, 0.55)",
   dangerCardBg: "rgba(72, 27, 35, 0.9)",
   dangerCardBorder: "rgba(248, 113, 113, 0.28)",
   dangerTitle: "#fca5a5",
@@ -253,3 +237,13 @@ export const fontScale = {
    */
   compact: 1.5,
 } as const;
+
+// Web mood_faces.html: fixed pastels with a darker ink, the same on the light
+// and the dark tile; index 0 is the worst mood.
+export const moodFacePalette = [
+  { fill: "#e4d7f6", ink: "#5f3f8c" },
+  { fill: "#d5e6f9", ink: "#335f96" },
+  { fill: "#f8e3a6", ink: "#6e5011" },
+  { fill: "#fcd4b8", ink: "#8a4519", cheek: "#f2a39a" },
+  { fill: "#f9c9d5", ink: "#962a48", cheek: "#ee8fa5", tongue: "#f4a0b4" },
+] as const;

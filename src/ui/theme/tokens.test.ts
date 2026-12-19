@@ -1,4 +1,4 @@
-import { darkColors, lightColors } from "./tokens";
+import { darkColors, lightColors, moodFacePalette } from "./tokens";
 
 function channel(hex: string, offset: number): number {
   const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
@@ -159,14 +159,9 @@ describe.each([
   });
 
   it("draws mood-face features at 3:1 on every face", () => {
-    for (const face of [
-      colors.moodFaceVeryBad,
-      colors.moodFaceBad,
-      colors.moodFaceOkay,
-      colors.moodFaceGood,
-      colors.moodFaceGreat,
-    ]) {
-      expect(contrast(colors.moodFaceInk, face)).toBeGreaterThanOrEqual(3);
+    expect(moodFacePalette).toHaveLength(5);
+    for (const face of moodFacePalette) {
+      expect(contrast(face.ink, face.fill)).toBeGreaterThanOrEqual(3);
     }
   });
 
