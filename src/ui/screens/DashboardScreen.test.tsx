@@ -1114,6 +1114,38 @@ describe("DashboardScreen", () => {
     );
   });
 
+  it("marks today's ribbon day as logged right after the first save, without a reload", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      lastPeriodStart: "2026-03-10",
+      cycleLength: 28,
+      periodLength: 5,
+      autoPeriodFill: true,
+      irregularCycle: false,
+      unpredictableCycle: false,
+      ageGroup: "",
+      usageGoal: "health",
+      trackBBT: false,
+      temperatureUnit: "c",
+      trackCervicalMucus: false,
+      hideSexChip: false,
+      languageOverride: "en",
+      themeOverride: "light",
+      dismissedCalendarPredictionNoticeKey: null,
+    });
+
+    await renderDashboard(storage, new Date(2026, 2, 17), "en", 1);
+
+    await screen.findByTestId("dashboard-cycle-ribbon-day-8");
+    expect(screen.queryByTestId("dashboard-cycle-ribbon-logged-8")).toBeNull();
+    await fireEvent.press(screen.getByTestId("day-log-mood-4"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("dashboard-cycle-ribbon-logged-8")).toBeTruthy(),
+    );
+    expect(screen.getByTestId("dashboard-cycle-ribbon-legend-logged")).toBeTruthy();
+  });
+
   it("flushes pending day-log edits when leaving the screen before debounce ends", async () => {
     const storage = createVolatileWebAppStorage();
     await storage.writeProfileRecord({

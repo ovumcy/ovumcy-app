@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 
 import { formatLocaleTemperature } from "../../services/temperature-policy";
+import { placeBaselineLabel, type ChartSegment } from "./stats-chart-baseline-label";
 import type { AppThemeColors } from "../theme/tokens";
 import { useAppTheme, useThemedStyles } from "../theme/useThemedStyles";
 
@@ -19,6 +20,8 @@ export type StatsLineChartPoint = {
 
 type StatsLineChartProps = {
   accessibilityLabel?: string;
+  // Caption drawn on the plot beside the baseline; it steers clear of the data.
+  baselineLabel?: string | null;
   baselineValue?: number | null;
   emptyLabel: string;
   numberLocale?: string;
@@ -36,6 +39,8 @@ const AXIS_FONT = 12;
 // Web tails 2: the value axis shows bare numbers at 13px.
 const Y_AXIS_FONT = 13;
 const VALUE_FONT = 12;
+const BASELINE_FONT = 11;
+const BASELINE_CHAR_WIDTH = 6.2;
 const CHAR_WIDTH = 7;
 // Web chart-lite MARKER_RADIUS / SERIES_LINE_WIDTH (stage 06 tails).
 const POINT_RADIUS = 5;
@@ -45,6 +50,7 @@ const WEB_SVG_FONT = { fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto
 
 export function StatsLineChart({
   accessibilityLabel,
+  baselineLabel = null,
   baselineValue = null,
   emptyLabel,
   numberLocale,
@@ -102,6 +108,30 @@ export function StatsLineChart({
           points.length,
         )
       : new Set<number>();
+  const baselinePlacement =
+    baselineValue !== null && baselineLabel
+      ? placeBaselineLabel({
+          baselineY: y(baselineValue),
+          lineWidth: SERIES_LINE_WIDTH,
+          obstacles: points
+            .map((point, index) => ({ x: x(index), y: y(point.value) }))
+            .concat(
+              [...valueLabelIndexes].map((index) => ({
+                x: x(index),
+                y: y((points[index] as StatsLineChartPoint).value) - POINT_RADIUS - 10,
+              })),
+            ),
+          obstacleRadius: POINT_RADIUS,
+          plot: {
+            left: PAD.left,
+            top: PAD.top,
+            right: PAD.left + plotWidth,
+            bottom: PAD.top + plotHeight,
+          },
+          segments: buildLineStretches(points, x, (point) => y(point.value)),
+          textWidth: baselineLabel.length * BASELINE_CHAR_WIDTH,
+        })
+      : null;
 
   return (
     <View
@@ -149,6 +179,19 @@ export function StatsLineChart({
               y1={y(baselineValue)}
               y2={y(baselineValue)}
             />
+          ) : null}
+          {baselinePlacement && baselineLabel ? (
+            <SvgText
+              fill={colors.textMuted}
+              fontSize={BASELINE_FONT}
+              {...svgFontProps}
+              testID={`${testID ?? "line"}-baseline-label`}
+              textAnchor="end"
+              x={baselinePlacement.right}
+              y={baselinePlacement.baseline}
+            >
+              {baselineLabel}
+            </SvgText>
           ) : null}
           {overlaySegments.map((d, index) => (
             <Path
@@ -324,6 +367,23 @@ export function thinIndexes(widths: number[], plotWidth: number, count: number):
     kept.add(last);
   }
   return kept;
+}
+
+// The straight stretches of the drawn series; a bracketed point breaks it.
+function buildLineStretches(
+  points: StatsLineChartPoint[],
+  x: (index: number) => number,
+  y: (point: StatsLineChartPoint) => number,
+): ChartSegment[] {
+  const stretches: ChartSegment[] = [];
+  for (let index = 1; index < points.length; index += 1) {
+    const previous = points[index - 1] as StatsLineChartPoint;
+    const point = points[index] as StatsLineChartPoint;
+    if (!previous.bracketed && !point.bracketed) {
+      stretches.push({ x1: x(index - 1), y1: y(previous), x2: x(index), y2: y(point) });
+    }
+  }
+  return stretches;
 }
 
 function buildSegments(

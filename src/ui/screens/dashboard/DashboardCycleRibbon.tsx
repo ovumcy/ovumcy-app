@@ -92,7 +92,7 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
             ]}
             testID={`dashboard-cycle-ribbon-day-${String(day.day)}`}
           >
-            <CellOverlays flags={day} styles={styles} />
+            <CellOverlays day={day.day} flags={day} styles={styles} />
             {day.isToday ? (
               <View style={styles.todayOutline} testID="dashboard-cycle-ribbon-today-outline" />
             ) : null}
@@ -179,16 +179,20 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
 }
 
 function CellOverlays({
+  day,
   flags,
   styles,
 }: {
+  day: number;
   flags: CycleRibbonCellFlags;
   styles: ReturnType<typeof createStyles>;
 }) {
   return (
     <>
       {flags.isStartWindow ? <StartWindowHatch styles={styles} /> : null}
-      {flags.isLogged ? <View style={styles.loggedDot} /> : null}
+      {flags.isLogged ? (
+        <View style={styles.loggedDot} testID={`dashboard-cycle-ribbon-logged-${String(day)}`} />
+      ) : null}
     </>
   );
 }

@@ -50,6 +50,7 @@ export function OnboardingScreen({
     initialFreshStateRef.current.profile,
   );
   const [stepOneError, setStepOneError] = useState("");
+  const [stepOneDateError, setStepOneDateError] = useState("");
   const [stepTwoError, setStepTwoError] = useState("");
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export function OnboardingScreen({
 
     setIsSaving(false);
     setStepOneError("");
+    setStepOneDateError("");
     setStepTwoError("");
 
     const freshState = createFreshOnboardingScreenState();
@@ -124,10 +126,18 @@ export function OnboardingScreen({
   async function handleStepOneNext() {
     setIsSaving(true);
     setStepOneError("");
+    setStepOneDateError("");
 
     const result = await saveOnboardingStepOne(storage, readyState, now);
     if (!result.ok) {
-      setStepOneError(resolveStepOneError(result.errorCode, readyViewData));
+      // A date refusal sits under the picker it is about; a save failure
+      // stays in the step banner.
+      const message = resolveStepOneError(result.errorCode, readyViewData);
+      if (result.errorCode === "generic") {
+        setStepOneError(message);
+      } else {
+        setStepOneDateError(message);
+      }
       setIsSaving(false);
       return;
     }
@@ -139,6 +149,7 @@ export function OnboardingScreen({
   async function handleStepOneSkip() {
     setIsSaving(true);
     setStepOneError("");
+    setStepOneDateError("");
 
     const result = await skipOnboardingStepOne(storage, readyState);
     if (!result.ok) {
@@ -203,6 +214,7 @@ export function OnboardingScreen({
       }}
       onDateSelected={(value) => {
         setStepOneError("");
+        setStepOneDateError("");
         setState((current) =>
           current
             ? {
@@ -219,6 +231,7 @@ export function OnboardingScreen({
       }}
       onDismissStepOneError={() => {
         setStepOneError("");
+        setStepOneDateError("");
       }}
       onPredictionModeSelect={(value: PredictionMode) => {
         setState((current) =>
@@ -256,6 +269,7 @@ export function OnboardingScreen({
       }}
       state={readyState}
       stepOneNotice={stepOneNotice}
+      stepOneDateError={stepOneDateError}
       stepOneError={stepOneError}
       onDismissStepTwoError={() => {
         setStepTwoError("");

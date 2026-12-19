@@ -47,6 +47,7 @@ export type OnboardingFlowScreenProps = {
     dismissLabel: string;
     message: string;
   } | null;
+  stepOneDateError?: string;
   stepOneError: string;
   stepTwoError: string;
   themeToggleLabel: string;
@@ -76,6 +77,7 @@ export function OnboardingFlowScreen({
   onUsageGoalSelect,
   state,
   stepOneNotice,
+  stepOneDateError = "",
   stepOneError,
   stepTwoError,
   themeToggleLabel,
@@ -135,6 +137,7 @@ export function OnboardingFlowScreen({
           onNext={onNext}
           onSkip={onSkipStepOne}
           selectedDateValue={state.selectedDate}
+          stepOneDateError={stepOneDateError}
           stepOneError={stepOneError}
           stepOneNotice={stepOneNotice}
           styles={styles}
