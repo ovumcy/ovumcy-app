@@ -1,0 +1,3 @@
+### Changed
+
+- **The last web design differences are closed.** Mood is picked from five drawn faces that look the same in the light and dark themes. Without the ribbon, the Today card's tint fills the whole card, the sprig is larger, and the cycle-day number is bigger. The next-period date stays at the right edge of its row, and when there is no start window it shows the predicted period days as a range. Calendar period and pre-fertile days are plain fills with no outline; pre-fertile days get a warm tint of their own. The Insights value axis uses 13pt numbers, and the Mood and Symptoms headings are 17pt.
