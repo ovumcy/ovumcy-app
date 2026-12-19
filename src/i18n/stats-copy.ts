@@ -2370,7 +2370,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Flere af dine seneste cyklusser er længere end 45 dage. Så lange cyklusser er mindre almindelige og kan have mange årsager – overvej at tale med en sundhedsfaglig om det.",
     lastCycleLength: "Seneste cyklus",
     lastPeriodLength: "Menstruation",
-    currentPhase: "Fase · skøn",
+    currentPhase: "Fase · estimat",
     currentCycleDayValue: (day: number) => `Cyklusdag ${day}`,
     predictionReliability: "Forudsigelsens pålidelighed",
     factsOnlyTitle: "Kun fakta",
