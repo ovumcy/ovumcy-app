@@ -26,7 +26,8 @@ function createBackedStore() {
 }
 
 // The size of a hybrid ML-DSA-65 + Ed25519 compact token.
-const HYBRID_SIZED_TOKEN = "h".repeat(70) + "." + "p".repeat(240) + "." + "s".repeat(4498);
+const HYBRID_SIZED_TOKEN =
+  "h".repeat(70) + "." + "p".repeat(240) + "." + "s".repeat(4498);
 
 describe("entitlement-token-store", () => {
   it("round-trips a token record and clears it", async () => {
@@ -163,9 +164,40 @@ describe("entitlement-token-store", () => {
       },
     });
 
-    await expect(store.clearEntitlementToken()).rejects.toThrow("delete failed");
+    await expect(store.clearEntitlementToken()).rejects.toThrow(
+      "delete failed",
+    );
 
     expect([...state.keys()]).toEqual([failing]);
+  });
+
+  it("deletes every chunk when the base record delete fails, then reports it", async () => {
+    const state = new Map<string, string>();
+    for (let index = 0; index < ENTITLEMENT_TOKEN_MAX_CHUNKS; index += 1) {
+      state.set(entitlementTokenChunkKey(index), "stale");
+    }
+    state.set(BASE_KEY, JSON.stringify({ chunks: 4 }));
+    const store = createEntitlementTokenStore({
+      async deleteItem(key) {
+        if (key === BASE_KEY) {
+          throw new Error("base delete failed");
+        }
+        state.delete(key);
+      },
+      async getItem(key) {
+        return state.get(key) ?? null;
+      },
+      async setItem(key, value) {
+        state.set(key, value);
+      },
+    });
+
+    await expect(store.clearEntitlementToken()).rejects.toThrow(
+      "base delete failed",
+    );
+
+    expect([...state.keys()]).toEqual([BASE_KEY]);
+    expect(await store.readEntitlementToken()).toBeNull();
   });
 
   it("deletes only the chunks the previous token used", async () => {
