@@ -92,13 +92,12 @@ function MoodFace({ level, size = 36 }: { level: MoodFaceLevel; size?: number })
   const ink = face.ink;
   const stroke = { fill: "none", stroke: ink, strokeLinecap: "round" as const, strokeWidth: 1.7 };
   const eye = (cx: number, cy: number) => <Circle cx={cx} cy={cy} fill={ink} r={1.3} />;
-  const cheeks = (left: number, right: number, cy: number, opacity: number) =>
-    "cheek" in face ? (
-      <>
-        <Ellipse cx={left} cy={cy} fill={face.cheek} opacity={opacity} rx={2.3} ry={1.5} />
-        <Ellipse cx={right} cy={cy} fill={face.cheek} opacity={opacity} rx={2.3} ry={1.5} />
-      </>
-    ) : null;
+  const cheeks = (fill: string, left: number, right: number, cy: number, opacity: number) => (
+    <>
+      <Ellipse cx={left} cy={cy} fill={fill} opacity={opacity} rx={2.3} ry={1.5} />
+      <Ellipse cx={right} cy={cy} fill={fill} opacity={opacity} rx={2.3} ry={1.5} />
+    </>
+  );
 
   return (
     <Svg
@@ -132,7 +131,7 @@ function MoodFace({ level, size = 36 }: { level: MoodFaceLevel; size?: number })
       ) : null}
       {level === 3 ? (
         <>
-          {cheeks(8.6, 23.4, 19, 0.75)}
+          {cheeks(moodFacePalette[3].cheek, 8.6, 23.4, 19, 0.75)}
           <Path d="M11.4 18.6Q16 23.6 20.6 18.6" {...stroke} />
           {eye(12, 13.8)}
           {eye(20, 13.8)}
@@ -140,7 +139,7 @@ function MoodFace({ level, size = 36 }: { level: MoodFaceLevel; size?: number })
       ) : null}
       {level === 4 ? (
         <>
-          {cheeks(7.8, 24.2, 18.4, 0.7)}
+          {cheeks(moodFacePalette[4].cheek, 7.8, 24.2, 18.4, 0.7)}
           <Path d="M9.6 14.2Q12 11 14.4 14.2M17.6 14.2Q20 11 22.4 14.2" {...stroke} />
           <Path d="M10.6 17.6H21.4Q20.8 24.2 16 24.2 11.2 24.2 10.6 17.6Z" fill={ink} />
           <Path
