@@ -1,0 +1,16 @@
+jest 30.5.2 — passed 13, failed 0, pending 0
+src/security/crypto-test-vectors.test.ts
+  passed  shared cryptographic test vectors the app's encrypt paths reproduce every vector byte for byte
+  passed  shared cryptographic test vectors the app's decrypt paths open every vector
+  passed  shared cryptographic test vectors refuses the mutated vector payload-aead-flipped-byte
+  passed  shared cryptographic test vectors refuses the mutated vector local-data-other-row
+  passed  shared cryptographic test vectors refuses the mutated vector sync-snapshot-v3-relabelled
+  passed  shared cryptographic test vectors refuses the mutated vector sync-snapshot-v1-other-device
+  passed  shared cryptographic test vectors refuses the mutated vector recovery-wrap-other-phrase
+  passed  shared cryptographic test vectors refuses the mutated vector partner-share-access-level
+  passed  shared cryptographic test vectors refuses the mutated vector partner-share-checksum
+src/test/verification/metadata-baseline.test.ts
+  passed  metadata baseline: stored blob size (BEFORE the M stage) is deterministic in size: no random padding
+  passed  metadata baseline: stored blob size (BEFORE the M stage) grows with every logged day, so the server can count them
+  passed  metadata baseline: stored blob size (BEFORE the M stage) changes when the pregnancy module holds a record
+  passed  metadata baseline: stored blob size (BEFORE the M stage) changes with note length

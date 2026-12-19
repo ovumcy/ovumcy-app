@@ -34,7 +34,7 @@ jobs:
 
       # Node built-ins only; no `npm ci`.
       - name: Test the evidence tooling
-        run: node --test scripts/security-evidence/lib.test.mjs
+        run: node --test scripts/security-evidence/lib.test.mjs scripts/security-evidence/release-gate.test.mjs
 
       - name: Check matrix, register and findings
         run: node scripts/security-evidence/check.mjs

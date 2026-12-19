@@ -14,12 +14,18 @@ on:
   pull_request:
   # Merge-queue validation runs: a required check must also report on merge_group.
   merge_group:
+  # Extended run (APP-127): adds the `head` leg, the privacy harness against
+  # the server's current main, so server-side drift shows before a pin moves.
+  schedule:
+    - cron: "43 2 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: sync-live-${{ github.ref }}
+  # Per event: a scheduled run must not cancel the push run a release gate reads.
+  group: sync-live-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
@@ -36,8 +42,9 @@ jobs:
       fail-fast: false
       matrix:
         # `pin` is the manifest commit; `floor` is the oldest server this app
-        # build supports (v0.4.0, the first to accept every step-up body).
-        leg: [pin, floor]
+        # build supports (v0.4.0, the first to accept every step-up body);
+        # `head` is the server's main, on the scheduled and manual runs only.
+        leg: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["pin","floor","head"]' || '["pin","floor"]') }}
 
     steps:
       - name: Checkout
@@ -53,6 +60,9 @@ jobs:
           if [ "$LEG" = "floor" ]; then
             # v0.4.0 (tag), pinned by commit so a moved tag cannot change the floor.
             commit=c510ebcd1033632e2660ac0023d85e94ebe70e49
+          elif [ "$LEG" = "head" ]; then
+            commit=$(git ls-remote https://github.com/ovumcy/ovumcy-sync-community.git refs/heads/main | cut -f1)
+            test -n "$commit"
           else
             commit=$(node -p 'require("./cross-repo-manifest.json").repos["ovumcy-sync-community"].commit')
           fi
@@ -118,10 +128,10 @@ jobs:
             }'
 
       # APP-127 privacy harness: canary leak scan of traffic, the server's
-      # database and log, and the operator-attack cases. Pin leg only: the
+      # database and log, and the operator-attack cases. Not on the floor leg: the
       # attacks target today's protocol, not the oldest supported server.
       - name: Privacy verification harness
-        if: ${{ matrix.leg == 'pin' }}
+        if: ${{ matrix.leg != 'floor' }}
         env:
           OVUMCY_SYNC_LIVE_BASE_URL: http://127.0.0.1:8080
           OVUMCY_SYNC_LIVE_DB_PATH: ${{ runner.temp }}/sync-live.sqlite
@@ -136,10 +146,10 @@ jobs:
             }'
 
       - name: Upload privacy harness result
-        if: ${{ always() && matrix.leg == 'pin' }}
+        if: ${{ always() && matrix.leg != 'floor' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: privacy-harness-result
+          name: ${{ matrix.leg == 'pin' && 'privacy-harness-result' || format('privacy-harness-result-{0}', matrix.leg) }}
           path: ${{ runner.temp }}/privacy-harness.json
           if-no-files-found: ignore
           retention-days: 30
@@ -147,3 +157,37 @@ jobs:
       - name: Server log
         if: ${{ failure() }}
         run: cat "$RUNNER_TEMP/sync-server.log" || true
+
+  # The one-run script a third party uses (docs/security/INDEPENDENT_VERIFICATION_GUIDE.md),
+  # run as written so the documented procedure cannot rot. Scheduled and manual runs only.
+  verify-privacy-script:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: scripts/verify-privacy.sh
+        env:
+          # The pinned server may need a newer Go than `stable`; go install fetches it.
+          GOTOOLCHAIN: auto
+        run: scripts/verify-privacy.sh

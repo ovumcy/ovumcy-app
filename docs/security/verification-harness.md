@@ -55,6 +55,36 @@ leaves out the two short numeric canaries, which free-text log lines could match
 | Substituted recovery package | answers with another wrapped key and fingerprint | upload stops, nothing written |
 | Cross-origin redirect | answers through a redirect to another host | answer refused |
 
+## Test vectors
+
+`docs/security/test-vectors/` holds one vector per cryptographic format with its exact bytes and
+the mutations a reader must refuse; `src/security/crypto-test-vectors.test.ts` checks the app's
+encrypt and decrypt paths against it on every pull request. See the README there.
+
+## Metadata, before the metadata stage
+
+`src/test/verification/metadata-baseline.test.ts` measures what the size of the stored blob tells
+the operator: it grows by about 480 bytes per logged day, changes with a pregnancy record and with
+note length, and carries no padding. The numbers are evidence EV-0009
+(`docs/security/evidence/runs/EV-0009-metadata-before.json`); the assertions pin today's leak, so
+padding has to change them on purpose. Request timing and cadence are not measured yet; battery and
+CPU are BLOCKED (no device or emulator).
+
+## CI gates
+
+| Gate | Where | Blocks on |
+|---|---|---|
+| Pull request | `npm test` (`quality`), `Sync live contract` pin leg, `gitleaks`, `Security` (npm audit, Trivy), `Security evidence` | a failing vector, privacy harness case, secret, vulnerable dependency or invalid evidence file |
+| Release | `release-gate` job in `release-artifacts.yml` (`scripts/security-evidence/release-gate.mjs`) | a tagged commit whose required security checks did not all pass, or an open confirmed high or critical app finding in `SECURITY_FINDINGS.json` |
+| Scheduled | `Sync live contract`, nightly and on demand | the harness against the server's current main (`head` leg), and `scripts/verify-privacy.sh` run as a third party would |
+
+## One run
+
+`scripts/verify-privacy.sh` builds the pinned server with `go install`, starts it on a temporary
+database, and runs the vectors, the metadata measurement and the privacy harness with the server-side
+scan; it prints `VERIFIED` only when all of them pass. See
+[INDEPENDENT_VERIFICATION_GUIDE.md](INDEPENDENT_VERIFICATION_GUIDE.md#privacy-checks-in-one-run).
+
 ## Limits of this check
 
 - The capture sits at the app's JavaScript fetch boundary. Traffic from native code, the OS, DNS

@@ -1,0 +1,196 @@
+{
+  "format": "ovumcy-crypto-test-vectors",
+  "version": 1,
+  "synthetic": true,
+  "vectors": [
+    {
+      "id": "payload-aead",
+      "kind": "payload_aead",
+      "keyHex": "0a6d886352d0d2b22a188ed3f88e06444f8be48f6eb64194192d4ead9621ea5c",
+      "aadUtf8": "ovumcy-vector|payload",
+      "plaintextUtf8": "synthetic payload for the AEAD vector",
+      "envelope": {
+        "algorithm": "xchacha20poly1305",
+        "nonceHex": "cdb599528b663c6969f91cccb0f4b6b310a7e35694970bc2",
+        "ciphertextHex": "0f97c9c3603312c5c47f32bf8aab99378bff6300cd67de0582b88f786c534d66b0610984957e43508e95141d80fb5330899e2dc8e7"
+      }
+    },
+    {
+      "id": "local-data-day-log",
+      "kind": "local_data",
+      "keyHex": "3c6e0a4b899095646877d2a81a3ae89d73d8b4dd38c0a3935f07d620167e87b5",
+      "table": "day_logs",
+      "rowKey": "vector-row-key",
+      "aadUtf8": "ovumcy-local-v1|day_logs|vector-row-key",
+      "value": {
+        "date": "2026-12-01",
+        "isPeriod": true,
+        "notes": "synthetic note"
+      },
+      "stored": "{\"algorithm\":\"xchacha20poly1305\",\"nonceHex\":\"19e34ff95cbde260f67e3a30dbc5d17f25a9078a240516e5\",\"ciphertextHex\":\"d0867743ad250e50afc9aaecc00fe20450dcb0456c942e3514bc141d245048cec388236139ceab5e3f831546f0c8775b9c0bff1f701688fc9f6db040391de180a32b1755a3c3fe8e4309302f6db1\"}"
+    },
+    {
+      "id": "sync-snapshot-v3",
+      "kind": "sync_snapshot",
+      "masterKeyHex": "b3eebca9aa0fce50ac8b6c2dda1b07de2b912a5bdd93886a7fa5f8a1d674acdc",
+      "schemaVersion": 4,
+      "generation": 1766102400000,
+      "localDeviceID": "ec11bbd19fb4d05852367ee927e50c39",
+      "aadUtf8": "ovumcy-sync-v3|4|1766102400000",
+      "plaintextUtf8": "{\"schemaVersion\":4,\"vector\":true}",
+      "expectedSealedGeneration": 1766102400000,
+      "envelope": {
+        "algorithm": "xchacha20poly1305",
+        "nonceHex": "87f09094872c1f9c20adfd5d4a4f68146dba947e13c64b1f",
+        "ciphertextHex": "9e23e6580ee69ab36727e9c921a30b431b153ab0b77fe1ad277a37e8050760c273f91aeab9b50902bbda1088d03920e37c"
+      },
+      "blob": {
+        "ciphertextBase64": "eyJhbGdvcml0aG0iOiJ4Y2hhY2hhMjBwb2x5MTMwNSIsIm5vbmNlSGV4IjoiODdmMDkwOTQ4NzJjMWY5YzIwYWRmZDVkNGE0ZjY4MTQ2ZGJhOTQ3ZTEzYzY0YjFmIiwiY2lwaGVydGV4dEhleCI6IjllMjNlNjU4MGVlNjlhYjM2NzI3ZTljOTIxYTMwYjQzMWIxNTNhYjBiNzdmZTFhZDI3N2EzN2U4MDUwNzYwYzI3M2Y5MWFlYWI5YjUwOTAyYmJkYTEwODhkMDM5MjBlMzdjIn0=",
+        "checksumSHA256": "b869e7a576f1651bc62f67c13b8978869ce13c93ed567d049481fee1b90bf208"
+      }
+    },
+    {
+      "id": "sync-snapshot-v2",
+      "kind": "sync_snapshot",
+      "masterKeyHex": "b3eebca9aa0fce50ac8b6c2dda1b07de2b912a5bdd93886a7fa5f8a1d674acdc",
+      "schemaVersion": 4,
+      "generation": 1766102400000,
+      "localDeviceID": "ec11bbd19fb4d05852367ee927e50c39",
+      "aadUtf8": "ovumcy-sync-v2|4",
+      "plaintextUtf8": "{\"schemaVersion\":4,\"vector\":true}",
+      "expectedSealedGeneration": null,
+      "envelope": {
+        "algorithm": "xchacha20poly1305",
+        "nonceHex": "44155ad35b90d0ddf995b1ea33775399a559041c8a3b72c8",
+        "ciphertextHex": "7b998127f6b46a4adf19b9491fae023d755e73cd46db403c1262f0db2b18aca54d493eb5752a26c17a326b4d64a44402b8"
+      },
+      "blob": {
+        "ciphertextBase64": "eyJhbGdvcml0aG0iOiJ4Y2hhY2hhMjBwb2x5MTMwNSIsIm5vbmNlSGV4IjoiNDQxNTVhZDM1YjkwZDBkZGY5OTViMWVhMzM3NzUzOTlhNTU5MDQxYzhhM2I3MmM4IiwiY2lwaGVydGV4dEhleCI6IjdiOTk4MTI3ZjZiNDZhNGFkZjE5Yjk0OTFmYWUwMjNkNzU1ZTczY2Q0NmRiNDAzYzEyNjJmMGRiMmIxOGFjYTU0ZDQ5M2ViNTc1MmEyNmMxN2EzMjZiNGQ2NGE0NDQwMmI4In0=",
+        "checksumSHA256": "d081473f573f0699555aceae4af828a4bf465313fd954d78126c0dda449f7740"
+      }
+    },
+    {
+      "id": "sync-snapshot-v1",
+      "kind": "sync_snapshot",
+      "masterKeyHex": "b3eebca9aa0fce50ac8b6c2dda1b07de2b912a5bdd93886a7fa5f8a1d674acdc",
+      "schemaVersion": 4,
+      "generation": 1766102400000,
+      "localDeviceID": "ec11bbd19fb4d05852367ee927e50c39",
+      "aadUtf8": "ovumcy-sync-v1|ec11bbd19fb4d05852367ee927e50c39",
+      "plaintextUtf8": "{\"schemaVersion\":4,\"vector\":true}",
+      "expectedSealedGeneration": null,
+      "envelope": {
+        "algorithm": "xchacha20poly1305",
+        "nonceHex": "c6b5a420245331f1338085ebb8da7b645525760e31ba516e",
+        "ciphertextHex": "fc7c7c7f544b2a5d295147c8fb104637e709bb6986a75696ed13e9298a6e93fcd880195f290dfe9a0224b3cc235078a8c4"
+      },
+      "blob": {
+        "ciphertextBase64": "eyJhbGdvcml0aG0iOiJ4Y2hhY2hhMjBwb2x5MTMwNSIsIm5vbmNlSGV4IjoiYzZiNWE0MjAyNDUzMzFmMTMzODA4NWViYjhkYTdiNjQ1NTI1NzYwZTMxYmE1MTZlIiwiY2lwaGVydGV4dEhleCI6ImZjN2M3YzdmNTQ0YjJhNWQyOTUxNDdjOGZiMTA0NjM3ZTcwOWJiNjk4NmE3NTY5NmVkMTNlOTI5OGE2ZTkzZmNkODgwMTk1ZjI5MGRmZTlhMDIyNGIzY2MyMzUwNzhhOGM0In0=",
+        "checksumSHA256": "a7da9980f9eb57e4d748ead3e767e198ff68a4cec0e953c427afe6b2984045ef"
+      }
+    },
+    {
+      "id": "recovery-wrap",
+      "kind": "recovery_wrap",
+      "recoveryPhrase": "legal winner thank year wave sausage worth useful legal winner thank yellow",
+      "masterKeyHex": "b3eebca9aa0fce50ac8b6c2dda1b07de2b912a5bdd93886a7fa5f8a1d674acdc",
+      "wrappedKey": {
+        "algorithm": "xchacha20poly1305",
+        "kdf": "bip39_seed_hkdf_sha256",
+        "mnemonicWordCount": 12,
+        "wrapNonceHex": "2b144c84fbe9da4bb8f594c29bad5b67c26c04f1973295bd",
+        "wrappedMasterKeyHex": "d67808fabebf32ece5617160928f1bf91c0c4061b1d0294d3aa2464f404db0621a1f4c5e2197832fe7b1022fd6f6a176",
+        "phraseFingerprintHex": "4c3766e9b2626c48"
+      }
+    },
+    {
+      "id": "partner-share",
+      "kind": "partner_share",
+      "inviteToken": "vector-invite-token-0000000001",
+      "inviteSecretHex": "0b46f60d73c1e1458b807f48264aba08b6e3dcdbb3d4b10270a35bb27d376017",
+      "inviteKeyHex": "0a903db8366f4803dad0be0d861d1f819e4ccf277c10b57187ffe8eb5b3f272c",
+      "grantContext": {
+        "grantID": "vector-grant",
+        "ownerAccountID": "vector-owner",
+        "sourceInviteID": "vector-invite"
+      },
+      "grantKeyHex": "1c69fb0ed09e9cd447d2c03a558063b45526ede31293b1952041a0d9d069b5f0",
+      "payload": {
+        "schemaVersion": 1,
+        "generatedAt": "2026-12-19T00:00:00.000Z",
+        "generation": 1,
+        "accessLevel": "summary",
+        "ownerAccountID": "vector-owner",
+        "grantID": "vector-grant",
+        "profile": {
+          "ageGroup": "",
+          "cycleLength": 28,
+          "hideNotes": false,
+          "hideSexChip": false,
+          "irregularCycle": false,
+          "lastPeriodStart": "2026-12-01",
+          "periodLength": 5,
+          "temperatureUnit": "c",
+          "trackBBT": false,
+          "trackCervicalMucus": false,
+          "unpredictableCycle": false
+        },
+        "dayLogs": [],
+        "symptomRecords": []
+      },
+      "envelope": {
+        "accessLevel": "summary",
+        "grantID": "vector-grant",
+        "generatedAt": "2026-12-19T00:00:00.000Z",
+        "schemaVersion": 1,
+        "checksumSHA256": "d4271aa1d5f77fa91adfcdd638b553389c9e422cfa9079d25635c94b6f2ff02a",
+        "ciphertextBase64": "eyJhbGdvcml0aG0iOiJ4Y2hhY2hhMjBwb2x5MTMwNSIsIm5vbmNlSGV4IjoiMWI5OGNjZGU0MTE1NGVjMjY3MzJkN2QwM2MwYzg3NWU2OTZmZmJjMDBkNDEyOWMyIiwiY2lwaGVydGV4dEhleCI6ImZlNjA1MTFjMDJlNzAwYzViN2FlN2VjM2IxMjZiNDU5NDcwZDI2ZWNkYjMwNTY5Y2ZkYjk3YzliMGIwYjA3ZjhjZmU3ZjgxODE4NGVkOGE0MWI1YjU0ZWI5MjNiZDVkMjVlYmY0NjI1NTE3YjQxYTQxODJlMTFlMzQzMWQ3MzI5YjhjMDA2YmQ5YWI5ZGEzMmM2ZWU2NjFiOWVhOTI1NjE4NzI5NjFjNjFlZTg5MDhmYmUxZDAzM2Q1YzNkY2U0N2M1NzY5OGM4ZjgyMzI3ZjBhODI1OGEzMTMwZGUyZDUwMDI5M2Q3NTY1MWVmNjdmNTQ2Y2Q5NTRmNjQyODY1NDhhOTBjZmYwMDllMzNlMDU3MTc0Mzc3NjYwNGI0ZmU1YjJlMzU4YjJmZTlkNGZmYjg4Zjc0NjVmYzE2YjE3YTE2MjM0YTc1MmYzMWMxOTA0ZjRlNTcyYWMyOTI1MmFkNTk2ZDE5MmUzM2FkYjJkOGMzMmQ1YzQyYjZhNDgyOGQxOGVmMWUxYTVlOWJkNzMwZmY4OTQ3NDliOTA1NDlkYmU0N2Q3M2RiYjRlYmYwYjQ3NmE0YmVjNGJhZThmOWZiYjc2MWNkMTQzNDVhNDY1ZDYzZGIwZWQ3NDliMzQxNGM1NWIzNzAxOTQ5ZDljMTdmMWZlNjJkNWYyMzc1MGYwNGFmZWU2ZjUxY2I5ODQzNDBhY2RmNWE5NWJlYTJkMjIzNWFiMzA1M2FiOTUyYzlmNWJkNTFiNTI1MDBlOGIxOTE5NjZjZmM3N2I3YzQ0YTBkNDBkZTllYmFiZjg3MTU5NDg3OTY2YzZiMTc1ZWI2ZjhlYTYyYTlkMzhkZTYzNjI5NmIxNGQ3NGRiNGE0ZmJlMmEzNTdjODcxYjI3YmJhN2U2NmE5NWFjNWZiYTc0ZDQwOTBlMTI4NGU2NzdlYTA4ZDkxN2EyMGQ1MjEyZmE1NDE3MWI5OWIwOTA4YjBlZDVlNjIwZGVmNmU4NDdiNmFkMmU2NTQyZDQ3ZWYzNDFlMGQ4NWE4YjNiNzJhNjEzZDAxNzlmYjcxOTlhZTQ4N2VlMzNlMWI3MmI0MGFlOGI0M2QzZGVhNGNhMmM3NjNiMjM1MTM1NjIzMGNjZjAzM2RmNjBkYTA4MTA2YmZiZmZkZDY2OTM3ZjVlOTMxYzQ2OTNjOGZjMWI1ZmU0MzU3Yzk3YzhiNzUxOSJ9",
+        "ciphertextSize": 1014
+      }
+    }
+  ],
+  "negative": [
+    {
+      "id": "payload-aead-flipped-byte",
+      "base": "payload-aead",
+      "mutation": "flip_last_ciphertext_byte"
+    },
+    {
+      "id": "local-data-other-row",
+      "base": "local-data-day-log",
+      "mutation": "row_key",
+      "value": "other-row-key"
+    },
+    {
+      "id": "sync-snapshot-v3-relabelled",
+      "base": "sync-snapshot-v3",
+      "mutation": "generation_plus_one"
+    },
+    {
+      "id": "sync-snapshot-v1-other-device",
+      "base": "sync-snapshot-v1",
+      "mutation": "local_device_id",
+      "value": "79542c9a3d59afff405b6729a2f6d180"
+    },
+    {
+      "id": "recovery-wrap-other-phrase",
+      "base": "recovery-wrap",
+      "mutation": "recovery_phrase",
+      "value": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "expectedError": "invalid_recovery_phrase"
+    },
+    {
+      "id": "partner-share-access-level",
+      "base": "partner-share",
+      "mutation": "access_level",
+      "value": "full"
+    },
+    {
+      "id": "partner-share-checksum",
+      "base": "partner-share",
+      "mutation": "checksum",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expectedError": "invalid_partner_projection"
+    }
+  ]
+}
