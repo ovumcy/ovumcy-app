@@ -43,4 +43,13 @@ useDefault = true
     '''^eyJhbGciOiJNTERTQTY1LUVkMjU1MTkiLCJraWQiOiJkZWFkYmVlZmRlYWRiZWVmIiwidHlwIjoiSldUIn0\.''',
     # The deep-link query sample in deep-link-query-parsing.test.tsx.
     '''^abc-DEF_123\.xyz$''',
+    # Synthetic keys in docs/security/test-vectors/crypto-vectors.v1.json, each
+    # SHA-256 of a public "ovumcy-test-vector|<label>" string or derived from one.
+    '''^3c6e0a4b899095646877d2a81a3ae89d73d8b4dd38c0a3935f07d620167e87b5$''',
+    '''^0a6d886352d0d2b22a188ed3f88e06444f8be48f6eb64194192d4ead9621ea5c$''',
+    '''^b3eebca9aa0fce50ac8b6c2dda1b07de2b912a5bdd93886a7fa5f8a1d674acdc$''',
+    '''^d67808fabebf32ece5617160928f1bf91c0c4061b1d0294d3aa2464f404db0621a1f4c5e2197832fe7b1022fd6f6a176$''',
+    '''^0b46f60d73c1e1458b807f48264aba08b6e3dcdbb3d4b10270a35bb27d376017$''',
+    '''^0a903db8366f4803dad0be0d861d1f819e4ccf277c10b57187ffe8eb5b3f272c$''',
+    '''^1c69fb0ed09e9cd447d2c03a558063b45526ede31293b1952041a0d9d069b5f0$''',
   ]
