@@ -10,8 +10,10 @@ import { addDays, diffLocalDays, formatLocalDate, parseLocalDate } from "./profi
 // drawn is RECORDED history (observed length, observed period days); the one
 // inferred layer (phases, fertile window) rides the owner's
 // showHistoricalPhases preference AND the prediction suppression gates.
+//
+// Built only past the stats insights gate (three completed cycles; web draws
+// the stack from two), so the history always holds the rows it compares.
 export const STATS_CYCLE_STACK_ROWS = 4;
-export const STATS_CYCLE_STACK_MIN_CYCLES = 2;
 export const STATS_CYCLE_STACK_MAX_AXIS_DAYS = 60;
 
 export type StatsCycleStackPhase = "menstrual" | "follicular" | "ovulation" | "luteal";
@@ -93,18 +95,12 @@ export function buildStatsCycleStack({
   noShiftStarts,
   formatDate,
   predictionDisclaimer,
-}: BuildStatsCycleStackInput): StatsCycleStackViewData | null {
-  if (completedCycles.length < STATS_CYCLE_STACK_MIN_CYCLES) {
-    return null;
-  }
+}: BuildStatsCycleStackInput): StatsCycleStackViewData {
   const shown = completedCycles.slice(-STATS_CYCLE_STACK_ROWS);
   const axisDays = Math.min(
     Math.max(...shown.map((cycle) => cycle.cycleLength)),
     STATS_CYCLE_STACK_MAX_AXIS_DAYS,
   );
-  if (!(axisDays > 0)) {
-    return null;
-  }
 
   const copy = getStatsCopy(locale).cycleStack;
   const phaseLabels = getDashboardCopy(locale).cycleRibbon.phases;
