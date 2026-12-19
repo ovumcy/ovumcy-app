@@ -520,8 +520,6 @@ const settingsCopyEn = {
     updated: "Custom symptom updated.",
     archived: "Custom symptom hidden.",
     restored: "Custom symptom restored.",
-    confirmHide:
-      "Hide this custom symptom from new entries? Past logs will keep it.",
     errors: {
       labelRequired: "Name is required.",
       labelTooLong:
@@ -1223,8 +1221,6 @@ const settingsCopyDe: SettingsCopy = {
     updated: "Eigenes Symptom aktualisiert.",
     archived: "Eigenes Symptom verborgen.",
     restored: "Eigenes Symptom wiederhergestellt.",
-    confirmHide:
-      "Dieses eigene Symptom in neuen Einträgen ausblenden? Vergangene Einträge behalten es.",
     errors: {
       ...settingsCopyEn.symptoms.errors,
       labelRequired: "Ein Name ist erforderlich.",
@@ -1948,8 +1944,6 @@ const settingsCopyFr: SettingsCopy = {
     updated: "Symptôme personnalisé mis à jour.",
     archived: "Symptôme personnalisé masqué.",
     restored: "Symptôme personnalisé restauré.",
-    confirmHide:
-      "Masquer ce symptôme personnalisé dans les nouvelles entrées ? Les anciens enregistrements le conserveront.",
     errors: {
       ...settingsCopyEn.symptoms.errors,
       labelRequired: "Le nom est obligatoire.",
@@ -2643,8 +2637,6 @@ const settingsCopyDa: SettingsCopy = {
     updated: "Eget symptom er opdateret.",
     archived: "Eget symptom er skjult.",
     restored: "Eget symptom er gendannet.",
-    confirmHide:
-      "Vil du skjule dette eget symptom i nye registreringer? Det står stadig i tidligere registreringer.",
     errors: {
       labelRequired: "Navn er påkrævet.",
       labelTooLong:
@@ -3329,8 +3321,6 @@ const settingsCopyMs: SettingsCopy = {
     updated: "Simptom tersuai dikemas kini.",
     archived: "Simptom tersuai disembunyikan.",
     restored: "Simptom tersuai dipulihkan.",
-    confirmHide:
-      "Sembunyikan simptom tersuai ini daripada entri baharu? Log lalu akan tetap menyimpannya.",
     errors: {
       labelRequired: "Nama diperlukan.",
       labelTooLong:
@@ -4017,8 +4007,6 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       updated: "Пользовательский симптом обновлён.",
       archived: "Пользовательский симптом скрыт.",
       restored: "Пользовательский симптом восстановлен.",
-      confirmHide:
-        "Скрыть этот симптом из новых записей? Прошлые записи его сохранят.",
       errors: {
         labelRequired: "Название обязательно.",
         labelTooLong:
@@ -4704,8 +4692,6 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       updated: "Síntoma personalizado actualizado.",
       archived: "Síntoma personalizado ocultado.",
       restored: "Síntoma personalizado restaurado.",
-      confirmHide:
-        "¿Ocultar este síntoma personalizado de nuevas entradas? Los registros pasados lo conservarán.",
       errors: {
         labelRequired: "El nombre es obligatorio.",
         labelTooLong:
@@ -5394,8 +5380,6 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       updated: "Sintomo personalizzato aggiornato.",
       archived: "Sintomo personalizzato nascosto.",
       restored: "Sintomo personalizzato ripristinato.",
-      confirmHide:
-        "Nascondere questo sintomo personalizzato dalle nuove voci? I registri passati lo conserveranno.",
       errors: {
         labelRequired: "Il nome è obbligatorio.",
         labelTooLong:

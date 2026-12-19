@@ -107,12 +107,13 @@ const fertileStyles = StyleSheet.create({
 type LoggedDotProps = {
   size: number;
   top: number;
+  testID?: string;
   // The card the dot sits on: the 1 pt ring keeps it apart from the cell.
   ringColor: string;
 };
 
 // A recorded day: the ink dot near the top of the cell.
-export function LoggedDot({ size, top, ringColor }: LoggedDotProps) {
+export function LoggedDot({ size, top, ringColor, testID }: LoggedDotProps) {
   const { colors } = useAppTheme();
 
   return (
@@ -127,6 +128,7 @@ export function LoggedDot({ size, top, ringColor }: LoggedDotProps) {
         marginTop: top,
         width: size,
       }}
+      testID={testID}
     />
   );
 }

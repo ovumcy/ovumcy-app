@@ -162,6 +162,7 @@ export function StatsOverviewTrendSections({
                 trendChart.baselineValue,
                 trendChart.baselineLabel,
               )}
+              baselineLabel={trendChart.baselineChartLabel}
               baselineValue={trendChart.baselineValue}
               emptyLabel={trendChart.emptyLabel}
               points={trendChart.points}

@@ -85,6 +85,40 @@ describe("StatsLineChart", () => {
     expect(screen.getByTestId("line-baseline", { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it("captions the average line on a narrow plot without the data line crossing it", async () => {
+    await renderChart(
+      {
+        baselineLabel: "Average 29.3 d",
+        baselineValue: 29.3,
+        points: [
+          { key: "a", label: "Jan 3", value: 29 },
+          { key: "b", label: "Feb 1", value: 30 },
+          { key: "c", label: "Mar 3", value: 29 },
+        ],
+      },
+      200,
+    );
+
+    const label = screen.getByTestId("chart-baseline-label", { includeHiddenElements: true });
+    expect(chartStrings()).toContain("Average 29.3 d");
+    // The default right-above spot sits on the rising-then-falling line here.
+    expect(Number([label.props.x].flat()[0])).toBeLessThan(200 - 12 - 8);
+  });
+
+  it("draws no average caption without a label", async () => {
+    await renderChart({
+      baselineValue: 28,
+      points: [
+        { key: "a", label: "Mar 1", value: 27 },
+        { key: "b", label: "Mar 29", value: 29 },
+      ],
+    });
+
+    expect(
+      screen.queryByTestId("chart-baseline-label", { includeHiddenElements: true }),
+    ).toBeNull();
+  });
+
   it("draws the previous cycle as a dotted overlay where it has readings", async () => {
     await renderChart({
       numberLocale: "de",
