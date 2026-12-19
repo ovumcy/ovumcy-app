@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 
 import type { OnboardingRecord } from "../../models/onboarding";
 import { createDefaultProfileRecord } from "../../models/profile";
@@ -440,6 +440,42 @@ describe("OnboardingScreen", () => {
     expect(screen.queryByTestId("onboarding-step-one-error")).toBeNull();
     expect(storage.writeOnboardingRecord).not.toHaveBeenCalled();
     announce.mockRestore();
+  });
+
+  it("on web describes the picker with the missing-date message instead of announcing it", async () => {
+    const originalOS = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    try {
+      const storage = createLocalAppStorageMock({
+        readBootstrapState: jest.fn().mockResolvedValue({
+          hasCompletedOnboarding: false,
+          profileVersion: 2,
+          incompleteOnboardingStep: 1,
+        }),
+        readOnboardingRecord: jest
+          .fn()
+          .mockResolvedValue(createOnboardingRecordFixture()),
+        readProfileRecord: jest.fn().mockResolvedValue(createDefaultProfileRecord()),
+      });
+
+      await render(<OnboardingScreen now={new Date(2026, 2, 20)} storage={storage} />);
+      await screen.findByTestId("onboarding-next-button");
+      expect(
+        screen.getByTestId("onboarding-start-date-picker").props["aria-describedby"],
+      ).toBeUndefined();
+
+      await fireEvent.press(screen.getByTestId("onboarding-next-button"));
+      await screen.findByTestId("onboarding-start-date-error");
+
+      expect(
+        screen.getByTestId("onboarding-start-date-picker").props["aria-describedby"],
+      ).toBe("onboarding-start-date-error");
+      expect(announce).not.toHaveBeenCalledWith("Please select a date.");
+    } finally {
+      announce.mockRestore();
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOS });
+    }
   });
 
   it("updates every step-two field, finishes onboarding into a single canonical profile write, and redirects to dashboard", async () => {

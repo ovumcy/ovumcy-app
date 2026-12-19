@@ -16,6 +16,7 @@ import {
 } from "./profile-settings-policy";
 import { getStatsCopy } from "../i18n/stats-copy";
 import {
+  buildAverageChartLabel,
   buildCycleLengthSummary,
   buildStatsViewData,
   loadStatsScreenState,
@@ -116,6 +117,32 @@ describe("buildStatsViewData", () => {
     expect(viewData.trendChart?.subtitle).toBe(
       "From 26 to 30 days · median 28 d",
     );
+    expect(viewData.trendChart?.baselineChartLabel).toBe("Average 28 d");
+  });
+
+  it("puts the average on the chart with one decimal, and nothing before a completed cycle", () => {
+    const withCycles = buildStatsViewData(
+      createProfileRecord(),
+      [
+        createPeriodRecord("2025-12-20"),
+        createPeriodRecord("2026-01-15"),
+        createPeriodRecord("2026-02-14"),
+        createPeriodRecord("2026-03-15"),
+      ],
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 19),
+      "ru",
+    );
+    const withoutCycles = buildStatsViewData(
+      createProfileRecord(),
+      [createPeriodRecord("2026-03-14")],
+      createDefaultSymptomRecords(),
+      new Date(2026, 2, 19),
+    );
+
+    expect(withCycles.trendChart?.baselineChartLabel).toBe("Среднее 28,3 д.");
+    expect(withoutCycles.trendChart).toBeUndefined();
+    expect(buildAverageChartLabel(0, getStatsCopy("en"), "en")).toBeNull();
   });
 
   it("builds trend, symptom, phase, and bbt insight sections after local history unlocks stats", () => {

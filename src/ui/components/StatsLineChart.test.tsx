@@ -105,6 +105,22 @@ describe("StatsLineChart", () => {
     expect(Number([label.props.x].flat()[0])).toBeLessThan(200 - 12 - 8);
   });
 
+  it("captions the average beside a series broken by a bracketed reading", async () => {
+    await renderChart({
+      baselineLabel: "Coverline 36.5",
+      baselineValue: 36.5,
+      points: [
+        { key: "a", label: "1", value: 36.4 },
+        { key: "b", label: "2", value: 36.9, bracketed: true },
+        { key: "c", label: "3", value: 36.6 },
+        { key: "d", label: "4", value: 36.7 },
+      ],
+      scaleMode: "range",
+    });
+
+    expect(chartStrings()).toContain("Coverline 36.5");
+  });
+
   it("draws no average caption without a label", async () => {
     await renderChart({
       baselineValue: 28,

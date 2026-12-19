@@ -231,7 +231,6 @@ export function OnboardingScreen({
       }}
       onDismissStepOneError={() => {
         setStepOneError("");
-        setStepOneDateError("");
       }}
       onPredictionModeSelect={(value: PredictionMode) => {
         setState((current) =>
