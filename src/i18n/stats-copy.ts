@@ -88,6 +88,33 @@ const statsCopyEn = {
     "Temperatures were recorded on most days of this cycle and show no confirmed shift.",
   noShiftNote:
     "No shift: temperatures were recorded on most days of that cycle and the shift check found no sustained rise. That cycle is left out of your luteal-phase estimate and its estimated phases are not drawn. This describes your recorded readings only.",
+  // Insights cycle stack (web stats.cycle_stack_*): the last completed cycles
+  // on one shared axis.
+  cycleStack: {
+    title: "Your recent cycles, side by side",
+    subtitle: "One row per completed cycle, on a shared scale: a longer row is a longer cycle.",
+    truncated:
+      "A cycle longer than the scale has its band cut off at the edge: read that row's length from the number beside it.",
+    count: (shown: number, total: number) => `Showing ${shown} of ${total} completed cycles.`,
+    hiddenNote:
+      "Older cycles are left out, so unusually short or long ones among them do not appear here.",
+    length: (days: number) => `${days} d`,
+    rowSummary: (date: string, length: number, period: number, logged: number) =>
+      `Cycle starting ${date}. Length: ${length} d. Period: ${period} d. Days with an entry: ${logged}.`,
+    rowFertile: (start: number, end: number) =>
+      `Estimated fertile window: day ${start} to day ${end}.`,
+    rowNoShift:
+      "Temperatures were recorded on most days of this cycle and show no confirmed shift.",
+    noShiftTag: "no shift",
+    noShiftNote:
+      "No shift: temperatures were recorded on most days of the cycle and the shift check found no sustained rise. Such a cycle is left out of your luteal-phase estimate and its estimated phases are not drawn. This describes your recorded readings only.",
+    legendPeriod: "Period",
+    legendFertile: "Estimated fertile window",
+    legendOther: "Other days",
+    legendLogged: "Day with an entry",
+    legendEstimate:
+      "Phases and the fertile window are estimated from cycle lengths, not measured.",
+  },
   chartActualLabel: "Cycle days",
   chartAverageLabel: "Average",
   symptomFrequency: "Symptom frequency",
@@ -481,6 +508,33 @@ const statsCopyDe: StatsCopy = {
     "In diesem Zyklus wurde an den meisten Tagen gemessen; die Temperaturen zeigen keinen bestätigten Anstieg.",
   noShiftNote:
     "Kein Anstieg: In diesem Zyklus wurde an den meisten Tagen gemessen, und die Anstiegsprüfung fand keinen anhaltenden Anstieg. Der Zyklus fließt nicht in die Schätzung Ihrer Lutealphase ein, und seine geschätzten Phasen werden nicht gezeichnet. Das beschreibt nur Ihre erfassten Werte.",
+  cycleStack: {
+    title: "Ihre letzten Zyklen nebeneinander",
+    subtitle:
+      "Eine Zeile je abgeschlossenem Zyklus, im gleichen Maßstab: eine längere Zeile ist ein längerer Zyklus.",
+    truncated:
+      "Ein Zyklus, der länger als die Skala ist, wird am Rand abgeschnitten: Lesen Sie die Länge dieser Zeile an der Zahl daneben ab.",
+    count: (shown: number, total: number) =>
+      `${shown} von ${total} abgeschlossenen Zyklen angezeigt.`,
+    hiddenNote:
+      "Ältere Zyklen werden nicht angezeigt, daher fehlen ungewöhnlich kurze oder lange darunter.",
+    length: (days: number) => `${days} T`,
+    rowSummary: (date: string, length: number, period: number, logged: number) =>
+      `Zyklus ab ${date}. Länge: ${length} T. Periode: ${period} T. Tage mit Eintrag: ${logged}.`,
+    rowFertile: (start: number, end: number) =>
+      `Geschätztes fruchtbares Fenster: Tag ${start} bis Tag ${end}.`,
+    rowNoShift:
+      "In diesem Zyklus wurde an den meisten Tagen gemessen; die Temperaturen zeigen keinen bestätigten Anstieg.",
+    noShiftTag: "kein Anstieg",
+    noShiftNote:
+      "Kein Anstieg: Im Zyklus wurde an den meisten Tagen gemessen, und die Anstiegsprüfung fand keinen anhaltenden Anstieg. Ein solcher Zyklus fließt nicht in die Schätzung Ihrer Lutealphase ein, und seine geschätzten Phasen werden nicht gezeichnet. Das beschreibt nur Ihre erfassten Werte.",
+    legendPeriod: "Periode",
+    legendFertile: "Geschätztes fruchtbares Fenster",
+    legendOther: "Übrige Tage",
+    legendLogged: "Tag mit Eintrag",
+    legendEstimate:
+      "Phasen und fruchtbares Fenster werden aus den Zykluslängen geschätzt, nicht gemessen.",
+  },
   chartActualLabel: "Zyklustage",
   chartAverageLabel: "Durchschnitt",
   symptomFrequency: "Symptomhäufigkeit",
@@ -877,6 +931,32 @@ const statsCopyFr: StatsCopy = {
     "La température a été relevée la plupart des jours de ce cycle et ne montre aucune montée confirmée.",
   noShiftNote:
     "Pas de montée : la température a été relevée la plupart des jours de ce cycle et la vérification n'a trouvé aucune montée durable. Ce cycle est exclu de l'estimation de votre phase lutéale et ses phases estimées ne sont pas dessinées. Cela décrit uniquement vos relevés enregistrés.",
+  cycleStack: {
+    title: "Vos derniers cycles, côte à côte",
+    subtitle:
+      "Une ligne par cycle terminé, à la même échelle : une ligne plus longue est un cycle plus long.",
+    truncated:
+      "Un cycle plus long que l'échelle est coupé au bord : lisez la durée de cette ligne sur le nombre affiché à côté.",
+    count: (shown: number, total: number) => `${shown} cycles affichés sur ${total} terminés.`,
+    hiddenNote:
+      "Les cycles plus anciens ne sont pas affichés ; ceux qui sont inhabituellement courts ou longs n'apparaissent donc pas ici.",
+    length: (days: number) => `${days} j`,
+    rowSummary: (date: string, length: number, period: number, logged: number) =>
+      `Cycle commencé le ${date}. Durée : ${length} j. Règles : ${period} j. Jours avec une saisie : ${logged}.`,
+    rowFertile: (start: number, end: number) =>
+      `Fenêtre fertile estimée : du jour ${start} au jour ${end}.`,
+    rowNoShift:
+      "La température a été relevée la plupart des jours de ce cycle et ne montre aucune montée confirmée.",
+    noShiftTag: "pas de montée",
+    noShiftNote:
+      "Pas de montée : la température a été relevée la plupart des jours du cycle et la vérification n'a trouvé aucune montée durable. Un tel cycle est exclu de l'estimation de votre phase lutéale et ses phases estimées ne sont pas dessinées. Cela décrit uniquement vos relevés enregistrés.",
+    legendPeriod: "Règles",
+    legendFertile: "Fenêtre fertile estimée",
+    legendOther: "Autres jours",
+    legendLogged: "Jour avec une saisie",
+    legendEstimate:
+      "Les phases et la fenêtre fertile sont estimées à partir de la durée des cycles, pas mesurées.",
+  },
   chartActualLabel: "Jours du cycle",
   chartAverageLabel: "Moyenne",
   symptomFrequency: "Fréquence des symptômes",
@@ -1271,6 +1351,33 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Температура в этом цикле записана в большинство дней и не показывает подтверждённого подъёма.",
     noShiftNote:
       "Без подъёма: температура в этом цикле записана в большинство дней, и проверка не нашла устойчивого подъёма. Такой цикл не учитывается в оценке Вашей лютеиновой фазы, и его предполагаемые фазы не рисуются. Это описывает только Ваши записанные значения.",
+    cycleStack: {
+      title: "Ваши последние циклы рядом",
+      subtitle:
+        "Одна строка — один завершённый цикл, в общем масштабе: строка длиннее — цикл длиннее.",
+      truncated:
+        "Цикл длиннее шкалы обрезается по краю: длину такой строки смотрите по числу рядом.",
+      count: (shown: number, total: number) =>
+        `Показано циклов: ${shown} из ${total} завершённых.`,
+      hiddenNote:
+        "Более ранние циклы не показаны, поэтому необычно короткие или длинные среди них здесь не видны.",
+      length: (days: number) => `${days} дн.`,
+      rowSummary: (date: string, length: number, period: number, logged: number) =>
+        `Цикл с ${date}. Длина: ${length} дн. Менструация: ${period} дн. Дней с записью: ${logged}.`,
+      rowFertile: (start: number, end: number) =>
+        `Предполагаемое фертильное окно: с дня ${start} по день ${end}.`,
+      rowNoShift:
+        "Температура в этом цикле записана в большинство дней и не показывает подтверждённого подъёма.",
+      noShiftTag: "без подъёма",
+      noShiftNote:
+        "Без подъёма: температура в цикле записана в большинство дней, и проверка не нашла устойчивого подъёма. Такой цикл не учитывается в оценке Вашей лютеиновой фазы, и его предполагаемые фазы не рисуются. Это описывает только Ваши записанные значения.",
+      legendPeriod: "Менструация",
+      legendFertile: "Предполагаемое фертильное окно",
+      legendOther: "Остальные дни",
+      legendLogged: "День с записью",
+      legendEstimate:
+        "Фазы и фертильное окно рассчитаны по длине циклов, а не измерены.",
+    },
     chartActualLabel: "Дни цикла",
     chartAverageLabel: "Среднее",
     symptomFrequency: "Частота симптомов",
@@ -1650,6 +1757,33 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "La temperatura se registró la mayoría de los días de este ciclo y no muestra un ascenso confirmado.",
     noShiftNote:
       "Sin ascenso: la temperatura se registró la mayoría de los días de ese ciclo y la comprobación no encontró un ascenso sostenido. Ese ciclo queda fuera de la estimación de tu fase lútea y sus fases estimadas no se dibujan. Esto describe solo tus lecturas registradas.",
+    cycleStack: {
+      title: "Tus últimos ciclos, uno junto a otro",
+      subtitle:
+        "Una fila por ciclo completado, en la misma escala: una fila más larga es un ciclo más largo.",
+      truncated:
+        "Un ciclo más largo que la escala se corta en el borde: lee la duración de esa fila en el número que aparece al lado.",
+      count: (shown: number, total: number) =>
+        `Se muestran ${shown} de ${total} ciclos completados.`,
+      hiddenNote:
+        "Los ciclos más antiguos no se muestran, así que los inusualmente cortos o largos entre ellos no aparecen aquí.",
+      length: (days: number) => `${days} d`,
+      rowSummary: (date: string, length: number, period: number, logged: number) =>
+        `Ciclo iniciado el ${date}. Duración: ${length} d. Menstruación: ${period} d. Días con registro: ${logged}.`,
+      rowFertile: (start: number, end: number) =>
+        `Ventana fértil estimada: del día ${start} al día ${end}.`,
+      rowNoShift:
+        "La temperatura se registró la mayoría de los días de este ciclo y no muestra un ascenso confirmado.",
+      noShiftTag: "sin ascenso",
+      noShiftNote:
+        "Sin ascenso: la temperatura se registró la mayoría de los días del ciclo y la comprobación no encontró un ascenso sostenido. Un ciclo así queda fuera de la estimación de tu fase lútea y sus fases estimadas no se dibujan. Esto describe solo tus lecturas registradas.",
+      legendPeriod: "Menstruación",
+      legendFertile: "Ventana fértil estimada",
+      legendOther: "Otros días",
+      legendLogged: "Día con registro",
+      legendEstimate:
+        "Las fases y la ventana fértil se estiman a partir de la duración de los ciclos, no se miden.",
+    },
     chartActualLabel: "Días del ciclo",
     chartAverageLabel: "Promedio",
     symptomFrequency: "Frecuencia de síntomas",
@@ -2033,6 +2167,33 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "La temperatura è stata registrata nella maggior parte dei giorni di questo ciclo e non mostra un rialzo confermato.",
     noShiftNote:
       "Nessun rialzo: la temperatura è stata registrata nella maggior parte dei giorni di quel ciclo e il controllo non ha trovato un rialzo sostenuto. Quel ciclo è escluso dalla stima della tua fase luteale e le sue fasi stimate non vengono disegnate. Descrive solo le tue misurazioni registrate.",
+    cycleStack: {
+      title: "I tuoi ultimi cicli, uno accanto all'altro",
+      subtitle:
+        "Una riga per ciclo completato, sulla stessa scala: una riga più lunga è un ciclo più lungo.",
+      truncated:
+        "Un ciclo più lungo della scala viene tagliato al bordo: leggi la durata di quella riga dal numero accanto.",
+      count: (shown: number, total: number) =>
+        `Mostrati ${shown} di ${total} cicli completati.`,
+      hiddenNote:
+        "I cicli più vecchi non sono mostrati, quindi quelli insolitamente brevi o lunghi tra loro non compaiono qui.",
+      length: (days: number) => `${days} g`,
+      rowSummary: (date: string, length: number, period: number, logged: number) =>
+        `Ciclo iniziato il ${date}. Durata: ${length} g. Mestruazioni: ${period} g. Giorni con una registrazione: ${logged}.`,
+      rowFertile: (start: number, end: number) =>
+        `Finestra fertile stimata: dal giorno ${start} al giorno ${end}.`,
+      rowNoShift:
+        "La temperatura è stata registrata nella maggior parte dei giorni di questo ciclo e non mostra un rialzo confermato.",
+      noShiftTag: "nessun rialzo",
+      noShiftNote:
+        "Nessun rialzo: la temperatura è stata registrata nella maggior parte dei giorni del ciclo e il controllo non ha trovato un rialzo sostenuto. Un ciclo così è escluso dalla stima della tua fase luteale e le sue fasi stimate non vengono disegnate. Descrive solo le tue misurazioni registrate.",
+      legendPeriod: "Mestruazioni",
+      legendFertile: "Finestra fertile stimata",
+      legendOther: "Altri giorni",
+      legendLogged: "Giorno con una registrazione",
+      legendEstimate:
+        "Le fasi e la finestra fertile sono stimate dalla durata dei cicli, non misurate.",
+    },
     chartActualLabel: "Giorni del ciclo",
     chartAverageLabel: "Media",
     symptomFrequency: "Frequenza dei sintomi",
@@ -2415,6 +2576,33 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Temperaturen blev registreret de fleste dage i denne cyklus og viser ingen bekræftet stigning.",
     noShiftNote:
       "Ingen stigning: Temperaturen blev registreret de fleste dage i den cyklus, og kontrollen af temperaturstigningen fandt ingen vedvarende stigning. Den cyklus er udeladt fra dit estimat af lutealfasen, og dens estimerede faser tegnes ikke. Det beskriver kun dine registrerede målinger.",
+    cycleStack: {
+      title: "Dine seneste cyklusser side om side",
+      subtitle:
+        "Én række for hver afsluttet cyklus, alle på samme skala – jo længere række, jo længere cyklus.",
+      truncated:
+        "En cyklus, der er længere end skalaen, bliver skåret af ved kanten. Se den rigtige længde i tallet ved siden af.",
+      count: (shown: number, total: number) =>
+        `Viser ${shown} af ${total} afsluttede cyklusser.`,
+      hiddenNote:
+        "Ældre cyklusser er ikke med, så hvis der var usædvanligt korte eller lange cyklusser blandt dem, ses de ikke her.",
+      length: (days: number) => `${days} d.`,
+      rowSummary: (date: string, length: number, period: number, logged: number) =>
+        `Cyklus, der startede ${date}. Længde: ${length} d. Menstruation: ${period} d. Dage med registreringer: ${logged}.`,
+      rowFertile: (start: number, end: number) =>
+        `Frugtbart vindue (estimat): dag ${start} til dag ${end}.`,
+      rowNoShift:
+        "Temperaturen er målt de fleste dage i denne cyklus, men der er ikke fundet en tydelig temperaturstigning.",
+      noShiftTag: "intet skift",
+      noShiftNote:
+        "Ingen stigning: temperaturen er målt de fleste dage i cyklussen, men der er ikke fundet en vedvarende temperaturstigning. Sådan en cyklus tæller ikke med, når længden af lutealfasen estimeres, og dens faser bliver ikke vist. Det siger kun noget om dine målinger.",
+      legendPeriod: "Menstruation",
+      legendFertile: "Estimeret frugtbart vindue",
+      legendOther: "Andre dage",
+      legendLogged: "Dag med registrering",
+      legendEstimate:
+        "Faserne og det frugtbare vindue er estimeret ud fra cyklussernes længde – de er ikke målt.",
+    },
     chartActualLabel: "Cyklusdage",
     chartAverageLabel: "Gennemsnit",
     symptomFrequency: "Symptomhyppighed",
@@ -2795,6 +2983,33 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       "Suhu direkodkan pada kebanyakan hari kitaran ini dan tidak menunjukkan peralihan yang disahkan.",
     noShiftNote:
       "Tiada peralihan: suhu direkodkan pada kebanyakan hari kitaran itu dan pemeriksaan peralihan tidak menemui kenaikan berterusan. Kitaran itu dikecualikan daripada anggaran fasa luteal anda dan fasa anggarannya tidak dilukis. Ini hanya menggambarkan bacaan yang anda rekodkan.",
+    cycleStack: {
+      title: "Kitaran terkini anda, bersebelahan",
+      subtitle:
+        "Satu baris bagi setiap kitaran selesai, pada skala yang sama: baris yang lebih panjang ialah kitaran yang lebih panjang.",
+      truncated:
+        "Kitaran yang lebih panjang daripada skala akan dipotong pada tepi: baca panjang baris itu daripada nombor di sebelahnya.",
+      count: (shown: number, total: number) =>
+        `Memaparkan ${shown} daripada ${total} kitaran selesai.`,
+      hiddenNote:
+        "Kitaran yang lebih lama ditinggalkan, jadi kitaran yang luar biasa pendek atau panjang dalam kalangan itu tidak muncul di sini.",
+      length: (days: number) => `${days} h`,
+      rowSummary: (date: string, length: number, period: number, logged: number) =>
+        `Kitaran bermula ${date}. Panjang: ${length} h. Haid: ${period} h. Hari dengan entri: ${logged}.`,
+      rowFertile: (start: number, end: number) =>
+        `Tempoh subur anggaran: hari ${start} hingga hari ${end}.`,
+      rowNoShift:
+        "Suhu direkodkan pada kebanyakan hari kitaran ini dan tidak menunjukkan peralihan yang disahkan.",
+      noShiftTag: "tiada peralihan",
+      noShiftNote:
+        "Tiada peralihan: suhu direkodkan pada kebanyakan hari kitaran dan pemeriksaan peralihan tidak menemui kenaikan berterusan. Kitaran sebegini ditinggalkan daripada anggaran fasa luteal anda dan fasa anggarannya tidak dilukis. Ini hanya menggambarkan bacaan yang anda rekodkan.",
+      legendPeriod: "Haid",
+      legendFertile: "Tempoh subur anggaran",
+      legendOther: "Hari lain",
+      legendLogged: "Hari dengan entri",
+      legendEstimate:
+        "Fasa dan tempoh subur ialah anggaran daripada panjang kitaran, bukan ukuran.",
+    },
     chartActualLabel: "Hari kitaran",
     chartAverageLabel: "Purata",
     symptomFrequency: "Kekerapan simptom",

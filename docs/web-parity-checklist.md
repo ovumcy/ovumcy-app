@@ -273,7 +273,15 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
     first, shown from `2` completed cycles — same cap and minimum as web
   - fed by the shared completed-cycle summaries through the stats view service; it is recorded
     history, so it stays visible while predictions are suppressed (active pregnancy or day-log pause)
-  - deviation: the shared-axis ribbon drawing is not ported; rows are text cards
+  - the shared-axis drawing is the cycle stack card ("Your recent cycles, side by side"),
+    placed above this list from `3` completed cycles (inside the insights branch, as on web): the
+    latest `4` completed cycles oldest first on one axis capped at `60` days with the hatched
+    cap, the row summary as the row's accessibility label, the fertile line, the logged dot and
+    the no-shift tag and note; its inferred phases ride `showHistoricalPhases` and the history
+    table's suppression gates; the drawing shares its encoding with the Today ribbon
+    (`cycle-ribbon-primitives.tsx`)
+  - deviation: the date and length labels cap their text scale at the dense tier, with the row
+    summary carrying the full text
   - the typical/variable comparison wording stays in the premium extended reports; when those are
     unlocked they replace the free list rather than repeat its rows
 - History statements (web "What your history shows", `stats_history_statements.go`):

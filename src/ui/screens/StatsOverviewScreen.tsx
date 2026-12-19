@@ -19,6 +19,7 @@ import { useThemedStyles } from "../theme/useThemedStyles";
 import { StatsOverviewEmptyState } from "./stats/StatsOverviewEmptyState";
 import { StatsOverviewCompletedCycleListSection } from "./stats/StatsOverviewCompletedCycleListSection";
 import { StatsOverviewCycleHistorySection } from "./stats/StatsOverviewCycleHistorySection";
+import { StatsOverviewCycleStackSection } from "./stats/StatsOverviewCycleStackSection";
 import { StatsOverviewExtendedReportsSection } from "./stats/StatsOverviewExtendedReportsSection";
 import { StatsOverviewHistoryStatementsSection } from "./stats/StatsOverviewHistoryStatementsSection";
 import { StatsOverviewPatternSections } from "./stats/StatsOverviewPatternSections";
@@ -153,6 +154,7 @@ export function StatsOverviewScreen({
                 styles={styles}
                 viewData={viewData}
               />
+              <StatsOverviewCycleStackSection styles={styles} viewData={viewData} />
               <StatsOverviewCompletedCycleListSection
                 styles={styles}
                 viewData={viewData}

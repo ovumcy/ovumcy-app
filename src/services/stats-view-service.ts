@@ -67,6 +67,7 @@ import {
   buildStatsCompletedCycleList,
   type StatsCompletedCycleListRow,
 } from "./stats-completed-cycle-list-service";
+import { buildStatsCycleStack, type StatsCycleStackViewData } from "./stats-cycle-stack-service";
 import { buildStatsExtendedReports } from "./stats-extended-reports-service";
 import { buildStatsHistoryStatements } from "./stats-history-statements-service";
 import { buildStatsPersonalForecasts } from "./stats-personal-forecasts-service";
@@ -184,6 +185,10 @@ export type StatsViewData = {
       detail?: string;
     }[];
   };
+  // Owner only (web Insights cycle stack): the last completed cycles side by
+  // side on one axis; needs two completed cycles. Recorded history, with the
+  // inferred phase layer behind showHistoricalPhases and the suppression gates.
+  cycleStack?: StatsCycleStackViewData;
   extendedReports?: {
     title: string;
     subtitle: string;
@@ -779,15 +784,30 @@ export function buildStatsViewData(
   // Web PredictionsSuppressed (unpredictable mode, the pause, the overdue gate,
   // an irregular cycle awaiting history), ORed with this screen's own
   // pregnancy and postpartum signals.
+  const historyPredictionsSuppressed =
+    suppressPredictions ||
+    overduePredictionsSuppressed ||
+    profile.unpredictableCycle ||
+    projection.awaitingIrregularHistory;
   const cycleHistory = buildStatsCycleHistory(
     profile,
     history,
     records,
-    suppressPredictions ||
-      overduePredictionsSuppressed ||
-      profile.unpredictableCycle ||
-      projection.awaitingIrregularHistory,
+    historyPredictionsSuppressed,
   );
+  // The stack's inferred phases are the same cycle math applied to past
+  // cycles, so they take the same gate as the history's luteal estimate.
+  const cycleStack = buildStatsCycleStack({
+    completedCycles: history.completedCycles,
+    records,
+    locale,
+    lutealPhase: projection.lutealPhase,
+    showHistoricalPhases: profile.showHistoricalPhases === true,
+    predictionsSuppressed: historyPredictionsSuppressed,
+    noShiftStarts,
+    formatDate: (value) => formatDisplayDate(value, locale),
+    predictionDisclaimer: dashboardCopy.predictionDisclaimer,
+  });
 
   return {
     title: statsCopy.title,
@@ -816,6 +836,7 @@ export function buildStatsViewData(
       noShiftStarts,
     ),
     ...buildCycleHistoryView(cycleHistory, statsCopy, locale),
+    ...(cycleStack ? { cycleStack } : {}),
     ...(historyStatements.length > 0
       ? {
           historyStatements: {

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -6,16 +6,20 @@ import {
   type DimensionValue,
   type LayoutChangeEvent,
 } from "react-native";
-import Svg, { Defs, Pattern, Rect } from "react-native-svg";
 
 import type {
   CycleRibbonCellFlags,
-  CycleRibbonPhase,
   DashboardCycleRibbonViewData,
 } from "../../../services/dashboard-cycle-ribbon-service";
+import {
+  FertileRunRow,
+  LoggedDot,
+  RibbonHatch,
+  ribbonPhaseFill,
+} from "../../components/cycle-ribbon-primitives";
 import type { AppThemeColors } from "../../theme/tokens";
 import { fontScale, spacing } from "../../theme/tokens";
-import { useThemedStyles } from "../../theme/useThemedStyles";
+import { useAppTheme, useThemedStyles } from "../../theme/useThemedStyles";
 
 type DashboardCycleRibbonProps = {
   viewData: DashboardCycleRibbonViewData;
@@ -33,6 +37,7 @@ const DENSE_CELL_GAP = 1;
 // ribbon summary, so nothing here is read on its own.
 export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
   const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
   const axisDays = viewData.days.length;
   const cellGap = axisDays > 40 ? DENSE_CELL_GAP : CELL_GAP;
   const [axisWidth, setAxisWidth] = useState(0);
@@ -86,7 +91,7 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
             key={day.day}
             style={[
               styles.cell,
-              { backgroundColor: cellFill(styles, day) },
+              { backgroundColor: cellFill(colors, day) },
               day.isPredictedFlow ? styles.predictedFlow : null,
               day.isToday ? styles.todayCell : null,
             ]}
@@ -100,32 +105,15 @@ export function DashboardCycleRibbon({ viewData }: DashboardCycleRibbonProps) {
         ))}
       </View>
 
-      {/* One continuous line: each slot is its cell plus half the gap on
-          either side, so a run's stretches join; a run's ends stop at the
-          cell's edge and are rounded. */}
-      <View style={[styles.fertileRow, { marginHorizontal: -cellGap / 2 }]}>
-        {viewData.days.map((day, index) => (
-          <View key={day.day} style={styles.fertileSlot}>
-            {day.isFertile ? (
-              <View
-                style={[
-                  styles.fertileLine,
-                  // The peak keeps its own tone (fertile confidence tiers stay
-                  // distinguishable; web #1586 drew the run in one tone).
-                  day.isFertilePeak ? styles.fertilePeakFill : styles.fertileFill,
-                  viewData.days[index - 1]?.isFertile
-                    ? null
-                    : [styles.fertileRunStart, { left: cellGap / 2 }],
-                  viewData.days[index + 1]?.isFertile
-                    ? null
-                    : [styles.fertileRunEnd, { right: cellGap / 2 }],
-                ]}
-                testID={`dashboard-cycle-ribbon-fertile-${String(day.day)}`}
-              />
-            ) : null}
-          </View>
-        ))}
-      </View>
+      {/* The peak keeps its own tone (fertile confidence tiers stay
+          distinguishable; web #1586 drew the run in one tone). */}
+      <FertileRunRow
+        cellGap={cellGap}
+        days={viewData.days}
+        distinctPeak
+        style={styles.fertileRow}
+        testIDPrefix="dashboard-cycle-ribbon-fertile"
+      />
 
       <View style={styles.axisRow}>
         {scaleDays.map((day) => (
@@ -185,10 +173,11 @@ function CellOverlays({
   flags: CycleRibbonCellFlags;
   styles: ReturnType<typeof createStyles>;
 }) {
+  const { colors } = useAppTheme();
   return (
     <>
       {flags.isStartWindow ? <StartWindowHatch styles={styles} /> : null}
-      {flags.isLogged ? <View style={styles.loggedDot} /> : null}
+      {flags.isLogged ? <LoggedDot ringColor={colors.surface} size={8} top={3} /> : null}
     </>
   );
 }
@@ -200,6 +189,7 @@ function Swatch({
   flags: CycleRibbonCellFlags;
   styles: ReturnType<typeof createStyles>;
 }) {
+  const { colors } = useAppTheme();
   if (flags.phase === "beyond" && flags.isFertile) {
     return <View style={[styles.swatchStrip, styles.fertileFill]} />;
   }
@@ -210,7 +200,7 @@ function Swatch({
     <View
       style={[
         styles.swatch,
-        { backgroundColor: cellFill(styles, flags) },
+        { backgroundColor: cellFill(colors, flags) },
         flags.isPredictedFlow ? styles.predictedFlow : null,
       ]}
     >
@@ -301,54 +291,19 @@ function edgeLabelCollidesWithToday(
 // and a hatch in the muted text colour straight on the card, 4.5:1 or more in
 // both themes.
 function StartWindowHatch({ styles }: { styles: ReturnType<typeof createStyles> }) {
-  const patternId = `ribbon-start-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const ink = String(StyleSheet.flatten(styles.startWindowInk)?.backgroundColor);
-
   return (
-    <View
-      pointerEvents="none"
+    <RibbonHatch
+      ink={String(StyleSheet.flatten(styles.startWindowInk)?.backgroundColor)}
       style={styles.startWindow}
       testID="dashboard-cycle-ribbon-start-hatch"
-    >
-      <Svg height="100%" width="100%">
-        <Defs>
-          <Pattern
-            height={4}
-            id={patternId}
-            patternTransform="rotate(-48)"
-            patternUnits="userSpaceOnUse"
-            width={4}
-          >
-            <Rect fill={ink} height={4} width={1.5} x={2.5} y={0} />
-          </Pattern>
-        </Defs>
-        <Rect fill={`url(#${patternId})`} height="100%" width="100%" x={0} y={0} />
-      </Svg>
-    </View>
+    />
   );
 }
 
-function cellFill(styles: ReturnType<typeof createStyles>, flags: CycleRibbonCellFlags): string {
-  return flags.isStartWindow ? "transparent" : phaseFill(styles, flags.phase);
-}
-
-function phaseFill(styles: ReturnType<typeof createStyles>, phase: CycleRibbonPhase): string {
-  switch (phase) {
-    case "menstrual":
-      return String(StyleSheet.flatten(styles.phaseMenstrual)?.backgroundColor);
-    case "follicular":
-      return String(StyleSheet.flatten(styles.phaseFollicular)?.backgroundColor);
-    case "ovulation":
-      return String(StyleSheet.flatten(styles.phaseOvulation)?.backgroundColor);
-    case "luteal":
-      return String(StyleSheet.flatten(styles.phaseLuteal)?.backgroundColor);
-    // Web data-phase='unknown' takes the withheld fill: no phase is named.
-    case "unknown":
-    case "withheld":
-      return String(StyleSheet.flatten(styles.phaseWithheld)?.backgroundColor);
-    case "beyond":
-      return "transparent";
-  }
+// Web data-phase='unknown' takes the withheld fill (ribbonPhaseFill): no phase
+// is named.
+function cellFill(colors: AppThemeColors, flags: CycleRibbonCellFlags): string {
+  return flags.isStartWindow ? "transparent" : ribbonPhaseFill(colors, flags.phase);
 }
 
 const createStyles = (colors: AppThemeColors) =>
@@ -437,43 +392,9 @@ const createStyles = (colors: AppThemeColors) =>
     startWindowInk: {
       backgroundColor: colors.textMuted,
     },
-    loggedDot: {
-      alignSelf: "center",
-      backgroundColor: colors.text,
-      borderColor: colors.surface,
-      borderRadius: 4,
-      borderWidth: 1,
-      height: 8,
-      marginTop: 3,
-      width: 8,
-    },
     // Hangs 2–6 pt under the cells (the root's gap is 4).
     fertileRow: {
-      flexDirection: "row",
-      height: 4,
       marginTop: -2,
-    },
-    fertileSlot: {
-      flex: 1,
-      position: "relative",
-    },
-    fertileLine: {
-      bottom: 0,
-      left: 0,
-      position: "absolute",
-      right: 0,
-      top: 0,
-    },
-    fertileRunStart: {
-      borderBottomLeftRadius: 2,
-      borderTopLeftRadius: 2,
-    },
-    fertileRunEnd: {
-      borderBottomRightRadius: 2,
-      borderTopRightRadius: 2,
-    },
-    fertilePeakFill: {
-      backgroundColor: colors.ribbonFertilePeak,
     },
     legend: {
       columnGap: spacing.md,
@@ -517,20 +438,5 @@ const createStyles = (colors: AppThemeColors) =>
     note: {
       color: colors.textMuted,
       fontSize: 12,
-    },
-    phaseMenstrual: {
-      backgroundColor: colors.ribbonMenstrual,
-    },
-    phaseFollicular: {
-      backgroundColor: colors.ribbonFollicular,
-    },
-    phaseOvulation: {
-      backgroundColor: colors.ribbonOvulation,
-    },
-    phaseLuteal: {
-      backgroundColor: colors.ribbonLuteal,
-    },
-    phaseWithheld: {
-      backgroundColor: colors.ribbonWithheld,
     },
   });
