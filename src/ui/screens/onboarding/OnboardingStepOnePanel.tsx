@@ -83,10 +83,10 @@ export function OnboardingStepOnePanel({
       AccessibilityInfo.announceForAccessibility(stepOneDateError);
     }
   }, [stepOneDateError]);
-  const pickerDescribedBy =
-    Platform.OS === "web" && stepOneDateError
-      ? ({ "aria-describedby": START_DATE_ERROR_ID } as object)
-      : null;
+  // Read by the web build; native has no describedby and reads the cell hints.
+  const pickerDescribedBy = stepOneDateError
+    ? ({ "aria-describedby": START_DATE_ERROR_ID } as object)
+    : null;
 
   const selectDate = (value: string) => {
     setVisibleMonth(monthKeyOf(value));
