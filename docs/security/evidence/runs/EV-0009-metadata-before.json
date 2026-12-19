@@ -1,0 +1,62 @@
+{
+  "measurement": "stored sync blob size by account content",
+  "snapshotSchemaVersion": 4,
+  "synthetic": true,
+  "byDayLogCount": [
+    {
+      "days": 0,
+      "storedBytes": 2468,
+      "base64Chars": 3292
+    },
+    {
+      "days": 1,
+      "storedBytes": 2944,
+      "base64Chars": 3928
+    },
+    {
+      "days": 7,
+      "storedBytes": 5816,
+      "base64Chars": 7756
+    },
+    {
+      "days": 30,
+      "storedBytes": 16852,
+      "base64Chars": 22472
+    },
+    {
+      "days": 90,
+      "storedBytes": 45626,
+      "base64Chars": 60836
+    },
+    {
+      "days": 365,
+      "storedBytes": 177534,
+      "base64Chars": 236712
+    },
+    {
+      "days": 1000,
+      "storedBytes": 482106,
+      "base64Chars": 642808
+    }
+  ],
+  "bytesPerMinimalDayLog": 479.638,
+  "thirtyDays": {
+    "storedBytes": 16852,
+    "base64Chars": 22472
+  },
+  "thirtyDaysWithPregnancyRecord": {
+    "storedBytes": 17272,
+    "base64Chars": 23032
+  },
+  "thirtyDaysWith100CharNotes": {
+    "storedBytes": 22852,
+    "base64Chars": 30472
+  },
+  "storedBytesMeans": "UTF-8 JSON envelope the server stores (hex ciphertext); base64Chars is its size in the upload body",
+  "padding": "none",
+  "generationField": "wall-clock milliseconds at upload, stored in the clear beside the blob",
+  "notMeasured": {
+    "requestTimingAndCadence": "NOT TESTED: needs the emulator capture",
+    "batteryAndCpu": "BLOCKED: no Android device or emulator on the verification host"
+  }
+}

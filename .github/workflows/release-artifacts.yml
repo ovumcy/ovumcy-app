@@ -21,7 +21,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # APP-127: no build of a commit whose security checks did not pass, or while a
+  # confirmed high or critical app finding is open (release-gate.mjs).
+  release-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Security checks and open findings
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/security-evidence/release-gate.mjs --checks
+
   build:
+    needs: release-gate
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     permissions:

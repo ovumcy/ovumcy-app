@@ -70,6 +70,33 @@ Play does not install the uploaded AAB. It re-signs it with the app signing key 
 - This needs a production release on Play. Until one exists the comparison is **BLOCKED** and no
   result is claimed.
 
+## Privacy checks in one run
+
+Separate from the release check above: this one shows what a sync server operator can see and
+what the app refuses from a hostile one. It needs Go, Node 24, `curl` and `openssl`, and takes a few
+minutes.
+
+```sh
+git clone https://github.com/ovumcy/ovumcy-app && cd ovumcy-app
+npm ci
+scripts/verify-privacy.sh
+```
+
+The script builds ovumcy-sync-community at the commit `cross-repo-manifest.json` pins, starts it on
+`127.0.0.1:18080` (`OVUMCY_VERIFY_PORT` changes the port) with a database under
+`.tmp/verify-privacy/`, and runs, against the app's real code:
+
+- the cryptographic test vectors in `docs/security/test-vectors/`;
+- the metadata measurement (stored blob size against account content);
+- the privacy harness: synthetic canary records, the operator attacks listed in
+  [verification-harness.md](verification-harness.md), and a scan of every request and answer, the
+  app's console and the server's database, WAL and log for any canary or key in any encoding.
+
+It prints `VERIFIED` only when all of them pass. The canaries are new on every run, so the output
+differs between runs; compare the list of passed cases with evidence EV-0002 and EV-0008 in
+`docs/security/evidence/EVIDENCE_REGISTER.json`, not a hash. What it does not cover is listed under
+"Limits of this check" in verification-harness.md.
+
 ## Reporting a mismatch
 
 A difference in step 4 outside `META-INF/` signature files is a security-relevant finding. Report

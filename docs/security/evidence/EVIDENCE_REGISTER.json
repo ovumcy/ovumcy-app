@@ -131,6 +131,50 @@
     "visibility": "public"
    },
    "notes": "Live host probe; see SF-0002."
+  },
+  {
+   "id": "EV-0008",
+   "date": "2026-12-19",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "a417a9f4b624ab9146a98f2cf7b3f0b4c75179e5"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "jest",
+    "version": "30.5.2"
+   },
+   "command": "npx jest --ci src/security/crypto-test-vectors.test.ts src/test/verification/metadata-baseline.test.ts",
+   "result": "pass",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0008-crypto-vectors.txt",
+    "sha256": "0ec0c554e70b2d3feb1089932a7af0e1da6d1189a45318797ff59531a846a5ed",
+    "visibility": "public"
+   },
+   "notes": "Shared vectors docs/security/test-vectors/crypto-vectors.v1.json: payload AEAD, local-data row, sync snapshot (v3, legacy v2 and v1 AAD) with blob checksum, recovery wrap, partner-share keys and envelope. The app's encrypt paths reproduce each byte for byte, its decrypt paths open each, and seven mutated vectors are refused. Run on a branch over the source commit that adds only tests, docs and CI. The servers do not consume the file yet."
+  },
+  {
+   "id": "EV-0009",
+   "date": "2026-12-19",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "a417a9f4b624ab9146a98f2cf7b3f0b4c75179e5"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "jest",
+    "version": "30.5.2"
+   },
+   "command": "OVUMCY_WRITE_METADATA_BASELINE=1 npx jest src/test/verification/metadata-baseline.test.ts",
+   "result": "partial",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0009-metadata-before.json",
+    "sha256": "98900849254e7702c686afe2ad7af650cd01fcca80275210f2db9bc399513266",
+    "visibility": "public"
+   },
+   "notes": "Metadata BEFORE numbers for the M stage: stored blob size against day-log count, a pregnancy record and note length; no padding. Partial: request timing and cadence NOT TESTED (needs the emulator capture); battery and CPU BLOCKED (no Android device or emulator on the verification host)."
   }
  ]
 }
