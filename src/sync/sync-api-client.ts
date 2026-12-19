@@ -368,7 +368,7 @@ export function createSyncAPIClient(
 
     async deleteAccount(sessionToken, stepUp) {
       const code = stepUp.code?.trim();
-      return requestNoPayload(fetchImpl, normalizedBaseURL, "/account", {
+      return requestAccountDeleted(fetchImpl, normalizedBaseURL, "/account", {
         method: "DELETE",
         sessionToken,
         body: code
@@ -849,6 +849,49 @@ async function requestNoPayload(
   return { ok: true };
 }
 
+// SF-0003: the account erase is accepted only on the documented answer, a 200
+// carrying `{ "status": "account_deleted" }`. Any other 2xx (an HTML page from
+// a catch-all proxy, an empty body) is not proof the account is gone, so the
+// caller must not wipe local data on it.
+async function requestAccountDeleted(
+  fetchImpl: FetchLike,
+  baseURL: string,
+  path: string,
+  options: {
+    method: "DELETE";
+    sessionToken?: string;
+    body?: unknown;
+  },
+): Promise<{ ok: true } | SyncAPIFailure> {
+  const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
+  if (!response.ok) {
+    return readFailure(response);
+  }
+  if (response.status !== 200) {
+    return { ok: false, errorCode: "invalid_response" };
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    return { ok: false, errorCode: "invalid_response" };
+  }
+  if (!isAccountDeletedPayload(payload)) {
+    return { ok: false, errorCode: "invalid_response" };
+  }
+  return { ok: true };
+}
+
+function isAccountDeletedPayload(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    (value as { status?: unknown }).status === "account_deleted"
+  );
+}
+
 async function requestJSON<T>(
   fetchImpl: FetchLike,
   baseURL: string,
@@ -1084,6 +1127,9 @@ function isRawSyncAuthResult(value: unknown): value is RawSyncAuthResult {
     isObject(value) &&
     typeof value.account_id === "string" &&
     typeof value.session_token === "string" &&
+    // SF-0005: an empty token is legitimate only beside a TOTP challenge.
+    (value.totp_challenge !== undefined ||
+      value.session_token.trim().length > 0) &&
     typeof value.session_expires_at === "string" &&
     (typeof value.recovery_code === "string" ||
       typeof value.recovery_code === "undefined") &&

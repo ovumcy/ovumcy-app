@@ -796,7 +796,7 @@ export function createManagedCloudAPIClient(
     },
 
     async deleteAccount(sessionToken, stepUp) {
-      return requestNoPayload(fetchImpl, normalizedBaseURL, "/account", {
+      return requestAccountDeleted(fetchImpl, normalizedBaseURL, "/account", {
         method: "DELETE",
         sessionToken,
         body:
@@ -1042,10 +1042,27 @@ export function createManagedCloudAPIClient(
           },
         },
         isRawManagedCloudAuthResult,
-      ).then((result) =>
-        result.ok
-          ? { ok: true, auth: mapAuthResult(result.payload) }
-          : failureOf(result),
+      ).then(
+        (
+          result,
+        ):
+          | { ok: true; auth: ManagedCloudAuthResult }
+          | ManagedCloudAPIFailure => {
+          if (!result.ok) {
+            return failureOf(result);
+          }
+          const auth = mapAuthResult(result.payload);
+          // SF-0005: a refresh always rotates, so an answer without a
+          // successor refresh token (or with a challenge instead of a session)
+          // is malformed; accepting it would null the stored refresh token.
+          if (
+            auth.refreshToken === undefined ||
+            auth.totpChallenge !== undefined
+          ) {
+            return { ok: false, errorCode: "invalid_response" };
+          }
+          return { ok: true, auth };
+        },
       );
     },
 
@@ -1420,6 +1437,41 @@ async function requestNoPayload(
   return { ok: true };
 }
 
+// SF-0003: the account erase is accepted only on the documented answer, a 200
+// carrying `{ "status": "account_deleted" }`. Any other 2xx is not proof the
+// account is gone, so the caller must not wipe local data on it.
+async function requestAccountDeleted(
+  fetchImpl: FetchLike,
+  baseURL: string,
+  path: string,
+  options: {
+    method: "DELETE";
+    body?: unknown;
+    sessionToken?: string;
+  },
+): Promise<{ ok: true } | ManagedCloudAPIFailure> {
+  const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
+  if (!response.ok) {
+    return readFailure(response, SERVER_FAULT_IS_TRANSPORT);
+  }
+  if (response.status !== 200) {
+    return { ok: false, errorCode: "invalid_response" };
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    return { ok: false, errorCode: "invalid_response" };
+  }
+  const deleted =
+    typeof payload === "object" &&
+    payload !== null &&
+    !Array.isArray(payload) &&
+    (payload as { status?: unknown }).status === "account_deleted";
+  return deleted ? { ok: true } : { ok: false, errorCode: "invalid_response" };
+}
+
 async function requestJSON<T>(
   fetchImpl: FetchLike,
   baseURL: string,
@@ -1691,6 +1743,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function isUsableToken(value: string): boolean {
+  return value.trim().length > 0;
+}
+
 function isNullableArrayOf(
   value: unknown,
   itemGuard: (item: unknown) => boolean,
@@ -1736,6 +1792,9 @@ function isRawManagedCloudAuthResult(
     typeof value.account_id === "string" &&
     typeof value.login === "string" &&
     typeof value.session_token === "string" &&
+    // SF-0005: an empty token is legitimate only beside a TOTP challenge.
+    (value.totp_challenge !== undefined ||
+      isUsableToken(value.session_token)) &&
     typeof value.session_expires_at === "string" &&
     isRawManagedCloudEntitlement(value.sync_entitlement) &&
     (typeof value.recovery_code === "string" ||
@@ -1969,6 +2028,7 @@ function isRawManagedCloudGuestPartnerAcceptResult(
     isObject(value) &&
     typeof value.account_id === "string" &&
     typeof value.session_token === "string" &&
+    isUsableToken(value.session_token) &&
     typeof value.session_expires_at === "string" &&
     isRawManagedCloudPartnerAccessGrant(value.grant) &&
     isRawManagedCloudPartnerInvite(value.invite)
@@ -1991,6 +2051,7 @@ function isRawSyncAuthResult(value: unknown): value is RawSyncAuthResult {
     isObject(value) &&
     typeof value.account_id === "string" &&
     typeof value.session_token === "string" &&
+    isUsableToken(value.session_token) &&
     typeof value.session_expires_at === "string"
   );
 }

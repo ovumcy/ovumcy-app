@@ -2344,10 +2344,14 @@ describe("managed-cloud-api-client", () => {
     }
   });
 
-  it("deletes the managed account with a DELETE /account bearer request and tolerates an empty body", async () => {
-    const fetch = jest.fn().mockResolvedValueOnce(
-      new Response(null, { status: 204 }),
-    );
+  it("deletes the managed account with a DELETE /account bearer request and accepts the documented answer", async () => {
+    const fetch = jest
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "account_deleted" }), {
+          status: 200,
+        }),
+      );
     const client = createManagedCloudAPIClient(
       "https://managed.example/",
       fetch as unknown as typeof globalThis.fetch,
@@ -2369,10 +2373,12 @@ describe("managed-cloud-api-client", () => {
   });
 
   it("sends the step-up password, and the code only when given, in the DELETE /account body", async () => {
-    const fetch = jest
-      .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const fetch = jest.fn().mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ status: "account_deleted" }), {
+          status: 200,
+        }),
+    );
     const client = createManagedCloudAPIClient(
       "https://managed.example/",
       fetch as unknown as typeof globalThis.fetch,
@@ -2558,6 +2564,127 @@ describe("managed-cloud-api-client", () => {
     }
     expect(result.auth.refreshToken).toBeUndefined();
     expect(result.auth.refreshTokenExpiresAt).toBeUndefined();
+  });
+
+  it.each([
+    ["an empty 204", () => new Response(null, { status: 204 })],
+    ["an empty 200", () => new Response(null, { status: 200 })],
+    [
+      "an HTML 200 from a catch-all proxy",
+      () =>
+        new Response("<html>ok</html>", {
+          status: 200,
+          headers: { "Content-Type": "text/html" },
+        }),
+    ],
+    [
+      "a 200 with another status key",
+      () => new Response(JSON.stringify({ status: "ok" }), { status: 200 }),
+    ],
+    ["a 200 with a JSON array", () => new Response("[]", { status: 200 })],
+    [
+      "a 202 with the documented body",
+      () =>
+        new Response(JSON.stringify({ status: "account_deleted" }), {
+          status: 202,
+        }),
+    ],
+  ])("refuses %s as a successful account deletion", async (_name, make) => {
+    const fetch = jest.fn().mockResolvedValueOnce(make());
+    const client = createManagedCloudAPIClient(
+      "https://managed.example/",
+      fetch as unknown as typeof globalThis.fetch,
+    );
+
+    await expect(client.deleteAccount("managed-session-1")).resolves.toEqual({
+      ok: false,
+      errorCode: "invalid_response",
+    });
+  });
+
+  function authAnswer(overrides: Record<string, unknown>) {
+    return new Response(
+      JSON.stringify({
+        account_id: "account-1",
+        login: "a3f9-0c12-77be-4d01",
+        session_token: "managed-session-2",
+        session_expires_at: "2026-07-23T00:00:00.000Z",
+        sync_entitlement: {
+          sync_allowed: true,
+          source: "trial",
+          updated_at: "2026-07-21T00:00:00.000Z",
+          effective_at: "2026-07-21T00:00:00.000Z",
+          explanation: "",
+        },
+        ...overrides,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  }
+
+  it.each([[""], ["   "]])(
+    "refuses an auth answer with the session token %j and no TOTP challenge",
+    async (token) => {
+      const fetch = jest
+        .fn()
+        .mockResolvedValueOnce(authAnswer({ session_token: token }));
+      const client = createManagedCloudAPIClient(
+        "https://managed.example/",
+        fetch as unknown as typeof globalThis.fetch,
+      );
+
+      await expect(
+        client.login({ login: "a3f9-0c12-77be-4d01", password: "pw" }),
+      ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
+    },
+  );
+
+  it("still accepts an empty session token beside a TOTP challenge", async () => {
+    const fetch = jest.fn().mockResolvedValueOnce(
+      authAnswer({
+        session_token: "",
+        totp_challenge: {
+          challenge_id: "c1",
+          challenge_expires_at: "2026-07-21T00:05:00.000Z",
+        },
+      }),
+    );
+    const client = createManagedCloudAPIClient(
+      "https://managed.example/",
+      fetch as unknown as typeof globalThis.fetch,
+    );
+
+    const result = await client.login({
+      login: "a3f9-0c12-77be-4d01",
+      password: "pw",
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it.each([
+    ["no refresh token", {}],
+    [
+      "a TOTP challenge",
+      {
+        refresh_token: "refresh-2",
+        refresh_token_expires_at: "2026-10-19T00:00:00.000Z",
+        totp_challenge: {
+          challenge_id: "c1",
+          challenge_expires_at: "2026-07-21T00:05:00.000Z",
+        },
+      },
+    ],
+  ])("refuses a refresh answer with %s", async (_name, extra) => {
+    const fetch = jest.fn().mockResolvedValueOnce(authAnswer(extra));
+    const client = createManagedCloudAPIClient(
+      "https://managed.example/",
+      fetch as unknown as typeof globalThis.fetch,
+    );
+
+    await expect(client.refreshSession("refresh-1")).resolves.toEqual({
+      ok: false,
+      errorCode: "invalid_response",
+    });
   });
 
   it("exchanges a refresh token for a rotated session without a bearer header", async () => {

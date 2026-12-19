@@ -424,45 +424,50 @@ describe("deleteOvumcyAccount", () => {
     expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
   });
 
-  it("aborts and does NOT wipe local data when the managed server delete fails", async () => {
-    const storage = createLocalAppStorageMock();
-    const preparedSecrets = createSyncSecretsRecord(
-      "Pixel 7",
-      new Date("2026-03-20T08:00:00.000Z"),
-    );
-    const secretStore = createSyncSecretStoreMock({
-      ...preparedSecrets.record,
-      managedAuthSessionToken: "managed-session-1",
-    });
-    const preferences = {
-      ...createDefaultSyncPreferencesRecord(),
-      mode: "managed" as const,
-      setupStatus: "connected" as const,
-    };
-    const deleteAccount = jest
-      .fn()
-      .mockResolvedValue({ ok: false, errorCode: "network_failed" });
-    const managedClientFactory = jest.fn().mockReturnValue(
-      createManagedClientMock({ deleteAccount }),
-    );
+  it.each(["network_failed", "invalid_response"] as const)(
+    "aborts and does NOT wipe local data when the managed server delete fails with %s",
+    async (errorCode) => {
+      const storage = createLocalAppStorageMock();
+      const preparedSecrets = createSyncSecretsRecord(
+        "Pixel 7",
+        new Date("2026-03-20T08:00:00.000Z"),
+      );
+      const secretStore = createSyncSecretStoreMock({
+        ...preparedSecrets.record,
+        managedAuthSessionToken: "managed-session-1",
+      });
+      const preferences = {
+        ...createDefaultSyncPreferencesRecord(),
+        mode: "managed" as const,
+        setupStatus: "connected" as const,
+      };
+      const deleteAccount = jest
+        .fn()
+        .mockResolvedValue({ ok: false, errorCode });
+      const managedClientFactory = jest
+        .fn()
+        .mockReturnValue(createManagedClientMock({ deleteAccount }));
 
-    const result = await deleteOvumcyAccount(
-      storage,
-      secretStore,
-      createWipeScopeSecretStoresMock(),
-      preferences,
-      undefined,
-      jest.fn(),
-      managedClientFactory,
-    );
+      const result = await deleteOvumcyAccount(
+        storage,
+        secretStore,
+        createWipeScopeSecretStoresMock(),
+        preferences,
+        undefined,
+        jest.fn(),
+        managedClientFactory,
+      );
 
-    expect(result).toEqual({ ok: false, errorCode: "network_failed", deleteSent: true });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
-    // Secrets must survive an aborted deletion exactly as they were.
-    await expect(secretStore.readSyncSecrets()).resolves.toEqual(
-      expect.objectContaining({ managedAuthSessionToken: "managed-session-1" }),
-    );
-  });
+      expect(result).toEqual({ ok: false, errorCode, deleteSent: true });
+      expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+      // Secrets must survive an aborted deletion exactly as they were.
+      await expect(secretStore.readSyncSecrets()).resolves.toEqual(
+        expect.objectContaining({
+          managedAuthSessionToken: "managed-session-1",
+        }),
+      );
+    },
+  );
 
   it("aborts and does NOT wipe local data when the self-hosted server delete fails", async () => {
     const storage = createLocalAppStorageMock();
@@ -777,7 +782,12 @@ describe("deleteOvumcyAccount", () => {
 });
 
 describe("isDeleteOutcomeUnknown", () => {
-  it.each(["network_failed", "server_busy", "generic"] as const)(
+  it.each([
+    "network_failed",
+    "server_busy",
+    "invalid_response",
+    "generic",
+  ] as const)(
     "reads a sent DELETE that failed with %s as possibly landed",
     (errorCode) => {
       expect(isDeleteOutcomeUnknown({ ok: false, errorCode, deleteSent: true })).toBe(true);

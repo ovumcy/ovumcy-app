@@ -156,6 +156,57 @@ describe("ensureFreshManagedSession", () => {
     expect(stored?.masterKeyHex).toBe("aa");
   });
 
+  it.each([
+    [
+      "a blank session token",
+      { sessionToken: "  ", refreshToken: "refresh-2" },
+    ],
+    ["no successor refresh token", { sessionToken: "access-2" }],
+    [
+      "a TOTP challenge",
+      {
+        sessionToken: "access-2",
+        refreshToken: "refresh-2",
+        totpChallenge: { challengeID: "c1", challengeExpiresAt: "x" },
+      },
+    ],
+  ])(
+    "keeps the stored session and refresh token when a refresh answers with %s",
+    async (_name, auth) => {
+      const secretStore = createSyncSecretStoreMock();
+      await secretStore.writeSyncSecrets(
+        createSecrets({
+          managedAuthSessionExpiresAt: "2026-07-21T12:01:00.000Z",
+        }),
+      );
+      const refreshSession = jest.fn().mockResolvedValue({
+        ok: true,
+        auth: {
+          accountID: "acct-1",
+          login: "",
+          sessionExpiresAt: "2026-07-22T12:00:00.000Z",
+          entitlement: {},
+          ...auth,
+        },
+      });
+
+      const result = await ensureFreshManagedSession(
+        secretStore,
+        NOW,
+        createRefreshingClient(refreshSession as never),
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        sessionToken: "access-1",
+        refreshed: false,
+      });
+      const stored = await secretStore.readSyncSecrets();
+      expect(stored?.managedAuthSessionToken).toBe("access-1");
+      expect(stored?.managedRefreshToken).toBe("refresh-1");
+    },
+  );
+
   it("keeps the session tag when a refresh rotates the tokens", async () => {
     const secretStore = createSyncSecretStoreMock();
     await secretStore.writeSyncSecrets(

@@ -3,6 +3,7 @@ import {
   createManagedCloudAPIClient,
   type ManagedCloudAPIClient,
 } from "./managed-cloud-api-client";
+import { callWithManagedSession } from "./managed-session-call";
 import { createSyncAPIClient, type SyncAPIClient } from "./sync-api-client";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
@@ -42,7 +43,12 @@ export async function describeSyncAccountTwoFactor(
       return null;
     }
     const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
-    const result = await client.getSession(secrets.managedAuthSessionToken);
+    // SF-0010: through the renewing call path, never the raw stored token.
+    const result = await callWithManagedSession(
+      secretStore,
+      (sessionToken) => client.getSession(sessionToken),
+      { managedClientFactory },
+    );
     // The managed Account ID is read live from the session and held in screen
     // memory only; it is never written to a store.
     return result.ok
