@@ -31,8 +31,10 @@ type StatsLineChartProps = {
 };
 
 const HEIGHT = 200;
-const PAD = { top: 24, right: 12, bottom: 28, left: 40 };
+const PAD = { top: 24, right: 12, bottom: 28, left: 42 };
 const AXIS_FONT = 12;
+// Web tails 2: the value axis shows bare numbers at 13px.
+const Y_AXIS_FONT = 13;
 const VALUE_FONT = 12;
 const CHAR_WIDTH = 7;
 // Web chart-lite MARKER_RADIUS / SERIES_LINE_WIDTH (stage 06 tails).
@@ -126,7 +128,7 @@ export function StatsLineChart({
           {ticks.values.map((tick) => (
             <SvgText
               fill={colors.textMuted}
-              fontSize={AXIS_FONT}
+              fontSize={Y_AXIS_FONT}
               {...svgFontProps}
               key={`tick-${tick}`}
               textAnchor="end"
