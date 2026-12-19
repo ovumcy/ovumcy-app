@@ -13,7 +13,10 @@ export type DeviceAuthGateResult =
 export async function runDeviceAuthGate(
   prompt: string,
   messages: { unavailable: string; failed: string },
-  options: { allowWebBypass?: boolean } = {},
+  options: {
+    allowWebBypass?: boolean;
+    proceedWithoutDeviceSecurity?: boolean;
+  } = {},
 ): Promise<DeviceAuthGateResult> {
   const result = await requestSensitiveActionChallenge(prompt, options);
   if (result.ok) {

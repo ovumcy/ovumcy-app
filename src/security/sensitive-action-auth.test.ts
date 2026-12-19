@@ -48,6 +48,56 @@ describe("requestSensitiveActionChallenge", () => {
     ).resolves.toEqual({ ok: false, reason: "unavailable" });
   });
 
+  it.each(["not_enrolled", "passcode_not_set"] as const)(
+    "lets a caller that opts in proceed when the platform reports %s",
+    async (error) => {
+      mockAuthenticateAsync.mockResolvedValue({
+        success: false,
+        error,
+      } as Awaited<ReturnType<typeof LocalAuthentication.authenticateAsync>>);
+
+      await expect(
+        requestSensitiveActionChallenge("Confirm sensitive action", {
+          proceedWithoutDeviceSecurity: true,
+        }),
+      ).resolves.toEqual({ ok: true });
+      // The challenge was still attempted: the pass comes from the platform
+      // saying nothing is enrolled, not from skipping the prompt.
+      expect(mockAuthenticateAsync).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ["lockout", "unavailable"],
+    ["not_available", "unavailable"],
+    ["user_cancel", "cancelled"],
+    ["authentication_failed", "failed"],
+  ] as const)(
+    "never turns a %s result into a pass for an opted-in caller",
+    async (error, reason) => {
+      mockAuthenticateAsync.mockResolvedValue({
+        success: false,
+        error,
+      } as Awaited<ReturnType<typeof LocalAuthentication.authenticateAsync>>);
+
+      await expect(
+        requestSensitiveActionChallenge("Confirm sensitive action", {
+          proceedWithoutDeviceSecurity: true,
+        }),
+      ).resolves.toEqual({ ok: false, reason });
+    },
+  );
+
+  it("does not let a thrown challenge pass for an opted-in caller", async () => {
+    mockAuthenticateAsync.mockRejectedValue(new Error("native failure"));
+
+    await expect(
+      requestSensitiveActionChallenge("Confirm sensitive action", {
+        proceedWithoutDeviceSecurity: true,
+      }),
+    ).resolves.toEqual({ ok: false, reason: "failed" });
+  });
+
   it("maps user cancellation to a cancelled result", async () => {
     mockAuthenticateAsync.mockResolvedValue({
       success: false,

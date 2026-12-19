@@ -280,6 +280,7 @@ describe("runExportAction: device-auth gate", () => {
       expect(mockChallenge).toHaveBeenCalledTimes(1);
       expect(mockChallenge).toHaveBeenCalledWith(expect.any(String), {
         allowWebBypass: true,
+        proceedWithoutDeviceSecurity: true,
       });
       expect(mockChallenge.mock.invocationCallOrder[0]).toBeLessThan(
         prepare.mock.invocationCallOrder[0] ?? 0,
