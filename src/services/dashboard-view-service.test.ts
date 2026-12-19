@@ -157,7 +157,8 @@ describe("dashboard-view-service", () => {
     expect(viewData.pageDateLabel).toBe("Tue, March 17");
     expect(viewData.cycleHero.dayCaption).toBe("cycle day");
     expect(viewData.cycleHero.nextPeriod?.label).toBe("Next period");
-    expect(viewData.cycleHero.nextPeriod?.value).toMatch(/^≈ /);
+    expect(viewData.cycleHero.nextPeriod?.value).toBe("≈ Apr 8 — Apr 12");
+    expect(viewData.cycleHero.caption).toBe("Next period: around Apr 8 — Apr 12");
     expect(viewData.cycleHero.fertileSegment).not.toBeNull();
     // A single next-period date paints no start window on the ring.
     expect(viewData.cycleHero.ringScale).toEqual({ days: 29, windowDays: [] });

@@ -934,14 +934,33 @@ function buildDashboardNextPeriodRow(
   // Web formatLocalizedDate "daymonth": "≈ 30 дек — 1 янв".
   const startDate = projection.nextPeriodWindowStartDate;
   const endDate = projection.nextPeriodWindowEndDate;
-  const value =
+  // Web DisplayNextPeriodStart..End: without a start window the row names the
+  // first to last predicted period day.
+  const [first, last] =
     core.state !== "stale" && startDate && endDate && startDate !== endDate
+      ? [startDate, endDate]
+      : predictedPeriodDays(projection.nextPeriodDate, projection, profile);
+  const value =
+    first !== last
       ? dashboardCopy.ovulationRange(
-          formatCardDayMonth(startDate, locale),
-          formatCardDayMonth(endDate, locale),
+          formatCardDayMonth(first, locale),
+          formatCardDayMonth(last, locale),
         )
-      : formatCardDayMonth(projection.nextPeriodDate, locale);
+      : formatCardDayMonth(first, locale);
   return { label: dashboardCopy.nextPeriod, value: `≈ ${value}` };
+}
+
+function predictedPeriodDays(
+  start: string,
+  projection: ReturnType<typeof buildCurrentCycleProjection>,
+  profile: ProfileRecord,
+): [string, string] {
+  const length = projection.projectedPeriodLength ?? profile.periodLength;
+  const startDay = parseLocalDate(start);
+  if (!startDay || !(length > 1)) {
+    return [start, start];
+  }
+  return [start, formatLocalDate(addDays(startDay, length - 1))];
 }
 
 function formatPageDate(today: Date, locale: string): string {
@@ -1196,15 +1215,17 @@ function buildDashboardCycleHeroCaption(
     return "";
   }
 
-  const nextPeriodValue = `${dashboardCopy.approximateDatePrefix} ${formatDisplayDate(
-    projection.nextPeriodDate,
-    locale,
-  )}`;
+  const thinIrregular = profile.irregularCycle && !history.hasReliableTrend;
+  const [first, last] = thinIrregular
+    ? [projection.nextPeriodDate, projection.nextPeriodDate]
+    : predictedPeriodDays(projection.nextPeriodDate, projection, profile);
+  const nextPeriodValue = `${dashboardCopy.approximateDatePrefix} ${
+    first === last
+      ? formatDisplayDate(first, locale)
+      : formatDisplayDateRange(first, last, locale)
+  }`;
 
-  const suffix =
-    profile.irregularCycle && !history.hasReliableTrend
-      ? ` · ${dashboardCopy.nextPeriodNeedsMoreCycles}`
-      : "";
+  const suffix = thinIrregular ? ` · ${dashboardCopy.nextPeriodNeedsMoreCycles}` : "";
 
   return `${dashboardCopy.nextPeriod}: ${nextPeriodValue}${suffix}`;
 }
