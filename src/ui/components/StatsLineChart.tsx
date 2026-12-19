@@ -180,7 +180,7 @@ export function StatsLineChart({
               y2={y(baselineValue)}
             />
           ) : null}
-          {baselinePlacement && baselineLabel ? (
+          {baselinePlacement ? (
             <SvgText
               fill={colors.textMuted}
               fontSize={BASELINE_FONT}

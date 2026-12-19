@@ -879,10 +879,7 @@ export function buildStatsViewData(
       ...buildCycleLengthSummary(history, statsCopy),
       legendActualLabel: statsCopy.chartActualLabel,
       baselineLabel: statsCopy.chartAverageLabel,
-      baselineChartLabel:
-        history.averageCycleLength > 0
-          ? `${statsCopy.chartAverageLabel} ${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(history.averageCycleLength)} ${statsCopy.daysShort}`
-          : null,
+      baselineChartLabel: buildAverageChartLabel(history.averageCycleLength, statsCopy, locale),
       baselineValue:
         history.averageCycleLength > 0 ? history.averageCycleLength : null,
       points: trendPoints.map((point) => ({
@@ -1093,6 +1090,19 @@ function formatBBTDisplayValue(
 
 // The cycle-length chart's header and legend figures: "range · median" and
 // "Average · N d", each falling back to the no-data label on its own.
+// The on-plot caption of the average line, one decimal as on web: "Average 29.3 d".
+export function buildAverageChartLabel(
+  averageCycleLength: number,
+  statsCopy: ReturnType<typeof getStatsCopy>,
+  locale: string,
+): string | null {
+  if (averageCycleLength <= 0) {
+    return null;
+  }
+  const value = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(averageCycleLength);
+  return `${statsCopy.chartAverageLabel} ${value} ${statsCopy.daysShort}`;
+}
+
 export function buildCycleLengthSummary(
   history: Pick<
     ReturnType<typeof buildCycleHistorySummary>,
