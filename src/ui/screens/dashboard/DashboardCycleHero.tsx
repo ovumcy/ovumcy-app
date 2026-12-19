@@ -41,11 +41,20 @@ const RING_WINDOW_DOT_RADIUS = 1.9;
 // Web's phone breakpoint: the card's radius and glows step down at 640px.
 const COMPACT_CARD_WIDTH = 640;
 // The glows, in points (web 5.5rem / 4.5rem at 3rem on a phone, 10rem / 8rem
-// at 5rem wider), confined to the ring part of the card.
+// at 5rem wider), confined to the ring part of the card. With the ribbon off
+// and the map closed they spread over the whole card (web tails 2: 85% x 22rem
+// and 75% x 26rem at 12rem; 80% x 11rem and 75% x 13rem at 5rem on a phone).
 const CARD_GLOWS = {
-  compact: { warmRadius: 88, coolCentre: 48, coolRadius: 72 },
-  wide: { warmRadius: 160, coolCentre: 80, coolRadius: 128 },
+  compact: { warmRx: 0.7, warmRadius: 88, coolRx: 0.6, coolCentre: 48, coolRadius: 72 },
+  wide: { warmRx: 0.7, warmRadius: 160, coolRx: 0.6, coolCentre: 80, coolRadius: 128 },
+  spreadCompact: { warmRx: 0.8, warmRadius: 176, coolRx: 0.75, coolCentre: 80, coolRadius: 208 },
+  spreadWide: { warmRx: 0.85, warmRadius: 352, coolRx: 0.75, coolCentre: 192, coolRadius: 416 },
 } as const;
+// The next-period row keeps its date at the far edge on a card 20em wide.
+const SPLIT_ROW_AT_CARD_EMS = 20;
+// Web tails 2: the ring-only day number is 3rem on a phone, a third of the ring.
+const RING_VALUE_RATIO_ALONE = 1 / 3;
+const RING_VALUE_RATIO_BESIDE_RIBBON = 0.29;
 
 export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
   const styles = useThemedStyles(createStyles);
@@ -62,8 +71,9 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
   // stays in view instead.
   const showsMap = !showsRibbon && viewData.phaseCards.length > 0;
   const { fontScale: osFontScale, width: windowWidth } = useWindowDimensions();
-  const isStacked =
-    (windowWidth - SCREEN_GUTTERS) / (BASE_FONT_SIZE * osFontScale) <= STACK_AT_CARD_EMS;
+  const cardEms = (windowWidth - SCREEN_GUTTERS) / (BASE_FONT_SIZE * osFontScale);
+  const isStacked = cardEms <= STACK_AT_CARD_EMS;
+  const isRowSplit = cardEms >= SPLIT_ROW_AT_CARD_EMS;
   const ringSize = showsRibbon && !isStacked ? RING_SIZE_BESIDE_RIBBON : RING_SIZE_ALONE;
   const isCompact = windowWidth <= COMPACT_CARD_WIDTH;
   // The phase is read off the projected cycle; an unknown band names none.
@@ -74,7 +84,7 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
       style={[styles.card, isCompact ? styles.cardCompact : null]}
       testID="dashboard-cycle-hero"
     >
-      <CycleCardDecor isCompact={isCompact} />
+      <CycleCardDecor isCompact={isCompact} spread={!showsRibbon && !isMapOpen} />
       <View
         accessibilityLabel={buildDashboardCycleHeroAccessibilityLabel(viewData)}
         accessible
@@ -86,7 +96,11 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
           testID="dashboard-cycle-hero-lead-row"
         >
           {viewData.showRing ? (
-            <DashboardCycleRing size={ringSize} viewData={viewData} />
+            <DashboardCycleRing
+              size={ringSize}
+              valueRatio={showsRibbon ? RING_VALUE_RATIO_BESIDE_RIBBON : RING_VALUE_RATIO_ALONE}
+              viewData={viewData}
+            />
           ) : (
             <View style={styles.leadPlain} testID="dashboard-cycle-hero-lead">
               <Text
@@ -144,12 +158,22 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
         {viewData.nextPeriod || viewData.caption ? <View style={styles.divider} /> : null}
 
         {viewData.nextPeriod ? (
-          <View style={styles.nextPeriodRow} testID="dashboard-cycle-hero-next-period">
+          <View
+            style={[styles.nextPeriodRow, isRowSplit ? styles.nextPeriodRowSplit : null]}
+            testID="dashboard-cycle-hero-next-period"
+          >
             <View style={styles.nextPeriodLabelGroup}>
               <Feather name="droplet" size={16} style={styles.nextPeriodIcon} />
               <Text style={styles.nextPeriodLabel}>{viewData.nextPeriod.label}</Text>
             </View>
-            <Text style={styles.nextPeriodValue} testID="dashboard-cycle-hero-next-period-value">
+            <Text
+              style={[
+                styles.nextPeriodValue,
+                isCompact ? styles.nextPeriodValueCompact : null,
+                isRowSplit ? styles.nextPeriodValueSplit : null,
+              ]}
+              testID="dashboard-cycle-hero-next-period-value"
+            >
               {viewData.nextPeriod.value}
             </Text>
           </View>
@@ -205,9 +229,11 @@ export function DashboardCycleHero({ viewData }: DashboardCycleHeroProps) {
 
 function DashboardCycleRing({
   size,
+  valueRatio,
   viewData,
 }: {
   size: number;
+  valueRatio: number;
   viewData: DashboardCycleHeroViewData;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -329,12 +355,14 @@ function DashboardCycleRing({
       <View style={[styles.ringCenter, { maxWidth: size * 0.72 }]}>
         <Text
           adjustsFontSizeToFit
-          maxFontSizeMultiplier={fontScale.dense}
+          // The ring-only 48pt figure is already past 200% of body text; it grows
+          // less so a two-line caption (it, da at 1.3) stays inside the arcs.
+          maxFontSizeMultiplier={valueRatio === RING_VALUE_RATIO_ALONE ? 1.15 : fontScale.dense}
           minimumFontScale={0.7}
           numberOfLines={1}
           style={[
             styles.ringValue,
-            { fontSize: Math.round(size * 0.29), lineHeight: Math.round(size * 0.29) + 6 },
+            { fontSize: Math.round(size * valueRatio), lineHeight: Math.round(size * valueRatio) + 6 },
           ]}
           testID="dashboard-cycle-hero-value"
         >
@@ -359,9 +387,15 @@ function DashboardCycleRing({
 
 // The mockup's card dressing: a peach glow top left, a lavender one on the
 // right, the botanical sprig behind the text. Decoration only.
-function CycleCardDecor({ isCompact }: { isCompact: boolean }) {
+function CycleCardDecor({ isCompact, spread }: { isCompact: boolean; spread: boolean }) {
   const styles = useThemedStyles(createStyles);
-  const glows = isCompact ? CARD_GLOWS.compact : CARD_GLOWS.wide;
+  const glows = spread
+    ? isCompact
+      ? CARD_GLOWS.spreadCompact
+      : CARD_GLOWS.spreadWide
+    : isCompact
+      ? CARD_GLOWS.compact
+      : CARD_GLOWS.wide;
   const height = glows.coolCentre + glows.coolRadius;
   const warm = resolveColor(styles.cardTintWarm);
   const cool = resolveColor(styles.cardTintCool);
@@ -374,13 +408,18 @@ function CycleCardDecor({ isCompact }: { isCompact: boolean }) {
       style={StyleSheet.absoluteFill}
       testID="dashboard-cycle-hero-decor"
     >
-      <Svg height={height} style={styles.glow} width="100%">
+      <Svg
+        height={height}
+        style={styles.glow}
+        testID={spread ? "dashboard-cycle-hero-glow-spread" : "dashboard-cycle-hero-glow"}
+        width="100%"
+      >
         <Defs>
           <RadialGradient
             cx={-0.05}
             cy={0}
             id="cycle-card-glow-warm"
-            rx={0.7}
+            rx={glows.warmRx}
             ry={glows.warmRadius / height}
           >
             <Stop offset={0} stopColor={warm} stopOpacity={1} />
@@ -390,7 +429,7 @@ function CycleCardDecor({ isCompact }: { isCompact: boolean }) {
             cx={1.05}
             cy={glows.coolCentre / height}
             id="cycle-card-glow-cool"
-            rx={0.6}
+            rx={glows.coolRx}
             ry={glows.coolRadius / height}
           >
             <Stop offset={0} stopColor={cool} stopOpacity={1} />
@@ -649,16 +688,16 @@ const createStyles = (colors: AppThemeColors) =>
     },
     sprig: {
       aspectRatio: 180 / 225,
-      maxWidth: 224,
-      opacity: 0.32,
+      maxWidth: 272,
+      opacity: 0.6,
       position: "absolute",
       right: 0,
       top: 0,
-      width: "27%",
+      width: "36%",
     },
     sprigCompact: {
-      opacity: 0.27,
-      width: "26%",
+      opacity: 0.5,
+      width: "32%",
     },
     summary: {
       gap: spacing.md,
@@ -688,7 +727,7 @@ const createStyles = (colors: AppThemeColors) =>
     dayCaption: {
       color: colors.textMuted,
       fontSize: 13,
-      fontWeight: "500",
+      fontWeight: "400",
       textAlign: "center",
     },
     statusColumn: {
@@ -774,6 +813,16 @@ const createStyles = (colors: AppThemeColors) =>
       color: colors.text,
       fontSize: 16,
       fontWeight: "700",
+    },
+    nextPeriodValueCompact: {
+      fontSize: 15,
+    },
+    nextPeriodRowSplit: {
+      flexWrap: "nowrap",
+    },
+    nextPeriodValueSplit: {
+      flexShrink: 1,
+      textAlign: "right",
     },
     caption: {
       color: colors.text,

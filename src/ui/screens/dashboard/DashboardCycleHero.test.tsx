@@ -648,6 +648,31 @@ describe("DashboardCycleHero", () => {
     ).toBe(28);
   });
 
+  it("spreads the glows over a ring-only card until the cycle map opens", async () => {
+    await renderHero();
+    const hidden = { includeHiddenElements: true };
+
+    expect(screen.getByTestId("dashboard-cycle-hero-glow-spread", hidden)).toBeTruthy();
+    // The ring-only day number is a third of the ring.
+    expect(
+      StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero-value").props.style).fontSize,
+    ).toBe(48);
+
+    await openMap();
+    expect(screen.queryByTestId("dashboard-cycle-hero-glow-spread", hidden)).toBeNull();
+    expect(screen.getByTestId("dashboard-cycle-hero-glow", hidden)).toBeTruthy();
+  });
+
+  it("keeps the next-period date at the row's far edge", async () => {
+    await renderHero();
+    const value = screen.getByTestId("dashboard-cycle-hero-next-period-value");
+    expect(StyleSheet.flatten(value.props.style).textAlign).toBe("right");
+    expect(
+      StyleSheet.flatten(screen.getByTestId("dashboard-cycle-hero-next-period").props.style)
+        .flexWrap,
+    ).toBe("nowrap");
+  });
+
   it("rounds the card at 23 on a phone", async () => {
     jest.spyOn(Dimensions, "get").mockReturnValue({
       fontScale: 1,
