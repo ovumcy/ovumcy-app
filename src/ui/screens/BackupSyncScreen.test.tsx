@@ -3723,7 +3723,7 @@ function createManagedDeletionFetchMock(options: {
     const url = String(input);
     const method = init?.method ?? "GET";
     if (method === "DELETE" && url.endsWith("/account")) {
-      return createJSONResponse({ status: "deleted" });
+      return createJSONResponse({ status: "account_deleted" });
     }
     if (url.includes("/auth/session")) {
       return createJSONResponse({
