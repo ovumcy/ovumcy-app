@@ -229,7 +229,7 @@ describe("sync-snapshot-service", () => {
     );
     expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
       syncPreferences,
-      { restoreInProgress: false },
+      { restoreInProgress: false, probeBeforeUpload: false },
     );
     expect(storage.writeDayLogRecord).toHaveBeenCalledWith(dayLog);
     expect(storage.writeSymptomRecord).toHaveBeenCalledTimes(symptomRecords.length);
@@ -936,7 +936,10 @@ describe("restoreSyncSnapshot reminder rebuild", () => {
       [{ restoreSyncPreferences: retained }],
     ]);
     expect(jest.mocked(storage.writeSyncPreferencesRecord).mock.calls).toEqual([
-      [{ ...retained, lastRemoteGeneration: 200 }, { restoreInProgress: false }],
+      [
+        { ...retained, lastRemoteGeneration: 200 },
+        { restoreInProgress: false, probeBeforeUpload: false },
+      ],
     ]);
   });
 

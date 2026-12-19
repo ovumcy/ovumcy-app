@@ -639,6 +639,7 @@ export async function restoreSyncSnapshot(
   ensureNotWiped();
   await storage.writeSyncPreferencesRecord(finalPreferences, {
     restoreInProgress: false,
+    probeBeforeUpload: false,
   });
 
   // The snapshot may come from an older client, which reads the stored cycle

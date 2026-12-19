@@ -34,6 +34,7 @@ import {
   normalizeSyncMode,
   normalizeSyncSetupStatus,
   withDataSharingConsent,
+  withProbeBeforeUpload,
   withSyncPendingBlobWrites,
   withoutSyncPendingBlobWrite,
   type SyncPreferencesRecord,
@@ -92,14 +93,18 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
     state = {
       ...state,
       syncPreferencesRecord: mergeSyncPreferencesRecord(
-        withSyncPendingBlobWrites(
-          withDataSharingConsent(
-            { ...record, restoreInProgress },
-            options?.dataSharingConsent ??
-              state.syncPreferencesRecord.dataSharingConsent,
+        withProbeBeforeUpload(
+          withSyncPendingBlobWrites(
+            withDataSharingConsent(
+              { ...record, restoreInProgress },
+              options?.dataSharingConsent ??
+                state.syncPreferencesRecord.dataSharingConsent,
+            ),
+            options?.pendingBlobWrites ??
+              state.syncPreferencesRecord.pendingBlobWrites,
           ),
-          options?.pendingBlobWrites ??
-            state.syncPreferencesRecord.pendingBlobWrites,
+          options?.probeBeforeUpload ??
+            state.syncPreferencesRecord.probeBeforeUpload,
         ),
       ),
     };
@@ -701,7 +706,7 @@ function mergeSyncPreferencesRecord(
 ): SyncPreferencesRecord {
   const defaults = createDefaultSyncPreferencesRecord();
 
-  return withSyncPendingBlobWrites(withDataSharingConsent({
+  return withProbeBeforeUpload(withSyncPendingBlobWrites(withDataSharingConsent({
     ...defaults,
     ...record,
     mode: normalizeSyncMode(record.mode),
@@ -742,7 +747,7 @@ function mergeSyncPreferencesRecord(
         : null,
     // A record written before this field existed reads as false.
     restoreInProgress: record.restoreInProgress === true,
-  }, record.dataSharingConsent), record.pendingBlobWrites);
+  }, record.dataSharingConsent), record.pendingBlobWrites), record.probeBeforeUpload);
 }
 
 function mergeDayLogRecord(
