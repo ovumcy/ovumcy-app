@@ -73,20 +73,16 @@ export function createEntitlementTokenStore(
   async function deleteChunks(first: number, end: number): Promise<void> {
     // Every delete is attempted: one failing chunk must not leave the later
     // ones behind. The first failure is reported after the sweep.
-    let firstFailure: unknown;
-    let failed = false;
+    const failures: unknown[] = [];
     for (let index = first; index < end; index += 1) {
       try {
         await backend.deleteItem(entitlementTokenChunkKey(index));
       } catch (error) {
-        if (!failed) {
-          failed = true;
-          firstFailure = error;
-        }
+        failures.push(error);
       }
     }
-    if (failed) {
-      throw firstFailure;
+    if (failures.length > 0) {
+      throw failures[0];
     }
   }
 
