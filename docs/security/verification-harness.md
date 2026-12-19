@@ -76,7 +76,7 @@ CPU are BLOCKED (no device or emulator).
 |---|---|---|
 | Pull request | `npm test` (`quality`), `Sync live contract` pin leg, `gitleaks`, `Security` (npm audit, Trivy), `Security evidence` | a failing vector, privacy harness case, secret, vulnerable dependency or invalid evidence file |
 | Release | `release-gate` job in `release-artifacts.yml` (`scripts/security-evidence/release-gate.mjs`) | a tagged commit whose required security checks did not all pass, or an open confirmed high or critical app finding in `SECURITY_FINDINGS.json` |
-| Scheduled | `Sync live contract`, nightly and on demand | the harness against the server's current main (`head` leg), and `scripts/verify-privacy.sh` run as a third party would |
+| Scheduled | `privacy-extended.yml`, nightly and on demand | the harness against the server's current main, and `scripts/verify-privacy.sh` run as a third party would |
 
 ## One run
 
