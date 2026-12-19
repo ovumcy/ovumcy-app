@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 
 import type { AppThemeColors } from "../theme/tokens";
-import { spacing } from "../theme/tokens";
+import { moodFacePalette, spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
 type MoodOption = { value: number; label: string; secondaryLabel?: string };
@@ -68,7 +68,7 @@ export function MoodFaceScale({
               ]}
               testID={`${testIDPrefix}-${String(option.value)}`}
             >
-              <MoodFace level={Math.min(index, 4) as MoodFaceLevel} styles={styles} />
+              <MoodFace level={Math.min(index, 4) as MoodFaceLevel} />
             </Pressable>
           );
         })}
@@ -82,77 +82,75 @@ type MoodFaceLevel = 0 | 1 | 2 | 3 | 4;
 // A logged mood's face outside the picker (the calendar day card): `value` is
 // the stored 1–5 mood.
 export function MoodFaceGlyph({ size, value }: { size: number; value: number }) {
-  const styles = useThemedStyles(createStyles);
   const level = Math.min(Math.max(Math.round(value) - 1, 0), 4) as MoodFaceLevel;
-  return <MoodFace level={level} size={size} styles={styles} />;
+  return <MoodFace level={level} size={size} />;
 }
 
-function MoodFace({
-  level,
-  size = 34,
-  styles,
-}: {
-  level: MoodFaceLevel;
-  size?: number;
-  styles: ReturnType<typeof createStyles>;
-}) {
-  const fills = [
-    styles.faceVeryBad,
-    styles.faceBad,
-    styles.faceOkay,
-    styles.faceGood,
-    styles.faceGreat,
-  ] as const;
-  const fill = color(fills[level]);
-  const ink = color(styles.faceInk);
-  const cheek = color(styles.faceCheek);
-  const stroke = { fill: "none", stroke: ink, strokeLinecap: "round" as const, strokeWidth: 2 };
+// Web mood_faces.html, face for face (viewBox 32).
+function MoodFace({ level, size = 36 }: { level: MoodFaceLevel; size?: number }) {
+  const face = moodFacePalette[level];
+  const ink = face.ink;
+  const stroke = { fill: "none", stroke: ink, strokeLinecap: "round" as const, strokeWidth: 1.7 };
+  const eye = (cx: number, cy: number) => <Circle cx={cx} cy={cy} fill={ink} r={1.3} />;
+  const cheeks = (left: number, right: number, cy: number, opacity: number) =>
+    "cheek" in face ? (
+      <>
+        <Ellipse cx={left} cy={cy} fill={face.cheek} opacity={opacity} rx={2.3} ry={1.5} />
+        <Ellipse cx={right} cy={cy} fill={face.cheek} opacity={opacity} rx={2.3} ry={1.5} />
+      </>
+    ) : null;
 
   return (
     <Svg
       accessibilityElementsHidden
       height={size}
       importantForAccessibility="no-hide-descendants"
-      viewBox="0 0 40 40"
+      viewBox="0 0 32 32"
       width={size}
     >
-      <Circle cx={20} cy={20} fill={fill} r={19} />
-      {level === 4 ? (
-        <>
-          <Path d="M11.5 18 Q14.5 14.5 17.5 18" {...stroke} />
-          <Path d="M22.5 18 Q25.5 14.5 28.5 18" {...stroke} />
-        </>
-      ) : (
-        <>
-          <Circle cx={14.5} cy={18} fill={ink} r={1.9} />
-          <Circle cx={25.5} cy={18} fill={ink} r={1.9} />
-        </>
-      )}
-      {level >= 3 ? (
-        <>
-          <Circle cx={10.5} cy={24} fill={cheek} r={2.6} />
-          <Circle cx={29.5} cy={24} fill={cheek} r={2.6} />
-        </>
-      ) : null}
+      <Circle cx={16} cy={16} fill={face.fill} r={15} />
       {level === 0 ? (
         <>
-          <Path d="M10.5 13.5 L16 15" {...stroke} />
-          <Path d="M29.5 13.5 L24 15" {...stroke} />
-          <Path d="M13.5 29 Q20 22.5 26.5 29" {...stroke} />
+          <Path d="M9.5 11.2 13 9.6M22.5 11.2 19 9.6M11 22.6Q16 17.4 21 22.6" {...stroke} />
+          {eye(12.2, 14.6)}
+          {eye(19.8, 14.6)}
         </>
       ) : null}
-      {level === 1 ? <Path d="M14.5 28 Q20 24.5 25.5 28" {...stroke} /> : null}
-      {level === 2 ? <Path d="M15 27 L25 27" {...stroke} /> : null}
-      {level === 3 ? <Path d="M13.5 25 Q20 31 26.5 25" {...stroke} /> : null}
+      {level === 1 ? (
+        <>
+          <Path d="M12.4 21.4Q16 18.6 19.6 21.4" {...stroke} />
+          {eye(12, 14)}
+          {eye(20, 14)}
+        </>
+      ) : null}
+      {level === 2 ? (
+        <>
+          <Path d="M12.6 20.4H19.4" {...stroke} />
+          {eye(12, 14)}
+          {eye(20, 14)}
+        </>
+      ) : null}
+      {level === 3 ? (
+        <>
+          {cheeks(8.6, 23.4, 19, 0.75)}
+          <Path d="M11.4 18.6Q16 23.6 20.6 18.6" {...stroke} />
+          {eye(12, 13.8)}
+          {eye(20, 13.8)}
+        </>
+      ) : null}
       {level === 4 ? (
-        <Path d="M12.5 23.5 Q20 34 27.5 23.5 Z" fill={ink} stroke={ink} strokeLinejoin="round" strokeWidth={1.5} />
+        <>
+          {cheeks(7.8, 24.2, 18.4, 0.7)}
+          <Path d="M9.6 14.2Q12 11 14.4 14.2M17.6 14.2Q20 11 22.4 14.2" {...stroke} />
+          <Path d="M10.6 17.6H21.4Q20.8 24.2 16 24.2 11.2 24.2 10.6 17.6Z" fill={ink} />
+          <Path
+            d="M12.4 21.6Q16 19.8 19.6 21.6 18.2 23.2 16 23.2 13.8 23.2 12.4 21.6Z"
+            fill={moodFacePalette[4].tongue}
+          />
+        </>
       ) : null}
     </Svg>
   );
-}
-
-function color(style: object): string {
-  return String((StyleSheet.flatten(style) as { backgroundColor?: string }).backgroundColor);
 }
 
 const createStyles = (colors: AppThemeColors) =>
@@ -167,9 +165,10 @@ const createStyles = (colors: AppThemeColors) =>
       flexWrap: "wrap",
       justifyContent: "space-between",
     },
+    // Web stage 06 tails 2: the Mood and Symptoms headings are 17px.
     title: {
       color: colors.text,
-      fontSize: 18,
+      fontSize: 17,
       fontWeight: "600",
     },
     selectedWord: {
@@ -200,11 +199,4 @@ const createStyles = (colors: AppThemeColors) =>
     tilePressed: {
       opacity: 0.85,
     },
-    faceVeryBad: { backgroundColor: colors.moodFaceVeryBad },
-    faceBad: { backgroundColor: colors.moodFaceBad },
-    faceOkay: { backgroundColor: colors.moodFaceOkay },
-    faceGood: { backgroundColor: colors.moodFaceGood },
-    faceGreat: { backgroundColor: colors.moodFaceGreat },
-    faceInk: { backgroundColor: colors.moodFaceInk },
-    faceCheek: { backgroundColor: colors.moodFaceCheek },
   });

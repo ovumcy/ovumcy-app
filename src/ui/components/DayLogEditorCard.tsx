@@ -454,7 +454,7 @@ export function DayLogEditorCard({
       <View
         style={styles.section}
       >
-        <Text style={styles.sectionLabel}>{viewData.labels.symptoms}</Text>
+        <Text style={[styles.sectionLabel, styles.diaryHeading]}>{viewData.labels.symptoms}</Text>
         <MultiSelectChipGroup
           compact
           variant="tile"
@@ -705,6 +705,10 @@ const createStyles = (colors: AppThemeColors) =>
       color: colors.text,
       fontSize: 18,
       fontWeight: "600",
+    },
+    // Web stage 06 tails 2: the Mood and Symptoms headings are 17px.
+    diaryHeading: {
+      fontSize: 17,
     },
     periodRow: {
       borderBottomColor: colors.lineSoft,
