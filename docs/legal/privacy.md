@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-11-26. Published at `https://ovumcy.com/privacy`.
+Last updated: 2026-12-19. Published at `https://ovumcy.com/privacy`.
 
 Ovumcy keeps your health data on your device. It leaves the device only if you turn on
 sync or partner sharing, and then only in encrypted form.
@@ -175,8 +175,6 @@ You do not need the app for any of this.
 any more, and we cannot tell who it belongs to. The server deletes an account automatically
 once 12 months pass in which nobody signs in to it or uses a device signed in to it, if it
 has no active subscription and no access we granted it by hand, in the same way as above.
-
-OPEN — Publish only once both pages above answer on ovumcy.cloud (the site leaves holding mode at launch), and once the automatic removal is switched on in production with the 12-month period.
 
 We hold no email or other contact detail for your account, so we cannot check who sends a
 request by email. An email asking us to delete an account is answered with these instructions
