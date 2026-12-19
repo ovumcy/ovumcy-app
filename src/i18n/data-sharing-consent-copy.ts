@@ -131,7 +131,7 @@ const consentCopyEn: DataSharingConsentCopy = {
     "Controller: Maksim Kapranov, an individual developer in Belgrade, Serbia. Contact: support@ovumcy.app.",
   rights:
     "Withdrawing consent does not affect what was sent before (Art. 7(3)). You can also object to the processing (Art. 21) and complain to a supervisory authority (Art. 77): in Serbia the Commissioner for Information of Public Importance and Personal Data Protection, or the authority in your EU country.",
-  policyLinkLabel: "Read the privacy policy",
+  policyLinkLabel: "Privacy policy",
   policyUnavailable: "Could not open a browser. The policy is at",
   agreeLabel: "I agree",
   declineLabel: "Not now",
@@ -287,7 +287,7 @@ const consentCopyDe: DataSharingConsentCopy = {
     "Verantwortlicher: Maksim Kapranov, ein einzelner Entwickler in Belgrad, Serbien. Kontakt: support@ovumcy.app.",
   rights:
     "Der Widerruf berührt nicht, was vorher gesendet wurde (Art. 7 Abs. 3 DSGVO). Sie können der Verarbeitung außerdem widersprechen (Art. 21 DSGVO) und sich bei einer Aufsichtsbehörde beschweren (Art. 77 DSGVO): in Serbien beim Beauftragten für Informationen von öffentlicher Bedeutung und Schutz personenbezogener Daten oder bei der Behörde Ihres EU-Landes.",
-  policyLinkLabel: "Datenschutzerklärung lesen",
+  policyLinkLabel: "Datenschutzerklärung",
   policyUnavailable: "Der Browser konnte nicht geöffnet werden. Die Erklärung finden Sie unter",
   agreeLabel: "Ich stimme zu",
   declineLabel: "Nicht jetzt",
@@ -365,7 +365,7 @@ const consentCopyFr: DataSharingConsentCopy = {
     "Responsable du traitement : Maksim Kapranov, développeur indépendant à Belgrade (Serbie). Contact : support@ovumcy.app.",
   rights:
     "Le retrait du consentement ne remet pas en cause ce qui a été envoyé avant (art. 7, par. 3). Vous pouvez aussi vous opposer au traitement (art. 21) et introduire une réclamation auprès d'une autorité de contrôle (art. 77) : en Serbie, le Commissaire à l'information d'importance publique et à la protection des données personnelles, ou l'autorité de votre pays de l'UE.",
-  policyLinkLabel: "Lire la politique de confidentialité",
+  policyLinkLabel: "Politique de confidentialité",
   policyUnavailable: "Impossible d'ouvrir un navigateur. La politique se trouve à l'adresse",
   agreeLabel: "J'accepte",
   declineLabel: "Pas maintenant",
@@ -443,7 +443,7 @@ const consentCopyEs: DataSharingConsentCopy = {
     "Responsable del tratamiento: Maksim Kapranov, desarrollador independiente en Belgrado (Serbia). Contacto: support@ovumcy.app.",
   rights:
     "Retirar el consentimiento no afecta a lo enviado antes (art. 7.3). También puedes oponerte al tratamiento (art. 21) y presentar una reclamación ante una autoridad de control (art. 77): en Serbia, el Comisionado para la Información de Importancia Pública y la Protección de Datos Personales, o la autoridad de tu país de la UE.",
-  policyLinkLabel: "Leer la política de privacidad",
+  policyLinkLabel: "Política de privacidad",
   policyUnavailable: "No se pudo abrir un navegador. La política está en",
   agreeLabel: "Acepto",
   declineLabel: "Ahora no",
@@ -521,7 +521,7 @@ const consentCopyIt: DataSharingConsentCopy = {
     "Titolare del trattamento: Maksim Kapranov, sviluppatore indipendente a Belgrado (Serbia). Contatto: support@ovumcy.app.",
   rights:
     "La revoca del consenso non pregiudica ciò che è stato inviato prima (art. 7, par. 3). Puoi anche opporti al trattamento (art. 21) e proporre reclamo a un'autorità di controllo (art. 77): in Serbia il Commissario per le informazioni di interesse pubblico e la protezione dei dati personali, oppure l'autorità del tuo Paese UE.",
-  policyLinkLabel: "Leggi l'informativa sulla privacy",
+  policyLinkLabel: "Informativa sulla privacy",
   policyUnavailable: "Impossibile aprire un browser. L'informativa si trova all'indirizzo",
   agreeLabel: "Accetto",
   declineLabel: "Non ora",
@@ -599,7 +599,7 @@ const consentCopyDa: DataSharingConsentCopy = {
     "Dataansvarlig: Maksim Kapranov, selvstændig udvikler i Beograd, Serbien. Kontakt: support@ovumcy.app.",
   rights:
     "Tilbagetrækning af samtykke påvirker ikke det, der allerede er sendt (art. 7, stk. 3). Du kan også gøre indsigelse mod behandlingen (art. 21) og klage til en tilsynsmyndighed (art. 77): i Serbien Kommissæren for information af offentlig betydning og beskyttelse af personoplysninger, eller myndigheden i dit EU-land.",
-  policyLinkLabel: "Læs privatlivspolitikken",
+  policyLinkLabel: "Privatlivspolitik",
   policyUnavailable: "Der kunne ikke åbnes en browser. Politikken findes på",
   agreeLabel: "Jeg accepterer",
   declineLabel: "Ikke nu",
@@ -676,7 +676,7 @@ const consentCopyMs: DataSharingConsentCopy = {
     "Pengawal data: Maksim Kapranov, pembangun bebas di Belgrade, Serbia. Hubungi: support@ovumcy.app.",
   rights:
     "Menarik balik persetujuan tidak menjejaskan apa yang telah dihantar sebelumnya (Art. 7(3)). Anda juga boleh membantah pemprosesan (Art. 21) dan membuat aduan kepada pihak berkuasa penyeliaan (Art. 77): di Serbia, Pesuruhjaya bagi Maklumat Berkepentingan Awam dan Perlindungan Data Peribadi, atau pihak berkuasa di negara EU anda.",
-  policyLinkLabel: "Baca dasar privasi",
+  policyLinkLabel: "Dasar privasi",
   policyUnavailable: "Tidak dapat membuka pelayar. Dasar itu terdapat di",
   agreeLabel: "Saya bersetuju",
   declineLabel: "Bukan sekarang",
