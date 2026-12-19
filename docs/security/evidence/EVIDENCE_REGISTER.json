@@ -254,6 +254,342 @@
     "OWASP MASWE|MASWE-0042|app-android"
    ],
    "notes": "Static scan of the release APK built by CI from ad1e54fa, which differs from the baseline in build checksum handling, one test and a build-only npm override, with no runtime source change. Debug-signed CI artifact, not the Play build. Merged manifest, network security config, FileProvider paths and permissions read from the APK; no tracker signatures; no credential-format string. The high results are library code or the CI signing key; triage in the private review."
+  },
+  {
+   "id": "EV-0100",
+   "date": "2026-12-19",
+   "component": "sync-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "go test",
+    "version": "go1.27.5 windows/amd64"
+   },
+   "command": "go test -count=1 -json ./... ; go test -count=1 -timeout 60m -json ./internal/api/ ./internal/services/ ; go test -count=5 -run TestBlobTransferWaitingForASlotEndsWithItsClient$ ./internal/api/",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/gotest.json + gotest2.json + gotest3.txt",
+    "sha256": "4b42c2a4ae576036004eeda7a211a3b3ebdde73a8c2ec473c314d8e6478f0f8b",
+    "visibility": "private"
+   },
+   "notes": "First full run: 961 pass, 4 skip; internal/api and internal/services hit the default 10-minute timeout and one timing-sensitive slot test failed while nine audit jobs loaded the host. Re-run unloaded: both packages pass (670 tests), the slot test passes 5 of 5. No -race (no cgo on this host)."
+  },
+  {
+   "id": "EV-0101",
+   "date": "2026-12-19",
+   "component": "sync-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "gosec",
+    "version": "dev build (D:/dev/go/bin)"
+   },
+   "command": "gosec -fmt json -exclude-generated ./...",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/gosec.json",
+    "sha256": "9007250d33b0fd02cfe918f825df699bef184aab322dfbd3795ab31b9f96522f",
+    "visibility": "private"
+   },
+   "notes": "0 issues over 30 files; 11 #nosec annotations present (reviewed by the manual pass)."
+  },
+  {
+   "id": "EV-0102",
+   "date": "2026-12-19",
+   "component": "sync-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "semgrep",
+    "version": "1.188.0 (p/golang, p/secrets, p/dockerfile, p/docker-compose, p/github-actions); 1.147.0 for the re-run"
+   },
+   "command": "semgrep scan --metrics=off --config p/golang --config p/secrets --config p/dockerfile --config p/docker-compose --config p/github-actions --json ; re-run of internal/db/repositories.go with --timeout 600",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/semgrep.json + semgrep-db.json",
+    "sha256": "667615eab4cdd5546ebe6c0c1214978e70bba767509c48cfe2120676759e681f",
+    "visibility": "private"
+   },
+   "notes": "One result, triaged false positive: the bcrypt-format placeholder used for login timing equalization is a deliberate constant. One rule timed out on the store file in the first run; the re-run with a longer timeout found nothing. Workflow files only partially parsed."
+  },
+  {
+   "id": "EV-0103",
+   "date": "2026-12-19",
+   "component": "sync-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "staticcheck",
+    "version": "2026.2.2 (0.8.2)"
+   },
+   "command": "staticcheck ./...",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/staticcheck.txt + staticcheck.version",
+    "sha256": "40eaa50cfd1ae03d1661f9a47dc08f146f9271bb9523ddf362a212a6289bfa20",
+    "visibility": "private"
+   },
+   "notes": "No diagnostics."
+  },
+  {
+   "id": "EV-0104",
+   "date": "2026-12-19",
+   "component": "sync-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "go vet",
+    "version": "go1.27.5 windows/amd64"
+   },
+   "command": "go vet ./...",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/govet.txt + gotest.version",
+    "sha256": "9ccc59b8422dfd2ec04ef36a12735b261f13a4ef56ee5d55d4ade6487b8175d7",
+    "visibility": "private"
+   },
+   "notes": "No diagnostics."
+  },
+  {
+   "id": "EV-0105",
+   "date": "2026-12-19",
+   "component": "sync-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "govulncheck",
+    "version": "v1.11.0 (DB 2026-12-16)"
+   },
+   "command": "govulncheck -json ./...",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/govulncheck.json",
+    "sha256": "28417315bb9a4265f48c1f8a708396ccef7b4a5ec9231936073233e43a3aa423",
+    "visibility": "private"
+   },
+   "notes": "No vulnerabilities found."
+  },
+  {
+   "id": "EV-0106",
+   "date": "2026-12-19",
+   "component": "sync-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "osv-scanner",
+    "version": "2.7.1"
+   },
+   "command": "osv-scanner scan source -r --format json <tree>",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/osv.json",
+    "sha256": "54345d5194d238b6017d0f3181f392109ce35023cc6b4bdfa8c134943dcb578e",
+    "visibility": "private"
+   },
+   "notes": "go.mod: 23 packages, no advisories."
+  },
+  {
+   "id": "EV-0107",
+   "date": "2026-12-19",
+   "component": "sync-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "gitleaks",
+    "version": "8.30.1"
+   },
+   "command": "gitleaks git --redact --log-opts=--all --report-format json .",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/gitleaks.json",
+    "sha256": "0c0e594e4a18fcf493b996dcc20f190b4e593f671b62bb5841c957aa65c33cec",
+    "visibility": "private"
+   },
+   "notes": "639 commits; one hit, triaged false positive: a placeholder key the config test feeds in to prove placeholders are refused."
+  },
+  {
+   "id": "EV-0108",
+   "date": "2026-12-19",
+   "component": "sync-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "trivy fs",
+    "version": "0.77.0"
+   },
+   "command": "trivy fs --timeout 30m --scanners vuln,secret,misconfig,license --format json <tree>",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/trivy-fs.json",
+    "sha256": "44bb3c334e1f02abd86598a8f0d1047af1c2d7cb106d920c60032c9dc5aa4cfe",
+    "visibility": "private"
+   },
+   "notes": "No vulnerabilities or secrets. Two misconfiguration hits on the ClusterFuzzLite fuzzing Dockerfile (root user, no healthcheck): CI-only builder image, not deployed. First attempt failed on the DB download."
+  },
+  {
+   "id": "EV-0109",
+   "date": "2026-12-19",
+   "component": "sync-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "manual source review (six read-only passes by ASVS chapter, API Top 10)",
+    "version": "n/a"
+   },
+   "command": "Read-only review of internal/, cmd/, docs/, SECURITY.md, openapi.yaml against each requirement; per-row evidence (path:line, pinning test names) in the private store",
+   "result": "partial",
+   "output": {
+    "location": "private report store: sync/SYNC-36/rows-auth.csv + rows-session.csv + rows-authz.csv + rows-input.csv + rows-crypto.csv + rows-ops.csv",
+    "sha256": "de5adfb89807895b9265b5da34b3c4bd3b91a3c519d8ac008d2f72544cfc2b86",
+    "visibility": "private"
+   },
+   "notes": "PASS rows cite code and the tests that pin it; those tests ran in EV-0100. Findings SF-0100 onward."
+  },
+  {
+   "id": "EV-0110",
+   "date": "2026-12-19",
+   "component": "sync-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "manual supply-chain review + gh api reads",
+    "version": "gh 2.x"
+   },
+   "command": "Read of go.mod, Dockerfile, .github/workflows, dependabot.yml; gh api GET rulesets, alert counts; go list -m all; gh release view v0.4.7",
+   "result": "partial",
+   "output": {
+    "location": "private report store: sync/SYNC-36/rows-scvs.csv + scvs-raw-1.txt + scvs-raw-2.txt + scvs-raw-3.txt + scvs-raw-4.txt + scvs-raw-5.txt",
+    "sha256": "2698378c657d5d18bd932034fa869bbe163a45331a4b213de3d3fa18bd829057",
+    "visibility": "private"
+   },
+   "notes": "gh attestation verify printed nothing and was not counted; SBOM contents not read (those rows NOT TESTED); go mod verify did not complete."
+  },
+  {
+   "id": "EV-0111",
+   "date": "2026-12-19",
+   "component": "sync-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "curl (hand-driven API tests against a local container)",
+    "version": "n/a"
+   },
+   "command": "Local container from this commit on an isolated network, synthetic accounts; functional, authentication, cross-account access, injection and slow-body cases",
+   "result": "partial",
+   "output": {
+    "location": "private report store: sync/SYNC-36/dyn-results.md",
+    "sha256": "2c8b01e195e8bcbc0a9acac9ae491d4c2d9f6548b50c9e7df9a853824147ce49",
+    "visibility": "private"
+   },
+   "notes": "About 80 valid cases, no failure. Not run: races, rate-limit trips, enumeration timing, oversized bodies and headers, bridge and header checks."
+  },
+  {
+   "id": "EV-0112",
+   "date": "2026-12-19",
+   "component": "sync-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "OWASP ZAP zap-api-scan.py (zap-stable)",
+    "version": "sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c"
+   },
+   "command": "zap-api-scan.py -t openapi.yaml -f openapi -O http://<local container> -J zap-api.json",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/zap-api.json",
+    "sha256": "30f1aa41a8367eff9a2d3f84a7c6b50d9b2ab0dc770dfcbe2ae9bd0e58da1301",
+    "visibility": "private"
+   },
+   "notes": "Unauthenticated pass over the OpenAPI document (99 URLs): 0 failures, 119 rules passed, one warning (Cross-Origin-Resource-Policy absent on two monitoring responses) triaged informational for a JSON API. Authenticated pass not run."
+  },
+  {
+   "id": "EV-0113",
+   "date": "2026-12-19",
+   "component": "sync-deploy",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": {
+    "name": "sync36-baseline:2d54399 (local build)",
+    "digest": "sha256:04c7f7b6a1344e9bbecc871109825d21f27e13d8b702ed55c4e19754dc651f69"
+   },
+   "tool": {
+    "name": "docker-bench-security + docker inspect",
+    "version": "v1.6.1 (ba0b402)"
+   },
+   "command": "docker-bench-security.sh -c container_images,container_runtime -i sync36 (LF-converted checkout) against the repo compose deployment built from this commit",
+   "result": "partial",
+   "output": {
+    "location": "private report store: sync/SYNC-36/rows-cis.csv",
+    "sha256": "fc9c4501ecfa955630742867dd11d0ad3e69db60b44a68a7cc415e2aa38d5106",
+    "visibility": "private"
+   },
+   "notes": "Docker Desktop host: sections 1-3 and 6 are the operator host and BLOCKED; no AppArmor/SELinux on this host."
+  },
+  {
+   "id": "EV-0114",
+   "date": "2026-12-19",
+   "component": "sync-deploy",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61"
+   },
+   "artifact": {
+    "name": "sync36-baseline:2d54399 (local build)",
+    "digest": "sha256:04c7f7b6a1344e9bbecc871109825d21f27e13d8b702ed55c4e19754dc651f69"
+   },
+   "tool": {
+    "name": "trivy image",
+    "version": "0.77.0"
+   },
+   "command": "trivy image --timeout 40m --format json sync36-baseline:2d54399",
+   "result": "pass",
+   "output": {
+    "location": "private report store: sync/SYNC-36/cis-trivy-image.json",
+    "sha256": "a0d08878a6c130121898329fddf9df4189e924924732f722cd49a468acc4a63c",
+    "visibility": "private"
+   },
+   "notes": "0 critical, 0 high on the binary and the Debian 12 distroless base; 4 unknown-severity base-OS entries."
   }
  ]
 }

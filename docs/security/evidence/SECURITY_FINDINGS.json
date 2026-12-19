@@ -1001,6 +1001,1683 @@
     "status": "open",
     "issue": "APP-128"
    }
+  },
+  {
+   "id": "SF-0100",
+   "title": "A known login can be locked out by anyone (login-identifier bucket)",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V6.1.1",
+    "V6.3.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "SECURITY.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "owner's correct password is refused for up to 15 min per round.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0101",
+   "title": "No breached, common or context-word password screening",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V6.1.2",
+    "V6.2.11",
+    "V6.2.12",
+    "V6.2.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/security/password.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "weak-but-long passwords are accepted and hashed.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0102",
+   "title": "Managed bridge (and /metrics) travel as plain HTTP with a static bearer token; no TLS/mTLS option or stated requirement",
+   "severity": "medium",
+   "confidence": "likely",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V12.3.1",
+    "V12.3.3",
+    "V12.3.4",
+    "V12.3.5"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/examples/reverse-proxy/nginx/nginx.conf"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/self-hosting.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "bridge token disclosure and replay.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0103",
+   "title": "Authentication, authorization and control-bypass events are not logged",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V16.2.1",
+    "V16.3.1",
+    "V16.3.2",
+    "V16.3.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/db/repositories.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/auth_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "no audit trail for credential attacks or bridge-token guessing.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0104",
+   "title": "image build not shown to be reproducible at the baseline",
+   "severity": "low",
+   "confidence": "likely",
+   "component": "sync-build",
+   "requirement_ids": [
+    "2.2",
+    "3.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": ".github/workflows/docker-image.yml"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "Dockerfile"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0105",
+    "EV-0106",
+    "EV-0107",
+    "EV-0108",
+    "EV-0110"
+   ],
+   "impact": "\"reproducible\" in 2.2 / \"repeatable\" in 3.1 rests on pinned inputs only.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0105",
+   "title": "no CI gate for unused modules, module-cache integrity or licenses",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-build",
+   "requirement_ids": [
+    "3.20",
+    "4.14",
+    "5.12"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": ".github/workflows/ci.yml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0105",
+    "EV-0106",
+    "EV-0107",
+    "EV-0108",
+    "EV-0110"
+   ],
+   "impact": "unused dependencies, a tampered local module cache or a license change in an update pass review only if a person remembers.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0106",
+   "title": "TOTP accepted across a three-step window (about 90 s)",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V6.5.5"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/security/totp.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "a code stays valid for up to about 90 s, not the 30 s ASVS maximum.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0107",
+   "title": "Password compare truncates at 72 bytes; 72-byte cap limits long multi-byte passphrases",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V6.2.8",
+    "V6.2.9"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/security/password.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "silent truncation for 72-byte-password accounts.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0108",
+   "title": "Recovery-code reset clears TOTP and bypasses the second factor",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V6.1.3",
+    "V6.3.4",
+    "V6.4.3",
+    "V6.4.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/auth_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "an enrolled TOTP account can be taken over with the recovery code alone (a stored/printed secret).",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0109",
+   "title": "Registration reveals whether a login is taken",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V6.3.8"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "valid logins can be enumerated at a throttled rate.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0110",
+   "title": "Recovery-key preconditions are declared by the caller and coarse",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V2.3.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/db/repositories.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/db/stepup_writes.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "lost-update or replay of a recovery package on a managed account within the bridge's own retry semantics.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0111",
+   "title": "No global account or storage cap; bridge unmetered; oversize body answers 400",
+   "severity": "low",
+   "confidence": "likely",
+   "component": "sync-server",
+   "requirement_ids": [
+    "API4:2023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/config/config.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "bounded per IP by the registration limiter, unbounded in aggregate.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0112",
+   "title": "Blob write without `expected_generation` is last-writer-wins by client generation",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V2.3.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/db/repositories.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/sync_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "a newer-clock device overwrites content it never read.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0113",
+   "title": "no memory, CPU or PID limits on the sync service",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-deploy",
+   "requirement_ids": [
+    "5.11",
+    "5.12",
+    "5.29"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docker-compose.yml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0113",
+    "EV-0114"
+   ],
+   "impact": "no container-level ceiling.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0114",
+   "title": "Field-encryption key has no rotation path and the ciphertext carries no version or key id",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V11.1.1",
+    "V11.2.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "SECURITY.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/security/field_crypto.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "every enrolled account fails closed (503 totp_not_configured) until recovery-code reset and re-enrollment.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0115",
+   "title": "No automatic retention for self-hosted accounts' blob, device and package rows",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V14.2.7"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/security/data-handling.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "ciphertext and device/timestamp metadata kept indefinitely.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0116",
+   "title": "Reference edge configs omit OCSP stapling, cipher policy and ECH",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V12.1.2",
+    "V12.1.4",
+    "V12.1.5"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/examples/reverse-proxy/nginx/nginx.conf"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "revocation not stapled.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0117",
+   "title": "Backup guidance for FIELD_ENCRYPTION_KEY contradicts itself",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V14.2.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/security/data-handling.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/self-hosting.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/upgrading.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "TOTP secrets readable from one backup artefact.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0118",
+   "title": "data-handling.md omits two stored columns and has no per-class protection requirements",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V14.1.1",
+    "V14.1.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/security/data-handling.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/db/migrations/0014_sessions_revoked_as_of.sql"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/db/migrations/0016_sessions_expected_phrase_fingerprint.sql"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the operator-visible data inventory is incomplete (the fingerprint is a per-session phrase tag, the stamp a managed revoke instant).",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0119",
+   "title": "HSTS is not set by the application, only by the documented TLS edge",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V3.4.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/self-hosting.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "Missing downgrade protection for browser clients on that deployment.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0120",
+   "title": "Unexpected store failures and background panics leave no log; logging inventory is thin",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V16.1.1",
+    "V16.3.4",
+    "V16.5.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "cmd/ovumcy-sync-community/main.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the operator learns of a failing store only from the readiness probe or the 5xx metric.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0121",
+   "title": "Log timestamps are local-time without an explicit zone; plain text, multi-line entries",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V16.2.1",
+    "V16.2.2",
+    "V16.2.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "cmd/ovumcy-sync-community/main.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "ambiguous timestamps.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0122",
+   "title": "Secrets are environment-only with no file or vault option, no expiry and no rotation schedule",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V13.1.4",
+    "V13.3.1",
+    "V13.3.2",
+    "V13.3.3",
+    "V13.3.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docker-compose.yml"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/config/config.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the three secrets (bridge token, metrics token, TOTP field key) sit in the runtime environment.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0123",
+   "title": "Component-management and resource-management documentation is missing or scattered",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V13.1.2",
+    "V13.1.3",
+    "V15.1.1",
+    "V15.1.3",
+    "V15.1.4",
+    "V15.1.5",
+    "V15.2.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": ".github/dependabot.yml"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": ".github/workflows/security.yml"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "SECURITY.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "no written time frame for patching a vulnerable dependency, so V15.2.1 cannot be judged.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0124",
+   "title": "Check-then-act gaps already known from SYNC-29 are still present",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V15.4.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/db/repositories.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the atomic statement guards the wrong property for that case.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0125",
+   "title": "No inactivity timeout; absolute lifetime only",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V7.1.1",
+    "V7.3.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/db/repositories.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/auth_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "last_seen_at is bookkeeping only.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0126",
+   "title": "No user-visible session list or targeted revoke; no operator revoke for self-hosted accounts",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V7.4.5",
+    "V7.5.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "V7.5.2 needs list plus terminate-after-reauth.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0127",
+   "title": "component function not recorded or detected",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-build",
+   "requirement_ids": [
+    "1.9",
+    "5.10"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "go.mod"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0105",
+    "EV-0106",
+    "EV-0107",
+    "EV-0108",
+    "EV-0110"
+   ],
+   "impact": "reviewers cannot tell from inventory what each module does without reading code.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0128",
+   "title": "CI tools pinned by version tag, no end-of-life detection",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-build",
+   "requirement_ids": [
+    "3.16",
+    "5.8"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": ".github/workflows/security.yml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0105",
+    "EV-0106",
+    "EV-0107",
+    "EV-0108",
+    "EV-0110"
+   ],
+   "impact": "gosec, staticcheck, golangci-lint and govulncheck are fetched as @version (checked by the Go sumdb, not pinned by commit hash).",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0129",
+   "title": "test-only modules absent from the image SBOM",
+   "severity": "info",
+   "confidence": "likely",
+   "component": "sync-build",
+   "requirement_ids": [
+    "2.10"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "SECURITY.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0105",
+    "EV-0106",
+    "EV-0107",
+    "EV-0108",
+    "EV-0110"
+   ],
+   "impact": "test components (for example pgregory.net/rapid) are listed only in the hand-written license file.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0130",
+   "title": "release page carries no digest or checksum",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-build",
+   "requirement_ids": [
+    "3.19"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/self-hosting.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0105",
+    "EV-0106",
+    "EV-0107",
+    "EV-0108",
+    "EV-0110"
+   ],
+   "impact": "a consumer must run the documented verify commands to get the digest.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0131",
+   "title": "Second factor is optional and cannot be required",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V6.1.3",
+    "V6.3.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/config/config.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "single-factor access to the account's session, ciphertext and recovery package.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0132",
+   "title": "No notification of suspicious sign-ins or credential changes",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V6.3.5",
+    "V6.3.7"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/auth_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the owner learns of takeover or guessing only when a device is signed out or locked out.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0133",
+   "title": "Recovery code is reusable at forgot-password until a reset spends it",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V6.5.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/auth_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the code is \"usable once\" only at reset, not at the verification step.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0134",
+   "title": "OPTIONS answered on every path, HEAD served on GET routes",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V4.1.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the set of supported methods is not exactly the documented set.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0135",
+   "title": "No test ties the route set to openapi.yaml",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "API2:2023",
+    "API9:2023",
+    "V2.3.1",
+    "V4.2.1",
+    "V4.2.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/releasedocs/release_test.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "documented inventory can diverge unnoticed.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0136",
+   "title": "Bridge decoding leniencies (escaped instants, `null` body, Unicode-whitespace body)",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "API10:2023",
+    "V2.2.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/bridge_decode.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "none beyond strictness.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0137",
+   "title": "Bridge is one shared bearer with authority over every managed account",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "API10:2023",
+    "V4.1.5",
+    "V8.3.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/managed_bridge_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "no per-request subject assertion or message signature, so a leaked token or an intermediary acts as every managed user.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0138",
+   "title": "Device id and label have length caps but no character allow-list",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V2.2.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/sync_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "such text can reach the owner's other devices' UI and log views.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0139",
+   "title": "Managed mint provisions the account before its own authorization checks",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V2.3.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/managed_bridge_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the refusal (409) comes after the account row exists.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0140",
+   "title": "No single authorization rule document",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V8.1.1",
+    "V8.1.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/security/threat-model.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "openapi.yaml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "function-level rules (session, bridge, metrics bearer, sync_disabled gate) and field-level write rules (what a client can never set) must be pieced together from the threat model, SECURITY.md and the schema.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0141",
+   "title": "base-image signatures are not verified in the build",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-deploy",
+   "requirement_ids": [
+    "4.12"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": ".github/workflows/docker-image.yml"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "Dockerfile"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0113",
+    "EV-0114"
+   ],
+   "impact": "a pinned digest could in principle have been taken from a compromised tag at pin time.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0142",
+   "title": "restart policy is `unless-stopped`, not `on-failure:5",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-deploy",
+   "requirement_ids": [
+    "5.15"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docker-compose.caddy.yml"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docker-compose.yml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0113",
+    "EV-0114"
+   ],
+   "impact": "endless restart loop instead of stopping after 5 attempts.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0143",
+   "title": "the optional Caddy overlay publishes 80 and 443 on all interfaces",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-deploy",
+   "requirement_ids": [
+    "5.8",
+    "5.14"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docker-compose.caddy.yml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0113",
+    "EV-0114"
+   ],
+   "impact": "privileged host ports bound on 0.0.0.0.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0144",
+   "title": "TOTP verification short-circuits across steps; timing equalization verified by call count",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V11.2.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/security/totp.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "matching step shows as a couple of HMACs of latency.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0145",
+   "title": "App cannot detect or refuse a plaintext request and sets no HSTS",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V12.2.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "passwords and bearer tokens in clear on that path.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0146",
+   "title": "No cryptographic inventory, discovery mechanism or algorithm-migration plan",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V11.1.2",
+    "V11.1.3",
+    "V11.1.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/security/threat-model.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/self-hosting.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "no one list of keys/algorithms (field key, bridge token, metrics token, bcrypt, SHA-256, TLS certs at the edge) and no migration plan.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0147",
+   "title": "Blob checksum is an unkeyed, client-supplied SHA-256",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V11.3.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/sync_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the checksum detects transport corruption only, not tampering.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0148",
+   "title": "64-bit phrase fingerprint and SHA-1 TOTP are below the 128-bit floor",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V11.2.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/security/totp.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/sync_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "collision margin of the compare-and-swap precondition is about 32 bits.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0149",
+   "title": "Repeated and case-folded JSON keys are tolerated on non-bridge routes",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V1.5.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/bridge_decode.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "A front proxy or WAF that parses the same body with first-wins or case-sensitive semantics could disagree with the server.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0150",
+   "title": "Browser security expectations are only partly documented",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V3.1.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/self-hosting.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "Browser-client authors have no single list of what the server relies on (HTTPS, HSTS at the edge, Origin allowlist, fetch metadata, JSON content type).",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0151",
+   "title": "CSP names no violation report location",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V3.4.7"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "None in practice.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0152",
+   "title": "Upload constraints for the blob route are documented only as a size cap",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V5.1.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "docs/self-hosting.md"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/config/config.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "openapi.yaml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "Readers cannot tell from docs that no file type, extension or unpacked size applies because the body is opaque ciphertext in base64 JSON, and that peak memory per transfer is about 7x the size.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0153",
+   "title": "Go runtime version appears in metrics output",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V13.4.6"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/api/metrics.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "reveals the Go toolchain version to the scraper.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
+  },
+  {
+   "id": "SF-0154",
+   "title": "Reauthentication does not rotate or end the session token",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "sync-server",
+   "requirement_ids": [
+    "V7.2.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/auth_service.go"
+    },
+    {
+     "repository": "ovumcy/ovumcy-sync-community",
+     "commit": "2d543993ddc88be38fb57beb5d9a3e4aafcefb61",
+     "path": "internal/services/stepup.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0109"
+   ],
+   "impact": "the requirement asks that reauthentication issue a new token and terminate the current one.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "SYNC-36"
+   }
   }
  ]
 }
