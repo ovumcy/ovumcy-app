@@ -24,21 +24,22 @@ Counts per standard and component by status, generated from `../OWASP_COVERAGE_M
 
 | Component | PASS | FAIL | PARTIAL | NOT TESTED | BLOCKED | NOT APPLICABLE |
 |---|---|---|---|---|---|---|
-| app-android (MASVS + MASWE, 101 rows) | 13 | 7 | 30 | 26 | 1 | 24 |
+| app-android (MASVS + MASWE, 101 rows) | 15 | 7 | 34 | 20 | 1 | 24 |
 | app-ios (MASVS + MASWE, 101 rows) | 9 | 9 | 25 | 0 | 32 | 26 |
 
 A PASS rests on a run in the register (security unit suites, the privacy verification harness). A
-property that holds on reading the source but has no run behind it stays NOT TESTED. No Android
-runtime pass (emulator, ADB, instrumentation) and no APK scan ran in this baseline; those rows stay
-NOT TESTED. iOS runtime rows are BLOCKED: no macOS and no iOS device.
+property that holds on reading the source but has no run behind it stays NOT TESTED. A second
+pass scanned the release APK of the reproducible build (MobSF, a credential-format scan), the tree
+with Semgrep, and the npm and Gradle dependency sets with OSV-Scanner (EV-0010 to EV-0012). No
+Android runtime pass (emulator, ADB, instrumentation) has run; those rows stay NOT TESTED. iOS runtime rows are BLOCKED: no macOS and no iOS device.
 
 ## Findings
 
 Count by severity and remediation status; one line per finding (`SF-NNNN`, title, severity,
 status). Detail of unfixed findings is withheld.
 
-ovumcy-app baseline: 33 findings — critical 0, high 0, medium 8, low 21, info 4. Titles, components
-and status: `../SECURITY_FINDINGS.json`.
+ovumcy-app baseline: 37 findings — critical 0, high 0, medium 8, low 24, info 5; 3 fixed, 34 open.
+Titles, components and status: `../SECURITY_FINDINGS.json`.
 
 ## Blocked and not applicable
 

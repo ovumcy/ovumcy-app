@@ -345,8 +345,9 @@
    "impact": "A regression could put local data into iCloud backups without a failing test.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "in-progress",
-    "issue": "APP-128"
+    "status": "fixed",
+    "issue": "APP-128",
+    "fixed_in": "19830f754aba7ea74a1d2dbcc3d3339a453f6f41"
    }
   },
   {
@@ -596,8 +597,9 @@
    "impact": "No current leak; a future log line would ship unnoticed.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "in-progress",
-    "issue": "APP-128"
+    "status": "fixed",
+    "issue": "APP-128",
+    "fixed_in": "19830f754aba7ea74a1d2dbcc3d3339a453f6f41"
    }
   },
   {
@@ -679,8 +681,9 @@
    "impact": "Documentation drift from code.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "in-progress",
-    "issue": "APP-128"
+    "status": "fixed",
+    "issue": "APP-128",
+    "fixed_in": "19830f754aba7ea74a1d2dbcc3d3339a453f6f41"
    }
   },
   {
@@ -887,6 +890,112 @@
     "EV-0003"
    ],
    "impact": "A scanner upgrade would fail CI until allowlisted.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0034",
+   "title": "Unconfigured push-messaging components ship in the Android build, unlike the documented claim",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASVS-PLATFORM-1",
+    "MASVS-PRIVACY-1",
+    "MASWE-0066",
+    "MASVS-PRIVACY-3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "SECURITY.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0012"
+   ],
+   "impact": "Attack surface and a documentation claim that does not match the shipped build; no egress expected, not yet confirmed by capture.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0035",
+   "title": "Native dependency advisories are not gated in CI",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-build",
+   "requirement_ids": [
+    "MASWE-0044",
+    "MASVS-CODE-3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "plugins/gradle/verification-metadata.xml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0010"
+   ],
+   "impact": "A vulnerable native dependency could reach the release without a failing check.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0036",
+   "title": "File-sharing provider scope is wider than the export boundary",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "app-android",
+   "requirement_ids": [
+    "MASWE-0032"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "package.json"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0012"
+   ],
+   "impact": "Defense in depth: no current share path uses the wider scope.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "APP-128"
+   }
+  },
+  {
+   "id": "SF-0037",
+   "title": "A build-tooling container runs as root",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "app-build",
+   "requirement_ids": [],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-app",
+     "commit": "49a07c88bed8ddf66138b5febacb72df6c8a892e",
+     "path": "scripts/gradle-verification/gradle-verification.Dockerfile"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0011"
+   ],
+   "impact": "Build hygiene only.",
    "reproduction": "withheld",
    "remediation": {
     "status": "open",
