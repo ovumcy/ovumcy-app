@@ -69,6 +69,7 @@ describe("StatsLineChart", () => {
       <AppPreferencesTestProvider>
         <StatsLineChart
           accessibilityLabel="Cycle chart"
+          baselineLabel="Average 28 d"
           baselineValue={28}
           emptyLabel="No data"
           points={[
@@ -83,6 +84,9 @@ describe("StatsLineChart", () => {
     });
 
     expect(screen.getByTestId("line-baseline", { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      screen.getByTestId("line-baseline-label", { includeHiddenElements: true }),
+    ).toBeTruthy();
   });
 
   it("captions the average line on a narrow plot without the data line crossing it", async () => {
