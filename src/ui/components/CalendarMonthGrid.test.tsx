@@ -60,6 +60,11 @@ describe("CalendarMonthGrid", () => {
     expect(screen.getByTestId("calendar-ovulation-ring", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByTestId("calendar-marker-data-2026-03-01")).toBeTruthy();
     expect(screen.getByTestId("calendar-marker-sex-2026-03-06", { includeHiddenElements: true })).toBeTruthy();
+    // Recorded-period and pre-fertile days are flat fills: the line takes the fill's colour.
+    for (const date of ["2026-03-01", "2026-03-03"]) {
+      const cell = StyleSheet.flatten(screen.getByTestId(`calendar-day-${date}`).props.style);
+      expect(cell.borderColor).toBe(cell.backgroundColor);
+    }
 
     await fireEvent.press(screen.getByTestId("calendar-day-2026-03-03"));
     expect(onSelectDay).toHaveBeenCalledWith(

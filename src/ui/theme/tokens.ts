@@ -68,7 +68,8 @@ export const lightColors = {
   // the predicted period stays amber here).
   calendarPredictedHatch: "#a8743a",
   calendarPredictedBorder: "#a8743a",
-  calendarPreFertileBg: "rgba(255, 255, 255, 0.94)",
+  // Web --cal-fill-pre-fertile: a warm wash no other day state uses.
+  calendarPreFertileBg: "#f6eee4",
   calendarPreFertileBorder: "rgba(172, 136, 96, 0.56)",
   calendarFertilityEdgeBg: "rgba(217, 235, 198, 0.76)",
   calendarFertilityEdgeBorder: "#6f9156",
@@ -156,7 +157,7 @@ export const darkColors = {
   calendarPredictedBg: "rgba(212, 165, 116, 0.08)",
   calendarPredictedHatch: "#93745a",
   calendarPredictedBorder: "rgba(210, 147, 92, 0.82)",
-  calendarPreFertileBg: "rgba(39, 32, 52, 0.92)",
+  calendarPreFertileBg: "#35304a",
   calendarPreFertileBorder: "rgba(148, 126, 181, 0.62)",
   calendarFertilityEdgeBg: "rgba(92, 125, 86, 0.5)",
   calendarFertilityEdgeBorder: "rgba(110, 148, 109, 0.92)",

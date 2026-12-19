@@ -108,12 +108,6 @@ export function CalendarMonthGrid({
                   {day.stateKey === "predicted" ? (
                     <HatchFill color={colors.calendarPredictedHatch} />
                   ) : null}
-                  {day.stateKey === "pre_fertile" ? (
-                    <View
-                      pointerEvents="none"
-                      style={[styles.preFertileRing, { borderRadius: size.radius - 3 }]}
-                    />
-                  ) : null}
                   {day.isSelected ? (
                     <View
                       pointerEvents="none"
@@ -229,9 +223,11 @@ const createStyles = (colors: AppThemeColors) =>
     cellOutsideFaded: {
       opacity: 0.6,
     },
+    // Web tails 2: recorded-period and pre-fertile days are flat fills; the
+    // line takes the fill's colour, the legend swatch keeps its line.
     cellPeriod: {
       backgroundColor: colors.calendarPeriodBg,
-      borderColor: colors.calendarPeriodBorder,
+      borderColor: colors.calendarPeriodBg,
     },
     cellPredicted: {
       backgroundColor: colors.calendarPredictedBg,
@@ -240,7 +236,7 @@ const createStyles = (colors: AppThemeColors) =>
     },
     cellPreFertile: {
       backgroundColor: colors.calendarPreFertileBg,
-      borderColor: colors.calendarPreFertileBorder,
+      borderColor: colors.calendarPreFertileBg,
     },
     cellFertilityEdge: {
       backgroundColor: colors.calendarFertilityEdgeBg,
@@ -254,15 +250,6 @@ const createStyles = (colors: AppThemeColors) =>
       backgroundColor: colors.calendarTentativeBg,
       borderColor: colors.calendarTentativeBorder,
       borderStyle: "dashed",
-    },
-    preFertileRing: {
-      borderColor: colors.calendarPreFertileBorder,
-      borderWidth: 1,
-      bottom: 2,
-      left: 2,
-      position: "absolute",
-      right: 2,
-      top: 2,
     },
     // The selected day: a 2pt accent edge drawn over the state border.
     selectedOutline: {
