@@ -141,6 +141,33 @@ describe("entitlement-token-store", () => {
     expect(await store.readEntitlementToken()).toEqual({ token: second });
   });
 
+  it("attempts every chunk delete when a middle chunk fails, then reports the failure", async () => {
+    const state = new Map<string, string>();
+    for (let index = 0; index < ENTITLEMENT_TOKEN_MAX_CHUNKS; index += 1) {
+      state.set(entitlementTokenChunkKey(index), "stale");
+    }
+    state.set(BASE_KEY, JSON.stringify({ chunks: 4 }));
+    const failing = entitlementTokenChunkKey(2);
+    const store = createEntitlementTokenStore({
+      async deleteItem(key) {
+        if (key === failing) {
+          throw new Error("delete failed");
+        }
+        state.delete(key);
+      },
+      async getItem(key) {
+        return state.get(key) ?? null;
+      },
+      async setItem(key, value) {
+        state.set(key, value);
+      },
+    });
+
+    await expect(store.clearEntitlementToken()).rejects.toThrow("delete failed");
+
+    expect([...state.keys()]).toEqual([failing]);
+  });
+
   it("deletes only the chunks the previous token used", async () => {
     const deleted: string[] = [];
     const { store, state } = createBackedStore();

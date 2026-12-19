@@ -315,6 +315,11 @@ export function createSQLiteAppStorage(
         openDatabase,
         legacyStorageSource,
         localDataKeyStore,
+        (resolvedKey) => {
+          // The key resolved during hydrate is the launch's key: sharing it
+          // keeps one SecureStore read and one possible reset per launch.
+          localDataKeyPromise = Promise.resolve(resolvedKey);
+        },
       ).catch((error) => {
         if (hydratedDatabasePromise === nextPromise) {
           hydratedDatabasePromise = null;
@@ -337,7 +342,13 @@ export function createSQLiteAppStorage(
       // A transient read error must not stay cached for the whole session.
       // Storage operations are serialized, so the promise that rejects is
       // always the one still cached.
-      localDataKeyPromise = resolveLocalDataKey(database, localDataKeyStore);
+      localDataKeyPromise = resolveLocalDataKey(
+        database,
+        localDataKeyStore,
+        () => {
+          danglingTransactionDatabase = database;
+        },
+      );
       localDataKeyPromise.catch(() => {
         localDataKeyPromise = null;
       });
@@ -430,7 +441,6 @@ export function createSQLiteAppStorage(
     await waitForResetBarrier();
     const releaseBarrier = beginResetBarrier();
     try {
-      localDataKeyPromise = null;
       // Every step is attempted even when an earlier one threw. Dropping the
       // key crypto-erases whatever the wipe could not reach — a database that
       // no longer opens included — because the next hydrate finds encrypted
@@ -457,6 +467,9 @@ export function createSQLiteAppStorage(
           failures.push(error);
         }
       }
+      // Drop any key a hydrate inside this reset resolved before the key was
+      // cleared, so the reseed below resolves the replacement key.
+      localDataKeyPromise = null;
       if (failures.length > 0 || database === null) {
         throw failures[0];
       }
@@ -1344,12 +1357,14 @@ async function hydrateLocalAppDatabaseWithRetry(
   openDatabase: () => Promise<LocalAppDatabase>,
   legacyStorageSource: LegacyLocalAppStorageSource,
   localDataKeyStore: LocalDataKeyStore,
+  onLocalDataKeyResolved: (localDataKey: string) => void,
 ): Promise<LocalAppDatabase> {
   try {
     return await hydrateLocalAppDatabase(
       openDatabase,
       legacyStorageSource,
       localDataKeyStore,
+      onLocalDataKeyResolved,
     );
   } catch (error) {
     if (!isRetryableNativeSQLiteOpenError(error)) {
@@ -1360,6 +1375,7 @@ async function hydrateLocalAppDatabaseWithRetry(
       openDatabase,
       legacyStorageSource,
       localDataKeyStore,
+      onLocalDataKeyResolved,
     );
   }
 }
@@ -1368,6 +1384,7 @@ async function hydrateLocalAppDatabase(
   openDatabase: () => Promise<LocalAppDatabase>,
   legacyStorageSource: LegacyLocalAppStorageSource,
   localDataKeyStore: LocalDataKeyStore,
+  onLocalDataKeyResolved: (localDataKey: string) => void,
 ): Promise<LocalAppDatabase> {
   const database = createSerializedLocalAppDatabase(await openDatabase());
   let rollbackFailed = false;
@@ -1390,6 +1407,7 @@ async function hydrateLocalAppDatabase(
       "sqlite/hydrate/localDataKey",
       () => resolveLocalDataKey(database, localDataKeyStore, onRollbackFailed),
     );
+    onLocalDataKeyResolved(localDataKey);
     await withStorageOperationLabel("sqlite/hydrate/legacyMigration", () =>
       maybeMigrateLegacyLocalAppData(
         database,
