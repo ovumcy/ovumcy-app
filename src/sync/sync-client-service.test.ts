@@ -6462,8 +6462,115 @@ describe("snapshot AAD across devices", () => {
 
       expect(result).toEqual({ ok: false, errorCode: "blob_not_found" });
       expect(storage.clearAllLocalData).not.toHaveBeenCalled();
-      expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(marked, {
-        restoreInProgress: false,
+      expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
+        { ...marked, lastRemoteGeneration: null },
+        { restoreInProgress: false },
+      );
+    });
+
+    describe("SF-0004: upload after a restore that met a missing backup", () => {
+      const capabilities = {
+        ok: true,
+        capabilities: {
+          mode: "self_hosted",
+          syncEnabled: true,
+          recoverySupported: false,
+          pushSupported: false,
+          portalSupported: false,
+          advancedCloudInsights: false,
+          maxDevices: 5,
+          maxBlobBytes: 16 << 20,
+        },
+      };
+
+      async function restoreThenUpload(serverHoldsBackup: boolean, confirmed: boolean) {
+        const device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
+        const secretStore = createSyncSecretStoreMock({
+          ...device.record,
+          authSessionToken: "session-2",
+        });
+        let state = {
+          ...selfHostedPreferences,
+          restoreInProgress: true,
+          lastRemoteGeneration: 5_000,
+        };
+        const storage = createLocalAppStorageMock({
+          readSyncPreferencesRecord: jest.fn().mockImplementation(async () => state),
+          writeSyncPreferencesRecord: jest
+            .fn()
+            .mockImplementation(async (record, options) => {
+              state = {
+                ...record,
+                restoreInProgress: options?.restoreInProgress ?? state.restoreInProgress,
+              };
+            }),
+        });
+        const missing = { ok: false, errorCode: "blob_not_found" };
+        const restoreClient = createAPIClientMock({
+          getBlob: jest.fn().mockResolvedValue(missing),
+        });
+        await runSyncRestore(storage, secretStore, state, jest.fn().mockReturnValue(restoreClient));
+
+        const getBlob = jest.fn().mockResolvedValue(
+          serverHoldsBackup
+            ? {
+                ok: true,
+                blob: {
+                  schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
+                  generation: 999,
+                  checksumSHA256: "aa",
+                  ciphertextBase64: "bb",
+                  ciphertextSize: 2,
+                  updatedAt: "2026-03-19T00:00:00.000Z",
+                },
+              }
+            : missing,
+        );
+        const putBlob = jest.fn().mockImplementation(async (_token, input) => ({
+          ok: true,
+          blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
+        }));
+        const confirmUploadOverExistingBackup = jest.fn().mockResolvedValue(confirmed);
+        const result = await runSyncUpload(
+          storage,
+          secretStore,
+          state,
+          new Date("2026-03-20T08:10:00.000Z"),
+          jest.fn().mockReturnValue(
+            createAPIClientMock({
+              getCapabilities: jest.fn().mockResolvedValue(capabilities),
+              getBlob,
+              putBlob,
+            }),
+          ),
+          undefined,
+          { confirmUploadOverExistingBackup },
+        );
+        return { result, getBlob, putBlob, confirmUploadOverExistingBackup };
+      }
+
+      it("probes and asks before replacing a backup that reappeared", async () => {
+        const run = await restoreThenUpload(true, true);
+
+        expect(run.getBlob).toHaveBeenCalledTimes(1);
+        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+        expect(run.putBlob).toHaveBeenCalledTimes(1);
+      });
+
+      it("uploads nothing when that confirmation is dismissed", async () => {
+        const run = await restoreThenUpload(true, false);
+
+        expect(run.result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
+        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+        expect(run.putBlob).not.toHaveBeenCalled();
+      });
+
+      it("uploads a first backup without asking when the account holds none", async () => {
+        const run = await restoreThenUpload(false, false);
+
+        expect(run.getBlob).toHaveBeenCalledTimes(1);
+        expect(run.confirmUploadOverExistingBackup).not.toHaveBeenCalled();
+        expect(run.putBlob).toHaveBeenCalledTimes(1);
       });
     });
 
