@@ -323,6 +323,7 @@ export function createSQLiteAppStorage(
       ).catch((error) => {
         if (hydratedDatabasePromise === nextPromise) {
           hydratedDatabasePromise = null;
+          localDataKeyPromise = null;
         }
         throw error;
       });
