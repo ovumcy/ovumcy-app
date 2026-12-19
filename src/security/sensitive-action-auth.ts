@@ -10,6 +10,11 @@ type SensitiveActionChallengeResult =
 
 type SensitiveActionChallengeOptions = {
   allowWebBypass?: boolean;
+  // For a baseline local feature (export) that must stay usable on a device
+  // with no screen lock or biometrics: when the platform reports that no device
+  // security is enrolled there is nothing to challenge, so the action proceeds.
+  // A lockout, a failure or a cancel still refuses it.
+  proceedWithoutDeviceSecurity?: boolean;
 };
 
 export type LocalAuthenticationFailure =
@@ -30,9 +35,14 @@ const UNAVAILABLE_ERRORS = new Set([
   "passcode_not_set",
 ]);
 
+// `noDeviceSecurity` marks the one "unavailable" answer where the platform
+// says nothing is enrolled at all (no screen lock, no biometrics), apart from a
+// missing or momentarily unavailable sensor.
 type LocalAuthenticationResult =
   | { ok: true }
-  | { ok: false; reason: LocalAuthenticationFailure };
+  | { ok: false; reason: LocalAuthenticationFailure; noDeviceSecurity?: true };
+
+const NO_DEVICE_SECURITY_ERRORS = new Set(["not_enrolled", "passcode_not_set"]);
 
 // A system prompt moves the app to "inactive" (iOS) or, for the Android
 // passcode screen, to "background"; the app lock reads this to tell a prompt
@@ -93,6 +103,10 @@ async function authenticate(promptMessage: string): Promise<LocalAuthenticationR
       return { ok: false, reason: "lockout" };
     }
 
+    if (NO_DEVICE_SECURITY_ERRORS.has(result.error)) {
+      return { ok: false, reason: "unavailable", noDeviceSecurity: true };
+    }
+
     if (UNAVAILABLE_ERRORS.has(result.error)) {
       return { ok: false, reason: "unavailable" };
     }
@@ -116,7 +130,10 @@ export async function requestSensitiveActionChallenge(
 
   const result = await runLocalAuthentication(promptMessage);
   if (result.ok) {
-    return result;
+    return { ok: true };
+  }
+  if (result.noDeviceSecurity && options.proceedWithoutDeviceSecurity) {
+    return { ok: true };
   }
   // Sensitive actions are refused either way; a lockout reads as the
   // device-security message they already show.

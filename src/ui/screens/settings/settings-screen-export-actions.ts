@@ -93,11 +93,13 @@ export async function runExportAction(
   setIsExporting(true);
 
   try {
-    // Export stays available without an account or sync; only the device
+    // Export stays available without an account or sync, and on a device with
+    // no screen lock (nothing to challenge); where device security exists the
     // challenge stands in front of it. A refusal builds no file.
     const gateCopy = selectDeviceAuthGateCopy(language);
     const gate = await runDeviceAuthGate(gateCopy.exportPrompt, gateCopy, {
       allowWebBypass: true,
+      proceedWithoutDeviceSecurity: true,
     });
     if (!gate.ok) {
       if (gate.message) {
