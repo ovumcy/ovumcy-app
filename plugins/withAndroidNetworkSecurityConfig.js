@@ -116,14 +116,25 @@ async function writeNetworkSecurityConfigs(platformProjectRoot, env, now = new D
   }
 }
 
-function withNetworkSecurityConfigResource(config) {
+function withNetworkSecurityConfigResource(config, now) {
   return withDangerousMod(config, [
     'android',
     async (config) => {
-      await writeNetworkSecurityConfigs(config.modRequest.platformProjectRoot, process.env);
+      await writeNetworkSecurityConfigs(config.modRequest.platformProjectRoot, process.env, now);
       return config;
     },
   ]);
+}
+
+// The same expiry the <pin-set> carries, handed to the JS bundle through the
+// Expo config `extra` (read back by src/sync/managed-pin-expiry.ts), so the app
+// can refuse the pinned hosts itself once the OS stops enforcing the pins. One
+// build date feeds both values, so they cannot drift apart.
+function withPinSetExpiryExtra(config, now) {
+  return {
+    ...config,
+    extra: { ...(config.extra ?? {}), managedPinSetExpiration: pinSetExpiration(now) },
+  };
 }
 
 function withNetworkSecurityConfigManifest(config) {
@@ -135,7 +146,9 @@ function withNetworkSecurityConfigManifest(config) {
 }
 
 function withAndroidNetworkSecurityConfig(config) {
-  config = withNetworkSecurityConfigResource(config);
+  const now = new Date();
+  config = withPinSetExpiryExtra(config, now);
+  config = withNetworkSecurityConfigResource(config, now);
   config = withNetworkSecurityConfigManifest(config);
   return config;
 }
@@ -144,3 +157,4 @@ module.exports = withAndroidNetworkSecurityConfig;
 module.exports.buildNetworkSecurityConfigXml = buildNetworkSecurityConfigXml;
 module.exports.writeNetworkSecurityConfigs = writeNetworkSecurityConfigs;
 module.exports.pinSetExpiration = pinSetExpiration;
+module.exports.withPinSetExpiryExtra = withPinSetExpiryExtra;

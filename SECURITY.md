@@ -181,7 +181,7 @@ follows from that:
   spreadsheet formula trigger (`=`, `+`, `-`, `@`) is prefixed so exported CSVs
   cannot execute on open, and any cell containing a comma, semicolon, quote, CR
   or LF is RFC 4180 quoted so no delimiter or bare CR starts a new cell.
-- **Cleartext HTTP blocked by default (Android).** The Android network security
+- **Cleartext HTTP blocked by default (Android and iOS).** The Android network security
   config (`android/app/src/main/res/xml/network_security_config.xml`) is generated
   at prebuild by the committed `plugins/withAndroidNetworkSecurityConfig.js` —
   `android/` itself is gitignored, so the plugin is the real committed source of
@@ -195,9 +195,13 @@ follows from that:
   (parsing the host as a literal IPv4 and bucketing by octet, never
   prefix-matching the hostname) as defense in depth, so an `http://` sync/managed
   endpoint is refused before a request goes out regardless of the OS layer.
-  On Android native the policy also refuses `http://` to every host but those
-  three dev addresses (`cleartext_not_permitted`), and a scheme-less private
-  address defaults to `https`, so an endpoint the OS would block never saves.
+  On Android and iOS native the policy also refuses `http://` to every host
+  but those three dev addresses (`cleartext_not_permitted`), and a scheme-less
+  private address defaults to `https`, so an endpoint the OS would block never
+  saves. On iOS `plugins/withIosLocalCleartext.js` turns the Expo template's
+  `NSAllowsLocalNetworking` off, so plain `http` to a LAN host is refused by the
+  OS too; only a development-client or `local` EAS build adds a cleartext
+  exception, and only for `localhost` and `127.0.0.1`.
 - **Managed hosts pinned to the Let's Encrypt roots (Android and iOS).**
   `managed.ovumcy.cloud` and `sync.ovumcy.cloud` are pinned to the SPKI SHA-256
   of the four ISRG root keys (X1, X2, YR, YE) — CA roots only, never a leaf or an
@@ -334,9 +338,13 @@ follows from that:
   deliberate trade, recorded with the pin set, the rotation rule, and the
   pre-release checklist in
   [docs/sync-trust-model.md](docs/sync-trust-model.md#tls-pinning-posture).
-  Two further limits: an Android install not updated within a year of its build
-  passes its pin-set expiration and falls back to CA-chain trust, and an iOS
-  install carrying a stale pin set stays unable to connect until it updates.
+  Two further limits: a build not updated within a year of its build date is
+  past its pin-set expiration, where Android would fall back to CA-chain trust;
+  the app refuses the pinned managed hosts itself from that date
+  (`app_update_required`, no request sent) and asks for an update, on Android
+  and iOS alike, while self-hosted endpoints and local tracking are untouched.
+  An iOS install carrying a stale pin set stays unable to connect until it
+  updates.
   Self-hosted sync keeps standard CA-chain trust: the pure pin-evaluation policy
   (`src/sync/cert-pin-policy.ts`) and the owner pin store
   (`src/security/cert-pin-store.ts`) exist and are tested, but no runtime path
@@ -1002,6 +1010,7 @@ pregnancy never sets it, so neither signal ever covers the other.
 | Android bundles Conscrypt (pinned version) and installs it as the first provider before anything else in `onCreate`, built without its own trust manager so the network security config's pins keep deciding trust; the negotiated-group probe exists only in debug builds; a changed native template fails the prebuild instead of skipping the provider, and a version bump replaces an older dependency a reused `android/` tree carries | `adds the pinned conscrypt-android dependency once`, `replaces an older conscrypt-android version a reused android tree still carries`, `installs Conscrypt first, without its own trust manager, before anything else in onCreate`, `runs the negotiated-group probe only in debug builds`, `fails the prebuild instead of skipping the provider when the template changed`, `is wired into the app config` in [src/security/android-platform-config.test.ts](src/security/android-platform-config.test.ts) |
 | iOS App Transport Security pins `managed.ovumcy.cloud` and `sync.ovumcy.cloud`, without subdomains, to exactly the four ISRG root keys as CA identities with no leaf identity, merging into any existing ATS dictionary, and the plugin is wired into `app.json` | `pins both managed hosts, without subdomains, to exactly the four ISRG root keys`, `merges into an existing App Transport Security dictionary and keeps its keys`, `replaces a stale entry for a managed host with the committed pin set`, `is wired into the app config` in [src/security/ios-platform-config.test.ts](src/security/ios-platform-config.test.ts) |
 | A release build for any EAS profile but `local` ships a network security config with no cleartext exception; the debug variant and the `local` profile exempt exactly `10.0.2.2`, `127.0.0.1` and `localhost`, no subdomains, and the plugin is wired into `app.json` | `ships no cleartext exception in the main config for EAS profile %s`, `exempts only the emulator-host/loopback dev addresses in the debug variant and the local profile`, `is wired into the app config` in [src/security/android-platform-config.test.ts](src/security/android-platform-config.test.ts) |
+| On iOS App Transport Security local networking is off (the Expo template turns it on), a release build carries no cleartext exception, and only a development-client or `local` EAS build exempts `localhost` and `127.0.0.1`, merging with the other ATS keys; the plugin is wired into `app.json` | `turns local networking off and adds no cleartext exception for profile %s`, `exempts only the loopback dev hosts for profile %s`, `drops a stale loopback exception from a release build and keeps other domains`, `is wired into the app config` in [src/security/ios-platform-config.test.ts](src/security/ios-platform-config.test.ts) |
 | Cloud backup and device-to-device transfer exclude every backup domain on Android 12+ and below; the manifest points at these rules, replacing expo-secure-store's partial ones; `allowBackup` stays off and expo-secure-store's own backup rules stay disabled | `excludes every backup domain from cloud backup and device-to-device transfer`, `points the manifest at its own rules, replacing expo-secure-store's partial ones`, `keeps allowBackup off, the exclusion plugin wired, and expo-secure-store's own backup rules disabled` in [src/security/android-platform-config.test.ts](src/security/android-platform-config.test.ts) |
 | On iOS the Documents and Application Support directories are excluded from iCloud and device-transfer backups at launch, before the app finishes launching; the plugin is wired, idempotent, and fails the build when the AppDelegate anchor is missing or not Swift | `is wired into the app config`, `excludes Documents and Application Support from backup before the launch returns`, `inserts the exclusion once when applied twice`, `fails the build when the AppDelegate has no anchor or is not Swift` in [src/security/ios-platform-config.test.ts](src/security/ios-platform-config.test.ts) |
 | Shipped code calls no `console` method, so no health data or secret reaches device logs from app code | `calls no console method outside tests, so no health data or secret can reach device logs` in [src/security/no-console-logging.test.ts](src/security/no-console-logging.test.ts) |
@@ -1012,7 +1021,9 @@ pregnancy never sets it, so neither signal ever covers the other.
 | --- | --- |
 | The endpoint policy treats a host as private network only when it parses as a literal IPv4 in a private range, never by prefix-matching the hostname, so an FQDN that begins with private octets gets https by default and an explicit `http://` to it is refused; link-local addresses get no cleartext and an out-of-range octet fails closed | `rejects bare http on private-octet-prefixed FQDN %s`, `rejects explicit http on a private-octet-prefixed FQDN`, `rejects insecure public http for link-local (169.254.0.0/16) addresses`, `fails closed to invalid_endpoint for an out-of-range IPv4 octet` in [src/sync/sync-endpoint-policy.test.ts](src/sync/sync-endpoint-policy.test.ts) |
 | On Android native a self-hosted endpoint takes plaintext http only to `10.0.2.2`, `127.0.0.1` or `localhost` (the hosts the network security config can exempt); http to any other private host is refused as `cleartext_not_permitted`, a scheme-less private address defaults to https, and the Android settings hint says https is required; the build-time managed sync base URL takes the same Android rule | `refuses cleartext to a private host on Android: %s`, `refuses a LAN plaintext managed base URL on Android`, `defaults a scheme-less private host to https on Android: %s`, `keeps http to the emulator and loopback dev hosts on Android: %s`, `reads Platform.OS when no platform option is passed` in [src/sync/sync-endpoint-policy.test.ts](src/sync/sync-endpoint-policy.test.ts); `tells Android users the self-hosted server must use https` in [src/services/settings-view-service.test.ts](src/services/settings-view-service.test.ts) |
-| The managed cloud-auth base URL gets the self-hosted scheme rule: https, or plaintext http only to a local-network host (on Android, only to the three dev hosts); any other base URL sends no request and fails as `network_failed` | `%s sends no request and fails closed`, `sends requests to permitted base URL %j` in [src/sync/managed-cloud-api-client.base-url.test.ts](src/sync/managed-cloud-api-client.base-url.test.ts) |
+| On iOS native the endpoint policy takes plaintext http only to `127.0.0.1` and `localhost` (and `10.0.2.2`), exactly as on Android: http to any other private host is refused as `cleartext_not_permitted`, a scheme-less private address defaults to https, and public http stays `insecure_public_http` | `refuses cleartext to a private host on iOS: %s`, `defaults a scheme-less private host to https on iOS: %s`, `keeps http to the loopback dev hosts on iOS: %s`, `still reports public http as insecure_public_http on iOS` in [src/sync/sync-endpoint-policy.test.ts](src/sync/sync-endpoint-policy.test.ts) |
+| The managed cloud-auth base URL gets the self-hosted scheme rule: https, or plaintext http only to a local-network host (on Android and iOS, only to the three dev hosts); any other base URL sends no request and fails as `network_failed` | `%s sends no request and fails closed`, `sends requests to permitted base URL %j`, `sends no request to LAN plaintext base URL %j`, `keeps the loopback dev host` in [src/sync/managed-cloud-api-client.base-url.test.ts](src/sync/managed-cloud-api-client.base-url.test.ts) |
+| Once the build's TLS pin set is past its expiry date (the same date the Android `<pin-set expiration>` carries, handed to the app through the Expo config), the sync and managed clients refuse the pinned official hosts with `app_update_required` and send no request, while a self-hosted endpoint is unaffected | `allows the pinned hosts before the expiry and refuses them from it`, `never touches self-hosted or look-alike hosts, however late the clock`, `reads a missing or malformed build expiry as no expiry`, `sync client: allowed before, typed refusal after with no request sent`, `managed client: allowed before, typed refusal after with no request sent`, `self-hosted endpoint is unaffected after the expiry`, `hands the JS bundle the same date the network security config carries` in [src/sync/managed-pin-expiry.test.ts](src/sync/managed-pin-expiry.test.ts) |
 
 ### Policy / Planned (human-reviewed, not in the matrix)
 

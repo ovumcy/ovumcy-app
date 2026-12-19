@@ -55,6 +55,9 @@ import {
   resetManagedSessionRefreshStateForTests,
   writeNewManagedSession,
 } from "./managed-session-refresh-service";
+import { runAsWebPlatform } from "../test/lan-http-platform";
+
+runAsWebPlatform();
 
 // The stored record an upload checks against: same self-hosted target and floor
 // as the preferences those tests pass in.

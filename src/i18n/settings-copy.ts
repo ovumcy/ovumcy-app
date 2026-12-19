@@ -416,7 +416,9 @@ const settingsCopyEn = {
       invalidEndpoint: "Enter a valid host, IP address, or full URL.",
       unsupportedScheme: "Only https and approved local-network http endpoints are supported.",
       insecurePublicHttp: "Public sync endpoints must use https.",
-      cleartextNotPermitted: "On Android, the sync server must use https.",
+      cleartextNotPermitted: "On Android and iPhone, the sync server must use https.",
+      appUpdateRequired:
+        "Update Ovumcy to keep syncing. This version can no longer connect securely to Ovumcy Cloud.",
       invalidRegistrationInput: "Use a valid login and a stronger password.",
       registrationFailed: "Unable to create a sync account with these details.",
       invalidCredentials: "Invalid login or password.",
@@ -1103,7 +1105,9 @@ const settingsCopyDe: SettingsCopy = {
         "Nur https und zugelassene lokale http-Endpunkte werden unterstützt.",
       insecurePublicHttp:
         "Öffentliche Sync-Endpunkte müssen https verwenden.",
-      cleartextNotPermitted: "Unter Android muss der Sync-Server https verwenden.",
+      cleartextNotPermitted: "Unter Android und iPhone muss der Sync-Server https verwenden.",
+      appUpdateRequired:
+        "Aktualisiere Ovumcy, um weiter zu synchronisieren. Diese Version kann sich nicht mehr sicher mit Ovumcy Cloud verbinden.",
       invalidRegistrationInput:
         "Nutzen Sie einen gültigen Login und ein stärkeres Passwort.",
       registrationFailed:
@@ -1826,7 +1830,9 @@ const settingsCopyFr: SettingsCopy = {
         "Seuls https et les endpoints http approuvés pour le réseau local sont pris en charge.",
       insecurePublicHttp:
         "Les endpoints publics de sync doivent utiliser https.",
-      cleartextNotPermitted: "Sur Android, le serveur de sync doit utiliser https.",
+      cleartextNotPermitted: "Sur Android et iPhone, le serveur de sync doit utiliser https.",
+      appUpdateRequired:
+        "Mettez à jour Ovumcy pour continuer à synchroniser. Cette version ne peut plus se connecter de façon sécurisée à Ovumcy Cloud.",
       invalidRegistrationInput:
         "Utilisez un identifiant valide et un mot de passe plus robuste.",
       registrationFailed:
@@ -2528,7 +2534,9 @@ const settingsCopyDa: SettingsCopy = {
       unsupportedScheme:
         "Kun https og godkendt http på lokale netværk understøttes.",
       insecurePublicHttp: "Offentlige synkroniseringsadresser skal bruge https.",
-      cleartextNotPermitted: "På Android skal synkroniseringsserveren bruge https.",
+      cleartextNotPermitted: "På Android og iPhone skal synkroniseringsserveren bruge https.",
+      appUpdateRequired:
+        "Opdater Ovumcy for at fortsætte synkroniseringen. Denne version kan ikke længere oprette en sikker forbindelse til Ovumcy Cloud.",
       invalidRegistrationInput: "Brug et gyldigt login og en stærkere adgangskode.",
       registrationFailed:
         "Der kunne ikke oprettes en synkroniseringskonto med disse oplysninger.",
@@ -3210,7 +3218,9 @@ const settingsCopyMs: SettingsCopy = {
         "Hanya titik akhir https dan http rangkaian setempat yang diluluskan disokong.",
       insecurePublicHttp: "Titik akhir segerak awam mesti menggunakan https.",
       cleartextNotPermitted:
-        "Pada Android, pelayan segerak mesti menggunakan https.",
+        "Pada Android dan iPhone, pelayan segerak mesti menggunakan https.",
+      appUpdateRequired:
+        "Kemas kini Ovumcy untuk terus menyegerak. Versi ini tidak lagi boleh bersambung dengan selamat ke Ovumcy Cloud.",
       invalidRegistrationInput:
         "Gunakan log masuk yang sah dan kata laluan yang lebih kukuh.",
       registrationFailed:
@@ -3899,7 +3909,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         unsupportedScheme:
           "Поддерживаются только https и разрешённые адреса http в локальной сети.",
         insecurePublicHttp: "Публичные серверы синхронизации должны использовать https.",
-        cleartextNotPermitted: "На Android сервер синхронизации должен работать по https.",
+        cleartextNotPermitted: "На Android и iPhone сервер синхронизации должен работать по https.",
+        appUpdateRequired:
+          "Обновите Ovumcy, чтобы продолжить синхронизацию. Эта версия больше не может безопасно подключаться к Ovumcy Cloud.",
         invalidRegistrationInput:
           "Используйте корректное имя для входа и более надёжный пароль.",
         registrationFailed: "Не удалось создать аккаунт синхронизации с этими данными.",
@@ -4580,7 +4592,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         unsupportedScheme:
           "Solo se admiten https y endpoints http aprobados para red local.",
         insecurePublicHttp: "Los endpoints públicos de sync deben usar https.",
-        cleartextNotPermitted: "En Android, el servidor de sync debe usar https.",
+        cleartextNotPermitted: "En Android y iPhone, el servidor de sync debe usar https.",
+        appUpdateRequired:
+          "Actualiza Ovumcy para seguir sincronizando. Esta versión ya no puede conectarse de forma segura a Ovumcy Cloud.",
         invalidRegistrationInput:
           "Usa un login válido y una contraseña más fuerte.",
         registrationFailed:
@@ -5268,7 +5282,9 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         unsupportedScheme:
           "Sono supportati solo https e gli endpoint http approvati per la rete locale.",
         insecurePublicHttp: "Gli endpoint pubblici di sync devono usare https.",
-        cleartextNotPermitted: "Su Android il server di sync deve usare https.",
+        cleartextNotPermitted: "Su Android e iPhone il server di sync deve usare https.",
+        appUpdateRequired:
+          "Aggiorna Ovumcy per continuare a sincronizzare. Questa versione non può più connettersi in modo sicuro a Ovumcy Cloud.",
         invalidRegistrationInput:
           "Usa un login valido e una password più robusta.",
         registrationFailed:

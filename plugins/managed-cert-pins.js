@@ -46,11 +46,12 @@ const MANAGED_ROOT_PINS = Object.freeze([
   Object.freeze({ ca: 'ISRG Root YE', spkiSha256: 'sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=' }),
 ]);
 
-// Android only: the network security config `<pin-set expiration>` is set this
-// many days after the build date. Past it Android stops enforcing the pins and
-// falls back to CA-chain trust, so an install nobody updates for a year
-// degrades to the pre-pinning posture instead of refusing to connect. iOS ATS
-// has no equivalent.
+// The network security config `<pin-set expiration>` is set this many days
+// after the build date. Past it Android stops enforcing the pins and falls back
+// to CA-chain trust, so the app itself refuses the pinned hosts from that date
+// (src/sync/managed-pin-expiry.ts, same value through the Expo config) and asks
+// for an update instead of degrading silently. iOS ATS has no expiration of its
+// own; the same app-side date applies there too.
 const ANDROID_PIN_SET_VALIDITY_DAYS = 365;
 
 module.exports = {

@@ -1,4 +1,5 @@
 import appJson from "../../app.json";
+import { applyLocalCleartextPolicy } from "../../plugins/withIosLocalCleartext";
 import { applyPinnedDomains } from "../../plugins/withIosPinnedDomains";
 
 // An independent copy of the pin table in docs/sync-trust-model.md.
@@ -149,5 +150,59 @@ describe("iOS backup exclusion of on-device data stores", () => {
   it("fails the build when the AppDelegate has no anchor or is not Swift", () => {
     expect(() => applyExclusion("swift", "class AppDelegate {}")).toThrow();
     expect(() => applyExclusion("objc", APP_DELEGATE)).toThrow(/Swift AppDelegate/);
+  });
+});
+
+describe("iOS local-network cleartext", () => {
+  // The Expo template ships NSAllowsLocalNetworking = true.
+  const TEMPLATE: Plist = {
+    NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true },
+  };
+
+  function ats(profile: string | undefined, plist: Plist = TEMPLATE): Record<string, unknown> {
+    return (applyLocalCleartextPolicy(plist, { EAS_BUILD_PROFILE: profile }) as Plist)
+      .NSAppTransportSecurity as Record<string, unknown>;
+  }
+
+  it.each([undefined, "production", "preview"])(
+    "turns local networking off and adds no cleartext exception for profile %s",
+    (profile) => {
+      const result = ats(profile);
+      expect(result.NSAllowsLocalNetworking).toBe(false);
+      expect(result.NSAllowsArbitraryLoads).toBe(false);
+      expect(result).not.toHaveProperty("NSExceptionDomains");
+    },
+  );
+
+  it.each(["local", "development"])(
+    "exempts only the loopback dev hosts for profile %s",
+    (profile) => {
+      const result = ats(profile);
+      expect(result.NSAllowsLocalNetworking).toBe(false);
+      expect(Object.keys(result.NSExceptionDomains as object).sort()).toEqual([
+        "127.0.0.1",
+        "localhost",
+      ]);
+    },
+  );
+
+  it("drops a stale loopback exception from a release build and keeps other domains", () => {
+    const result = ats("production", {
+      NSAppTransportSecurity: {
+        NSAllowsLocalNetworking: true,
+        NSExceptionDomains: {
+          localhost: { NSExceptionAllowsInsecureHTTPLoads: true },
+          "keep.example": { NSExceptionAllowsInsecureHTTPLoads: false },
+        },
+      },
+    });
+    expect(result.NSExceptionDomains).toEqual({
+      "keep.example": { NSExceptionAllowsInsecureHTTPLoads: false },
+    });
+  });
+
+  it("is wired into the app config", () => {
+    const entries = appJson.expo.plugins.map((entry) => (Array.isArray(entry) ? entry[0] : entry));
+    expect(entries).toContain("./plugins/withIosLocalCleartext");
   });
 });

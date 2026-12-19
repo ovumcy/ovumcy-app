@@ -27,6 +27,9 @@ import {
   createEmptySettingsManagedPremiumAccess,
   createLoadedSettingsState,
 } from "./settings-view-service";
+import { runAsWebPlatform } from "../test/lan-http-platform";
+
+runAsWebPlatform();
 
 const originalFetch = global.fetch;
 
