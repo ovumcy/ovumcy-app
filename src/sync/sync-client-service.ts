@@ -2208,13 +2208,16 @@ export async function runSyncUpload(
   // accept) makes this a never-synced device again, so either copy without a
   // floor probes. An unusable floor counts as none: it sets no precondition.
   // A restore that found no backup left the floor in place and the stored
-  // probe flag instead (SF-0004): the probe and the confirm below follow, but
-  // the floor still sets the write's precondition.
+  // probe flag instead (SF-0004): the probe and the confirm below follow, the
+  // floor still sets the write's precondition where the server holds no blob,
+  // and no pending-write mark or last-synced time exempts the stored blob from
+  // the confirm or from the retry after a refused write.
+  const probeFlag = storedIsSameTarget && storedPreferences.probeBeforeUpload === true;
+  const exemptingWrites = probeFlag ? [] : ownPendingWrites;
   const neverSynced =
     readRollbackFloor(preferences) === null ||
-    (storedIsSameTarget &&
-      (readRollbackFloor(storedPreferences) === null ||
-        storedPreferences.probeBeforeUpload === true));
+    (storedIsSameTarget && readRollbackFloor(storedPreferences) === null) ||
+    probeFlag;
   if (neverSynced) {
     const remoteBlobResult = await client.getBlob(prepared.secrets.authSessionToken);
     if (!remoteBlobResult.ok && remoteBlobResult.errorCode !== "blob_not_found") {
@@ -2236,7 +2239,7 @@ export async function runSyncUpload(
         lastRemoteGeneration: null,
         remoteBackupExists: remoteBlobResult.ok,
       }) &&
-      !(remoteBlob !== null && isOwnPendingWrite(remoteBlob, ownPendingWrites));
+      !(remoteBlob !== null && isOwnPendingWrite(remoteBlob, exemptingWrites));
   }
 
   const snapshot = await buildSyncSnapshot(storage, now);
@@ -2408,10 +2411,20 @@ export async function runSyncUpload(
           client,
           prepared.secrets.authSessionToken,
           blobInput,
-          expectedBlobGeneration(remoteBlob, readRollbackFloor(preferences), capabilities),
-          preferences.lastSyncedAt,
+          expectedBlobGeneration(
+            remoteBlob,
+            probeFlag
+              ? higherFloor(
+                  readRollbackFloor(storedPreferences),
+                  readRollbackFloor(preferences),
+                )
+              : readRollbackFloor(preferences),
+            capabilities,
+            probeFlag,
+          ),
+          probeFlag ? null : preferences.lastSyncedAt,
           capabilities,
-          ownPendingWrites,
+          exemptingWrites,
         );
   if (!putBlobResult.ok) {
     const blobErrorCode = putBlobResult.errorCode;
@@ -2460,7 +2473,11 @@ export async function runSyncUpload(
           putBlobResult.blob.updatedAt,
           "connected",
         ),
-        options: { pendingBlobWrites: [], probeBeforeUpload: false },
+        // Cleared only by an upload that probed under the flag: a flag set
+        // while this write was in flight belongs to a later restore.
+        options: probeFlag
+          ? { pendingBlobWrites: [], probeBeforeUpload: false }
+          : { pendingBlobWrites: [] },
       };
     });
   } catch (error) {
@@ -3497,11 +3514,15 @@ type BlobPutInput = Parameters<SyncAPIClient["putBlob"]>[1];
 // rollback floor. Probed: the stored generation, or, on an empty account, 0 =
 // "only while none is stored" where the server offers it, so a second device
 // racing the first upload gets 409 instead of replacing it. A server without
-// `blobCreateIfAbsent` refuses 0 as invalid_blob, so it gets none.
+// `blobCreateIfAbsent` refuses 0 as invalid_blob, so it gets none. After a
+// restore that found no backup (`floorSetsPrecondition`) the floor stays the
+// precondition on such a server, never "none": a missing answer may have been
+// transient, and a blob another device wrote meanwhile is then refused.
 function expectedBlobGeneration(
   remoteBlob: SyncBlobRecord | null | undefined,
   rollbackFloor: number | null,
   capabilities: Pick<SyncCapabilityDocument, "blobCreateIfAbsent">,
+  floorSetsPrecondition = false,
 ): number | undefined {
   if (remoteBlob === undefined) {
     return rollbackFloor ?? undefined;
@@ -3509,7 +3530,10 @@ function expectedBlobGeneration(
   if (remoteBlob !== null) {
     return remoteBlob.generation;
   }
-  return capabilities.blobCreateIfAbsent === true ? 0 : undefined;
+  if (capabilities.blobCreateIfAbsent === true) {
+    return 0;
+  }
+  return floorSetsPrecondition ? (rollbackFloor ?? undefined) : undefined;
 }
 
 /**

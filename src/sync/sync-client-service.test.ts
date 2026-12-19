@@ -6547,29 +6547,49 @@ describe("snapshot AAD across devices", () => {
         return { device, secretStore, storage, read, restoreResult };
       }
 
-      async function restoreThenUpload(serverHoldsBackup: boolean, confirmed: boolean) {
+      async function restoreThenUpload(
+        serverHoldsBackup: boolean,
+        confirmed: boolean,
+        options: {
+          marks?: SyncPreferencesRecord["pendingBlobWrites"];
+          lastSyncedAt?: string;
+          blobCreateIfAbsent?: boolean;
+          putBlob?: jest.Mock;
+          reappearsAfterProbe?: boolean;
+        } = {},
+      ) {
         const { secretStore, storage, read } = await restoreFindingNoBackup();
+        if (options.marks || options.lastSyncedAt) {
+          await storage.writeSyncPreferencesRecord({
+            ...read(),
+            ...(options.marks ? { pendingBlobWrites: options.marks } : {}),
+            ...(options.lastSyncedAt ? { lastSyncedAt: options.lastSyncedAt } : {}),
+          });
+        }
         const state = read();
 
-        const getBlob = jest.fn().mockResolvedValue(
-          serverHoldsBackup
-            ? {
-                ok: true,
-                blob: {
-                  schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
-                  generation: 999,
-                  checksumSHA256: "aa",
-                  ciphertextBase64: "bb",
-                  ciphertextSize: 2,
-                  updatedAt: "2026-03-19T00:00:00.000Z",
-                },
-              }
-            : missing,
-        );
-        const putBlob = jest.fn().mockImplementation(async (_token, input) => ({
+        const reappeared = {
           ok: true,
-          blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
-        }));
+          blob: {
+            schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
+            generation: 999,
+            checksumSHA256: "aa",
+            ciphertextBase64: "bb",
+            ciphertextSize: 2,
+            updatedAt: "2026-03-19T00:00:00.000Z",
+          },
+        };
+        const getBlob = jest.fn().mockResolvedValue(serverHoldsBackup ? reappeared : missing);
+        if (options.reappearsAfterProbe) {
+          // The probe meets a transient 404; the reconcile read finds the blob.
+          getBlob.mockResolvedValueOnce(missing).mockResolvedValue(reappeared);
+        }
+        const putBlob =
+          options.putBlob ??
+          jest.fn().mockImplementation(async (_token, input) => ({
+            ok: true,
+            blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
+          }));
         const confirmUploadOverExistingBackup = jest.fn().mockResolvedValue(confirmed);
         const result = await runSyncUpload(
           storage,
@@ -6578,7 +6598,13 @@ describe("snapshot AAD across devices", () => {
           new Date("2026-03-20T08:10:00.000Z"),
           jest.fn().mockReturnValue(
             createAPIClientMock({
-              getCapabilities: jest.fn().mockResolvedValue(capabilities),
+              getCapabilities: jest.fn().mockResolvedValue({
+                ...capabilities,
+                capabilities: {
+                  ...capabilities.capabilities,
+                  ...(options.blobCreateIfAbsent ? { blobCreateIfAbsent: true } : {}),
+                },
+              }),
               getBlob,
               putBlob,
             }),
@@ -6692,6 +6718,83 @@ describe("snapshot AAD across devices", () => {
 
         expect(run.read().probeBeforeUpload).toBe(true);
         expect(run.read().lastRemoteGeneration).toBe(floor);
+      });
+
+      it("asks even when the reappeared backup matches a pending-write mark", async () => {
+        const run = await restoreThenUpload(true, false, {
+          marks: [{ generation: 999, checksumSHA256: "aa" }],
+        });
+
+        expect(run.result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
+        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+        expect(run.putBlob).not.toHaveBeenCalled();
+      });
+
+      it("sends the floor as the precondition on a server without create-if-absent when the probe finds nothing", async () => {
+        const run = await restoreThenUpload(false, false);
+
+        expect(run.putBlob).toHaveBeenCalledTimes(1);
+        expect(run.putBlob.mock.calls[0]?.[1]).toMatchObject({ expectedGeneration: floor });
+      });
+
+      it("sends 0 as the precondition on a server with create-if-absent when the probe finds nothing", async () => {
+        const run = await restoreThenUpload(false, false, { blobCreateIfAbsent: true });
+
+        expect(run.putBlob).toHaveBeenCalledTimes(1);
+        expect(run.putBlob.mock.calls[0]?.[1]).toMatchObject({ expectedGeneration: 0 });
+      });
+
+      it.each([
+        ["with create-if-absent", true],
+        ["without create-if-absent", false],
+      ])("refuses, not retrying against the reappeared backup, after a transient 404 %s", async (_label, blobCreateIfAbsent) => {
+        const putBlob = jest
+          .fn()
+          .mockResolvedValue({ ok: false, errorCode: "stale_generation" });
+        const run = await restoreThenUpload(false, false, {
+          blobCreateIfAbsent,
+          reappearsAfterProbe: true,
+          // Both the last-synced time and a mark name the reappeared blob.
+          lastSyncedAt: "2026-03-19T00:00:00.000Z",
+          marks: [{ generation: 999, checksumSHA256: "aa" }],
+          putBlob,
+        });
+
+        expect(run.result).toEqual({ ok: false, errorCode: "remote_backup_changed" });
+        expect(putBlob).toHaveBeenCalledTimes(1);
+        expect(run.read().probeBeforeUpload).toBe(true);
+      });
+
+      it("leaves a flag set during the upload in place when the upload did not probe under it", async () => {
+        const device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
+        const { storage, read } = createStatefulStorage({
+          ...selfHostedPreferences,
+          lastRemoteGeneration: floor,
+        });
+        const putBlob = jest.fn().mockImplementation(async (_token, input) => {
+          // A restore that finds no backup lands while this PUT is in flight.
+          await storage.writeSyncPreferencesRecord(read(), { probeBeforeUpload: true });
+          return {
+            ok: true,
+            blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
+          };
+        });
+
+        const result = await runSyncUpload(
+          storage,
+          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2" }),
+          read(),
+          new Date("2026-03-20T08:10:00.000Z"),
+          jest.fn().mockReturnValue(
+            createAPIClientMock({
+              getCapabilities: jest.fn().mockResolvedValue(capabilities),
+              putBlob,
+            }),
+          ),
+        );
+
+        expect(result.ok).toBe(true);
+        expect(read().probeBeforeUpload).toBe(true);
       });
     });
 
