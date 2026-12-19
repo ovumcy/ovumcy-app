@@ -836,7 +836,7 @@ export function buildStatsViewData(
       noShiftStarts,
     ),
     ...buildCycleHistoryView(cycleHistory, statsCopy, locale),
-    ...(cycleStack ? { cycleStack } : {}),
+    cycleStack,
     ...(historyStatements.length > 0
       ? {
           historyStatements: {

@@ -23,7 +23,7 @@ function cycle(startDate: string, cycleLength: number): CompletedCycleSummary {
     periodLength: 5,
     observedPeriodLength: 5,
     factorKeys: [],
-    comparisonKind: "typical",
+    comparisonKind: "variable",
   };
 }
 
