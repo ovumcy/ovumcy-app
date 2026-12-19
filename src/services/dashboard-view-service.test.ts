@@ -469,6 +469,8 @@ describe("dashboard-view-service", () => {
       "ru",
     );
     expect(ru.cycleHero.nextPeriod?.value).toBe("≈ 13 апр — 15 апр");
+    // The page date capitalises the weekday the locale writes in lower case.
+    expect(ru.pageDateLabel).toMatch(/^Чт, 26 марта$/);
   });
 
   it("does not widen the next-period window for the 45+ age group (medical correctness)", () => {
