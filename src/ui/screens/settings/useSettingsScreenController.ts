@@ -499,6 +499,7 @@ export function useSettingsScreenController({
     exportDeliveryClient,
     exportInFlight,
     exportServiceDependencies,
+    language,
     resetExportMessages,
     setExportErrorMessage,
     setExportStatusMessage,

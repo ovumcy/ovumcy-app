@@ -13,6 +13,9 @@ import type {
   LoadedSettingsState,
   SettingsViewData,
 } from "../../../services/settings-view-service";
+import { selectDeviceAuthGateCopy } from "../../../i18n/device-auth-gate-copy";
+import type { InterfaceLanguage } from "../../../models/profile";
+import { runDeviceAuthGate } from "../device-auth-gate";
 import { resolveSettingsExportErrorMessage } from "./settings-screen-messages";
 
 type ExportActionContext = {
@@ -22,6 +25,7 @@ type ExportActionContext = {
   // button disabled cannot start a second export of the same data.
   exportInFlight: { current: boolean };
   exportServiceDependencies?: ExportServiceDependencies | undefined;
+  language: InterfaceLanguage;
   resetExportMessages: () => void;
   setExportErrorMessage: (value: string) => void;
   setExportStatusMessage: (value: string) => void;
@@ -71,6 +75,7 @@ export async function runExportAction(
     exportDeliveryClient,
     exportInFlight,
     exportServiceDependencies,
+    language,
     resetExportMessages,
     setExportErrorMessage,
     setExportStatusMessage,
@@ -88,6 +93,19 @@ export async function runExportAction(
   setIsExporting(true);
 
   try {
+    // Export stays available without an account or sync; only the device
+    // challenge stands in front of it. A refusal builds no file.
+    const gateCopy = selectDeviceAuthGateCopy(language);
+    const gate = await runDeviceAuthGate(gateCopy.exportPrompt, gateCopy, {
+      allowWebBypass: true,
+    });
+    if (!gate.ok) {
+      if (gate.message) {
+        setExportErrorMessage(gate.message);
+      }
+      return;
+    }
+
     const result = await prepareSettingsExportArtifact(
       storage,
       readyState,

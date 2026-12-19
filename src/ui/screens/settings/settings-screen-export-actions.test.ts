@@ -1,3 +1,4 @@
+import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import * as settingsScreenService from "../../../services/settings-screen-service";
 import { loadSettingsScreenState } from "../../../services/settings-state-service";
 import {
@@ -11,6 +12,11 @@ import {
   runRefreshExportRangeAction,
 } from "./settings-screen-export-actions";
 
+jest.mock("../../../security/sensitive-action-auth", () => ({
+  requestSensitiveActionChallenge: jest.fn(),
+}));
+const mockChallenge = jest.mocked(requestSensitiveActionChallenge);
+
 const now = new Date(2026, 2, 17);
 const viewData = buildSettingsViewData(now, "en");
 
@@ -21,6 +27,8 @@ async function loadReadyState(): Promise<LoadedSettingsState> {
 }
 
 function createContext(deliverResult: { ok: true } | { ok: false; errorCode: string } = { ok: true }) {
+  mockChallenge.mockReset();
+  mockChallenge.mockResolvedValue({ ok: true });
   return {
     effectiveNow: now,
     exportDeliveryClient: {
@@ -28,6 +36,7 @@ function createContext(deliverResult: { ok: true } | { ok: false; errorCode: str
     },
     exportInFlight: { current: false },
     exportServiceDependencies: undefined,
+    language: "en" as const,
     resetExportMessages: jest.fn(),
     setExportErrorMessage: jest.fn(),
     setExportStatusMessage: jest.fn(),
@@ -202,6 +211,9 @@ describe("runExportAction: re-entrancy and thrown failures", () => {
       );
 
     const first = runExportAction(context, readyState, "csv");
+    while (prepare.mock.calls.length === 0) {
+      await Promise.resolve();
+    }
     await runExportAction(context, readyState, "csv");
     release();
     await first;
@@ -241,4 +253,67 @@ describe("runExportAction: re-entrancy and thrown failures", () => {
       expect(context.setExportStatusMessage).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("runExportAction: device-auth gate", () => {
+  beforeEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const artifact = {
+    filename: "ovumcy-export-2026-03-17.csv",
+    mimeType: "text/csv",
+    content: "",
+  };
+
+  it.each(["csv", "json", "pdf", "cycles"] as const)(
+    "asks for the device challenge before preparing a %s export",
+    async (format) => {
+      const readyState = await loadReadyState();
+      const context = createContext();
+      const prepare = jest
+        .spyOn(settingsScreenService, "prepareSettingsExportArtifact")
+        .mockResolvedValue({ ok: true, state: readyState, artifact });
+
+      await runExportAction(context, readyState, format);
+
+      expect(mockChallenge).toHaveBeenCalledTimes(1);
+      expect(mockChallenge).toHaveBeenCalledWith(expect.any(String), {
+        allowWebBypass: true,
+      });
+      expect(mockChallenge.mock.invocationCallOrder[0]).toBeLessThan(
+        prepare.mock.invocationCallOrder[0] ?? 0,
+      );
+      expect(context.exportDeliveryClient.deliver).toHaveBeenCalledWith(artifact);
+    },
+  );
+
+  it.each([
+    ["cancelled", ""],
+    ["failed", "Unable to confirm device security right now. Please try again."],
+    [
+      "unavailable",
+      "Set up a device passcode or biometrics on this device to continue.",
+    ],
+  ] as const)("a %s challenge builds and delivers nothing", async (reason, message) => {
+    const readyState = await loadReadyState();
+    const context = createContext();
+    mockChallenge.mockResolvedValue({ ok: false, reason });
+    const prepare = jest.spyOn(settingsScreenService, "prepareSettingsExportArtifact");
+
+    for (const format of ["csv", "json", "pdf", "cycles"] as const) {
+      await runExportAction(context, readyState, format);
+    }
+
+    expect(prepare).not.toHaveBeenCalled();
+    expect(context.exportDeliveryClient.deliver).not.toHaveBeenCalled();
+    expect(context.setExportStatusMessage).not.toHaveBeenCalled();
+    if (message) {
+      expect(context.setExportErrorMessage).toHaveBeenCalledWith(message);
+    } else {
+      expect(context.setExportErrorMessage).not.toHaveBeenCalled();
+    }
+    expect(context.exportInFlight.current).toBe(false);
+    expect(context.setIsExporting).toHaveBeenLastCalledWith(false);
+  });
 });
