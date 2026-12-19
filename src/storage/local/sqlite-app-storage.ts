@@ -47,6 +47,7 @@ import {
   normalizeSyncMode,
   normalizeSyncSetupStatus,
   withDataSharingConsent,
+  withProbeBeforeUpload,
   withSyncPendingBlobWrites,
   withoutSyncPendingBlobWrite,
   type SyncPreferencesRecord,
@@ -557,19 +558,23 @@ export function createSQLiteAppStorage(
     const stored =
       options?.restoreInProgress === undefined ||
       options.dataSharingConsent === undefined ||
-      options.pendingBlobWrites === undefined
+      options.pendingBlobWrites === undefined ||
+      options.probeBeforeUpload === undefined
         ? await readSyncPreferencesRecordInternal()
         : null;
     const restoreInProgress =
       options?.restoreInProgress ?? stored?.restoreInProgress === true;
     await upsertSyncPreferencesRecord(
       database,
-      withSyncPendingBlobWrites(
-        withDataSharingConsent(
-          { ...record, restoreInProgress },
-          options?.dataSharingConsent ?? stored?.dataSharingConsent,
+      withProbeBeforeUpload(
+        withSyncPendingBlobWrites(
+          withDataSharingConsent(
+            { ...record, restoreInProgress },
+            options?.dataSharingConsent ?? stored?.dataSharingConsent,
+          ),
+          options?.pendingBlobWrites ?? stored?.pendingBlobWrites,
         ),
-        options?.pendingBlobWrites ?? stored?.pendingBlobWrites,
+        options?.probeBeforeUpload ?? stored?.probeBeforeUpload,
       ),
       localDataKey,
     );
@@ -2774,7 +2779,7 @@ function mapNormalizedSyncPreferencesRecord(
 ): SyncPreferencesRecord {
   const defaults = createDefaultSyncPreferencesRecord();
 
-  return withSyncPendingBlobWrites(withDataSharingConsent({
+  return withProbeBeforeUpload(withSyncPendingBlobWrites(withDataSharingConsent({
     ...defaults,
     ...record,
     mode: normalizeSyncMode(record.mode),
@@ -2806,7 +2811,7 @@ function mapNormalizedSyncPreferencesRecord(
         : null,
     // A row written before this field existed reads as false.
     restoreInProgress: record.restoreInProgress === true,
-  }, record.dataSharingConsent), record.pendingBlobWrites);
+  }, record.dataSharingConsent), record.pendingBlobWrites), record.probeBeforeUpload);
 }
 
 function buildOpaqueLookupKey(

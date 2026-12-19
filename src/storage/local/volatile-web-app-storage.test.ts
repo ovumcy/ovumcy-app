@@ -389,6 +389,29 @@ describe("volatile-web-app-storage", () => {
     await expect(storage.readSyncPreferencesRecord()).resolves.toEqual(stored);
   });
 
+  it("keeps the probe-before-upload flag across ordinary writes, changes it only when asked, and omits it when unset", async () => {
+    const storage = createVolatileWebAppStorage();
+    const preferences = { ...createDefaultSyncPreferencesRecord(), lastRemoteGeneration: 100 };
+
+    await storage.writeSyncPreferencesRecord({ ...preferences, probeBeforeUpload: true });
+    await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
+      "probeBeforeUpload",
+    );
+
+    await storage.writeSyncPreferencesRecord(preferences, { probeBeforeUpload: true });
+    await storage.writeSyncPreferencesRecord({ ...preferences, deviceLabel: "Pixel 7" });
+    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
+      deviceLabel: "Pixel 7",
+      lastRemoteGeneration: 100,
+      probeBeforeUpload: true,
+    });
+
+    await storage.writeSyncPreferencesRecord(preferences, { probeBeforeUpload: false });
+    await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
+      "probeBeforeUpload",
+    );
+  });
+
   it("wipes for a sync restore with the retained floor already marked in progress", async () => {
     const storage = createVolatileWebAppStorage();
     const retained = {

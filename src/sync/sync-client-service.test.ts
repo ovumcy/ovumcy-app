@@ -21,6 +21,7 @@ import type { SyncAPIClient } from "./sync-api-client";
 import {
   createDefaultSyncPreferencesRecord,
   type EncryptedSyncEnvelope,
+  type SyncPreferencesRecord,
   type SyncSecretsRecord,
 } from "./sync-contract";
 import {
@@ -425,7 +426,7 @@ describe("sync-client-service", () => {
       expect.objectContaining({
         lastSyncedAt: "2026-03-20T08:10:00.000Z",
       }),
-      { pendingBlobWrites: [] },
+      { pendingBlobWrites: [], probeBeforeUpload: false },
     );
   });
 
@@ -1355,7 +1356,7 @@ describe("sync-client-service", () => {
       expect.objectContaining({
         lastRemoteGeneration: 456,
       }),
-      { restoreInProgress: false },
+      { restoreInProgress: false, probeBeforeUpload: false },
     );
   });
 
@@ -6356,7 +6357,7 @@ describe("snapshot AAD across devices", () => {
 
       expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
         expect.objectContaining({ lastRemoteGeneration: blob.generation }),
-        { pendingBlobWrites: [] },
+        { pendingBlobWrites: [], probeBeforeUpload: false },
       );
       expect(blob.generation).not.toBe(5);
     });
@@ -6474,10 +6475,12 @@ describe("snapshot AAD across devices", () => {
 
       expect(result).toEqual({ ok: false, errorCode: "blob_not_found" });
       expect(storage.clearAllLocalData).not.toHaveBeenCalled();
-      expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
-        { ...marked, lastRemoteGeneration: null },
-        { restoreInProgress: false },
-      );
+      // The floor is written back as stored; the mark is dropped and the next
+      // upload is flagged to probe instead.
+      expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(marked, {
+        restoreInProgress: false,
+        probeBeforeUpload: true,
+      });
     });
 
     describe("SF-0004: upload after a restore that met a missing backup", () => {
@@ -6495,33 +6498,58 @@ describe("snapshot AAD across devices", () => {
         },
       };
 
-      async function restoreThenUpload(serverHoldsBackup: boolean, confirmed: boolean) {
-        const device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
-        const secretStore = createSyncSecretStoreMock({
-          ...device.record,
-          authSessionToken: "session-2",
-        });
-        let state = {
-          ...selfHostedPreferences,
-          restoreInProgress: true,
-          lastRemoteGeneration: 5_000,
-        };
+      const floor = 5_000;
+      const missing = { ok: false, errorCode: "blob_not_found" };
+
+      // A stored record that keeps the restore mark and the probe flag the way
+      // the real storage does: the options set them, a plain write keeps them.
+      function createStatefulStorage(initial: SyncPreferencesRecord) {
+        let state = initial;
         const storage = createLocalAppStorageMock({
           readSyncPreferencesRecord: jest.fn().mockImplementation(async () => state),
           writeSyncPreferencesRecord: jest
             .fn()
             .mockImplementation(async (record, options) => {
-              state = {
+              const { probeBeforeUpload, ...rest } = {
                 ...record,
-                restoreInProgress: options?.restoreInProgress ?? state.restoreInProgress,
+                restoreInProgress:
+                  options?.restoreInProgress ?? state.restoreInProgress,
+                probeBeforeUpload:
+                  options?.probeBeforeUpload ?? state.probeBeforeUpload,
               };
+              state = probeBeforeUpload === true ? { ...rest, probeBeforeUpload } : rest;
             }),
         });
-        const missing = { ok: false, errorCode: "blob_not_found" };
-        const restoreClient = createAPIClientMock({
-          getBlob: jest.fn().mockResolvedValue(missing),
+        return { storage, read: () => state };
+      }
+
+      async function restoreFindingNoBackup(
+        device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z")),
+        startFloor = floor,
+      ) {
+        const secretStore = createSyncSecretStoreMock({
+          ...device.record,
+          authSessionToken: "session-2",
         });
-        await runSyncRestore(storage, secretStore, state, jest.fn().mockReturnValue(restoreClient));
+        const { storage, read } = createStatefulStorage({
+          ...selfHostedPreferences,
+          restoreInProgress: true,
+          lastRemoteGeneration: startFloor,
+        });
+        const restoreResult = await runSyncRestore(
+          storage,
+          secretStore,
+          read(),
+          jest.fn().mockReturnValue(
+            createAPIClientMock({ getBlob: jest.fn().mockResolvedValue(missing) }),
+          ),
+        );
+        return { device, secretStore, storage, read, restoreResult };
+      }
+
+      async function restoreThenUpload(serverHoldsBackup: boolean, confirmed: boolean) {
+        const { secretStore, storage, read } = await restoreFindingNoBackup();
+        const state = read();
 
         const getBlob = jest.fn().mockResolvedValue(
           serverHoldsBackup
@@ -6558,7 +6586,7 @@ describe("snapshot AAD across devices", () => {
           undefined,
           { confirmUploadOverExistingBackup },
         );
-        return { result, getBlob, putBlob, confirmUploadOverExistingBackup };
+        return { result, getBlob, putBlob, confirmUploadOverExistingBackup, read };
       }
 
       it("probes and asks before replacing a backup that reappeared", async () => {
@@ -6583,6 +6611,87 @@ describe("snapshot AAD across devices", () => {
         expect(run.getBlob).toHaveBeenCalledTimes(1);
         expect(run.confirmUploadOverExistingBackup).not.toHaveBeenCalled();
         expect(run.putBlob).toHaveBeenCalledTimes(1);
+      });
+
+      it("keeps the rollback floor and flags the next upload when the restore finds no backup", async () => {
+        const { storage, read, restoreResult } = await restoreFindingNoBackup();
+
+        expect(restoreResult).toEqual({ ok: false, errorCode: "blob_not_found" });
+        expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+        expect(read()).toMatchObject({
+          lastRemoteGeneration: floor,
+          restoreInProgress: false,
+          probeBeforeUpload: true,
+        });
+      });
+
+      async function laterRestoreOfOlderBlob(answer: boolean) {
+        const device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
+        const { blob } = await uploadFromDevice(device.record);
+        const { secretStore, storage, read } = await restoreFindingNoBackup(
+          device,
+          blob.generation + 1,
+        );
+        const before = read();
+        const guard = confirmGuard(answer);
+        const result = await runSyncRestore(
+          storage,
+          secretStore,
+          before,
+          jest.fn().mockReturnValue(
+            createAPIClientMock({
+              getBlob: jest.fn().mockResolvedValue({
+                ok: true,
+                blob: {
+                  ...blob,
+                  checksumSHA256: "aa",
+                  ciphertextSize: toByteArray(blob.ciphertextBase64).byteLength,
+                  updatedAt: "2026-03-20T08:12:00.000Z",
+                },
+              }),
+            }),
+          ),
+          undefined,
+          undefined,
+          guard,
+        );
+        return { blob, before, guard, result, storage, read };
+      }
+
+      it("still asks before a later restore of an older blob, and a decline changes nothing", async () => {
+        const run = await laterRestoreOfOlderBlob(false);
+
+        expect(run.guard.confirmRestoreOlderBackup).toHaveBeenCalledTimes(1);
+        expect(run.result).toEqual({ ok: false, errorCode: "restore_older_backup_declined" });
+        expect(run.storage.clearAllLocalData).not.toHaveBeenCalled();
+        expect(run.storage.writeDayLogRecord).not.toHaveBeenCalled();
+        expect(run.read()).toEqual(run.before);
+        expect(run.read().probeBeforeUpload).toBe(true);
+        expect(run.read().lastRemoteGeneration).toBe(run.blob.generation + 1);
+      });
+
+      it("clears the flag and keeps the floor when the confirmed older restore completes", async () => {
+        const run = await laterRestoreOfOlderBlob(true);
+
+        expect(run.guard.confirmRestoreOlderBackup).toHaveBeenCalledTimes(1);
+        expect(run.result.ok).toBe(true);
+        expect(run.read().probeBeforeUpload).toBeUndefined();
+        expect(run.read().lastRemoteGeneration).toBe(run.blob.generation + 1);
+      });
+
+      it("keeps the floor through the upload probe and clears the flag after a successful upload", async () => {
+        const run = await restoreThenUpload(true, true);
+
+        expect(run.result.ok).toBe(true);
+        expect(run.read().probeBeforeUpload).toBeUndefined();
+        expect(run.read().lastRemoteGeneration).toBeGreaterThanOrEqual(floor);
+      });
+
+      it("keeps the flag and the floor when the upload confirmation is dismissed", async () => {
+        const run = await restoreThenUpload(true, false);
+
+        expect(run.read().probeBeforeUpload).toBe(true);
+        expect(run.read().lastRemoteGeneration).toBe(floor);
       });
     });
 
@@ -6644,7 +6753,7 @@ describe("snapshot AAD across devices", () => {
       });
       expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
         expect.objectContaining({ lastRemoteGeneration: blob.generation }),
-        { restoreInProgress: false },
+        { restoreInProgress: false, probeBeforeUpload: false },
       );
     });
 

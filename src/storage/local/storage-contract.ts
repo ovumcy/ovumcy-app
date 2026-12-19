@@ -225,6 +225,7 @@ export type SyncPreferencesWriteOptions = {
   restoreInProgress?: boolean;
   dataSharingConsent?: DataSharingConsentRecord;
   pendingBlobWrites?: readonly SyncPendingBlobWrite[];
+  probeBeforeUpload?: boolean;
 };
 
 export type SyncPreferencesUpdate = {
@@ -291,6 +292,8 @@ export interface LocalAppStorage {
   // and every floor reset outside upload and restore pass
   // `options.pendingBlobWrites` (to clear them), and a restore
   // wipe carries the retained copy's, since the server still holds what it held.
+  // `probeBeforeUpload` is kept the same way: only the upload and the restore
+  // pass `options.probeBeforeUpload`.
   writeSyncPreferencesRecord(
     record: SyncPreferencesRecord,
     options?: SyncPreferencesWriteOptions,

@@ -2207,9 +2207,14 @@ export async function runSyncUpload(
   // A floor reset stored since the caller read its copy (a sign-in, a guest
   // accept) makes this a never-synced device again, so either copy without a
   // floor probes. An unusable floor counts as none: it sets no precondition.
+  // A restore that found no backup left the floor in place and the stored
+  // probe flag instead (SF-0004): the probe and the confirm below follow, but
+  // the floor still sets the write's precondition.
   const neverSynced =
     readRollbackFloor(preferences) === null ||
-    (storedIsSameTarget && readRollbackFloor(storedPreferences) === null);
+    (storedIsSameTarget &&
+      (readRollbackFloor(storedPreferences) === null ||
+        storedPreferences.probeBeforeUpload === true));
   if (neverSynced) {
     const remoteBlobResult = await client.getBlob(prepared.secrets.authSessionToken);
     if (!remoteBlobResult.ok && remoteBlobResult.errorCode !== "blob_not_found") {
@@ -2455,7 +2460,7 @@ export async function runSyncUpload(
           putBlobResult.blob.updatedAt,
           "connected",
         ),
-        options: { pendingBlobWrites: [] },
+        options: { pendingBlobWrites: [], probeBeforeUpload: false },
       };
     });
   } catch (error) {
@@ -2544,15 +2549,16 @@ export async function runSyncRestore(
         return { ok: false, errorCode: "sync_not_prepared" };
       }
       // SF-0004: a missing backup may be transient, so dropping the mark alone
-      // is not enough. The floor goes with it: the next upload then probes the
-      // server and asks before replacing any backup it finds, while a
+      // is not enough, and the rollback floor must stay: a later restore of an
+      // older blob still asks against it. The next upload is made to probe the
+      // server and ask before replacing any backup it finds instead, while a
       // genuinely empty account uploads as a first backup.
       const stored = await storage.readSyncPreferencesRecord();
       if (stored.restoreInProgress === true) {
-        await storage.writeSyncPreferencesRecord(
-          { ...stored, lastRemoteGeneration: null },
-          { restoreInProgress: false },
-        );
+        await storage.writeSyncPreferencesRecord(stored, {
+          restoreInProgress: false,
+          probeBeforeUpload: true,
+        });
       }
     }
     return withRetryAfter(

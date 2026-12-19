@@ -146,6 +146,14 @@ export type SyncPreferencesRecord = {
   // device's. Kept like restoreInProgress: only the upload passes
   // `options.pendingBlobWrites`. Absent reads as none.
   pendingBlobWrites?: readonly SyncPendingBlobWrite[];
+  // SF-0004: set when a restore found no backup on the server. The rollback
+  // floor stays (a later restore of an older blob still asks), but the next
+  // upload probes the server and asks before replacing any backup it finds, as
+  // a never-synced device does. Cleared by a successful upload and by a
+  // completed restore. Kept like restoreInProgress: only the upload and the
+  // restore pass `options.probeBeforeUpload`. Absent reads as false; an older
+  // build ignores the key.
+  probeBeforeUpload?: boolean;
 };
 
 export type SyncPendingBlobWrite = {
@@ -203,6 +211,19 @@ export function withSyncPendingBlobWrites<
   const normalized = normalizeSyncPendingBlobWrites(writes);
   if (normalized.length > 0) {
     next.pendingBlobWrites = normalized;
+  }
+  return next;
+}
+
+// The key is omitted unless the flag is exactly true, so a record that never
+// needed it stays byte-identical to one written before the field existed.
+export function withProbeBeforeUpload<
+  T extends { probeBeforeUpload?: boolean },
+>(record: T, flag: unknown): T {
+  const next = { ...record };
+  delete next.probeBeforeUpload;
+  if (flag === true) {
+    next.probeBeforeUpload = true;
   }
   return next;
 }

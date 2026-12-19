@@ -190,7 +190,7 @@ describe("a restore against the stored rollback floor", () => {
     expect(result.ok).toBe(true);
     expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
       expect.objectContaining({ lastRemoteGeneration: 900 }),
-      { restoreInProgress: false },
+      { restoreInProgress: false, probeBeforeUpload: false },
     );
   });
 

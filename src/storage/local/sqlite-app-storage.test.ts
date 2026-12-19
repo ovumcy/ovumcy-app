@@ -1359,6 +1359,41 @@ describe("sqlite-app-storage", () => {
     });
   });
 
+  it("keeps the stored probe-before-upload flag across ordinary writes, changes it only when asked, and omits it when unset", async () => {
+    const inspected = createInspectableFakeDatabase();
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn().mockResolvedValue(undefined),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      openDatabase: async () => inspected.database,
+    });
+    const preferences = {
+      ...createDefaultSyncPreferencesRecord(),
+      lastRemoteGeneration: 100,
+    };
+
+    await storage.writeSyncPreferencesRecord({ ...preferences, probeBeforeUpload: true });
+    await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
+      "probeBeforeUpload",
+    );
+
+    await storage.writeSyncPreferencesRecord(preferences, { probeBeforeUpload: true });
+    await storage.writeSyncPreferencesRecord({ ...preferences, deviceLabel: "Pixel 7" });
+    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
+      deviceLabel: "Pixel 7",
+      lastRemoteGeneration: 100,
+      probeBeforeUpload: true,
+    });
+
+    await storage.writeSyncPreferencesRecord(preferences, { probeBeforeUpload: false });
+    await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
+      "probeBeforeUpload",
+    );
+  });
+
   describe("a sync restore's wipe", () => {
     function createRestoreWipeStorage() {
       let failSource: string | undefined;
