@@ -80,8 +80,9 @@ follows from that:
   `ovumcy-sync-community` or the managed Ovumcy Cloud), payloads are encrypted on-device
   before upload. The server receives opaque ciphertext plus integrity metadata
   (size, checksum, generation) and returns it byte-for-byte; it never holds the
-  master key or plaintext. Sync subkeys are derived from the device/recovery key
-  material, not shared with the backend.
+  master key or plaintext. The random master key is itself the payload AEAD key
+  (no sync subkeys are derived); it reaches the backend only wrapped under the
+  recovery phrase.
 - **Partner projections are owner-curated and minimized.** A partner never sees
   the owner's raw store. The app builds a separate projection: `summary` access
   collapses detailed day fields to neutral defaults, `full` access honors the
@@ -1031,10 +1032,10 @@ pregnancy never sets it, so neither signal ever covers the other.
   tested today.
 - **Signed premium entitlement tokens (honest non-DRM scope).** The
   entitlement-token verifier and its snapshot-fallback overlay are implemented
-  and pinned by the matrix rows above, but remain dormant: the production
-  loader builds the token gate, yet with no token issued it falls back, so the
-  two purely-local premium features are still decided by the billing-snapshot
-  boolean until the activation rollout step.
+  and pinned by the matrix rows above. The production loader builds the token
+  gate; until the managed deploy issues tokens it falls back, so the two
+  purely-local premium features are decided by the billing-snapshot boolean
+  until then (see the managed-deploy note above).
   The remaining policy note is that verification, once live, is *bypassable by
   a forked client* by design. This is not asserted by a single test — it is the
   explicit non-goal recorded in the Accepted-Residual note above, reviewed by
