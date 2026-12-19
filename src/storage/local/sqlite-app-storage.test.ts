@@ -4066,9 +4066,9 @@ describe("sqlite-app-storage", () => {
       localDataKeyStore,
       openDatabase: async () => createFakeDatabase(),
     });
-    localDataKeyStore.readLocalDataKey
-      .mockResolvedValueOnce("a".repeat(64))
-      .mockRejectedValueOnce(new Error("keystore busy"));
+    localDataKeyStore.readLocalDataKey.mockRejectedValueOnce(
+      new Error("keystore busy"),
+    );
 
     await expect(storage.readBootstrapState()).rejects.toThrow("keystore busy");
     await expect(storage.readBootstrapState()).resolves.toEqual(
@@ -5671,6 +5671,63 @@ describe("sqlite-app-storage", () => {
       await expect(storage.readBootstrapState()).resolves.toEqual(
         createDefaultBootstrapState(),
       );
+    });
+
+    it("reads the local-data key once per launch across hydrate and later operations", async () => {
+      const inspected = createInspectableFakeDatabase({
+        bootstrapRow: encryptedBootstrapRow({
+          hasCompletedOnboarding: true,
+          profileVersion: 3,
+          incompleteOnboardingStep: null,
+        }),
+      });
+      const localDataKeyStore = createFakeLocalDataKeyStore("a".repeat(64));
+      const storage = createSQLiteAppStorage({
+        legacyStorageSource: createInertLegacySource(),
+        localDataKeyStore,
+        openDatabase: async () => inspected.database,
+      });
+
+      await storage.readBootstrapState();
+      await storage.readProfileRecord();
+      await storage.readBootstrapState();
+
+      expect(localDataKeyStore.readLocalDataKey).toHaveBeenCalledTimes(1);
+    });
+
+    it("resets once on a key mismatch at launch, without a second wipe", async () => {
+      const inspected = createInspectableFakeDatabase({
+        bootstrapRow: encryptedBootstrapRow({
+          hasCompletedOnboarding: true,
+          profileVersion: 3,
+          incompleteOnboardingStep: null,
+        }),
+      });
+      const executed: string[] = [];
+      const logged: LocalAppDatabase = {
+        ...inspected.database,
+        runAsync: async (source, ...params) => {
+          executed.push(source);
+          return inspected.database.runAsync(source, ...params);
+        },
+      };
+      const localDataKeyStore = createFakeLocalDataKeyStore("b".repeat(64));
+      const storage = createSQLiteAppStorage({
+        legacyStorageSource: createInertLegacySource(),
+        localDataKeyStore,
+        openDatabase: async () => logged,
+      });
+
+      await expect(storage.readBootstrapState()).resolves.toEqual(
+        createDefaultBootstrapState(),
+      );
+      await storage.readProfileRecord();
+
+      expect(localDataKeyStore.readLocalDataKey).toHaveBeenCalledTimes(1);
+      expect(localDataKeyStore.writeLocalDataKey).toHaveBeenCalledTimes(1);
+      expect(
+        executed.filter((source) => source === "DELETE FROM day_logs;"),
+      ).toHaveLength(1);
     });
 
     it("drops a managed billing cache row that does not authenticate at hydrate and reseeds the default", async () => {
