@@ -345,9 +345,7 @@ export function createSQLiteAppStorage(
       localDataKeyPromise = resolveLocalDataKey(
         database,
         localDataKeyStore,
-        () => {
-          danglingTransactionDatabase = database;
-        },
+        markDanglingTransaction.bind(null, database),
       );
       localDataKeyPromise.catch(() => {
         localDataKeyPromise = null;
