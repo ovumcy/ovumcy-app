@@ -2543,12 +2543,16 @@ export async function runSyncRestore(
       if (readSyncWipeEpoch() !== wipeEpoch) {
         return { ok: false, errorCode: "sync_not_prepared" };
       }
-      // No backup is left for an unfinished restore to protect or finish.
+      // SF-0004: a missing backup may be transient, so dropping the mark alone
+      // is not enough. The floor goes with it: the next upload then probes the
+      // server and asks before replacing any backup it finds, while a
+      // genuinely empty account uploads as a first backup.
       const stored = await storage.readSyncPreferencesRecord();
       if (stored.restoreInProgress === true) {
-        await storage.writeSyncPreferencesRecord(stored, {
-          restoreInProgress: false,
-        });
+        await storage.writeSyncPreferencesRecord(
+          { ...stored, lastRemoteGeneration: null },
+          { restoreInProgress: false },
+        );
       }
     }
     return withRetryAfter(
