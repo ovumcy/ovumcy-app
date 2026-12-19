@@ -1363,7 +1363,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
         "Более ранние циклы не показаны, поэтому необычно короткие или длинные среди них здесь не видны.",
       length: (days: number) => `${days} дн.`,
       rowSummary: (date: string, length: number, period: number, logged: number) =>
-        `Цикл с ${date}. Длина: ${length} дн. Менструация: ${period} дн. Дней с записью: ${logged}.`,
+        `Цикл с ${date}. Длина: ${length} дн. Месячные: ${period} дн. Дней с записью: ${logged}.`,
       rowFertile: (start: number, end: number) =>
         `Предполагаемое фертильное окно: с дня ${start} по день ${end}.`,
       rowNoShift:
@@ -1371,7 +1371,7 @@ const statsCopyCatalog: Record<InterfaceLanguage, StatsCopy> = {
       noShiftTag: "без подъёма",
       noShiftNote:
         "Без подъёма: температура в цикле записана в большинство дней, и проверка не нашла устойчивого подъёма. Такой цикл не учитывается в оценке Вашей лютеиновой фазы, и его предполагаемые фазы не рисуются. Это описывает только Ваши записанные значения.",
-      legendPeriod: "Менструация",
+      legendPeriod: "Месячные",
       legendFertile: "Предполагаемое фертильное окно",
       legendOther: "Остальные дни",
       legendLogged: "День с записью",

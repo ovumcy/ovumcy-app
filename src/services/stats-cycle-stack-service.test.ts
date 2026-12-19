@@ -185,7 +185,7 @@ describe("buildStatsCycleStack", () => {
 
     expect(stack.title).toBe("Ваши последние циклы рядом");
     expect(stack.rows[0]!.lengthLabel).toBe("28 дн.");
-    expect(stack.rows[0]!.accessibilityLabel).toContain("Менструация: 5 дн.");
+    expect(stack.rows[0]!.accessibilityLabel).toContain("Месячные: 5 дн.");
   });
 });
 
