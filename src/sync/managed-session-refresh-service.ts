@@ -573,6 +573,17 @@ async function exchangeRefreshToken(
   ) {
     result = await client.refreshSession(tokens.refreshToken, retryKey.key);
   }
+  // SF-0005: an answer that carries no usable session token or no successor
+  // refresh token is not a rotation; storing it would drop the refresh token
+  // and leave a blank session. Treated like an unreadable answer.
+  if (
+    result.ok &&
+    (result.auth.sessionToken.trim().length === 0 ||
+      !result.auth.refreshToken ||
+      Boolean(result.auth.totpChallenge))
+  ) {
+    result = { ok: false, errorCode: "invalid_response" };
+  }
   // The server revoked the whole family; keeping it would only fail again.
   const refused = !result.ok && result.errorCode === "unauthorized";
 

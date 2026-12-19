@@ -166,6 +166,7 @@ export function isDeleteOutcomeUnknown(
     result.deleteSent === true &&
     (result.errorCode === "network_failed" ||
       result.errorCode === "server_busy" ||
+      result.errorCode === "invalid_response" ||
       result.errorCode === "generic")
   );
 }

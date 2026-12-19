@@ -123,6 +123,50 @@ describe("sync-account-session-service", () => {
       expect(managedFactory).not.toHaveBeenCalled();
     });
 
+    it("renews a rejected managed session and reads the status with the renewed token", async () => {
+      const secretStore = createSyncSecretStoreMock({
+        ...connectedSecrets(),
+        managedRefreshToken: "refresh-1",
+        managedRefreshTokenExpiresAt: "2099-10-19T12:00:00.000Z",
+      });
+      const getSession = jest
+        .fn()
+        .mockResolvedValueOnce({ ok: false, errorCode: "unauthorized" })
+        .mockResolvedValueOnce({
+          ok: true,
+          session: { twoFactorEnabled: true, login: "a3f9-0c12-77be-4d01" },
+        });
+      const refreshSession = jest.fn().mockResolvedValue({
+        ok: true,
+        auth: {
+          accountID: "acct-1",
+          login: "a3f9-0c12-77be-4d01",
+          sessionToken: "managed-session-2",
+          sessionExpiresAt: "2099-01-02T00:00:00.000Z",
+          refreshToken: "refresh-2",
+          refreshTokenExpiresAt: "2099-02-02T00:00:00.000Z",
+          entitlement: {},
+        },
+      });
+      const managedFactory = jest
+        .fn()
+        .mockReturnValue(managedClientMock({ getSession, refreshSession }));
+
+      const result = await describeSyncAccountTwoFactor(
+        secretStore,
+        managedPreferences(),
+        jest.fn(),
+        managedFactory,
+      );
+
+      expect(refreshSession).toHaveBeenCalledTimes(1);
+      expect(getSession).toHaveBeenLastCalledWith("managed-session-2");
+      expect(result).toEqual({
+        twoFactorEnabled: true,
+        accountLogin: "a3f9-0c12-77be-4d01",
+      });
+    });
+
     it("reports the managed session's two-factor state", async () => {
       const secretStore = createSyncSecretStoreMock(connectedSecrets());
       const getSession = jest

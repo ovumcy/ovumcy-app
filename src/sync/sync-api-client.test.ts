@@ -1132,10 +1132,14 @@ describe("sync-api-client", () => {
     );
   });
 
-  it("deletes the self-hosted account with the password in a JSON DELETE /account body and tolerates an empty answer", async () => {
+  it("deletes the self-hosted account with the password in a JSON DELETE /account body and accepts the documented answer", async () => {
     const fetchMock = jest
       .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "account_deleted" }), {
+          status: 200,
+        }),
+      );
     const typedFetchMock = fetchMock as jest.MockedFunction<typeof fetch>;
     const client = createSyncAPIClient("http://127.0.0.1:8080/", typedFetchMock);
 
@@ -1222,6 +1226,82 @@ describe("sync-api-client", () => {
       ok: false,
       errorCode: "network_failed",
     });
+  });
+
+  it.each([
+    ["an empty 204", () => new Response(null, { status: 204 })],
+    ["an empty 200", () => new Response(null, { status: 200 })],
+    [
+      "an HTML 200 from a catch-all proxy",
+      () =>
+        new Response("<html>ok</html>", {
+          status: 200,
+          headers: { "Content-Type": "text/html" },
+        }),
+    ],
+    [
+      "a 200 with another status key",
+      () => new Response(JSON.stringify({ status: "ok" }), { status: 200 }),
+    ],
+    ["a 200 with a JSON array", () => new Response("[]", { status: 200 })],
+    [
+      "a 202 with the documented body",
+      () =>
+        new Response(JSON.stringify({ status: "account_deleted" }), {
+          status: 202,
+        }),
+    ],
+  ])("refuses %s as a successful account deletion", async (_name, make) => {
+    const fetchMock = jest.fn().mockResolvedValueOnce(make());
+    const client = createSyncAPIClient(
+      "http://127.0.0.1:8080/",
+      fetchMock as jest.MockedFunction<typeof fetch>,
+    );
+
+    await expect(
+      client.deleteAccount("session-1", { currentPassword: "pw-1" }),
+    ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
+  });
+
+  it("refuses an auth answer with an empty or blank session token unless a TOTP challenge rides with it", async () => {
+    const answer = (token: string, extra: object = {}) =>
+      new Response(
+        JSON.stringify({
+          account_id: "acct-1",
+          session_token: token,
+          session_expires_at: "2026-06-01T00:00:00Z",
+          ...extra,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(answer(""))
+      .mockResolvedValueOnce(answer("   "))
+      .mockResolvedValueOnce(
+        answer("", {
+          totp_challenge: {
+            challenge_id: "c1",
+            challenge_expires_at: "2026-06-01T00:00:00Z",
+          },
+        }),
+      );
+    const client = createSyncAPIClient(
+      "http://127.0.0.1:8080/",
+      fetchMock as jest.MockedFunction<typeof fetch>,
+    );
+    const input = { login: "user", password: "pw" };
+
+    await expect(client.login(input)).resolves.toEqual({
+      ok: false,
+      errorCode: "invalid_response",
+    });
+    await expect(client.login(input)).resolves.toEqual({
+      ok: false,
+      errorCode: "invalid_response",
+    });
+    const challenged = await client.login(input);
+    expect(challenged.ok).toBe(true);
   });
 
   it("sends expected_generation on a blob PUT only when given", async () => {
