@@ -87,8 +87,16 @@ export function createEntitlementTokenStore(
   }
 
   async function clear(): Promise<void> {
-    await backend.deleteItem(ENTITLEMENT_TOKEN_STORE_KEY);
+    let baseFailure: unknown = null;
+    try {
+      await backend.deleteItem(ENTITLEMENT_TOKEN_STORE_KEY);
+    } catch (error) {
+      baseFailure = error;
+    }
     await deleteChunks(0, ENTITLEMENT_TOKEN_MAX_CHUNKS);
+    if (baseFailure !== null) {
+      throw baseFailure;
+    }
   }
 
   return {
@@ -131,7 +139,9 @@ export function createEntitlementTokenStore(
         if (chunkCount < 1 || chunkCount > ENTITLEMENT_TOKEN_MAX_CHUNKS) {
           throw new Error("entitlement token size out of range");
         }
-        const previousValue = await backend.getItem(ENTITLEMENT_TOKEN_STORE_KEY);
+        const previousValue = await backend.getItem(
+          ENTITLEMENT_TOKEN_STORE_KEY,
+        );
         const previousCount =
           (previousValue && parseChunkCount(previousValue)) ||
           ENTITLEMENT_TOKEN_MAX_CHUNKS;
