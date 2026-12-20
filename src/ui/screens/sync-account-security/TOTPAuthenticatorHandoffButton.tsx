@@ -1,5 +1,5 @@
 import * as Linking from "expo-linking";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Platform } from "react-native";
 
 import type { TOTPCopy } from "../../../i18n/totp-copy";
@@ -17,20 +17,20 @@ type Props = {
 // otpauth:// link to the OS, which opens the user's authenticator app. The link
 // is never logged, copied, or kept beyond the enrollment stage that renders this.
 export function TOTPAuthenticatorHandoffButton({ copy, secretBase32, accountLogin }: Props) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    setFailed(false);
-  }, [secretBase32]);
+  // The failure notice belongs to the link that failed, so a new enrollment
+  // starts without it.
+  const [failedURI, setFailedURI] = useState<string | null>(null);
   const uri =
     Platform.OS === "web" ? null : buildAuthenticatorHandoffURI(secretBase32, accountLogin);
   if (!uri) {
     return null;
   }
+  const failed = failedURI === uri;
 
   const open = () => {
-    setFailed(false);
+    setFailedURI(null);
     Linking.openURL(uri).catch(() => {
-      setFailed(true);
+      setFailedURI(uri);
     });
   };
 
