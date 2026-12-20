@@ -546,6 +546,49 @@ describe("Android obscured-touch filter (SF-0020)", () => {
     expect(typeof config.mods?.android?.mainActivity).toBe("function");
   });
 
+  it("runs the theme step when the styles mod is applied", async () => {
+    const config = withAndroidFilterObscuredTouches({
+      name: "ovumcy",
+      slug: "ovumcy",
+    }) as unknown as {
+      mods: {
+        android: {
+          styles: (input: Record<string, unknown>) => Promise<{
+            modResults: {
+              resources: {
+                style?: { $: { name: string }; item: { $: { name: string }; _: string }[] }[];
+              };
+            };
+          }>;
+        };
+      };
+    };
+
+    const result = await config.mods.android.styles({
+      modRequest: { introspect: true, projectRoot: "." },
+      modResults: {
+        resources: {
+          style: [
+            {
+              $: { name: "AppTheme", parent: "Theme.AppCompat.DayNight.NoActionBar" },
+              item: [],
+            },
+          ],
+        },
+      },
+      name: "ovumcy",
+      slug: "ovumcy",
+    });
+    const appTheme = result.modResults.resources.style?.find(
+      (group) => group.$.name === "AppTheme",
+    );
+
+    expect(appTheme?.item).toContainEqual({
+      $: { name: "android:filterTouchesWhenObscured" },
+      _: "true",
+    });
+  });
+
   it("is wired into the app config", () => {
     expect(pluginEntries()).toContain("./plugins/withAndroidFilterObscuredTouches");
   });
