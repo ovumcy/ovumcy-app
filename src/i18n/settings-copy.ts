@@ -473,6 +473,8 @@ const settingsCopyEn = {
         "The backup on the server is newer than this upload. Check that this device's date and time are correct, then try again.",
       invalidBlob:
         "The server did not accept this backup. Check that this device's date and time are correct, then try again.",
+      consentRequired:
+        "Sync needs your consent to share data with this destination. Agree to the data-sharing notice when prompted, then try again.",
       restoreFailed:
         "Unable to restore the encrypted backup copy right now. Please try again.",
       deleteAccountFailed:
@@ -1170,6 +1172,8 @@ const settingsCopyDe: SettingsCopy = {
         "Die Sicherung auf dem Server ist neuer als dieser Upload. Prüfen Sie, ob Datum und Uhrzeit dieses Geräts stimmen, und versuchen Sie es dann erneut.",
       invalidBlob:
         "Der Server hat diese Sicherung nicht angenommen. Prüfen Sie, ob Datum und Uhrzeit dieses Geräts stimmen, und versuchen Sie es dann erneut.",
+      consentRequired:
+        "Für die Synchronisierung brauchen wir Ihre Einwilligung, Daten an dieses Ziel zu übermitteln. Stimmen Sie dem Hinweis zur Datenweitergabe zu, wenn er erscheint, und versuchen Sie es dann erneut.",
       restoreFailed:
         "Die verschlüsselte Sicherungskopie konnte gerade nicht wiederhergestellt werden. Bitte versuchen Sie es erneut.",
       deleteAccountFailed:
@@ -1895,6 +1899,8 @@ const settingsCopyFr: SettingsCopy = {
         "La sauvegarde sur le serveur est plus récente que ce téléversement. Vérifiez que la date et l'heure de cet appareil sont correctes, puis réessayez.",
       invalidBlob:
         "Le serveur n'a pas accepté cette sauvegarde. Vérifiez que la date et l'heure de cet appareil sont correctes, puis réessayez.",
+      consentRequired:
+        "La synchronisation nécessite votre consentement pour transmettre des données à cette destination. Acceptez l'avis de partage des données lorsqu'il s'affiche, puis réessayez.",
       restoreFailed:
         "Impossible de restaurer la copie de sauvegarde chiffrée pour le moment. Réessayez.",
       deleteAccountFailed:
@@ -2594,6 +2600,8 @@ const settingsCopyDa: SettingsCopy = {
         "Backuppen på serveren er nyere end denne upload. Kontrollér, at dato og klokkeslæt på denne enhed er korrekte, og prøv igen.",
       invalidBlob:
         "Serveren accepterede ikke denne backup. Kontrollér, at dato og klokkeslæt på denne enhed er korrekte, og prøv igen.",
+      consentRequired:
+        "Synkronisering kræver dit samtykke til at dele data med denne destination. Accepter meddelelsen om datadeling, når den vises, og prøv igen.",
       restoreFailed:
         "Den krypterede backupkopi kunne ikke gendannes lige nu. Prøv igen.",
       deleteAccountFailed:
@@ -3279,6 +3287,8 @@ const settingsCopyMs: SettingsCopy = {
         "Sandaran pada pelayan lebih baharu daripada muat naik ini. Semak bahawa tarikh dan masa peranti ini betul, kemudian cuba lagi.",
       invalidBlob:
         "Pelayan tidak menerima sandaran ini. Semak bahawa tarikh dan masa peranti ini betul, kemudian cuba lagi.",
+      consentRequired:
+        "Penyegerakan memerlukan persetujuan anda untuk berkongsi data dengan destinasi ini. Setuju dengan notis perkongsian data apabila dipaparkan, kemudian cuba lagi.",
       restoreFailed:
         "Tidak dapat memulihkan salinan sandaran tersulit sekarang. Sila cuba lagi.",
       deleteAccountFailed:
@@ -3970,6 +3980,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Резервная копия на сервере новее этой загрузки. Проверьте, что дата и время на этом устройстве указаны верно, и попробуйте ещё раз.",
         invalidBlob:
           "Сервер не принял эту резервную копию. Проверьте, что дата и время на этом устройстве указаны верно, и попробуйте ещё раз.",
+        consentRequired:
+          "Для синхронизации нужно Ваше согласие на передачу данных в это место назначения. Примите уведомление о передаче данных, когда оно появится, и попробуйте ещё раз.",
         restoreFailed:
           "Сейчас не удалось восстановить зашифрованную резервную копию. Попробуйте ещё раз.",
         deleteAccountFailed:
@@ -4657,6 +4669,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "La copia de respaldo del servidor es más reciente que esta subida. Comprueba que la fecha y la hora de este dispositivo sean correctas e inténtalo de nuevo.",
         invalidBlob:
           "El servidor no aceptó esta copia de respaldo. Comprueba que la fecha y la hora de este dispositivo sean correctas e inténtalo de nuevo.",
+        consentRequired:
+          "La sincronización necesita tu consentimiento para compartir datos con este destino. Acepta el aviso de uso compartido de datos cuando aparezca e inténtalo de nuevo.",
         restoreFailed:
           "No se pudo restaurar la copia de respaldo cifrada ahora. Inténtalo de nuevo.",
         deleteAccountFailed:
@@ -5347,6 +5361,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Il backup sul server è più recente di questo caricamento. Controlla che data e ora di questo dispositivo siano corrette, poi riprova.",
         invalidBlob:
           "Il server non ha accettato questo backup. Controlla che data e ora di questo dispositivo siano corrette, poi riprova.",
+        consentRequired:
+          "La sincronizzazione richiede il tuo consenso a condividere dati con questa destinazione. Accetta l'informativa sulla condivisione dei dati quando compare, poi riprova.",
         restoreFailed:
           "Impossibile ripristinare il backup cifrato in questo momento. Riprova.",
         deleteAccountFailed:

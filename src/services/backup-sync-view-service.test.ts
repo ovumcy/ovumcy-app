@@ -806,6 +806,7 @@ describe("backup sync view service", () => {
       ["recovery_export_failed", viewData.account.errors.recoveryExportFailed],
       ["stale_generation", viewData.account.errors.staleGeneration],
       ["invalid_blob", viewData.account.errors.invalidBlob],
+      ["consent_required", viewData.account.errors.consentRequired],
       [
         "sync_purge_unavailable",
         viewData.account.errors.deleteAccountCleanupUnavailable,
@@ -818,6 +819,19 @@ describe("backup sync view service", () => {
       );
     }
   });
+
+  it.each(["en", "ru", "es", "de", "fr", "it", "da", "ms"] as const)(
+    "names the missing data-sharing consent, not a generic save failure, in %s",
+    (language) => {
+      const { account } = buildSettingsViewData(new Date(2026, 2, 22), language);
+
+      const message = resolveBackupSyncErrorMessage("consent_required", account);
+
+      expect(message).toBe(account.errors.consentRequired);
+      expect(message.length).toBeGreaterThan(0);
+      expect(message).not.toBe(account.errors.saveFailed);
+    },
+  );
 
   describe("resolveBackupSyncErrorPresentation", () => {
     it("returns the empty presentation for a null or undefined error code", () => {

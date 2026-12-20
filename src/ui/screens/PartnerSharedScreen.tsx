@@ -6,6 +6,7 @@ import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { getDayLogCopy } from "../../i18n/day-log-copy";
 import { getPartnerCopy } from "../../i18n/partner-copy";
 import { getSettingsCopy } from "../../i18n/settings-copy";
+import { parseLocalDate } from "../../services/profile-settings-policy";
 import { loadManagedPartnerAccess } from "../../services/managed-partner-access-service";
 import { loadManagedPartnerProjection } from "../../services/managed-partner-share-service";
 import { buildPartnerSharedReadState } from "../../services/partner-shared-projection-service";
@@ -367,9 +368,10 @@ function formatMetricDays(value: number, daysShort: string): string {
 }
 
 function formatHistoryDate(value: string, locale: string): string {
-  // SF-0006: a residual malformed date renders as the raw key, never throws.
-  const parsed = new Date(`${value}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) {
+  // SF-0006: a residual malformed or impossible date (2026-02-30) renders as
+  // the raw key, never throws and never rolls over to another day.
+  const parsed = parseLocalDate(value);
+  if (!parsed) {
     return value;
   }
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(parsed);
@@ -456,8 +458,15 @@ function formatDateRange(
     day: "numeric",
     month: "short",
   });
-  const startLabel = startDate ? formatter.format(new Date(`${startDate}T00:00:00`)) : null;
-  const endLabel = endDate ? formatter.format(new Date(`${endDate}T00:00:00`)) : null;
+  const formatBoundary = (value: string | null): string | null => {
+    if (!value) {
+      return null;
+    }
+    const parsed = parseLocalDate(value);
+    return parsed ? formatter.format(parsed) : value;
+  };
+  const startLabel = formatBoundary(startDate);
+  const endLabel = formatBoundary(endDate);
   if (startLabel && endLabel && startLabel !== endLabel) {
     return `${startLabel} - ${endLabel}`;
   }
