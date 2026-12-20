@@ -437,7 +437,8 @@ follows from that:
   `EXPO_PUBLIC_OVUMCY_SYNC_BASE_URL` / `EXPO_PUBLIC_OVUMCY_MANAGED_BASE_URL` let a
   local build point at a self-hosted dev stack. A release guard
   (`scripts/verify-base-urls.mjs`, run as the `eas-build-pre-install` hook on the
-  production EAS profile and at the start of `npm run deploy`) fails the build
+  production EAS profile, before every Android release Gradle build with no
+  build profile required, and at the start of `npm run deploy`) fails the build
   unless both are unset or exactly the canonical `sync.ovumcy.cloud` /
   `managed.ovumcy.cloud` defaults in the ambient process environment, and the
   deploy web export itself runs through `scripts/export-web.mjs`, which disables
