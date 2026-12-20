@@ -5,21 +5,24 @@ const path = require('path');
 /**
  * Narrows the two FileProviders the app ships (expo-sharing's and
  * expo-file-system's) from the app's whole files, cache and external storage
- * to the cache directory alone. The only files the app hands to another app
- * are exports written under the cache directory, so nothing wider is ever
- * needed. A resource in the app's own source set replaces the library resource
+ * to the `exports/` subdirectory of the cache alone. The only files the app
+ * hands to another app are exports written there, so nothing wider is ever
+ * needed: no other cache entry can be named in a content URI. A resource in the app's own source set replaces the library resource
  * of the same name when the resources are merged, so the library manifests'
  * provider entries need no change.
  *
  * `android/` is gitignored, so this plugin is the committed source of truth.
  */
 
+// Must equal EXPORT_CACHE_SUBDIRECTORY in src/services/export-cache-directory.ts
+// (a test compares the two).
+const EXPORT_SUBDIRECTORY = 'exports';
 const PROVIDER_PATH_FILES = ['sharing_provider_paths', 'file_system_provider_paths'];
 
 function buildProviderPathsXml() {
   return `<?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <cache-path name="cached_expo_files" path="." />
+    <cache-path name="exported_files" path="${EXPORT_SUBDIRECTORY}/" />
 </paths>
 `;
 }
@@ -44,4 +47,5 @@ function withAndroidCacheOnlyFileProviders(config) {
 
 module.exports = withAndroidCacheOnlyFileProviders;
 module.exports.PROVIDER_PATH_FILES = PROVIDER_PATH_FILES;
+module.exports.EXPORT_SUBDIRECTORY = EXPORT_SUBDIRECTORY;
 module.exports.writeCacheOnlyProviderPaths = writeCacheOnlyProviderPaths;

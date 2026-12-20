@@ -56,6 +56,25 @@ describe("export-delivery.native", () => {
     });
   });
 
+  it("writes every artifact under the exports subdirectory of the cache, never the cache root", async () => {
+    jest.mocked(Sharing.isAvailableAsync).mockResolvedValue(true);
+    jest.mocked(Sharing.shareAsync).mockResolvedValue(undefined);
+    const { File } = jest.requireMock("expo-file-system") as { File: jest.Mock };
+    File.mockClear();
+
+    await createPlatformExportDeliveryClient().deliver({
+      filename: "ovumcy-private-export-2026-03-19.txt",
+      mimeType: "text/plain",
+      content: "phrase\n",
+    });
+
+    expect(File).toHaveBeenCalledWith(
+      "/cache",
+      "exports",
+      "ovumcy-private-export-2026-03-19.txt",
+    );
+  });
+
   it("deletes the temporary export file after a successful share", async () => {
     jest.mocked(Sharing.isAvailableAsync).mockResolvedValue(true);
     jest.mocked(Sharing.shareAsync).mockResolvedValue(undefined);

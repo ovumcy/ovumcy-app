@@ -13,13 +13,24 @@ let mockExists = true;
 let mockEntries: (MockFile | MockDirectoryEntry)[] = [];
 let mockPickerDirExists = false;
 const mockPickerDirDelete = jest.fn();
+let mockExportsDirExists = false;
+const mockExportsDirDelete = jest.fn();
 
 jest.mock("expo-file-system", () => {
   return {
     Paths: { cache: "/cache" },
     Directory: jest.fn().mockImplementation((...segments: string[]) => {
-      // Two-segment construction targets the DocumentPicker subdirectory the
-      // import flow sweeps; single-segment is the cache root listing.
+      // Two-segment construction targets a cache subdirectory (the export
+      // writer's `exports` or the import flow's DocumentPicker); single-segment
+      // is the cache root listing.
+      if (segments.length > 1 && segments[1] === "exports") {
+        return {
+          get exists() {
+            return mockExportsDirExists;
+          },
+          delete: mockExportsDirDelete,
+        };
+      }
       if (segments.length > 1) {
         return {
           get exists() {
@@ -50,6 +61,8 @@ describe("cleanupStaleExportArtifacts", () => {
     mockEntries = [];
     mockPickerDirExists = false;
     mockPickerDirDelete.mockReset();
+    mockExportsDirExists = false;
+    mockExportsDirDelete.mockReset();
   });
 
   it("removes files whose name matches an Ovumcy export prefix", async () => {
@@ -98,6 +111,35 @@ describe("cleanupStaleExportArtifacts", () => {
 
     await cleanupStaleExportArtifacts();
 
+    expect(mockPickerDirDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes the exports subdirectory the export writer fills, so a killed share leaves nothing", async () => {
+    mockExportsDirExists = true;
+
+    await cleanupStaleExportArtifacts();
+
+    expect(mockExportsDirDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the exports subdirectory alone when it does not exist", async () => {
+    mockExportsDirExists = false;
+
+    await cleanupStaleExportArtifacts();
+
+    expect(mockExportsDirDelete).not.toHaveBeenCalled();
+  });
+
+  it("still removes the picker directory when the exports-directory delete fails", async () => {
+    mockExportsDirExists = true;
+    mockPickerDirExists = true;
+    mockExportsDirDelete.mockImplementation(() => {
+      throw new Error("EBUSY");
+    });
+
+    await expect(cleanupStaleExportArtifacts()).resolves.toBeUndefined();
+
+    expect(mockExportsDirDelete).toHaveBeenCalledTimes(1);
     expect(mockPickerDirDelete).toHaveBeenCalledTimes(1);
   });
 

@@ -29,9 +29,11 @@ import {
   writeNetworkSecurityConfigs,
 } from "../../plugins/withAndroidNetworkSecurityConfig";
 import {
+  EXPORT_SUBDIRECTORY,
   PROVIDER_PATH_FILES,
   writeCacheOnlyProviderPaths,
 } from "../../plugins/withAndroidCacheOnlyFileProviders";
+import { EXPORT_CACHE_SUBDIRECTORY } from "../services/export-cache-directory";
 import {
   REMOVED_COMPONENTS,
   applyStripPushComponents,
@@ -280,23 +282,24 @@ describe("Android release permissions", () => {
 
   // The complete release permission set and why each is requested. A permission
   // missing here fails the allowlist test below, so adding one is deliberate.
-  const ALLOWED_PERMISSIONS: Record<string, string> = {
-    "android.permission.INTERNET": "sync and managed-cloud requests",
-    "android.permission.ACCESS_NETWORK_STATE": "network reachability for the HTTP stack",
-    "android.permission.VIBRATE": "notification and haptic feedback",
-    "android.permission.USE_BIOMETRIC": "device-auth gate",
-    "android.permission.USE_FINGERPRINT": "device-auth gate on Android 8 and 9",
-    "android.permission.POST_NOTIFICATIONS": "local reminders on Android 13+",
-    "android.permission.RECEIVE_BOOT_COMPLETED": "rebuild scheduled reminders after a reboot",
-    "android.permission.WAKE_LOCK": "notification delivery",
-    "android.permission.DETECT_SCREEN_CAPTURE": "screen-capture module start on Android 14+",
-    "com.android.vending.BILLING": "Google Play purchases",
-    "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE":
-      "Play billing library install referrer",
-  };
+  // The list lives in a JSON file the release build also reads: it asserts the
+  // MERGED release manifest (dependencies' AARs included) against the same set.
+  const ALLOWED_PERMISSIONS: Record<string, string> = (
+    JSON.parse(
+      fs.readFileSync(
+        path.join(
+          __dirname,
+          "../../scripts/gradle-verification/android-permission-allowlist.json",
+        ),
+        "utf8",
+      ),
+    ) as { allowed: Record<string, string> }
+  ).allowed;
 
   // Permissions declared by the JS libraries' own Android manifests, read from
   // the installed packages, so a dependency bump that adds one is seen here.
+  // Permissions merged in from AAR/Gradle dependencies are NOT visible here;
+  // the release build checks the merged manifest (check-merged-permissions.mjs).
   function libraryDeclaredPermissions(): string[] {
     const modulesDir = path.join(__dirname, "../../node_modules");
     const names = new Set<string>();
@@ -779,7 +782,9 @@ describe("Android FileProvider paths", () => {
       const xml = readXml("main", name);
       const roots = [...xml.matchAll(/<([a-z-]+-path)\s/g)].map((m) => m[1]);
       expect(roots).toEqual(["cache-path"]);
-      expect(xml).toContain('path="."');
+      // Never the whole cache: `path="."` would let a content URI name any cache entry.
+      expect(xml).toContain(`path="${EXPORT_CACHE_SUBDIRECTORY}/"`);
+      expect(xml).not.toContain('path="."');
       expect(xml).not.toMatch(/external|files-path|root-path/);
     }
   });
@@ -788,12 +793,33 @@ describe("Android FileProvider paths", () => {
     expect(pluginEntries()).toContain("./plugins/withAndroidCacheOnlyFileProviders");
   });
 
-  it("matches where exports are written: the cache directory", () => {
+  it("matches where exports are written: the exports subdirectory of the cache", () => {
+    expect(EXPORT_SUBDIRECTORY).toBe(EXPORT_CACHE_SUBDIRECTORY);
     const delivery = fs.readFileSync(
       path.join(__dirname, "../services/export-delivery.native.ts"),
       "utf8",
     );
-    expect(delivery).toContain("new File(Paths.cache, artifact.filename)");
+    expect(delivery).toMatch(
+      /new File\(\s*Paths\.cache,\s*EXPORT_CACHE_SUBDIRECTORY,\s*artifact\.filename,?\s*\)/,
+    );
+  });
+
+  it("has exactly one export writer: no other source file writes a File under Paths.cache", () => {
+    const writers: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\./.test(entry.name)) {
+          if (/new File\(\s*Paths\.cache/.test(fs.readFileSync(full, "utf8"))) {
+            writers.push(path.relative(path.join(__dirname, ".."), full).replace(/\\/g, "/"));
+          }
+        }
+      }
+    };
+    walk(path.join(__dirname, ".."));
+    expect(writers).toEqual(["services/export-delivery.native.ts"]);
   });
 });
 

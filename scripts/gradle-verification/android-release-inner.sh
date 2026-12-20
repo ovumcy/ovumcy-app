@@ -44,6 +44,12 @@ fi
 (cd android && ./gradlew "${flags[@]}" :app:assembleRelease :app:bundleRelease)
 cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/bundle/release/app-release.aab /out/
 node scripts/gradle-verification/check-release-artifacts.mjs /out/app-release.apk /out/app-release.aab eas.json
+
+# The merged release manifest carries what AAR and Gradle dependencies add on top of
+# the JS packages' own manifests; every permission in it must be on the allowlist.
+merged_manifest="$(find android/app/build/intermediates/merged_manifests/release -name AndroidManifest.xml | sort | head -n 1)"
+test -n "$merged_manifest" || { echo "no merged release manifest under android/app/build/intermediates/merged_manifests/release" >&2; exit 1; }
+node scripts/gradle-verification/check-merged-permissions.mjs "$merged_manifest"
 (cd /out && sha256sum app-release.apk app-release.aab > SHA256SUMS)
 cat /out/SHA256SUMS
 

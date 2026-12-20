@@ -1,6 +1,7 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 
+import { EXPORT_CACHE_SUBDIRECTORY } from "./export-cache-directory";
 import type {
   ExportDeliveryClient,
   ExportDeliveryResult,
@@ -26,7 +27,11 @@ export function createPlatformExportDeliveryClient(): ExportDeliveryClient {
       let file: File | null = null;
 
       try {
-        file = new File(Paths.cache, artifact.filename);
+        file = new File(
+          Paths.cache,
+          EXPORT_CACHE_SUBDIRECTORY,
+          artifact.filename,
+        );
         if (file.exists) {
           file.delete();
         }
