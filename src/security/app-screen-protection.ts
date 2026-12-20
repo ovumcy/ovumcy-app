@@ -55,7 +55,11 @@ export function useAppScreenProtection(
     let released = false;
     let applied = false;
     let inFlight = false;
+    // Only the latest request may clear inFlight or record a failure: a hung
+    // request that settles late must not unblock a second, overlapping retry.
+    let generation = 0;
     const request = () => {
+      const id = ++generation;
       inFlight = true;
       return applyProtection()
         .then(
@@ -63,11 +67,15 @@ export function useAppScreenProtection(
             applied = true;
           },
           () => {
-            applied = false;
+            if (id === generation) {
+              applied = false;
+            }
           },
         )
         .finally(() => {
-          inFlight = false;
+          if (id === generation) {
+            inFlight = false;
+          }
           if (!released) {
             setFirstRequestSettled(true);
           }
@@ -75,8 +83,10 @@ export function useAppScreenProtection(
     };
 
     const gateTimer = setTimeout(() => {
-      // A hung native call must not block a later retry either.
-      inFlight = false;
+      // A hung first request must not block a later retry either.
+      if (generation === 1) {
+        inFlight = false;
+      }
       setFirstRequestSettled(true);
     }, FIRST_REQUEST_TIMEOUT_MS);
     void request();
