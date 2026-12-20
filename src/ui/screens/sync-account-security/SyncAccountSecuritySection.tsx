@@ -553,6 +553,7 @@ export function SyncAccountSecuritySection({
                 key={totpEnrollment.secretBase32}
                 copy={totpCopy.enroll}
                 secretBase32={totpEnrollment.secretBase32}
+                accountLogin={accountLogin}
               />
               <Text style={styles.fieldLabel}>{totpCopy.enroll.codeLabel}</Text>
               <AppTextInput
