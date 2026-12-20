@@ -15,6 +15,7 @@ import {
   type SyncSecretsRecord,
 } from "../sync/sync-contract";
 import * as syncClientService from "../sync/sync-client-service";
+import { DATA_SHARING_CONSENT_REVISION } from "./data-sharing-consent-service";
 import * as syncTotpService from "../sync/sync-totp-service";
 import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
@@ -1823,13 +1824,88 @@ describe("recoverBackupSyncAccess", () => {
   });
 });
 
+const UPLOAD_CONSENT_GIVEN_AT = "2026-04-05T08:00:00.000Z";
+
+function uploadConsent(purpose: "managed_sync" | "self_hosted_sync", revision?: string) {
+  return {
+    [purpose]: {
+      revision: revision ?? DATA_SHARING_CONSENT_REVISION,
+      givenAt: UPLOAD_CONSENT_GIVEN_AT,
+    },
+  };
+}
+
 describe("uploadBackupSyncSnapshot", () => {
   afterEach(() => {
     global.fetch = originalFetch;
   });
 
+  it.each([
+    ["no consent is recorded", undefined, "self_hosted"],
+    ["the consent is for the other destination", uploadConsent("managed_sync"), "self_hosted"],
+    [
+      "the consent is for an older revision",
+      uploadConsent("self_hosted_sync", "2000-01-01"),
+      "self_hosted",
+    ],
+    ["only the other destination is consented (managed)", uploadConsent("self_hosted_sync"), "managed"],
+  ] as const)(
+    "refuses with consent_required and no network call when %s",
+    async (_label, dataSharingConsent, mode) => {
+      const preparedSecrets = createSyncSecretsRecord(
+        "Pixel 7",
+        new Date("2026-04-05T08:00:00.000Z"),
+      );
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue({
+          ...createDefaultSyncPreferencesRecord(),
+          mode,
+          ...(mode === "self_hosted"
+            ? {
+                endpointInput: "192.168.1.20:8080",
+                normalizedEndpoint: "http://192.168.1.20:8080",
+              }
+            : {}),
+          deviceLabel: "Pixel 7",
+          setupStatus: "local_ready",
+          preparedAt: "2026-04-05T08:00:00.000Z",
+          dataSharingConsent,
+        }),
+      });
+      const secretStore = createSyncSecretStoreMock({
+        ...preparedSecrets.record,
+        authSessionToken: "upload-session-1",
+      });
+      const state = await loadSettingsScreenState(
+        storage,
+        secretStore,
+        new Date(2026, 3, 5),
+      );
+      const fetchSpy = jest.fn();
+      global.fetch = fetchSpy as unknown as typeof fetch;
+      const uploadSpy = jest.spyOn(syncClientService, "runSyncUpload");
+
+      const result = await uploadBackupSyncSnapshot(
+        storage,
+        secretStore,
+        state,
+        new Date(2026, 3, 5),
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "consent_required" });
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(uploadSpy).not.toHaveBeenCalled();
+      uploadSpy.mockRestore();
+    },
+  );
+
   it("returns sync_not_prepared without any network call when no local secrets are stored", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue({
+        ...createDefaultSyncPreferencesRecord(),
+        dataSharingConsent: uploadConsent("managed_sync"),
+      }),
+    });
     const secretStore = createSyncSecretStoreMock();
     const state = await loadSettingsScreenState(
       storage,
@@ -1860,6 +1936,7 @@ describe("uploadBackupSyncSnapshot", () => {
         deviceLabel: "Pixel 7",
         setupStatus: "connected",
         restoreInProgress: true,
+        dataSharingConsent: uploadConsent("self_hosted_sync"),
       }),
     });
     const secretStore = createSyncSecretStoreMock(
@@ -1900,6 +1977,7 @@ describe("uploadBackupSyncSnapshot", () => {
         preparedAt: "2026-04-05T08:00:00.000Z",
         lastRemoteGeneration: null,
         lastSyncedAt: null,
+        dataSharingConsent: uploadConsent("self_hosted_sync"),
       }),
     });
     const secretStore = createSyncSecretStoreMock({

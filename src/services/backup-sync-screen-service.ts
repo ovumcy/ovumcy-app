@@ -44,6 +44,10 @@ import {
   type SaveSyncPreferencesDraftOptions,
 } from "../sync/sync-setup-service";
 import { handOffCloudPurchases } from "./cloud-purchase-handoff-service";
+import {
+  isDataSharingConsentCurrent,
+  resolveSyncConsentPurpose,
+} from "./data-sharing-consent-service";
 import { loadLocalExportState } from "./export-service";
 import {
   acceptManagedPartnerInviteAsGuest,
@@ -63,7 +67,12 @@ type SyncConnectScreenErrorCode = SyncConnectErrorCode;
 type SyncRecoverScreenErrorCode = SyncRecoverErrorCode;
 // restore_incomplete: the upload refused (sync_not_prepared) because a sync
 // restore stopped partway; the screen names that instead of "prepare sync".
-type SyncRunScreenErrorCode = SyncRunErrorCode | "restore_incomplete";
+// consent_required: no current data-sharing consent for the sync destination;
+// nothing was sent.
+type SyncRunScreenErrorCode =
+  | SyncRunErrorCode
+  | "restore_incomplete"
+  | "consent_required";
 
 // After a managed connect (register/login/TOTP finalisation) the cloud plan
 // status must be re-fetched from the billing snapshot. Reusing the pre-connect
@@ -766,6 +775,17 @@ export async function uploadBackupSyncSnapshot(
       retryAfterSeconds?: number;
     }
 > {
+  // SF-0031: the service refuses to start an upload without a current
+  // consent for the destination, whichever caller reaches it; the screen's
+  // prompt stays the way the user gives it.
+  if (
+    !isDataSharingConsentCurrent(
+      await storage.readSyncPreferencesRecord(),
+      resolveSyncConsentPurpose(currentState.savedSyncPreferences.mode),
+    )
+  ) {
+    return { ok: false, errorCode: "consent_required" };
+  }
   const result = await runSyncUpload(
     storage,
     secretStore,

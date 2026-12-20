@@ -434,6 +434,43 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
       expect(result.profile.lastPeriodStart).toBeUndefined();
     });
 
+    it.each(["2026-99-99", "2026-02-30", "2026-13-01", "0000-00-00"])(
+      "omits an impossible calendar lastPeriodStart (%s)",
+      (impossible) => {
+        const base = buildPayload().profile;
+        const result = roundTrip({
+          profile: { ...base, lastPeriodStart: impossible },
+        });
+
+        expect(result.profile.lastPeriodStart).toBeUndefined();
+      },
+    );
+
+    it("keeps a real calendar lastPeriodStart, leap day included", () => {
+      const base = buildPayload().profile;
+
+      expect(
+        roundTrip({ profile: { ...base, lastPeriodStart: "2028-02-29" } }).profile
+          .lastPeriodStart,
+      ).toBe("2028-02-29");
+    });
+
+    it.each(["2026-99-99", "2026-02-30", "2026-04-31"])(
+      "rejects an authenticated payload with an impossible calendar day-log date (%s)",
+      (impossible) => {
+        const envelope = encryptPartnerSharedProjection(
+          keyHex,
+          buildPayload({
+            dayLogs: [{ date: impossible, isPeriod: true, cycleStart: false }],
+          } as Partial<PartnerSharedProjectionPayload>),
+        );
+
+        expect(() => decryptPartnerSharedProjection(keyHex, envelope)).toThrow(
+          "invalid_partner_projection",
+        );
+      },
+    );
+
     it("leaves the read state buildable from a payload carrying every malformed field", () => {
       const result = roundTrip({
         dayLogs: [

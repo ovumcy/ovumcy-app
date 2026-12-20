@@ -509,6 +509,23 @@ describe("PartnerSharedScreen", () => {
     expect(screen.getByText("Showing the last 90 days.")).toBeTruthy();
   });
 
+  it("renders a history row with an impossible calendar date as its raw key instead of throwing", async () => {
+    const base = createProjectionPayload();
+    setupMocksWithPayload({
+      ...base,
+      dayLogs: [
+        { ...base.dayLogs[0], date: "2026-04-05" },
+        { ...base.dayLogs[0], date: "2026-99-99" },
+      ],
+    } as PartnerSharedProjectionPayload);
+
+    await renderPartnerSharedScreen("en", new Date("2026-04-05T10:00:00.000Z"));
+
+    await screen.findByTestId("partner-shared-history-card");
+    expect(screen.getByText("2026-99-99")).toBeTruthy();
+    expect(screen.getByText("Apr 5, 2026")).toBeTruthy();
+  });
+
   it("shows no qualifier (empty description) on history card when there are no rows", async () => {
     const emptyPayload: PartnerSharedProjectionPayload = {
       ...createProjectionPayload(),

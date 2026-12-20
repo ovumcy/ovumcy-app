@@ -94,6 +94,12 @@ export function parsePartnerInviteLink(link: string | null | undefined): {
   const queryIndex = beforeHash.indexOf("?");
   const query = queryIndex === -1 ? "" : beforeHash.slice(queryIndex + 1);
 
+  // SF-0028: only the documented invite route carries an invite; the same
+  // parameters on any other route are ignored, secret included.
+  if (!isInviteRoute(queryIndex === -1 ? beforeHash : beforeHash.slice(0, queryIndex))) {
+    return { inviteToken: "", inviteSecretHex: "" };
+  }
+
   let inviteToken = "";
   for (const part of query.split("&")) {
     if (part.startsWith("invite_token=")) {
@@ -106,6 +112,24 @@ export function parsePartnerInviteLink(link: string | null | undefined): {
     inviteToken,
     inviteSecretHex: parsePartnerInviteSecretFromFragment(fragment),
   };
+}
+
+const INVITE_ROUTE_SEGMENT = "backup-sync";
+
+// `ovumcy://backup-sync` carries the route as its host; the https link carries
+// it as the path after the host. Both reduce to the single segment below.
+function isInviteRoute(linkWithoutQuery: string): boolean {
+  const schemeMatch = /^([a-z][a-z0-9+.-]*):\/\//i.exec(linkWithoutQuery);
+  if (!schemeMatch) {
+    return false;
+  }
+  const rest = linkWithoutQuery.slice(schemeMatch[0].length);
+  const isWebScheme = /^https?$/i.test(schemeMatch[1] as string);
+  const segments = rest.split("/").filter((segment) => segment.length > 0);
+  if (isWebScheme) {
+    segments.shift();
+  }
+  return segments.length === 1 && segments[0] === INVITE_ROUTE_SEGMENT;
 }
 
 function safeDecode(value: string): string {

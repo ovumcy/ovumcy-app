@@ -104,6 +104,38 @@ describe("parsePartnerInviteLink", () => {
     );
   });
 
+  it.each([
+    `ovumcy://backup-sync?invite_token=tok#k=${SECRET}`,
+    `ovumcy://backup-sync/?invite_token=tok#k=${SECRET}`,
+    `ovumcy:///backup-sync?invite_token=tok#k=${SECRET}`,
+    `https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
+    `https://invite.ovumcy.cloud/backup-sync/?invite_token=tok#k=${SECRET}`,
+  ])("reads the invite from the invite route: %s", (link) => {
+    expect(parsePartnerInviteLink(link)).toEqual({
+      inviteToken: "tok",
+      inviteSecretHex: SECRET,
+    });
+  });
+
+  it.each([
+    `ovumcy://settings?invite_token=tok#k=${SECRET}`,
+    `ovumcy://backup-sync/other?invite_token=tok#k=${SECRET}`,
+    `ovumcy://other/backup-sync?invite_token=tok#k=${SECRET}`,
+    `ovumcy://?invite_token=tok#k=${SECRET}`,
+    `ovumcy://backup-syncx?invite_token=tok#k=${SECRET}`,
+    `https://invite.ovumcy.cloud/other?invite_token=tok#k=${SECRET}`,
+    `https://invite.ovumcy.cloud/i/abc123?invite_token=tok#k=${SECRET}`,
+    `https://invite.ovumcy.cloud?invite_token=tok#k=${SECRET}`,
+    `https://invite.ovumcy.cloud/x/backup-sync?invite_token=tok#k=${SECRET}`,
+    `backup-sync?invite_token=tok#k=${SECRET}`,
+    `?invite_token=tok#k=${SECRET}`,
+  ])("ignores the token and the secret on any other route: %s", (link) => {
+    expect(parsePartnerInviteLink(link)).toEqual({
+      inviteToken: "",
+      inviteSecretHex: "",
+    });
+  });
+
   it("returns empty values for a missing link", () => {
     expect(parsePartnerInviteLink(null)).toEqual({
       inviteToken: "",

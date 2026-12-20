@@ -28,7 +28,12 @@ import {
 } from "./prediction-explanation-service";
 import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
 import { buildExportCSVRows } from "./export-service";
-import { atLocalDay, diffLocalDays, formatLocalDate } from "./profile-settings-policy";
+import {
+  atLocalDay,
+  diffLocalDays,
+  formatLocalDate,
+  parseLocalDate,
+} from "./profile-settings-policy";
 import { getSymptomDisplayLabel } from "./symptom-presentation-service";
 
 // Snapshots older than this many days are considered stale. Predictions are
@@ -422,6 +427,10 @@ function advanceSnapshotCycleDay(
 }
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+// SF-0006: a snapshot date must be a real calendar date, not only the shape.
+function isCalendarDateKey(value: string): boolean {
+  return DATE_KEY_PATTERN.test(value) && parseLocalDate(value) !== null;
+}
 const SNAPSHOT_STATES: readonly string[] = [
   "regular",
   "approximate",
@@ -447,11 +456,11 @@ function isSummarySnapshot(value: unknown): value is PartnerSharedSummarySnapsho
     return false;
   }
   const isDateOrNull = (field: unknown) =>
-    field === null || (typeof field === "string" && DATE_KEY_PATTERN.test(field));
+    field === null || (typeof field === "string" && isCalendarDateKey(field));
   const isFiniteNumber = (field: unknown) =>
     typeof field === "number" && Number.isFinite(field);
   return (
-    DATE_KEY_PATTERN.test(snapshot.asOfDate) &&
+    isCalendarDateKey(snapshot.asOfDate) &&
     (status.currentCycleDay === null || isFiniteNumber(status.currentCycleDay)) &&
     isDateOrNull(status.nextPeriodDate) &&
     isDateOrNull(status.nextPeriodWindowStartDate) &&
