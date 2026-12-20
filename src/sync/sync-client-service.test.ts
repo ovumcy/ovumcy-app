@@ -6668,6 +6668,74 @@ describe("snapshot AAD across devices", () => {
         });
       });
 
+      it("keeps the flag a restore re-set while the flagged upload's PUT was in flight", async () => {
+        const putBlob = jest.fn().mockImplementation(async (_token, input) => {
+          // A restore starts and meets a missing backup meanwhile.
+          await runSyncRestoreWrite(async () => undefined);
+          return {
+            ok: true,
+            blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
+          };
+        });
+        const run = await restoreThenUpload(false, true, {
+          blobCreateIfAbsent: true,
+          putBlob,
+        });
+
+        expect(run.result.ok).toBe(true);
+        expect(putBlob).toHaveBeenCalledTimes(1);
+        expect(run.read().probeBeforeUpload).toBe(true);
+      });
+
+      it("writes nothing and reports not prepared when the no-backup flag write throws", async () => {
+        const { storage, read } = createStatefulStorage({
+          ...selfHostedPreferences,
+          restoreInProgress: true,
+          lastRemoteGeneration: floor,
+        });
+        const before = read();
+        jest
+          .mocked(storage.updateSyncPreferencesRecord)
+          .mockRejectedValueOnce(new Error("storage failed"));
+        const device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
+
+        const result = await runSyncRestore(
+          storage,
+          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2" }),
+          before,
+          jest.fn().mockReturnValue(
+            createAPIClientMock({ getBlob: jest.fn().mockResolvedValue(missing) }),
+          ),
+        );
+
+        expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+        expect(read()).toEqual(before);
+      });
+
+      it("does not flag a record whose account changed while the no-backup restore ran", async () => {
+        const { storage, read } = createStatefulStorage({
+          ...selfHostedPreferences,
+          restoreInProgress: true,
+          lastRemoteGeneration: floor,
+        });
+        const before = read();
+        const device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
+        const getBlob = jest.fn().mockImplementation(async () => {
+          await storage.writeSyncPreferencesRecord({ ...read(), accountId: "other-account" });
+          return missing;
+        });
+
+        await runSyncRestore(
+          storage,
+          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2" }),
+          before,
+          jest.fn().mockReturnValue(createAPIClientMock({ getBlob })),
+        );
+
+        expect(read().probeBeforeUpload).toBeUndefined();
+        expect(read().restoreInProgress).toBe(true);
+      });
+
       async function laterRestoreOfOlderBlob(answer: boolean) {
         const device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
         const { blob } = await uploadFromDevice(device.record);

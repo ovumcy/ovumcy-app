@@ -343,6 +343,22 @@ describe("useBackupSyncActions", () => {
       expect(result.current.isRestoringSync).toBe(false);
     });
 
+    it("leaves the screen idle and shows an error when the restore throws", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      mockRestoreBackupSyncSnapshot.mockRejectedValueOnce(new Error("storage failed"));
+      const { result } = await renderHook(() => useBackupSyncActions(core));
+
+      await act(async () => {
+        await result.current.handleRestoreSync();
+      });
+
+      expect(result.current.isRestoringSync).toBe(false);
+      expect(core.setErrorState).toHaveBeenCalledWith({
+        code: "sync_not_prepared",
+        scope: "sync",
+      });
+    });
+
     it("surfaces deviceAuthUnavailable when the device-auth challenge is unavailable", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockRequestSensitiveActionChallenge.mockResolvedValue({
@@ -698,6 +714,39 @@ describe("useBackupSyncActions recovery-key step-up", () => {
     const guard = mockUploadBackupSyncSnapshot.mock.calls[1]?.[4];
     await expect(guard?.confirmUploadOverExistingBackup()).resolves.toBe(true);
     expect(mockOpenConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it("a step-up retry asks again when the probe state changed since the confirm", async () => {
+    mockDescribeTwoFactor.mockResolvedValue({
+      twoFactorEnabled: false,
+      accountLogin: null,
+    });
+    mockOpenConfirmation.mockResolvedValue(true);
+    mockUploadBackupSyncSnapshot.mockImplementationOnce(
+      async (_storage, _secrets, _state, _now, guard) => {
+        await guard?.confirmUploadOverExistingBackup("none");
+        return { ok: false, errorCode: "recovery_key_step_up_required" } as never;
+      },
+    );
+    const core = createBackupSyncSessionCoreMock();
+    const { result } = await renderHook(() => useBackupSyncActions(core));
+    await act(async () => {
+      await result.current.handleSyncNow();
+    });
+    mockUploadBackupSyncSnapshot.mockResolvedValueOnce({
+      ok: false,
+      errorCode: "network_failed",
+    } as never);
+
+    await act(async () => {
+      await result.current.handleSubmitRecoveryKeyStepUp({ currentPassword: "pw" });
+    });
+
+    const guard = mockUploadBackupSyncSnapshot.mock.calls[1]?.[4];
+    await expect(guard?.confirmUploadOverExistingBackup("none")).resolves.toBe(true);
+    expect(mockOpenConfirmation).toHaveBeenCalledTimes(1);
+    await expect(guard?.confirmUploadOverExistingBackup("7:aa")).resolves.toBe(true);
+    expect(mockOpenConfirmation).toHaveBeenCalledTimes(2);
   });
 
   it("a step-up retry still asks the overwrite confirm the opening attempt never passed", async () => {

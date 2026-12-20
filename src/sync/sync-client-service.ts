@@ -440,7 +440,10 @@ function holdNewAccountKeyPhrase(keyed: AccountKeyedSecrets): { accountKeyReset?
 export type UploadOverBackupGuard = {
   // Invoked only when the policy above fires. Resolving false (the safe
   // dismissal answer) aborts the upload with "upload_over_backup_declined".
-  confirmUploadOverExistingBackup: () => Promise<boolean>;
+  // `probe` names what the probe found (a stored backup's generation and
+  // checksum, or none), so a caller that remembers an answer can tell a
+  // changed server state from the one that was confirmed.
+  confirmUploadOverExistingBackup: (probe?: string) => Promise<boolean>;
 };
 
 /**
@@ -2303,7 +2306,11 @@ export async function runSyncUpload(
   // the first write to the server (the recovery-key package below).
   if (overwriteNeedsConfirm) {
     const confirmed = uploadOverBackupGuard
-      ? await uploadOverBackupGuard.confirmUploadOverExistingBackup()
+      ? await uploadOverBackupGuard.confirmUploadOverExistingBackup(
+          remoteBlob === null
+            ? "none"
+            : `${remoteBlob.generation}:${remoteBlob.checksumSHA256}`,
+        )
       : false;
     if (!confirmed) {
       return { ok: false, errorCode: "upload_over_backup_declined" };
@@ -2479,9 +2486,12 @@ export async function runSyncUpload(
         ),
         // Cleared only by an upload that probed under the flag: a flag set
         // while this write was in flight belongs to a later restore.
-        options: probeFlag
-          ? { pendingBlobWrites: [], probeBeforeUpload: false }
-          : { pendingBlobWrites: [] },
+        // A restore that began and met a missing backup meanwhile re-set the
+        // flag, so a moved restore epoch keeps it too.
+        options:
+          probeFlag && readSyncRestoreEpoch() === restoreEpoch
+            ? { pendingBlobWrites: [], probeBeforeUpload: false }
+            : { pendingBlobWrites: [] },
       };
     });
   } catch (error) {
@@ -2574,12 +2584,22 @@ export async function runSyncRestore(
       // older blob still asks against it. The next upload is made to probe the
       // server and ask before replacing any backup it finds instead, while a
       // genuinely empty account uploads as a first backup.
-      const stored = await storage.readSyncPreferencesRecord();
-      if (stored.restoreInProgress === true) {
-        await storage.writeSyncPreferencesRecord(stored, {
-          restoreInProgress: false,
-          probeBeforeUpload: true,
-        });
+      // One storage operation, so a wipe, a sign-in or a new restore cannot
+      // land between the check and the write.
+      try {
+        await storage.updateSyncPreferencesRecord((latest) =>
+          latest.restoreInProgress === true &&
+          readSyncWipeEpoch() === wipeEpoch &&
+          isSameSyncTarget(latest, preferences) &&
+          latest.accountId === storedPreferences.accountId
+            ? {
+                record: latest,
+                options: { restoreInProgress: false, probeBeforeUpload: true },
+              }
+            : null,
+        );
+      } catch {
+        return { ok: false, errorCode: "sync_not_prepared" };
       }
     }
     return withRetryAfter(
