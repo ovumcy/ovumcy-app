@@ -162,6 +162,56 @@ describe("useAppScreenProtection", () => {
     expect(screen.getByTestId("protected-content")).toBeTruthy();
   });
 
+  it("opens the gate when protection is turned off before the first request settles", async () => {
+    const pending = deferred();
+    preventMock.mockReturnValueOnce(pending.promise);
+
+    const view = await render(<ProtectedScreen isDevelopment={false} />);
+    expect(screen.queryByTestId("protected-content")).toBeNull();
+
+    await view.rerender(<ProtectedScreen enabled={false} isDevelopment={false} />);
+
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
+  });
+
+  it("opens the gate after a bounded wait when the request never settles", async () => {
+    jest.useFakeTimers();
+    try {
+      preventMock.mockReturnValueOnce(new Promise<void>(() => undefined));
+
+      const view = await render(<ProtectedScreen isDevelopment={false} />);
+      expect(screen.queryByTestId("protected-content")).toBeNull();
+
+      await act(async () => {
+        jest.advanceTimersByTime(1499);
+      });
+      expect(screen.queryByTestId("protected-content")).toBeNull();
+
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.getByTestId("protected-content")).toBeTruthy();
+
+      await view.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("does not start a second request on foreground while one is in flight", async () => {
+    const pending = deferred();
+    preventMock.mockReturnValueOnce(pending.promise);
+
+    await render(<ProtectedScreen isDevelopment={false} />);
+    await emitAppState("active");
+
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve();
+    });
+  });
+
   it("renders after a rejected request and retries it on the next foreground", async () => {
     const pending = deferred();
     preventMock.mockReturnValueOnce(pending.promise);

@@ -9,6 +9,8 @@ import {
 
 const APP_SCREEN_PROTECTION_KEY = "ovumcy.app-screen-protection";
 const IOS_APP_SWITCHER_BLUR_INTENSITY = 0.7;
+// Upper bound on how long the first render waits for the native request.
+const FIRST_REQUEST_TIMEOUT_MS = 1500;
 
 type AppScreenProtectionOptions = {
   isDevelopment?: boolean;
@@ -31,7 +33,9 @@ async function applyProtection(): Promise<void> {
 // first render waits until the first request has settled, so no frame is drawn
 // before the native flag is asked for. A rejected request is retried each time
 // the app returns to the foreground until one succeeds; it never blocks the
-// app, since protection is best-effort hardening, not an access gate.
+// app, since protection is best-effort hardening, not an access gate. For the
+// same reason a request that never settles opens the gate after a bounded
+// delay: a hung native call must not leave a blank screen forever.
 export function useAppScreenProtection(
   enabled = true,
   options: AppScreenProtectionOptions = {},
@@ -49,8 +53,10 @@ export function useAppScreenProtection(
 
     let released = false;
     let applied = false;
-    const request = () =>
-      applyProtection()
+    let inFlight = false;
+    const request = () => {
+      inFlight = true;
+      return applyProtection()
         .then(
           () => {
             applied = true;
@@ -60,20 +66,26 @@ export function useAppScreenProtection(
           },
         )
         .finally(() => {
+          inFlight = false;
           if (!released) {
             setFirstRequestSettled(true);
           }
         });
+    };
 
+    const gateTimer = setTimeout(() => {
+      setFirstRequestSettled(true);
+    }, FIRST_REQUEST_TIMEOUT_MS);
     void request();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active" && !applied && !released) {
+      if (state === "active" && !applied && !inFlight && !released) {
         void request();
       }
     });
 
     return () => {
       released = true;
+      clearTimeout(gateTimer);
       subscription.remove();
       void allowScreenCaptureAsync(APP_SCREEN_PROTECTION_KEY).catch(() => {
         // Best-effort cleanup when the app shell unmounts.
@@ -87,5 +99,5 @@ export function useAppScreenProtection(
     };
   }, [active]);
 
-  return firstRequestSettled;
+  return !active || firstRequestSettled;
 }

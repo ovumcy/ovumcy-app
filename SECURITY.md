@@ -138,13 +138,20 @@ follows from that:
 - **Screen-capture protection.** In production builds, screenshots and the iOS
   app-switcher snapshot are blocked while the app shell is mounted; the user can
   turn this off, and it is disabled in development. The shell draws nothing
-  until the first protection request settles, and a rejected request is
-  retried each time the app returns to the foreground until it succeeds.
+  until the first protection request settles, or 1.5 seconds pass if the
+  native call never answers, so a hung call cannot leave a blank screen.
+  This is fail-open by design: protection is best-effort hardening, not an
+  access gate. A rejected request is retried each time the app returns to the
+  foreground until it succeeds, one request at a time.
 - **Input and display hygiene.** On Android, touches that arrive while another
   app's window covers the touched point are dropped, in the main window and in
-  the app's dialogs. Health free text (notes, symptom names, reminder labels)
-  and recovery-phrase and one-time-code fields turn off keyboard suggestions,
-  spellcheck and autofill; recovery codes, the TOTP secret and setup URI, and
+  the app's dialogs. The filter is theme-wide, so it also drops taps made
+  through a legitimate overlay (screen filters, some accessibility or
+  one-handed-mode tools) while it covers the touched point. Health free text
+  (notes, symptom names, reminder labels) and recovery-phrase fields turn off
+  keyboard suggestions, spellcheck and autofill; two-factor code fields use
+  the number pad with no suggestions or spellcheck and opt in to one-time-code
+  autofill only (the code is single-use and short-lived); recovery codes, the TOTP secret and setup URI, and
   the Account ID are shown as non-selectable text.
 - **App lock (opt-in, off by default).** When turned on, a lock screen covers
   the app on launch (the app tree is not mounted until the first unlock) and as
