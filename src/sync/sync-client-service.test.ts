@@ -6603,6 +6603,48 @@ describe("snapshot AAD across devices", () => {
         return { result, getBlob, putBlob, confirmUploadOverExistingBackup, read };
       }
 
+      function staleThenCreated() {
+        return jest
+          .fn()
+          .mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" })
+          .mockImplementation(async (_token, input) => ({
+            ok: true,
+            blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
+          }));
+      }
+
+      it("asks before writing without a precondition when the floor's write is refused and the server still answers no backup", async () => {
+        const putBlob = staleThenCreated();
+        const run = await restoreThenUpload(false, false, { putBlob });
+
+        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+        expect(run.result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
+        expect(putBlob).toHaveBeenCalledTimes(1);
+        expect(putBlob.mock.calls[0]?.[1]).toMatchObject({ expectedGeneration: floor });
+        expect(run.read().probeBeforeUpload).toBe(true);
+        expect(run.read().pendingBlobWrites ?? []).toEqual([]);
+      });
+
+      it("writes the first backup once that confirmation is accepted", async () => {
+        const putBlob = staleThenCreated();
+        const run = await restoreThenUpload(false, true, { putBlob });
+
+        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+        expect(run.result.ok).toBe(true);
+        expect(putBlob).toHaveBeenCalledTimes(2);
+        expect(putBlob.mock.calls[1]?.[1]).not.toHaveProperty("expectedGeneration");
+        expect(run.read().probeBeforeUpload).toBeUndefined();
+      });
+
+      it("asks nothing more on a server with create-if-absent, whose second write keeps the 0 precondition", async () => {
+        const putBlob = staleThenCreated();
+        const run = await restoreThenUpload(false, false, { putBlob, blobCreateIfAbsent: true });
+
+        expect(run.confirmUploadOverExistingBackup).not.toHaveBeenCalled();
+        expect(run.result.ok).toBe(true);
+        expect(putBlob.mock.calls[0]?.[1]).toMatchObject({ expectedGeneration: 0 });
+      });
+
       it("probes and asks before replacing a backup that reappeared", async () => {
         const run = await restoreThenUpload(true, true);
 

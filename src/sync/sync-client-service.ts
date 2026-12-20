@@ -2421,6 +2421,18 @@ export async function runSyncUpload(
           probeFlag ? null : preferences.lastSyncedAt,
           capabilities,
           exemptingWrites,
+          probeFlag && !overwriteNeedsConfirm
+            ? async () => {
+                const confirmed = uploadOverBackupGuard
+                  ? await uploadOverBackupGuard.confirmUploadOverExistingBackup()
+                  : false;
+                return (
+                  confirmed &&
+                  readSyncWipeEpoch() === wipeEpoch &&
+                  readSyncRestoreEpoch() === restoreEpoch
+                );
+              }
+            : undefined,
         );
   if (!putBlobResult.ok) {
     const blobErrorCode = putBlobResult.errorCode;
@@ -2431,6 +2443,7 @@ export async function runSyncUpload(
     }
     if (
       blobErrorCode === "remote_backup_changed" ||
+      blobErrorCode === "upload_over_backup_declined" ||
       blobErrorCode === "recovery_key_changed_elsewhere" ||
       isRecoveryKeyStepUpCode(blobErrorCode)
     ) {
@@ -3556,10 +3569,11 @@ async function putBlobComparingGeneration(
   lastSyncedAt: string | null,
   capabilities: Pick<SyncCapabilityDocument, "atomicRekey" | "blobCreateIfAbsent">,
   ownPendingWrites: readonly SyncPendingBlobWrite[],
+  confirmBlindWrite?: () => Promise<boolean>,
 ): Promise<
   | { ok: true; blob: SyncBlobRecord }
   | SyncAPIFailure
-  | { ok: false; errorCode: "remote_backup_changed" }
+  | { ok: false; errorCode: "remote_backup_changed" | "upload_over_backup_declined" }
 > {
   const first = await client.putBlob(
     sessionToken,
@@ -3600,6 +3614,7 @@ async function putBlobComparingGeneration(
     lastSyncedAt,
     capabilities,
     ownPendingWrites,
+    confirmBlindWrite,
   );
 }
 
@@ -3660,10 +3675,11 @@ async function reconcileStalePut(
   lastSyncedAt: string | null,
   capabilities: Pick<SyncCapabilityDocument, "blobCreateIfAbsent">,
   ownPendingWrites: readonly SyncPendingBlobWrite[],
+  confirmBlindWrite?: () => Promise<boolean>,
 ): Promise<
   | { ok: true; blob: SyncBlobRecord }
   | SyncAPIFailure
-  | { ok: false; errorCode: "remote_backup_changed" }
+  | { ok: false; errorCode: "remote_backup_changed" | "upload_over_backup_declined" }
 > {
   const stored = await client.getBlob(sessionToken);
   if (!stored.ok) {
@@ -3671,6 +3687,16 @@ async function reconcileStalePut(
     // re-created account, a store restored empty): that precondition can
     // never match again, so write once as a first upload would.
     if (stored.errorCode === "blob_not_found" && expectedGeneration !== undefined) {
+      // SF-0004: with no create-if-absent this write carries no precondition,
+      // and under the probe flag neither the 409 nor this 404 proves the
+      // account empty, so the user decides first.
+      if (
+        capabilities.blobCreateIfAbsent !== true &&
+        confirmBlindWrite !== undefined &&
+        !(await confirmBlindWrite())
+      ) {
+        return { ok: false, errorCode: "upload_over_backup_declined" };
+      }
       const created = await client.putBlob(
         sessionToken,
         capabilities.blobCreateIfAbsent === true
@@ -3722,6 +3748,7 @@ function isBlobWriteProvenNotLanded(errorCode: string): boolean {
     case "managed_recovery_key_overwrite":
     case "recovery_key_conflict":
     case "remote_backup_changed":
+    case "upload_over_backup_declined":
     case "recovery_key_changed_elsewhere":
       return true;
     default:
