@@ -116,18 +116,31 @@ export function parsePartnerInviteLink(link: string | null | undefined): {
 
 const INVITE_ROUTE_SEGMENT = "backup-sync";
 
+// Hosts an http(s) link may carry an invite from: exactly the pinned link
+// base's host. The web build is served from this same host (its fallback page
+// is the SPA there), so no separate web origin is accepted.
+const PARTNER_INVITE_LINK_HOSTS = PARTNER_INVITE_LINK_BASES.map((base) =>
+  (/^https:\/\/([^/?#]+)/.exec(base)?.[1] ?? "").toLowerCase(),
+);
+
 // `ovumcy://backup-sync` carries the route as its host; the https link carries
-// it as the path after the host. Both reduce to the single segment below.
+// it as the path after the pinned host. Both reduce to the single segment below.
 function isInviteRoute(linkWithoutQuery: string): boolean {
   const schemeMatch = /^([a-z][a-z0-9+.-]*):\/\//i.exec(linkWithoutQuery);
   if (!schemeMatch) {
     return false;
   }
+  const scheme = (schemeMatch[1] as string).toLowerCase();
   const rest = linkWithoutQuery.slice(schemeMatch[0].length);
-  const isWebScheme = /^https?$/i.test(schemeMatch[1] as string);
   const segments = rest.split("/").filter((segment) => segment.length > 0);
-  if (isWebScheme) {
-    segments.shift();
+  if (scheme === "http") {
+    return false;
+  }
+  if (scheme === "https") {
+    const host = rest.startsWith("/") ? "" : (segments.shift() ?? "");
+    if (!PARTNER_INVITE_LINK_HOSTS.includes(host.toLowerCase())) {
+      return false;
+    }
   }
   return segments.length === 1 && segments[0] === INVITE_ROUTE_SEGMENT;
 }

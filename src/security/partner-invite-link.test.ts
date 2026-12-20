@@ -136,6 +136,32 @@ describe("parsePartnerInviteLink", () => {
     });
   });
 
+  it.each([
+    `https://evil.example/backup-sync?invite_token=tok#k=${SECRET}`,
+    `https://invite.ovumcy.cloud.evil.example/backup-sync?invite_token=tok#k=${SECRET}`,
+    `https://evil.example/invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
+    `https://invite.ovumcy.cloud@evil.example/backup-sync?invite_token=tok#k=${SECRET}`,
+    `https://invite.ovumcy.cloud:8443/backup-sync?invite_token=tok#k=${SECRET}`,
+    `https:///backup-sync?invite_token=tok#k=${SECRET}`,
+    `https://managed.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
+    `http://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
+    `HTTP://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
+    `http://evil.example/backup-sync?invite_token=tok#k=${SECRET}`,
+  ])("ignores an invite on an unpinned host or over http: %s", (link) => {
+    expect(parsePartnerInviteLink(link)).toEqual({
+      inviteToken: "",
+      inviteSecretHex: "",
+    });
+  });
+
+  it("reads an invite from the pinned https host in any letter case", () => {
+    expect(
+      parsePartnerInviteLink(
+        `HTTPS://Invite.Ovumcy.Cloud/backup-sync?invite_token=tok#k=${SECRET}`,
+      ),
+    ).toEqual({ inviteToken: "tok", inviteSecretHex: SECRET });
+  });
+
   it("returns empty values for a missing link", () => {
     expect(parsePartnerInviteLink(null)).toEqual({
       inviteToken: "",
