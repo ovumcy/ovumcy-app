@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as Linking from "expo-linking";
+import { Platform } from "react-native";
 
 import { selectAccountSecurityCopy } from "../../../i18n/account-security-copy";
 import { selectTOTPCopy } from "../../../i18n/totp-copy";
@@ -590,6 +591,28 @@ describe("SyncAccountSecuritySection", () => {
     );
 
     expect(screen.queryByTestId("account-security-totp-open-authenticator")).toBeNull();
+  });
+
+  it("offers no authenticator handoff on web", async () => {
+    const restore = jest.replaceProperty(Platform, "OS", "web");
+    try {
+      await render(
+        <AppPreferencesTestProvider>
+          <SyncAccountSecuritySection
+            {...baseProps()}
+            totpStage="enrolling"
+            totpEnrollment={{
+              secretBase32: "JBSWY3DPEHPK3PXP",
+              provisioningURI: "otpauth://totp/Ovumcy:o?secret=JBSWY3DPEHPK3PXP",
+            }}
+          />
+        </AppPreferencesTestProvider>,
+      );
+
+      expect(screen.queryByTestId("account-security-totp-open-authenticator")).toBeNull();
+    } finally {
+      restore.restore();
+    }
   });
 
   it("renders the disable form when the disable tab is active", async () => {
