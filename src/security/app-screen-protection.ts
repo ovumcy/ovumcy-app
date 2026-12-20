@@ -35,7 +35,8 @@ async function applyProtection(): Promise<void> {
 // the app returns to the foreground until one succeeds; it never blocks the
 // app, since protection is best-effort hardening, not an access gate. For the
 // same reason a request that never settles opens the gate after a bounded
-// delay: a hung native call must not leave a blank screen forever.
+// delay, after which a later foreground may retry: a hung native call must not
+// leave a blank screen forever.
 export function useAppScreenProtection(
   enabled = true,
   options: AppScreenProtectionOptions = {},
@@ -74,6 +75,8 @@ export function useAppScreenProtection(
     };
 
     const gateTimer = setTimeout(() => {
+      // A hung native call must not block a later retry either.
+      inFlight = false;
       setFirstRequestSettled(true);
     }, FIRST_REQUEST_TIMEOUT_MS);
     void request();
@@ -85,6 +88,9 @@ export function useAppScreenProtection(
 
     return () => {
       released = true;
+      // Turning protection off before the first request settled must leave the
+      // gate open, or turning it on again would unmount the live tree.
+      setFirstRequestSettled(true);
       clearTimeout(gateTimer);
       subscription.remove();
       void allowScreenCaptureAsync(APP_SCREEN_PROTECTION_KEY).catch(() => {

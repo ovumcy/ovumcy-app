@@ -98,6 +98,7 @@ export function CrisisSupportCard({
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>{viewData.form.phoneLabel}</Text>
             <AppTextInput
+              {...healthTextInputProps}
               accessibilityLabel={viewData.form.phoneLabel}
               keyboardType="phone-pad"
               onChangeText={setPhone}

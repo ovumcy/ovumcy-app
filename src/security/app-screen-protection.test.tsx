@@ -172,6 +172,32 @@ describe("useAppScreenProtection", () => {
     await view.rerender(<ProtectedScreen enabled={false} isDevelopment={false} />);
 
     expect(screen.getByTestId("protected-content")).toBeTruthy();
+
+    await act(async () => {
+      pending.resolve();
+    });
+    await view.rerender(<ProtectedScreen enabled isDevelopment={false} />);
+
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
+  });
+
+  it("retries on foreground after the bounded wait when the first call hung", async () => {
+    jest.useFakeTimers();
+    try {
+      preventMock.mockReturnValueOnce(new Promise<void>(() => undefined));
+
+      const view = await render(<ProtectedScreen isDevelopment={false} />);
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      await emitAppState("active");
+
+      expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(2);
+
+      await view.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("opens the gate after a bounded wait when the request never settles", async () => {
