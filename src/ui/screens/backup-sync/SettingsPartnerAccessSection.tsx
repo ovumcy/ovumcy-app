@@ -21,10 +21,20 @@ import { useThemedStyles } from "../../theme/useThemedStyles";
 
 // The invite link carries the client-only invite secret in its fragment, so
 // it goes only to the OS share sheet the user opens: never the clipboard, a
-// log, or a route param. A failed or dismissed sheet is not an error to
-// surface, and its reason is not logged.
-function shareInviteLink(inviteLink: string, dialogTitle: string): void {
-  void Share.share({ message: inviteLink }, { dialogTitle }).catch(() => {});
+// log, or a route param. A failed or dismissed native sheet is not an error to
+// surface, and its reason is not logged. On web a rejected share means the
+// browser has no share sheet at all, and with the link non-selectable the owner
+// would be left with no way out, so that one case is reported.
+function shareInviteLink(
+  inviteLink: string,
+  dialogTitle: string,
+  onWebUnavailable: () => void,
+): void {
+  void Share.share({ message: inviteLink }, { dialogTitle }).catch(() => {
+    if (Platform.OS === "web") {
+      onWebUnavailable();
+    }
+  });
 }
 
 type SettingsPartnerAccessSectionProps = {
@@ -86,6 +96,7 @@ export function SettingsPartnerAccessSection({
   // unparseable expiry stays listed so it can still be revoked. Expiry is
   // judged against the mount-time clock.
   const [nowMs] = useState(() => Date.now());
+  const [shareUnavailable, setShareUnavailable] = useState(false);
   const pendingOwnedInvites = ownedInvites.filter(
     (invite) =>
       !invite.acceptedAt &&
@@ -253,11 +264,21 @@ export function SettingsPartnerAccessSection({
                 <AppButton
                   label={copy.shareInviteLinkLabel}
                   onPress={() => {
-                    shareInviteLink(inviteLink, copy.shareInviteLinkLabel);
+                    setShareUnavailable(false);
+                    shareInviteLink(inviteLink, copy.shareInviteLinkLabel, () => {
+                      setShareUnavailable(true);
+                    });
                   }}
                   testID="settings-partner-share-invite-button"
                   variant="secondary"
                 />
+                {shareUnavailable ? (
+                  <StatusBanner
+                    message={copy.shareInviteLinkUnavailable}
+                    testID="settings-partner-share-unavailable"
+                    tone="error"
+                  />
+                ) : null}
               </View>
             ) : null}
 

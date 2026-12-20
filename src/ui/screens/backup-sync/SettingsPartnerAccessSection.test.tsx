@@ -229,6 +229,53 @@ describe("SettingsPartnerAccessSection", () => {
     expect(screen.queryByTestId("settings-partner-invite-replaced-notice")).toBeNull();
   });
 
+  it("tells a web owner when the browser has no share sheet for the invite link", async () => {
+    const restore = jest.replaceProperty(Platform, "OS", "web");
+    try {
+      jest.spyOn(Share, "share").mockRejectedValue(new Error("Share is not supported"));
+      await render(
+        <AppPreferencesTestProvider>
+          <SettingsPartnerAccessSection
+            {...createBaseProps()}
+            inviteLink="https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=ab"
+            showOwnerControls
+          />
+        </AppPreferencesTestProvider>,
+      );
+      expect(screen.queryByTestId("settings-partner-share-unavailable")).toBeNull();
+      await fireEvent.press(screen.getByTestId("settings-partner-share-invite-button"));
+      expect(await screen.findByTestId("settings-partner-share-unavailable")).toBeTruthy();
+      expect(screen.getByText(copy.shareInviteLinkUnavailable)).toBeTruthy();
+    } finally {
+      restore.restore();
+    }
+  });
+
+  it("shows no notice when a native share sheet fails or is dismissed", async () => {
+    const restore = jest.replaceProperty(Platform, "OS", "android");
+    try {
+      const shareSpy = jest
+        .spyOn(Share, "share")
+        .mockRejectedValue(new Error("dismissed"));
+      shareSpy.mockClear();
+      await render(
+        <AppPreferencesTestProvider>
+          <SettingsPartnerAccessSection
+            {...createBaseProps()}
+            inviteLink="https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=ab"
+            showOwnerControls
+          />
+        </AppPreferencesTestProvider>,
+      );
+      await fireEvent.press(screen.getByTestId("settings-partner-share-invite-button"));
+      expect(shareSpy).toHaveBeenCalledTimes(1);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(screen.queryByTestId("settings-partner-share-unavailable")).toBeNull();
+    } finally {
+      restore.restore();
+    }
+  });
+
   it("offers no guest accept on web and leaves the invite for the app", async () => {
     const originalOS = Platform.OS;
     Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
