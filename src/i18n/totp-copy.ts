@@ -17,6 +17,8 @@ export type TOTPCopy = {
     secretHint: string;
     secretManualLabel: string;
     provisioningUriLabel: string;
+    openAuthenticatorLabel: string;
+    openAuthenticatorFailed: string;
     codeLabel: string;
     verifyLabel: string;
     successMessage: string;
@@ -79,6 +81,9 @@ const totpCopyEn: TOTPCopy = {
       "Add it to Google Authenticator, 1Password, Authy, or any RFC 6238 app, then enter the 6-digit code below.",
     secretManualLabel: "Manual setup code",
     provisioningUriLabel: "QR code URI",
+    openAuthenticatorLabel: "Open in authenticator app",
+    openAuthenticatorFailed:
+      "No authenticator app opened the setup link. Enter the manual setup code in your authenticator app instead.",
     codeLabel: "6-digit code",
     verifyLabel: "Verify and enable",
     successMessage:
@@ -145,6 +150,9 @@ const totpCopyDe: TOTPCopy = {
       "Fügen Sie ihn in Google Authenticator, 1Password, Authy oder einer beliebigen RFC-6238-App hinzu und geben Sie dann den 6-stelligen Code ein.",
     secretManualLabel: "Manueller Einrichtungscode",
     provisioningUriLabel: "QR-Code-URI",
+    openAuthenticatorLabel: "In Authenticator-App öffnen",
+    openAuthenticatorFailed:
+      "Keine Authenticator-App hat den Einrichtungslink geöffnet. Geben Sie stattdessen den manuellen Einrichtungscode in Ihrer Authenticator-App ein.",
     codeLabel: "6-stelliger Code",
     verifyLabel: "Verifizieren und aktivieren",
     successMessage:
@@ -215,6 +223,9 @@ const totpCopyFr: TOTPCopy = {
       "Ajoutez-le à Google Authenticator, 1Password, Authy, ou toute appli RFC 6238, puis entrez le code à 6 chiffres ci-dessous.",
     secretManualLabel: "Code de configuration manuelle",
     provisioningUriLabel: "URI du QR code",
+    openAuthenticatorLabel: "Ouvrir dans l'appli d'authentification",
+    openAuthenticatorFailed:
+      "Aucune appli d'authentification n'a ouvert le lien de configuration. Saisissez plutôt le code de configuration manuelle dans votre appli.",
     codeLabel: "Code à 6 chiffres",
     verifyLabel: "Vérifier et activer",
     successMessage:
@@ -286,6 +297,9 @@ const totpCopyRu: TOTPCopy = {
       "Добавьте его в Google Authenticator, 1Password, Authy или любое приложение по RFC 6238, затем введите шестизначный код ниже.",
     secretManualLabel: "Код для ручного ввода",
     provisioningUriLabel: "URI QR-кода",
+    openAuthenticatorLabel: "Открыть в приложении-аутентификаторе",
+    openAuthenticatorFailed:
+      "Ни одно приложение-аутентификатор не открыло ссылку настройки. Введите код для ручного ввода в приложении-аутентификаторе.",
     codeLabel: "Шестизначный код",
     verifyLabel: "Проверить и включить",
     successMessage:
@@ -354,6 +368,9 @@ const totpCopyEs: TOTPCopy = {
       "Añádelo a Google Authenticator, 1Password, Authy o cualquier app RFC 6238, luego introduce el código de 6 dígitos abajo.",
     secretManualLabel: "Código de configuración manual",
     provisioningUriLabel: "URI del código QR",
+    openAuthenticatorLabel: "Abrir en la app de autenticación",
+    openAuthenticatorFailed:
+      "Ninguna app de autenticación abrió el enlace de configuración. Introduce el código de configuración manual en tu app de autenticación.",
     codeLabel: "Código de 6 dígitos",
     verifyLabel: "Verificar y activar",
     successMessage:
@@ -425,6 +442,9 @@ const totpCopyIt: TOTPCopy = {
       "Aggiungilo a Google Authenticator, 1Password, Authy o a qualsiasi app RFC 6238, poi inserisci il codice a 6 cifre qui sotto.",
     secretManualLabel: "Codice di configurazione manuale",
     provisioningUriLabel: "URI del codice QR",
+    openAuthenticatorLabel: "Apri nell'app di autenticazione",
+    openAuthenticatorFailed:
+      "Nessuna app di autenticazione ha aperto il link di configurazione. Inserisci il codice di configurazione manuale nella tua app di autenticazione.",
     codeLabel: "Codice a 6 cifre",
     verifyLabel: "Verifica e attiva",
     successMessage:
@@ -491,6 +511,9 @@ const totpCopyDa: TOTPCopy = {
       "Tilføj den i Google Authenticator, 1Password, Authy eller en anden RFC 6238-app, og skriv derefter den 6-cifrede kode nedenfor.",
     secretManualLabel: "Kode til manuel opsætning",
     provisioningUriLabel: "URI til QR-kode",
+    openAuthenticatorLabel: "Åbn i godkendelsesapp",
+    openAuthenticatorFailed:
+      "Ingen godkendelsesapp åbnede opsætningslinket. Indtast i stedet koden til manuel opsætning i din godkendelsesapp.",
     codeLabel: "6-cifret kode",
     verifyLabel: "Bekræft og slå til",
     successMessage:
@@ -557,6 +580,9 @@ const totpCopyMs: TOTPCopy = {
       "Tambahkannya ke Google Authenticator, 1Password, Authy atau mana-mana aplikasi RFC 6238, kemudian masukkan kod 6 digit di bawah.",
     secretManualLabel: "Kod persediaan manual",
     provisioningUriLabel: "URI kod QR",
+    openAuthenticatorLabel: "Buka dalam aplikasi pengesah",
+    openAuthenticatorFailed:
+      "Tiada aplikasi pengesah membuka pautan persediaan. Masukkan kod persediaan manual dalam aplikasi pengesah anda.",
     codeLabel: "Kod 6 digit",
     verifyLabel: "Sahkan dan hidupkan",
     successMessage:

@@ -10,7 +10,7 @@ Two-factor is **off by default** and **opt-in per account**. Even on servers tha
 2. Tap *Account Security*.
 3. In the *Two-factor authentication* card, leave the *Enable* tab selected.
 4. Type your current sync-account password and tap *Start setup*.
-5. The server returns a fresh secret. Add it to an authenticator app — Google Authenticator, 1Password, Authy, Aegis, etc. — either by scanning the QR code URI or by typing the manual setup code.
+5. The server returns a fresh secret. Add it to an authenticator app — Google Authenticator, 1Password, Authy, Aegis, etc. — either by tapping *Open in authenticator app* (on the same phone; the app hands over the setup link only when it carries the secret shown), by scanning the QR code URI, or by typing the manual setup code.
 6. Read the current 6-digit code from your authenticator app and tap *Verify and enable*.
 
 After verification:
