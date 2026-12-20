@@ -151,6 +151,7 @@ describe("parsePartnerInviteLink", () => {
     `https://invite.ovumcy.cloud@evil.example/backup-sync?invite_token=tok#k=${SECRET}`,
     `https://invite.ovumcy.cloud:8443/backup-sync?invite_token=tok#k=${SECRET}`,
     `https:///backup-sync?invite_token=tok#k=${SECRET}`,
+    `https://?invite_token=tok#k=${SECRET}`,
     `https://managed.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
     `http://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
     `HTTP://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
