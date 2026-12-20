@@ -151,8 +151,12 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
     }
 
     // Confirm first, then the device challenge; a refusal sends no request.
+    // Removing a device closes access, so a device with no screen lock at all
+    // (nothing to challenge) still proceeds after the confirm.
     const gateCopy = selectDeviceAuthGateCopy(language);
-    const gate = await runDeviceAuthGate(gateCopy.deviceRemovalPrompt, gateCopy);
+    const gate = await runDeviceAuthGate(gateCopy.deviceRemovalPrompt, gateCopy, {
+      proceedWithoutDeviceSecurity: true,
+    });
     if (!gate.ok) {
       if (gate.message) {
         setDeviceErrorMessage(gate.message);

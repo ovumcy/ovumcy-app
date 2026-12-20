@@ -326,10 +326,14 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
   }
 
   // Revoking is confirmed first, then the device challenge; a cancelled or
-  // failed challenge returns before any request goes out.
+  // failed challenge returns before any request goes out. Revoking closes
+  // access, so a device with no screen lock at all (nothing to challenge)
+  // still proceeds after the confirm.
   async function passPartnerRevokeGate(): Promise<boolean> {
     const gateCopy = selectDeviceAuthGateCopy(language);
-    const gate = await runDeviceAuthGate(gateCopy.partnerRevokePrompt, gateCopy);
+    const gate = await runDeviceAuthGate(gateCopy.partnerRevokePrompt, gateCopy, {
+      proceedWithoutDeviceSecurity: true,
+    });
     if (!gate.ok && gate.message) {
       setPartnerErrorMessage(gate.message);
     }

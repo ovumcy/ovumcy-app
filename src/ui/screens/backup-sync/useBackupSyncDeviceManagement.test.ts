@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
+import * as LocalAuthentication from "expo-local-authentication";
 
 import { getDeviceCopy } from "../../../i18n/device-copy";
 import {
@@ -33,10 +34,14 @@ jest.mock("../../confirm/open-confirmation", () => ({
 jest.mock("../../../security/sensitive-action-auth", () => ({
   requestSensitiveActionChallenge: jest.fn(),
 }));
+jest.mock("expo-local-authentication", () => ({
+  authenticateAsync: jest.fn(),
+}));
 jest.mock("../../../sync/sync-client-service");
 
 const mockOpenConfirmation = jest.mocked(openConfirmation);
 const mockChallenge = jest.mocked(requestSensitiveActionChallenge);
+const mockAuthenticateAsync = jest.mocked(LocalAuthentication.authenticateAsync);
 const mockListSyncDevices = jest.mocked(syncClientService.listSyncDevices);
 const mockRemoveSyncDevice = jest.mocked(syncClientService.removeSyncDevice);
 
@@ -161,6 +166,94 @@ describe("useBackupSyncDeviceManagement", () => {
       expect(result.current.deviceErrorMessage).toBe(message);
       expect(result.current.deviceStatusMessage).toBe("");
       expect(result.current.isDeviceBusy).toBe(false);
+    });
+  });
+
+  // The real challenge runs here against the platform's answer, so these pin
+  // what the removal passes to it, not only what the gate does with a result.
+  describe("removal and the device's screen lock", () => {
+    beforeEach(() => {
+      const actual = jest.requireActual<
+        typeof import("../../../security/sensitive-action-auth")
+      >("../../../security/sensitive-action-auth");
+      mockChallenge.mockImplementation(actual.requestSensitiveActionChallenge);
+      mockAuthenticateAsync.mockReset();
+      mockRemoveSyncDevice.mockResolvedValue({
+        ok: false,
+        errorCode: "device_not_found",
+      } as never);
+      mockListSyncDevices.mockResolvedValue({
+        ok: true,
+        devices: [DEVICE_A],
+        currentDeviceID: "device-a",
+      });
+    });
+
+    it.each(["not_enrolled", "passcode_not_set"] as const)(
+      "a confirmed removal proceeds on a device with no screen lock (%s)",
+      async (error) => {
+        const core = createBackupSyncSessionCoreMock();
+        const { result } = await renderHookWithLoadedDevices(
+          core,
+          [DEVICE_A, DEVICE_B],
+          "device-a",
+        );
+        mockOpenConfirmation.mockResolvedValue(true);
+        mockAuthenticateAsync.mockResolvedValue({ success: false, error } as never);
+
+        await act(async () => {
+          await result.current.handleRemoveDevice("device-b");
+        });
+
+        expect(mockAuthenticateAsync).toHaveBeenCalledTimes(1);
+        expect(mockRemoveSyncDevice).toHaveBeenCalledTimes(1);
+        expect(mockOpenConfirmation.mock.invocationCallOrder[0]).toBeLessThan(
+          mockAuthenticateAsync.mock.invocationCallOrder[0] ?? 0,
+        );
+      },
+    );
+
+    // A device that has a lock, or whose sensor is merely unavailable, is
+    // never read as "no lock": only the platform's nothing-enrolled answers are.
+    it.each(["authentication_failed", "user_cancel", "lockout", "not_available"] as const)(
+      "a confirmed removal is refused when the challenge answers %s",
+      async (error) => {
+        const core = createBackupSyncSessionCoreMock();
+        const { result } = await renderHookWithLoadedDevices(
+          core,
+          [DEVICE_A, DEVICE_B],
+          "device-a",
+        );
+        mockOpenConfirmation.mockResolvedValue(true);
+        mockAuthenticateAsync.mockResolvedValue({ success: false, error } as never);
+
+        await act(async () => {
+          await result.current.handleRemoveDevice("device-b");
+        });
+
+        expect(mockAuthenticateAsync).toHaveBeenCalledTimes(1);
+        expect(mockRemoveSyncDevice).not.toHaveBeenCalled();
+        expect(result.current.isDeviceBusy).toBe(false);
+      },
+    );
+
+    it("a dismissed removal confirm removes nothing on a device with no screen lock", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      const { result } = await renderHookWithLoadedDevices(
+        core,
+        [DEVICE_A, DEVICE_B],
+        "device-a",
+      );
+      mockOpenConfirmation.mockResolvedValue(false);
+      mockAuthenticateAsync.mockResolvedValue({ success: false, error: "not_enrolled" } as never);
+
+      await act(async () => {
+        await result.current.handleRemoveDevice("device-b");
+      });
+
+      expect(mockOpenConfirmation).toHaveBeenCalledTimes(1);
+      expect(mockAuthenticateAsync).not.toHaveBeenCalled();
+      expect(mockRemoveSyncDevice).not.toHaveBeenCalled();
     });
   });
 

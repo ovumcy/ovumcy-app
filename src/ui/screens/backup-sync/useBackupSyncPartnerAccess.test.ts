@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
+import * as LocalAuthentication from "expo-local-authentication";
 import { Platform } from "react-native";
 
 import {
@@ -29,12 +30,16 @@ jest.mock("../../confirm/open-confirmation", () => ({
 jest.mock("../../../security/sensitive-action-auth", () => ({
   requestSensitiveActionChallenge: jest.fn(),
 }));
+jest.mock("expo-local-authentication", () => ({
+  authenticateAsync: jest.fn(),
+}));
 jest.mock("../../../services/managed-partner-access-service");
 jest.mock("../../../services/managed-partner-share-service");
 jest.mock("../../../services/backup-sync-screen-service");
 
 const mockOpenConfirmation = jest.mocked(openConfirmation);
 const mockChallenge = jest.mocked(requestSensitiveActionChallenge);
+const mockAuthenticateAsync = jest.mocked(LocalAuthentication.authenticateAsync);
 const mockIssueManagedPartnerInvite = jest.mocked(
   managedPartnerAccessService.issueManagedPartnerInvite,
 );
@@ -974,6 +979,103 @@ describe("useBackupSyncPartnerAccess", () => {
           );
         }
         expect(result.current.isPartnerBusy).toBe(false);
+      },
+    );
+  });
+
+  // The real challenge runs here against the platform's answer, so these pin
+  // what the revoke passes to it, not only what the gate does with a result.
+  describe("revoke and the device's screen lock", () => {
+    const revoke = {
+      invite: (r: { current: ReturnType<typeof useBackupSyncPartnerAccess> }) =>
+        r.current.handleRevokePartnerInvite("invite-1"),
+      grant: (r: { current: ReturnType<typeof useBackupSyncPartnerAccess> }) =>
+        r.current.handleRevokePartnerGrant("grant-1"),
+    };
+    const revokeCall = (kind: "invite" | "grant") =>
+      kind === "invite" ? mockRevokeManagedPartnerInvite : mockRevokeManagedPartnerGrant;
+
+    beforeEach(() => {
+      const actual = jest.requireActual<
+        typeof import("../../../security/sensitive-action-auth")
+      >("../../../security/sensitive-action-auth");
+      mockChallenge.mockImplementation(actual.requestSensitiveActionChallenge);
+      mockAuthenticateAsync.mockReset();
+      mockRevokeManagedPartnerInvite.mockResolvedValue({ ok: false, errorCode: "not_connected" });
+      mockRevokeManagedPartnerGrant.mockResolvedValue({ ok: false, errorCode: "not_connected" });
+    });
+
+    it.each([
+      ["invite", "not_enrolled"],
+      ["invite", "passcode_not_set"],
+      ["grant", "not_enrolled"],
+      ["grant", "passcode_not_set"],
+    ] as const)(
+      "a confirmed %s revoke proceeds on a device with no screen lock (%s)",
+      async (kind, error) => {
+        const core = createBackupSyncSessionCoreMock();
+        mockOpenConfirmation.mockResolvedValue(true);
+        mockAuthenticateAsync.mockResolvedValue({ success: false, error } as never);
+        const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+        await act(async () => {
+          await revoke[kind](result);
+        });
+
+        expect(mockAuthenticateAsync).toHaveBeenCalledTimes(1);
+        expect(revokeCall(kind)).toHaveBeenCalledTimes(1);
+        expect(mockOpenConfirmation.mock.invocationCallOrder[0]).toBeLessThan(
+          mockAuthenticateAsync.mock.invocationCallOrder[0] ?? 0,
+        );
+      },
+    );
+
+    // A device that has a lock, or whose sensor is merely unavailable, is
+    // never read as "no lock": only the platform's nothing-enrolled answers are.
+    it.each([
+      ["invite", "authentication_failed"],
+      ["invite", "user_cancel"],
+      ["invite", "lockout"],
+      ["invite", "not_available"],
+      ["grant", "authentication_failed"],
+      ["grant", "user_cancel"],
+      ["grant", "lockout"],
+      ["grant", "not_available"],
+    ] as const)(
+      "a confirmed %s revoke is refused when the challenge answers %s",
+      async (kind, error) => {
+        const core = createBackupSyncSessionCoreMock();
+        mockOpenConfirmation.mockResolvedValue(true);
+        mockAuthenticateAsync.mockResolvedValue({ success: false, error } as never);
+        const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+        await act(async () => {
+          await revoke[kind](result);
+        });
+
+        expect(mockAuthenticateAsync).toHaveBeenCalledTimes(1);
+        expect(mockRevokeManagedPartnerInvite).not.toHaveBeenCalled();
+        expect(mockRevokeManagedPartnerGrant).not.toHaveBeenCalled();
+        expect(core.reloadPartnerAccess).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(["invite", "grant"] as const)(
+      "a dismissed %s revoke confirm revokes nothing on a device with no screen lock",
+      async (kind) => {
+        const core = createBackupSyncSessionCoreMock();
+        mockOpenConfirmation.mockResolvedValue(false);
+        mockAuthenticateAsync.mockResolvedValue({ success: false, error: "not_enrolled" } as never);
+        const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+        await act(async () => {
+          await revoke[kind](result);
+        });
+
+        expect(mockOpenConfirmation).toHaveBeenCalledTimes(1);
+        expect(mockAuthenticateAsync).not.toHaveBeenCalled();
+        expect(mockRevokeManagedPartnerInvite).not.toHaveBeenCalled();
+        expect(mockRevokeManagedPartnerGrant).not.toHaveBeenCalled();
       },
     );
   });
