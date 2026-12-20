@@ -440,7 +440,14 @@ follows from that:
   production EAS profile, before every Android release Gradle build with no
   build profile required, and at the start of `npm run deploy`) fails the build
   unless both are unset or exactly the canonical `sync.ovumcy.cloud` /
-  `managed.ovumcy.cloud` defaults in the ambient process environment, and the
+  `managed.ovumcy.cloud` defaults. The EAS hook and the deploy check read the
+  ambient process environment; the Android release Gradle check reads each
+  value as the release bundler will (the ambient value if set, else the dotenv
+  files Expo loads for a production bundle, `.env.production.local`,
+  `.env.local`, `.env.production` and `.env`, parsed by `@expo/env` from the
+  project root, none when `EXPO_NO_DOTENV` is set), so a `.env.local` override
+  on the building machine fails a plain `./gradlew assembleRelease` too, and the
+  failure names the file. The
   deploy web export itself runs through `scripts/export-web.mjs`, which disables
   Expo's dotenv loading (`EXPO_NO_DOTENV=1`) and clears the bundler cache (a
   stale Metro cache can re-inject values inlined under an earlier environment)
