@@ -268,6 +268,9 @@ describe("Android release permissions", () => {
     "com.oppo.launcher.permission.WRITE_SETTINGS",
     "me.everything.badger.permission.BADGE_COUNT_READ",
     "me.everything.badger.permission.BADGE_COUNT_WRITE",
+    "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+    "com.anddoes.launcher.permission.UPDATE_COUNT",
+    "com.majeur.launcher.permission.UPDATE_BADGE",
   ];
   const UNUSED_PERMISSIONS = [
     "android.permission.READ_MEDIA_IMAGES",
@@ -341,7 +344,7 @@ describe("Android release permissions", () => {
       expect(blockedPermissions()).not.toContain(permission);
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(Object.keys(ALLOWED_PERMISSIONS)).toHaveLength(11);
+    expect(Object.keys(ALLOWED_PERMISSIONS)).toHaveLength(12);
   });
 
   it("blocks every launcher-badge permission", () => {
@@ -804,7 +807,8 @@ describe("Android FileProvider paths", () => {
     );
   });
 
-  it("has exactly one export writer: no other source file writes a File under Paths.cache", () => {
+  it("has exactly one export writer: no other source file touches the cache directory", () => {
+    const root = path.join(__dirname, "../..");
     const writers: string[] = [];
     const walk = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -812,14 +816,20 @@ describe("Android FileProvider paths", () => {
         if (entry.isDirectory()) {
           walk(full);
         } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\./.test(entry.name)) {
-          if (/new File\(\s*Paths\.cache/.test(fs.readFileSync(full, "utf8"))) {
-            writers.push(path.relative(path.join(__dirname, ".."), full).replace(/\\/g, "/"));
+          if (/Paths\.cache|cacheDirectory/.test(fs.readFileSync(full, "utf8"))) {
+            writers.push(path.relative(root, full).replace(/\\/g, "/"));
           }
         }
       }
     };
-    walk(path.join(__dirname, ".."));
-    expect(writers).toEqual(["services/export-delivery.native.ts"]);
+    walk(path.join(root, "src"));
+    walk(path.join(root, "app"));
+    // The delivery writer and the cleanup that removes what it wrote (with its typings).
+    expect(writers.sort()).toEqual([
+      "src/services/export-artifact-cleanup.d.ts",
+      "src/services/export-artifact-cleanup.native.ts",
+      "src/services/export-delivery.native.ts",
+    ]);
   });
 });
 

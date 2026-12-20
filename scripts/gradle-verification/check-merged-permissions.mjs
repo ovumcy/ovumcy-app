@@ -18,7 +18,8 @@ const DEFAULT_ALLOWLIST = path.join(path.dirname(fileURLToPath(import.meta.url))
 /** Every permission the manifest requests (`uses-permission` and its SDK-gated variants). */
 export function requestedPermissions(manifestXml) {
   const names = new Set();
-  for (const match of manifestXml.matchAll(/<uses-permission(?:-sdk-23|-sdk-m)?\s[^>]*?android:name="([^"]+)"/g)) {
+  const live = manifestXml.replace(/<!--[\s\S]*?-->/g, "");
+  for (const match of live.matchAll(/<uses-permission(?:-sdk-23|-sdk-m)?\s[^>]*?android:name="([^"]+)"/g)) {
     names.add(match[1]);
   }
   return [...names].sort();
