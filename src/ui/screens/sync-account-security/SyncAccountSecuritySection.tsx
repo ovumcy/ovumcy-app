@@ -550,6 +550,7 @@ export function SyncAccountSecuritySection({
                 </Text>
               </View>
               <TOTPAuthenticatorHandoffButton
+                key={totpEnrollment.secretBase32}
                 copy={totpCopy.enroll}
                 enrollment={totpEnrollment}
               />

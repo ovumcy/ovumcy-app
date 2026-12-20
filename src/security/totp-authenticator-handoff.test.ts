@@ -30,6 +30,7 @@ describe("resolveAuthenticatorHandoffURI", () => {
     ["a different secret", "otpauth://totp/Ovumcy:o?secret=AAAAAAAAAAAAAAAA"],
     ["no secret", "otpauth://totp/Ovumcy:o?issuer=Ovumcy"],
     ["two secrets", `${URI}&secret=AAAAAAAAAAAAAAAA`],
+    ["a grouped secret in the link", "otpauth://totp/Ovumcy:o?secret=JBSW-Y3DP-EHPK-3PXP"],
     ["a malformed percent escape", `otpauth://totp/Ovumcy:o?secret=${SECRET}%E0%A4%A`],
   ])("refuses %s", (_label, provisioningURI) => {
     expect(

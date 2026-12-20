@@ -39,7 +39,8 @@ export function resolveAuthenticatorHandoffURI(enrollment: {
     secrets.push(value);
   }
 
-  if (secrets.length !== 1 || normalizeSecret(secrets[0] ?? "") !== expected) {
+  const given = (secrets[0] ?? "").replace(/=+$/, "").toUpperCase();
+  if (secrets.length !== 1 || given !== expected) {
     return null;
   }
   return uri;
