@@ -417,6 +417,38 @@ describe("partner-shared-projection-service", () => {
       expect(readState.cycleStatus.state).toBe("unknown");
       expect(readState.cycleStatus.currentCycleDay).toBeNull();
     });
+
+    it.each([
+      ["asOfDate", (s: any) => ({ ...s, asOfDate: "2026-99-99" })],
+      [
+        "nextPeriodDate",
+        (s: any) => ({ ...s, cycleStatus: { ...s.cycleStatus, nextPeriodDate: "2026-02-30" } }),
+      ],
+    ])(
+      "ignores a snapshot with an impossible calendar %s and recomputes",
+      (_field, corrupt) => {
+        const payload = buildSummaryPayload();
+        const malformed = {
+          ...payload,
+          summarySnapshot: corrupt(payload.summarySnapshot),
+        } as unknown as typeof payload;
+
+        const readState = buildPartnerSharedReadState(malformed, generatedAt, "en");
+
+        expect(readState.cycleStatus.nextPeriodDate).not.toBe("2026-02-30");
+        expect(readState.cycleStatus.state).toBe("unknown");
+      },
+    );
+
+    it("still reads a well-formed snapshot", () => {
+      const readState = buildPartnerSharedReadState(
+        buildSummaryPayload(),
+        generatedAt,
+        "en",
+      );
+
+      expect(readState.cycleStatus.state).not.toBe("unknown");
+    });
   });
 
   it("keeps full history but respects owner privacy toggles", () => {

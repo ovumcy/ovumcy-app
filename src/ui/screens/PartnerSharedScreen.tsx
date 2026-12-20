@@ -367,9 +367,12 @@ function formatMetricDays(value: number, daysShort: string): string {
 }
 
 function formatHistoryDate(value: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-    new Date(`${value}T00:00:00`),
-  );
+  // SF-0006: a residual malformed date renders as the raw key, never throws.
+  const parsed = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(parsed);
 }
 
 function buildHistoryDetailText(

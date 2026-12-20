@@ -238,6 +238,19 @@ describe("useBackupSyncSessionCore", () => {
       await unmount();
     });
 
+    it("ignores an invite token and secret carried by a link to another route", async () => {
+      const { result, unmount } = await renderAndSettle();
+
+      await act(async () => {
+        emitLinkingURL(`ovumcy://settings?invite_token=${TOKEN}#k=${SECRET}`);
+      });
+
+      expect(readManagedPartnerInviteToken()).toBe("");
+      expect(readManagedPartnerInviteSecret()).toBe("");
+      expect(result.current.pendingPartnerInviteToken).toBe("");
+      await unmount();
+    });
+
     it("ignores an inbound link that carries no invite", async () => {
       const { result, unmount } = await renderAndSettle();
 

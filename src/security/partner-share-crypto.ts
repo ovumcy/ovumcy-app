@@ -16,6 +16,7 @@ import { sanitizeDayLogRecord } from "../services/day-log-policy";
 import {
   normalizeAgeGroup,
   normalizeTemperatureUnit,
+  parseLocalDate,
 } from "../services/profile-settings-policy";
 import {
   createRandomSecretHex,
@@ -312,7 +313,7 @@ function sanitizePartnerProjectionFields(
   };
   if (
     typeof profile.lastPeriodStart === "string" &&
-    PROJECTION_DATE_KEY.test(profile.lastPeriodStart)
+    isProjectionDateKey(profile.lastPeriodStart)
   ) {
     sanitizedProfile.lastPeriodStart = profile.lastPeriodStart;
   }
@@ -380,6 +381,12 @@ function isPartnerSymptomRecord(
 
 const PROJECTION_DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
+// SF-0006: a projection date must be a real calendar date, not only the
+// YYYY-MM-DD shape.
+export function isProjectionDateKey(value: string): boolean {
+  return PROJECTION_DATE_KEY.test(value) && parseLocalDate(value) !== null;
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -413,7 +420,7 @@ function hasPartnerProjectionShape(
       (record) =>
         isPlainObject(record) &&
         typeof record.date === "string" &&
-        PROJECTION_DATE_KEY.test(record.date) &&
+        isProjectionDateKey(record.date) &&
         typeof record.isPeriod === "boolean" &&
         typeof record.cycleStart === "boolean",
     ) &&
