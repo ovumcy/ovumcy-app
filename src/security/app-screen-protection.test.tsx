@@ -66,14 +66,18 @@ describe("useAppScreenProtection", () => {
     jest.clearAllMocks();
     preventMock.mockResolvedValue(undefined);
     appStateHandlers = [];
-    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
-      appStateHandlers.push(handler as (state: AppStateStatus) => void);
-      return {
-        remove: () => {
-          appStateHandlers = appStateHandlers.filter((item) => item !== handler);
-        },
-      } as unknown as ReturnType<typeof AppState.addEventListener>;
-    });
+    jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_type, handler) => {
+        appStateHandlers.push(handler as (state: AppStateStatus) => void);
+        return {
+          remove: () => {
+            appStateHandlers = appStateHandlers.filter(
+              (item) => item !== handler,
+            );
+          },
+        } as unknown as ReturnType<typeof AppState.addEventListener>;
+      });
   });
 
   afterEach(() => {
@@ -94,7 +98,9 @@ describe("useAppScreenProtection", () => {
   });
 
   it("skips privacy protection when the user turns it off", async () => {
-    const view = await render(<ProtectedScreen enabled={false} isDevelopment={false} />);
+    const view = await render(
+      <ProtectedScreen enabled={false} isDevelopment={false} />,
+    );
 
     expect(preventScreenCaptureAsync).not.toHaveBeenCalled();
     expect(enableAppSwitcherProtectionAsync).not.toHaveBeenCalled();
@@ -135,7 +141,9 @@ describe("useAppScreenProtection", () => {
       "ovumcy.app-screen-protection",
     );
 
-    await view.rerender(<ProtectedScreen enabled={false} isDevelopment={false} />);
+    await view.rerender(
+      <ProtectedScreen enabled={false} isDevelopment={false} />,
+    );
 
     expect(allowScreenCaptureAsync).toHaveBeenCalledWith(
       "ovumcy.app-screen-protection",
@@ -169,7 +177,9 @@ describe("useAppScreenProtection", () => {
     const view = await render(<ProtectedScreen isDevelopment={false} />);
     expect(screen.queryByTestId("protected-content")).toBeNull();
 
-    await view.rerender(<ProtectedScreen enabled={false} isDevelopment={false} />);
+    await view.rerender(
+      <ProtectedScreen enabled={false} isDevelopment={false} />,
+    );
 
     expect(screen.getByTestId("protected-content")).toBeTruthy();
 
@@ -189,6 +199,38 @@ describe("useAppScreenProtection", () => {
       const view = await render(<ProtectedScreen isDevelopment={false} />);
       await act(async () => {
         jest.advanceTimersByTime(1500);
+      });
+      await emitAppState("active");
+
+      expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(2);
+
+      await view.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("keeps one retry at a time when the hung first call settles late", async () => {
+    jest.useFakeTimers();
+    try {
+      let rejectFirst: (error: Error) => void = () => undefined;
+      preventMock
+        .mockReturnValueOnce(
+          new Promise<void>((_resolve, reject) => {
+            rejectFirst = reject;
+          }),
+        )
+        .mockReturnValueOnce(new Promise<void>(() => undefined));
+
+      const view = await render(<ProtectedScreen isDevelopment={false} />);
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      await emitAppState("active");
+      expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(2);
+
+      await act(async () => {
+        rejectFirst(new Error("late"));
       });
       await emitAppState("active");
 
@@ -309,7 +351,10 @@ describe("useAppScreenProtection", () => {
 
   it("skips the app switcher blur outside iOS", async () => {
     const original = Platform.OS;
-    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    Object.defineProperty(Platform, "OS", {
+      configurable: true,
+      value: "android",
+    });
     try {
       const view = await render(<ProtectedScreen isDevelopment={false} />);
       await act(async () => undefined);
@@ -322,7 +367,10 @@ describe("useAppScreenProtection", () => {
       expect(allowScreenCaptureAsync).toHaveBeenCalledTimes(1);
       expect(disableAppSwitcherProtectionAsync).not.toHaveBeenCalled();
     } finally {
-      Object.defineProperty(Platform, "OS", { configurable: true, value: original });
+      Object.defineProperty(Platform, "OS", {
+        configurable: true,
+        value: original,
+      });
     }
   });
 
@@ -345,7 +393,9 @@ describe("useAppScreenProtection", () => {
     const pending = deferred();
     preventMock.mockReturnValueOnce(pending.promise);
 
-    const view = await render(<ProtectedScreen enabled={false} isDevelopment={false} />);
+    const view = await render(
+      <ProtectedScreen enabled={false} isDevelopment={false} />,
+    );
     expect(screen.getByTestId("protected-content")).toBeTruthy();
 
     await view.rerender(<ProtectedScreen isDevelopment={false} />);
