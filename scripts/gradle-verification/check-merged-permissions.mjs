@@ -18,11 +18,28 @@ const DEFAULT_ALLOWLIST = path.join(path.dirname(fileURLToPath(import.meta.url))
 /** Every permission the manifest requests (`uses-permission` and its SDK-gated variants). */
 export function requestedPermissions(manifestXml) {
   const names = new Set();
-  const live = manifestXml.replace(/<!--[\s\S]*?-->/g, "");
+  const live = withoutXmlComments(manifestXml);
   for (const match of live.matchAll(/<uses-permission(?:-sdk-23|-sdk-m)?\s[^>]*?android:name="([^"]+)"/g)) {
     names.add(match[1]);
   }
   return [...names].sort();
+}
+
+// One left-to-right scan, as an XML parser reads comments: removing them and
+// re-scanning the result would join the text around a removed comment into a
+// new `<!--` and hide a live permission. An unterminated comment hides the rest.
+function withoutXmlComments(xml) {
+  let out = "";
+  let at = 0;
+  for (let open = xml.indexOf("<!--"); open !== -1; open = xml.indexOf("<!--", at)) {
+    out += xml.slice(at, open);
+    const close = xml.indexOf("-->", open + 4);
+    if (close === -1) {
+      return out;
+    }
+    at = close + 3;
+  }
+  return out + xml.slice(at);
 }
 
 /** `unexpected`: requested but not allowed (fails). `absent`: allowed but not requested (reported only). */

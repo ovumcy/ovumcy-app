@@ -46,6 +46,11 @@ describe("merged release manifest permissions", () => {
     assert.deepEqual(requestedPermissions(xml), ["android.permission.A"]);
   });
 
+  it("keeps a permission that removing a comment would join into a new comment", () => {
+    const xml = `<manifest xmlns:android="x"><!<!-- c -->-- <uses-permission android:name="android.permission.LIVE"/> --></manifest>`;
+    assert.deepEqual(requestedPermissions(xml), ["android.permission.LIVE"]);
+  });
+
   it("passes when the merged set is the allowlist", () => {
     const result = checkMergedPermissions(manifestWith(...allAllowed()), ALLOWLIST);
     assert.deepEqual(result.unexpected, []);

@@ -692,6 +692,9 @@ describe("Android obscured-touch filter (SF-0020)", () => {
 
   it("is wired into the app config", () => {
     expect(pluginEntries()).toContain("./plugins/withAndroidFilterObscuredTouches");
+  });
+});
+
 describe("Android push-messaging components", () => {
   type Entry = { $: Record<string, string> };
   type Manifest = {
