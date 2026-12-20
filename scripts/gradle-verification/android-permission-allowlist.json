@@ -1,0 +1,16 @@
+{
+  "_comment": "The complete Android release permission set and why each is requested. The jest config test checks the JS packages and app.json against it; check-merged-permissions.mjs checks the merged release manifest (which also carries what AAR and Gradle dependencies add) against it during the release build. Adding a permission here is a deliberate, reviewed change.",
+  "allowed": {
+    "android.permission.INTERNET": "sync and managed-cloud requests",
+    "android.permission.ACCESS_NETWORK_STATE": "network reachability for the HTTP stack",
+    "android.permission.VIBRATE": "notification and haptic feedback",
+    "android.permission.USE_BIOMETRIC": "device-auth gate",
+    "android.permission.USE_FINGERPRINT": "device-auth gate on Android 8 and 9",
+    "android.permission.POST_NOTIFICATIONS": "local reminders on Android 13+",
+    "android.permission.RECEIVE_BOOT_COMPLETED": "rebuild scheduled reminders after a reboot",
+    "android.permission.WAKE_LOCK": "notification delivery",
+    "android.permission.DETECT_SCREEN_CAPTURE": "screen-capture module start on Android 14+",
+    "com.android.vending.BILLING": "Google Play purchases",
+    "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE": "Play billing library install referrer"
+  }
+}

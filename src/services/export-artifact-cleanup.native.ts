@@ -1,5 +1,7 @@
 import { Directory, Paths } from "expo-file-system";
 
+import { EXPORT_CACHE_SUBDIRECTORY } from "./export-cache-directory";
+
 const ARTIFACT_PREFIXES = ["ovumcy-export-", "ovumcy-private-export-"];
 
 // expo-document-picker copies every picked file into this cache subdirectory
@@ -56,16 +58,22 @@ export async function cleanupStaleExportArtifacts(): Promise<void> {
       }
     }
 
-    const pickerCacheDir = new Directory(
-      Paths.cache,
+    // The export writer's own subdirectory (every artifact written since the
+    // FileProviders were narrowed to it) and the picker's copies. Entries in
+    // the cache root with the prefixes above are leftovers of older builds.
+    for (const subdirectory of [
+      EXPORT_CACHE_SUBDIRECTORY,
       IMPORT_PICKER_CACHE_DIRECTORY,
-    );
-    if (pickerCacheDir.exists) {
+    ]) {
+      const directory = new Directory(Paths.cache, subdirectory);
+      if (!directory.exists) {
+        continue;
+      }
       try {
         // Recursive: Directory.delete() also removes contained files.
-        pickerCacheDir.delete();
+        directory.delete();
       } catch {
-        // best-effort: an in-flight pick may still hold a copy open.
+        // best-effort: an in-flight share or pick may still hold a file open.
       }
     }
   } catch {
