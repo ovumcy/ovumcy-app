@@ -590,6 +590,336 @@
     "visibility": "private"
    },
    "notes": "0 critical, 0 high on the binary and the Debian 12 distroless base; 4 unknown-severity base-OS entries."
+  },
+  {
+   "id": "EV-0200",
+   "date": "2026-12-19",
+   "component": "managed-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "govulncheck",
+    "version": "v1.11.0 (DB 2026-12-16)"
+   },
+   "command": "govulncheck -show verbose ./...",
+   "result": "pass",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/govulncheck.txt",
+    "sha256": "062a6eb40ba995a63434ab9788a4d404db4847cfab30fcb1f61307278bf57c9a",
+    "visibility": "private"
+   },
+   "notes": "No reachable or imported vulnerabilities in the service module."
+  },
+  {
+   "id": "EV-0201",
+   "date": "2026-12-19",
+   "component": "managed-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "gosec",
+    "version": "v2.30.0"
+   },
+   "command": "gosec -fmt json -exclude-dir=.claude ./...",
+   "result": "pass",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/gosec.json",
+    "sha256": "db554e43aa6d29e2564ce718e21081c9ded3778edaaa9ae77eaa7674b772fb23",
+    "visibility": "private"
+   },
+   "notes": "0 issues; #nosec annotations reviewed."
+  },
+  {
+   "id": "EV-0202",
+   "date": "2026-12-19",
+   "component": "managed-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "gitleaks",
+    "version": "v8.28.0"
+   },
+   "command": "gitleaks git --redact --log-opts=--all .; gitleaks dir --redact .",
+   "result": "pass",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/EV-0202.manifest",
+    "sha256": "c91bd7faf0b492ab5ed720d110cfd3b37beada8cb54f08bc83db59efa0a2324f",
+    "visibility": "private"
+   },
+   "notes": "All hits triaged as false positives (published test vectors, example tokens, test constants)."
+  },
+  {
+   "id": "EV-0203",
+   "date": "2026-12-19",
+   "component": "managed-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "semgrep",
+    "version": "1.188.0"
+   },
+   "command": "semgrep scan --config p/golang --config p/secrets --config p/dockerfile --config p/github-actions --metrics=off",
+   "result": "pass",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/semgrep.json",
+    "sha256": "03ef26a0347a705de32ed769a8c3088076e3dee0bced50e92fbad8bca7372afa",
+    "visibility": "private"
+   },
+   "notes": "One hit, triaged as a false positive (fixed timing-equalization hash)."
+  },
+  {
+   "id": "EV-0204",
+   "date": "2026-12-19",
+   "component": "managed-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "osv-scanner",
+    "version": "ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde"
+   },
+   "command": "osv-scanner scan source -r",
+   "result": "fail",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/osv.json",
+    "sha256": "45461050000d1bddfc25694db96dc1525f5647d229377fe2c359cb2ce6f04f02",
+    "visibility": "private"
+   },
+   "notes": "Advisories only in a CI analysis-tool module; see SF-0229."
+  },
+  {
+   "id": "EV-0205",
+   "date": "2026-12-19",
+   "component": "managed-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "trivy",
+    "version": "v0.77 (aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36)"
+   },
+   "command": "trivy fs --scanners vuln,secret,misconfig",
+   "result": "partial",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/trivy-fs.json",
+    "sha256": "ebadfc27ba16e5efe2189bbb7e054e7397f34a449dc46caa8865c954d787a79c",
+    "visibility": "private"
+   },
+   "notes": "Vulnerabilities only in a CI tool module (SF-0229); misconfigurations only in CI helper images; secret hits are test vectors."
+  },
+  {
+   "id": "EV-0206",
+   "date": "2026-12-19",
+   "component": "managed-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "go test",
+    "version": "go1.27.5"
+   },
+   "command": "go vet ./...; go test -count=1 ./... (api and services re-run with -timeout 60m)",
+   "result": "pass",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/EV-0206.manifest",
+    "sha256": "d118e51cbd0b1fa7647e038d12112b946771382fa23c97aefe2e53a737cabd34",
+    "visibility": "private"
+   },
+   "notes": "Full suite at the commit. The first run timed out two packages at the default 10m on a loaded host; their re-run result is recorded."
+  },
+  {
+   "id": "EV-0207",
+   "date": "2026-12-19",
+   "component": "managed-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "manual source review (authentication, sessions, tokens)",
+    "version": "MNG-72 baseline"
+   },
+   "command": "read and grep over the tree at the commit",
+   "result": "partial",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/slices/authn-findings.md",
+    "sha256": "034f93f2f18da2907a75c6603890cc97875165f8974ff26157e29f378893fa91",
+    "visibility": "private"
+   },
+   "notes": "ASVS V6, V7, V9, V10. Unfixed detail is withheld under PUBLICATION_POLICY.md."
+  },
+  {
+   "id": "EV-0208",
+   "date": "2026-12-19",
+   "component": "managed-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "manual source review (authorization, API, business logic)",
+    "version": "MNG-72 baseline"
+   },
+   "command": "read and grep over the tree at the commit",
+   "result": "partial",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/slices/authz-api-findings.md",
+    "sha256": "6951b7f1634d74c3da606a83503cb323b3673e516c337dc6e5889616858139bb",
+    "visibility": "private"
+   },
+   "notes": "ASVS V1-V5, V8, V17 and API Top 10. Unfixed detail is withheld."
+  },
+  {
+   "id": "EV-0209",
+   "date": "2026-12-19",
+   "component": "managed-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "manual source review (cryptography, configuration, data, logging)",
+    "version": "MNG-72 baseline"
+   },
+   "command": "read and grep over the tree at the commit",
+   "result": "partial",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/slices/crypto-data-findings.md",
+    "sha256": "2c2fa462d012a7092f7202d2fc8c6eb83f1c86d0f6d23df8c9914b2b6d49db3c",
+    "visibility": "private"
+   },
+   "notes": "ASVS V11-V16, data lifecycle, STRIDE and LINDDUN inputs. Unfixed detail is withheld."
+  },
+  {
+   "id": "EV-0210",
+   "date": "2026-12-19",
+   "component": "managed-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "manual source review (billing, admin, bridge, sweeps)",
+    "version": "MNG-72 baseline"
+   },
+   "command": "read and grep over the tree at the commit; go test ./internal/play ./internal/syncbridge ./internal/security",
+   "result": "partial",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/slices/billing-admin-findings.md",
+    "sha256": "a8534f8221b75397f0b2b4c2ae7201724af6cd87d1e1ff30394c290c0d038bf0",
+    "visibility": "private"
+   },
+   "notes": "Store purchase verification and notifications, entitlement signing, operator listener, sync bridge, purge."
+  },
+  {
+   "id": "EV-0211",
+   "date": "2026-12-19",
+   "component": "managed-deploy",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "manual review + local image build (Dockerfile, production compose, workflows, go.mod)",
+    "version": "docker 29.9.2"
+   },
+   "command": "docker build (local only, never pushed); docker image inspect; go mod verify",
+   "result": "partial",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/slices/infra-supply-findings.md",
+    "sha256": "51022930fb93c24097b7fd701ceeee89bfa7a36f659829d8866c5c2867069427",
+    "visibility": "private"
+   },
+   "notes": "CIS Docker image and runtime sections from the repository; host and daemon sections need the production host."
+  },
+  {
+   "id": "EV-0212",
+   "date": "2026-12-19",
+   "component": "managed-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "hand-driven API tests (node scripts) against a local instance",
+    "version": "node v24.16.0"
+   },
+   "command": "local build of the commit with throwaway keys and synthetic accounts; scripts t1-t5 in the output",
+   "result": "partial",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/EV-0212.manifest",
+    "sha256": "9aae5ed1403882d4e7210b10197a687ef35da9d0d57710e4a564784b054f5597",
+    "visibility": "private"
+   },
+   "notes": "Object and function-level authorization, injection, resource limits, races, enumeration. Store-backed flows BLOCKED."
+  },
+  {
+   "id": "EV-0213",
+   "date": "2026-12-19",
+   "component": "managed-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "OWASP ZAP API scan",
+    "version": "2.17.1"
+   },
+   "command": "zap-api-scan.py -f openapi against the local public listener",
+   "result": "pass",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/EV-0213.manifest",
+    "sha256": "79492ee3c4bab34e5ae6ff7b024937b0512490c01e3ea260c896744c6cbdaef6",
+    "visibility": "private"
+   },
+   "notes": "0 FAIL, 1 WARN (SF-0228). Operator listener not reachable from the scanner container."
+  },
+  {
+   "id": "EV-0214",
+   "date": "2026-12-19",
+   "component": "managed-build",
+   "source": {
+    "repository": "ovumcy/ovumcy-managed",
+    "commit": "79a87618d70da314b5e773f233dd88106dc9f79d"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "gh api",
+    "version": "2.93.0"
+   },
+   "command": "gh api repos/ovumcy/ovumcy-managed/rules/branches/main; gh run list",
+   "result": "pass",
+   "output": {
+    "location": "ovumcy/ovumcy-security-internal:managed/MNG-72/runs/extra-runs.txt",
+    "sha256": "869188a08fc23b1aff6119cb033e3bd0f9195848815933943f3f1c06e24d60ec",
+    "visibility": "private"
+   },
+   "notes": "CI runs on main; the branch rules require status checks. Read 2026-12-19 (current settings, not historical)."
   }
  ]
 }
