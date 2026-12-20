@@ -12,7 +12,7 @@ import {
 import { createSyncAPIClient } from "./sync-api-client";
 
 const EXPIRY = "2027-11-28";
-const EXPIRY_MS = Date.parse(`${EXPIRY}T00:00:00Z`);
+const EXPIRY_MS = Date.parse(`${EXPIRY}T00:00:00+14:00`);
 const MANAGED = "https://managed.ovumcy.cloud/auth/login";
 const SYNC = "https://sync.ovumcy.cloud/sync/capabilities";
 
@@ -40,6 +40,13 @@ describe("managed pin-set expiry guard", () => {
     expect(isManagedPinSetExpired(SYNC, EXPIRY_MS - 1)).toBe(false);
     expect(isManagedPinSetExpired(MANAGED, EXPIRY_MS)).toBe(true);
     expect(isManagedPinSetExpired(SYNC, EXPIRY_MS + 86_400_000 * 400)).toBe(true);
+  });
+
+  it("refuses from the expiry date's midnight in the earliest time zone", () => {
+    expect(isManagedPinSetExpired(MANAGED, Date.parse("2027-11-27T09:59:59Z"))).toBe(false);
+    expect(isManagedPinSetExpired(MANAGED, Date.parse("2027-11-27T10:00:00Z"))).toBe(true);
+    // Midnight of the expiry date in UTC+3, where Android has already dropped the pins.
+    expect(isManagedPinSetExpired(SYNC, Date.parse("2027-11-27T21:00:00Z"))).toBe(true);
   });
 
   it("never touches self-hosted or look-alike hosts, however late the clock", () => {
@@ -174,7 +181,7 @@ describe("single source with the Android pin-set expiration", () => {
       const nscExpiry = /<pin-set expiration="([^"]+)">/.exec(xml)?.[1];
       expect(nscExpiry).toBe("2027-11-28");
       expect(result?.extra).toEqual({ keep: 1, managedPinSetExpiration: nscExpiry });
-      expect(readPinSetExpiryMs(result?.extra)).toBe(Date.parse(`${nscExpiry}T00:00:00Z`));
+      expect(readPinSetExpiryMs(result?.extra)).toBe(Date.parse(`${nscExpiry}T00:00:00+14:00`));
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
