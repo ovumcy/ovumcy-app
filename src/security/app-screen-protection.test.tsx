@@ -23,7 +23,7 @@ const preventMock = preventScreenCaptureAsync as jest.MockedFunction<
 let appStateHandlers: ((state: AppStateStatus) => void)[] = [];
 
 function ProtectedScreen({
-  enabled = true,
+  enabled,
   isDevelopment,
 }: {
   enabled?: boolean;
@@ -221,6 +221,48 @@ describe("useAppScreenProtection", () => {
 
     expect(appStateHandlers).toHaveLength(0);
     expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to the build mode when no options are given", async () => {
+    // The test build is a development build, so protection stays off.
+    await render(<ProtectedScreen />);
+
+    expect(preventScreenCaptureAsync).not.toHaveBeenCalled();
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
+  });
+
+  it("skips the app switcher blur outside iOS", async () => {
+    const original = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    try {
+      const view = await render(<ProtectedScreen isDevelopment={false} />);
+      await act(async () => undefined);
+
+      expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+      expect(enableAppSwitcherProtectionAsync).not.toHaveBeenCalled();
+
+      await view.unmount();
+
+      expect(allowScreenCaptureAsync).toHaveBeenCalledTimes(1);
+      expect(disableAppSwitcherProtectionAsync).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: original });
+    }
+  });
+
+  it("ignores a request that settles after the shell unmounted", async () => {
+    const pending = deferred();
+    preventMock.mockReturnValueOnce(pending.promise);
+
+    const view = await render(<ProtectedScreen isDevelopment={false} />);
+    await view.unmount();
+
+    await act(async () => {
+      pending.reject(new Error("late"));
+    });
+
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("protected-content")).toBeNull();
   });
 
   it("never hides a tree already on screen when protection is turned on later", async () => {
