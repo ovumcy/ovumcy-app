@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 import * as LocalAuthentication from "expo-local-authentication";
+import { Platform } from "react-native";
 
 import { getDeviceCopy } from "../../../i18n/device-copy";
 import {
@@ -212,6 +213,29 @@ describe("useBackupSyncDeviceManagement", () => {
         );
       },
     );
+
+    it("a confirmed removal proceeds on web, where there is no device challenge", async () => {
+      const originalOS = Platform.OS;
+      Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
+      try {
+        const core = createBackupSyncSessionCoreMock();
+        const { result } = await renderHookWithLoadedDevices(
+          core,
+          [DEVICE_A, DEVICE_B],
+          "device-a",
+        );
+        mockOpenConfirmation.mockResolvedValue(true);
+
+        await act(async () => {
+          await result.current.handleRemoveDevice("device-b");
+        });
+
+        expect(mockAuthenticateAsync).not.toHaveBeenCalled();
+        expect(mockRemoveSyncDevice).toHaveBeenCalledTimes(1);
+      } finally {
+        Object.defineProperty(Platform, "OS", { configurable: true, value: originalOS });
+      }
+    });
 
     // A device that has a lock, or whose sensor is merely unavailable, is
     // never read as "no lock": only the platform's nothing-enrolled answers are.

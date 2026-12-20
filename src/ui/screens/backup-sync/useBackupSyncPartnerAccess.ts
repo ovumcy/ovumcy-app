@@ -332,6 +332,7 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
   async function passPartnerRevokeGate(): Promise<boolean> {
     const gateCopy = selectDeviceAuthGateCopy(language);
     const gate = await runDeviceAuthGate(gateCopy.partnerRevokePrompt, gateCopy, {
+      allowWebBypass: true,
       proceedWithoutDeviceSecurity: true,
     });
     if (!gate.ok && gate.message) {
