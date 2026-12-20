@@ -237,20 +237,24 @@ describe("iOS release entitlements and privacy manifest", () => {
     expect(entitlementModsFor({})).toBeDefined();
   });
 
-  it("declares no tracking and the managed account ID as the only collected data type", () => {
+  it("declares no tracking and the account ID, device ID and device label as the only collected data types", () => {
     const manifest = ios.privacyManifests;
     expect(manifest?.NSPrivacyTracking).toBe(false);
     expect(manifest?.NSPrivacyTrackingDomains ?? []).toEqual([]);
     // Apple counts data sent to the developer's server that the developer can read. The managed
     // cloud holds a server-generated account ID (no email); health data, backups and partner
-    // projections reach it only as ciphertext, so no health or contact type is declared.
+    // projections reach it only as ciphertext, so no health or contact type is declared. Device
+    // registration (POST /sync/devices) also sends a random install ID (device ID) and a
+    // user-typed device label (other user content), both under the account session.
+    const appFunctionality = {
+      NSPrivacyCollectedDataTypeLinked: true,
+      NSPrivacyCollectedDataTypeTracking: false,
+      NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+    };
     expect(manifest?.NSPrivacyCollectedDataTypes).toEqual([
-      {
-        NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeUserID",
-        NSPrivacyCollectedDataTypeLinked: true,
-        NSPrivacyCollectedDataTypeTracking: false,
-        NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
-      },
+      { NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeUserID", ...appFunctionality },
+      { NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeDeviceID", ...appFunctionality },
+      { NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeOtherUserContent", ...appFunctionality },
     ]);
   });
 
