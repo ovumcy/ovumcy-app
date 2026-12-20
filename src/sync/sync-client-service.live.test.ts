@@ -139,8 +139,9 @@ async function connectFreshSelfHostedDevice(
 }
 
 // Turns two-factor on for the signed-in account and returns its secret. The
-// enrollment code claims the current step, so a later code must come from a
-// later step.
+// server accepts the current and the previous step only, never a future one,
+// so enrollment claims the previous step and leaves the current step free for
+// the next code.
 async function enrollTOTP(
   secretStore: ReturnType<typeof createSyncSecretStoreMock>,
   preferences: SyncPreferencesRecord,
@@ -153,7 +154,7 @@ async function enrollTOTP(
   }
   const secretBase32 = started.enrollment.secretBase32;
   const verified = await verifyTOTPEnrollment(secretStore, preferences, {
-    code: totpCode(secretBase32, currentTOTPStep()),
+    code: totpCode(secretBase32, currentTOTPStep() - 1),
   });
   expect(verified).toEqual({ ok: true, recoveryCode: expect.any(String) });
   return secretBase32;
@@ -598,7 +599,7 @@ describeIfLive("sync-client-service live transport", () => {
 
     const completed = await completeTOTPChallenge(second.preferences, {
       challengeID: second.connectResult.challengeID,
-      code: totpCode(secretBase32, currentTOTPStep() + 1),
+      code: totpCode(secretBase32, currentTOTPStep()),
     });
     expect(completed.ok).toBe(true);
     if (!completed.ok) {
