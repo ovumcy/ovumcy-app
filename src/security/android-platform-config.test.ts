@@ -10,6 +10,10 @@ import {
   installConscryptProvider,
 } from "../../plugins/withAndroidConscryptProvider";
 import { setDependenciesInfo } from "../../plugins/withAndroidDependenciesInfo";
+import withAndroidFilterObscuredTouches, {
+  installObscuredTouchFilter,
+  setObscuredTouchFilterThemeItem,
+} from "../../plugins/withAndroidFilterObscuredTouches";
 import {
   BACKUP_DOMAINS,
   applyBackupRulesToManifest,
@@ -467,5 +471,82 @@ describe("Android dependency report placement", () => {
 
   it("is wired into the app config", () => {
     expect(pluginEntries()).toContain("./plugins/withAndroidDependenciesInfo");
+  });
+});
+
+const PREBUILT_MAIN_ACTIVITY = `package com.ovumcy
+
+import android.os.Bundle
+import com.facebook.react.ReactActivity
+
+class MainActivity : ReactActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    setTheme(R.style.AppTheme);
+    super.onCreate(null)
+  }
+}
+`;
+
+describe("Android obscured-touch filter (SF-0020)", () => {
+  it("sets the filter on the decor view right after super.onCreate, once", () => {
+    const once = installObscuredTouchFilter(PREBUILT_MAIN_ACTIVITY, "kt");
+    expect(once).toContain(
+      "    super.onCreate(null)\n    // ovumcy-filter-obscured-touches\n    window.decorView.filterTouchesWhenObscured = true\n  }",
+    );
+    expect(once.indexOf("setTheme")).toBeLessThan(once.indexOf("super.onCreate"));
+    expect(installObscuredTouchFilter(once, "kt")).toBe(once);
+  });
+
+  it("fails the prebuild on a non-Kotlin activity or one without super.onCreate", () => {
+    expect(() => installObscuredTouchFilter(PREBUILT_MAIN_ACTIVITY, "java")).toThrow(
+      "not supported",
+    );
+    expect(() =>
+      installObscuredTouchFilter("package com.ovumcy\nclass MainActivity\n", "kt"),
+    ).toThrow("no super.onCreate");
+  });
+
+  it("sets the filter in the app theme, so views of modal windows carry it too", () => {
+    const styles = setObscuredTouchFilterThemeItem({
+      resources: {
+        style: [
+          {
+            $: { name: "AppTheme", parent: "Theme.AppCompat.DayNight.NoActionBar" },
+            item: [
+              { $: { name: "android:textColor" }, _: "@android:color/black" },
+              { $: { name: "android:filterTouchesWhenObscured" }, _: "false" },
+            ],
+          },
+        ],
+      },
+    });
+    const appTheme = styles.resources.style?.find(
+      (group) => group.$.name === "AppTheme",
+    );
+    const filterItems = appTheme?.item.filter(
+      (item) => item.$.name === "android:filterTouchesWhenObscured",
+    );
+
+    expect(filterItems).toEqual([
+      { $: { name: "android:filterTouchesWhenObscured" }, _: "true" },
+    ]);
+    expect(appTheme?.item).toContainEqual({
+      $: { name: "android:textColor" },
+      _: "@android:color/black",
+    });
+  });
+
+  it("registers both the theme item and the activity flag at prebuild", () => {
+    const config = withAndroidFilterObscuredTouches({
+      name: "ovumcy",
+      slug: "ovumcy",
+    }) as unknown as { mods?: { android?: Record<string, unknown> } };
+
+    expect(typeof config.mods?.android?.styles).toBe("function");
+    expect(typeof config.mods?.android?.mainActivity).toBe("function");
+  });
+
+  it("is wired into the app config", () => {
+    expect(pluginEntries()).toContain("./plugins/withAndroidFilterObscuredTouches");
   });
 });

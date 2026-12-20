@@ -25,6 +25,7 @@ import type {
 } from "../../../sync/sync-contract";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
+import { recoveryPhraseInputProps } from "../../components/private-input-props";
 import { ChoiceGroup } from "../../components/ChoiceGroup";
 import { FeatureCard } from "../../components/FeatureCard";
 import { OfferCard } from "../../components/OfferCard";
@@ -533,8 +534,7 @@ export function SettingsSyncSetupSection({
                       </Text>
                       <AppTextInput
                         accessibilityLabel={viewData.recoveryPhraseInputLabel}
-                        autoCapitalize="none"
-                        autoCorrect={false}
+                        {...recoveryPhraseInputProps}
                         editable={!presentation.accountActionsDisabled}
                         multiline
                         onChangeText={onRecoveryPhraseChange}
@@ -852,7 +852,7 @@ export function SettingsSyncSetupSection({
                     {viewData.recoveryKitAccountIdLabel}
                   </Text>
                   <Text
-                    selectable
+                    selectable={false}
                     style={styles.modalPhrase}
                     testID="settings-sync-account-id-value"
                   >
@@ -862,7 +862,7 @@ export function SettingsSyncSetupSection({
               ) : null}
               <View style={styles.modalPhraseCard}>
                 <Text
-                  selectable
+                  selectable={false}
                   style={styles.modalPhrase}
                   testID="settings-sync-recovery-code-value"
                 >

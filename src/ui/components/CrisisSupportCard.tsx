@@ -7,6 +7,7 @@ import { spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 import { AppButton } from "./AppButton";
 import { AppTextInput } from "./AppTextInput";
+import { healthTextInputProps } from "./private-input-props";
 
 // Shared, presentational crisis-support block — the epic's
 // hard-safety surface.
@@ -86,6 +87,7 @@ export function CrisisSupportCard({
             <Text style={styles.fieldLabel}>{viewData.form.nameLabel}</Text>
             <AppTextInput
               accessibilityLabel={viewData.form.nameLabel}
+              {...healthTextInputProps}
               onChangeText={setName}
               placeholder={viewData.form.namePlaceholder}
               style={styles.input}

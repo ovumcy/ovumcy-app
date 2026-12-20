@@ -158,7 +158,7 @@ export function GuestUpgradeSection({
               <View style={styles.recoveryCodeCard}>
                 <Text style={styles.hint}>{upgradeCopy.revealAccountIdLabel}</Text>
                 <Text
-                  selectable
+                  selectable={false}
                   style={styles.recoveryCodeValue}
                   testID="backup-sync-guest-upgrade-account-id-value"
                 >
@@ -168,7 +168,7 @@ export function GuestUpgradeSection({
             ) : null}
             <View style={styles.recoveryCodeCard}>
               <Text
-                selectable
+                selectable={false}
                 style={styles.recoveryCodeValue}
                 testID="backup-sync-guest-upgrade-recovery-code-value"
               >

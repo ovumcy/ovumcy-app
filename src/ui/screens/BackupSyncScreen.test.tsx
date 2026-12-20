@@ -3293,10 +3293,11 @@ describe("BackupSyncScreen", () => {
         "backup-sync-guest-upgrade-recovery-code-value",
       );
       expect(codeNode.props.children).toBe("fresh1234fresh1234fresh1234fresh");
-      expect(codeNode.props.selectable).toBe(true);
+      expect(codeNode.props.selectable).toBe(false);
       const accountIdNode = screen.getByTestId(
         "backup-sync-guest-upgrade-account-id-value",
       );
+      expect(accountIdNode.props.selectable).toBe(false);
       expect(accountIdNode.props.children).toBe("a3f9-0c12-77be-4d01");
       // The form itself is gone once the reveal is up.
       expect(screen.queryByTestId("backup-sync-guest-upgrade-form-modal")).toBeNull();

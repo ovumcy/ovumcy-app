@@ -5,6 +5,7 @@ import type { RecoveryKeyStepUpCopy } from "../../../i18n/recovery-key-stepup-co
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
+import { oneTimeCodeInputProps } from "../../components/private-input-props";
 import { BinaryToggleCard } from "../../components/BinaryToggleCard";
 import { FeatureCard } from "../../components/FeatureCard";
 import { StatusBanner } from "../../components/StatusBanner";
@@ -103,15 +104,11 @@ export function BackupSyncRecoveryKeyStepUpSection({
           <Text style={styles.fieldLabel}>{copy.codeLabel}</Text>
           <AppTextInput
             accessibilityLabel={copy.codeLabel}
-            autoCapitalize="none"
-            autoComplete="one-time-code"
-            autoCorrect={false}
-            keyboardType="number-pad"
+            {...oneTimeCodeInputProps}
             maxLength={6}
             onChangeText={setCode}
             style={styles.input}
             testID={`${testIDPrefix}-code`}
-            textContentType="oneTimeCode"
             value={code}
           />
         </>

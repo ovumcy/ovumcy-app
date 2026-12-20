@@ -16,6 +16,7 @@ import {
 import type { SettingsViewData } from "../../../services/settings-view-service";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
+import { healthTextInputProps } from "../../components/private-input-props";
 import { BinaryToggleCard } from "../../components/BinaryToggleCard";
 import type { SettingsFlowStyles } from "./settings-flow-styles";
 
@@ -134,7 +135,7 @@ export function SettingsCycleDayReminders({
             <Text style={styles.helperText}>{view.labelHint}</Text>
             <AppTextInput
               accessibilityLabel={`${heading}: ${view.labelLabel}`}
-              autoCorrect={false}
+              {...healthTextInputProps}
               maxLength={CYCLE_DAY_REMINDER_LABEL_MAX_LENGTH}
               onChangeText={(value) =>
                 onChange(patchCycleDayReminderRule(rules, rule.id, { label: value }))

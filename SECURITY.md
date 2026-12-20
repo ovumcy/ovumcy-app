@@ -137,7 +137,15 @@ follows from that:
 
 - **Screen-capture protection.** In production builds, screenshots and the iOS
   app-switcher snapshot are blocked while the app shell is mounted; the user can
-  turn this off, and it is disabled in development.
+  turn this off, and it is disabled in development. The shell draws nothing
+  until the first protection request settles, and a rejected request is
+  retried each time the app returns to the foreground until it succeeds.
+- **Input and display hygiene.** On Android, touches that arrive while another
+  app's window covers the touched point are dropped, in the main window and in
+  the app's dialogs. Health free text (notes, symptom names, reminder labels)
+  and recovery-phrase and one-time-code fields turn off keyboard suggestions,
+  spellcheck and autofill; recovery codes, the TOTP secret and setup URI, and
+  the Account ID are shown as non-selectable text.
 - **App lock (opt-in, off by default).** When turned on, a lock screen covers
   the app on launch (the app tree is not mounted until the first unlock) and as
   soon as it leaves the foreground (iOS: on "inactive", before the app-switcher
@@ -761,6 +769,9 @@ items) are intentionally excluded — they are reviewed by humans, not by
 | --- | --- |
 | Production builds prevent screen capture (and the iOS app-switcher snapshot) while the shell is mounted, and release it on unmount | `enables privacy protection while the production app shell is mounted` in [src/security/app-screen-protection.test.tsx](src/security/app-screen-protection.test.tsx) |
 | Protection is skipped in development and when the user turns it off, and is cleaned up on toggle-off | `skips privacy protection in development`, `skips privacy protection when the user turns it off`, `cleans up privacy protection when the user turns it off` in [src/security/app-screen-protection.test.tsx](src/security/app-screen-protection.test.tsx) |
+| The shell draws nothing until the first protection request settles; a rejected request is retried on each return to the foreground until it succeeds, and never after the shell unmounts | `draws nothing until the protection request settles`, `renders after a rejected request and retries it on the next foreground`, `keeps retrying on each foreground while the request keeps failing`, `stops retrying once the shell unmounts` in [src/security/app-screen-protection.test.tsx](src/security/app-screen-protection.test.tsx) |
+| Android drops touches obscured by another app's window, through the app theme (every view, dialogs included) and the main activity's decor view | `sets the filter in the app theme, so views of modal windows carry it too`, `sets the filter on the decor view right after super.onCreate, once`, `registers both the theme item and the activity flag at prebuild` in [src/security/android-platform-config.test.ts](src/security/android-platform-config.test.ts) |
+| No free-text input feeds keyboard learning; health notes also opt out of spellcheck and autofill | `lets no free-text input feed keyboard learning`, `turns off suggestions, spellcheck and autofill for health text` in [src/ui/components/private-input-props.test.ts](src/ui/components/private-input-props.test.ts); `keeps notes out of keyboard learning and autofill` in [src/ui/components/DayLogEditorCard.test.tsx](src/ui/components/DayLogEditorCard.test.tsx) |
 
 ### App lock
 

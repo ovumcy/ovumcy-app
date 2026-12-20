@@ -24,6 +24,7 @@ import {
 } from "../../services/temperature-policy";
 import { AppButton } from "./AppButton";
 import { AppTextInput } from "./AppTextInput";
+import { healthTextInputProps } from "./private-input-props";
 import { BinaryToggleCard } from "./BinaryToggleCard";
 import { ChoiceGroup } from "./ChoiceGroup";
 import { FeatureCard } from "./FeatureCard";
@@ -641,6 +642,7 @@ export function DayLogEditorCard({
             <Text style={styles.sectionLabel}>{viewData.labels.notes}</Text>
             <AppTextInput
               accessibilityLabel={viewData.labels.notes}
+              {...healthTextInputProps}
               multiline
               onChangeText={(value) => onPatch({ notes: value })}
               placeholder={viewData.labels.notesPlaceholder}

@@ -456,7 +456,7 @@ describe("SyncAccountSecuritySection", () => {
     expect(valueNode.props.children).toBe(
       "abcd1234abcd1234abcd1234abcd1234",
     );
-    expect(valueNode.props.selectable).toBe(true);
+    expect(valueNode.props.selectable).toBe(false);
 
     await fireEvent.press(
       screen.getByTestId("account-security-recovery-code-confirm"),
@@ -520,6 +520,13 @@ describe("SyncAccountSecuritySection", () => {
       screen.getByTestId("account-security-totp-provisioning-uri").props
         .children,
     ).toBe("otpauth://totp/Ovumcy:owner@example.com?secret=JBSWY3DPEHPK3PXP");
+    expect(
+      screen.getByTestId("account-security-totp-secret-value").props.selectable,
+    ).toBe(false);
+    expect(
+      screen.getByTestId("account-security-totp-provisioning-uri").props
+        .selectable,
+    ).toBe(false);
     expect(screen.getByTestId("account-security-totp-verify-submit")).toBeTruthy();
   });
 
@@ -793,6 +800,9 @@ describe("SyncAccountSecuritySection", () => {
       expect(screen.getByText(copy.accountId.hint)).toBeTruthy();
       expect(screen.getByTestId("account-security-account-id").props.children).toBe(
         "a3f9-0c12-77be-4d01",
+      );
+      expect(screen.getByTestId("account-security-account-id").props.selectable).toBe(
+        false,
       );
     });
 

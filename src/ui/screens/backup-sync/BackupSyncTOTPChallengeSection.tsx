@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { TOTPCopy } from "../../../i18n/totp-copy";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
+import { oneTimeCodeInputProps } from "../../components/private-input-props";
 import { FeatureCard } from "../../components/FeatureCard";
 import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
@@ -48,9 +49,7 @@ export function BackupSyncTOTPChallengeSection({
       <Text style={styles.fieldLabel}>{copy.challenge.codeLabel}</Text>
       <AppTextInput
         accessibilityLabel={copy.challenge.codeLabel}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="number-pad"
+        {...oneTimeCodeInputProps}
         onChangeText={onCodeChange}
         style={styles.input}
         testID="backup-sync-totp-challenge-code"
