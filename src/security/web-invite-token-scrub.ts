@@ -5,6 +5,10 @@ import {
   removePartnerInviteSecretFromFragment,
 } from "./partner-invite-link";
 
+function isInviteRoutePath(pathname: string): boolean {
+  return pathname === "/backup-sync" || pathname === "/backup-sync/";
+}
+
 // F9: On RN-Web the URL bar would briefly show the invite_token between
 // page load and the route handler's scrub effect (one paint window). Pull
 // the token and the fragment's invite secret out of window.location
@@ -29,7 +33,9 @@ export function scrubManagedPartnerInviteTokenFromWebUrl(): void {
       return;
     }
     const trimmed = rawToken?.trim() ?? "";
-    if (trimmed.length > 0) {
+    // Only the invite route carries an invite: the same parameters on any
+    // other path are scrubbed from the URL but never buffered.
+    if (trimmed.length > 0 && isInviteRoutePath(url.pathname)) {
       stashManagedPartnerInviteToken(
         trimmed,
         parsePartnerInviteSecretFromFragment(url.hash),

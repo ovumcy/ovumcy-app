@@ -119,9 +119,10 @@ const INVITE_ROUTE_SEGMENT = "backup-sync";
 // Must match `expo.scheme` in app.json; http and every other scheme are refused.
 const APP_LINK_SCHEME = "ovumcy";
 
-// Hosts an http(s) link may carry an invite from: exactly the pinned link
-// base's host. The web build is served from this same host (its fallback page
-// is the SPA there), so no separate web origin is accepted.
+// Hosts an https link may carry an invite from: exactly the pinned link
+// base's host. That host serves a static fallback page, not the web build (see
+// docs/deep-link-hosting/hosting-notes.md); the web scrub reads the invite from
+// the address bar of whichever origin serves the web build, not through this parser.
 const PARTNER_INVITE_LINK_HOSTS = PARTNER_INVITE_LINK_BASES.map((base) =>
   (/^https:\/\/([^/?#]+)/.exec(base)?.[1] ?? "").toLowerCase(),
 );

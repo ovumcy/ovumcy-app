@@ -126,6 +126,32 @@ describe("scrubManagedPartnerInviteTokenFromWebUrl", () => {
     expect(window.location.pathname).toBe("/backup-sync");
   });
 
+  it("scrubs but never buffers an invite on a route other than backup-sync", () => {
+    window.history.replaceState(
+      { previous: "state" },
+      "",
+      `/settings?invite_token=tok&kept=yes#k=${SECRET}`,
+    );
+
+    scrubManagedPartnerInviteTokenFromWebUrl();
+
+    expect(readManagedPartnerInviteToken()).toBe("");
+    expect(readManagedPartnerInviteSecret()).toBe("");
+    expect(window.location.pathname).toBe("/settings");
+    expect(window.location.search).toBe("?kept=yes");
+    expect(window.location.href).not.toContain("invite_token");
+    expect(window.location.href).not.toContain(SECRET);
+  });
+
+  it("buffers an invite on the backup-sync route with a trailing slash", () => {
+    window.history.replaceState({}, "", `/backup-sync/?invite_token=tok#k=${SECRET}`);
+
+    scrubManagedPartnerInviteTokenFromWebUrl();
+
+    expect(readManagedPartnerInviteToken()).toBe("tok");
+    expect(readManagedPartnerInviteSecret()).toBe(SECRET);
+  });
+
   it("trims surrounding whitespace from the stashed token", () => {
     window.history.replaceState({}, "", "/backup-sync?invite_token=%20%20padded%20%20");
 

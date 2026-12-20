@@ -660,6 +660,8 @@ export function resolveBackupSyncErrorMessage(
     // Most often a device clock running ahead of the server's skew window.
     case "invalid_blob":
       return viewData.errors.invalidBlob;
+    case "consent_required":
+      return viewData.errors.consentRequired;
     case "sync_purge_unavailable":
       return viewData.errors.deleteAccountCleanupUnavailable;
     case "server_erased_local_incomplete":

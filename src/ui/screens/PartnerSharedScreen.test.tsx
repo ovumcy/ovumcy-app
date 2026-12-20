@@ -526,6 +526,23 @@ describe("PartnerSharedScreen", () => {
     expect(screen.getByText("Apr 5, 2026")).toBeTruthy();
   });
 
+  it("renders a history row dated 2026-02-30 as its raw key instead of rolling over to Mar 2", async () => {
+    const base = createProjectionPayload();
+    setupMocksWithPayload({
+      ...base,
+      dayLogs: [
+        { ...base.dayLogs[0], date: "2026-04-05" },
+        { ...base.dayLogs[0], date: "2026-02-30" },
+      ],
+    } as PartnerSharedProjectionPayload);
+
+    await renderPartnerSharedScreen("en", new Date("2026-04-05T10:00:00.000Z"));
+
+    await screen.findByTestId("partner-shared-history-card");
+    expect(screen.getByText("2026-02-30")).toBeTruthy();
+    expect(screen.queryByText("Mar 2, 2026")).toBeNull();
+  });
+
   it("shows no qualifier (empty description) on history card when there are no rows", async () => {
     const emptyPayload: PartnerSharedProjectionPayload = {
       ...createProjectionPayload(),

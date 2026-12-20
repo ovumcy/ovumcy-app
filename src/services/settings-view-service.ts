@@ -402,6 +402,7 @@ export type SettingsViewData = {
       remoteBackupChanged: string;
       staleGeneration: string;
       invalidBlob: string;
+      consentRequired: string;
       invalidPayload: string;
       backupFromNewerApp: string;
       networkFailed: string;
@@ -1043,6 +1044,7 @@ export function buildSettingsViewData(
         remoteBackupChanged: settingsCopy.account.errors.remoteBackupChanged,
         staleGeneration: settingsCopy.account.errors.staleGeneration,
         invalidBlob: settingsCopy.account.errors.invalidBlob,
+        consentRequired: settingsCopy.account.errors.consentRequired,
         invalidPayload: settingsCopy.account.errors.invalidPayload,
         backupFromNewerApp: settingsCopy.account.errors.backupFromNewerApp,
         networkFailed: settingsCopy.account.errors.networkFailed,

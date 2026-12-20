@@ -41,10 +41,12 @@ PARTNER_INVITE_BASE_URL  default = "ovumcy://backup-sync"
 invite URL               = ovumcy://backup-sync?invite_token=<token>
 ```
 
-The app is a generic consumer of that URL. It never hard-codes the scheme for the
-invite; it only pulls `invite_token` out of whatever URL it is handed
-(`parseInviteTokenFromURL` in `src/services/managed-partner-share-service.ts`,
-and the route/`window.location` readers). The `ovumcy` scheme itself is declared
+Inbound parsing is not generic: it accepts an invite only from an `ovumcy://`
+link or an https link at the pinned host `invite.ovumcy.cloud`, and only on the
+`backup-sync` route (`parsePartnerInviteLink` in
+`src/security/partner-invite-link.ts`); http, any other host and any other
+scheme are refused. The web scrub reads `window.location` on the invite route
+of whichever origin serves the web build. The `ovumcy` scheme itself is declared
 once in `app.json` (`expo.scheme`) and is what makes the OS route
 `ovumcy://backup-sync?...` into the app.
 
