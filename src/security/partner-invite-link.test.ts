@@ -15,7 +15,9 @@ describe("buildShareablePartnerInviteURL", () => {
         "https://invite.ovumcy.cloud/backup-sync?invite_token=tok",
         SECRET,
       ),
-    ).toBe(`https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`);
+    ).toBe(
+      `https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
+    );
   });
 
   it("replaces any fragment the server put on its URL", () => {
@@ -24,7 +26,9 @@ describe("buildShareablePartnerInviteURL", () => {
         "https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=server-chosen",
         SECRET,
       ),
-    ).toBe(`https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`);
+    ).toBe(
+      `https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
+    );
   });
 
   it.each([
@@ -87,21 +91,25 @@ describe("removePartnerInviteSecretFromFragment", () => {
 describe("parsePartnerInviteLink", () => {
   it("reads token and secret from a custom-scheme link", () => {
     expect(
-      parsePartnerInviteLink(`ovumcy://backup-sync?invite_token=tok%2Bx&kept=1#k=${SECRET}`),
+      parsePartnerInviteLink(
+        `ovumcy://backup-sync?invite_token=tok%2Bx&kept=1#k=${SECRET}`,
+      ),
     ).toEqual({ inviteToken: "tok+x", inviteSecretHex: SECRET });
   });
 
   it("does not read a token that only appears in the fragment", () => {
     expect(
-      parsePartnerInviteLink(`ovumcy://backup-sync#invite_token=tok&k=${SECRET}`)
-        .inviteToken,
+      parsePartnerInviteLink(
+        `ovumcy://backup-sync#invite_token=tok&k=${SECRET}`,
+      ).inviteToken,
     ).toBe("");
   });
 
   it("keeps a token whose percent-encoding is malformed as written", () => {
-    expect(parsePartnerInviteLink("ovumcy://backup-sync?invite_token=tok%E0%A4%A").inviteToken).toBe(
-      "tok%E0%A4%A",
-    );
+    expect(
+      parsePartnerInviteLink("ovumcy://backup-sync?invite_token=tok%E0%A4%A")
+        .inviteToken,
+    ).toBe("tok%E0%A4%A");
   });
 
   it.each([
@@ -147,12 +155,19 @@ describe("parsePartnerInviteLink", () => {
     `http://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
     `HTTP://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${SECRET}`,
     `http://evil.example/backup-sync?invite_token=tok#k=${SECRET}`,
-  ])("ignores an invite on an unpinned host or over http: %s", (link) => {
-    expect(parsePartnerInviteLink(link)).toEqual({
-      inviteToken: "",
-      inviteSecretHex: "",
-    });
-  });
+    `evil://backup-sync?invite_token=tok#k=${SECRET}`,
+    `exp://backup-sync?invite_token=tok#k=${SECRET}`,
+    `ovumcy-evil://backup-sync?invite_token=tok#k=${SECRET}`,
+    `javascript://backup-sync?invite_token=tok#k=${SECRET}`,
+  ])(
+    "ignores an invite on an unpinned host, over http or on a foreign scheme: %s",
+    (link) => {
+      expect(parsePartnerInviteLink(link)).toEqual({
+        inviteToken: "",
+        inviteSecretHex: "",
+      });
+    },
+  );
 
   it("reads an invite from the pinned https host in any letter case", () => {
     expect(
