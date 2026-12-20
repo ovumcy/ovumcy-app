@@ -117,6 +117,18 @@ async function authenticate(promptMessage: string): Promise<LocalAuthenticationR
   }
 }
 
+// The error string alone is not trusted for the pass: on iOS "not_enrolled"
+// can mean only that no biometrics are enrolled. The enrolled level must also
+// say NONE; an unreadable level counts as a credential (fail closed).
+async function deviceReportsAnyCredential(): Promise<boolean> {
+  try {
+    const level = await LocalAuthentication.getEnrolledLevelAsync();
+    return level !== LocalAuthentication.SecurityLevel.NONE;
+  } catch {
+    return true;
+  }
+}
+
 export async function requestSensitiveActionChallenge(
   promptMessage: string,
   options: SensitiveActionChallengeOptions = {},
@@ -132,7 +144,11 @@ export async function requestSensitiveActionChallenge(
   if (result.ok) {
     return { ok: true };
   }
-  if (result.noDeviceSecurity && options.proceedWithoutDeviceSecurity) {
+  if (
+    result.noDeviceSecurity &&
+    options.proceedWithoutDeviceSecurity &&
+    !(await deviceReportsAnyCredential())
+  ) {
     return { ok: true };
   }
   // Sensitive actions are refused either way; a lockout reads as the
