@@ -113,7 +113,7 @@ describe("an upload after a write whose reply was lost", () => {
     );
     expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
       expect.objectContaining({ setupStatus: "connected" }),
-      { pendingBlobWrites: [], probeBeforeUpload: false },
+      { pendingBlobWrites: [] },
     );
   });
 
