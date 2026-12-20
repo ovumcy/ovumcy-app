@@ -210,6 +210,30 @@ describe("useAppScreenProtection", () => {
     }
   });
 
+  it("keeps a retry that started before the bounded wait in flight when the wait ends", async () => {
+    jest.useFakeTimers();
+    try {
+      preventMock
+        .mockRejectedValueOnce(new Error("denied"))
+        .mockReturnValueOnce(new Promise<void>(() => undefined));
+
+      const view = await render(<ProtectedScreen isDevelopment={false} />);
+      await emitAppState("active");
+      expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(2);
+
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      await emitAppState("active");
+
+      expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(2);
+
+      await view.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("keeps one retry at a time when the hung first call settles late", async () => {
     jest.useFakeTimers();
     try {
