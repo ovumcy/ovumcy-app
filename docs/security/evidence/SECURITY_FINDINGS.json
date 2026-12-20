@@ -52,7 +52,8 @@
    "reproduction": "withheld",
    "remediation": {
     "status": "open",
-    "issue": "APP-128"
+    "issue": "APP-128",
+    "rationale": "Blocked on an Apple developer account, which does not exist yet (decision 2026-12-20). Residual: the Apple Team ID in both association-file copies is still a placeholder and the file is not deployed to the invite host. An iOS EAS build (any profile except development and local) already fails until both are fixed (scripts/verify-aasa.mjs)."
    }
   },
   {

@@ -32,7 +32,7 @@ MASVS,v2.1.0,MASVS-AUTH-2,app-ios,,Authentication and Authorization,,MASTG-TEST-
 MASVS,v2.1.0,MASVS-AUTH-3,app-ios,,Authentication and Authorization,,,APP-128,PARTIAL,EV-0001;EV-0006,SF-0018,shared JavaScript; iOS runtime not observed
 MASVS,v2.1.0,MASVS-NETWORK-1,app-ios,,Network Communication,,MASTG-TEST-0311;MASTG-TEST-0349;MASTG-TEST-0385,APP-128,PARTIAL,EV-0006,SF-0012,
 MASVS,v2.1.0,MASVS-NETWORK-2,app-ios,,Network Communication,,,APP-128,BLOCKED,,,needs macOS and an iOS device; none available; see the app-android row for the shared code
-MASVS,v2.1.0,MASVS-PLATFORM-1,app-ios,,Platform Interaction,,,APP-128,FAIL,EV-0006;EV-0007,SF-0002,
+MASVS,v2.1.0,MASVS-PLATFORM-1,app-ios,,Platform Interaction,,,APP-128,FAIL,EV-0006;EV-0007,SF-0002,Blocked on an Apple developer account (none yet; 2026-12-20): Team ID is a placeholder and the association file is not deployed. iOS builds fail until both are fixed.
 MASVS,v2.1.0,MASVS-PLATFORM-2,app-ios,,Platform Interaction,,,APP-128,NOT APPLICABLE,,,no WebView in the app
 MASVS,v2.1.0,MASVS-PLATFORM-3,app-ios,,Platform Interaction,,,APP-128,BLOCKED,,,needs macOS and an iOS device; none available; see the app-android row for the shared code
 MASVS,v2.1.0,MASVS-CODE-1,app-ios,,Code Quality,,,APP-128,BLOCKED,,,needs macOS and an iOS device; none available; see the app-android row for the shared code
@@ -152,7 +152,7 @@ MASWE,v1.0.0,MASWE-0025,app-ios,L2,Authentication and Authorization,MASVS-AUTH-3
 MASWE,v1.0.0,MASWE-0026,app-ios,L1;L2,Network Communication,MASVS-NETWORK-1,,APP-128,PARTIAL,EV-0006,SF-0012,
 MASWE,v1.0.0,MASWE-0027,app-ios,L1;L2,Network Communication,MASVS-NETWORK-1,MASTG-TEST-0311;MASTG-TEST-0349,APP-128,BLOCKED,,,needs macOS and an iOS device; none available
 MASWE,v1.0.0,MASWE-0028,app-ios,L2,Network Communication,MASVS-NETWORK-2,,APP-128,BLOCKED,,,needs macOS and an iOS device; none available; see the app-android row for the shared code
-MASWE,v1.0.0,MASWE-0029,app-ios,L1;L2,Platform Interaction,MASVS-PLATFORM-1;MASVS-STORAGE-2;MASVS-CODE-4,,APP-128,FAIL,EV-0006;EV-0007,SF-0002,
+MASWE,v1.0.0,MASWE-0029,app-ios,L1;L2,Platform Interaction,MASVS-PLATFORM-1;MASVS-STORAGE-2;MASVS-CODE-4,,APP-128,FAIL,EV-0006;EV-0007,SF-0002,Blocked on an Apple developer account (none yet; 2026-12-20): Team ID is a placeholder and the association file is not deployed. iOS builds fail until both are fixed.
 MASWE,v1.0.0,MASWE-0030,app-ios,L1;L2,Platform Interaction,MASVS-PLATFORM-1;MASVS-STORAGE-2,,APP-128,PARTIAL,EV-0006,SF-0021,shared JavaScript; iOS runtime not observed
 MASWE,v1.0.0,MASWE-0031,app-ios,L1;L2,Platform Interaction,MASVS-PLATFORM-1;MASVS-STORAGE-2,,APP-128,NOT APPLICABLE,,,Android-only mechanism
 MASWE,v1.0.0,MASWE-0033,app-ios,L1;L2,Platform Interaction,MASVS-PLATFORM-2;MASVS-STORAGE-2,,APP-128,NOT APPLICABLE,,,no WebView in the app
