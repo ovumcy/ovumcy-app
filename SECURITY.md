@@ -253,7 +253,9 @@ follows from that:
   data over through JSON export/import or sync, never the OS transfer. The app
   also ships no Firebase Cloud Messaging integration and no over-the-air update channel (no
   `expo-updates` dependency, no `updates` config in `app.json`) — there is no
-  push-delivery or remote-code-update surface to secure or audit.
+  push-delivery or remote-code-update surface to secure or audit. The iOS build
+  requests no push entitlement either (`enableRemoteNotifications: false`; reminders
+  are local only), and its privacy manifest declares no tracking and no collected data.
 - **No OS-level backup channels (iOS).** iOS has no `allowBackup` switch and no
   Info.plist equivalent, so the committed config plugin
   `plugins/withIosExcludeDataFromICloudBackup.js` injects a launch-time
@@ -1032,6 +1034,7 @@ pregnancy never sets it, so neither signal ever covers the other.
 | On iOS App Transport Security local networking is off (the Expo template turns it on), a release build carries no cleartext exception, and only a development-client or `local` EAS build exempts `localhost` and `127.0.0.1`, merging with the other ATS keys; the plugin is wired into `app.json` | `turns local networking off and adds no cleartext exception for profile %s`, `exempts only the loopback dev hosts for profile %s`, `drops a stale loopback exception from a release build and keeps other domains`, `is wired into the app config` in [src/security/ios-platform-config.test.ts](src/security/ios-platform-config.test.ts) |
 | Cloud backup and device-to-device transfer exclude every backup domain on Android 12+ and below; the manifest points at these rules, replacing expo-secure-store's partial ones; `allowBackup` stays off and expo-secure-store's own backup rules stay disabled | `excludes every backup domain from cloud backup and device-to-device transfer`, `points the manifest at its own rules, replacing expo-secure-store's partial ones`, `keeps allowBackup off, the exclusion plugin wired, and expo-secure-store's own backup rules disabled` in [src/security/android-platform-config.test.ts](src/security/android-platform-config.test.ts) |
 | On iOS the Documents and Application Support directories are excluded from iCloud and device-transfer backups at launch, before the app finishes launching; the plugin is wired, idempotent, and fails the build when the AppDelegate anchor is missing or not Swift | `is wired into the app config`, `excludes Documents and Application Support from backup before the launch returns`, `inserts the exclusion once when applied twice`, `fails the build when the AppDelegate has no anchor or is not Swift` in [src/security/ios-platform-config.test.ts](src/security/ios-platform-config.test.ts) |
+| The iOS build requests no remote-push entitlement, and its privacy manifest declares no tracking, no collected data, and every required-reason API category an installed dependency's own manifest declares | `does not request the remote-push entitlement: the app only schedules local reminders`, `control: the plugin's default options do register the push entitlement`, `declares no tracking and no collected data types`, `covers every category that an installed dependency's own manifest declares` in [src/security/ios-platform-config.test.ts](src/security/ios-platform-config.test.ts) |
 | Shipped code calls no `console` method, so no health data or secret reaches device logs from app code | `calls no console method outside tests, so no health data or secret can reach device logs` in [src/security/no-console-logging.test.ts](src/security/no-console-logging.test.ts) |
 
 ### Sync endpoint policy

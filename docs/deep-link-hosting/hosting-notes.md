@@ -35,6 +35,14 @@ Fill in before uploading:
      signing certificate exists yet.
 2. **`apple-app-site-association`** — replace `REPLACE_WITH_TEAM_ID` with the Apple Team ID
    (Apple Developer → Membership). The bundle id `app.ovumcy.mobile` is already correct.
+   Put the Team ID in **both** repo copies (`docs/deep-link-hosting/apple-app-site-association`
+   and `docs/deep-link-hosting/site/.well-known/apple-app-site-association`), then deploy the
+   `site/` folder to the invite host. An iOS production EAS build fails
+   (`scripts/verify-aasa.mjs`, run from `eas-build-pre-install`) while either copy still holds the
+   placeholder, an appID does not end in `.app.ovumcy.mobile`, or the host does not serve the file
+   as a direct `200 application/json` listing the same appID. Check by hand before a build:
+   `node scripts/verify-aasa.mjs --static` (repo copies only) and
+   `node scripts/verify-aasa.mjs --live` (also probes `https://invite.ovumcy.cloud/.well-known/apple-app-site-association`).
 3. **`fallback.html`** — add app-store links once the app is published; keep the page fully static.
 
 Only after both well-known files verify on production builds, flip the managed-side
