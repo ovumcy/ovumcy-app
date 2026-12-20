@@ -281,7 +281,8 @@ follows from that:
 - **Android platform baseline.** The release permission set is an explicit
   allowlist (internet, network state, vibrate, biometric and fingerprint,
   post-notifications, boot-completed, wake lock, screen-capture detection,
-  Play billing and its install-referrer binding), kept in
+  Play billing and its install-referrer binding, and the app's own
+  non-exported-receiver signature permission), kept in
   `scripts/gradle-verification/android-permission-allowlist.json`; every other
   permission a library declares, including the vendor launcher-badge ones, is
   blocked. A unit test checks the JS packages' manifests and `app.json` against
