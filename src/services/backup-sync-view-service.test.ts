@@ -596,6 +596,9 @@ describe("backup sync view service", () => {
     expect(resolveBackupSyncDeviceErrorMessage("network_failed", copy)).toBe(
       copy.errors.networkFailed,
     );
+    expect(resolveBackupSyncDeviceErrorMessage("app_update_required", copy)).toBe(
+      copy.errors.appUpdateRequired,
+    );
     expect(resolveBackupSyncDeviceErrorMessage("generic", copy)).toBe(
       copy.errors.generic,
     );

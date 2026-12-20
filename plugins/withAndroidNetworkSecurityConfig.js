@@ -128,12 +128,36 @@ function withNetworkSecurityConfigResource(config, now) {
 
 // The same expiry the <pin-set> carries, handed to the JS bundle through the
 // Expo config `extra` (read back by src/sync/managed-pin-expiry.ts), so the app
-// can refuse the pinned hosts itself once the OS stops enforcing the pins. One
-// build date feeds both values, so they cannot drift apart.
-function withPinSetExpiryExtra(config, now) {
+// can refuse the pinned hosts itself once the OS stops enforcing the pins.
+// The config is evaluated again, in another process, when the native build
+// embeds it, possibly days after prebuild: once the generated XML exists its
+// date is the source, so the two values cannot drift apart.
+function readPrebuiltPinSetExpiration(projectRoot) {
+  const xmlPath = path.join(
+    projectRoot,
+    'android',
+    'app',
+    'src',
+    'main',
+    'res',
+    'xml',
+    `${RESOURCE_NAME}.xml`
+  );
+  let xml;
+  try {
+    xml = fs.readFileSync(xmlPath, 'utf8');
+  } catch {
+    return null;
+  }
+  const match = /<pin-set expiration="(\d{4}-\d{2}-\d{2})">/.exec(xml);
+  return match ? match[1] : null;
+}
+
+function withPinSetExpiryExtra(config, now, projectRoot = config._internal?.projectRoot ?? process.cwd()) {
+  const expiration = readPrebuiltPinSetExpiration(projectRoot) ?? pinSetExpiration(now);
   return {
     ...config,
-    extra: { ...(config.extra ?? {}), managedPinSetExpiration: pinSetExpiration(now) },
+    extra: { ...(config.extra ?? {}), managedPinSetExpiration: expiration },
   };
 }
 

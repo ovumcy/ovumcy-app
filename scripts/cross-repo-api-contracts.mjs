@@ -51,12 +51,8 @@ const APP_ONLY_ERROR_KEYS = {
     // The app refuses an oversized partner projection before sending it, and
     // maps a bare 413 to it; managed itself answers 413 without this key.
     payload_too_large: "app-local refusal",
-    // Refused before sending once the build's TLS pin set has expired.
-    app_update_required: "app-local refusal",
   },
-  sync: {
-    app_update_required: "app-local refusal",
-  },
+  sync: {},
 };
 
 function drift(lines, problems, okLine) {

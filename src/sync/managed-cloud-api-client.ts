@@ -15,6 +15,7 @@ import {
 } from "./bounded-response-body";
 import {
   appUpdateRequiredResponse,
+  isAppUpdateRequiredResponse,
   isManagedPinSetExpired,
 } from "./managed-pin-expiry";
 import { normalizeSyncEndpoint } from "./sync-endpoint-policy";
@@ -1643,6 +1644,9 @@ async function readErrorCode(
   serverFault: ServerFaultClass,
   invalidJSONCode?: "server_update_required",
 ): Promise<ManagedCloudAPIErrorCode> {
+  if (isAppUpdateRequiredResponse(response)) {
+    return "app_update_required";
+  }
   if (response.status === 599) {
     return "network_failed";
   }
@@ -1650,7 +1654,6 @@ async function readErrorCode(
   try {
     const payload = (await response.json()) as ErrorPayload;
     switch (payload?.error) {
-      case "app_update_required":
       case "invalid_registration_input":
       case "registration_failed":
       case "account_not_guest":

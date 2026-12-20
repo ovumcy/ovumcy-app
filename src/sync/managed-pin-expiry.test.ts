@@ -118,6 +118,29 @@ describe("clients refuse the pinned hosts past the expiry", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result).not.toEqual({ ok: false, errorCode: "app_update_required" });
   });
+
+  it("a server that sends the key itself never triggers the update prompt", async () => {
+    const spoofed = () =>
+      new Response(JSON.stringify({ error: "app_update_required" }), {
+        status: 426,
+        headers: { "Content-Type": "application/json" },
+      });
+    const syncClient = createSyncAPIClient(
+      "https://sync.example.org",
+      jest.fn().mockResolvedValue(spoofed()),
+    );
+    const syncResult = await syncClient.getCapabilities("s");
+    expect(syncResult).toMatchObject({ ok: false });
+    expect(syncResult).not.toEqual({ ok: false, errorCode: "app_update_required" });
+
+    const managedClient = createManagedCloudAPIClient(
+      "https://managed.ovumcy.cloud",
+      jest.fn().mockResolvedValue(spoofed()),
+    );
+    const managedResult = await managedClient.login({ login: "a3f90c1277be4d01", password: "pw" });
+    expect(managedResult).toMatchObject({ ok: false });
+    expect(managedResult).not.toEqual({ ok: false, errorCode: "app_update_required" });
+  });
 });
 
 describe("single source with the Android pin-set expiration", () => {
@@ -125,7 +148,7 @@ describe("single source with the Android pin-set expiration", () => {
 
   it("hands the JS bundle the same date the network security config carries", async () => {
     const buildDate = new Date("2026-11-28T23:30:00Z");
-    jest.useFakeTimers({ now: buildDate });
+    jest.useFakeTimers({ now: buildDate, advanceTimers: true });
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "ovumcy-pinexp-"));
     try {
       let result: Cfg | undefined;
@@ -141,7 +164,7 @@ describe("single source with the Android pin-set expiration", () => {
         }));
         // eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS plugin must load after the mock
         const plugin = require("../../plugins/withAndroidNetworkSecurityConfig");
-        result = plugin({ extra: { keep: 1 } });
+        result = plugin({ extra: { keep: 1 }, _internal: { projectRoot: root } });
       });
       await pending;
       const xml = fs.readFileSync(
@@ -155,6 +178,45 @@ describe("single source with the Android pin-set expiration", () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it("embeds the prebuilt XML date when the config is evaluated again days later", () => {
+    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ovumcy-pinexp-"));
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS plugin
+      const { withPinSetExpiryExtra } = require("../../plugins/withAndroidNetworkSecurityConfig");
+      const later = new Date("2026-12-04T10:00:00Z");
+      expect(withPinSetExpiryExtra({}, later, projectRoot).extra).toEqual({
+        managedPinSetExpiration: "2027-12-04",
+      });
+      const xmlDir = path.join(projectRoot, "android", "app", "src", "main", "res", "xml");
+      fs.mkdirSync(xmlDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(xmlDir, "network_security_config.xml"),
+        '<pin-set expiration="2027-11-28">',
+      );
+      expect(withPinSetExpiryExtra({}, later, projectRoot).extra).toEqual({
+        managedPinSetExpiration: "2027-11-28",
+      });
+      fs.writeFileSync(path.join(xmlDir, "network_security_config.xml"), "<pin-set>");
+      expect(withPinSetExpiryExtra({}, later, projectRoot).extra).toEqual({
+        managedPinSetExpiration: "2027-12-04",
+      });
+    } finally {
+      fs.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("treats a trailing-dot spelling of a pinned host as that host", () => {
+    expect(
+      isManagedPinSetExpired("https://sync.ovumcy.cloud./sync/blob", EXPIRY_MS, EXPIRY_MS),
+    ).toBe(true);
+    expect(
+      isManagedPinSetExpired("https://MANAGED.ovumcy.cloud.:443/x", EXPIRY_MS, EXPIRY_MS),
+    ).toBe(true);
+    expect(
+      isManagedPinSetExpired("https://sync.ovumcy.cloud.evil.example/x", EXPIRY_MS, EXPIRY_MS),
+    ).toBe(false);
   });
 
   it("is wired into the app config", () => {

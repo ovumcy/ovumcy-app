@@ -5660,7 +5660,7 @@ describe("sync device management additional branches", () => {
     setupStatus: "connected" as const,
   };
 
-  it("maps a listDevices API failure", async () => {
+  it.each(["unauthorized", "app_update_required"] as const)("maps a listDevices API failure %s", async (apiErrorCode) => {
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -5671,13 +5671,13 @@ describe("sync device management additional branches", () => {
     });
     const apiClientFactory = jest.fn().mockReturnValue(
       createAPIClientMock({
-        listDevices: jest.fn().mockResolvedValue({ ok: false, errorCode: "unauthorized" }),
+        listDevices: jest.fn().mockResolvedValue({ ok: false, errorCode: apiErrorCode }),
       }),
     );
 
     const result = await listSyncDevices(secretStore, selfHostedPreferences, apiClientFactory);
 
-    expect(result).toEqual({ ok: false, errorCode: "unauthorized" });
+    expect(result).toEqual({ ok: false, errorCode: apiErrorCode });
   });
 
   it("returns sync_not_prepared for a self-hosted endpoint normalization failure before any network call", async () => {
@@ -5760,6 +5760,7 @@ describe("sync device management additional branches", () => {
     ["sync_not_allowed", "sync_not_allowed"],
     ["network_failed", "network_failed"],
     ["sync_bridge_unavailable", "network_failed"],
+    ["app_update_required", "app_update_required"],
     ["totp_not_configured", "generic"],
   ])(
     "maps a managed getSession failure %s to %s",

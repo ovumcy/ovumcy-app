@@ -191,6 +191,7 @@ export type SyncRunErrorCode =
   | "generic";
 
 export type SyncDeviceManagementErrorCode =
+  | "app_update_required"
   | "sync_not_prepared"
   | "not_connected"
   | "sync_not_allowed"
@@ -2838,6 +2839,7 @@ function mapPreparedContextToDeviceManagementError(
   errorCode: SyncRunErrorCode,
 ): SyncDeviceManagementErrorCode {
   switch (errorCode) {
+    case "app_update_required":
     case "sync_not_prepared":
     case "not_connected":
     case "sync_not_allowed":
@@ -2857,6 +2859,7 @@ function mapDeviceManagementAPIError(
   selfHosted = false,
 ): SyncDeviceManagementErrorCode {
   switch (errorCode) {
+    case "app_update_required":
     case "unauthorized":
     case "device_not_found":
     case "rate_limited":
