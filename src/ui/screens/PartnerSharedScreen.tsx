@@ -458,15 +458,8 @@ function formatDateRange(
     day: "numeric",
     month: "short",
   });
-  const formatBoundary = (value: string | null): string | null => {
-    if (!value) {
-      return null;
-    }
-    const parsed = parseLocalDate(value);
-    return parsed ? formatter.format(parsed) : value;
-  };
-  const startLabel = formatBoundary(startDate);
-  const endLabel = formatBoundary(endDate);
+  const startLabel = startDate ? formatter.format(new Date(`${startDate}T00:00:00`)) : null;
+  const endLabel = endDate ? formatter.format(new Date(`${endDate}T00:00:00`)) : null;
   if (startLabel && endLabel && startLabel !== endLabel) {
     return `${startLabel} - ${endLabel}`;
   }

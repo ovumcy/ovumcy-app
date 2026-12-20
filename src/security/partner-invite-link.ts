@@ -14,7 +14,10 @@ export function isPartnerInviteSecretHex(value: string): boolean {
 // server-chosen host would also let the page it serves read the fragment.
 // Inbound parsing (`parsePartnerInviteLink`) also accepts the app's own custom
 // scheme, which is how the OS hands a tapped `ovumcy://` link to the app.
-const PARTNER_INVITE_LINK_BASES = ["https://invite.ovumcy.cloud/backup-sync"];
+const PARTNER_INVITE_LINK_HOST = "invite.ovumcy.cloud";
+const PARTNER_INVITE_LINK_BASES = [
+  `https://${PARTNER_INVITE_LINK_HOST}/backup-sync`,
+];
 
 /**
  * Builds the link the owner shares. Refuses a server URL outside the pinned
@@ -68,7 +71,9 @@ export function fragmentCarriesPartnerInviteSecret(fragment: string): boolean {
  * Strips the `k` parameter from a fragment, keeping any other parameters.
  * Returns the fragment without the leading `#` ("" when nothing remains).
  */
-export function removePartnerInviteSecretFromFragment(fragment: string): string {
+export function removePartnerInviteSecretFromFragment(
+  fragment: string,
+): string {
   return fragment
     .replace(/^#/, "")
     .split("&")
@@ -97,7 +102,11 @@ export function parsePartnerInviteLink(link: string | null | undefined): {
 
   // SF-0028: only the documented invite route carries an invite; the same
   // parameters on any other route are ignored, secret included.
-  if (!isInviteRoute(queryIndex === -1 ? beforeHash : beforeHash.slice(0, queryIndex))) {
+  if (
+    !isInviteRoute(
+      queryIndex === -1 ? beforeHash : beforeHash.slice(0, queryIndex),
+    )
+  ) {
     return { inviteToken: "", inviteSecretHex: "" };
   }
 
@@ -119,13 +128,10 @@ const INVITE_ROUTE_SEGMENT = "backup-sync";
 // Must match `expo.scheme` in app.json; http and every other scheme are refused.
 const APP_LINK_SCHEME = "ovumcy";
 
-// Hosts an https link may carry an invite from: exactly the pinned link
+// An https link carries an invite only from exactly the pinned link
 // base's host. That host serves a static fallback page, not the web build (see
 // docs/deep-link-hosting/hosting-notes.md); the web scrub reads the invite from
 // the address bar of whichever origin serves the web build, not through this parser.
-const PARTNER_INVITE_LINK_HOSTS = PARTNER_INVITE_LINK_BASES.map((base) =>
-  (/^https:\/\/([^/?#]+)/.exec(base)?.[1] ?? "").toLowerCase(),
-);
 
 // `ovumcy://backup-sync` carries the route as its host; the https link carries
 // it as the path after the pinned host. Both reduce to the single segment below.
@@ -139,7 +145,7 @@ function isInviteRoute(linkWithoutQuery: string): boolean {
   const segments = rest.split("/").filter((segment) => segment.length > 0);
   if (scheme === "https") {
     const host = rest.startsWith("/") ? "" : (segments.shift() ?? "");
-    if (!PARTNER_INVITE_LINK_HOSTS.includes(host.toLowerCase())) {
+    if (host.toLowerCase() !== PARTNER_INVITE_LINK_HOST) {
       return false;
     }
   } else if (scheme !== APP_LINK_SCHEME) {
