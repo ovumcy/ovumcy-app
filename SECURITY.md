@@ -163,7 +163,8 @@ follows from that:
   any app on the device registered for `otpauth://` receives the secret (with
   a single such handler the OS shows no chooser), and Android's activity
   manager may write the started intent's link, secret included, to the system
-  log, which other apps cannot read but `adb` and bug reports can.
+  log and its activity records, which ordinary apps cannot read but `adb`,
+  bug reports and privileged system apps can.
 - **App lock (opt-in, off by default).** When turned on, a lock screen covers
   the app on launch (the app tree is not mounted until the first unlock) and as
   soon as it leaves the foreground (iOS: on "inactive", before the app-switcher

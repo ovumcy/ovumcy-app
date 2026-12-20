@@ -563,7 +563,14 @@ describe("SyncAccountSecuritySection", () => {
   });
 
   it("tells the user to type the code when no authenticator app opens the link", async () => {
-    jest.mocked(Linking.openURL).mockRejectedValueOnce(new Error("no handler"));
+    const consoleSpies = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
+      jest.spyOn(console, level).mockImplementation(() => {}),
+    );
+    jest
+      .mocked(Linking.openURL)
+      .mockRejectedValueOnce(
+        new Error("Could not open URL 'otpauth://totp/Ovumcy?secret=JBSWY3DPEHPK3PXP'"),
+      );
     await render(
       <AppPreferencesTestProvider>
         <SyncAccountSecuritySection
@@ -579,6 +586,11 @@ describe("SyncAccountSecuritySection", () => {
 
     await fireEvent.press(screen.getByTestId("account-security-totp-open-authenticator"));
     expect(await screen.findByText(totpCopy.enroll.openAuthenticatorFailed)).toBeTruthy();
+    expect(screen.queryByText(/Could not open URL/)).toBeNull();
+    for (const spy of consoleSpies) {
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
+    }
   });
 
   it("offers no authenticator handoff when the enrollment secret is not base32", async () => {
