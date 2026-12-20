@@ -1,7 +1,7 @@
 {
   "$comment": "Compatibility lock for the four Ovumcy repos. Records the peer commit SHAs that this ovumcy-app checkout's cross-repo contracts (scripts/check-cross-repo-contracts.mjs) were validated against, so 'these four SHAs are known-compatible' is explicit instead of implicit. Validate a workspace with `node scripts/check-cross-repo-contracts.mjs --validate-manifest` (needs local sibling checkouts, or set OVUMCY_PEER_ROOT). Peers are pinned EXACTLY; ovumcy-app is pinned by ancestry (its HEAD must be at or after the recorded base, so ongoing app work on the same line still validates). CI runs `--check-manifest-refs`, which verifies this file's shape and that every recorded branch/commit pair still resolves in its repo; a pin behind a change to a file the contracts read fails the push-to-main and weekly runs and only warns on pull requests. Refresh the peer SHAs when the contracts are re-validated against newer peer commits. See docs/cross-repo-contracts.md.",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15",
+  "generatedAt": "2026-12-20",
   "repos": {
     "ovumcy-app": {
       "role": "RN/Expo client (contract checker + manifest live here)",
@@ -12,19 +12,19 @@
     "ovumcy-web": {
       "role": "Go free-tier parity reference (cycle prediction + observed-ovulation authority)",
       "branch": "main",
-      "commit": "cc22c31fef36c051da286168443ce02fd1bfee2a",
+      "commit": "c17741657cf502934c8ce8b73351ffcd92ecc5ed",
       "pin": "exact"
     },
     "ovumcy-managed": {
       "role": "Go managed cloud (accounts/billing/entitlement/partner routes)",
       "branch": "main",
-      "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+      "commit": "d344ef18bb3fdecfc8ca3cbe9f07313272e34295",
       "pin": "exact"
     },
     "ovumcy-sync-community": {
       "role": "Go zero-knowledge sync transport",
       "branch": "main",
-      "commit": "2e2a4bf1ee3e4184f16a439cd79ef72f4c47c897",
+      "commit": "2619c7b71947b36b627cc7ef091711d4fc9fd083",
       "pin": "exact"
     }
   }
