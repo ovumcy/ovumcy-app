@@ -1030,6 +1030,28 @@ describe("useBackupSyncPartnerAccess", () => {
       },
     );
 
+    it.each(["invite", "grant"] as const)(
+      "a confirmed %s revoke proceeds on web, where there is no device challenge",
+      async (kind) => {
+        const originalOS = Platform.OS;
+        Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
+        try {
+          const core = createBackupSyncSessionCoreMock();
+          mockOpenConfirmation.mockResolvedValue(true);
+          const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+
+          await act(async () => {
+            await revoke[kind](result);
+          });
+
+          expect(mockAuthenticateAsync).not.toHaveBeenCalled();
+          expect(revokeCall(kind)).toHaveBeenCalledTimes(1);
+        } finally {
+          Object.defineProperty(Platform, "OS", { configurable: true, value: originalOS });
+        }
+      },
+    );
+
     // A device that has a lock, or whose sensor is merely unavailable, is
     // never read as "no lock": only the platform's nothing-enrolled answers are.
     it.each([

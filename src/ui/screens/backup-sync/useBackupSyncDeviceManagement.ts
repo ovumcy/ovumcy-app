@@ -155,6 +155,7 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
     // (nothing to challenge) still proceeds after the confirm.
     const gateCopy = selectDeviceAuthGateCopy(language);
     const gate = await runDeviceAuthGate(gateCopy.deviceRemovalPrompt, gateCopy, {
+      allowWebBypass: true,
       proceedWithoutDeviceSecurity: true,
     });
     if (!gate.ok) {
