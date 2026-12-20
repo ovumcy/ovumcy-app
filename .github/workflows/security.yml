@@ -3,6 +3,7 @@ name: Security
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   TRIVY_IMAGE: aquasec/trivy:0.68.2@sha256:05d0126976bdedcd0782a0336f77832dbea1c81b9cc5e4b3a5ea5d2ec863aca7
+  OSV_SCANNER_IMAGE: ghcr.io/google/osv-scanner:v2.2.4@sha256:f7ba4be68bac8086b1f88fd598fdca1ca67239c79ad2c2b5c78e03a82e5187c4
 
 on:
   push:
@@ -91,3 +92,18 @@ jobs:
         with:
           sarif_file: .tmp/security/trivy-fs.sarif
           category: trivy-fs
+
+  osv-gradle:
+    # SF-0035: native (Gradle) advisories. Scans the Gradle verification file with
+    # the committed triage; an advisory without an entry, or whose ignoreUntil has
+    # passed, is reported and fails the job.
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run OSV-Scanner over the Gradle verification set
+        run: docker run --rm -v "${{ github.workspace }}:/work:ro" -w /work "${{ env.OSV_SCANNER_IMAGE }}" scan source --config plugins/gradle/osv-scanner.toml -r plugins/gradle

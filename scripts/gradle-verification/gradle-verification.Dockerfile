@@ -43,5 +43,15 @@ RUN curl -fsSLo /tmp/clt.zip "https://dl.google.com/android/repository/commandli
       "ndk;${ANDROID_NDK}" "cmake;${ANDROID_CMAKE}" >/dev/null
 
 COPY gradle-verification-inner.sh android-release-inner.sh /usr/local/bin/
+
+# SF-0037: the build runs unprivileged. The wrapper scripts start the container
+# with the calling user's uid:gid (--user), so the mounted /out stays writable by
+# that user on a Linux host; the home, work and SDK directories are therefore
+# writable by any uid (the build installs SDK parts that are still missing).
+RUN mkdir -p /w /home/builder \
+ && chmod 1777 /w /home/builder \
+ && chmod -R a+rwX "$ANDROID_HOME"
+ENV HOME=/home/builder
+USER node
 WORKDIR /w
 ENTRYPOINT ["bash", "/usr/local/bin/gradle-verification-inner.sh"]

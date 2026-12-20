@@ -18,7 +18,7 @@ if command -v cygpath >/dev/null; then mount="$(cygpath -m "$work")"; fi
 
 git -C "$root" archive --format=tar -o "$work/in/src.tar" HEAD
 docker build -q -t ovumcy-gradle-verification -f "$root/scripts/gradle-verification/gradle-verification.Dockerfile" "$root/scripts/gradle-verification"
-MSYS_NO_PATHCONV=1 docker run --rm --name "ovumcy-gradle-verification-$$" \
+MSYS_NO_PATHCONV=1 docker run --rm --name "ovumcy-gradle-verification-$$" --user "$(id -u):$(id -g)" \
   -v "$mount/in:/in:ro" -v "$mount/out:/out" \
   ovumcy-gradle-verification "$mode"
 
