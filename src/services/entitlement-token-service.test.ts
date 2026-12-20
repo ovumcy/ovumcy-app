@@ -152,7 +152,7 @@ describe("resolveVerifiedEntitlements", () => {
     expect(await store.readEntitlementToken()).toBeNull();
   });
 
-  it.each(["rate_limited", "entitlements_not_configured"])(
+  it.each(["rate_limited", "entitlements_not_configured", "app_update_required"])(
     "keeps the cached token when the mint answers %s, without serving it",
     async (errorCode) => {
       const store = createMemoryStore();

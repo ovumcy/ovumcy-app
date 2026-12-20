@@ -15,8 +15,9 @@ export const APP_UPDATE_REQUIRED_ERROR_KEY = "app_update_required";
 
 const EXPIRATION_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-// The instant the OS stops enforcing the pins: 00:00 UTC of the expiration
-// date. null when this build carries no expiry (jest, a dev bundle that never
+// The earliest instant the OS can stop enforcing the pins: Android reads the
+// expiration date in the device's time zone, so this is its midnight in the
+// earliest zone (UTC+14) and no zone gets an unpinned gap. null when this build carries no expiry (jest, a dev bundle that never
 // went through prebuild) or the value is malformed.
 export function readPinSetExpiryMs(
   extra: unknown = Constants.expoConfig?.extra,
@@ -26,7 +27,7 @@ export function readPinSetExpiryMs(
   if (typeof raw !== "string" || !EXPIRATION_PATTERN.test(raw)) {
     return null;
   }
-  const ms = Date.parse(`${raw}T00:00:00Z`);
+  const ms = Date.parse(`${raw}T00:00:00+14:00`);
   return Number.isNaN(ms) ? null : ms;
 }
 

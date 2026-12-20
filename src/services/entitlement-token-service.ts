@@ -16,6 +16,9 @@ const MINT_REFUSALS_KEEPING_TOKEN: ReadonlySet<ManagedCloudAPIErrorCode> = new S
   "unauthorized",
   "rate_limited",
   "entitlements_not_configured",
+  // Refused on this device before any request (pin set expired): no answer
+  // about the plan, so the token is kept but not served.
+  "app_update_required",
 ]);
 
 /**
