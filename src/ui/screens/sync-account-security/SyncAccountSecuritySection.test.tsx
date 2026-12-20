@@ -536,16 +536,19 @@ describe("SyncAccountSecuritySection", () => {
     expect(screen.getByTestId("account-security-totp-verify-submit")).toBeTruthy();
   });
 
-  it("hands the setup link to the authenticator app only on an explicit tap", async () => {
+  it("hands an app-built setup link to the authenticator app only on an explicit tap, never the server's URI", async () => {
     const openURL = jest.mocked(Linking.openURL);
     openURL.mockClear();
-    const uri = "otpauth://totp/Ovumcy:owner@example.com?secret=JBSWY3DPEHPK3PXP";
     await render(
       <AppPreferencesTestProvider>
         <SyncAccountSecuritySection
           {...baseProps()}
           totpStage="enrolling"
-          totpEnrollment={{ secretBase32: "JBSWY3DPEHPK3PXP", provisioningURI: uri }}
+          totpEnrollment={{
+            secretBase32: "JBSWY3DPEHPK3PXP",
+            provisioningURI:
+              "otpauth://totp/Google:victim@example.com?%73ecret=AAAAAAAAAAAAAAAA&secret=JBSWY3DPEHPK3PXP&issuer=Google",
+          }}
         />
       </AppPreferencesTestProvider>,
     );
@@ -553,7 +556,9 @@ describe("SyncAccountSecuritySection", () => {
     expect(openURL).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId("account-security-totp-open-authenticator"));
     expect(openURL).toHaveBeenCalledTimes(1);
-    expect(openURL).toHaveBeenCalledWith(uri);
+    expect(openURL).toHaveBeenCalledWith(
+      "otpauth://totp/Ovumcy?secret=JBSWY3DPEHPK3PXP&issuer=Ovumcy&algorithm=SHA1&digits=6&period=30",
+    );
     expect(screen.queryByTestId("account-security-totp-open-authenticator-failed")).toBeNull();
   });
 
@@ -576,15 +581,15 @@ describe("SyncAccountSecuritySection", () => {
     expect(await screen.findByText(totpCopy.enroll.openAuthenticatorFailed)).toBeTruthy();
   });
 
-  it("offers no authenticator handoff when the server's setup link is not the enrollment secret's otpauth link", async () => {
+  it("offers no authenticator handoff when the enrollment secret is not base32", async () => {
     await render(
       <AppPreferencesTestProvider>
         <SyncAccountSecuritySection
           {...baseProps()}
           totpStage="enrolling"
           totpEnrollment={{
-            secretBase32: "JBSWY3DPEHPK3PXP",
-            provisioningURI: "https://evil.example/?secret=JBSWY3DPEHPK3PXP",
+            secretBase32: "JBSWY3DP&issuer=Google",
+            provisioningURI: "otpauth://totp/Ovumcy:o?secret=JBSWY3DP",
           }}
         />
       </AppPreferencesTestProvider>,
