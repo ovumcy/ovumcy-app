@@ -24,7 +24,7 @@ const partnerCopyEn = {
     "Share this link with the partner. They can accept it as a guest or after signing in to their own Ovumcy Cloud account. The link is shown only once, so share it now.",
   shareInviteLinkLabel: "Share invite link",
   shareInviteLinkUnavailable:
-    "This browser cannot open a share sheet. Open Ovumcy on your phone, or use a browser that supports sharing, to send this invite link.",
+    "This browser cannot open a share sheet, so this invite link cannot be sent from here. Create a new invite in the Ovumcy app on your phone, or in a browser that supports sharing.",
   inviteReplacedNotice:
     "A newer invite link replaced the earlier one. Only the newest link can be accepted.",
   pendingInvitesTitle: "Pending invites",
@@ -183,7 +183,7 @@ const partnerCopyDe = {
     "Teilen Sie diesen Link mit dem Partner. Er kann ihn als Gast annehmen oder nach der Anmeldung bei seinem eigenen Ovumcy-Cloud-Konto. Der Link wird nur einmal angezeigt, teilen Sie ihn daher jetzt.",
   shareInviteLinkLabel: "Einladungslink teilen",
   shareInviteLinkUnavailable:
-    "Dieser Browser kann kein Teilen-Menü öffnen. Öffnen Sie Ovumcy auf Ihrem Smartphone oder verwenden Sie einen Browser mit Teilen-Funktion, um diesen Einladungslink zu senden.",
+    "Dieser Browser kann kein Teilen-Menü öffnen, daher kann dieser Einladungslink von hier nicht gesendet werden. Erstellen Sie eine neue Einladung in der Ovumcy-App auf Ihrem Smartphone oder in einem Browser mit Teilen-Funktion.",
   inviteReplacedNotice:
     "Ein neuerer Einladungslink hat den früheren ersetzt. Nur der neueste Link kann angenommen werden.",
   pendingInvitesTitle: "Ausstehende Einladungen",
@@ -346,7 +346,7 @@ const partnerCopyFr = {
     "Partagez ce lien avec le partenaire. Il peut l’accepter en tant qu’invité ou après connexion à son propre compte Ovumcy Cloud. Le lien n’est affiché qu’une seule fois, partagez-le donc maintenant.",
   shareInviteLinkLabel: "Partager le lien d’invitation",
   shareInviteLinkUnavailable:
-    "Ce navigateur ne peut pas ouvrir de menu de partage. Ouvrez Ovumcy sur votre téléphone, ou utilisez un navigateur compatible avec le partage, pour envoyer ce lien d’invitation.",
+    "Ce navigateur ne peut pas ouvrir de menu de partage, ce lien d’invitation ne peut donc pas être envoyé d’ici. Créez une nouvelle invitation dans l’application Ovumcy sur votre téléphone, ou dans un navigateur compatible avec le partage.",
   inviteReplacedNotice:
     "Un lien d’invitation plus récent a remplacé le précédent. Seul le lien le plus récent peut être accepté.",
   pendingInvitesTitle: "Invitations en attente",
@@ -511,7 +511,7 @@ const partnerCopyRu = {
     "Поделитесь этой ссылкой с партнёром. Он может принять её как гость или после входа в собственный аккаунт Ovumcy Cloud. Ссылка показывается только один раз, поэтому поделитесь ею сейчас.",
   shareInviteLinkLabel: "Поделиться ссылкой-приглашением",
   shareInviteLinkUnavailable:
-    "Этот браузер не может открыть меню «Поделиться». Откройте Ovumcy на телефоне или используйте браузер с поддержкой функции «Поделиться», чтобы отправить эту ссылку-приглашение.",
+    "Этот браузер не может открыть меню «Поделиться», поэтому отсюда эту ссылку-приглашение отправить нельзя. Создайте новое приглашение в приложении Ovumcy на телефоне или в браузере с поддержкой функции «Поделиться».",
   inviteReplacedNotice:
     "Более новая ссылка-приглашение заменила прежнюю. Принять можно только самую новую ссылку.",
   pendingInvitesTitle: "Ожидающие приглашения",
@@ -671,7 +671,7 @@ const partnerCopyEs = {
     "Comparte este enlace con la pareja. Puede aceptarlo como invitada o invitado, o tras iniciar sesión en su propia cuenta de Ovumcy Cloud. El enlace se muestra una sola vez, así que compártelo ahora.",
   shareInviteLinkLabel: "Compartir enlace de invitación",
   shareInviteLinkUnavailable:
-    "Este navegador no puede abrir un menú para compartir. Abre Ovumcy en tu teléfono, o usa un navegador que admita compartir, para enviar este enlace de invitación.",
+    "Este navegador no puede abrir un menú para compartir, así que este enlace de invitación no se puede enviar desde aquí. Crea una nueva invitación en la app de Ovumcy en tu teléfono, o en un navegador que admita compartir.",
   inviteReplacedNotice:
     "Un enlace de invitación más reciente sustituyó al anterior. Solo se puede aceptar el enlace más reciente.",
   pendingInvitesTitle: "Invitaciones pendientes",
@@ -835,7 +835,7 @@ const partnerCopyIt = {
     "Condividi questo link con il partner. Può accettarlo come ospite o dopo aver effettuato l'accesso al proprio account Ovumcy Cloud. Il link viene mostrato una sola volta, quindi condividilo adesso.",
   shareInviteLinkLabel: "Condividi il link di invito",
   shareInviteLinkUnavailable:
-    "Questo browser non può aprire un menu di condivisione. Apri Ovumcy sul telefono, oppure usa un browser che supporti la condivisione, per inviare questo link di invito.",
+    "Questo browser non può aprire un menu di condivisione, quindi questo link di invito non può essere inviato da qui. Crea un nuovo invito nell’app Ovumcy sul telefono, oppure in un browser che supporti la condivisione.",
   inviteReplacedNotice:
     "Un link di invito più recente ha sostituito quello precedente. Solo il link più recente può essere accettato.",
   pendingInvitesTitle: "Inviti in sospeso",
@@ -998,7 +998,7 @@ const partnerCopyDa = {
     "Del dette link med partneren. Vedkommende kan acceptere det som gæst eller efter at have logget ind på sin egen Ovumcy Cloud-konto. Linket vises kun én gang, så del det nu.",
   shareInviteLinkLabel: "Del invitationslink",
   shareInviteLinkUnavailable:
-    "Denne browser kan ikke åbne en delingsmenu. Åbn Ovumcy på din telefon, eller brug en browser, der understøtter deling, for at sende dette invitationslink.",
+    "Denne browser kan ikke åbne en delingsmenu, så dette invitationslink kan ikke sendes herfra. Opret en ny invitation i Ovumcy-appen på din telefon eller i en browser, der understøtter deling.",
   inviteReplacedNotice:
     "Et nyere invitationslink har erstattet det tidligere. Kun det nyeste link kan accepteres.",
   pendingInvitesTitle: "Ventende invitationer",
@@ -1156,7 +1156,7 @@ const partnerCopyMs = {
     "Kongsi pautan ini dengan pasangan. Pasangan anda boleh menerimanya sebagai tetamu atau selepas log masuk ke akaun Ovumcy Cloud sendiri. Pautan ini hanya dipaparkan sekali, jadi kongsikannya sekarang.",
   shareInviteLinkLabel: "Kongsi pautan jemputan",
   shareInviteLinkUnavailable:
-    "Pelayar ini tidak dapat membuka menu perkongsian. Buka Ovumcy pada telefon anda, atau gunakan pelayar yang menyokong perkongsian, untuk menghantar pautan jemputan ini.",
+    "Pelayar ini tidak dapat membuka menu perkongsian, jadi pautan jemputan ini tidak boleh dihantar dari sini. Cipta jemputan baharu dalam aplikasi Ovumcy pada telefon anda, atau dalam pelayar yang menyokong perkongsian.",
   inviteReplacedNotice:
     "Pautan jemputan yang lebih baharu telah menggantikan yang terdahulu. Hanya pautan terbaharu boleh diterima.",
   pendingInvitesTitle: "Jemputan belum diterima",
