@@ -16,7 +16,7 @@ if command -v cygpath >/dev/null; then mount="$(cygpath -m "$work")"; fi
 git -C "$root" archive --format=tar -o "$work/in/src.tar" HEAD
 epoch="$(git -C "$root" log -1 --format=%ct HEAD)"
 docker build -q -t ovumcy-android-build -f "$root/scripts/gradle-verification/gradle-verification.Dockerfile" "$root/scripts/gradle-verification"
-MSYS_NO_PATHCONV=1 docker run --rm --name "ovumcy-android-release-$$" \
+MSYS_NO_PATHCONV=1 docker run --rm --name "ovumcy-android-release-$$" --user "$(id -u):$(id -g)" \
   -e SOURCE_DATE_EPOCH="$epoch" -e LOW_MEMORY="${LOW_MEMORY:-0}" \
   -v "$mount/in:/in:ro" -v "$mount/out:/out" \
   --entrypoint bash ovumcy-android-build /usr/local/bin/android-release-inner.sh

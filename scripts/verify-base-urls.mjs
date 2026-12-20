@@ -32,6 +32,11 @@ import { fileURLToPath } from "node:url";
  *                 which print a skip line and exit 0 so those builds are unaffected
  *                 (the "local" profile in eas.json intentionally points both
  *                 vars at an Android-emulator loopback host).
+ *   --gradle-release
+ *                 run by the Android release Gradle build (config plugin
+ *                 `withAndroidReleaseBaseUrlGuard`). Same as --eas-hook except an
+ *                 unset EAS_BUILD_PROFILE is guarded too: a local Gradle release
+ *                 build has no profile, and "unset" must not read as "exempt".
  *   --self-test   run the decision-table self-test (spawns this script).
  *
  * Output hygiene: messages name the env var and whether it is set. On
@@ -137,6 +142,19 @@ function runEasHook() {
 }
 
 /**
+ * Gradle release mode (SF-0019): only an explicitly unguarded profile skips; an
+ * unset profile, as on a local release build, is guarded (fail closed).
+ */
+function runGradleRelease() {
+  const profile = process.env.EAS_BUILD_PROFILE;
+  if (profile !== undefined && UNGUARDED_EAS_BUILD_PROFILES.has(profile)) {
+    console.log(`${LOG_PREFIX} skipped: EAS_BUILD_PROFILE=${profile} is not a guarded build.`);
+    return 0;
+  }
+  return runGuard();
+}
+
+/**
  * Decision-table self-test: spawns this script with controlled env so the arg
  * parsing, context gating, and exit codes are exercised end to end.
  */
@@ -168,6 +186,15 @@ function runSelfTest() {
     { name: "[--eas-hook staging] unknown profile with localhost override -> FAIL", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "staging", [syncVar]: localhostSyncURL }, exit: 1, text: "host: 127.0.0.1:8080" },
     { name: "[--eas-hook development] localhost override -> skip", args: ["--eas-hook"], env: { EAS_BUILD_PROFILE: "development", [syncVar]: localhostSyncURL }, exit: 0, text: "skipped" },
     { name: "[--eas-hook] profile unset -> skip", args: ["--eas-hook"], env: {}, exit: 0, text: "skipped" },
+    // --gradle-release: the profile being unset must not exempt the build.
+    { name: "[--gradle-release] profile unset, sync localhost override -> FAIL", args: ["--gradle-release"], env: { [syncVar]: localhostSyncURL }, exit: 1, text: "host: 127.0.0.1:8080" },
+    { name: "[--gradle-release] profile unset, managed localhost override -> FAIL", args: ["--gradle-release"], env: { [managedVar]: localhostManagedURL }, exit: 1, text: "host: 127.0.0.1:8090" },
+    { name: "[--gradle-release] profile unset, both unset -> OK", args: ["--gradle-release"], env: {}, exit: 0, text: "falls back to the canonical default" },
+    { name: "[--gradle-release] profile unset, both canonical -> OK", args: ["--gradle-release"], env: { [syncVar]: syncCanonical, [managedVar]: managedCanonical }, exit: 0, text: "is set to the canonical default" },
+    { name: "[--gradle-release production] localhost override -> FAIL", args: ["--gradle-release"], env: { EAS_BUILD_PROFILE: "production", [syncVar]: localhostSyncURL }, exit: 1, text: "host: 127.0.0.1:8080" },
+    { name: "[--gradle-release preview] localhost override -> FAIL", args: ["--gradle-release"], env: { EAS_BUILD_PROFILE: "preview", [syncVar]: localhostSyncURL }, exit: 1, text: "host: 127.0.0.1:8080" },
+    { name: "[--gradle-release local] emulator loopback -> skip", args: ["--gradle-release"], env: { EAS_BUILD_PROFILE: "local", [syncVar]: "http://10.0.2.2:8080" }, exit: 0, text: "skipped" },
+    { name: "[--gradle-release development] localhost override -> skip", args: ["--gradle-release"], env: { EAS_BUILD_PROFILE: "development", [syncVar]: localhostSyncURL }, exit: 0, text: "skipped" },
     // CLI stays fail-closed on mode dispatch (bare invocation still runs the
     // check, unlike silently no-op-ing), even though "unset" itself is a safe
     // verdict for base URLs.
@@ -213,7 +240,7 @@ function runSelfTest() {
 function main(argv) {
   const [mode, ...rest] = argv;
   if (rest.length > 0) {
-    console.error(`${LOG_PREFIX} unknown argument "${rest[0]}" (expected a single --production, --eas-hook, or --self-test).`);
+    console.error(`${LOG_PREFIX} unknown argument "${rest[0]}" (expected a single --production, --eas-hook, --gradle-release, or --self-test).`);
     return 1;
   }
   if (mode === "--self-test") {
@@ -222,10 +249,13 @@ function main(argv) {
   if (mode === "--eas-hook") {
     return runEasHook();
   }
+  if (mode === "--gradle-release") {
+    return runGradleRelease();
+  }
   if (mode === undefined || mode === "--production") {
     return runGuard();
   }
-  console.error(`${LOG_PREFIX} unknown argument "${mode}" (expected --production, --eas-hook, or --self-test).`);
+  console.error(`${LOG_PREFIX} unknown argument "${mode}" (expected --production, --eas-hook, --gradle-release, or --self-test).`);
   return 1;
 }
 

@@ -43,6 +43,11 @@ useDefault = true
     '''^eyJhbGciOiJNTERTQTY1LUVkMjU1MTkiLCJraWQiOiJkZWFkYmVlZmRlYWRiZWVmIiwidHlwIjoiSldUIn0\.''',
     # The deep-link query sample in deep-link-query-parsing.test.tsx.
     '''^abc-DEF_123\.xyz$''',
+    # The two synthetic refresh retry keys in
+    # src/sync/managed-session-refresh-service.retry-key.test.ts (SF-0033); a newer
+    # gitleaks reads them as generic keys. Exact values, no path exemption.
+    '''^stored-key_0123456789abcdef$''',
+    '''^expired-key_0123456789abcdef$''',
     # Synthetic keys in docs/security/test-vectors/crypto-vectors.v1.json, each
     # SHA-256 of a public "ovumcy-test-vector|<label>" string or derived from one.
     '''^3c6e0a4b899095646877d2a81a3ae89d73d8b4dd38c0a3935f07d620167e87b5$''',

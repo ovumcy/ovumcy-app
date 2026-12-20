@@ -90,4 +90,6 @@ Every advisory the file raises is triaged against that classpath and recorded in
 with a reason and an `ignoreUntil`, so an expired entry resurfaces. An advisory against an artifact
 the release runtime classpath actually ships is fixed (a Gradle constraint in a config plugin) or,
 when the vulnerable code is unreachable, recorded with the call sites that rule it out. Re-triage
-in the same pull request as a regeneration.
+in the same pull request as a regeneration. The `osv-gradle` job of the Security workflow runs a
+digest-pinned OSV-Scanner over that file with this triage on every pull request, merge-queue run and
+weekly schedule: an advisory with no entry, or whose `ignoreUntil` has passed, fails the job.
