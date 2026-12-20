@@ -12,19 +12,19 @@
     "ovumcy-web": {
       "role": "Go free-tier parity reference (cycle prediction + observed-ovulation authority)",
       "branch": "main",
-      "commit": "c17741657cf502934c8ce8b73351ffcd92ecc5ed",
+      "commit": "a10643f1be8cdd7c488b71784e4572578d216863",
       "pin": "exact"
     },
     "ovumcy-managed": {
       "role": "Go managed cloud (accounts/billing/entitlement/partner routes)",
       "branch": "main",
-      "commit": "d344ef18bb3fdecfc8ca3cbe9f07313272e34295",
+      "commit": "a4ca763d3e5b9ed462452df0ab9144d2c6f61246",
       "pin": "exact"
     },
     "ovumcy-sync-community": {
       "role": "Go zero-knowledge sync transport",
       "branch": "main",
-      "commit": "2619c7b71947b36b627cc7ef091711d4fc9fd083",
+      "commit": "0b422500a22036fced8b8f8327c29a76d9bfd92c",
       "pin": "exact"
     }
   }

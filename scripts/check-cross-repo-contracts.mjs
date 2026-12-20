@@ -865,13 +865,15 @@ const CONTRACTS = [
       const handlerRef = { repo: "ovumcy-managed", path: "internal/api/auth_handlers.go" };
       const totpRef = { repo: "ovumcy-managed", path: "internal/api/totp_handlers.go" };
       const serverRef = { repo: "ovumcy-managed", path: "internal/api/server.go" };
-      const [handler, totp, server] = await Promise.all([
+      const eventsRef = { repo: "ovumcy-managed", path: "internal/api/security_events.go" };
+      const [handler, totp, server, events] = await Promise.all([
         load(handlerRef),
         load(totpRef),
         load(serverRef),
+        load(eventsRef),
       ]);
       const { keys, unread } = collectGoErrorKeys(
-        [handler.text, totp.text, server.text],
+        [handler.text, totp.text, server.text, events.text],
         "handleDeleteAccount",
       );
       const lines = [];
