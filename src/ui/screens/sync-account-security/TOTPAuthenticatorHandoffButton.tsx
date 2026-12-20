@@ -1,5 +1,5 @@
 import * as Linking from "expo-linking";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
 import type { TOTPCopy } from "../../../i18n/totp-copy";
@@ -18,6 +18,9 @@ type Props = {
 // is never logged, copied, or kept beyond the enrollment stage that renders this.
 export function TOTPAuthenticatorHandoffButton({ copy, secretBase32, accountLogin }: Props) {
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [secretBase32]);
   const uri =
     Platform.OS === "web" ? null : buildAuthenticatorHandoffURI(secretBase32, accountLogin);
   if (!uri) {

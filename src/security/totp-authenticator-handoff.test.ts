@@ -40,6 +40,9 @@ describe("buildAuthenticatorHandoffURI", () => {
     ["a secret smuggling a parameter", `${SECRET}&issuer=Google`],
     ["a secret smuggling a fragment", `${SECRET}#x`],
     ["a secret with a control character", `${SECRET}\u0000`],
+    ["a long s that upper-cases to S", "JBſWY3DPEHPK3PXP"],
+    ["a dotless i that upper-cases to I", "JBıWY3DPEHPK3PXP"],
+    ["a no-break space", "JBSW\u00a0Y3DPEHPK3PXP"],
   ])("refuses %s", (_label, secretBase32) => {
     expect(buildAuthenticatorHandoffURI(secretBase32, null)).toBeNull();
   });
