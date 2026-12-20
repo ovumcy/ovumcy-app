@@ -243,7 +243,7 @@ export function SettingsPartnerAccessSection({
               <View style={styles.linkCard} testID="settings-partner-invite-link-card">
                 <Text style={styles.fieldLabel}>{copy.inviteLinkTitle}</Text>
                 <Text
-                  selectable
+                  selectable={false}
                   style={styles.linkText}
                   testID="settings-partner-invite-link"
                 >

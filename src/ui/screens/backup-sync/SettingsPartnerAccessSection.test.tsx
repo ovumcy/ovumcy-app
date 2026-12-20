@@ -167,7 +167,7 @@ describe("SettingsPartnerAccessSection", () => {
     expect(screen.getByTestId("settings-partner-invite-invite-1")).toBeTruthy();
   });
 
-  it("shares the invite link only through the OS share sheet and keeps it selectable", async () => {
+  it("shares the invite link only through the OS share sheet and keeps it non-selectable", async () => {
     const link = `https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=${"11".repeat(32)}`;
     const shareSpy = jest
       .spyOn(Share, "share")
@@ -183,7 +183,7 @@ describe("SettingsPartnerAccessSection", () => {
       </AppPreferencesTestProvider>,
     );
 
-    expect(screen.getByTestId("settings-partner-invite-link").props.selectable).toBe(true);
+    expect(screen.getByTestId("settings-partner-invite-link").props.selectable).toBe(false);
     expect(screen.queryByTestId("settings-partner-share-invite-button")).toBeTruthy();
     expect(screen.getByText(copy.shareInviteLinkLabel)).toBeTruthy();
 
