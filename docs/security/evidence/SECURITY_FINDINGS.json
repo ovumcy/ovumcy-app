@@ -1031,8 +1031,9 @@
    "impact": "owner's correct password is refused for up to 15 min per round.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "ba6a79e0251e298a1b031821350c8cebca9c968b"
    }
   },
   {
@@ -1060,8 +1061,9 @@
    "impact": "weak-but-long passwords are accepted and hashed.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "81c730a6bad832666bb0f6e00dd9144db8a7309d"
    }
   },
   {
@@ -1099,8 +1101,9 @@
    "impact": "bridge token disclosure and replay.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "80e4784583fbcd20712f1cce997c873ca14281d8"
    }
   },
   {
@@ -1138,8 +1141,9 @@
    "impact": "no audit trail for credential attacks or bridge-token guessing.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "1d417d83fffe0628b77084dcb5d95e050e6324b5"
    }
   },
   {
@@ -1174,8 +1178,9 @@
    "impact": "\"reproducible\" in 2.2 / \"repeatable\" in 3.1 rests on pinned inputs only.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "c17d931a69b8b259fbd2ac8b446761279d619f1e"
    }
   },
   {
@@ -1206,8 +1211,9 @@
    "impact": "unused dependencies, a tampered local module cache or a license change in an update pass review only if a person remembers.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "c17d931a69b8b259fbd2ac8b446761279d619f1e"
    }
   },
   {
@@ -1232,8 +1238,9 @@
    "impact": "a code stays valid for up to about 90 s, not the 30 s ASVS maximum.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "a9ab47f7e0fceff65dd8c9b7215a2938fc349222"
    }
   },
   {
@@ -1259,8 +1266,9 @@
    "impact": "silent truncation for 72-byte-password accounts.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "81c730a6bad832666bb0f6e00dd9144db8a7309d"
    }
   },
   {
@@ -1288,8 +1296,9 @@
    "impact": "an enrolled TOTP account can be taken over with the recovery code alone (a stored/printed secret).",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "0b422500a22036fced8b8f8327c29a76d9bfd92c"
    }
   },
   {
@@ -1314,8 +1323,9 @@
    "impact": "valid logins can be enumerated at a throttled rate.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "ba6a79e0251e298a1b031821350c8cebca9c968b"
    }
   },
   {
@@ -1345,8 +1355,9 @@
    "impact": "lost-update or replay of a recovery package on a managed account within the bridge's own retry semantics.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "2619c7b71947b36b627cc7ef091711d4fc9fd083"
    }
   },
   {
@@ -1376,8 +1387,9 @@
    "impact": "bounded per IP by the registration limiter, unbounded in aggregate.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "91c25d83889d566a3279ef376783b9d0e1406089"
    }
   },
   {
@@ -1407,8 +1419,9 @@
    "impact": "a newer-clock device overwrites content it never read.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "21c0286430be4eb72707cd9dcb331297ce42a12d"
    }
   },
   {
@@ -1436,8 +1449,9 @@
    "impact": "no container-level ceiling.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "91c25d83889d566a3279ef376783b9d0e1406089"
    }
   },
   {
@@ -1468,8 +1482,9 @@
    "impact": "every enrolled account fails closed (503 totp_not_configured) until recovery-code reset and re-enrollment.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "a9ab47f7e0fceff65dd8c9b7215a2938fc349222"
    }
   },
   {
@@ -1494,8 +1509,9 @@
    "impact": "ciphertext and device/timestamp metadata kept indefinitely.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "3957bc692822bb7b084c0396ede62f77b00e360c"
    }
   },
   {
@@ -1522,8 +1538,9 @@
    "impact": "revocation not stapled.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "80e4784583fbcd20712f1cce997c873ca14281d8"
    }
   },
   {
@@ -1558,8 +1575,9 @@
    "impact": "TOTP secrets readable from one backup artefact.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "c17d931a69b8b259fbd2ac8b446761279d619f1e"
    }
   },
   {
@@ -1595,8 +1613,9 @@
    "impact": "the operator-visible data inventory is incomplete (the fingerprint is a per-session phrase tag, the stamp a managed revoke instant).",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "c17d931a69b8b259fbd2ac8b446761279d619f1e"
    }
   },
   {
@@ -1626,8 +1645,9 @@
    "impact": "Missing downgrade protection for browser clients on that deployment.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "80e4784583fbcd20712f1cce997c873ca14281d8"
    }
   },
   {
@@ -1659,8 +1679,9 @@
    "impact": "the operator learns of a failing store only from the readiness probe or the 5xx metric.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "1d417d83fffe0628b77084dcb5d95e050e6324b5"
    }
   },
   {
@@ -1692,8 +1713,9 @@
    "impact": "ambiguous timestamps.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "1d417d83fffe0628b77084dcb5d95e050e6324b5"
    }
   },
   {
@@ -1727,8 +1749,9 @@
    "impact": "the three secrets (bridge token, metrics token, TOTP field key) sit in the runtime environment.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "80e4784583fbcd20712f1cce997c873ca14281d8"
    }
   },
   {
@@ -1769,8 +1792,9 @@
    "impact": "no written time frame for patching a vulnerable dependency, so V15.2.1 cannot be judged.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "c17d931a69b8b259fbd2ac8b446761279d619f1e"
    }
   },
   {
@@ -1795,8 +1819,9 @@
    "impact": "the atomic statement guards the wrong property for that case.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "2619c7b71947b36b627cc7ef091711d4fc9fd083"
    }
   },
   {
@@ -1827,8 +1852,9 @@
    "impact": "last_seen_at is bookkeeping only.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "eb86aea4cc1f68eea8a990b094aa9e1b14bcdd51"
    }
   },
   {
@@ -1854,8 +1880,9 @@
    "impact": "V7.5.2 needs list plus terminate-after-reauth.",
    "reproduction": "withheld",
    "remediation": {
-    "status": "open",
-    "issue": "SYNC-36"
+    "status": "fixed",
+    "issue": "SYNC-36",
+    "fixed_in": "eb86aea4cc1f68eea8a990b094aa9e1b14bcdd51"
    }
   },
   {

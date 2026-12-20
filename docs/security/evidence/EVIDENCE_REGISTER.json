@@ -920,6 +920,28 @@
     "visibility": "private"
    },
    "notes": "CI runs on main; the branch rules require status checks. Read 2026-12-19 (current settings, not historical)."
+  },
+  {
+   "id": "EV-0115",
+   "date": "2026-12-20",
+   "component": "sync-server",
+   "source": {
+    "repository": "ovumcy/ovumcy-sync-community",
+    "commit": "0b422500a22036fced8b8f8327c29a76d9bfd92c"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "gh run view",
+    "version": "2.93.0"
+   },
+   "command": "gh run view <id> -R ovumcy/ovumcy-sync-community --json name,headSha,conclusion,jobs (CI, Security, CodeQL, Docker Image push runs on main at 0b422500)",
+   "result": "pass",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0115-ci-main-0b422500.json",
+    "sha256": "0160d818d3038cce69f60daac4687edb2cc21b3c789561d86e58f4e40c321c95",
+    "visibility": "public"
+   },
+   "notes": "Push runs on main after the SYNC-36 fix wave: test, race, vet, staticcheck, golangci-lint, docker-smoke, gosec, govulncheck, Trivy, CodeQL and the reproducible-image check are green. The fix PRs carry the tests that pin each fix; patch-coverage runs on pull requests only."
   }
  ]
 }
