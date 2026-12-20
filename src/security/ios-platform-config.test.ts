@@ -206,3 +206,85 @@ describe("iOS local-network cleartext", () => {
     expect(entries).toContain("./plugins/withIosLocalCleartext");
   });
 });
+
+describe("iOS release entitlements and privacy manifest", () => {
+  const ios = appJson.expo.ios as Record<string, unknown> & {
+    privacyManifests?: {
+      NSPrivacyTracking?: boolean;
+      NSPrivacyTrackingDomains?: string[];
+      NSPrivacyCollectedDataTypes?: unknown[];
+      NSPrivacyAccessedAPITypes?: { NSPrivacyAccessedAPIType: string; NSPrivacyAccessedAPITypeReasons: string[] }[];
+    };
+  };
+
+  function entitlementModsFor(options: Record<string, unknown>): unknown {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const plugin = require("expo-notifications/plugin/build/withNotifications");
+    const withNotifications = plugin.default ?? plugin;
+    const config = withNotifications({ name: "Ovumcy", slug: "ovumcy-app" }, options);
+    return (config.mods?.ios as Record<string, unknown> | undefined)?.entitlements;
+  }
+
+  it("does not request the remote-push entitlement: the app only schedules local reminders", () => {
+    const entry = appJson.expo.plugins.find((p) => Array.isArray(p) && p[0] === "expo-notifications") as
+      | [string, Record<string, unknown>]
+      | undefined;
+    expect(entry?.[1].enableRemoteNotifications).toBe(false);
+    expect(entitlementModsFor(entry?.[1] ?? {})).toBeUndefined();
+  });
+
+  it("control: the plugin's default options do register the push entitlement", () => {
+    expect(entitlementModsFor({})).toBeDefined();
+  });
+
+  it("declares no tracking and no collected data types", () => {
+    const manifest = ios.privacyManifests;
+    expect(manifest?.NSPrivacyTracking).toBe(false);
+    expect(manifest?.NSPrivacyTrackingDomains ?? []).toEqual([]);
+    expect(manifest?.NSPrivacyCollectedDataTypes).toEqual([]);
+  });
+
+  it("declares the required-reason API categories the native dependencies use, with approved reasons", () => {
+    const declared = new Map(
+      (ios.privacyManifests?.NSPrivacyAccessedAPITypes ?? []).map((t) => [
+        t.NSPrivacyAccessedAPIType,
+        t.NSPrivacyAccessedAPITypeReasons,
+      ]),
+    );
+    expect(Object.fromEntries(declared)).toEqual({
+      NSPrivacyAccessedAPICategoryFileTimestamp: ["C617.1"],
+      NSPrivacyAccessedAPICategoryUserDefaults: ["CA92.1"],
+      NSPrivacyAccessedAPICategorySystemBootTime: ["35F9.1"],
+      NSPrivacyAccessedAPICategoryDiskSpace: ["E174.1"],
+    });
+  });
+
+  it("covers every category that an installed dependency's own manifest declares", () => {
+    const fs = jest.requireActual("fs") as typeof import("fs");
+    const path = jest.requireActual("path") as typeof import("path");
+    const resolveDir = (name: string) => path.dirname(require.resolve(`${name}/package.json`));
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+    };
+    const found = new Set<string>();
+    for (const name of Object.keys(pkg.dependencies)) {
+      for (const rel of ["ios/PrivacyInfo.xcprivacy", "React/Resources/PrivacyInfo.xcprivacy"]) {
+        let file: string;
+        try {
+          file = path.join(resolveDir(name), rel);
+        } catch {
+          continue;
+        }
+        if (!fs.existsSync(file)) continue;
+        for (const m of fs.readFileSync(file, "utf8").matchAll(/NSPrivacyAccessedAPICategory\w+/g)) {
+          found.add(m[0]);
+        }
+      }
+    }
+    expect(found.size).toBeGreaterThan(0);
+    const declared = new Set(
+      (ios.privacyManifests?.NSPrivacyAccessedAPITypes ?? []).map((t) => t.NSPrivacyAccessedAPIType),
+    );
+    for (const category of found) expect(declared).toContain(category);
+  });
+});

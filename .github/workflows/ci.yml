@@ -58,6 +58,9 @@ jobs:
       - name: Base URL guard self-test
         run: node scripts/verify-base-urls.mjs --self-test
 
+      - name: Association-file guard tests
+        run: node --test scripts/verify-aasa.test.mjs
+
       - name: Supply-chain pins
         run: node --test scripts/check-supply-chain-pins.test.mjs
 
