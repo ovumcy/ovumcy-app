@@ -3516,7 +3516,7 @@ function expectedBlobGeneration(
   remoteBlob: SyncBlobRecord | null | undefined,
   rollbackFloor: number | null,
   capabilities: Pick<SyncCapabilityDocument, "blobCreateIfAbsent">,
-  floorSetsPrecondition = false,
+  floorSetsPrecondition: boolean,
 ): number | undefined {
   if (remoteBlob === undefined) {
     return rollbackFloor ?? undefined;
