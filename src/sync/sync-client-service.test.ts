@@ -423,7 +423,7 @@ describe("sync-client-service", () => {
       expect.objectContaining({
         lastSyncedAt: "2026-03-20T08:10:00.000Z",
       }),
-      { pendingBlobWrites: [], probeBeforeUpload: false },
+      { pendingBlobWrites: [] },
     );
   });
 
@@ -6345,7 +6345,7 @@ describe("snapshot AAD across devices", () => {
 
       expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
         expect.objectContaining({ lastRemoteGeneration: blob.generation }),
-        { pendingBlobWrites: [], probeBeforeUpload: false },
+        { pendingBlobWrites: [] },
       );
       expect(blob.generation).not.toBe(5);
     });
