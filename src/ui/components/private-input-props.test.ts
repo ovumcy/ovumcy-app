@@ -11,9 +11,13 @@ const SRC_ROOT = path.resolve(__dirname, "../..");
 const PRESET_SPREAD =
   /\{\.\.\.(healthTextInputProps|recoveryPhraseInputProps|oneTimeCodeInputProps)\}/;
 // Digit-only fields: a numeric keypad offers no word suggestions to learn.
-const NUMERIC_KEYBOARD =
-  /keyboardType="(number-pad|decimal-pad|numeric|phone-pad|numbers-and-punctuation)"/;
-const NUMERIC_INPUT_MODE = /inputMode="(numeric|decimal|tel)"/;
+// Phone and punctuation keyboards are not exempt: they keep the preset.
+const NUMERIC_KEYBOARD = /keyboardType="(number-pad|decimal-pad|numeric)"/;
+const NUMERIC_INPUT_MODE = /inputMode="(numeric|decimal)"/;
+const ANY_KEYBOARD_TYPE = /keyboardType=/;
+// The single wrapper allowed to forward `{...props}`; its call sites are
+// checked individually.
+const PROPS_FORWARDER = path.join("ui", "components", "AppTextInput.tsx");
 
 function sourceFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -43,19 +47,22 @@ function textInputElements(): TextInputElement[] {
 
 // What a free-text field must do to stay out of keyboard learning: spread a
 // private preset, or at least switch autocorrect (Android: suggestions) off.
-function violatesKeyboardLearning({ attributes }: TextInputElement): boolean {
-  // Passwords keep platform password-manager autofill. A wrapper that forwards
-  // `{...props}` is checked at each of its call sites instead.
-  if (
-    /\bsecureTextEntry\b/.test(attributes) ||
-    /\{\.\.\.props\}/.test(attributes)
-  ) {
+function violatesKeyboardLearning({
+  attributes,
+  file,
+}: TextInputElement): boolean {
+  // Passwords keep platform password-manager autofill. The one wrapper that
+  // forwards `{...props}` is checked at each of its call sites instead.
+  if (/\bsecureTextEntry\b/.test(attributes)) {
     return false;
   }
-  if (
-    NUMERIC_KEYBOARD.test(attributes) ||
-    NUMERIC_INPUT_MODE.test(attributes)
-  ) {
+  if (/\{\.\.\.props\}/.test(attributes) && file === PROPS_FORWARDER) {
+    return false;
+  }
+  const digitOnly = ANY_KEYBOARD_TYPE.test(attributes)
+    ? NUMERIC_KEYBOARD.test(attributes)
+    : NUMERIC_INPUT_MODE.test(attributes);
+  if (digitOnly) {
     return false;
   }
   return (
