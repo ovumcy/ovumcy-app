@@ -546,351 +546,351 @@ ASVS,5.0.0,V17.2.7,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The
 ASVS,5.0.0,V17.2.8,sync-server,L3,V17 WebRTC,V17.2,,SYNC-36,NOT APPLICABLE,,,The server has no DTLS or SDP.
 ASVS,5.0.0,V17.3.1,sync-server,L2,V17 WebRTC,V17.3,,SYNC-36,NOT APPLICABLE,,,The server has no WebRTC signaling component.
 ASVS,5.0.0,V17.3.2,sync-server,L2,V17 WebRTC,V17.3,,SYNC-36,NOT APPLICABLE,,,The server has no WebRTC signaling component.
-ASVS,5.0.0,V1.1.1,managed-server,L2,V1 Encoding and Sanitization,V1.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.1.2,managed-server,L2,V1 Encoding and Sanitization,V1.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.1,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.2,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.3,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.4,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.5,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.6,managed-server,L2,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.7,managed-server,L2,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.8,managed-server,L2,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.9,managed-server,L2,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.2.10,managed-server,L3,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.1,managed-server,L1,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.2,managed-server,L1,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.3,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.4,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.5,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.6,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.7,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.8,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.9,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.10,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.11,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.3.12,managed-server,L3,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.4.1,managed-server,L2,V1 Encoding and Sanitization,V1.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.4.2,managed-server,L2,V1 Encoding and Sanitization,V1.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.4.3,managed-server,L2,V1 Encoding and Sanitization,V1.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.5.1,managed-server,L1,V1 Encoding and Sanitization,V1.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.5.2,managed-server,L2,V1 Encoding and Sanitization,V1.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V1.5.3,managed-server,L3,V1 Encoding and Sanitization,V1.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.1.1,managed-server,L1,V2 Validation and Business Logic,V2.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.1.2,managed-server,L2,V2 Validation and Business Logic,V2.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.1.3,managed-server,L2,V2 Validation and Business Logic,V2.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.2.1,managed-server,L1,V2 Validation and Business Logic,V2.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.2.2,managed-server,L1,V2 Validation and Business Logic,V2.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.2.3,managed-server,L2,V2 Validation and Business Logic,V2.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.3.1,managed-server,L1,V2 Validation and Business Logic,V2.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.3.2,managed-server,L2,V2 Validation and Business Logic,V2.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.3.3,managed-server,L2,V2 Validation and Business Logic,V2.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.3.4,managed-server,L2,V2 Validation and Business Logic,V2.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.3.5,managed-server,L3,V2 Validation and Business Logic,V2.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.4.1,managed-server,L2,V2 Validation and Business Logic,V2.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V2.4.2,managed-server,L3,V2 Validation and Business Logic,V2.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.1.1,managed-server,L3,V3 Web Frontend Security,V3.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.2.1,managed-server,L1,V3 Web Frontend Security,V3.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.2.2,managed-server,L1,V3 Web Frontend Security,V3.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.2.3,managed-server,L3,V3 Web Frontend Security,V3.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.3.1,managed-server,L1,V3 Web Frontend Security,V3.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.3.2,managed-server,L2,V3 Web Frontend Security,V3.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.3.3,managed-server,L2,V3 Web Frontend Security,V3.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.3.4,managed-server,L2,V3 Web Frontend Security,V3.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.3.5,managed-server,L3,V3 Web Frontend Security,V3.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.4.1,managed-server,L1,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.4.2,managed-server,L1,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.4.3,managed-server,L2,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.4.4,managed-server,L2,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.4.5,managed-server,L2,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.4.6,managed-server,L2,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.4.7,managed-server,L3,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.4.8,managed-server,L3,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.5.1,managed-server,L1,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.5.2,managed-server,L1,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.5.3,managed-server,L1,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.5.4,managed-server,L2,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.5.5,managed-server,L2,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.5.6,managed-server,L3,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.5.7,managed-server,L3,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.5.8,managed-server,L3,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.6.1,managed-server,L3,V3 Web Frontend Security,V3.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.7.1,managed-server,L2,V3 Web Frontend Security,V3.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.7.2,managed-server,L2,V3 Web Frontend Security,V3.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.7.3,managed-server,L3,V3 Web Frontend Security,V3.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.7.4,managed-server,L3,V3 Web Frontend Security,V3.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V3.7.5,managed-server,L3,V3 Web Frontend Security,V3.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.1.1,managed-server,L1,V4 API and Web Service,V4.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.1.2,managed-server,L2,V4 API and Web Service,V4.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.1.3,managed-server,L2,V4 API and Web Service,V4.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.1.4,managed-server,L3,V4 API and Web Service,V4.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.1.5,managed-server,L3,V4 API and Web Service,V4.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.2.1,managed-server,L2,V4 API and Web Service,V4.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.2.2,managed-server,L3,V4 API and Web Service,V4.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.2.3,managed-server,L3,V4 API and Web Service,V4.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.2.4,managed-server,L3,V4 API and Web Service,V4.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.2.5,managed-server,L3,V4 API and Web Service,V4.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.3.1,managed-server,L2,V4 API and Web Service,V4.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.3.2,managed-server,L2,V4 API and Web Service,V4.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.4.1,managed-server,L1,V4 API and Web Service,V4.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.4.2,managed-server,L2,V4 API and Web Service,V4.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.4.3,managed-server,L2,V4 API and Web Service,V4.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V4.4.4,managed-server,L2,V4 API and Web Service,V4.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.1.1,managed-server,L2,V5 File Handling,V5.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.2.1,managed-server,L1,V5 File Handling,V5.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.2.2,managed-server,L1,V5 File Handling,V5.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.2.3,managed-server,L2,V5 File Handling,V5.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.2.4,managed-server,L3,V5 File Handling,V5.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.2.5,managed-server,L3,V5 File Handling,V5.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.2.6,managed-server,L3,V5 File Handling,V5.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.3.1,managed-server,L1,V5 File Handling,V5.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.3.2,managed-server,L1,V5 File Handling,V5.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.3.3,managed-server,L3,V5 File Handling,V5.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.4.1,managed-server,L2,V5 File Handling,V5.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.4.2,managed-server,L2,V5 File Handling,V5.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V5.4.3,managed-server,L2,V5 File Handling,V5.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.1.1,managed-server,L1,V6 Authentication,V6.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.1.2,managed-server,L2,V6 Authentication,V6.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.1.3,managed-server,L2,V6 Authentication,V6.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.1,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.2,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.3,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.4,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.5,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.6,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.7,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.8,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.9,managed-server,L2,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.10,managed-server,L2,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.11,managed-server,L2,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.2.12,managed-server,L2,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.3.1,managed-server,L1,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.3.2,managed-server,L1,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.3.3,managed-server,L2,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.3.4,managed-server,L2,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.3.5,managed-server,L3,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.3.6,managed-server,L3,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.3.7,managed-server,L3,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.3.8,managed-server,L3,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.4.1,managed-server,L1,V6 Authentication,V6.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.4.2,managed-server,L1,V6 Authentication,V6.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.4.3,managed-server,L2,V6 Authentication,V6.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.4.4,managed-server,L2,V6 Authentication,V6.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.4.5,managed-server,L3,V6 Authentication,V6.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.4.6,managed-server,L3,V6 Authentication,V6.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.5.1,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.5.2,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.5.3,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.5.4,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.5.5,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.5.6,managed-server,L3,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.5.7,managed-server,L3,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.5.8,managed-server,L3,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.6.1,managed-server,L2,V6 Authentication,V6.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.6.2,managed-server,L2,V6 Authentication,V6.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.6.3,managed-server,L2,V6 Authentication,V6.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.6.4,managed-server,L3,V6 Authentication,V6.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.7.1,managed-server,L3,V6 Authentication,V6.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.7.2,managed-server,L3,V6 Authentication,V6.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.8.1,managed-server,L2,V6 Authentication,V6.8,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.8.2,managed-server,L2,V6 Authentication,V6.8,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.8.3,managed-server,L2,V6 Authentication,V6.8,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V6.8.4,managed-server,L2,V6 Authentication,V6.8,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.1.1,managed-server,L2,V7 Session Management,V7.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.1.2,managed-server,L2,V7 Session Management,V7.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.1.3,managed-server,L2,V7 Session Management,V7.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.2.1,managed-server,L1,V7 Session Management,V7.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.2.2,managed-server,L1,V7 Session Management,V7.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.2.3,managed-server,L1,V7 Session Management,V7.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.2.4,managed-server,L1,V7 Session Management,V7.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.3.1,managed-server,L2,V7 Session Management,V7.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.3.2,managed-server,L2,V7 Session Management,V7.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.4.1,managed-server,L1,V7 Session Management,V7.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.4.2,managed-server,L1,V7 Session Management,V7.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.4.3,managed-server,L2,V7 Session Management,V7.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.4.4,managed-server,L2,V7 Session Management,V7.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.4.5,managed-server,L2,V7 Session Management,V7.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.5.1,managed-server,L2,V7 Session Management,V7.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.5.2,managed-server,L2,V7 Session Management,V7.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.5.3,managed-server,L3,V7 Session Management,V7.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.6.1,managed-server,L2,V7 Session Management,V7.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V7.6.2,managed-server,L2,V7 Session Management,V7.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.1.1,managed-server,L1,V8 Authorization,V8.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.1.2,managed-server,L2,V8 Authorization,V8.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.1.3,managed-server,L3,V8 Authorization,V8.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.1.4,managed-server,L3,V8 Authorization,V8.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.2.1,managed-server,L1,V8 Authorization,V8.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.2.2,managed-server,L1,V8 Authorization,V8.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.2.3,managed-server,L2,V8 Authorization,V8.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.2.4,managed-server,L3,V8 Authorization,V8.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.3.1,managed-server,L1,V8 Authorization,V8.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.3.2,managed-server,L3,V8 Authorization,V8.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.3.3,managed-server,L3,V8 Authorization,V8.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.4.1,managed-server,L2,V8 Authorization,V8.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V8.4.2,managed-server,L3,V8 Authorization,V8.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V9.1.1,managed-server,L1,V9 Self-contained Tokens,V9.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V9.1.2,managed-server,L1,V9 Self-contained Tokens,V9.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V9.1.3,managed-server,L1,V9 Self-contained Tokens,V9.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V9.2.1,managed-server,L1,V9 Self-contained Tokens,V9.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V9.2.2,managed-server,L2,V9 Self-contained Tokens,V9.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V9.2.3,managed-server,L2,V9 Self-contained Tokens,V9.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V9.2.4,managed-server,L2,V9 Self-contained Tokens,V9.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.1.1,managed-server,L2,V10 OAuth and OIDC,V10.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.1.2,managed-server,L2,V10 OAuth and OIDC,V10.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.2.1,managed-server,L2,V10 OAuth and OIDC,V10.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.2.2,managed-server,L2,V10 OAuth and OIDC,V10.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.2.3,managed-server,L3,V10 OAuth and OIDC,V10.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.3.1,managed-server,L2,V10 OAuth and OIDC,V10.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.3.2,managed-server,L2,V10 OAuth and OIDC,V10.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.3.3,managed-server,L2,V10 OAuth and OIDC,V10.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.3.4,managed-server,L2,V10 OAuth and OIDC,V10.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.3.5,managed-server,L3,V10 OAuth and OIDC,V10.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.1,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.2,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.3,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.4,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.5,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.6,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.7,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.8,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.9,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.10,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.11,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.12,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.13,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.14,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.15,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.4.16,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.5.1,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.5.2,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.5.3,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.5.4,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.5.5,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.6.1,managed-server,L2,V10 OAuth and OIDC,V10.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.6.2,managed-server,L2,V10 OAuth and OIDC,V10.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.7.1,managed-server,L2,V10 OAuth and OIDC,V10.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.7.2,managed-server,L2,V10 OAuth and OIDC,V10.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V10.7.3,managed-server,L2,V10 OAuth and OIDC,V10.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.1.1,managed-server,L2,V11 Cryptography,V11.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.1.2,managed-server,L2,V11 Cryptography,V11.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.1.3,managed-server,L3,V11 Cryptography,V11.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.1.4,managed-server,L3,V11 Cryptography,V11.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.2.1,managed-server,L2,V11 Cryptography,V11.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.2.2,managed-server,L2,V11 Cryptography,V11.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.2.3,managed-server,L2,V11 Cryptography,V11.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.2.4,managed-server,L3,V11 Cryptography,V11.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.2.5,managed-server,L3,V11 Cryptography,V11.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.3.1,managed-server,L1,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.3.2,managed-server,L1,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.3.3,managed-server,L2,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.3.4,managed-server,L3,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.3.5,managed-server,L3,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.4.1,managed-server,L1,V11 Cryptography,V11.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.4.2,managed-server,L2,V11 Cryptography,V11.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.4.3,managed-server,L2,V11 Cryptography,V11.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.4.4,managed-server,L2,V11 Cryptography,V11.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.5.1,managed-server,L2,V11 Cryptography,V11.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.5.2,managed-server,L3,V11 Cryptography,V11.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.6.1,managed-server,L2,V11 Cryptography,V11.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.6.2,managed-server,L3,V11 Cryptography,V11.6,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.7.1,managed-server,L3,V11 Cryptography,V11.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V11.7.2,managed-server,L3,V11 Cryptography,V11.7,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.1.1,managed-server,L1,V12 Secure Communication,V12.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.1.2,managed-server,L2,V12 Secure Communication,V12.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.1.3,managed-server,L2,V12 Secure Communication,V12.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.1.4,managed-server,L3,V12 Secure Communication,V12.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.1.5,managed-server,L3,V12 Secure Communication,V12.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.2.1,managed-server,L1,V12 Secure Communication,V12.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.2.2,managed-server,L1,V12 Secure Communication,V12.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.3.1,managed-server,L2,V12 Secure Communication,V12.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.3.2,managed-server,L2,V12 Secure Communication,V12.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.3.3,managed-server,L2,V12 Secure Communication,V12.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.3.4,managed-server,L2,V12 Secure Communication,V12.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V12.3.5,managed-server,L3,V12 Secure Communication,V12.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.1.1,managed-server,L2,V13 Configuration,V13.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.1.2,managed-server,L3,V13 Configuration,V13.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.1.3,managed-server,L3,V13 Configuration,V13.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.1.4,managed-server,L3,V13 Configuration,V13.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.2.1,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.2.2,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.2.3,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.2.4,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.2.5,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.2.6,managed-server,L3,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.3.1,managed-server,L2,V13 Configuration,V13.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.3.2,managed-server,L2,V13 Configuration,V13.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.3.3,managed-server,L3,V13 Configuration,V13.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.3.4,managed-server,L3,V13 Configuration,V13.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.4.1,managed-server,L1,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.4.2,managed-server,L2,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.4.3,managed-server,L2,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.4.4,managed-server,L2,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.4.5,managed-server,L2,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.4.6,managed-server,L3,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V13.4.7,managed-server,L3,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.1.1,managed-server,L2,V14 Data Protection,V14.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.1.2,managed-server,L2,V14 Data Protection,V14.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.2.1,managed-server,L1,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.2.2,managed-server,L2,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.2.3,managed-server,L2,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.2.4,managed-server,L2,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.2.5,managed-server,L3,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.2.6,managed-server,L3,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.2.7,managed-server,L3,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.2.8,managed-server,L3,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.3.1,managed-server,L1,V14 Data Protection,V14.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.3.2,managed-server,L2,V14 Data Protection,V14.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V14.3.3,managed-server,L2,V14 Data Protection,V14.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.1.1,managed-server,L1,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.1.2,managed-server,L2,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.1.3,managed-server,L2,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.1.4,managed-server,L3,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.1.5,managed-server,L3,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.2.1,managed-server,L1,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.2.2,managed-server,L2,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.2.3,managed-server,L2,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.2.4,managed-server,L3,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.2.5,managed-server,L3,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.3.1,managed-server,L1,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.3.2,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.3.3,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.3.4,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.3.5,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.3.6,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.3.7,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.4.1,managed-server,L3,V15 Secure Coding and Architecture,V15.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.4.2,managed-server,L3,V15 Secure Coding and Architecture,V15.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.4.3,managed-server,L3,V15 Secure Coding and Architecture,V15.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V15.4.4,managed-server,L3,V15 Secure Coding and Architecture,V15.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.1.1,managed-server,L2,V16 Security Logging and Error Handling,V16.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.2.1,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.2.2,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.2.3,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.2.4,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.2.5,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.3.1,managed-server,L2,V16 Security Logging and Error Handling,V16.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.3.2,managed-server,L2,V16 Security Logging and Error Handling,V16.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.3.3,managed-server,L2,V16 Security Logging and Error Handling,V16.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.3.4,managed-server,L2,V16 Security Logging and Error Handling,V16.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.4.1,managed-server,L2,V16 Security Logging and Error Handling,V16.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.4.2,managed-server,L2,V16 Security Logging and Error Handling,V16.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.4.3,managed-server,L2,V16 Security Logging and Error Handling,V16.4,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.5.1,managed-server,L2,V16 Security Logging and Error Handling,V16.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.5.2,managed-server,L2,V16 Security Logging and Error Handling,V16.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.5.3,managed-server,L2,V16 Security Logging and Error Handling,V16.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V16.5.4,managed-server,L3,V16 Security Logging and Error Handling,V16.5,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.1.1,managed-server,L2,V17 WebRTC,V17.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.1.2,managed-server,L3,V17 WebRTC,V17.1,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.2.1,managed-server,L2,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.2.2,managed-server,L2,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.2.3,managed-server,L2,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.2.4,managed-server,L2,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.2.5,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.2.6,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.2.7,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.2.8,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.3.1,managed-server,L2,V17 WebRTC,V17.3,,MNG-72,NOT TESTED,,,
-ASVS,5.0.0,V17.3.2,managed-server,L2,V17 WebRTC,V17.3,,MNG-72,NOT TESTED,,,
+ASVS,5.0.0,V1.1.1,managed-server,L2,V1 Encoding and Sanitization,V1.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V1.1.2,managed-server,L2,V1 Encoding and Sanitization,V1.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V1.2.1,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V1.2.2,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V1.2.3,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT APPLICABLE,,,Server generates no JavaScript or HTML.
+ASVS,5.0.0,V1.2.4,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,SF-0224,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V1.2.5,managed-server,L1,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V1.2.6,managed-server,L2,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT APPLICABLE,,,No LDAP/XPath/LaTeX use.
+ASVS,5.0.0,V1.2.7,managed-server,L2,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT APPLICABLE,,,No LDAP/XPath/LaTeX use.
+ASVS,5.0.0,V1.2.8,managed-server,L2,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT APPLICABLE,,,No LDAP/XPath/LaTeX use.
+ASVS,5.0.0,V1.2.9,managed-server,L2,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT APPLICABLE,,,No user input interpolated into regular expressions.
+ASVS,5.0.0,V1.2.10,managed-server,L3,V1 Encoding and Sanitization,V1.2,,MNG-72,NOT APPLICABLE,,,Server produces no CSV/spreadsheet output.
+ASVS,5.0.0,V1.3.1,managed-server,L1,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.2,managed-server,L1,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.3,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.4,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.5,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.6,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V1.3.7,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.8,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.9,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.10,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.11,managed-server,L2,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT APPLICABLE,,,"No HTML sanitization, eval, SVG, templates, JNDI, memcache, format-string or SMTP surface in managed-server request paths."
+ASVS,5.0.0,V1.3.12,managed-server,L3,V1 Encoding and Sanitization,V1.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V1.4.1,managed-server,L2,V1 Encoding and Sanitization,V1.4,,MNG-72,NOT APPLICABLE,,,Go is memory-safe; no unsafe/cgo in request paths reviewed.
+ASVS,5.0.0,V1.4.2,managed-server,L2,V1 Encoding and Sanitization,V1.4,,MNG-72,NOT APPLICABLE,,,Go is memory-safe; no unsafe/cgo in request paths reviewed.
+ASVS,5.0.0,V1.4.3,managed-server,L2,V1 Encoding and Sanitization,V1.4,,MNG-72,NOT APPLICABLE,,,Go is memory-safe; no unsafe/cgo in request paths reviewed.
+ASVS,5.0.0,V1.5.1,managed-server,L1,V1 Encoding and Sanitization,V1.5,,MNG-72,NOT APPLICABLE,,,No XML parsing.
+ASVS,5.0.0,V1.5.2,managed-server,L2,V1 Encoding and Sanitization,V1.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V1.5.3,managed-server,L3,V1 Encoding and Sanitization,V1.5,,MNG-72,NOT TESTED,,SF-0223,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V2.1.1,managed-server,L1,V2 Validation and Business Logic,V2.1,,MNG-72,NOT TESTED,,,rules documented; not every value rule read
+ASVS,5.0.0,V2.1.2,managed-server,L2,V2 Validation and Business Logic,V2.1,,MNG-72,NOT TESTED,,,Documentation-completeness requirement (combined-field/business-logic rule docs) not assessed here.
+ASVS,5.0.0,V2.1.3,managed-server,L2,V2 Validation and Business Logic,V2.1,,MNG-72,NOT TESTED,,,Documentation-completeness requirement (combined-field/business-logic rule docs) not assessed here.
+ASVS,5.0.0,V2.2.1,managed-server,L1,V2 Validation and Business Logic,V2.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V2.2.2,managed-server,L1,V2 Validation and Business Logic,V2.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V2.2.3,managed-server,L2,V2 Validation and Business Logic,V2.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V2.3.1,managed-server,L1,V2 Validation and Business Logic,V2.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V2.3.2,managed-server,L2,V2 Validation and Business Logic,V2.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V2.3.3,managed-server,L2,V2 Validation and Business Logic,V2.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V2.3.4,managed-server,L2,V2 Validation and Business Logic,V2.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V2.3.5,managed-server,L3,V2 Validation and Business Logic,V2.3,,MNG-72,PARTIAL,EV-0208,SF-0230,
+ASVS,5.0.0,V2.4.1,managed-server,L2,V2 Validation and Business Logic,V2.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V2.4.2,managed-server,L3,V2 Validation and Business Logic,V2.4,,MNG-72,NOT TESTED,,,Requirement interpretation uncertain for an API-only service; nothing checked.
+ASVS,5.0.0,V3.1.1,managed-server,L3,V3 Web Frontend Security,V3.1,,MNG-72,NOT APPLICABLE,,,"JSON API; no browser frontend served. The invite landing is a separate static nginx origin (deploy/production/invite), outside this component."
+ASVS,5.0.0,V3.2.1,managed-server,L1,V3 Web Frontend Security,V3.2,,MNG-72,NOT APPLICABLE,,,No HTML/DOM rendering by server; JSON with nosniff and CSP default-src none.
+ASVS,5.0.0,V3.2.2,managed-server,L1,V3 Web Frontend Security,V3.2,,MNG-72,NOT APPLICABLE,,,No HTML/DOM rendering by server; JSON with nosniff and CSP default-src none.
+ASVS,5.0.0,V3.2.3,managed-server,L3,V3 Web Frontend Security,V3.2,,MNG-72,NOT APPLICABLE,,,No HTML/DOM rendering by server; JSON with nosniff and CSP default-src none.
+ASVS,5.0.0,V3.3.1,managed-server,L1,V3 Web Frontend Security,V3.3,,MNG-72,NOT APPLICABLE,,,No cookies are set; auth is bearer header.
+ASVS,5.0.0,V3.3.2,managed-server,L2,V3 Web Frontend Security,V3.3,,MNG-72,NOT APPLICABLE,,,No cookies are set; auth is bearer header.
+ASVS,5.0.0,V3.3.3,managed-server,L2,V3 Web Frontend Security,V3.3,,MNG-72,NOT APPLICABLE,,,No cookies are set; auth is bearer header.
+ASVS,5.0.0,V3.3.4,managed-server,L2,V3 Web Frontend Security,V3.3,,MNG-72,NOT APPLICABLE,,,No cookies are set; auth is bearer header.
+ASVS,5.0.0,V3.3.5,managed-server,L3,V3 Web Frontend Security,V3.3,,MNG-72,NOT APPLICABLE,,,No cookies are set; auth is bearer header.
+ASVS,5.0.0,V3.4.1,managed-server,L1,V3 Web Frontend Security,V3.4,,MNG-72,BLOCKED,,,App sets no Strict-Transport-Security and none in repo; HSTS lives in the TLS-terminating proxy outside the repo.
+ASVS,5.0.0,V3.4.2,managed-server,L1,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V3.4.3,managed-server,L2,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V3.4.4,managed-server,L2,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V3.4.5,managed-server,L2,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V3.4.6,managed-server,L2,V3 Web Frontend Security,V3.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V3.4.7,managed-server,L3,V3 Web Frontend Security,V3.4,,MNG-72,NOT APPLICABLE,,,No CSP violation reporting needed; API-only (interpretation of id: CSP reporting).
+ASVS,5.0.0,V3.4.8,managed-server,L3,V3 Web Frontend Security,V3.4,,MNG-72,NOT APPLICABLE,,,JSON-only service; COOP irrelevant (interpretation of id: Cross-Origin-Opener-Policy).
+ASVS,5.0.0,V3.5.1,managed-server,L1,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V3.5.2,managed-server,L1,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,SF-0223,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V3.5.3,managed-server,L1,V3 Web Frontend Security,V3.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V3.5.4,managed-server,L2,V3 Web Frontend Security,V3.5,,MNG-72,NOT APPLICABLE,,,"No browser frontend, postMessage, JSONP or hosted untrusted content."
+ASVS,5.0.0,V3.5.5,managed-server,L2,V3 Web Frontend Security,V3.5,,MNG-72,NOT APPLICABLE,,,"No browser frontend, postMessage, JSONP or hosted untrusted content."
+ASVS,5.0.0,V3.5.6,managed-server,L3,V3 Web Frontend Security,V3.5,,MNG-72,NOT APPLICABLE,,,"No browser frontend, postMessage, JSONP or hosted untrusted content."
+ASVS,5.0.0,V3.5.7,managed-server,L3,V3 Web Frontend Security,V3.5,,MNG-72,NOT APPLICABLE,,,"No browser frontend, postMessage, JSONP or hosted untrusted content."
+ASVS,5.0.0,V3.5.8,managed-server,L3,V3 Web Frontend Security,V3.5,,MNG-72,NOT APPLICABLE,,,"No browser frontend, postMessage, JSONP or hosted untrusted content."
+ASVS,5.0.0,V3.6.1,managed-server,L3,V3 Web Frontend Security,V3.6,,MNG-72,NOT APPLICABLE,,,"No browser frontend: no third-party scripts, redirects, window.open or SRI surface in managed-server."
+ASVS,5.0.0,V3.7.1,managed-server,L2,V3 Web Frontend Security,V3.7,,MNG-72,NOT APPLICABLE,,,"No browser frontend: no third-party scripts, redirects, window.open or SRI surface in managed-server."
+ASVS,5.0.0,V3.7.2,managed-server,L2,V3 Web Frontend Security,V3.7,,MNG-72,NOT APPLICABLE,,,"No browser frontend: no third-party scripts, redirects, window.open or SRI surface in managed-server."
+ASVS,5.0.0,V3.7.3,managed-server,L3,V3 Web Frontend Security,V3.7,,MNG-72,NOT APPLICABLE,,,"No browser frontend: no third-party scripts, redirects, window.open or SRI surface in managed-server."
+ASVS,5.0.0,V3.7.4,managed-server,L3,V3 Web Frontend Security,V3.7,,MNG-72,NOT APPLICABLE,,,"No browser frontend: no third-party scripts, redirects, window.open or SRI surface in managed-server."
+ASVS,5.0.0,V3.7.5,managed-server,L3,V3 Web Frontend Security,V3.7,,MNG-72,NOT APPLICABLE,,,"No browser frontend: no third-party scripts, redirects, window.open or SRI surface in managed-server."
+ASVS,5.0.0,V4.1.1,managed-server,L1,V4 API and Web Service,V4.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V4.1.2,managed-server,L2,V4 API and Web Service,V4.1,,MNG-72,NOT APPLICABLE,,,Server speaks plain HTTP behind a proxy; HTTPS redirect is proxy-side; no redirects issued.
+ASVS,5.0.0,V4.1.3,managed-server,L2,V4 API and Web Service,V4.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V4.1.4,managed-server,L3,V4 API and Web Service,V4.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V4.1.5,managed-server,L3,V4 API and Web Service,V4.1,,MNG-72,NOT APPLICABLE,,,No per-message signing between clients and server beyond bearer tokens (interpretation of id: message signatures); signed entitlement tokens belong to another slice.
+ASVS,5.0.0,V4.2.1,managed-server,L2,V4 API and Web Service,V4.2,,MNG-72,BLOCKED,,,Smuggling / connection-header handling depends on the front proxy outside the repo; Go net/http used directly with ReadHeaderTimeout 5s.
+ASVS,5.0.0,V4.2.2,managed-server,L3,V4 API and Web Service,V4.2,,MNG-72,BLOCKED,,,Smuggling / connection-header handling depends on the front proxy outside the repo; Go net/http used directly with ReadHeaderTimeout 5s.
+ASVS,5.0.0,V4.2.3,managed-server,L3,V4 API and Web Service,V4.2,,MNG-72,BLOCKED,,,Smuggling / connection-header handling depends on the front proxy outside the repo; Go net/http used directly with ReadHeaderTimeout 5s.
+ASVS,5.0.0,V4.2.4,managed-server,L3,V4 API and Web Service,V4.2,,MNG-72,PARTIAL,EV-0208,SF-0231,
+ASVS,5.0.0,V4.2.5,managed-server,L3,V4 API and Web Service,V4.2,,MNG-72,PARTIAL,EV-0208,SF-0231,
+ASVS,5.0.0,V4.3.1,managed-server,L2,V4 API and Web Service,V4.3,,MNG-72,NOT APPLICABLE,,,No GraphQL endpoint.
+ASVS,5.0.0,V4.3.2,managed-server,L2,V4 API and Web Service,V4.3,,MNG-72,NOT APPLICABLE,,,No GraphQL endpoint.
+ASVS,5.0.0,V4.4.1,managed-server,L1,V4 API and Web Service,V4.4,,MNG-72,NOT APPLICABLE,,,No WebSocket endpoints in the router.
+ASVS,5.0.0,V4.4.2,managed-server,L2,V4 API and Web Service,V4.4,,MNG-72,NOT APPLICABLE,,,No WebSocket endpoints in the router.
+ASVS,5.0.0,V4.4.3,managed-server,L2,V4 API and Web Service,V4.4,,MNG-72,NOT APPLICABLE,,,No WebSocket endpoints in the router.
+ASVS,5.0.0,V4.4.4,managed-server,L2,V4 API and Web Service,V4.4,,MNG-72,NOT APPLICABLE,,,No WebSocket endpoints in the router.
+ASVS,5.0.0,V5.1.1,managed-server,L2,V5 File Handling,V5.1,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.2.1,managed-server,L1,V5 File Handling,V5.2,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.2.2,managed-server,L1,V5 File Handling,V5.2,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.2.3,managed-server,L2,V5 File Handling,V5.2,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.2.4,managed-server,L3,V5 File Handling,V5.2,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.2.5,managed-server,L3,V5 File Handling,V5.2,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.2.6,managed-server,L3,V5 File Handling,V5.2,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.3.1,managed-server,L1,V5 File Handling,V5.3,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.3.2,managed-server,L1,V5 File Handling,V5.3,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.3.3,managed-server,L3,V5 File Handling,V5.3,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.4.1,managed-server,L2,V5 File Handling,V5.4,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.4.2,managed-server,L2,V5 File Handling,V5.4,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V5.4.3,managed-server,L2,V5 File Handling,V5.4,,MNG-72,NOT APPLICABLE,,,"No file upload/download routes; JSON bodies capped by MaxBytesReader. (Admin CLI promo-file read is size-capped,, operator-local.)"
+ASVS,5.0.0,V6.1.1,managed-server,L1,V6 Authentication,V6.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.1.2,managed-server,L2,V6 Authentication,V6.1,,MNG-72,FAIL,EV-0207,SF-0202,
+ASVS,5.0.0,V6.1.3,managed-server,L2,V6 Authentication,V6.1,,MNG-72,PARTIAL,EV-0207,SF-0200,
+ASVS,5.0.0,V6.2.1,managed-server,L1,V6 Authentication,V6.2,,MNG-72,PASS,EV-0207;EV-0206,,
+ASVS,5.0.0,V6.2.2,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.2.3,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.2.4,managed-server,L1,V6 Authentication,V6.2,,MNG-72,FAIL,EV-0207,SF-0202,
+ASVS,5.0.0,V6.2.5,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.2.6,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT APPLICABLE,,,JSON API only; no browser UI served
+ASVS,5.0.0,V6.2.7,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT APPLICABLE,,,paste handling is client-side
+ASVS,5.0.0,V6.2.8,managed-server,L1,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.2.9,managed-server,L2,V6 Authentication,V6.2,,MNG-72,PARTIAL,EV-0207,SF-0205,
+ASVS,5.0.0,V6.2.10,managed-server,L2,V6 Authentication,V6.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.2.11,managed-server,L2,V6 Authentication,V6.2,,MNG-72,FAIL,EV-0207,SF-0202,
+ASVS,5.0.0,V6.2.12,managed-server,L2,V6 Authentication,V6.2,,MNG-72,FAIL,EV-0207,SF-0202,
+ASVS,5.0.0,V6.3.1,managed-server,L1,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.3.2,managed-server,L1,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.3.3,managed-server,L2,V6 Authentication,V6.3,,MNG-72,PARTIAL,EV-0207,SF-0218,
+ASVS,5.0.0,V6.3.4,managed-server,L2,V6 Authentication,V6.3,,MNG-72,PARTIAL,EV-0207,SF-0200,
+ASVS,5.0.0,V6.3.5,managed-server,L3,V6 Authentication,V6.3,,MNG-72,FAIL,EV-0207,SF-0219,
+ASVS,5.0.0,V6.3.6,managed-server,L3,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.3.7,managed-server,L3,V6 Authentication,V6.3,,MNG-72,FAIL,EV-0207,SF-0219,
+ASVS,5.0.0,V6.3.8,managed-server,L3,V6 Authentication,V6.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.4.1,managed-server,L1,V6 Authentication,V6.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.4.2,managed-server,L1,V6 Authentication,V6.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.4.3,managed-server,L2,V6 Authentication,V6.4,,MNG-72,FAIL,EV-0207,SF-0200,
+ASVS,5.0.0,V6.4.4,managed-server,L2,V6 Authentication,V6.4,,MNG-72,PARTIAL,EV-0207,SF-0200,
+ASVS,5.0.0,V6.4.5,managed-server,L3,V6 Authentication,V6.4,,MNG-72,NOT APPLICABLE,,,no expiring authenticator; id text recalled from memory of ASVS 5.0.0
+ASVS,5.0.0,V6.4.6,managed-server,L3,V6 Authentication,V6.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.5.1,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.5.2,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.5.3,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.5.4,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.5.5,managed-server,L2,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.5.6,managed-server,L3,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.5.7,managed-server,L3,V6 Authentication,V6.5,,MNG-72,NOT APPLICABLE,,,no biometric authenticators
+ASVS,5.0.0,V6.5.8,managed-server,L3,V6 Authentication,V6.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V6.6.1,managed-server,L2,V6 Authentication,V6.6,,MNG-72,NOT APPLICABLE,,,no SMS/PSTN/OOB authenticators
+ASVS,5.0.0,V6.6.2,managed-server,L2,V6 Authentication,V6.6,,MNG-72,NOT APPLICABLE,,,no OOB requests
+ASVS,5.0.0,V6.6.3,managed-server,L2,V6 Authentication,V6.6,,MNG-72,NOT APPLICABLE,,,no OOB codes
+ASVS,5.0.0,V6.6.4,managed-server,L3,V6 Authentication,V6.6,,MNG-72,NOT APPLICABLE,,,no push/OOB authenticator
+ASVS,5.0.0,V6.7.1,managed-server,L3,V6 Authentication,V6.7,,MNG-72,NOT APPLICABLE,,,no cryptographic authenticators for users
+ASVS,5.0.0,V6.7.2,managed-server,L3,V6 Authentication,V6.7,,MNG-72,NOT APPLICABLE,,,no cryptographic authenticators for users
+ASVS,5.0.0,V6.8.1,managed-server,L2,V6 Authentication,V6.8,,MNG-72,NOT APPLICABLE,,,no federated user authentication
+ASVS,5.0.0,V6.8.2,managed-server,L2,V6 Authentication,V6.8,,MNG-72,NOT APPLICABLE,,,no IdP assertions consumed
+ASVS,5.0.0,V6.8.3,managed-server,L2,V6 Authentication,V6.8,,MNG-72,NOT APPLICABLE,,,no IdP assertions consumed
+ASVS,5.0.0,V6.8.4,managed-server,L2,V6 Authentication,V6.8,,MNG-72,NOT APPLICABLE,,,no IdP claims
+ASVS,5.0.0,V7.1.1,managed-server,L2,V7 Session Management,V7.1,,MNG-72,PARTIAL,EV-0207,SF-0203,
+ASVS,5.0.0,V7.1.2,managed-server,L2,V7 Session Management,V7.1,,MNG-72,PARTIAL,EV-0207,SF-0204,
+ASVS,5.0.0,V7.1.3,managed-server,L2,V7 Session Management,V7.1,,MNG-72,NOT APPLICABLE,,,no federated/SSO session
+ASVS,5.0.0,V7.2.1,managed-server,L1,V7 Session Management,V7.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.2.2,managed-server,L1,V7 Session Management,V7.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.2.3,managed-server,L1,V7 Session Management,V7.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.2.4,managed-server,L1,V7 Session Management,V7.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.3.1,managed-server,L2,V7 Session Management,V7.3,,MNG-72,PARTIAL,EV-0207,SF-0203,
+ASVS,5.0.0,V7.3.2,managed-server,L2,V7 Session Management,V7.3,,MNG-72,PARTIAL,EV-0207,SF-0203,
+ASVS,5.0.0,V7.4.1,managed-server,L1,V7 Session Management,V7.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.4.2,managed-server,L1,V7 Session Management,V7.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.4.3,managed-server,L2,V7 Session Management,V7.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.4.4,managed-server,L2,V7 Session Management,V7.4,,MNG-72,NOT APPLICABLE,,,no web pages served
+ASVS,5.0.0,V7.4.5,managed-server,L2,V7 Session Management,V7.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.5.1,managed-server,L2,V7 Session Management,V7.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.5.2,managed-server,L2,V7 Session Management,V7.5,,MNG-72,FAIL,EV-0207,SF-0204,
+ASVS,5.0.0,V7.5.3,managed-server,L3,V7 Session Management,V7.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V7.6.1,managed-server,L2,V7 Session Management,V7.6,,MNG-72,NOT APPLICABLE,,,no IdP/RP session relationship
+ASVS,5.0.0,V7.6.2,managed-server,L2,V7 Session Management,V7.6,,MNG-72,NOT APPLICABLE,,,no federated session creation
+ASVS,5.0.0,V8.1.1,managed-server,L1,V8 Authorization,V8.1,,MNG-72,PASS,EV-0208;EV-0206,,
+ASVS,5.0.0,V8.1.2,managed-server,L2,V8 Authorization,V8.1,,MNG-72,PARTIAL,EV-0208,SF-0232,
+ASVS,5.0.0,V8.1.3,managed-server,L3,V8 Authorization,V8.1,,MNG-72,NOT TESTED,,,Documentation of contextual/environmental decision factors not assessed here.
+ASVS,5.0.0,V8.1.4,managed-server,L3,V8 Authorization,V8.1,,MNG-72,NOT TESTED,,,Documentation of contextual/environmental decision factors not assessed here.
+ASVS,5.0.0,V8.2.1,managed-server,L1,V8 Authorization,V8.2,,MNG-72,PASS,EV-0208;EV-0206,,
+ASVS,5.0.0,V8.2.2,managed-server,L1,V8 Authorization,V8.2,,MNG-72,NOT TESTED,,SF-0217,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V8.2.3,managed-server,L2,V8 Authorization,V8.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V8.2.4,managed-server,L3,V8 Authorization,V8.2,,MNG-72,PARTIAL,EV-0208,SF-0233,
+ASVS,5.0.0,V8.3.1,managed-server,L1,V8 Authorization,V8.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V8.3.2,managed-server,L3,V8 Authorization,V8.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V8.3.3,managed-server,L3,V8 Authorization,V8.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V8.4.1,managed-server,L2,V8 Authorization,V8.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V8.4.2,managed-server,L3,V8 Authorization,V8.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+ASVS,5.0.0,V9.1.1,managed-server,L1,V9 Self-contained Tokens,V9.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V9.1.2,managed-server,L1,V9 Self-contained Tokens,V9.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V9.1.3,managed-server,L1,V9 Self-contained Tokens,V9.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V9.2.1,managed-server,L1,V9 Self-contained Tokens,V9.2,,MNG-72,BLOCKED,,SF-0220,issuer sets exp=iat+24h; verifier lives in ovumcy-app; in-repo verifier checks no claims
+ASVS,5.0.0,V9.2.2,managed-server,L2,V9 Self-contained Tokens,V9.2,,MNG-72,BLOCKED,,SF-0220,typ/alg fixed at sign time; claim checks in out-of-repo verifier
+ASVS,5.0.0,V9.2.3,managed-server,L2,V9 Self-contained Tokens,V9.2,,MNG-72,BLOCKED,,SF-0220,aud/iss fixed at issue; check is in out-of-repo verifier
+ASVS,5.0.0,V9.2.4,managed-server,L2,V9 Self-contained Tokens,V9.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V10.1.1,managed-server,L2,V10 OAuth and OIDC,V10.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0207); no run behind it
+ASVS,5.0.0,V10.1.2,managed-server,L2,V10 OAuth and OIDC,V10.1,,MNG-72,NOT APPLICABLE,,,no authorization-code flow; only RFC 7523 JWT-bearer client to Google
+ASVS,5.0.0,V10.2.1,managed-server,L2,V10 OAuth and OIDC,V10.2,,MNG-72,NOT APPLICABLE,,,no OAuth redirect client
+ASVS,5.0.0,V10.2.2,managed-server,L2,V10 OAuth and OIDC,V10.2,,MNG-72,NOT APPLICABLE,,,no OAuth redirect client
+ASVS,5.0.0,V10.2.3,managed-server,L3,V10 OAuth and OIDC,V10.2,,MNG-72,NOT APPLICABLE,,,no OAuth redirect client
+ASVS,5.0.0,V10.3.1,managed-server,L2,V10 OAuth and OIDC,V10.3,,MNG-72,NOT APPLICABLE,,,no OAuth resource server; sessions are opaque non-OAuth
+ASVS,5.0.0,V10.3.2,managed-server,L2,V10 OAuth and OIDC,V10.3,,MNG-72,NOT APPLICABLE,,,no OAuth resource server
+ASVS,5.0.0,V10.3.3,managed-server,L2,V10 OAuth and OIDC,V10.3,,MNG-72,NOT APPLICABLE,,,no OAuth resource server
+ASVS,5.0.0,V10.3.4,managed-server,L2,V10 OAuth and OIDC,V10.3,,MNG-72,NOT APPLICABLE,,,no OAuth resource server
+ASVS,5.0.0,V10.3.5,managed-server,L3,V10 OAuth and OIDC,V10.3,,MNG-72,NOT APPLICABLE,,,no OAuth resource server
+ASVS,5.0.0,V10.4.1,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.2,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.3,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.4,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.5,managed-server,L1,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.6,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.7,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.8,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.9,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.10,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.11,managed-server,L2,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.12,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.13,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.14,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.15,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.4.16,managed-server,L3,V10 OAuth and OIDC,V10.4,,MNG-72,NOT APPLICABLE,,,no OAuth AS role
+ASVS,5.0.0,V10.5.1,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT APPLICABLE,,,no OIDC client
+ASVS,5.0.0,V10.5.2,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT APPLICABLE,,,no OIDC client
+ASVS,5.0.0,V10.5.3,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT APPLICABLE,,,no OIDC client
+ASVS,5.0.0,V10.5.4,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT APPLICABLE,,,no OIDC client
+ASVS,5.0.0,V10.5.5,managed-server,L2,V10 OAuth and OIDC,V10.5,,MNG-72,NOT APPLICABLE,,,no OIDC client
+ASVS,5.0.0,V10.6.1,managed-server,L2,V10 OAuth and OIDC,V10.6,,MNG-72,NOT APPLICABLE,,,no OpenID provider
+ASVS,5.0.0,V10.6.2,managed-server,L2,V10 OAuth and OIDC,V10.6,,MNG-72,NOT APPLICABLE,,,no OpenID provider
+ASVS,5.0.0,V10.7.1,managed-server,L2,V10 OAuth and OIDC,V10.7,,MNG-72,NOT APPLICABLE,,,no OAuth consent flow
+ASVS,5.0.0,V10.7.2,managed-server,L2,V10 OAuth and OIDC,V10.7,,MNG-72,NOT APPLICABLE,,,no OAuth consent flow
+ASVS,5.0.0,V10.7.3,managed-server,L2,V10 OAuth and OIDC,V10.7,,MNG-72,NOT APPLICABLE,,,no OAuth consent flow
+ASVS,5.0.0,V11.1.1,managed-server,L2,V11 Cryptography,V11.1,,MNG-72,PARTIAL,EV-0209,SF-0222,
+ASVS,5.0.0,V11.1.2,managed-server,L2,V11 Cryptography,V11.1,,MNG-72,PARTIAL,EV-0209,SF-0222,
+ASVS,5.0.0,V11.1.3,managed-server,L3,V11 Cryptography,V11.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.1.4,managed-server,L3,V11 Cryptography,V11.1,,MNG-72,PARTIAL,EV-0209,SF-0222,
+ASVS,5.0.0,V11.2.1,managed-server,L2,V11 Cryptography,V11.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.2.2,managed-server,L2,V11 Cryptography,V11.2,,MNG-72,PARTIAL,EV-0209,SF-0222,
+ASVS,5.0.0,V11.2.3,managed-server,L2,V11 Cryptography,V11.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.2.4,managed-server,L3,V11 Cryptography,V11.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.2.5,managed-server,L3,V11 Cryptography,V11.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.3.1,managed-server,L1,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.3.2,managed-server,L1,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.3.3,managed-server,L2,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.3.4,managed-server,L3,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.3.5,managed-server,L3,V11 Cryptography,V11.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.4.1,managed-server,L1,V11 Cryptography,V11.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.4.2,managed-server,L2,V11 Cryptography,V11.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.4.3,managed-server,L2,V11 Cryptography,V11.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.4.4,managed-server,L2,V11 Cryptography,V11.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.5.1,managed-server,L2,V11 Cryptography,V11.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.5.2,managed-server,L3,V11 Cryptography,V11.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.6.1,managed-server,L2,V11 Cryptography,V11.6,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V11.6.2,managed-server,L3,V11 Cryptography,V11.6,,MNG-72,BLOCKED,,,TLS key exchange parameters decided by Traefik outside repo; outbound Go defaults
+ASVS,5.0.0,V11.7.1,managed-server,L3,V11 Cryptography,V11.7,,MNG-72,BLOCKED,,,memory/host encryption is host infra
+ASVS,5.0.0,V11.7.2,managed-server,L3,V11 Cryptography,V11.7,,MNG-72,NOT TESTED,,,no check of in-use data minimisation beyond keys held in process memory
+ASVS,5.0.0,V12.1.1,managed-server,L1,V12 Secure Communication,V12.1,,MNG-72,BLOCKED,,,app serves plain HTTP; TLS terminated by Traefik not in repo ( PQ posture; compose labels only)
+ASVS,5.0.0,V12.1.2,managed-server,L2,V12 Secure Communication,V12.1,,MNG-72,BLOCKED,,,cipher suites decided at Traefik; deploy kit sets no TLS options
+ASVS,5.0.0,V12.1.3,managed-server,L2,V12 Secure Communication,V12.1,,MNG-72,NOT APPLICABLE,,,no client-certificate authentication used
+ASVS,5.0.0,V12.1.4,managed-server,L3,V12 Secure Communication,V12.1,,MNG-72,BLOCKED,,,OCSP stapling/revocation at proxy
+ASVS,5.0.0,V12.1.5,managed-server,L3,V12 Secure Communication,V12.1,,MNG-72,BLOCKED,,,ECH at proxy
+ASVS,5.0.0,V12.2.1,managed-server,L1,V12 Secure Communication,V12.2,,MNG-72,BLOCKED,,,public listener is HTTP behind Traefik TLS ( labels tls=true); proxy config outside repo
+ASVS,5.0.0,V12.2.2,managed-server,L1,V12 Secure Communication,V12.2,,MNG-72,BLOCKED,,,Lets Encrypt certs claimed in; not verifiable here
+ASVS,5.0.0,V12.3.1,managed-server,L2,V12 Secure Communication,V12.3,,MNG-72,PARTIAL,EV-0209,SF-0209,
+ASVS,5.0.0,V12.3.2,managed-server,L2,V12 Secure Communication,V12.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V12.3.3,managed-server,L2,V12 Secure Communication,V12.3,,MNG-72,FAIL,EV-0209,SF-0209,
+ASVS,5.0.0,V12.3.4,managed-server,L2,V12 Secure Communication,V12.3,,MNG-72,NOT APPLICABLE,,,no internal TLS in use; see V12.3.3
+ASVS,5.0.0,V12.3.5,managed-server,L3,V12 Secure Communication,V12.3,,MNG-72,PARTIAL,EV-0209,SF-0209,
+ASVS,5.0.0,V13.1.1,managed-server,L2,V13 Configuration,V13.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.1.2,managed-server,L3,V13 Configuration,V13.1,,MNG-72,NOT TESTED,,,no documented connection limits reviewed
+ASVS,5.0.0,V13.1.3,managed-server,L3,V13 Configuration,V13.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.1.4,managed-server,L3,V13 Configuration,V13.1,,MNG-72,PARTIAL,EV-0209,SF-0222,
+ASVS,5.0.0,V13.2.1,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.2.2,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.2.3,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.2.4,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.2.5,managed-server,L2,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.2.6,managed-server,L3,V13 Configuration,V13.2,,MNG-72,NOT TESTED,,,requirement text not certain
+ASVS,5.0.0,V13.3.1,managed-server,L2,V13 Configuration,V13.3,,MNG-72,BLOCKED,,,secrets via hand-made env files on host ( header); host store not inspectable
+ASVS,5.0.0,V13.3.2,managed-server,L2,V13 Configuration,V13.3,,MNG-72,BLOCKED,,,file permissions on host env files not inspectable
+ASVS,5.0.0,V13.3.3,managed-server,L3,V13 Configuration,V13.3,,MNG-72,PARTIAL,EV-0209,SF-0222,
+ASVS,5.0.0,V13.3.4,managed-server,L3,V13 Configuration,V13.3,,MNG-72,PARTIAL,EV-0209,SF-0222,
+ASVS,5.0.0,V13.4.1,managed-server,L1,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.4.2,managed-server,L2,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.4.3,managed-server,L2,V13 Configuration,V13.4,,MNG-72,NOT APPLICABLE,,,no directory serving
+ASVS,5.0.0,V13.4.4,managed-server,L2,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.4.5,managed-server,L2,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.4.6,managed-server,L3,V13 Configuration,V13.4,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V13.4.7,managed-server,L3,V13 Configuration,V13.4,,MNG-72,NOT APPLICABLE,,,no web tier file serving
+ASVS,5.0.0,V14.1.1,managed-server,L2,V14 Data Protection,V14.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V14.1.2,managed-server,L2,V14 Data Protection,V14.1,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V14.2.1,managed-server,L1,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V14.2.2,managed-server,L2,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V14.2.3,managed-server,L2,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V14.2.4,managed-server,L2,V14 Data Protection,V14.2,,MNG-72,PARTIAL,EV-0209,SF-0209,
+ASVS,5.0.0,V14.2.5,managed-server,L3,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,backend cache of sensitive data not reviewed
+ASVS,5.0.0,V14.2.6,managed-server,L3,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,response minimisation not reviewed
+ASVS,5.0.0,V14.2.7,managed-server,L3,V14 Data Protection,V14.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V14.2.8,managed-server,L3,V14 Data Protection,V14.2,,MNG-72,NOT APPLICABLE,,,no file upload
+ASVS,5.0.0,V14.3.1,managed-server,L1,V14 Data Protection,V14.3,,MNG-72,NOT APPLICABLE,,,no browser frontend served
+ASVS,5.0.0,V14.3.2,managed-server,L2,V14 Data Protection,V14.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V14.3.3,managed-server,L2,V14 Data Protection,V14.3,,MNG-72,NOT APPLICABLE,,,no browser frontend served
+ASVS,5.0.0,V15.1.1,managed-server,L1,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,no documented remediation timeframes found; dependabot weekly
+ASVS,5.0.0,V15.1.2,managed-server,L2,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,go.sum and; no SBOM reviewed
+ASVS,5.0.0,V15.1.3,managed-server,L2,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,not reviewed
+ASVS,5.0.0,V15.1.4,managed-server,L3,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,not reviewed
+ASVS,5.0.0,V15.1.5,managed-server,L3,V15 Secure Coding and Architecture,V15.1,,MNG-72,NOT TESTED,,,not reviewed
+ASVS,5.0.0,V15.2.1,managed-server,L1,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V15.2.2,managed-server,L2,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V15.2.3,managed-server,L2,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V15.2.4,managed-server,L3,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,supply-chain controls not reviewed (actions pinned by sha seen)
+ASVS,5.0.0,V15.2.5,managed-server,L3,V15 Secure Coding and Architecture,V15.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V15.3.1,managed-server,L1,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,not reviewed here
+ASVS,5.0.0,V15.3.2,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V15.3.3,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V15.3.4,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V15.3.5,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V15.3.6,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT APPLICABLE,,,no JavaScript
+ASVS,5.0.0,V15.3.7,managed-server,L2,V15 Secure Coding and Architecture,V15.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V15.4.1,managed-server,L3,V15 Secure Coding and Architecture,V15.4,,MNG-72,NOT TESTED,,,concurrency not reviewed in this slice
+ASVS,5.0.0,V15.4.2,managed-server,L3,V15 Secure Coding and Architecture,V15.4,,MNG-72,NOT TESTED,,,CAS patterns documented but not read by me
+ASVS,5.0.0,V15.4.3,managed-server,L3,V15 Secure Coding and Architecture,V15.4,,MNG-72,NOT TESTED,,,not reviewed
+ASVS,5.0.0,V15.4.4,managed-server,L3,V15 Secure Coding and Architecture,V15.4,,MNG-72,NOT TESTED,,,not reviewed
+ASVS,5.0.0,V16.1.1,managed-server,L2,V16 Security Logging and Error Handling,V16.1,,MNG-72,PARTIAL,EV-0209,SF-0201,
+ASVS,5.0.0,V16.2.1,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,PARTIAL,EV-0209,SF-0201;SF-0210,
+ASVS,5.0.0,V16.2.2,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,PARTIAL,EV-0209,SF-0210,
+ASVS,5.0.0,V16.2.3,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V16.2.4,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,PARTIAL,EV-0209,SF-0210,
+ASVS,5.0.0,V16.2.5,managed-server,L2,V16 Security Logging and Error Handling,V16.2,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V16.3.1,managed-server,L2,V16 Security Logging and Error Handling,V16.3,,MNG-72,FAIL,EV-0209,SF-0201,
+ASVS,5.0.0,V16.3.2,managed-server,L2,V16 Security Logging and Error Handling,V16.3,,MNG-72,FAIL,EV-0209,SF-0201,
+ASVS,5.0.0,V16.3.3,managed-server,L2,V16 Security Logging and Error Handling,V16.3,,MNG-72,PARTIAL,EV-0209,SF-0201,
+ASVS,5.0.0,V16.3.4,managed-server,L2,V16 Security Logging and Error Handling,V16.3,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V16.4.1,managed-server,L2,V16 Security Logging and Error Handling,V16.4,,MNG-72,PARTIAL,EV-0209,SF-0210,
+ASVS,5.0.0,V16.4.2,managed-server,L2,V16 Security Logging and Error Handling,V16.4,,MNG-72,BLOCKED,,,stdout json-file on host; access control of host not inspectable
+ASVS,5.0.0,V16.4.3,managed-server,L2,V16 Security Logging and Error Handling,V16.4,,MNG-72,BLOCKED,,,no shipping to a separate system in repo; compose keeps 3x10MB local json-file
+ASVS,5.0.0,V16.5.1,managed-server,L2,V16 Security Logging and Error Handling,V16.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V16.5.2,managed-server,L2,V16 Security Logging and Error Handling,V16.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V16.5.3,managed-server,L2,V16 Security Logging and Error Handling,V16.5,,MNG-72,NOT TESTED,,,holds on source review (EV-0209); no run behind it
+ASVS,5.0.0,V16.5.4,managed-server,L3,V16 Security Logging and Error Handling,V16.5,,MNG-72,PARTIAL,EV-0209,SF-0210,
+ASVS,5.0.0,V17.1.1,managed-server,L2,V17 WebRTC,V17.1,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.1.2,managed-server,L3,V17 WebRTC,V17.1,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.2.1,managed-server,L2,V17 WebRTC,V17.2,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.2.2,managed-server,L2,V17 WebRTC,V17.2,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.2.3,managed-server,L2,V17 WebRTC,V17.2,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.2.4,managed-server,L2,V17 WebRTC,V17.2,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.2.5,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.2.6,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.2.7,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.2.8,managed-server,L3,V17 WebRTC,V17.2,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.3.1,managed-server,L2,V17 WebRTC,V17.3,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
+ASVS,5.0.0,V17.3.2,managed-server,L2,V17 WebRTC,V17.3,,MNG-72,NOT APPLICABLE,,,No WebRTC in managed-server.
 API-TOP10,2023,API1:2023,sync-server,,,,,SYNC-36,PASS,EV-0100;EV-0109;EV-0111,,Object access is by session account only and device removal is scoped by account and device id.
 API-TOP10,2023,API2:2023,sync-server,,,,,SYNC-36,PASS,EV-0109;EV-0111,,Session bridge and metrics bearers are checked server side with constant-time digest comparison; password flows are in the authn slice.
 API-TOP10,2023,API3:2023,sync-server,,,,,SYNC-36,PASS,EV-0109;EV-0111,,Unknown fields are refused and responses are explicit structs without internal fields.
@@ -901,16 +901,16 @@ API-TOP10,2023,API7:2023,sync-server,,,,,SYNC-36,NOT TESTED,,,Holds on source re
 API-TOP10,2023,API8:2023,sync-server,,,,,SYNC-36,PASS,EV-0109;EV-0112,,Security headers origin and host gates and panic recovery apply to every route; deployment configuration is audited in other slices.
 API-TOP10,2023,API9:2023,sync-server,,,,,SYNC-36,PARTIAL,EV-0109,SF-0135,The spec and router match exactly today but no test pins the route set to the spec.
 API-TOP10,2023,API10:2023,sync-server,,,,,SYNC-36,PARTIAL,EV-0109,SF-0136;SF-0137,Bridge input is strictly decoded and bounded but a few leniencies remain and the peer holds broad authority.
-API-TOP10,2023,API1:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API2:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API3:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API4:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API5:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API6:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API7:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API8:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API9:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
-API-TOP10,2023,API10:2023,managed-server,,,,,MNG-72,NOT TESTED,,,
+API-TOP10,2023,API1:2023,managed-server,,,,,MNG-72,PASS,EV-0208;EV-0212;EV-0213,SF-0217,
+API-TOP10,2023,API2:2023,managed-server,,,,,MNG-72,PARTIAL,EV-0207;EV-0212;EV-0213,SF-0200,
+API-TOP10,2023,API3:2023,managed-server,,,,,MNG-72,PASS,EV-0208;EV-0212;EV-0213,,
+API-TOP10,2023,API4:2023,managed-server,,,,,MNG-72,PARTIAL,EV-0208;EV-0212;EV-0213,SF-0216,
+API-TOP10,2023,API5:2023,managed-server,,,,,MNG-72,PASS,EV-0208;EV-0212;EV-0213,,
+API-TOP10,2023,API6:2023,managed-server,,,,,MNG-72,PARTIAL,EV-0208;EV-0212;EV-0213,SF-0234,
+API-TOP10,2023,API7:2023,managed-server,,,,,MNG-72,NOT TESTED,,,holds on source review (EV-0208); no run behind it
+API-TOP10,2023,API8:2023,managed-server,,,,,MNG-72,PASS,EV-0208;EV-0212;EV-0213,SF-0228,
+API-TOP10,2023,API9:2023,managed-server,,,,,MNG-72,PASS,EV-0208;EV-0206,,
+API-TOP10,2023,API10:2023,managed-server,,,,,MNG-72,PARTIAL,EV-0208,SF-0226,
 SCVS,1.0,1.1,app-build,L1,V1 Inventory,,,APP-137,NOT TESTED,,,
 SCVS,1.0,1.2,app-build,L1,V1 Inventory,,,APP-137,NOT TESTED,,,
 SCVS,1.0,1.3,app-build,L1,V1 Inventory,,,APP-137,NOT TESTED,,,
@@ -1085,93 +1085,93 @@ SCVS,1.0,6.4,sync-build,L2,V6 Pedigree and Provenance,,,SYNC-36,NOT APPLICABLE,,
 SCVS,1.0,6.5,sync-build,L2,V6 Pedigree and Provenance,,,SYNC-36,NOT APPLICABLE,,,No modified components.
 SCVS,1.0,6.6,sync-build,L1,V6 Pedigree and Provenance,,,SYNC-36,NOT APPLICABLE,,,No modified components.
 SCVS,1.0,6.7,sync-build,L1,V6 Pedigree and Provenance,,,SYNC-36,NOT APPLICABLE,,,No modified components.
-SCVS,1.0,1.1,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,1.2,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,1.3,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,1.4,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,1.5,managed-build,L2,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,1.6,managed-build,L3,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,1.7,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,1.8,managed-build,L3,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,1.9,managed-build,L3,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,1.10,managed-build,L3,V1 Inventory,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.1,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.2,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.3,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.4,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.5,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.6,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.7,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.8,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.9,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.10,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.11,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.12,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.13,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.14,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.15,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.16,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.17,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,2.18,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.1,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.2,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.3,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.4,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.5,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.6,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.7,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.8,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.9,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.10,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.11,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.12,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.13,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.14,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.15,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.16,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.17,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.18,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.19,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.20,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,3.21,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.1,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.2,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.3,managed-build,L2,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.4,managed-build,L2,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.5,managed-build,L3,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.6,managed-build,L2,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.7,managed-build,L3,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.8,managed-build,L2,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.9,managed-build,L3,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.10,managed-build,L2,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.11,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.12,managed-build,L2,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.13,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.14,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.15,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.16,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.17,managed-build,L3,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.18,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,4.19,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.1,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.2,managed-build,L2,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.3,managed-build,L2,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.4,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.5,managed-build,L3,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.6,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.7,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.8,managed-build,L3,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.9,managed-build,L2,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.10,managed-build,L3,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.11,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,5.12,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,6.1,managed-build,L2,V6 Pedigree and Provenance,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,6.2,managed-build,L3,V6 Pedigree and Provenance,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,6.3,managed-build,L1,V6 Pedigree and Provenance,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,6.4,managed-build,L2,V6 Pedigree and Provenance,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,6.5,managed-build,L2,V6 Pedigree and Provenance,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,6.6,managed-build,L1,V6 Pedigree and Provenance,,,MNG-72,NOT TESTED,,,
-SCVS,1.0,6.7,managed-build,L1,V6 Pedigree and Provenance,,,MNG-72,NOT TESTED,,,
+SCVS,1.0,1.1,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,1.2,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,1.3,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,1.4,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,1.5,managed-build,L2,V1 Inventory,,,MNG-72,NOT TESTED,,,procurement policy is organisational; nothing in the repo to test
+SCVS,1.0,1.6,managed-build,L3,V1 Inventory,,,MNG-72,NOT TESTED,,,SBOM generated at tag publish; published SBOMs not fetched
+SCVS,1.0,1.7,managed-build,L1,V1 Inventory,,,MNG-72,NOT TESTED,,,SBOM content (identifiers/type/function/origin) not inspected: published SBOM unavailable offline
+SCVS,1.0,1.8,managed-build,L3,V1 Inventory,,,MNG-72,NOT TESTED,,,SBOM content (identifiers/type/function/origin) not inspected: published SBOM unavailable offline
+SCVS,1.0,1.9,managed-build,L3,V1 Inventory,,,MNG-72,NOT TESTED,,,SBOM content (identifiers/type/function/origin) not inspected: published SBOM unavailable offline
+SCVS,1.0,1.10,managed-build,L3,V1 Inventory,,,MNG-72,NOT TESTED,,,SBOM content (identifiers/type/function/origin) not inspected: published SBOM unavailable offline
+SCVS,1.0,2.1,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,2.2,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,2.3,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM unique id (documentNamespace/serialNumber) not inspected
+SCVS,1.0,2.4,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,2.5,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,2.6,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,PARTIAL,EV-0211,SF-0212,
+SCVS,1.0,2.7,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,timestamp not inspected (attestation carries Sigstore time; SBOM created field unchecked)
+SCVS,1.0,2.8,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM itself is not scanned; Trivy scans the image at release ( scan) and in trivy-image
+SCVS,1.0,2.9,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM content not inspected: published SBOM unavailable offline
+SCVS,1.0,2.10,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM content not inspected: published SBOM unavailable offline
+SCVS,1.0,2.11,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM content not inspected: published SBOM unavailable offline
+SCVS,1.0,2.12,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM content not inspected: published SBOM unavailable offline
+SCVS,1.0,2.13,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM content not inspected: published SBOM unavailable offline
+SCVS,1.0,2.14,managed-build,L1,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM content not inspected: published SBOM unavailable offline
+SCVS,1.0,2.15,managed-build,L2,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM content not inspected: published SBOM unavailable offline
+SCVS,1.0,2.16,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM content not inspected: published SBOM unavailable offline
+SCVS,1.0,2.17,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,NOT APPLICABLE,,,"no modified third-party components: no replace directives in go.mod, no vendor/ or patched sources"
+SCVS,1.0,2.18,managed-build,L3,V2 Software Bill of Materials,,,MNG-72,NOT TESTED,,,SBOM content not inspected: published SBOM unavailable offline
+SCVS,1.0,3.1,managed-build,L1,V3 Build Environment,,,MNG-72,PARTIAL,EV-0211,SF-0213,
+SCVS,1.0,3.2,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.3,managed-build,L1,V3 Build Environment,,,MNG-72,PASS,EV-0211;EV-0214,,
+SCVS,1.0,3.4,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.5,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.6,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.7,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.8,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,hosted-runner network/DNS control is a GitHub platform property; workflows do not modify DNS (grep empty); buildx driver-opts network=host noted
+SCVS,1.0,3.9,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.10,managed-build,L2,V3 Build Environment,,,MNG-72,BLOCKED,,,"GitHub org/repo settings (branch protection, roles, audit log) not available to this audit"
+SCVS,1.0,3.11,managed-build,L2,V3 Build Environment,,,MNG-72,BLOCKED,,,"GitHub org/repo settings (branch protection, roles, audit log) not available to this audit"
+SCVS,1.0,3.12,managed-build,L3,V3 Build Environment,,,MNG-72,BLOCKED,,,"GitHub org/repo settings (branch protection, roles, audit log) not available to this audit"
+SCVS,1.0,3.13,managed-build,L3,V3 Build Environment,,,MNG-72,BLOCKED,,,"GitHub org/repo settings (branch protection, roles, audit log) not available to this audit"
+SCVS,1.0,3.14,managed-build,L3,V3 Build Environment,,,MNG-72,BLOCKED,,,"GitHub org/repo settings (branch protection, roles, audit log) not available to this audit"
+SCVS,1.0,3.15,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.16,managed-build,L3,V3 Build Environment,,,MNG-72,PARTIAL,EV-0211,SF-0214,
+SCVS,1.0,3.17,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.18,managed-build,L1,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.19,managed-build,L2,V3 Build Environment,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,3.20,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,"unused-module check (go mod tidy -diff) not run: module proxy too slow in this environment; fuzz-only modules (go-118-fuzz-build, go-fuzz-headers) present in go.mod"
+SCVS,1.0,3.21,managed-build,L3,V3 Build Environment,,,MNG-72,NOT TESTED,,,depends on 3.20
+SCVS,1.0,4.1,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,4.2,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,4.3,managed-build,L2,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.4,managed-build,L2,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.5,managed-build,L3,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.6,managed-build,L2,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.7,managed-build,L3,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.8,managed-build,L2,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.9,managed-build,L3,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.10,managed-build,L2,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.11,managed-build,L1,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.12,managed-build,L2,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.13,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,4.14,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,4.15,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,4.16,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,4.17,managed-build,L3,V4 Package Management,,,MNG-72,NOT APPLICABLE,,,"property of the package repository operator (Go module proxy / GitHub), not of this repository"
+SCVS,1.0,4.18,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,4.19,managed-build,L1,V4 Package Management,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,5.1,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,5.2,managed-build,L2,V5 Component Analysis,,,MNG-72,PARTIAL,EV-0211,SF-0227,
+SCVS,1.0,5.3,managed-build,L2,V5 Component Analysis,,,MNG-72,PARTIAL,EV-0211,SF-0227,
+SCVS,1.0,5.4,managed-build,L1,V5 Component Analysis,,,MNG-72,PASS,EV-0200;EV-0204;EV-0214,SF-0229,
+SCVS,1.0,5.5,managed-build,L3,V5 Component Analysis,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,5.6,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,5.7,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,5.8,managed-build,L3,V5 Component Analysis,,,MNG-72,PARTIAL,EV-0211,SF-0214,
+SCVS,1.0,5.9,managed-build,L2,V5 Component Analysis,,,MNG-72,NOT TESTED,,,no automated type/function/quantity identification observed beyond SBOM generator output; SBOM not inspected
+SCVS,1.0,5.10,managed-build,L3,V5 Component Analysis,,,MNG-72,NOT TESTED,,,no automated type/function/quantity identification observed beyond SBOM generator output; SBOM not inspected
+SCVS,1.0,5.11,managed-build,L1,V5 Component Analysis,,,MNG-72,NOT TESTED,,,no automated type/function/quantity identification observed beyond SBOM generator output; SBOM not inspected
+SCVS,1.0,5.12,managed-build,L1,V5 Component Analysis,,,MNG-72,PARTIAL,EV-0211,SF-0227,
+SCVS,1.0,6.1,managed-build,L2,V6 Pedigree and Provenance,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+SCVS,1.0,6.2,managed-build,L3,V6 Pedigree and Provenance,,,MNG-72,PARTIAL,EV-0211,SF-0212,
+SCVS,1.0,6.3,managed-build,L1,V6 Pedigree and Provenance,,,MNG-72,NOT APPLICABLE,,,"no modified third-party components (no replace directives, no vendor/)"
+SCVS,1.0,6.4,managed-build,L2,V6 Pedigree and Provenance,,,MNG-72,NOT APPLICABLE,,,"no modified third-party components (no replace directives, no vendor/)"
+SCVS,1.0,6.5,managed-build,L2,V6 Pedigree and Provenance,,,MNG-72,NOT APPLICABLE,,,"no modified third-party components (no replace directives, no vendor/)"
+SCVS,1.0,6.6,managed-build,L1,V6 Pedigree and Provenance,,,MNG-72,NOT APPLICABLE,,,"no modified third-party components (no replace directives, no vendor/)"
+SCVS,1.0,6.7,managed-build,L1,V6 Pedigree and Provenance,,,MNG-72,NOT APPLICABLE,,,"no modified third-party components (no replace directives, no vendor/)"
 SLSA,v1.0,Build L1,app-build,,,,,APP-137,NOT TESTED,,,
 SLSA,v1.0,Build L2,app-build,,,,,APP-137,NOT TESTED,,,
 SLSA,v1.0,Build L3,app-build,,,,,APP-137,NOT TESTED,,,
@@ -1298,120 +1298,120 @@ CIS-DOCKER,v1.6.0,7.6,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT AP
 CIS-DOCKER,v1.6.0,7.7,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
 CIS-DOCKER,v1.6.0,7.8,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
 CIS-DOCKER,v1.6.0,7.9,sync-deploy,,7 docker swarm configuration,,,SYNC-36,NOT APPLICABLE,,,"Deployment uses Docker Compose, not swarm mode."
-CIS-DOCKER,v1.6.0,1.1.1,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.2,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.3,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.4,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.5,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.6,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.7,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.8,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.9,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.10,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.11,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.12,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.13,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.14,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.15,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.16,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.17,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.1.18,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.2.1,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,1.2.2,managed-deploy,,1 host configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.1,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.2,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.3,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.4,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.5,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.6,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.7,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.8,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.9,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.10,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.11,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.12,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.13,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.14,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.15,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.16,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.17,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,2.18,managed-deploy,,2 docker daemon configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.1,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.2,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.3,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.4,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.5,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.6,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.7,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.8,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.9,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.10,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.11,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.12,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.13,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.14,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.15,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.16,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.17,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.18,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.19,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.20,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.21,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.22,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.23,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,3.24,managed-deploy,,3 docker daemon configuration files,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.1,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.2,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.3,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.4,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.5,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.6,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.7,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.8,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.9,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.10,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.11,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,4.12,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.1,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.2,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.3,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.4,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.5,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.6,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.7,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.8,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.9,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.10,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.11,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.12,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.13,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.14,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.15,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.16,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.17,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.18,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.19,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.20,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.21,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.22,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.23,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.24,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.25,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.26,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.27,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.28,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.29,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.30,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.31,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,5.32,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,6.1,managed-deploy,,6 docker security operations,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,6.2,managed-deploy,,6 docker security operations,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.1,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.2,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.3,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.4,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.5,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.6,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.7,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.8,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT TESTED,,,
-CIS-DOCKER,v1.6.0,7.9,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT TESTED,,,
+CIS-DOCKER,v1.6.0,1.1.1,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.2,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.3,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.4,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.5,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.6,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.7,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.8,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.9,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.10,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.11,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.12,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.13,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.14,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.15,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.16,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.17,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.1.18,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.2.1,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,1.2.2,managed-deploy,,1 host configuration,,,MNG-72,BLOCKED,,,production host configuration not provided
+CIS-DOCKER,v1.6.0,2.1,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.2,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.3,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.4,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.5,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.6,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.7,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.8,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.9,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.10,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.11,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.12,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.13,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.14,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.15,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.16,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.17,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,2.18,managed-deploy,,2 docker daemon configuration,,,MNG-72,BLOCKED,,,Docker daemon configuration not available: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.1,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.2,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.3,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.4,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.5,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.6,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.7,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.8,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.9,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.10,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.11,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.12,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.13,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.14,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.15,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.16,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.17,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.18,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.19,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.20,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.21,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.22,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.23,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,3.24,managed-deploy,,3 docker daemon configuration files,,,MNG-72,BLOCKED,,,daemon file permissions/ownership are host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,4.1,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,4.2,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,4.3,managed-deploy,,4 container images,,,MNG-72,PARTIAL,EV-0211,SF-0213,
+CIS-DOCKER,v1.6.0,4.4,managed-deploy,,4 container images,,,MNG-72,PARTIAL,EV-0211;EV-0205,SF-0214,
+CIS-DOCKER,v1.6.0,4.5,managed-deploy,,4 container images,,,MNG-72,PARTIAL,EV-0211,SF-0212,
+CIS-DOCKER,v1.6.0,4.6,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,4.7,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,4.8,managed-deploy,,4 container images,,,MNG-72,FAIL,EV-0211,SF-0213,
+CIS-DOCKER,v1.6.0,4.9,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,4.10,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,4.11,managed-deploy,,4 container images,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,4.12,managed-deploy,,4 container images,,,MNG-72,PARTIAL,EV-0211,SF-0212,
+CIS-DOCKER,v1.6.0,5.1,managed-deploy,,5 container runtime,,,MNG-72,BLOCKED,,,swarm state is host state: production host configuration not provided
+CIS-DOCKER,v1.6.0,5.2,managed-deploy,,5 container runtime,,,MNG-72,BLOCKED,,,AppArmor profile applied by the host daemon; compose sets no apparmor option: production host configuration not provided
+CIS-DOCKER,v1.6.0,5.3,managed-deploy,,5 container runtime,,,MNG-72,BLOCKED,,,SELinux option host-dependent; compose sets none: production host configuration not provided
+CIS-DOCKER,v1.6.0,5.4,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.5,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.6,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.7,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.8,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.9,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.10,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.11,managed-deploy,,5 container runtime,,,MNG-72,FAIL,EV-0211,SF-0215,
+CIS-DOCKER,v1.6.0,5.12,managed-deploy,,5 container runtime,,,MNG-72,FAIL,EV-0211,SF-0215,
+CIS-DOCKER,v1.6.0,5.13,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.14,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.15,managed-deploy,,5 container runtime,,,MNG-72,FAIL,EV-0211,SF-0215,
+CIS-DOCKER,v1.6.0,5.16,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.17,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.18,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.19,managed-deploy,,5 container runtime,,,MNG-72,NOT APPLICABLE,,,no ulimit need identified; defaults kept (manual if-needed check)
+CIS-DOCKER,v1.6.0,5.20,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.21,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.22,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.23,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.24,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.25,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.26,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.27,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.28,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.29,managed-deploy,,5 container runtime,,,MNG-72,FAIL,EV-0211,SF-0215,
+CIS-DOCKER,v1.6.0,5.30,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.31,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,5.32,managed-deploy,,5 container runtime,,,MNG-72,NOT TESTED,,,holds on source review (EV-0211); no run behind it
+CIS-DOCKER,v1.6.0,6.1,managed-deploy,,6 docker security operations,,,MNG-72,BLOCKED,,,production host configuration not provided (image sprawl)
+CIS-DOCKER,v1.6.0,6.2,managed-deploy,,6 docker security operations,,,MNG-72,BLOCKED,,,production host configuration not provided (container sprawl)
+CIS-DOCKER,v1.6.0,7.1,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT APPLICABLE,,,compose only; no swarm in repo (host swarm state not provided)
+CIS-DOCKER,v1.6.0,7.2,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT APPLICABLE,,,compose only; no swarm in repo (host swarm state not provided)
+CIS-DOCKER,v1.6.0,7.3,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT APPLICABLE,,,compose only; no swarm in repo (host swarm state not provided)
+CIS-DOCKER,v1.6.0,7.4,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT APPLICABLE,,,compose only; no swarm in repo (host swarm state not provided)
+CIS-DOCKER,v1.6.0,7.5,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT APPLICABLE,,,compose only; no swarm in repo (host swarm state not provided)
+CIS-DOCKER,v1.6.0,7.6,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT APPLICABLE,,,compose only; no swarm in repo (host swarm state not provided)
+CIS-DOCKER,v1.6.0,7.7,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT APPLICABLE,,,compose only; no swarm in repo (host swarm state not provided)
+CIS-DOCKER,v1.6.0,7.8,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT APPLICABLE,,,compose only; no swarm in repo (host swarm state not provided)
+CIS-DOCKER,v1.6.0,7.9,managed-deploy,,7 docker swarm configuration,,,MNG-72,NOT APPLICABLE,,,compose only; no swarm in repo (host swarm state not provided)

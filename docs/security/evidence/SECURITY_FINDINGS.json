@@ -2678,6 +2678,961 @@
     "status": "open",
     "issue": "SYNC-36"
    }
+  },
+  {
+   "id": "SF-0200",
+   "title": "Account recovery path weakens enrolled two-factor protection",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V6.4.3",
+    "V6.4.4",
+    "V6.3.4",
+    "V6.1.3",
+    "API2:2023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/services/auth_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0207"
+   ],
+   "impact": "Two-factor protection on an enrolled account is weaker than intended in one recovery flow.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0201",
+   "title": "Authentication, authorization and 2FA failures are not recorded as security events",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V16.1.1",
+    "V16.2.1",
+    "V16.3.1",
+    "V16.3.2",
+    "V16.3.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0209"
+   ],
+   "impact": "Attacks against accounts leave no audit trail for detection or investigation.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0202",
+   "title": "No check against common, breached or context-specific passwords",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V6.1.2",
+    "V6.2.4",
+    "V6.2.11",
+    "V6.2.12"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/security/password.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0207"
+   ],
+   "impact": "Weak but long passwords are accepted and fall quickly to a wordlist after a hash leak.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0203",
+   "title": "No inactivity timeout and no absolute lifetime for a refresh-token chain",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V7.1.1",
+    "V7.3.1",
+    "V7.3.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/services/auth_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0207"
+   ],
+   "impact": "A continuously refreshed client keeps access indefinitely without re-authentication.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0204",
+   "title": "No way to list or end the account's other sessions; no concurrent-session policy",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V7.5.2",
+    "V7.1.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0207"
+   ],
+   "impact": "An owner who suspects a lost device cannot see or end that device's session selectively.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0205",
+   "title": "Password length ceiling counts bytes, refusing long non-ASCII passphrases",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V6.2.9"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/security/password.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0207"
+   ],
+   "impact": "Users of non-Latin scripts cannot use 64-character passphrases.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0206",
+   "title": "A store purchase void is confirmed on any permanent client error from the store API",
+   "severity": "low",
+   "confidence": "possible",
+   "component": "managed-server",
+   "requirement_ids": [
+    "API10:2023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/services/play_rtdn_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0210"
+   ],
+   "impact": "An unexpected store API error could void a valid purchase irreversibly.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0207",
+   "title": "One operator entitlement change writes its audit record after the change",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V16.3.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/services/entitlement_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0210"
+   ],
+   "impact": "An audit write failure can leave an operator change unaudited.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0208",
+   "title": "Operator identity in the admin audit log is self-asserted under one shared credential",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V16.2.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0210"
+   ],
+   "impact": "Admin audit records cannot attribute an action to an authenticated operator.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0209",
+   "title": "Service-to-service bridge to the sync server uses plain HTTP with a static bearer",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V12.3.1",
+    "V12.3.3",
+    "V12.3.5",
+    "V14.2.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "deploy/production/compose.yaml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0209"
+   ],
+   "impact": "Confidentiality of bridge traffic rests on host network isolation alone.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0210",
+   "title": "Log records lack a timezone offset and structure; no last-resort error handler",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V16.2.1",
+    "V16.2.2",
+    "V16.2.4",
+    "V16.4.1",
+    "V16.5.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "cmd/ovumcy-managed"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0209"
+   ],
+   "impact": "Log correlation across services is unreliable and an unhandled error path is not contained.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0211",
+   "title": "Image publishing does not require green CI on the tagged commit; release docs describe CI as off",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-build",
+   "requirement_ids": [],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": ".github/workflows/docker-image.yml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0211"
+   ],
+   "impact": "A tagged commit could be published without its CI result being checked by the publish pipeline.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "in-progress",
+    "issue": "MNG-77"
+   }
+  },
+  {
+   "id": "SF-0212",
+   "title": "Image signature and attestation verification at deploy is optional; tags accepted in place of digests",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-build",
+   "requirement_ids": [
+    "2.6",
+    "6.2",
+    "4.5",
+    "4.12"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "deploy/production/RUNBOOK.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0211"
+   ],
+   "impact": "A deploy can run an image whose provenance was not verified.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0213",
+   "title": "Runtime image carries a full base userland with setuid binaries and an unpinned package upgrade",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-deploy",
+   "requirement_ids": [
+    "3.1",
+    "4.3",
+    "4.8"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "Dockerfile"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0211"
+   ],
+   "impact": "The container ships tools an attacker could use after a compromise, and builds are not reproducible.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0214",
+   "title": "Runtime base image release is past its regular security support",
+   "severity": "low",
+   "confidence": "likely",
+   "component": "managed-deploy",
+   "requirement_ids": [
+    "3.16",
+    "5.8",
+    "4.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "Dockerfile"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0211"
+   ],
+   "impact": "Base image packages may stop receiving security fixes.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0215",
+   "title": "Production compose sets no memory, CPU or process limits",
+   "severity": "low",
+   "confidence": "confirmed",
+   "component": "managed-deploy",
+   "requirement_ids": [
+    "5.11",
+    "5.12",
+    "5.15",
+    "5.29"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "deploy/production/compose.yaml"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0211"
+   ],
+   "impact": "A runaway or attacked container can exhaust host resources.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0216",
+   "title": "Concurrent registrations under load produce server errors and slow health checks",
+   "severity": "low",
+   "confidence": "possible",
+   "component": "managed-server",
+   "requirement_ids": [
+    "API4:2023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0212"
+   ],
+   "impact": "A burst of registrations may degrade availability.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0217",
+   "title": "No test pins refusal of revoking another owner's partner grant or invite",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V8.2.2",
+    "API1:2023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/db/partner_repositories.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0208"
+   ],
+   "impact": "A regression of the ownership check would not be caught by tests.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0218",
+   "title": "Two-factor authentication is optional for every account",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V6.3.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/services/auth_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0207"
+   ],
+   "impact": "Accounts without 2FA rely on the password alone.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0219",
+   "title": "No out-of-band notification of credential or 2FA changes",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V6.3.5",
+    "V6.3.7"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/models/managed.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0207"
+   ],
+   "impact": "An owner is not told when their credentials change.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0220",
+   "title": "Exported entitlement-token verifier checks the signature but no claims",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V9.2.1",
+    "V9.2.2",
+    "V9.2.3"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/security/entitlement_token.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0207"
+   ],
+   "impact": "A future caller could accept an expired or wrong-audience token.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0221",
+   "title": "Entitlement token lifetime is not capped by the subscription period or a void",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V9.2.1"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/services/entitlement_token_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0210"
+   ],
+   "impact": "A token can outlive its entitlement by up to its fixed lifetime.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0222",
+   "title": "Field encryption uses one unversioned key; rotation effects are only partly documented",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V11.1.1",
+    "V11.1.2",
+    "V11.1.4",
+    "V11.2.2",
+    "V13.1.4",
+    "V13.3.3",
+    "V13.3.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/security/field_crypto.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0209"
+   ],
+   "impact": "Key rotation is a disruptive manual operation whose full effect is not documented.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0223",
+   "title": "Request Content-Type is not checked before JSON decoding",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V1.5.3",
+    "V3.5.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0208"
+   ],
+   "impact": "Defence in depth against cross-origin requests rests on the origin check alone.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0224",
+   "title": "Operator account search treats LIKE wildcards in input as patterns",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V1.2.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/db/billing_repositories.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0208"
+   ],
+   "impact": "Operator searches may match more rows than intended.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0225",
+   "title": "Store revocation notifications are trusted without a store read; one access token carries two scopes",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "API10:2023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/services/play_rtdn_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0210"
+   ],
+   "impact": "Notification authenticity rests on the topic's access control alone.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0226",
+   "title": "Upstream store and bridge replies are decoded without rejecting unknown fields",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "API10:2023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/syncbridge/client.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0208"
+   ],
+   "impact": "Unexpected upstream fields are ignored silently.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0227",
+   "title": "No automated static analysis of third-party code and no automated licence check",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-build",
+   "requirement_ids": [
+    "5.2",
+    "5.3",
+    "5.12"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "THIRD_PARTY_LICENSES.md"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0211"
+   ],
+   "impact": "Licence and third-party code risks depend on manual review.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0228",
+   "title": "Cross-Origin-Resource-Policy header missing on public unauthenticated endpoints",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "API8:2023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0212"
+   ],
+   "impact": "Minor hardening gap on non-sensitive endpoints.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0229",
+   "title": "Build-tool module (gosec) pinned dependency versions with known advisories",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-build",
+   "requirement_ids": [
+    "5.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "tools/gosec/go.mod"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0204"
+   ],
+   "impact": "CI analysis tooling ran with vulnerable indirect dependencies; the service binary is not affected.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "fixed",
+    "issue": "MNG-72",
+    "fixed_in": "19288695e137e570446b621ccc277d21ffb9c113"
+   }
+  },
+  {
+   "id": "SF-0230",
+   "title": "High-value operator actions need no second approval",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V2.3.5"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0208"
+   ],
+   "impact": "A single operator credential suffices for refunds and entitlement overrides.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0231",
+   "title": "No explicit request header or URI size cap beyond the runtime default",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V4.2.4",
+    "V4.2.5"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "cmd/ovumcy-managed"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0208"
+   ],
+   "impact": "Oversized headers are bounded only by the Go default.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0232",
+   "title": "Field-level access rules are implicit in response types, not documented",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V8.1.2"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/api/server.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0208"
+   ],
+   "impact": "Field exposure rules cannot be reviewed against a written policy.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0233",
+   "title": "No adaptive or risk-based authorization",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "V8.2.4"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/services/partner_service.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0208"
+   ],
+   "impact": "Authorization does not adapt to anomalous context.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "open",
+    "issue": "MNG-72"
+   }
+  },
+  {
+   "id": "SF-0234",
+   "title": "Business-flow abuse limits rest on per-process, IP-keyed rate limiting",
+   "severity": "info",
+   "confidence": "confirmed",
+   "component": "managed-server",
+   "requirement_ids": [
+    "API6:2023"
+   ],
+   "source_refs": [
+    {
+     "repository": "ovumcy/ovumcy-managed",
+     "commit": "79a87618d70da314b5e773f233dd88106dc9f79d",
+     "path": "internal/security/rate_limiter.go"
+    }
+   ],
+   "evidence_ids": [
+    "EV-0208"
+   ],
+   "impact": "Distributed abuse of sign-up or trial flows is only weakly limited.",
+   "reproduction": "withheld",
+   "remediation": {
+    "status": "accepted",
+    "issue": "MNG-72",
+    "rationale": "SECURITY.md accepted risk: in-memory, per-process rate limiting."
+   }
   }
  ]
 }
