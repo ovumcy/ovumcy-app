@@ -20,6 +20,7 @@ import {
 } from "./redirect-refusing-fetch";
 import {
   appUpdateRequiredResponse,
+  isAppUpdateRequiredResponse,
   isManagedPinSetExpired,
 } from "./managed-pin-expiry";
 
@@ -1002,6 +1003,9 @@ async function readErrorCode(response: Response): Promise<SyncAPIErrorCode> {
 const MAX_RETRY_AFTER_SECONDS = 3600;
 
 async function readFailure(response: Response): Promise<SyncAPIFailure> {
+  if (isAppUpdateRequiredResponse(response)) {
+    return { ok: false, errorCode: "app_update_required" };
+  }
   const errorCode = await readErrorCode(response);
   const failure: SyncAPIFailure = { ok: false, errorCode };
   if (errorCode === "rate_limited" || errorCode === "server_busy") {
@@ -1028,7 +1032,6 @@ export function parseRetryAfterSeconds(value: string | null): number | null {
 // added later reads as `generic` until it is listed.
 export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCode {
   switch (key) {
-    case "app_update_required":
     case "invalid_registration_input":
     case "registration_failed":
     case "registration_disabled":

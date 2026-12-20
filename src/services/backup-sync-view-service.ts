@@ -530,6 +530,8 @@ export function resolveBackupSyncDeviceErrorMessage(
       return copy.errors.rateLimited;
     case "network_failed":
       return copy.errors.networkFailed;
+    case "app_update_required":
+      return copy.errors.appUpdateRequired;
     default:
       return copy.errors.generic;
   }

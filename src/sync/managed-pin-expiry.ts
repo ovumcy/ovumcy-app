@@ -32,7 +32,7 @@ export function readPinSetExpiryMs(
 
 function isPinnedHostURL(url: string): boolean {
   try {
-    const host = new URL(url).hostname.toLowerCase();
+    const host = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
     return MANAGED_PINNED_HOSTS.includes(host);
   } catch {
     return false;
@@ -47,9 +47,19 @@ export function isManagedPinSetExpired(
   return expiryMs !== null && nowMs >= expiryMs && isPinnedHostURL(url);
 }
 
+// Only a refusal made here reads as app_update_required: a server that sends
+// the same key in its body gets no say over the update prompt.
+const appUpdateRequiredResponses = new WeakSet<Response>();
+
 export function appUpdateRequiredResponse(): Response {
-  return new Response(JSON.stringify({ error: APP_UPDATE_REQUIRED_ERROR_KEY }), {
+  const response = new Response(JSON.stringify({ error: APP_UPDATE_REQUIRED_ERROR_KEY }), {
     status: 426,
     headers: { "Content-Type": "application/json" },
   });
+  appUpdateRequiredResponses.add(response);
+  return response;
+}
+
+export function isAppUpdateRequiredResponse(response: Response): boolean {
+  return appUpdateRequiredResponses.has(response);
 }
