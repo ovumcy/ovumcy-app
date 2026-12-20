@@ -2311,7 +2311,7 @@ export async function runSyncUpload(
   if (overwriteNeedsConfirm) {
     const confirmed = uploadOverBackupGuard
       ? await uploadOverBackupGuard.confirmUploadOverExistingBackup(
-          remoteBlob === null
+          remoteBlob == null
             ? "none"
             : `${remoteBlob.generation}:${remoteBlob.checksumSHA256}`,
         )
