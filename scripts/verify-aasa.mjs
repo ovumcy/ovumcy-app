@@ -31,7 +31,15 @@ import { fileURLToPath } from "node:url";
 const LOG_PREFIX = "aasa-guard:";
 const UNGUARDED_EAS_BUILD_PROFILES = new Set(["development", "local"]);
 const AASA_PATH = "/.well-known/apple-app-site-association";
-const REPO_AASA_FILES = [
+const PROBE_TIMEOUT_MS = 10_000;
+/**
+ * The only hosts the live probe may contact. The probe URL is built from the
+ * matching entry here, never from the config value, so a changed or malformed
+ * `associatedDomains` entry cannot steer the request elsewhere. Adding an
+ * invite host to `app.json` means adding it here in the same change.
+ */
+export const ALLOWED_AASA_HOSTS = Object.freeze(["invite.ovumcy.cloud"]);
+export const REPO_AASA_FILES = [
   "docs/deep-link-hosting/apple-app-site-association",
   "docs/deep-link-hosting/site/.well-known/apple-app-site-association",
 ];
@@ -55,13 +63,37 @@ export function collectAppIds(aasa) {
   });
 }
 
-/** `applinks:` hosts declared in the Expo config. */
-export function associatedHosts(expoConfig) {
+/**
+ * `applinks:` entries of the Expo config, split into concrete hosts and
+ * `*.` wildcards. An optional `?mode=developer` suffix (an Apple dev-time
+ * switch, not part of the host) is dropped.
+ */
+export function parseApplinks(expoConfig) {
   const domains = expoConfig?.ios?.associatedDomains;
-  if (!Array.isArray(domains)) return [];
-  return domains
-    .filter((domain) => typeof domain === "string" && domain.startsWith("applinks:"))
-    .map((domain) => domain.slice("applinks:".length));
+  const hosts = [];
+  const wildcards = [];
+  if (!Array.isArray(domains)) return { hosts, wildcards };
+  for (const domain of domains) {
+    if (typeof domain !== "string" || !domain.startsWith("applinks:")) continue;
+    const host = domain.slice("applinks:".length).split("?")[0].trim().toLowerCase();
+    if (host.length === 0) continue;
+    if (host.startsWith("*.")) wildcards.push(host);
+    else hosts.push(host);
+  }
+  return { hosts, wildcards };
+}
+
+/**
+ * Hosts the live probe visits: the concrete `applinks:` hosts plus every
+ * allowlisted host a `*.` wildcard covers (a wildcard itself is not a
+ * probeable name).
+ */
+export function associatedHosts(expoConfig) {
+  const { hosts, wildcards } = parseApplinks(expoConfig);
+  const covered = ALLOWED_AASA_HOSTS.filter((allowed) =>
+    wildcards.some((pattern) => allowed.endsWith(pattern.slice(1))),
+  );
+  return [...new Set([...hosts, ...covered])];
 }
 
 /**
@@ -95,12 +127,18 @@ export function checkStatic(root = REPO_ROOT) {
   const expo = readJson(path.join(root, "app.json")).expo;
   const bundleId = expo?.ios?.bundleIdentifier;
   const hosts = associatedHosts(expo);
+  const declared = parseApplinks(expo);
   if (typeof bundleId !== "string" || bundleId.length === 0) {
     problems.push("app.json: ios.bundleIdentifier is missing.");
     return { problems, bundleId, hosts };
   }
-  if (hosts.length === 0) {
+  if (declared.hosts.length + declared.wildcards.length === 0) {
     problems.push("app.json: ios.associatedDomains has no applinks: domain.");
+  }
+  for (const host of declared.hosts) {
+    if (!ALLOWED_AASA_HOSTS.includes(host)) {
+      problems.push(`app.json: applinks host "${host}" is not on the guard's allowlist (ALLOWED_AASA_HOSTS).`);
+    }
   }
 
   const perFile = [];
@@ -127,11 +165,15 @@ export function checkStatic(root = REPO_ROOT) {
  * not followed because the association file must be a direct 200.
  */
 export async function checkLiveHost(host, expectedAppIds, bundleId, fetchImpl = fetch) {
-  const url = `https://${host}${AASA_PATH}`;
-  const label = `live ${host}`;
+  const pinned = ALLOWED_AASA_HOSTS.find((allowed) => allowed === host);
+  if (pinned === undefined) {
+    return ["live probe: host is not on the allowlist (ALLOWED_AASA_HOSTS); no request was sent."];
+  }
+  const url = `https://${pinned}${AASA_PATH}`;
+  const label = `live ${pinned}`;
   let response;
   try {
-    response = await fetchImpl(url, { redirect: "manual" });
+    response = await fetchImpl(url, { redirect: "manual", signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
   } catch {
     return [`${label}: request failed (host unreachable).`];
   }

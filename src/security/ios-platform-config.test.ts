@@ -237,11 +237,21 @@ describe("iOS release entitlements and privacy manifest", () => {
     expect(entitlementModsFor({})).toBeDefined();
   });
 
-  it("declares no tracking and no collected data types", () => {
+  it("declares no tracking and the managed account ID as the only collected data type", () => {
     const manifest = ios.privacyManifests;
     expect(manifest?.NSPrivacyTracking).toBe(false);
     expect(manifest?.NSPrivacyTrackingDomains ?? []).toEqual([]);
-    expect(manifest?.NSPrivacyCollectedDataTypes).toEqual([]);
+    // Apple counts data sent to the developer's server that the developer can read. The managed
+    // cloud holds a server-generated account ID (no email); health data, backups and partner
+    // projections reach it only as ciphertext, so no health or contact type is declared.
+    expect(manifest?.NSPrivacyCollectedDataTypes).toEqual([
+      {
+        NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeUserID",
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+      },
+    ]);
   });
 
   it("declares the required-reason API categories the native dependencies use, with approved reasons", () => {
@@ -267,6 +277,7 @@ describe("iOS release entitlements and privacy manifest", () => {
       dependencies: Record<string, string>;
     };
     const found = new Set<string>();
+    const scanned: string[] = [];
     for (const name of Object.keys(pkg.dependencies)) {
       for (const rel of ["ios/PrivacyInfo.xcprivacy", "React/Resources/PrivacyInfo.xcprivacy"]) {
         let file: string;
@@ -276,11 +287,15 @@ describe("iOS release entitlements and privacy manifest", () => {
           continue;
         }
         if (!fs.existsSync(file)) continue;
-        for (const m of fs.readFileSync(file, "utf8").matchAll(/NSPrivacyAccessedAPICategory\w+/g)) {
-          found.add(m[0]);
-        }
+        scanned.push(file);
+        const categories = fs.readFileSync(file, "utf8").match(/NSPrivacyAccessedAPICategory\w+/g) ?? [];
+        // A manifest that yields no category means the pattern drifted from the file format.
+        expect({ file, categories: categories.length > 0 }).toEqual({ file, categories: true });
+        for (const category of categories) found.add(category);
       }
     }
+    // The scan must find manifests and categories; a vacuous scan would pass any declaration.
+    expect(scanned.length).toBeGreaterThan(0);
     expect(found.size).toBeGreaterThan(0);
     const declared = new Set(
       (ios.privacyManifests?.NSPrivacyAccessedAPITypes ?? []).map((t) => t.NSPrivacyAccessedAPIType),
