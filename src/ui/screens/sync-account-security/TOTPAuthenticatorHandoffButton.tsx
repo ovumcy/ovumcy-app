@@ -10,14 +10,16 @@ import { StatusBanner } from "../../components/StatusBanner";
 type Props = {
   copy: TOTPCopy["enroll"];
   secretBase32: string;
+  accountLogin: string | null;
 };
 
 // The single sanctioned exit for the TOTP secret: an explicit tap hands the
 // otpauth:// link to the OS, which opens the user's authenticator app. The link
 // is never logged, copied, or kept beyond the enrollment stage that renders this.
-export function TOTPAuthenticatorHandoffButton({ copy, secretBase32 }: Props) {
+export function TOTPAuthenticatorHandoffButton({ copy, secretBase32, accountLogin }: Props) {
   const [failed, setFailed] = useState(false);
-  const uri = Platform.OS === "web" ? null : buildAuthenticatorHandoffURI(secretBase32);
+  const uri =
+    Platform.OS === "web" ? null : buildAuthenticatorHandoffURI(secretBase32, accountLogin);
   if (!uri) {
     return null;
   }
