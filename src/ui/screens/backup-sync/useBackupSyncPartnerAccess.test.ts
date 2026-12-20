@@ -32,6 +32,8 @@ jest.mock("../../../security/sensitive-action-auth", () => ({
 }));
 jest.mock("expo-local-authentication", () => ({
   authenticateAsync: jest.fn(),
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: () => Promise.resolve(0),
 }));
 jest.mock("../../../services/managed-partner-access-service");
 jest.mock("../../../services/managed-partner-share-service");
