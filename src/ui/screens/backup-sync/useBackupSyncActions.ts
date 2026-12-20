@@ -67,7 +67,8 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     // another account replaces `state` and so retires the prompt.
     forState: NonNullable<typeof state>;
     // Whether that same attempt already passed the upload-over-backup confirm.
-    overwriteConfirmed: boolean;
+    // The probe state it was given for: a retry that meets another one asks again.
+    confirmedProbe: string | null;
   } | null>(null);
   const recoveryKeyStepUpPrompt =
     pendingStepUp && pendingStepUp.forState === state ? pendingStepUp.prompt : null;
@@ -116,11 +117,12 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
 
     // A step-up retry skips the confirm only when it continues the attempt
     // that passed it, on the same loaded session.
-    let overwriteConfirmed =
+    let confirmedProbe: string | null =
       stepUp !== undefined &&
       pendingStepUp !== null &&
-      pendingStepUp.forState === syncReadyState &&
-      pendingStepUp.overwriteConfirmed;
+      pendingStepUp.forState === syncReadyState
+        ? pendingStepUp.confirmedProbe
+        : null;
     const sessionEpoch = readBackupSyncSessionEpoch();
     const result = await uploadBackupSyncSnapshot(
       storage,
@@ -132,16 +134,18 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       {
         // Destructive gate: fresh install about to overwrite an existing
         // server backup. Dialog dismissal resolves false = do NOT upload.
-        confirmUploadOverExistingBackup: async () => {
-          if (overwriteConfirmed) {
+        confirmUploadOverExistingBackup: async (probe) => {
+          const probeKey = probe ?? "";
+          if (confirmedProbe === probeKey) {
             return true;
           }
-          overwriteConfirmed = await openConfirmation(
+          const accepted = await openConfirmation(
             viewData.account.uploadOverBackupPrompt,
             viewData.account.uploadOverBackupAccept,
             viewData.common.cancelAction,
           );
-          return overwriteConfirmed;
+          confirmedProbe = accepted ? probeKey : null;
+          return accepted;
         },
       },
       stepUp,
@@ -160,7 +164,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         syncReadyState,
       );
       if (prompt) {
-        setPendingStepUp({ prompt, forState: syncReadyState, overwriteConfirmed });
+        setPendingStepUp({ prompt, forState: syncReadyState, confirmedProbe });
         setIsSyncingNow(false);
         return;
       }
@@ -276,22 +280,30 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
 
     setIsRestoringSync(true);
     const sessionEpoch = readBackupSyncSessionEpoch();
-    const result = await restoreBackupSyncSnapshot(
-      storage,
-      syncSecretStore,
-      state,
-      core.readCurrentTime(),
-      {
-        // Rollback gate: the server's blob may be older than what this device
-        // last synced. Dialog dismissal resolves false = do NOT restore.
-        confirmRestoreOlderBackup: () =>
-          openConfirmation(
-            viewData.account.restoreOlderBackupPrompt,
-            viewData.account.restoreOlderBackupAccept,
-            viewData.common.cancelAction,
-          ),
-      },
-    );
+    let result: Awaited<ReturnType<typeof restoreBackupSyncSnapshot>>;
+    try {
+      result = await restoreBackupSyncSnapshot(
+        storage,
+        syncSecretStore,
+        state,
+        core.readCurrentTime(),
+        {
+          // Rollback gate: the server's blob may be older than what this device
+          // last synced. Dialog dismissal resolves false = do NOT restore.
+          confirmRestoreOlderBackup: () =>
+            openConfirmation(
+              viewData.account.restoreOlderBackupPrompt,
+              viewData.account.restoreOlderBackupAccept,
+              viewData.common.cancelAction,
+            ),
+        },
+      );
+    } catch {
+      // A throw must not leave the screen busy.
+      setErrorState({ code: "sync_not_prepared", scope: "sync" });
+      setIsRestoringSync(false);
+      return;
+    }
     if (!result.ok) {
       if (result.errorCode === "restore_older_backup_declined") {
         setIsRestoringSync(false);
