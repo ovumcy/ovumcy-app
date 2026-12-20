@@ -12,6 +12,7 @@ import {
   associatedHosts,
   checkLiveHost,
   checkStatic,
+  runChecks,
   runEasHook,
 } from "./verify-aasa.mjs";
 
@@ -60,6 +61,13 @@ describe("static association checks", () => {
     assert.match(checkStatic(root).problems.join("\n"), /placeholder or malformed Team ID/);
   });
 
+  it("fails on an obvious placeholder Team ID of one repeated character", () => {
+    for (const team of ["XXXXXXXXXX", "0000000000", "AAAAAAAAAA"]) {
+      const root = fixtureRoot({ first: aasaWith(`${team}.${BUNDLE}`) });
+      assert.match(checkStatic(root).problems.join("\n"), /placeholder or malformed Team ID/, team);
+    }
+  });
+
   it("fails on a lower-case or short Team ID", () => {
     assert.ok(checkStatic(fixtureRoot({ first: aasaWith(`abcde12345.${BUNDLE}`) })).problems.length > 0);
     assert.ok(checkStatic(fixtureRoot({ first: aasaWith(`ABCDE.${BUNDLE}`) })).problems.length > 0);
@@ -88,18 +96,20 @@ describe("static association checks", () => {
     assert.match(checkStatic(root).problems.join("\n"), /not on the guard's allowlist/);
   });
 
-  it("drops a ?mode=developer suffix instead of treating it as part of the host", () => {
+  it("refuses a ?mode=developer suffix instead of dropping it silently", () => {
     const root = fixtureRoot({ domains: [`applinks:${HOST}?mode=developer`] });
     const result = checkStatic(root);
-    assert.deepEqual(result.problems, []);
+    assert.match(result.problems.join("\n"), /query suffix/);
     assert.deepEqual(result.hosts, [HOST]);
   });
 
-  it("does not block on a wildcard entry and probes the allowlisted host it covers", () => {
-    const root = fixtureRoot({ domains: ["applinks:*.ovumcy.cloud", "applinks:*.elsewhere.test"] });
-    const result = checkStatic(root);
-    assert.deepEqual(result.problems, []);
-    assert.deepEqual(result.hosts, [HOST]);
+  it("refuses a wildcard entry statically and never probes it", async () => {
+    const root = fixtureRoot({ domains: [`applinks:${HOST}`, "applinks:*.ovumcy.cloud"] });
+    assert.match(checkStatic(root).problems.join("\n"), /wildcard "\*\.ovumcy\.cloud" cannot be allowlisted/);
+    const noNetwork = async () => {
+      throw new Error("must not be called");
+    };
+    assert.equal(await runChecks({ live: true }, root, noNetwork), 1);
     assert.deepEqual(associatedHosts({ ios: { associatedDomains: ["applinks:*.elsewhere.test"] } }), []);
     assert.deepEqual(associatedHosts({ ios: {} }), []);
     assert.deepEqual(associatedHosts({ ios: { associatedDomains: ["applinks:", 5, "webcredentials:x.test"] } }), []);
@@ -168,6 +178,36 @@ describe("live association probe", () => {
       throw new Error("ENOTFOUND");
     };
     assert.match((await checkLiveHost(HOST, expected, BUNDLE, down))[0], /unreachable/);
+  });
+
+  it("fails when the served file lists an extra appID for the same bundle", async () => {
+    const extra = async () =>
+      response(200, { body: JSON.stringify(aasaWith(GOOD_ID, `ZZZZZ99999.${BUNDLE}`)) });
+    assert.match((await checkLiveHost(HOST, expected, BUNDLE, extra)).join("\n"), /lists an appID the repo does not hold/);
+  });
+
+  it("fails on a body over the size cap, declared or streamed, and still reads a small one", async () => {
+    const big = "x".repeat(128 * 1024 + 1);
+    const inline = async () => response(200, { body: big });
+    assert.match((await checkLiveHost(HOST, expected, BUNDLE, inline))[0], /exceeds the 131072-byte limit/);
+    const declared = async () => {
+      const r = response(200, { body: "{}" });
+      r.headers.set("content-length", String(big.length));
+      return r;
+    };
+    assert.match((await checkLiveHost(HOST, expected, BUNDLE, declared))[0], /exceeds the 131072-byte limit/);
+    const streamed = async () => ({
+      status: 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      body: new Response(big).body,
+    });
+    assert.match((await checkLiveHost(HOST, expected, BUNDLE, streamed))[0], /exceeds the 131072-byte limit/);
+    const smallStream = async () => ({
+      status: 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      body: new Response(JSON.stringify(aasaWith(GOOD_ID))).body,
+    });
+    assert.deepEqual(await checkLiveHost(HOST, expected, BUNDLE, smallStream), []);
   });
 
   it("fails when the served file lists a different or placeholder appID", async () => {

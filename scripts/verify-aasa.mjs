@@ -32,6 +32,7 @@ const LOG_PREFIX = "aasa-guard:";
 const UNGUARDED_EAS_BUILD_PROFILES = new Set(["development", "local"]);
 const AASA_PATH = "/.well-known/apple-app-site-association";
 const PROBE_TIMEOUT_MS = 10_000;
+const MAX_AASA_BODY_BYTES = 128 * 1024;
 /**
  * The only hosts the live probe may contact. The probe URL is built from the
  * matching entry here, never from the config value, so a changed or malformed
@@ -65,35 +66,35 @@ export function collectAppIds(aasa) {
 
 /**
  * `applinks:` entries of the Expo config, split into concrete hosts and
- * `*.` wildcards. An optional `?mode=developer` suffix (an Apple dev-time
- * switch, not part of the host) is dropped.
+ * `*.` wildcards. A `?...` suffix (such as Apple's dev-time `?mode=developer`)
+ * is not part of the host; it is reported in `suffixed` so the guard can
+ * refuse it instead of dropping it silently.
  */
 export function parseApplinks(expoConfig) {
   const domains = expoConfig?.ios?.associatedDomains;
   const hosts = [];
   const wildcards = [];
-  if (!Array.isArray(domains)) return { hosts, wildcards };
+  const suffixed = [];
+  if (!Array.isArray(domains)) return { hosts, wildcards, suffixed };
   for (const domain of domains) {
     if (typeof domain !== "string" || !domain.startsWith("applinks:")) continue;
-    const host = domain.slice("applinks:".length).split("?")[0].trim().toLowerCase();
+    const [rawHost, ...query] = domain.slice("applinks:".length).split("?");
+    const host = rawHost.trim().toLowerCase();
     if (host.length === 0) continue;
+    if (query.length > 0) suffixed.push(domain);
     if (host.startsWith("*.")) wildcards.push(host);
     else hosts.push(host);
   }
-  return { hosts, wildcards };
+  return { hosts, wildcards, suffixed };
 }
 
 /**
- * Hosts the live probe visits: the concrete `applinks:` hosts plus every
- * allowlisted host a `*.` wildcard covers (a wildcard itself is not a
- * probeable name).
+ * Hosts the live probe visits: the concrete `applinks:` hosts. A `*.` wildcard
+ * is not a probeable name and the guard refuses it statically, so it never
+ * reaches the probe.
  */
 export function associatedHosts(expoConfig) {
-  const { hosts, wildcards } = parseApplinks(expoConfig);
-  const covered = ALLOWED_AASA_HOSTS.filter((allowed) =>
-    wildcards.some((pattern) => allowed.endsWith(pattern.slice(1))),
-  );
-  return [...new Set([...hosts, ...covered])];
+  return [...new Set(parseApplinks(expoConfig).hosts)];
 }
 
 /**
@@ -114,8 +115,8 @@ export function checkAppIds(aasa, bundleId, label) {
       continue;
     }
     const team = id.slice(0, -suffix.length);
-    if (!TEAM_ID_PATTERN.test(team)) {
-      problems.push(`${label}: an appID carries a placeholder or malformed Team ID (expected 10 uppercase letters/digits).`);
+    if (!TEAM_ID_PATTERN.test(team) || /^(.)\1{9}$/.test(team)) {
+      problems.push(`${label}: an appID carries a placeholder or malformed Team ID (expected 10 uppercase letters/digits, not one repeated character).`);
     }
   }
   return { problems, appIds: ids };
@@ -134,6 +135,12 @@ export function checkStatic(root = REPO_ROOT) {
   }
   if (declared.hosts.length + declared.wildcards.length === 0) {
     problems.push("app.json: ios.associatedDomains has no applinks: domain.");
+  }
+  for (const wildcard of declared.wildcards) {
+    problems.push(`app.json: applinks wildcard "${wildcard}" cannot be allowlisted or probed; list the concrete host instead.`);
+  }
+  for (const entry of declared.suffixed) {
+    problems.push(`app.json: applinks entry "${entry}" carries a query suffix (such as ?mode=developer) that must not ship in a release build.`);
   }
   for (const host of declared.hosts) {
     if (!ALLOWED_AASA_HOSTS.includes(host)) {
@@ -160,6 +167,32 @@ export function checkStatic(root = REPO_ROOT) {
   return { problems, bundleId, hosts };
 }
 
+class BodyTooLargeError extends Error {}
+
+/** Reads a response body as text, stopping once it passes the size cap. */
+async function readCappedText(response) {
+  if (!response.body || typeof response.body.getReader !== "function") {
+    const text = await response.text();
+    if (Buffer.byteLength(text, "utf8") > MAX_AASA_BODY_BYTES) throw new BodyTooLargeError();
+    return text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let received = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    received += value.byteLength;
+    if (received > MAX_AASA_BODY_BYTES) {
+      await reader.cancel();
+      throw new BodyTooLargeError();
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 /**
  * Live check of one host. `fetchImpl` is injectable for tests; redirects are
  * not followed because the association file must be a direct 200.
@@ -184,15 +217,31 @@ export async function checkLiveHost(host, expectedAppIds, bundleId, fetchImpl = 
   if (!/^application\/json\b/i.test(contentType)) {
     return [`${label}: Content-Type must be application/json.`];
   }
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_AASA_BODY_BYTES) {
+    return [`${label}: body exceeds the ${MAX_AASA_BODY_BYTES}-byte limit.`];
+  }
+  let text;
+  try {
+    text = await readCappedText(response);
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return [`${label}: body exceeds the ${MAX_AASA_BODY_BYTES}-byte limit.`];
+    }
+    return [`${label}: body could not be read.`];
+  }
   let body;
   try {
-    body = JSON.parse(await response.text());
+    body = JSON.parse(text);
   } catch {
     return [`${label}: body is not valid JSON.`];
   }
   const { problems, appIds } = checkAppIds(body, bundleId, label);
   if (expectedAppIds.some((id) => !appIds.includes(id))) {
     problems.push(`${label}: the served file does not list the appID held in the repo.`);
+  }
+  if (appIds.some((id) => !expectedAppIds.includes(id))) {
+    problems.push(`${label}: the served file lists an appID the repo does not hold (only this repo's appID may be served).`);
   }
   return problems;
 }
