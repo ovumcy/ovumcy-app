@@ -3606,6 +3606,7 @@ describe("connectSyncAccount error mapping", () => {
     ["sync_disabled", "sync_not_allowed"],
     ["server_busy", "network_failed"],
     ["invalid_device", "device_label_invalid_length"],
+    ["app_update_required", "app_update_required"],
     ["internal_error_or_unknown", "generic"],
   ])(
     "maps self-hosted register API error %s to %s",
@@ -3651,6 +3652,7 @@ describe("connectSyncAccount error mapping", () => {
     ["network_failed", "network_failed"],
     ["sync_bridge_unavailable", "network_failed"],
     ["totp_not_configured", "generic"],
+    ["app_update_required", "app_update_required"],
     ["rate_limited", "rate_limited"],
   ])(
     "maps managed register API error %s to %s",
@@ -4329,6 +4331,7 @@ describe("recoverSyncAccess managed failures", () => {
     ["network_failed", "network_failed"],
     ["sync_bridge_unavailable", "network_failed"],
     ["rate_limited", "rate_limited"],
+    ["app_update_required", "app_update_required"],
     ["totp_not_configured", "generic"],
   ])(
     "maps managed login failure %s to %s",
@@ -4641,6 +4644,7 @@ describe("recoverSyncAccess self-hosted failures", () => {
     ["too_many_devices", "too_many_devices"],
     ["network_failed", "network_failed"],
     ["recovery_package_not_found", "recovery_package_not_found"],
+    ["app_update_required", "app_update_required"],
     ["rate_limited", "rate_limited"],
   ])(
     "maps self-hosted login failure %s to %s",
@@ -4913,6 +4917,7 @@ describe("runSyncUpload additional branches", () => {
     ["stale_generation", "stale_generation"],
     ["blob_not_found", "blob_not_found"],
     ["network_failed", "network_failed"],
+    ["app_update_required", "app_update_required"],
     ["rate_limited", "rate_limited"],
   ])(
     "maps a recovery-key sync failure %s to %s during upload",
@@ -5870,7 +5875,10 @@ describe("sync device management additional branches", () => {
     expect(result).toEqual({ ok: false, errorCode: "unauthorized" });
   });
 
-  it("reads a managed sync bridge outage on upload as a busy server, not as offline", async () => {
+  it.each([
+    ["sync_bridge_unavailable", "server_busy"],
+    ["app_update_required", "app_update_required"],
+  ])("maps a managed sync-session failure %s on upload to %s, never offline", async (apiErrorCode, expectedErrorCode) => {
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -5899,7 +5907,7 @@ describe("sync device management additional branches", () => {
         }),
         createSyncSession: jest
           .fn()
-          .mockResolvedValue({ ok: false, errorCode: "sync_bridge_unavailable" }),
+          .mockResolvedValue({ ok: false, errorCode: apiErrorCode }),
       }),
     );
 
@@ -5912,7 +5920,7 @@ describe("sync device management additional branches", () => {
       managedClientFactory,
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "server_busy" });
+    expect(result).toEqual({ ok: false, errorCode: expectedErrorCode });
     expect(apiClientFactory).not.toHaveBeenCalled();
   });
 
