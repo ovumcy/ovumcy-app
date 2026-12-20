@@ -6615,48 +6615,6 @@ describe("snapshot AAD across devices", () => {
         return { result, getBlob, putBlob, confirmUploadOverExistingBackup, read };
       }
 
-      function staleThenCreated() {
-        return jest
-          .fn()
-          .mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" })
-          .mockImplementation(async (_token, input) => ({
-            ok: true,
-            blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
-          }));
-      }
-
-      it("asks before writing without a precondition when the floor's write is refused and the server still answers no backup", async () => {
-        const putBlob = staleThenCreated();
-        const run = await restoreThenUpload(false, false, { putBlob });
-
-        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
-        expect(run.result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
-        expect(putBlob).toHaveBeenCalledTimes(1);
-        expect(putBlob.mock.calls[0]?.[1]).toMatchObject({ expectedGeneration: floor });
-        expect(run.read().probeBeforeUpload).toBe(true);
-        expect(run.read().pendingBlobWrites ?? []).toEqual([]);
-      });
-
-      it("writes the first backup once that confirmation is accepted", async () => {
-        const putBlob = staleThenCreated();
-        const run = await restoreThenUpload(false, true, { putBlob });
-
-        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
-        expect(run.result.ok).toBe(true);
-        expect(putBlob).toHaveBeenCalledTimes(2);
-        expect(putBlob.mock.calls[1]?.[1]).not.toHaveProperty("expectedGeneration");
-        expect(run.read().probeBeforeUpload).toBeUndefined();
-      });
-
-      it("asks nothing more on a server with create-if-absent, whose second write keeps the 0 precondition", async () => {
-        const putBlob = staleThenCreated();
-        const run = await restoreThenUpload(false, false, { putBlob, blobCreateIfAbsent: true });
-
-        expect(run.confirmUploadOverExistingBackup).not.toHaveBeenCalled();
-        expect(run.result.ok).toBe(true);
-        expect(putBlob.mock.calls[0]?.[1]).toMatchObject({ expectedGeneration: 0 });
-      });
-
       it("probes and asks before replacing a backup that reappeared", async () => {
         const run = await restoreThenUpload(true, true);
 
@@ -6673,12 +6631,41 @@ describe("snapshot AAD across devices", () => {
         expect(run.putBlob).not.toHaveBeenCalled();
       });
 
-      it("uploads a first backup without asking when the account holds none", async () => {
-        const run = await restoreThenUpload(false, false);
+      it("uploads a first backup without asking on a server with create-if-absent when the account holds none", async () => {
+        const run = await restoreThenUpload(false, false, { blobCreateIfAbsent: true });
 
         expect(run.getBlob).toHaveBeenCalledTimes(1);
         expect(run.confirmUploadOverExistingBackup).not.toHaveBeenCalled();
         expect(run.putBlob).toHaveBeenCalledTimes(1);
+      });
+
+      it("asks before a first upload on a server without create-if-absent, and writes nothing when declined", async () => {
+        const run = await restoreThenUpload(false, false);
+
+        expect(run.getBlob).toHaveBeenCalledTimes(1);
+        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+        expect(run.result).toEqual({ ok: false, errorCode: "upload_over_backup_declined" });
+        expect(run.putBlob).not.toHaveBeenCalled();
+        expect(run.read().probeBeforeUpload).toBe(true);
+        expect(run.read().lastRemoteGeneration).toBe(floor);
+      });
+
+      it("rewrites once without a precondition after the floor's write is refused and the server still answers no backup, only after that confirm", async () => {
+        const putBlob = jest
+          .fn()
+          .mockResolvedValueOnce({ ok: false, errorCode: "stale_generation" })
+          .mockImplementation(async (_token, input) => ({
+            ok: true,
+            blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
+          }));
+        const run = await restoreThenUpload(false, true, { putBlob });
+
+        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
+        expect(run.result.ok).toBe(true);
+        expect(putBlob).toHaveBeenCalledTimes(2);
+        expect(putBlob.mock.calls[0]?.[1]).toMatchObject({ expectedGeneration: floor });
+        expect(putBlob.mock.calls[1]?.[1]).not.toHaveProperty("expectedGeneration");
+        expect(run.read().probeBeforeUpload).toBeUndefined();
       });
 
       it("keeps the rollback floor and flags the next upload when the restore finds no backup", async () => {
@@ -6773,8 +6760,9 @@ describe("snapshot AAD across devices", () => {
       });
 
       it("sends the floor as the precondition on a server without create-if-absent when the probe finds nothing", async () => {
-        const run = await restoreThenUpload(false, false);
+        const run = await restoreThenUpload(false, true);
 
+        expect(run.confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
         expect(run.putBlob).toHaveBeenCalledTimes(1);
         expect(run.putBlob.mock.calls[0]?.[1]).toMatchObject({ expectedGeneration: floor });
       });
@@ -6793,7 +6781,7 @@ describe("snapshot AAD across devices", () => {
         const putBlob = jest
           .fn()
           .mockResolvedValue({ ok: false, errorCode: "stale_generation" });
-        const run = await restoreThenUpload(false, false, {
+        const run = await restoreThenUpload(false, true, {
           blobCreateIfAbsent,
           reappearsAfterProbe: true,
           // Both the last-synced time and a mark name the reappeared blob.
@@ -6839,7 +6827,7 @@ describe("snapshot AAD across devices", () => {
         expect(read().probeBeforeUpload).toBe(true);
       });
 
-      it("sends no precondition on a server without create-if-absent when a flagged device has no floor and the probe finds nothing", async () => {
+      it("asks before an unconditional write on a server without create-if-absent when a flagged device has no floor and the probe finds nothing", async () => {
         const device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
         const { storage, read } = createStatefulStorage({
           ...selfHostedPreferences,
@@ -6851,7 +6839,7 @@ describe("snapshot AAD across devices", () => {
           ok: true,
           blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
         }));
-        const confirmUploadOverExistingBackup = jest.fn().mockResolvedValue(false);
+        const confirmUploadOverExistingBackup = jest.fn().mockResolvedValue(true);
 
         const result = await runSyncUpload(
           storage,
@@ -6871,7 +6859,7 @@ describe("snapshot AAD across devices", () => {
 
         expect(result.ok).toBe(true);
         expect(getBlob).toHaveBeenCalledTimes(1);
-        expect(confirmUploadOverExistingBackup).not.toHaveBeenCalled();
+        expect(confirmUploadOverExistingBackup).toHaveBeenCalledTimes(1);
         expect(putBlob).toHaveBeenCalledTimes(1);
         expect(putBlob.mock.calls[0]?.[1]?.expectedGeneration).toBeUndefined();
         expect(read().probeBeforeUpload).toBeUndefined();
