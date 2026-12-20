@@ -22,19 +22,23 @@ import { useThemedStyles } from "../../theme/useThemedStyles";
 // The invite link carries the client-only invite secret in its fragment, so
 // it goes only to the OS share sheet the user opens: never the clipboard, a
 // log, or a route param. A failed or dismissed native sheet is not an error to
-// surface, and its reason is not logged. On web a rejected share means the
-// browser has no share sheet at all, and with the link non-selectable the owner
-// would be left with no way out, so that one case is reported.
+// surface, and its reason is not logged. On web, a browser with no share API
+// at all would leave the owner with a non-selectable link and no way out, so
+// that one case is decided up front and reported; a rejection from a browser
+// that has the API (a cancel included) is swallowed like a native dismissal.
 function shareInviteLink(
   inviteLink: string,
   dialogTitle: string,
   onWebUnavailable: () => void,
 ): void {
-  void Share.share({ message: inviteLink }, { dialogTitle }).catch(() => {
-    if (Platform.OS === "web") {
-      onWebUnavailable();
-    }
-  });
+  if (
+    Platform.OS === "web" &&
+    (typeof navigator === "undefined" || typeof navigator.share !== "function")
+  ) {
+    onWebUnavailable();
+    return;
+  }
+  void Share.share({ message: inviteLink }, { dialogTitle }).catch(() => {});
 }
 
 type SettingsPartnerAccessSectionProps = {

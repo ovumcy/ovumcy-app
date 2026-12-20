@@ -231,8 +231,14 @@ describe("SettingsPartnerAccessSection", () => {
 
   it("tells a web owner when the browser has no share sheet for the invite link", async () => {
     const restore = jest.replaceProperty(Platform, "OS", "web");
+    const original = Object.getOwnPropertyDescriptor(globalThis.navigator, "share");
+    Object.defineProperty(globalThis.navigator, "share", {
+      configurable: true,
+      value: undefined,
+    });
     try {
-      jest.spyOn(Share, "share").mockRejectedValue(new Error("Share is not supported"));
+      const shareSpy = jest.spyOn(Share, "share").mockRejectedValue(new Error("x"));
+      shareSpy.mockClear();
       await render(
         <AppPreferencesTestProvider>
           <SettingsPartnerAccessSection
@@ -246,8 +252,49 @@ describe("SettingsPartnerAccessSection", () => {
       await fireEvent.press(screen.getByTestId("settings-partner-share-invite-button"));
       expect(await screen.findByTestId("settings-partner-share-unavailable")).toBeTruthy();
       expect(screen.getByText(copy.shareInviteLinkUnavailable)).toBeTruthy();
+      expect(shareSpy).not.toHaveBeenCalled();
     } finally {
       restore.restore();
+      if (original) {
+        Object.defineProperty(globalThis.navigator, "share", original);
+      } else {
+        delete (globalThis.navigator as { share?: unknown }).share;
+      }
+    }
+  });
+
+  it("shows no notice when a web browser with a share API is cancelled", async () => {
+    const restore = jest.replaceProperty(Platform, "OS", "web");
+    const original = Object.getOwnPropertyDescriptor(globalThis.navigator, "share");
+    Object.defineProperty(globalThis.navigator, "share", {
+      configurable: true,
+      value: jest.fn(),
+    });
+    try {
+      const abort = new Error("cancelled");
+      abort.name = "AbortError";
+      const shareSpy = jest.spyOn(Share, "share").mockRejectedValue(abort);
+      shareSpy.mockClear();
+      await render(
+        <AppPreferencesTestProvider>
+          <SettingsPartnerAccessSection
+            {...createBaseProps()}
+            inviteLink="https://invite.ovumcy.cloud/backup-sync?invite_token=tok#k=ab"
+            showOwnerControls
+          />
+        </AppPreferencesTestProvider>,
+      );
+      await fireEvent.press(screen.getByTestId("settings-partner-share-invite-button"));
+      expect(shareSpy).toHaveBeenCalledTimes(1);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(screen.queryByTestId("settings-partner-share-unavailable")).toBeNull();
+    } finally {
+      restore.restore();
+      if (original) {
+        Object.defineProperty(globalThis.navigator, "share", original);
+      } else {
+        delete (globalThis.navigator as { share?: unknown }).share;
+      }
     }
   });
 
