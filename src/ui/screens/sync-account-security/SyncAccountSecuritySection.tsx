@@ -32,6 +32,7 @@ import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
 import { useThemedStyles } from "../../theme/useThemedStyles";
+import { TOTPAuthenticatorHandoffButton } from "./TOTPAuthenticatorHandoffButton";
 import type {
   SyncAccountSecurityForgotStage,
   SyncAccountSecurityStatus,
@@ -548,6 +549,10 @@ export function SyncAccountSecuritySection({
                   {totpEnrollment.provisioningURI}
                 </Text>
               </View>
+              <TOTPAuthenticatorHandoffButton
+                copy={totpCopy.enroll}
+                enrollment={totpEnrollment}
+              />
               <Text style={styles.fieldLabel}>{totpCopy.enroll.codeLabel}</Text>
               <AppTextInput
                 accessibilityLabel={totpCopy.enroll.codeLabel}

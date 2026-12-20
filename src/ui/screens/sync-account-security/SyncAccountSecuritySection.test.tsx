@@ -1,9 +1,14 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import * as Linking from "expo-linking";
 
 import { selectAccountSecurityCopy } from "../../../i18n/account-security-copy";
 import { selectTOTPCopy } from "../../../i18n/totp-copy";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
 import { SyncAccountSecuritySection } from "./SyncAccountSecuritySection";
+
+jest.mock("expo-linking", () => ({
+  openURL: jest.fn(() => Promise.resolve(true)),
+}));
 
 const copy = selectAccountSecurityCopy("en");
 const totpCopy = selectTOTPCopy("en");
@@ -528,6 +533,63 @@ describe("SyncAccountSecuritySection", () => {
         .selectable,
     ).toBe(false);
     expect(screen.getByTestId("account-security-totp-verify-submit")).toBeTruthy();
+  });
+
+  it("hands the setup link to the authenticator app only on an explicit tap", async () => {
+    const openURL = jest.mocked(Linking.openURL);
+    openURL.mockClear();
+    const uri = "otpauth://totp/Ovumcy:owner@example.com?secret=JBSWY3DPEHPK3PXP";
+    await render(
+      <AppPreferencesTestProvider>
+        <SyncAccountSecuritySection
+          {...baseProps()}
+          totpStage="enrolling"
+          totpEnrollment={{ secretBase32: "JBSWY3DPEHPK3PXP", provisioningURI: uri }}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(openURL).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("account-security-totp-open-authenticator"));
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith(uri);
+    expect(screen.queryByTestId("account-security-totp-open-authenticator-failed")).toBeNull();
+  });
+
+  it("tells the user to type the code when no authenticator app opens the link", async () => {
+    jest.mocked(Linking.openURL).mockRejectedValueOnce(new Error("no handler"));
+    await render(
+      <AppPreferencesTestProvider>
+        <SyncAccountSecuritySection
+          {...baseProps()}
+          totpStage="enrolling"
+          totpEnrollment={{
+            secretBase32: "JBSWY3DPEHPK3PXP",
+            provisioningURI: "otpauth://totp/Ovumcy:o?secret=JBSWY3DPEHPK3PXP",
+          }}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    await fireEvent.press(screen.getByTestId("account-security-totp-open-authenticator"));
+    expect(await screen.findByText(totpCopy.enroll.openAuthenticatorFailed)).toBeTruthy();
+  });
+
+  it("offers no authenticator handoff when the server's setup link is not the enrollment secret's otpauth link", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <SyncAccountSecuritySection
+          {...baseProps()}
+          totpStage="enrolling"
+          totpEnrollment={{
+            secretBase32: "JBSWY3DPEHPK3PXP",
+            provisioningURI: "https://evil.example/?secret=JBSWY3DPEHPK3PXP",
+          }}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(screen.queryByTestId("account-security-totp-open-authenticator")).toBeNull();
   });
 
   it("renders the disable form when the disable tab is active", async () => {
