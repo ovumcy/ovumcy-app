@@ -12,7 +12,8 @@ export function isPartnerInviteSecretHex(value: string): boolean {
 // in app.json. A custom scheme has no domain verification, so any installed app
 // can claim it and read the fragment; the server mints the invite URL, so a
 // server-chosen host would also let the page it serves read the fragment.
-// Inbound parsing (`parsePartnerInviteLink`) stays scheme-agnostic.
+// Inbound parsing (`parsePartnerInviteLink`) also accepts the app's own custom
+// scheme, which is how the OS hands a tapped `ovumcy://` link to the app.
 const PARTNER_INVITE_LINK_BASES = ["https://invite.ovumcy.cloud/backup-sync"];
 
 /**
@@ -115,6 +116,8 @@ export function parsePartnerInviteLink(link: string | null | undefined): {
 }
 
 const INVITE_ROUTE_SEGMENT = "backup-sync";
+// Must match `expo.scheme` in app.json; http and every other scheme are refused.
+const APP_LINK_SCHEME = "ovumcy";
 
 // Hosts an http(s) link may carry an invite from: exactly the pinned link
 // base's host. The web build is served from this same host (its fallback page
@@ -133,14 +136,13 @@ function isInviteRoute(linkWithoutQuery: string): boolean {
   const scheme = (schemeMatch[1] as string).toLowerCase();
   const rest = linkWithoutQuery.slice(schemeMatch[0].length);
   const segments = rest.split("/").filter((segment) => segment.length > 0);
-  if (scheme === "http") {
-    return false;
-  }
   if (scheme === "https") {
     const host = rest.startsWith("/") ? "" : (segments.shift() ?? "");
     if (!PARTNER_INVITE_LINK_HOSTS.includes(host.toLowerCase())) {
       return false;
     }
+  } else if (scheme !== APP_LINK_SCHEME) {
+    return false;
   }
   return segments.length === 1 && segments[0] === INVITE_ROUTE_SEGMENT;
 }
