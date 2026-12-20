@@ -6796,6 +6796,44 @@ describe("snapshot AAD across devices", () => {
         expect(result.ok).toBe(true);
         expect(read().probeBeforeUpload).toBe(true);
       });
+
+      it("sends no precondition on a server without create-if-absent when a flagged device has no floor and the probe finds nothing", async () => {
+        const device = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
+        const { storage, read } = createStatefulStorage({
+          ...selfHostedPreferences,
+          lastRemoteGeneration: null,
+          probeBeforeUpload: true,
+        });
+        const getBlob = jest.fn().mockResolvedValue(missing);
+        const putBlob = jest.fn().mockImplementation(async (_token, input) => ({
+          ok: true,
+          blob: { ...input, ciphertextSize: 3, updatedAt: "2026-03-20T08:10:00.000Z" },
+        }));
+        const confirmUploadOverExistingBackup = jest.fn().mockResolvedValue(false);
+
+        const result = await runSyncUpload(
+          storage,
+          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2" }),
+          read(),
+          new Date("2026-03-20T08:10:00.000Z"),
+          jest.fn().mockReturnValue(
+            createAPIClientMock({
+              getCapabilities: jest.fn().mockResolvedValue(capabilities),
+              getBlob,
+              putBlob,
+            }),
+          ),
+          undefined,
+          { confirmUploadOverExistingBackup },
+        );
+
+        expect(result.ok).toBe(true);
+        expect(getBlob).toHaveBeenCalledTimes(1);
+        expect(confirmUploadOverExistingBackup).not.toHaveBeenCalled();
+        expect(putBlob).toHaveBeenCalledTimes(1);
+        expect(putBlob.mock.calls[0]?.[1]?.expectedGeneration).toBeUndefined();
+        expect(read().probeBeforeUpload).toBeUndefined();
+      });
     });
 
     it.each([
