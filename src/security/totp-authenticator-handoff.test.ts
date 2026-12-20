@@ -1,49 +1,24 @@
-import { resolveAuthenticatorHandoffURI } from "./totp-authenticator-handoff";
+import { buildAuthenticatorHandoffURI } from "./totp-authenticator-handoff";
 
 const SECRET = "JBSWY3DPEHPK3PXP";
-const URI = `otpauth://totp/Ovumcy:owner%40example.com?secret=${SECRET}&issuer=Ovumcy`;
+const EXPECTED = `otpauth://totp/Ovumcy?secret=${SECRET}&issuer=Ovumcy&algorithm=SHA1&digits=6&period=30`;
 
-describe("resolveAuthenticatorHandoffURI", () => {
-  it("hands over an otpauth totp link carrying the enrollment secret", () => {
-    expect(
-      resolveAuthenticatorHandoffURI({ secretBase32: SECRET, provisioningURI: URI }),
-    ).toBe(URI);
+describe("buildAuthenticatorHandoffURI", () => {
+  it("builds the link from the enrollment secret with a fixed label and issuer", () => {
+    expect(buildAuthenticatorHandoffURI(SECRET)).toBe(EXPECTED);
   });
 
-  it("matches the secret regardless of case, grouping spaces and padding", () => {
-    expect(
-      resolveAuthenticatorHandoffURI({
-        secretBase32: "jbsw y3dp ehpk 3pxp",
-        provisioningURI: `OTPAUTH://TOTP/Ovumcy:o?issuer=Ovumcy&SECRET=${SECRET}%3D%3D`,
-      }),
-    ).not.toBeNull();
+  it("normalizes case, grouping spaces and padding of the secret", () => {
+    expect(buildAuthenticatorHandoffURI("jbsw y3dp ehpk 3pxp==")).toBe(EXPECTED);
   });
 
   it.each([
-    ["an https URL", `https://evil.example/?secret=${SECRET}`],
-    ["an intent URL", `intent://totp/x?secret=${SECRET}#Intent;scheme=otpauth;end`],
-    ["an hotp link", `otpauth://hotp/Ovumcy:o?secret=${SECRET}&counter=0`],
-    ["a link with no label", `otpauth://totp/?secret=${SECRET}`],
-    ["a link with a fragment", `${URI}#x`],
-    ["a link with whitespace", `${URI}&x= y`],
-    ["a link with a control character", `${URI}&x=\u0000`],
-    ["a different secret", "otpauth://totp/Ovumcy:o?secret=AAAAAAAAAAAAAAAA"],
-    ["no secret", "otpauth://totp/Ovumcy:o?issuer=Ovumcy"],
-    ["two secrets", `${URI}&secret=AAAAAAAAAAAAAAAA`],
-    ["a grouped secret in the link", "otpauth://totp/Ovumcy:o?secret=JBSW-Y3DP-EHPK-3PXP"],
-    ["a malformed percent escape", `otpauth://totp/Ovumcy:o?secret=${SECRET}%E0%A4%A`],
-  ])("refuses %s", (_label, provisioningURI) => {
-    expect(
-      resolveAuthenticatorHandoffURI({ secretBase32: SECRET, provisioningURI }),
-    ).toBeNull();
-  });
-
-  it("refuses an enrollment secret that is not base32", () => {
-    expect(
-      resolveAuthenticatorHandoffURI({
-        secretBase32: "not-base32!",
-        provisioningURI: "otpauth://totp/Ovumcy:o?secret=not-base32!",
-      }),
-    ).toBeNull();
+    ["an empty secret", ""],
+    ["a non-base32 secret", "JBSW-Y3DP"],
+    ["a secret smuggling a parameter", `${SECRET}&issuer=Google`],
+    ["a secret smuggling a fragment", `${SECRET}#x`],
+    ["a secret with a control character", `${SECRET}\u0000`],
+  ])("refuses %s", (_label, secretBase32) => {
+    expect(buildAuthenticatorHandoffURI(secretBase32)).toBeNull();
   });
 });

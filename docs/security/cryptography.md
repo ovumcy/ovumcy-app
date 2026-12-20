@@ -103,7 +103,7 @@ Enforcement rows: [Signed entitlement-token verification](../../SECURITY.md#sign
 
 The app performs no TOTP computation. There is no HMAC-SHA1 or code-generation code and no TOTP library in the dependency list. The sync server generates the shared secret and validates codes. Client-side behaviour is limited to:
 
-- receiving `secretBase32` and the `otpauth://` provisioning URI once at enrollment (`src/sync/sync-totp-service.ts`) for display, QR handoff, and a one-tap `otpauth://` handoff to an authenticator app on the same device (only when the URI carries exactly that secret; `src/security/totp-authenticator-handoff.ts`);
+- receiving `secretBase32` and the `otpauth://` provisioning URI once at enrollment (`src/sync/sync-totp-service.ts`) for display, QR handoff, and a one-tap `otpauth://` handoff to an authenticator app on the same device (a link the app builds from that secret; the server URI is never opened; `src/security/totp-authenticator-handoff.ts`);
 - submitting the six-digit code the user types: with the challenge id on login, alone on enable, and with the current password on disable;
 - not persisting the secret or codes in SecureStore or local storage.
 

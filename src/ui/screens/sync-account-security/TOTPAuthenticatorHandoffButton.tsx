@@ -3,21 +3,21 @@ import { useState } from "react";
 import { Platform } from "react-native";
 
 import type { TOTPCopy } from "../../../i18n/totp-copy";
-import { resolveAuthenticatorHandoffURI } from "../../../security/totp-authenticator-handoff";
+import { buildAuthenticatorHandoffURI } from "../../../security/totp-authenticator-handoff";
 import { AppButton } from "../../components/AppButton";
 import { StatusBanner } from "../../components/StatusBanner";
 
 type Props = {
   copy: TOTPCopy["enroll"];
-  enrollment: { secretBase32: string; provisioningURI: string };
+  secretBase32: string;
 };
 
 // The single sanctioned exit for the TOTP secret: an explicit tap hands the
 // otpauth:// link to the OS, which opens the user's authenticator app. The link
 // is never logged, copied, or kept beyond the enrollment stage that renders this.
-export function TOTPAuthenticatorHandoffButton({ copy, enrollment }: Props) {
+export function TOTPAuthenticatorHandoffButton({ copy, secretBase32 }: Props) {
   const [failed, setFailed] = useState(false);
-  const uri = Platform.OS === "web" ? null : resolveAuthenticatorHandoffURI(enrollment);
+  const uri = Platform.OS === "web" ? null : buildAuthenticatorHandoffURI(secretBase32);
   if (!uri) {
     return null;
   }
