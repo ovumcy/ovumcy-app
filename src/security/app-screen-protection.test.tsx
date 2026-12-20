@@ -1,5 +1,5 @@
-import { render } from "@testing-library/react-native";
-import { Platform, Text } from "react-native";
+import { act, render, screen } from "@testing-library/react-native";
+import { AppState, type AppStateStatus, Platform, Text } from "react-native";
 
 import {
   allowScreenCaptureAsync,
@@ -16,6 +16,12 @@ jest.mock("expo-screen-capture", () => ({
   preventScreenCaptureAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
+const preventMock = preventScreenCaptureAsync as jest.MockedFunction<
+  typeof preventScreenCaptureAsync
+>;
+
+let appStateHandlers: ((state: AppStateStatus) => void)[] = [];
+
 function ProtectedScreen({
   enabled = true,
   isDevelopment,
@@ -23,16 +29,55 @@ function ProtectedScreen({
   enabled?: boolean;
   isDevelopment?: boolean;
 }) {
-  useAppScreenProtection(
+  const ready = useAppScreenProtection(
     enabled,
     isDevelopment === undefined ? undefined : { isDevelopment },
   );
-  return <Text>protected</Text>;
+  return ready ? <Text testID="protected-content">protected</Text> : null;
+}
+
+async function emitAppState(state: AppStateStatus) {
+  await act(async () => {
+    for (const handler of appStateHandlers) {
+      handler(state);
+    }
+  });
+}
+
+function deferred() {
+  let resolve: () => void = () => undefined;
+  let reject: (error: Error) => void = () => undefined;
+  const promise = new Promise<void>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, reject, resolve };
 }
 
 describe("useAppScreenProtection", () => {
+  // The first render in a cold worker loads the renderer; keep that out of
+  // the per-test timeout.
+  beforeAll(async () => {
+    const view = await render(<Text>warm-up</Text>);
+    await view.unmount();
+  }, 120_000);
+
   beforeEach(() => {
     jest.clearAllMocks();
+    preventMock.mockResolvedValue(undefined);
+    appStateHandlers = [];
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+      appStateHandlers.push(handler as (state: AppStateStatus) => void);
+      return {
+        remove: () => {
+          appStateHandlers = appStateHandlers.filter((item) => item !== handler);
+        },
+      } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it("skips privacy protection in development", async () => {
@@ -40,6 +85,7 @@ describe("useAppScreenProtection", () => {
 
     expect(preventScreenCaptureAsync).not.toHaveBeenCalled();
     expect(enableAppSwitcherProtectionAsync).not.toHaveBeenCalled();
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
 
     await view.unmount();
 
@@ -52,6 +98,7 @@ describe("useAppScreenProtection", () => {
 
     expect(preventScreenCaptureAsync).not.toHaveBeenCalled();
     expect(enableAppSwitcherProtectionAsync).not.toHaveBeenCalled();
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
 
     await view.unmount();
 
@@ -97,5 +144,99 @@ describe("useAppScreenProtection", () => {
     if (Platform.OS === "ios") {
       expect(disableAppSwitcherProtectionAsync).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("draws nothing until the protection request settles", async () => {
+    const pending = deferred();
+    preventMock.mockReturnValueOnce(pending.promise);
+
+    await render(<ProtectedScreen isDevelopment={false} />);
+
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("protected-content")).toBeNull();
+
+    await act(async () => {
+      pending.resolve();
+    });
+
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
+  });
+
+  it("renders after a rejected request and retries it on the next foreground", async () => {
+    const pending = deferred();
+    preventMock.mockReturnValueOnce(pending.promise);
+
+    await render(<ProtectedScreen isDevelopment={false} />);
+    expect(screen.queryByTestId("protected-content")).toBeNull();
+
+    await act(async () => {
+      pending.reject(new Error("activity not ready"));
+    });
+
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+
+    await emitAppState("background");
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+
+    await emitAppState("active");
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(2);
+    expect(preventScreenCaptureAsync).toHaveBeenLastCalledWith(
+      "ovumcy.app-screen-protection",
+    );
+
+    // Applied now: a later foreground asks for nothing more.
+    await emitAppState("active");
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps retrying on each foreground while the request keeps failing", async () => {
+    preventMock.mockRejectedValue(new Error("unavailable"));
+
+    await render(<ProtectedScreen isDevelopment={false} />);
+    await act(async () => undefined);
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
+
+    await emitAppState("active");
+    await emitAppState("active");
+
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(3);
+  });
+
+  it("asks for nothing on foreground once protection is applied", async () => {
+    await render(<ProtectedScreen isDevelopment={false} />);
+    await act(async () => undefined);
+
+    await emitAppState("active");
+
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops retrying once the shell unmounts", async () => {
+    preventMock.mockRejectedValue(new Error("unavailable"));
+
+    const view = await render(<ProtectedScreen isDevelopment={false} />);
+    await act(async () => undefined);
+    await view.unmount();
+
+    expect(appStateHandlers).toHaveLength(0);
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("never hides a tree already on screen when protection is turned on later", async () => {
+    const pending = deferred();
+    preventMock.mockReturnValueOnce(pending.promise);
+
+    const view = await render(<ProtectedScreen enabled={false} isDevelopment={false} />);
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
+
+    await view.rerender(<ProtectedScreen isDevelopment={false} />);
+
+    expect(preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("protected-content")).toBeTruthy();
+
+    await act(async () => {
+      pending.resolve();
+    });
   });
 });

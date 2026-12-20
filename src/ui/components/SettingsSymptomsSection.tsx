@@ -9,6 +9,7 @@ import type {
 } from "../../services/settings-view-service";
 import { AppButton } from "./AppButton";
 import { AppTextInput } from "./AppTextInput";
+import { healthTextInputProps } from "./private-input-props";
 import { FeatureCard } from "./FeatureCard";
 import { StatusBanner } from "./StatusBanner";
 import type { AppThemeColors } from "../theme/tokens";
@@ -224,7 +225,7 @@ function SymptomEditorCard({
         <AppTextInput
           accessibilityLabel={nameLabel}
           autoCapitalize="sentences"
-          autoCorrect={false}
+          {...healthTextInputProps}
           onChangeText={(value) => onDraftChange({ label: value })}
           placeholder={namePlaceholder}
           style={styles.input}

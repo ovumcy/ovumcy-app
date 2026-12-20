@@ -60,7 +60,13 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 function RootNavigator() {
   const { colors, screenCaptureProtectionEnabled } = useAppPreferences();
-  useAppScreenProtection(screenCaptureProtectionEnabled);
+  const screenProtectionSettled = useAppScreenProtection(
+    screenCaptureProtectionEnabled,
+  );
+
+  if (!screenProtectionSettled) {
+    return null;
+  }
 
   return (
     <GestureHandlerRootView

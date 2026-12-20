@@ -23,6 +23,10 @@ import type {
 } from "../../../sync/sync-totp-service";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
+import {
+  oneTimeCodeInputProps,
+  recoveryPhraseInputProps,
+} from "../../components/private-input-props";
 import { FeatureCard } from "../../components/FeatureCard";
 import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
@@ -218,7 +222,7 @@ export function SyncAccountSecuritySection({
         <FeatureCard title={copy.accountId.title}>
           <Text style={styles.helperText}>{copy.accountId.hint}</Text>
           <Text
-            selectable
+            selectable={false}
             style={styles.fieldLabel}
             testID="account-security-account-id"
           >
@@ -259,9 +263,7 @@ export function SyncAccountSecuritySection({
             <Text style={styles.fieldLabel}>{copy.regenerate.codeLabel}</Text>
             <AppTextInput
               accessibilityLabel={copy.regenerate.codeLabel}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="number-pad"
+              {...oneTimeCodeInputProps}
               onChangeText={onChangeCodeChange}
               style={styles.input}
               testID="account-security-change-code"
@@ -311,8 +313,7 @@ export function SyncAccountSecuritySection({
             </Text>
             <AppTextInput
               accessibilityLabel={copy.forgotPassword.recoveryCodeLabel}
-              autoCapitalize="none"
-              autoCorrect={false}
+              {...recoveryPhraseInputProps}
               onChangeText={onForgotRecoveryCodeChange}
               style={styles.input}
               testID="account-security-forgot-recovery-code"
@@ -420,9 +421,7 @@ export function SyncAccountSecuritySection({
             <Text style={styles.fieldLabel}>{copy.regenerate.codeLabel}</Text>
             <AppTextInput
               accessibilityLabel={copy.regenerate.codeLabel}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="number-pad"
+              {...oneTimeCodeInputProps}
               onChangeText={onRegenerateCodeChange}
               style={styles.input}
               testID="account-security-regenerate-code"
@@ -530,7 +529,7 @@ export function SyncAccountSecuritySection({
               </Text>
               <View style={styles.codeCard}>
                 <Text
-                  selectable
+                  selectable={false}
                   style={styles.codeText}
                   testID="account-security-totp-secret-value"
                 >
@@ -542,7 +541,7 @@ export function SyncAccountSecuritySection({
               </Text>
               <View style={styles.codeCard}>
                 <Text
-                  selectable
+                  selectable={false}
                   style={styles.uriText}
                   testID="account-security-totp-provisioning-uri"
                 >
@@ -552,9 +551,7 @@ export function SyncAccountSecuritySection({
               <Text style={styles.fieldLabel}>{totpCopy.enroll.codeLabel}</Text>
               <AppTextInput
                 accessibilityLabel={totpCopy.enroll.codeLabel}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="number-pad"
+                {...oneTimeCodeInputProps}
                 onChangeText={onTOTPVerifyCodeChange}
                 style={styles.input}
                 testID="account-security-totp-verify-code"
@@ -617,9 +614,7 @@ export function SyncAccountSecuritySection({
             <Text style={styles.fieldLabel}>{totpCopy.disable.codeLabel}</Text>
             <AppTextInput
               accessibilityLabel={totpCopy.disable.codeLabel}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="number-pad"
+              {...oneTimeCodeInputProps}
               onChangeText={onTOTPDisableCodeChange}
               style={styles.input}
               testID="account-security-totp-disable-code"
@@ -670,7 +665,7 @@ export function SyncAccountSecuritySection({
             </Text>
             <View style={styles.codeCard}>
               <Text
-                selectable
+                selectable={false}
                 style={styles.codeText}
                 testID="account-security-recovery-code-value"
               >

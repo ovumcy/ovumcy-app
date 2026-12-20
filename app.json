@@ -28,6 +28,7 @@
       "./plugins/withAndroidExcludeDataFromBackup",
       "./plugins/withGradleDependencyVerification",
       "./plugins/withAndroidDependenciesInfo",
+      "./plugins/withAndroidFilterObscuredTouches",
       "./plugins/withIosExcludeDataFromICloudBackup",
       "./plugins/withIosPinnedDomains",
       "./plugins/withIosLocalCleartext",

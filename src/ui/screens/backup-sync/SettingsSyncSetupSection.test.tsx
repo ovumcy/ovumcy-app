@@ -843,7 +843,7 @@ describe("SettingsSyncSetupSection", () => {
 
     const valueNode = await screen.findByTestId("settings-sync-recovery-code-value");
     expect(valueNode.props.children).toBe("abcd1234abcd1234abcd1234abcd1234");
-    expect(valueNode.props.selectable).toBe(true);
+    expect(valueNode.props.selectable).toBe(false);
     expect(await screen.findByText(viewData.recoveryCodeTitle)).toBeTruthy();
     expect(await screen.findByText(viewData.recoveryCodeHint)).toBeTruthy();
 
@@ -933,6 +933,8 @@ describe("SettingsSyncSetupSection", () => {
     expect(screen.getByTestId("settings-sync-account-id-value").props.children).toBe(
       "a3f9-0c12-77be-4d01",
     );
+    expect(screen.getByTestId("settings-sync-account-id-value").props.selectable).toBe(false);
+    expect(screen.getByTestId("settings-sync-recovery-code-value").props.selectable).toBe(false);
     expect(screen.getByTestId("settings-sync-recovery-code-value").props.children).toBe(
       "abcd1234abcd1234abcd1234abcd1234",
     );

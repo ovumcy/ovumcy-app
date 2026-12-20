@@ -511,6 +511,18 @@ describe("DayLogEditorCard field interactions", () => {
     expect(onPatch).toHaveBeenLastCalledWith({ notes: "Felt tired today" });
   });
 
+  it("keeps notes out of keyboard learning and autofill", async () => {
+    await renderCard();
+
+    expect(screen.getByTestId("day-log-notes-input").props).toMatchObject({
+      autoComplete: "off",
+      autoCorrect: false,
+      importantForAutofill: "noExcludeDescendants",
+      spellCheck: false,
+      textContentType: "none",
+    });
+  });
+
   it("hides notes when hideNotes is enabled", async () => {
     await renderCard({ profileOverrides: { hideNotes: true } });
 
