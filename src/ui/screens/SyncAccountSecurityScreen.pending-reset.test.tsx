@@ -34,7 +34,7 @@ const mockConfirm = jest.mocked(openConfirmation);
 const copy = selectPendingResetCopy("en");
 const securityCopy = selectAccountSecurityCopy("en");
 const totpCopy = selectTOTPCopy("en");
-const EFFECTIVE_AT = "2027-01-05T10:00:00Z";
+const EFFECTIVE_AT = "2099-01-05T10:00:00Z";
 
 function preferencesFor(
   mode: SyncPreferencesRecord["mode"],
@@ -91,6 +91,17 @@ describe("SyncAccountSecurityScreen with a held password reset", () => {
   beforeEach(() => {
     jest.restoreAllMocks();
     mockConfirm.mockReset().mockResolvedValue(true);
+  });
+
+  it("says a reset whose time has passed can still be cancelled", async () => {
+    const past = "2020-01-05T10:00:00Z";
+    await open("self_hosted", true, past);
+    expect(
+      screen.getByText(
+        withPendingResetTime(copy.overdueWarningMessage, copy, past, "en"),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestId("pending-reset-cancel")).toBeTruthy();
   });
 
   it("shows nothing when no reset waits", async () => {
@@ -295,9 +306,9 @@ describe("SyncAccountSecurityScreen with a held password reset", () => {
     });
 
     it.each([
-      ["this account", EFFECTIVE_AT, "2027-01-05T10:00:00.000Z", false],
+      ["this account", EFFECTIVE_AT, "2099-01-05T10:00:00.000Z", false],
       ["this account", null, null, false],
-      ["another account", EFFECTIVE_AT, "2027-01-06T08:00:00Z", true],
+      ["another account", EFFECTIVE_AT, "2099-01-06T08:00:00Z", true],
     ])("after a cancel, a held reset of %s (%s, %s) is still shown: %s", async (_whose, waitsUntil, heldUntil, staysShown) => {
       jest.spyOn(recoveryService, "resetSyncAccountPassword").mockResolvedValue({
         ok: true,

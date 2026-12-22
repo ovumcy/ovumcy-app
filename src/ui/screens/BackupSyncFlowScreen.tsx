@@ -10,8 +10,8 @@ import {
   type RecoveryKeyStepUpCopy,
 } from "../../i18n/recovery-key-stepup-copy";
 import {
+  pendingResetWarning,
   selectPendingResetCopy,
-  withPendingResetTime,
 } from "../../i18n/pending-reset-copy";
 import { selectTOTPCopy } from "../../i18n/totp-copy";
 import type { PendingPasswordReset } from "../../sync/pending-password-reset";
@@ -386,8 +386,7 @@ export function BackupSyncFlowScreen({
       {pendingReset ? (
         <>
           <StatusBanner
-            message={withPendingResetTime(
-              pendingResetCopy.warningMessage,
+            message={pendingResetWarning(
               pendingResetCopy,
               pendingReset.effectiveAt,
               language,

@@ -2,7 +2,7 @@ import { StyleSheet, Text } from "react-native";
 
 import type { AccountSecurityCopy } from "../../../i18n/account-security-copy";
 import {
-  withPendingResetTime,
+  pendingResetWarning,
   type PendingResetCopy,
 } from "../../../i18n/pending-reset-copy";
 import type { TOTPCopy } from "../../../i18n/totp-copy";
@@ -88,8 +88,7 @@ export function PendingResetSection({
   return (
     <FeatureCard title={copy.warningTitle}>
       <StatusBanner
-        message={withPendingResetTime(
-          copy.warningMessage,
+        message={pendingResetWarning(
           copy,
           pendingReset.effectiveAt,
           language,

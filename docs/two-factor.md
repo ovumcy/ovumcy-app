@@ -99,6 +99,10 @@ While a reset waits, a signed-in device shows a warning on *Backup & sync* and *
 
 Turning two-factor off, or changing the password on Ovumcy Cloud, also ends a waiting reset, but the recovery code it was asked with stays valid. The app says so: generate a new recovery code.
 
+If you started a reset yourself, compare the time in the warning with the one you were shown. A later time means that someone asked again with your recovery code, and their password would apply: cancel it.
+
+A self-hosted server applies a reset at the next sign-in after the delay. Until that sign-in the warning says that the delay has ended, and the reset can still be cancelled.
+
 To sign in again you need the current password and the authenticator. If you started the reset yourself because the authenticator is gone, do not cancel it.
 
 After the reset takes effect you sign in with the new password only, and you can re-enroll an authenticator on your new device. If you lose both the authenticator and the recovery code there is no app-side path back — keep at least one of them somewhere durable.
