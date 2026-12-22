@@ -38,7 +38,7 @@ yourself is controlled by you, not by us.
 | Sync server (optional) | Your encrypted backup with its size, checksum, version and update times; each device's ID and the label you give it; your data key, itself encrypted under your recovery phrase, and a short fingerprint derived from the phrase; your login and a password hash | The operator sees these technical details, not your health data. The recovery phrase is never sent to the server, so neither we nor a self-hosted server can decrypt the backup |
 | Ovumcy Cloud account (optional) | An account ID the server generates at random, which is your login; hashes of your password and recovery code; your two-factor secret, encrypted; hashes of session tokens; subscription and entitlement status (plan, billing period, status, price, period dates, store references); Google Play purchase records (a hash of each purchase token, the token itself encrypted while it may still be needed, with product, plan, state and end date) and a random store reference (see Buying through Google Play); partner invite and grant records; a log of security-relevant account actions | We can, to run the service. It contains no health data in readable form |
 | Partner sharing (optional) | An encrypted, reduced copy of your cycle data for the person you invite. At summary level, only a cycle summary computed on your device: current cycle day, next-period estimate, average and last cycle length, average period length and number of logged days, plus your age group and cycle settings; no day-by-day entries. At full level, your age group, cycle settings and last period start, plus day-by-day entries: period days, flow, mood, ovulation tests, cycle factors, symptoms and notes, and also sexual activity, temperature and cervical mucus unless you hide them or turn their tracking off. Pregnancy tests, pregnancy, postpartum and screening data, weight, blood pressure and your crisis-support contact are never shared | The partner you invite. The server stores the copy encrypted and cannot read it |
-| Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We receive the store's order records, never your card details (see Buying through Google Play) |
+| Google Play / App Store | Your purchase and payment details | The store, under its own privacy policy. We never receive your card details. For an Ovumcy Cloud subscription we receive the purchase details described under Buying through Google Play. The app sends us nothing about a pregnancy & postpartum module purchase; our server learns of one only if Google reports it refunded or revoked. As the seller, we also see the store's sales reports and order records |
 
 Ovumcy Cloud does not ask for your email address and does not send email. You sign in with
 the account ID shown when you create the account, together with your password. If you write
@@ -46,49 +46,49 @@ to us, we use your address only to answer you.
 
 **Buying through Google Play.** On Android, purchases are sold by Google: Google Play is the
 merchant, takes the payment and handles billing and refunds under its own terms and privacy
-policy. For accounting and tax, Google gives us order records for each purchase; they do not
-include your card details.
+policy. For accounting and tax, Google gives us sales reports and order records. They show the
+order number, product, price, the buyer's country and sometimes state, city and postcode, and
+the device model; they do not include your card details.
 
 The app uses Google's billing library for two purchases: the pregnancy & postpartum module,
-bought once, and the Ovumcy Cloud subscription. It starts only where one of them is needed:
-the pregnancy and postpartum start screens, the module's purchase screen, and the home screen
-while a positive pregnancy test is logged and no pregnancy has been started; the Backup & sync
-screen while you are signed in to Ovumcy Cloud; right after you create an Ovumcy Cloud account,
-sign in or recover it; and
-at app start while a subscription purchase has not yet reached our server. Once started, it
-talks to the Play Store app on your phone and may send Google diagnostic data about its own
-operation, under Google's privacy policy; the app cannot turn this off. It never receives
-health data.
+bought once, and the Ovumcy Cloud subscription. It starts only where one of them is needed: the
+pregnancy and postpartum start screens, the module's purchase screen, and the home screen while
+a positive pregnancy test is logged and no pregnancy has been started; the Backup & sync screen
+while you are signed in to Ovumcy Cloud, including when you buy or change a subscription there;
+right after you create an Ovumcy Cloud account, sign in or recover it; and at app start while a
+subscription purchase has not yet reached our server. Once started, it talks to the Play Store
+app on your phone and may send Google diagnostic data about its own operation, under Google's
+privacy policy; the app cannot turn this off. It never receives health data.
 
 *The pregnancy & postpartum module.* The app gives the library only the product ID, with no
 account identifier. The app stores no purchase record of its own: it asks Google Play on your
 phone whether your store account owns the module each time it needs to know, and sends
 nothing about this purchase to our servers.
 
-*The Ovumcy Cloud subscription.* You buy it in the app while signed in to Ovumcy Cloud. The
-app gives the library the plan you chose, the earlier purchase when you change plans, and
-your account's store reference: a random value
-our server creates for each account, which is not your account ID and cannot be derived from
-it. Google keeps it with the purchase, so that another account cannot claim the
-purchase. After the purchase, the app sends our server the purchase token Google Play gave it,
-and nothing else about the purchase; the app does not store the token. Our server then asks
-Google about the purchase, and asks again whenever Google notifies it that the subscription
-changed. Google tells us the subscription's state, product and plan, start and end dates,
-whether it renews, the store reference, whether it is a test purchase, and which earlier
-purchase it replaced. Our server stores, with your account: a hash of the purchase token; the
-token itself, encrypted, only while it may still be needed to confirm the purchase to Google
-or to check it again before it lapses, and erased once the purchase is refunded or revoked,
-replaced by a plan change, or more than 7 days past its end; the product, plan, state, end date, whether it is a test purchase, the
-hashes of the purchase it replaced or was replaced by, and when Google confirmed it and we
-acknowledged it; your
-subscription status (see the table above); and, for each notification from Google, only its
-ID and when it arrived. The purchase itself unlocks nothing in the app: only the subscription
-status on our server does.
+*The Ovumcy Cloud subscription.* You buy it in the app while signed in to Ovumcy Cloud. The app
+gives the library the plan you chose, the earlier purchase when you change plans, and your
+account's store reference: a random value our server creates for each account, which is not
+your account ID and cannot be derived from it. Google keeps it with the purchase, so that
+another account cannot claim the purchase. After the purchase, the app sends our server the
+purchase token Google Play gave it, and nothing else about the purchase; the app does not store
+the token. Our server then asks Google about the purchase, and asks again whenever Google
+notifies it that the subscription changed. Google tells us the subscription's state, product
+and plan, start and end dates, whether it renews, the store reference, whether it is a test
+purchase, its order number, and which earlier purchase it replaced. Our server stores, with
+your account: a hash of the purchase token; the token itself, encrypted, only while it may
+still be needed to confirm the purchase to Google or to check it again before it lapses, and
+erased once the purchase is refunded or revoked, replaced by a plan change, or more than 7 days
+past its end; the product, plan, state, end date, whether it is a test purchase, the hashes of
+the purchase it replaced or was replaced by, and when Google confirmed it and we acknowledged
+it; and your subscription status (see the table above). For each notification from Google it
+stores only the notification's ID and when it arrived and was processed, for 32 days. The
+purchase itself unlocks nothing in the app: only the subscription status on our server does.
 
 If Google reports a purchase refunded or revoked before any account claimed it, we keep the
-hash of its token, with no account link, so that it can never be claimed later. When we refund
-an order ourselves, its Google order number, the time and the reason are written to our
-administration log, which names no account.
+hash of its token, with no account link, so that it can never be claimed later. This can
+include a refunded pregnancy & postpartum module purchase, which is never linked to an account.
+When we refund an order ourselves, its Google order number, the time and the reason are written
+to our administration log, which names no account.
 
 **IP addresses.** When you use the app with Ovumcy Cloud or sync, your IP address is used
 briefly, in memory, to limit request rates. The cloud and sync servers keep no access log, so
@@ -105,8 +105,8 @@ We also send the attacker's IP address and the name of the detected attack
 scenario to CrowdSec SAS in France.
 
 **What we do not do.** We do not sell or rent data, show ads, profile you, or share data
-with data brokers. The app requests no push-notification token and sends no telemetry of its own; Google's
-billing library is described under Buying through Google Play.
+with data brokers. The app requests no push-notification token and sends no telemetry of
+its own; Google's billing library is described under Buying through Google Play.
 
 **Device backups.** App data is excluded from Android and iOS system backups. To move to a
 new phone, use JSON export and import, or sync.
@@ -147,8 +147,8 @@ section first; if netcup changes its sub-processors, we will update it when netc
 - **Server copies:** the server database is copied by hand before upgrades and kept on the
   same server. A deleted account can remain in such a copy until the copy is removed. Each
   copy is deleted within 30 days.
-- **Order records:** the order records Google gives us are kept for as long as accounting and
-  tax law requires.
+- **Sales reports and order records:** the records Google gives us are kept for as long as
+  accounting and tax law requires.
 - **Google Play purchases on our server:** deleted with your account. The hash of a token
   Google reported refunded or revoked before any account claimed it names no account and is
   kept without a deletion date. The log entry of a refund we issue names no account either and
@@ -168,8 +168,8 @@ section first; if netcup changes its sub-processors, we will update it when netc
 **Your Ovumcy Cloud account, in the app.** Settings → Backup & sync → *Delete account*.
 Confirm with your device security, then your password, and your two-factor code if it is on.
 The server deletes your account immediately: your account ID, sessions, encrypted
-backup, devices, recovery-key data, subscription and Google Play purchase records, and partner invites, grants and
-shared copies. The app then erases its local data. If the server cannot confirm the
+backup, devices, recovery-key data, subscription and Google Play purchase records, and partner invites,
+grants and shared copies. The app then erases its local data. If the server cannot confirm the
 deletion, nothing is deleted and the app tells you.
 
 **Your Ovumcy Cloud account, without the app.** Go to `https://ovumcy.cloud/account/delete`,
@@ -195,8 +195,8 @@ subscription. Cancel it first in your store account, or you may keep being charg
 - Entries in another person's account log that mention you (for example, that you accepted
   their partner invite), with your identity replaced by "erased account".
 - Server copies made before the deletion, until they are removed (see Retention).
-- Your purchase records at Google Play or the App Store, under their policies, and the order
-  records Google gave us (see Retention).
+- Your purchase records at Google Play or the App Store, under their policies, and the sales
+  reports and order records Google gave us (see Retention).
 
 A sync server you run yourself is not covered: delete data there through your own server.
 
@@ -220,7 +220,7 @@ directly at support@ovumcy.app. The controller is established in Serbia and offe
 people in the EU. Ovumcy Cloud stores health data only as ciphertext encrypted on the user's device;
 the server holds no key that can decrypt it. The data the server can read is account data:
 a randomly generated account ID, password and recovery-code hashes, an encrypted two-factor secret,
-subscription status, device IDs and labels, partner grant records, and a log of account
+subscription status, Google Play purchase records and a random store reference, device IDs and labels, partner grant records, and a log of account
 actions. The service does no tracking or profiling and sends no email. IP addresses are used
 only in memory for rate limiting.
 
