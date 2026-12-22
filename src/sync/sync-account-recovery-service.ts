@@ -698,6 +698,11 @@ async function signOutRevokedSession(
     const storedPreferences =
       (await storage.readSyncPreferencesRecord().catch(() => null)) ??
       preferences;
+    if (storedPreferences.mode !== preferences.mode) {
+      // A switch to the other sync mode since the call began: the standing
+      // session is not the one the server revoked.
+      return { preferences: storedPreferences, signedOut: false };
+    }
     const signedOut = await clearLocalSyncSessionSince(
       storage,
       secretStore,

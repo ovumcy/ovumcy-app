@@ -203,10 +203,16 @@ describe.each(MODES)("held password reset (%s)", (mode) => {
 describe.each(MODES)("cancelPendingPasswordReset (%s)", (mode) => {
   const preferences = preferencesFor(mode);
   const input = { currentPassword: "current password", code: " 123456 " };
+  const storageOf = (stored: Mode) =>
+    createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest
+        .fn()
+        .mockResolvedValue(preferencesFor(stored)),
+    });
   const cancel = (
     call: jest.Mock,
     overrides: Partial<typeof input> = {},
-    storage = createLocalAppStorageMock(),
+    storage = storageOf(mode),
     secretStore = createSyncSecretStoreMock(connectedSecrets()),
   ) =>
     cancelPendingPasswordReset(
@@ -226,7 +232,7 @@ describe.each(MODES)("cancelPendingPasswordReset (%s)", (mode) => {
   it("signs this device out and returns the new code only where the server gives one", async () => {
     const call = accepted();
     const secretStore = createSyncSecretStoreMock(connectedSecrets());
-    const result = await cancel(call, {}, createLocalAppStorageMock(), secretStore);
+    const result = await cancel(call, {}, storageOf(mode), secretStore);
 
     expect(call.mock.calls).toEqual([
       mode === "managed"
@@ -245,8 +251,22 @@ describe.each(MODES)("cancelPendingPasswordReset (%s)", (mode) => {
     expect((await secretStore.readSyncSecrets())?.authSessionToken).toBeNull();
   });
 
+  it("signs nothing out when the sync mode changed while the cancel ran", async () => {
+    const other = mode === "managed" ? "self_hosted" : "managed";
+    const secrets = connectedSecrets();
+    const secretStore = createSyncSecretStoreMock(secrets);
+    await expect(
+      cancel(accepted(), {}, storageOf(other), secretStore),
+    ).resolves.toMatchObject({
+      ok: true,
+      preferences: preferencesFor(other),
+      signedOut: false,
+    });
+    await expect(secretStore.readSyncSecrets()).resolves.toEqual(secrets);
+  });
+
   it("still reports the cancel when the local sign-out fails", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = storageOf(mode);
     (storage.writeSyncPreferencesRecord as jest.Mock).mockRejectedValue(
       new Error("disk full"),
     );
