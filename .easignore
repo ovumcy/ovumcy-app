@@ -1,7 +1,7 @@
 # EAS uses this file INSTEAD of .gitignore: keep it a superset of .gitignore.
 # Local tooling directory with Windows junctions: it cannot be symlinked into the
 # upload clone (EPERM) and no build needs it.
-.claude/
+.claude
 
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
