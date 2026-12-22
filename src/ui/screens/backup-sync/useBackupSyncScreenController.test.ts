@@ -63,6 +63,9 @@ jest.mock("./useBackupSyncPartnerAccess");
 jest.mock("./useBackupSyncAccountDeletion");
 jest.mock("./useBackupSyncDeviceManagement");
 jest.mock("./useBackupSyncGuestUpgrade");
+jest.mock("./useBackupSyncPendingReset", () => ({
+  useBackupSyncPendingReset: jest.fn(() => null),
+}));
 
 const mockUseBackupSyncSessionCore = jest.mocked(useBackupSyncSessionCore);
 const mockUseBackupSyncRecoveryMaterials = jest.mocked(
