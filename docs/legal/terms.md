@@ -1,6 +1,11 @@
 # Terms of Use
 
-Last updated: 2026-11-25. Published at `https://ovumcy.com/terms`.
+Last updated: 2026-12-22. Published at `https://ovumcy.com/terms`.
+
+> **Not launched yet.** The Ovumcy app and Ovumcy Cloud have not been released to the public,
+> and nothing can be bought in them. These terms apply only from their launch. If you test
+> them before launch, this text applies to you from your first use. These terms do not cover the
+> self-hosted web app, which you can run today under its own licence, AGPL-3.0.
 
 By installing or using Ovumcy you agree to these terms. They are between you and Maksim
 Kapranov, Slanački Put 74K/16, 11060 Belgrade, Serbia ("we"). Ovumcy is intended for

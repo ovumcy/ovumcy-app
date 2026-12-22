@@ -1,6 +1,13 @@
 # Privacy Policy
 
-Last updated: 2026-12-19. Published at `https://ovumcy.com/privacy`.
+Last updated: 2026-12-22. Published at `https://ovumcy.com/privacy`.
+
+> **Not launched yet.** The Ovumcy app and Ovumcy Cloud have not been released to the public,
+> and nothing can be bought in them. The parts of this policy about the app, purchases, sync
+> and Ovumcy Cloud apply only from their launch. If you test them before launch, this text
+> applies to you from your first use. The parts about the ovumcy.com website, its access log
+> and attack detection apply now. The self-hosted web app, which you can run today, is not
+> covered here: its data stays on the server it runs on.
 
 Ovumcy keeps your health data on your device. It leaves the device only if you turn on
 sync or partner sharing, and then only in encrypted form.
