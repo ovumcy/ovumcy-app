@@ -145,6 +145,17 @@ describe("cancelling a held reset on the wire", () => {
     ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
   });
 
+  it("does not take a blank recovery code from a self-hosted server", async () => {
+    await expect(
+      selfHosted(
+        answering(200, { status: "pending_reset_cancelled", recovery_code: "" }),
+      ).cancelPendingPasswordReset("session-1", {
+        currentPassword: "current password",
+        code: "123456",
+      }),
+    ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
+  });
+
   it("sends password and code to a self-hosted server and returns the new recovery code", async () => {
     const fetch = answering(200, {
       status: "pending_reset_cancelled",

@@ -511,11 +511,15 @@ export function createSyncAPIClient(
         },
         isRawSyncRecoveryCodePayload,
         "invalid_response",
-      ).then((result) =>
-        result.ok
+      ).then((result) => {
+        if (!result.ok) {
+          return result;
+        }
+        // The old code is dead by now: a blank one must not read as a code.
+        return result.payload.recovery_code.length > 0
           ? { ok: true, recoveryCode: result.payload.recovery_code }
-          : result,
-      );
+          : { ok: false, errorCode: "invalid_response" };
+      });
     },
 
     async regenerateRecoveryCode(sessionToken, input) {

@@ -26,6 +26,8 @@ export type PendingResetCopy = {
   cancelLabel: string;
   confirmMessage: string;
   keepLabel: string;
+  // Another change ended the reset but left its recovery code valid.
+  voidedOldCodeMessage: string;
   cancelledMessage: string;
   cancelledSignedOutMessage: string;
   nothingPendingMessage: string;
@@ -56,6 +58,8 @@ const en: PendingResetCopy = {
   confirmMessage:
     "Cancel the password reset? You will be signed out on all devices, and the current recovery code will stop working. To sign in again you need your current password and a code from your authenticator app. Without the authenticator you will not be able to sign in.",
   keepLabel: "Go back",
+  voidedOldCodeMessage:
+    "The waiting password reset no longer applies, but the recovery code used for it still works. Generate a new recovery code. If you are signed out, sign in first.",
   cancelledMessage:
     "The reset was cancelled. Your password has not changed. Generate a new recovery code, because the old one no longer works.",
   cancelledSignedOutMessage:
@@ -89,6 +93,8 @@ const de: PendingResetCopy = {
   confirmMessage:
     "Zurücksetzen des Passworts abbrechen? Sie werden auf allen Geräten abgemeldet, und der aktuelle Wiederherstellungscode wird ungültig. Für die erneute Anmeldung brauchen Sie Ihr aktuelles Passwort und einen Code aus Ihrer Authenticator-App. Ohne den Authenticator können Sie sich nicht mehr anmelden.",
   keepLabel: "Zurück",
+  voidedOldCodeMessage:
+    "Das ausstehende Zurücksetzen des Passworts gilt nicht mehr, aber der dafür verwendete Wiederherstellungscode funktioniert weiterhin. Erzeugen Sie einen neuen Wiederherstellungscode. Wenn Sie abgemeldet sind, melden Sie sich zuerst an.",
   cancelledMessage:
     "Das Zurücksetzen wurde abgebrochen. Ihr Passwort ist unverändert. Erzeugen Sie einen neuen Wiederherstellungscode, denn der alte funktioniert nicht mehr.",
   cancelledSignedOutMessage:
@@ -122,6 +128,8 @@ const fr: PendingResetCopy = {
   confirmMessage:
     "Annuler la réinitialisation du mot de passe ? Vous serez déconnecté(e) de tous les appareils et le code de récupération actuel cessera de fonctionner. Pour vous reconnecter, il vous faut votre mot de passe actuel et un code de votre application d'authentification. Sans cette application, vous ne pourrez plus vous connecter.",
   keepLabel: "Retour",
+  voidedOldCodeMessage:
+    "La réinitialisation en attente ne s'applique plus, mais le code de récupération utilisé pour la demander fonctionne toujours. Générez un nouveau code de récupération. Si vous êtes déconnecté(e), connectez-vous d'abord.",
   cancelledMessage:
     "La réinitialisation est annulée. Votre mot de passe n'a pas changé. Générez un nouveau code de récupération, car l'ancien ne fonctionne plus.",
   cancelledSignedOutMessage:
@@ -155,6 +163,8 @@ const ru: PendingResetCopy = {
   confirmMessage:
     "Отменить сброс пароля? Вы выйдете из аккаунта на всех устройствах, а текущий код восстановления перестанет действовать. Чтобы войти снова, понадобятся текущий пароль и код из приложения-аутентификатора. Без аутентификатора войти не получится.",
   keepLabel: "Назад",
+  voidedOldCodeMessage:
+    "Ожидавшийся сброс пароля больше не сработает, но код восстановления, с которым его запросили, всё ещё действует. Создайте новый код восстановления. Если вы вышли из аккаунта, сначала войдите.",
   cancelledMessage:
     "Сброс отменён. Пароль не изменился. Создайте новый код восстановления: старый больше не действует.",
   cancelledSignedOutMessage:
@@ -188,6 +198,8 @@ const es: PendingResetCopy = {
   confirmMessage:
     "¿Cancelar el restablecimiento de la contraseña? Se cerrará tu sesión en todos los dispositivos y el código de recuperación actual dejará de funcionar. Para volver a entrar necesitas tu contraseña actual y un código de tu app de autenticación. Sin la app de autenticación no podrás iniciar sesión.",
   keepLabel: "Volver",
+  voidedOldCodeMessage:
+    "El restablecimiento de contraseña pendiente ya no se aplicará, pero el código de recuperación con el que se pidió sigue funcionando. Genera un nuevo código de recuperación. Si se ha cerrado tu sesión, inicia sesión primero.",
   cancelledMessage:
     "El restablecimiento se ha cancelado. Tu contraseña no ha cambiado. Genera un nuevo código de recuperación, porque el anterior ya no funciona.",
   cancelledSignedOutMessage:
@@ -221,6 +233,8 @@ const it: PendingResetCopy = {
   confirmMessage:
     "Annullare la reimpostazione della password? Verrai disconnesso da tutti i dispositivi e il codice di recupero attuale smetterà di funzionare. Per accedere di nuovo servono la password attuale e un codice della tua app di autenticazione. Senza l'app di autenticazione non potrai accedere.",
   keepLabel: "Indietro",
+  voidedOldCodeMessage:
+    "La reimpostazione della password in attesa non è più valida, ma il codice di recupero usato per richiederla funziona ancora. Genera un nuovo codice di recupero. Se la sessione è chiusa, prima accedi.",
   cancelledMessage:
     "La reimpostazione è stata annullata. La password non è cambiata. Genera un nuovo codice di recupero, perché quello vecchio non funziona più.",
   cancelledSignedOutMessage:
@@ -254,6 +268,8 @@ const da: PendingResetCopy = {
   confirmMessage:
     "Vil du annullere nulstillingen af adgangskoden? Du bliver logget ud på alle enheder, og den nuværende gendannelseskode holder op med at virke. For at logge ind igen skal du bruge din nuværende adgangskode og en kode fra din godkendelsesapp. Uden godkendelsesappen kan du ikke logge ind.",
   keepLabel: "Tilbage",
+  voidedOldCodeMessage:
+    "Den ventende nulstilling af adgangskoden gælder ikke længere, men gendannelseskoden, der blev brugt til den, virker stadig. Opret en ny gendannelseskode. Hvis du er logget ud, skal du logge ind først.",
   cancelledMessage:
     "Nulstillingen er annulleret. Din adgangskode er ikke ændret. Opret en ny gendannelseskode, for den gamle virker ikke længere.",
   cancelledSignedOutMessage:
@@ -287,6 +303,8 @@ const ms: PendingResetCopy = {
   confirmMessage:
     "Batalkan penetapan semula kata laluan? Anda akan dilog keluar pada semua peranti, dan kod pemulihan semasa tidak akan berfungsi lagi. Untuk log masuk semula, anda memerlukan kata laluan semasa dan kod daripada aplikasi pengesah anda. Tanpa aplikasi pengesah, anda tidak akan dapat log masuk.",
   keepLabel: "Kembali",
+  voidedOldCodeMessage:
+    "Penetapan semula kata laluan yang menunggu tidak lagi terpakai, tetapi kod pemulihan yang digunakan untuknya masih berfungsi. Jana kod pemulihan baharu. Jika anda telah dilog keluar, log masuk dahulu.",
   cancelledMessage:
     "Penetapan semula telah dibatalkan. Kata laluan anda tidak berubah. Jana kod pemulihan baharu, kerana kod lama tidak lagi berfungsi.",
   cancelledSignedOutMessage:

@@ -12,6 +12,7 @@ import {
 } from "../../security/managed-partner-invite-token-buffer";
 import * as recoveryService from "../../sync/sync-account-recovery-service";
 import * as sessionService from "../../sync/sync-account-session-service";
+import * as totpService from "../../sync/sync-totp-service";
 import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
@@ -149,6 +150,39 @@ describe("SyncAccountSecurityScreen with a held password reset", () => {
     expect(screen.getByText(message)).toBeTruthy();
   });
 
+  describe("when another change on the screen ends the reset", () => {
+    const changePassword = async (recoveryCode: string | null) => {
+      jest
+        .spyOn(recoveryService, "changeSyncAccountPassword")
+        .mockResolvedValue({ ok: true, recoveryCode });
+      await press("account-security-change-submit");
+    };
+
+    it("says after a password change that the used recovery code still works", async () => {
+      await open("managed");
+      await type("pending-reset-password", "current password");
+      await changePassword(null);
+      expect(screen.queryByTestId("pending-reset-warning-banner")).toBeNull();
+      expect(screen.getByText(copy.voidedOldCodeMessage)).toBeTruthy();
+    });
+
+    it("says it after two-factor is turned off", async () => {
+      jest.spyOn(totpService, "disableTOTP").mockResolvedValue({ ok: true });
+      await open("managed");
+      await press("account-security-totp-tab-disable");
+      await press("account-security-totp-disable-submit");
+      expect(screen.getByText(copy.voidedOldCodeMessage)).toBeTruthy();
+    });
+
+    it("says nothing when the change replaced the recovery code", async () => {
+      await open("self_hosted");
+      await changePassword("ROTATED-CODE");
+      expect(screen.getByText("ROTATED-CODE")).toBeTruthy();
+      expect(screen.queryByTestId("pending-reset-warning-banner")).toBeNull();
+      expect(screen.queryByTestId("pending-reset-outcome-banner")).toBeNull();
+    });
+  });
+
   it("sends nothing when the confirmation is dismissed", async () => {
     const cancel = jest.spyOn(recoveryService, "cancelPendingPasswordReset");
     mockConfirm.mockResolvedValue(false);
@@ -211,6 +245,7 @@ describe("SyncAccountSecurityScreen with a held password reset", () => {
     ["totp_invalid_code", totpCopy.errors.totpInvalidCode],
     ["totp_replayed", totpCopy.errors.totpReplayed],
     ["totp_not_configured", totpCopy.errors.totpNotConfigured],
+    ["generic", securityCopy.errors.generic],
     ["response_lost", copy.responseLostMessage],
   ] as const)("keeps the warning and explains %s", async (errorCode, message) => {
     cancelAnswers({ ok: false, errorCode });
