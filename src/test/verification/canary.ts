@@ -94,6 +94,39 @@ function indexOfBytes(haystack: Uint8Array, needle: Uint8Array): number {
   return -1;
 }
 
+const DOT = 0x2e;
+const COLON = 0x3a;
+const MASK = 0x23;
+const CLOCK_DIGIT_OFFSETS = [1, 2, 4, 5, 7, 8];
+
+function isDigit(byte: number | undefined): boolean {
+  return byte !== undefined && byte >= 0x30 && byte <= 0x39;
+}
+
+// "36.79" is also how second 36 of a server timestamp reads, and no body
+// temperature is longer or outside 0-59. Only the seconds of a full
+// hh:mm:ss.fraction are blanked: the number anywhere else still matches.
+function maskClockSeconds(data: Uint8Array): Uint8Array {
+  let masked: Uint8Array | null = null;
+  for (let dot = data.indexOf(DOT); dot >= 0; dot = data.indexOf(DOT, dot + 1)) {
+    if (
+      data[dot - 3] !== COLON ||
+      data[dot - 6] !== COLON ||
+      !CLOCK_DIGIT_OFFSETS.every((back) => isDigit(data[dot - back])) ||
+      !isDigit(data[dot + 1])
+    ) {
+      continue;
+    }
+    let end = dot + 1;
+    while (end <= dot + 9 && isDigit(data[end])) {
+      end += 1;
+    }
+    masked ??= data.slice();
+    masked.fill(MASK, dot - 2, end);
+  }
+  return masked ?? data;
+}
+
 export type CanaryScanner = {
   scan(source: string, data: Uint8Array | string): CanaryHit[];
 };
@@ -102,7 +135,7 @@ export function createCanaryScanner(canaries: readonly Canary[]): CanaryScanner 
   const needles = canaries.flatMap(needlesFor);
   return {
     scan(source, data) {
-      const haystack = typeof data === "string" ? utf8ToBytes(data) : data;
+      const haystack = maskClockSeconds(typeof data === "string" ? utf8ToBytes(data) : data);
       const hits: CanaryHit[] = [];
       for (const needle of needles) {
         if (indexOfBytes(haystack, needle.bytes) >= 0) {

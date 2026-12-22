@@ -44,6 +44,10 @@ body and response body; the app's console output; and, when configured, the serv
 database, its WAL file and its log. A configured file that is missing fails the run. The log scan
 leaves out the two short numeric canaries, which free-text log lines could match by chance.
 
+The day-log model keeps no longer temperature or weight, and `36.79` is also how second 36 of a
+server timestamp reads. The scanner therefore blanks the seconds of a full `hh:mm:ss.fraction`
+clock time before it matches; the same number anywhere else is still a hit.
+
 ## Operator attacks (today's protocol)
 
 | Case | The operator | Expected app behaviour |
