@@ -68,6 +68,26 @@ describe("canary scanner", () => {
     expect(found("unrelated")).toEqual([]);
   });
 
+  it("does not take the seconds of a timestamp for a numeric canary", () => {
+    const numeric = createCanaryScanner([{ label: "bbt", value: "36.79" }]);
+    const session = '{"expires_at":"2026-12-22T14:36:36.791234567Z"}';
+    expect(numeric.scan("response", session)).toEqual([]);
+    expect(numeric.scan("wal", utf8ToBytes(session))).toEqual([]);
+  });
+
+  it.each([
+    '{"expires_at":"2026-12-22T14:36:36.791234567Z","bbt":36.79}',
+    "2026-12-22T14:36:05.123456789Z36.79",
+    "2026-12-22T14:36:05.12345678936.79",
+    "/sync/blob?t=36.79",
+    "14:36.79",
+    "36.7912",
+  ])("still finds a numeric canary leaked in %s", (leak) => {
+    const numeric = createCanaryScanner([{ label: "bbt", value: "36.79" }]);
+    expect(numeric.scan("sample", leak).map((hit) => hit.encoding)).toContain("plain");
+    expect(numeric.scan("sample", utf8ToBytes(leak))).not.toEqual([]);
+  });
+
   it("names the label and source of every hit", () => {
     expect(scanner.scan("PUT /sync/blob", value)).toContainEqual({
       label: "note",

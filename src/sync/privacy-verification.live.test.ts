@@ -63,8 +63,9 @@ type RawBlob = {
 };
 
 const canaryNote = makeCanaryToken("CANARY-NOTE");
-// Two decimals: the day-log model rounds both values to that. Too short to
-// scan free-text server logs without chance matches, so the log scan skips them.
+// Two decimals in a bounded range: the day-log model keeps nothing longer. The
+// scanner blanks clock seconds, which can equal the temperature; the log scan
+// skips both, since free-text log lines hold other short numbers.
 const canaryBBT = 36.79;
 const canaryWeight = 63.43;
 const healthCanaries: Canary[] = [
