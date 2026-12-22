@@ -48,7 +48,7 @@ const en: PendingResetCopy = {
   warningMessage:
     "Someone used this account's recovery code to reset the password. The reset takes effect at: {time}. If you asked for it and were shown this same time, there is nothing to do. Otherwise cancel it before then.",
   overdueWarningMessage:
-    "Someone used this account's recovery code to reset the password. The safety delay ended at: {time}, so the reset can take effect at any moment. If it was you, sign in with the new password. If it was not you, cancel it now.",
+    "Someone used this account's recovery code to reset the password. The safety delay ended at: {time}, so the reset can take effect at any moment. If you asked for it and were shown this same time, sign in with the new password. Otherwise cancel it now.",
   openSecurityLabel: "Review the reset",
   cancelHint:
     "Cancelling signs you out on all devices, and the current recovery code stops working. After signing in again, generate a new recovery code.",
@@ -85,7 +85,7 @@ const de: PendingResetCopy = {
   warningMessage:
     "Jemand hat mit dem Wiederherstellungscode dieses Kontos das Passwort zurückgesetzt. Das Zurücksetzen wird wirksam: {time}. Wenn Sie es angefordert haben und Ihnen derselbe Zeitpunkt angezeigt wurde, müssen Sie nichts tun. Andernfalls brechen Sie es vorher ab.",
   overdueWarningMessage:
-    "Jemand hat mit dem Wiederherstellungscode dieses Kontos das Passwort zurückgesetzt. Die Sicherheitsfrist ist abgelaufen: {time}. Das Zurücksetzen kann jederzeit wirksam werden. Wenn Sie das waren, melden Sie sich mit dem neuen Passwort an. Wenn nicht, brechen Sie es jetzt ab.",
+    "Jemand hat mit dem Wiederherstellungscode dieses Kontos das Passwort zurückgesetzt. Die Sicherheitsfrist ist abgelaufen: {time}. Das Zurücksetzen kann jederzeit wirksam werden. Wenn Sie es angefordert haben und Ihnen derselbe Zeitpunkt angezeigt wurde, melden Sie sich mit dem neuen Passwort an. Andernfalls brechen Sie es jetzt ab.",
   openSecurityLabel: "Zurücksetzen prüfen",
   cancelHint:
     "Beim Abbrechen werden Sie auf allen Geräten abgemeldet, und der aktuelle Wiederherstellungscode wird ungültig. Erzeugen Sie nach der erneuten Anmeldung einen neuen Wiederherstellungscode.",
@@ -122,7 +122,7 @@ const fr: PendingResetCopy = {
   warningMessage:
     "Quelqu'un a utilisé le code de récupération de ce compte pour réinitialiser le mot de passe. La réinitialisation prend effet : {time}. Si vous l'avez demandée et que la même date vous a été indiquée, vous n'avez rien à faire. Sinon, annulez-la avant.",
   overdueWarningMessage:
-    "Quelqu'un a utilisé le code de récupération de ce compte pour réinitialiser le mot de passe. Le délai de sécurité a pris fin : {time}. La réinitialisation peut prendre effet à tout moment. Si c'était vous, connectez-vous avec le nouveau mot de passe. Sinon, annulez-la maintenant.",
+    "Quelqu'un a utilisé le code de récupération de ce compte pour réinitialiser le mot de passe. Le délai de sécurité a pris fin : {time}. La réinitialisation peut prendre effet à tout moment. Si vous l'avez demandée et que la même date vous a été indiquée, connectez-vous avec le nouveau mot de passe. Sinon, annulez-la maintenant.",
   openSecurityLabel: "Vérifier la réinitialisation",
   cancelHint:
     "L'annulation vous déconnecte de tous les appareils et le code de récupération actuel cesse de fonctionner. Après vous être reconnecté(e), générez un nouveau code de récupération.",
@@ -159,7 +159,7 @@ const ru: PendingResetCopy = {
   warningMessage:
     "Кто-то запросил сброс пароля с помощью кода восстановления этого аккаунта. Сброс вступит в силу: {time}. Если сброс запросили вы и вам показали это же время, ничего делать не нужно. Если нет, отмените сброс до этого времени.",
   overdueWarningMessage:
-    "Кто-то запросил сброс пароля с помощью кода восстановления этого аккаунта. Срок ожидания истёк: {time}. Сброс может вступить в силу в любой момент. Если это были вы, войдите с новым паролем. Если нет, отмените сброс сейчас.",
+    "Кто-то запросил сброс пароля с помощью кода восстановления этого аккаунта. Срок ожидания истёк: {time}. Сброс может вступить в силу в любой момент. Если сброс запросили вы и вам показали это же время, войдите с новым паролем. Если нет, отмените сброс сейчас.",
   openSecurityLabel: "Проверить сброс",
   cancelHint:
     "После отмены вы выйдете из аккаунта на всех устройствах, а текущий код восстановления перестанет действовать. Войдите снова и создайте новый код восстановления.",
@@ -196,7 +196,7 @@ const es: PendingResetCopy = {
   warningMessage:
     "Alguien ha usado el código de recuperación de esta cuenta para restablecer la contraseña. El restablecimiento tendrá efecto: {time}. Si lo has pedido tú y se te mostró esta misma fecha, no tienes que hacer nada. Si no, cancélalo antes.",
   overdueWarningMessage:
-    "Alguien ha usado el código de recuperación de esta cuenta para restablecer la contraseña. El plazo de seguridad terminó: {time}. El restablecimiento puede tener efecto en cualquier momento. Si has sido tú, inicia sesión con la nueva contraseña. Si no, cancélalo ahora.",
+    "Alguien ha usado el código de recuperación de esta cuenta para restablecer la contraseña. El plazo de seguridad terminó: {time}. El restablecimiento puede tener efecto en cualquier momento. Si lo has pedido tú y se te mostró esta misma fecha, inicia sesión con la nueva contraseña. Si no, cancélalo ahora.",
   openSecurityLabel: "Revisar el restablecimiento",
   cancelHint:
     "Al cancelar se cierra tu sesión en todos los dispositivos y el código de recuperación actual deja de funcionar. Cuando vuelvas a iniciar sesión, genera un nuevo código de recuperación.",
@@ -233,7 +233,7 @@ const it: PendingResetCopy = {
   warningMessage:
     "Qualcuno ha usato il codice di recupero di questo account per reimpostare la password. La reimpostazione avrà effetto: {time}. Se l'hai richiesta tu e ti è stata mostrata questa stessa data, non devi fare nulla. Altrimenti annullala prima.",
   overdueWarningMessage:
-    "Qualcuno ha usato il codice di recupero di questo account per reimpostare la password. Il periodo di sicurezza è terminato: {time}. La reimpostazione può avere effetto in qualsiasi momento. Se l'hai richiesta tu, accedi con la nuova password. Altrimenti annullala adesso.",
+    "Qualcuno ha usato il codice di recupero di questo account per reimpostare la password. Il periodo di sicurezza è terminato: {time}. La reimpostazione può avere effetto in qualsiasi momento. Se l'hai richiesta tu e ti è stata mostrata questa stessa data, accedi con la nuova password. Altrimenti annullala adesso.",
   openSecurityLabel: "Controlla la reimpostazione",
   cancelHint:
     "L'annullamento ti disconnette da tutti i dispositivi e il codice di recupero attuale smette di funzionare. Dopo aver effettuato di nuovo l'accesso, genera un nuovo codice di recupero.",
@@ -270,7 +270,7 @@ const da: PendingResetCopy = {
   warningMessage:
     "Nogen har brugt kontoens gendannelseskode til at nulstille adgangskoden. Nulstillingen træder i kraft: {time}. Hvis du selv bad om den og fik vist samme tidspunkt, skal du ikke gøre noget. Hvis ikke, så annullér den inden da.",
   overdueWarningMessage:
-    "Nogen har brugt kontoens gendannelseskode til at nulstille adgangskoden. Sikkerhedsperioden udløb: {time}. Nulstillingen kan træde i kraft når som helst. Hvis det var dig, så log ind med den nye adgangskode. Hvis ikke, så annullér den nu.",
+    "Nogen har brugt kontoens gendannelseskode til at nulstille adgangskoden. Sikkerhedsperioden udløb: {time}. Nulstillingen kan træde i kraft når som helst. Hvis du selv bad om den og fik vist samme tidspunkt, så log ind med den nye adgangskode. Hvis ikke, så annullér den nu.",
   openSecurityLabel: "Gennemgå nulstillingen",
   cancelHint:
     "Når du annullerer, bliver du logget ud på alle enheder, og den nuværende gendannelseskode holder op med at virke. Opret en ny gendannelseskode, når du har logget ind igen.",
@@ -307,7 +307,7 @@ const ms: PendingResetCopy = {
   warningMessage:
     "Seseorang telah menggunakan kod pemulihan akaun ini untuk menetapkan semula kata laluan. Penetapan semula berkuat kuasa: {time}. Jika anda yang memintanya dan masa yang sama ditunjukkan kepada anda, anda tidak perlu berbuat apa-apa. Jika tidak, batalkannya sebelum masa itu.",
   overdueWarningMessage:
-    "Seseorang telah menggunakan kod pemulihan akaun ini untuk menetapkan semula kata laluan. Tempoh keselamatan telah tamat: {time}. Penetapan semula boleh berkuat kuasa pada bila-bila masa. Jika itu anda, log masuk dengan kata laluan baharu. Jika bukan, batalkannya sekarang.",
+    "Seseorang telah menggunakan kod pemulihan akaun ini untuk menetapkan semula kata laluan. Tempoh keselamatan telah tamat: {time}. Penetapan semula boleh berkuat kuasa pada bila-bila masa. Jika anda yang memintanya dan masa yang sama ditunjukkan kepada anda, log masuk dengan kata laluan baharu. Jika tidak, batalkannya sekarang.",
   openSecurityLabel: "Semak penetapan semula",
   cancelHint:
     "Pembatalan melog keluar anda pada semua peranti, dan kod pemulihan semasa tidak lagi berfungsi. Selepas log masuk semula, jana kod pemulihan baharu.",
