@@ -136,6 +136,15 @@ describe("cancelling a held reset on the wire", () => {
     expect(sentBody(fetch)).toEqual({ current_password: "current password" });
   });
 
+  it("does not take another status from Ovumcy Cloud for a cancel", async () => {
+    await expect(
+      managed(answering(200, { status: "ok" })).cancelPendingPasswordReset(
+        "session-1",
+        { currentPassword: "current password" },
+      ),
+    ).resolves.toEqual({ ok: false, errorCode: "invalid_response" });
+  });
+
   it("sends password and code to a self-hosted server and returns the new recovery code", async () => {
     const fetch = answering(200, {
       status: "pending_reset_cancelled",

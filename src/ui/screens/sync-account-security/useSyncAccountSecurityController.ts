@@ -47,6 +47,12 @@ export type SyncAccountSecurityForgotStage =
   | "completed"
   | "held"; // accepted, but takes effect only later
 
+// A reset that no longer waits is an outcome, not an error.
+export type PendingResetCancelErrorCode = Exclude<
+  CancelPendingPasswordResetErrorCode,
+  "no_pending_password_reset"
+>;
+
 export type PendingResetCancelOutcome =
   | "cancelled"
   | "cancelled_signed_out"
@@ -122,7 +128,7 @@ export function useSyncAccountSecurityController({
   const [cancelResetCode, setCancelResetCode] = useState("");
   const [cancelResetSubmitting, setCancelResetSubmitting] = useState(false);
   const [cancelResetErrorCode, setCancelResetErrorCode] =
-    useState<CancelPendingPasswordResetErrorCode | null>(null);
+    useState<PendingResetCancelErrorCode | null>(null);
   const [cancelResetOutcome, setCancelResetOutcome] =
     useState<PendingResetCancelOutcome | null>(null);
 
@@ -274,7 +280,7 @@ export function useSyncAccountSecurityController({
     if (result.ok) {
       setChangeStatus("success");
       // The server voids a held reset on any credential change.
-      setPendingReset(null);
+      dropPendingReset();
       setChangeCurrentPassword("");
       setChangeNewPassword("");
       setChangeCode("");
@@ -366,6 +372,18 @@ export function useSyncAccountSecurityController({
       setForgotResetTokenExpiresAt("");
       setForgotNewPassword("");
       setForgotLogin("");
+      if (result.signedOut || result.sessionRevoked) {
+        setPendingReset(null);
+      } else {
+        // The form may have named this account: its held reset was replaced.
+        const status = await describeSyncAccountTwoFactor(
+          syncSecretStore,
+          result.preferences,
+        ).catch(() => null);
+        if (status) {
+          setPendingReset(status.pendingPasswordReset ?? null);
+        }
+      }
     } else {
       setForgotErrorCode(result.errorCode);
       setForgotStatus("idle");
@@ -374,6 +392,7 @@ export function useSyncAccountSecurityController({
 
   function handleCancelForgot() {
     setForgotStage("credentials");
+    setForgotHeld(null);
     setForgotResetToken("");
     setForgotResetTokenExpiresAt("");
     setForgotNewPassword("");
@@ -382,6 +401,19 @@ export function useSyncAccountSecurityController({
     setForgotErrorCode(null);
     setForgotStatus("idle");
     setForgotSignedOut(false);
+  }
+
+  // The signed-in account's held reset is gone. The forgot card follows only if
+  // it shows that same reset: the form may have named another account.
+  function dropPendingReset() {
+    setPendingReset(null);
+    if (
+      pendingReset &&
+      forgotHeld &&
+      instantOf(pendingReset) === instantOf(forgotHeld)
+    ) {
+      handleCancelForgot();
+    }
   }
 
   async function handleCancelPendingReset() {
@@ -401,7 +433,7 @@ export function useSyncAccountSecurityController({
       setCancelResetPassword("");
       setCancelResetCode("");
       setPreferences(result.preferences);
-      setPendingReset(null);
+      dropPendingReset();
       if (result.recoveryCode !== null) {
         setRevealedRecoveryCode(result.recoveryCode);
         setRevealedRecoveryCodeFromTOTP(false);
@@ -425,7 +457,7 @@ export function useSyncAccountSecurityController({
     if (result.errorCode === "no_pending_password_reset") {
       setCancelResetPassword("");
       setCancelResetCode("");
-      setPendingReset(null);
+      dropPendingReset();
       setCancelResetOutcome("nothing_pending");
       return;
     }
@@ -464,7 +496,7 @@ export function useSyncAccountSecurityController({
       setRevealedRecoveryCode(result.recoveryCode);
       setRevealedRecoveryCodeFromTOTP(false);
       setRevealedRecoveryCodeFromPasswordChange(false);
-      setPendingReset(null);
+      dropPendingReset();
       setRegenerateSignedOut(result.signedOut);
       // A revoked session's invite goes even when its local clear failed.
       if (result.signedOut || result.sessionRevoked) {
@@ -607,7 +639,7 @@ export function useSyncAccountSecurityController({
     // device's included, so the local session goes with them.
     let standingTwoFactor: boolean | null = false;
     let standingPreferences: SyncPreferencesRecord | null = null;
-    setPendingReset(null);
+    dropPendingReset();
     try {
       const signedOut = await clearLocalSyncSessionSince(
         storage,
@@ -794,4 +826,8 @@ export function useSyncAccountSecurityController({
     handleDisableTOTP,
     handleCancelTOTPEnrollment,
   };
+}
+
+function instantOf(reset: PendingPasswordReset): number {
+  return new Date(reset.effectiveAt ?? 0).getTime();
 }

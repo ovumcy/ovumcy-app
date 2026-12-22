@@ -153,6 +153,23 @@ describe.each(MODES)("held password reset (%s)", (mode) => {
     expect(result).toMatchObject({ ok: true, preferences: wiped });
   });
 
+  it.each([
+    ["is empty", () => Promise.resolve(null)],
+    ["cannot be read", () => Promise.reject(new Error("locked"))],
+  ])("still returns the held code when the wiped record %s", async (_case, read) => {
+    const storage = createLocalAppStorageMock();
+    (storage.readSyncPreferencesRecord as jest.Mock).mockImplementation(read);
+    const resetPassword = jest.fn(async () => {
+      advanceSyncWipeEpoch();
+      return { ok: true, result: { recoveryCode: NEW_CODE, pending: PENDING } };
+    });
+    await expect(reset({ resetPassword }, {}, storage)).resolves.toMatchObject({
+      ok: true,
+      recoveryCode: NEW_CODE,
+      preferences,
+    });
+  });
+
   it("sends the trimmed code, and no code field when none is given", async () => {
     const resetPassword = jest.fn().mockResolvedValue({
       ok: false,
@@ -260,6 +277,15 @@ describe.each(MODES)("cancelPendingPasswordReset (%s)", (mode) => {
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(secrets);
   });
 
+  // With no refresh token the managed wrapper turns the 401 into an expiry.
+  it("reports a session the server no longer accepts", async () => {
+    await expect(
+      cancel(
+        jest.fn().mockResolvedValue({ ok: false, errorCode: "unauthorized" }),
+      ),
+    ).resolves.toEqual({ ok: false, errorCode: "unauthorized" });
+  });
+
   it("asks for the password and a session before any call", async () => {
     const call = jest.fn();
     await expect(cancel(call, { currentPassword: "" })).resolves.toEqual({
@@ -275,6 +301,7 @@ describe.each(MODES)("cancelPendingPasswordReset (%s)", (mode) => {
 
 describe("the code a self-hosted cancel needs", () => {
   it.each([
+    [undefined, "totp_code_required"],
     ["", "totp_code_required"],
     ["12ab", "totp_invalid_code"],
   ])("refuses %j before any call", async (code, errorCode) => {
@@ -284,7 +311,10 @@ describe("the code a self-hosted cancel needs", () => {
         createLocalAppStorageMock(),
         createSyncSecretStoreMock(connectedSecrets()),
         preferencesFor("self_hosted"),
-        { currentPassword: "current password", code },
+        {
+          currentPassword: "current password",
+          ...(code === undefined ? {} : { code }),
+        },
         ...factories("self_hosted", { cancelPendingPasswordReset: call }),
       ),
     ).resolves.toEqual({ ok: false, errorCode });

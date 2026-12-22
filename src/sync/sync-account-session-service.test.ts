@@ -235,6 +235,31 @@ describe("sync-account-session-service", () => {
       expect(result).toBeNull();
     });
 
+    it.each([
+      ["managed", managedPreferences()],
+      ["self-hosted", selfHostedPreferences()],
+    ])("reports a held password reset of the %s account", async (_mode, preferences) => {
+      const pendingPasswordReset = { effectiveAt: "2026-12-24T10:00:00Z" };
+      const factory = jest.fn().mockReturnValue({
+        getSession: jest.fn().mockResolvedValue({
+          ok: true,
+          session: { twoFactorEnabled: true, login: "", pendingPasswordReset },
+        }),
+      });
+      await expect(
+        describeSyncAccountTwoFactor(
+          createSyncSecretStoreMock(connectedSecrets()),
+          preferences,
+          factory,
+          factory,
+        ),
+      ).resolves.toEqual({
+        twoFactorEnabled: true,
+        accountLogin: null,
+        pendingPasswordReset,
+      });
+    });
+
     it("returns null for self-hosted mode with an unparseable endpoint", async () => {
       const secretStore = createSyncSecretStoreMock(connectedSecrets());
       const apiFactory = jest.fn();

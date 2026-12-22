@@ -8,7 +8,8 @@ import type { SyncPreferencesRecord } from "../../../sync/sync-contract";
 
 /**
  * The delayed recovery-code reset waiting on the signed-in account, or null. Read again on every focus, so a cancel made on the account security
- * screen clears the warning here. An unreadable answer shows no warning.
+ * screen clears the warning here. An unreadable answer changes nothing: it is
+ * no evidence that the reset is gone.
  */
 export function useBackupSyncPendingReset(
   syncSecretStore: SyncSecretStore,
@@ -27,7 +28,7 @@ export function useBackupSyncPendingReset(
               savedPreferences,
             ).catch(() => null)
           : null;
-        if (isActive) {
+        if (isActive && (session || !savedPreferences)) {
           setPendingReset(session?.pendingPasswordReset ?? null);
         }
       })();
