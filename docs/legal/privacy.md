@@ -116,8 +116,11 @@ new phone, use JSON export and import, or sync.
 content-delivery network in front of it. netcup processes the server's data on our behalf
 under a data processing agreement (GDPR Art. 28) signed on 2026-11-25. Its sub-processors
 under that agreement, Anexia Holding GmbH and Anexia Cloud Solutions GmbH, are also in the
-EU (Austria and Germany). If we add a provider or location, we will update this
-section first; if netcup changes its sub-processors, we will update it when netcup tells us.
+EU (Austria and Germany). Backup copies are also kept on a second server in Germany, rented
+from Hostinger International Ltd., 61 Lordou Vironos str., 6023 Larnaca, Cyprus. The copies
+are encrypted before they reach that server. If we add a provider or location, we will update
+this section first; if netcup changes its sub-processors, we will update it when netcup tells
+us.
 
 ## Legal bases
 - Health data in sync and partner sharing: your explicit consent, given when you turn the
@@ -144,9 +147,11 @@ section first; if netcup changes its sub-processors, we will update it when netc
   A record that access was revoked is kept so it cannot be restored by mistake. Anything the
   partner already downloaded may remain on their device. A partner account created only to
   view your data is deleted 30 days after its last access is revoked.
-- **Server copies:** the server database is copied by hand before upgrades and kept on the
-  same server. A deleted account can remain in such a copy until the copy is removed. Each
-  copy is deleted within 30 days.
+- **Backups:** the account database and the encrypted sync data are copied automatically every
+  night. Each copy is encrypted before it is stored, and is kept on the Ovumcy server and on a
+  second server in Germany, rented from Hostinger. Before upgrades the databases are also copied
+  by hand and kept on the Ovumcy server. Copies are deleted about 30 days after they are made;
+  until then, a deleted account can remain in copies made before the deletion.
 - **Sales reports and order records:** the records Google gives us are kept for as long as
   accounting and tax law requires.
 - **Google Play purchases on our server:** deleted with your account. The hash of a token
@@ -194,7 +199,8 @@ subscription. Cancel it first in your store account, or you may keep being charg
 **What remains after deletion.**
 - Entries in another person's account log that mention you (for example, that you accepted
   their partner invite), with your identity replaced by "erased account".
-- Server copies made before the deletion, until they are removed (see Retention).
+- Backup copies made before the deletion, until they are deleted about 30 days after they were
+  made (see Retention).
 - Your purchase records at Google Play or the App Store, under their policies, and the sales
   reports and order records Google gave us (see Retention).
 
