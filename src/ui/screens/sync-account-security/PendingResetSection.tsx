@@ -8,7 +8,6 @@ import {
 import type { TOTPCopy } from "../../../i18n/totp-copy";
 import type { InterfaceLanguage } from "../../../models/profile";
 import type { PendingPasswordReset } from "../../../sync/pending-password-reset";
-import type { CancelPendingPasswordResetErrorCode } from "../../../sync/sync-account-recovery-service";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { AppButton } from "../../components/AppButton";
 import { AppTextInput } from "../../components/AppTextInput";
@@ -17,7 +16,10 @@ import { oneTimeCodeInputProps } from "../../components/private-input-props";
 import { StatusBanner } from "../../components/StatusBanner";
 import { spacing, type AppThemeColors } from "../../theme/tokens";
 import { useThemedStyles } from "../../theme/useThemedStyles";
-import type { PendingResetCancelOutcome } from "./useSyncAccountSecurityController";
+import type {
+  PendingResetCancelErrorCode,
+  PendingResetCancelOutcome,
+} from "./useSyncAccountSecurityController";
 
 export type PendingResetSectionProps = {
   copy: PendingResetCopy;
@@ -33,7 +35,7 @@ export type PendingResetSectionProps = {
   code: string;
   onCodeChange: (value: string) => void;
   submitting: boolean;
-  errorCode: CancelPendingPasswordResetErrorCode | null;
+  errorCode: PendingResetCancelErrorCode | null;
   outcome: PendingResetCancelOutcome | null;
   onCancelReset: () => void | Promise<void>;
 };
@@ -163,7 +165,7 @@ function resolveErrorMessage(
   copy: PendingResetCopy,
   securityCopy: AccountSecurityCopy,
   totpCopy: TOTPCopy,
-  code: CancelPendingPasswordResetErrorCode,
+  code: PendingResetCancelErrorCode,
 ): string {
   switch (code) {
     case "current_password_required":
@@ -183,8 +185,6 @@ function resolveErrorMessage(
       return securityCopy.errors.unauthorized;
     case "rate_limited":
       return securityCopy.errors.rateLimitedRetry;
-    case "no_pending_password_reset":
-      return copy.nothingPendingMessage;
     case "response_lost":
       return copy.responseLostMessage;
   }

@@ -46,11 +46,15 @@ function preferencesFor(
   };
 }
 
-async function open(mode: SyncPreferencesRecord["mode"], waiting = true) {
+async function open(
+  mode: SyncPreferencesRecord["mode"],
+  waiting = true,
+  effectiveAt: string | null = EFFECTIVE_AT,
+) {
   jest.spyOn(sessionService, "describeSyncAccountTwoFactor").mockResolvedValue({
     twoFactorEnabled: true,
     accountLogin: null,
-    ...(waiting ? { pendingPasswordReset: { effectiveAt: EFFECTIVE_AT } } : {}),
+    ...(waiting ? { pendingPasswordReset: { effectiveAt } } : {}),
   });
   await render(
     <AppPreferencesTestProvider>
@@ -124,6 +128,27 @@ describe("SyncAccountSecurityScreen with a held password reset", () => {
     expect(readManagedPartnerInviteToken()).toBe("");
   });
 
+  it.each([
+    ["was replaced by a newer one", {}, copy.cancelledMessage],
+    [
+      "could not be cleared",
+      { sessionRevoked: true as const },
+      copy.cancelledSignedOutMessage,
+    ],
+  ])("reports the cancel when the local session %s", async (_case, session, message) => {
+    cancelAnswers({
+      ok: true,
+      recoveryCode: null,
+      preferences: preferencesFor("managed"),
+      signedOut: false,
+      ...session,
+    });
+    await open("managed");
+    await type("pending-reset-password", "current password");
+    await press("pending-reset-cancel");
+    expect(screen.getByText(message)).toBeTruthy();
+  });
+
   it("sends nothing when the confirmation is dismissed", async () => {
     const cancel = jest.spyOn(recoveryService, "cancelPendingPasswordReset");
     mockConfirm.mockResolvedValue(false);
@@ -178,6 +203,7 @@ describe("SyncAccountSecurityScreen with a held password reset", () => {
   });
 
   it.each([
+    ["current_password_required", securityCopy.errors.currentPasswordRequired],
     ["invalid_current_password", securityCopy.errors.invalidCurrentPassword],
     ["unauthorized", securityCopy.errors.unauthorized],
     ["not_connected", securityCopy.errors.unauthorized],
@@ -203,14 +229,99 @@ describe("SyncAccountSecurityScreen with a held password reset", () => {
   });
 
   describe("asking for the reset", () => {
-    async function submitReset(code: string) {
+    it("drops the warning once the reset applied and signed this device out", async () => {
+      jest.spyOn(recoveryService, "resetSyncAccountPassword").mockResolvedValue({
+        ok: true,
+        recoveryCode: "NEW-CODE",
+        preferences: preferencesFor("managed"),
+        signedOut: true,
+      });
+      await submitReset("123456", true);
+      expect(screen.queryByTestId("pending-reset-warning-banner")).toBeNull();
+    });
+
+    it("keeps a known warning when the session cannot be read after the request", async () => {
+      jest
+        .spyOn(recoveryService, "resetSyncAccountPassword")
+        .mockImplementation(async () => {
+          jest
+            .spyOn(sessionService, "describeSyncAccountTwoFactor")
+            .mockRejectedValue(new Error("offline"));
+          return {
+            ok: true,
+            recoveryCode: "HELD-CODE",
+            preferences: preferencesFor("managed"),
+            signedOut: false,
+            pending: { effectiveAt: EFFECTIVE_AT },
+          };
+        });
+      await submitReset("", true);
+      expect(screen.getByTestId("pending-reset-warning-banner")).toBeTruthy();
+    });
+
+    it.each([
+      ["this account", EFFECTIVE_AT, "2027-01-05T10:00:00.000Z", false],
+      ["this account", null, null, false],
+      ["another account", EFFECTIVE_AT, "2027-01-06T08:00:00Z", true],
+    ])("after a cancel, a held reset of %s (%s, %s) is still shown: %s", async (_whose, waitsUntil, heldUntil, staysShown) => {
+      jest.spyOn(recoveryService, "resetSyncAccountPassword").mockResolvedValue({
+        ok: true,
+        recoveryCode: "HELD-CODE",
+        preferences: preferencesFor("managed"),
+        signedOut: false,
+        pending: { effectiveAt: heldUntil },
+      });
+      cancelAnswers({
+        ok: true,
+        recoveryCode: null,
+        preferences: preferencesFor("managed"),
+        signedOut: true,
+      });
+      await submitReset("", true, waitsUntil);
+      await press("account-security-recovery-code-confirm");
+      await type("pending-reset-password", "current password");
+      await press("pending-reset-cancel");
+      expect(screen.getByText(copy.cancelledSignedOutMessage)).toBeTruthy();
+      expect(
+        screen.queryByTestId("account-security-forgot-held-banner") !== null,
+      ).toBe(staysShown);
+    });
+
+    it("shows the warning for a reset the user just asked for", async () => {
+      jest
+        .spyOn(recoveryService, "resetSyncAccountPassword")
+        .mockImplementation(async () => {
+          jest
+            .spyOn(sessionService, "describeSyncAccountTwoFactor")
+            .mockResolvedValue({
+              twoFactorEnabled: true,
+              accountLogin: null,
+              pendingPasswordReset: { effectiveAt: EFFECTIVE_AT },
+            });
+          return {
+            ok: true,
+            recoveryCode: "HELD-CODE",
+            preferences: preferencesFor("managed"),
+            signedOut: false,
+            pending: { effectiveAt: EFFECTIVE_AT },
+          };
+        });
+      await submitReset("");
+      expect(screen.getByTestId("pending-reset-warning-banner")).toBeTruthy();
+    });
+
+    async function submitReset(
+      code: string,
+      waiting = false,
+      waitsUntil: string | null = EFFECTIVE_AT,
+    ) {
       jest.spyOn(recoveryService, "requestSyncPasswordReset").mockResolvedValue({
         ok: true,
         resetToken: "reset-token-1",
         resetTokenExpiresAt: "2026-12-22T10:15:00Z",
         totpRequiredForImmediateReset: true,
       });
-      await open("managed", false);
+      await open("managed", waiting, waitsUntil);
       await press("account-security-forgot-submit");
       await type("account-security-forgot-new-password", "new password 12345");
       if (code) {

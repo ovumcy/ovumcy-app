@@ -53,6 +53,25 @@ describe("useSyncAccountSecurityController", () => {
     jest.restoreAllMocks();
   });
 
+  it("cancels no held reset before the account is loaded", async () => {
+    const cancel = jest.spyOn(
+      syncAccountRecoveryService,
+      "cancelPendingPasswordReset",
+    );
+    const { result } = await renderHook(() =>
+      useSyncAccountSecurityController({
+        storage: createLocalAppStorageMock({
+          readSyncPreferencesRecord: jest.fn(() => new Promise<never>(() => {})),
+        }),
+        syncSecretStore: createSyncSecretStoreMock(connectedSecrets()),
+      }),
+    );
+    await act(async () => {
+      await result.current.handleCancelPendingReset();
+    });
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
   describe("handleVerifyTOTPEnrollment", () => {
     it("re-derives twoFactorEnabled from the server after successful verify", async () => {
       const storage = createLocalAppStorageMock({

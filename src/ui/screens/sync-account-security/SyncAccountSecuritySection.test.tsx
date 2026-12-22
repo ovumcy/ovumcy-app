@@ -363,8 +363,10 @@ describe("SyncAccountSecuritySection", () => {
     expect(onForgotCodeChange).toHaveBeenCalledWith("123456");
   });
 
-  it("says a held reset has not changed the password, and never shows it as completed", async () => {
-    const effectiveAt = "2027-01-05T10:00:00.000Z";
+  it.each([
+    ["a known time", "2027-01-05T10:00:00.000Z"],
+    ["an unknown time", null],
+  ])("says a held reset with %s has not changed the password, and never shows it as completed", async (_case, effectiveAt) => {
     await render(
       <AppPreferencesTestProvider>
         <SyncAccountSecuritySection

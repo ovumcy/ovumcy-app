@@ -39,6 +39,12 @@ describe("pending-reset copy", () => {
     },
   );
 
+  it("falls back to English for a language it does not know", () => {
+    expect(selectPendingResetCopy("xx" as InterfaceLanguage)).toBe(
+      selectPendingResetCopy("en"),
+    );
+  });
+
   it.each(LANGUAGES)("names the year of the reset, or says it is unknown (%s)", (language) => {
     const copy = selectPendingResetCopy(language);
     expect(

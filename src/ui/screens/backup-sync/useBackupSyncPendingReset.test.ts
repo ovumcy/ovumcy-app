@@ -1,7 +1,10 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import * as sessionService from "../../../sync/sync-account-session-service";
-import { createDefaultSyncPreferencesRecord } from "../../../sync/sync-contract";
+import {
+  createDefaultSyncPreferencesRecord,
+  type SyncPreferencesRecord,
+} from "../../../sync/sync-contract";
 import { createSyncSecretStoreMock } from "../../../test/create-sync-secret-store-mock";
 import { useBackupSyncPendingReset } from "./useBackupSyncPendingReset";
 
@@ -44,6 +47,30 @@ describe("useBackupSyncPendingReset", () => {
       expect(result.current).toBeNull();
     },
   );
+
+  it("keeps a known warning when the next answer cannot be read, and drops it on sign-out", async () => {
+    const preferences = createDefaultSyncPreferencesRecord();
+    jest
+      .spyOn(sessionService, "describeSyncAccountTwoFactor")
+      .mockResolvedValueOnce({
+        twoFactorEnabled: true,
+        accountLogin: null,
+        pendingPasswordReset: PENDING,
+      })
+      .mockResolvedValue(null);
+    const { result, rerender } = await renderHook(
+      ({ saved }: { saved: SyncPreferencesRecord | null }) =>
+        useBackupSyncPendingReset(store, saved),
+      { initialProps: { saved: preferences as SyncPreferencesRecord | null } },
+    );
+    await act(async () => {});
+    await act(async () => refocus());
+    expect(result.current).toEqual(PENDING);
+
+    await rerender({ saved: null });
+    await act(async () => {});
+    expect(result.current).toBeNull();
+  });
 
   it("shows no warning when the answer cannot be read", async () => {
     const preferences = createDefaultSyncPreferencesRecord();
