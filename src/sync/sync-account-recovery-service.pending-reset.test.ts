@@ -281,6 +281,7 @@ describe.each(MODES)("cancelPendingPasswordReset (%s)", (mode) => {
     ["invalid_current_password", "invalid_current_password"],
     ["no_pending_password_reset", "no_pending_password_reset"],
     ["rate_limited", "rate_limited"],
+    ["app_update_required", "generic"],
     ["network_failed", "response_lost"],
     ["invalid_response", "response_lost"],
   ])("maps %s to %s and stays signed in", async (errorCode, expected) => {
@@ -314,6 +315,53 @@ describe.each(MODES)("cancelPendingPasswordReset (%s)", (mode) => {
     });
     await expect(
       cancel(call, {}, createLocalAppStorageMock(), createSyncSecretStoreMock()),
+    ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
+    expect(call).not.toHaveBeenCalled();
+  });
+});
+
+describe("the session of an Ovumcy Cloud cancel", () => {
+  const cancelWith = (
+    secretStore: ReturnType<typeof createSyncSecretStoreMock>,
+    client: Record<string, jest.Mock>,
+  ) =>
+    cancelPendingPasswordReset(
+      createLocalAppStorageMock(),
+      secretStore,
+      preferencesFor("managed"),
+      { currentPassword: "current password" },
+      ...factories("managed", client),
+    );
+
+  it("does not call a session ended when only its renewal failed", async () => {
+    const secretStore = createSyncSecretStoreMock({
+      ...connectedSecrets(),
+      managedRefreshToken: "refresh-1",
+      managedRefreshTokenExpiresAt: "2099-10-19T12:00:00.000Z",
+    });
+    await expect(
+      cancelWith(secretStore, {
+        cancelPendingPasswordReset: jest
+          .fn()
+          .mockResolvedValue({ ok: false, errorCode: "unauthorized" }),
+        refreshSession: jest
+          .fn()
+          .mockResolvedValue({ ok: false, errorCode: "network_failed" }),
+      }),
+    ).resolves.toEqual({ ok: false, errorCode: "generic" });
+    expect((await secretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+      "managed-session-1",
+    );
+  });
+
+  it("asks to sign in when the session went away before the call", async () => {
+    const secretStore = createSyncSecretStoreMock();
+    jest
+      .spyOn(secretStore, "readSyncSecrets")
+      .mockResolvedValueOnce(connectedSecrets());
+    const call = jest.fn();
+    await expect(
+      cancelWith(secretStore, { cancelPendingPasswordReset: call }),
     ).resolves.toEqual({ ok: false, errorCode: "not_connected" });
     expect(call).not.toHaveBeenCalled();
   });

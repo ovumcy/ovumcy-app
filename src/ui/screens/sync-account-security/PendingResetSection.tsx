@@ -158,6 +158,8 @@ function resolveOutcomeMessage(
       return copy.newCodeCancelledMessage;
     case "nothing_pending":
       return copy.nothingPendingMessage;
+    case "voided_old_code":
+      return copy.voidedOldCodeMessage;
   }
 }
 
@@ -185,6 +187,8 @@ function resolveErrorMessage(
       return securityCopy.errors.unauthorized;
     case "rate_limited":
       return securityCopy.errors.rateLimitedRetry;
+    case "generic":
+      return securityCopy.errors.generic;
     case "response_lost":
       return copy.responseLostMessage;
   }

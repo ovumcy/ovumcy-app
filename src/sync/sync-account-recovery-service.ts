@@ -85,6 +85,8 @@ export type CancelPendingPasswordResetErrorCode =
   | "totp_not_configured"
   | "unauthorized"
   | "rate_limited"
+  // Refused, or never sent: nothing was cancelled.
+  | "generic"
   // No readable answer: the cancel may already have been applied.
   | "response_lost";
 
@@ -758,7 +760,10 @@ export async function cancelPendingPasswordReset(
       { managedClientFactory },
     );
     if (!result.ok) {
-      return { ok: false, errorCode: mapCancelPendingResetError(result.errorCode) };
+      return {
+        ok: false,
+        errorCode: mapManagedCancelPendingResetError(result.errorCode),
+      };
     }
   } else {
     const code = input.code?.trim() ?? "";
@@ -811,10 +816,27 @@ function mapCancelPendingResetError(
     case "rate_limited":
       return code;
     case "unauthorized":
-    case "session_expired":
       return "unauthorized";
+    case "app_update_required":
+      return "generic";
     default:
       return "response_lost";
+  }
+}
+
+function mapManagedCancelPendingResetError(
+  code: ManagedSessionCallErrorCode,
+): CancelPendingPasswordResetErrorCode {
+  switch (code) {
+    case "no_session":
+      return "not_connected";
+    case "session_expired":
+      return "unauthorized";
+    case "unauthorized":
+      // Passed through with the credentials kept: the session still stands.
+      return "generic";
+    default:
+      return mapCancelPendingResetError(code);
   }
 }
 
