@@ -31,6 +31,6 @@ module.exports = {
     "!src/**/*.d.ts",
   ],
   transformIgnorePatterns: [
-    "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|react-native-svg|@noble/.*|@scure/.*|standard-navigation))",
+    "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|react-native-svg|@noble/.*|@scure/.*|standard-navigation|plist/))",
   ],
 };
