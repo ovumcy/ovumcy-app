@@ -1,5 +1,6 @@
 import type { InterfaceLanguage } from "../models/profile";
 import {
+  pendingResetWarning,
   selectPendingResetCopy,
   withPendingResetTime,
   type PendingResetCopy,
@@ -15,7 +16,11 @@ const LANGUAGES: InterfaceLanguage[] = [
   "da",
   "ms",
 ];
-const TIMED: (keyof PendingResetCopy)[] = ["heldMessage", "warningMessage"];
+const TIMED: (keyof PendingResetCopy)[] = [
+  "heldMessage",
+  "warningMessage",
+  "overdueWarningMessage",
+];
 
 describe("pending-reset copy", () => {
   it.each(LANGUAGES)("carries {time} exactly in the timed texts (%s)", (language) => {
@@ -58,5 +63,17 @@ describe("pending-reset copy", () => {
     expect(
       withPendingResetTime(copy.heldMessage, copy, null, language),
     ).toContain(copy.whenUnknown);
+  });
+
+  it.each([
+    ["before its time", "2031-05-10T12:00:00.001Z", "warningMessage"],
+    ["at its time", "2031-05-10T12:00:00.000Z", "overdueWarningMessage"],
+    ["after its time", "2031-05-01T12:00:00.000Z", "overdueWarningMessage"],
+    ["with an unknown time", null, "warningMessage"],
+  ] as const)("warns about a waiting reset %s", (_case, effectiveAt, key) => {
+    const copy = selectPendingResetCopy("en");
+    expect(
+      pendingResetWarning(copy, effectiveAt, "en", new Date("2031-05-10T12:00:00.000Z")),
+    ).toBe(withPendingResetTime(copy[key], copy, effectiveAt, "en"));
   });
 });
