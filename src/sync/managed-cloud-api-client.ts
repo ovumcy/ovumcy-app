@@ -18,6 +18,11 @@ import {
   isAppUpdateRequiredResponse,
   isManagedPinSetExpired,
 } from "./managed-pin-expiry";
+import {
+  readPasswordResetPending,
+  readSessionPendingReset,
+  type PendingPasswordReset,
+} from "./pending-password-reset";
 import { normalizeSyncEndpoint } from "./sync-endpoint-policy";
 
 export type ManagedCloudAPIErrorCode =
@@ -60,6 +65,7 @@ export type ManagedCloudAPIErrorCode =
   // retry fails the same way until the service is updated.
   | "server_update_required"
   | "origin_not_allowed"
+  | "no_pending_password_reset"
   | "totp_not_configured"
   | "totp_not_enabled"
   | "totp_enrollment_not_started"
@@ -139,6 +145,8 @@ export type ManagedCloudSessionView = {
   sessionExpiresAt: string;
   entitlement: ManagedCloudEntitlement;
   twoFactorEnabled: boolean;
+  // Present only while a delayed recovery-code reset waits on the account.
+  pendingPasswordReset?: PendingPasswordReset;
 };
 
 export type ManagedCloudPremiumFeatures = {
@@ -321,10 +329,14 @@ export type ManagedCloudGuestPartnerAcceptResult = {
 export type ManagedCloudForgotPasswordResult = {
   resetToken: string;
   resetTokenExpiresAt: string;
+  // The account has TOTP on: the reset is immediate only with a current code.
+  totpRequiredForImmediateReset?: true;
 };
 
 export type ManagedCloudPasswordResetResult = {
   recoveryCode: string;
+  // Set when the reset did not take effect yet.
+  pending?: PendingPasswordReset;
 };
 
 export type ManagedCloudRegenerateRecoveryCodeResult = {
@@ -440,11 +452,18 @@ export type ManagedCloudAPIClient = {
     | ManagedCloudAPIFailure
   >;
   resetPassword(
-    input: { resetToken: string; newPassword: string },
+    input: { resetToken: string; newPassword: string; code?: string },
   ): Promise<
     | { ok: true; result: ManagedCloudPasswordResetResult }
     | ManagedCloudAPIFailure
   >;
+  // DELETE /account/pending-reset: success revokes every session of the
+  // account, the caller's included, and voids the recovery code. The new code
+  // is not returned.
+  cancelPendingPasswordReset(
+    sessionToken: string,
+    input: { currentPassword: string },
+  ): Promise<{ ok: true } | ManagedCloudAPIFailure>;
   regenerateRecoveryCode(
     sessionToken: string,
     input: { currentPassword: string; code?: string },
@@ -637,10 +656,19 @@ type RawManagedCloudTOTPEnabledPayload = {
 type RawManagedCloudForgotPasswordResult = {
   reset_token: string;
   reset_token_expires_at: string;
+  totp_required_for_immediate_reset?: unknown;
 };
 
 type RawManagedCloudRecoveryCodePayload = {
   recovery_code: string;
+};
+
+// The state fields are read leniently: by the time this answer arrives the
+// reset token is spent, so an odd value must not cost the recovery code.
+type RawManagedCloudPasswordResetPayload = {
+  recovery_code: string;
+  reset_state?: unknown;
+  effective_at?: unknown;
 };
 
 type RawManagedCloudChangePasswordResult = {
@@ -655,6 +683,7 @@ type RawManagedCloudSessionView = {
   // Optional so an older server that does not yet send it still validates;
   // a missing value maps to `false`.
   totp_enabled?: boolean;
+  pending_password_reset_effective_at?: unknown;
 };
 
 type RawManagedCloudActiveSubscription = {
@@ -857,6 +886,9 @@ export function createManagedCloudAPIClient(
               result: {
                 resetToken: result.payload.reset_token,
                 resetTokenExpiresAt: result.payload.reset_token_expires_at,
+                ...(result.payload.totp_required_for_immediate_reset === true
+                  ? { totpRequiredForImmediateReset: true as const }
+                  : {}),
               },
             }
           : failureOf(result),
@@ -864,7 +896,7 @@ export function createManagedCloudAPIClient(
     },
 
     async resetPassword(input) {
-      return requestJSON<RawManagedCloudRecoveryCodePayload>(
+      return requestJSON<RawManagedCloudPasswordResetPayload>(
         fetchImpl,
         normalizedBaseURL,
         "/auth/reset-password",
@@ -873,17 +905,42 @@ export function createManagedCloudAPIClient(
           body: {
             reset_token: input.resetToken,
             new_password: input.newPassword,
+            ...(input.code === undefined ? {} : { code: input.code }),
           },
         },
-        isRawManagedCloudRecoveryCodePayload,
+        isRawManagedCloudPasswordResetPayload,
       ).then((result) =>
         result.ok
           ? {
               ok: true,
-              result: { recoveryCode: result.payload.recovery_code },
+              result: {
+                recoveryCode: result.payload.recovery_code,
+                ...readPasswordResetPending(result.payload),
+              },
             }
           : failureOf(result),
       );
+    },
+
+    async cancelPendingPasswordReset(sessionToken, input) {
+      return requestJSON<RawManagedCloudStatusPayload>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/account/pending-reset",
+        {
+          method: "DELETE",
+          sessionToken,
+          body: { current_password: input.currentPassword },
+        },
+        isRawManagedCloudStatusPayload,
+      ).then((result) => {
+        if (!result.ok) {
+          return failureOf(result);
+        }
+        return result.payload.status === "pending_reset_cancelled"
+          ? { ok: true }
+          : { ok: false, errorCode: "invalid_response" };
+      });
     },
 
     async regenerateRecoveryCode(sessionToken, input) {
@@ -1684,6 +1741,7 @@ async function readErrorCode(
       case "invalid_recovery_package":
       case "recovery_key_conflict":
       case "origin_not_allowed":
+      case "no_pending_password_reset":
       case "totp_not_configured":
       case "totp_not_enabled":
       case "totp_enrollment_not_started":
@@ -1858,6 +1916,12 @@ function isRawManagedCloudForgotPasswordResult(
 function isRawManagedCloudRecoveryCodePayload(
   value: unknown,
 ): value is RawManagedCloudRecoveryCodePayload {
+  return isObject(value) && typeof value.recovery_code === "string";
+}
+
+function isRawManagedCloudPasswordResetPayload(
+  value: unknown,
+): value is RawManagedCloudPasswordResetPayload {
   return isObject(value) && typeof value.recovery_code === "string";
 }
 
@@ -2137,6 +2201,7 @@ function mapSessionView(raw: RawManagedCloudSessionView): ManagedCloudSessionVie
     sessionExpiresAt: raw.session_expires_at,
     entitlement: mapEntitlement(raw.sync_entitlement),
     twoFactorEnabled: raw.totp_enabled ?? false,
+    ...readSessionPendingReset(raw),
   };
 }
 

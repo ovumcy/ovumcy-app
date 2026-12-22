@@ -26,6 +26,7 @@ import {
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
 import { openConfirmation, openLeaveConfirmation } from "../confirm/open-confirmation";
+import { useBackupSyncPendingReset } from "./backup-sync/useBackupSyncPendingReset";
 import { BackupSyncScreen } from "./BackupSyncScreen";
 
 const mockUseEffect = React.useEffect;
@@ -33,9 +34,11 @@ const mockReplace = jest.fn();
 const mockBack = jest.fn();
 const mockDismissTo = jest.fn();
 const mockDispatch = jest.fn();
+const mockPush = jest.fn();
 const mockRouter = {
   back: mockBack,
   dismissTo: mockDismissTo,
+  push: mockPush,
   replace: mockReplace,
 };
 let mockSearchParams: { invite_token?: string | string[]; "#"?: string } = {};
@@ -81,6 +84,13 @@ jest.mock("../../security/sensitive-action-auth", () => {
   };
 });
 
+// The hook reads the live session on its own; the fetch fixtures here answer in
+// call order, so it is stubbed and tested beside its source.
+jest.mock("./backup-sync/useBackupSyncPendingReset", () => ({
+  useBackupSyncPendingReset: jest.fn(() => null),
+}));
+
+const mockUsePendingReset = jest.mocked(useBackupSyncPendingReset);
 const mockOpenConfirmation = jest.mocked(openConfirmation);
 const mockOpenLeaveConfirmation = jest.mocked(openLeaveConfirmation);
 const mockRequestSensitiveActionChallenge = jest.mocked(
@@ -174,6 +184,26 @@ describe("BackupSyncScreen", () => {
       screen.getByTestId("settings-sync-device-label-input").props
         .accessibilityLabel,
     ).toBeTruthy();
+  });
+
+  it("warns about a held password reset and links to the account security screen", async () => {
+    mockUsePendingReset.mockReturnValue({ effectiveAt: null });
+    try {
+      await render(
+        <BackupSyncScreen
+          now={new Date(2026, 2, 17)}
+          storage={createSettingsStorageMock()}
+          syncSecretStore={createSyncSecretStoreMock()}
+        />,
+      );
+      expect(
+        await screen.findByTestId("backup-sync-pending-reset-banner"),
+      ).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("backup-sync-pending-reset-link"));
+      expect(mockPush).toHaveBeenCalledWith("/sync-account-security");
+    } finally {
+      mockUsePendingReset.mockReturnValue(null);
+    }
   });
 
   it("prepares local encrypted sync and reveals the recovery phrase once", async () => {

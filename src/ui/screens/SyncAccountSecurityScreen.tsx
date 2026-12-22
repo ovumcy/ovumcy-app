@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 
 import { selectAccountSecurityCopy } from "../../i18n/account-security-copy";
+import { selectPendingResetCopy } from "../../i18n/pending-reset-copy";
 import { selectTOTPCopy } from "../../i18n/totp-copy";
 import { appStorage } from "../../services/app-bootstrap-service";
 import type { SyncSecretStore } from "../../security/sync-secret-store";
@@ -10,6 +11,7 @@ import { syncSecretStore as defaultSyncSecretStore } from "../../sync/app-sync-s
 import { InlineBackButton } from "../components/InlineBackButton";
 import { ScreenScaffold } from "../components/ScreenScaffold";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
+import { PendingResetSection } from "./sync-account-security/PendingResetSection";
 import { SyncAccountSecuritySection } from "./sync-account-security/SyncAccountSecuritySection";
 import { useSyncAccountSecurityController } from "./sync-account-security/useSyncAccountSecurityController";
 
@@ -26,6 +28,7 @@ export function SyncAccountSecurityScreen({
   const { language, colors } = useAppPreferences();
   const copy = selectAccountSecurityCopy(language);
   const totpCopy = selectTOTPCopy(language);
+  const pendingResetCopy = selectPendingResetCopy(language);
 
   const controller = useSyncAccountSecurityController({
     storage,
@@ -67,8 +70,31 @@ export function SyncAccountSecurityScreen({
         />
       }
     >
+      <PendingResetSection
+        code={controller.cancelResetCode}
+        copy={pendingResetCopy}
+        errorCode={controller.cancelResetErrorCode}
+        isManaged={controller.isManaged}
+        language={language}
+        onCancelReset={controller.handleCancelPendingReset}
+        onCodeChange={controller.setCancelResetCode}
+        onPasswordChange={controller.setCancelResetPassword}
+        outcome={controller.cancelResetOutcome}
+        password={controller.cancelResetPassword}
+        pendingReset={controller.pendingReset}
+        securityCopy={copy}
+        submitting={controller.cancelResetSubmitting}
+        totpCopy={totpCopy}
+      />
       <SyncAccountSecuritySection
         copy={copy}
+        language={language}
+        pendingResetCopy={pendingResetCopy}
+        forgotCodeVisible={controller.forgotCodeVisible}
+        forgotCode={controller.forgotCode}
+        onForgotCodeChange={controller.setForgotCode}
+        forgotHeld={controller.forgotHeld}
+        revealedRecoveryCodeHeld={controller.revealedRecoveryCodeHeld}
         changeCurrentPassword={controller.changeCurrentPassword}
         onChangeCurrentPasswordChange={controller.setChangeCurrentPassword}
         changeNewPassword={controller.changeNewPassword}

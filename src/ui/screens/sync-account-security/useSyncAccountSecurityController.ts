@@ -6,11 +6,14 @@ import {
 } from "react";
 
 import { syncSecretStore as defaultSyncSecretStore } from "../../../sync/app-sync-service";
+import type { PendingPasswordReset } from "../../../sync/pending-password-reset";
 import {
+  cancelPendingPasswordReset,
   changeSyncAccountPassword,
   regenerateSyncAccountRecoveryCode,
   requestSyncPasswordReset,
   resetSyncAccountPassword,
+  type CancelPendingPasswordResetErrorCode,
   type ChangeSyncPasswordErrorCode,
   type RegenerateSyncRecoveryCodeErrorCode,
   type RequestSyncPasswordResetErrorCode,
@@ -41,7 +44,14 @@ export type SyncAccountSecurityStatus = "idle" | "submitting" | "success";
 export type SyncAccountSecurityForgotStage =
   | "credentials"
   | "new_password"
-  | "completed";
+  | "completed"
+  | "held"; // accepted, but takes effect only later
+
+export type PendingResetCancelOutcome =
+  | "cancelled"
+  | "cancelled_signed_out"
+  | "cancelled_new_code" // self-hosted: the new recovery code is on screen
+  | "nothing_pending";
 
 export type SyncAccountSecurityTOTPMode = "enable" | "disable";
 
@@ -105,6 +115,17 @@ export function useSyncAccountSecurityController({
   // null for self-hosted or when the read failed.
   const [accountLogin, setAccountLogin] = useState<string | null>(null);
 
+  // A delayed reset the live session read reported on this account.
+  const [pendingReset, setPendingReset] =
+    useState<PendingPasswordReset | null>(null);
+  const [cancelResetPassword, setCancelResetPassword] = useState("");
+  const [cancelResetCode, setCancelResetCode] = useState("");
+  const [cancelResetSubmitting, setCancelResetSubmitting] = useState(false);
+  const [cancelResetErrorCode, setCancelResetErrorCode] =
+    useState<CancelPendingPasswordResetErrorCode | null>(null);
+  const [cancelResetOutcome, setCancelResetOutcome] =
+    useState<PendingResetCancelOutcome | null>(null);
+
   // Change password
   const [changeCurrentPassword, setChangeCurrentPassword] = useState("");
   const [changeNewPassword, setChangeNewPassword] = useState("");
@@ -132,6 +153,12 @@ export function useSyncAccountSecurityController({
   const [forgotErrorCode, setForgotErrorCode] = useState<
     RequestSyncPasswordResetErrorCode | ResetSyncPasswordErrorCode | null
   >(null);
+  // The account has two-factor on: a current code makes the reset
+  // immediate, an empty field leaves it held.
+  const [forgotCodeVisible, setForgotCodeVisible] = useState(false);
+  const [forgotCode, setForgotCode] = useState("");
+  const [forgotHeld, setForgotHeld] =
+    useState<PendingPasswordReset | null>(null);
   // A successful reset revokes every session, so this device is now signed out.
   // The screen surfaces an explicit "reconnect with your new password" notice
   // off this flag; without it the next security action would silently fail with
@@ -167,6 +194,9 @@ export function useSyncAccountSecurityController({
     revealedRecoveryCodeFromPasswordChange,
     setRevealedRecoveryCodeFromPasswordChange,
   ] = useState(false);
+  // True when the revealed code belongs to a held reset and is not valid yet.
+  const [revealedRecoveryCodeHeld, setRevealedRecoveryCodeHeld] =
+    useState(false);
 
   // Two-factor authentication (TOTP)
   const [totpMode, setTotpMode] =
@@ -206,6 +236,7 @@ export function useSyncAccountSecurityController({
         if (!cancelled) {
           setTwoFactorEnabled(status ? status.twoFactorEnabled : null);
           setAccountLogin(status ? status.accountLogin : null);
+          setPendingReset(status?.pendingPasswordReset ?? null);
         }
       }
     })();
@@ -242,6 +273,8 @@ export function useSyncAccountSecurityController({
     );
     if (result.ok) {
       setChangeStatus("success");
+      // The server voids a held reset on any credential change.
+      setPendingReset(null);
       setChangeCurrentPassword("");
       setChangeNewPassword("");
       setChangeCode("");
@@ -284,6 +317,8 @@ export function useSyncAccountSecurityController({
     if (result.ok) {
       setForgotResetToken(result.resetToken);
       setForgotResetTokenExpiresAt(result.resetTokenExpiresAt);
+      setForgotCodeVisible(result.totpRequiredForImmediateReset === true);
+      setForgotCode("");
       setForgotStage("new_password");
       setForgotStatus("idle");
       setForgotRecoveryCode("");
@@ -306,6 +341,9 @@ export function useSyncAccountSecurityController({
       {
         resetToken: forgotResetToken,
         newPassword: forgotNewPassword,
+        ...(forgotCodeVisible && forgotCode.trim().length > 0
+          ? { code: forgotCode }
+          : {}),
       },
     );
     if (result.ok) {
@@ -313,7 +351,11 @@ export function useSyncAccountSecurityController({
       setRevealedRecoveryCode(result.recoveryCode);
       setRevealedRecoveryCodeFromTOTP(false);
       setRevealedRecoveryCodeFromPasswordChange(false);
-      setForgotStage("completed");
+      setRevealedRecoveryCodeHeld(result.pending !== undefined);
+      setForgotHeld(result.pending ?? null);
+      setForgotCode("");
+      setForgotCodeVisible(false);
+      setForgotStage(result.pending ? "held" : "completed");
       setForgotStatus("success");
       setForgotSignedOut(result.signedOut);
       // A revoked session's invite goes even when its local clear failed.
@@ -335,9 +377,65 @@ export function useSyncAccountSecurityController({
     setForgotResetToken("");
     setForgotResetTokenExpiresAt("");
     setForgotNewPassword("");
+    setForgotCode("");
+    setForgotCodeVisible(false);
     setForgotErrorCode(null);
     setForgotStatus("idle");
     setForgotSignedOut(false);
+  }
+
+  async function handleCancelPendingReset() {
+    if (!preferences || cancelResetSubmitting) {
+      return;
+    }
+    setCancelResetErrorCode(null);
+    setCancelResetSubmitting(true);
+    const result = await cancelPendingPasswordReset(
+      storage,
+      syncSecretStore,
+      preferences,
+      { currentPassword: cancelResetPassword, code: cancelResetCode },
+    );
+    setCancelResetSubmitting(false);
+    if (result.ok) {
+      setCancelResetPassword("");
+      setCancelResetCode("");
+      setPreferences(result.preferences);
+      setPendingReset(null);
+      if (result.recoveryCode !== null) {
+        setRevealedRecoveryCode(result.recoveryCode);
+        setRevealedRecoveryCodeFromTOTP(false);
+        setRevealedRecoveryCodeFromPasswordChange(false);
+        setRevealedRecoveryCodeHeld(false);
+      }
+      setCancelResetOutcome(
+        result.recoveryCode !== null
+          ? "cancelled_new_code"
+          : result.signedOut || result.sessionRevoked
+            ? "cancelled_signed_out"
+            : "cancelled",
+      );
+      if (result.signedOut || result.sessionRevoked) {
+        clearManagedPartnerInviteToken();
+        setTwoFactorEnabled(null);
+        setAccountLogin(null);
+      }
+      return;
+    }
+    if (result.errorCode === "no_pending_password_reset") {
+      setCancelResetPassword("");
+      setCancelResetCode("");
+      setPendingReset(null);
+      setCancelResetOutcome("nothing_pending");
+      return;
+    }
+    if (
+      result.errorCode === "totp_invalid_code" ||
+      result.errorCode === "totp_replayed"
+    ) {
+      setCancelResetCode("");
+    }
+    setCancelResetErrorCode(result.errorCode);
   }
 
   const regenerateCodeVisible =
@@ -366,6 +464,7 @@ export function useSyncAccountSecurityController({
       setRevealedRecoveryCode(result.recoveryCode);
       setRevealedRecoveryCodeFromTOTP(false);
       setRevealedRecoveryCodeFromPasswordChange(false);
+      setPendingReset(null);
       setRegenerateSignedOut(result.signedOut);
       // A revoked session's invite goes even when its local clear failed.
       if (result.signedOut || result.sessionRevoked) {
@@ -508,6 +607,7 @@ export function useSyncAccountSecurityController({
     // device's included, so the local session goes with them.
     let standingTwoFactor: boolean | null = false;
     let standingPreferences: SyncPreferencesRecord | null = null;
+    setPendingReset(null);
     try {
       const signedOut = await clearLocalSyncSessionSince(
         storage,
@@ -538,6 +638,7 @@ export function useSyncAccountSecurityController({
       ).catch(() => null);
       standingTwoFactor = status ? status.twoFactorEnabled : null;
       setAccountLogin(status ? status.accountLogin : null);
+      setPendingReset(status?.pendingPasswordReset ?? null);
     }
     setTotpStage("completed");
     setTotpStatus("success");
@@ -560,6 +661,7 @@ export function useSyncAccountSecurityController({
     setRevealedRecoveryCode("");
     setRevealedRecoveryCodeFromTOTP(false);
     setRevealedRecoveryCodeFromPasswordChange(false);
+    setRevealedRecoveryCodeHeld(false);
     // After acknowledging a regenerate-issued code, the success flag stays
     // long enough to show a confirmation banner if the screen still wants it;
     // we reset it explicitly so the form is ready for further changes.
@@ -571,6 +673,29 @@ export function useSyncAccountSecurityController({
   return {
     isLoading,
     preferences,
+
+    // held reset waiting on the signed-in account
+    pendingReset,
+    cancelResetPassword,
+    setCancelResetPassword: clearRateLimitOnEdit(
+      setCancelResetPassword,
+      setCancelResetErrorCode,
+    ),
+    cancelResetCode,
+    setCancelResetCode: clearRateLimitOnEdit(
+      setCancelResetCode,
+      setCancelResetErrorCode,
+    ),
+    cancelResetSubmitting,
+    cancelResetErrorCode,
+    cancelResetOutcome,
+    handleCancelPendingReset,
+
+    forgotCodeVisible,
+    forgotCode,
+    setForgotCode: clearRateLimitOnEdit(setForgotCode, setForgotErrorCode),
+    forgotHeld,
+    revealedRecoveryCodeHeld,
 
     // change password
     changeCurrentPassword,

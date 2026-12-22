@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import { Buffer } from "node:buffer";
 import test from "node:test";
 
-import { API_CONTRACTS } from "./cross-repo-api-contracts.mjs";
+import { API_CONTRACTS, clientFieldProblems } from "./cross-repo-api-contracts.mjs";
 import { extractClientCalls, readOpenAPI } from "./cross-repo-openapi.mjs";
 
 const OPENAPI = `openapi: 3.1.0
@@ -215,6 +215,16 @@ const SEEDED = [
   ],
   [
     "client-request-response-fields",
+    "a required response field the app never reads",
+    {
+      "ovumcy-managed:docs/openapi.yaml": OPENAPI.replace(
+        "        - account_id\n      properties:\n",
+        "        - account_id\n        - reset_state\n      properties:\n        reset_state:\n          type: string\n",
+      ),
+    },
+  ],
+  [
+    "client-request-response-fields",
     "a nested response field renamed on the peer",
     {
       "ovumcy-managed:docs/openapi.yaml": OPENAPI.replace(
@@ -280,6 +290,54 @@ for (const [id, seeded, overrides] of SEEDED) {
     assert.equal(result.status, "drift", result.lines.join("\n"));
   });
 }
+
+test("a schema written inline is checked like a named one", () => {
+  const inline = (fields) => `
+              schema:
+                type: object
+                required: [${fields}]
+                properties:
+                  account_id: { type: string }
+                  recovery_code:
+                    type: string
+        '401':`;
+  const withInline = (fields) =>
+    readOpenAPI(
+      OPENAPI.replace(
+        "\n              schema: { $ref: '#/components/schemas/AuthResult' }\n        '401':",
+        inline(fields),
+      ),
+    );
+  const client = CLIENT.replace(
+    "sync_entitlement: { sync_allowed: boolean };",
+    "",
+  );
+  assert.deepEqual(
+    clientFieldProblems(client, withInline("account_id")).problems,
+    [],
+  );
+  assert.match(
+    clientFieldProblems(client, withInline("account_id, recovery_code"))
+      .problems[0],
+    /never reads required recovery_code of POST \/auth\/login response/,
+  );
+  assert.match(
+    clientFieldProblems(CLIENT, withInline("account_id")).problems[0],
+    /reads sync_allowed, sync_entitlement, not in/,
+  );
+});
+
+test("an unread required response field passes only when it is listed as ignored", () => {
+  const api = readOpenAPI(OPENAPI);
+  const client = CLIENT.replace("account_id: string; // comment: ignored", "");
+  const { problems } = clientFieldProblems(client, api);
+  assert.equal(problems.length, 1, problems.join("\n"));
+  assert.match(problems[0], /never reads required account_id of AuthResult/);
+  assert.deepEqual(
+    clientFieldProblems(client, api, { "AuthResult.account_id": "reason" }).problems,
+    [],
+  );
+});
 
 test("a body the guard cannot read is drift, not a pass", async () => {
   const result = await run("client-request-response-fields", {

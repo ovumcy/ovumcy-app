@@ -116,9 +116,36 @@ function inlineListValues(node) {
     .map((entry) => unquote(entry.value.trim()));
 }
 
+function readSchema(schemaNode) {
+  const top = child(schemaNode, "properties");
+  const allProperties = new Set();
+  for (const entry of walk(schemaNode)) {
+    if (entry.key === "properties") {
+      for (const prop of entry.children) {
+        allProperties.add(prop.key);
+      }
+    }
+  }
+  const composed = new Set();
+  for (const key of ["allOf", "oneOf", "anyOf"]) {
+    for (const ref of child(schemaNode, key)
+      ? schemaRefsIn(child(schemaNode, key))
+      : []) {
+      composed.add(ref);
+    }
+  }
+  return {
+    topProperties: new Set(top ? top.children.map((entry) => entry.key) : []),
+    allProperties,
+    required: new Set(inlineListValues(child(schemaNode, "required"))),
+    refs: schemaRefsIn(schemaNode),
+    composed,
+  };
+}
+
 /**
  * The openapi facts the guard compares: every operation ("METHOD /path") with
- * the schema its request body names and the schema of its lowest 2xx response,
+ * the schema of its request body and the schema of its lowest 2xx response,
  * the schemas' property names, and every error key the document names (example
  * values, `code`-quoted words, and the word after a status code in prose).
  */
@@ -130,36 +157,22 @@ export function readOpenAPI(text) {
     throw new Error("openapi document has no paths or components.schemas");
   }
 
-  const schemas = new Map();
-  for (const schemaNode of schemasNode.children) {
-    const top = child(schemaNode, "properties");
-    const topProperties = new Set(
-      top ? top.children.map((entry) => entry.key) : [],
+  const schemas = new Map(
+    schemasNode.children.map((node) => [node.key, readSchema(node)]),
+  );
+  // The names a body's schema goes by: its `$ref`s, or, for an object schema
+  // written inline, `inlineName`, registered beside the named schemas.
+  const bodySchemas = (node, inlineName) => {
+    const schemaNode = child(
+      child(child(node, "content"), "application/json"),
+      "schema",
     );
-    const allProperties = new Set();
-    for (const entry of walk(schemaNode)) {
-      if (entry.key === "properties") {
-        for (const prop of entry.children) {
-          allProperties.add(prop.key);
-        }
-      }
+    if (!child(schemaNode, "properties")) {
+      return [...schemaRefsIn(node)];
     }
-    const composed = new Set();
-    for (const key of ["allOf", "oneOf", "anyOf"]) {
-      for (const ref of child(schemaNode, key)
-        ? schemaRefsIn(child(schemaNode, key))
-        : []) {
-        composed.add(ref);
-      }
-    }
-    schemas.set(schemaNode.key, {
-      topProperties,
-      allProperties,
-      required: new Set(inlineListValues(child(schemaNode, "required"))),
-      refs: schemaRefsIn(schemaNode),
-      composed,
-    });
-  }
+    schemas.set(inlineName, readSchema(schemaNode));
+    return [inlineName];
+  };
 
   const operations = new Map();
   for (const pathNode of paths.children) {
@@ -170,18 +183,23 @@ export function readOpenAPI(text) {
       if (!HTTP_METHODS.has(opNode.key)) {
         continue;
       }
+      const operation = `${opNode.key.toUpperCase()} ${pathNode.key}`;
       const requestBody = child(opNode, "requestBody");
-      const requestRefs = requestBody ? [...schemaRefsIn(requestBody)] : [];
+      const requestRefs = requestBody
+        ? bodySchemas(requestBody, `${operation} request`)
+        : [];
       const responses = child(opNode, "responses");
       const success = (responses?.children ?? [])
         .filter((entry) => /^2\d\d$/.test(entry.key))
         .sort((a, b) => a.key.localeCompare(b.key))[0];
-      operations.set(`${opNode.key.toUpperCase()} ${pathNode.key}`, {
+      operations.set(operation, {
         requestSchema: requestRefs.length === 1 ? requestRefs[0] : null,
         requestRefCount: requestRefs.length,
         hasRequestBody: requestBody !== null,
         successStatus: success?.key ?? null,
-        responseSchemas: success ? [...schemaRefsIn(success)] : [],
+        responseSchemas: success
+          ? bodySchemas(success, `${operation} response`)
+          : [],
       });
     }
   }

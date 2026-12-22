@@ -23,6 +23,11 @@ import {
   isAppUpdateRequiredResponse,
   isManagedPinSetExpired,
 } from "./managed-pin-expiry";
+import {
+  readPasswordResetPending,
+  readSessionPendingReset,
+  type PendingPasswordReset,
+} from "./pending-password-reset";
 
 export type SyncAPIErrorCode =
   // This build's TLS pin set is past its expiry; the app refuses the pinned
@@ -63,6 +68,7 @@ export type SyncAPIErrorCode =
   | "blob_not_found"
   | "recovery_package_not_found"
   | "origin_not_allowed"
+  | "no_pending_password_reset"
   | "totp_not_configured"
   | "totp_not_enabled"
   | "totp_enrollment_not_started"
@@ -92,6 +98,8 @@ export type SyncRecoveryKeyStepUp = {
 
 export type SyncAccountSessionView = {
   twoFactorEnabled: boolean;
+  // Present only while a delayed recovery-code reset waits on the account.
+  pendingPasswordReset?: PendingPasswordReset;
 };
 
 export type SyncAPIClient = {
@@ -212,9 +220,18 @@ export type SyncAPIClient = {
     | { ok: false; errorCode: SyncAPIErrorCode }
   >;
   resetPassword(
-    input: { resetToken: string; newPassword: string },
+    input: { resetToken: string; newPassword: string; code?: string },
   ): Promise<
     | { ok: true; result: SyncPasswordResetResult }
+    | { ok: false; errorCode: SyncAPIErrorCode }
+  >;
+  // DELETE /account/pending-reset: success revokes every session of the
+  // account, the caller's included, and rotates the recovery code.
+  cancelPendingPasswordReset(
+    sessionToken: string,
+    input: { currentPassword: string; code: string },
+  ): Promise<
+    | { ok: true; recoveryCode: string }
     | { ok: false; errorCode: SyncAPIErrorCode }
   >;
   regenerateRecoveryCode(
@@ -293,10 +310,17 @@ type RawSyncTOTPEnabledPayload = {
 type RawSyncForgotPasswordResult = {
   reset_token: string;
   reset_token_expires_at: string;
+  totp_required_for_immediate_reset?: unknown;
 };
 
 type RawSyncRecoveryCodePayload = {
   recovery_code: string;
+};
+
+type RawSyncPasswordResetPayload = {
+  recovery_code: string;
+  reset_state?: unknown;
+  effective_at?: unknown;
 };
 
 type RawSyncChangePasswordResult = {
@@ -438,6 +462,9 @@ export function createSyncAPIClient(
               result: {
                 resetToken: result.payload.reset_token,
                 resetTokenExpiresAt: result.payload.reset_token_expires_at,
+                ...(result.payload.totp_required_for_immediate_reset === true
+                  ? { totpRequiredForImmediateReset: true as const }
+                  : {}),
               },
             }
           : result,
@@ -445,7 +472,7 @@ export function createSyncAPIClient(
     },
 
     async resetPassword(input) {
-      return requestJSON<RawSyncRecoveryCodePayload>(
+      return requestJSON<RawSyncPasswordResetPayload>(
         fetchImpl,
         normalizedBaseURL,
         "/auth/reset-password",
@@ -454,6 +481,7 @@ export function createSyncAPIClient(
           body: {
             reset_token: input.resetToken,
             new_password: input.newPassword,
+            ...(input.code === undefined ? {} : { code: input.code }),
           },
         },
         isRawSyncRecoveryCodePayload,
@@ -462,8 +490,30 @@ export function createSyncAPIClient(
         result.ok
           ? {
               ok: true,
-              result: { recoveryCode: result.payload.recovery_code },
+              result: {
+                recoveryCode: result.payload.recovery_code,
+                ...readPasswordResetPending(result.payload),
+              },
             }
+          : result,
+      );
+    },
+
+    async cancelPendingPasswordReset(sessionToken, input) {
+      return requestJSON<RawSyncRecoveryCodePayload>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/account/pending-reset",
+        {
+          method: "DELETE",
+          sessionToken,
+          body: { current_password: input.currentPassword, code: input.code },
+        },
+        isRawSyncRecoveryCodePayload,
+        "invalid_response",
+      ).then((result) =>
+        result.ok
+          ? { ok: true, recoveryCode: result.payload.recovery_code }
           : result,
       );
     },
@@ -620,6 +670,7 @@ export function createSyncAPIClient(
               ok: true,
               session: {
                 twoFactorEnabled: result.payload.totp_enabled ?? false,
+                ...readSessionPendingReset(result.payload),
               },
             }
           : result,
@@ -905,7 +956,7 @@ async function requestJSON<T>(
   baseURL: string,
   path: string,
   options: {
-    method: "GET" | "POST" | "PUT";
+    method: "GET" | "POST" | "PUT" | "DELETE";
     body?: unknown;
     sessionToken?: string;
     timeoutMs?: number;
@@ -1099,6 +1150,7 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
     case "recovery_package_not_found":
     case "origin_not_allowed":
     case "sync_disabled":
+    case "no_pending_password_reset":
     case "totp_not_configured":
     case "totp_not_enabled":
     case "totp_enrollment_not_started":
@@ -1208,6 +1260,7 @@ type RawSyncAccountSession = {
   // Optional so an older server that does not send it still validates; a
   // missing value maps to `false`.
   totp_enabled?: boolean;
+  pending_password_reset_effective_at?: unknown;
 };
 
 function isRawSyncAccountSession(

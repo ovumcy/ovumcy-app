@@ -28,6 +28,7 @@ import { useBackupSyncRecoveryMaterials } from "./useBackupSyncRecoveryMaterials
 import { useBackupSyncAccountConnection } from "./useBackupSyncAccountConnection";
 import { useBackupSyncActions } from "./useBackupSyncActions";
 import { useBackupSyncManagedPlan } from "./useBackupSyncManagedPlan";
+import { useBackupSyncPendingReset } from "./useBackupSyncPendingReset";
 import { useBackupSyncPartnerAccess } from "./useBackupSyncPartnerAccess";
 import { useBackupSyncAccountDeletion } from "./useBackupSyncAccountDeletion";
 import { useBackupSyncDeviceManagement } from "./useBackupSyncDeviceManagement";
@@ -67,6 +68,10 @@ export function useBackupSyncScreenController(
   const consentWithdrawal = useBackupSyncConsentWithdrawal(core, {
     setPartnerInviteLink: partner.setPartnerInviteLink,
   });
+  const pendingReset = useBackupSyncPendingReset(
+    core.syncSecretStore,
+    core.state?.hasSyncSession ? core.state.savedSyncPreferences : null,
+  );
 
   const {
     accountStatusMessage,
@@ -228,6 +233,7 @@ export function useBackupSyncScreenController(
   return {
     accentColor: colors.accent,
     flowProps: {
+      pendingReset,
       authLoginValue: connection.accountLoginValue,
       authPasswordValue: connection.accountPasswordValue,
       backLabel: viewData.account.backToSettingsLabel,

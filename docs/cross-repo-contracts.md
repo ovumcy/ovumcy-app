@@ -198,7 +198,9 @@ schema or request body it cannot resolve is drift or an error, never a pass.
   operation; each body key (object literals through ternaries, literal spreads and a `const body = {…}`) is a
   property reachable from the request schema, and every top-level `required` property is sent; each field of
   the `Raw*` response type named as the call's generic is a property reachable from the lowest 2xx response
-  schema. A body that is not an object literal is drift.
+  schema, and that type reads every top-level `required` response property. `IGNORED_RESPONSE_FIELDS` lists the
+  ones the app deliberately never reads, each with the reason. A schema written inline in the operation is
+  checked like a named one. A body that is not an object literal is drift.
 - **`client-error-keys-documented`:** every `case "<key>"` in managed `readErrorCode` and sync
   `mapServerErrorKey` is an error key the peer's openapi names (an `error:` example, a `` `key` `` in prose,
   or the word after a status code). `APP_ONLY_ERROR_KEYS` lists the app-local exceptions with a reason, and
