@@ -850,6 +850,8 @@ function resolveErrorMessage(
       return copy.errors.passwordTooShort;
     case "password_too_long":
       return copy.errors.passwordTooLong;
+    case "managed_password_too_long":
+      return copy.errors.managedPasswordTooLong;
     case "weak_new_password":
       return copy.errors.weakNewPassword;
     case "invalid_recovery_credentials":

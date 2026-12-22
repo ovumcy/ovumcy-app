@@ -26,7 +26,11 @@ import {
   normalizeSyncEndpoint,
   type NormalizeSyncEndpointErrorCode,
 } from "./sync-endpoint-policy";
-import { isPasswordTooLong, isPasswordTooShort } from "./password-policy";
+import {
+  isPasswordTooShort,
+  passwordTooLongError,
+  type PasswordTooLongErrorCode,
+} from "./password-policy";
 import { isTOTPCodeFormat } from "./sync-totp-service";
 import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
@@ -36,7 +40,7 @@ export type ChangeSyncPasswordErrorCode =
   | "current_password_required"
   | "new_password_required"
   | "password_too_short"
-  | "password_too_long"
+  | PasswordTooLongErrorCode
   | "invalid_current_password"
   | "new_password_must_differ"
   | "weak_new_password"
@@ -64,7 +68,7 @@ export type ResetSyncPasswordErrorCode =
   | "reset_token_required"
   | "new_password_required"
   | "password_too_short"
-  | "password_too_long"
+  | PasswordTooLongErrorCode
   | "invalid_reset_token"
   | "weak_new_password"
   | "totp_invalid_code"
@@ -143,8 +147,9 @@ export async function changeSyncAccountPassword(
   if (isPasswordTooShort(input.newPassword)) {
     return { ok: false, errorCode: "password_too_short" };
   }
-  if (isPasswordTooLong(input.newPassword)) {
-    return { ok: false, errorCode: "password_too_long" };
+  const tooLong = passwordTooLongError(input.newPassword, preferences.mode);
+  if (tooLong) {
+    return { ok: false, errorCode: tooLong };
   }
   const code = preferences.mode === "managed" ? undefined : input.code?.trim();
   if (code === "") {
@@ -350,8 +355,9 @@ export async function resetSyncAccountPassword(
   if (isPasswordTooShort(input.newPassword)) {
     return { ok: false, errorCode: "password_too_short" };
   }
-  if (isPasswordTooLong(input.newPassword)) {
-    return { ok: false, errorCode: "password_too_long" };
+  const tooLong = passwordTooLongError(input.newPassword, preferences.mode);
+  if (tooLong) {
+    return { ok: false, errorCode: tooLong };
   }
 
   const wipeEpoch = readSyncWipeEpoch();

@@ -1068,6 +1068,7 @@ describe("backup sync limits, waits and refusals", () => {
     ["registration_disabled", account.errors.registrationDisabled],
     ["login_invalid_length", account.errors.loginInvalidLength],
     ["password_too_long", account.errors.passwordTooLong],
+    ["managed_password_too_long", account.errors.managedPasswordTooLong],
     ["device_label_invalid_length", account.errors.deviceLabelInvalidLength],
     ["backup_too_large", account.errors.backupTooLarge],
     ["server_busy", account.errors.serverBusy],

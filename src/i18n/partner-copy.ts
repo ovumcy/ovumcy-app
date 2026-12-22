@@ -144,7 +144,7 @@ const partnerCopyEn = {
       passwordRequired: "Password is required.",
       passwordTooShort: "Password must be at least 12 characters.",
       passwordTooLong:
-        "Password is too long: use at most 72 characters, fewer with non-Latin letters or emoji.",
+        "Password is too long: use at most 256 characters.",
       invalidRegistrationInput: "Use a stronger password.",
       registrationFailed:
         "Unable to create the account right now. Please try again.",
@@ -306,7 +306,7 @@ const partnerCopyDe = {
       passwordRequired: "Passwort ist erforderlich.",
       passwordTooShort: "Das Passwort muss mindestens 12 Zeichen lang sein.",
       passwordTooLong:
-        "Das Passwort ist zu lang: höchstens 72 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
+        "Das Passwort ist zu lang: höchstens 256 Zeichen.",
       invalidRegistrationInput: "Verwenden Sie ein stärkeres Passwort.",
       registrationFailed:
         "Das Konto kann gerade nicht erstellt werden. Bitte versuchen Sie es erneut.",
@@ -471,7 +471,7 @@ const partnerCopyFr = {
       passwordTooShort:
         "Le mot de passe doit comporter au moins 12 caractères.",
       passwordTooLong:
-        "Le mot de passe est trop long : 72 caractères au maximum, moins avec des lettres non latines ou des emoji.",
+        "Le mot de passe est trop long : 256 caractères au maximum.",
       invalidRegistrationInput: "Utilisez un mot de passe plus robuste.",
       registrationFailed:
         "Impossible de créer le compte pour le moment. Veuillez réessayer.",
@@ -633,7 +633,7 @@ const partnerCopyRu = {
       passwordRequired: "Введите пароль.",
       passwordTooShort: "Пароль должен содержать не менее 12 символов.",
       passwordTooLong:
-        "Пароль слишком длинный: не более 72 латинских символов; кириллица и эмодзи занимают больше места.",
+        "Пароль слишком длинный: не более 256 символов.",
       invalidRegistrationInput: "Укажите более надёжный пароль.",
       registrationFailed: "Не удалось создать аккаунт. Попробуйте ещё раз.",
       unauthorized:
@@ -796,7 +796,7 @@ const partnerCopyEs = {
       passwordRequired: "La contraseña es obligatoria.",
       passwordTooShort: "La contraseña debe tener al menos 12 caracteres.",
       passwordTooLong:
-        "La contraseña es demasiado larga: 72 caracteres como máximo, menos con letras no latinas o emoji.",
+        "La contraseña es demasiado larga: 256 caracteres como máximo.",
       invalidRegistrationInput: "Usa una contraseña más segura.",
       registrationFailed:
         "No se puede crear la cuenta ahora mismo. Inténtalo de nuevo.",
@@ -960,7 +960,7 @@ const partnerCopyIt = {
       passwordRequired: "La password è obbligatoria.",
       passwordTooShort: "La password deve contenere almeno 12 caratteri.",
       passwordTooLong:
-        "La password è troppo lunga: al massimo 72 caratteri, meno con lettere non latine o emoji.",
+        "La password è troppo lunga: al massimo 256 caratteri.",
       invalidRegistrationInput: "Usa una password più sicura.",
       registrationFailed:
         "Impossibile creare l'account in questo momento. Riprova.",
@@ -1119,7 +1119,7 @@ const partnerCopyDa = {
       passwordRequired: "Adgangskode er påkrævet.",
       passwordTooShort: "Adgangskoden skal være mindst 12 tegn.",
       passwordTooLong:
-        "Adgangskoden er for lang: brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
+        "Adgangskoden er for lang: brug højst 256 tegn.",
       invalidRegistrationInput: "Brug en stærkere adgangskode.",
       registrationFailed: "Kontoen kan ikke oprettes lige nu. Prøv igen.",
       unauthorized:
@@ -1279,7 +1279,7 @@ const partnerCopyMs = {
       passwordRequired: "Kata laluan diperlukan.",
       passwordTooShort: "Kata laluan mestilah sekurang-kurangnya 12 aksara.",
       passwordTooLong:
-        "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit jika menggunakan huruf bukan Latin atau emoji.",
+        "Kata laluan terlalu panjang: gunakan paling banyak 256 aksara.",
       invalidRegistrationInput: "Gunakan kata laluan yang lebih kukuh.",
       registrationFailed:
         "Tidak dapat mencipta akaun buat masa ini. Cuba lagi.",

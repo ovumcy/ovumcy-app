@@ -565,6 +565,8 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.passwordTooShort;
     case "password_too_long":
       return viewData.errors.passwordTooLong;
+    case "managed_password_too_long":
+      return viewData.errors.managedPasswordTooLong;
     case "login_invalid_length":
       return viewData.errors.loginInvalidLength;
     case "device_label_required":

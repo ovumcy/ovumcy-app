@@ -57,6 +57,7 @@ export type AccountSecurityCopy = {
     newPasswordRequired: string;
     passwordTooShort: string;
     passwordTooLong: string;
+    managedPasswordTooLong: string;
     invalidCurrentPassword: string;
     newPasswordMustDiffer: string;
     weakNewPassword: string;
@@ -140,6 +141,8 @@ const accountSecurityCopyEn: AccountSecurityCopy = {
     passwordTooShort: "Password must be at least 12 characters.",
     passwordTooLong:
       "Password is too long: use at most 72 characters, fewer with non-Latin letters or emoji.",
+    managedPasswordTooLong:
+      "Password is too long: use at most 256 characters.",
     invalidCurrentPassword: "Current password is incorrect.",
     newPasswordMustDiffer:
       "New password must be different from the current one.",
@@ -228,6 +231,8 @@ const accountSecurityCopyDe: AccountSecurityCopy = {
     passwordTooShort: "Das Passwort muss mindestens 12 Zeichen lang sein.",
     passwordTooLong:
       "Das Passwort ist zu lang: höchstens 72 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
+    managedPasswordTooLong:
+      "Das Passwort ist zu lang: höchstens 256 Zeichen.",
     invalidCurrentPassword: "Aktuelles Passwort ist falsch.",
     newPasswordMustDiffer:
       "Das neue Passwort muss sich vom aktuellen unterscheiden.",
@@ -320,6 +325,8 @@ const accountSecurityCopyFr: AccountSecurityCopy = {
     passwordTooShort: "Le mot de passe doit comporter au moins 12 caractères.",
     passwordTooLong:
       "Le mot de passe est trop long : 72 caractères au maximum, moins avec des lettres non latines ou des emoji.",
+    managedPasswordTooLong:
+      "Le mot de passe est trop long : 256 caractères au maximum.",
     invalidCurrentPassword: "Mot de passe actuel incorrect.",
     newPasswordMustDiffer:
       "Le nouveau mot de passe doit être différent de l'actuel.",
@@ -412,6 +419,8 @@ const accountSecurityCopyRu: AccountSecurityCopy = {
     passwordTooShort: "Пароль должен содержать не менее 12 символов.",
     passwordTooLong:
       "Пароль слишком длинный: не более 72 латинских символов; кириллица и эмодзи занимают больше места.",
+    managedPasswordTooLong:
+      "Пароль слишком длинный: не более 256 символов.",
     invalidCurrentPassword: "Неверный текущий пароль.",
     newPasswordMustDiffer:
       "Новый пароль должен отличаться от текущего.",
@@ -504,6 +513,8 @@ const accountSecurityCopyEs: AccountSecurityCopy = {
     passwordTooShort: "La contraseña debe tener al menos 12 caracteres.",
     passwordTooLong:
       "La contraseña es demasiado larga: 72 caracteres como máximo, menos con letras no latinas o emoji.",
+    managedPasswordTooLong:
+      "La contraseña es demasiado larga: 256 caracteres como máximo.",
     invalidCurrentPassword: "La contraseña actual es incorrecta.",
     newPasswordMustDiffer:
       "La nueva contraseña debe ser distinta de la actual.",
@@ -596,6 +607,8 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
     passwordTooShort: "La password deve contenere almeno 12 caratteri.",
     passwordTooLong:
       "La password è troppo lunga: al massimo 72 caratteri, meno con lettere non latine o emoji.",
+    managedPasswordTooLong:
+      "La password è troppo lunga: al massimo 256 caratteri.",
     invalidCurrentPassword: "La password corrente non è corretta.",
     newPasswordMustDiffer:
       "La nuova password deve essere diversa da quella corrente.",
@@ -684,6 +697,8 @@ const accountSecurityCopyDa: AccountSecurityCopy = {
     passwordTooShort: "Adgangskoden skal være mindst 12 tegn.",
     passwordTooLong:
       "Adgangskoden er for lang: brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
+    managedPasswordTooLong:
+      "Adgangskoden er for lang: brug højst 256 tegn.",
     invalidCurrentPassword: "Den nuværende adgangskode er forkert.",
     newPasswordMustDiffer:
       "Den nye adgangskode skal være en anden end den nuværende.",
@@ -774,6 +789,8 @@ const accountSecurityCopyMs: AccountSecurityCopy = {
     passwordTooShort: "Kata laluan mestilah sekurang-kurangnya 12 aksara.",
     passwordTooLong:
       "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit jika menggunakan huruf bukan Latin atau emoji.",
+    managedPasswordTooLong:
+      "Kata laluan terlalu panjang: gunakan paling banyak 256 aksara.",
     invalidCurrentPassword: "Kata laluan semasa tidak betul.",
     newPasswordMustDiffer:
       "Kata laluan baharu mesti berbeza daripada kata laluan semasa.",

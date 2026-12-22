@@ -329,6 +329,43 @@ describe("sync-account-recovery-service", () => {
       expect(managedFactory).not.toHaveBeenCalled();
     });
 
+    it("rejects a new managed password only over 256 characters", async () => {
+      const managedFactory = jest.fn();
+      const change = (newPassword: string) =>
+        changeSyncAccountPassword(
+          createSyncSecretStoreMock(null),
+          managedPreferences(),
+          { currentPassword: "old password 12345", newPassword },
+          jest.fn(),
+          managedFactory,
+        );
+      const reset = (newPassword: string) =>
+        resetSyncAccountPassword(
+          createLocalAppStorageMock(),
+          createSyncSecretStoreMock(connectedSecrets()),
+          managedPreferences(),
+          { resetToken: "reset-token-1", newPassword },
+          jest.fn(),
+          managedFactory,
+        );
+
+      const refused = { ok: false, errorCode: "managed_password_too_long" };
+      await expect(change("ж".repeat(257))).resolves.toEqual(refused);
+      await expect(reset("ж".repeat(257))).resolves.toEqual(refused);
+      expect(managedFactory).not.toHaveBeenCalled();
+
+      await expect(change("ж".repeat(256))).resolves.toEqual({
+        ok: false,
+        errorCode: "not_connected",
+      });
+      const resetPassword = jest
+        .fn()
+        .mockResolvedValue({ ok: false, errorCode: "network_failed" });
+      managedFactory.mockReturnValue({ resetPassword });
+      await reset("ж".repeat(256));
+      expect(resetPassword).toHaveBeenCalledTimes(1);
+    });
+
     it("rejects a new password over 72 bytes before any network call", async () => {
       const apiFactory = jest.fn();
       const managedFactory = jest.fn();

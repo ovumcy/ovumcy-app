@@ -78,7 +78,7 @@ describe("connectSyncAccount register input limits", () => {
     expect(apiClientFactory).not.toHaveBeenCalled();
   });
 
-  it("refuses a managed register password over 72 bytes but leaves the email to the cloud", async () => {
+  it("refuses a managed register password over 256 characters but leaves the email to the cloud", async () => {
     const managedClientFactory = jest.fn();
 
     await expect(
@@ -86,14 +86,31 @@ describe("connectSyncAccount register input limits", () => {
         createLocalAppStorageMock(),
         preparedSecretStore(),
         managed(),
-        { login: "a@b", password: "a".repeat(73) },
+        { login: "a@b", password: "a".repeat(257) },
         "register",
         NOW,
         jest.fn(),
         managedClientFactory,
       ),
-    ).resolves.toEqual({ ok: false, errorCode: "password_too_long" });
+    ).resolves.toEqual({ ok: false, errorCode: "managed_password_too_long" });
     expect(managedClientFactory).not.toHaveBeenCalled();
+  });
+
+  it("sends a managed register password of 256 non-Latin characters", async () => {
+    const register = jest.fn().mockResolvedValue({ ok: false, errorCode: "network_failed" });
+
+    await connectSyncAccount(
+      createLocalAppStorageMock(),
+      preparedSecretStore(),
+      managed(),
+      { login: "", password: "ж".repeat(256) },
+      "register",
+      NOW,
+      jest.fn(),
+      jest.fn().mockReturnValue({ register }),
+    );
+
+    expect(register).toHaveBeenCalledWith({ password: "ж".repeat(256) });
   });
 
   it("does not apply the register limits to a login", async () => {
