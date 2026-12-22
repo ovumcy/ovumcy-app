@@ -116,11 +116,13 @@ new phone, use JSON export and import, or sync.
 content-delivery network in front of it. netcup processes the server's data on our behalf
 under a data processing agreement (GDPR Art. 28) signed on 2026-11-25. Its sub-processors
 under that agreement, Anexia Holding GmbH and Anexia Cloud Solutions GmbH, are also in the
-EU (Austria and Germany). Backup copies are also kept on a second server in Germany, rented
-from Hostinger International Ltd., 61 Lordou Vironos str., 6023 Larnaca, Cyprus. The copies
-are encrypted before they reach that server. If we add a provider or location, we will update
-this section first; if netcup changes its sub-processors, we will update it when netcup tells
-us.
+EU (Austria and Germany). Encrypted backup copies are also kept on a second server in Germany,
+rented from Hostinger International Ltd., 61 Lordou Vironos Street, 6023 Larnaca, Cyprus.
+Hostinger processes the data on that server on our behalf under the data processing agreement
+that is part of its terms (`https://www.hostinger.com/legal/dpa`). Its sub-processors are
+listed in that agreement; some of them are based outside the EU. If we add a provider or
+location, we will update this section first; if netcup changes its sub-processors, we will
+update it when netcup tells us.
 
 ## Legal bases
 - Health data in sync and partner sharing: your explicit consent, given when you turn the
