@@ -113,6 +113,9 @@
     "terser": "^5.51.3",
     "test-exclude": "^7.0.1",
     "css-what": "^8.1.0",
-    "plist": "^5.1.2"
+    "plist": "^5.1.2",
+    "react-native-svg": {
+      "css-select": "^7.0.0"
+    }
   }
 }
