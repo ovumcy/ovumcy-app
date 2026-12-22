@@ -1,4 +1,9 @@
-import { isPasswordTooLong, SYNC_MAX_PASSWORD_BYTES, utf8ByteLength } from "./password-policy";
+import {
+  MANAGED_MAX_PASSWORD_LENGTH,
+  passwordTooLongError,
+  SYNC_MAX_PASSWORD_BYTES,
+  utf8ByteLength,
+} from "./password-policy";
 import { isSyncDeviceLabelLengthValid, isSyncLoginLengthValid } from "./sync-input-limits";
 
 describe("sync input limits", () => {
@@ -26,10 +31,23 @@ describe("sync input limits", () => {
     expect(isSyncDeviceLabelLengthValid("ж".repeat(33))).toBe(false);
   });
 
-  it("refuses a password over 72 bytes, untrimmed", () => {
-    expect(isPasswordTooLong("a".repeat(SYNC_MAX_PASSWORD_BYTES))).toBe(false);
-    expect(isPasswordTooLong("a".repeat(SYNC_MAX_PASSWORD_BYTES + 1))).toBe(true);
-    expect(isPasswordTooLong(`${"a".repeat(SYNC_MAX_PASSWORD_BYTES)} `)).toBe(true);
-    expect(isPasswordTooLong("ж".repeat(37))).toBe(true);
+  it.each([
+    ["a".repeat(SYNC_MAX_PASSWORD_BYTES), null],
+    ["a".repeat(SYNC_MAX_PASSWORD_BYTES + 1), "password_too_long"],
+    [`${"a".repeat(SYNC_MAX_PASSWORD_BYTES)} `, "password_too_long"],
+    ["ж".repeat(37), "password_too_long"],
+  ])("limits a self-hosted password to 72 bytes, untrimmed (%#)", (password, expected) => {
+    expect(passwordTooLongError(password, "self_hosted")).toBe(expected);
+  });
+
+  it.each([
+    ["a".repeat(MANAGED_MAX_PASSWORD_LENGTH), null],
+    ["ж".repeat(MANAGED_MAX_PASSWORD_LENGTH), null],
+    ["😀".repeat(MANAGED_MAX_PASSWORD_LENGTH), null],
+    ["a".repeat(MANAGED_MAX_PASSWORD_LENGTH + 1), "managed_password_too_long"],
+    [`${"a".repeat(MANAGED_MAX_PASSWORD_LENGTH)} `, "managed_password_too_long"],
+    ["😀".repeat(MANAGED_MAX_PASSWORD_LENGTH + 1), "managed_password_too_long"],
+  ])("limits a managed password to 256 characters, untrimmed (%#)", (password, expected) => {
+    expect(passwordTooLongError(password, "managed")).toBe(expected);
   });
 });

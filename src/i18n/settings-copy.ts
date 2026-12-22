@@ -489,6 +489,8 @@ const settingsCopyEn = {
         "Use a login of 3 to 254 characters.",
       passwordTooLong:
         "Password is too long: use at most 72 characters, fewer with non-Latin letters or emoji.",
+      managedPasswordTooLong:
+        "Password is too long: use at most 256 characters.",
       deviceLabelInvalidLength:
         "Use a device label of 2 to 64 characters, fewer with non-Latin letters or emoji.",
       backupTooLarge:
@@ -1188,6 +1190,8 @@ const settingsCopyDe: SettingsCopy = {
         "Verwenden Sie einen Login mit 3 bis 254 Zeichen.",
       passwordTooLong:
         "Das Passwort ist zu lang: höchstens 72 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
+      managedPasswordTooLong:
+        "Das Passwort ist zu lang: höchstens 256 Zeichen.",
       deviceLabelInvalidLength:
         "Verwenden Sie eine Gerätebezeichnung mit 2 bis 64 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
       backupTooLarge:
@@ -1915,6 +1919,8 @@ const settingsCopyFr: SettingsCopy = {
         "Utilisez un identifiant de 3 à 254 caractères.",
       passwordTooLong:
         "Le mot de passe est trop long : 72 caractères au maximum, moins avec des lettres non latines ou des emoji.",
+      managedPasswordTooLong:
+        "Le mot de passe est trop long : 256 caractères au maximum.",
       deviceLabelInvalidLength:
         "Utilisez un nom d'appareil de 2 à 64 caractères, moins avec des lettres non latines ou des emoji.",
       backupTooLarge:
@@ -2615,6 +2621,8 @@ const settingsCopyDa: SettingsCopy = {
       loginInvalidLength: "Brug et login på 3 til 254 tegn.",
       passwordTooLong:
         "Adgangskoden er for lang: Brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
+      managedPasswordTooLong:
+        "Adgangskoden er for lang: brug højst 256 tegn.",
       deviceLabelInvalidLength:
         "Brug et enhedsnavn på 2 til 64 tegn, færre med ikke-latinske bogstaver eller emojis.",
       backupTooLarge:
@@ -3302,6 +3310,8 @@ const settingsCopyMs: SettingsCopy = {
       loginInvalidLength: "Gunakan log masuk sepanjang 3 hingga 254 aksara.",
       passwordTooLong:
         "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit dengan huruf bukan Latin atau emoji.",
+      managedPasswordTooLong:
+        "Kata laluan terlalu panjang: gunakan paling banyak 256 aksara.",
       deviceLabelInvalidLength:
         "Gunakan label peranti sepanjang 2 hingga 64 aksara, lebih sedikit dengan huruf bukan Latin atau emoji.",
       backupTooLarge:
@@ -3996,6 +4006,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Имя для входа должно содержать от 3 до 254 символов.",
         passwordTooLong:
           "Пароль слишком длинный: не более 72 латинских символов; кириллица и эмодзи занимают больше места.",
+        managedPasswordTooLong:
+          "Пароль слишком длинный: не более 256 символов.",
         deviceLabelInvalidLength:
           "Название устройства должно содержать от 2 до 64 латинских символов; кириллица и эмодзи занимают больше места.",
         backupTooLarge:
@@ -4685,6 +4697,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Usa un login de 3 a 254 caracteres.",
         passwordTooLong:
           "La contraseña es demasiado larga: 72 caracteres como máximo, menos con letras no latinas o emoji.",
+        managedPasswordTooLong:
+          "La contraseña es demasiado larga: 256 caracteres como máximo.",
         deviceLabelInvalidLength:
           "Usa una etiqueta del dispositivo de 2 a 64 caracteres, menos con letras no latinas o emoji.",
         backupTooLarge:
@@ -5377,6 +5391,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Usa un login da 3 a 254 caratteri.",
         passwordTooLong:
           "La password è troppo lunga: al massimo 72 caratteri, meno con lettere non latine o emoji.",
+        managedPasswordTooLong:
+          "La password è troppo lunga: al massimo 256 caratteri.",
         deviceLabelInvalidLength:
           "Usa un'etichetta del dispositivo da 2 a 64 caratteri, meno con lettere non latine o emoji.",
         backupTooLarge:

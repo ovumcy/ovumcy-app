@@ -52,7 +52,11 @@ import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "./app
 import { clearGuestAcceptRetryKey } from "./guest-accept-retry-key";
 import { clearPendingManagedRecoveryRotation } from "./managed-recovery-rotation-service";
 import { normalizeManagedAccountId } from "./managed-account-id";
-import { isPasswordTooLong, isPasswordTooShort } from "./password-policy";
+import {
+  isPasswordTooShort,
+  passwordTooLongError,
+  type PasswordTooLongErrorCode,
+} from "./password-policy";
 import {
   isSyncDeviceLabelLengthValid,
   isSyncLoginLengthValid,
@@ -107,7 +111,7 @@ export type SyncConnectErrorCode =
   | "account_id_invalid"
   | "password_required"
   | "password_too_short"
-  | "password_too_long"
+  | PasswordTooLongErrorCode
   | "login_invalid_length"
   | "device_label_invalid_length"
   | "sync_not_allowed"
@@ -557,8 +561,12 @@ export async function connectSyncAccount(
   if (mode === "register" && isPasswordTooShort(credentials.password)) {
     return { ok: false, errorCode: "password_too_short" };
   }
-  if (mode === "register" && isPasswordTooLong(credentials.password)) {
-    return { ok: false, errorCode: "password_too_long" };
+  const tooLong =
+    mode === "register"
+      ? passwordTooLongError(credentials.password, preferences.mode)
+      : null;
+  if (tooLong) {
+    return { ok: false, errorCode: tooLong };
   }
   // The managed cloud generates its own identifier, so only a self-hosted
   // login is length-checked here.

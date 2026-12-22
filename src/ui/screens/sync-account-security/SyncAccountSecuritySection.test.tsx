@@ -205,14 +205,17 @@ describe("SyncAccountSecuritySection", () => {
     ).toBeTruthy();
   });
 
-  it("maps the client-side password_too_long code on the change flow", async () => {
+  it.each([
+    ["password_too_long", copy.errors.passwordTooLong],
+    ["managed_password_too_long", copy.errors.managedPasswordTooLong],
+  ] as const)("maps the client-side %s code on the change flow", async (code, message) => {
     await render(
       <AppPreferencesTestProvider>
-        <SyncAccountSecuritySection {...baseProps()} changeErrorCode="password_too_long" />
+        <SyncAccountSecuritySection {...baseProps()} changeErrorCode={code} />
       </AppPreferencesTestProvider>,
     );
 
-    expect(screen.getByText(copy.errors.passwordTooLong)).toBeTruthy();
+    expect(screen.getByText(message)).toBeTruthy();
   });
 
   it("maps the client-side password_too_short code on change and reset flows", async () => {

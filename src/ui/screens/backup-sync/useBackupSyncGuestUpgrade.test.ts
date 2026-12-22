@@ -169,12 +169,12 @@ describe("useBackupSyncGuestUpgrade", () => {
       expect(mockUpgradeBackupSyncGuestAccount).not.toHaveBeenCalled();
     });
 
-    it("rejects a password over 72 bytes", async () => {
+    it("rejects a password over 256 characters", async () => {
       const core = createBackupSyncSessionCoreMock();
       const { result } = await renderHook(() => useBackupSyncGuestUpgrade(core));
 
       await act(() => {
-        result.current.setPasswordValue("ж".repeat(37));
+        result.current.setPasswordValue("ж".repeat(257));
       });
       await act(async () => {
         await result.current.handleSubmitUpgrade();

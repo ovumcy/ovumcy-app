@@ -16,13 +16,35 @@ export function isPasswordTooShort(password: string): boolean {
   return [...password.trim()].length < SYNC_MIN_PASSWORD_LENGTH;
 }
 
-// bcrypt's input ceiling, counted in UTF-8 bytes of the untrimmed value: both
-// the community server and the managed cloud refuse a longer password (as a
-// weak password on register/change/reset), so the client names the limit.
+// Released community servers stop at bcrypt's input ceiling, counted in UTF-8
+// bytes of the untrimmed value. Newer ones take more, but a server does not
+// say which limit it applies, so self-hosted keeps the lower one.
 export const SYNC_MAX_PASSWORD_BYTES = 72;
 
-export function isPasswordTooLong(password: string): boolean {
-  return utf8ByteLength(password) > SYNC_MAX_PASSWORD_BYTES;
+// Ovumcy Cloud counts characters (code points) of the untrimmed value.
+export const MANAGED_MAX_PASSWORD_LENGTH = 256;
+
+export type PasswordTooLongErrorCode =
+  | "password_too_long"
+  | "managed_password_too_long";
+
+/**
+ * Names the limit a new password breaks, or null when it fits. Both servers
+ * answer an over-long password only as a weak one, so the client says it. A
+ * sign-in is never checked: an existing password is the server's call.
+ */
+export function passwordTooLongError(
+  password: string,
+  mode: "managed" | "self_hosted",
+): PasswordTooLongErrorCode | null {
+  if (mode === "managed") {
+    return [...password].length > MANAGED_MAX_PASSWORD_LENGTH
+      ? "managed_password_too_long"
+      : null;
+  }
+  return utf8ByteLength(password) > SYNC_MAX_PASSWORD_BYTES
+    ? "password_too_long"
+    : null;
 }
 
 export function utf8ByteLength(value: string): number {

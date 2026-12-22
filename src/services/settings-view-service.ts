@@ -424,6 +424,7 @@ export type SettingsViewData = {
       registrationDisabled: string;
       loginInvalidLength: string;
       passwordTooLong: string;
+      managedPasswordTooLong: string;
       deviceLabelInvalidLength: string;
       backupTooLarge: string;
       serverBusy: string;
@@ -1074,6 +1075,8 @@ export function buildSettingsViewData(
         registrationDisabled: settingsCopy.account.errors.registrationDisabled,
         loginInvalidLength: settingsCopy.account.errors.loginInvalidLength,
         passwordTooLong: settingsCopy.account.errors.passwordTooLong,
+        managedPasswordTooLong:
+          settingsCopy.account.errors.managedPasswordTooLong,
         deviceLabelInvalidLength:
           settingsCopy.account.errors.deviceLabelInvalidLength,
         backupTooLarge: settingsCopy.account.errors.backupTooLarge,
