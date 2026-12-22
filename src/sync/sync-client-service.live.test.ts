@@ -11,6 +11,12 @@ import { createScreeningResponse } from "../models/screening";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import {
+  cancelPendingPasswordReset,
+  requestSyncPasswordReset,
+  resetSyncAccountPassword,
+} from "./sync-account-recovery-service";
+import { describeSyncAccountTwoFactor } from "./sync-account-session-service";
+import {
   connectSyncAccount,
   disconnectSyncAccount,
   finalizeSyncSessionAfterTOTP,
@@ -138,14 +144,14 @@ async function connectFreshSelfHostedDevice(
   return { storage, secretStore, preferences: prepareResult.preferences, connectResult };
 }
 
-// Turns two-factor on for the signed-in account and returns its secret. The
-// server accepts the current and the previous step only, never a future one,
+// Turns two-factor on for the signed-in account and returns its secret and the
+// recovery code the enrollment issued. The server accepts the current and the previous step only, never a future one,
 // so enrollment claims the previous step and leaves the current step free for
 // the next code.
 async function enrollTOTP(
   secretStore: ReturnType<typeof createSyncSecretStoreMock>,
   preferences: SyncPreferencesRecord,
-): Promise<string> {
+): Promise<{ secretBase32: string; recoveryCode: string }> {
   const started = await startTOTPEnrollment(secretStore, preferences, {
     currentPassword: livePassword,
   });
@@ -157,7 +163,10 @@ async function enrollTOTP(
     code: totpCode(secretBase32, currentTOTPStep() - 1),
   });
   expect(verified).toEqual({ ok: true, recoveryCode: expect.any(String) });
-  return secretBase32;
+  return {
+    secretBase32,
+    recoveryCode: (verified.ok && verified.recoveryCode) || "",
+  };
 }
 
 describeIfLive("sync-client-service live transport", () => {
@@ -578,7 +587,10 @@ describeIfLive("sync-client-service live transport", () => {
     if (!first.connectResult.ok || "totpChallengeRequired" in first.connectResult) {
       return;
     }
-    const secretBase32 = await enrollTOTP(first.secretStore, first.connectResult.preferences);
+    const { secretBase32 } = await enrollTOTP(
+      first.secretStore,
+      first.connectResult.preferences,
+    );
 
     const second = await connectFreshSelfHostedDevice("TOTP Device B", login, "login", now);
     expect(second.connectResult).toEqual(
@@ -630,6 +642,75 @@ describeIfLive("sync-client-service live transport", () => {
     );
   });
 
+  it("reports a held password reset as waiting and cancels it", async () => {
+    const login = `held-${Date.now()}@ovumcy.test`;
+    const device = await connectFreshSelfHostedDevice(
+      "Held Reset Device",
+      login,
+      "register",
+      new Date("2026-03-25T09:00:00.000Z"),
+    );
+    expect(device.connectResult.ok).toBe(true);
+    if (!device.connectResult.ok || "totpChallengeRequired" in device.connectResult) {
+      return;
+    }
+    const preferences = device.connectResult.preferences;
+    const { secretBase32, recoveryCode } = await enrollTOTP(
+      device.secretStore,
+      preferences,
+    );
+
+    const requested = await requestSyncPasswordReset(preferences, {
+      login,
+      recoveryCode,
+    });
+    expect(requested.ok).toBe(true);
+    if (!requested.ok) {
+      return;
+    }
+    const reset = await resetSyncAccountPassword(
+      device.storage,
+      device.secretStore,
+      preferences,
+      { resetToken: requested.resetToken, newPassword: "AnotherHorseBattery42!" },
+    );
+    expect(reset.ok).toBe(true);
+    if (!reset.ok) {
+      return;
+    }
+    // A server that predates the held reset announces none and applies it at once.
+    expect(reset.pending !== undefined).toBe(
+      requested.totpRequiredForImmediateReset === true,
+    );
+    if (!reset.pending) {
+      return;
+    }
+
+    expect(reset.signedOut).toBe(false);
+    expect(Date.parse(reset.pending.effectiveAt ?? "")).toBeGreaterThan(Date.now());
+    const waiting = await describeSyncAccountTwoFactor(device.secretStore, preferences);
+    expect(waiting?.twoFactorEnabled).toBe(true);
+    expect(Date.parse(waiting?.pendingPasswordReset?.effectiveAt ?? "")).toBe(
+      Date.parse(reset.pending.effectiveAt ?? ""),
+    );
+
+    const cancelled = await cancelPendingPasswordReset(
+      device.storage,
+      device.secretStore,
+      preferences,
+      {
+        currentPassword: livePassword,
+        code: totpCode(secretBase32, currentTOTPStep()),
+      },
+    );
+    expect(cancelled).toMatchObject({
+      ok: true,
+      recoveryCode: expect.any(String),
+      signedOut: true,
+    });
+    expect(cancelled.ok && cancelled.recoveryCode).not.toBe(reset.recoveryCode);
+  });
+
   it("answers rate_limited with Retry-After once the step-up code budget is spent", async () => {
     const now = new Date("2026-03-24T09:00:00.000Z");
     const device = await connectFreshSelfHostedDevice(
@@ -643,7 +724,7 @@ describeIfLive("sync-client-service live transport", () => {
       return;
     }
     const preferences = device.connectResult.preferences;
-    const secretBase32 = await enrollTOTP(device.secretStore, preferences);
+    const { secretBase32 } = await enrollTOTP(device.secretStore, preferences);
     const secrets = await device.secretStore.readSyncSecrets();
     const deviceID = secrets?.device.deviceID ?? "";
 

@@ -3,6 +3,10 @@ import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 
 import { selectAccountSecurityCopy } from "../../../i18n/account-security-copy";
+import {
+  selectPendingResetCopy,
+  withPendingResetTime,
+} from "../../../i18n/pending-reset-copy";
 import { selectTOTPCopy } from "../../../i18n/totp-copy";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
 import { SyncAccountSecuritySection } from "./SyncAccountSecuritySection";
@@ -13,14 +17,23 @@ jest.mock("expo-linking", () => ({
 
 const copy = selectAccountSecurityCopy("en");
 const totpCopy = selectTOTPCopy("en");
+const pendingResetCopy = selectPendingResetCopy("en");
 
 function noop() {}
 
 function baseProps() {
   return {
     copy,
+    language: "en" as const,
+    pendingResetCopy,
     accountLogin: null as string | null,
     isManaged: false,
+
+    forgotCodeVisible: false,
+    forgotCode: "",
+    onForgotCodeChange: noop,
+    forgotHeld: null,
+    revealedRecoveryCodeHeld: false,
 
     changeCurrentPassword: "",
     onChangeCurrentPasswordChange: noop,
@@ -327,6 +340,70 @@ describe("SyncAccountSecuritySection", () => {
     expect(
       screen.getByText(copy.forgotPassword.completedMessage),
     ).toBeTruthy();
+  });
+
+  it("offers the authenticator code only when the server says the reset would wait", async () => {
+    const onForgotCodeChange = jest.fn();
+    await render(
+      <AppPreferencesTestProvider>
+        <SyncAccountSecuritySection
+          {...baseProps()}
+          forgotStage="new_password"
+          forgotCodeVisible
+          onForgotCodeChange={onForgotCodeChange}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(screen.getByText(pendingResetCopy.codeChoiceHint)).toBeTruthy();
+    await fireEvent.changeText(
+      screen.getByTestId("account-security-forgot-code"),
+      "123456",
+    );
+    expect(onForgotCodeChange).toHaveBeenCalledWith("123456");
+  });
+
+  it("says a held reset has not changed the password, and never shows it as completed", async () => {
+    const effectiveAt = "2027-01-05T10:00:00.000Z";
+    await render(
+      <AppPreferencesTestProvider>
+        <SyncAccountSecuritySection
+          {...baseProps()}
+          forgotStage="held"
+          forgotHeld={{ effectiveAt }}
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(
+      screen.getByText(
+        withPendingResetTime(
+          pendingResetCopy.heldMessage,
+          pendingResetCopy,
+          effectiveAt,
+          "en",
+        ),
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(copy.forgotPassword.completedMessage)).toBeNull();
+    expect(
+      screen.queryByTestId("account-security-forgot-signed-out-banner"),
+    ).toBeNull();
+  });
+
+  it("says the code of a held reset does not work yet", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <SyncAccountSecuritySection
+          {...baseProps()}
+          revealedRecoveryCode="HELD-CODE"
+          revealedRecoveryCodeHeld
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(screen.getByText(pendingResetCopy.revealHint)).toBeTruthy();
+    expect(screen.queryByText(copy.reveal.hint)).toBeNull();
   });
 
   // FIX 7.1

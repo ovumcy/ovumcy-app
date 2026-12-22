@@ -51,6 +51,8 @@ export const SYNC_ENDPOINTS: Record<
   changePassword: (c) => c.changePassword("s", { currentPassword: "p", newPassword: "q" }),
   forgotPassword: (c) => c.forgotPassword({ login: "a", recoveryCode: "r" }),
   resetPassword: (c) => c.resetPassword({ resetToken: "t", newPassword: "q" }),
+  cancelPendingPasswordReset: (c) =>
+    c.cancelPendingPasswordReset("s", { currentPassword: "p", code: "123456" }),
   regenerateRecoveryCode: (c) => c.regenerateRecoveryCode("s", { currentPassword: "p" }),
   startTOTPEnrollment: (c) => c.startTOTPEnrollment("s", { currentPassword: "p" }),
   verifyTOTPEnrollment: (c) => c.verifyTOTPEnrollment("s", { code: "123456" }),

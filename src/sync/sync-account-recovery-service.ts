@@ -5,6 +5,7 @@ import {
   type ManagedCloudAPIClient,
   type ManagedCloudAPIErrorCode,
 } from "./managed-cloud-api-client";
+import type { PendingPasswordReset } from "./pending-password-reset";
 import {
   callWithManagedSession,
   type ManagedSessionCallFailure,
@@ -66,9 +67,26 @@ export type ResetSyncPasswordErrorCode =
   | "password_too_long"
   | "invalid_reset_token"
   | "weak_new_password"
+  | "totp_invalid_code"
+  | "totp_replayed"
+  | "totp_not_configured"
   | "rate_limited"
   | "network_failed"
   | "generic";
+
+export type CancelPendingPasswordResetErrorCode =
+  | "not_connected"
+  | "current_password_required"
+  | "invalid_current_password"
+  | "no_pending_password_reset"
+  | "totp_code_required"
+  | "totp_invalid_code"
+  | "totp_replayed"
+  | "totp_not_configured"
+  | "unauthorized"
+  | "rate_limited"
+  // No readable answer: the cancel may already have been applied.
+  | "response_lost";
 
 export type RegenerateSyncRecoveryCodeErrorCode =
   | NormalizeSyncEndpointErrorCode
@@ -208,6 +226,8 @@ export async function requestSyncPasswordReset(
       ok: true;
       resetToken: string;
       resetTokenExpiresAt: string;
+      // The account has TOTP on: without a current code the reset is held.
+      totpRequiredForImmediateReset?: true;
     }
   | { ok: false; errorCode: RequestSyncPasswordResetErrorCode }
 > {
@@ -242,6 +262,9 @@ export async function requestSyncPasswordReset(
       ok: true,
       resetToken: result.result.resetToken,
       resetTokenExpiresAt: result.result.resetTokenExpiresAt,
+      ...(result.result.totpRequiredForImmediateReset
+        ? { totpRequiredForImmediateReset: true as const }
+        : {}),
     };
   }
 
@@ -267,6 +290,9 @@ export async function requestSyncPasswordReset(
     ok: true,
     resetToken: result.result.resetToken,
     resetTokenExpiresAt: result.result.resetTokenExpiresAt,
+    ...(result.result.totpRequiredForImmediateReset
+      ? { totpRequiredForImmediateReset: true as const }
+      : {}),
   };
 }
 
@@ -280,12 +306,18 @@ export async function requestSyncPasswordReset(
  * session, no stored session, or a probe that failed in transport leaves
  * everything as it was; a dead token kept that way is cleared by the next
  * authorized call's own 401 handling.
+ *
+ * Both servers hold the reset of an account with TOTP on unless `code`, a
+ * current TOTP code, comes with it. A held reset (`pending`) changed nothing
+ * yet: no session is probed or cleared, and the returned recovery code is
+ * valid only once it takes effect. `code` is sent only when given: a server
+ * that predates the held reset rejects a body field it does not know.
  */
 export async function resetSyncAccountPassword(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   preferences: SyncPreferencesRecord,
-  input: { resetToken: string; newPassword: string },
+  input: { resetToken: string; newPassword: string; code?: string },
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
 ): Promise<
@@ -299,6 +331,8 @@ export async function resetSyncAccountPassword(
       // The reset revoked this device's session but the local clear failed
       // partway: whatever is left of it is dead.
       sessionRevoked?: true;
+      // The reset waits; the old password and recovery code still stand.
+      pending?: PendingPasswordReset;
     }
   | { ok: false; errorCode: ResetSyncPasswordErrorCode }
 > {
@@ -322,9 +356,30 @@ export async function resetSyncAccountPassword(
   const sinceEstablish = readManagedEstablishCount();
   let recoveryCode: string;
   let ownSessionRevoked: boolean;
+  const code = input.code?.trim() || undefined;
+  if (code !== undefined && !isTOTPCodeFormat(code)) {
+    return { ok: false, errorCode: "totp_invalid_code" };
+  }
+  const body = {
+    resetToken: input.resetToken,
+    newPassword: input.newPassword,
+    ...(code === undefined ? {} : { code }),
+  };
+  const held = async (heldCode: string, pending: PendingPasswordReset) => ({
+    ok: true as const,
+    recoveryCode: heldCode,
+    // A Clear local data during the call leaves the wipe's preferences.
+    preferences:
+      readSyncWipeEpoch() === wipeEpoch
+        ? preferences
+        : ((await storage.readSyncPreferencesRecord().catch(() => null)) ??
+          preferences),
+    signedOut: false,
+    pending,
+  });
   if (preferences.mode === "managed") {
     const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
-    const result = await client.resetPassword(input);
+    const result = await client.resetPassword(body);
     if (!result.ok) {
       return {
         ok: false,
@@ -332,6 +387,9 @@ export async function resetSyncAccountPassword(
       };
     }
     recoveryCode = result.result.recoveryCode;
+    if (result.result.pending) {
+      return held(recoveryCode, result.result.pending);
+    }
     ownSessionRevoked = await isManagedSessionRevoked(
       secretStore,
       client,
@@ -346,7 +404,7 @@ export async function resetSyncAccountPassword(
       return normalizedEndpoint;
     }
     const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
-    const result = await client.resetPassword(input);
+    const result = await client.resetPassword(body);
     if (!result.ok) {
       return {
         ok: false,
@@ -354,6 +412,9 @@ export async function resetSyncAccountPassword(
       };
     }
     recoveryCode = result.result.recoveryCode;
+    if (result.result.pending) {
+      return held(recoveryCode, result.result.pending);
+    }
     ownSessionRevoked = await isCommunitySessionRevoked(secretStore, client);
   }
 
@@ -518,42 +579,17 @@ export async function regenerateSyncAccountRecoveryCode(
         errorCode: mapManagedRegenerateError(result.errorCode),
       };
     }
-    const recoveryCode = result.result.recoveryCode;
-    if (readSyncWipeEpoch() !== wipeEpoch) {
-      // A Clear local data during the call already dropped the session; the
-      // code is still returned, with the preferences the wipe left.
-      return {
-        ok: true,
-        recoveryCode,
-        preferences:
-          (await storage.readSyncPreferencesRecord().catch(() => null)) ??
-          preferences,
-        signedOut: false,
-      };
-    }
-    try {
-      // The caller's copy dates from the screen load; a sync write since then
-      // (a raised rollback floor) must survive the sign-out.
-      const storedPreferences =
-        (await storage.readSyncPreferencesRecord().catch(() => null)) ??
-        preferences;
-      const signedOut = await clearLocalSyncSessionSince(
+    return {
+      ok: true,
+      recoveryCode: result.result.recoveryCode,
+      ...(await signOutRevokedSession(
         storage,
         secretStore,
-        storedPreferences,
+        preferences,
+        wipeEpoch,
         sessionEpoch,
-      );
-      return {
-        ok: true,
-        recoveryCode,
-        preferences: signedOut.preferences,
-        signedOut: signedOut.cleared,
-      };
-    } catch {
-      // The code is never lost to a local failure; the revoked session fails
-      // its next call and is cleared there.
-      return { ok: true, recoveryCode, preferences, signedOut: false, sessionRevoked: true };
-    }
+      )),
+    };
   }
 
   const normalizedEndpoint = normalizeSyncEndpoint(
@@ -630,6 +666,153 @@ function mapCommunityChangePasswordError(
   }
 }
 
+type RevokedSessionSignOut = {
+  preferences: SyncPreferencesRecord;
+  // True only when the revoked session was cleared from this device.
+  signedOut: boolean;
+  // The local clear of the revoked session failed partway.
+  sessionRevoked?: true;
+};
+
+// Never throws: a local failure must not cost the caller a recovery code, and
+// the revoked session fails its next call and is cleared there.
+async function signOutRevokedSession(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  preferences: SyncPreferencesRecord,
+  wipeEpoch: number,
+  sessionEpoch: number,
+): Promise<RevokedSessionSignOut> {
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    // A Clear local data during the call already dropped the session.
+    return {
+      preferences:
+        (await storage.readSyncPreferencesRecord().catch(() => null)) ??
+        preferences,
+      signedOut: false,
+    };
+  }
+  try {
+    // The caller's copy dates from the screen load; a sync write since then
+    // (a raised rollback floor) must survive the sign-out.
+    const storedPreferences =
+      (await storage.readSyncPreferencesRecord().catch(() => null)) ??
+      preferences;
+    const signedOut = await clearLocalSyncSessionSince(
+      storage,
+      secretStore,
+      storedPreferences,
+      sessionEpoch,
+    );
+    return {
+      preferences: signedOut.preferences,
+      signedOut: signedOut.cleared,
+    };
+  } catch {
+    return { preferences, signedOut: false, sessionRevoked: true };
+  }
+}
+
+/**
+ * Cancels the delayed recovery-code reset waiting on the signed-in account.
+ * Both servers also replace the recovery code and revoke every session, this
+ * device's included, so a success signs this device out. A self-hosted server
+ * also demands the current TOTP `code` and returns the new recovery code;
+ * Ovumcy Cloud takes only the password and does not show the new code
+ * (`recoveryCode: null`).
+ */
+export async function cancelPendingPasswordReset(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  preferences: SyncPreferencesRecord,
+  input: { currentPassword: string; code?: string },
+  apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
+  managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
+): Promise<
+  | ({ ok: true; recoveryCode: string | null } & RevokedSessionSignOut)
+  | { ok: false; errorCode: CancelPendingPasswordResetErrorCode }
+> {
+  const { currentPassword } = input;
+  if (currentPassword.length === 0) {
+    return { ok: false, errorCode: "current_password_required" };
+  }
+  const wipeEpoch = readSyncWipeEpoch();
+  const sessionEpoch = readManagedEstablishCount();
+  const secrets = await secretStore.readSyncSecrets();
+  let recoveryCode: string | null = null;
+
+  if (preferences.mode === "managed") {
+    if (!secrets?.managedAuthSessionToken) {
+      return { ok: false, errorCode: "not_connected" };
+    }
+    const client = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
+    const result = await callWithManagedSession(
+      secretStore,
+      (sessionToken) =>
+        client.cancelPendingPasswordReset(sessionToken, { currentPassword }),
+      { managedClientFactory },
+    );
+    if (!result.ok) {
+      return { ok: false, errorCode: mapCancelPendingResetError(result.errorCode) };
+    }
+  } else {
+    const code = input.code?.trim() ?? "";
+    if (code.length === 0) {
+      return { ok: false, errorCode: "totp_code_required" };
+    }
+    if (!isTOTPCodeFormat(code)) {
+      return { ok: false, errorCode: "totp_invalid_code" };
+    }
+    const normalizedEndpoint = normalizeSyncEndpoint(
+      preferences.mode,
+      preferences.endpointInput,
+    );
+    if (!normalizedEndpoint.ok || !secrets?.authSessionToken) {
+      return { ok: false, errorCode: "not_connected" };
+    }
+    const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
+    const result = await client.cancelPendingPasswordReset(
+      secrets.authSessionToken,
+      { currentPassword, code },
+    );
+    if (!result.ok) {
+      return { ok: false, errorCode: mapCancelPendingResetError(result.errorCode) };
+    }
+    recoveryCode = result.recoveryCode;
+  }
+
+  return {
+    ok: true,
+    recoveryCode,
+    ...(await signOutRevokedSession(
+      storage,
+      secretStore,
+      preferences,
+      wipeEpoch,
+      sessionEpoch,
+    )),
+  };
+}
+
+function mapCancelPendingResetError(
+  code: ManagedSessionCallErrorCode | SyncAPIErrorCode,
+): CancelPendingPasswordResetErrorCode {
+  switch (code) {
+    case "invalid_current_password":
+    case "no_pending_password_reset":
+    case "totp_invalid_code":
+    case "totp_replayed":
+    case "totp_not_configured":
+    case "rate_limited":
+      return code;
+    case "unauthorized":
+    case "session_expired":
+      return "unauthorized";
+    default:
+      return "response_lost";
+  }
+}
+
 function mapManagedForgotPasswordError(
   code: ManagedCloudAPIErrorCode,
 ): RequestSyncPasswordResetErrorCode {
@@ -662,6 +845,9 @@ function mapManagedResetPasswordError(
   switch (code) {
     case "invalid_reset_token":
     case "weak_new_password":
+    case "totp_invalid_code":
+    case "totp_replayed":
+    case "totp_not_configured":
     case "rate_limited":
     case "network_failed":
       return code;
@@ -676,6 +862,9 @@ function mapCommunityResetPasswordError(
   switch (code) {
     case "invalid_reset_token":
     case "weak_new_password":
+    case "totp_invalid_code":
+    case "totp_replayed":
+    case "totp_not_configured":
     case "rate_limited":
     case "network_failed":
       return code;

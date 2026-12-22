@@ -82,13 +82,24 @@ Treat your account-level recovery code as your **only** backup for a lost authen
 2. Enter your Account ID (Ovumcy Cloud) or login (self-hosted) and the recovery code you saved last — shown once at registration, after the last reset or regeneration, when you turned two-factor on, or (self-hosted) when you changed the password.
 3. Set a new password.
 
-A successful recovery-code-driven reset does three things together:
+On an account with two-factor on, Ovumcy Cloud and a self-hosted server both hold this reset for a safety delay (48 hours by default), so a stolen recovery code cannot take the account over at once. The app names the time the reset takes effect and shows the new recovery code once.
 
-- rotates the password,
-- rotates the recovery code (the new code is shown exactly once — save it again),
-- **disables two-factor on the account**.
+- **Until then nothing has changed.** Your old password and old recovery code keep working, and signed-in devices stay signed in. Keep both codes: the new one works only after the delay.
+- **When the delay ends** the new password and the new recovery code apply, every device is signed out, and **two-factor is turned off**.
+- **If you still have the authenticator,** enter its current code with the new password: the reset applies at once and two-factor stays on.
 
-After reset you sign in with the new password only, and you can re-enroll an authenticator on your new device. If you lose both the authenticator and the recovery code there is no app-side path back — keep at least one of them somewhere durable.
+A server older than this delay applies the reset at once and turns two-factor off.
+
+### Cancelling a reset you did not ask for
+
+While a reset waits, a signed-in device shows a warning on *Backup & sync* and *Account Security*. Cancelling asks for a confirmation and your current password; a self-hosted server also asks for the current authenticator code. The password and two-factor stay as they are, but every device is signed out and the recovery code is replaced:
+
+- a self-hosted server returns the new code, shown once;
+- Ovumcy Cloud does not show it: sign in again and use *Regenerate recovery code*.
+
+To sign in again you need the current password and the authenticator. If you started the reset yourself because the authenticator is gone, do not cancel it.
+
+After the reset takes effect you sign in with the new password only, and you can re-enroll an authenticator on your new device. If you lose both the authenticator and the recovery code there is no app-side path back — keep at least one of them somewhere durable.
 
 ## What The Server Stores
 

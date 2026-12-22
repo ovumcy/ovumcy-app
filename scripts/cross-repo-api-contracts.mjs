@@ -55,6 +55,30 @@ const APP_ONLY_ERROR_KEYS = {
   sync: {},
 };
 
+/**
+ * Required response fields the app deliberately never reads, as
+ * `Schema.field`, each with the reason. Any other unread required field is
+ * drift: it may carry a state the app would otherwise report wrongly.
+ */
+const IGNORED_RESPONSE_FIELDS = {
+  managed: {
+    "AccountBillingSnapshot.account_id": "own account; read from the session",
+    "AccountBillingSnapshot.login": "own account; read from the session",
+    "AccountBillingSnapshot.created_at": "bookkeeping",
+    "AccountBillingSnapshot.updated_at": "bookkeeping",
+    "AccountBillingSnapshot.sync_entitlement":
+      "sync access is read from the session, never from plan status",
+  },
+  sync: {
+    "CapabilityDocument.premium_active":
+      "premium comes only from the managed billing snapshot",
+    "AccountSessionView.account_id": "own account; nothing to compare it to",
+    "AccountSessionView.login": "own account; the user typed it to sign in",
+    "DELETE /account/pending-reset response.status":
+      "one constant value; the 200 already says it",
+  },
+};
+
 function drift(lines, problems, okLine) {
   if (problems.length === 0) {
     lines.push(okLine);
@@ -80,7 +104,7 @@ async function loadPeer(load, peer) {
 }
 
 /** Per-call field problems for one client against its peer's openapi. */
-export function clientFieldProblems(clientText, api) {
+export function clientFieldProblems(clientText, api, ignored = {}) {
   const problems = [];
   const calls = extractClientCalls(clientText);
   for (const call of calls) {
@@ -127,9 +151,18 @@ export function clientFieldProblems(clientText, api) {
             ...reachableProperties(api.schemas, name),
           ]),
         );
-        const unknown = sorted(rawTypeFields(clientText, call.rawType)).filter(
-          (field) => !known.has(field),
-        );
+        const read = new Set(rawTypeFields(clientText, call.rawType));
+        for (const name of op.responseSchemas) {
+          for (const field of sorted(topLevelShape(api.schemas, name).required)) {
+            const accepted = `${name}.${field}` in ignored;
+            if (!read.has(field) && !accepted) {
+              problems.push(
+                `${call.route}: ${call.rawType} never reads required ${field} of ${name}; read it, or list it in IGNORED_RESPONSE_FIELDS with the reason`,
+              );
+            }
+          }
+        }
+        const unknown = sorted(read).filter((field) => !known.has(field));
         if (unknown.length > 0) {
           problems.push(
             `${call.route}: ${call.rawType} reads ${unknown.join(", ")}, not in ${op.responseSchemas.join("/")}`,
@@ -209,13 +242,17 @@ export const API_CONTRACTS = [
     id: "client-request-response-fields",
     title: "App request bodies and response types vs peer openapi schemas",
     impact:
-      "a field the app sends that the schema does not declare is a 400 under additionalProperties: false; a required field it never sends is a 400; a response field it reads that the server does not send is undefined at runtime.",
+      "a field the app sends that the schema does not declare is a 400 under additionalProperties: false; a required field it never sends is a 400; a response field it reads that the server does not send is undefined at runtime; a required response field it never reads can hide a state it then reports wrongly.",
     async evaluate(load) {
       const lines = [];
       const problems = [];
-      for (const peer of Object.values(PEERS)) {
+      for (const [name, peer] of Object.entries(PEERS)) {
         const { api, clientText } = await loadPeer(load, peer);
-        const result = clientFieldProblems(clientText, api);
+        const result = clientFieldProblems(
+          clientText,
+          api,
+          IGNORED_RESPONSE_FIELDS[name],
+        );
         lines.push(
           `    ${peer.client}: ${result.calls.length} call(s) checked against ${peer.repo}/${peer.openapi}`,
         );

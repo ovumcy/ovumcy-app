@@ -4,6 +4,7 @@ import {
   type ManagedCloudAPIClient,
 } from "./managed-cloud-api-client";
 import { callWithManagedSession } from "./managed-session-call";
+import type { PendingPasswordReset } from "./pending-password-reset";
 import { createSyncAPIClient, type SyncAPIClient } from "./sync-api-client";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
@@ -32,7 +33,12 @@ export async function describeSyncAccountTwoFactor(
   preferences: SyncPreferencesRecord,
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
-): Promise<{ twoFactorEnabled: boolean; accountLogin: string | null } | null> {
+): Promise<{
+  twoFactorEnabled: boolean;
+  accountLogin: string | null;
+  // A delayed recovery-code reset is waiting on this account.
+  pendingPasswordReset?: PendingPasswordReset;
+} | null> {
   const secrets = await secretStore.readSyncSecrets();
   if (!secrets) {
     return null;
@@ -55,6 +61,9 @@ export async function describeSyncAccountTwoFactor(
       ? {
           twoFactorEnabled: result.session.twoFactorEnabled,
           accountLogin: result.session.login.length > 0 ? result.session.login : null,
+          ...(result.session.pendingPasswordReset
+            ? { pendingPasswordReset: result.session.pendingPasswordReset }
+            : {}),
         }
       : null;
   }
@@ -72,6 +81,12 @@ export async function describeSyncAccountTwoFactor(
   const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
   const result = await client.getSession(secrets.authSessionToken);
   return result.ok
-    ? { twoFactorEnabled: result.session.twoFactorEnabled, accountLogin: null }
+    ? {
+        twoFactorEnabled: result.session.twoFactorEnabled,
+        accountLogin: null,
+        ...(result.session.pendingPasswordReset
+          ? { pendingPasswordReset: result.session.pendingPasswordReset }
+          : {}),
+      }
     : null;
 }

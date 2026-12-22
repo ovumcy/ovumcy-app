@@ -8,7 +8,13 @@ import { LockAwareModal } from "../../navigation/app-lock-context";
 import type {
   AccountSecurityCopy,
 } from "../../../i18n/account-security-copy";
+import {
+  withPendingResetTime,
+  type PendingResetCopy,
+} from "../../../i18n/pending-reset-copy";
 import type { TOTPCopy } from "../../../i18n/totp-copy";
+import type { InterfaceLanguage } from "../../../models/profile";
+import type { PendingPasswordReset } from "../../../sync/pending-password-reset";
 import type {
   ChangeSyncPasswordErrorCode,
   RegenerateSyncRecoveryCodeErrorCode,
@@ -86,6 +92,13 @@ export type SyncAccountSecuritySectionProps = {
     | null;
   forgotSignedOut: boolean;
   forgotResetTokenExpiresAt: string;
+  language: InterfaceLanguage;
+  pendingResetCopy: PendingResetCopy;
+  forgotCodeVisible: boolean;
+  forgotCode: string;
+  onForgotCodeChange: (value: string) => void;
+  forgotHeld: PendingPasswordReset | null;
+  revealedRecoveryCodeHeld: boolean;
   onRequestReset: () => void | Promise<void>;
   onSubmitResetPassword: () => void | Promise<void>;
   onCancelForgot: () => void;
@@ -172,6 +185,13 @@ export function SyncAccountSecuritySection({
   forgotErrorCode,
   forgotSignedOut,
   forgotResetTokenExpiresAt,
+  language,
+  pendingResetCopy,
+  forgotCodeVisible,
+  forgotCode,
+  onForgotCodeChange,
+  forgotHeld,
+  revealedRecoveryCodeHeld,
   onRequestReset,
   onSubmitResetPassword,
   onCancelForgot,
@@ -342,7 +362,9 @@ export function SyncAccountSecuritySection({
               {copy.forgotPassword.stageTwoTitle}
             </Text>
             <Text style={styles.helperText}>
-              {copy.forgotPassword.stageTwoHint}
+              {forgotCodeVisible
+                ? pendingResetCopy.codeChoiceHint
+                : copy.forgotPassword.stageTwoHint}
             </Text>
             {forgotResetTokenExpiresAt ? (
               <Text style={styles.helperText}>
@@ -362,9 +384,28 @@ export function SyncAccountSecuritySection({
               testID="account-security-forgot-new-password"
               value={forgotNewPassword}
             />
+            {forgotCodeVisible ? (
+              <>
+                <Text style={styles.fieldLabel}>
+                  {copy.regenerate.codeLabel}
+                </Text>
+                <AppTextInput
+                  accessibilityLabel={copy.regenerate.codeLabel}
+                  {...oneTimeCodeInputProps}
+                  onChangeText={onForgotCodeChange}
+                  style={styles.input}
+                  testID="account-security-forgot-code"
+                  value={forgotCode}
+                />
+              </>
+            ) : null}
             {forgotErrorCode ? (
               <StatusBanner
-                message={resolveErrorMessage(copy, forgotErrorCode)}
+                message={resolveForgotErrorMessage(
+                  copy,
+                  totpCopy,
+                  forgotErrorCode,
+                )}
                 testID="account-security-forgot-error-banner"
                 tone="error"
               />
@@ -384,6 +425,18 @@ export function SyncAccountSecuritySection({
               variant="secondary"
             />
           </>
+        ) : forgotStage === "held" ? (
+          // The info tone stays on screen; the success tone dismisses itself.
+          <StatusBanner
+            message={withPendingResetTime(
+              pendingResetCopy.heldMessage,
+              pendingResetCopy,
+              forgotHeld?.effectiveAt ?? null,
+              language,
+            )}
+            testID="account-security-forgot-held-banner"
+            tone="info"
+          />
         ) : (
           <>
             <StatusBanner
@@ -663,11 +716,13 @@ export function SyncAccountSecuritySection({
               style={styles.helperText}
               testID="account-security-recovery-code-hint"
             >
-              {revealedRecoveryCodeFromTOTP
-                ? totpCopy.enroll.recoveryCodeReplacedHint
-                : revealedRecoveryCodeFromPasswordChange
-                  ? copy.reveal.passwordChangedHint
-                  : copy.reveal.hint}
+              {revealedRecoveryCodeHeld
+                ? pendingResetCopy.revealHint
+                : revealedRecoveryCodeFromTOTP
+                  ? totpCopy.enroll.recoveryCodeReplacedHint
+                  : revealedRecoveryCodeFromPasswordChange
+                    ? copy.reveal.passwordChangedHint
+                    : copy.reveal.hint}
             </Text>
             <View style={styles.codeCard}>
               <Text
@@ -736,6 +791,21 @@ function resolveChangeErrorMessage(
   switch (code) {
     case "change_password_response_lost":
       return copy.errors.changePasswordResponseLost;
+    case "totp_invalid_code":
+    case "totp_replayed":
+    case "totp_not_configured":
+      return resolveTOTPErrorMessage(totpCopy, code);
+    default:
+      return resolveErrorMessage(copy, code);
+  }
+}
+
+function resolveForgotErrorMessage(
+  copy: AccountSecurityCopy,
+  totpCopy: TOTPCopy,
+  code: RequestSyncPasswordResetErrorCode | ResetSyncPasswordErrorCode,
+): string {
+  switch (code) {
     case "totp_invalid_code":
     case "totp_replayed":
     case "totp_not_configured":

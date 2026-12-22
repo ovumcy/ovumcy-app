@@ -1,3 +1,5 @@
+import type { PendingPasswordReset } from "./pending-password-reset";
+
 const runtimeEnv =
   typeof globalThis === "object" && "process" in globalThis
     ? (
@@ -350,10 +352,14 @@ export type SyncTOTPEnrollmentStart = {
 export type SyncForgotPasswordResult = {
   resetToken: string;
   resetTokenExpiresAt: string;
+  // The account has TOTP on: the reset is immediate only with a current code.
+  totpRequiredForImmediateReset?: true;
 };
 
 export type SyncPasswordResetResult = {
   recoveryCode: string;
+  // Set when the reset did not take effect yet.
+  pending?: PendingPasswordReset;
 };
 
 export type SyncRegenerateRecoveryCodeResult = {

@@ -14,6 +14,8 @@ export const MANAGED_CLOUD_ENDPOINTS: {
   changePassword: (c) => c.changePassword("s", {} as never),
   forgotPassword: (c) => c.forgotPassword({} as never),
   resetPassword: (c) => c.resetPassword({} as never),
+  cancelPendingPasswordReset: (c) =>
+    c.cancelPendingPasswordReset("s", {} as never),
   regenerateRecoveryCode: (c) => c.regenerateRecoveryCode("s", {} as never),
   replaceRecoveryKey: (c) =>
     c.replaceRecoveryKey("s", { recoveryKeyPackage: {} } as never),

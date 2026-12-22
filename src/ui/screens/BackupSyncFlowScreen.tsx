@@ -9,7 +9,12 @@ import {
   selectRecoveryKeyStepUpCopy,
   type RecoveryKeyStepUpCopy,
 } from "../../i18n/recovery-key-stepup-copy";
+import {
+  selectPendingResetCopy,
+  withPendingResetTime,
+} from "../../i18n/pending-reset-copy";
 import { selectTOTPCopy } from "../../i18n/totp-copy";
+import type { PendingPasswordReset } from "../../sync/pending-password-reset";
 import type { SyncRecoveryKeyStepUp } from "../../sync/sync-api-client";
 import type { SettingsViewData } from "../../services/settings-view-service";
 import type {
@@ -25,6 +30,7 @@ import type {
 import { DataSharingConsentDialog } from "./backup-sync/DataSharingConsentDialog";
 import { DataSharingConsentWithdrawalSection } from "./backup-sync/DataSharingConsentWithdrawalSection";
 import { AppButton } from "../components/AppButton";
+import { StatusBanner } from "../components/StatusBanner";
 import {
   revealChildAboveKeyboard,
   ScreenScaffold,
@@ -173,6 +179,7 @@ export type BackupSyncFlowScreenProps = {
     stepUp: SyncRecoveryKeyStepUp,
   ) => void | Promise<void>;
   onCancelDeviceRemovalStepUp: () => void;
+  pendingReset: PendingPasswordReset | null;
   viewData: SettingsViewData["account"];
   backLabel?: string;
   onBack?: (() => void | Promise<void>) | undefined;
@@ -285,6 +292,7 @@ export function BackupSyncFlowScreen({
   deviceRemovalStepUpPrompt,
   onSubmitDeviceRemovalStepUp,
   onCancelDeviceRemovalStepUp,
+  pendingReset,
   viewData,
   backLabel,
   onBack,
@@ -293,6 +301,7 @@ export function BackupSyncFlowScreen({
   const router = useRouter();
   const { language } = useAppPreferences();
   const accountSecurityCopy = selectAccountSecurityCopy(language);
+  const pendingResetCopy = selectPendingResetCopy(language);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const totpCopy = selectTOTPCopy(language);
   const deviceCopy = getDeviceCopy(language);
@@ -374,6 +383,25 @@ export function BackupSyncFlowScreen({
       }
       title={viewData.title}
     >
+      {pendingReset ? (
+        <>
+          <StatusBanner
+            message={withPendingResetTime(
+              pendingResetCopy.warningMessage,
+              pendingResetCopy,
+              pendingReset.effectiveAt,
+              language,
+            )}
+            testID="backup-sync-pending-reset-banner"
+            tone="error"
+          />
+          <AppButton
+            label={pendingResetCopy.openSecurityLabel}
+            onPress={() => router.push("/sync-account-security")}
+            testID="backup-sync-pending-reset-link"
+          />
+        </>
+      ) : null}
       {pendingTOTPChallenge ? (
         <BackupSyncTOTPChallengeSection
           challengeExpiresAt={pendingTOTPChallenge.challengeExpiresAt}
