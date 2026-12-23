@@ -195,6 +195,11 @@ ignoreUntil = 2027-06-16
 reason = "Build tooling only (Gradle plugins, AGP, Kotlin compiler, lint); absent from the release runtime classpath. (io.opentelemetry:opentelemetry-api@1.41.0)"
 
 [[IgnoredVulns]]
+id = "GHSA-cggx-vw4r-j93f"
+ignoreUntil = 2027-03-23
+reason = "Build tooling only; absent from the release runtime classpath. The flaw is in RSA PKCS#1 signature verification, which nothing in the build does with this library: 1.79 comes with the Android tools, whose one caller (KeystoreHelper in sdk-common) issues the debug keystore certificate; 1.80.2 with the Kotlin plugin's PGP publishing tasks and 1.81 with Robolectric unit tests of library modules, neither of which the app build runs. (org.bouncycastle:bcprov-jdk18on@1.79, org.bouncycastle:bcprov-jdk18on@1.80.2, org.bouncycastle:bcprov-jdk18on@1.81)"
+
+[[IgnoredVulns]]
 id = "GHSA-cj8j-37rh-8475"
 ignoreUntil = 2027-06-16
 reason = "Build tooling only (Gradle plugins, AGP, Kotlin compiler, lint); absent from the release runtime classpath. (org.bouncycastle:bcpg-jdk18on@1.80)"
