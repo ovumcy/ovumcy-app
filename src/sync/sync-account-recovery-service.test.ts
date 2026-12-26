@@ -74,6 +74,7 @@ function connectedSecrets() {
   return {
     ...record,
     authSessionToken: "community-session-1",
+    authSessionBaseURL: "https://192.168.1.20:8080",
     managedAuthSessionToken: "managed-session-1",
   };
 }
@@ -636,7 +637,7 @@ describe("sync-account-recovery-service", () => {
           await backing.writeSyncSecrets(record);
           await writeNewSelfHostedSession(
             backing,
-            { ...record, authSessionToken: "session-new" },
+            { ...record, authSessionToken: "session-new", authSessionBaseURL: "https://192.168.1.20:8080" },
             readSyncWipeEpoch(),
           );
         }),
@@ -711,7 +712,7 @@ describe("sync-account-recovery-service", () => {
         const current = await secretStore.readSyncSecrets();
         await writeNewSelfHostedSession(
           secretStore,
-          { ...current!, authSessionToken: "session-new" },
+          { ...current!, authSessionToken: "session-new", authSessionBaseURL: "https://192.168.1.20:8080" },
           readSyncWipeEpoch(),
         );
         return { ok: false as const, errorCode: "unauthorized" as const };
@@ -1018,6 +1019,7 @@ describe("sync-account-recovery-service", () => {
       await expect(secretStore.readSyncSecrets()).resolves.toEqual(
         expect.objectContaining({
           authSessionToken: "community-session-1",
+          authSessionBaseURL: "https://192.168.1.20:8080",
           managedAuthSessionToken: "managed-session-1",
         }),
       );
@@ -1305,6 +1307,7 @@ describe("sync-account-recovery-service", () => {
         await expect(secretStore.readSyncSecrets()).resolves.toEqual(
           expect.objectContaining({
             authSessionToken: "community-session-1",
+            authSessionBaseURL: "https://192.168.1.20:8080",
             managedAuthSessionToken: "managed-session-2",
             managedRefreshToken: "refresh-2",
           }),

@@ -11,6 +11,7 @@ import {
   type SyncPreferencesRecord,
 } from "./sync-contract";
 import { normalizeSyncEndpoint } from "./sync-endpoint-policy";
+import { readSessionTokenFor } from "./sync-session-token";
 
 type SyncAPIClientFactory = (baseURL: string) => SyncAPIClient;
 type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
@@ -75,11 +76,13 @@ export async function describeSyncAccountTwoFactor(
   if (!normalizedEndpoint.ok) {
     return null;
   }
-  if (!secrets.authSessionToken) {
+  const { baseURL } = normalizedEndpoint.endpoint;
+  const sessionToken = readSessionTokenFor(secrets, baseURL);
+  if (!sessionToken) {
     return null;
   }
-  const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
-  const result = await client.getSession(secrets.authSessionToken);
+  const client = apiClientFactory(baseURL);
+  const result = await client.getSession(sessionToken);
   return result.ok
     ? {
         twoFactorEnabled: result.session.twoFactorEnabled,

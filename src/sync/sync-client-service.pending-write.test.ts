@@ -62,6 +62,7 @@ async function setup(stored: SyncPreferencesRecord, preferences = selfHosted()) 
   const secretStore = createSyncSecretStoreMock({
     ...prepared.record,
     authSessionToken: "session-1",
+    authSessionBaseURL: "https://192.168.1.20:8080",
   });
   const api = {
     getCapabilities: jest.fn().mockResolvedValue({ ok: true, capabilities: CAPABILITIES }),

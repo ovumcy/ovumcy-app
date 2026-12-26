@@ -15,6 +15,7 @@ import {
   type SyncPreferencesRecord,
   type SyncSecretsRecord,
 } from "./sync-contract";
+import { bindSessionToken, NO_SESSION_TOKEN } from "./sync-session-token";
 import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
 
 const NOW = new Date("2026-03-20T08:10:00.000Z");
@@ -30,6 +31,7 @@ function managedSecrets(token: string | null): SyncSecretsRecord {
   return {
     ...createSyncSecretsRecord("Pixel 7", NOW).record,
     authSessionToken: token ? "sync-1" : null,
+    authSessionBaseURL: token ? "https://sync.ovumcy.cloud" : null,
     managedAuthSessionToken: token,
   };
 }
@@ -48,7 +50,7 @@ async function establish(store: SyncSecretStore, token: string) {
   const current = await store.readSyncSecrets();
   await writeNewManagedSession(
     store,
-    { ...current!, authSessionToken: null, managedAuthSessionToken: token },
+    { ...current!, ...NO_SESSION_TOKEN, managedAuthSessionToken: token },
     readSyncWipeEpoch(),
   );
 }
@@ -295,12 +297,13 @@ describe("clearLocalSyncSessionSince", () => {
     const store = createSyncSecretStoreMock({
       ...managedSecrets(null),
       authSessionToken: "sync-old",
+      authSessionBaseURL: "https://sync.example.test",
     });
     const sinceEstablish = readManagedEstablishCount();
     const current = await store.readSyncSecrets();
     await writeNewSelfHostedSession(
       store,
-      { ...current!, authSessionToken: "sync-new" },
+      { ...current!, ...bindSessionToken("sync-new", "https://sync.example.test") },
       readSyncWipeEpoch(),
     );
 

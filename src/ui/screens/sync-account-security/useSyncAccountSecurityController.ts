@@ -28,6 +28,7 @@ import type {
   SyncPreferencesRecord,
   SyncTOTPEnrollmentStart,
 } from "../../../sync/sync-contract";
+import { readStoredSyncSession } from "../../../sync/sync-session-token";
 import {
   disableTOTP,
   startTOTPEnrollment,
@@ -261,6 +262,9 @@ export function useSyncAccountSecurityController({
     loadSequence.current += 1;
     const sequence = loadSequence.current;
     const session = readManagedEstablishCount();
+    // A link can open this screen before any other load has given a token
+    // stored by an earlier build its address.
+    await readStoredSyncSession(storage, syncSecretStore).catch(() => undefined);
     const loaded = await storage.readSyncPreferencesRecord();
     if (sequence !== loadSequence.current) {
       return;

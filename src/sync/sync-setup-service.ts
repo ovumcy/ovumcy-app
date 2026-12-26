@@ -17,7 +17,21 @@ import {
   managedSessionTagOf,
 } from "./managed-session-refresh-service";
 import { isSyncDeviceLabelLengthValid } from "./sync-input-limits";
-import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
+import {
+  bindSessionToken,
+  holdsSessionOfOtherServer,
+  holdsSessionToken,
+  NO_SESSION_TOKEN,
+  readSessionTokenFor,
+  readStoredSyncSession,
+  sessionAddressOf,
+  withAdoptedSessionAddress,
+} from "./sync-session-token";
+import {
+  clearStoredSyncSecrets,
+  readSyncWipeEpoch,
+  writeSyncSecretsUnlessWiped,
+} from "./sync-wipe-epoch";
 import {
   resetManagedBillingCacheAtSessionBoundary,
   type LocalAppStorage,
@@ -119,15 +133,13 @@ export async function loadSyncSetupState(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
 ): Promise<LoadSyncSetupStateResult> {
-  const [preferences, secrets] = await Promise.all([
-    storage.readSyncPreferencesRecord(),
-    secretStore.readSyncSecrets(),
-  ]);
+  const { preferences, secrets } = await readStoredSyncSession(storage, secretStore);
 
   return {
     hasAuthSession:
-      typeof secrets?.authSessionToken === "string" ||
-      typeof secrets?.managedAuthSessionToken === "string",
+      typeof secrets?.managedAuthSessionToken === "string" ||
+      (holdsSessionToken(secrets) &&
+        !holdsSessionOfOtherServer(secrets, sessionAddressOf(preferences))),
     preferences,
     hasStoredSecrets: secrets !== null,
   };
@@ -209,11 +221,17 @@ export async function prepareSyncSetup(
       savedPreferences.mode === "self_hosted" &&
       nextPreferences.mode === "self_hosted" &&
       savedPreferences.normalizedEndpoint === nextPreferences.normalizedEndpoint;
+    const keptSessionToken = sameSelfHostedServer
+      ? readSessionTokenFor(
+          withAdoptedSessionAddress(existingSecrets, savedPreferences),
+          normalizedEndpoint.endpoint.baseURL,
+        )
+      : null;
     const secrets: SyncSecretsRecord = {
       ...result.record,
-      authSessionToken: sameSelfHostedServer
-        ? (existingSecrets?.authSessionToken ?? null)
-        : null,
+      ...(keptSessionToken
+        ? bindSessionToken(keptSessionToken, normalizedEndpoint.endpoint.baseURL)
+        : NO_SESSION_TOKEN),
       managedAuthSessionToken: existingSecrets?.managedAuthSessionToken ?? null,
       managedAuthSessionExpiresAt:
         existingSecrets?.managedAuthSessionExpiresAt ?? null,
@@ -235,7 +253,7 @@ export async function prepareSyncSetup(
     const retainsSession =
       nextPreferences.mode === "managed"
         ? secrets.managedAuthSessionToken !== null
-        : secrets.authSessionToken !== null;
+        : keptSessionToken !== null;
     const preparedPreferences: SyncPreferencesRecord = retainsSession
       ? nextPreferences
       : { ...nextPreferences, accountId: null };
@@ -342,7 +360,7 @@ export async function saveSyncPreferencesDraft(
       // must not revive it, and its entitlement token must not outlive it.
       endManagedSessionRefresh();
       await (options.entitlementTokenStore ?? defaultEntitlementTokenStore).clearEntitlementToken();
-      await secretStore.clearSyncSecrets();
+      await clearStoredSyncSecrets(secretStore);
       // Clearing sync secrets ends the managed session context (mode switch or
       // endpoint change): purge the billing-snapshot cache alongside, per the
       // same session-boundary invariant as the partner-invite buffer.

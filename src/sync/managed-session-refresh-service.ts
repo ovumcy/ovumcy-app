@@ -2,8 +2,6 @@ import {
   createManagedSessionTag,
   createRetryKey,
 } from "../security/sync-crypto";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import {
@@ -15,6 +13,7 @@ import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type SyncSecretsRecord,
 } from "./sync-contract";
+import { digestStoredSessionToken } from "./sync-session-token";
 import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 export type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
@@ -104,7 +103,7 @@ type EstablishedSession = {
   count: number;
   managedSessionTag: string | null;
   // A digest, so no live bearer token outlives its session in this log.
-  authSessionTokenDigest: string | null;
+  sessionTokenDigest: string | null;
 };
 
 // The last few establishes, so a sign-out whose read raced one can tell the
@@ -113,14 +112,10 @@ type EstablishedSession = {
 const ESTABLISHED_SESSION_LOG_LIMIT = 8;
 let establishedSessions: EstablishedSession[] = [];
 
-function digestSessionToken(token: string | null | undefined): string | null {
-  return token ? bytesToHex(sha256(utf8ToBytes(token))) : null;
-}
-
 // A managed session is named by its tag alone: an establish may carry over
 // the previous record's sync token, which then names nothing new.
 function recordEstablish(
-  identity: { managedSessionTag: string | null } | { authSessionToken: string | null | undefined },
+  identity: { managedSessionTag: string | null } | { sessionTokenDigest: string | null },
 ): void {
   establishCount += 1;
   establishedSessions = [
@@ -129,12 +124,12 @@ function recordEstablish(
       ? {
           count: establishCount,
           managedSessionTag: identity.managedSessionTag,
-          authSessionTokenDigest: null,
+          sessionTokenDigest: null,
         }
       : {
           count: establishCount,
           managedSessionTag: null,
-          authSessionTokenDigest: digestSessionToken(identity.authSessionToken),
+          sessionTokenDigest: identity.sessionTokenDigest,
         },
   ];
 }
@@ -162,13 +157,12 @@ export function isSessionEstablishedSince(
   if (since.length !== establishCount - sinceEstablish) {
     return true;
   }
-  const tokenDigest = digestSessionToken(secrets.authSessionToken);
+  const tokenDigest = digestStoredSessionToken(secrets);
   return since.some(
     (entry) =>
       (entry.managedSessionTag !== null &&
         entry.managedSessionTag === secrets.managedSessionTag) ||
-      (entry.authSessionTokenDigest !== null &&
-        entry.authSessionTokenDigest === tokenDigest),
+      (entry.sessionTokenDigest !== null && entry.sessionTokenDigest === tokenDigest),
   );
 }
 
@@ -436,7 +430,7 @@ export function writeNewSelfHostedSession(
   secrets: SyncSecretsRecord,
   wipeEpoch: number,
 ): Promise<boolean> {
-  recordEstablish({ authSessionToken: secrets.authSessionToken });
+  recordEstablish({ sessionTokenDigest: digestStoredSessionToken(secrets) });
   return writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch);
 }
 

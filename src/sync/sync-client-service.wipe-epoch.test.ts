@@ -61,7 +61,12 @@ function selfHosted(overrides: Partial<SyncPreferencesRecord> = {}): SyncPrefere
 
 function preparedSecrets(overrides: Record<string, unknown> = {}) {
   const prepared = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
-  return { ...prepared.record, authSessionToken: "session-1", ...overrides };
+  return {
+    ...prepared.record,
+    authSessionToken: "session-1",
+    authSessionBaseURL: "https://192.168.1.20:8080",
+    ...overrides,
+  };
 }
 
 function storageFor(preferences: SyncPreferencesRecord) {
@@ -369,7 +374,7 @@ describe("sync flows superseded by a local wipe", () => {
   it("writes no secrets or preferences when a wipe lands during a self-hosted sign-in", async () => {
     const preferences = selfHosted({ setupStatus: "local_ready" });
     const storage = storageFor(preferences);
-    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null }));
+    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null }));
     const writeSyncSecrets = jest.spyOn(secretStore, "writeSyncSecrets");
     const api = {
       login: jest.fn().mockResolvedValue({
@@ -436,7 +441,7 @@ describe("unfinished-restore mark across an account change", () => {
       run: () =>
         finalizeSyncSessionAfterTOTP(
           storage,
-          createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null })),
+          createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null })),
           preferences,
           signedInAccountId === undefined
             ? { sessionToken: "session-2" }
@@ -480,7 +485,7 @@ describe("unfinished-restore mark across an account change", () => {
 
     await finalizeSyncSessionAfterTOTP(
       storage,
-      createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null })),
+      createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null })),
       callerCopy,
       { sessionToken: "session-2", accountID: "acct-b" },
       () => api,
@@ -519,7 +524,7 @@ describe("guest upgrade binds the key to the upgraded account", () => {
           readSyncPreferencesRecord: jest.fn().mockRejectedValue(new Error("unreadable")),
         })
       : storageFor(stored);
-    const secrets = preparedSecrets({ authSessionToken: null, managedAuthSessionToken: "guest" });
+    const secrets = preparedSecrets({ authSessionToken: null, authSessionBaseURL: null, managedAuthSessionToken: "guest" });
     const secretStore = createSyncSecretStoreMock(secrets);
     const managed = {
       upgradeGuestAccount: jest.fn().mockResolvedValue({
@@ -643,7 +648,7 @@ describe("sign-in flows superseded by a local wipe", () => {
 
   it("writes nothing when a wipe lands during a managed sign-in", async () => {
     const storage = storageFor(managedPreferences());
-    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null }));
+    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null }));
     const writeSyncSecrets = jest.spyOn(secretStore, "writeSyncSecrets");
     const managed = {
       login: jest.fn().mockImplementation(async () => {
@@ -675,7 +680,7 @@ describe("sign-in flows superseded by a local wipe", () => {
 
   it("hands back the Account ID and recovery code when a wipe lands during a managed register", async () => {
     const storage = storageFor(managedPreferences());
-    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null }));
+    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null }));
     const writeSyncSecrets = jest.spyOn(secretStore, "writeSyncSecrets");
     const managed = {
       register: jest.fn().mockImplementation(async () => {
@@ -717,7 +722,7 @@ describe("sign-in flows superseded by a local wipe", () => {
 
   it("omits an empty Account ID when a wipe lands during a managed register", async () => {
     const storage = storageFor(managedPreferences());
-    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null }));
+    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null }));
     const managed = {
       register: jest.fn().mockImplementation(async () => {
         advanceSyncWipeEpoch();
@@ -755,7 +760,7 @@ describe("sign-in flows superseded by a local wipe", () => {
 
   it("writes nothing when a wipe lands during the managed TOTP session read", async () => {
     const storage = storageFor(managedPreferences());
-    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null }));
+    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null }));
     const writeSyncSecrets = jest.spyOn(secretStore, "writeSyncSecrets");
     const managed = {
       getSession: jest.fn().mockImplementation(async () => {
@@ -784,7 +789,7 @@ describe("sign-in flows superseded by a local wipe", () => {
   it("writes nothing when a wipe lands during the self-hosted TOTP device attach", async () => {
     const preferences = selfHosted({ setupStatus: "local_ready" });
     const storage = storageFor(preferences);
-    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null }));
+    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null }));
     const writeSyncSecrets = jest.spyOn(secretStore, "writeSyncSecrets");
     const api = {
       getCapabilities: jest.fn().mockResolvedValue({ ok: true, capabilities: CAPABILITIES }),
@@ -827,7 +832,7 @@ describe("sign-in flows superseded by a local wipe", () => {
 
     await finalizeSyncSessionAfterTOTP(
       storage,
-      createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null })),
+      createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null })),
       preferences,
       { sessionToken: "session-2", accountID: "acct-b" },
       () => api,
@@ -854,7 +859,7 @@ describe("guest upgrade superseded by a local wipe after the request", () => {
     };
     const storage = storageFor(preferences);
     const secretStore = createSyncSecretStoreMock(
-      preparedSecrets({ authSessionToken: null, managedAuthSessionToken: "guest" }),
+      preparedSecrets({ authSessionToken: null, authSessionBaseURL: null, managedAuthSessionToken: "guest" }),
     );
     const managed = {
       upgradeGuestAccount: jest.fn().mockResolvedValue({
@@ -953,7 +958,7 @@ describe("a wipe during the signed-in preferences write's stored read", () => {
 
   function harness(preferences: SyncPreferencesRecord) {
     const storage = storageFor(preferences);
-    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null }));
+    const secretStore = createSyncSecretStoreMock(preparedSecrets({ authSessionToken: null, authSessionBaseURL: null }));
     wipeOnSignedInRead(storage, secretStore, preferences);
     return { storage, secretStore };
   }
