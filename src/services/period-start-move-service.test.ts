@@ -348,7 +348,10 @@ describe("settings period start move", () => {
     const profileBefore = await storage.readProfileRecord();
     const failing: LocalAppStorage = {
       ...storage,
-      commitDayLogChanges: jest.fn().mockRejectedValue(new Error("disk full")),
+      updateDayLogs: jest.fn(async (update) => {
+        expect(await update(storage)).not.toBeNull();
+        throw new Error("disk full");
+      }),
       writeProfileRecord: jest.fn(storage.writeProfileRecord),
       writeDayLogRecord: jest.fn(storage.writeDayLogRecord),
     };
@@ -356,7 +359,7 @@ describe("settings period start move", () => {
     const result = await moveStart(failing, "2026-06-08");
 
     expect(result).toEqual({ ok: false, errorCode: "generic" });
-    expect(failing.commitDayLogChanges).toHaveBeenCalledTimes(1);
+    expect(failing.updateDayLogs).toHaveBeenCalledTimes(1);
     expect(failing.writeProfileRecord).not.toHaveBeenCalled();
     expect(failing.writeDayLogRecord).not.toHaveBeenCalled();
     expect(await allRows(storage)).toEqual(rowsBefore);

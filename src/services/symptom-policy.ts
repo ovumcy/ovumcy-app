@@ -40,6 +40,24 @@ export function createDefaultSymptomDraft(): SymptomDraftValues {
   };
 }
 
+// A new symptom counts once it has a name; an icon alone cannot be stored.
+export function isCreateSymptomDraftUnsaved(draft: SymptomDraftValues): boolean {
+  return draft.label.trim() !== "";
+}
+
+// The symptoms whose typed name or picked icon differs from the stored one.
+export function listUnsavedSymptomRows(
+  records: readonly SymptomRecord[],
+  drafts: Readonly<Record<string, SymptomDraftValues>>,
+): SymptomID[] {
+  return records
+    .filter(({ icon, id, label }) => {
+      const draft = drafts[id];
+      return draft !== undefined && (draft.label !== label || draft.icon !== icon);
+    })
+    .map(({ id }) => id);
+}
+
 export function normalizeSymptomLabelKey(raw: string): string {
   return normalizeSymptomSpacing(raw).toLocaleLowerCase("en");
 }

@@ -261,6 +261,9 @@ describe("SettingsScreen", () => {
 
   it("turns app lock on at once behind the device check, and a later interface save keeps it", async () => {
     const storage = createSettingsStorageMock();
+    jest.mocked(storage.writeProfileRecord).mockImplementation(async (profile) => {
+      jest.mocked(storage.readProfileRecord).mockResolvedValue(profile);
+    });
     jest.mocked(runLocalAuthentication).mockResolvedValueOnce({ ok: true });
 
     await render(<SettingsScreen now={new Date(2026, 2, 17)} section="interface" storage={storage} />);
@@ -2777,6 +2780,96 @@ describe("SettingsScreen", () => {
       screen.getByTestId("settings-interface-first-day-of-week-0").props
         .accessibilityState,
     ).toEqual(expect.objectContaining({ checked: false }));
+  });
+
+  it("keeps a switch changed while a save is running, and stores it with the next save", async () => {
+    const storage = createSettingsStorageMock();
+    let finishSave: () => void = () => {};
+    jest.mocked(storage.writeProfileRecord).mockImplementation(async (profile) => {
+      jest.mocked(storage.readProfileRecord).mockResolvedValue(profile);
+    });
+    jest.mocked(storage.writeProfileRecord).mockImplementationOnce(async (profile) => {
+      await new Promise<void>((resolve) => {
+        finishSave = resolve;
+      });
+      jest.mocked(storage.readProfileRecord).mockResolvedValue(profile);
+    });
+    await render(
+      <SettingsScreen now={new Date(2026, 2, 17)} section="reminders" storage={storage} />,
+    );
+    await fireEvent.press(await screen.findByTestId("settings-toggle-reminder-daily-log"));
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+    await waitFor(() => expect(storage.writeProfileRecord).toHaveBeenCalledTimes(1));
+
+    await fireEvent.press(screen.getByTestId("settings-toggle-reminder-upcoming-period"));
+    await act(async () => finishSave());
+
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-save-all-button").props.accessibilityState).toEqual(
+        expect.objectContaining({ disabled: false }),
+      ),
+    );
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+    await waitFor(() =>
+      expect(storage.writeProfileRecord).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          dailyLogReminderEnabled: true,
+          upcomingPeriodReminderEnabled: true,
+        }),
+      ),
+    );
+  });
+
+  it.each([
+    ["dismiss", false, false],
+    ["reject", false, true],
+    ["accept", true, true],
+  ] as const)(
+    "asks before leaving with a typed symptom name (%s)",
+    async (answer, isStored, leaves) => {
+      const storage = createSettingsStorageMock();
+      mockOpenLeaveConfirmation.mockResolvedValue(answer);
+      await render(
+        <SettingsScreen now={new Date(2026, 2, 17)} section="symptoms" storage={storage} />,
+      );
+      await fireEvent.changeText(
+        await screen.findByTestId("settings-symptom-create-name-input"),
+        "Jaw pain",
+      );
+
+      await act(async () => {
+        preventRemoveCallback?.({ data: { action: { type: "GO_BACK" } } });
+      });
+
+      await waitFor(() => expect(mockOpenLeaveConfirmation).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(mockDispatch).toHaveBeenCalledTimes(leaves ? 1 : 0));
+      expect(jest.mocked(storage.writeSymptomRecord).mock.calls.map(([record]) => record.label))
+        .toEqual(isStored ? ["Jaw pain"] : []);
+      expect(screen.getByTestId("settings-symptom-create-name-input").props.value).toBe(
+        leaves ? "" : "Jaw pain",
+      );
+    },
+  );
+
+  it("stays on the symptoms when the typed name cannot be stored", async () => {
+    const storage = createSettingsStorageMock();
+    jest.mocked(storage.writeSymptomRecord).mockRejectedValue(new Error("disk full"));
+    mockOpenLeaveConfirmation.mockResolvedValue("accept");
+    await render(
+      <SettingsScreen now={new Date(2026, 2, 17)} section="symptoms" storage={storage} />,
+    );
+    await fireEvent.changeText(
+      await screen.findByTestId("settings-symptom-create-name-input"),
+      "Jaw pain",
+    );
+
+    await act(async () => {
+      preventRemoveCallback?.({ data: { action: { type: "GO_BACK" } } });
+    });
+
+    await waitFor(() => expect(storage.writeSymptomRecord).toHaveBeenCalledTimes(1));
+    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(screen.getByTestId("settings-symptom-create-name-input").props.value).toBe("Jaw pain");
   });
 
   it("updates an existing custom symptom's label", async () => {

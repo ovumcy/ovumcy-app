@@ -4,7 +4,9 @@ import * as managedPartnerShareSyncService from "../../../services/managed-partn
 import * as settingsScreenService from "../../../services/settings-screen-service";
 import { loadSettingsScreenState } from "../../../services/settings-state-service";
 import {
+  buildSettingsDirtyState,
   buildSettingsViewData,
+  mergeReloadedSettingsState,
   type LoadedSettingsState,
 } from "../../../services/settings-view-service";
 import { createSettingsStorageMock } from "../../../test/create-settings-storage-mock";
@@ -54,6 +56,82 @@ function createContext() {
   } satisfies Parameters<typeof runSavePendingSettingsAction>[0];
 }
 
+// What the screen shows once the action has merged its result into `live`, the
+// state on screen by then.
+function shownState(context: ReturnType<typeof createContext>, live: LoadedSettingsState) {
+  const [merge] = context.setState.mock.lastCall as [
+    (current: LoadedSettingsState | null) => LoadedSettingsState | null,
+  ];
+  return merge(live);
+}
+
+describe("runSavePendingSettingsAction: edits made while a save runs", () => {
+  it("keeps a switch changed during the save and leaves it unsaved", async () => {
+    const context = createContext();
+    const loaded = await loadReadyState();
+    const readyState = {
+      ...loaded,
+      trackingValues: { ...loaded.trackingValues, hideNotes: true },
+    };
+
+    await runSavePendingSettingsAction(context, readyState, {
+      ...allClean,
+      isTrackingDirty: true,
+    });
+
+    const live = {
+      ...readyState,
+      trackingValues: { ...readyState.trackingValues, hideSexChip: true },
+    };
+    const shown = shownState(context, live)!;
+    expect(shown.profile).toEqual(expect.objectContaining({ hideNotes: true, hideSexChip: false }));
+    expect(shown.trackingValues).toEqual(
+      expect.objectContaining({ hideNotes: true, hideSexChip: true }),
+    );
+    expect(buildSettingsDirtyState(shown).isTrackingDirty).toBe(true);
+  });
+
+  it("keeps the values of a section whose save failed", async () => {
+    const storage = createSettingsStorageMock();
+    jest.mocked(storage.writeProfileRecord).mockRejectedValueOnce(new Error("disk full"));
+    const context = { ...createContext(), storage };
+    const loaded = await loadReadyState();
+    const readyState = {
+      ...loaded,
+      trackingValues: { ...loaded.trackingValues, hideNotes: true },
+    };
+
+    await runSavePendingSettingsAction(context, readyState, {
+      ...allClean,
+      isTrackingDirty: true,
+    });
+
+    expect(shownState(context, readyState)!.trackingValues.hideNotes).toBe(true);
+  });
+});
+
+describe("mergeReloadedSettingsState", () => {
+  it("follows storage except for the fields changed on the screen", async () => {
+    const loaded = await loadReadyState();
+    const live = {
+      ...loaded,
+      trackingValues: { ...loaded.trackingValues, hideNotes: true },
+    };
+    const stored = {
+      ...loaded,
+      profile: { ...loaded.profile, hideSexChip: true },
+      trackingValues: { ...loaded.trackingValues, hideSexChip: true },
+    };
+
+    const shown = mergeReloadedSettingsState(live, stored);
+
+    expect(shown).toEqual({
+      ...stored,
+      trackingValues: { ...stored.trackingValues, hideNotes: true },
+    });
+  });
+});
+
 describe("runSavePendingSettingsAction: cycle save failures", () => {
   beforeEach(() => {
     jest.restoreAllMocks();
@@ -87,7 +165,7 @@ describe("runSavePendingSettingsAction: cycle save failures", () => {
 
       expect(result).toBe(false);
       expect(context.setCycleErrorMessage).toHaveBeenCalledWith(expected());
-      expect(context.setState).toHaveBeenCalledWith(readyState);
+      expect(context.setState).not.toHaveBeenCalled();
       // A failed cycle save must not fan out into a partner-projection
       // resync or continue on to the next dirty section.
       expect(syncSpy).not.toHaveBeenCalled();
@@ -116,7 +194,7 @@ describe("runSavePendingSettingsAction: tracking save failure", () => {
     expect(context.setTrackingStatusMessage).toHaveBeenCalledWith(
       viewData.status.saveFailed,
     );
-    expect(context.setState).toHaveBeenCalledWith(readyState);
+    expect(shownState(context, readyState)).toEqual(readyState);
   });
 });
 
@@ -145,7 +223,7 @@ describe("runSavePendingSettingsAction: reminder save failures", () => {
       expect(result).toBe(false);
       expect(context.setReminderStatusMessage).toHaveBeenCalledWith(expected());
       expect(context.setReminderStatusTone).toHaveBeenCalledWith("error");
-      expect(context.setState).toHaveBeenCalledWith(readyState);
+      expect(shownState(context, readyState)).toEqual(readyState);
     },
   );
 });
@@ -172,7 +250,7 @@ describe("runSavePendingSettingsAction: interface save failure", () => {
       viewData.status.saveFailed,
     );
     expect(context.syncProfilePreferences).not.toHaveBeenCalled();
-    expect(context.setState).toHaveBeenCalledWith(readyState);
+    expect(shownState(context, readyState)).toEqual(readyState);
   });
 });
 
@@ -220,7 +298,7 @@ describe("runSavePendingSettingsAction: multi-section save sequencing", () => {
       trackingState.profile,
       { locale: "en", now },
     );
-    expect(context.setState).toHaveBeenLastCalledWith(trackingState);
+    expect(shownState(context, readyState)).toEqual(trackingState);
   });
 
   it("rebuilds reminders in the saved language when only the interface changed", async () => {
@@ -435,7 +513,7 @@ describe("runSavePendingSettingsAction: rebuild after a partial save", () => {
         { now },
       );
       expect(syncSpy).not.toHaveBeenCalled();
-      expect(context.setState).toHaveBeenLastCalledWith(cycleState);
+      expect(shownState(context, readyState)).toEqual(cycleState);
     },
   );
 
