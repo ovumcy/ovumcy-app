@@ -270,6 +270,24 @@ describe("day-log-editor-service", () => {
     );
   });
 
+  it("fills around a marked start and stops at a day logged without a period", async () => {
+    const storage = createStorageMock({
+      listDayLogRecordsInRange: jest.fn().mockResolvedValue([
+        { ...createEmptyDayLogRecord("2026-03-19"), isPeriod: true, cycleStart: true },
+        { ...createEmptyDayLogRecord("2026-03-20"), notes: "no bleeding" },
+      ]),
+    });
+    const record = buildNextDayLogRecordPatch(createEmptyDayLogRecord("2026-03-17"), {
+      isPeriod: true,
+    });
+
+    await saveWholeDay(storage, record, FIXED_NOW);
+
+    expect(
+      jest.mocked(storage.writeDayLogRecord).mock.calls.map(([written]) => written.date),
+    ).toEqual(["2026-03-17", "2026-03-18"]);
+  });
+
   it("auto-fills only up to the injected today, whichever side of midnight it falls", async () => {
     const record = buildNextDayLogRecordPatch(createEmptyDayLogRecord("2026-03-17"), {
       isPeriod: true,

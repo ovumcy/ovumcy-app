@@ -41,6 +41,14 @@ describe("isAutoFilledPeriodCandidate", () => {
       isAutoFilledPeriodCandidate(periodDay("2026-05-06", { notes: "  noted  " })),
     ).toBe(false);
   });
+
+  it.each([
+    ["a pregnancy test", { pregnancyTest: "negative" as const }],
+    ["a weight", { weightKg: 61 }],
+    ["a blood pressure reading", { bpSystolic: 118, bpDiastolic: 76 }],
+  ])("returns false for a day that holds %s", (_label, overrides) => {
+    expect(isAutoFilledPeriodCandidate(periodDay("2026-05-06", overrides))).toBe(false);
+  });
 });
 
 describe("collectAutoFilledPeriodDaysToClear", () => {
@@ -118,5 +126,45 @@ describe("appendAutoFilledPeriodDays", () => {
     for (const record of recordsToWrite.values()) {
       expect(record.isPeriod).toBe(true);
     }
+  });
+
+  function fillFrom(start: string, records: DayLogRecord[]) {
+    const recordsToWrite = new Map<string, DayLogRecord>();
+    const covered = appendAutoFilledPeriodDays(
+      recordsToWrite,
+      records,
+      periodDay(start),
+      { ...createDefaultProfileRecord(), periodLength: 5 },
+      new Date(2026, 4, 31),
+    );
+    return { covered, written: [...recordsToWrite.keys()] };
+  }
+
+  it("leaves a day that is already a period day as it is, its start mark included", () => {
+    const { covered, written } = fillFrom("2026-05-05", [
+      periodDay("2026-05-07", { cycleStart: true, isUncertain: true }),
+    ]);
+
+    expect(written).toEqual(["2026-05-06", "2026-05-08", "2026-05-09"]);
+    expect(covered).toEqual(["2026-05-06", "2026-05-07", "2026-05-08", "2026-05-09"]);
+  });
+
+  it("stops at a day that holds data and no period", () => {
+    const { covered, written } = fillFrom("2026-05-05", [
+      { ...createEmptyDayLogRecord("2026-05-07"), notes: "no bleeding" },
+    ]);
+
+    expect(written).toEqual(["2026-05-06"]);
+    expect(covered).toEqual(["2026-05-06"]);
+  });
+
+  it("fills a stored day that holds nothing", () => {
+    const { written } = fillFrom("2026-05-05", [createEmptyDayLogRecord("2026-05-06")]);
+
+    expect(written).toContain("2026-05-06");
+  });
+
+  it("fills nothing from a malformed start", () => {
+    expect(fillFrom("not-a-date", [])).toEqual({ covered: [], written: [] });
   });
 });

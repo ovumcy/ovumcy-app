@@ -338,8 +338,8 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
     the auto-fill setting. Divergences: the app keeps no per-row provenance
     stamp, so an old run is recognised by its content alone (a start row with
     nothing else, followed by bare period days, only while auto-fill is on);
-    a row that holds any data is never removed, and an existing row in the
-    new run keeps its data and only gains the period day. When a start moved
+    a row that holds any data is never removed, and the new run ends before a
+    day that holds data and no period. When a start moved
     earlier leaves a later period behind (days ticked after the old start, or
     an old-run row holding data), the stored start becomes that later period's
     start, so it matches the projection anchor, and the status line says the
