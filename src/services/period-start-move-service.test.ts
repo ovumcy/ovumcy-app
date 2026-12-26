@@ -52,9 +52,10 @@ async function seed(
 async function moveStart(
   storage: LocalAppStorage,
   lastPeriodStart: string | null,
-  overrides: { autoPeriodFill?: boolean } = {},
+  overrides: { autoPeriodFill?: boolean; shownStart?: string } = {},
 ) {
-  const profile = await storage.readProfileRecord();
+  const stored = await storage.readProfileRecord();
+  const profile = { ...stored, lastPeriodStart: overrides.shownStart ?? stored.lastPeriodStart };
   return saveCycleSettings(
     storage,
     createLoadedSettingsState(
@@ -97,6 +98,25 @@ async function rowOn(storage: LocalAppStorage, date: string) {
 }
 
 describe("settings period start move", () => {
+  it("keeps the days of a start the screen has not shown", async () => {
+    // Settings showed 1 June; a restore stored 10 June behind it.
+    const storage = await seed({ lastPeriodStart: "2026-06-10" }, filledRun("2026-06-10", 5));
+
+    const result = await moveStart(storage, "2026-06-02", { shownStart: "2026-06-01" });
+
+    expect(result.ok).toBe(true);
+    expect(await rowDates(storage)).toEqual(
+      expect.arrayContaining([
+        "2026-06-02",
+        "2026-06-10",
+        "2026-06-11",
+        "2026-06-12",
+        "2026-06-13",
+        "2026-06-14",
+      ]),
+    );
+  });
+
   it("moves the mark, clears the old filled run and fills the new run in one commit", async () => {
     const storage = await seed({ lastPeriodStart: "2026-06-10" }, filledRun("2026-06-10", 5));
 
@@ -443,7 +463,7 @@ describe("planPeriodStartMove", () => {
     const profile = { ...createDefaultProfileRecord(), lastPeriodStart: "2026-06-10" };
     const nextProfile = { ...profile, lastPeriodStart: null };
 
-    expect(planPeriodStartMove(profile, nextProfile, filledRun("2026-06-10", 5), NOW)).toEqual({
+    expect(planPeriodStartMove(profile, nextProfile, filledRun("2026-06-10", 5), NOW, "2026-06-10")).toEqual({
       writes: [],
       deletes: [],
       profile: nextProfile,

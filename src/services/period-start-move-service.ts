@@ -86,13 +86,16 @@ function oldStartIsCorrected(
 //   - when the old start is being corrected, its mark is released (the row is
 //     removed only when it holds nothing else) and, under the stored auto-fill
 //     setting, the run of bare period days that follows it is removed, so the
-//     old run does not stay behind as a cycle of its own.
+//     old run does not stay behind as a cycle of its own. The date corrected is
+//     `shownStart`, the one the screen showed: a start stored since, by a
+//     restore or a sync, was never seen there and keeps its days.
 // A row holding any user data is never removed or rewritten beyond its marks.
 export function planPeriodStartMove(
   profile: ProfileRecord,
   nextProfile: ProfileRecord,
   records: readonly DayLogRecord[],
   now: Date,
+  shownStart: string | null,
 ): DayLogChangeSet & { profile: ProfileRecord } {
   const newStart = nextProfile.lastPeriodStart;
   if (newStart === null) {
@@ -124,6 +127,7 @@ export function planPeriodStartMove(
   const oldRecord = oldStart ? byDate.get(oldStart) : undefined;
   if (
     oldStart &&
+    oldStart === shownStart &&
     oldRecord &&
     oldStartIsCorrected(profile, records, oldStart, newStart, todayValue)
   ) {

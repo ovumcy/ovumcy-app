@@ -95,6 +95,7 @@ export type DayLogEditorViewData = {
     periodOffHint: string;
     deleteHint: string;
     deletePrompt: string;
+    deletePromptHidden: string;
   };
   actions: {
     saveLabel: string;
@@ -135,6 +136,42 @@ export type DayLogEditorViewData = {
     }[];
   };
 };
+
+// The question asked before a day is cleared. Clearing removes the whole day,
+// so what the day holds under fields the screen does not show is named too: the
+// kinds, never the values.
+export function buildClearEntryPrompt(
+  record: DayLogRecord,
+  { labels, visibility }: Pick<DayLogEditorViewData, "labels" | "visibility">,
+): string {
+  const hasDetails = visibility.showBBT && !visibility.showBBTDetails;
+  const hiddenKinds: [boolean, string][] = [
+    [!visibility.showSexActivity && record.sexActivity !== "none", labels.intimacy],
+    [!visibility.showBBT && record.bbt > 0, labels.bbt],
+    [hasDetails && Boolean(record.bbtTime), labels.bbtTime],
+    [hasDetails && Boolean(record.bbtSite), labels.bbtSite],
+    [hasDetails && record.newThermometer === true, labels.newThermometer],
+    [!visibility.showCervicalMucus && hasMucusData(record), labels.cervicalMucus],
+    [!visibility.showLHTest && record.lhTest !== "none", labels.lhTest],
+    [!visibility.showCycleFactors && record.cycleFactorKeys.length > 0, labels.cycleFactors],
+    [!visibility.showPregnancyMetrics && Boolean(record.weightKg), labels.weight],
+    [
+      !visibility.showPregnancyMetrics && Boolean(record.bpSystolic || record.bpDiastolic),
+      labels.bloodPressure,
+    ],
+    [!visibility.showNotes && record.notes.trim().length > 0, labels.notes],
+  ];
+  const kinds = hiddenKinds.flatMap(([goes, label]) => (goes ? [label] : []));
+  return kinds.length === 0
+    ? labels.deletePrompt
+    : `${labels.deletePrompt} ${labels.deletePromptHidden.replace("{kinds}", kinds.join(", "))}`;
+}
+
+function hasMucusData(record: DayLogRecord): boolean {
+  return [record.cervicalMucus, record.mucusSensation, record.mucusAppearance].some(
+    (value) => value !== undefined && value !== "none",
+  );
+}
 
 export type LoadedDayLogEditorState = {
   profile: ProfileRecord;
@@ -408,6 +445,7 @@ export function buildDayLogEditorViewData(
       periodOffHint: dayLogCopy.periodOffHint,
       deleteHint: dayLogCopy.deleteHint,
       deletePrompt: dayLogCopy.deletePrompt,
+      deletePromptHidden: dayLogCopy.deletePromptHidden,
     },
     actions: {
       saveLabel: dayLogCopy.saveDay,

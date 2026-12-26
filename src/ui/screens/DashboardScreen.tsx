@@ -15,6 +15,7 @@ import {
 import { loadManagedPremiumFeaturesForCurrentSession } from "../../services/managed-premium-features-service";
 import { syncManagedPartnerSharedProjections } from "../../services/managed-partner-share-sync-service";
 import {
+  buildClearEntryPrompt,
   clearDayLogEditorRecord,
   resolveBleedingSafetyHint,
   saveDayLogEdit,
@@ -302,12 +303,12 @@ export function DashboardScreen({
       return;
     }
 
-    const hasPersistedEntry = state.historyRecords.some(
+    const persistedEntry = state.historyRecords.find(
       (record) => record.date === state.entry.date && hasDayLogData(record),
     );
-    if (hasPersistedEntry) {
+    if (persistedEntry) {
       const confirmed = await openConfirmation(
-        state.editorViewData.labels.deletePrompt,
+        buildClearEntryPrompt(persistedEntry, state.editorViewData),
         state.editorViewData.actions.deleteLabel,
         dashboardCopy.cancelAction,
       );

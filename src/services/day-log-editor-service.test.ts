@@ -7,10 +7,11 @@ import {
 } from "../models/day-log";
 import { createPostpartumRecord } from "../models/postpartum";
 import { createPregnancyRecord } from "../models/pregnancy";
-import { createDefaultProfileRecord } from "../models/profile";
+import { createDefaultProfileRecord, type ProfileRecord } from "../models/profile";
 import { createDefaultSymptomRecords, type SymptomRecord } from "../models/symptom";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import {
+  buildClearEntryPrompt,
   buildDayLogEditorViewData,
   clearDayLogEditorRecord,
   loadDayLogEditorState,
@@ -467,6 +468,94 @@ describe("saveDayLogEdit storage failures", () => {
     ).resolves.toEqual({ ok: false, reason: "failed" });
     if (method !== "commitDayLogChanges") {
       expect(commitDayLogChanges).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe("buildClearEntryPrompt", () => {
+  const ALL_SHOWN: Partial<ProfileRecord> = {
+    hideSexChip: false,
+    hideNotes: false,
+    hideCycleFactors: false,
+    trackBBT: true,
+    trackBBTDetails: true,
+    trackCervicalMucus: true,
+    trackLHTest: true,
+  };
+  const ALL_HIDDEN: Partial<ProfileRecord> = {
+    hideSexChip: true,
+    hideNotes: true,
+    hideCycleFactors: true,
+    trackBBT: false,
+    trackBBTDetails: false,
+    trackCervicalMucus: false,
+    trackLHTest: false,
+  };
+  const fullDay: DayLogRecord = {
+    ...createEmptyDayLogRecord("2026-03-17"),
+    sexActivity: "protected",
+    bbt: 36.71,
+    bbtTime: "06:45",
+    bbtSite: "oral",
+    newThermometer: true,
+    cervicalMucus: "creamy",
+    lhTest: "peak",
+    cycleFactorKeys: ["stress"],
+    weightKg: 61.5,
+    bpSystolic: 121,
+    bpDiastolic: 79,
+    notes: "private words",
+  };
+  const ask = (
+    record: DayLogRecord,
+    profile: Partial<ProfileRecord>,
+    showPregnancyMetrics = false,
+    locale = "en",
+  ) =>
+    buildClearEntryPrompt(
+      record,
+      buildDayLogEditorViewData(
+        { ...createDefaultProfileRecord(), ...profile },
+        record.date,
+        createDefaultSymptomRecords(),
+        [],
+        locale,
+        { showPregnancyMetrics },
+      ),
+    );
+  const plain = getDayLogCopy("en").deletePrompt;
+
+  it("names every kind of hidden data the day holds, and none of the values", () => {
+    expect(ask(fullDay, ALL_HIDDEN)).toBe(
+      `${plain} Also removed, though hidden on this screen: Intimacy, BBT, Cervical mucus, LH test, Cycle factors, Weight, Blood pressure, Notes.`,
+    );
+  });
+
+  it("names the hidden details of a reading the screen shows", () => {
+    expect(ask(fullDay, { ...ALL_SHOWN, trackBBTDetails: false }, true)).toBe(
+      `${plain} Also removed, though hidden on this screen: Measured at, Measured where, First reading on a new thermometer.`,
+    );
+  });
+
+  it("asks the plain question when nothing the day holds is hidden", () => {
+    expect(ask(fullDay, ALL_SHOWN, true)).toBe(plain);
+    expect(ask({ ...createEmptyDayLogRecord("2026-03-17"), mood: 3 }, ALL_HIDDEN)).toBe(plain);
+  });
+
+  it.each([
+    ["a mucus sensation alone", { mucusSensation: "wet" }, "Cervical mucus"],
+    ["a diastolic value alone", { bpDiastolic: 80 }, "Blood pressure"],
+  ] as const)("names %s", (_name, data, kind) => {
+    expect(ask({ ...createEmptyDayLogRecord("2026-03-17"), ...data }, ALL_HIDDEN)).toBe(
+      `${plain} Also removed, though hidden on this screen: ${kind}.`,
+    );
+  });
+
+  it("fills the list in every language", () => {
+    for (const locale of ["en", "de", "fr", "da", "ms", "ru", "es", "it"]) {
+      const question = ask(fullDay, ALL_HIDDEN, false, locale);
+      expect(question).toContain(getDayLogCopy(locale).notes);
+      expect(question).not.toContain("{");
     }
   });
 });

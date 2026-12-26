@@ -135,7 +135,13 @@ export async function saveCycleSettings(
         MIN_DAY_LOG_DATE,
         MAX_DAY_LOG_DATE,
       );
-      const plan = planPeriodStartMove(storedProfile, nextProfile, records, now);
+      const plan = planPeriodStartMove(
+        storedProfile,
+        nextProfile,
+        records,
+        now,
+        currentState.profile.lastPeriodStart,
+      );
       // The plan's stored start ends earlier than the typed date (or empty)
       // only when the typed date opens no cycle: a spotting row stays spotting,
       // and committing would release the old start for nothing.

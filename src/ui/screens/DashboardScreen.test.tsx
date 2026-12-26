@@ -1376,6 +1376,29 @@ describe("DashboardScreen", () => {
     expect(screen.getByTestId("day-log-delete-button")).toBeTruthy();
   });
 
+  it("names the hidden data a cleared day would lose", async () => {
+    const persistedToday = {
+      ...createEmptyDayLogRecord("2026-03-17"),
+      mood: 4,
+      lhTest: "peak" as const,
+    };
+    const storage = createStorageMock({
+      readDayLogRecord: jest.fn().mockResolvedValue(persistedToday),
+      listDayLogRecordsInRange: jest.fn().mockResolvedValue([persistedToday]),
+    });
+
+    await renderDashboard(storage);
+
+    await screen.findByTestId("day-log-delete-button");
+    mockOpenConfirmation.mockResolvedValueOnce(false);
+    await fireEvent.press(screen.getByTestId("day-log-delete-button"));
+
+    await waitFor(() => expect(mockOpenConfirmation).toHaveBeenCalledTimes(1));
+    expect(mockOpenConfirmation.mock.calls[0]?.[0]).toContain(
+      "hidden on this screen: LH test.",
+    );
+  });
+
   it("shows an error status when deleting a persisted entry fails to persist", async () => {
     const persistedToday = {
       ...createEmptyDayLogRecord("2026-03-17"),

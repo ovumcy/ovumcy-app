@@ -132,6 +132,37 @@ describe("mergeReloadedSettingsState", () => {
   });
 });
 
+describe("mergeReloadedSettingsState: a typed cycle start", () => {
+  async function reload(storedStart: string) {
+    const loaded = await loadReadyState();
+    const withStart = (lastPeriodStart: string) => ({
+      ...loaded,
+      profile: { ...loaded.profile, lastPeriodStart },
+      cycleValues: { ...loaded.cycleValues, lastPeriodStart },
+    });
+    const live = withStart("2026-03-01");
+    const typed = {
+      ...live,
+      cycleValues: { ...live.cycleValues, lastPeriodStart: "2026-03-03", cycleLength: 31 },
+    };
+    return mergeReloadedSettingsState(typed, withStart(storedStart)).cycleValues;
+  }
+
+  it("stays while the start it corrects is still stored", async () => {
+    expect(await reload("2026-03-01")).toMatchObject({
+      lastPeriodStart: "2026-03-03",
+      cycleLength: 31,
+    });
+  });
+
+  it("gives way to a start a restore or a sync has stored since", async () => {
+    expect(await reload("2026-03-10")).toMatchObject({
+      lastPeriodStart: "2026-03-10",
+      cycleLength: 31,
+    });
+  });
+});
+
 describe("runSavePendingSettingsAction: cycle save failures", () => {
   beforeEach(() => {
     jest.restoreAllMocks();

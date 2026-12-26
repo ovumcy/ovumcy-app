@@ -60,6 +60,7 @@ const dayLogCopyEn = {
   deleteFailed: "Unable to clear this entry. Please try again.",
   deletePrompt:
     "Clear this entry for this day? Period, symptoms, mood, flow, and notes will be removed from the local record.",
+  deletePromptHidden: "Also removed, though hidden on this screen: {kinds}.",
   deleteHint: "This removes the local record for this day.",
   periodOffHint: "Flow is available when this day is marked as a period day.",
   bleedingSafetyHint:
@@ -193,6 +194,7 @@ const dayLogCopyDe: DayLogCopy = {
   deleteFailed: "Dieser Eintrag konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
   deletePrompt:
     "Diesen Eintrag für diesen Tag löschen? Periode, Symptome, Stimmung, Stärke und Notizen werden aus dem lokalen Eintrag entfernt.",
+  deletePromptHidden: "Auch entfernt, obwohl hier ausgeblendet: {kinds}.",
   deleteHint: "Dadurch wird der lokale Eintrag für diesen Tag entfernt.",
   periodOffHint:
     "Die Blutungsstärke ist verfügbar, wenn dieser Tag als Periodentag markiert ist.",
@@ -325,6 +327,7 @@ const dayLogCopyFr: DayLogCopy = {
   deleteFailed: "Impossible d'effacer cette entrée. Réessayez.",
   deletePrompt:
     "Effacer cette entrée pour cette journée ? Les règles, symptômes, humeur, flux et notes seront retirés de l'enregistrement local.",
+  deletePromptHidden: "Aussi retirés, bien que masqués sur cet écran : {kinds}.",
   deleteHint: "Cela supprime l'enregistrement local pour cette journée.",
   periodOffHint:
     "Le flux est disponible quand cette journée est marquée comme jour de règles.",
@@ -456,6 +459,7 @@ const dayLogCopyDa: DayLogCopy = {
   deleteFailed: "Registreringen kunne ikke ryddes. Prøv igen.",
   deletePrompt:
     "Vil du rydde registreringen for denne dag? Menstruation, symptomer, humør, blødning og noter fjernes fra den lokale registrering.",
+  deletePromptHidden: "Fjernes også, selv om det er skjult på denne skærm: {kinds}.",
   deleteHint: "Det fjerner den lokale registrering for denne dag.",
   periodOffHint:
     "Blødning kan vælges, når dagen er markeret som menstruationsdag.",
@@ -586,6 +590,7 @@ const dayLogCopyMs: DayLogCopy = {
   deleteFailed: "Tidak dapat mengosongkan entri ini. Cuba lagi.",
   deletePrompt:
     "Kosongkan entri untuk hari ini? Haid, simptom, mood, aliran dan nota akan dibuang daripada rekod setempat.",
+  deletePromptHidden: "Turut dibuang, walaupun disembunyikan pada skrin ini: {kinds}.",
   deleteHint: "Ini membuang rekod setempat untuk hari ini.",
   periodOffHint: "Aliran tersedia apabila hari ini ditanda sebagai hari haid.",
   bleedingSafetyHint:
@@ -719,6 +724,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     deleteFailed: "Не удалось очистить запись. Попробуйте ещё раз.",
     deletePrompt:
       "Очистить запись за этот день? Из локальной записи будут удалены месячные, симптомы, настроение, обильность и заметки.",
+    deletePromptHidden: "Будет удалено и то, что скрыто на этом экране: {kinds}.",
     deleteHint: "Это удаляет локальную запись для этого дня.",
     periodOffHint:
       "Обильность доступна, когда этот день отмечен как день месячных.",
@@ -850,6 +856,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     deleteFailed: "No se pudo borrar el registro. Inténtalo de nuevo.",
     deletePrompt:
       "¿Borrar este registro de este día? El período, los síntomas, el ánimo, el flujo y las notas se quitarán del registro local.",
+    deletePromptHidden: "También se quitará lo que está oculto en esta pantalla: {kinds}.",
     deleteHint: "Esto elimina el registro local de este día.",
     periodOffHint:
       "El flujo está disponible cuando este día está marcado como día de período.",
@@ -981,6 +988,7 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     deleteFailed: "Impossibile cancellare questa voce. Riprova.",
     deletePrompt:
       "Cancellare questa voce per questo giorno? Mestruazioni, sintomi, umore, flusso e note verranno rimossi dal record locale.",
+    deletePromptHidden: "Verrà rimosso anche ciò che è nascosto in questa schermata: {kinds}.",
     deleteHint: "Questo rimuove il record locale per questo giorno.",
     periodOffHint:
       "Il flusso è disponibile quando questo giorno è segnato come giorno di mestruazioni.",
