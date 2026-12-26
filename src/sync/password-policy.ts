@@ -16,9 +16,11 @@ export function isPasswordTooShort(password: string): boolean {
   return [...password.trim()].length < SYNC_MIN_PASSWORD_LENGTH;
 }
 
-// bcrypt's input ceiling, counted in UTF-8 bytes of the untrimmed value: both
-// the community server and the managed cloud refuse a longer password (as a
-// weak password on register/change/reset), so the client names the limit.
+// bcrypt's input ceiling, counted in UTF-8 bytes of the untrimmed value. The
+// community server up to v0.4.7 and the managed cloud up to v0.3.0 refuse a
+// longer password (as a weak password on register/change/reset), so the client
+// names the limit. Later servers take 1024 bytes; it can rise once the oldest
+// supported server does.
 export const SYNC_MAX_PASSWORD_BYTES = 72;
 
 export function isPasswordTooLong(password: string): boolean {
