@@ -47,7 +47,7 @@ function buildSummary(
     actions: {
       addEntryLabel: "Add entry",
       editEntryLabel: "Edit entry",
-      cancelLabel: "Cancel",
+      doneLabel: "Done",
     },
     futureEntryWarning: "Future date.",
     ...overrides,

@@ -120,7 +120,7 @@ export type CalendarDaySummaryViewData = {
   actions: {
     addEntryLabel: string;
     editEntryLabel: string;
-    cancelLabel: string;
+    doneLabel: string;
   };
   futureEntryWarning: string;
 };
@@ -520,7 +520,7 @@ function buildCalendarDaySummaryViewData(
     actions: {
       addEntryLabel: calendarCopy.addEntry,
       editEntryLabel: calendarCopy.editEntry,
-      cancelLabel: calendarCopy.cancelEdit,
+      doneLabel: calendarCopy.doneEdit,
     },
     futureEntryWarning: calendarCopy.futureEntryWarning,
   };

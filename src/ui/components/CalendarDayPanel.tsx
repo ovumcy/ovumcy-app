@@ -81,7 +81,7 @@ export function CalendarDayPanel({
         ) : null}
         <DayLogEditorCard
           bleedingSafetyHint={bleedingSafetyHint}
-          cancelLabel={summaryViewData.actions.cancelLabel}
+          cancelLabel={summaryViewData.actions.doneLabel}
           entryExists={entryExists}
           isSaving={isSaving}
           onCancel={onCancel}
