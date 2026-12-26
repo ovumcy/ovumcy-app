@@ -587,7 +587,7 @@ const settingsCopyEn = {
   import: {
     title: "Restore from backup",
     subtitle:
-      "Import a previous Ovumcy JSON export. Only days you don't already have are added — nothing is overwritten or deleted.",
+      "Import a JSON export made by this app or by Ovumcy on the web. Only days you don't already have are added — nothing is overwritten or deleted.",
     pickAction: "Choose export file",
     previewTitle: "Ready to restore",
     previewCreatedTemplate: "Backup created: %s",
@@ -596,6 +596,7 @@ const settingsCopyEn = {
     previewAddTemplate: "New days to add: %d",
     previewSkipTemplate: "Days already on this device (kept unchanged): %d",
     previewRejectTemplate: "Entries that can't be imported: %d",
+    previewUnrecognizedTemplate: "Days with data that wasn't recognised and was left out: %d",
     previewSymptomsTemplate: "New custom symptoms: %d",
     previewPregnanciesTemplate: "New pregnancy records: %d",
     previewKickSessionsTemplate: "New kick-count sessions: %d",
@@ -1299,7 +1300,7 @@ const settingsCopyDe: SettingsCopy = {
   import: {
     title: "Aus Sicherung wiederherstellen",
     subtitle:
-      "Importieren Sie einen früheren Ovumcy-JSON-Export. Es werden nur Tage hinzugefügt, die Sie noch nicht haben — nichts wird überschrieben oder gelöscht.",
+      "Importieren Sie einen JSON-Export aus dieser App oder aus der Web-Version von Ovumcy. Es werden nur Tage hinzugefügt, die Sie noch nicht haben — nichts wird überschrieben oder gelöscht.",
     pickAction: "Exportdatei auswählen",
     previewTitle: "Bereit zur Wiederherstellung",
     previewCreatedTemplate: "Sicherung erstellt: %s",
@@ -1308,6 +1309,7 @@ const settingsCopyDe: SettingsCopy = {
     previewAddTemplate: "Neue Tage zum Hinzufügen: %d",
     previewSkipTemplate: "Tage bereits auf diesem Gerät (bleiben unverändert): %d",
     previewRejectTemplate: "Einträge, die nicht importiert werden können: %d",
+    previewUnrecognizedTemplate: "Tage mit nicht erkannten und daher ausgelassenen Angaben: %d",
     previewSymptomsTemplate: "Neue eigene Symptome: %d",
     previewPregnanciesTemplate: "Neue Schwangerschaftseinträge: %d",
     previewKickSessionsTemplate: "Neue Tritt-Zähler-Sitzungen: %d",
@@ -2026,7 +2028,7 @@ const settingsCopyFr: SettingsCopy = {
   import: {
     title: "Restaurer depuis une sauvegarde",
     subtitle:
-      "Importez un export JSON Ovumcy précédent. Seuls les jours que vous n'avez pas déjà sont ajoutés — rien n'est écrasé ni supprimé.",
+      "Importez un export JSON créé par cette app ou par la version web d'Ovumcy. Seuls les jours que vous n'avez pas déjà sont ajoutés — rien n'est écrasé ni supprimé.",
     pickAction: "Choisir le fichier d'export",
     previewTitle: "Prêt à restaurer",
     previewCreatedTemplate: "Sauvegarde créée : %s",
@@ -2035,6 +2037,7 @@ const settingsCopyFr: SettingsCopy = {
     previewAddTemplate: "Nouveaux jours à ajouter : %d",
     previewSkipTemplate: "Jours déjà sur cet appareil (conservés tels quels) : %d",
     previewRejectTemplate: "Entrées impossibles à importer : %d",
+    previewUnrecognizedTemplate: "Jours avec des données non reconnues et laissées de côté : %d",
     previewSymptomsTemplate: "Nouveaux symptômes personnalisés : %d",
     previewPregnanciesTemplate: "Nouvelles grossesses enregistrées : %d",
     previewKickSessionsTemplate: "Nouvelles séances de comptage des mouvements : %d",
@@ -2718,7 +2721,7 @@ const settingsCopyDa: SettingsCopy = {
   import: {
     title: "Gendan fra backup",
     subtitle:
-      "Importér en JSON-fil, du tidligere har eksporteret fra Ovumcy. Kun dage, du ikke allerede har, bliver tilføjet. Intet bliver overskrevet eller slettet.",
+      "Importér en JSON-fil, du har eksporteret fra denne app eller fra webversionen af Ovumcy. Kun dage, du ikke allerede har, bliver tilføjet. Intet bliver overskrevet eller slettet.",
     pickAction: "Vælg eksportfil",
     previewTitle: "Klar til at gendanne",
     previewCreatedTemplate: "Backup oprettet: %s",
@@ -2728,6 +2731,7 @@ const settingsCopyDa: SettingsCopy = {
     previewSkipTemplate:
       "Dage, der allerede findes på denne enhed (bliver uændrede): %d",
     previewRejectTemplate: "Registreringer, der ikke kan importeres: %d",
+    previewUnrecognizedTemplate: "Dage med oplysninger, der ikke blev genkendt og er udeladt: %d",
     previewSymptomsTemplate: "Nye egne symptomer: %d",
     previewPregnanciesTemplate: "Nye graviditetsregistreringer: %d",
     previewKickSessionsTemplate: "Nye sessioner med sparketælling: %d",
@@ -3407,7 +3411,7 @@ const settingsCopyMs: SettingsCopy = {
   import: {
     title: "Pulihkan daripada sandaran",
     subtitle:
-      "Import eksport JSON Ovumcy yang terdahulu. Hanya hari yang belum ada akan ditambah - tiada apa-apa ditulis ganti atau dipadam.",
+      "Import eksport JSON daripada aplikasi ini atau daripada Ovumcy versi web. Hanya hari yang belum ada akan ditambah - tiada apa-apa ditulis ganti atau dipadam.",
     pickAction: "Pilih fail eksport",
     previewTitle: "Sedia untuk dipulihkan",
     previewCreatedTemplate: "Sandaran dicipta: %s",
@@ -3417,6 +3421,7 @@ const settingsCopyMs: SettingsCopy = {
     previewSkipTemplate:
       "Hari yang sudah ada pada peranti ini (dikekalkan tanpa perubahan): %d",
     previewRejectTemplate: "Entri yang tidak dapat diimport: %d",
+    previewUnrecognizedTemplate: "Hari dengan data yang tidak dikenali dan ditinggalkan: %d",
     previewSymptomsTemplate: "Simptom tersuai baharu: %d",
     previewPregnanciesTemplate: "Rekod kehamilan baharu: %d",
     previewKickSessionsTemplate: "Sesi kiraan tendangan baharu: %d",
@@ -4095,7 +4100,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     import: {
       title: "Восстановить из резервной копии",
       subtitle:
-        "Импортируйте предыдущий JSON-экспорт Ovumcy. Добавляются только дни, которых у Вас ещё нет, — ничего не перезаписывается и не удаляется.",
+        "Импортируйте JSON-экспорт из этого приложения или с сайта Ovumcy. Добавляются только дни, которых у Вас ещё нет, — ничего не перезаписывается и не удаляется.",
       pickAction: "Выбрать файл экспорта",
       previewTitle: "Готово к восстановлению",
       previewCreatedTemplate: "Копия создана: %s",
@@ -4104,6 +4109,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewAddTemplate: "Новых дней для добавления: %d",
       previewSkipTemplate: "Дней уже есть на устройстве (останутся без изменений): %d",
       previewRejectTemplate: "Записей невозможно импортировать: %d",
+      previewUnrecognizedTemplate: "Дней, где часть данных не распознана и не перенесена: %d",
       previewSymptomsTemplate: "Новых пользовательских симптомов: %d",
       previewPregnanciesTemplate: "Новых записей о беременности: %d",
       previewKickSessionsTemplate: "Новых сессий подсчёта шевелений: %d",
@@ -4784,7 +4790,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     import: {
       title: "Restaurar desde copia de seguridad",
       subtitle:
-        "Importa una exportación JSON anterior de Ovumcy. Solo se añaden los días que aún no tienes — no se sobrescribe ni se elimina nada.",
+        "Importa una exportación JSON de esta app o de la versión web de Ovumcy. Solo se añaden los días que aún no tienes — no se sobrescribe ni se elimina nada.",
       pickAction: "Elegir archivo de exportación",
       previewTitle: "Todo listo para restaurar",
       previewCreatedTemplate: "Copia creada: %s",
@@ -4794,6 +4800,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewSkipTemplate:
         "Días que ya están en este dispositivo (se conservan sin cambios): %d",
       previewRejectTemplate: "Registros que no se pueden importar: %d",
+      previewUnrecognizedTemplate: "Días con datos no reconocidos que se han omitido: %d",
       previewSymptomsTemplate: "Síntomas personalizados nuevos: %d",
       previewPregnanciesTemplate: "Nuevos registros de embarazo: %d",
       previewKickSessionsTemplate: "Nuevas sesiones de conteo de pataditas: %d",
@@ -5476,7 +5483,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
     import: {
       title: "Ripristina da backup",
       subtitle:
-        "Importa una precedente esportazione JSON di Ovumcy. Vengono aggiunti solo i giorni che non hai già — nulla viene sovrascritto o cancellato.",
+        "Importa un'esportazione JSON di questa app o della versione web di Ovumcy. Vengono aggiunti solo i giorni che non hai già — nulla viene sovrascritto o cancellato.",
       pickAction: "Scegli file di esportazione",
       previewTitle: "Pronto per il ripristino",
       previewCreatedTemplate: "Backup creato: %s",
@@ -5486,6 +5493,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewSkipTemplate:
         "Giorni già su questo dispositivo (restano invariati): %d",
       previewRejectTemplate: "Voci che non possono essere importate: %d",
+      previewUnrecognizedTemplate: "Giorni con dati non riconosciuti e tralasciati: %d",
       previewSymptomsTemplate: "Nuovi sintomi personalizzati: %d",
       previewPregnanciesTemplate: "Nuove gravidanze registrate: %d",
       previewKickSessionsTemplate: "Nuove sessioni di conteggio dei calci: %d",

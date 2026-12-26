@@ -321,6 +321,7 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
       dayLogsAdded: 0,
       dayLogsSkipped: 0,
       dayLogsRejected: 0,
+      dayLogsUnrecognized: 0,
       symptomsAdded: 0,
       profileRestored: false,
       pregnanciesAdded: 0,
@@ -407,6 +408,21 @@ describe("buildSettingsImportPreviewViewData (import preview)", () => {
     expect(
       buildSettingsImportResultMessage(zeroImportOutcome({ dayLogsAdded: 2 }), importCopy),
     ).toBe("Restored 2 days (0 already present, 0 ignored).");
+  });
+
+  it("names the days with unrecognised data in the preview and the result, and only when there are any", () => {
+    const line = "Days with data that wasn't recognised and was left out: 3";
+    const outcome = zeroImportOutcome({ dayLogsAdded: 5, dayLogsUnrecognized: 3 });
+    const preview = buildSettingsImportPreviewViewData(previewEnvelope(), outcome, importCopy, "en");
+    expect(preview.detailLines).toContain(line);
+    expect(buildSettingsImportResultMessage(outcome, importCopy)).toContain(line);
+
+    const clean = zeroImportOutcome({ dayLogsAdded: 5 });
+    expect(
+      buildSettingsImportPreviewViewData(previewEnvelope(), clean, importCopy, "en")
+        .detailLines.join("\n"),
+    ).not.toContain("recognised");
+    expect(buildSettingsImportResultMessage(clean, importCopy)).not.toContain("recognised");
   });
 
   it("warns about custom symptoms left out by the catalog limit, in the preview and the result", () => {

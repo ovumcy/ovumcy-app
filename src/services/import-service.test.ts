@@ -474,6 +474,35 @@ describe("import-service apply (additive merge)", () => {
   });
 });
 
+describe("import-service unrecognised data", () => {
+  it("keeps a day without the value it does not know and counts the day once", async () => {
+    const { storage, dayLogs } = createStatefulStorage();
+    dayLogs.set("2026-03-13", dayLog("2026-03-13", { mood: 4 }));
+    const unknown = { flow: "torrential", mucusSensation: "sticky" } as unknown as Partial<DayLogRecord>;
+    const file = envelope({
+      dayLogs: [
+        dayLog("2026-03-10", { ...unknown, notes: "kept" }),
+        dayLog("2026-03-11", { notes: "plain" }),
+        dayLog("2026-03-12", { notes: "a symptom gone from the file", symptomIDs: ["custom_gone"] }),
+        // Skipped, so nothing of it was left out by the import.
+        dayLog("2026-03-13", unknown),
+      ],
+    });
+
+    const preview = await previewImportBackupEnvelope(storage, file);
+    const outcome = await importBackupEnvelope(storage, file);
+
+    expect(preview).toEqual(outcome);
+    expect(outcome).toMatchObject({
+      dayLogsAdded: 3,
+      dayLogsSkipped: 1,
+      dayLogsRejected: 0,
+      dayLogsUnrecognized: 2,
+    });
+    expect(dayLogs.get("2026-03-10")).toMatchObject({ flow: "none", notes: "kept" });
+  });
+});
+
 describe("import-service custom symptoms follow written days", () => {
   const jawPain = {
     id: "custom_a",
@@ -1241,6 +1270,7 @@ describe("previewImportBackupEnvelope (dry-run)", () => {
       dayLogsAdded: 1,
       dayLogsSkipped: 1,
       dayLogsRejected: 1,
+      dayLogsUnrecognized: 0,
       symptomsAdded: 1,
       // The device already holds a day log, so it is not pristine.
       profileRestored: false,
@@ -1276,6 +1306,7 @@ describe("import-service v1 compatibility", () => {
       dayLogsAdded: 1,
       dayLogsSkipped: 0,
       dayLogsRejected: 0,
+      dayLogsUnrecognized: 0,
       symptomsAdded: 0,
       profileRestored: false,
       pregnanciesAdded: 0,

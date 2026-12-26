@@ -430,20 +430,20 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   explicit, not silent.
 - Mobile bottom tabs remain a platform-specific navigation deviation from the
   web nav chrome.
-- Cross-product backup portability between the app and web is an intentional
-  non-goal, not a discovered gap (app #104): JSON export/backup schemas are
-  deliberately separate, and neither product's import path accepts the
-  other's export file, in either direction, CSV included (web exposes no CSV
-  import route). The app's JSON export format (`ExportBackupEnvelope` in
+- Backup portability between the products is one-way (app #104, revisited in
+  APP-151): the app's import accepts web's JSON export, and web's import does
+  not accept the app's. The JSON export/backup schemas stay deliberately
+  separate, and neither CSV is an import format on either side (web exposes no
+  CSV import route). The app's JSON export format (`ExportBackupEnvelope` in
   `src/models/export.ts`, with structure `{app, formatVersion, exportedAt,
   preset, range, summary, profile, symptoms, dayLogs}` plus the pregnancy,
   postpartum and screening collections added in format versions 2 and 3; see
   [export.md](export.md)) is the app-canonical
   backup/restore format; `parseImportEnvelope`
-  (`src/services/import-service.ts`) restores only this shape, explicitly
-  rejecting any file whose `app`/`formatVersion` fields don't match
-  (`unrecognized_format`) so a wrong-product file fails closed instead of
-  partially applying. Web's JSON export (`ExportJSONEntry` in
+  (`src/services/import-service.ts`) restores this shape, and web's after
+  `src/services/web-export-file.ts` has converted its days, symptoms and cycle
+  start; any other file is rejected (`unrecognized_format`), so a foreign file
+  fails closed instead of partially applying. Web's JSON export (`ExportJSONEntry` in
   `ovumcy-web/internal/services/export_service.go`) is a flat snake_case
   `{entries: [...]}` list of per-day records with no profile/settings and no
   envelope metadata; web's own `POST /api/v1/imports/json`
@@ -451,14 +451,12 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   an owner's own prior web export back into their own account. Business
   reason: web is the Free-tier reference implementation, built around its own
   server-side storage model and single-owner request/response import; the app
-  is the mobile-first, local-first baseline, and its structured envelope
-  exists for the app's own backup/restore, not cross-product migration. Both
-  CSV and JSON remain Free-tier local-first exports on each side, but a CSV or
-  JSON file produced by one product is not a supported input to the other's
-  import flow. Review rule: a future feature must not add a web-compatible
-  export output, a converter, or an import path that accepts the other
-  product's file — that would silently re-open this gap; revisiting the
-  decision (Option B/C in app #104) requires an explicit product call, not an
+  is the mobile-first, local-first baseline, and an owner who moves from the
+  site to the phone brings the record along without an account. Both CSV and
+  JSON remain Free-tier local-first exports on each side. Review rule: a change
+  to web's JSON export needs a look at the app's converter, and the other
+  direction stays out: a web-compatible export output of the app, or a web
+  import path for the app's file, requires an explicit product call, not an
   incidental parity change.
 - Kept different on purpose (APP-61, 2026-11-27): the `.ics` reminder feed is web-only; JSON
   export formats differ (above); pregnancy weeks show only inside the paid pregnancy module;
@@ -530,7 +528,7 @@ store subscription (MNG-55). `cross-repo-manifest.json` pins refreshed 2026-12-0
     `Restore from backup` section) mirrors web's `POST /api/v1/imports/json`
     settings-import capability with the same strictly additive semantics; the
     app adds a two-phase preview → confirm step on top of web's one-shot form,
-    and additionally restores the backup's profile when the local profile is
+    opens web's JSON export as well as its own, and additionally restores the backup's profile when the local profile is
     still pristine (untouched defaults);
   - mobile bottom tabs remain platform-native chrome;
   - Stats "Current phase" detection (`detectCurrentPhase` in

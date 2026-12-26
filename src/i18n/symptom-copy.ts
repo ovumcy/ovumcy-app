@@ -167,9 +167,11 @@ const builtinSymptomCatalog: Record<InterfaceLanguage, BuiltinSymptomCopy> = {
   ms: builtinSymptomCopyMs,
 };
 
-const builtinSymptomReservedLabelKeys = new Set(
+const builtinSymptomIDByLabelKey = new Map(
   Object.values(builtinSymptomCatalog).flatMap((copy) =>
-    Object.values(copy).map((label) => label.trim().toLocaleLowerCase("en")),
+    Object.entries(copy).map(
+      ([id, label]) => [label.trim().toLocaleLowerCase("en"), id as BuiltinSymptomID] as const,
+    ),
   ),
 );
 
@@ -181,6 +183,11 @@ export function getBuiltinSymptomLabel(
   return copy[symptomID] ?? builtinSymptomCopyEn[symptomID]!;
 }
 
+// The built-in symptom a name belongs to, in any language the app ships.
+export function findBuiltinSymptomIDByLabel(label: string): BuiltinSymptomID | null {
+  return builtinSymptomIDByLabelKey.get(label.trim().toLocaleLowerCase("en")) ?? null;
+}
+
 export function isBuiltinSymptomReservedLabel(label: string) {
-  return builtinSymptomReservedLabelKeys.has(label.trim().toLocaleLowerCase("en"));
+  return findBuiltinSymptomIDByLabel(label) !== null;
 }

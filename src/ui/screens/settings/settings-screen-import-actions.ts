@@ -1,10 +1,10 @@
-import type { ExportBackupEnvelope } from "../../../models/export";
 import type { InterfaceSettingsValues } from "../../../models/profile";
 import type { ImportFilePickerClient } from "../../../services/import-file-picker";
 import {
   importBackupEnvelope,
   parseImportEnvelope,
   previewImportBackupEnvelope,
+  type ImportEnvelope,
   type ImportOutcome,
 } from "../../../services/import-service";
 import type { LocalReminderScheduler } from "../../../services/local-reminder-scheduler-contract";
@@ -25,7 +25,7 @@ import { resolveSettingsImportErrorMessage } from "./settings-screen-messages";
 // stays in memory only — never persisted, never logged. restoreReminders is
 // the preview's opt-in, off until the user turns it on.
 export type PendingImportPreview = {
-  envelope: ExportBackupEnvelope;
+  envelope: ImportEnvelope;
   outcome: ImportOutcome;
   restoreReminders: boolean;
 };
