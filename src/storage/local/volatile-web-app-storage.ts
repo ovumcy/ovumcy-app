@@ -1,5 +1,6 @@
 import {
   createEmptyDayLogRecord,
+  hasDayLogData,
   type DayLogRecord,
 } from "../../models/day-log";
 import type { OnboardingRecord } from "../../models/onboarding";
@@ -328,7 +329,7 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
         state.dayLogRecords,
         from ?? "0001-01-01",
         to ?? "9999-12-31",
-      );
+      ).filter((record) => hasDayLogData(mergeDayLogRecord(record, record.date)));
       if (records.length === 0) {
         return {
           totalEntries: 0,

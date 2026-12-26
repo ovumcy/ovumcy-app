@@ -122,7 +122,9 @@ describe("stored cycle start write path", () => {
 
     expect(result.ok).toBe(true);
     expect(await storedStart(storage)).toBe("2026-05-01");
-    expect((await storage.listDayLogRecordsInRange("2026-06-12", "2026-06-12")).length).toBe(0);
+    expect(await storage.listDayLogRecordsInRange("2026-06-12", "2026-06-12")).toEqual([
+      createEmptyDayLogRecord("2026-06-12"),
+    ]);
   });
 
   it("writes rows and profile as one unit: a failed commit writes neither", async () => {

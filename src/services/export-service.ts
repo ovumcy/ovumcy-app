@@ -11,7 +11,7 @@ import type {
   ExportRangeValues,
   LoadedExportState,
 } from "../models/export";
-import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
+import { createEmptyDayLogRecord, hasDayLogData, type DayLogRecord } from "../models/day-log";
 import type {
   ContractionSession,
   KickCountSession,
@@ -324,8 +324,12 @@ export async function buildLocalExportArtifact(
         ? storage.readActivePostpartum()
         : Promise.resolve<PostpartumRecord | null>(null),
     ]);
+    // An emptied day is not a recorded one, so no file lists it.
     const dayLogs = storedDayLogs.filter(
-      (record) => record.date >= validation.fromDate && record.date <= validation.toDate,
+      (record) =>
+        record.date >= validation.fromDate &&
+        record.date <= validation.toDate &&
+        hasDayLogData(record),
     );
     const cycleStarts =
       format === "pdf"

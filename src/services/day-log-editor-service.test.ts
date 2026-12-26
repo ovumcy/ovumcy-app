@@ -226,6 +226,7 @@ describe("day-log-editor-service", () => {
     const storage = createStorageMock();
     const record = buildNextDayLogRecordPatch(createEmptyDayLogRecord("2026-03-17"), {
       weightKg: 999,
+      mood: 3,
     });
 
     const result = await saveWholeDay(storage, record, FIXED_NOW);
@@ -353,15 +354,13 @@ describe("day-log-editor-service", () => {
     const writes = (storage.writeDayLogRecord as jest.Mock).mock.calls.map(
       ([written]) => ({ date: written.date, isPeriod: written.isPeriod }),
     );
-    expect(writes).toEqual(
-      expect.arrayContaining([
-        { date: "2026-03-17", isPeriod: false },
-        { date: "2026-03-18", isPeriod: false },
-        { date: "2026-03-19", isPeriod: false },
-        { date: "2026-03-20", isPeriod: false },
-        { date: "2026-03-21", isPeriod: false },
-      ]),
-    );
+    expect(writes).toEqual([{ date: "2026-03-17", isPeriod: false }]);
+    expect((storage.deleteDayLogRecord as jest.Mock).mock.calls.flat()).toEqual([
+      "2026-03-18",
+      "2026-03-19",
+      "2026-03-20",
+      "2026-03-21",
+    ]);
   });
 
   it("preserves manual entries when clearing the anchor period day", async () => {
@@ -387,18 +386,8 @@ describe("day-log-editor-service", () => {
     const writes = (storage.writeDayLogRecord as jest.Mock).mock.calls.map(
       ([written]) => ({ date: written.date, isPeriod: written.isPeriod }),
     );
-    expect(writes).toEqual(
-      expect.arrayContaining([
-        { date: "2026-03-17", isPeriod: false },
-        { date: "2026-03-18", isPeriod: false },
-      ]),
-    );
-    expect(writes).not.toEqual(
-      expect.arrayContaining([{ date: "2026-03-19", isPeriod: false }]),
-    );
-    expect(writes).not.toEqual(
-      expect.arrayContaining([{ date: "2026-03-20", isPeriod: false }]),
-    );
+    expect(writes).toEqual([{ date: "2026-03-17", isPeriod: false }]);
+    expect((storage.deleteDayLogRecord as jest.Mock).mock.calls.flat()).toEqual(["2026-03-18"]);
   });
 
   it("shows custom symptoms for new entries and keeps selected archived symptoms available", async () => {
@@ -569,13 +558,13 @@ describe("clearDayLogEditorRecord", () => {
 
   it("recomputes the anchor from the remaining records when the anchor day is cleared", async () => {
     const writeProfileRecord = jest.fn().mockResolvedValue(undefined);
-    const deleteDayLogRecord = jest.fn().mockResolvedValue(undefined);
+    const writeDayLogRecord = jest.fn().mockResolvedValue(undefined);
     const storage = createStorageMock({
       writeProfileRecord,
-      deleteDayLogRecord,
+      writeDayLogRecord,
       listDayLogRecordsInRange: jest
         .fn()
-        .mockResolvedValue([cycleStartDay("2026-02-10")]),
+        .mockResolvedValue([cycleStartDay("2026-02-10"), cycleStartDay("2026-03-10")]),
     });
 
     const result = await clearDayLogEditorRecord(storage, "2026-03-10", FIXED_NOW);
@@ -584,7 +573,7 @@ describe("clearDayLogEditorRecord", () => {
       ok: true,
       record: createEmptyDayLogRecord("2026-03-10"),
     });
-    expect(deleteDayLogRecord).toHaveBeenCalledWith("2026-03-10");
+    expect(writeDayLogRecord.mock.calls).toEqual([[createEmptyDayLogRecord("2026-03-10")]]);
     expect(writeProfileRecord).toHaveBeenCalledTimes(1);
     expect(writeProfileRecord).toHaveBeenCalledWith(
       expect.objectContaining({ lastPeriodStart: "2026-02-10" }),
@@ -605,24 +594,20 @@ describe("clearDayLogEditorRecord", () => {
 
   it("leaves the profile untouched when a non-anchor day is cleared", async () => {
     const writeProfileRecord = jest.fn().mockResolvedValue(undefined);
-    const listDayLogRecordsInRange = jest.fn().mockResolvedValue([]);
-    const storage = createStorageMock({
-      writeProfileRecord,
-      listDayLogRecordsInRange,
-    });
+    const storage = createStorageMock({ writeProfileRecord });
 
     const result = await clearDayLogEditorRecord(storage, "2026-03-11", FIXED_NOW);
 
     expect(result.ok).toBe(true);
     expect(writeProfileRecord).not.toHaveBeenCalled();
-    expect(listDayLogRecordsInRange).not.toHaveBeenCalled();
   });
 
-  it("reports failure when the delete rejects, without rewriting the profile", async () => {
+  it("reports failure when the write rejects, without rewriting the profile", async () => {
     const writeProfileRecord = jest.fn().mockResolvedValue(undefined);
     const storage = createStorageMock({
       writeProfileRecord,
-      deleteDayLogRecord: jest.fn().mockRejectedValue(new Error("disk")),
+      listDayLogRecordsInRange: jest.fn().mockResolvedValue([cycleStartDay("2026-03-10")]),
+      writeDayLogRecord: jest.fn().mockRejectedValue(new Error("disk")),
     });
 
     await expect(

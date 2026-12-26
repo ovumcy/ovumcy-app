@@ -107,7 +107,7 @@ export async function buildSyncSnapshot(
     bootstrapState,
     profile,
     symptomRecords,
-    dayLogSummary,
+    dayLogs,
     pregnancies,
     kickSessions,
     contractionSessions,
@@ -117,21 +117,14 @@ export async function buildSyncSnapshot(
     storage.readBootstrapState(),
     storage.readProfileRecord(),
     storage.listSymptomRecords(),
-    storage.readDayLogSummary(),
+    // Every stored row, the emptied days included: a restore brings them back.
+    storage.listDayLogRecordsInRange("0001-01-01", "9999-12-31"),
     storage.listPregnancyRecords(),
     storage.listKickSessions(),
     storage.listContractionSessions(),
     storage.listPostpartumRecords(),
     storage.listScreeningResponses(),
   ]);
-
-  const dayLogs =
-    dayLogSummary.hasData && dayLogSummary.dateFrom && dayLogSummary.dateTo
-      ? await storage.listDayLogRecordsInRange(
-          dayLogSummary.dateFrom,
-          dayLogSummary.dateTo,
-        )
-      : [];
 
   return {
     schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,

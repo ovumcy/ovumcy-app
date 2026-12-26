@@ -1370,7 +1370,7 @@ describe("DashboardScreen", () => {
     await fireEvent.press(screen.getByTestId("day-log-delete-button"));
 
     await waitFor(() => expect(mockOpenConfirmation).toHaveBeenCalledTimes(1));
-    expect(storage.deleteDayLogRecord).not.toHaveBeenCalled();
+    expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
     // A dismissed confirmation is never the destructive answer — the entry
     // (and its delete action) is still there.
     expect(screen.getByTestId("day-log-delete-button")).toBeTruthy();
@@ -1408,7 +1408,7 @@ describe("DashboardScreen", () => {
     const storage = createStorageMock({
       readDayLogRecord: jest.fn().mockResolvedValue(persistedToday),
       listDayLogRecordsInRange: jest.fn().mockResolvedValue([persistedToday]),
-      deleteDayLogRecord: jest.fn().mockRejectedValue(new Error("boom")),
+      writeDayLogRecord: jest.fn().mockRejectedValue(new Error("boom")),
     });
 
     await renderDashboard(storage);

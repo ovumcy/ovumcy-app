@@ -1137,10 +1137,10 @@ describe("sync upload superseded by a local wipe before its network writes", () 
 
   it("puts no blob when a restore writes during the snapshot read", async () => {
     const { storage, api, upload } = await setupUpload();
-    const readDayLogSummary = jest.mocked(storage.readDayLogSummary).getMockImplementation();
-    jest.mocked(storage.readDayLogSummary).mockImplementationOnce(async () => {
+    const listDayLogs = jest.mocked(storage.listDayLogRecordsInRange).getMockImplementation();
+    jest.mocked(storage.listDayLogRecordsInRange).mockImplementationOnce(async (from, to) => {
       await runSyncRestoreWrite(async () => undefined);
-      return readDayLogSummary!();
+      return listDayLogs!(from, to);
     });
 
     expectNoNetworkWrite(await upload(), api, storage);
@@ -1176,17 +1176,17 @@ describe("sync upload superseded by a local wipe before its network writes", () 
     );
 
     expectNoNetworkWrite(await upload(), api, storage);
-    expect(storage.readDayLogSummary).not.toHaveBeenCalled();
+    expect(storage.listDayLogRecordsInRange).not.toHaveBeenCalled();
     finish();
     await running;
   });
 
   it("puts no blob when a wipe lands during the snapshot read", async () => {
     const { storage, api, upload } = await setupUpload();
-    const readDayLogSummary = jest.mocked(storage.readDayLogSummary).getMockImplementation();
-    jest.mocked(storage.readDayLogSummary).mockImplementationOnce(async () => {
+    const listDayLogs = jest.mocked(storage.listDayLogRecordsInRange).getMockImplementation();
+    jest.mocked(storage.listDayLogRecordsInRange).mockImplementationOnce(async (from, to) => {
       advanceSyncWipeEpoch();
-      return readDayLogSummary!();
+      return listDayLogs!(from, to);
     });
 
     expectNoNetworkWrite(await upload(), api, storage);
