@@ -745,8 +745,10 @@ export function inferUserLutealPhase(
       continue;
     }
 
+    // The cycle's own days only: the detector sorts what it is given several
+    // times, so a long history would be sorted again for every cycle.
     const ovulationDate = inferObservedOvulationDate(
-      records,
+      records.filter((record) => record.date >= cycleStartDate && record.date < nextStartDate),
       cycleStartDate,
       nextStartDate,
     );
