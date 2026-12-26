@@ -220,7 +220,7 @@ describe("import of an ovumcy-web export", () => {
         { date: 20260501, symptoms: "none" },
         webEntry("2026-13-40", { mood_rating: 3 }),
         webEntry("2026-05-02", { mood_rating: 3 }),
-        webEntry("2026-05-02", { mood_rating: 1 }),
+        webEntry("2026-05-02", { mood_rating: 1, symptoms: { migraine: true } }),
       ]),
     );
 
