@@ -47,15 +47,20 @@ export function readWebExportFile(candidate: Record<string, unknown>): WebExport
 export function convertWebExportFile(file: WebExportFile, now: Date): ConvertedWebExport {
   const unrecognizedDayDates = new Set<string>();
   const customSymptoms = new Map<string, SymptomRecord>();
+  const seenDates = new Set<string>();
   const dayLogs = file.entries.map((entry) => {
     if (!isObject(entry)) {
       // No date to place it by: the walker rejects it.
       return {} as DayLogRecord;
     }
     const symptoms = readSymptoms(entry, customSymptoms);
-    if (!symptoms.recognized && typeof entry.date === "string") {
-      unrecognizedDayDates.add(entry.date.trim());
+    // The first entry decides a date; the walker rejects the later ones, so
+    // what they lost is not the restored day's.
+    const date = typeof entry.date === "string" ? entry.date.trim() : "";
+    if (!symptoms.recognized && !seenDates.has(date)) {
+      unrecognizedDayDates.add(date);
     }
+    seenDates.add(date);
     return {
       date: entry.date,
       isPeriod: entry.period,
