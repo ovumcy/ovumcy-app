@@ -56,6 +56,7 @@ function setup(client: Partial<SyncAPIClient>) {
   const secretStore = createSyncSecretStoreMock({
     ...prepared.record,
     authSessionToken: "session-1",
+    authSessionBaseURL: "https://192.168.1.20:8080",
   });
   const landed = { ...storedBlob(NOW.getTime()), updatedAt: NOW.toISOString() };
   const api = {

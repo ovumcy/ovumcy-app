@@ -34,6 +34,12 @@ import {
   type SyncMode,
   type SyncPreferencesRecord,
 } from "./sync-contract";
+import {
+  holdsSessionOfOtherServer,
+  holdsSessionToken,
+  readSessionTokenFor,
+  sessionAddressOf,
+} from "./sync-session-token";
 import { runSyncWipe } from "./sync-wipe-epoch";
 
 const UNBILLED_TRIAL_SOURCES: ReadonlySet<string> = new Set(["trial", "manual_admin"]);
@@ -233,16 +239,16 @@ export async function deleteOvumcyAccount(
   // caller loaded, not one established while this runs.
   const sessionEpoch = readManagedSessionEpoch();
   const secrets = await secretStore.readSyncSecrets();
-  const activeSessionToken =
+  const hadServerAccount =
     preferences.mode === "managed"
-      ? secrets?.managedAuthSessionToken
-      : secrets?.authSessionToken;
+      ? Boolean(secrets?.managedAuthSessionToken)
+      : holdsSessionToken(secrets);
   // Managed only: the managed token is what a dead refresh chain clears, and a
   // self-hosted device may legitimately keep a stray managed token.
   if (
     options.expectsServerSession &&
     preferences.mode === "managed" &&
-    !activeSessionToken
+    !hadServerAccount
   ) {
     return { ok: false, errorCode: "unauthorized" };
   }
@@ -269,7 +275,12 @@ export async function deleteOvumcyAccount(
     if (!result.ok) {
       return { ok: false, errorCode: result.errorCode, deleteSent: true };
     }
-  } else if (preferences.mode === "self_hosted" && secrets?.authSessionToken) {
+  } else if (preferences.mode === "self_hosted" && hadServerAccount) {
+    // Another server's session: the password typed for this one goes nowhere,
+    // and the local data stays, since no server account was deleted.
+    if (holdsSessionOfOtherServer(secrets, sessionAddressOf(preferences))) {
+      return { ok: false, errorCode: "generic" };
+    }
     // A bodiless DELETE is refused and still charged to the server's
     // per-account credential budget.
     if (!stepUp || stepUp.currentPassword.length === 0) {
@@ -282,15 +293,19 @@ export async function deleteOvumcyAccount(
     if (!normalizedEndpoint.ok) {
       return normalizedEndpoint;
     }
-    const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
-    const result = await client.deleteAccount(secrets.authSessionToken, stepUp);
+    const { baseURL } = normalizedEndpoint.endpoint;
+    const sessionToken = readSessionTokenFor(secrets, baseURL);
+    if (!sessionToken) {
+      return { ok: false, errorCode: "generic" };
+    }
+    const client = apiClientFactory(baseURL);
+    const result = await client.deleteAccount(sessionToken, stepUp);
     if (!result.ok) {
       return { ok: false, errorCode: result.errorCode, deleteSent: true };
     }
   }
   // No session for the active mode (or genuinely local-only): nothing to
   // call on the server, proceed straight to the local teardown below.
-  const hadServerAccount = Boolean(activeSessionToken);
 
   const local = await finishLocalAccountDeletion(
     storage,

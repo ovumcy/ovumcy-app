@@ -61,6 +61,35 @@ export async function runSyncRestoreWrite<T>(write: () => Promise<T>): Promise<T
   }
 }
 
+// Advanced when a write or a clear of the sync secrets starts and when it
+// ends, so a read-then-write that must not put an earlier record back can tell
+// that nothing changed the record since its read.
+let secretsRevision = 0;
+let secretsChangesInProgress = 0;
+
+/** Changes with every write or clear of the secrets; NaN while one runs. */
+export function readSyncSecretsRevision(): number {
+  return secretsChangesInProgress > 0 ? Number.NaN : secretsRevision;
+}
+
+async function changeSyncSecrets(change: () => Promise<void>): Promise<void> {
+  secretsRevision += 1;
+  secretsChangesInProgress += 1;
+  try {
+    await change();
+  } finally {
+    secretsChangesInProgress -= 1;
+    secretsRevision += 1;
+  }
+}
+
+/** Clears the sync secrets under the revision; a wipe has its own epoch. */
+export function clearStoredSyncSecrets(
+  secretStore: Pick<SyncSecretStore, "clearSyncSecrets">,
+): Promise<void> {
+  return changeSyncSecrets(() => secretStore.clearSyncSecrets());
+}
+
 /**
  * Writes the sync secrets unless a wipe moved the epoch since `epoch` was
  * read, or one is running; false when it did. A wipe whose secret clear
@@ -76,10 +105,10 @@ export async function writeSyncSecretsUnlessWiped(
   if (readSyncWipeEpoch() !== epoch) {
     return false;
   }
-  await secretStore.writeSyncSecrets(record);
+  await changeSyncSecrets(() => secretStore.writeSyncSecrets(record));
   if (readSyncWipeEpoch() === epoch) {
     return true;
   }
-  await secretStore.clearSyncSecrets().catch(() => undefined);
+  await clearStoredSyncSecrets(secretStore).catch(() => undefined);
   return false;
 }

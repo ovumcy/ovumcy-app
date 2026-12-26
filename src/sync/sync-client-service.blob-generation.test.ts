@@ -61,6 +61,7 @@ function setup(
   const secretStore = createSyncSecretStoreMock({
     ...createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z")).record,
     authSessionToken: "session-1",
+    authSessionBaseURL: "https://192.168.1.20:8080",
   });
   const client = {
     getCapabilities: jest.fn().mockResolvedValue({

@@ -56,7 +56,7 @@ const PASSWORD = "very secure password 12345";
 
 type SessionTokens = Pick<
   SyncSecretsRecord,
-  "authSessionToken" | "managedAuthSessionToken"
+  "authSessionToken" | "authSessionBaseURL" | "managedAuthSessionToken"
 >;
 const BOTH_TOKENS: SessionTokens = {
   authSessionToken: "community-token",
@@ -1067,6 +1067,28 @@ describe("useBackupSyncAccountDeletion", () => {
       expect(result.current.accountDeletionStepUpPrompt).toBeNull();
       expect(mockDeleteOvumcyAccount).toHaveBeenCalledTimes(1);
       expect(mockDeleteOvumcyAccount.mock.calls[0]?.[4]).toBeUndefined();
+    });
+
+    it("another server's session never opens the self-hosted card", async () => {
+      mockDeleteOvumcyAccount.mockResolvedValue({ ok: false, errorCode: "generic" });
+      const core = createSelfHostedCore(true, {
+        authSessionToken: "community-token",
+        authSessionBaseURL: "https://other.example.test",
+        managedAuthSessionToken: null,
+      });
+      const { result } = await renderHook(() => useBackupSyncAccountDeletion(core));
+
+      await act(async () => {
+        await result.current.handleDeleteAccount();
+      });
+
+      expect(mockDescribeTwoFactor).not.toHaveBeenCalled();
+      expect(result.current.accountDeletionStepUpPrompt).toBeNull();
+      expect(mockDeleteOvumcyAccount.mock.calls[0]?.[4]).toBeUndefined();
+      expect(core.setErrorState).toHaveBeenCalledWith({
+        code: "generic",
+        scope: "delete_account",
+      });
     });
 
     it("shows the card when the secret store cannot be read", async () => {

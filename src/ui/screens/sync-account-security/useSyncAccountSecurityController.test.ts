@@ -81,6 +81,48 @@ describe("useSyncAccountSecurityController", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
+  it("gives a token of an earlier build its address before it reads the account", async () => {
+    const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+    let addressAtRead: string | null | undefined;
+    jest
+      .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+      .mockImplementation(async (store) => {
+        addressAtRead = (await store.readSyncSecrets())?.authSessionBaseURL;
+        return { twoFactorEnabled: true, accountLogin: null };
+      });
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences()),
+    });
+
+    const { result } = await renderHook(() =>
+      useSyncAccountSecurityController({ storage, syncSecretStore }),
+    );
+    await act(async () => {});
+
+    expect(addressAtRead).toBe("https://192.168.1.20:8080");
+    expect(result.current.twoFactorEnabled).toBe(true);
+  });
+
+  it("still shows the account's settings when the secrets cannot be read", async () => {
+    const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+    jest
+      .spyOn(syncSecretStore, "readSyncSecrets")
+      .mockRejectedValue(new Error("keychain locked"));
+    jest
+      .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+      .mockResolvedValue(null);
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences()),
+    });
+
+    const { result } = await renderHook(() =>
+      useSyncAccountSecurityController({ storage, syncSecretStore }),
+    );
+    await act(async () => {});
+
+    expect(result.current.isLoading).toBe(false);
+  });
+
   describe("a session stored since the account was read", () => {
     it.each([
       ["handleChangePassword", syncAccountRecoveryService, "changeSyncAccountPassword"],
@@ -110,7 +152,11 @@ describe("useSyncAccountSecurityController", () => {
 
       await writeNewSelfHostedSession(
         syncSecretStore,
-        { ...secrets, authSessionToken: "community-session-2" },
+        {
+          ...secrets,
+          authSessionToken: "community-session-2",
+          authSessionBaseURL: "https://192.168.1.20:8080",
+        },
         readSyncWipeEpoch(),
       );
       await act(async () => {

@@ -366,6 +366,7 @@ describe("deleteOvumcyAccount", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "https://192.168.1.20:8080",
     });
     const preferences = {
       ...createDefaultSyncPreferencesRecord(),
@@ -478,6 +479,7 @@ describe("deleteOvumcyAccount", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "https://192.168.1.20:8080",
     });
     const preferences = {
       ...createDefaultSyncPreferencesRecord(),
@@ -523,6 +525,7 @@ describe("deleteOvumcyAccount", () => {
       const secretStore = createSyncSecretStoreMock({
         ...preparedSecrets.record,
         authSessionToken: "session-1",
+        authSessionBaseURL: "https://192.168.1.20:8080",
       });
       const preferences = {
         ...createDefaultSyncPreferencesRecord(),

@@ -11,6 +11,11 @@ import { isGuestPartnerAccount } from "../../../services/backup-sync-view-servic
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
+import {
+  holdsSessionOfOtherServer,
+  holdsSessionToken,
+  sessionAddressOf,
+} from "../../../sync/sync-session-token";
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import type { RecoveryKeyStepUpPrompt } from "./useBackupSyncActions";
@@ -179,11 +184,17 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
     } catch {
       return true;
     }
-    const token =
-      forState.savedSyncPreferences.mode === "managed"
-        ? secrets?.managedAuthSessionToken
-        : secrets?.authSessionToken;
-    return typeof token === "string";
+    if (forState.savedSyncPreferences.mode === "managed") {
+      return typeof secrets?.managedAuthSessionToken === "string";
+    }
+    // Another server's session asks for no password: the deletion refuses it.
+    return (
+      holdsSessionToken(secrets) &&
+      !holdsSessionOfOtherServer(
+        secrets,
+        sessionAddressOf(forState.savedSyncPreferences),
+      )
+    );
   }
 
   // The password and code live only in the card's own field state and this

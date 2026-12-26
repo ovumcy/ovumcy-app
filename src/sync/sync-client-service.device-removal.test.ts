@@ -48,7 +48,7 @@ function managedClientFactory() {
 
 describe("removeSyncDevice step-up", () => {
   it("asks for the step-up when the server wants the password", async () => {
-    const { store } = secrets({ authSessionToken: "session-1" });
+    const { store } = secrets({ authSessionToken: "session-1", authSessionBaseURL: "https://192.168.1.20:8080" });
     const removeDevice = jest
       .fn()
       .mockResolvedValue({ ok: false, errorCode: "invalid_current_password" });
@@ -67,7 +67,7 @@ describe("removeSyncDevice step-up", () => {
   });
 
   it("sends the password and code it was given", async () => {
-    const { store } = secrets({ authSessionToken: "session-1" });
+    const { store } = secrets({ authSessionToken: "session-1", authSessionBaseURL: "https://192.168.1.20:8080" });
     const removeDevice = jest.fn().mockResolvedValue({ ok: true });
 
     const result = await removeSyncDevice(
@@ -87,7 +87,7 @@ describe("removeSyncDevice step-up", () => {
   it.each(["invalid_current_password", "totp_invalid_code", "totp_replayed"] as const)(
     "reports a rejected step-up as %s",
     async (errorCode) => {
-      const { store } = secrets({ authSessionToken: "session-1" });
+      const { store } = secrets({ authSessionToken: "session-1", authSessionBaseURL: "https://192.168.1.20:8080" });
       const removeDevice = jest.fn().mockResolvedValue({ ok: false, errorCode });
 
       await expect(
@@ -104,7 +104,7 @@ describe("removeSyncDevice step-up", () => {
   );
 
   it("carries Retry-After on a spent step-up budget", async () => {
-    const { store } = secrets({ authSessionToken: "session-1" });
+    const { store } = secrets({ authSessionToken: "session-1", authSessionBaseURL: "https://192.168.1.20:8080" });
     const removeDevice = jest
       .fn()
       .mockResolvedValue({ ok: false, errorCode: "rate_limited", retryAfterSeconds: 30 });
@@ -144,7 +144,7 @@ describe("removeSyncDevice step-up", () => {
 
 describe("removeSyncDevice on the current device", () => {
   it("clears the self-hosted session the server revoked", async () => {
-    const { record, store } = secrets({ authSessionToken: "session-1" });
+    const { record, store } = secrets({ authSessionToken: "session-1", authSessionBaseURL: "https://192.168.1.20:8080" });
     const storage = createLocalAppStorageMock();
 
     const result = await removeSyncDevice(
@@ -168,13 +168,13 @@ describe("removeSyncDevice on the current device", () => {
   });
 
   it("spares a session established while the removal was in flight", async () => {
-    const { record, store } = secrets({ authSessionToken: "session-1" });
+    const { record, store } = secrets({ authSessionToken: "session-1", authSessionBaseURL: "https://192.168.1.20:8080" });
     const storage = createLocalAppStorageMock();
     const removeDevice = jest.fn(async () => {
       const current = await store.readSyncSecrets();
       await writeNewSelfHostedSession(
         store,
-        { ...current!, authSessionToken: "session-new" },
+        { ...current!, authSessionToken: "session-new", authSessionBaseURL: "https://192.168.1.20:8080" },
         readSyncWipeEpoch(),
       );
       return { ok: true as const };
@@ -195,7 +195,7 @@ describe("removeSyncDevice on the current device", () => {
   });
 
   it("still reports the removal when clearing the revoked session fails", async () => {
-    const { record, store } = secrets({ authSessionToken: "session-1" });
+    const { record, store } = secrets({ authSessionToken: "session-1", authSessionBaseURL: "https://192.168.1.20:8080" });
     store.writeSyncSecrets = jest.fn().mockRejectedValue(new Error("keychain locked"));
 
     const result = await removeSyncDevice(

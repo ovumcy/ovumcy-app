@@ -21,6 +21,7 @@ import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type WrappedSyncKeyMetadata,
 } from "./sync-contract";
+import { bindSessionToken, sessionAddressOf } from "./sync-session-token";
 import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
@@ -199,7 +200,13 @@ export async function rotateManagedRecoveryPhrase(
       current.managedAuthSessionToken !== session.sessionToken ||
       !(await writeSyncSecretsUnlessWiped(
         secretStore,
-        { ...current, authSessionToken: provisioned.auth.sessionToken },
+        {
+          ...current,
+          ...bindSessionToken(
+            provisioned.auth.sessionToken,
+            sessionAddressOf({ mode: "managed", endpointInput: "" }),
+          ),
+        },
         wipeEpoch,
       ))
     ) {

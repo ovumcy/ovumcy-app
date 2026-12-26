@@ -23,6 +23,7 @@ import {
   normalizeSyncEndpoint,
   type NormalizeSyncEndpointErrorCode,
 } from "./sync-endpoint-policy";
+import { readSessionTokenFor } from "./sync-session-token";
 
 export function isTOTPCodeFormat(code: string): boolean {
   return /^\d{6}$/.test(code.trim());
@@ -144,11 +145,13 @@ export async function startTOTPEnrollment(
   if (!normalizedEndpoint.ok) {
     return normalizedEndpoint;
   }
-  if (!secrets.authSessionToken) {
+  const { baseURL } = normalizedEndpoint.endpoint;
+  const sessionToken = readSessionTokenFor(secrets, baseURL);
+  if (!sessionToken) {
     return { ok: false, errorCode: "not_connected" };
   }
-  const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
-  const result = await client.startTOTPEnrollment(secrets.authSessionToken, input);
+  const client = apiClientFactory(baseURL);
+  const result = await client.startTOTPEnrollment(sessionToken, input);
   if (!result.ok) {
     return {
       ok: false,
@@ -220,11 +223,13 @@ export async function verifyTOTPEnrollment(
   if (!normalizedEndpoint.ok) {
     return normalizedEndpoint;
   }
-  if (!secrets.authSessionToken) {
+  const { baseURL } = normalizedEndpoint.endpoint;
+  const sessionToken = readSessionTokenFor(secrets, baseURL);
+  if (!sessionToken) {
     return { ok: false, errorCode: "not_connected" };
   }
-  const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
-  const result = await client.verifyTOTPEnrollment(secrets.authSessionToken, input);
+  const client = apiClientFactory(baseURL);
+  const result = await client.verifyTOTPEnrollment(sessionToken, input);
   if (!result.ok) {
     return {
       ok: false,
@@ -287,11 +292,13 @@ export async function disableTOTP(
   if (!normalizedEndpoint.ok) {
     return normalizedEndpoint;
   }
-  if (!secrets.authSessionToken) {
+  const { baseURL } = normalizedEndpoint.endpoint;
+  const sessionToken = readSessionTokenFor(secrets, baseURL);
+  if (!sessionToken) {
     return { ok: false, errorCode: "not_connected" };
   }
-  const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
-  const result = await client.disableTOTP(secrets.authSessionToken, input);
+  const client = apiClientFactory(baseURL);
+  const result = await client.disableTOTP(sessionToken, input);
   if (!result.ok) {
     return {
       ok: false,

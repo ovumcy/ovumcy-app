@@ -63,6 +63,7 @@ function connectedSecrets() {
   return {
     ...record,
     authSessionToken: "community-session-1",
+    authSessionBaseURL: "https://192.168.1.20:8080",
     managedAuthSessionToken: "managed-session-1",
   };
 }

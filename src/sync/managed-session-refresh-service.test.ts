@@ -19,6 +19,7 @@ import {
 } from "./managed-session-refresh-service";
 import type { SyncSecretsRecord } from "./sync-contract";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
+import { bindSessionToken, NO_SESSION_TOKEN } from "./sync-session-token";
 import { readSyncWipeEpoch, runSyncWipe } from "./sync-wipe-epoch";
 
 jest.mock("./app-wipe-scope-secret-stores", () => ({
@@ -434,7 +435,7 @@ describe("a refresh in flight while the stored record changes", () => {
   ) {
     const secretStore = createSyncSecretStoreMock();
     await secretStore.writeSyncSecrets(
-      createSecrets({ managedAuthSessionExpiresAt: DUE, authSessionToken: "sync-1" }),
+      createSecrets({ managedAuthSessionExpiresAt: DUE, ...bindSessionToken("sync-1", "https://sync.ovumcy.cloud") }),
     );
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
@@ -484,7 +485,7 @@ describe("a refresh in flight while the stored record changes", () => {
 
   it("leaves a cleared sync session cleared", async () => {
     const { secretStore } = await refreshWhile(
-      (store) => update(store, { authSessionToken: null }),
+      (store) => update(store, NO_SESSION_TOKEN),
       { ok: true },
     );
 
@@ -656,7 +657,7 @@ describe("a refresh in flight while the stored record changes", () => {
         const current = await store.readSyncSecrets();
         await store.writeSyncSecrets({
           ...clearManagedSessionFromSecrets(current!),
-          authSessionToken: null,
+          ...NO_SESSION_TOKEN,
         });
         endManagedSessionRefresh();
       },
@@ -1229,13 +1230,16 @@ describe("isSessionEstablishedSince", () => {
 
   it("names a self-hosted establish by its sync token, not a managed one by a carried-over token", async () => {
     const secretStore = createSyncSecretStoreMock(
-      createSecrets({ authSessionToken: "sync-old" }),
+      createSecrets(bindSessionToken("sync-old", "https://sync.ovumcy.cloud")),
     );
     const earlier = await secretStore.readSyncSecrets();
     const sinceManaged = readManagedEstablishCount();
     await writeNewManagedSession(
       secretStore,
-      createSecrets({ authSessionToken: "sync-old", managedAuthSessionToken: "access-2" }),
+      createSecrets({
+        ...bindSessionToken("sync-old", "https://sync.ovumcy.cloud"),
+        managedAuthSessionToken: "access-2",
+      }),
       readSyncWipeEpoch(),
     );
     expect(isSessionEstablishedSince(sinceManaged, earlier)).toBe(false);
@@ -1243,7 +1247,10 @@ describe("isSessionEstablishedSince", () => {
     const sinceSelfHosted = readManagedEstablishCount();
     await writeNewSelfHostedSession(
       secretStore,
-      createSecrets({ authSessionToken: "sync-new", managedAuthSessionToken: null }),
+      createSecrets({
+        ...bindSessionToken("sync-new", "https://sync.example.test"),
+        managedAuthSessionToken: null,
+      }),
       readSyncWipeEpoch(),
     );
     expect(isSessionEstablishedSince(sinceSelfHosted, earlier)).toBe(false);

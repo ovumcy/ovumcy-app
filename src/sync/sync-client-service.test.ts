@@ -309,6 +309,7 @@ describe("sync-client-service", () => {
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(
       expect.objectContaining({
         authSessionToken: "session-1",
+        authSessionBaseURL: "http://192.168.1.20:8080",
       }),
     );
   });
@@ -326,6 +327,7 @@ describe("sync-client-service", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const preferences = {
       ...createDefaultSyncPreferencesRecord(),
@@ -463,6 +465,7 @@ describe("sync-client-service", () => {
       const secretStore = createSyncSecretStoreMock({
         ...preparedSecrets.record,
         authSessionToken: "session-1",
+        authSessionBaseURL: "http://192.168.1.20:8080",
       });
       const preferences = {
         ...createDefaultSyncPreferencesRecord(),
@@ -1127,6 +1130,7 @@ describe("sync-client-service", () => {
     expect(storedSecrets).toEqual(
       expect.objectContaining({
         authSessionToken: "session-1",
+        authSessionBaseURL: "http://192.168.1.20:8080",
         masterKeyHex: originalSecrets.record.masterKeyHex,
         wrappedKey: originalSecrets.record.wrappedKey,
         device: expect.objectContaining({
@@ -1277,6 +1281,7 @@ describe("sync-client-service", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const preferences = {
       ...createDefaultSyncPreferencesRecord(),
@@ -1369,6 +1374,7 @@ describe("sync-client-service", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const preferences = {
       ...createDefaultSyncPreferencesRecord(),
@@ -1417,6 +1423,7 @@ describe("sync-client-service", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const preferences = {
       ...createDefaultSyncPreferencesRecord(),
@@ -1472,6 +1479,7 @@ describe("sync-client-service", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "sync-session-1",
+      authSessionBaseURL: "https://sync.ovumcy.cloud",
       managedAuthSessionToken: "managed-session-1",
     });
     const preferences = {
@@ -1902,6 +1910,7 @@ describe("sync-client-service", () => {
         {
           ...newSession,
           authSessionToken: "sync-session-new",
+          authSessionBaseURL: "https://sync.ovumcy.cloud",
           managedAuthSessionToken: "managed-session-fresh",
           managedAuthSessionExpiresAt: "2026-11-19T12:00:00.000Z",
           managedRefreshToken: "refresh-fresh",
@@ -1921,6 +1930,7 @@ describe("sync-client-service", () => {
           managedAuthSessionToken: "managed-session-fresh",
           managedRefreshToken: "refresh-fresh",
           authSessionToken: "sync-session-new",
+          authSessionBaseURL: "https://sync.ovumcy.cloud",
         }),
       );
     });
@@ -1930,6 +1940,7 @@ describe("sync-client-service", () => {
         ...createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"))
           .record,
         authSessionToken: "sync-session-new",
+        authSessionBaseURL: "https://sync.ovumcy.cloud",
         managedAuthSessionToken: "managed-session-fresh",
         managedAuthSessionExpiresAt: "2026-11-19T12:00:00.000Z",
         managedRefreshToken: "refresh-fresh",
@@ -1977,6 +1988,7 @@ describe("sync-client-service", () => {
       await expect(secretStore.readSyncSecrets()).resolves.toEqual(
         expect.objectContaining({
           authSessionToken: "sync-session-new",
+          authSessionBaseURL: "https://sync.ovumcy.cloud",
           managedAuthSessionToken: "managed-session-fresh",
           managedRefreshToken: "refresh-fresh",
         }),
@@ -2941,6 +2953,7 @@ describe("sync device management", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const listDevices = jest.fn().mockResolvedValue({
       ok: true,
@@ -3046,6 +3059,7 @@ describe("sync device management", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const removeDevice = jest.fn().mockResolvedValue({ ok: true });
     const apiClientFactory = jest
@@ -3096,6 +3110,7 @@ describe("sync device management", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const removeDevice = jest
       .fn()
@@ -3986,6 +4001,7 @@ describe("loadConnectedSyncCapabilities additional branches", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const apiClientFactory = jest.fn().mockReturnValue(
       createAPIClientMock({
@@ -4065,6 +4081,7 @@ describe("loadConnectedSyncCapabilities additional branches", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const apiClientFactory = jest.fn().mockReturnValue(
       createAPIClientMock({
@@ -4883,6 +4900,7 @@ describe("runSyncUpload additional branches", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const putBlob = jest.fn();
     const apiClientFactory = jest.fn().mockReturnValue(
@@ -4931,6 +4949,7 @@ describe("runSyncUpload additional branches", () => {
       const secretStore = createSyncSecretStoreMock({
         ...preparedSecrets.record,
         authSessionToken: "session-1",
+        authSessionBaseURL: "http://192.168.1.20:8080",
       });
       const apiClientFactory = jest.fn().mockReturnValue(
         createAPIClientMock({
@@ -4995,6 +5014,7 @@ describe("runSyncUpload additional branches", () => {
       const secretStore = createSyncSecretStoreMock({
         ...preparedSecrets.record,
         authSessionToken: "session-1",
+        authSessionBaseURL: "http://192.168.1.20:8080",
       });
       const putRecoveryKey = jest.fn().mockResolvedValue(putResult);
       const putBlob = jest.fn().mockResolvedValue({ ok: false, errorCode: "network_failed" });
@@ -5308,6 +5328,7 @@ describe("runSyncUpload additional branches", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const apiClientFactory = jest.fn().mockReturnValue(
       createAPIClientMock({
@@ -5362,6 +5383,7 @@ describe("runSyncUpload additional branches", () => {
       const secretStore = createSyncSecretStoreMock({
         ...preparedSecrets.record,
         authSessionToken: "session-1",
+        authSessionBaseURL: "http://192.168.1.20:8080",
       });
       const putRecoveryKey = jest.fn();
       const putBlob = jest.fn().mockImplementation(async (_token, input) => ({
@@ -5442,6 +5464,7 @@ describe("runSyncRestore additional branches", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const apiClientFactory = jest.fn().mockReturnValue(
       createAPIClientMock({
@@ -5480,6 +5503,7 @@ describe("runSyncRestore additional branches", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const malformedEnvelopeBytes = new TextEncoder().encode(
       JSON.stringify({ not: "an envelope" }),
@@ -5527,6 +5551,7 @@ describe("runSyncRestore additional branches", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const garbagePayload = new TextEncoder().encode(JSON.stringify({ not: "a snapshot" }));
     const encryptedEnvelope = encryptSyncPayload(
@@ -5611,7 +5636,7 @@ describe("runSyncRestore additional branches", () => {
 
     const result = await runSyncRestore(
       storage,
-      createSyncSecretStoreMock({ ...preparedSecrets.record, authSessionToken: "session-1" }),
+      createSyncSecretStoreMock({ ...preparedSecrets.record, authSessionToken: "session-1", authSessionBaseURL: "http://192.168.1.20:8080" }),
       {
         ...createDefaultSyncPreferencesRecord(),
         mode: "self_hosted",
@@ -5669,6 +5694,7 @@ describe("sync device management additional branches", () => {
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const apiClientFactory = jest.fn().mockReturnValue(
       createAPIClientMock({
@@ -5986,6 +6012,7 @@ describe("disconnectSyncAccount and clearLocalSyncSession additional branches", 
     const secretStore = createSyncSecretStoreMock({
       ...preparedSecrets.record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "http://192.168.1.20:8080",
     });
     const apiClientFactory = jest.fn();
 
@@ -6089,7 +6116,7 @@ describe("snapshot AAD across devices", () => {
     });
     const result = await runSyncUpload(
       storage,
-      createSyncSecretStoreMock({ ...secrets, authSessionToken: "session-1" }),
+      createSyncSecretStoreMock({ ...secrets, authSessionToken: "session-1", authSessionBaseURL: "http://192.168.1.20:8080" }),
       selfHostedPreferences,
       uploadedAt,
       jest.fn().mockReturnValue(
@@ -6127,7 +6154,7 @@ describe("snapshot AAD across devices", () => {
     const storage = createLocalAppStorageMock();
     const result = await runSyncRestore(
       storage,
-      createSyncSecretStoreMock({ ...secrets, authSessionToken: "session-2" }),
+      createSyncSecretStoreMock({ ...secrets, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
       { ...selfHostedPreferences, lastRemoteGeneration: options.rollbackFloor ?? null },
       jest.fn().mockReturnValue(
         createAPIClientMock({
@@ -6386,7 +6413,7 @@ describe("snapshot AAD across devices", () => {
       const run = (target: typeof storage) =>
         runSyncRestore(
           target,
-          createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-2" }),
+          createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
           { ...selfHostedPreferences, lastRemoteGeneration: floor },
           jest.fn().mockReturnValue(
             createAPIClientMock({
@@ -6440,6 +6467,7 @@ describe("snapshot AAD across devices", () => {
       const secretStore = createSyncSecretStoreMock({
         ...deviceA.record,
         authSessionToken: "session-1",
+        authSessionBaseURL: "http://192.168.1.20:8080",
       });
       const apiClientFactory = jest.fn();
 
@@ -6464,7 +6492,7 @@ describe("snapshot AAD across devices", () => {
 
       const result = await runSyncRestore(
         storage,
-        createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-2" }),
+        createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
         marked,
         jest.fn().mockReturnValue(
           createAPIClientMock({
@@ -6530,6 +6558,7 @@ describe("snapshot AAD across devices", () => {
         const secretStore = createSyncSecretStoreMock({
           ...device.record,
           authSessionToken: "session-2",
+          authSessionBaseURL: "http://192.168.1.20:8080",
         });
         const { storage, read } = createStatefulStorage({
           ...selfHostedPreferences,
@@ -6713,7 +6742,7 @@ describe("snapshot AAD across devices", () => {
 
         const result = await runSyncRestore(
           storage,
-          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2" }),
+          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
           before,
           jest.fn().mockReturnValue(
             createAPIClientMock({ getBlob: jest.fn().mockResolvedValue(missing) }),
@@ -6739,7 +6768,7 @@ describe("snapshot AAD across devices", () => {
 
         await runSyncRestore(
           storage,
-          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2" }),
+          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
           before,
           jest.fn().mockReturnValue(createAPIClientMock({ getBlob })),
         );
@@ -6880,7 +6909,7 @@ describe("snapshot AAD across devices", () => {
 
         const result = await runSyncUpload(
           storage,
-          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2" }),
+          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
           read(),
           new Date("2026-03-20T08:10:00.000Z"),
           jest.fn().mockReturnValue(
@@ -6911,7 +6940,7 @@ describe("snapshot AAD across devices", () => {
 
         const result = await runSyncUpload(
           storage,
-          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2" }),
+          createSyncSecretStoreMock({ ...device.record, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
           read(),
           new Date("2026-03-20T08:10:00.000Z"),
           jest.fn().mockReturnValue(
@@ -6945,7 +6974,7 @@ describe("snapshot AAD across devices", () => {
 
       const result = await runSyncRestore(
         storage,
-        createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-2" }),
+        createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
         preferences,
         jest.fn().mockReturnValue(
           createAPIClientMock({
@@ -6969,7 +6998,7 @@ describe("snapshot AAD across devices", () => {
 
       const result = await runSyncRestore(
         storage,
-        createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-2" }),
+        createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
         { ...selfHostedPreferences, restoreInProgress: true },
         jest.fn().mockReturnValue(
           createAPIClientMock({
@@ -7127,7 +7156,7 @@ describe("snapshot AAD across devices", () => {
 
       const result = await runSyncUpload(
         createUploadStorage(),
-        createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-1" }),
+        createSyncSecretStoreMock({ ...deviceA.record, authSessionToken: "session-1", authSessionBaseURL: "http://192.168.1.20:8080" }),
         { ...selfHostedPreferences, lastRemoteGeneration: Number.MAX_SAFE_INTEGER },
         uploadedAt,
         jest.fn().mockReturnValue(createAPIClientMock({ putBlob })),

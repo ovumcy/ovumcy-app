@@ -26,6 +26,7 @@ import {
   normalizeSyncEndpoint,
   type NormalizeSyncEndpointErrorCode,
 } from "./sync-endpoint-policy";
+import { readSessionTokenFor, sessionAddressOf } from "./sync-session-token";
 import { isPasswordTooLong, isPasswordTooShort } from "./password-policy";
 import { isTOTPCodeFormat } from "./sync-totp-service";
 import { readSyncWipeEpoch } from "./sync-wipe-epoch";
@@ -189,12 +190,14 @@ export async function changeSyncAccountPassword(
   if (!normalizedEndpoint.ok) {
     return normalizedEndpoint;
   }
-  if (!secrets.authSessionToken) {
+  const { baseURL } = normalizedEndpoint.endpoint;
+  const sessionToken = readSessionTokenFor(secrets, baseURL);
+  if (!sessionToken) {
     return { ok: false, errorCode: "not_connected" };
   }
-  const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
+  const client = apiClientFactory(baseURL);
   const result = await client.changePassword(
-    secrets.authSessionToken,
+    sessionToken,
     code === undefined
       ? { currentPassword: input.currentPassword, newPassword: input.newPassword }
       : {
@@ -405,7 +408,8 @@ export async function resetSyncAccountPassword(
     if (!normalizedEndpoint.ok) {
       return normalizedEndpoint;
     }
-    const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
+    const { baseURL } = normalizedEndpoint.endpoint;
+    const client = apiClientFactory(baseURL);
     const result = await client.resetPassword(body);
     if (!result.ok) {
       return {
@@ -421,7 +425,7 @@ export async function resetSyncAccountPassword(
     // is not sent to this one.
     ownSessionRevoked =
       readManagedEstablishCount() === sinceEstablish &&
-      (await isCommunitySessionRevoked(secretStore, client));
+      (await isCommunitySessionRevoked(secretStore, client, baseURL));
   }
 
   // A Clear local data during the reset already dropped the session and the
@@ -502,12 +506,13 @@ async function isManagedSessionRevoked(
 async function isCommunitySessionRevoked(
   secretStore: SyncSecretStore,
   client: SyncAPIClient,
+  baseURL: string,
 ): Promise<boolean> {
-  const secrets = await secretStore.readSyncSecrets();
-  if (!secrets?.authSessionToken) {
+  const sessionToken = readSessionTokenFor(await secretStore.readSyncSecrets(), baseURL);
+  if (!sessionToken) {
     return false;
   }
-  const probe = await client.getSession(secrets.authSessionToken);
+  const probe = await client.getSession(sessionToken);
   return !probe.ok && probe.errorCode === "unauthorized";
 }
 
@@ -605,12 +610,14 @@ export async function regenerateSyncAccountRecoveryCode(
   if (!normalizedEndpoint.ok) {
     return normalizedEndpoint;
   }
-  if (!secrets.authSessionToken) {
+  const { baseURL } = normalizedEndpoint.endpoint;
+  const sessionToken = readSessionTokenFor(secrets, baseURL);
+  if (!sessionToken) {
     return { ok: false, errorCode: "not_connected" };
   }
-  const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
+  const client = apiClientFactory(baseURL);
   const result = await client.regenerateRecoveryCode(
-    secrets.authSessionToken,
+    sessionToken,
     body,
   );
   if (!result.ok) {
@@ -777,18 +784,16 @@ export async function cancelPendingPasswordReset(
     if (!isTOTPCodeFormat(code)) {
       return { ok: false, errorCode: "totp_invalid_code" };
     }
-    const normalizedEndpoint = normalizeSyncEndpoint(
-      preferences.mode,
-      preferences.endpointInput,
-    );
-    if (!normalizedEndpoint.ok || !secrets?.authSessionToken) {
+    const baseURL = sessionAddressOf(preferences);
+    const sessionToken = readSessionTokenFor(secrets, baseURL);
+    if (!baseURL || !sessionToken) {
       return { ok: false, errorCode: "not_connected" };
     }
-    const client = apiClientFactory(normalizedEndpoint.endpoint.baseURL);
-    const result = await client.cancelPendingPasswordReset(
-      secrets.authSessionToken,
-      { currentPassword, code },
-    );
+    const client = apiClientFactory(baseURL);
+    const result = await client.cancelPendingPasswordReset(sessionToken, {
+      currentPassword,
+      code,
+    });
     if (!result.ok) {
       return { ok: false, errorCode: mapCancelPendingResetError(result.errorCode) };
     }

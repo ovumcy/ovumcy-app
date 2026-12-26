@@ -51,7 +51,11 @@ function apiClient(overrides: Partial<SyncAPIClient>): SyncAPIClient {
 
 function preparedSecretStore(authSessionToken: string | null = null) {
   const prepared = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
-  return createSyncSecretStoreMock({ ...prepared.record, authSessionToken });
+  return createSyncSecretStoreMock({
+    ...prepared.record,
+    authSessionToken,
+    authSessionBaseURL: "https://192.168.1.20:8080",
+  });
 }
 
 describe("connectSyncAccount register input limits", () => {

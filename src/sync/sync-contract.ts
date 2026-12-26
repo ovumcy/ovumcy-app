@@ -425,6 +425,12 @@ export type SyncSecretsRecord = {
   deviceSecretHex: string;
   wrappedKey: WrappedSyncKeyMetadata;
   authSessionToken: string | null;
+  // The normalized address of the server that issued `authSessionToken`, in
+  // managed mode the managed sync host. Written and cleared in the same write
+  // as the token, which is sent only to this address. Absent on a record
+  // stored before this field, until the first load adopts the address in the
+  // stored preferences. Both are read through sync-session-token.ts alone.
+  authSessionBaseURL?: string | null;
   managedAuthSessionToken: string | null;
   // managedAuthSessionExpiresAt is the ISO expiry the managed cloud stamped on
   // the current access session. It is what lets the app renew a short-lived

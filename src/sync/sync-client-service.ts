@@ -21,6 +21,15 @@ import {
   type NormalizeSyncEndpointErrorCode,
 } from "./sync-endpoint-policy";
 import {
+  bindSessionToken,
+  holdsSessionOfOtherServer,
+  holdsSessionToken,
+  NO_SESSION_TOKEN,
+  readSessionTokenFor,
+  sessionAddressOf,
+  sessionTokenFieldsOf,
+} from "./sync-session-token";
+import {
   applyManagedAuthResultToSecrets,
   clearManagedSessionFromSecrets,
   endManagedSessionRefresh,
@@ -352,7 +361,7 @@ function keySecretsForAccount(
   return {
     secrets: {
       ...fresh.record,
-      authSessionToken: secrets.authSessionToken,
+      ...sessionTokenFieldsOf(secrets),
       managedAuthSessionToken: secrets.managedAuthSessionToken,
       managedAuthSessionExpiresAt: secrets.managedAuthSessionExpiresAt,
       managedRefreshToken: secrets.managedRefreshToken,
@@ -667,7 +676,7 @@ export async function connectSyncAccount(
       !(await writeNewManagedSession(
         secretStore,
         applyManagedAuthResultToSecrets(
-          { ...keyed.secrets, authSessionToken: null },
+          { ...keyed.secrets, ...NO_SESSION_TOKEN },
           authResult.auth,
         ),
         wipeEpoch,
@@ -806,7 +815,10 @@ export async function connectSyncAccount(
       secretStore,
       {
         ...keepManagedSessionOf(keyed.secrets, current),
-        authSessionToken: authResult.auth.sessionToken,
+        ...bindSessionToken(
+          authResult.auth.sessionToken,
+          normalizedEndpoint.endpoint.baseURL,
+        ),
       },
       wipeEpoch,
     ))
@@ -959,7 +971,7 @@ export async function finalizeSyncSessionAfterTOTP(
         secretStore,
         {
           ...keyed.secrets,
-          authSessionToken: null,
+          ...NO_SESSION_TOKEN,
           managedAuthSessionToken: input.sessionToken,
           managedAuthSessionExpiresAt: input.sessionExpiresAt ?? null,
           managedRefreshToken: input.refreshToken ?? null,
@@ -1047,7 +1059,7 @@ export async function finalizeSyncSessionAfterTOTP(
       secretStore,
       {
         ...keepManagedSessionOf(keyed.secrets, current),
-        authSessionToken: input.sessionToken,
+        ...bindSessionToken(input.sessionToken, normalizedEndpoint.endpoint.baseURL),
       },
       wipeEpoch,
     ))
@@ -1099,7 +1111,7 @@ function managedSessionAppearedSince(
  * unauthenticated guest-partner-accept endpoint using the same mechanics as
  * a normal managed connect (see the managed branch of `connectSyncAccount`
  * above): the session token replaces `managedAuthSessionToken` in the
- * secure-storage-backed `SyncSecretsRecord` (never `authSessionToken`, which
+ * secure-storage-backed `SyncSecretsRecord` (never the sync session token, which
  * is reserved for self-hosted community sync), preferences are forced to
  * managed/connected, and the managed-billing cache is reset for the new
  * account boundary — identical to what a fresh managed register/login does.
@@ -1205,7 +1217,7 @@ export async function persistGuestPartnerSession(
       secretStore,
       {
         ...baseSecrets,
-        authSessionToken: null,
+        ...NO_SESSION_TOKEN,
         managedAuthSessionToken: input.sessionToken,
         ...refreshFields,
       },
@@ -1561,7 +1573,7 @@ export async function loadConnectedSyncCapabilities(
   }
 
   const client = apiClientFactory(prepared.baseURL);
-  const capabilitiesResult = await client.getCapabilities(prepared.secrets.authSessionToken);
+  const capabilitiesResult = await client.getCapabilities(prepared.sessionToken);
   if (!capabilitiesResult.ok) {
     return {
       ok: false,
@@ -1831,7 +1843,7 @@ async function completeManagedRecovery(
       applyManagedAuthResultToSecrets(
         {
           ...recoveredSecrets,
-          authSessionToken: syncSessionResult.auth.sessionToken,
+          ...bindSessionToken(syncSessionResult.auth.sessionToken, baseURL),
         },
         managedAuth,
       ),
@@ -2096,7 +2108,7 @@ async function completeCommunityRecovery(
   if (
     !(await writeNewSelfHostedSession(
       secretStore,
-      { ...recoveredSecrets, authSessionToken: sessionToken },
+      { ...recoveredSecrets, ...bindSessionToken(sessionToken, baseURL) },
       wipeEpoch,
     ))
   ) {
@@ -2222,7 +2234,7 @@ export async function runSyncUpload(
     (storedIsSameTarget && readRollbackFloor(storedPreferences) === null) ||
     probeFlag;
   if (neverSynced) {
-    const remoteBlobResult = await client.getBlob(prepared.secrets.authSessionToken);
+    const remoteBlobResult = await client.getBlob(prepared.sessionToken);
     if (!remoteBlobResult.ok && remoteBlobResult.errorCode !== "blob_not_found") {
       return withRetryAfter(
         { ok: false, errorCode: mapRunAPIError(remoteBlobResult.errorCode) },
@@ -2277,7 +2289,7 @@ export async function runSyncUpload(
   const ciphertextBytes = encodeEncryptedEnvelope(encryptedEnvelope);
   const checksumSHA256 = bytesToHex(sha256(ciphertextBytes));
 
-  const capabilitiesResult = await client.getCapabilities(prepared.secrets.authSessionToken);
+  const capabilitiesResult = await client.getCapabilities(prepared.sessionToken);
   if (!capabilitiesResult.ok) {
     // Fail closed: without the capabilities the recovery-key package cannot be
     // kept in step with the blob, so a new-key blob could land under the old
@@ -2358,7 +2370,7 @@ export async function runSyncUpload(
     preferences.mode === "self_hosted"
       ? await syncRecoveryKeyBeforeBlob(
           client,
-          prepared.secrets.authSessionToken,
+          prepared.sessionToken,
           capabilities,
           prepared.secrets.wrappedKey,
           {
@@ -2370,7 +2382,7 @@ export async function runSyncUpload(
         )
       : await putRecoveryKeyWithoutStepUp(
           client,
-          prepared.secrets.authSessionToken,
+          prepared.sessionToken,
           capabilities,
           prepared.secrets.wrappedKey,
           prepared.managedPhraseFingerprintHex ?? null,
@@ -2416,7 +2428,7 @@ export async function runSyncUpload(
     rekeyExpectedGeneration !== undefined
       ? await rekeyComparingGeneration(
           client,
-          prepared.secrets.authSessionToken,
+          prepared.sessionToken,
           prepared.secrets.wrappedKey,
           blobInput,
           rekeyExpectedGeneration,
@@ -2424,7 +2436,7 @@ export async function runSyncUpload(
         )
       : await putBlobComparingGeneration(
           client,
-          prepared.secrets.authSessionToken,
+          prepared.sessionToken,
           blobInput,
           expectedBlobGeneration(
             remoteBlob,
@@ -2577,7 +2589,7 @@ export async function runSyncRestore(
   }
 
   const client = apiClientFactory(prepared.baseURL);
-  const blobResult = await client.getBlob(prepared.secrets.authSessionToken);
+  const blobResult = await client.getBlob(prepared.sessionToken);
   if (!blobResult.ok) {
     if (blobResult.errorCode === "blob_not_found") {
       if (readSyncWipeEpoch() !== wipeEpoch) {
@@ -2781,7 +2793,7 @@ export async function listSyncDevices(
   }
 
   const client = apiClientFactory(prepared.baseURL);
-  const listResult = await client.listDevices(prepared.secrets.authSessionToken);
+  const listResult = await client.listDevices(prepared.sessionToken);
   if (!listResult.ok) {
     return withRetryAfter(
       { ok: false, errorCode: mapDeviceManagementAPIError(listResult.errorCode) },
@@ -2850,7 +2862,7 @@ export async function removeSyncDevice(
   const selfHosted = preferences.mode === "self_hosted";
   const client = apiClientFactory(prepared.baseURL);
   const removeResult = await client.removeDevice(
-    prepared.secrets.authSessionToken,
+    prepared.sessionToken,
     { deviceID },
     ...(selfHosted && stepUp ? [stepUp] : []),
   );
@@ -2965,6 +2977,24 @@ export async function disconnectSyncAccount(
     remoteTimeoutMs,
   );
 
+  // Spared too: a session on a server the stored preferences name and the caller's
+  // do not, as the caller still shows the connection that session replaced.
+  const [heldSecrets, storedPreferences] = await Promise.all([
+    secretStore.readSyncSecrets(),
+    storage.readSyncPreferencesRecord().catch(() => preferences),
+  ]);
+  if (
+    holdsSessionOfOtherServer(heldSecrets, sessionAddressOf(preferences)) &&
+    readSessionTokenFor(heldSecrets, sessionAddressOf(storedPreferences))
+  ) {
+    return {
+      ok: true,
+      preferences: storedPreferences,
+      superseded: true,
+      remoteSignOut: "unconfirmed",
+    };
+  }
+
   // An explicit disconnect ends the device's partner sharing with the managed
   // session; cleared before the session, so a failed clear keeps both. An
   // unauthorized sign-out keeps the keys: the same account signs back in.
@@ -3018,18 +3048,14 @@ async function revokeRemoteSessions(
   if (isSessionEstablishedSince(establishCount, secrets)) {
     return false;
   }
-  const normalizedEndpoint = normalizeSyncEndpoint(
-    preferences.mode,
-    preferences.endpointInput,
-  );
 
   const revocations: Promise<boolean>[] = [];
-  if (secrets?.authSessionToken) {
+  if (holdsSessionToken(secrets)) {
+    const baseURL = sessionAddressOf(preferences);
+    const sessionToken = readSessionTokenFor(secrets, baseURL);
     revocations.push(
-      normalizedEndpoint.ok
-        ? apiClientFactory(normalizedEndpoint.endpoint.baseURL)
-            .logout(secrets.authSessionToken)
-            .then(isSignOutConfirmed)
+      baseURL && sessionToken
+        ? apiClientFactory(baseURL).logout(sessionToken).then(isSignOutConfirmed)
         : Promise.resolve(false),
     );
   }
@@ -3203,7 +3229,7 @@ async function clearLocalSyncSessionUnlessSuperseded(
       secretStore,
       {
         ...base,
-        authSessionToken: null,
+        ...NO_SESSION_TOKEN,
         managedAuthSessionToken: nextManagedAuthSessionToken,
       },
       wipeEpoch,
@@ -3275,10 +3301,9 @@ async function readPreparedSyncContext(
   | {
       ok: true;
       baseURL: string;
-      secrets: SyncSecretsRecord & {
-        authSessionToken: string;
-        managedAuthSessionToken: string | null;
-      };
+      // Issued at `baseURL`, the only address it may be sent to.
+      sessionToken: string;
+      secrets: SyncSecretsRecord;
       // Managed only: the mint's phrase fingerprint (MNG-70), never persisted.
       managedPhraseFingerprintHex?: string | null;
     }
@@ -3368,7 +3393,10 @@ async function readPreparedSyncContext(
     }
     const nextSecrets = {
       ...current,
-      authSessionToken: syncSessionResult.auth.sessionToken,
+      ...bindSessionToken(
+        syncSessionResult.auth.sessionToken,
+        normalizedEndpoint.endpoint.baseURL,
+      ),
     };
     if (!(await writeSyncSecretsUnlessWiped(secretStore, nextSecrets, wipeEpoch))) {
       return { ok: false, errorCode: "not_connected" };
@@ -3377,27 +3405,19 @@ async function readPreparedSyncContext(
     return {
       ok: true,
       baseURL: normalizedEndpoint.endpoint.baseURL,
-      secrets: {
-        ...nextSecrets,
-        managedAuthSessionToken: current.managedAuthSessionToken,
-      },
+      sessionToken: syncSessionResult.auth.sessionToken,
+      secrets: nextSecrets,
       managedPhraseFingerprintHex: syncSessionResult.recoveryPhraseFingerprintHex,
     };
   }
 
-  if (!secrets.authSessionToken) {
+  const { baseURL } = normalizedEndpoint.endpoint;
+  const sessionToken = readSessionTokenFor(secrets, baseURL);
+  if (!sessionToken) {
     return { ok: false, errorCode: "not_connected" };
   }
 
-  return {
-    ok: true,
-    baseURL: normalizedEndpoint.endpoint.baseURL,
-    secrets: {
-      ...secrets,
-      authSessionToken: secrets.authSessionToken,
-      managedAuthSessionToken: secrets.managedAuthSessionToken,
-    },
-  };
+  return { ok: true, baseURL, sessionToken, secrets };
 }
 
 type ManagedSessionEndedCode = ManagedSessionCallFailure["errorCode"];
@@ -3436,10 +3456,10 @@ async function mapManagedSessionRunFailure(
 async function clearSyncSessionToken(secretStore: SyncSecretStore): Promise<void> {
   const wipeEpoch = readSyncWipeEpoch();
   const current = await secretStore.readSyncSecrets();
-  if (current?.authSessionToken) {
+  if (current && holdsSessionToken(current)) {
     await writeSyncSecretsUnlessWiped(
       secretStore,
-      { ...current, authSessionToken: null },
+      { ...current, ...NO_SESSION_TOKEN },
       wipeEpoch,
     );
   }

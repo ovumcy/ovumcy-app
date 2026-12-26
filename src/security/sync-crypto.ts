@@ -13,6 +13,7 @@ import type {
   SyncSecretsRecord,
   WrappedSyncKeyMetadata,
 } from "../sync/sync-contract";
+import { NO_SESSION_TOKEN } from "../sync/sync-session-token";
 import { decryptPayload, encryptPayload } from "./payload-crypto";
 
 const DEVICE_ID_BYTE_LENGTH = 16;
@@ -119,7 +120,7 @@ export function createSyncSecretsRecord(
       masterKeyHex: bytesToHex(masterKey),
       deviceSecretHex: bytesToHex(deviceSecret),
       wrappedKey,
-      authSessionToken: null,
+      ...NO_SESSION_TOKEN,
       managedAuthSessionToken: null,
       managedAuthSessionExpiresAt: null,
       managedRefreshToken: null,
@@ -141,7 +142,7 @@ export function createRecoveredSyncSecretsRecord(
     masterKeyHex,
     deviceSecretHex: bytesToHex(getRandomBytes(DEVICE_SECRET_BYTE_LENGTH)),
     wrappedKey,
-    authSessionToken: null,
+    ...NO_SESSION_TOKEN,
     managedAuthSessionToken: null,
     managedAuthSessionExpiresAt: null,
     managedRefreshToken: null,
