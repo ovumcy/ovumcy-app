@@ -221,6 +221,13 @@ export type DayLogChangeSet = {
   profile: ProfileRecord | null;
 };
 
+// The reads a day-log update may base its change on. They run inside the update
+// itself, so nothing is written between them and the commit.
+export type DayLogUpdateReader = Pick<
+  LocalAppStorage,
+  "readProfileRecord" | "listDayLogRecordsInRange" | "listSymptomRecords"
+>;
+
 export type SyncPreferencesWriteOptions = {
   restoreInProgress?: boolean;
   dataSharingConsent?: DataSharingConsentRecord;
@@ -282,8 +289,19 @@ export interface LocalAppStorage {
   readBootstrapState(): Promise<LocalBootstrapState>;
   writeBootstrapState(state: LocalBootstrapState): Promise<void>;
   clearAllLocalData(options?: ClearAllLocalDataOptions): Promise<void>;
+  // Counts the wipes requested since launch, a sync restore's included. An edit
+  // made under an earlier count belongs to data that is gone: it is dropped,
+  // never written into what replaced it.
+  readLocalDataEpoch(): number;
   readProfileRecord(): Promise<ProfileRecord>;
   writeProfileRecord(record: ProfileRecord): Promise<void>;
+  // Read-modify-write as one storage operation, so a screen changes only its
+  // own fields and never writes an older copy of the others back. `update` is
+  // synchronous; null writes nothing. Resolves to the record as stored
+  // afterwards.
+  updateProfileRecord(
+    update: (stored: ProfileRecord) => ProfileRecord | null,
+  ): Promise<ProfileRecord>;
   readSyncPreferencesRecord(): Promise<SyncPreferencesRecord>;
   // Keeps the stored `restoreInProgress` and ignores the record's copy unless
   // `options.restoreInProgress` is given; only the sync restore passes it.
@@ -320,6 +338,13 @@ export interface LocalAppStorage {
   // Writes and deletes day-log rows and, when given, the profile as one unit:
   // either every change lands or none does.
   commitDayLogChanges(change: DayLogChangeSet): Promise<void>;
+  // Computes a change from the stored rows and commits it in the same storage
+  // operation. `update` reads through `stored` only (a call on the storage
+  // itself would wait for this operation to end), has no other effect, since it
+  // may run again, and returns null to write nothing.
+  updateDayLogs(
+    update: (stored: DayLogUpdateReader) => Promise<DayLogChangeSet | null>,
+  ): Promise<void>;
   listDayLogRecordsInRange(
     from: DayLogRecord["date"],
     to: DayLogRecord["date"],

@@ -41,11 +41,8 @@ export async function dismissOnboardingDayOneNotice(
 
   // Merged into the stored record, not the caller's copy: the onboarding
   // header's theme toggle may have written the profile since it was loaded.
-  const nextProfile: ProfileRecord = {
-    ...(await storage.readProfileRecord()),
+  return storage.updateProfileRecord((stored) => ({
+    ...stored,
     dismissedOnboardingHelperNoticeKey: DAY_ONE_NOTICE_KEY,
-  };
-
-  await storage.writeProfileRecord(nextProfile);
-  return nextProfile;
+  }));
 }

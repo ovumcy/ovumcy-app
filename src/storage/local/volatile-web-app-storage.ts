@@ -80,8 +80,29 @@ type VolatileWebStorageState = {
   screeningResponses: Record<string, ScreeningResponse>;
 };
 
+// Built in full before the caller's single assignment, so a throw part-way
+// leaves the previous state untouched.
+function withDayLogChanges(
+  state: VolatileWebStorageState,
+  change: DayLogChangeSet,
+): VolatileWebStorageState {
+  const nextDayLogRecords = { ...state.dayLogRecords };
+  for (const record of change.writes) {
+    nextDayLogRecords[record.date] = sanitizeDayLogRecord(record);
+  }
+  for (const date of change.deletes) {
+    delete nextDayLogRecords[date];
+  }
+  return {
+    ...state,
+    dayLogRecords: nextDayLogRecords,
+    ...(change.profile ? { profileRecord: mergeProfileRecord(change.profile) } : {}),
+  };
+}
+
 export function createVolatileWebAppStorage(): LocalAppStorage {
   let state = createDefaultVolatileWebStorageState();
+  let localDataEpoch = 0;
 
   function writeSyncPreferences(
     record: SyncPreferencesRecord,
@@ -140,6 +161,7 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
     },
 
     async clearAllLocalData(options?: ClearAllLocalDataOptions): Promise<void> {
+      localDataEpoch += 1;
       const fresh = createDefaultVolatileWebStorageState();
       // One assignment: the reset and the restore mark land together.
       state = options?.restoreSyncPreferences
@@ -156,7 +178,19 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
         : fresh;
     },
 
+    readLocalDataEpoch(): number {
+      return localDataEpoch;
+    },
+
     async readProfileRecord(): Promise<ProfileRecord> {
+      return mergeProfileRecord(state.profileRecord);
+    },
+
+    async updateProfileRecord(update): Promise<ProfileRecord> {
+      const next = update(mergeProfileRecord(state.profileRecord));
+      if (next !== null) {
+        state = { ...state, profileRecord: mergeProfileRecord(next) };
+      }
       return mergeProfileRecord(state.profileRecord);
     },
 
@@ -234,20 +268,30 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
     },
 
     async commitDayLogChanges(change: DayLogChangeSet): Promise<void> {
-      // Built in full before the single assignment, so a throw part-way
-      // leaves the previous state untouched.
-      const nextDayLogRecords = { ...state.dayLogRecords };
-      for (const record of change.writes) {
-        nextDayLogRecords[record.date] = sanitizeDayLogRecord(record);
+      state = withDayLogChanges(state, change);
+    },
+
+    async updateDayLogs(update): Promise<void> {
+      // Every write replaces `state`, so an unchanged reference means nothing
+      // was written since the update read; otherwise it is computed again.
+      for (;;) {
+        const base = state;
+        const change = await update({
+          readProfileRecord: async () => mergeProfileRecord(base.profileRecord),
+          listDayLogRecordsInRange: async (from, to) =>
+            filterSortedDayLogRecords(base.dayLogRecords, from, to).map((record) =>
+              mergeDayLogRecord(record, record.date),
+            ),
+          listSymptomRecords: async () =>
+            base.symptomRecords.map((record) => mergeSymptomRecord(record)),
+        });
+        if (state === base) {
+          if (change) {
+            state = withDayLogChanges(base, change);
+          }
+          return;
+        }
       }
-      for (const date of change.deletes) {
-        delete nextDayLogRecords[date];
-      }
-      state = {
-        ...state,
-        dayLogRecords: nextDayLogRecords,
-        ...(change.profile ? { profileRecord: mergeProfileRecord(change.profile) } : {}),
-      };
     },
 
     async deleteDayLogRecord(date: DayLogRecord["date"]): Promise<void> {

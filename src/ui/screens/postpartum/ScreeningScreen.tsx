@@ -234,8 +234,7 @@ export function ScreeningScreen({
     // other settings), normalized in the policy layer. Update local state so the
     // card re-renders with the saved contact. No premium/plan read anywhere here.
     const sanitized = sanitizeCrisisContactValues(contact);
-    const current = await storage.readProfileRecord();
-    await storage.writeProfileRecord({ ...current, ...sanitized });
+    await storage.updateProfileRecord((stored) => ({ ...stored, ...sanitized }));
     setCrisisContact({
       name: sanitized.crisisContactName,
       phone: sanitized.crisisContactPhone,
