@@ -250,6 +250,17 @@ describe.each(screens)("$name day draft", ({ open, pressMark }) => {
     expect(await storage.readDayLogRecord(TODAY)).toEqual(createEmptyDayLogRecord(TODAY));
   });
 
+  it("clears a draft that was never stored without asking", async () => {
+    const storage = await createStorage();
+    await open(storage, NEVER);
+    await fireEvent.changeText(notesInput(), "typed first");
+
+    await fireEvent.press(await screen.findByTestId("day-log-delete-button"));
+
+    await screen.findByText("Entry removed locally.");
+    expect(mockOpenConfirmation).not.toHaveBeenCalled();
+  });
+
   it("stores the pending draft when the app goes to the background", async () => {
     const storage = await createStorage();
     await open(storage, NEVER);
