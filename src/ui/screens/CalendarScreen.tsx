@@ -192,7 +192,9 @@ export function CalendarScreen({
     }
 
     let isMounted = true;
-    void loadSelection(() => isMounted);
+    void (async () => {
+      await loadSelection(() => isMounted);
+    })();
 
     return () => {
       isMounted = false;
