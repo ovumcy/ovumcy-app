@@ -254,6 +254,29 @@ describe("settings period start move", () => {
     expect((await rowOn(storage, "2026-06-12"))?.cycleStart).toBe(true);
   });
 
+  it("keeps a day of the old run that holds only a pregnancy test", async () => {
+    const run = filledRun("2026-06-05", 3);
+    const tested = { ...run[1]!, pregnancyTest: "negative" as const };
+    const storage = await seed({ lastPeriodStart: "2026-06-05" }, [run[0]!, tested, run[2]!]);
+
+    await moveStart(storage, "2026-06-12");
+
+    expect(await rowOn(storage, tested.date)).toEqual(tested);
+  });
+
+  it("ends the new run at a day that holds data and no period", async () => {
+    const note = { ...createEmptyDayLogRecord("2026-06-10"), notes: "no bleeding" };
+    const storage = await seed({ lastPeriodStart: "2026-06-14" }, [
+      note,
+      ...filledRun("2026-06-14", 1),
+    ]);
+
+    await moveStart(storage, "2026-06-08");
+
+    expect(await rowDates(storage)).toEqual(["2026-06-08", "2026-06-09", "2026-06-10"]);
+    expect(await rowOn(storage, "2026-06-10")).toEqual(note);
+  });
+
   it("keeps the old start row and its data, with only the mark released", async () => {
     const noted = startDay("2026-06-10", { notes: "first day", bbt: 36.5 });
     const storage = await seed({ lastPeriodStart: "2026-06-10" }, [

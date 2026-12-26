@@ -112,9 +112,13 @@ export function planPeriodStartMove(
     isUncertain: false,
   });
   writes.set(newStart, startRecord);
-  if (nextProfile.autoPeriodFill) {
-    appendAutoFilledPeriodDays(writes, records, startRecord, nextProfile, now);
-  }
+  // The days of the new period: none of them is removed with the old run.
+  const newRun = new Set([
+    newStart,
+    ...(nextProfile.autoPeriodFill
+      ? appendAutoFilledPeriodDays(writes, records, startRecord, nextProfile, now)
+      : []),
+  ]);
 
   const oldStart = profile.lastPeriodStart;
   const oldRecord = oldStart ? byDate.get(oldStart) : undefined;
@@ -123,7 +127,7 @@ export function planPeriodStartMove(
     oldRecord &&
     oldStartIsCorrected(profile, records, oldStart, newStart, todayValue)
   ) {
-    if (!writes.has(oldStart) && (oldRecord.cycleStart || oldRecord.isUncertain)) {
+    if (!newRun.has(oldStart) && (oldRecord.cycleStart || oldRecord.isUncertain)) {
       const released = sanitizeDayLogRecord({
         ...oldRecord,
         cycleStart: false,
@@ -137,7 +141,7 @@ export function planPeriodStartMove(
     }
     if (profile.autoPeriodFill && isBareStartRow(oldRecord)) {
       collectOldFilledRun(byDate, oldStart, profile.periodLength)
-        .filter((date) => !writes.has(date))
+        .filter((date) => !newRun.has(date))
         .forEach((date) => deletes.add(date));
     }
   }
