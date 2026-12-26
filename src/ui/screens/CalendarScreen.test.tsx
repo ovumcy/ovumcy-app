@@ -1051,7 +1051,6 @@ describe("CalendarScreen", () => {
     await waitFor(() =>
       expect(screen.getByTestId("calendar-day-edit-button")).toBeTruthy(),
     );
-    expect(storage.deleteDayLogRecord).not.toHaveBeenCalled();
     expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
   });
 
@@ -1092,7 +1091,7 @@ describe("CalendarScreen", () => {
     await fireEvent.press(screen.getByTestId("day-log-delete-button"));
 
     await waitFor(() => expect(mockOpenConfirmation).toHaveBeenCalledTimes(1));
-    expect(storage.deleteDayLogRecord).not.toHaveBeenCalled();
+    expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
     // Still editing the untouched entry — a dismissed confirmation keeps the
     // owner exactly where they were, never the destructive answer.
     expect(screen.getByTestId("day-log-delete-button")).toBeTruthy();
@@ -1100,7 +1099,7 @@ describe("CalendarScreen", () => {
 
   it("shows an error status when deleting an entry fails to persist", async () => {
     const storage = createStorageMock();
-    storage.deleteDayLogRecord = jest.fn().mockRejectedValue(new Error("boom"));
+    storage.writeDayLogRecord = jest.fn().mockRejectedValue(new Error("boom"));
 
     await render(<CalendarScreen now={new Date(2026, 2, 17)} storage={storage} />);
 

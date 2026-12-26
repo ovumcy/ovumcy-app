@@ -458,6 +458,10 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   direction stays out: a web-compatible export output of the app, or a web
   import path for the app's file, requires an explicit product call, not an
   incidental parity change.
+- Kept different on purpose (APP-151, 2026-12-26): a day cleared with **Clear entry** stays empty
+  when an older copy is imported, because the app keeps an empty row for it
+  (`clearDayLogEditorRecord`); web removes a deleted day, so its import brings the day back. A day
+  the app only filled by itself and unmarked again keeps no row and comes back from the copy.
 - Kept different on purpose (APP-61, 2026-11-27): the `.ics` reminder feed is web-only; JSON
   export formats differ (above); pregnancy weeks show only inside the paid pregnancy module;
   reminders are local notifications in the app and webhooks in web. Everywhere else in the free

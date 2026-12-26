@@ -1891,6 +1891,12 @@ describe("sqlite-app-storage", () => {
 
     await expect(storage.readStoredDayLogRecord("2026-03-10")).resolves.toEqual(cleared);
     await expect(storage.readStoredDayLogRecord("2026-03-11")).resolves.toBeNull();
+    await expect(storage.readDayLogSummary()).resolves.toEqual({
+      totalEntries: 0,
+      hasData: false,
+      dateFrom: null,
+      dateTo: null,
+    });
     await expect(storage.readDayLogRecord("2026-03-11")).resolves.toEqual(
       createEmptyDayLogRecord("2026-03-11"),
     );

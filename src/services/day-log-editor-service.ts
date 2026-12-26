@@ -2,6 +2,7 @@ import { getDayLogCopy } from "../i18n/day-log-copy";
 import {
   DAY_CYCLE_FACTOR_KEYS,
   createEmptyDayLogRecord,
+  hasDayLogData,
   type DayCycleFactorKey,
   type DayFlow,
   type DayLHTest,
@@ -269,6 +270,16 @@ export async function saveDayLogEdit(
         ),
       });
       const recordsToWrite = new Map<string, DayLogRecord>([[normalized.date, normalized]]);
+      // Neither is a day the person emptied: a day the app filled and now takes
+      // back, and a day that was never stored and still holds nothing. A row for
+      // it would keep an import out.
+      const notStored = new Set<string>();
+      if (
+        !hasDayLogData(normalized) &&
+        !relevantRecords.some((record) => record.date === normalized.date)
+      ) {
+        notStored.add(normalized.date);
+      }
 
       if (shouldAutoFillPeriodWindowFromSave(profile, relevantRecords, normalized)) {
         appendAutoFilledPeriodDays(recordsToWrite, relevantRecords, normalized, profile, now);
@@ -285,6 +296,7 @@ export async function saveDayLogEdit(
               isPeriod: false,
             }),
           );
+          notStored.add(dayToClear.date);
         }
       }
 
@@ -296,8 +308,8 @@ export async function saveDayLogEdit(
       );
       saved = normalized;
       return {
-        writes: [...recordsToWrite.values()],
-        deletes: [],
+        writes: [...recordsToWrite.values()].filter((record) => !notStored.has(record.date)),
+        deletes: [...notStored],
         profile: nextProfile,
       };
     });
@@ -339,6 +351,8 @@ async function resolveStoredStartAfterSave(
   };
 }
 
+// A stored day is cleared to an empty row, not removed: the row holds nothing of
+// the day and tells an import that the person emptied it.
 export async function clearDayLogEditorRecord(
   storage: LocalAppStorage,
   date: DayLogRecord["date"],
@@ -358,7 +372,14 @@ export async function clearDayLogEditorRecord(
           lastPeriodStart: repointStoredCycleStart(profile, remainingRecords, todayValue),
         };
       }
-      return { writes: [], deletes: [date], profile: nextProfile };
+      const isStored = (await stored.listDayLogRecordsInRange(date, date)).some(
+        (record) => record.date === date,
+      );
+      return {
+        writes: isStored ? [createEmptyDayLogRecord(date)] : [],
+        deletes: [],
+        profile: nextProfile,
+      };
     });
     return {
       ok: true,

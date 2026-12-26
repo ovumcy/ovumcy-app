@@ -505,7 +505,7 @@ describe("export-service", () => {
         bpDiastolic: 76,
       },
       // No weight/BP logged, and no kick session on this date either.
-      { ...createEmptyDayLogRecord("2026-03-06") },
+      { ...createEmptyDayLogRecord("2026-03-06"), mood: 3 },
     ];
     const storage = createStorageMock({
       listDayLogRecordsInRange: jest.fn().mockResolvedValue(dayLogs),

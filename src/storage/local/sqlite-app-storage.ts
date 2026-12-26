@@ -4,6 +4,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import {
   createEmptyDayLogRecord,
+  hasDayLogData,
   type DayLogRecord,
 } from "../../models/day-log";
 import type { OnboardingRecord } from "../../models/onboarding";
@@ -846,7 +847,7 @@ export function createSQLiteAppStorage(
           if (to && record.date > to) {
             return false;
           }
-          return true;
+          return hasDayLogData(record);
         }),
     );
   }

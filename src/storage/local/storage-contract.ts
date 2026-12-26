@@ -353,6 +353,7 @@ export interface LocalAppStorage {
     from: DayLogRecord["date"],
     to: DayLogRecord["date"],
   ): Promise<DayLogRecord[]>;
+  // Counts and bounds the days that hold data; an emptied day is not one.
   readDayLogSummary(
     from?: DayLogRecord["date"],
     to?: DayLogRecord["date"],
