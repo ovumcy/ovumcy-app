@@ -53,8 +53,9 @@ import { sanitizeDayBBTDetails } from "./bbt-measurement-details";
 import { dayHasPeakMucus, resolveDayMucusPair } from "./day-mucus-policy";
 import {
   addDays,
-  diffCalendarDays,
+  diffLocalDays,
   formatLocalDate,
+  isCalendarDate,
   parseLocalDate,
 } from "./profile-settings-policy";
 import { withoutStoredCycleStartRepointState } from "./stored-cycle-start-repoint-service";
@@ -739,12 +740,11 @@ export function resolveExportCyclePosition(
   date: string,
 ): { cycleNumber: number; cycleDay: number } | null {
   const opened = cycleStarts.filter((start) => start <= date);
-  const start = parseLocalDate(opened[opened.length - 1] ?? "");
-  const day = parseLocalDate(date);
-  if (!start || !day) {
+  const start = opened[opened.length - 1];
+  if (!start || !isCalendarDate(date)) {
     return null;
   }
-  return { cycleNumber: opened.length, cycleDay: diffCalendarDays(start, day) + 1 };
+  return { cycleNumber: opened.length, cycleDay: diffLocalDays(start, date) + 1 };
 }
 
 function withExportCyclePosition<Row extends ExportCSVRow | ExportDayLogEntry>(
@@ -939,7 +939,7 @@ async function readExportedRecordDateSpan(
   let from: LocalDateISO | null = null;
   let to: LocalDateISO | null = null;
   for (const date of dates) {
-    if (!date || !parseLocalDate(date)) {
+    if (!date || !isCalendarDate(date)) {
       continue;
     }
     if (from === null || date < from) {

@@ -1,6 +1,7 @@
 import { createEmptyDayLogRecord } from "../models/day-log";
 import type { OnboardingRecord } from "../models/onboarding";
 import { createDefaultProfileRecord } from "../models/profile";
+import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import {
   finishOnboarding,
@@ -48,9 +49,6 @@ describe("seedOnboardingPeriodDays (via finishOnboarding)", () => {
 
     const writeDayLogRecord = jest.fn().mockResolvedValue(undefined);
     const storage = createStorageMock({
-      readDayLogRecord: jest
-        .fn()
-        .mockImplementation(async (date: string) => createEmptyDayLogRecord(date)),
       writeDayLogRecord,
     });
 
@@ -144,9 +142,6 @@ describe("seedOnboardingPeriodDays (via finishOnboarding)", () => {
 
     const writeDayLogRecord = jest.fn().mockResolvedValue(undefined);
     const storage = createStorageMock({
-      readDayLogRecord: jest
-        .fn()
-        .mockImplementation(async (date: string) => createEmptyDayLogRecord(date)),
       writeDayLogRecord,
     });
 
@@ -194,15 +189,15 @@ describe("seedOnboardingPeriodDays (via finishOnboarding)", () => {
       mood: 3,
       isPeriod: false,
     };
+    const markedRecord = {
+      ...createEmptyDayLogRecord("2026-06-05"),
+      isPeriod: true,
+      cycleStart: true,
+    };
 
     const writeDayLogRecord = jest.fn().mockResolvedValue(undefined);
     const storage = createStorageMock({
-      readDayLogRecord: jest.fn().mockImplementation(async (date: string) => {
-        if (date === "2026-06-03") {
-          return existingRecord;
-        }
-        return createEmptyDayLogRecord(date);
-      }),
+      listDayLogRecordsInRange: jest.fn().mockResolvedValue([existingRecord, markedRecord]),
       writeDayLogRecord,
     });
 
@@ -243,6 +238,8 @@ describe("seedOnboardingPeriodDays (via finishOnboarding)", () => {
     // Original user data preserved
     expect(writtenRecord.notes).toBe("existing note");
     expect(writtenRecord.mood).toBe(3);
+    // A start marked before stays marked.
+    expect(writeDayLogRecord).toHaveBeenCalledWith(markedRecord);
   });
 });
 
@@ -503,6 +500,50 @@ describe("onboarding-screen-service", () => {
       ok: false,
       errorCode: "generic",
     });
+  });
+
+  it.each([
+    ["its days cannot be stored", "2026-03-18"],
+    ["its profile cannot be stored", null],
+  ])("leaves onboarding open and stores nothing when %s", async (_label, failingDate) => {
+    const storage = createVolatileWebAppStorage();
+    const profileBefore = await storage.readProfileRecord();
+    const commit = storage.updateDayLogs.bind(storage);
+    jest.spyOn(storage, "updateDayLogs").mockImplementation((update) =>
+      commit(async (stored) => {
+        const change = await update(stored);
+        const failed = failingDate
+          ? change?.writes.some(({ date }) => date === failingDate)
+          : change?.profile;
+        if (failed) {
+          throw new Error("disk full");
+        }
+        return change;
+      }),
+    );
+
+    const result = await finishOnboarding(storage, createLoadedState());
+
+    expect(result).toEqual({ ok: false, errorCode: "generic" });
+    expect((await storage.readBootstrapState()).hasCompletedOnboarding).toBe(false);
+    expect(await storage.readProfileRecord()).toEqual(profileBefore);
+    expect(await storage.listDayLogRecordsInRange("0001-01-01", "9999-12-31")).toEqual([]);
+  });
+
+  it("marks onboarding done only after the days and the profile are stored", async () => {
+    const order: string[] = [];
+    const storage = createStorageMock({
+      commitDayLogChanges: jest.fn(async () => {
+        order.push("days and profile");
+      }),
+      writeBootstrapState: jest.fn(async () => {
+        order.push("done");
+      }),
+    });
+
+    await finishOnboarding(storage, createLoadedState());
+
+    expect(order).toEqual(["days and profile", "done"]);
   });
 
   it("defaults incomplete relaunches to step 1 when legacy bootstrap state has no persisted step", async () => {

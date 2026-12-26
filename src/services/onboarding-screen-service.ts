@@ -11,7 +11,11 @@ import {
 } from "../models/profile";
 import { resolveEffectiveLanguage } from "../i18n/runtime";
 import { resolvePredictionModeFlags } from "../models/profile";
-import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
+import type {
+  DayLogUpdateReader,
+  LocalAppStorage,
+} from "../storage/local/storage-contract";
 import { buildInitialBootstrapState } from "./app-bootstrap-service";
 import {
   applyOnboardingRecordToProfile,
@@ -245,33 +249,38 @@ export async function finishOnboarding(
   };
 
   try {
-    const currentProfile = await storage.readProfileRecord();
-    const completedProfile = applyOnboardingRecordToProfile(
-      currentProfile,
-      completedRecord,
-    );
-    if (currentProfile.firstDayOfWeek === DEFAULT_WEEK_START_DAY) {
-      completedProfile.firstDayOfWeek = defaultWeekStartForLanguage(
-        resolveEffectiveLanguage(currentProfile.languageOverride),
+    await storage.updateDayLogs(async (stored) => {
+      const currentProfile = await stored.readProfileRecord();
+      const completedProfile = applyOnboardingRecordToProfile(
+        currentProfile,
+        completedRecord,
       );
-    }
-    await Promise.all([
-      storage.writeProfileRecord(completedProfile),
-      storage.writeBootstrapState({
-        ...buildInitialBootstrapState(),
-        hasCompletedOnboarding: true,
-        incompleteOnboardingStep: null,
-      }),
-    ]);
-
-    if (completedRecord.autoPeriodFill && completedRecord.lastPeriodStart) {
-      await seedOnboardingPeriodDays(
-        storage,
-        completedRecord.lastPeriodStart,
-        completedRecord.periodLength,
-        now,
-      );
-    }
+      if (currentProfile.firstDayOfWeek === DEFAULT_WEEK_START_DAY) {
+        completedProfile.firstDayOfWeek = defaultWeekStartForLanguage(
+          resolveEffectiveLanguage(currentProfile.languageOverride),
+        );
+      }
+      return {
+        writes:
+          completedRecord.autoPeriodFill && completedRecord.lastPeriodStart
+            ? await seedOnboardingPeriodDays(
+                stored,
+                completedRecord.lastPeriodStart,
+                completedRecord.periodLength,
+                now,
+              )
+            : [],
+        deletes: [],
+        profile: completedProfile,
+      };
+    });
+    // Last: a launch after a failure above resumes onboarding instead of
+    // opening the app on a profile without its days.
+    await storage.writeBootstrapState({
+      ...buildInitialBootstrapState(),
+      hasCompletedOnboarding: true,
+      incompleteOnboardingStep: null,
+    });
   } catch {
     return {
       ok: false,
@@ -291,7 +300,7 @@ export async function finishOnboarding(
 }
 
 /**
- * Seeds period day-log records for the onboarding window.
+ * The period day-log records to write for the onboarding window.
  *
  * Mirrors web's CompleteOnboarding upsert semantics: existing records are merged
  * (isPeriod=true, flow preserved as "none") rather than skipped.
@@ -300,21 +309,30 @@ export async function finishOnboarding(
  * full periodLength window unconditionally, but the app invariant ("future period
  * days remain predictions") takes priority.
  *
- * cycleStart is NOT set on any seeded day (including the anchor) — web's
- * CompleteOnboarding never sets CycleStart on the seeded rows.
+ * cycleStart is NOT set on any seeded day, the anchor included; a day that
+ * already carries a start mark keeps it.
  */
 async function seedOnboardingPeriodDays(
-  storage: LocalAppStorage,
+  stored: DayLogUpdateReader,
   lastPeriodStart: string,
   periodLength: number,
   now: Date,
-): Promise<void> {
+): Promise<DayLogRecord[]> {
   const anchor = parseLocalDate(lastPeriodStart);
   if (!anchor) {
-    return;
+    return [];
   }
 
   const today = formatLocalDate(now);
+  const existingByDate = new Map(
+    (
+      await stored.listDayLogRecordsInRange(
+        formatLocalDate(anchor),
+        formatLocalDate(addDays(anchor, periodLength - 1)),
+      )
+    ).map((record) => [record.date, record]),
+  );
+  const seeded: DayLogRecord[] = [];
 
   for (let offset = 0; offset < periodLength; offset += 1) {
     const date = formatLocalDate(addDays(anchor, offset));
@@ -323,17 +341,14 @@ async function seedOnboardingPeriodDays(
       break;
     }
 
-    const existing = await storage.readDayLogRecord(date);
-    const merged = sanitizeDayLogRecord({
-      ...existing,
-      date,
-      isPeriod: true,
-      // cycleStart intentionally not set — mirrors web's CompleteOnboarding,
-      // which never sets CycleStart on seeded rows.
-      cycleStart: false,
-    });
-    await storage.writeDayLogRecord(merged);
+    seeded.push(
+      sanitizeDayLogRecord({
+        ...(existingByDate.get(date) ?? createEmptyDayLogRecord(date)),
+        isPeriod: true,
+      }),
+    );
   }
+  return seeded;
 }
 
 export async function persistIncompleteOnboardingStep(

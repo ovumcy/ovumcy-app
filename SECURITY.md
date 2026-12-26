@@ -212,7 +212,7 @@ follows from that:
   subdirectory is included in the boot sweep so a mid-import process kill
   cannot leave a health-data backup behind. On Android the picked file is read
   in place, with no cache copy, and is never deleted. The read is bounded: at
-  most one byte past the 10 MiB import cap is read before an oversized file is
+  most one byte past the 64 MiB import cap is read before an oversized file is
   refused, whatever size its provider reports.
 - **CSV formula-injection neutralization.** Free-text that begins with a
   spreadsheet formula trigger (`=`, `+`, `-`, `@`) is prefixed so exported CSVs

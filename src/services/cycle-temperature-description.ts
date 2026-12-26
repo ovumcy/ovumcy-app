@@ -7,7 +7,7 @@ import {
   detectSustainedThermalShift,
   type BBTShiftRule,
 } from "./observed-ovulation-service";
-import { diffCalendarDays, parseLocalDate } from "./profile-settings-policy";
+import { diffLocalDays } from "./profile-settings-policy";
 
 export type CycleTemperatureShift =
   | { status: "confirmed"; rule: BBTShiftRule }
@@ -63,6 +63,5 @@ export function describeCycleTemperatures(
 }
 
 export function cycleDayOf(cycleStartDate: LocalDateISO, date: LocalDateISO): number {
-  // Both are dates of parsed cycle starts and stored day logs.
-  return diffCalendarDays(parseLocalDate(cycleStartDate)!, parseLocalDate(date)!) + 1;
+  return diffLocalDays(cycleStartDate, date) + 1;
 }
