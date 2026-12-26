@@ -20,6 +20,7 @@ import {
   buildManualCycleStartViewData,
 } from "../../services/manual-cycle-start-service";
 import {
+  buildClearEntryPrompt,
   clearDayLogEditorRecord,
   resolveBleedingSafetyHint,
   saveDayLogEdit,
@@ -296,12 +297,12 @@ export function CalendarScreen({
       return;
     }
 
-    const hasPersistedEntry = state.records.some(
+    const persistedEntry = state.records.find(
       (record) => record.date === state.selectedRecord.date && hasDayLogData(record),
     );
-    if (hasPersistedEntry) {
+    if (persistedEntry) {
       const confirmed = await openConfirmation(
-        state.editorViewData.labels.deletePrompt,
+        buildClearEntryPrompt(persistedEntry, state.editorViewData),
         state.editorViewData.actions.deleteLabel,
         dashboardCopy.cancelAction,
       );

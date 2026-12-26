@@ -1414,7 +1414,9 @@ export type SettingsSavedSections = {
 };
 
 // A reload of the settings under changes that are not saved yet: everything
-// follows storage except the fields changed on the screen.
+// follows storage except the fields changed on the screen. A start typed over
+// one that storage no longer holds follows storage too: saved, it would move a
+// start the person has not seen.
 export function mergeReloadedSettingsState(
   current: LoadedSettingsState,
   loaded: LoadedSettingsState,
@@ -1426,6 +1428,9 @@ export function mergeReloadedSettingsState(
       reminders: false,
       tracking: false,
     });
+  if (loaded.profile.lastPeriodStart !== current.profile.lastPeriodStart) {
+    cycleValues.lastPeriodStart = loaded.cycleValues.lastPeriodStart;
+  }
   return { ...loaded, cycleValues, interfaceValues, reminderValues, trackingValues };
 }
 
