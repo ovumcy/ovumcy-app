@@ -96,7 +96,7 @@ describe("manual-cycle-start-service", () => {
     );
   });
 
-  it("marks a new cycle start, clears competing starts in the cluster, and leaves the stored start for an uncertain mark", async () => {
+  it("marks a new cycle start, keeps an uncertain start nobody was asked about, and leaves the stored start for an uncertain mark", async () => {
     const profile = createProfileRecord();
     const records = [
       {
@@ -132,7 +132,7 @@ describe("manual-cycle-start-service", () => {
       "en",
       {
         markUncertain: true,
-        replaceExisting: true,
+        replaces: [],
       },
     );
 
@@ -155,12 +155,8 @@ describe("manual-cycle-start-service", () => {
         isUncertain: true,
       }),
     );
-    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(
-      expect.objectContaining({
-        date: "2026-03-10",
-        cycleStart: false,
-        isUncertain: false,
-      }),
+    expect(storage.writeDayLogRecord).not.toHaveBeenCalledWith(
+      expect.objectContaining({ date: "2026-03-10" }),
     );
     // An uncertain mark is not mirrored: the stored start outside the
     // marked cluster stays where it was.
@@ -196,7 +192,10 @@ describe("manual-cycle-start-service", () => {
         { ...createEmptyDayLogRecord("2026-03-09"), isPeriod: true },
         new Date(2026, 2, 17),
         "en",
-        { markUncertain: true, replaceExisting: true },
+        {
+          markUncertain: true,
+          replaces: [{ date: "2026-03-10", isUncertain: false }],
+        },
       );
 
       expect(result).toEqual(expect.objectContaining({ ok: true }));
@@ -228,7 +227,7 @@ describe("manual-cycle-start-service", () => {
       "en",
       {
         markUncertain: false,
-        replaceExisting: false,
+        replaces: [],
       },
     );
 
@@ -276,7 +275,7 @@ describe("manual-cycle-start-service", () => {
       "en",
       {
         markUncertain: false,
-        replaceExisting: false,
+        replaces: [],
       },
     );
 
@@ -340,7 +339,7 @@ describe("manual-cycle-start-service", () => {
       "en",
       {
         markUncertain: false,
-        replaceExisting: false,
+        replaces: [],
       },
     );
 
@@ -404,14 +403,95 @@ describe("manual-cycle-start-service", () => {
       draftRecord,
       new Date(2026, 2, 17),
       "en",
-      { markUncertain: false, replaceExisting: false },
+      { markUncertain: false, replaces: [] },
     );
 
     expect(result).toEqual({
       ok: false,
       errorMessage: "Confirm replacing the already marked cycle start.",
+      needsAnswer: true,
     });
     expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
+  });
+
+  // A period with two marks beside the day being marked, one of them uncertain.
+  const twoStarts: DayLogRecord[] = [
+    { ...createEmptyDayLogRecord("2026-03-11"), isPeriod: true, cycleStart: true, isUncertain: true },
+    { ...createEmptyDayLogRecord("2026-03-09"), isPeriod: true, cycleStart: true },
+    { ...createEmptyDayLogRecord("2026-03-10"), isPeriod: true },
+  ];
+  const twoStartsAnswer = [
+    { date: "2026-03-09", isUncertain: false },
+    { date: "2026-03-11", isUncertain: true },
+  ] as const;
+
+  it("names every start the mark replaces, in date order", () => {
+    const viewData = buildManualCycleStartViewData(
+      createProfileRecord({ lastPeriodStart: null }),
+      twoStarts,
+      twoStarts[2]!,
+      new Date(2026, 2, 17),
+    );
+
+    expect(viewData?.prompts[0]).toEqual({
+      acceptLabel: "Replace",
+      kind: "replace_existing",
+      message:
+        "You already marked more than one cycle start: Mar 9, 2026; Mar 11, 2026 (uncertain). Replace them all with Mar 10, 2026?",
+      replaces: twoStartsAnswer,
+    });
+  });
+
+  it.each([
+    ["one start fewer", [twoStartsAnswer[0]]],
+    ["another start", [twoStartsAnswer[0], { date: "2026-03-12" as const, isUncertain: true }]],
+    ["a start that was certain then", [twoStartsAnswer[0], { ...twoStartsAnswer[1], isUncertain: false }]],
+  ])("writes nothing when the answer named %s", async (_label, replaces) => {
+    const storage = createLocalAppStorageMock();
+
+    const result = await applyToStoredDay(
+      storage,
+      createProfileRecord({ lastPeriodStart: null }),
+      twoStarts,
+      twoStarts[2]!,
+      new Date(2026, 2, 17),
+      "en",
+      { markUncertain: true, replaces },
+    );
+
+    expect(result).toEqual(expect.objectContaining({ ok: false, needsAnswer: true }));
+    expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
+  });
+
+  it("releases exactly the starts the answer named", async () => {
+    const storage = createLocalAppStorageMock();
+    const earlier = {
+      ...createEmptyDayLogRecord("2026-02-09"),
+      isPeriod: true,
+      cycleStart: true,
+    };
+
+    const result = await applyToStoredDay(
+      storage,
+      createProfileRecord({ autoPeriodFill: false }),
+      [earlier, ...twoStarts],
+      twoStarts[2]!,
+      new Date(2026, 2, 17),
+      "en",
+      { markUncertain: true, replaces: twoStartsAnswer },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(
+      jest
+        .mocked(storage.writeDayLogRecord)
+        .mock.calls.map(([{ date, cycleStart }]) => [date, cycleStart])
+        .sort(),
+    ).toEqual([
+      ["2026-03-09", false],
+      ["2026-03-10", true],
+      ["2026-03-11", false],
+    ]);
   });
 
   it("blocks a short-gap cycle start until the caller explicitly confirms the warning", async () => {
@@ -436,12 +516,13 @@ describe("manual-cycle-start-service", () => {
       draftRecord,
       new Date(2026, 2, 17),
       "en",
-      { markUncertain: false, replaceExisting: false },
+      { markUncertain: false, replaces: [] },
     );
 
     expect(result).toEqual({
       ok: false,
       errorMessage: "Confirm marking a cycle start with a short gap.",
+      needsAnswer: true,
     });
     expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
   });
@@ -464,7 +545,7 @@ describe("manual-cycle-start-service", () => {
       draftRecord,
       new Date(2026, 2, 17),
       "en",
-      { markUncertain: false, replaceExisting: false },
+      { markUncertain: false, replaces: [] },
     );
 
     expect(result).toEqual({
@@ -560,7 +641,7 @@ describe("manual cycle start on a spotting day", () => {
       spottingFlow,
       now,
       "en",
-      { markUncertain: true, replaceExisting: true },
+      { markUncertain: true, replaces: [] },
     );
 
     expect(result).toEqual({
@@ -877,11 +958,12 @@ describe("short-gap check after a pregnancy ends", () => {
       draftRecord,
       now,
       "en",
-      { markUncertain: false, pregnancyEndDates: ["2026-06-01"], replaceExisting: false },
+      { markUncertain: false, pregnancyEndDates: ["2026-06-01"], replaces: [] },
     );
     expect(refused).toEqual({
       ok: false,
       errorMessage: "Confirm marking a cycle start with a short gap.",
+      needsAnswer: true,
     });
 
     const applied = await applyToStoredDay(
@@ -891,7 +973,7 @@ describe("short-gap check after a pregnancy ends", () => {
       draftRecord,
       now,
       "en",
-      { markUncertain: true, pregnancyEndDates: ["2026-06-01"], replaceExisting: false },
+      { markUncertain: true, pregnancyEndDates: ["2026-06-01"], replaces: [] },
     );
     expect(applied).toEqual(
       expect.objectContaining({

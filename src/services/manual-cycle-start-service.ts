@@ -27,11 +27,10 @@ const MAX_DAY_LOG_DATE = "9999-12-31";
 const MANUAL_CYCLE_START_FUTURE_DAYS = 2;
 const MANUAL_CYCLE_START_SUGGESTION_GAP_DAYS = 15;
 
-export type ManualCycleStartPrompt = {
-  acceptLabel: string;
-  kind: "replace_existing" | "short_gap";
-  message: string;
-};
+export type ManualCycleStartPrompt = { acceptLabel: string; message: string } & (
+  | { kind: "replace_existing"; replaces: readonly ReplacedCycleStart[] }
+  | { kind: "short_gap" }
+);
 
 export type ManualCycleStartViewData = {
   buttonLabel: string;
@@ -46,24 +45,28 @@ export type ManualCycleStartViewData = {
   };
 };
 
+// A marked start that a mark on the target day takes the place of.
+export type ReplacedCycleStart = Pick<DayLogRecord, "date" | "isUncertain">;
+
 type ManualCycleStartPolicy = {
-  conflictDateLabel: string;
   // Where the short-gap count is measured from: the previous cycle start, or
   // a pregnancy end that came after it.
   gapSource: "cycle" | "pregnancy_end";
-  hasConflict: boolean;
   implantationGapDays: number;
   markUncertainRequired: boolean;
   potentialImplantation: boolean;
   previousDateLabel: string;
   previousStartValue: string | null;
+  replaces: ReplacedCycleStart[];
   shortGapDays: number;
   targetDateLabel: string;
 };
 
 type ManualCycleStartResult =
   | { ok: true; record: DayLogRecord }
-  | { errorMessage: string; ok: false };
+  // "needsAnswer": the stored days ask a question the given answer does not
+  // cover, so nothing was written.
+  | { errorMessage: string; needsAnswer?: true; ok: false };
 
 export function buildManualCycleStartViewData(
   profile: ProfileRecord,
@@ -124,14 +127,27 @@ export function buildManualCycleStartViewData(
     options.predictionsSuppressed !== true &&
     !profile.unpredictableCycle;
 
-  if (policy.hasConflict) {
+  if (policy.replaces.length > 0) {
     prompts.push({
       acceptLabel: dashboardCopy.cycleStartReplaceAccept,
       kind: "replace_existing",
-      message: formatPromptMessage(dashboardCopy.cycleStartReplaceMessage, [
-        policy.conflictDateLabel,
-        policy.targetDateLabel,
-      ]),
+      message: formatPromptMessage(
+        policy.replaces.length > 1
+          ? dashboardCopy.cycleStartReplaceAllMessage
+          : dashboardCopy.cycleStartReplaceMessage,
+        [
+          policy.replaces
+            .map(({ date, isUncertain }) => {
+              const label = formatDisplayDate(date, locale);
+              return isUncertain
+                ? `${label} (${dashboardCopy.cycleStartUncertain})`
+                : label;
+            })
+            .join("; "),
+          policy.targetDateLabel,
+        ],
+      ),
+      replaces: policy.replaces,
     });
   }
 
@@ -171,7 +187,8 @@ type ApplyManualCycleStartOptions = {
   markUncertain: boolean;
   pregnancyEndDates?: readonly string[];
   pregnancySpans?: readonly PregnancySpan[];
-  replaceExisting: boolean;
+  // The starts the replace question named: the answer covers these and no others.
+  replaces: readonly ReplacedCycleStart[];
 };
 
 export type ManualCycleStartSource = {
@@ -230,7 +247,7 @@ export async function applyManualCycleStart(
 
 type ManualCycleStartPlan =
   | { ok: true; change: DayLogChangeSet; record: DayLogRecord }
-  | { ok: false; errorMessage: string };
+  | { ok: false; errorMessage: string; needsAnswer?: true };
 
 function planManualCycleStart(
   { profile, record, records }: ManualCycleStartSource,
@@ -267,10 +284,11 @@ function planManualCycleStart(
     options.pregnancySpans ?? [],
   );
 
-  if (policy.hasConflict && !options.replaceExisting) {
+  if (!isSameReplacedList(policy.replaces, options.replaces)) {
     return {
       ok: false,
       errorMessage: dashboardCopy.cycleStartReplaceRequired,
+      needsAnswer: true,
     };
   }
 
@@ -278,6 +296,7 @@ function planManualCycleStart(
     return {
       ok: false,
       errorMessage: dashboardCopy.cycleStartConfirmationRequired,
+      needsAnswer: true,
     };
   }
 
@@ -301,27 +320,14 @@ function planManualCycleStart(
     appendAutoFilledPeriodDays(recordsToWrite, records, nextSelectedRecord, profile, now);
   }
 
+  const replacedDates = new Set<string>(policy.replaces.map(({ date }) => date));
   for (const currentRecord of records) {
-    if (currentRecord.date === nextSelectedRecord.date) {
-      continue;
+    if (replacedDates.has(currentRecord.date)) {
+      recordsToWrite.set(
+        currentRecord.date,
+        sanitizeDayLogRecord({ ...currentRecord, cycleStart: false, isUncertain: false }),
+      );
     }
-
-    if (!currentRecord.cycleStart) {
-      continue;
-    }
-
-    if (currentRecord.date < clusterStart || currentRecord.date > clusterEnd) {
-      continue;
-    }
-
-    recordsToWrite.set(
-      currentRecord.date,
-      sanitizeDayLogRecord({
-        ...currentRecord,
-        cycleStart: false,
-        isUncertain: false,
-      }),
-    );
   }
 
   return {
@@ -382,14 +388,13 @@ function resolveManualCycleStartPolicy(
   const targetDate = parseLocalDate(date);
   if (!targetDate) {
     return {
-      conflictDateLabel: "",
       gapSource: "cycle",
-      hasConflict: false,
       implantationGapDays: 0,
       markUncertainRequired: false,
       potentialImplantation: false,
       previousDateLabel: "",
       previousStartValue: null,
+      replaces: [],
       shortGapDays: 0,
       targetDateLabel: date,
     };
@@ -422,14 +427,9 @@ function resolveManualCycleStartPolicy(
         previousAnchorValue,
         pregnancySpans,
       );
-  const conflictDateValue = findCompetingCycleStartDate(records, date);
 
   return {
-    conflictDateLabel: conflictDateValue
-      ? formatDisplayDate(conflictDateValue, locale)
-      : "",
     gapSource: measuresFromPregnancyEnd ? "pregnancy_end" : "cycle",
-    hasConflict: Boolean(conflictDateValue),
     implantationGapDays,
     // A mark on the pregnancy-end day itself (gap 0) still counts as short;
     // a previous cycle start is always at least a day back.
@@ -442,6 +442,7 @@ function resolveManualCycleStartPolicy(
       ? formatDisplayDate(gapReferenceValue, locale)
       : "",
     previousStartValue: previousAnchorValue,
+    replaces: cycleStartsReplacedBy(records, date),
     shortGapDays,
     targetDateLabel: formatDisplayDate(date, locale),
   };
@@ -590,29 +591,44 @@ function shouldSuggestManualCycleStart(
   );
 }
 
-function findCompetingCycleStartDate(
+// Every other marked day of the target day's period, in date order: the starts a
+// mark on the target day takes the place of. The replace question, the answer and
+// the write all read this one list (ovumcy-web cycleStartsReplacedBy).
+//
+// It is empty unless one of them opens a cycle: a spotting or uncertain mark does
+// not, so on its own it is nothing to replace, no question is asked and it stays.
+function cycleStartsReplacedBy(
   records: readonly DayLogRecord[],
   targetDateValue: string,
-): string | null {
+): ReplacedCycleStart[] {
   const [clusterStart, clusterEnd] = resolvePeriodClusterBounds(records, targetDateValue);
-
-  // A spotting or uncertain mark opens no cycle, so there is nothing to
-  // replace (ovumcy-web findCompetingCycleStart).
-  for (const record of records) {
-    if (
+  const marked = records.filter(
+    (record) =>
       record.cycleStart &&
-      record.isPeriod &&
-      !record.isUncertain &&
-      !isSpottingRecord(record) &&
       record.date !== targetDateValue &&
       record.date >= clusterStart &&
-      record.date <= clusterEnd
-    ) {
-      return record.date;
-    }
+      record.date <= clusterEnd,
+  );
+  if (!marked.some((record) => !record.isUncertain && !isSpottingRecord(record))) {
+    return [];
   }
+  return marked
+    .map(({ date, isUncertain }) => ({ date, isUncertain }))
+    .sort((left, right) => left.date.localeCompare(right.date));
+}
 
-  return null;
+function isSameReplacedList(
+  stored: readonly ReplacedCycleStart[],
+  agreed: readonly ReplacedCycleStart[],
+): boolean {
+  return (
+    stored.length === agreed.length &&
+    stored.every(
+      (start, index) =>
+        start.date === agreed[index]?.date &&
+        start.isUncertain === agreed[index]?.isUncertain,
+    )
+  );
 }
 
 export function resolvePeriodClusterBounds(

@@ -205,6 +205,69 @@ describe("run-manual-cycle-start-action", () => {
   });
 });
 
+describe("run-manual-cycle-start-action when the days change under the question", () => {
+  const start = (date: DayLogRecord["date"]): DayLogRecord => ({
+    ...createEmptyDayLogRecord(date),
+    cycleStart: true,
+    isPeriod: true,
+  });
+  const target = { ...createEmptyDayLogRecord("2026-03-11"), isPeriod: true };
+  const now = new Date(2026, 2, 26);
+
+  async function answerWhileAStartIsAdded(answers: boolean[]) {
+    const storage = createLocalAppStorageMock();
+    const profile = {
+      ...createDefaultProfileRecord(),
+      autoPeriodFill: false,
+      lastPeriodStart: null,
+    };
+    jest.mocked(storage.readProfileRecord).mockResolvedValue(profile);
+    const stored = [target, start("2026-03-12")];
+    jest
+      .mocked(storage.listDayLogRecordsInRange)
+      .mockImplementation(async () => [...stored]);
+    const questions: string[] = [];
+    const confirmPrompt = jest.fn(async (message: string) => {
+      questions.push(message);
+      if (questions.length === 1) {
+        stored.push(start("2026-03-13"));
+      }
+      return answers.shift() ?? false;
+    });
+    const result = await runManualCycleStartAction({
+      cancelLabel: "Cancel",
+      confirmPrompt,
+      date: target.date,
+      locale: "en",
+      manualCycleStart: buildManualCycleStartViewData(profile, stored, target, now, "en")!,
+      now,
+      storage,
+    });
+    return { questions, result, storage };
+  }
+
+  it("asks again about the starts stored by then and replaces those", async () => {
+    const { questions, result, storage } = await answerWhileAStartIsAdded([true, true]);
+
+    expect(questions).toEqual([
+      "You already marked a cycle start on Mar 12, 2026. Replace it with Mar 11, 2026?",
+      "You already marked more than one cycle start: Mar 12, 2026; Mar 13, 2026. Replace them all with Mar 11, 2026?",
+    ]);
+    expect(result).toEqual(expect.objectContaining({ ok: true }));
+    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ date: "2026-03-13", cycleStart: false }),
+    );
+  });
+
+  it("writes nothing when the second question is declined", async () => {
+    const { questions, result, storage } = await answerWhileAStartIsAdded([true, false]);
+
+    expect(questions).toHaveLength(2);
+    expect(result).toBeNull();
+    expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
+  });
+});
+
 describe("run-manual-cycle-start-action after a pregnancy ends", () => {
   it("rebuilds the prompts with the stored birth date and marks the start uncertain", async () => {
     const storage = createLocalAppStorageMock({
@@ -267,7 +330,9 @@ describe("run-manual-cycle-start-action after a pregnancy ends", () => {
         isActive: false,
         isBlocked: false,
         notices: {},
-        prompts: [{ acceptLabel: "Continue", kind: "replace_existing", message: "Replace?" }],
+        prompts: [
+          { acceptLabel: "Continue", kind: "replace_existing", message: "Replace?", replaces: [] },
+        ],
       },
       now: new Date(2026, 5, 20),
       profile,
