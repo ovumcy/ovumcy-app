@@ -18,6 +18,7 @@ import {
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import type { ExportBackupEnvelope } from "../models/export";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import {
   importBackupEnvelope,
   MAX_IMPORT_SYMPTOMS,
@@ -56,6 +57,7 @@ function createStatefulStorage(
     readDayLogRecord: jest.fn(async (date: string) =>
       dayLogs.get(date) ?? createEmptyDayLogRecord(date),
     ),
+    readStoredDayLogRecord: jest.fn(async (date: string) => dayLogs.get(date) ?? null),
     writeDayLogRecord: jest.fn(async (record: DayLogRecord) => {
       dayLogs.set(record.date, record);
     }),
@@ -304,7 +306,7 @@ describe("import-service parse", () => {
 });
 
 describe("import-service apply (additive merge)", () => {
-  it("imports day logs onto empty dates", async () => {
+  it("imports day logs onto dates that were never stored", async () => {
     const { storage, dayLogs } = createStatefulStorage();
 
     const outcome = await importBackupEnvelope(
@@ -389,6 +391,27 @@ describe("import-service apply (additive merge)", () => {
 
     expect(outcome).toMatchObject({ dayLogsAdded: 0, dayLogsSkipped: 1 });
     expect(dayLogs.get("2026-03-10")?.notes).toBe("original, keep me");
+  });
+
+  it("leaves a cleared day empty, in the preview and in the import", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeDayLogRecord(createEmptyDayLogRecord("2026-03-10"));
+    const file = envelope({
+      dayLogs: [
+        dayLog("2026-03-10", { notes: "cleared since the backup" }),
+        dayLog("2026-03-11", { notes: "never stored here" }),
+      ],
+    });
+
+    const preview = await previewImportBackupEnvelope(storage, file);
+    const outcome = await importBackupEnvelope(storage, file);
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 1, dayLogsSkipped: 1, dayLogsRejected: 0 });
+    expect(preview).toEqual(outcome);
+    expect(await storage.readDayLogRecord("2026-03-10")).toEqual(
+      createEmptyDayLogRecord("2026-03-10"),
+    );
+    expect((await storage.readDayLogRecord("2026-03-11")).notes).toBe("never stored here");
   });
 
   it("rejects records with an unparseable date and keeps going", async () => {

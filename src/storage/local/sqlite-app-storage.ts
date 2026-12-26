@@ -597,9 +597,9 @@ export function createSQLiteAppStorage(
     await writeProfileRecordInternal(nextProfile);
   }
 
-  async function readDayLogRecordInternal(
+  async function readStoredDayLogRecordInternal(
     date: DayLogRecord["date"],
-  ): Promise<DayLogRecord> {
+  ): Promise<DayLogRecord | null> {
     const database = await getHydratedDatabase();
     const localDataKey = await getLocalDataKey(database);
     const lookupKey = buildOpaqueLookupKey(localDataKey, "day_log", date);
@@ -631,7 +631,7 @@ export function createSQLiteAppStorage(
         row.day,
       ]);
     }
-    return record ?? createEmptyDayLogRecord(date);
+    return record;
   }
 
   async function writeDayLogRecordInternal(record: DayLogRecord): Promise<void> {
@@ -1261,7 +1261,13 @@ export function createSQLiteAppStorage(
       return enqueueStorageOperation(() => writeOnboardingRecordInternal(record));
     },
     readDayLogRecord(date) {
-      return enqueueStorageOperation(() => readDayLogRecordInternal(date));
+      return enqueueStorageOperation(
+        async () =>
+          (await readStoredDayLogRecordInternal(date)) ?? createEmptyDayLogRecord(date),
+      );
+    },
+    readStoredDayLogRecord(date) {
+      return enqueueStorageOperation(() => readStoredDayLogRecordInternal(date));
     },
     writeDayLogRecord(record) {
       return enqueueStorageOperation(() => writeDayLogRecordInternal(record));

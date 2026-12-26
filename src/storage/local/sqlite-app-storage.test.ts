@@ -1875,6 +1875,30 @@ describe("sqlite-app-storage", () => {
     );
   });
 
+  it("tells a stored empty day from a day that was never stored", async () => {
+    const { database } = createInspectableFakeDatabase();
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn(),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      openDatabase: async () => database,
+    });
+    const cleared = createEmptyDayLogRecord("2026-03-10");
+    await storage.writeDayLogRecord(cleared);
+
+    await expect(storage.readStoredDayLogRecord("2026-03-10")).resolves.toEqual(cleared);
+    await expect(storage.readStoredDayLogRecord("2026-03-11")).resolves.toBeNull();
+    await expect(storage.readDayLogRecord("2026-03-11")).resolves.toEqual(
+      createEmptyDayLogRecord("2026-03-11"),
+    );
+
+    await storage.deleteDayLogRecord("2026-03-10");
+    await expect(storage.readStoredDayLogRecord("2026-03-10")).resolves.toBeNull();
+  });
+
   it("counts a wipe from the moment it is asked for", async () => {
     const { database } = createInspectableFakeDatabase();
     const storage = createSQLiteAppStorage({

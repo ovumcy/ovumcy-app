@@ -257,6 +257,11 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
       return mergeDayLogRecord(state.dayLogRecords[date], date);
     },
 
+    async readStoredDayLogRecord(date) {
+      const stored = state.dayLogRecords[date];
+      return stored ? mergeDayLogRecord(stored, date) : null;
+    },
+
     async writeDayLogRecord(record: DayLogRecord): Promise<void> {
       state = {
         ...state,
