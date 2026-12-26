@@ -1293,6 +1293,28 @@ describe("settings services", () => {
     expect(refreshedAfterProfileRestore.cycleValues.cycleLength).toBe(28);
   });
 
+  it("refreshSettingsStateAfterImport shows the start an import has moved, not the old one as a change", async () => {
+    const storage = createStorageMock();
+    const initialState = createLoadedSettingsState(
+      { ...(await storage.readProfileRecord()), lastPeriodStart: "2026-01-05" },
+      createDefaultSyncPreferencesRecord(),
+      false,
+      false,
+      createDefaultSymptomRecords(),
+      createExportState(),
+    );
+
+    const refreshed = await refreshSettingsStateAfterImport(
+      storage,
+      initialState,
+      new Date(2026, 2, 18),
+      false,
+    );
+
+    expect(refreshed.profile.lastPeriodStart).not.toBe("2026-01-05");
+    expect(refreshed.cycleValues.lastPeriodStart).toBe(refreshed.profile.lastPeriodStart);
+  });
+
   it("blocks PDF export when no managed cloud plan is active", async () => {
     const storage = createStorageMock();
     const initialState = createLoadedSettingsState(
