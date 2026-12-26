@@ -50,13 +50,13 @@ import {
   clampPeriodLength,
   clampReminderLeadDays,
   formatLocalDate,
+  isCalendarDate,
   normalizeAgeGroup,
   normalizeCrisisContactName,
   normalizeCrisisContactPhone,
   normalizeReminderTime,
   normalizeTemperatureUnit,
   normalizeUsageGoal,
-  parseLocalDate,
   sanitizeRestoredLastPeriodStart,
 } from "./profile-settings-policy";
 
@@ -365,7 +365,7 @@ async function walkBackupEnvelope(
     // Trimmed once, before the seen-set, the duplicate read and the write, so
     // a padded date addresses the same day as its canonical form.
     const date = typeof record?.date === "string" ? record.date.trim() : "";
-    if (!parseLocalDate(date)) {
+    if (!isCalendarDate(date)) {
       // Unparseable / missing date: can't place it, so it's rejected.
       outcome.dayLogsRejected += 1;
       continue;

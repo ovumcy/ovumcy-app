@@ -302,6 +302,27 @@ export function getSettingsCycleStartDateBounds(now: Date): SettingsDateBounds {
   };
 }
 
+// The date's number of days since 1970-01-01, or null for a string that names no
+// calendar date. It reads no time zone: a zone that changed its day line has a
+// date with no local midnight (Pacific/Apia, 2011-12-30), which parseLocalDate
+// refuses although a day can be stored under it.
+function calendarDayNumber(value: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+  const parsed = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return parsed.toISOString().slice(0, 10) === value.trim()
+    ? parsed.getTime() / 86400000
+    : null;
+}
+
+// Whether a file or a stored row may carry this date. A date to compute with
+// still goes through parseLocalDate.
+export function isCalendarDate(value: string): boolean {
+  return calendarDayNumber(value) !== null;
+}
+
 export function parseLocalDate(value: string): Date | null {
   const normalized = value.trim();
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalized);
@@ -370,12 +391,9 @@ export function atLocalDay(value: Date): Date {
 }
 
 export function diffLocalDays(startDate: string, endDate: string): number {
-  const start = parseLocalDate(startDate);
-  const end = parseLocalDate(endDate);
-  if (!start || !end) {
-    return 0;
-  }
-  return calendarDayCount(start, end);
+  const start = calendarDayNumber(startDate);
+  const end = calendarDayNumber(endDate);
+  return start === null || end === null ? 0 : end - start;
 }
 
 export function diffCalendarDays(left: Date | null, right: Date): number {

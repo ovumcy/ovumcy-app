@@ -46,6 +46,7 @@ import {
   clampReminderLeadDays,
   formatLocalDate,
   getSettingsCycleStartDateBounds,
+  isCalendarDate,
   normalizeAgeGroup,
   parseLocalDate,
 } from "./profile-settings-policy";
@@ -1687,7 +1688,7 @@ function resolveImportedDayLogRange(dayLogs: readonly unknown[] | undefined): {
         ? (entry as { date?: unknown }).date
         : undefined;
     const date = typeof rawDate === "string" ? rawDate.trim() : "";
-    if (!parseLocalDate(date)) {
+    if (!isCalendarDate(date)) {
       continue;
     }
     if (!rangeFrom || date < rangeFrom) {

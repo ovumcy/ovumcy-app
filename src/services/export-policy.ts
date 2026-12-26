@@ -7,6 +7,7 @@ import type {
 import {
   addDays,
   formatLocalDate,
+  isCalendarDate,
   parseLocalDate,
   sanitizeLocalDateInput,
 } from "./profile-settings-policy";
@@ -157,16 +158,14 @@ export function validateExportRangeValues(
   const normalizedFrom = String(values.fromDate || "").trim();
   const normalizedTo = String(values.toDate || "").trim();
 
-  const parsedFrom = parseLocalDate(normalizedFrom);
-  if (!parsedFrom || formatLocalDate(parsedFrom) !== normalizedFrom) {
+  if (!isCalendarDate(normalizedFrom)) {
     return {
       ok: false,
       errorCode: "invalid_from_date",
     };
   }
 
-  const parsedTo = parseLocalDate(normalizedTo);
-  if (!parsedTo || formatLocalDate(parsedTo) !== normalizedTo) {
+  if (!isCalendarDate(normalizedTo)) {
     return {
       ok: false,
       errorCode: "invalid_to_date",
@@ -208,8 +207,7 @@ export function clampDateToBounds(
     return null;
   }
 
-  const parsed = parseLocalDate(rawDate);
-  if (!parsed || formatLocalDate(parsed) !== rawDate) {
+  if (!isCalendarDate(rawDate)) {
     return null;
   }
 
