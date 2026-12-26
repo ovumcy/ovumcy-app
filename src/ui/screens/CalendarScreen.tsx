@@ -163,6 +163,12 @@ export function CalendarScreen({
       let isMounted = true;
 
       void (async () => {
+        // The day on screen is from the previous visit. It is reloaded at once
+        // with the features already known: a note typed into the older copy
+        // while the network answers would replace the newer one.
+        setPremiumRead((current) =>
+          current ? { ...current, revision: current.revision + 1 } : current,
+        );
         const loadedFeatures = await loadManagedPremiumFeaturesForCurrentSession(
           storage,
           syncSecretStore,
