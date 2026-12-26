@@ -138,6 +138,9 @@ const dashboardCopyEn = {
     "This may be the first day of your period. If so, mark it as a new cycle start.",
   cycleStartReplaceMessage:
     "You already marked a cycle start on %s. Replace it with %s?",
+  cycleStartReplaceAllMessage:
+    "You already marked more than one cycle start: %s. Replace them all with %s?",
+  cycleStartUncertain: "uncertain",
   cycleStartReplaceAccept: "Replace",
   cycleStartReplaceRequired:
     "Confirm replacing the already marked cycle start.",
@@ -294,6 +297,9 @@ const dashboardCopyDe: DashboardCopy = {
     "Das könnte der erste Tag Ihrer Periode sein. Wenn ja, markieren Sie ihn als neuen Zyklusbeginn.",
   cycleStartReplaceMessage:
     "Sie haben bereits einen Zyklusbeginn am %s markiert. Durch %s ersetzen?",
+  cycleStartReplaceAllMessage:
+    "Sie haben bereits mehrere Zyklusstarts markiert: %s. Alle durch %s ersetzen?",
+  cycleStartUncertain: "unsicher",
   cycleStartReplaceAccept: "Ersetzen",
   cycleStartReplaceRequired:
     "Bestätigen Sie das Ersetzen des bereits markierten Zyklusbeginns.",
@@ -449,6 +455,9 @@ const dashboardCopyFr: DashboardCopy = {
     "Cela peut être le premier jour de vos règles. Si c'est le cas, marquez-le comme nouveau début de cycle.",
   cycleStartReplaceMessage:
     "Vous avez déjà marqué un début de cycle le %s. Le remplacer par %s ?",
+  cycleStartReplaceAllMessage:
+    "Vous avez déjà marqué plusieurs débuts de cycle : %s. Les remplacer tous par %s ?",
+  cycleStartUncertain: "incertain",
   cycleStartReplaceAccept: "Remplacer",
   cycleStartReplaceRequired:
     "Confirmez le remplacement du début de cycle déjà marqué.",
@@ -632,6 +641,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Похоже, это первый день месячных. Если да, отметьте его как новое начало цикла.",
     cycleStartReplaceMessage:
       "Вы уже отметили начало цикла %s. Заменить его на %s?",
+    cycleStartReplaceAllMessage:
+      "Вы уже отметили несколько начал цикла: %s. Заменить их все на %s?",
+    cycleStartUncertain: "под вопросом",
     cycleStartReplaceAccept: "Заменить",
     cycleStartReplaceRequired:
       "Подтвердите замену уже отмеченного начала цикла.",
@@ -785,6 +797,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Puede ser el primer día de tu período. Si es así, márcalo como un nuevo inicio de ciclo.",
     cycleStartReplaceMessage:
       "Ya marcaste un inicio de ciclo el %s. ¿Reemplazarlo por %s?",
+    cycleStartReplaceAllMessage:
+      "Ya marcaste varios inicios de ciclo: %s. ¿Reemplazarlos todos por %s?",
+    cycleStartUncertain: "dudoso",
     cycleStartReplaceAccept: "Reemplazar",
     cycleStartReplaceRequired:
       "Confirma el reemplazo del inicio de ciclo ya marcado.",
@@ -939,6 +954,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Questo potrebbe essere il primo giorno delle tue mestruazioni. Se lo è, segnalo come nuovo inizio ciclo.",
     cycleStartReplaceMessage:
       "Hai già segnato un inizio ciclo il %s. Sostituirlo con %s?",
+    cycleStartReplaceAllMessage:
+      "Hai già segnato più inizi ciclo: %s. Sostituirli tutti con %s?",
+    cycleStartUncertain: "incerto",
     cycleStartReplaceAccept: "Sostituisci",
     cycleStartReplaceRequired:
       "Conferma la sostituzione dell'inizio ciclo già segnato.",
@@ -1092,6 +1110,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Det kan være første dag i din menstruation. Hvis det er, så markér dagen som start på en ny cyklus.",
     cycleStartReplaceMessage:
       "Du har allerede markeret en cyklusstart den %s. Vil du erstatte den med %s?",
+    cycleStartReplaceAllMessage:
+      "Du har allerede markeret flere cyklusstarter: %s. Vil du erstatte dem alle med %s?",
+    cycleStartUncertain: "usikker",
     cycleStartReplaceAccept: "Erstat",
     cycleStartReplaceRequired:
       "Bekræft, at du vil erstatte den allerede markerede cyklusstart.",
@@ -1244,6 +1265,9 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Ini mungkin hari pertama haid anda. Jika ya, tandakannya sebagai permulaan kitaran baharu.",
     cycleStartReplaceMessage:
       "Anda sudah menanda permulaan kitaran pada %s. Ganti dengan %s?",
+    cycleStartReplaceAllMessage:
+      "Anda sudah menanda beberapa permulaan kitaran: %s. Ganti semuanya dengan %s?",
+    cycleStartUncertain: "tidak pasti",
     cycleStartReplaceAccept: "Ganti",
     cycleStartReplaceRequired:
       "Sahkan penggantian permulaan kitaran yang sudah ditanda.",
