@@ -335,6 +335,25 @@ describe("CalendarScreen", () => {
     );
   });
 
+  it("shows what another screen stored without waiting for the managed read", async () => {
+    const storage = createVolatileWebAppStorage();
+    await render(<CalendarScreen now={new Date(2026, 2, 17)} storage={storage} />);
+    await waitForCalendarReady();
+    await fireEvent.press(await screen.findByTestId("calendar-day-add-button"));
+    await screen.findByTestId("day-log-notes-input");
+
+    await storage.writeDayLogRecord({
+      ...createEmptyDayLogRecord("2026-03-17"),
+      notes: "typed on Today",
+    });
+    mockLoadManagedPremiumFeaturesForCurrentSession.mockReturnValue(new Promise(() => {}));
+    await simulateScreenRefocus();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("day-log-notes-input").props.value).toBe("typed on Today"),
+    );
+  });
+
   it("drops a local reload that lands after the selection has moved on", async () => {
     const storage = createStorageMock();
     const pendingReads: (() => void)[] = [];
