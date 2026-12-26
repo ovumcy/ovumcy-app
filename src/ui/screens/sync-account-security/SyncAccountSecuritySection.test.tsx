@@ -145,6 +145,7 @@ describe("SyncAccountSecuritySection", () => {
 
   it.each([
     ["change_password_response_lost", copy.errors.changePasswordResponseLost],
+    ["managed_change_password_response_lost", copy.errors.managedChangePasswordResponseLost],
     ["totp_replayed", totpCopy.errors.totpReplayed],
     ["totp_invalid_code", totpCopy.errors.totpInvalidCode],
     ["totp_not_configured", totpCopy.errors.totpNotConfigured],
@@ -1031,6 +1032,7 @@ describe("SyncAccountSecuritySection", () => {
       ["reset_token_required", () => copy.errors.resetTokenRequired],
       ["invalid_reset_token", () => copy.errors.invalidResetToken],
       ["weak_new_password", () => copy.errors.weakNewPassword],
+      ["reset_password_response_lost", () => copy.errors.resetPasswordResponseLost],
     ] as const)("maps %s to its localized copy", async (errorCode, expected) => {
       await render(
         <AppPreferencesTestProvider>

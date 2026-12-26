@@ -73,6 +73,8 @@ export type AccountSecurityCopy = {
     totpCodeRequired: string;
     regenerateResponseLost: string;
     changePasswordResponseLost: string;
+    managedChangePasswordResponseLost: string;
+    resetPasswordResponseLost: string;
     generic: string;
   };
 };
@@ -143,7 +145,8 @@ const accountSecurityCopyEn: AccountSecurityCopy = {
     invalidCurrentPassword: "Current password is incorrect.",
     newPasswordMustDiffer:
       "New password must be different from the current one.",
-    weakNewPassword: "New password must be at least 12 characters.",
+    weakNewPassword:
+      "This password is too easy to guess: it is a common one, or it contains the app's name, your login or your Account ID. Choose another.",
     invalidRecoveryCredentials: "Login or recovery code is incorrect.",
     invalidResetToken: "Reset token expired or is invalid. Start over.",
     notConnected: "Connect a sync account before changing its password.",
@@ -161,6 +164,10 @@ const accountSecurityCopyEn: AccountSecurityCopy = {
       "The answer did not reach this device, so your recovery code may already have been replaced and the old one may no longer work. Use “Generate new recovery code” again.",
     changePasswordResponseLost:
       "The answer did not reach this device, so the password may already have changed and the old recovery code may no longer work. Use “Generate new recovery code” with the password that works.",
+    managedChangePasswordResponseLost:
+      "The answer did not reach this device, so the password may already have changed. If your current password is refused, the new one is in effect.",
+    resetPasswordResponseLost:
+      "The answer did not reach this device, so the password may already have changed and the old recovery code may no longer work. Sign in with the new password and use “Generate new recovery code”. If the new password is refused, start over.",
     generic: "Something went wrong. Try again.",
   },
 };
@@ -231,7 +238,8 @@ const accountSecurityCopyDe: AccountSecurityCopy = {
     invalidCurrentPassword: "Aktuelles Passwort ist falsch.",
     newPasswordMustDiffer:
       "Das neue Passwort muss sich vom aktuellen unterscheiden.",
-    weakNewPassword: "Das neue Passwort muss mindestens 12 Zeichen lang sein.",
+    weakNewPassword:
+      "Dieses Passwort ist zu leicht zu erraten: Es ist weit verbreitet oder enthält den Namen der App, Ihren Login oder Ihre Account-ID. Wählen Sie ein anderes.",
     invalidRecoveryCredentials: "Login oder Wiederherstellungscode ist falsch.",
     invalidResetToken:
       "Zurücksetzungs-Token abgelaufen oder ungültig. Starten Sie erneut.",
@@ -251,6 +259,10 @@ const accountSecurityCopyDe: AccountSecurityCopy = {
       "Die Antwort hat dieses Gerät nicht erreicht. Ihr Wiederherstellungscode wurde möglicherweise schon ersetzt, und der bisherige funktioniert dann nicht mehr. Tippen Sie erneut auf „Neuen Wiederherstellungscode erzeugen“.",
     changePasswordResponseLost:
       "Die Antwort hat dieses Gerät nicht erreicht. Das Passwort wurde möglicherweise schon geändert, und der alte Wiederherstellungscode funktioniert dann nicht mehr. Erzeugen Sie mit dem funktionierenden Passwort einen neuen Wiederherstellungscode.",
+    managedChangePasswordResponseLost:
+      "Die Antwort hat dieses Gerät nicht erreicht. Das Passwort wurde möglicherweise schon geändert. Wird Ihr aktuelles Passwort abgelehnt, gilt bereits das neue.",
+    resetPasswordResponseLost:
+      "Die Antwort hat dieses Gerät nicht erreicht. Das Passwort wurde möglicherweise schon geändert, und der alte Wiederherstellungscode funktioniert dann nicht mehr. Melden Sie sich mit dem neuen Passwort an und erzeugen Sie einen neuen Wiederherstellungscode. Wird das neue Passwort abgelehnt, beginnen Sie von vorn.",
     generic: "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
   },
 };
@@ -324,7 +336,7 @@ const accountSecurityCopyFr: AccountSecurityCopy = {
     newPasswordMustDiffer:
       "Le nouveau mot de passe doit être différent de l'actuel.",
     weakNewPassword:
-      "Le nouveau mot de passe doit comporter au moins 12 caractères.",
+      "Ce mot de passe est trop facile à deviner : il est très courant, ou contient le nom de l'application, votre login ou votre ID de compte. Choisissez-en un autre.",
     invalidRecoveryCredentials: "Login ou code de récupération incorrect.",
     invalidResetToken:
       "Token de réinitialisation expiré ou invalide. Recommencez.",
@@ -344,6 +356,10 @@ const accountSecurityCopyFr: AccountSecurityCopy = {
       "La réponse n'est pas parvenue à cet appareil : votre code de récupération a peut-être déjà été remplacé, et l'ancien ne fonctionne alors plus. Utilisez à nouveau « Générer un nouveau code de récupération ».",
     changePasswordResponseLost:
       "La réponse n'est pas parvenue à cet appareil : le mot de passe a peut-être déjà changé et l'ancien code de récupération ne fonctionne peut-être plus. Générez un nouveau code de récupération avec le mot de passe qui fonctionne.",
+    managedChangePasswordResponseLost:
+      "La réponse n'est pas parvenue à cet appareil : le mot de passe a peut-être déjà changé. Si votre mot de passe actuel est refusé, le nouveau est en vigueur.",
+    resetPasswordResponseLost:
+      "La réponse n'est pas parvenue à cet appareil : le mot de passe a peut-être déjà changé et l'ancien code de récupération ne fonctionne peut-être plus. Connectez-vous avec le nouveau mot de passe et générez un nouveau code de récupération. Si le nouveau mot de passe est refusé, recommencez.",
     generic: "Quelque chose s'est mal passé. Réessayez.",
   },
 };
@@ -415,7 +431,8 @@ const accountSecurityCopyRu: AccountSecurityCopy = {
     invalidCurrentPassword: "Неверный текущий пароль.",
     newPasswordMustDiffer:
       "Новый пароль должен отличаться от текущего.",
-    weakNewPassword: "Новый пароль должен содержать не менее 12 символов.",
+    weakNewPassword:
+      "Этот пароль слишком легко угадать: он распространённый либо содержит название приложения, имя для входа или ID аккаунта. Выберите другой.",
     invalidRecoveryCredentials: "Неверное имя для входа или код восстановления.",
     invalidResetToken:
       "Токен сброса истёк или недействителен. Начните заново.",
@@ -435,6 +452,10 @@ const accountSecurityCopyRu: AccountSecurityCopy = {
       "Ответ не дошёл до этого устройства: код восстановления, возможно, уже заменён, и прежний тогда больше не работает. Нажмите «Перегенерировать код восстановления» ещё раз.",
     changePasswordResponseLost:
       "Ответ не дошёл до устройства: пароль, возможно, уже изменён, и старый код восстановления может не работать. Создайте новый код восстановления с тем паролем, который подходит.",
+    managedChangePasswordResponseLost:
+      "Ответ не дошёл до устройства: пароль, возможно, уже изменён. Если текущий пароль не подходит, действует новый.",
+    resetPasswordResponseLost:
+      "Ответ не дошёл до устройства: пароль, возможно, уже изменён, и старый код восстановления может не работать. Войдите с новым паролем и создайте новый код восстановления. Если новый пароль не подходит, начните сброс заново.",
     generic: "Что-то пошло не так. Попробуйте снова.",
   },
 };
@@ -507,7 +528,8 @@ const accountSecurityCopyEs: AccountSecurityCopy = {
     invalidCurrentPassword: "La contraseña actual es incorrecta.",
     newPasswordMustDiffer:
       "La nueva contraseña debe ser distinta de la actual.",
-    weakNewPassword: "La nueva contraseña debe tener al menos 12 caracteres.",
+    weakNewPassword:
+      "Esta contraseña es demasiado fácil de adivinar: es muy común, o contiene el nombre de la aplicación, tu login o tu ID de cuenta. Elige otra.",
     invalidRecoveryCredentials:
       "Login o código de recuperación incorrecto.",
     invalidResetToken:
@@ -528,6 +550,10 @@ const accountSecurityCopyEs: AccountSecurityCopy = {
       "La respuesta no llegó a este dispositivo: es posible que tu código de recuperación ya se haya reemplazado y que el anterior ya no funcione. Usa de nuevo «Generar nuevo código de recuperación».",
     changePasswordResponseLost:
       "La respuesta no llegó a este dispositivo: puede que la contraseña ya haya cambiado y que el código de recuperación anterior ya no funcione. Genera un nuevo código de recuperación con la contraseña que funcione.",
+    managedChangePasswordResponseLost:
+      "La respuesta no llegó a este dispositivo: puede que la contraseña ya haya cambiado. Si tu contraseña actual no se acepta, la nueva ya está en vigor.",
+    resetPasswordResponseLost:
+      "La respuesta no llegó a este dispositivo: puede que la contraseña ya haya cambiado y que el código de recuperación anterior ya no funcione. Inicia sesión con la nueva contraseña y genera un nuevo código de recuperación. Si la nueva contraseña no se acepta, empieza de nuevo.",
     generic: "Algo salió mal. Vuelve a intentarlo.",
   },
 };
@@ -599,7 +625,8 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
     invalidCurrentPassword: "La password corrente non è corretta.",
     newPasswordMustDiffer:
       "La nuova password deve essere diversa da quella corrente.",
-    weakNewPassword: "La nuova password deve contenere almeno 12 caratteri.",
+    weakNewPassword:
+      "Questa password è troppo facile da indovinare: è molto comune, oppure contiene il nome dell'app, il tuo login o il tuo ID account. Scegline un'altra.",
     invalidRecoveryCredentials: "Login o codice di recupero non corretto.",
     invalidResetToken: "Token di reimpostazione scaduto o non valido. Ricomincia.",
     notConnected: "Collega un account sync prima di cambiarne la password.",
@@ -617,6 +644,10 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
       "La risposta non è arrivata su questo dispositivo: il codice di recupero potrebbe essere già stato sostituito e quello precedente non funzionare più. Usa di nuovo «Genera nuovo codice di recupero».",
     changePasswordResponseLost:
       "La risposta non è arrivata a questo dispositivo: la password potrebbe essere già cambiata e il vecchio codice di recupero potrebbe non funzionare più. Genera un nuovo codice di recupero con la password che funziona.",
+    managedChangePasswordResponseLost:
+      "La risposta non è arrivata a questo dispositivo: la password potrebbe essere già cambiata. Se la password attuale viene rifiutata, è già valida quella nuova.",
+    resetPasswordResponseLost:
+      "La risposta non è arrivata a questo dispositivo: la password potrebbe essere già cambiata e il vecchio codice di recupero potrebbe non funzionare più. Accedi con la nuova password e genera un nuovo codice di recupero. Se la nuova password viene rifiutata, ricomincia.",
     generic: "Qualcosa è andato storto. Riprova.",
   },
 };
@@ -687,7 +718,8 @@ const accountSecurityCopyDa: AccountSecurityCopy = {
     invalidCurrentPassword: "Den nuværende adgangskode er forkert.",
     newPasswordMustDiffer:
       "Den nye adgangskode skal være en anden end den nuværende.",
-    weakNewPassword: "Den nye adgangskode skal være mindst 12 tegn.",
+    weakNewPassword:
+      "Denne adgangskode er for let at gætte: Den er almindelig eller indeholder appens navn, dit login eller dit konto-ID. Vælg en anden.",
     invalidRecoveryCredentials: "Login eller gendannelseskode er forkert.",
     invalidResetToken:
       "Nulstillingstokenet er udløbet eller ugyldigt. Start forfra.",
@@ -707,6 +739,10 @@ const accountSecurityCopyDa: AccountSecurityCopy = {
       "Svaret nåede ikke frem til denne enhed, så din gendannelseskode kan allerede være erstattet, og den gamle virker måske ikke længere. Brug „Opret ny gendannelseskode“ igen.",
     changePasswordResponseLost:
       "Svaret nåede ikke frem til denne enhed, så adgangskoden kan allerede være skiftet, og den gamle gendannelseskode virker måske ikke længere. Brug „Opret ny gendannelseskode“ med den adgangskode, der virker.",
+    managedChangePasswordResponseLost:
+      "Svaret nåede ikke frem til denne enhed, så adgangskoden kan allerede være skiftet. Hvis din nuværende adgangskode afvises, gælder den nye.",
+    resetPasswordResponseLost:
+      "Svaret nåede ikke frem til denne enhed, så adgangskoden kan allerede være skiftet, og den gamle gendannelseskode virker måske ikke længere. Log ind med den nye adgangskode, og brug „Opret ny gendannelseskode“. Hvis den nye adgangskode afvises, så start forfra.",
     generic: "Noget gik galt. Prøv igen.",
   },
 };
@@ -777,7 +813,8 @@ const accountSecurityCopyMs: AccountSecurityCopy = {
     invalidCurrentPassword: "Kata laluan semasa tidak betul.",
     newPasswordMustDiffer:
       "Kata laluan baharu mesti berbeza daripada kata laluan semasa.",
-    weakNewPassword: "Kata laluan baharu mestilah sekurang-kurangnya 12 aksara.",
+    weakNewPassword:
+      "Kata laluan ini terlalu mudah diteka: ia biasa digunakan, atau mengandungi nama aplikasi, log masuk atau ID akaun anda. Pilih yang lain.",
     invalidRecoveryCredentials: "Log masuk atau kod pemulihan tidak betul.",
     invalidResetToken: "Token penetapan semula telah tamat tempoh atau tidak sah. Mulakan semula.",
     notConnected: "Sambungkan akaun penyegerakan sebelum menukar kata laluannya.",
@@ -795,6 +832,10 @@ const accountSecurityCopyMs: AccountSecurityCopy = {
       "Jawapan tidak sampai ke peranti ini, jadi kod pemulihan anda mungkin sudah diganti dan kod lama mungkin tidak lagi berfungsi. Gunakan “Jana kod pemulihan baharu” sekali lagi.",
     changePasswordResponseLost:
       "Jawapan tidak sampai ke peranti ini, jadi kata laluan mungkin sudah ditukar dan kod pemulihan lama mungkin tidak lagi berfungsi. Gunakan “Jana kod pemulihan baharu” dengan kata laluan yang berfungsi.",
+    managedChangePasswordResponseLost:
+      "Jawapan tidak sampai ke peranti ini, jadi kata laluan mungkin sudah ditukar. Jika kata laluan semasa anda ditolak, kata laluan baharu sudah berkuat kuasa.",
+    resetPasswordResponseLost:
+      "Jawapan tidak sampai ke peranti ini, jadi kata laluan mungkin sudah ditukar dan kod pemulihan lama mungkin tidak lagi berfungsi. Log masuk dengan kata laluan baharu dan gunakan “Jana kod pemulihan baharu”. Jika kata laluan baharu ditolak, mulakan semula.",
     generic: "Berlaku masalah. Cuba lagi.",
   },
 };

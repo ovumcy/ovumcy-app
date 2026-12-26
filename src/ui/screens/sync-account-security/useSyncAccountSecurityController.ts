@@ -78,11 +78,21 @@ export type RegenerateResponseLostErrorCode = "regenerate_response_lost";
 const REGENERATE_RESPONSE_MAY_BE_LOST_CODES: ReadonlySet<RegenerateSyncRecoveryCodeErrorCode> =
   new Set(["network_failed", "generic"]);
 
-// UI-only: a sent self-hosted password change got no readable answer. The
-// server rotates the recovery code with the password, so both may have changed.
-export type ChangePasswordResponseLostErrorCode = "change_password_response_lost";
+// UI-only: a sent password change got no readable answer. A self-hosted server
+// rotates the recovery code with the password, so both may have changed; Ovumcy
+// Cloud changes the password alone.
+export type ChangePasswordResponseLostErrorCode =
+  | "change_password_response_lost"
+  | "managed_change_password_response_lost";
 
 const CHANGE_PASSWORD_RESPONSE_MAY_BE_LOST_CODES: ReadonlySet<ChangeSyncPasswordErrorCode> =
+  new Set(["network_failed", "generic"]);
+
+// UI-only: a sent reset got no readable answer. Both servers replace the
+// password and the recovery code before answering.
+export type ResetPasswordResponseLostErrorCode = "reset_password_response_lost";
+
+const RESET_PASSWORD_RESPONSE_MAY_BE_LOST_CODES: ReadonlySet<ResetSyncPasswordErrorCode> =
   new Set(["network_failed", "generic"]);
 
 const RESPONSE_MAY_BE_LOST_CODES: ReadonlySet<VerifyTOTPEnrollmentErrorCode> =
@@ -158,7 +168,10 @@ export function useSyncAccountSecurityController({
   const [forgotResetTokenExpiresAt, setForgotResetTokenExpiresAt] =
     useState("");
   const [forgotErrorCode, setForgotErrorCode] = useState<
-    RequestSyncPasswordResetErrorCode | ResetSyncPasswordErrorCode | null
+    | RequestSyncPasswordResetErrorCode
+    | ResetSyncPasswordErrorCode
+    | ResetPasswordResponseLostErrorCode
+    | null
   >(null);
   // The account has two-factor on: a current code makes the reset
   // immediate, an empty field leaves it held.
@@ -304,9 +317,10 @@ export function useSyncAccountSecurityController({
     setChangeErrorCode(
       result.errorCode === "totp_invalid_code" && !changeCodeVisible
         ? "totp_code_required"
-        : preferences.mode !== "managed" &&
-            CHANGE_PASSWORD_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode)
-          ? "change_password_response_lost"
+        : CHANGE_PASSWORD_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode)
+          ? preferences.mode === "managed"
+            ? "managed_change_password_response_lost"
+            : "change_password_response_lost"
           : result.errorCode,
     );
     setChangeStatus("idle");
@@ -340,6 +354,7 @@ export function useSyncAccountSecurityController({
     if (!preferences) {
       return;
     }
+    const previousAnswerLost = forgotErrorCode === "reset_password_response_lost";
     setForgotErrorCode(null);
     setForgotStatus("submitting");
     const result = await resetSyncAccountPassword(
@@ -387,7 +402,14 @@ export function useSyncAccountSecurityController({
         }
       }
     } else {
-      setForgotErrorCode(result.errorCode);
+      // A reset token works once, so one refused after a lost answer was most
+      // likely spent by the reset whose answer was lost.
+      setForgotErrorCode(
+        RESET_PASSWORD_RESPONSE_MAY_BE_LOST_CODES.has(result.errorCode) ||
+          (previousAnswerLost && result.errorCode === "invalid_reset_token")
+          ? "reset_password_response_lost"
+          : result.errorCode,
+      );
       setForgotStatus("idle");
     }
   }

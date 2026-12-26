@@ -46,6 +46,7 @@ import type {
   SyncAccountSecurityTOTPStage,
   ChangePasswordResponseLostErrorCode,
   RegenerateResponseLostErrorCode,
+  ResetPasswordResponseLostErrorCode,
   TOTPRecoveryCodeLostErrorCode,
 } from "./useSyncAccountSecurityController";
 
@@ -89,6 +90,7 @@ export type SyncAccountSecuritySectionProps = {
   forgotErrorCode:
     | RequestSyncPasswordResetErrorCode
     | ResetSyncPasswordErrorCode
+    | ResetPasswordResponseLostErrorCode
     | null;
   forgotSignedOut: boolean;
   forgotResetTokenExpiresAt: string;
@@ -157,6 +159,7 @@ function isRateLimited(
     | TOTPErrorCode
     | RegenerateResponseLostErrorCode
     | ChangePasswordResponseLostErrorCode
+    | ResetPasswordResponseLostErrorCode
     | null,
 ): boolean {
   return code === "rate_limited";
@@ -342,7 +345,11 @@ export function SyncAccountSecuritySection({
             />
             {forgotErrorCode ? (
               <StatusBanner
-                message={resolveErrorMessage(copy, forgotErrorCode)}
+                message={resolveForgotErrorMessage(
+                  copy,
+                  totpCopy,
+                  forgotErrorCode,
+                )}
                 testID="account-security-forgot-error-banner"
                 tone="error"
               />
@@ -791,6 +798,8 @@ function resolveChangeErrorMessage(
   switch (code) {
     case "change_password_response_lost":
       return copy.errors.changePasswordResponseLost;
+    case "managed_change_password_response_lost":
+      return copy.errors.managedChangePasswordResponseLost;
     case "totp_invalid_code":
     case "totp_replayed":
     case "totp_not_configured":
@@ -803,9 +812,14 @@ function resolveChangeErrorMessage(
 function resolveForgotErrorMessage(
   copy: AccountSecurityCopy,
   totpCopy: TOTPCopy,
-  code: RequestSyncPasswordResetErrorCode | ResetSyncPasswordErrorCode,
+  code:
+    | RequestSyncPasswordResetErrorCode
+    | ResetSyncPasswordErrorCode
+    | ResetPasswordResponseLostErrorCode,
 ): string {
   switch (code) {
+    case "reset_password_response_lost":
+      return copy.errors.resetPasswordResponseLost;
     case "totp_invalid_code":
     case "totp_replayed":
     case "totp_not_configured":
