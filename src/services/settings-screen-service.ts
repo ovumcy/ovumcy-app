@@ -19,6 +19,7 @@ import {
   changedFields,
   createLoadedSettingsState,
   type LoadedSettingsState,
+  mergeReloadedSettingsState,
 } from "./settings-view-service";
 import {
   getSettingsCycleStartDateBounds,
@@ -510,17 +511,7 @@ export async function refreshSettingsStateAfterImport(
     currentState.syncCapabilities,
     currentState.managedPremiumAccess,
   );
-  if (profileRestored) {
-    return nextState;
-  }
-
-  return {
-    ...nextState,
-    cycleValues: currentState.cycleValues,
-    interfaceValues: currentState.interfaceValues,
-    reminderValues: currentState.reminderValues,
-    trackingValues: currentState.trackingValues,
-  };
+  return profileRestored ? nextState : mergeReloadedSettingsState(currentState, nextState);
 }
 
 export async function prepareSettingsExportArtifact(
