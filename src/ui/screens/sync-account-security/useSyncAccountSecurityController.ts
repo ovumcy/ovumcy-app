@@ -365,6 +365,23 @@ export function useSyncAccountSecurityController({
     }
   }
 
+  // An answer can arrive after the screen moved to another server. The
+  // preferences it returns, or a reset token it carries, would then send the
+  // next request, with this account's secrets, to the wrong one.
+  function stillShowsServerOf(sentWith: SyncPreferencesRecord): boolean {
+    const shown = shownAccount.current;
+    return shown !== null && onSameServer(shown.preferences, sentWith);
+  }
+
+  function adoptPreferences(
+    sentWith: SyncPreferencesRecord,
+    answered: SyncPreferencesRecord,
+  ) {
+    if (stillShowsServerOf(sentWith)) {
+      setPreferences(answered);
+    }
+  }
+
   // Ovumcy Cloud takes no code on this route, so the field is self-hosted only.
   const changeCodeVisible =
     preferences !== null &&
@@ -436,6 +453,9 @@ export function useSyncAccountSecurityController({
       login: forgotLogin,
       recoveryCode: forgotRecoveryCode,
     });
+    if (!stillShowsServerOf(preferences)) {
+      return;
+    }
     if (result.ok) {
       setForgotResetToken(result.resetToken);
       setForgotResetTokenExpiresAt(result.resetTokenExpiresAt);
@@ -470,7 +490,7 @@ export function useSyncAccountSecurityController({
       },
     );
     if (result.ok) {
-      setPreferences(result.preferences);
+      adoptPreferences(preferences, result.preferences);
       setRevealedRecoveryCode(result.recoveryCode);
       setRevealedRecoveryCodeFromTOTP(false);
       setRevealedRecoveryCodeFromPasswordChange(false);
@@ -563,7 +583,7 @@ export function useSyncAccountSecurityController({
     );
     setCancelResetSubmitting(false);
     if (result.ok) {
-      setPreferences(result.preferences);
+      adoptPreferences(preferences, result.preferences);
       dropPendingReset(true);
       if (result.recoveryCode !== null) {
         setRevealedRecoveryCode(result.recoveryCode);
@@ -621,7 +641,7 @@ export function useSyncAccountSecurityController({
     if (result.ok) {
       // The code is revealed first; the sign-out notice shows once it is
       // acknowledged.
-      setPreferences(result.preferences);
+      adoptPreferences(preferences, result.preferences);
       setRevealedRecoveryCode(result.recoveryCode);
       setRevealedRecoveryCodeFromTOTP(false);
       setRevealedRecoveryCodeFromPasswordChange(false);
@@ -785,7 +805,7 @@ export function useSyncAccountSecurityController({
       } else {
         standingPreferences = signedOut.preferences;
       }
-      setPreferences(signedOut.preferences);
+      adoptPreferences(preferences, signedOut.preferences);
     } catch {
       // Two-factor is already off on the server; the stale session fails its
       // next call and is cleared there. The invite goes now, whatever the

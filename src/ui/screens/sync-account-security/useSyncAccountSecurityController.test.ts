@@ -197,6 +197,85 @@ describe("useSyncAccountSecurityController", () => {
     });
   });
 
+  describe("an answer that arrives after the screen moved to another server", () => {
+    async function moveWhileWaiting(
+      start: (controller: ReturnType<typeof useSyncAccountSecurityController>) => Promise<void>,
+    ) {
+      jest
+        .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+        .mockResolvedValue({ twoFactorEnabled: false, accountLogin: null });
+      let stored = selfHostedPreferences();
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn(async () => stored),
+      });
+      const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+      const { result } = await renderHook(() =>
+        useSyncAccountSecurityController({ storage, syncSecretStore }),
+      );
+      await act(async () => {});
+      let answered: Promise<void> = Promise.resolve();
+      await act(async () => {
+        answered = start(result.current);
+      });
+      stored = managedPreferences();
+      await act(async () => {
+        await result.current.handleRegenerate();
+      });
+      expect(result.current.preferences).toEqual(managedPreferences());
+      return { result, answered };
+    }
+
+    it("does not open the new-password step with the first server's token", async () => {
+      let answer: () => void = () => {};
+      jest.spyOn(syncAccountRecoveryService, "requestSyncPasswordReset").mockReturnValue(
+        new Promise((resolve) => {
+          answer = () =>
+            resolve({
+              ok: true,
+              resetToken: "token of the first server",
+              resetTokenExpiresAt: "2026-05-17T09:00:00.000Z",
+            });
+        }),
+      );
+      const { result, answered } = await moveWhileWaiting((controller) =>
+        controller.handleRequestReset(),
+      );
+
+      await act(async () => {
+        answer();
+        await answered;
+      });
+
+      expect(result.current.forgotStage).toBe("credentials");
+    });
+
+    it("reveals the reset's recovery code but keeps the new server", async () => {
+      let answer: () => void = () => {};
+      jest.spyOn(syncAccountRecoveryService, "resetSyncAccountPassword").mockReturnValue(
+        new Promise((resolve) => {
+          answer = () =>
+            resolve({
+              ok: true,
+              recoveryCode: "code of the first account",
+              preferences: selfHostedPreferences(),
+              signedOut: false,
+            });
+        }),
+      );
+      const { result, answered } = await moveWhileWaiting((controller) =>
+        controller.handleSubmitResetPassword(),
+      );
+
+      await act(async () => {
+        answer();
+        await answered;
+      });
+
+      expect(result.current.revealedRecoveryCode).toBe("code of the first account");
+      expect(result.current.preferences).toEqual(managedPreferences());
+    });
+  });
+
   it("sends an action once when it is pressed twice", async () => {
     jest
       .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
