@@ -200,7 +200,9 @@ describe("DayLogEditorCard value stored elsewhere", () => {
     ["day-log-weight-input", { weightKg: 65 }, "66", { weightKg: 70.5 }, "70.5"],
     ["day-log-weight-input", { weightKg: 65 }, "66.0", { weightKg: 66 }, "66.0"],
     ["day-log-bp-systolic-input", { bpSystolic: 118 }, "119", { bpSystolic: 125 }, "125"],
+    ["day-log-bp-systolic-input", { bpSystolic: 118 }, "119", { bpSystolic: 119 }, "119"],
     ["day-log-bp-diastolic-input", { bpDiastolic: 76 }, "77", { bpDiastolic: 80 }, "80"],
+    ["day-log-bp-diastolic-input", { bpDiastolic: 76 }, "77", { bpDiastolic: 77 }, "77"],
     ["day-log-bbt-input", { bbt: 36.5 }, "36.7", { bbt: 36.9 }, "36.90"],
     ["day-log-bbt-time-input", { bbt: 36.5, bbtTime: "07:15" }, "8:", { bbt: 36.5, bbtTime: "06:30" }, "06:30"],
   ] as const)("%s: %j typed over as %s, stored as %j", async (inputID, shown, typed, stored, text) => {
