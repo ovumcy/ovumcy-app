@@ -1065,7 +1065,7 @@ function sanitizeImportedProfileRecord(candidate: unknown): ProfileRecord | null
 
 async function importCustomSymptoms(
   storage: LocalAppStorage,
-  symptoms: readonly SymptomRecord[],
+  symptoms: readonly SymptomRecord[] | undefined,
   apply: boolean,
 ): Promise<{
   pending: Map<string, SymptomRecord>;
@@ -1086,7 +1086,7 @@ async function importCustomSymptoms(
   const catalogSize = existing.length;
   const catalogIDs = new Set(existing.map((record) => record.id));
 
-  for (const rawSymptom of symptoms) {
+  for (const rawSymptom of symptoms ?? []) {
     const record = rawSymptom as Partial<SymptomRecord> | null;
     // Only user-created symptoms are portable; the built-in catalog is seeded
     // locally and must not be duplicated.
