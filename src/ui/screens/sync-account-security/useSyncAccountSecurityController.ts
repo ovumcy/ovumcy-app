@@ -323,9 +323,13 @@ export function useSyncAccountSecurityController({
     if (sequence !== loadSequence.current) {
       return;
     }
-    setTwoFactorEnabled(status ? status.twoFactorEnabled : null);
-    setAccountLogin(status ? status.accountLogin : null);
-    setPendingReset(status?.pendingPasswordReset ?? null);
+    // An unreadable answer for a connected session changes nothing: it is no
+    // evidence that a held reset is gone.
+    if (status || loaded.setupStatus !== "connected") {
+      setTwoFactorEnabled(status ? status.twoFactorEnabled : null);
+      setAccountLogin(status ? status.accountLogin : null);
+      setPendingReset(status?.pendingPasswordReset ?? null);
+    }
   }, [storage, syncSecretStore]);
 
   // A link can open another screen on top of this one, where another account
@@ -475,6 +479,7 @@ export function useSyncAccountSecurityController({
       return;
     }
     const previousAnswerLost = forgotErrorCode === "reset_password_response_lost";
+    const sessionEpoch = readManagedEstablishCount();
     setForgotErrorCode(null);
     setForgotStatus("submitting");
     const result = await resetSyncAccountPassword(
@@ -511,8 +516,9 @@ export function useSyncAccountSecurityController({
       setForgotLogin("");
       if (result.signedOut || result.sessionRevoked) {
         setPendingReset(null);
-      } else {
+      } else if (readManagedEstablishCount() === sessionEpoch) {
         // The form may have named this account: its held reset was replaced.
+        // A session stored since is not read: its token may be another server's.
         const status = await describeSyncAccountTwoFactor(
           syncSecretStore,
           result.preferences,

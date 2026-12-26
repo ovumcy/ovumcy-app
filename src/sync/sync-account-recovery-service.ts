@@ -417,7 +417,11 @@ export async function resetSyncAccountPassword(
     if (result.result.pending) {
       return held(recoveryCode, result.result.pending);
     }
-    ownSessionRevoked = await isCommunitySessionRevoked(secretStore, client);
+    // A session stored since the reset began may be another server's: its token
+    // is not sent to this one.
+    ownSessionRevoked =
+      readManagedEstablishCount() === sinceEstablish &&
+      (await isCommunitySessionRevoked(secretStore, client));
   }
 
   // A Clear local data during the reset already dropped the session and the
