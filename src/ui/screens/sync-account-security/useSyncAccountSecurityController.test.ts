@@ -276,6 +276,90 @@ describe("useSyncAccountSecurityController", () => {
     });
   });
 
+  describe("a session read that fails when the screen comes back", () => {
+    async function comeBack(second: SyncPreferencesRecord) {
+      const pendingPasswordReset = { effectiveAt: "2099-01-05T10:00:00.000Z" };
+      jest
+        .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+        .mockResolvedValueOnce({
+          twoFactorEnabled: true,
+          accountLogin: "login",
+          pendingPasswordReset,
+        })
+        .mockResolvedValueOnce(null);
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest
+          .fn()
+          .mockResolvedValueOnce(managedPreferences())
+          .mockResolvedValue(second),
+      });
+      const firstStore = createSyncSecretStoreMock(connectedSecrets());
+      const { result, rerender } = await renderHook(
+        ({ syncSecretStore }: { syncSecretStore: typeof firstStore }) =>
+          useSyncAccountSecurityController({ storage, syncSecretStore }),
+        { initialProps: { syncSecretStore: firstStore } },
+      );
+      await act(async () => {});
+      expect(result.current.pendingReset).toEqual(pendingPasswordReset);
+      // Another store instance runs the focus effect again.
+      await rerender({ syncSecretStore: { ...firstStore } });
+      await act(async () => {});
+      return result.current;
+    }
+
+    it("keeps a held-reset warning of a connected session", async () => {
+      const { accountLogin, pendingReset, twoFactorEnabled } = await comeBack(managedPreferences());
+
+      expect(pendingReset).not.toBeNull();
+      expect(accountLogin).toBe("login");
+      expect(twoFactorEnabled).toBe(true);
+    });
+
+    it("clears the account once this device was signed out", async () => {
+      const { accountLogin, pendingReset, twoFactorEnabled } = await comeBack({
+        ...managedPreferences(),
+        setupStatus: "local_ready",
+      });
+
+      expect(pendingReset).toBeNull();
+      expect(accountLogin).toBeNull();
+      expect(twoFactorEnabled).toBeNull();
+    });
+  });
+
+  it("reads no status after a reset when a new session was stored meanwhile", async () => {
+    const describeAccount = jest
+      .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+      .mockResolvedValue({ twoFactorEnabled: false, accountLogin: null });
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences()),
+    });
+    const secrets = connectedSecrets();
+    const syncSecretStore = createSyncSecretStoreMock(secrets);
+    jest
+      .spyOn(syncAccountRecoveryService, "resetSyncAccountPassword")
+      .mockImplementation(async () => {
+        await writeNewSelfHostedSession(syncSecretStore, secrets, readSyncWipeEpoch());
+        return {
+          ok: true,
+          recoveryCode: "code",
+          preferences: selfHostedPreferences(),
+          signedOut: false,
+        };
+      });
+    const { result } = await renderHook(() =>
+      useSyncAccountSecurityController({ storage, syncSecretStore }),
+    );
+    await act(async () => {});
+
+    await act(async () => {
+      await result.current.handleSubmitResetPassword();
+    });
+
+    expect(result.current.revealedRecoveryCode).toBe("code");
+    expect(describeAccount).toHaveBeenCalledTimes(1);
+  });
+
   it("sends an action once when it is pressed twice", async () => {
     jest
       .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")

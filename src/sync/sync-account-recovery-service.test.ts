@@ -664,6 +664,42 @@ describe("sync-account-recovery-service", () => {
       expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
     });
 
+    it("sends no token of a session established while the reset was in flight", async () => {
+      const storage = createLocalAppStorageMock();
+      const secretStore = createSyncSecretStoreMock(connectedSecrets());
+      const getSession = jest.fn();
+      const resetPassword = jest.fn(async () => {
+        const current = await secretStore.readSyncSecrets();
+        await writeNewSelfHostedSession(
+          secretStore,
+          { ...current!, authSessionToken: "session-of-another-server" },
+          readSyncWipeEpoch(),
+        );
+        return {
+          ok: true as const,
+          result: { recoveryCode: "rotated1234rotated1234rotated123" },
+        };
+      });
+
+      const result = await resetSyncAccountPassword(
+        storage,
+        secretStore,
+        selfHostedPreferences(),
+        { resetToken: "reset-token-1", newPassword: "new password 12345" },
+        jest.fn().mockReturnValue(communityClientMock({ resetPassword, getSession })),
+        jest.fn(),
+      );
+
+      expect(getSession).not.toHaveBeenCalled();
+      expect(result).toEqual(
+        expect.objectContaining({
+          ok: true,
+          recoveryCode: "rotated1234rotated1234rotated123",
+          signedOut: false,
+        }),
+      );
+    });
+
     it("leaves a session established after the reset began signed in", async () => {
       const storage = createLocalAppStorageMock();
       const secretStore = createSyncSecretStoreMock(connectedSecrets());
