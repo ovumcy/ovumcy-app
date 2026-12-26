@@ -12,7 +12,7 @@ const calendarCopyEn = {
   noEntry: "No entry for this day yet.",
   addEntry: "Add entry",
   editEntry: "Edit entry",
-  cancelEdit: "Cancel",
+  doneEdit: "Done",
   futureEntryWarning:
     "This is a future date. Entries logged in advance may affect prediction accuracy.",
   dismissNotice: "Dismiss notice",
@@ -87,7 +87,7 @@ const calendarCopyDe: CalendarCopy = {
   noEntry: "Für diesen Tag gibt es noch keinen Eintrag.",
   addEntry: "Eintrag hinzufügen",
   editEntry: "Eintrag bearbeiten",
-  cancelEdit: "Abbrechen",
+  doneEdit: "Fertig",
   futureEntryWarning:
     "Dies ist ein zukünftiges Datum. Vorab eingetragene Daten können die Vorhersagegenauigkeit beeinflussen.",
   dismissNotice: "Hinweis schließen",
@@ -159,7 +159,7 @@ const calendarCopyFr: CalendarCopy = {
   noEntry: "Il n'y a pas encore d'entrée pour ce jour.",
   addEntry: "Ajouter une entrée",
   editEntry: "Modifier l'entrée",
-  cancelEdit: "Annuler",
+  doneEdit: "Terminé",
   futureEntryWarning:
     "Cette date est dans le futur. Les entrées ajoutées à l'avance peuvent affecter la précision des prédictions.",
   dismissNotice: "Fermer l'avis",
@@ -235,7 +235,7 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     noEntry: "Для этого дня записи пока нет.",
     addEntry: "Добавить запись",
     editEntry: "Изменить запись",
-    cancelEdit: "Отмена",
+    doneEdit: "Готово",
     futureEntryWarning:
       "Это будущая дата. Записи, добавленные заранее, могут повлиять на точность прогнозов.",
     dismissNotice: "Скрыть уведомление",
@@ -305,7 +305,7 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     noEntry: "Todavía no hay registro para este día.",
     addEntry: "Añadir registro",
     editEntry: "Editar registro",
-    cancelEdit: "Cancelar",
+    doneEdit: "Listo",
     futureEntryWarning:
       "Esta es una fecha futura. Las entradas registradas por adelantado pueden afectar a la precisión de las predicciones.",
     dismissNotice: "Cerrar aviso",
@@ -376,7 +376,7 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     noEntry: "Nessuna voce per questo giorno.",
     addEntry: "Aggiungi voce",
     editEntry: "Modifica voce",
-    cancelEdit: "Annulla",
+    doneEdit: "Fatto",
     futureEntryWarning:
       "Questa è una data futura. Le voci registrate in anticipo possono influenzare la precisione delle previsioni.",
     dismissNotice: "Chiudi avviso",
@@ -446,7 +446,7 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     noEntry: "Der er endnu ingen registrering for denne dag.",
     addEntry: "Tilføj registrering",
     editEntry: "Redigér registrering",
-    cancelEdit: "Annullér",
+    doneEdit: "Færdig",
     futureEntryWarning:
       "Det er en dato i fremtiden. Registreringer, du laver i forvejen, kan gøre forudsigelserne mindre præcise.",
     dismissNotice: "Luk besked",
@@ -516,7 +516,7 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     noEntry: "Belum ada entri untuk hari ini.",
     addEntry: "Tambah entri",
     editEntry: "Edit entri",
-    cancelEdit: "Batal",
+    doneEdit: "Selesai",
     futureEntryWarning:
       "Ini ialah tarikh akan datang. Entri yang direkodkan lebih awal boleh menjejaskan ketepatan ramalan.",
     dismissNotice: "Tutup notis",

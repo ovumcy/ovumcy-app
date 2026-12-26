@@ -1042,6 +1042,8 @@ describe("CalendarScreen", () => {
     );
     await fireEvent.press(screen.getByTestId("calendar-day-edit-button"));
     await screen.findByTestId("day-log-cancel-button");
+    // Every change is saved as it is made, so there is nothing to cancel.
+    expect(screen.getByText("Done")).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId("day-log-cancel-button"));
 
