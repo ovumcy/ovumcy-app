@@ -16,6 +16,7 @@ import {
   loadLocalExportState,
 } from "./export-service";
 import {
+  changedFields,
   createLoadedSettingsState,
   type LoadedSettingsState,
 } from "./settings-view-service";
@@ -83,6 +84,8 @@ function startOpensNoCycle(storedStart: string | null, typedStart: string): bool
   return storedStart === null || storedStart < typedStart;
 }
 
+// Every section saves only the fields changed since the screen loaded, onto the
+// profile stored now: a theme switched or a start marked elsewhere stays.
 export async function saveCycleSettings(
   storage: LocalAppStorage,
   currentState: LoadedSettingsState,
@@ -102,37 +105,56 @@ export async function saveCycleSettings(
     };
   }
 
-  const nextProfile = resetDismissedCalendarPredictionNotice(currentState.profile, {
-    ...currentState.profile,
-    ...sanitizeCycleSettingsValues(cycleValues),
-  });
-
-  let savedProfile = nextProfile;
+  const changes = changedFields(
+    sanitizeCycleSettingsValues(cycleValues),
+    currentState.profile,
+  );
+  const outcome: {
+    errorCode: SaveSettingsErrorCode;
+    profile: ProfileRecord | null;
+  } = { errorCode: "generic", profile: null };
   try {
-    if (isPeriodStartMove(currentState.profile, nextProfile)) {
+    await storage.updateDayLogs(async (stored) => {
+      const storedProfile = await stored.readProfileRecord();
+      const nextProfile = resetDismissedCalendarPredictionNotice(storedProfile, {
+        ...storedProfile,
+        ...changes,
+      });
+      outcome.profile = null;
+      if (!isCompatibleCycleAndPeriod(nextProfile.cycleLength, nextProfile.periodLength)) {
+        outcome.errorCode = "invalid_cycle_settings";
+        return null;
+      }
+      if (!isPeriodStartMove(storedProfile, nextProfile)) {
+        outcome.profile = nextProfile;
+        return { writes: [], deletes: [], profile: nextProfile };
+      }
       // The start moves together with its day logs, in one commit: a failed
       // commit leaves both the profile and the rows as they were.
-      const records = await storage.listDayLogRecordsInRange(
+      const records = await stored.listDayLogRecordsInRange(
         MIN_DAY_LOG_DATE,
         MAX_DAY_LOG_DATE,
       );
-      const plan = planPeriodStartMove(currentState.profile, nextProfile, records, now);
+      const plan = planPeriodStartMove(storedProfile, nextProfile, records, now);
       // The plan's stored start ends earlier than the typed date (or empty)
       // only when the typed date opens no cycle: a spotting row stays spotting,
       // and committing would release the old start for nothing.
       if (startOpensNoCycle(plan.profile.lastPeriodStart, nextProfile.lastPeriodStart)) {
-        return { ok: false, errorCode: "spotting_last_period_start" };
+        outcome.errorCode = "spotting_last_period_start";
+        return null;
       }
-      await storage.commitDayLogChanges(plan);
-      savedProfile = plan.profile;
-    } else {
-      await storage.writeProfileRecord(nextProfile);
-    }
+      outcome.profile = plan.profile;
+      return plan;
+    });
   } catch {
     return {
       ok: false,
       errorCode: "generic",
     };
+  }
+  const savedProfile = outcome.profile;
+  if (!savedProfile) {
+    return { ok: false, errorCode: outcome.errorCode };
   }
 
   return {
@@ -163,13 +185,14 @@ export async function saveReminderSettings(
     };
   }
 
-  const nextProfile: ProfileRecord = {
-    ...currentState.profile,
-    ...sanitizeReminderSettingsValues(reminderValues),
-  };
+  const changes = changedFields(
+    sanitizeReminderSettingsValues(reminderValues),
+    currentState.profile,
+  );
 
+  let nextProfile: ProfileRecord;
   try {
-    await storage.writeProfileRecord(nextProfile);
+    nextProfile = await storage.updateProfileRecord((stored) => ({ ...stored, ...changes }));
   } catch {
     return {
       ok: false,
@@ -198,13 +221,14 @@ export async function saveTrackingSettings(
   currentState: LoadedSettingsState,
   trackingValues: TrackingSettingsValues,
 ): Promise<SaveStateResult<SaveSettingsErrorCode>> {
-  const nextProfile: ProfileRecord = {
-    ...currentState.profile,
-    ...sanitizeTrackingSettingsValues(trackingValues),
-  };
+  const changes = changedFields(
+    sanitizeTrackingSettingsValues(trackingValues),
+    currentState.profile,
+  );
 
+  let nextProfile: ProfileRecord;
   try {
-    await storage.writeProfileRecord(nextProfile);
+    nextProfile = await storage.updateProfileRecord((stored) => ({ ...stored, ...changes }));
   } catch {
     return {
       ok: false,
@@ -233,13 +257,14 @@ export async function saveInterfaceSettings(
   currentState: LoadedSettingsState,
   interfaceValues: InterfaceSettingsValues,
 ): Promise<SaveStateResult<SaveSettingsErrorCode>> {
-  const nextProfile: ProfileRecord = {
-    ...currentState.profile,
-    ...sanitizeInterfaceSettingsValues(interfaceValues),
-  };
+  const changes = changedFields(
+    sanitizeInterfaceSettingsValues(interfaceValues),
+    currentState.profile,
+  );
 
+  let nextProfile: ProfileRecord;
   try {
-    await storage.writeProfileRecord(nextProfile);
+    nextProfile = await storage.updateProfileRecord((stored) => ({ ...stored, ...changes }));
   } catch {
     return {
       ok: false,

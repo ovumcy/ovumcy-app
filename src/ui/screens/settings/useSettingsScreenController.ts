@@ -30,12 +30,15 @@ import {
   buildSettingsPregnancyManageRow,
   buildSettingsSyncSummary,
   buildSettingsViewData,
+  mergeReloadedSettingsState,
   revertLoadedSettingsDraftValues,
   type LoadedSettingsState,
   type SettingsHubSectionKey,
 } from "../../../services/settings-view-service";
 import {
   createDefaultSymptomDraft,
+  isCreateSymptomDraftUnsaved,
+  listUnsavedSymptomRows,
   type SymptomDraftValues,
 } from "../../../services/symptom-policy";
 import type { SyncSecretStore } from "../../../security/sync-secret-store";
@@ -71,6 +74,7 @@ import {
   runArchiveSymptomAction,
   runCreateSymptomAction,
   runRestoreSymptomAction,
+  runSaveSymptomDraftsAction,
   runUpdateSymptomAction,
 } from "./settings-screen-symptom-actions";
 import {
@@ -222,10 +226,13 @@ export function useSettingsScreenController({
     isReminderDirty,
     isTrackingDirty,
   } = buildSettingsDirtyState(state);
+  const hasUnsavedSymptomDrafts =
+    isCreateSymptomDraftUnsaved(createSymptomDraft) ||
+    listUnsavedSymptomRows(state?.symptomRecords ?? [], rowSymptomDrafts).length > 0;
   const isSavingSettings =
     isSavingCycle || isSavingTracking || isSavingReminders || isSavingInterface;
   const hasBlockingUnsavedSettingsChanges =
-    hasUnsavedSettingsChanges &&
+    (hasUnsavedSettingsChanges || hasUnsavedSymptomDrafts) &&
     !isSavingCycle &&
     !isSavingTracking &&
     !isSavingReminders &&
@@ -241,7 +248,9 @@ export function useSettingsScreenController({
           return;
         }
 
-        setState(loadedState);
+        setState((current) =>
+          current ? mergeReloadedSettingsState(current, loadedState) : loadedState,
+        );
         setIsLoading(false);
       });
       void loadHasPregnancyModuleData(storage).then((hasData) => {
@@ -260,8 +269,12 @@ export function useSettingsScreenController({
     setState(nextState);
   }, []);
 
-  // The other sections save `{ ...state.profile, ... }`; keep that copy in
-  // step so a later save cannot write the old lock value back.
+  // An export reads the settings and changes only its own range.
+  const commitExportState = useCallback(({ exportState }: LoadedSettingsState) => {
+    setState((current) => (current ? { ...current, exportState } : current));
+  }, []);
+
+  // Keeps the loaded profile in step with the stored one.
   const onAppLockSaved = useCallback((enabled: boolean) => {
     setState((current) =>
       /* istanbul ignore next -- the section renders only once the settings state has loaded */
@@ -271,6 +284,13 @@ export function useSettingsScreenController({
     );
   }, []);
   const appLock = useAppLockSetting({ onSaved: onAppLockSaved, storage });
+
+  const resetSymptomMessages = useCallback(() => {
+    setCreateSymptomErrorMessage("");
+    setCreateSymptomStatusMessage("");
+    setRowSymptomErrorMessages({});
+    setRowSymptomStatusMessages({});
+  }, []);
 
   const revertUnsavedSettings = useCallback(() => {
     clearPreferencePreview();
@@ -284,17 +304,13 @@ export function useSettingsScreenController({
     setCycleDateDraftValue("");
     setShowDatePicker(false);
     setShowExportDatePicker(null);
+    setCreateSymptomDraft(createDefaultSymptomDraft());
+    setRowSymptomDrafts({});
+    resetSymptomMessages();
     setState((current) =>
       current ? revertLoadedSettingsDraftValues(current) : current,
     );
-  }, [clearPreferencePreview]);
-
-  function resetSymptomMessages() {
-    setCreateSymptomErrorMessage("");
-    setCreateSymptomStatusMessage("");
-    setRowSymptomErrorMessages({});
-    setRowSymptomStatusMessages({});
-  }
+  }, [clearPreferencePreview, resetSymptomMessages]);
 
   function resetExportMessages() {
     setExportErrorMessage("");
@@ -372,7 +388,7 @@ export function useSettingsScreenController({
       setIsSavingTracking,
       setReminderStatusMessage,
       setReminderStatusTone,
-      setState: commitState,
+      setState,
       setTrackingStatusMessage,
       reminderNow: now,
       reminderScheduler,
@@ -385,7 +401,6 @@ export function useSettingsScreenController({
     }),
     [
       effectiveNow,
-      commitState,
       language,
       now,
       reminderScheduler,
@@ -395,6 +410,23 @@ export function useSettingsScreenController({
       syncProfilePreferences,
       viewData,
     ],
+  );
+
+  const symptomActionContext = useMemo(
+    () => ({
+      createSymptomDraft,
+      resetSymptomMessages,
+      setCreateSymptomDraft,
+      setCreateSymptomErrorMessage,
+      setCreateSymptomStatusMessage,
+      setRowSymptomDrafts,
+      setRowSymptomErrorMessages,
+      setRowSymptomStatusMessages,
+      setState,
+      storage,
+      viewData,
+    }),
+    [createSymptomDraft, resetSymptomMessages, storage, viewData],
   );
 
   const confirmPendingSettingsLeave = useCallback(async () => {
@@ -418,6 +450,16 @@ export function useSettingsScreenController({
       return true;
     }
 
+    if (
+      hasUnsavedSymptomDrafts &&
+      !(await runSaveSymptomDraftsAction(symptomActionContext, state, rowSymptomDrafts))
+    ) {
+      return false;
+    }
+    if (!hasUnsavedSettingsChanges) {
+      return true;
+    }
+
     return runSavePendingSettingsAction(saveActionContext, state, {
       isCycleDirty,
       isInterfaceDirty,
@@ -426,13 +468,17 @@ export function useSettingsScreenController({
     });
   }, [
     hasBlockingUnsavedSettingsChanges,
+    hasUnsavedSettingsChanges,
+    hasUnsavedSymptomDrafts,
     isCycleDirty,
     isInterfaceDirty,
     isReminderDirty,
     isTrackingDirty,
     revertUnsavedSettings,
+    rowSymptomDrafts,
     saveActionContext,
     state,
+    symptomActionContext,
     viewData.interface.discardChangesLabel,
     viewData.interface.keepEditingLabel,
     viewData.interface.saveBeforeLeaveLabel,
@@ -480,19 +526,9 @@ export function useSettingsScreenController({
   const cycleGuidance = buildSettingsCycleGuidance(readyState.cycleValues);
   const syncSummary = buildSettingsSyncSummary(readyState, viewData.account);
 
-  const symptomActionContext = {
-    createSymptomDraft,
-    resetSymptomMessages,
-    setCreateSymptomDraft,
-    setCreateSymptomErrorMessage,
-    setCreateSymptomStatusMessage,
-    setRowSymptomDrafts,
-    setRowSymptomErrorMessages,
-    setRowSymptomStatusMessages,
-    setState: commitState,
-    storage,
-    viewData,
-  };
+  // "Saved" is not shown over a change made while that save was running.
+  const unlessChangedSince = (message: string, isDirty: boolean) =>
+    isDirty && message !== viewData.status.saveFailed ? "" : message;
 
   const exportActionContext = {
     effectiveNow,
@@ -504,7 +540,7 @@ export function useSettingsScreenController({
     setExportErrorMessage,
     setExportStatusMessage,
     setIsExporting,
-    setState: commitState,
+    setState: commitExportState,
     storage,
     viewData,
   };
@@ -559,14 +595,14 @@ export function useSettingsScreenController({
       cycleDateInputValue,
       cycleErrorMessage,
       cycleGuidance,
-      cycleStatusMessage,
+      cycleStatusMessage: unlessChangedSince(cycleStatusMessage, isCycleDirty),
       exportErrorMessage,
       exportStatusMessage,
       hasUnsavedSettingsChanges,
       importErrorMessage,
       importStatusMessage,
       interfaceErrorMessage,
-      interfaceStatusMessage,
+      interfaceStatusMessage: unlessChangedSince(interfaceStatusMessage, isInterfaceDirty),
       isClearingData,
       includeCycleSummaries,
       isExporting,
@@ -575,7 +611,10 @@ export function useSettingsScreenController({
       locale: language,
       now: effectiveNow,
       pendingImportPreview,
-      reminderStatusMessage,
+      reminderStatusMessage:
+        reminderStatusTone === "success"
+          ? unlessChangedSince(reminderStatusMessage, isReminderDirty)
+          : reminderStatusMessage,
       reminderStatusTone,
       onAgeGroupSelect: (value) => {
         applyCycleUpdates({ ageGroup: value });
@@ -940,7 +979,7 @@ export function useSettingsScreenController({
       showExportDatePicker,
       state: readyState,
       syncSummary,
-      trackingStatusMessage,
+      trackingStatusMessage: unlessChangedSince(trackingStatusMessage, isTrackingDirty),
       viewData,
     },
     loadingDescription: shellCopy.loading.settingsDescription,

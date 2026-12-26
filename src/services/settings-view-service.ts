@@ -1365,6 +1365,91 @@ export function areInterfaceSettingsEqual(
   );
 }
 
+// The settings after a save, on top of whatever was changed while it ran.
+// `submitted` holds the values the save took: a field still showing its
+// submitted value takes the saved one, a field changed since keeps the change
+// and stays unsaved. Sections that were not saved are left as they are.
+export function mergeSavedSettingsState(
+  current: LoadedSettingsState,
+  submitted: LoadedSettingsState,
+  saved: LoadedSettingsState,
+  savedSections: SettingsSavedSections,
+): LoadedSettingsState {
+  // An unsaved section took nothing, so only its untouched fields follow the
+  // stored profile.
+  const untouched = revertLoadedSettingsDraftValues(submitted);
+  const taken = (isSaved: boolean) => (isSaved ? submitted : untouched);
+  return {
+    ...current,
+    profile: saved.profile,
+    cycleValues: mergeSavedValues(
+      current.cycleValues,
+      taken(savedSections.cycle).cycleValues,
+      saved.cycleValues,
+    ),
+    interfaceValues: mergeSavedValues(
+      current.interfaceValues,
+      taken(savedSections.interface).interfaceValues,
+      saved.interfaceValues,
+    ),
+    reminderValues: mergeSavedValues(
+      current.reminderValues,
+      taken(savedSections.reminders).reminderValues,
+      saved.reminderValues,
+    ),
+    trackingValues: mergeSavedValues(
+      current.trackingValues,
+      taken(savedSections.tracking).trackingValues,
+      saved.trackingValues,
+    ),
+  };
+}
+
+export type SettingsSavedSections = {
+  cycle: boolean;
+  interface: boolean;
+  reminders: boolean;
+  tracking: boolean;
+};
+
+// A reload of the settings under changes that are not saved yet: everything
+// follows storage except the fields changed on the screen.
+export function mergeReloadedSettingsState(
+  current: LoadedSettingsState,
+  loaded: LoadedSettingsState,
+): LoadedSettingsState {
+  const { cycleValues, interfaceValues, reminderValues, trackingValues } =
+    mergeSavedSettingsState(current, current, loaded, {
+      cycle: false,
+      interface: false,
+      reminders: false,
+      tracking: false,
+    });
+  return { ...loaded, cycleValues, interfaceValues, reminderValues, trackingValues };
+}
+
+function mergeSavedValues<Values extends object>(
+  current: Values,
+  submitted: Values,
+  saved: Values,
+): Values {
+  return { ...saved, ...changedFields(current, submitted) };
+}
+
+// The fields of `values` that differ from `base`. A list is one field.
+export function changedFields<Values extends object>(
+  values: Values,
+  base: { [Field in keyof Values]?: unknown },
+): Partial<Values> {
+  const changes: Partial<Values> = {};
+  for (const field of Object.keys(values) as (keyof Values)[]) {
+    if (JSON.stringify(values[field]) !== JSON.stringify(base[field])) {
+      changes[field] = values[field];
+    }
+  }
+  return changes;
+}
+
 export function buildSettingsDirtyState(
   state: LoadedSettingsState | null,
 ): SettingsDirtyState {

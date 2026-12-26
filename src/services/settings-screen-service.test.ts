@@ -19,6 +19,7 @@ import {
   saveTrackingSettings,
   updateSettingsSymptom,
 } from "./settings-screen-service";
+import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { prepareBackupSyncSetup, saveBackupSyncDraft } from "./backup-sync-screen-service";
 import { loadSettingsScreenState } from "./settings-state-service";
 import * as managedPremiumFeaturesService from "./managed-premium-features-service";
@@ -741,6 +742,47 @@ describe("settings services", () => {
       errorCode: "invalid_cycle_settings",
     });
     expect(storage.writeProfileRecord).not.toHaveBeenCalled();
+  });
+
+  it("saves only the fields changed on the screen onto the profile stored now", async () => {
+    const storage = createVolatileWebAppStorage();
+    const loaded = createLoadedSettingsState(
+      await storage.readProfileRecord(),
+      createDefaultSyncPreferencesRecord(),
+      false,
+      false,
+      createDefaultSymptomRecords(),
+      createExportState(),
+    );
+    // Written elsewhere since the screen loaded: the theme switch in the top
+    // bar and a cycle start marked on the day.
+    await storage.updateProfileRecord((stored) => ({
+      ...stored,
+      lastPeriodStart: "2026-03-10",
+      themeOverride: "dark",
+    }));
+
+    await saveInterfaceSettings(storage, loaded, {
+      ...loaded.interfaceValues,
+      languageOverride: "fr",
+    });
+    await saveTrackingSettings(storage, loaded, { ...loaded.trackingValues, hideNotes: true });
+    const result = await saveCycleSettings(
+      storage,
+      loaded,
+      { ...loaded.cycleValues, cycleLength: 31 },
+      new Date(2026, 2, 17),
+    );
+
+    const expected = expect.objectContaining({
+      cycleLength: 31,
+      hideNotes: true,
+      languageOverride: "fr",
+      lastPeriodStart: "2026-03-10",
+      themeOverride: "dark",
+    });
+    expect(await storage.readProfileRecord()).toEqual(expected);
+    expect(result).toEqual({ ok: true, state: expect.objectContaining({ profile: expected }) });
   });
 
   it("persists interface settings, including screenshot protection", async () => {

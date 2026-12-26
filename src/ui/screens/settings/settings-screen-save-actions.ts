@@ -14,9 +14,10 @@ import {
 } from "../../../services/local-reminder-sync-service";
 import { syncManagedPartnerSharedProjections } from "../../../services/managed-partner-share-sync-service";
 import type { LocalReminderScheduler } from "../../../services/local-reminder-scheduler-contract";
-import type {
-  LoadedSettingsState,
-  SettingsViewData,
+import {
+  mergeSavedSettingsState,
+  type LoadedSettingsState,
+  type SettingsViewData,
 } from "../../../services/settings-view-service";
 import type { PartnerShareSecretStore } from "../../../security/partner-share-secret-store";
 import type { SyncSecretStore } from "../../../security/sync-secret-store";
@@ -36,7 +37,9 @@ type SaveSettingsActionContext = {
   setIsSavingTracking: (value: boolean) => void;
   setReminderStatusMessage: (value: string) => void;
   setReminderStatusTone: (value: "success" | "error" | "info") => void;
-  setState: (value: LoadedSettingsState) => void;
+  setState: (
+    update: (current: LoadedSettingsState | null) => LoadedSettingsState | null,
+  ) => void;
   setTrackingStatusMessage: (value: string) => void;
   reminderScheduler: LocalReminderScheduler;
   locale: string;
@@ -91,8 +94,23 @@ export async function runSavePendingSettingsAction(
   // old values until the next rebuild elsewhere.
   let planInputsStored = false;
   let reminderSettingsStored = false;
+  const savedSections = {
+    cycle: false,
+    interface: false,
+    reminders: false,
+    tracking: false,
+  };
+  // The screen stays editable while the save runs, so its result is merged
+  // into the live state, never put in its place.
+  const showSaved = () => {
+    const saved = nextState;
+    const sections = { ...savedSections };
+    setState((current) =>
+      current ? mergeSavedSettingsState(current, readyState, saved, sections) : current,
+    );
+  };
   const failAfterStoredPlanInputs = async () => {
-    setState(nextState);
+    showSaved();
     if (planInputsStored) {
       const rebuildResult = await rebuildLocalReminderScheduleFromStorage(
         storage,
@@ -115,8 +133,8 @@ export async function runSavePendingSettingsAction(
     setCycleStatusMessage("");
     const cycleResult = await saveCycleSettings(
       storage,
-      nextState,
-      nextState.cycleValues,
+      readyState,
+      readyState.cycleValues,
       effectiveNow,
     );
     setIsSavingCycle(false);
@@ -129,12 +147,13 @@ export async function runSavePendingSettingsAction(
       setCycleErrorMessage(
         cycleErrorMessages[cycleResult.errorCode] ?? viewData.status.saveFailed,
       );
-      setState(nextState);
       return false;
     }
     const startFromLoggedDays =
-      cycleResult.state.cycleValues.lastPeriodStart !== nextState.cycleValues.lastPeriodStart;
+      readyState.cycleValues.lastPeriodStart !== readyState.profile.lastPeriodStart &&
+      cycleResult.state.cycleValues.lastPeriodStart !== readyState.cycleValues.lastPeriodStart;
     nextState = cycleResult.state;
+    savedSections.cycle = true;
     planInputsStored = true;
     setCycleStatusMessage(
       startFromLoggedDays
@@ -154,8 +173,8 @@ export async function runSavePendingSettingsAction(
     setTrackingStatusMessage("");
     const trackingResult = await saveTrackingSettings(
       storage,
-      nextState,
-      nextState.trackingValues,
+      readyState,
+      readyState.trackingValues,
     );
     setIsSavingTracking(false);
     if (!trackingResult.ok) {
@@ -163,6 +182,7 @@ export async function runSavePendingSettingsAction(
       return failAfterStoredPlanInputs();
     }
     nextState = trackingResult.state;
+    savedSections.tracking = true;
     setTrackingStatusMessage(viewData.status.trackingSaved);
     await syncManagedPartnerSharedProjections(
       storage,
@@ -178,8 +198,8 @@ export async function runSavePendingSettingsAction(
     setReminderStatusTone("success");
     const reminderResult = await saveReminderSettings(
       storage,
-      nextState,
-      nextState.reminderValues,
+      readyState,
+      readyState.reminderValues,
     );
     setIsSavingReminders(false);
     if (!reminderResult.ok) {
@@ -192,6 +212,7 @@ export async function runSavePendingSettingsAction(
       return failAfterStoredPlanInputs();
     }
     nextState = reminderResult.state;
+    savedSections.reminders = true;
     planInputsStored = true;
     reminderSettingsStored = true;
   }
@@ -202,8 +223,8 @@ export async function runSavePendingSettingsAction(
     setInterfaceStatusMessage("");
     const interfaceResult = await saveInterfaceSettings(
       storage,
-      nextState,
-      nextState.interfaceValues,
+      readyState,
+      readyState.interfaceValues,
     );
     setIsSavingInterface(false);
     if (!interfaceResult.ok) {
@@ -211,6 +232,7 @@ export async function runSavePendingSettingsAction(
       return failAfterStoredPlanInputs();
     }
     nextState = interfaceResult.state;
+    savedSections.interface = true;
     syncProfilePreferences(interfaceResult.state.interfaceValues);
     setInterfaceStatusMessage(viewData.interface.status.saved);
   }
@@ -237,7 +259,7 @@ export async function runSavePendingSettingsAction(
     }
   }
 
-  setState(nextState);
+  showSaved();
   return true;
 }
 

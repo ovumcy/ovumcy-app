@@ -118,7 +118,7 @@ describe("useAppLockSetting", () => {
 
   it("keeps the old value when the save fails", async () => {
     const { hook, setAppLockEnabled, storage } = await setup();
-    jest.spyOn(storage, "writeProfileRecord").mockRejectedValueOnce(new Error("disk"));
+    jest.spyOn(storage, "updateProfileRecord").mockRejectedValueOnce(new Error("disk"));
 
     await toggle(hook, true);
 
