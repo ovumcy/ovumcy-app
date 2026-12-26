@@ -462,7 +462,7 @@ export function CalendarScreen({
         draft.edit(state.selectedRecord, updates);
         scheduleSave();
         setState((current) =>
-          current ? { ...current, selectedRecord: draft.show(current.selectedRecord) } : current,
+          current && { ...current, selectedRecord: draft.show(current.selectedRecord) },
         );
       }}
       onPrevMonth={async () => {

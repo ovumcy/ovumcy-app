@@ -25,6 +25,7 @@ import { openConfirmation, openLeaveConfirmation } from "../confirm/open-confirm
 import { SettingsScreen } from "./SettingsScreen";
 
 const mockUseEffect = React.useEffect;
+let mockFocusEffect: (() => void | (() => void)) | null = null;
 const mockBack = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
 const mockPush = jest.fn();
@@ -47,6 +48,7 @@ jest.setTimeout(15000);
 jest.mock("expo-router", () => {
   return {
     useFocusEffect: (effect: () => void | (() => void)) => {
+      mockFocusEffect = effect;
       mockUseEffect(effect, [effect]);
     },
     useRouter: () => ({
@@ -2818,6 +2820,62 @@ describe("SettingsScreen", () => {
         }),
       ),
     );
+  });
+
+  it("keeps an unsaved switch when the screen is opened again, and takes the rest as stored", async () => {
+    const storage = createSettingsStorageMock();
+    await render(
+      <SettingsScreen now={new Date(2026, 2, 17)} section="tracking" storage={storage} />,
+    );
+    await fireEvent.press(await screen.findByTestId("settings-temperature-unit-f"));
+    const stored = await storage.readProfileRecord();
+    jest.mocked(storage.readProfileRecord).mockResolvedValue({ ...stored, trackBBT: true });
+
+    await act(async () => {
+      mockFocusEffect?.();
+    });
+    // The measurement details are offered beside a tracked temperature only.
+    await screen.findByTestId("settings-toggle-track-bbt-details");
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+
+    await waitFor(() =>
+      expect(storage.writeProfileRecord).toHaveBeenCalledWith(
+        expect.objectContaining({ temperatureUnit: "f", trackBBT: true }),
+      ),
+    );
+  });
+
+  it("says that notifications are off even when a reminder was switched during the save", async () => {
+    const storage = createSettingsStorageMock();
+    jest.mocked(storage.writeProfileRecord).mockImplementation(async (profile) => {
+      jest.mocked(storage.readProfileRecord).mockResolvedValue(profile);
+    });
+    let answerPermission: (result: "permission_denied") => void = () => {};
+    const reminderScheduler: LocalReminderScheduler = {
+      sync: jest.fn(
+        () =>
+          new Promise<"permission_denied">((resolve) => {
+            answerPermission = resolve;
+          }),
+      ),
+    };
+    await render(
+      <SettingsScreen
+        now={new Date(2026, 2, 17)}
+        reminderScheduler={reminderScheduler}
+        section="reminders"
+        storage={storage}
+      />,
+    );
+    await fireEvent.press(await screen.findByTestId("settings-toggle-reminder-daily-log"));
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+    await waitFor(() => expect(reminderScheduler.sync).toHaveBeenCalledTimes(1));
+
+    await fireEvent.press(screen.getByTestId("settings-toggle-reminder-upcoming-period"));
+    expect(screen.queryByTestId("settings-reminders-status-banner")).toBeNull();
+    await act(async () => answerPermission("permission_denied"));
+
+    expect(await screen.findByTestId("settings-reminders-status-banner")).toBeTruthy();
   });
 
   it.each([

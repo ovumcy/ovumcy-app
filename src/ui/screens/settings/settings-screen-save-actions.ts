@@ -105,8 +105,8 @@ export async function runSavePendingSettingsAction(
   const showSaved = () => {
     const saved = nextState;
     const sections = { ...savedSections };
-    setState((current) =>
-      current ? mergeSavedSettingsState(current, readyState, saved, sections) : current,
+    setState(
+      (current) => current && mergeSavedSettingsState(current, readyState, saved, sections),
     );
   };
   const failAfterStoredPlanInputs = async () => {

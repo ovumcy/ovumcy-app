@@ -271,7 +271,7 @@ export function useSettingsScreenController({
 
   // An export reads the settings and changes only its own range.
   const commitExportState = useCallback(({ exportState }: LoadedSettingsState) => {
-    setState((current) => (current ? { ...current, exportState } : current));
+    setState((current) => current && { ...current, exportState });
   }, []);
 
   // Keeps the loaded profile in step with the stored one.

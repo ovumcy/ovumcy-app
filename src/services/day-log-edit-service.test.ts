@@ -50,6 +50,16 @@ describe("day-log edits", () => {
     ).toEqual(
       day({ cervicalMucus: "eggwhite", mucusAppearance: "creamy", mucusSensation: "wet" }),
     );
+    expect(
+      patchOnto(day(), { mucusAppearance: "creamy" }, day({ mood: 4, mucusSensation: "wet" })),
+    ).toEqual(
+      day({
+        cervicalMucus: "eggwhite",
+        mood: 4,
+        mucusAppearance: "creamy",
+        mucusSensation: "wet",
+      }),
+    );
   });
 
   it("clears with a removed reading only what belongs to it", () => {
