@@ -411,6 +411,7 @@ describe("BackupSyncScreen", () => {
         phraseFingerprintHex: "ee",
       },
       authSessionToken: "session-1",
+      authSessionBaseURL: "https://192.168.1.20:8080",
       managedAuthSessionToken: null,
       managedAuthSessionExpiresAt: null,
       managedRefreshToken: null,
@@ -470,6 +471,7 @@ describe("BackupSyncScreen", () => {
       ...createSyncSecretsRecord("Pixel 7", new Date("2026-03-19T08:15:00.000Z"))
         .record,
       authSessionToken: "session-1",
+      authSessionBaseURL: "https://192.168.1.20:8080",
     });
     global.fetch = jest.fn().mockResolvedValue(
       createJSONResponse({
@@ -550,6 +552,7 @@ describe("BackupSyncScreen", () => {
         phraseFingerprintHex: "ee",
       },
       authSessionToken: "session-1",
+      authSessionBaseURL: "https://192.168.1.20:8080",
       managedAuthSessionToken: null,
       managedAuthSessionExpiresAt: null,
       managedRefreshToken: null,
@@ -2169,6 +2172,7 @@ describe("BackupSyncScreen", () => {
         phraseFingerprintHex: "ee",
       },
       authSessionToken: "session-1",
+      authSessionBaseURL: "https://192.168.1.20:8080",
       managedAuthSessionToken: null,
       managedAuthSessionExpiresAt: null,
       managedRefreshToken: null,
