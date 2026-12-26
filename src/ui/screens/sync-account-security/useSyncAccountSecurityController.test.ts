@@ -38,6 +38,15 @@ function connectedSecrets() {
   };
 }
 
+// What a later sign-in to the same server stores over `secrets`.
+function signedInAgain(secrets: ReturnType<typeof connectedSecrets>) {
+  return {
+    ...secrets,
+    authSessionToken: "community-session-2",
+    authSessionBaseURL: "https://192.168.1.20:8080",
+  };
+}
+
 function managedPreferences(): SyncPreferencesRecord {
   return {
     ...createDefaultSyncPreferencesRecord(),
@@ -199,7 +208,12 @@ describe("useSyncAccountSecurityController", () => {
       expect(result.current.forgotStage).toBe("new_password");
       return {
         result,
-        signIn: () => writeNewSelfHostedSession(syncSecretStore, secrets, readSyncWipeEpoch()),
+        signIn: () =>
+          writeNewSelfHostedSession(
+            syncSecretStore,
+            signedInAgain(secrets),
+            readSyncWipeEpoch(),
+          ),
         storeSecond: () => {
           stored = second;
         },
@@ -385,7 +399,11 @@ describe("useSyncAccountSecurityController", () => {
     jest
       .spyOn(syncAccountRecoveryService, "resetSyncAccountPassword")
       .mockImplementation(async () => {
-        await writeNewSelfHostedSession(syncSecretStore, secrets, readSyncWipeEpoch());
+        await writeNewSelfHostedSession(
+          syncSecretStore,
+          signedInAgain(secrets),
+          readSyncWipeEpoch(),
+        );
         return {
           ok: true,
           recoveryCode: "code",
@@ -448,7 +466,11 @@ describe("useSyncAccountSecurityController", () => {
       useSyncAccountSecurityController({ storage, syncSecretStore }),
     );
     await act(async () => {});
-    await writeNewSelfHostedSession(syncSecretStore, secrets, readSyncWipeEpoch());
+    await writeNewSelfHostedSession(
+      syncSecretStore,
+      signedInAgain(secrets),
+      readSyncWipeEpoch(),
+    );
     await act(async () => {
       await result.current.handleRegenerate();
     });
