@@ -39,6 +39,7 @@ import {
   savedRowWithdrawsStoredCycleStart,
 } from "./cycle-history-service";
 import { sanitizeDayLogRecord } from "./day-log-policy";
+import { hasUnrecognizedDayLogData } from "./day-log-unrecognized-data";
 import { repointLegacyStoredCycleStart } from "./stored-cycle-start-repoint-service";
 import {
   areCycleDayRemindersEqual,
@@ -59,18 +60,22 @@ import {
   normalizeUsageGoal,
   sanitizeRestoredLastPeriodStart,
 } from "./profile-settings-policy";
+import { convertWebExportFile, readWebExportFile } from "./web-export-file";
 
 // Free, offline, local-only JSON restore. Mirrors ovumcy-web's
 // POST /api/v1/imports/json settings-import capability: it parses a backup
 // produced by the app's own export (an ExportBackupEnvelope, export-service.ts)
-// and restores it into local storage with NO cloud/paid dependency.
+// and restores it into local storage with NO cloud/paid dependency. The JSON
+// export of ovumcy-web (web-export-file.ts) is converted to the same shape
+// first; it carries days, symptoms and the cycle start, never settings.
 //
 // Semantics match the web import and are strictly ADDITIVE — nothing already on
 // the device is overwritten or deleted:
 //   - day logs: a date that already carries data is left untouched (skipped);
 //     only empty dates receive the imported entry. Records are run through
 //     sanitizeDayLogRecord, so unknown enum values collapse to neutral defaults
-//     rather than failing the whole import. An imported day on the stored
+//     rather than failing the whole import; dayLogsUnrecognized counts the days
+//     that lost something that way. An imported day on the stored
 //     cycle start's date that would withdraw it (spotting or an uncertain
 //     cycle-start mark) repoints profile.lastPeriodStart in the same commit,
 //     as saving that day in the editor does; no other profile field moves.
@@ -137,14 +142,23 @@ export type ImportParseErrorCode =
   | "unrecognized_format"
   | "too_large";
 
+export type ImportEnvelope = ExportBackupEnvelope & {
+  // Days whose loss a DayLogRecord cannot show, found while a file of
+  // ovumcy-web was converted. Never read from a file.
+  unrecognizedDayDates?: ReadonlySet<string>;
+};
+
 export type ImportParseResult =
-  | { ok: true; envelope: ExportBackupEnvelope }
+  | { ok: true; envelope: ImportEnvelope }
   | { ok: false; errorCode: ImportParseErrorCode };
 
 export type ImportOutcome = {
   dayLogsAdded: number;
   dayLogsSkipped: number;
   dayLogsRejected: number;
+  // Days, added or left empty by it, with a value the app does not recognise:
+  // the rest of the day is kept, the value is left out.
+  dayLogsUnrecognized: number;
   symptomsAdded: number;
   profileRestored: boolean;
   // Pregnancy-mode collections (v2 only; always 0 for a v1 file). Unlike
@@ -183,9 +197,13 @@ export type RestoreFromJSONResult =
   | { ok: false; errorCode: ImportParseErrorCode };
 
 // Parse and shape-validate a JSON string as an ExportBackupEnvelope. Rejects
-// anything that is not this app's own export format so a wrong file (or a
-// hand-corrupted one) can't be partially applied.
-export function parseImportEnvelope(rawJson: string): ImportParseResult {
+// anything that is not this app's own export format or ovumcy-web's, so a wrong
+// file (or a hand-corrupted one) can't be partially applied. `now` bounds the
+// cycle start of a web file.
+export function parseImportEnvelope(
+  rawJson: string,
+  now: Date = new Date(),
+): ImportParseResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawJson);
@@ -197,7 +215,23 @@ export function parseImportEnvelope(rawJson: string): ImportParseResult {
     return { ok: false, errorCode: "malformed" };
   }
 
-  const candidate = parsed as Record<string, unknown>;
+  let candidate = parsed as Record<string, unknown>;
+  let unrecognizedDayDates: ReadonlySet<string> = new Set();
+  const webFile = readWebExportFile(candidate);
+  if (webFile) {
+    if (webFile.entries.length > MAX_IMPORT_DAY_LOGS) {
+      return { ok: false, errorCode: "too_large" };
+    }
+    const converted = convertWebExportFile(webFile, now);
+    unrecognizedDayDates = converted.unrecognizedDayDates;
+    candidate = {
+      app: "ovumcy",
+      formatVersion: 1,
+      exportedAt: webFile.exportedAt,
+      dayLogs: converted.dayLogs,
+      symptoms: converted.symptoms,
+    };
+  }
   if (
     candidate.app !== "ovumcy" ||
     (candidate.formatVersion !== 1 &&
@@ -243,6 +277,7 @@ export function parseImportEnvelope(rawJson: string): ImportParseResult {
   // apply time, so we only guarantee the collections are arrays here.
   const envelope = {
     ...(candidate as unknown as ExportBackupEnvelope),
+    unrecognizedDayDates,
     dayLogs: dayLogs as DayLogRecord[],
     symptoms: symptoms as SymptomRecord[],
     pregnancies: pregnancies as PregnancyRecord[],
@@ -259,7 +294,7 @@ export function parseImportEnvelope(rawJson: string): ImportParseResult {
 // settings import flow (pick → preview → confirm → apply).
 export async function previewImportBackupEnvelope(
   storage: LocalAppStorage,
-  envelope: ExportBackupEnvelope,
+  envelope: ImportEnvelope,
   options: ImportApplyOptions = {},
 ): Promise<ImportOutcome> {
   return walkBackupEnvelope(storage, envelope, false, options);
@@ -269,7 +304,7 @@ export async function previewImportBackupEnvelope(
 // overwritten. Returns per-category counts.
 export async function importBackupEnvelope(
   storage: LocalAppStorage,
-  envelope: ExportBackupEnvelope,
+  envelope: ImportEnvelope,
   options: ImportApplyOptions = {},
 ): Promise<ImportOutcome> {
   const outcome = await walkBackupEnvelope(storage, envelope, true, options);
@@ -305,7 +340,7 @@ export async function restoreFromJSONBackup(
 // drift from the previewed ones: the only difference is whether writes happen.
 async function walkBackupEnvelope(
   storage: LocalAppStorage,
-  envelope: ExportBackupEnvelope,
+  envelope: ImportEnvelope,
   apply: boolean,
   options: ImportApplyOptions,
 ): Promise<ImportOutcome> {
@@ -313,6 +348,7 @@ async function walkBackupEnvelope(
     dayLogsAdded: 0,
     dayLogsSkipped: 0,
     dayLogsRejected: 0,
+    dayLogsUnrecognized: 0,
     symptomsAdded: 0,
     profileRestored: false,
     pregnanciesAdded: 0,
@@ -344,6 +380,8 @@ async function walkBackupEnvelope(
     apply,
   );
   const symptomIDMap = symptomImportResult.idMap;
+  const isKnownSymptomID = (id: string) =>
+    symptomIDMap.has(id) || symptomImportResult.catalogIDs.has(id);
   // A custom symptom is created only when a day that references it is
   // written, so a file whose referencing days are all skipped adds none.
   const pendingSymptoms = symptomImportResult.pending;
@@ -381,6 +419,13 @@ async function walkBackupEnvelope(
       // Additive merge: never overwrite a day the user already has.
       outcome.dayLogsSkipped += 1;
       continue;
+    }
+
+    if (
+      envelope.unrecognizedDayDates?.has(date) ||
+      hasUnrecognizedDayLogData(record as Partial<DayLogRecord>, isKnownSymptomID)
+    ) {
+      outcome.dayLogsUnrecognized += 1;
     }
 
     // Custom-symptom ids are re-minted on import (see importCustomSymptoms
@@ -1020,11 +1065,12 @@ function sanitizeImportedProfileRecord(candidate: unknown): ProfileRecord | null
 
 async function importCustomSymptoms(
   storage: LocalAppStorage,
-  symptoms: readonly SymptomRecord[] | undefined,
+  symptoms: readonly SymptomRecord[],
   apply: boolean,
 ): Promise<{
   pending: Map<string, SymptomRecord>;
   idMap: Map<string, string>;
+  catalogIDs: Set<string>;
   catalogSize: number;
 }> {
   // Valid new custom symptoms keyed by their freshly minted id, not yet
@@ -1036,12 +1082,9 @@ async function importCustomSymptoms(
   // below). Built-in ids never need an entry -- they are stable constants
   // shared by every install, so a day log referencing one already resolves.
   const idMap = new Map<string, string>();
-  if (!symptoms || symptoms.length === 0) {
-    return { pending, idMap, catalogSize: 0 };
-  }
-
   let existing = await storage.listSymptomRecords();
   const catalogSize = existing.length;
+  const catalogIDs = new Set(existing.map((record) => record.id));
 
   for (const rawSymptom of symptoms) {
     const record = rawSymptom as Partial<SymptomRecord> | null;
@@ -1089,7 +1132,7 @@ async function importCustomSymptoms(
     existing = [...existing, result.record];
   }
 
-  return { pending, idMap, catalogSize };
+  return { pending, idMap, catalogIDs, catalogSize };
 }
 
 // Applies the old-id -> new-id map built by importCustomSymptoms to one day

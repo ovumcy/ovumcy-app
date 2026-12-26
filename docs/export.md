@@ -2,12 +2,12 @@
 
 Ovumcy exports the owner's data locally, from the **Export data** section of Settings. Nothing is uploaded: the file is built on the device from the local repositories and handed to the operating system's share sheet (a browser download on the web build). JSON and CSV export and JSON import are Free-tier, need no account, no sync and no network, and are never blocked by the premium or pregnancy-mode state; only the PDF report below is premium.
 
-- **JSON** — a full backup envelope: settings, symptom catalog, per-day records and the pregnancy-mode collections. It is the only format the app can restore.
+- **JSON** — a full backup envelope: settings, symptom catalog, per-day records and the pregnancy-mode collections. It is the only one of the app's own formats the app can restore.
 - **CSV** — one row per logged day, for spreadsheets. Not restorable.
 - **Cycle summaries** — opt-in: one row per completed cycle, as the JSON `cycles` section and as its own CSV file. Not restorable. See [Cycle summaries](#cycle-summaries).
 - **PDF** — a premium doctor report, generated on-device. Not a backup and not restorable. See [SECURITY.md](../SECURITY.md) for its entitlement gate and [sync-trust-model.md](sync-trust-model.md) for where it is built. It is out of scope for the rest of this document.
 
-The ovumcy-web counterpart is a different format, and neither product imports the other's file (see [web-parity-checklist.md](web-parity-checklist.md)). Where web differs in a way a consumer could trip over, a line below says so.
+The ovumcy-web counterpart is a different format. The app restores the days, symptoms and cycle start of a web JSON export (see [A file from ovumcy-web](#a-file-from-ovumcy-web)); the web does not import the app's file (see [web-parity-checklist.md](web-parity-checklist.md)). Where web differs in a way a consumer could trip over, a line below says so.
 
 ## Range and summary
 
@@ -159,7 +159,7 @@ Web differs: its JSON keys are snake_case (`shift_rule`, `first_high_cycle_day`,
 
 ## Import (restore)
 
-The **Restore from backup** section of Settings restores a JSON export made by this app. It is free, offline and runs entirely on the device, in three steps: pick, preview, confirm.
+The **Restore from backup** section of Settings restores a JSON export made by this app or by ovumcy-web. It is free, offline and runs entirely on the device, in three steps: pick, preview, confirm.
 
 1. **Pick.** The system document picker offers JSON files. A file over 64 MiB is refused: on native at most one byte past the cap is read, whatever the picker reports. Android reads the picked file in place; iOS reads the picker's cache copy, which is deleted after the read attempt, whatever its outcome.
 2. **Preview.** The file is parsed and a dry run counts what the restore would do, per category, without writing anything. The backup range shown is read from the day logs in the file, never from its own summary block. The preview and the apply share one code path.
@@ -169,17 +169,30 @@ The restore is strictly additive. Nothing already on the device is overwritten, 
 
 - **Day logs.** A date that already holds data is skipped. When the file repeats a date, the first record for it decides that date and each later record for the same date is counted as rejected, as in the web restore. A date without data receives the imported record, after it has been passed through the same normalization as a save from the day screen: unknown enum values fall back to `none`, notes are cut to 2000 characters, out-of-range values are dropped. Each field is rebuilt by name and type-checked, so an unknown key is dropped and a value of the wrong type (a non-boolean flag, non-string notes, a list that is not a list) falls back to its default instead of being stored or failing the import partway. A record with no parseable `date` is counted as rejected; a record that is empty after normalization is counted as skipped.
   A record added on the date of the stored last period start that is spotting or carries an uncertain cycle-start mark moves that start to the latest cycle start left, exactly as saving the same day from the day screen does, and is written together with it; this derived field is the one value an import into a configured device can change.
+- **Unrecognised data.** A day with a value the app does not take (an unknown word, a value of the wrong type, a number out of range, notes over the limit, a symptom missing from the list) is kept without that value. The preview and the result name how many days that happened to, a day left with nothing to add included; a skipped or rejected date is not counted. A value dropped by a rule of the app, such as a flow on a day without a period, is not unrecognised data.
 - **Custom symptoms.** Only user-created symptoms are restored. Built-in ones are never duplicated. A custom symptom whose label already exists is not created again, and days in the file that referenced it are remapped to the existing one. A new symptom is created only when at least one day that references it is written: if every referencing day is skipped, or no day references it, nothing is added, and the preview counts the same symptoms the restore creates. New symptoms get new local ids. The symptom list holds at most 200 entries (built-in, custom and hidden alike), the same limit Settings applies when a symptom is created: a new symptom that no longer fits is left out, its marks are dropped from the imported days, and the preview and the result name how many were left out. A backup whose list exceeds the limit is still accepted, and an export always writes the full list. A file with more than 2000 symptoms is refused as too large.
 - **Profile.** Restored only on a pristine install: every field of the current profile must equal the default profile, the device must hold no day log, and the imported profile must differ from the defaults. A single user-entered value, even the interface language, or a single stored day log keeps the current profile as it is; the day logs of the file are still added. The preview applies the same test. The imported values are re-validated field by field. A last period start after the day of the import is dropped (Settings and onboarding refuse one too); the rest of the profile is still restored. Screen-capture protection can only be turned on by a restore, never off. Reminder switches and cycle-day reminder rules are restored only when the preview's reminder option, off by default and shown only when the file turns a reminder on, is selected.
   In practice a pristine install is not reached through the app: onboarding records a last period start before Settings can be opened, so on a device set up through onboarding, a new phone included, the profile of the file is not restored and its cycle settings, reminders and preferences are entered again by hand. The day logs and other records of the file are still added.
 - **Pregnancy, kick, contraction, postpartum and screening records.** Each record is sanitized and skipped when invalid, when a record with the same content already exists, or when a pregnancy or postpartum record with the same start date, or a contraction session with the same start time, already exists (the same record, edited since the backup, so an ended record never comes back as a second, active one). Every record written gets a new random id; the id in the file is never stored as a key. An imported active pregnancy or active postpartum record is skipped while a different one is already active. The score and self-harm flag of a screening response are recomputed from its answers, never taken from the file. The preview and the result name how many screening check-ins were skipped, identical check-ins merged by content included; for the other collections they count only what is added.
+
+### A file from ovumcy-web
+
+The JSON export of ovumcy-web (`{exported_at, entries, …}`, with no `app` and no `formatVersion`) goes through the same three steps and the same rules. It carries no settings, so nothing but days, symptoms and the cycle start is restored, and everything else on the device stays as it is. CSV files of the web are not accepted.
+
+| In the web file                    | In the app                                                                                                                                     |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fields of an entry                 | The day-log field of the same meaning (`period` → `isPeriod`, `mood_rating` → `mood`, …). `cycle_number` and `cycle_day` are ignored, as in the app's own file. |
+| `lh_test: "positive"`              | `peak`: the web records one positive result, the surge itself. The app's `high` has no web counterpart.                                        |
+| `symptoms` flags                   | The built-in symptom; `mood` is **Mood swings**.                                                                                               |
+| `other_symptoms` names             | A custom symptom, matched by name as above. A name the app reserves for a built-in symptom, in any of its languages, becomes that symptom.      |
+| `last_period_start`                | A cycle-start mark on that day. With no entry for the date, a period day with the mark is added; an entry without a period, with spotting or with an uncertain mark stays as recorded. A date after the day of the import is left out. The start kept in the app's own settings is not replaced. |
 
 Rejected as a whole, with nothing written:
 
 | Cause                                                                                | Error                 |
 | ------------------------------------------------------------------------------------ | --------------------- |
 | Not valid JSON, or a top-level value that is not an object                           | `malformed`           |
-| `app` is not `"ovumcy"`, or `formatVersion` is not `1`, `2`, `3` or `4` (this includes a web export) | `unrecognized_format` |
+| Not a web export, and `app` is not `"ovumcy"` or `formatVersion` is not `1`, `2`, `3` or `4` | `unrecognized_format` |
 | More than 20 000 day logs, kick sessions, contraction sessions or screening responses, more than 200 pregnancies or postpartum records | `too_large`           |
 
 A missing collection is read as empty, so a version 1 or 2 file restores as before. The export-only `cycles` section, like the per-day `cycleNumber`/`cycleDay`, is ignored, so a file with it restores exactly as one without. CSV files cannot be imported.

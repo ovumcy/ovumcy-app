@@ -1755,6 +1755,13 @@ export function buildSettingsImportPreviewViewData(
       ]),
     );
   }
+  if (outcome.dayLogsUnrecognized > 0) {
+    detailLines.push(
+      formatTemplate(viewData.previewUnrecognizedTemplate, [
+        String(outcome.dayLogsUnrecognized),
+      ]),
+    );
+  }
   if (outcome.symptomsAdded > 0) {
     detailLines.push(
       formatTemplate(viewData.previewSymptomsTemplate, [
@@ -1875,6 +1882,13 @@ export function buildSettingsImportResultMessage(
   const notes = [
     base,
     ...(outcome.profileRestored ? [viewData.successProfileNote] : []),
+    ...(outcome.dayLogsUnrecognized > 0
+      ? [
+          formatTemplate(viewData.previewUnrecognizedTemplate, [
+            String(outcome.dayLogsUnrecognized),
+          ]),
+        ]
+      : []),
     ...(outcome.symptomsOverLimit > 0
       ? [
           formatTemplate(viewData.previewSymptomsOverLimitTemplate, [
