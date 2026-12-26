@@ -123,28 +123,30 @@ plus a `.web.ts` override.
 The day-log editor on the dashboard and calendar autosaves. The path of one
 edit:
 
-1. **UI.** `DayLogEditorCard` edits a draft in `CalendarScreen` or
-   `DashboardScreen`. `useDayLogAutosave`
-   (`src/ui/screens/day-log/use-day-log-autosave.ts`) debounces the draft
-   (`DAY_LOG_AUTOSAVE_DEBOUNCE_MS`, 700 ms), tracks a draft version so a stale
-   save does not overwrite a newer edit, and reports saving, saved and failed
-   states with localized labels. Only a new draft version schedules a save: a
-   record the screen reloads (focus refresh, midnight rollover, another selected
-   day) neither re-saves nor clears a failed state, and the retry action saves
-   the failed draft on its own date.
-2. **Service.** The screen passes
-   `saveDayLogEditorRecord(storage, record)`
-   (`src/services/day-log-editor-service.ts`) as `onPersist`. It reads the
-   profile and symptom records, runs `sanitizeDayLogRecord` with the symptom ids
-   filtered to known symptoms, loads the neighbouring records relevant to
-   period auto-fill, and decides whether to auto-fill the period window or clear
-   previously auto-filled neighbours. It then writes each affected day with
-   `storage.writeDayLogRecord`. A storage error is caught and returned as
+1. **UI.** `DayLogEditorCard` reports changes to `CalendarScreen` or
+   `DashboardScreen`. Both keep them in `createDayLogDraft`
+   (`src/ui/screens/day-log/day-log-draft.ts`) as edits per date: the fields
+   that were changed, never a whole record. The edits are shown on top of
+   whatever the screen loads until a load that started after their save, so a
+   reload never replaces newer text. `useDayLogAutosave`
+   (`src/ui/screens/day-log/use-day-log-autosave.ts`) saves them after 700 ms
+   (`DAY_LOG_AUTOSAVE_DEBOUNCE_MS`), one save at a time, and at once when the
+   app leaves the foreground, the screen loses focus, another day is opened or a
+   cycle start is marked. A failed save keeps the edits: the calendar stays on
+   the day, a start is not marked, and the retry action saves them on their own
+   date. Deleting a day drops its edits only once the day is deleted.
+2. **Service.** The screen passes `saveDayLogEdit(storage, edit, now)`
+   (`src/services/day-log-editor-service.ts`) as `onPersist`. In one
+   `storage.updateDayLogs` step it reads the stored row, puts the edit on it,
+   and judges period auto-fill and the stored cycle start on the merged row, so
+   a screen holding an older copy changes only the fields edited on it. An edit
+   made before the local data was cleared is refused
+   (`storage.readLocalDataEpoch`). A storage error is returned as
    `{ ok: false }`; the UI shows the failed state rather than throwing.
-   Changing the last period start in Settings takes the same atomic path:
-   `saveCycleSettings` plans the start move
-   (`src/services/period-start-move-service.ts`) and commits the day-log
-   writes, deletes and the profile in one `commitDayLogChanges`.
+   Settings follow the same rule: each section writes only its changed fields
+   with `storage.updateProfileRecord`, and `saveCycleSettings` plans a moved
+   period start (`src/services/period-start-move-service.ts`) and commits the
+   day-log writes, deletes and the profile in one `updateDayLogs`.
 3. **Storage.** In the SQLite adapter, `writeDayLogRecord` is queued on a
    serialized operation queue and awaits the reset barrier. `upsertDayLogRecord`
    sanitizes the record again, derives an opaque row key (a SHA-256 over
