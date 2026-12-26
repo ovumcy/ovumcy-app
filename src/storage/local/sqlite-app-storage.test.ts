@@ -1834,6 +1834,66 @@ describe("sqlite-app-storage", () => {
     await expect(storage.readManagedBillingCacheRecord()).resolves.toEqual(expected);
   });
 
+  it("computes a day-log update and a profile update on what is stored when they run", async () => {
+    const { database } = createInspectableFakeDatabase();
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn(),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      openDatabase: async () => database,
+    });
+    const date = "2026-03-10";
+    const updateDay = (change: { mood?: number; notes?: string }) =>
+      storage.updateDayLogs(async (stored) => {
+        const [row] = await stored.listDayLogRecordsInRange(date, date);
+        const profile = await stored.readProfileRecord();
+        return {
+          writes: [{ ...(row ?? createEmptyDayLogRecord(date)), ...change }],
+          deletes: [],
+          profile: { ...profile, cycleLength: profile.cycleLength + 1 },
+        };
+      });
+    const { cycleLength } = await storage.readProfileRecord();
+
+    await Promise.all([
+      updateDay({ notes: "first" }),
+      updateDay({ mood: 4 }),
+      storage.updateProfileRecord((stored) => ({ ...stored, trackBBT: true })),
+      storage.updateDayLogs(async () => null),
+    ]);
+
+    await expect(storage.readDayLogRecord(date)).resolves.toEqual({
+      ...createEmptyDayLogRecord(date),
+      mood: 4,
+      notes: "first",
+    });
+    await expect(storage.updateProfileRecord(() => null)).resolves.toEqual(
+      expect.objectContaining({ cycleLength: cycleLength + 2, trackBBT: true }),
+    );
+  });
+
+  it("counts a wipe from the moment it is asked for", async () => {
+    const { database } = createInspectableFakeDatabase();
+    const storage = createSQLiteAppStorage({
+      legacyStorageSource: {
+        clear: jest.fn(),
+        hasData: jest.fn().mockResolvedValue(false),
+        readBootstrapState: jest.fn(),
+        readProfileRecord: jest.fn(),
+      },
+      openDatabase: async () => database,
+    });
+    const before = storage.readLocalDataEpoch();
+
+    const wipe = storage.clearAllLocalData();
+    expect(storage.readLocalDataEpoch()).toBe(before + 1);
+    await wipe;
+    expect(storage.readLocalDataEpoch()).toBe(before + 1);
+  });
+
   it("wipes the managed billing cache on destructive local reset and reseeds the default", async () => {
     const inspected = createInspectableFakeDatabase();
     const storage = createSQLiteAppStorage({

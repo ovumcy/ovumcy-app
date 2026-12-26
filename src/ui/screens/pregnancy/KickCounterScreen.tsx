@@ -198,15 +198,14 @@ export function KickCounterScreen({
   }
 
   async function handleReminderToggle(value: boolean) {
-    // Merge onto a fresh read (not the mount-time copy) so the toggle never
+    // Merged onto the stored profile (not the mount-time copy) so the toggle never
     // clobbers profile fields written elsewhere since this screen loaded.
-    const current = await storage.readProfileRecord();
-    const nextProfile: ProfileRecord = {
-      ...current,
-      kickCountReminderEnabled: value,
-    };
-    setProfile(nextProfile);
-    await storage.writeProfileRecord(nextProfile);
+    setProfile(
+      await storage.updateProfileRecord((stored) => ({
+        ...stored,
+        kickCountReminderEnabled: value,
+      })),
+    );
     // The toggle is a plan input: schedule or cancel the kick reminder now,
     // not at some later unrelated save.
     await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler, {

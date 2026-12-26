@@ -7,8 +7,5 @@ export async function saveAppLockEnabled(
   storage: LocalAppStorage,
   enabled: boolean,
 ): Promise<ProfileRecord> {
-  const profile = await storage.readProfileRecord();
-  const nextProfile: ProfileRecord = { ...profile, appLockEnabled: enabled };
-  await storage.writeProfileRecord(nextProfile);
-  return nextProfile;
+  return storage.updateProfileRecord((stored) => ({ ...stored, appLockEnabled: enabled }));
 }

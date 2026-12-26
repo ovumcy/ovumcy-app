@@ -258,6 +258,7 @@ export function createSQLiteAppStorage(
   let resetBarrierPromise: Promise<void> | null = null;
   let storageOperationQueue = Promise.resolve();
   let danglingTransactionDatabase: LocalAppDatabase | null = null;
+  let localDataEpoch = 0;
 
   // A failed ROLLBACK can leave the connection inside the previous
   // transaction. It is cleared before ANY next operation: a plain write that
@@ -1194,13 +1195,30 @@ export function createSQLiteAppStorage(
       return enqueueStorageOperation(() => writeBootstrapStateInternal(state));
     },
     clearAllLocalData(options?: ClearAllLocalDataOptions) {
+      // Counted when it is asked for: a save queued behind the wipe already
+      // sees the new count.
+      localDataEpoch += 1;
       return enqueueStorageOperation(() => clearAllLocalDataInternal(options));
+    },
+    readLocalDataEpoch() {
+      return localDataEpoch;
     },
     readProfileRecord() {
       return enqueueStorageOperation(() => readProfileRecordInternal());
     },
     writeProfileRecord(record) {
       return enqueueStorageOperation(() => writeProfileRecordInternal(record));
+    },
+    updateProfileRecord(update) {
+      return enqueueStorageOperation(async () => {
+        const stored = await readProfileRecordInternal();
+        const next = update(stored);
+        if (next === null) {
+          return stored;
+        }
+        await writeProfileRecordInternal(next);
+        return next;
+      });
     },
     readSyncPreferencesRecord() {
       return enqueueStorageOperation(() => readSyncPreferencesRecordInternal());
@@ -1253,6 +1271,18 @@ export function createSQLiteAppStorage(
     },
     commitDayLogChanges(change) {
       return enqueueStorageOperation(() => commitDayLogChangesInternal(change));
+    },
+    updateDayLogs(update) {
+      return enqueueStorageOperation(async () => {
+        const change = await update({
+          readProfileRecord: readProfileRecordInternal,
+          listDayLogRecordsInRange: listDayLogRecordsInRangeInternal,
+          listSymptomRecords: listSymptomRecordsInternal,
+        });
+        if (change) {
+          await commitDayLogChangesInternal(change);
+        }
+      });
     },
     listDayLogRecordsInRange(from, to) {
       return enqueueStorageOperation(() => listDayLogRecordsInRangeInternal(from, to));

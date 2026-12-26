@@ -14,8 +14,5 @@ export async function saveQuickToggleTheme(
   storage: LocalAppStorage,
   next: ThemePreference,
 ): Promise<ProfileRecord> {
-  const current = await storage.readProfileRecord();
-  const nextProfile: ProfileRecord = { ...current, themeOverride: next };
-  await storage.writeProfileRecord(nextProfile);
-  return nextProfile;
+  return storage.updateProfileRecord((stored) => ({ ...stored, themeOverride: next }));
 }

@@ -27,6 +27,19 @@ export function createLocalAppStorageMock(
     clearAllLocalData: jest.fn().mockResolvedValue(undefined),
     readProfileRecord: jest.fn().mockResolvedValue(defaultProfile),
     writeProfileRecord: jest.fn().mockResolvedValue(undefined),
+    readLocalDataEpoch: jest.fn(() => 0),
+    // Replays through the read and the write, like the other updates below.
+    updateProfileRecord: jest.fn(
+      async (update: Parameters<LocalAppStorage["updateProfileRecord"]>[0]) => {
+        const stored = await storage.readProfileRecord();
+        const next = update(stored);
+        if (next === null) {
+          return stored;
+        }
+        await storage.writeProfileRecord(next);
+        return next;
+      },
+    ),
     readSyncPreferencesRecord: jest
       .fn()
       .mockResolvedValue(createDefaultSyncPreferencesRecord()),
@@ -53,6 +66,14 @@ export function createLocalAppStorageMock(
     writeDayLogRecord: jest.fn().mockResolvedValue(undefined),
     deleteDayLogRecord: jest.fn().mockResolvedValue(undefined),
     commitDayLogChanges: jest.fn().mockResolvedValue(undefined),
+    updateDayLogs: jest.fn(
+      async (update: Parameters<LocalAppStorage["updateDayLogs"]>[0]) => {
+        const change = await update(storage);
+        if (change) {
+          await storage.commitDayLogChanges(change);
+        }
+      },
+    ),
     listDayLogRecordsInRange: jest.fn().mockResolvedValue([]),
     readDayLogSummary: jest.fn().mockResolvedValue({
       totalEntries: 0,
