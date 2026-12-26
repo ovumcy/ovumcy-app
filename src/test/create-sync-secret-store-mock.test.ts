@@ -31,6 +31,56 @@ describe("createSyncSecretStoreMock", () => {
     expect(await store.readSyncSecrets()).toEqual(earlier);
   });
 
+  it.each([
+    ["drops", { authSessionToken: "made-up-old" }],
+    ["clears", { authSessionToken: "made-up-old", authSessionBaseURL: null }],
+    [
+      "changes",
+      {
+        authSessionToken: "made-up-old",
+        authSessionBaseURL: "https://other.example.test",
+      },
+    ],
+  ])("refuses a write that %s the address of a held token", async (_name, session) => {
+    const earlier = secretsWith({
+      authSessionToken: "made-up-old",
+      authSessionBaseURL: ADDRESS,
+    });
+    const store = createSyncSecretStoreMock(earlier);
+
+    await expect(store.writeSyncSecrets(secretsWith(session))).rejects.toThrow(
+      "must keep its address",
+    );
+    expect(await store.readSyncSecrets()).toEqual(earlier);
+  });
+
+  it.each([
+    ["a new token with another server's address", {
+      authSessionToken: "made-up-new",
+      authSessionBaseURL: "https://other.example.test",
+    }],
+    ["no session", { authSessionToken: null, authSessionBaseURL: null }],
+  ])("stores %s over a held token", async (_name, session) => {
+    const store = createSyncSecretStoreMock(
+      secretsWith({ authSessionToken: "made-up-old", authSessionBaseURL: ADDRESS }),
+    );
+    const next = secretsWith(session);
+
+    await store.writeSyncSecrets(next);
+
+    expect(await store.readSyncSecrets()).toEqual(next);
+  });
+
+  it("stores the address a token of an earlier build adopts", async () => {
+    const legacy = secretsWith({ authSessionToken: "made-up-old" });
+    const store = createSyncSecretStoreMock(legacy);
+    const adopted = { ...legacy, authSessionBaseURL: ADDRESS };
+
+    await store.writeSyncSecrets(adopted);
+
+    expect(await store.readSyncSecrets()).toEqual(adopted);
+  });
+
   it("stores a record of an earlier build whose token has no address", async () => {
     const legacy = secretsWith({ authSessionToken: "made-up-old" });
     const store = createSyncSecretStoreMock(legacy);
