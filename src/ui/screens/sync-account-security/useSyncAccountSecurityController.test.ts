@@ -323,6 +323,57 @@ describe("useSyncAccountSecurityController", () => {
   // to local_ready, so this device is signed out. The controller must surface an
   // explicit signed-out flag; otherwise the next security action silently fails
   // with not_connected.
+  describe("handleSubmitResetPassword (refused or unanswered)", () => {
+    async function submitResets(
+      ...errorCodes: syncAccountRecoveryService.ResetSyncPasswordErrorCode[]
+    ) {
+      jest
+        .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+        .mockResolvedValue(null);
+      const reset = jest.spyOn(syncAccountRecoveryService, "resetSyncAccountPassword");
+      for (const errorCode of errorCodes) {
+        reset.mockResolvedValueOnce({ ok: false, errorCode });
+      }
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue(managedPreferences()),
+      });
+      const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+      const { result } = await renderHook(() =>
+        useSyncAccountSecurityController({ storage, syncSecretStore }),
+      );
+      await act(async () => {});
+      for (let sent = 0; sent < errorCodes.length; sent += 1) {
+        await act(async () => {
+          await result.current.handleSubmitResetPassword();
+        });
+      }
+      return result.current;
+    }
+
+    it.each(["network_failed", "generic"] as const)(
+      "reports a %s answer as a possibly applied reset",
+      async (errorCode) => {
+        const { forgotErrorCode, forgotStatus } = await submitResets(errorCode);
+
+        expect(forgotErrorCode).toBe("reset_password_response_lost");
+        expect(forgotStatus).toBe("idle");
+      },
+    );
+
+    it("keeps saying so when the retry finds the reset token spent", async () => {
+      const { forgotErrorCode } = await submitResets("network_failed", "invalid_reset_token");
+
+      expect(forgotErrorCode).toBe("reset_password_response_lost");
+    });
+
+    it.each(["invalid_reset_token", "weak_new_password"] as const)(
+      "keeps the server's own %s answer",
+      async (errorCode) => {
+        expect((await submitResets(errorCode)).forgotErrorCode).toBe(errorCode);
+      },
+    );
+  });
+
   describe("handleSubmitResetPassword (FIX 7.1 signed-out state)", () => {
     function localReadyPreferences(): SyncPreferencesRecord {
       return { ...managedPreferences(), setupStatus: "local_ready" };
@@ -939,6 +990,32 @@ describe("useSyncAccountSecurityController", () => {
         });
 
         expect(result.current.changeErrorCode).toBe("change_password_response_lost");
+      },
+    );
+
+    it.each(["network_failed", "generic"] as const)(
+      "reports a Cloud %s answer as a possibly changed password",
+      async (errorCode) => {
+        jest
+          .spyOn(syncAccountRecoveryService, "changeSyncAccountPassword")
+          .mockResolvedValue({ ok: false, errorCode });
+        jest
+          .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+          .mockResolvedValue(null);
+        const storage = createLocalAppStorageMock({
+          readSyncPreferencesRecord: jest.fn().mockResolvedValue(managedPreferences()),
+        });
+        const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+        const { result } = await renderHook(() =>
+          useSyncAccountSecurityController({ storage, syncSecretStore }),
+        );
+        await act(async () => {});
+
+        await act(async () => {
+          await result.current.handleChangePassword();
+        });
+
+        expect(result.current.changeErrorCode).toBe("managed_change_password_response_lost");
       },
     );
   });
