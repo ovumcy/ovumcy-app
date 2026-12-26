@@ -60,7 +60,9 @@ export function readSessionTokenFor(
   secrets: SyncSecretsRecord | null,
   baseURL: string | null,
 ): string | null {
-  return secrets?.authSessionToken && secrets.authSessionBaseURL === baseURL
+  return secrets?.authSessionToken &&
+    baseURL &&
+    secrets.authSessionBaseURL === baseURL
     ? secrets.authSessionToken
     : null;
 }

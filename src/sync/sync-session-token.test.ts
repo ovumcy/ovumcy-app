@@ -393,6 +393,12 @@ describe("a session of another server", () => {
     expect(sessionOf(await secretStore.readSyncSecrets())).toEqual([null, null]);
   });
 
+  it("hands out no token for a missing address, one stored as null included", () => {
+    expect(readSessionTokenFor(legacySecrets({ authSessionBaseURL: null }), null)).toBeNull();
+    expect(readSessionTokenFor(boundToB(), null)).toBeNull();
+    expect(readSessionTokenFor(boundToB(), SERVER_B)).toBe(TOKEN_B);
+  });
+
   it("is told apart only when both addresses are known", () => {
     expect(holdsSessionOfOtherServer(boundToB(), SERVER_A)).toBe(true);
     expect(holdsSessionOfOtherServer(boundToB(), SERVER_B)).toBe(false);
