@@ -117,6 +117,10 @@ function clearRateLimitOnEdit<E extends string>(
   };
 }
 
+function onSameServer(a: SyncPreferencesRecord, b: SyncPreferencesRecord): boolean {
+  return a.mode === b.mode && a.endpointInput === b.endpointInput;
+}
+
 export function useSyncAccountSecurityController({
   storage = appStorage,
   syncSecretStore = defaultSyncSecretStore,
@@ -134,9 +138,14 @@ export function useSyncAccountSecurityController({
   // null for self-hosted or when the read failed.
   const [accountLogin, setAccountLogin] = useState<string | null>(null);
 
-  // The establish count the shown account was read under. It moves when a
-  // sign-in stores another session, possibly of another account.
-  const shownSession = useRef<number | null>(null);
+  // The establish count the shown account was read under, and its preferences.
+  // The count moves when a sign-in stores another session, possibly of another
+  // account; the sign-in stores its preferences a moment later.
+  const shownAccount = useRef<{
+    session: number;
+    preferences: SyncPreferencesRecord;
+  } | null>(null);
+  const checkingSession = useRef(false);
   const loadSequence = useRef(0);
   // An action was refused because of that; nothing was sent.
   const [sessionChanged, setSessionChanged] = useState(false);
@@ -252,9 +261,31 @@ export function useSyncAccountSecurityController({
     loadSequence.current += 1;
     const sequence = loadSequence.current;
     const session = readManagedEstablishCount();
-    if (shownSession.current !== null && shownSession.current !== session) {
-      // Read and typed for the previous session. The reset form names its own
-      // account, and a revealed recovery code is shown only once: both stay.
+    const loaded = await storage.readSyncPreferencesRecord();
+    if (sequence !== loadSequence.current) {
+      return;
+    }
+    const shown = shownAccount.current;
+    const serverChanged = shown !== null && !onSameServer(shown.preferences, loaded);
+    if (serverChanged) {
+      // The reset is sent to the server in the preferences, so what was typed
+      // for, or issued by, the previous one must not reach this one.
+      setForgotLogin("");
+      setForgotRecoveryCode("");
+      setForgotNewPassword("");
+      setForgotResetToken("");
+      setForgotResetTokenExpiresAt("");
+      setForgotCode("");
+      setForgotCodeVisible(false);
+      setForgotErrorCode(null);
+      setForgotHeld(null);
+      setForgotStage("credentials");
+      setForgotStatus("idle");
+    }
+    if (shown !== null && (serverChanged || shown.session !== session)) {
+      // Read and typed for the previous session. On the same server the reset
+      // form stays, as it names its own account. A revealed recovery code is
+      // shown only once and always stays.
       setTwoFactorEnabled(null);
       setAccountLogin(null);
       setPendingReset(null);
@@ -285,11 +316,7 @@ export function useSyncAccountSecurityController({
       setTotpErrorCode(null);
       setTotpStatus("idle");
     }
-    const loaded = await storage.readSyncPreferencesRecord();
-    if (sequence !== loadSequence.current) {
-      return;
-    }
-    shownSession.current = session;
+    shownAccount.current = { session, preferences: loaded };
     setPreferences(loaded);
     setIsLoading(false);
     const status = await describeSyncAccountTwoFactor(syncSecretStore, loaded);
@@ -316,13 +343,26 @@ export function useSyncAccountSecurityController({
   // Every action below runs under the stored session, so one stored since the
   // shown account was read ends the action before anything is sent.
   async function refuseForNewSession(): Promise<boolean> {
-    if (readManagedEstablishCount() === shownSession.current) {
-      setSessionChanged(false);
-      return false;
+    if (checkingSession.current) {
+      return true;
     }
-    setSessionChanged(true);
-    await loadAccount();
-    return true;
+    checkingSession.current = true;
+    try {
+      const stored = await storage.readSyncPreferencesRecord();
+      const shown = shownAccount.current;
+      if (
+        shown?.session === readManagedEstablishCount() &&
+        onSameServer(shown.preferences, stored)
+      ) {
+        setSessionChanged(false);
+        return false;
+      }
+      setSessionChanged(true);
+      await loadAccount();
+      return true;
+    } finally {
+      checkingSession.current = false;
+    }
   }
 
   // Ovumcy Cloud takes no code on this route, so the field is self-hosted only.
