@@ -31,17 +31,19 @@ function saveOnto(row: DayLogRecord) {
 
 async function renderAutosave({
   debounceMs = 100_000,
+  labels: shownLabels = labels,
   onPersist = jest.fn(saveOnto(createEmptyDayLogRecord(DAY))),
   onSaved = jest.fn(),
 }: {
   debounceMs?: number;
+  labels?: typeof labels | null;
   onPersist?: jest.Mock<Promise<DayLogSaveResult>, [DayLogEdit]>;
   onSaved?: jest.Mock;
 } = {}) {
   let epoch = 0;
   const draft = createDayLogDraft(() => epoch);
   const view = await renderHook(() =>
-    useDayLogAutosave({ debounceMs, draft, labels, onPersist, onSaved }),
+    useDayLogAutosave({ debounceMs, draft, labels: shownLabels, onPersist, onSaved }),
   );
   const edit = async (updates: Partial<DayLogRecord>, date = DAY) => {
     await act(async () => {
@@ -200,6 +202,118 @@ describe("useDayLogAutosave", () => {
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ mood: 5 }));
   });
 
+  it("stores an edit whose pause ended during a save together with that save", async () => {
+    jest.useFakeTimers();
+    const first = createDeferred<DayLogSaveResult>();
+    const { edit, onPersist, onSaved } = await renderAutosave({
+      debounceMs: 5,
+      onPersist: jest
+        .fn(saveOnto(createEmptyDayLogRecord(DAY)))
+        .mockReturnValueOnce(first.promise),
+    });
+    await edit({ mood: 2 });
+    await act(async () => {
+      jest.advanceTimersByTime(5);
+    });
+    await edit({ mood: 5 });
+    await act(async () => {
+      jest.advanceTimersByTime(5);
+    });
+    expect(onPersist).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      first.resolve({ ok: true, record: createEmptyDayLogRecord(DAY) });
+    });
+    expect(onPersist.mock.calls.map(([saved]) => saved.scalars)).toEqual([
+      { mood: 2 },
+      { mood: 5 },
+    ]);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves text still being typed when a save ends to its own pause", async () => {
+    jest.useFakeTimers();
+    const first = createDeferred<DayLogSaveResult>();
+    const { edit, onPersist, onSaved, result } = await renderAutosave({
+      debounceMs: 5,
+      onPersist: jest
+        .fn(saveOnto(createEmptyDayLogRecord(DAY)))
+        .mockReturnValueOnce(first.promise),
+    });
+    await edit({ notes: "one" });
+    await act(async () => {
+      jest.advanceTimersByTime(5);
+    });
+    await edit({ notes: "one two" });
+    await act(async () => {
+      first.resolve({ ok: true, record: createEmptyDayLogRecord(DAY) });
+    });
+    expect(onPersist).toHaveBeenCalledTimes(1);
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(result.current.isAutosaving).toBe(false);
+    expect(result.current.status).toEqual({ message: labels.savingLabel, tone: "info" });
+
+    await act(async () => {
+      jest.advanceTimersByTime(5);
+    });
+    expect(onPersist.mock.calls[1]?.[0].scalars).toEqual({ notes: "one two" });
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toEqual({ message: labels.savedLabel, tone: "success" });
+  });
+
+  it("keeps the failure of a save that ended during the reload of an earlier one", async () => {
+    const reload = createDeferred<void>();
+    const { edit, result } = await renderAutosave({
+      onPersist: jest
+        .fn(saveOnto(createEmptyDayLogRecord(DAY)))
+        .mockImplementationOnce(saveOnto(createEmptyDayLogRecord(DAY)))
+        .mockResolvedValueOnce({ ok: false, reason: "failed" }),
+      onSaved: jest.fn().mockReturnValueOnce(reload.promise),
+    });
+    await edit({ mood: 2 });
+    await act(async () => {
+      await result.current.flushPendingDraft();
+    });
+    await edit({ mood: 3 });
+    await act(async () => {
+      await expect(result.current.flushPendingDraft()).resolves.toBe(false);
+    });
+    expect(result.current.isAutosaving).toBe(true);
+
+    await act(async () => {
+      reload.resolve();
+    });
+    expect(result.current.isAutosaving).toBe(false);
+    expect(result.current.hasSaveError).toBe(true);
+    expect(result.current.status).toEqual({ message: labels.saveFailedLabel, tone: "error" });
+  });
+
+  it("saves without a status while the labels are not loaded", async () => {
+    const { edit, onPersist, result } = await renderAutosave({ labels: null });
+    await edit({ mood: 2 });
+    await act(async () => {
+      await expect(result.current.flushPendingDraft()).resolves.toBe(true);
+    });
+    expect(onPersist).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBeNull();
+  });
+
+  it("does not bring back a day deleted while the screen was being left", async () => {
+    const removal = createDeferred<boolean>();
+    const { draft, edit, onPersist, result, unmount } = await renderAutosave();
+    await edit({ mood: 3 });
+    let deleted: Promise<boolean> | undefined;
+    await act(async () => {
+      deleted = result.current.deleteDay(DAY, () => removal.promise);
+    });
+    await unmount();
+    removal.resolve(true);
+
+    await expect(deleted).resolves.toBe(true);
+    expect(draft.hasUnsaved()).toBe(false);
+    expect(onPersist).not.toHaveBeenCalled();
+  });
+
   it("saves an edit made while the reload of the previous save is still running", async () => {
     const reload = createDeferred<void>();
     const { edit, onPersist, result } = await renderAutosave({
@@ -355,6 +469,34 @@ describe("createDayLogDraft", () => {
 
     expect(draft.applyLoad(early, row)?.mood).toBe(3);
     expect(draft.applyLoad(draft.startLoad(), { ...row, mood: 5 })?.mood).toBe(5);
+  });
+
+  it("lets go of a day wiped while its save was running", () => {
+    let epoch = 0;
+    const draft = createDayLogDraft(() => epoch);
+    draft.edit(row, { mood: 3 });
+    const { version } = draft.takeUnsaved(new Set())!;
+    epoch += 1;
+    expect(draft.show(row)).toEqual(row);
+    draft.markStored(DAY, version);
+
+    draft.edit(row, { notes: "after the wipe" });
+    expect(draft.takeUnsaved(new Set())?.edit.scalars).toEqual({ notes: "after the wipe" });
+  });
+
+  it("keeps what is typed after the delete of a day whose edits were all stored", () => {
+    const draft = createDayLogDraft(() => 0);
+    draft.edit(row, { mood: 3 });
+    const { version } = draft.takeUnsaved(new Set())!;
+    draft.markStored(DAY, version);
+    draft.applyLoad(draft.startLoad(), { ...row, mood: 3 });
+
+    const deletedVersion = draft.closeDay(DAY);
+    expect(deletedVersion).toBe(version);
+    draft.edit(row, { notes: "typed after" });
+    draft.discard(DAY, deletedVersion);
+
+    expect(draft.takeUnsaved(new Set())?.edit.scalars).toEqual({ notes: "typed after" });
   });
 
   it("shows nothing for a load overtaken by a later one", () => {

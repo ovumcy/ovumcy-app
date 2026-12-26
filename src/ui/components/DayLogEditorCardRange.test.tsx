@@ -172,3 +172,44 @@ describe("DayLogEditorCard out-of-range input", () => {
     expect(latest).not.toHaveProperty("weightKg");
   });
 });
+
+// A field shows what is stored once another screen has changed it; text that
+// already means the stored value stays as it was typed.
+describe("DayLogEditorCard value stored elsewhere", () => {
+  const viewData = buildDayLogEditorViewData(
+    { ...createDefaultProfileRecord(), trackBBT: true, trackBBTDetails: true },
+    "2026-05-31",
+    createDefaultSymptomRecords(),
+    [],
+    "en",
+    { showPregnancyMetrics: true },
+  );
+  const card = (fields: Partial<DayLogRecord>) => (
+    <DayLogEditorCard
+      entryExists
+      isSaving={false}
+      record={{ ...createEmptyDayLogRecord("2026-05-31"), ...fields }}
+      statusMessage=""
+      viewData={viewData}
+      onPatch={jest.fn()}
+      onSave={jest.fn()}
+    />
+  );
+
+  it.each([
+    ["day-log-weight-input", { weightKg: 65 }, "66", { weightKg: 70.5 }, "70.5"],
+    ["day-log-weight-input", { weightKg: 65 }, "66.0", { weightKg: 66 }, "66.0"],
+    ["day-log-bp-systolic-input", { bpSystolic: 118 }, "119", { bpSystolic: 125 }, "125"],
+    ["day-log-bp-diastolic-input", { bpDiastolic: 76 }, "77", { bpDiastolic: 80 }, "80"],
+    ["day-log-bbt-input", { bbt: 36.5 }, "36.7", { bbt: 36.9 }, "36.90"],
+    ["day-log-bbt-time-input", { bbt: 36.5, bbtTime: "07:15" }, "8:", { bbt: 36.5, bbtTime: "06:30" }, "06:30"],
+  ] as const)("%s: %j typed over as %s, stored as %j", async (inputID, shown, typed, stored, text) => {
+    const { rerender } = await render(card(shown));
+    await fireEvent.changeText(screen.getByTestId(inputID), typed);
+    expect(screen.getByTestId(inputID).props.value).toBe(typed);
+
+    await rerender(card(stored));
+
+    expect(screen.getByTestId(inputID).props.value).toBe(text);
+  });
+});

@@ -51,19 +51,18 @@ function showStoredSymptoms(
   const changed = after.symptomRecords.filter(
     (record) => !before.symptomRecords.includes(record),
   );
-  setState((current) =>
-    current
-      ? {
-          ...current,
-          symptomRecords: changed.reduce(
-            (records, record) =>
-              records.some(({ id }) => id === record.id)
-                ? records.map((existing) => (existing.id === record.id ? record : existing))
-                : [...records, record],
-            current.symptomRecords,
-          ),
-        }
-      : current,
+  setState(
+    (current) =>
+      current && {
+        ...current,
+        symptomRecords: changed.reduce(
+          (records, record) =>
+            records.some(({ id }) => id === record.id)
+              ? records.map((existing) => (existing.id === record.id ? record : existing))
+              : [...records, record],
+          current.symptomRecords,
+        ),
+      },
   );
 }
 

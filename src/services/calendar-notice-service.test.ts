@@ -1,4 +1,48 @@
-import { buildCalendarPredictionNotice } from "./calendar-notice-service";
+import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
+import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import {
+  buildCalendarPredictionNotice,
+  dismissCalendarPredictionNotice,
+} from "./calendar-notice-service";
+
+const IRREGULAR_NOTICE = "calendar_irregular_prediction_notice_v1";
+
+describe("dismissCalendarPredictionNotice", () => {
+  it("stores the dismissal on the profile stored now", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...(await storage.readProfileRecord()),
+      themeOverride: "dark",
+    });
+
+    const dismissed = await dismissCalendarPredictionNotice(storage, IRREGULAR_NOTICE);
+
+    expect(dismissed).toEqual(
+      expect.objectContaining({
+        dismissedCalendarPredictionNoticeKey: IRREGULAR_NOTICE,
+        themeOverride: "dark",
+      }),
+    );
+    await expect(storage.readProfileRecord()).resolves.toEqual(dismissed);
+    await expect(dismissCalendarPredictionNotice(storage, IRREGULAR_NOTICE)).resolves.toEqual(
+      dismissed,
+    );
+  });
+
+  it("writes nothing for a notice dismissed before", async () => {
+    const storage = createLocalAppStorageMock();
+    const stored = {
+      ...(await storage.readProfileRecord()),
+      dismissedCalendarPredictionNoticeKey: IRREGULAR_NOTICE,
+    } as const;
+    jest.mocked(storage.readProfileRecord).mockResolvedValue(stored);
+
+    await expect(dismissCalendarPredictionNotice(storage, IRREGULAR_NOTICE)).resolves.toEqual(
+      stored,
+    );
+    expect(storage.writeProfileRecord).not.toHaveBeenCalled();
+  });
+});
 
 describe("buildCalendarPredictionNotice without options", () => {
   it("resolves the persistent mode notices exactly as before the options parameter existed", () => {

@@ -711,6 +711,31 @@ describe("settings services", () => {
     );
   });
 
+  it("rejects a cycle length that does not fit the period length stored since", async () => {
+    const storage = createStorageMock();
+    const loaded = createLoadedSettingsState(
+      await storage.readProfileRecord(),
+      createDefaultSyncPreferencesRecord(),
+      false,
+      false,
+      createDefaultSymptomRecords(),
+      createExportState(),
+    );
+    jest
+      .mocked(storage.readProfileRecord)
+      .mockResolvedValue({ ...loaded.profile, periodLength: 14 });
+
+    await expect(
+      saveCycleSettings(
+        storage,
+        loaded,
+        { ...loaded.cycleValues, cycleLength: 21 },
+        new Date(2026, 2, 17),
+      ),
+    ).resolves.toEqual({ ok: false, errorCode: "invalid_cycle_settings" });
+    expect(storage.writeProfileRecord).not.toHaveBeenCalled();
+  });
+
   it("rejects incompatible cycle settings instead of silently clamping them", async () => {
     const storage = createStorageMock();
 

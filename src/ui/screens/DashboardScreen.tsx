@@ -139,8 +139,9 @@ export function DashboardScreen({
           loadManagedPremiumFeaturesForCurrentSession(storage, syncSecretStore),
         apply: ({ loaded: loadedState, token }) => {
           // A load shows the stored day with the edits it does not contain on
-          // top; one overtaken by a later load shows nothing.
+          // top.
           const entry = draft.applyLoad(token, loadedState.entry);
+          /* istanbul ignore else -- a pass overtaken by a later one never applies its load */
           if (entry) {
             setState({ ...loadedState, entry });
             setIsLoading(false);
@@ -477,7 +478,7 @@ export function DashboardScreen({
         draft.edit(state.entry, updates);
         scheduleSave();
         setState((current) =>
-          current ? { ...current, entry: draft.show(current.entry) } : current,
+          current && { ...current, entry: draft.show(current.entry) },
         );
       }}
       onSave={saveNow}

@@ -7,6 +7,7 @@ import {
   archiveCustomSymptomRecord,
   buildEntryPickerSymptoms,
   createCustomSymptomRecord,
+  listUnsavedSymptomRows,
   normalizeDayLogSymptomIDs,
   normalizeSymptomIconInput,
   normalizeSymptomLabelInput,
@@ -15,6 +16,21 @@ import {
   sortSymptomRecords,
   updateCustomSymptomRecord,
 } from "./symptom-policy";
+
+describe("listUnsavedSymptomRows", () => {
+  it("lists the rows whose name or icon differs from the stored one", () => {
+    const [cramps, headache, mood, back] = createDefaultSymptomRecords();
+    const draftOf = ({ icon, label }: SymptomRecord) => ({ icon, label });
+
+    expect(
+      listUnsavedSymptomRows([cramps!, headache!, mood!, back!], {
+        [cramps!.id]: { ...draftOf(cramps!), label: "Typed" },
+        [headache!.id]: { ...draftOf(headache!), icon: "✨" },
+        [mood!.id]: draftOf(mood!),
+      }),
+    ).toEqual([cramps!.id, headache!.id]);
+  });
+});
 
 describe("normalizeSymptomIconInput", () => {
   it("rejects icon containing '<'", () => {
