@@ -10,6 +10,7 @@ import type { LocalAppStorage } from "../../storage/local/storage-contract";
 import { syncSecretStore as defaultSyncSecretStore } from "../../sync/app-sync-service";
 import { InlineBackButton } from "../components/InlineBackButton";
 import { ScreenScaffold } from "../components/ScreenScaffold";
+import { StatusBanner } from "../components/StatusBanner";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
 import { PendingResetSection } from "./sync-account-security/PendingResetSection";
 import { SyncAccountSecuritySection } from "./sync-account-security/SyncAccountSecuritySection";
@@ -70,6 +71,14 @@ export function SyncAccountSecurityScreen({
         />
       }
     >
+      {controller.sessionChanged ? (
+        // The info tone stays on screen; the success tone dismisses itself.
+        <StatusBanner
+          message={copy.sessionChangedMessage}
+          testID="account-security-session-changed-banner"
+          tone="info"
+        />
+      ) : null}
       <PendingResetSection
         code={controller.cancelResetCode}
         copy={pendingResetCopy}

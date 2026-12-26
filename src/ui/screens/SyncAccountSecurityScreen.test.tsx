@@ -21,6 +21,10 @@ const mockReplace = jest.fn();
 const mockCanGoBack = jest.fn();
 
 jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = jest.requireActual<typeof import("react")>("react");
+    useEffect(effect, [effect]);
+  },
   useRouter: () => ({
     back: mockBack,
     canGoBack: mockCanGoBack,
