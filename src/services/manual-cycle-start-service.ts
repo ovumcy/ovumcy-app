@@ -1,8 +1,12 @@
 import { getDashboardCopy } from "../i18n/dashboard-copy";
-import type { DayLogRecord } from "../models/day-log";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
 import { FERTILITY_MINIMUM_CYCLES } from "../models/stats";
-import type { LocalAppStorage } from "../storage/local/storage-contract";
+import type {
+  DayLogChangeSet,
+  DayLogUpdateReader,
+  LocalAppStorage,
+} from "../storage/local/storage-contract";
 import { resetDismissedCalendarPredictionNotice } from "./calendar-notice-service";
 import {
   buildCycleHistorySummary,
@@ -18,6 +22,8 @@ import { sanitizeDayLogRecord } from "./day-log-policy";
 import { appendAutoFilledPeriodDays } from "./period-auto-fill-service";
 import { addDays, atLocalDay, diffCalendarDays, formatLocalDate, parseLocalDate } from "./profile-settings-policy";
 
+const MIN_DAY_LOG_DATE = "0001-01-01";
+const MAX_DAY_LOG_DATE = "9999-12-31";
 const MANUAL_CYCLE_START_FUTURE_DAYS = 2;
 const MANUAL_CYCLE_START_SUGGESTION_GAP_DAYS = 15;
 
@@ -161,20 +167,77 @@ export function buildManualCycleStartViewData(
   };
 }
 
+type ApplyManualCycleStartOptions = {
+  markUncertain: boolean;
+  pregnancyEndDates?: readonly string[];
+  pregnancySpans?: readonly PregnancySpan[];
+  replaceExisting: boolean;
+};
+
+export type ManualCycleStartSource = {
+  profile: ProfileRecord;
+  record: DayLogRecord;
+  records: DayLogRecord[];
+};
+
+// Everything the mark is judged by, as stored now.
+export async function readManualCycleStartSource(
+  storage: Pick<DayLogUpdateReader, "listDayLogRecordsInRange" | "readProfileRecord">,
+  date: DayLogRecord["date"],
+): Promise<ManualCycleStartSource> {
+  const [profile, records] = await Promise.all([
+    storage.readProfileRecord(),
+    storage.listDayLogRecordsInRange(MIN_DAY_LOG_DATE, MAX_DAY_LOG_DATE),
+  ]);
+  return {
+    profile,
+    record:
+      records.find((current) => current.date === date) ?? createEmptyDayLogRecord(date),
+    records,
+  };
+}
+
+// Judges and writes the mark on the stored day and profile, read and written in
+// one storage step: a screen's older copy of either never lands on a newer one.
 export async function applyManualCycleStart(
   storage: LocalAppStorage,
-  profile: ProfileRecord,
-  records: readonly DayLogRecord[],
-  record: DayLogRecord,
+  date: DayLogRecord["date"],
   now: Date,
   locale = "en",
-  options: {
-    markUncertain: boolean;
-    pregnancyEndDates?: readonly string[];
-    pregnancySpans?: readonly PregnancySpan[];
-    replaceExisting: boolean;
-  },
+  options: ApplyManualCycleStartOptions,
 ): Promise<ManualCycleStartResult> {
+  const failed: ManualCycleStartResult = {
+    ok: false,
+    errorMessage: getDashboardCopy(locale).manualCycleStartFailed,
+  };
+  const outcome: { result: ManualCycleStartResult } = { result: failed };
+  try {
+    await storage.updateDayLogs(async (stored) => {
+      const plan = planManualCycleStart(
+        await readManualCycleStartSource(stored, date),
+        now,
+        locale,
+        options,
+      );
+      outcome.result = plan.ok ? { ok: true, record: plan.record } : plan;
+      return plan.ok ? plan.change : null;
+    });
+  } catch {
+    return failed;
+  }
+  return outcome.result;
+}
+
+type ManualCycleStartPlan =
+  | { ok: true; change: DayLogChangeSet; record: DayLogRecord }
+  | { ok: false; errorMessage: string };
+
+function planManualCycleStart(
+  { profile, record, records }: ManualCycleStartSource,
+  now: Date,
+  locale: string,
+  options: ApplyManualCycleStartOptions,
+): ManualCycleStartPlan {
   const dashboardCopy = getDashboardCopy(locale);
 
   if (!isAllowedManualCycleStartDate(record.date, now)) {
@@ -261,8 +324,9 @@ export async function applyManualCycleStart(
     );
   }
 
-  try {
-    await storage.commitDayLogChanges({
+  return {
+    ok: true,
+    change: {
       writes: [...recordsToWrite.values()],
       deletes: [],
       profile: resetDismissedCalendarPredictionNotice(profile, {
@@ -276,16 +340,7 @@ export async function applyManualCycleStart(
           now,
         ),
       }),
-    });
-  } catch {
-    return {
-      ok: false,
-      errorMessage: dashboardCopy.manualCycleStartFailed,
-    };
-  }
-
-  return {
-    ok: true,
+    },
     record: nextSelectedRecord,
   };
 }

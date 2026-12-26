@@ -1,20 +1,18 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 
-import { createEmptyDayLogRecord } from "../../../models/day-log";
-import type { DayLogRecord } from "../../../models/day-log";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../../../models/day-log";
+import { applyDayLogEdit, type DayLogEdit } from "../../../services/day-log-edit-service";
+import type { DayLogSaveResult } from "../../../services/day-log-editor-service";
+import { createDayLogDraft } from "./day-log-draft";
 import { useDayLogAutosave } from "./use-day-log-autosave";
 
-type HookProps = Parameters<typeof useDayLogAutosave>[0];
-
+const DAY = "2026-03-14";
 const labels = {
   saveFailedLabel: "Save failed",
   savedLabel: "Saved",
   savingLabel: "Saving",
 };
-
-function buildRecord(overrides: Partial<DayLogRecord> = {}): DayLogRecord {
-  return { ...createEmptyDayLogRecord("2026-03-14"), ...overrides };
-}
 
 function createDeferred<T>() {
   let resolve!: (value: T) => void;
@@ -24,444 +22,299 @@ function createDeferred<T>() {
   return { promise, resolve };
 }
 
-async function renderAutosave(initialProps: HookProps) {
-  return await renderHook((props: HookProps) => useDayLogAutosave(props), {
-    initialProps,
+function saveOnto(row: DayLogRecord) {
+  return async (edit: DayLogEdit): Promise<DayLogSaveResult> => ({
+    ok: true,
+    record: applyDayLogEdit(row, edit),
   });
 }
+
+async function renderAutosave({
+  debounceMs = 100_000,
+  onPersist = jest.fn(saveOnto(createEmptyDayLogRecord(DAY))),
+  onSaved = jest.fn(),
+}: {
+  debounceMs?: number;
+  onPersist?: jest.Mock<Promise<DayLogSaveResult>, [DayLogEdit]>;
+  onSaved?: jest.Mock;
+} = {}) {
+  let epoch = 0;
+  const draft = createDayLogDraft(() => epoch);
+  const view = await renderHook(() =>
+    useDayLogAutosave({ debounceMs, draft, labels, onPersist, onSaved }),
+  );
+  const edit = async (updates: Partial<DayLogRecord>, date = DAY) => {
+    await act(async () => {
+      draft.edit(createEmptyDayLogRecord(date), updates);
+      view.result.current.scheduleSave();
+    });
+  };
+  return {
+    ...view,
+    draft,
+    edit,
+    onPersist,
+    onSaved,
+    wipe: () => {
+      epoch += 1;
+    },
+  };
+}
+
+const failOnce = () =>
+  jest
+    .fn(saveOnto(createEmptyDayLogRecord(DAY)))
+    .mockResolvedValueOnce({ ok: false, reason: "failed" });
 
 describe("useDayLogAutosave", () => {
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
-  it("does not schedule a save while labels have not loaded yet, or while there is no active record", async () => {
-    const onPersist = jest.fn();
-    const { rerender } = await renderAutosave({
+  it("debounces an edit, reports saving then saved status, and persists only the edited fields", async () => {
+    const persisted = createDeferred<DayLogSaveResult>();
+    const { edit, onPersist, onSaved, result } = await renderAutosave({
       debounceMs: 5,
-      draftVersion: 0,
-      labels: null,
-      onPersist,
-      record: buildRecord(),
+      onPersist: jest.fn().mockReturnValue(persisted.promise),
     });
 
-    // The screen is still loading (no labels yet) — an edit landing before
-    // that must never schedule a persist call.
-    await rerender({
-      debounceMs: 5,
-      draftVersion: 1,
-      labels: null,
-      onPersist,
-      record: buildRecord({ mood: 3 }),
-    });
+    await edit({ mood: 4 });
     expect(onPersist).not.toHaveBeenCalled();
+    expect(result.current.status).toEqual({ message: labels.savingLabel, tone: "info" });
+    await waitFor(() => expect(onPersist).toHaveBeenCalledTimes(1));
 
-    // Labels are ready but there is no record to save (e.g. between screens).
-    await rerender({
-      debounceMs: 5,
-      draftVersion: 2,
-      labels,
-      onPersist,
-      record: null,
-    });
-    expect(onPersist).not.toHaveBeenCalled();
-  });
-
-  it("debounces an edit, reports saving then saved status, and persists the latest draft", async () => {
-    const savedRecord = buildRecord({ mood: 4 });
-    const persisted = createDeferred<{ ok: true; record: DayLogRecord }>();
-    const onPersist = jest.fn().mockReturnValue(persisted.promise);
-    const onSaved = jest.fn();
-    const { result, rerender } = await renderAutosave({
-      debounceMs: 5,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      onSaved,
-      record: buildRecord(),
-    });
-
-    await rerender({
-      debounceMs: 5,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      onSaved,
-      record: savedRecord,
-    });
-
-    await waitFor(() => expect(result.current.status?.tone).toBe("info"));
-    expect(result.current.status?.message).toBe(labels.savingLabel);
-
+    const record = { ...createEmptyDayLogRecord(DAY), mood: 4 };
     await act(async () => {
-      persisted.resolve({ ok: true, record: savedRecord });
+      persisted.resolve({ ok: true, record });
     });
 
-    await waitFor(() => expect(result.current.status?.tone).toBe("success"));
-    expect(result.current.status?.message).toBe(labels.savedLabel);
-    expect(onPersist).toHaveBeenCalledWith(savedRecord);
-    expect(onSaved).toHaveBeenCalledWith(savedRecord);
+    expect(onPersist.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ date: DAY, scalars: { mood: 4 } }),
+    );
+    expect(onSaved).toHaveBeenCalledWith(record);
+    expect(result.current.status).toEqual({ message: labels.savedLabel, tone: "success" });
     expect(result.current.hasSaveError).toBe(false);
     expect(result.current.isAutosaving).toBe(false);
   });
 
   it("surfaces a save-failed error status, then clears it once a later save succeeds", async () => {
-    const onPersist = jest
-      .fn()
-      .mockResolvedValueOnce({ ok: false })
-      .mockResolvedValueOnce({ ok: true, record: buildRecord({ mood: 6 }) });
-    const { result, rerender } = await renderAutosave({
+    const { edit, onPersist, result } = await renderAutosave({
       debounceMs: 5,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      record: buildRecord(),
+      onPersist: failOnce(),
     });
 
-    await rerender({
-      debounceMs: 5,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      record: buildRecord({ mood: 1 }),
-    });
-
+    await edit({ mood: 1 });
     await waitFor(() => expect(result.current.hasSaveError).toBe(true));
-    expect(result.current.status).toEqual({
-      message: labels.saveFailedLabel,
-      tone: "error",
-    });
+    expect(result.current.status).toEqual({ message: labels.saveFailedLabel, tone: "error" });
 
-    await rerender({
-      debounceMs: 5,
-      draftVersion: 2,
-      labels,
-      onPersist,
-      record: buildRecord({ mood: 6 }),
-    });
-
-    // Scheduling the new draft optimistically clears the error flag right
-    // away (no stale error banner while a fresh save is in flight); wait for
-    // the save to actually settle before asserting the final status.
+    await edit({ notes: "later" });
     await waitFor(() => expect(result.current.status?.tone).toBe("success"));
-    expect(result.current.status).toEqual({
-      message: labels.savedLabel,
-      tone: "success",
-    });
     expect(result.current.hasSaveError).toBe(false);
+    // The failed edit goes with the later one.
+    expect(onPersist.mock.calls[1]?.[0].scalars).toEqual({ mood: 1, notes: "later" });
   });
 
   it("keeps the save error and does not re-save when the record reloads after a failed save, then retries the failed edit on its own date", async () => {
     jest.useFakeTimers();
-
-    const failedEdit = buildRecord({ mood: 1 });
-    const onPersist = jest
-      .fn()
-      .mockResolvedValueOnce({ ok: false })
-      .mockImplementation(async (record: DayLogRecord) => ({ ok: true, record }));
-    const onSaved = jest.fn();
-    const { result, rerender } = await renderAutosave({
+    const { draft, edit, onPersist, result } = await renderAutosave({
       debounceMs: 5,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      onSaved,
-      record: buildRecord(),
+      onPersist: failOnce(),
     });
-
-    await rerender({
-      debounceMs: 5,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      onSaved,
-      record: failedEdit,
-    });
+    await edit({ mood: 1 });
     await act(async () => {
       jest.advanceTimersByTime(50);
     });
     expect(result.current.hasSaveError).toBe(true);
 
-    // The civil date moves on: the screen reloads the new day's record under
-    // the same draft version.
-    await rerender({
-      debounceMs: 5,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      onSaved,
-      record: createEmptyDayLogRecord("2026-03-15"),
-    });
+    // The civil date moves on: the screen loads the new day.
     await act(async () => {
+      expect(
+        draft.applyLoad(draft.startLoad(), createEmptyDayLogRecord("2026-03-15")),
+      ).toEqual(createEmptyDayLogRecord("2026-03-15"));
       jest.advanceTimersByTime(500);
     });
-
     expect(onPersist).toHaveBeenCalledTimes(1);
     expect(result.current.hasSaveError).toBe(true);
-    expect(result.current.status).toEqual({
-      message: labels.saveFailedLabel,
-      tone: "error",
-    });
 
+    // An edit of the new day does not replace the one that failed.
+    await edit({ mood: 5 }, "2026-03-15");
     await act(async () => {
       await result.current.saveNow();
     });
-
-    expect(onPersist).toHaveBeenCalledTimes(2);
-    expect(onPersist).toHaveBeenLastCalledWith(failedEdit);
-    expect(onSaved).toHaveBeenCalledWith(failedEdit);
-    expect(result.current.hasSaveError).toBe(false);
-    expect(result.current.status).toEqual({
-      message: labels.savedLabel,
-      tone: "success",
-    });
+    expect(
+      onPersist.mock.calls.slice(1).map(([saved]) => [saved.date, saved.scalars]),
+    ).toEqual([
+      [DAY, { mood: 1 }],
+      ["2026-03-15", { mood: 5 }],
+    ]);
+    expect(result.current.status).toEqual({ message: labels.savedLabel, tone: "success" });
   });
 
-  it("flushPendingDraft retries the failed edit rather than the reloaded record", async () => {
-    const failedEdit = buildRecord({ mood: 2 });
-    const onPersist = jest
-      .fn()
-      .mockResolvedValueOnce({ ok: false })
-      .mockImplementation(async (record: DayLogRecord) => ({ ok: true, record }));
-    const { result, rerender } = await renderAutosave({
-      debounceMs: 5,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      record: buildRecord(),
+  it("reports a flush that could not be stored and keeps the edit for the next one", async () => {
+    const { edit, onPersist, result } = await renderAutosave({ onPersist: failOnce() });
+    await edit({ mood: 2 });
+
+    await act(async () => {
+      await expect(result.current.flushPendingDraft()).resolves.toBe(false);
+    });
+    await act(async () => {
+      await expect(result.current.flushPendingDraft()).resolves.toBe(true);
     });
 
-    await rerender({
-      debounceMs: 5,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      record: failedEdit,
-    });
-    await waitFor(() => expect(result.current.hasSaveError).toBe(true));
+    expect(onPersist).toHaveBeenCalledTimes(2);
+    expect(onPersist.mock.calls[1]?.[0].scalars).toEqual({ mood: 2 });
+    expect(result.current.hasSaveError).toBe(false);
+  });
 
-    await rerender({
-      debounceMs: 5,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      record: buildRecord(),
+  it("does not flush true while a newer edit waits behind a running save", async () => {
+    const first = createDeferred<DayLogSaveResult>();
+    const { edit, onPersist, onSaved, result } = await renderAutosave({
+      onPersist: jest
+        .fn(saveOnto(createEmptyDayLogRecord(DAY)))
+        .mockReturnValueOnce(first.promise),
+    });
+    await edit({ mood: 2 });
+    await act(async () => {
+      void result.current.saveNow();
+    });
+    await edit({ mood: 5 });
+    let flushed: boolean | null = null;
+    await act(async () => {
+      void result.current.flushPendingDraft().then((value) => {
+        flushed = value;
+      });
+    });
+    expect(onPersist).toHaveBeenCalledTimes(1);
+    expect(flushed).toBeNull();
+
+    await act(async () => {
+      first.resolve({ ok: true, record: createEmptyDayLogRecord(DAY) });
+    });
+
+    expect(flushed).toBe(true);
+    expect(onPersist).toHaveBeenCalledTimes(2);
+    expect(onPersist.mock.calls[1]?.[0].scalars).toEqual({ mood: 5 });
+    // Only the last save reports success.
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ mood: 5 }));
+  });
+
+  it("saves an edit made while the reload of the previous save is still running", async () => {
+    const reload = createDeferred<void>();
+    const { edit, onPersist, result } = await renderAutosave({
+      onSaved: jest.fn().mockReturnValueOnce(reload.promise),
+    });
+    await edit({ mood: 2 });
+    await act(async () => {
+      await result.current.flushPendingDraft();
+    });
+    await edit({ mood: 3 });
+    await act(async () => {
+      await expect(result.current.flushPendingDraft()).resolves.toBe(true);
+    });
+    expect(onPersist).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      reload.resolve();
+    });
+    expect(result.current.status).toEqual({ message: labels.savedLabel, tone: "success" });
+    expect(result.current.isAutosaving).toBe(false);
+  });
+
+  it("drops a day's draft once the day is deleted and holds saves until then", async () => {
+    const removal = createDeferred<boolean>();
+    const { edit, onPersist, result } = await renderAutosave({ debounceMs: 5 });
+    await edit({ mood: 3 });
+
+    let deleted: Promise<boolean> | undefined;
+    await act(async () => {
+      deleted = result.current.deleteDay(DAY, () => removal.promise);
+      void result.current.flushPendingDraft();
+    });
+    expect(onPersist).not.toHaveBeenCalled();
+
+    await act(async () => {
+      removal.resolve(true);
+      await expect(deleted).resolves.toBe(true);
     });
     await act(async () => {
       await result.current.flushPendingDraft();
     });
-
-    expect(onPersist).toHaveBeenCalledTimes(2);
-    expect(onPersist).toHaveBeenLastCalledWith(failedEdit);
-    expect(result.current.hasSaveError).toBe(false);
-  });
-
-  it("keeps a debounced edit when the record reloads before the debounce fires", async () => {
-    jest.useFakeTimers();
-
-    const pendingEdit = buildRecord({ mood: 3 });
-    const onPersist = jest
-      .fn()
-      .mockImplementation(async (record: DayLogRecord) => ({ ok: true, record }));
-    const { rerender } = await renderAutosave({
-      debounceMs: 50,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      record: buildRecord(),
-    });
-
-    await rerender({
-      debounceMs: 50,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      record: pendingEdit,
-    });
-    await rerender({
-      debounceMs: 50,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      record: buildRecord(),
-    });
-
-    await act(async () => {
-      jest.advanceTimersByTime(500);
-    });
-
-    expect(onPersist).toHaveBeenCalledTimes(1);
-    expect(onPersist).toHaveBeenCalledWith(pendingEdit);
-  });
-
-  it("coalesces a save requested while a save is already in flight, without dropping the newer edit", async () => {
-    const first = createDeferred<{ ok: true; record: DayLogRecord } | { ok: false }>();
-    const onPersist = jest
-      .fn()
-      .mockImplementationOnce(() => first.promise)
-      .mockImplementation(async (record: DayLogRecord) => ({ ok: true, record }));
-    const onSaved = jest.fn();
-
-    const { result, rerender } = await renderAutosave({
-      debounceMs: 100000,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      onSaved,
-      record: buildRecord(),
-    });
-
-    await rerender({
-      debounceMs: 100000,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      onSaved,
-      record: buildRecord({ mood: 2 }),
-    });
-
-    await act(() => {
-      void result.current.saveNow();
-    });
-    expect(onPersist).toHaveBeenCalledTimes(1);
-    expect(onPersist).toHaveBeenCalledWith(buildRecord({ mood: 2 }));
-
-    // A second, newer edit is explicitly saved while the first save is still
-    // awaiting `first` — it must queue instead of firing a second concurrent
-    // persist call.
-    await rerender({
-      debounceMs: 100000,
-      draftVersion: 2,
-      labels,
-      onPersist,
-      onSaved,
-      record: buildRecord({ mood: 5 }),
-    });
-
-    await act(() => {
-      void result.current.saveNow();
-    });
-    expect(onPersist).toHaveBeenCalledTimes(1);
-
-    first.resolve({ ok: true, record: buildRecord({ mood: 2 }) });
-
-    // The queued draft (the newer edit) flushes right after, so it is never
-    // lost, and only the FINAL save reports success.
-    await waitFor(() => expect(onPersist).toHaveBeenCalledTimes(2));
-    expect(onPersist).toHaveBeenLastCalledWith(buildRecord({ mood: 5 }));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
-    expect(onSaved).toHaveBeenCalledWith(buildRecord({ mood: 5 }));
-    expect(result.current.hasSaveError).toBe(false);
-  });
-
-  it("resetAutosave cancels a pending scheduled save and clears status/error state", async () => {
-    jest.useFakeTimers();
-
-    const onPersist = jest.fn().mockResolvedValue({ ok: true, record: buildRecord() });
-    const { result, rerender } = await renderAutosave({
-      debounceMs: 50,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      record: buildRecord(),
-    });
-
-    await rerender({
-      debounceMs: 50,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      record: buildRecord({ mood: 3 }),
-    });
-    expect(result.current.status?.tone).toBe("info");
-
-    await act(() => {
-      result.current.resetAutosave(1);
-    });
+    expect(onPersist).not.toHaveBeenCalled();
     expect(result.current.status).toBeNull();
-    expect(result.current.hasSaveError).toBe(false);
+  });
 
-    await act(() => {
-      jest.advanceTimersByTime(500);
+  it("saves the draft after a delete that failed", async () => {
+    const { edit, onPersist, result } = await renderAutosave({ debounceMs: 5 });
+    await edit({ mood: 3 });
+    await act(async () => {
+      await expect(result.current.deleteDay(DAY, async () => false)).resolves.toBe(false);
     });
+    await waitFor(() => expect(onPersist).toHaveBeenCalledTimes(1));
+    expect(onPersist.mock.calls[0]?.[0].scalars).toEqual({ mood: 3 });
+  });
 
-    // The pending timer was cancelled by reset, so the debounced save from
-    // before the reset must never fire (used before delete / manual cycle
-    // start so a stale queued autosave can't resurrect cleared data).
+  it.each<AppStateStatus>(["inactive", "background"])(
+    "flushes the pending draft when the app goes %s",
+    async (nextState) => {
+      const handlers: ((state: AppStateStatus) => void)[] = [];
+      jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+        handlers.push(handler as (state: AppStateStatus) => void);
+        return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
+      });
+      const { edit, onPersist } = await renderAutosave();
+      await edit({ mood: 3 });
+
+      await act(async () => {
+        handlers.forEach((handler) => handler("active"));
+      });
+      expect(onPersist).not.toHaveBeenCalled();
+      await act(async () => {
+        handlers.forEach((handler) => handler(nextState));
+      });
+      expect(onPersist).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("never writes a draft typed before the data was cleared", async () => {
+    const { edit, onPersist, result, wipe } = await renderAutosave();
+    await edit({ mood: 3 });
+    wipe();
+    await act(async () => {
+      await expect(result.current.flushPendingDraft()).resolves.toBe(true);
+    });
     expect(onPersist).not.toHaveBeenCalled();
   });
 
-  it("flushPendingDraft and saveNow are no-ops when there is no active record", async () => {
-    const onPersist = jest.fn();
-    const { result } = await renderAutosave({
-      debounceMs: 5,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      record: null,
+  it("lets go of an edit the storage refused because the data was cleared under it", async () => {
+    const { edit, onPersist, onSaved, result } = await renderAutosave({
+      onPersist: jest.fn().mockResolvedValue({ ok: false, reason: "data_cleared" }),
     });
+    await edit({ mood: 3 });
+    await act(async () => {
+      await expect(result.current.flushPendingDraft()).resolves.toBe(true);
+    });
+    expect(onPersist).toHaveBeenCalledTimes(1);
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(result.current.hasSaveError).toBe(false);
+  });
 
+  it("flushPendingDraft and saveNow are no-ops when nothing was edited", async () => {
+    const { onPersist, result } = await renderAutosave();
     await act(async () => {
       await result.current.flushPendingDraft();
-    });
-    await act(async () => {
       await result.current.saveNow();
     });
-
     expect(onPersist).not.toHaveBeenCalled();
-  });
-
-  it("saveNow flushes immediately without waiting for the debounce window", async () => {
-    const savedRecord = buildRecord({ mood: 9 });
-    const onPersist = jest.fn().mockResolvedValue({ ok: true, record: savedRecord });
-    const { result, rerender } = await renderAutosave({
-      debounceMs: 100000,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      record: buildRecord(),
-    });
-
-    await rerender({
-      debounceMs: 100000,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      record: savedRecord,
-    });
-
-    await act(async () => {
-      await result.current.saveNow();
-    });
-
-    expect(onPersist).toHaveBeenCalledWith(savedRecord);
-    expect(result.current.status).toEqual({
-      message: labels.savedLabel,
-      tone: "success",
-    });
   });
 
   it("reports a flushed draft as written when the screen unmounts during the saved callback", async () => {
     const saved = createDeferred<void>();
-    const onPersist = jest.fn(async (record: DayLogRecord) => ({ ok: true as const, record }));
-    const onSaved = jest.fn(() => saved.promise);
-    const { result, rerender, unmount } = await renderAutosave({
-      debounceMs: 60_000,
-      draftVersion: 0,
-      labels,
-      onPersist,
-      onSaved,
-      record: buildRecord(),
+    const { edit, onPersist, onSaved, result, unmount } = await renderAutosave({
+      onSaved: jest.fn(() => saved.promise),
     });
-    await rerender({
-      debounceMs: 60_000,
-      draftVersion: 1,
-      labels,
-      onPersist,
-      onSaved,
-      record: buildRecord({ mood: 3 }),
-    });
-
+    await edit({ mood: 3 });
     let flushed: Promise<boolean> | undefined;
     await act(async () => {
       flushed = result.current.flushPendingDraft();
@@ -471,6 +324,54 @@ describe("useDayLogAutosave", () => {
     saved.resolve();
 
     await expect(flushed).resolves.toBe(true);
-    expect(onPersist).toHaveBeenCalledWith(expect.objectContaining({ mood: 3 }));
+    expect(onPersist).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("createDayLogDraft", () => {
+  const row = createEmptyDayLogRecord(DAY);
+
+  it("keeps newer text over a reload that began before it was saved", () => {
+    const draft = createDayLogDraft(() => 0);
+    draft.edit(row, { notes: "first" });
+    const saved = draft.takeUnsaved(new Set())!;
+    draft.markStored(DAY, saved.version);
+    const reload = draft.startLoad();
+    draft.edit(row, { notes: "first and second" });
+
+    expect(draft.applyLoad(reload, { ...row, mood: 4, notes: "first" })).toEqual(
+      expect.objectContaining({ mood: 4, notes: "first and second" }),
+    );
+    expect(draft.takeUnsaved(new Set())?.edit.scalars).toEqual({
+      notes: "first and second",
+    });
+  });
+
+  it("shows a stored edit until a load that contains it, then trusts the row", () => {
+    const draft = createDayLogDraft(() => 0);
+    const early = draft.startLoad();
+    draft.edit(row, { mood: 3 });
+    draft.markStored(DAY, draft.takeUnsaved(new Set())!.version);
+
+    expect(draft.applyLoad(early, row)?.mood).toBe(3);
+    expect(draft.applyLoad(draft.startLoad(), { ...row, mood: 5 })?.mood).toBe(5);
+  });
+
+  it("shows nothing for a load overtaken by a later one", () => {
+    const draft = createDayLogDraft(() => 0);
+    const early = draft.startLoad();
+    const late = draft.startLoad();
+    expect(draft.applyLoad(late, row)).toEqual(row);
+    expect(draft.applyLoad(early, row)).toBeNull();
+  });
+
+  it("keeps the space typed after a word when the reload brings the trimmed note", () => {
+    const draft = createDayLogDraft(() => 0);
+    draft.edit(row, { notes: "one " });
+    draft.markStored(DAY, draft.takeUnsaved(new Set())!.version);
+
+    expect(draft.applyLoad(draft.startLoad(), { ...row, notes: "one" })?.notes).toBe("one ");
+    expect(draft.hasUnsaved()).toBe(false);
+    expect(draft.applyLoad(draft.startLoad(), { ...row, notes: "other" })?.notes).toBe("other");
   });
 });

@@ -8,6 +8,7 @@ import {
 } from "react-native";
 
 import type { DayLogRecord } from "../../models/day-log";
+import type { ProfileRecord } from "../../models/profile";
 import type { DayLogEditorViewData } from "../../services/day-log-editor-service";
 import { formatBBTTime, parseTypedBBTTime } from "../../services/bbt-measurement-details";
 import {
@@ -55,6 +56,26 @@ type DayLogEditorCardProps = {
   onSave: () => void | Promise<void>;
   showsSaveAction?: boolean;
 };
+
+// Runs `onChange` in the render that brings a new value ("adjust state during
+// render"). A typed field keeps its own text, and its own patch comes back as
+// the value that text already stands for; any other value was stored by another
+// screen, and the field takes it over.
+function useValueChange<T>(value: T, onChange: () => void) {
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    onChange();
+  }
+}
+
+function parseBbtText(text: string, unit: ProfileRecord["temperatureUnit"]): number {
+  return text === "" ? 0 : roundTemperature(unitToCelsius(Number(text), unit));
+}
+
+function isTextOf(text: string, value: number | undefined): boolean {
+  return text === "" ? value === undefined : Number(text) === value;
+}
 
 export function DayLogEditorCard({
   bleedingSafetyHint = null,
@@ -111,15 +132,20 @@ export function DayLogEditorCard({
     setBbtText(formatTemperatureValue(record.bbt, temperatureUnit));
   }
 
-  // An out-of-range (or half-typed) value is shown as an error and never
-  // patched: autosave runs per keystroke, and a patch of such a value would
-  // make sanitize store no reading, erasing the saved one and its details.
-  // Only an emptied field clears the reading.
   const [bbtRangeError, setBbtRangeError] = useState(false);
   if (bbtRangeError && nextBbtKey !== bbtKey) {
     setBbtRangeError(false);
   }
+  useValueChange(record.bbt, () => {
+    if (!bbtRangeError && parseBbtText(bbtText, temperatureUnit) !== record.bbt) {
+      setBbtText(formatTemperatureValue(record.bbt, temperatureUnit));
+    }
+  });
 
+  // An out-of-range (or half-typed) value is shown as an error and never
+  // patched: autosave runs per keystroke, and a patch of such a value would
+  // make sanitize store no reading, erasing the saved one and its details.
+  // Only an emptied field clears the reading.
   function handleBbtChange(value: string) {
     const sanitized = sanitizeBbtInput(value);
     setBbtText(sanitized);
@@ -128,9 +154,7 @@ export function DayLogEditorCard({
       onPatch({ bbt: 0 });
       return;
     }
-    const celsius = roundTemperature(
-      unitToCelsius(Number(sanitized), temperatureUnit),
-    );
+    const celsius = parseBbtText(sanitized, temperatureUnit);
     if (!(normalizeDayBBT(celsius) > 0)) {
       setBbtRangeError(true);
       return;
@@ -148,6 +172,13 @@ export function DayLogEditorCard({
     setBbtTimeKey(nextBbtTimeKey);
     setBbtTimeText(record.bbtTime ?? "");
   }
+  useValueChange(record.bbtTime, () => {
+    const minutes = parseTypedBBTTime(bbtTimeText);
+    const typed = minutes === null ? undefined : formatBBTTime(minutes);
+    if (typed !== record.bbtTime) {
+      setBbtTimeText(record.bbtTime ?? "");
+    }
+  });
 
   // A partial time patches "" (sanitize stores no time) until it parses.
   function handleBbtTimeChange(value: string) {
@@ -188,6 +219,21 @@ export function DayLogEditorCard({
     setSystolicRangeError(false);
     setDiastolicRangeError(false);
   }
+  useValueChange(record.weightKg, () => {
+    if (!weightRangeError && !isTextOf(weightText, record.weightKg)) {
+      setWeightText(formatOptionalDecimal(record.weightKg));
+    }
+  });
+  useValueChange(record.bpSystolic, () => {
+    if (!systolicRangeError && !isTextOf(systolicText, record.bpSystolic)) {
+      setSystolicText(formatOptionalInteger(record.bpSystolic));
+    }
+  });
+  useValueChange(record.bpDiastolic, () => {
+    if (!diastolicRangeError && !isTextOf(diastolicText, record.bpDiastolic)) {
+      setDiastolicText(formatOptionalInteger(record.bpDiastolic));
+    }
+  });
 
   // Same contract as the BBT field: empty clears (0 maps to an absent key),
   // an out-of-range value shows an error and leaves the stored value alone.

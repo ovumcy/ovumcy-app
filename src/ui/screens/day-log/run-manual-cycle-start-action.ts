@@ -1,9 +1,9 @@
 import type { DayLogRecord } from "../../../models/day-log";
-import type { ProfileRecord } from "../../../models/profile";
 import {
   applyManualCycleStart,
   buildManualCycleStartViewData,
   loadManualCycleStartPregnancyContext,
+  readManualCycleStartSource,
   type ManualCycleStartViewData,
 } from "../../../services/manual-cycle-start-service";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
@@ -17,12 +17,10 @@ type ConfirmManualCycleStartPrompt = (
 type RunManualCycleStartActionOptions = {
   cancelLabel: string;
   confirmPrompt: ConfirmManualCycleStartPrompt;
+  date: DayLogRecord["date"];
   locale?: string;
   manualCycleStart: ManualCycleStartViewData;
   now: Date;
-  profile: ProfileRecord;
-  record: DayLogRecord;
-  records: readonly DayLogRecord[];
   storage: LocalAppStorage;
 };
 
@@ -33,12 +31,10 @@ type ManualCycleStartActionResult =
 export async function runManualCycleStartAction({
   cancelLabel,
   confirmPrompt,
+  date,
   locale = "en",
   manualCycleStart,
   now,
-  profile,
-  record,
-  records,
   storage,
 }: RunManualCycleStartActionOptions): Promise<ManualCycleStartActionResult | null> {
   let replaceExisting = false;
@@ -47,13 +43,21 @@ export async function runManualCycleStartAction({
   // The screen's view data is built without the pregnancy records (a screen
   // load never reads the pregnancy tables), so the prompts are rebuilt here
   // with them, and apply checks the same input.
+  // The day, the rows and the profile are read again too: the screen's copies
+  // can be older than what is stored.
   const { pregnancyEndDates, pregnancySpans } =
     await loadManualCycleStartPregnancyContext(storage, now);
-  const prompts =
-    buildManualCycleStartViewData(profile, records, record, now, locale, {
-      pregnancyEndDates,
-      pregnancySpans,
-    })?.prompts ?? manualCycleStart.prompts;
+  let prompts = manualCycleStart.prompts;
+  try {
+    const { profile, record, records } = await readManualCycleStartSource(storage, date);
+    prompts =
+      buildManualCycleStartViewData(profile, records, record, now, locale, {
+        pregnancyEndDates,
+        pregnancySpans,
+      })?.prompts ?? prompts;
+  } catch {
+    // The mark below reads the same rows and reports the failure.
+  }
 
   for (const prompt of prompts) {
     const confirmed = await confirmPrompt(
@@ -75,9 +79,7 @@ export async function runManualCycleStartAction({
 
   return applyManualCycleStart(
     storage,
-    profile,
-    records,
-    record,
+    date,
     now,
     locale,
     {

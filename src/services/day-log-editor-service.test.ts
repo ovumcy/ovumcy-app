@@ -12,12 +12,12 @@ import { createDefaultSymptomRecords, type SymptomRecord } from "../models/sympt
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import {
   buildDayLogEditorViewData,
-  buildNextDayLogRecordPatch,
   clearDayLogEditorRecord,
   loadDayLogEditorState,
   resolveBleedingSafetyHint,
-  saveDayLogEditorRecord,
 } from "./day-log-editor-service";
+import { buildNextDayLogRecordPatch } from "./day-log-edit-service";
+import { saveWholeDay } from "../test/save-whole-day";
 
 const FIXED_NOW = new Date(2026, 2, 30, 12);
 
@@ -167,7 +167,7 @@ describe("day-log-editor-service", () => {
       notes: "  note  ",
     });
 
-    const result = await saveDayLogEditorRecord(storage, record, FIXED_NOW);
+    const result = await saveWholeDay(storage, record, FIXED_NOW);
 
     expect(result).toEqual({
       ok: true,
@@ -202,7 +202,7 @@ describe("day-log-editor-service", () => {
       bpDiastolic: 76.2,
     });
 
-    const result = await saveDayLogEditorRecord(storage, record, FIXED_NOW);
+    const result = await saveWholeDay(storage, record, FIXED_NOW);
 
     expect(result).toEqual({
       ok: true,
@@ -227,10 +227,10 @@ describe("day-log-editor-service", () => {
       weightKg: 999,
     });
 
-    const result = await saveDayLogEditorRecord(storage, record, FIXED_NOW);
+    const result = await saveWholeDay(storage, record, FIXED_NOW);
 
     if (!result.ok) {
-      throw new Error("expected saveDayLogEditorRecord to succeed");
+      throw new Error("expected saveDayLogEdit to succeed");
     }
     expect(result.record).not.toHaveProperty("weightKg");
     const [writtenRecord] = (storage.writeDayLogRecord as jest.Mock).mock.calls[0] as [
@@ -247,7 +247,7 @@ describe("day-log-editor-service", () => {
       isPeriod: true,
     });
 
-    const result = await saveDayLogEditorRecord(storage, record, FIXED_NOW);
+    const result = await saveWholeDay(storage, record, FIXED_NOW);
 
     expect(result).toEqual({
       ok: true,
@@ -281,8 +281,8 @@ describe("day-log-editor-service", () => {
       listDayLogRecordsInRange: jest.fn().mockResolvedValue([]),
     });
 
-    await saveDayLogEditorRecord(beforeMidnight, record, new Date(2026, 2, 18, 23, 59));
-    await saveDayLogEditorRecord(afterMidnight, record, new Date(2026, 2, 19, 0, 1));
+    await saveWholeDay(beforeMidnight, record, new Date(2026, 2, 18, 23, 59));
+    await saveWholeDay(afterMidnight, record, new Date(2026, 2, 19, 0, 1));
 
     const datesOf = (storage: ReturnType<typeof createStorageMock>) =>
       (storage.writeDayLogRecord as jest.Mock).mock.calls.map(([written]) => written.date);
@@ -303,7 +303,7 @@ describe("day-log-editor-service", () => {
       isPeriod: true,
     });
 
-    await saveDayLogEditorRecord(storage, record, FIXED_NOW);
+    await saveWholeDay(storage, record, FIXED_NOW);
 
     expect(storage.writeDayLogRecord).toHaveBeenCalledTimes(1);
     expect(storage.writeDayLogRecord).toHaveBeenCalledWith(
@@ -329,7 +329,7 @@ describe("day-log-editor-service", () => {
       isPeriod: false,
     });
 
-    await saveDayLogEditorRecord(storage, record, FIXED_NOW);
+    await saveWholeDay(storage, record, FIXED_NOW);
 
     const writes = (storage.writeDayLogRecord as jest.Mock).mock.calls.map(
       ([written]) => ({ date: written.date, isPeriod: written.isPeriod }),
@@ -363,7 +363,7 @@ describe("day-log-editor-service", () => {
       isPeriod: false,
     });
 
-    await saveDayLogEditorRecord(storage, record, FIXED_NOW);
+    await saveWholeDay(storage, record, FIXED_NOW);
 
     const writes = (storage.writeDayLogRecord as jest.Mock).mock.calls.map(
       ([written]) => ({ date: written.date, isPeriod: written.isPeriod }),
@@ -427,7 +427,7 @@ describe("day-log-editor-service", () => {
   });
 });
 
-describe("saveDayLogEditorRecord storage failures", () => {
+describe("saveDayLogEdit storage failures", () => {
   it.each([
     "readProfileRecord",
     "listSymptomRecords",
@@ -441,12 +441,12 @@ describe("saveDayLogEditorRecord storage failures", () => {
     });
 
     await expect(
-      saveDayLogEditorRecord(
+      saveWholeDay(
         storage,
         { ...createEmptyDayLogRecord("2026-03-17"), isPeriod: true },
         FIXED_NOW,
       ),
-    ).resolves.toEqual({ ok: false });
+    ).resolves.toEqual({ ok: false, reason: "failed" });
     if (method !== "commitDayLogChanges") {
       expect(commitDayLogChanges).not.toHaveBeenCalled();
     }

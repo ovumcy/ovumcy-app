@@ -20,10 +20,9 @@ import {
   buildManualCycleStartViewData,
 } from "../../services/manual-cycle-start-service";
 import {
-  buildNextDayLogRecordPatch,
   clearDayLogEditorRecord,
   resolveBleedingSafetyHint,
-  saveDayLogEditorRecord,
+  saveDayLogEdit,
 } from "../../services/day-log-editor-service";
 import { createPlatformLocalReminderScheduler } from "../../services/platform-local-reminder-scheduler";
 import { formatLocalDate } from "../../services/profile-settings-policy";
@@ -36,6 +35,7 @@ import type { ManagedCloudPremiumFeatures } from "../../sync/managed-cloud-api-c
 import { ScreenScaffold } from "../components/ScreenScaffold";
 import { openConfirmation } from "../confirm/open-confirmation";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
+import { createDayLogDraft } from "./day-log/day-log-draft";
 import { runManualCycleStartAction } from "./day-log/run-manual-cycle-start-action";
 import { useDayLogAutosave } from "./day-log/use-day-log-autosave";
 import { useLocalCivilNow } from "./day-log/use-local-civil-now";
@@ -90,7 +90,7 @@ export function CalendarScreen({
   const [state, setState] = useState<LoadedCalendarState | null>(null);
   const [status, setStatus] = useState<EditorStatusState>(null);
   const [editorMode, setEditorMode] = useState<CalendarEditorMode>("view");
-  const [draftVersion, setDraftVersion] = useState(0);
+  const [draft] = useState(() => createDayLogDraft(() => storage.readLocalDataEpoch()));
   // Session-scoped notice dismissals (dismissalScope: "session") live here and
   // are never persisted, so the notice returns on the next screen mount.
   const [sessionDismissedNoticeKey, setSessionDismissedNoticeKey] =
@@ -112,7 +112,10 @@ export function CalendarScreen({
   const shellCopy = getShellCopy(language);
   const dashboardCopy = getDashboardCopy(language);
 
-  const refreshForActiveSelection = useCallback(async (options?: { syncReminders?: boolean }) => {
+  // Shows the stored day with the edits the load does not contain on top; a
+  // load overtaken by a later one, or no longer wanted, shows nothing.
+  const loadSelection = useCallback(async (isWanted: () => boolean = () => true) => {
+    const token = draft.startLoad();
     const loadedState = await loadCalendarScreenState(
       storage,
       effectiveNow,
@@ -123,8 +126,18 @@ export function CalendarScreen({
         showAdvancedFertility: premiumRead?.features.advancedFertility === true,
       },
     );
-    setState(loadedState);
-    setIsLoading(false);
+    const selectedRecord = isWanted()
+      ? draft.applyLoad(token, loadedState.selectedRecord)
+      : null;
+    if (selectedRecord) {
+      setState({ ...loadedState, selectedRecord });
+      setIsLoading(false);
+    }
+    return loadedState;
+  }, [draft, effectiveNow, language, monthValue, premiumRead, selectedDate, storage]);
+
+  const refreshForActiveSelection = useCallback(async (options?: { syncReminders?: boolean }) => {
+    const loadedState = await loadSelection();
     if (options?.syncReminders) {
       await syncLocalReminderSchedule(
         storage,
@@ -139,16 +152,7 @@ export function CalendarScreen({
       );
     }
     return loadedState;
-  }, [
-    effectiveNow,
-    language,
-    monthValue,
-    now,
-    premiumRead,
-    reminderScheduler,
-    selectedDate,
-    storage,
-  ]);
+  }, [language, loadSelection, now, reminderScheduler, storage]);
 
   // Refresh-on-focus: the managed billing read is the only network round trip
   // this screen makes, so it is scoped to focus alone. The dependency list
@@ -188,47 +192,23 @@ export function CalendarScreen({
     }
 
     let isMounted = true;
-
-    void (async () => {
-      const loadedState = await loadCalendarScreenState(
-        storage,
-        effectiveNow,
-        monthValue,
-        selectedDate,
-        language,
-        {
-          showAdvancedFertility: premiumRead.features.advancedFertility,
-        },
-      );
-      if (!isMounted) {
-        return;
-      }
-
-      setState(loadedState);
-      setIsLoading(false);
-    })();
+    void loadSelection(() => isMounted);
 
     return () => {
       isMounted = false;
     };
-  }, [
-    effectiveNow,
-    language,
-    monthValue,
-    premiumRead,
-    selectedDate,
-    storage,
-  ]);
+  }, [loadSelection, premiumRead]);
 
   const {
+    deleteDay,
     flushPendingDraft,
     hasSaveError,
     isAutosaving,
-    resetAutosave,
     saveNow,
+    scheduleSave,
     status: autosaveStatus,
   } = useDayLogAutosave({
-    draftVersion,
+    draft,
     labels: state
       ? {
           saveFailedLabel: state.editorViewData.actions.saveFailedLabel,
@@ -236,7 +216,7 @@ export function CalendarScreen({
           savingLabel: state.editorViewData.actions.savingLabel,
         }
       : null,
-    onPersist: (record) => saveDayLogEditorRecord(storage, record, effectiveNow),
+    onPersist: (edit) => saveDayLogEdit(storage, edit, effectiveNow),
     onSaved: async () => {
       await refreshForActiveSelection({ syncReminders: true });
       await syncManagedPartnerSharedProjections(
@@ -246,16 +226,20 @@ export function CalendarScreen({
         effectiveNow,
       );
     },
-    record: state?.selectedRecord ?? null,
     ...(autosaveDebounceMs !== undefined ? { debounceMs: autosaveDebounceMs } : {}),
   });
 
   // A draft is saved on its own date. A selection resting on the old today in
-  // view mode follows the civil date; an open editor keeps its explicit date.
+  // view mode follows the civil date; an open editor, and a day whose draft
+  // could not be saved, keep their explicit date.
   useEffect(() => {
     rolloverRef.current = async (previous, next) => {
-      await flushPendingDraft();
-      if (editorMode === "view" && selectedDate === formatLocalDate(previous)) {
+      const flushed = await flushPendingDraft();
+      if (
+        flushed &&
+        editorMode === "view" &&
+        selectedDate === formatLocalDate(previous)
+      ) {
         const nextToday = formatLocalDate(next);
         setMonthValue(nextToday.slice(0, 7));
         setSelectedDate(nextToday);
@@ -318,16 +302,15 @@ export function CalendarScreen({
       }
     }
 
-    resetAutosave(draftVersion);
     setIsSaving(true);
     setStatus(null);
 
-    const result = await clearDayLogEditorRecord(
-      storage,
-      state.selectedRecord.date,
-      effectiveNow,
+    const { date } = state.selectedRecord;
+    const deleted = await deleteDay(
+      date,
+      async () => (await clearDayLogEditorRecord(storage, date, effectiveNow)).ok,
     );
-    if (!result.ok) {
+    if (!deleted) {
       setStatus({
         message: state.editorViewData.actions.deleteFailedLabel,
         tone: "error",
@@ -337,10 +320,10 @@ export function CalendarScreen({
     }
 
     setState((current) =>
-      current
+      current && current.selectedRecord.date === date
         ? {
             ...current,
-            selectedRecord: result.record,
+            selectedRecord: draft.show(createEmptyDayLogRecord(date)),
           }
         : current,
     );
@@ -364,19 +347,21 @@ export function CalendarScreen({
       return;
     }
 
-    resetAutosave(draftVersion);
     setIsSaving(true);
     setStatus(null);
+    // The mark is made on the stored day, so what is typed on it goes in first.
+    if (!(await flushPendingDraft())) {
+      setIsSaving(false);
+      return;
+    }
 
     const result = await runManualCycleStartAction({
       cancelLabel: dashboardCopy.cancelAction,
       confirmPrompt: openConfirmation,
+      date: state.selectedRecord.date,
       locale: language,
       manualCycleStart,
       now: effectiveNow,
-      profile: state.profile,
-      record: state.selectedRecord,
-      records: state.records,
       storage,
     });
     if (result === null) {
@@ -419,7 +404,7 @@ export function CalendarScreen({
       return;
     }
 
-    await dismissCalendarPredictionNotice(storage, state.profile, notice.key);
+    await dismissCalendarPredictionNotice(storage, notice.key);
     await refreshForActiveSelection();
   }
 
@@ -455,7 +440,9 @@ export function CalendarScreen({
       onDismissPredictionNotice={handleDismissPredictionNotice}
       onManualCycleStart={handleManualCycleStart}
       onNextMonth={async () => {
-        await flushPendingDraft();
+        if (!(await flushPendingDraft())) {
+          return;
+        }
         const nextMonthValue = state.viewData.nextMonthValue;
         setStatus(null);
         setEditorMode("view");
@@ -464,21 +451,16 @@ export function CalendarScreen({
       }}
       onPatch={(updates) => {
         setStatus(null);
-        setDraftVersion((current) => current + 1);
+        draft.edit(state.selectedRecord, updates);
+        scheduleSave();
         setState((current) =>
-          current
-            ? {
-                ...current,
-                selectedRecord: buildNextDayLogRecordPatch(
-                  current.selectedRecord,
-                  updates,
-                ),
-              }
-            : current,
+          current ? { ...current, selectedRecord: draft.show(current.selectedRecord) } : current,
         );
       }}
       onPrevMonth={async () => {
-        await flushPendingDraft();
+        if (!(await flushPendingDraft())) {
+          return;
+        }
         const prevMonthValue = state.viewData.prevMonthValue;
         setStatus(null);
         setEditorMode("view");
@@ -487,7 +469,9 @@ export function CalendarScreen({
       }}
       onSave={saveNow}
       onSelectDay={async (day) => {
-        await flushPendingDraft();
+        if (!(await flushPendingDraft())) {
+          return;
+        }
         setStatus(null);
         setSelectedDate(day.date);
         setEditorMode(day.openEditDirectly ? "edit" : "view");
@@ -497,7 +481,9 @@ export function CalendarScreen({
         setEditorMode("edit");
       }}
       onToday={async () => {
-        await flushPendingDraft();
+        if (!(await flushPendingDraft())) {
+          return;
+        }
         const today = formatLocalDate(effectiveNow);
         setStatus(null);
         setMonthValue(today.slice(0, 7));

@@ -15,11 +15,11 @@ import {
 } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
 import type { SymptomRecord } from "../models/symptom";
-import type { LocalAppStorage } from "../storage/local/storage-contract";
+import type { DayLogUpdateReader, LocalAppStorage } from "../storage/local/storage-contract";
+import { applyDayLogEdit, type DayLogEdit } from "./day-log-edit-service";
 import {
   buildDayLogVisibility,
   type DayLogVisibilityOptions,
-  capDayLogNotes,
   MAX_DAY_BBT_CELSIUS,
   MAX_DAY_BP_DIASTOLIC,
   MAX_DAY_BP_SYSTOLIC,
@@ -31,7 +31,6 @@ import {
   sanitizeDayLogRecord,
 } from "./day-log-policy";
 import { celsiusToUnit } from "./temperature-policy";
-import { applyDayMucusPatch } from "./day-mucus-policy";
 import {
   appendAutoFilledPeriodDays,
   collectAutoFilledPeriodDaysToClear,
@@ -190,71 +189,92 @@ export async function loadDayLogEditorState(
   };
 }
 
-export async function saveDayLogEditorRecord(
+// "data_cleared": the data the edit was made to was wiped or replaced by a
+// restore, so nothing was written and the edit has no day to go to.
+export type DayLogSaveResult =
+  | { ok: true; record: DayLogRecord }
+  | { ok: false; reason: "data_cleared" | "failed" };
+
+// Writes the edited fields onto the row stored now, read and written in one
+// storage step; auto-fill and the stored start judge that merged row.
+export async function saveDayLogEdit(
   storage: LocalAppStorage,
-  record: DayLogRecord,
+  edit: DayLogEdit,
   now: Date,
-): Promise<{ ok: true; record: DayLogRecord } | { ok: false }> {
-  let normalized: DayLogRecord;
+): Promise<DayLogSaveResult> {
+  let saved: DayLogRecord | null = null;
   try {
-    const [profile, symptomRecords] = await Promise.all([
-      storage.readProfileRecord(),
-      storage.listSymptomRecords(),
-    ]);
-    normalized = sanitizeDayLogRecord({
-      ...record,
-      symptomIDs: filterKnownSymptomIDs(symptomRecords, record.symptomIDs),
-    });
-    const relevantRecords = await loadAutoFillRelevantRecords(
-      storage,
-      profile,
-      normalized.date,
-    );
-    const recordsToWrite = new Map<string, DayLogRecord>([[normalized.date, normalized]]);
-
-    if (shouldAutoFillPeriodWindowFromSave(profile, relevantRecords, normalized)) {
-      appendAutoFilledPeriodDays(recordsToWrite, relevantRecords, normalized, profile, now);
-    } else if (shouldClearAutoFilledNeighbors(profile, relevantRecords, normalized)) {
-      for (const dayToClear of collectAutoFilledPeriodDaysToClear(
-        relevantRecords,
-        normalized.date,
-        profile.periodLength,
-      )) {
-        recordsToWrite.set(
-          dayToClear.date,
-          sanitizeDayLogRecord({
-            ...dayToClear,
-            isPeriod: false,
-          }),
-        );
+    await storage.updateDayLogs(async (stored) => {
+      saved = null;
+      if (storage.readLocalDataEpoch() !== edit.dataEpoch) {
+        return null;
       }
-    }
+      const [profile, symptomRecords] = await Promise.all([
+        stored.readProfileRecord(),
+        stored.listSymptomRecords(),
+      ]);
+      const relevantRecords = await loadAutoFillRelevantRecords(
+        stored,
+        profile,
+        edit.date,
+      );
+      const storedRecord =
+        relevantRecords.find((record) => record.date === edit.date) ??
+        createEmptyDayLogRecord(edit.date);
+      const merged = applyDayLogEdit(storedRecord, edit);
+      const knownSymptomIDs = filterKnownSymptomIDs(symptomRecords, merged.symptomIDs);
+      const normalized = sanitizeDayLogRecord({
+        ...merged,
+        // An id the catalog lost is not added here, and one the row already
+        // holds is not this edit's to remove.
+        symptomIDs: merged.symptomIDs.filter(
+          (id) => knownSymptomIDs.includes(id) || storedRecord.symptomIDs.includes(id),
+        ),
+      });
+      const recordsToWrite = new Map<string, DayLogRecord>([[normalized.date, normalized]]);
 
-    const nextProfile = await resolveStoredStartAfterSave(
-      storage,
-      profile,
-      recordsToWrite,
-      formatLocalDate(now),
-    );
-    await storage.commitDayLogChanges({
-      writes: [...recordsToWrite.values()],
-      deletes: [],
-      profile: nextProfile,
+      if (shouldAutoFillPeriodWindowFromSave(profile, relevantRecords, normalized)) {
+        appendAutoFilledPeriodDays(recordsToWrite, relevantRecords, normalized, profile, now);
+      } else if (shouldClearAutoFilledNeighbors(profile, relevantRecords, normalized)) {
+        for (const dayToClear of collectAutoFilledPeriodDaysToClear(
+          relevantRecords,
+          normalized.date,
+          profile.periodLength,
+        )) {
+          recordsToWrite.set(
+            dayToClear.date,
+            sanitizeDayLogRecord({
+              ...dayToClear,
+              isPeriod: false,
+            }),
+          );
+        }
+      }
+
+      const nextProfile = await resolveStoredStartAfterSave(
+        stored,
+        profile,
+        recordsToWrite,
+        formatLocalDate(now),
+      );
+      saved = normalized;
+      return {
+        writes: [...recordsToWrite.values()],
+        deletes: [],
+        profile: nextProfile,
+      };
     });
   } catch {
-    return { ok: false };
+    return { ok: false, reason: "failed" };
   }
 
-  return {
-    ok: true,
-    record: normalized,
-  };
+  return saved ? { ok: true, record: saved } : { ok: false, reason: "data_cleared" };
 }
 
 // The profile to write with a save, or null when profile.lastPeriodStart still
 // stands: a save that withdraws it repoints it to the latest boundary left.
 async function resolveStoredStartAfterSave(
-  storage: LocalAppStorage,
+  storage: DayLogUpdateReader,
   profile: ProfileRecord,
   recordsToWrite: ReadonlyMap<string, DayLogRecord>,
   todayValue: string,
@@ -288,22 +308,20 @@ export async function clearDayLogEditorRecord(
   now: Date,
 ): Promise<{ ok: true; record: DayLogRecord } | { ok: false }> {
   try {
-    const profile = await storage.readProfileRecord();
-    let nextProfile: ProfileRecord | null = null;
-    if (profile.lastPeriodStart === date) {
-      const todayValue = formatLocalDate(now);
-      const remainingRecords = (
-        await storage.listDayLogRecordsInRange(MIN_CANONICAL_DAY_LOG_DATE, todayValue)
-      ).filter((record) => record.date !== date);
-      nextProfile = {
-        ...profile,
-        lastPeriodStart: repointStoredCycleStart(profile, remainingRecords, todayValue),
-      };
-    }
-    await storage.commitDayLogChanges({
-      writes: [],
-      deletes: [date],
-      profile: nextProfile,
+    await storage.updateDayLogs(async (stored) => {
+      const profile = await stored.readProfileRecord();
+      let nextProfile: ProfileRecord | null = null;
+      if (profile.lastPeriodStart === date) {
+        const todayValue = formatLocalDate(now);
+        const remainingRecords = (
+          await stored.listDayLogRecordsInRange(MIN_CANONICAL_DAY_LOG_DATE, todayValue)
+        ).filter((record) => record.date !== date);
+        nextProfile = {
+          ...profile,
+          lastPeriodStart: repointStoredCycleStart(profile, remainingRecords, todayValue),
+        };
+      }
+      return { writes: [], deletes: [date], profile: nextProfile };
     });
     return {
       ok: true,
@@ -420,27 +438,6 @@ export function buildDayLogEditorViewData(
   };
 }
 
-export function buildNextDayLogRecordPatch(
-  current: DayLogRecord,
-  updates: Partial<DayLogRecord>,
-): DayLogRecord {
-  // The draft keeps the notes as typed (capped, not trimmed): trimming per
-  // keystroke would eat the space between two words. The save path
-  // sanitizes the record again and trims there.
-  const notes =
-    typeof updates.notes === "string"
-      ? capDayLogNotes(updates.notes)
-      : capDayLogNotes(current.notes);
-  return {
-    ...sanitizeDayLogRecord({
-      ...current,
-      ...applyDayMucusPatch(current, updates),
-      notes,
-    }),
-    notes,
-  };
-}
-
 // ACOG red-flag guidance, surfaced as a soft, non-diagnostic hint next to the
 // flow field (SECURITY.md "Medical safety": estimates/guidance, never a
 // diagnosis). ovumcy-web carries no equivalent — its flow enum has no safety
@@ -546,7 +543,7 @@ function formatDayLogDateLabel(
 }
 
 async function loadAutoFillRelevantRecords(
-  storage: LocalAppStorage,
+  storage: DayLogUpdateReader,
   profile: ProfileRecord,
   date: DayLogRecord["date"],
 ) {

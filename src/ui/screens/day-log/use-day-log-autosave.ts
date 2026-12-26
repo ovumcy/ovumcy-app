@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import type { DayLogRecord } from "../../../models/day-log";
+import type { DayLogEdit } from "../../../services/day-log-edit-service";
+import type { DayLogSaveResult } from "../../../services/day-log-editor-service";
+import type { DayLogDraft } from "./day-log-draft";
 
 export const DAY_LOG_AUTOSAVE_DEBOUNCE_MS = 700;
-
-type AutosaveDraft = {
-  record: DayLogRecord;
-  version: number;
-};
 
 type AutosaveLabels = {
   saveFailedLabel: string;
@@ -15,19 +14,12 @@ type AutosaveLabels = {
   savingLabel: string;
 };
 
-type PersistDayLogDraft = (
-  record: DayLogRecord,
-) => Promise<{ ok: true; record: DayLogRecord } | { ok: false }>;
-
 type UseDayLogAutosaveOptions = {
   debounceMs?: number;
-  // Bumped once per edit, in the same render as the edited `record`; a record
-  // change without a bump is treated as a reload, not an edit.
-  draftVersion: number;
+  draft: DayLogDraft;
   labels: AutosaveLabels | null;
-  onPersist: PersistDayLogDraft;
+  onPersist: (edit: DayLogEdit) => Promise<DayLogSaveResult>;
   onSaved?: ((record: DayLogRecord) => Promise<void> | void) | undefined;
-  record: DayLogRecord | null;
 };
 
 type AutosaveStatusState = {
@@ -35,34 +27,30 @@ type AutosaveStatusState = {
   tone: "error" | "info" | "success";
 } | null;
 
+// Writes the draft: a pause in typing after each edit, at once when the screen
+// is left, the app leaves the foreground or a caller flushes it. One save runs
+// at a time and takes whatever is unsaved by then.
 export function useDayLogAutosave({
   debounceMs = DAY_LOG_AUTOSAVE_DEBOUNCE_MS,
-  draftVersion,
+  draft,
   labels,
   onPersist,
   onSaved,
-  record,
 }: UseDayLogAutosaveOptions) {
   const [hasSaveError, setHasSaveError] = useState(false);
   const [isAutosaving, setIsAutosaving] = useState(false);
   const [status, setStatus] = useState<AutosaveStatusState>(null);
   const isMountedRef = useRef(true);
-  const isSavingRef = useRef(false);
-  const lastSavedVersionRef = useRef(draftVersion);
-  const latestDraftVersionRef = useRef(draftVersion);
   const latestLabelsRef = useRef(labels);
   const latestPersistRef = useRef(onPersist);
-  // The last draft handed to the scheduler: a failed save stays here so an
-  // explicit save or a flush retries the edit itself, not a record the
-  // screen reloaded afterwards.
-  const latestDraftRef = useRef<AutosaveDraft | null>(null);
   const latestSavedCallbackRef = useRef(onSaved);
-  const pendingDraftRef = useRef<AutosaveDraft | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    latestDraftVersionRef.current = draftVersion;
-  }, [draftVersion]);
+  const saveRef = useRef<Promise<boolean> | null>(null);
+  // Set while a day is being deleted: a save that landed after the delete
+  // would bring the day back.
+  const holdRef = useRef<Promise<void> | null>(null);
+  const followUpRef = useRef<Promise<void> | null>(null);
+  const followUpRecordRef = useRef<DayLogRecord | null>(null);
 
   useEffect(() => {
     latestLabelsRef.current = labels;
@@ -76,181 +64,210 @@ export function useDayLogAutosave({
     latestSavedCallbackRef.current = onSaved;
   }, [onSaved]);
 
-  // Resolves false only when the persist itself failed; a draft queued
-  // behind a running save is written on its own date when that save ends.
-  const flushDraft = useCallback(async (draft: AutosaveDraft): Promise<boolean> => {
-    const activeLabels = latestLabelsRef.current;
-    if (!activeLabels || draft.version <= lastSavedVersionRef.current) {
-      return true;
-    }
-
-    if (isSavingRef.current) {
-      pendingDraftRef.current = draft;
-      return true;
-    }
-
-    isSavingRef.current = true;
-    if (isMountedRef.current) {
-      setIsAutosaving(true);
-      setStatus({
-        message: activeLabels.savingLabel,
-        tone: "info",
-      });
-    }
-
-    try {
-      const result = await latestPersistRef.current(draft.record);
-      if (!isMountedRef.current) {
-        return result.ok;
+  const showStatus = useCallback(
+    (label: keyof AutosaveLabels, tone: "error" | "info" | "success") => {
+      const message = latestLabelsRef.current?.[label];
+      if (message !== undefined) {
+        setStatus({ message, tone });
       }
+    },
+    [],
+  );
 
-      if (!result.ok) {
-        setHasSaveError(true);
-        setStatus({
-          message: activeLabels.saveFailedLabel,
-          tone: "error",
-        });
-        return false;
-      }
-
-      lastSavedVersionRef.current = draft.version;
-      setHasSaveError(false);
-
-      if (latestDraftVersionRef.current === draft.version) {
-        await latestSavedCallbackRef.current?.(result.record);
-        if (!isMountedRef.current) {
-          return true;
-        }
-
-        setStatus({
-          message: activeLabels.savedLabel,
-          tone: "success",
-        });
-      }
-      return true;
-    } finally {
-      isSavingRef.current = false;
-      if (isMountedRef.current) {
-        setIsAutosaving(false);
-      }
-
-      const pendingDraft = pendingDraftRef.current;
-      pendingDraftRef.current = null;
-      if (pendingDraft && pendingDraft.version > lastSavedVersionRef.current) {
-        void flushDraft(pendingDraft);
-      }
+  const cancelScheduledSave = useCallback(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
     }
   }, []);
 
-  const scheduleDraft = useCallback((draft: AutosaveDraft) => {
-    const activeLabels = latestLabelsRef.current;
-    if (!activeLabels) {
-      return;
+  // The reload and the shares that follow a save. Kept apart from the save, so
+  // a slow one never holds back the next edit or a flush.
+  const followUp = useCallback(
+    (record: DayLogRecord) => {
+      followUpRecordRef.current = record;
+      followUpRef.current ??= (async () => {
+        const savedLabel = latestLabelsRef.current?.savedLabel;
+        while (followUpRecordRef.current) {
+          const next = followUpRecordRef.current;
+          followUpRecordRef.current = null;
+          try {
+            await latestSavedCallbackRef.current?.(next);
+          } catch {
+            // The day is stored; the next load or save repeats the rest.
+          }
+        }
+        followUpRef.current = null;
+        if (!isMountedRef.current || saveRef.current) {
+          return;
+        }
+        setIsAutosaving(false);
+        if (savedLabel !== undefined && !draft.hasUnsaved()) {
+          setStatus({ message: savedLabel, tone: "success" });
+        }
+      })();
+    },
+    [draft],
+  );
+
+  // Resolves false when an edit could not be stored; it stays in the draft.
+  const save = useCallback(async (): Promise<boolean> => {
+    while (holdRef.current) {
+      await holdRef.current;
+    }
+    if (saveRef.current) {
+      return saveRef.current;
+    }
+    if (!draft.hasUnsaved()) {
+      return true;
     }
 
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
+    const run = (async () => {
+      let savedRecord: DayLogRecord | null = null;
+      const failedDates = new Set<string>();
+      if (isMountedRef.current) {
+        setIsAutosaving(true);
+        showStatus("savingLabel", "info");
+      }
 
+      for (
+        let unsaved = draft.takeUnsaved(failedDates);
+        unsaved;
+        // Text typed meanwhile waits for its own pause, unless a flush
+        // cancelled it.
+        unsaved = timeoutRef.current ? null : draft.takeUnsaved(failedDates)
+      ) {
+        const { edit, version } = unsaved;
+        const result = await latestPersistRef.current(edit);
+        if (result.ok) {
+          draft.markStored(edit.date, version);
+          savedRecord = result.record;
+        } else if (result.reason === "data_cleared") {
+          draft.discard(edit.date, version);
+        } else {
+          failedDates.add(edit.date);
+        }
+      }
+
+      const failed = failedDates.size > 0;
+      saveRef.current = null;
+      if (isMountedRef.current) {
+        setHasSaveError(failed);
+        if (failed) {
+          showStatus("saveFailedLabel", "error");
+        }
+        if (savedRecord && !timeoutRef.current) {
+          followUp(savedRecord);
+        } else if (!followUpRef.current) {
+          setIsAutosaving(false);
+        }
+      }
+      return !failed;
+    })();
+    saveRef.current = run;
+    return run;
+  }, [draft, followUp, showStatus]);
+
+  const scheduleSave = useCallback(() => {
+    cancelScheduledSave();
     setHasSaveError(false);
-    setStatus({
-      message: activeLabels.savingLabel,
-      tone: "info",
-    });
+    showStatus("savingLabel", "info");
     timeoutRef.current = setTimeout(() => {
       timeoutRef.current = null;
-      void flushDraft(draft);
+      void save();
     }, debounceMs);
-  }, [debounceMs, flushDraft]);
+  }, [cancelScheduledSave, debounceMs, save, showStatus]);
 
-  useEffect(() => {
-    if (!record || !latestLabelsRef.current) {
-      return;
-    }
-
-    // A new record under an unchanged draft version is a reload (focus
-    // refresh, civil-date rollover, another selected day), not an edit: it
-    // must not replace the pending or failed draft, re-save the loaded data,
-    // or clear a save error.
-    if (
-      draftVersion <= lastSavedVersionRef.current ||
-      latestDraftRef.current?.version === draftVersion
-    ) {
-      return;
-    }
-
-    const draft = {
-      record,
-      version: draftVersion,
-    };
-    latestDraftRef.current = draft;
-    scheduleDraft(draft);
-  }, [draftVersion, record, scheduleDraft]);
-
-  useEffect(() => {
-    return () => {
-      isMountedRef.current = false;
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-        timeoutRef.current = null;
-      }
-      pendingDraftRef.current = null;
-    };
-  }, []);
-
-  function resetAutosave(version = latestDraftVersionRef.current) {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-    pendingDraftRef.current = null;
-    latestDraftRef.current = null;
-    lastSavedVersionRef.current = version;
-    setHasSaveError(false);
-    setStatus(null);
-  }
-
+  // Resolves true once nothing typed so far is only in memory.
   const flushPendingDraft = useCallback(async (): Promise<boolean> => {
-    const draft = latestDraftRef.current;
-    if (!draft) {
-      return true;
+    cancelScheduledSave();
+    if (saveRef.current) {
+      await saveRef.current;
     }
+    do {
+      cancelScheduledSave();
+      if (!(await save())) {
+        return false;
+      }
+    } while (draft.hasUnsaved());
+    return true;
+  }, [cancelScheduledSave, draft, save]);
 
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
+  const saveNow = useCallback(async () => {
+    await flushPendingDraft();
+    await followUpRef.current;
+  }, [flushPendingDraft]);
 
-    pendingDraftRef.current = null;
-    return flushDraft(draft);
-  }, [flushDraft]);
+  // Runs a day's delete with saves held back, and lets the day's draft go only
+  // once the day is deleted; after a failure it is saved as usual.
+  const deleteDay = useCallback(
+    async (date: DayLogRecord["date"], remove: () => Promise<boolean>): Promise<boolean> => {
+      let release!: () => void;
+      holdRef.current = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      cancelScheduledSave();
+      let removed = false;
+      try {
+        await saveRef.current;
+        const version = draft.closeDay(date);
+        removed = await remove();
+        if (removed) {
+          draft.discard(date, version);
+        }
+      } finally {
+        holdRef.current = null;
+        release();
+        if (isMountedRef.current) {
+          if (draft.hasUnsaved()) {
+            scheduleSave();
+          } else if (removed) {
+            setHasSaveError(false);
+            setStatus(null);
+          }
+        }
+      }
+      return removed;
+    },
+    [cancelScheduledSave, draft, scheduleSave],
+  );
 
-  // Drops the shown status without touching drafts: a queued save still runs.
+  // Drops the shown status without touching the draft: a queued save still runs.
   const clearStatus = useCallback(() => {
     setStatus(null);
   }, []);
 
-  async function saveNow() {
-    const draft = latestDraftRef.current;
-    if (!draft) {
-      return;
-    }
+  // The system may stop the app at any moment after it leaves the foreground.
+  // Under app lock the screen stays mounted below the lock and its storage key
+  // stays the same, so this writes only what was typed while it was open; a
+  // draft older than a wipe or a restore is refused by the storage.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active") {
+        void flushPendingDraft();
+      }
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [flushPendingDraft]);
 
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-
-    await flushDraft(draft);
-  }
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      cancelScheduledSave();
+    };
+  }, [cancelScheduledSave]);
 
   return {
     clearStatus,
+    deleteDay,
+    flushPendingDraft,
     hasSaveError,
     isAutosaving,
-    flushPendingDraft,
-    resetAutosave,
     saveNow,
+    scheduleSave,
     status,
   };
 }
