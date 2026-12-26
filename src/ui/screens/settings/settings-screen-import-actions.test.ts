@@ -137,7 +137,7 @@ describe("offline JSON restore gates", () => {
     const { context, storage } = createContext();
     await runPickImportFileAction(context);
     const pending = context.setPendingImportPreview.mock.calls.at(-1)?.[0] as PendingImportPreview;
-    jest.mocked(storage.readDayLogRecord).mockResolvedValue({
+    jest.mocked(storage.readStoredDayLogRecord).mockResolvedValue({
       ...createEmptyDayLogRecord("2026-02-01"),
       isPeriod: true,
       flow: "light",

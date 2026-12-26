@@ -63,6 +63,7 @@ export function createLocalAppStorageMock(
     readDayLogRecord: jest
       .fn()
       .mockImplementation(async (date: string) => createEmptyDayLogRecord(date)),
+    readStoredDayLogRecord: jest.fn().mockResolvedValue(null),
     writeDayLogRecord: jest.fn().mockResolvedValue(undefined),
     deleteDayLogRecord: jest.fn().mockResolvedValue(undefined),
     commitDayLogChanges: jest.fn().mockResolvedValue(undefined),

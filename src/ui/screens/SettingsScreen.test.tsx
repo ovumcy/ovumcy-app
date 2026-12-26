@@ -1721,10 +1721,10 @@ describe("SettingsScreen", () => {
 
   it("runs the two-phase import: preview shows counts and nothing is written until confirm", async () => {
     const storage = createSettingsStorageMock({
-      readDayLogRecord: jest.fn().mockImplementation(async (date: string) =>
+      readStoredDayLogRecord: jest.fn().mockImplementation(async (date: string) =>
         date === "2026-03-01"
           ? { ...createEmptyDayLogRecord(date), notes: "existing entry" }
-          : createEmptyDayLogRecord(date),
+          : null,
       ),
     });
     const importFilePickerClient = createImportPickerMock(importEnvelopeJSON());
@@ -2121,7 +2121,7 @@ describe("SettingsScreen", () => {
     // its "nothing new" line. The summary of what confirm is about to apply is
     // announced as one element, so it is heard whole before the write.
     const storage = createSettingsStorageMock({
-      readDayLogRecord: jest.fn().mockImplementation(async (date: string) => ({
+      readStoredDayLogRecord: jest.fn().mockImplementation(async (date: string) => ({
         ...createEmptyDayLogRecord(date),
         notes: "existing entry",
       })),

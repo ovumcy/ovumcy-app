@@ -332,7 +332,11 @@ export interface LocalAppStorage {
   dropSyncPendingBlobWrite(write: SyncPendingBlobWrite): Promise<void>;
   readOnboardingRecord(): Promise<OnboardingRecord>;
   writeOnboardingRecord(record: OnboardingRecord): Promise<void>;
+  // An empty record for a day that was never stored.
   readDayLogRecord(date: DayLogRecord["date"]): Promise<DayLogRecord>;
+  // The row as stored, or null for a day that has none: a stored empty day is a
+  // day that was cleared, which an import must not fill.
+  readStoredDayLogRecord(date: DayLogRecord["date"]): Promise<DayLogRecord | null>;
   writeDayLogRecord(record: DayLogRecord): Promise<void>;
   deleteDayLogRecord(date: DayLogRecord["date"]): Promise<void>;
   // Writes and deletes day-log rows and, when given, the profile as one unit:

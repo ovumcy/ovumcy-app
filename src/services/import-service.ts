@@ -1,7 +1,11 @@
 import { getRandomBytes } from "expo-crypto";
 
 import type { ExportBackupEnvelope } from "../models/export";
-import { hasDayLogData, type DayLogRecord } from "../models/day-log";
+import {
+  createEmptyDayLogRecord,
+  hasDayLogData,
+  type DayLogRecord,
+} from "../models/day-log";
 import {
   sanitizeContractionSession,
   sanitizeKickCountSession,
@@ -71,8 +75,9 @@ import { convertWebExportFile, readWebExportFile } from "./web-export-file";
 //
 // Semantics match the web import and are strictly ADDITIVE — nothing already on
 // the device is overwritten or deleted:
-//   - day logs: a date that already carries data is left untouched (skipped);
-//     only empty dates receive the imported entry. Records are run through
+//   - day logs: a date that has a stored row is left untouched (skipped), an
+//     empty row included, since that is a day the person cleared; only a date
+//     never stored receives the imported entry. Records are run through
 //     sanitizeDayLogRecord, so unknown enum values collapse to neutral defaults
 //     rather than failing the whole import; dayLogsUnrecognized counts the days
 //     that lost something that way. An imported day on the stored
@@ -414,9 +419,9 @@ async function walkBackupEnvelope(
     }
     seenDayLogDates.add(date);
 
-    const existing = await storage.readDayLogRecord(date);
-    if (hasDayLogData(existing)) {
-      // Additive merge: never overwrite a day the user already has.
+    if (await storage.readStoredDayLogRecord(date)) {
+      // Additive merge: never overwrite a day the user already has, a cleared
+      // one included.
       outcome.dayLogsSkipped += 1;
       continue;
     }
@@ -438,7 +443,7 @@ async function walkBackupEnvelope(
       symptomIDMap,
     );
     const sanitizedWithAllSymptoms = sanitizeDayLogRecord({
-      ...existing,
+      ...createEmptyDayLogRecord(date),
       ...(record as DayLogRecord),
       date,
       ...(remappedSymptomIDs !== undefined
