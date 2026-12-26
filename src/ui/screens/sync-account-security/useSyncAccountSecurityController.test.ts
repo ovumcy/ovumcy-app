@@ -124,6 +124,102 @@ describe("useSyncAccountSecurityController", () => {
     });
   });
 
+  describe("another server in the stored preferences", () => {
+    async function openWithResetToken(second: SyncPreferencesRecord) {
+      jest
+        .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+        .mockResolvedValue({ twoFactorEnabled: false, accountLogin: null });
+      jest.spyOn(syncAccountRecoveryService, "requestSyncPasswordReset").mockResolvedValue({
+        ok: true,
+        resetToken: "token of the first server",
+        resetTokenExpiresAt: "2026-05-17T09:00:00.000Z",
+      });
+      let stored = selfHostedPreferences();
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn(async () => stored),
+      });
+      const secrets = connectedSecrets();
+      const syncSecretStore = createSyncSecretStoreMock(secrets);
+      const { result } = await renderHook(() =>
+        useSyncAccountSecurityController({ storage, syncSecretStore }),
+      );
+      await act(async () => {});
+      await act(async () => {
+        await result.current.handleRequestReset();
+      });
+      await act(() => {
+        result.current.setForgotNewPassword("typed for the first server");
+      });
+      expect(result.current.forgotStage).toBe("new_password");
+      return {
+        result,
+        signIn: () => writeNewSelfHostedSession(syncSecretStore, secrets, readSyncWipeEpoch()),
+        storeSecond: () => {
+          stored = second;
+        },
+      };
+    }
+
+    it.each([
+      ["mode", () => managedPreferences()],
+      ["address", () => ({ ...selfHostedPreferences(), endpointInput: "https://second.example" })],
+    ] as const)("drops an open reset when the %s differs", async (_what, second) => {
+      const regenerate = jest.spyOn(
+        syncAccountRecoveryService,
+        "regenerateSyncAccountRecoveryCode",
+      );
+      const { result, storeSecond } = await openWithResetToken(second());
+      // The count has not moved: the preferences alone show the difference.
+      storeSecond();
+
+      await act(async () => {
+        await result.current.handleRegenerate();
+      });
+
+      expect(regenerate).not.toHaveBeenCalled();
+      expect(result.current.sessionChanged).toBe(true);
+      expect(result.current.forgotStage).toBe("credentials");
+      expect(result.current.forgotNewPassword).toBe("");
+      expect(result.current.preferences).toEqual(second());
+    });
+
+    it("keeps an open reset under a new session of the same server", async () => {
+      const { result, signIn } = await openWithResetToken(selfHostedPreferences());
+      await signIn();
+
+      await act(async () => {
+        await result.current.handleRegenerate();
+      });
+
+      expect(result.current.sessionChanged).toBe(true);
+      expect(result.current.forgotStage).toBe("new_password");
+      expect(result.current.forgotNewPassword).toBe("typed for the first server");
+    });
+  });
+
+  it("sends an action once when it is pressed twice", async () => {
+    jest
+      .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+      .mockResolvedValue({ twoFactorEnabled: false, accountLogin: null });
+    const regenerate = jest
+      .spyOn(syncAccountRecoveryService, "regenerateSyncAccountRecoveryCode")
+      .mockResolvedValue({ ok: false, errorCode: "invalid_current_password" });
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences()),
+    });
+    const syncSecretStore = createSyncSecretStoreMock(connectedSecrets());
+    const { result } = await renderHook(() =>
+      useSyncAccountSecurityController({ storage, syncSecretStore }),
+    );
+    await act(async () => {});
+
+    await act(async () => {
+      await Promise.all([result.current.handleRegenerate(), result.current.handleRegenerate()]);
+    });
+
+    expect(regenerate).toHaveBeenCalledTimes(1);
+  });
+
   it("drops the previous account's answer when it arrives after the new one", async () => {
     let answerFirst: (login: string) => void = () => {};
     jest
