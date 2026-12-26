@@ -134,6 +134,19 @@ describe("seedOnboardingPeriodDays (via finishOnboarding)", () => {
     expect(writeDayLogRecord).not.toHaveBeenCalled();
   });
 
+  it("finishes without days when the stored start is no date", async () => {
+    const storage = createStorageMock();
+
+    const result = await finishOnboarding(
+      storage,
+      createLoadedState({ selectedDate: "2026-02-30" }),
+      new Date(2026, 5, 13),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
+  });
+
   it("clamps future days: yesterday start + periodLength 5 seeds only days up to today", async () => {
     // lastPeriodStart = yesterday (2026-06-12), periodLength 5
     // Days 0..1 are today/yesterday (observable); days 2..4 are future → clamped
