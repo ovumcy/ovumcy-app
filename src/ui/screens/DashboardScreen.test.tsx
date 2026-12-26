@@ -403,6 +403,15 @@ function fakeDateOnly(start: Date) {
   jest.setSystemTime(start);
 }
 
+// Restoring a spy on the platform mock leaves it returning nothing, while every
+// screen removes its subscription on unmount.
+function stubAppStateListener() {
+  jest.spyOn(AppState, "addEventListener").mockImplementation(
+    () =>
+      ({ remove: jest.fn() }) as unknown as ReturnType<typeof AppState.addEventListener>,
+  );
+}
+
 function captureAppStateHandlers() {
   const handlers: ((state: AppStateStatus) => void)[] = [];
   const spy = jest
@@ -421,7 +430,10 @@ function captureAppStateHandlers() {
           handler("active");
         }
       }),
-    restore: () => spy.mockRestore(),
+    restore: () => {
+      spy.mockRestore();
+      stubAppStateListener();
+    },
   };
 }
 
@@ -1226,7 +1238,7 @@ describe("DashboardScreen", () => {
     try {
       const storage = await createRolloverStorage();
       const commit = jest
-        .spyOn(storage, "commitDayLogChanges")
+        .spyOn(storage, "updateDayLogs")
         .mockRejectedValueOnce(new Error("disk full"));
       await render(
         <AppPreferencesTestProvider languageOverride="en">
@@ -2657,6 +2669,7 @@ describe("DashboardScreen journal day switch", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+    stubAppStateListener();
   });
 
   function entryDayRadio(day: "today" | "yesterday") {
@@ -2773,7 +2786,7 @@ describe("DashboardScreen journal day switch", () => {
   it("keeps the card on its day when the pending draft cannot be written", async () => {
     const storage = await createRolloverStorage();
     jest
-      .spyOn(storage, "commitDayLogChanges")
+      .spyOn(storage, "updateDayLogs")
       .mockRejectedValueOnce(new Error("disk full"));
     await renderDashboard(storage, NOW, "en", 60_000);
     await screen.findByTestId("journal-entry-day-switch");

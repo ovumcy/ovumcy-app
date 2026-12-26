@@ -7,7 +7,7 @@ import {
 } from "../models/day-log";
 import { createDefaultProfileRecord } from "../models/profile";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
-import { buildNextDayLogRecordPatch } from "./day-log-editor-service";
+import { buildNextDayLogRecordPatch } from "./day-log-edit-service";
 import { sanitizeDayLogRecord } from "./day-log-policy";
 import {
   dayHasPeakMucus,

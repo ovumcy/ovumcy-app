@@ -16,9 +16,8 @@ import { loadManagedPremiumFeaturesForCurrentSession } from "../../services/mana
 import { syncManagedPartnerSharedProjections } from "../../services/managed-partner-share-sync-service";
 import {
   clearDayLogEditorRecord,
-  buildNextDayLogRecordPatch,
   resolveBleedingSafetyHint,
-  saveDayLogEditorRecord,
+  saveDayLogEdit,
 } from "../../services/day-log-editor-service";
 import {
   loadDashboardScreenState,
@@ -38,7 +37,7 @@ import { endPostpartum } from "../../services/postpartum-mode-service";
 import { pushPartnerProjectionInBackground } from "./pregnancy/push-partner-projection-in-background";
 import { isPregnancyPurchaseSupported } from "../../services/pregnancy-purchase-service";
 import { createPlatformLocalReminderScheduler } from "../../services/platform-local-reminder-scheduler";
-import { hasDayLogData } from "../../models/day-log";
+import { createEmptyDayLogRecord, hasDayLogData } from "../../models/day-log";
 import type { SyncSecretStore } from "../../security/sync-secret-store";
 import type { PartnerShareSecretStore } from "../../security/partner-share-secret-store";
 import type { LocalAppStorage } from "../../storage/local/storage-contract";
@@ -51,6 +50,7 @@ import {
   openPregnancyEnd,
 } from "../navigation/route-intent";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
+import { createDayLogDraft } from "./day-log/day-log-draft";
 import { runManualCycleStartAction } from "./day-log/run-manual-cycle-start-action";
 import { useDayLogAutosave } from "./day-log/use-day-log-autosave";
 import { useLocalCivilNow } from "./day-log/use-local-civil-now";
@@ -112,7 +112,7 @@ export function DashboardScreen({
   const [isSaving, setIsSaving] = useState(false);
   const [state, setState] = useState<LoadedDashboardState | null>(null);
   const [status, setStatus] = useState<EditorStatusState>(null);
-  const [draftVersion, setDraftVersion] = useState(0);
+  const [draft] = useState(() => createDayLogDraft(() => storage.readLocalDataEpoch()));
   // Cycle-return offer accept flow: disables the offer's
   // accept/keep row while the confirm-then-end round trip is in flight,
   // mirroring PregnancyEndScreen's isEndingPostpartum guard.
@@ -125,29 +125,31 @@ export function DashboardScreen({
   const runLocalFirstPass = useLocalFirstPremium();
 
   const loadLocalFirst = useCallback(
-    () =>
-      runLocalFirstPass({
-        loadLocal: (premiumFeatures) =>
-          loadDashboardScreenState(storage, effectiveNow, language, {
+    async () => {
+      const { loaded } = await runLocalFirstPass({
+        loadLocal: async (premiumFeatures) => {
+          const token = draft.startLoad();
+          const loadedState = await loadDashboardScreenState(storage, effectiveNow, language, {
             showAdvancedFertility: premiumFeatures.advancedFertility,
             entryDay,
-          }),
+          });
+          return { loaded: loadedState, token };
+        },
         loadPremium: () =>
           loadManagedPremiumFeaturesForCurrentSession(storage, syncSecretStore),
-        apply: (loadedState, phase) => {
-          // The editor draft lives in entry until autosave persists it;
-          // a premium reload read from storage must not replace it.
-          setState((current) =>
-            phase === "premium" &&
-            current &&
-            current.entry.date === loadedState.entry.date
-              ? { ...loadedState, entry: current.entry }
-              : loadedState,
-          );
-          setIsLoading(false);
+        apply: ({ loaded: loadedState, token }) => {
+          // A load shows the stored day with the edits it does not contain on
+          // top; one overtaken by a later load shows nothing.
+          const entry = draft.applyLoad(token, loadedState.entry);
+          if (entry) {
+            setState({ ...loadedState, entry });
+            setIsLoading(false);
+          }
         },
-      }),
-    [effectiveNow, entryDay, language, runLocalFirstPass, storage, syncSecretStore],
+      });
+      return loaded;
+    },
+    [draft, effectiveNow, entryDay, language, runLocalFirstPass, storage, syncSecretStore],
   );
 
   const refresh = useCallback(async (options?: { syncReminders?: boolean }) => {
@@ -196,14 +198,15 @@ export function DashboardScreen({
 
   const {
     clearStatus: clearAutosaveStatus,
+    deleteDay,
     flushPendingDraft,
     hasSaveError,
     isAutosaving,
-    resetAutosave,
     saveNow,
+    scheduleSave,
     status: autosaveStatus,
   } = useDayLogAutosave({
-    draftVersion,
+    draft,
     labels: state
       ? {
           saveFailedLabel: state.editorViewData.actions.saveFailedLabel,
@@ -214,7 +217,7 @@ export function DashboardScreen({
           savingLabel: state.editorViewData.actions.savingLabel,
         }
       : null,
-    onPersist: (record) => saveDayLogEditorRecord(storage, record, effectiveNow),
+    onPersist: (edit) => saveDayLogEdit(storage, edit, effectiveNow),
     onSaved: async () => {
       await refresh({ syncReminders: true });
       await syncManagedPartnerSharedProjections(
@@ -224,7 +227,6 @@ export function DashboardScreen({
         effectiveNow,
       );
     },
-    record: state?.entry ?? null,
     ...(autosaveDebounceMs !== undefined ? { debounceMs: autosaveDebounceMs } : {}),
   });
 
@@ -313,16 +315,15 @@ export function DashboardScreen({
       }
     }
 
-    resetAutosave(draftVersion);
     setIsSaving(true);
     setStatus(null);
 
-    const result = await clearDayLogEditorRecord(
-      storage,
-      state.entry.date,
-      effectiveNow,
+    const { date } = state.entry;
+    const deleted = await deleteDay(
+      date,
+      async () => (await clearDayLogEditorRecord(storage, date, effectiveNow)).ok,
     );
-    if (!result.ok) {
+    if (!deleted) {
       setStatus({
         message: state.editorViewData.actions.deleteFailedLabel,
         tone: "error",
@@ -332,10 +333,10 @@ export function DashboardScreen({
     }
 
     setState((current) =>
-      current
+      current && current.entry.date === date
         ? {
             ...current,
-            entry: result.record,
+            entry: draft.show(createEmptyDayLogRecord(date)),
           }
         : current,
     );
@@ -358,19 +359,21 @@ export function DashboardScreen({
       return;
     }
 
-    resetAutosave(draftVersion);
     setIsSaving(true);
     setStatus(null);
+    // The mark is made on the stored day, so what is typed on it goes in first.
+    if (!(await flushPendingDraft())) {
+      setIsSaving(false);
+      return;
+    }
 
     const result = await runManualCycleStartAction({
       cancelLabel: dashboardCopy.cancelAction,
       confirmPrompt: openConfirmation,
+      date: state.entry.date,
       locale: language,
       manualCycleStart,
       now: effectiveNow,
-      profile: state.profile,
-      record: state.entry,
-      records: state.historyRecords,
       storage,
     });
     if (result === null) {
@@ -452,8 +455,7 @@ export function DashboardScreen({
     // other settings), normalized in the policy layer, then refresh so the row
     // re-renders with the saved contact. No premium/plan gate on this path.
     const sanitized = sanitizeCrisisContactValues(contact);
-    const current = await storage.readProfileRecord();
-    await storage.writeProfileRecord({ ...current, ...sanitized });
+    await storage.updateProfileRecord((stored) => ({ ...stored, ...sanitized }));
     await refresh();
   }
 
@@ -472,14 +474,10 @@ export function DashboardScreen({
       onManualCycleStart={handleManualCycleStart}
       onPatch={(updates) => {
         setStatus(null);
-        setDraftVersion((current) => current + 1);
+        draft.edit(state.entry, updates);
+        scheduleSave();
         setState((current) =>
-          current
-            ? {
-                ...current,
-                entry: buildNextDayLogRecordPatch(current.entry, updates),
-              }
-            : current,
+          current ? { ...current, entry: draft.show(current.entry) } : current,
         );
       }}
       onSave={saveNow}

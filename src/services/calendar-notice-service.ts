@@ -133,22 +133,13 @@ export function buildCalendarPredictionNotice(
 
 export async function dismissCalendarPredictionNotice(
   storage: LocalAppStorage,
-  profile: ProfileRecord,
   key: DismissibleCalendarPredictionNoticeKey,
 ): Promise<ProfileRecord> {
-  if (profile.dismissedCalendarPredictionNoticeKey === key) {
-    return profile;
-  }
-
-  // The screen's copy can predate an app-lock change made in Settings.
-  const stored = await storage.readProfileRecord();
-  const nextProfile: ProfileRecord = {
-    ...profile,
-    appLockEnabled: stored.appLockEnabled === true,
-    dismissedCalendarPredictionNoticeKey: key,
-  };
-  await storage.writeProfileRecord(nextProfile);
-  return nextProfile;
+  return storage.updateProfileRecord((stored) =>
+    stored.dismissedCalendarPredictionNoticeKey === key
+      ? null
+      : { ...stored, dismissedCalendarPredictionNoticeKey: key },
+  );
 }
 
 export function resetDismissedCalendarPredictionNotice(

@@ -1,5 +1,5 @@
 import { getDashboardCopy } from "../i18n/dashboard-copy";
-import { createEmptyDayLogRecord } from "../models/day-log";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import { createPostpartumRecord } from "../models/postpartum";
 import { createPregnancyRecord } from "../models/pregnancy";
 import type { ProfileRecord } from "../models/profile";
@@ -31,6 +31,23 @@ function createProfileRecord(
     themeOverride: null,
     ...overrides,
   };
+}
+
+// Marks the day of `record` with the profile and the rows stored as given.
+function applyToStoredDay(
+  storage: ReturnType<typeof createLocalAppStorageMock>,
+  profile: ProfileRecord,
+  records: readonly DayLogRecord[],
+  record: DayLogRecord,
+  now: Date,
+  locale: string,
+  options: Parameters<typeof applyManualCycleStart>[4],
+) {
+  jest.mocked(storage.readProfileRecord).mockResolvedValue(profile);
+  jest
+    .mocked(storage.listDayLogRecordsInRange)
+    .mockResolvedValue([...records.filter(({ date }) => date !== record.date), record]);
+  return applyManualCycleStart(storage, record.date, now, locale, options);
 }
 
 describe("manual-cycle-start-service", () => {
@@ -106,7 +123,7 @@ describe("manual-cycle-start-service", () => {
       notes: "keep me",
     };
 
-    const result = await applyManualCycleStart(
+    const result = await applyToStoredDay(
       storage,
       profile,
       records,
@@ -172,7 +189,7 @@ describe("manual-cycle-start-service", () => {
       ];
       const storage = createLocalAppStorageMock();
 
-      const result = await applyManualCycleStart(
+      const result = await applyToStoredDay(
         storage,
         profile,
         records,
@@ -202,7 +219,7 @@ describe("manual-cycle-start-service", () => {
       notes: "keep me",
     };
 
-    await applyManualCycleStart(
+    await applyToStoredDay(
       storage,
       profile,
       [],
@@ -250,7 +267,7 @@ describe("manual-cycle-start-service", () => {
       isPeriod: true,
     };
 
-    await applyManualCycleStart(
+    await applyToStoredDay(
       storage,
       profile,
       [],
@@ -314,7 +331,7 @@ describe("manual-cycle-start-service", () => {
     const profile = createProfileRecord();
     const draftRecord = createEmptyDayLogRecord("2026-03-25");
 
-    const result = await applyManualCycleStart(
+    const result = await applyToStoredDay(
       storage,
       profile,
       [],
@@ -380,7 +397,7 @@ describe("manual-cycle-start-service", () => {
       isPeriod: true,
     };
 
-    const result = await applyManualCycleStart(
+    const result = await applyToStoredDay(
       storage,
       profile,
       records,
@@ -412,7 +429,7 @@ describe("manual-cycle-start-service", () => {
       isPeriod: true,
     };
 
-    const result = await applyManualCycleStart(
+    const result = await applyToStoredDay(
       storage,
       profile,
       records,
@@ -440,7 +457,7 @@ describe("manual-cycle-start-service", () => {
       isPeriod: true,
     };
 
-    const result = await applyManualCycleStart(
+    const result = await applyToStoredDay(
       storage,
       profile,
       [],
@@ -536,7 +553,7 @@ describe("manual cycle start on a spotting day", () => {
       spottingFlow,
     ];
 
-    const result = await applyManualCycleStart(
+    const result = await applyToStoredDay(
       storage,
       createProfileRecord({ lastPeriodStart: "2026-03-15" }),
       records,
@@ -853,7 +870,7 @@ describe("short-gap check after a pregnancy ends", () => {
     const storage = createLocalAppStorageMock();
     const draftRecord = { ...createEmptyDayLogRecord("2026-06-11"), isPeriod: true };
 
-    const refused = await applyManualCycleStart(
+    const refused = await applyToStoredDay(
       storage,
       profile,
       preStartRecords,
@@ -867,7 +884,7 @@ describe("short-gap check after a pregnancy ends", () => {
       errorMessage: "Confirm marking a cycle start with a short gap.",
     });
 
-    const applied = await applyManualCycleStart(
+    const applied = await applyToStoredDay(
       storage,
       profile,
       preStartRecords,

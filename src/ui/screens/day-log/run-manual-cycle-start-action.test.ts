@@ -1,9 +1,26 @@
-import { createEmptyDayLogRecord } from "../../../models/day-log";
-import { createDefaultProfileRecord } from "../../../models/profile";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../../../models/day-log";
+import { createDefaultProfileRecord, type ProfileRecord } from "../../../models/profile";
 import { createPostpartumRecord } from "../../../models/postpartum";
 import { createLocalAppStorageMock } from "../../../test/create-local-app-storage-mock";
 import { buildManualCycleStartViewData } from "../../../services/manual-cycle-start-service";
 import { runManualCycleStartAction } from "./run-manual-cycle-start-action";
+
+type StoredDay = { profile: ProfileRecord; record: DayLogRecord; records: DayLogRecord[] };
+
+// Runs the action on the day of `record` with the profile and the rows stored
+// as given.
+function runOnStoredDay({
+  profile,
+  record,
+  records,
+  ...options
+}: Omit<Parameters<typeof runManualCycleStartAction>[0], "date"> & StoredDay) {
+  jest.mocked(options.storage.readProfileRecord).mockResolvedValue(profile);
+  jest
+    .mocked(options.storage.listDayLogRecordsInRange)
+    .mockResolvedValue([...records.filter(({ date }) => date !== record.date), record]);
+  return runManualCycleStartAction({ ...options, date: record.date });
+}
 
 describe("run-manual-cycle-start-action", () => {
   it("confirms prompts and applies the shared manual cycle start flow", async () => {
@@ -35,7 +52,7 @@ describe("run-manual-cycle-start-action", () => {
     expect(manualCycleStart?.prompts).toHaveLength(1);
 
     const confirmPrompt = jest.fn().mockResolvedValue(true);
-    const result = await runManualCycleStartAction({
+    const result = await runOnStoredDay({
       cancelLabel: "Cancel",
       confirmPrompt,
       locale: "en",
@@ -95,7 +112,7 @@ describe("run-manual-cycle-start-action", () => {
       "en",
     );
 
-    const result = await runManualCycleStartAction({
+    const result = await runOnStoredDay({
       cancelLabel: "Cancel",
       confirmPrompt: jest.fn().mockResolvedValue(false),
       locale: "en",
@@ -151,7 +168,7 @@ describe("run-manual-cycle-start-action", () => {
     ]);
 
     const confirmPrompt = jest.fn().mockResolvedValue(true);
-    const result = await runManualCycleStartAction({
+    const result = await runOnStoredDay({
       cancelLabel: "Cancel",
       confirmPrompt,
       locale: "en",
@@ -210,7 +227,7 @@ describe("run-manual-cycle-start-action after a pregnancy ends", () => {
     expect(manualCycleStart?.prompts).toEqual([]);
 
     const confirmPrompt = jest.fn().mockResolvedValue(true);
-    const result = await runManualCycleStartAction({
+    const result = await runOnStoredDay({
       cancelLabel: "Cancel",
       confirmPrompt,
       locale: "en",
@@ -241,7 +258,7 @@ describe("run-manual-cycle-start-action after a pregnancy ends", () => {
     const draftRecord = { ...createEmptyDayLogRecord("2026-06-25"), isPeriod: true };
     const confirmPrompt = jest.fn().mockResolvedValue(true);
 
-    const result = await runManualCycleStartAction({
+    const result = await runOnStoredDay({
       cancelLabel: "Cancel",
       confirmPrompt,
       locale: "en",

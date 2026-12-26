@@ -7,8 +7,8 @@ import { cycleHistoryStart, listCycleHistoryRecords } from "./cycle-history-reco
 import { collectCycleStartDates } from "./cycle-history-service";
 import {
   clearDayLogEditorRecord,
-  saveDayLogEditorRecord,
 } from "./day-log-editor-service";
+import { saveWholeDay } from "../test/save-whole-day";
 import { importBackupEnvelope, previewImportBackupEnvelope } from "./import-service";
 import { loadPregnancyStartDefaults } from "./pregnancy-mode-service";
 import {
@@ -45,7 +45,7 @@ describe("stored cycle start write path", () => {
   it("keeps a Settings start when a BBT-only save creates the first row on its date", async () => {
     const storage = await seed({ lastPeriodStart: "2026-06-12" }, [may]);
 
-    const result = await saveDayLogEditorRecord(
+    const result = await saveWholeDay(
       storage,
       { ...createEmptyDayLogRecord("2026-06-12"), bbt: 36.6 },
       NOW,
@@ -61,7 +61,7 @@ describe("stored cycle start write path", () => {
       { ...createEmptyDayLogRecord("2026-06-12"), isPeriod: true, cycleStart: true },
     ]);
 
-    await saveDayLogEditorRecord(
+    await saveWholeDay(
       storage,
       { ...createEmptyDayLogRecord("2026-06-12"), notes: "not a period" },
       NOW,
@@ -77,7 +77,7 @@ describe("stored cycle start write path", () => {
   ])("repoints when the stored date is saved as %s", async (_label, fields) => {
     const storage = await seed({ lastPeriodStart: "2026-06-12" }, [may]);
 
-    await saveDayLogEditorRecord(
+    await saveWholeDay(
       storage,
       { ...createEmptyDayLogRecord("2026-06-12"), ...fields },
       NOW,
@@ -89,7 +89,7 @@ describe("stored cycle start write path", () => {
   it("leaves the stored start when the save is on another date", async () => {
     const storage = await seed({ lastPeriodStart: "2026-06-12" }, [may]);
 
-    await saveDayLogEditorRecord(
+    await saveWholeDay(
       storage,
       { ...createEmptyDayLogRecord("2026-06-14"), notes: "x" },
       NOW,
@@ -102,7 +102,7 @@ describe("stored cycle start write path", () => {
     const storage = await seed({ lastPeriodStart: null }, [may]);
     const before = await storage.readProfileRecord();
 
-    await saveDayLogEditorRecord(
+    await saveWholeDay(
       storage,
       { ...createEmptyDayLogRecord("2026-06-12"), notes: "x" },
       NOW,
@@ -138,14 +138,14 @@ describe("stored cycle start write path", () => {
       ]),
     });
 
-    const result = await saveDayLogEditorRecord(
+    const result = await saveWholeDay(
       storage,
       { ...createEmptyDayLogRecord("2026-06-12"), notes: "un-ticked" },
       NOW,
     );
     const cleared = await clearDayLogEditorRecord(storage, "2026-06-12", NOW);
 
-    expect(result).toEqual({ ok: false });
+    expect(result).toEqual({ ok: false, reason: "failed" });
     expect(cleared).toEqual({ ok: false });
     expect(commitDayLogChanges).toHaveBeenCalledWith(
       expect.objectContaining({ profile: expect.objectContaining({ lastPeriodStart: "2026-05-01" }) }),

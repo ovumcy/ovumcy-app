@@ -10,9 +10,9 @@ import { createDefaultProfileRecord, type ProfileRecord } from "../../models/pro
 import { createDefaultSymptomRecords } from "../../models/symptom";
 import {
   buildDayLogEditorViewData,
-  buildNextDayLogRecordPatch,
   type DayLogEditorPremiumOptions,
 } from "../../services/day-log-editor-service";
+import { buildNextDayLogRecordPatch } from "../../services/day-log-edit-service";
 import { DayLogEditorCard } from "./DayLogEditorCard";
 
 async function renderBbtCard(bbt = 0, temperatureUnit: "c" | "f" = "c") {

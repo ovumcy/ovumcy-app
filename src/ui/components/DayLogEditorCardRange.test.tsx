@@ -6,8 +6,8 @@ import { createDefaultProfileRecord } from "../../models/profile";
 import { createDefaultSymptomRecords } from "../../models/symptom";
 import {
   buildDayLogEditorViewData,
-  buildNextDayLogRecordPatch,
 } from "../../services/day-log-editor-service";
+import { buildNextDayLogRecordPatch } from "../../services/day-log-edit-service";
 import { DayLogEditorCard } from "./DayLogEditorCard";
 
 // A value outside the storable range shows a message and is never patched:
