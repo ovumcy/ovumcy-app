@@ -1,5 +1,7 @@
+import { useFocusEffect } from "expo-router";
 import {
-  useEffect,
+  useCallback,
+  useRef,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -132,6 +134,13 @@ export function useSyncAccountSecurityController({
   // null for self-hosted or when the read failed.
   const [accountLogin, setAccountLogin] = useState<string | null>(null);
 
+  // The establish count the shown account was read under. It moves when a
+  // sign-in stores another session, possibly of another account.
+  const shownSession = useRef<number | null>(null);
+  const loadSequence = useRef(0);
+  // An action was refused because of that; nothing was sent.
+  const [sessionChanged, setSessionChanged] = useState(false);
+
   // A delayed reset the live session read reported on this account.
   const [pendingReset, setPendingReset] =
     useState<PendingPasswordReset | null>(null);
@@ -239,31 +248,82 @@ export function useSyncAccountSecurityController({
     | null
   >(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const loaded = await storage.readSyncPreferencesRecord();
-      if (cancelled) {
-        return;
-      }
-      setPreferences(loaded);
-      setIsLoading(false);
-      if (loaded) {
-        const status = await describeSyncAccountTwoFactor(
-          syncSecretStore,
-          loaded,
-        );
-        if (!cancelled) {
-          setTwoFactorEnabled(status ? status.twoFactorEnabled : null);
-          setAccountLogin(status ? status.accountLogin : null);
-          setPendingReset(status?.pendingPasswordReset ?? null);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const loadAccount = useCallback(async () => {
+    loadSequence.current += 1;
+    const sequence = loadSequence.current;
+    const session = readManagedEstablishCount();
+    if (shownSession.current !== null && shownSession.current !== session) {
+      // Read and typed for the previous session. The reset form names its own
+      // account, and a revealed recovery code is shown only once: both stay.
+      setTwoFactorEnabled(null);
+      setAccountLogin(null);
+      setPendingReset(null);
+      setCancelResetPassword("");
+      setCancelResetCode("");
+      setCancelResetErrorCode(null);
+      setCancelResetOutcome(null);
+      setChangeCurrentPassword("");
+      setChangeNewPassword("");
+      setChangeCode("");
+      setChangeCodeDemanded(false);
+      setChangeErrorCode(null);
+      setChangeStatus("idle");
+      setForgotSignedOut(false);
+      setRegeneratePassword("");
+      setRegenerateCode("");
+      setRegenerateCodeDemanded(false);
+      setRegenerateErrorCode(null);
+      setRegenerateSignedOut(false);
+      setRegenerateStatus("idle");
+      setTotpMode("enable");
+      setTotpStage("idle");
+      setTotpEnrollPassword("");
+      setTotpEnrollment(null);
+      setTotpVerifyCode("");
+      setTotpDisablePassword("");
+      setTotpDisableCode("");
+      setTotpErrorCode(null);
+      setTotpStatus("idle");
+    }
+    const loaded = await storage.readSyncPreferencesRecord();
+    if (sequence !== loadSequence.current) {
+      return;
+    }
+    shownSession.current = session;
+    setPreferences(loaded);
+    setIsLoading(false);
+    const status = await describeSyncAccountTwoFactor(syncSecretStore, loaded);
+    if (sequence !== loadSequence.current) {
+      return;
+    }
+    setTwoFactorEnabled(status ? status.twoFactorEnabled : null);
+    setAccountLogin(status ? status.accountLogin : null);
+    setPendingReset(status?.pendingPasswordReset ?? null);
   }, [storage, syncSecretStore]);
+
+  // A link can open another screen on top of this one, where another account
+  // signs in, and come back to it.
+  useFocusEffect(
+    useCallback(() => {
+      setSessionChanged(false);
+      void loadAccount();
+      return () => {
+        loadSequence.current += 1;
+      };
+    }, [loadAccount]),
+  );
+
+  // Every action below runs under the stored session, so one stored since the
+  // shown account was read ends the action before anything is sent.
+  async function refuseForNewSession(): Promise<boolean> {
+    if (readManagedEstablishCount() === shownSession.current) {
+      setSessionChanged(false);
+      return false;
+    }
+    setSessionChanged(true);
+    await loadAccount();
+    return true;
+  }
 
   // Ovumcy Cloud takes no code on this route, so the field is self-hosted only.
   const changeCodeVisible =
@@ -272,7 +332,7 @@ export function useSyncAccountSecurityController({
     (twoFactorEnabled === true || changeCodeDemanded);
 
   async function handleChangePassword() {
-    if (!preferences) {
+    if (!preferences || (await refuseForNewSession())) {
       return;
     }
     setChangeErrorCode(null);
@@ -450,7 +510,7 @@ export function useSyncAccountSecurityController({
   }
 
   async function handleCancelPendingReset() {
-    if (!preferences || cancelResetSubmitting) {
+    if (!preferences || cancelResetSubmitting || (await refuseForNewSession())) {
       return;
     }
     setCancelResetErrorCode(null);
@@ -504,7 +564,7 @@ export function useSyncAccountSecurityController({
     (twoFactorEnabled === true || regenerateCodeDemanded);
 
   async function handleRegenerate() {
-    if (!preferences) {
+    if (!preferences || (await refuseForNewSession())) {
       return;
     }
     setRegenerateErrorCode(null);
@@ -567,7 +627,7 @@ export function useSyncAccountSecurityController({
   }
 
   async function handleStartTOTPEnrollment() {
-    if (!preferences) {
+    if (!preferences || (await refuseForNewSession())) {
       return;
     }
     setTotpErrorCode(null);
@@ -587,7 +647,7 @@ export function useSyncAccountSecurityController({
   }
 
   async function handleVerifyTOTPEnrollment() {
-    if (!preferences) {
+    if (!preferences || (await refuseForNewSession())) {
       return;
     }
     setTotpErrorCode(null);
@@ -639,7 +699,7 @@ export function useSyncAccountSecurityController({
   }
 
   async function handleDisableTOTP() {
-    if (!preferences) {
+    if (!preferences || (await refuseForNewSession())) {
       return;
     }
     setTotpErrorCode(null);
@@ -736,6 +796,7 @@ export function useSyncAccountSecurityController({
   return {
     isLoading,
     preferences,
+    sessionChanged,
 
     // held reset waiting on the signed-in account
     pendingReset,

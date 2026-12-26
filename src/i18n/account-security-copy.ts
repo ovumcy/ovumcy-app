@@ -5,6 +5,7 @@ export type AccountSecurityCopy = {
   subtitle: string;
   backLabel: string;
   loading: string;
+  sessionChangedMessage: string;
 
   accountId: {
     title: string;
@@ -84,6 +85,8 @@ const accountSecurityCopyEn: AccountSecurityCopy = {
   subtitle: "Manage your sync account password and recovery code.",
   backLabel: "Back to backup & sync",
   loading: "Loading account…",
+  sessionChangedMessage:
+    "Somebody signed in on this device since this screen opened, so nothing was sent. It now shows the account signed in; check it and enter the details again.",
 
   accountId: {
     title: "Account ID",
@@ -177,6 +180,8 @@ const accountSecurityCopyDe: AccountSecurityCopy = {
   subtitle: "Verwalten Sie das Passwort und den Wiederherstellungscode Ihres Sync-Kontos.",
   backLabel: "Zurück zu Backup & Sync",
   loading: "Konto wird geladen…",
+  sessionChangedMessage:
+    "Seit dem Öffnen dieser Ansicht hat sich auf diesem Gerät jemand angemeldet, deshalb wurde nichts gesendet. Jetzt wird das angemeldete Konto angezeigt; prüfen Sie es und geben Sie die Daten erneut ein.",
 
   accountId: {
     title: "Account-ID",
@@ -273,6 +278,8 @@ const accountSecurityCopyFr: AccountSecurityCopy = {
     "Gérez le mot de passe et le code de récupération de votre compte de sync.",
   backLabel: "Retour à Sauvegarde et sync",
   loading: "Chargement du compte…",
+  sessionChangedMessage:
+    "Une connexion a eu lieu sur cet appareil depuis l'ouverture de cet écran : rien n'a été envoyé. Il affiche maintenant le compte connecté ; vérifiez-le et saisissez à nouveau les informations.",
 
   accountId: {
     title: "ID de compte",
@@ -370,6 +377,8 @@ const accountSecurityCopyRu: AccountSecurityCopy = {
     "Управляйте паролем и кодом восстановления Вашего аккаунта синхронизации.",
   backLabel: "Назад к резервной копии и синхронизации",
   loading: "Загрузка аккаунта…",
+  sessionChangedMessage:
+    "После открытия этого экрана на устройстве вошли в аккаунт заново, поэтому ничего не отправлено. Теперь здесь показан текущий аккаунт: проверьте его и введите данные ещё раз.",
 
   accountId: {
     title: "ID аккаунта",
@@ -466,6 +475,8 @@ const accountSecurityCopyEs: AccountSecurityCopy = {
     "Administra la contraseña y el código de recuperación de tu cuenta de sync.",
   backLabel: "Volver a Copia y sync",
   loading: "Cargando cuenta…",
+  sessionChangedMessage:
+    "Alguien ha iniciado sesión en este dispositivo desde que se abrió esta pantalla, así que no se ha enviado nada. Ahora muestra la cuenta conectada; compruébala e introduce los datos de nuevo.",
 
   accountId: {
     title: "ID de cuenta",
@@ -564,6 +575,8 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
     "Gestisci la password e il codice di recupero del tuo account sync.",
   backLabel: "Torna a Backup & sync",
   loading: "Caricamento dell'account…",
+  sessionChangedMessage:
+    "Dall'apertura di questa schermata è stato eseguito un accesso su questo dispositivo, quindi non è stato inviato nulla. Ora è mostrato l'account connesso: controllalo e inserisci di nuovo i dati.",
 
   accountId: {
     title: "ID account",
@@ -657,6 +670,8 @@ const accountSecurityCopyDa: AccountSecurityCopy = {
   subtitle: "Administrer adgangskoden og gendannelseskoden til din synkroniseringskonto.",
   backLabel: "Tilbage til backup og synkronisering",
   loading: "Indlæser konto…",
+  sessionChangedMessage:
+    "Der er logget ind på denne enhed, siden skærmen blev åbnet, så intet er sendt. Nu vises den konto, der er logget ind; kontrollér den, og indtast oplysningerne igen.",
 
   accountId: {
     title: "Konto-ID",
@@ -752,6 +767,8 @@ const accountSecurityCopyMs: AccountSecurityCopy = {
   subtitle: "Urus kata laluan dan kod pemulihan akaun penyegerakan anda.",
   backLabel: "Kembali ke sandaran & segerak",
   loading: "Memuatkan akaun…",
+  sessionChangedMessage:
+    "Seseorang telah log masuk pada peranti ini sejak skrin ini dibuka, jadi tiada apa-apa dihantar. Skrin kini memaparkan akaun yang log masuk; semak dan masukkan butiran sekali lagi.",
 
   accountId: {
     title: "ID akaun",

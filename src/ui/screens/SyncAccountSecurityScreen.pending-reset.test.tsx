@@ -24,6 +24,10 @@ import { openConfirmation } from "../confirm/open-confirmation";
 import { SyncAccountSecurityScreen } from "./SyncAccountSecurityScreen";
 
 jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = jest.requireActual<typeof import("react")>("react");
+    useEffect(effect, [effect]);
+  },
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn() }),
 }));
 jest.mock("../confirm/open-confirmation", () => ({

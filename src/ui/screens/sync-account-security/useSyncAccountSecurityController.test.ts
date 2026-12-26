@@ -11,11 +11,20 @@ import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
 } from "../../../sync/sync-contract";
+import { writeNewSelfHostedSession } from "../../../sync/managed-session-refresh-service";
+import { readSyncWipeEpoch } from "../../../sync/sync-wipe-epoch";
 import * as syncTOTPService from "../../../sync/sync-totp-service";
 import * as syncAccountSessionService from "../../../sync/sync-account-session-service";
 import * as syncAccountRecoveryService from "../../../sync/sync-account-recovery-service";
 import * as syncClientService from "../../../sync/sync-client-service";
 import { useSyncAccountSecurityController } from "./useSyncAccountSecurityController";
+
+jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = jest.requireActual<typeof import("react")>("react");
+    useEffect(effect, [effect]);
+  },
+}));
 
 function connectedSecrets() {
   const { record } = createSyncSecretsRecord(
@@ -70,6 +79,81 @@ describe("useSyncAccountSecurityController", () => {
       await result.current.handleCancelPendingReset();
     });
     expect(cancel).not.toHaveBeenCalled();
+  });
+
+  describe("a session stored since the account was read", () => {
+    it.each([
+      ["handleChangePassword", syncAccountRecoveryService, "changeSyncAccountPassword"],
+      ["handleCancelPendingReset", syncAccountRecoveryService, "cancelPendingPasswordReset"],
+      ["handleRegenerate", syncAccountRecoveryService, "regenerateSyncAccountRecoveryCode"],
+      ["handleStartTOTPEnrollment", syncTOTPService, "startTOTPEnrollment"],
+      ["handleVerifyTOTPEnrollment", syncTOTPService, "verifyTOTPEnrollment"],
+      ["handleDisableTOTP", syncTOTPService, "disableTOTP"],
+    ] as const)("%s sends nothing and reads the account again", async (action, service, call) => {
+      const send = jest.spyOn(service as Record<string, jest.Func>, call);
+      const describeAccount = jest
+        .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+        .mockResolvedValue({ twoFactorEnabled: true, accountLogin: null });
+      const storage = createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences()),
+      });
+      const secrets = connectedSecrets();
+      const syncSecretStore = createSyncSecretStoreMock(secrets);
+      const { result } = await renderHook(() =>
+        useSyncAccountSecurityController({ storage, syncSecretStore }),
+      );
+      await act(async () => {});
+      await act(() => {
+        result.current.setChangeCurrentPassword("typed for the first account");
+      });
+      expect(describeAccount).toHaveBeenCalledTimes(1);
+
+      await writeNewSelfHostedSession(
+        syncSecretStore,
+        { ...secrets, authSessionToken: "community-session-2" },
+        readSyncWipeEpoch(),
+      );
+      await act(async () => {
+        await result.current[action]();
+      });
+
+      expect(send).not.toHaveBeenCalled();
+      expect(result.current.sessionChanged).toBe(true);
+      expect(result.current.changeCurrentPassword).toBe("");
+      expect(describeAccount).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("drops the previous account's answer when it arrives after the new one", async () => {
+    let answerFirst: (login: string) => void = () => {};
+    jest
+      .spyOn(syncAccountSessionService, "describeSyncAccountTwoFactor")
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerFirst = (accountLogin) => resolve({ twoFactorEnabled: true, accountLogin });
+        }),
+      )
+      .mockResolvedValueOnce({ twoFactorEnabled: false, accountLogin: "second" });
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences()),
+    });
+    const secrets = connectedSecrets();
+    const syncSecretStore = createSyncSecretStoreMock(secrets);
+    const { result } = await renderHook(() =>
+      useSyncAccountSecurityController({ storage, syncSecretStore }),
+    );
+    await act(async () => {});
+    await writeNewSelfHostedSession(syncSecretStore, secrets, readSyncWipeEpoch());
+    await act(async () => {
+      await result.current.handleRegenerate();
+    });
+
+    await act(async () => {
+      answerFirst("first");
+    });
+
+    expect(result.current.accountLogin).toBe("second");
+    expect(result.current.twoFactorEnabled).toBe(false);
   });
 
   describe("handleVerifyTOTPEnrollment", () => {
