@@ -13,16 +13,15 @@ import { ContractionTimerScreen } from "./ContractionTimerScreen";
 import { KickCounterScreen } from "./KickCounterScreen";
 
 const mockUseEffect = React.useEffect;
-const mockDispatch = jest.fn();
+const mockRepeat = jest.fn();
 let mockPreventsLeaving = false;
-let mockLeave: (event: { data: { action: unknown } }) => void = () => undefined;
+let mockLeave: (event: { repeat: () => void }) => void = () => undefined;
 
 jest.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void | (() => void)) => mockUseEffect(effect, [effect]),
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
 jest.mock("expo-router/react-navigation", () => ({
-  useNavigation: () => ({ dispatch: mockDispatch }),
   usePreventRemove: (prevents: boolean, leave: typeof mockLeave) => {
     mockPreventsLeaving = prevents;
     mockLeave = leave;
@@ -31,7 +30,6 @@ jest.mock("expo-router/react-navigation", () => ({
 jest.mock("../../confirm/open-confirmation", () => ({ openConfirmation: jest.fn() }));
 
 const mockOpenConfirmation = jest.mocked(openConfirmation);
-const goBack = { type: "GO_BACK" };
 const kickCopy = getKickCounterCopy("en");
 const contractionCopy = getContractionTimerCopy("en");
 const reminderCopy = getSettingsCopy("en").reminders;
@@ -68,11 +66,11 @@ async function openContractionTimer(storage: LocalAppStorage) {
 
 async function pressBack(leaves: boolean) {
   mockOpenConfirmation.mockResolvedValue(leaves);
-  await act(async () => mockLeave({ data: { action: goBack } }));
+  await act(async () => mockLeave({ repeat: mockRepeat }));
 }
 
 beforeEach(() => {
-  mockDispatch.mockReset();
+  mockRepeat.mockReset();
   mockOpenConfirmation.mockReset();
   mockPreventsLeaving = false;
   jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((run) => {
@@ -92,11 +90,12 @@ describe("Leaving the kick counter", () => {
     await pressBack(false);
     const { title, body, confirm, cancel } = kickCopy.counter.discardConfirm;
     expect(mockOpenConfirmation).toHaveBeenCalledWith(`${title}\n\n${body}`, confirm, cancel);
-    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(mockRepeat).not.toHaveBeenCalled();
     expect(screen.getByTestId("kick-counter-tap-count").props.children).toBe(1);
 
     await pressBack(true);
-    expect(mockDispatch).toHaveBeenCalledWith(goBack);
+    expect(mockRepeat).toHaveBeenCalledTimes(1);
+    expect(mockPreventsLeaving).toBe(false);
   });
 
   it("asks nothing once the count is saved", async () => {
@@ -175,7 +174,7 @@ describe("Contraction being timed", () => {
     await pressBack(false);
     const { title, body, confirm, cancel } = contractionCopy.counter.leaveConfirm;
     expect(mockOpenConfirmation).toHaveBeenCalledWith(`${title}\n\n${body}`, confirm, cancel);
-    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(mockRepeat).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId("contraction-timer-toggle-button"));
     await waitFor(() => expect(mockPreventsLeaving).toBe(false));

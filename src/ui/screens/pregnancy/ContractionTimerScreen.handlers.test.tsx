@@ -7,7 +7,6 @@ import type { ContractionTimerFlowScreenProps } from "./ContractionTimerFlowScre
 import { ContractionTimerScreen } from "./ContractionTimerScreen";
 
 jest.mock("expo-router/react-navigation", () => ({
-  useNavigation: () => ({ dispatch: jest.fn() }),
   usePreventRemove: jest.fn(),
 }));
 jest.mock("expo-router", () => ({
