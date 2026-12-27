@@ -20,7 +20,7 @@ export interface ImportFilePickerClient {
  * selected file's text content.
  *
  * The picked file is privacy-sensitive (a health-data backup): the native
- * implementation deletes the picker's cache copy after the read attempt —
+ * implementation deletes the copy iOS makes after the read attempt —
  * success or failure — and never surfaces the user-chosen filename; the web
  * implementation reads in memory and leaves no on-disk artifact.
  */

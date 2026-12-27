@@ -6,6 +6,7 @@ import type {
   ImportFilePickerClient,
   ImportFilePickResult,
 } from "./import-file-picker";
+import { isInAppTemporaryDirectory } from "./app-temporary-directory.native";
 import { MAX_IMPORT_FILE_BYTES } from "./import-limits";
 
 const READ_CHUNK_BYTES = 1024 * 1024;
@@ -46,10 +47,11 @@ async function readCappedText(file: File): Promise<string | null> {
 export function createPlatformImportFilePickerClient(
   platformOS: string = Platform.OS,
 ): ImportFilePickerClient {
-  // Android reads the picked content:// URI in place: a cache copy would
-  // first copy a file of any size to disk before the cap could refuse it. iOS
-  // hands over a security-scoped copy either way, so it keeps the cache copy.
-  const copyToCache = platformOS !== "android";
+  // No cache copy on either platform. Android reads the picked content:// URI in
+  // place: a copy would write a file of any size to disk before the cap could
+  // refuse it. iOS always hands over a copy of its own in the app's temporary
+  // directory (`asCopy: true`), and a cache copy would leave that one behind.
+  const isIOS = platformOS === "ios";
   return {
     async pick(): Promise<ImportFilePickResult> {
       let result: DocumentPicker.DocumentPickerResult;
@@ -58,7 +60,7 @@ export function createPlatformImportFilePickerClient(
           // Restrict to JSON documents; content is still shape-validated by
           // parseImportEnvelope, so the mime filter is UX, not a trust boundary.
           type: ["application/json", "text/json"],
-          copyToCacheDirectory: copyToCache,
+          copyToCacheDirectory: false,
           multiple: false,
         });
       } catch {
@@ -74,11 +76,11 @@ export function createPlatformImportFilePickerClient(
         return { status: "failed", errorCode: "read_failed" };
       }
 
-      // A cache copy is a transient sensitive artifact (health data) and must
+      // The iOS copy is a transient sensitive artifact (health data) and must
       // not outlive this attempt — delete it whether the read succeeds or
       // fails; a process kill in between is covered by the boot sweep in
-      // export-artifact-cleanup. Without a copy the URI is the owner's own
-      // file and is never deleted.
+      // export-artifact-cleanup. A file anywhere else is the owner's own and is
+      // never deleted.
       let picked: File | null = null;
       try {
         // Provider metadata can understate the size, so it only ever tightens
@@ -95,11 +97,11 @@ export function createPlatformImportFilePickerClient(
       } catch {
         return { status: "failed", errorCode: "read_failed" };
       } finally {
-        if (copyToCache) {
+        if (isIOS && isInAppTemporaryDirectory(asset.uri)) {
           try {
-            const cacheCopy = picked ?? new File(asset.uri);
-            if (cacheCopy.exists) {
-              cacheCopy.delete();
+            const copy = picked ?? new File(asset.uri);
+            if (copy.exists) {
+              copy.delete();
             }
           } catch {
             // Best-effort: the boot sweep removes leftover picker copies.
