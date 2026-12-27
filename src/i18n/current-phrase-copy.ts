@@ -164,5 +164,5 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
 };
 
 export function getCurrentPhraseCopy(language: InterfaceLanguage): CurrentPhraseCopy {
-  return STRINGS[language] ?? STRINGS.en;
+  return STRINGS[language];
 }
