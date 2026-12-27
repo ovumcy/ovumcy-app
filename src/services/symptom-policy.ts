@@ -172,7 +172,7 @@ export function normalizeDayLogSymptomIDs(values: readonly string[]): SymptomID[
   return normalized;
 }
 
-// A symptom from a sync snapshot. Null for one that cannot stand in the catalog:
+// A symptom from a sync snapshot, or one an earlier restore stored. Null for one that cannot stand in the catalog:
 // no record, no usable id, or a custom one with no name. Any other damaged field
 // takes its default, an over-long name is cut, and a key this build does not
 // know stays, so the next upload does not lose it.
