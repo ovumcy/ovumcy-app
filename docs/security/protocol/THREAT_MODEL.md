@@ -19,7 +19,7 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | Id | Asset | Where it lives |
 | --- | --- | --- |
 | AS-1 | Health records (cycle, symptoms, notes, pregnancy and screening data) | device; ciphertext on the sync server; partner projection ciphertext on Ovumcy Cloud |
-| AS-2 | Master key / epoch key | device secure storage; wrapped in the recovery package |
+| AS-2 | Master key / epoch key | device secure storage; wrapped in the recovery package; in v2 also sealed to each listed device on the sync server |
 | AS-3 | Recovery phrase | user's offline copy only |
 | AS-4 | Account credentials: password, recovery code, TOTP secret, session tokens | user; server (hashes, encrypted TOTP secret) |
 | AS-5 | Device set (which devices may hold keys) | server registry at baseline; signed registry in v2 |
@@ -70,6 +70,11 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | I: unused secret material stored beside the master key | n/a | Open | none | INV-7 / H |
 | T: upload ordering depends on client-chosen time | T-OP | Partial | generation sealed in the AAD | INV-4 / C (counter) |
 | E: UI-only gate on sensitive actions bypassed on a compromised device | T-SC | Accepted | OS authentication prompt; device compromise is outside the boundary | n/a |
+| S: a device that joins with the phrase is shown an old list that still names a removed device | T-OP, T-RD | Open | none: device membership is a server row. In v2 the list is shown and the person chooses; a removed device kept by mistake is a residual risk | INV-2, INV-3 / P |
+| I: a backup copied today is opened with a future quantum computer | T-OP | Mitigated | the key is wrapped symmetrically under the phrase; v2 keeps this with a combined post-quantum and classical KEM | INV-1 / R |
+| D: a key change leaves a device or the phrase without a usable key | n/a | Open | no key change exists; in v2 one transaction, the device opens what it seals before sending, and the new key is kept as pending | INV-3 / R |
+| D: a key change replaces another device's newer backup | n/a | Open | no key change exists; in v2 the server's current blob is re-encrypted, with the expected generation | INV-4 / R |
+| D: starting over erases the last copy of a diary | n/a | Open | not offered yet; in v2 one write, never erase and then upload; not offered over a v1 backup on a device with no records | P |
 
 ### C-SYNC
 
@@ -84,6 +89,9 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | I: metadata (device labels, sizes, timing) | T-OP | Partial | no IP or User-Agent stored; no access log | INV-6 / M |
 | D: data withheld or deleted | T-OP | Accepted | local-first app keeps working; local export | non-goal |
 | E: a server account takeover authorizes a device | T-OP, T-AC | Open | none | INV-2, INV-8 / D, A |
+| D: a stolen session fills the append-only registry with rubbish | T-AC | Open | no registry yet; in v2 signatures and sizes are checked on arrival, and starting over is the way out | D |
+| D: a stolen session replaces the account's state | T-AC | Partial | a changed package needs the password; the blob can be overwritten. In v2 the server admits no registry entry, package or blob without a listed device's signature, and a phrase change or start-over needs fresh credentials | INV-8 / R |
+| D: an erase or an old database restored loses the registry | T-OP | Open | no registry yet; in v2 each device keeps the full chain and sends it again | INV-2 / P |
 
 ### C-SDB
 
@@ -115,6 +123,7 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | Threat | Actor | Status | Control at baseline | Invariant / stage |
 | --- | --- | --- | --- | --- |
 | S: a party other than the account service mints sync sessions or re-keys accounts | T-CO | Partial | service-authenticated calls; no per-account authorization | A (bridge authorization) |
+| E: a permission for a phrase change or start-over is used for something else | T-AC, T-CO | Open | no such permission yet; in v2 one use, short-lived, bound to the account, the operation and the new `recovery_key_id`; it gives no authority over devices | INV-8 / R |
 | I: one account id shared across both services | T-OP | Open | billing identity does not cross the bridge; the account id does | INV-9 / U |
 
 ### C-STORE
@@ -150,6 +159,7 @@ Categories: **L**inking, **I**dentifying, **N**on-repudiation, **D**etecting, **
 | DF-1 | Data disclosure | Content is ciphertext under a key the server never holds | Mitigated | n/a |
 | DF-2 Recovery package | Identifying | The package tag is a deterministic function of the phrase (safe at 128-bit entropy) | Accepted | R keeps the property explicit |
 | DF-3 Device registry | Identifying, Linking | User-entered device labels and per-device first and last seen times are server-visible | Open | M (DEC-1) |
+| DF-3 | Linking, Detecting | In v2 the operator sees how many devices an account has, their public keys, and when one is added or removed | Accepted | D |
 | DF-4 Sign-in and step-up | Data disclosure | Password reaches the server inside TLS | Open | A |
 | DF-4 | Linking | Session activity times per session | Partial | M |
 | DF-5 Sync-session mint over the bridge | Linking | Account service records when sync is used | Open | U, M |
@@ -168,20 +178,24 @@ Every hardening stage starts from this table: the stage's threat model is the ro
 | Invariant | Threats it closes | Adversarial test it needs |
 | --- | --- | --- |
 | INV-2 | device set or key accepted from the server; account takeover authorizes a device | malicious-server harness serves a forged registry entry and an unsigned device |
-| INV-3 | old phrase or revoked device reads later data | revoke, rotate, then attempt to open the next epoch with the old phrase and the revoked device's keys |
-| INV-4 | rollback; server-chosen clock wedge; unattributed change | serve an older signed head; skip a link; reorder headers |
+| INV-3 | old phrase or revoked device reads later data | revoke, rotate, then attempt to open the next epoch with the old phrase and the revoked device's keys; stop the rotation at every step and show that the current phrase and each listed device still open the backup |
+| INV-4 | rollback; server-chosen clock wedge; unattributed change; lost update | serve an older signed head; skip a link; reorder headers; upload from a second device during a key change |
 | INV-5 | split view | serve two devices diverging chains, then relay one checkpoint |
 | INV-6 | size and timing leakage | measure ciphertext length distribution before and after; check no client clock value on the wire |
 | INV-7 | unkeyed or reused hash inputs; unused secrets | inventory test over labels; secrets-record shape test |
 | INV-8 | password capture; takeover authority | capture the server's view of a sign-in; perform a takeover and attempt each data-affecting change |
 | INV-9 | payment–storage linkage | join the two services' data sets on every shared field and show no per-user key joins them |
-| INV-10 | downgrade | strip capability flags and reject fields; serve legacy formats to a v2 account |
+| INV-10 | downgrade | strip capability flags and reject fields; serve legacy formats to a v2 client; report no registry for an account that has one |
 
 ## Residual risks kept by design
 
 - The operator can always withhold, delay or delete data. The app stays fully usable offline and keeps local export.
 - Network address and coarse timing are visible to whoever terminates TLS.
 - Data that a device or phrase holder already had before revocation stays exposed to them.
-- A single-device user gets no fork detection; recovery from the phrase alone cannot know the newest state and starts a fresh device set, so the user re-admits the other devices (see the specification, section 2.9).
+- A single-device user gets no fork detection. Recovery from the phrase alone cannot know the newest state: the server can show an older genuine list that still names a removed device. The person sees the list and chooses; a removed device kept by mistake receives the new keys (see the specification, section 2.9).
+- Whoever can open a listed device's lock can remove the other devices. The phrase survives a removal, so its holder can come back and remove that device.
+- Removing a device does not change partner-share keys. A share known to the lost device has to be ended and started again.
+- Device keys are software keys, encrypted at rest by the platform and not bound to a hardware chip. Device signatures are classical.
+- A backup made in v1 cannot be opened by a v2 client. The project accepts this because the app has no release (specification, DEC-8).
 - The TOTP factor protects against outsiders, not against the operator.
 - A compromised, unlocked device is outside the boundary.
