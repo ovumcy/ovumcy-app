@@ -15,4 +15,17 @@ describe("a sign-up whose answer was lost", () => {
       expect(message).not.toBe(account.errors.networkFailed);
     },
   );
+
+  it.each(SUPPORTED_INTERFACE_LANGUAGES)(
+    "names the missing Account ID, and no sign-in, for Ovumcy Cloud in %s",
+    (language) => {
+      const { account } = buildSettingsViewData(new Date(2026, 2, 20), language);
+      const message = resolveBackupSyncErrorMessage("managed_registration_unconfirmed", account);
+
+      expect(message.toLowerCase()).toContain(
+        selectAccountSecurityCopy(language).accountId.title.toLowerCase(),
+      );
+      expect(message).not.toContain(selectAccountSecurityCopy(language).title);
+    },
+  );
 });

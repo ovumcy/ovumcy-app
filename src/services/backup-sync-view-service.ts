@@ -647,6 +647,8 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.registrationFailed;
     case "registration_unconfirmed":
       return viewData.errors.registrationUnconfirmed;
+    case "managed_registration_unconfirmed":
+      return viewData.errors.managedRegistrationUnconfirmed;
     case "invalid_credentials":
       return viewData.errors.invalidCredentials;
     case "recovery_phrase_required":

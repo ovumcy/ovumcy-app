@@ -425,6 +425,8 @@ const settingsCopyEn = {
       registrationFailed: "Unable to create a sync account with these details.",
       registrationUnconfirmed:
         "The server's answer did not arrive, so the account may already exist. Sign in with the same login and password. Then make a new recovery code under Advanced, Account security. If the sign-in is refused, create the account again.",
+      managedRegistrationUnconfirmed:
+        "The server's answer did not arrive, so you received no Account ID. An account may have been made, but it cannot be used without that ID. Create the account again. The diary on this phone is unchanged.",
       invalidCredentials: "Invalid login or password.",
       recoveryPhraseRequired: "Recovery phrase is required.",
       invalidRecoveryPhrase: "Enter the exact 12-word recovery phrase.",
@@ -1136,6 +1138,8 @@ const settingsCopyDe: SettingsCopy = {
         "Mit diesen Angaben konnte kein Sync-Konto erstellt werden.",
       registrationUnconfirmed:
         "Die Antwort des Servers kam nicht an, das Konto existiert also vielleicht schon. Melden Sie sich mit demselben Login und Passwort an. Erstellen Sie danach unter Erweitert, Konto-Sicherheit einen neuen Wiederherstellungscode. Wird die Anmeldung abgelehnt, erstellen Sie das Konto noch einmal.",
+      managedRegistrationUnconfirmed:
+        "Die Antwort des Servers kam nicht an, Sie haben also keine Account-ID erhalten. Vielleicht wurde ein Konto angelegt, aber ohne diese ID lässt es sich nicht verwenden. Erstellen Sie das Konto noch einmal. Das Tagebuch auf diesem Telefon ist unverändert.",
       invalidCredentials: "Ungültiger Login oder ungültiges Passwort.",
       recoveryPhraseRequired: "Die Wiederherstellungsphrase ist erforderlich.",
       invalidRecoveryPhrase:
@@ -1881,6 +1885,8 @@ const settingsCopyFr: SettingsCopy = {
         "Impossible de créer un compte de sync avec ces informations.",
       registrationUnconfirmed:
         "La réponse du serveur n'est pas arrivée : le compte existe peut-être déjà. Connectez-vous avec le même identifiant et le même mot de passe. Créez ensuite un nouveau code de récupération dans Avancé, Sécurité du compte. Si la connexion est refusée, créez à nouveau le compte.",
+      managedRegistrationUnconfirmed:
+        "La réponse du serveur n'est pas arrivée : vous n'avez pas reçu d'ID de compte. Un compte a peut-être été créé, mais il est inutilisable sans cet ID. Créez à nouveau le compte. Le journal sur ce téléphone n'a pas changé.",
       invalidCredentials: "Identifiant ou mot de passe invalide.",
       recoveryPhraseRequired: "La phrase de récupération est obligatoire.",
       invalidRecoveryPhrase:
@@ -2605,6 +2611,8 @@ const settingsCopyDa: SettingsCopy = {
         "Der kunne ikke oprettes en synkroniseringskonto med disse oplysninger.",
       registrationUnconfirmed:
         "Serverens svar kom ikke frem, så kontoen findes måske allerede. Log ind med samme login og adgangskode. Opret derefter en ny gendannelseskode under Avanceret, Kontosikkerhed. Hvis login afvises, skal du oprette kontoen igen.",
+      managedRegistrationUnconfirmed:
+        "Serverens svar kom ikke frem, så du har ikke fået noget konto-ID. Der er måske oprettet en konto, men den kan ikke bruges uden dette ID. Opret kontoen igen. Dagbogen på denne telefon er uændret.",
       invalidCredentials: "Forkert login eller adgangskode.",
       recoveryPhraseRequired: "Gendannelsesfrase er påkrævet.",
       invalidRecoveryPhrase: "Skriv den nøjagtige gendannelsesfrase på 12 ord.",
@@ -3310,6 +3318,8 @@ const settingsCopyMs: SettingsCopy = {
         "Tidak dapat mencipta akaun segerak dengan butiran ini.",
       registrationUnconfirmed:
         "Jawapan pelayan tidak diterima, jadi akaun itu mungkin sudah wujud. Log masuk dengan log masuk dan kata laluan yang sama. Kemudian jana kod pemulihan baharu di Lanjutan, Keselamatan akaun. Jika log masuk ditolak, cipta akaun itu sekali lagi.",
+      managedRegistrationUnconfirmed:
+        "Jawapan pelayan tidak diterima, jadi anda tidak menerima ID akaun. Akaun mungkin telah dicipta, tetapi tidak boleh digunakan tanpa ID itu. Cipta akaun itu sekali lagi. Diari pada telefon ini tidak berubah.",
       invalidCredentials: "Log masuk atau kata laluan tidak sah.",
       recoveryPhraseRequired: "Frasa pemulihan diperlukan.",
       invalidRecoveryPhrase:
@@ -4020,6 +4030,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         registrationFailed: "Не удалось создать аккаунт синхронизации с этими данными.",
         registrationUnconfirmed:
           "Ответ сервера не пришёл, поэтому аккаунт мог уже появиться. Войдите с тем же логином и паролем. Затем создайте новый код восстановления: «Дополнительно», «Безопасность аккаунта». Если войти не получится, создайте аккаунт ещё раз.",
+        managedRegistrationUnconfirmed:
+          "Ответ сервера не пришёл, поэтому Вы не получили ID аккаунта. Аккаунт мог появиться, но без этого ID им нельзя пользоваться. Создайте аккаунт ещё раз. Дневник на этом телефоне не изменился.",
         invalidCredentials: "Неверное имя для входа или пароль.",
         recoveryPhraseRequired: "Фраза восстановления обязательна.",
         invalidRecoveryPhrase:
@@ -4724,6 +4736,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "No se pudo crear una cuenta de sync con estos datos.",
         registrationUnconfirmed:
           "La respuesta del servidor no llegó, así que la cuenta quizá ya exista. Inicia sesión con el mismo login y la misma contraseña. Después crea un nuevo código de recuperación en Avanzado, Seguridad de la cuenta. Si se rechaza el inicio de sesión, crea la cuenta otra vez.",
+        managedRegistrationUnconfirmed:
+          "La respuesta del servidor no llegó, así que no recibiste ningún ID de cuenta. Quizá se creó una cuenta, pero no se puede usar sin ese ID. Crea la cuenta otra vez. El diario de este teléfono no ha cambiado.",
         invalidCredentials: "Login o contraseña no válidos.",
         recoveryPhraseRequired: "La frase de recuperación es obligatoria.",
         invalidRecoveryPhrase:
@@ -5434,6 +5448,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Impossibile creare un account sync con questi dati.",
         registrationUnconfirmed:
           "La risposta del server non è arrivata, quindi l'account potrebbe già esistere. Accedi con lo stesso login e la stessa password. Poi crea un nuovo codice di recupero in Avanzate, Sicurezza dell'account. Se l'accesso viene rifiutato, crea di nuovo l'account.",
+        managedRegistrationUnconfirmed:
+          "La risposta del server non è arrivata, quindi non hai ricevuto un ID account. Forse un account è stato creato, ma non si può usare senza quell'ID. Crea di nuovo l'account. Il diario su questo telefono non è cambiato.",
         invalidCredentials: "Login o password non validi.",
         recoveryPhraseRequired: "La frase di recupero è obbligatoria.",
         invalidRecoveryPhrase:

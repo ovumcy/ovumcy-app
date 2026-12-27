@@ -141,9 +141,11 @@ export type SyncConnectErrorCode =
   | "registration_failed"
   | "registration_disabled"
   // A self-hosted register got no readable answer: the account may exist, and
-  // its login and password then sign in. Managed keeps network_failed, since
-  // the Account ID was in the lost answer.
+  // its login and password then sign in.
   | "registration_unconfirmed"
+  // The same for a managed register. The Account ID was in the lost answer, so
+  // that account cannot be signed in to and a second try makes another one.
+  | "managed_registration_unconfirmed"
   | "invalid_credentials"
   | "unauthorized"
   | "too_many_devices"
@@ -692,7 +694,13 @@ export async function connectSyncAccount(
           });
     if (!authResult.ok) {
       return withRetryAfter(
-        { ok: false, errorCode: mapManagedConnectAPIError(authResult.errorCode) },
+        {
+          ok: false,
+          errorCode:
+            mode === "register" && isAnswerLost(authResult.errorCode)
+              ? "managed_registration_unconfirmed"
+              : mapManagedConnectAPIError(authResult.errorCode),
+        },
         authResult,
       );
     }
@@ -4412,7 +4420,7 @@ function decodeEncryptedEnvelope(ciphertextBytes: Uint8Array): EncryptedSyncEnve
   return parsed as EncryptedSyncEnvelope;
 }
 
-function isAnswerLost(errorCode: SyncAPIErrorCode): boolean {
+function isAnswerLost(errorCode: SyncAPIErrorCode | ManagedCloudAPIErrorCode): boolean {
   return errorCode === "network_failed" || errorCode === "invalid_response";
 }
 
