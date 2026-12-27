@@ -58,19 +58,21 @@ import {
 } from "./sync-contract";
 import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
-export const SYNC_SNAPSHOT_SCHEMA_VERSION = 4;
+export const SYNC_SNAPSHOT_SCHEMA_VERSION = 5;
 
 // Legacy schema versions accepted for backward-compatible decode ONLY, never
 // produced on encode. A v1 snapshot predates pregnancy-mode (the three
 // pregnancy collections default to []); a v2 snapshot predates postpartum +
 // screening (those two collections default to []); a v3 snapshot predates the
-// postpartum feeding status (its records simply carry none). Decode upgrades
-// each to the current v4 shape.
+// postpartum feeding status (its records simply carry none); a v4 snapshot
+// predates the auto-fill mark on day logs (its days read as entered by hand).
+// Decode upgrades each to the current v5 shape.
 const SYNC_SNAPSHOT_SCHEMA_VERSION_V1 = 1;
 const SYNC_SNAPSHOT_SCHEMA_VERSION_V2 = 2;
 const SYNC_SNAPSHOT_SCHEMA_VERSION_V3 = 3;
+const SYNC_SNAPSHOT_SCHEMA_VERSION_V4 = 4;
 
-export type SyncSnapshotV4 = {
+export type SyncSnapshotV5 = {
   schemaVersion: typeof SYNC_SNAPSHOT_SCHEMA_VERSION;
   createdAt: string;
   bootstrapState: LocalBootstrapState;
@@ -92,7 +94,7 @@ export type SyncSnapshotV4 = {
 // Loosely-typed view of a decoded payload: schemaVersion widened to `number`
 // so every accepted version (and any rejected one) can be compared without a
 // literal-type mismatch, before the shape is validated and narrowed.
-type EncodedSnapshotShape = Omit<Partial<SyncSnapshotV4>, "schemaVersion"> & {
+type EncodedSnapshotShape = Omit<Partial<SyncSnapshotV5>, "schemaVersion"> & {
   schemaVersion?: number;
 };
 
@@ -102,7 +104,7 @@ const textDecoder = new TextDecoder();
 export async function buildSyncSnapshot(
   storage: LocalAppStorage,
   now: Date,
-): Promise<SyncSnapshotV4> {
+): Promise<SyncSnapshotV5> {
   const [
     bootstrapState,
     profile,
@@ -141,11 +143,11 @@ export async function buildSyncSnapshot(
   };
 }
 
-export function encodeSyncSnapshot(snapshot: SyncSnapshotV4): Uint8Array {
+export function encodeSyncSnapshot(snapshot: SyncSnapshotV5): Uint8Array {
   return textEncoder.encode(JSON.stringify(snapshot));
 }
 
-export function decodeSyncSnapshot(payload: Uint8Array): SyncSnapshotV4 {
+export function decodeSyncSnapshot(payload: Uint8Array): SyncSnapshotV5 {
   const parsed = JSON.parse(textDecoder.decode(payload)) as EncodedSnapshotShape;
 
   if (
@@ -173,11 +175,13 @@ export function decodeSyncSnapshot(payload: Uint8Array): SyncSnapshotV4 {
     throw new SyncSnapshotFromNewerAppError();
   }
 
-  // Current version (v4) and legacy v3 share one shape: the three pregnancy
-  // collections AND the postpartum + screening collections are required
-  // arrays. v4 only adds the optional feedingStatus on postpartum records.
+  // Current version (v5) and legacy v4 and v3 share one shape: the three
+  // pregnancy collections AND the postpartum + screening collections are
+  // required arrays. v4 only adds the optional feedingStatus on postpartum
+  // records, v5 the optional autoFilledFrom on day logs.
   if (
     parsed.schemaVersion === SYNC_SNAPSHOT_SCHEMA_VERSION ||
+    parsed.schemaVersion === SYNC_SNAPSHOT_SCHEMA_VERSION_V4 ||
     parsed.schemaVersion === SYNC_SNAPSHOT_SCHEMA_VERSION_V3
   ) {
     if (
@@ -207,7 +211,7 @@ export function decodeSyncSnapshot(payload: Uint8Array): SyncSnapshotV4 {
 
   // Legacy v2 snapshot (pregnancy-mode, pre-postpartum/screening): the three
   // pregnancy collections are still required arrays; the postpartum + screening collections
-  // default to empty. Everything else is already v4-compatible.
+  // default to empty. Everything else is already v5-compatible.
   if (parsed.schemaVersion === SYNC_SNAPSHOT_SCHEMA_VERSION_V2) {
     if (
       !Array.isArray(parsed.pregnancies) ||
@@ -233,7 +237,7 @@ export function decodeSyncSnapshot(payload: Uint8Array): SyncSnapshotV4 {
   }
 
   // Legacy v1 snapshot (pre-pregnancy-mode): accept it and default all five
-  // additive collections to empty. Everything else is already v4-compatible.
+  // additive collections to empty. Everything else is already v5-compatible.
   if (parsed.schemaVersion === SYNC_SNAPSHOT_SCHEMA_VERSION_V1) {
     return {
       schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
@@ -390,6 +394,7 @@ export const SYNC_SNAPSHOT_SHAPE = {
       "weightKg",
       "bpSystolic",
       "bpDiastolic",
+      "autoFilledFrom",
     ],
     enums: [
       ["flow", DAY_FLOW_VALUES],
@@ -484,7 +489,7 @@ function holdsUnknownCycleFactorKey(dayLogs: readonly unknown[]): boolean {
   });
 }
 
-export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV4): boolean {
+export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV5): boolean {
   const shape = SYNC_SNAPSHOT_SHAPE;
   const contractionEntries = snapshot.contractionSessions.flatMap((session) => {
     const entries = asRecord(session)?.contractions;
@@ -515,7 +520,7 @@ async function readLocalAppLockEnabled(storage: LocalAppStorage): Promise<boolea
 
 export async function restoreSyncSnapshot(
   storage: LocalAppStorage,
-  snapshot: SyncSnapshotV4,
+  snapshot: SyncSnapshotV5,
   syncPreferences: SyncPreferencesRecord,
   reminderScheduler: LocalReminderScheduler = createPlatformLocalReminderScheduler(),
   retainedPreferences: SyncPreferencesRecord | null = null,

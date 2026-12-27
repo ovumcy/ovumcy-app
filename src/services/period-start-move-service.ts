@@ -1,4 +1,8 @@
-import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
+import {
+  createEmptyDayLogRecord,
+  isBarePeriodDay,
+  type DayLogRecord,
+} from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
 import type { DayLogChangeSet } from "../storage/local/storage-contract";
 import {
@@ -10,10 +14,9 @@ import { sanitizeDayLogRecord } from "./day-log-policy";
 import { resolvePeriodClusterBounds } from "./manual-cycle-start-service";
 import {
   appendAutoFilledPeriodDays,
-  isAutoFilledPeriodCandidate,
+  collectAutoFilledPeriodDaysToClear,
 } from "./period-auto-fill-service";
 import {
-  addDays,
   diffCalendarDays,
   formatLocalDate,
   parseLocalDate,
@@ -39,7 +42,7 @@ export function isPeriodStartMove(
 // period day, with no flow, symptom, note, mood, BBT, mucus, test, sex activity
 // or cycle factor. Only such a row is ever removed by a move.
 function isBareStartRow(record: DayLogRecord): boolean {
-  return isAutoFilledPeriodCandidate({
+  return isBarePeriodDay({
     ...record,
     cycleStart: false,
     isUncertain: false,
@@ -85,8 +88,9 @@ function oldStartIsCorrected(
 //     days up to today are filled;
 //   - when the old start is being corrected, its mark is released (the row is
 //     removed only when it holds nothing else) and, under the stored auto-fill
-//     setting, the run of bare period days that follows it is removed, so the
-//     old run does not stay behind as a cycle of its own. The date corrected is
+//     setting, the days its own fill wrote after it are removed, so the old
+//     run does not stay behind as a cycle of its own; one the new run covers
+//     is filled again, from the new start. The date corrected is
 //     `shownStart`, the one the screen showed: a start stored since, by a
 //     restore or a sync, was never seen there and keeps its days.
 // A row holding any user data is never removed or rewritten beyond its marks.
@@ -115,38 +119,58 @@ export function planPeriodStartMove(
     isUncertain: false,
   });
   writes.set(newStart, startRecord);
-  // The days of the new period: none of them is removed with the old run.
-  const newRun = new Set([
-    newStart,
-    ...(nextProfile.autoPeriodFill
-      ? appendAutoFilledPeriodDays(writes, records, startRecord, nextProfile, now)
-      : []),
-  ]);
 
   const oldStart = profile.lastPeriodStart;
   const oldRecord = oldStart ? byDate.get(oldStart) : undefined;
-  if (
+  const correctedRecord =
     oldStart &&
     oldStart === shownStart &&
     oldRecord &&
     oldStartIsCorrected(profile, records, oldStart, newStart, todayValue)
+      ? oldRecord
+      : null;
+  const oldRun = new Set(
+    correctedRecord && profile.autoPeriodFill && isBareStartRow(correctedRecord)
+      ? collectAutoFilledPeriodDaysToClear(
+          records,
+          correctedRecord.date,
+          profile.periodLength,
+        ).map((record) => record.date)
+      : [],
+  );
+  // The days of the new period: none of them is removed with the old run.
+  const newRun = new Set([
+    newStart,
+    ...(nextProfile.autoPeriodFill
+      ? appendAutoFilledPeriodDays(
+          writes,
+          records.filter((record) => !oldRun.has(record.date)),
+          startRecord,
+          nextProfile,
+          now,
+        )
+      : []),
+  ]);
+
+  if (
+    correctedRecord &&
+    !newRun.has(correctedRecord.date) &&
+    (correctedRecord.cycleStart || correctedRecord.isUncertain)
   ) {
-    if (!newRun.has(oldStart) && (oldRecord.cycleStart || oldRecord.isUncertain)) {
-      const released = sanitizeDayLogRecord({
-        ...oldRecord,
-        cycleStart: false,
-        isUncertain: false,
-      });
-      if (isBareStartRow(released)) {
-        deletes.add(oldStart);
-      } else {
-        writes.set(oldStart, released);
-      }
+    const released = sanitizeDayLogRecord({
+      ...correctedRecord,
+      cycleStart: false,
+      isUncertain: false,
+    });
+    if (isBareStartRow(released)) {
+      deletes.add(released.date);
+    } else {
+      writes.set(released.date, released);
     }
-    if (profile.autoPeriodFill && isBareStartRow(oldRecord)) {
-      collectOldFilledRun(byDate, oldStart, profile.periodLength)
-        .filter((date) => !newRun.has(date))
-        .forEach((date) => deletes.add(date));
+  }
+  for (const date of oldRun) {
+    if (!newRun.has(date)) {
+      deletes.add(date);
     }
   }
 
@@ -192,28 +216,6 @@ function mergeChanges(
     ...records.filter((record) => !writes.has(record.date) && !deletes.has(record.date)),
     ...writes.values(),
   ];
-}
-
-function collectOldFilledRun(
-  byDate: ReadonlyMap<string, DayLogRecord>,
-  oldStart: string,
-  periodLength: number,
-): string[] {
-  const start = parseLocalDate(oldStart);
-  /* istanbul ignore next -- unreachable: oldStartIsCorrected already parsed it */
-  if (!start) {
-    return [];
-  }
-  const run: string[] = [];
-  for (let offset = 1; offset < periodLength; offset += 1) {
-    const date = formatLocalDate(addDays(start, offset));
-    const record = byDate.get(date);
-    if (!record || !isAutoFilledPeriodCandidate(record)) {
-      break;
-    }
-    run.push(date);
-  }
-  return run;
 }
 
 // One period holds one start: any other mark inside the new start's period is

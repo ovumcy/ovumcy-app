@@ -11,7 +11,7 @@ import { buildSyncPayloadAad, encryptSyncPayload } from "../../security/sync-cry
 import {
   encodeSyncSnapshot,
   SYNC_SNAPSHOT_SCHEMA_VERSION,
-  type SyncSnapshotV4,
+  type SyncSnapshotV5,
 } from "../../sync/sync-snapshot-service";
 import { createDefaultBootstrapState } from "../../storage/local/storage-contract";
 
@@ -37,7 +37,7 @@ function dayLogs(count: number, notesLength = 0): DayLogRecord[] {
   }));
 }
 
-function snapshot(overrides: Partial<SyncSnapshotV4>): SyncSnapshotV4 {
+function snapshot(overrides: Partial<SyncSnapshotV5>): SyncSnapshotV5 {
   return {
     schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
     createdAt: "2026-12-19T00:00:00.000Z",
@@ -54,7 +54,7 @@ function snapshot(overrides: Partial<SyncSnapshotV4>): SyncSnapshotV4 {
   };
 }
 
-function storedBlobSize(value: SyncSnapshotV4): { storedBytes: number; base64Chars: number } {
+function storedBlobSize(value: SyncSnapshotV5): { storedBytes: number; base64Chars: number } {
   const envelope = encryptSyncPayload(
     createRandomSecretHex(),
     encodeSyncSnapshot(value),

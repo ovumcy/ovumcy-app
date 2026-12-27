@@ -339,10 +339,10 @@ describe("day-log-editor-service", () => {
       listDayLogRecordsInRange: jest.fn().mockResolvedValue([
         { ...createEmptyDayLogRecord("2026-03-16") },
         { ...createEmptyDayLogRecord("2026-03-17"), isPeriod: true },
-        { ...createEmptyDayLogRecord("2026-03-18"), isPeriod: true },
-        { ...createEmptyDayLogRecord("2026-03-19"), isPeriod: true },
-        { ...createEmptyDayLogRecord("2026-03-20"), isPeriod: true },
-        { ...createEmptyDayLogRecord("2026-03-21"), isPeriod: true },
+        { ...createEmptyDayLogRecord("2026-03-18"), isPeriod: true, autoFilledFrom: "2026-03-17" },
+        { ...createEmptyDayLogRecord("2026-03-19"), isPeriod: true, autoFilledFrom: "2026-03-17" },
+        { ...createEmptyDayLogRecord("2026-03-20"), isPeriod: true, autoFilledFrom: "2026-03-17" },
+        { ...createEmptyDayLogRecord("2026-03-21"), isPeriod: true, autoFilledFrom: "2026-03-17" },
       ]),
     });
     const record = buildNextDayLogRecordPatch(createEmptyDayLogRecord("2026-03-17"), {
@@ -368,13 +368,13 @@ describe("day-log-editor-service", () => {
       listDayLogRecordsInRange: jest.fn().mockResolvedValue([
         { ...createEmptyDayLogRecord("2026-03-16") },
         { ...createEmptyDayLogRecord("2026-03-17"), isPeriod: true },
-        { ...createEmptyDayLogRecord("2026-03-18"), isPeriod: true },
+        { ...createEmptyDayLogRecord("2026-03-18"), isPeriod: true, autoFilledFrom: "2026-03-17" },
         {
           ...createEmptyDayLogRecord("2026-03-19"),
           isPeriod: true,
           flow: "heavy",
         },
-        { ...createEmptyDayLogRecord("2026-03-20"), isPeriod: true },
+        { ...createEmptyDayLogRecord("2026-03-20"), isPeriod: true, autoFilledFrom: "2026-03-17" },
       ]),
     });
     const record = buildNextDayLogRecordPatch(createEmptyDayLogRecord("2026-03-17"), {

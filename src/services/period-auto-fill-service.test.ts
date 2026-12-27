@@ -1,9 +1,12 @@
-import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
+import {
+  createEmptyDayLogRecord,
+  isBarePeriodDay,
+  type DayLogRecord,
+} from "../models/day-log";
 import { createDefaultProfileRecord } from "../models/profile";
 import {
   appendAutoFilledPeriodDays,
   collectAutoFilledPeriodDaysToClear,
-  isAutoFilledPeriodCandidate,
 } from "./period-auto-fill-service";
 
 function periodDay(date: string, overrides: Partial<DayLogRecord> = {}): DayLogRecord {
@@ -14,31 +17,35 @@ function periodDay(date: string, overrides: Partial<DayLogRecord> = {}): DayLogR
   };
 }
 
-describe("isAutoFilledPeriodCandidate", () => {
+function filledDay(date: string, overrides: Partial<DayLogRecord> = {}): DayLogRecord {
+  return periodDay(date, { autoFilledFrom: "2026-05-05", ...overrides });
+}
+
+describe("isBarePeriodDay", () => {
   it("returns true for a bare period-only day", () => {
-    expect(isAutoFilledPeriodCandidate(periodDay("2026-05-06"))).toBe(true);
+    expect(isBarePeriodDay(periodDay("2026-05-06"))).toBe(true);
   });
 
   it("returns false when the day was explicitly marked as a cycle start", () => {
     expect(
-      isAutoFilledPeriodCandidate(periodDay("2026-05-06", { cycleStart: true })),
+      isBarePeriodDay(periodDay("2026-05-06", { cycleStart: true })),
     ).toBe(false);
   });
 
   it("returns false when the user added any extra signal to the day", () => {
     expect(
-      isAutoFilledPeriodCandidate(periodDay("2026-05-06", { flow: "light" })),
+      isBarePeriodDay(periodDay("2026-05-06", { flow: "light" })),
     ).toBe(false);
     expect(
-      isAutoFilledPeriodCandidate(periodDay("2026-05-06", { mood: 4 })),
+      isBarePeriodDay(periodDay("2026-05-06", { mood: 4 })),
     ).toBe(false);
     expect(
-      isAutoFilledPeriodCandidate(
+      isBarePeriodDay(
         periodDay("2026-05-06", { symptomIDs: ["cramps"] }),
       ),
     ).toBe(false);
     expect(
-      isAutoFilledPeriodCandidate(periodDay("2026-05-06", { notes: "  noted  " })),
+      isBarePeriodDay(periodDay("2026-05-06", { notes: "  noted  " })),
     ).toBe(false);
   });
 
@@ -47,17 +54,17 @@ describe("isAutoFilledPeriodCandidate", () => {
     ["a weight", { weightKg: 61 }],
     ["a blood pressure reading", { bpSystolic: 118, bpDiastolic: 76 }],
   ])("returns false for a day that holds %s", (_label, overrides) => {
-    expect(isAutoFilledPeriodCandidate(periodDay("2026-05-06", overrides))).toBe(false);
+    expect(isBarePeriodDay(periodDay("2026-05-06", overrides))).toBe(false);
   });
 });
 
 describe("collectAutoFilledPeriodDaysToClear", () => {
-  it("collects the auto-fill window when every day is bare", () => {
+  it("collects every day the tick filled", () => {
     const records = [
-      periodDay("2026-05-06"),
-      periodDay("2026-05-07"),
-      periodDay("2026-05-08"),
-      periodDay("2026-05-09"),
+      filledDay("2026-05-06"),
+      filledDay("2026-05-07"),
+      filledDay("2026-05-08"),
+      filledDay("2026-05-09"),
     ];
     const cleared = collectAutoFilledPeriodDaysToClear(records, "2026-05-05", 5);
     expect(cleared.map((record) => record.date)).toEqual([
@@ -68,11 +75,15 @@ describe("collectAutoFilledPeriodDaysToClear", () => {
     ]);
   });
 
-  it("stops at the first day that carries manual data", () => {
+  it.each([
+    ["has no mark", { autoFilledFrom: undefined }],
+    ["names another day", { autoFilledFrom: "2026-05-04" }],
+    ["carries manual data beside the mark", { flow: "heavy" as const }],
+  ])("stops at the first day that %s", (_name, overrides) => {
     const records = [
-      periodDay("2026-05-06"),
-      periodDay("2026-05-07", { flow: "heavy" }),
-      periodDay("2026-05-08"),
+      filledDay("2026-05-06"),
+      { ...filledDay("2026-05-07"), ...overrides } as DayLogRecord,
+      filledDay("2026-05-08"),
     ];
     const cleared = collectAutoFilledPeriodDaysToClear(records, "2026-05-05", 5);
     expect(cleared.map((record) => record.date)).toEqual(["2026-05-06"]);
@@ -87,7 +98,7 @@ describe("collectAutoFilledPeriodDaysToClear", () => {
 
   it("returns an empty list when the anchor date is malformed", () => {
     expect(
-      collectAutoFilledPeriodDaysToClear([periodDay("2026-05-06")], "not-a-date", 5),
+      collectAutoFilledPeriodDaysToClear([filledDay("2026-05-06")], "not-a-date", 5),
     ).toEqual([]);
   });
 });
@@ -124,7 +135,7 @@ describe("appendAutoFilledPeriodDays", () => {
       "2026-05-31",
     ]);
     for (const record of recordsToWrite.values()) {
-      expect(record.isPeriod).toBe(true);
+      expect(record).toEqual(periodDay(record.date, { autoFilledFrom: "2026-05-28" }));
     }
   });
 

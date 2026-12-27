@@ -1,21 +1,15 @@
 import {
   createEmptyDayLogRecord,
   hasDayLogData,
+  isBarePeriodDay,
   type DayLogRecord,
 } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
 import { sanitizeDayLogRecord } from "./day-log-policy";
 import { addDays, formatLocalDate, parseLocalDate } from "./profile-settings-policy";
 
-export function isAutoFilledPeriodCandidate(record: DayLogRecord): boolean {
-  return (
-    record.isPeriod &&
-    !record.cycleStart &&
-    !record.isUncertain &&
-    !hasDayLogData({ ...record, isPeriod: false })
-  );
-}
-
+// The days directly after a ticked day that its own fill wrote and nobody has
+// edited since. The first other day ends the walk.
 export function collectAutoFilledPeriodDaysToClear(
   records: readonly DayLogRecord[],
   anchorDate: DayLogRecord["date"],
@@ -32,7 +26,7 @@ export function collectAutoFilledPeriodDaysToClear(
   for (let offset = 1; offset < periodLength; offset += 1) {
     const date = formatLocalDate(addDays(anchor, offset));
     const record = recordsByDate.get(date);
-    if (!record || !isAutoFilledPeriodCandidate(record)) {
+    if (!record || record.autoFilledFrom !== anchorDate || !isBarePeriodDay(record)) {
       break;
     }
     cleared.push(record);
@@ -75,7 +69,11 @@ export function appendAutoFilledPeriodDays(
       }
       recordsToWrite.set(
         currentDate,
-        sanitizeDayLogRecord({ ...existingRecord, isPeriod: true }),
+        sanitizeDayLogRecord({
+          ...existingRecord,
+          isPeriod: true,
+          autoFilledFrom: periodStartRecord.date,
+        }),
       );
     }
     coveredDates.push(currentDate);
