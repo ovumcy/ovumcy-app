@@ -77,7 +77,7 @@ Server-side field encryption (TOTP secrets and, on Ovumcy Cloud, retained store 
 
 **Envelope.** `{ "algorithm": "xchacha20poly1305", "nonceHex": <48 hex>, "ciphertextHex": <hex of ciphertext ‖ tag> }`. No version field, no length prefix, no padding. The version is carried by the AAD label and the outer `schemaVersion`.
 
-**Sync blob.** The plaintext is `JSON.stringify(snapshot)` of the whole local database (snapshot schema version 4; versions 1 to 3 are still decoded). The envelope JSON is UTF-8 encoded and sent as `ciphertext_base64`. `PUT /sync/blob` carries `schema_version`, `generation`, `checksum_sha256` (unkeyed SHA-256 of the envelope bytes), `ciphertext_base64` and an optional `expected_generation`. The server keeps one blob per account. The AAD binds the schema version and generation only, not an account or a device.
+**Sync blob.** The plaintext is `JSON.stringify(snapshot)` of the whole local database (snapshot schema version 5; versions 1 to 4 are still decoded). The envelope JSON is UTF-8 encoded and sent as `ciphertext_base64`. `PUT /sync/blob` carries `schema_version`, `generation`, `checksum_sha256` (unkeyed SHA-256 of the envelope bytes), `ciphertext_base64` and an optional `expected_generation`. The server keeps one blob per account. The AAD binds the schema version and generation only, not an account or a device.
 
 **Generation.** Wall-clock milliseconds chosen by the uploading device: `max(now, floor + 1)`, raised above a probed remote generation that is at most 15 minutes ahead. The server accepts a generation strictly greater than the stored one and at most 15 minutes ahead of its own clock. `expected_generation` is an optional compare-and-swap; `0` means "create only if absent".
 
@@ -257,7 +257,7 @@ sig      = Ed25519(sender sig_sk, "ovumcy/v2/epoch-delivery-sig" ‖ SHA-256(JCS
 
 The **recovery package v2** is the same object addressed to the recovery key (recipient id `"recovery"`, `info` prefix `ovumcy/v2/recovery-package`). Its server-visible tag `recovery_key_id = SHA-256(recovery_kem_pk)[0..16]` replaces the v1 phrase fingerprint as the compare-and-swap value. Like the v1 fingerprint it is a deterministic function of the phrase and is safe only because the phrase has 128 bits of entropy. Because the sync server keeps one blob per account and the blob is re-encrypted at every epoch, only the current epoch key is needed to read current data.
 
-**Blob envelope v5 (binary).** Sent base64-encoded in the existing `ciphertext_base64` field, with `schema_version` set to 5 (snapshot schema 4 is already in use, and a v1 client refuses any value above 4 as "from a newer app").
+**Blob envelope v5 (binary).** Sent base64-encoded in the existing `ciphertext_base64` field, with `schema_version` set to 6 (snapshot schema 5 is already in use, and a v1 client refuses any value above the one it knows as "from a newer app"). The `format` byte in the header numbers this envelope and is separate from `schema_version`.
 
 ```
 header:

@@ -335,17 +335,21 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   - a changed last period start moves with its day logs in one commit, as
     web's `planPeriodStartMove` does: the start mark moves, the old
     auto-filled run is removed, and the new run is filled up to today under
-    the auto-fill setting. Divergences: the app keeps no per-row provenance
-    stamp, so an old run is recognised by its content alone (a start row with
-    nothing else, followed by bare period days, only while auto-fill is on);
-    a row that holds any data is never removed, and the new run ends before a
-    day that holds data and no period. When a start moved
+    the auto-fill setting. A day the fill wrote names the ticked day it came
+    from (`autoFilledFrom`, where web derives a creation stamp), and the old
+    run is the unedited days that name the old start; an un-tick of a period
+    start clears by the same rule, on this device, after a restore and on a
+    second device. Days filled before the key existed count as entered by hand
+    and stay, as web keeps its rows without a stamp. Divergences: the old run
+    goes only while auto-fill is on and the start row holds nothing else, and
+    the new run ends before a day that holds data and no period. When a start moved
     earlier leaves a later period behind (days ticked after the old start, or
     an old-run row holding data), the stored start becomes that later period's
     start, so it matches the projection anchor, and the status line says the
     start was taken from the logged days. A date logged as spotting is refused
     (spotting opens no cycle) and nothing is written.
-    Pinned by `src/services/period-start-move-service.test.ts`.
+    Pinned by `src/services/period-start-move-service.test.ts` and
+    `src/services/auto-fill-mark.test.ts`.
 - Tracking section:
   - full-width toggle list
   - state text inside toggles
