@@ -21,7 +21,11 @@ import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   type WrappedSyncKeyMetadata,
 } from "./sync-contract";
-import { bindSessionToken, sessionAddressOf } from "./sync-session-token";
+import {
+  bindSessionToken,
+  holdsSessionOfOtherServer,
+  sessionAddressOf,
+} from "./sync-session-token";
 import { readSyncWipeEpoch, writeSyncSecretsUnlessWiped } from "./sync-wipe-epoch";
 
 type ManagedCloudAPIClientFactory = (baseURL: string) => ManagedCloudAPIClient;
@@ -194,6 +198,7 @@ export async function rotateManagedRecoveryPhrase(
     // The sync token was minted under this session; a record holding another
     // session (or none) belongs to a sign-out or another account.
     const current = await secretStore.readSyncSecrets();
+    const cloudAddress = sessionAddressOf({ mode: "managed", endpointInput: "" });
     if (
       !current ||
       readManagedSessionEpoch() !== sessionEpoch ||
@@ -202,10 +207,10 @@ export async function rotateManagedRecoveryPhrase(
         secretStore,
         {
           ...current,
-          ...bindSessionToken(
-            provisioned.auth.sessionToken,
-            sessionAddressOf({ mode: "managed", endpointInput: "" }),
-          ),
+          // An own server connected since keeps its token.
+          ...(holdsSessionOfOtherServer(current, cloudAddress)
+            ? {}
+            : bindSessionToken(provisioned.auth.sessionToken, cloudAddress)),
         },
         wipeEpoch,
       ))

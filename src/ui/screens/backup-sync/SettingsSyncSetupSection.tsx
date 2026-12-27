@@ -369,7 +369,7 @@ export function SettingsSyncSetupSection({
                     : accountChangeRecovery.copy.lostHint}
                 </Text>
                 <AppButton
-                  disabled={isPreparing}
+                  disabled={isPreparing || presentation.accountActionsDisabled}
                   label={
                     accountChangeRecovery.offer === "reveal"
                       ? accountChangeRecovery.copy.revealLabel

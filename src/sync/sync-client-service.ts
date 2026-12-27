@@ -22,8 +22,10 @@ import {
 } from "./sync-endpoint-policy";
 import {
   bindSessionToken,
+  holdsSessionOfOtherServer,
   holdsSessionToken,
   isReplacedByStoredSession,
+  namesSameConnection,
   NO_SESSION_TOKEN,
   readSessionTokenFor,
   sessionAddressOf,
@@ -36,7 +38,6 @@ import {
   isSessionEstablishedSince,
   readManagedEstablishCount,
   keepManagedSessionOf,
-  managedRefreshRetryKeyOf,
   managedSessionTagOf,
   settleInFlightManagedRefresh,
   writeNewManagedSession,
@@ -55,6 +56,13 @@ import {
   runSyncRestoreWrite,
   writeSyncSecretsUnlessWiped,
 } from "./sync-wipe-epoch";
+import {
+  changeSyncSecretsSince,
+  readSyncSecretsRefusal,
+  readSyncSecretsStart,
+  type SyncSecretsRefusal,
+  type SyncSecretsStart,
+} from "./sync-secrets-start";
 import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "./app-partner-share-service";
@@ -132,6 +140,9 @@ export type SyncConnectErrorCode =
   // The sign-in would replace a key bound to another account, and the
   // replacement was not confirmed; nothing was stored.
   | "account_key_replacement_declined"
+  // The device's key or its sign-in changed while the server was asked; the
+  // late answer stored nothing.
+  | "sign_in_superseded"
   | "generic";
 
 export type SyncRecoverErrorCode =
@@ -155,11 +166,15 @@ export type SyncRecoverErrorCode =
   // A local wipe landed while the recovery awaited the server.
   | "sync_not_prepared"
   | "account_key_replacement_declined"
+  | "sign_in_superseded"
   | "generic";
 
 export type SyncRunErrorCode =
   | "app_update_required"
   | "sync_not_prepared"
+  // The caller's screen shows a connection the device no longer uses; nothing
+  // was sent.
+  | "connection_replaced"
   | "not_connected"
   | "sync_not_allowed"
   | "unauthorized"
@@ -291,31 +306,42 @@ function restoreMarkWriteOptions(
 
 async function writeSignedInPreferences(
   storage: LocalAppStorage,
-  nextPreferences: SyncPreferencesRecord,
+  signedInPreferences: SyncPreferencesRecord,
   preferences: SyncPreferencesRecord,
   accountId: string | null | undefined,
   wipeEpoch: number,
-): Promise<boolean> {
+): Promise<SyncPreferencesRecord | null> {
   // The stored record, not the caller's copy, holds the account the mark was
   // raised under; the copy is the fallback when storage cannot be read.
   const stored =
     (await storage.readSyncPreferencesRecord().catch(() => null)) ?? preferences;
-  // False when a wipe landed during the read: the reset store stays empty.
+  // Null when a wipe landed during the read: the reset store stays empty.
   if (readSyncWipeEpoch() !== wipeEpoch) {
-    return false;
+    return null;
   }
+  const sameConnection = namesSameConnection(stored, signedInPreferences);
+  // A rename during the sign-in keeps the key, so it stands.
+  const nextPreferences =
+    sameConnection && stored.deviceLabel.trim().length > 0
+      ? { ...signedInPreferences, deviceLabel: stored.deviceLabel }
+      : signedInPreferences;
+  // The consent was given for the destination the stored record names.
+  const keptConsent = sameConnection
+    ? undefined
+    : consentAfterDestinationChange(stored, nextPreferences);
   // With no floor left the next upload probes and may skip its overwrite
   // confirm for a blob matching a mark, so no mark may predate the reset.
   const options = {
     ...restoreMarkWriteOptions(stored, accountId),
     ...(nextPreferences.lastRemoteGeneration === null ? { pendingBlobWrites: [] } : {}),
+    ...(keptConsent ? { dataSharingConsent: keptConsent } : {}),
   };
   if (Object.keys(options).length > 0) {
     await storage.writeSyncPreferencesRecord(nextPreferences, options);
   } else {
     await storage.writeSyncPreferencesRecord(nextPreferences);
   }
-  return true;
+  return nextPreferences;
 }
 
 // The stored record names the account the key serves; the caller's copy may
@@ -360,19 +386,33 @@ function keySecretsForAccount(
   }
   const fresh = createSyncSecretsRecord(secrets.device.deviceLabel, now);
   return {
-    secrets: {
-      ...fresh.record,
-      ...sessionTokenFieldsOf(secrets),
-      managedAuthSessionToken: secrets.managedAuthSessionToken,
-      managedAuthSessionExpiresAt: secrets.managedAuthSessionExpiresAt,
-      managedRefreshToken: secrets.managedRefreshToken,
-      managedRefreshTokenExpiresAt: secrets.managedRefreshTokenExpiresAt,
-      ...managedSessionTagOf(secrets),
-      ...managedRefreshRetryKeyOf(secrets),
-      recoveryPhraseUnrevealed: true,
-    },
+    secrets: { ...fresh.record, recoveryPhraseUnrevealed: true },
     recoveryPhrase: fresh.recoveryPhrase,
   };
+}
+
+// The record a sign-in stores before its own session goes on it: the one held
+// now, or on an account change the new key around that record's sessions and
+// device name. `current` is null only where the sign-in started without keys,
+// which every sign-in refuses first.
+function keyedRecordOver(
+  keyed: AccountKeyedSecrets,
+  current: SyncSecretsRecord | null,
+): SyncSecretsRecord {
+  const held = current as SyncSecretsRecord;
+  return keyed.recoveryPhrase === null
+    ? held
+    : {
+        ...keepManagedSessionOf(keyed.secrets, held),
+        ...sessionTokenFieldsOf(held),
+        device: { ...keyed.secrets.device, deviceLabel: held.device.deviceLabel },
+      };
+}
+
+function supersededCode(
+  refusal: SyncSecretsRefusal,
+): "sync_not_prepared" | "sign_in_superseded" {
+  return refusal === "wiped" ? "sync_not_prepared" : "sign_in_superseded";
 }
 
 export type AccountKeyReplacementGuard = {
@@ -516,6 +556,8 @@ export type ConnectSyncAccountResult =
       challengeExpiresAt: string;
       preferences: SyncPreferencesRecord;
       accountID: string;
+      // For finalizeSyncSessionAfterTOTP: what this sign-in started from.
+      start: SyncSecretsStart;
     }
   | {
       ok: false;
@@ -588,8 +630,8 @@ export async function connectSyncAccount(
     return normalizedEndpoint;
   }
 
-  const wipeEpoch = readSyncWipeEpoch();
-  const secrets = await secretStore.readSyncSecrets();
+  const { start, secrets } = await readSyncSecretsStart(secretStore);
+  const { wipeEpoch } = start;
   if (!secrets) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
@@ -638,6 +680,7 @@ export async function connectSyncAccount(
         challengeExpiresAt: authResult.auth.totpChallenge.challengeExpiresAt,
         accountID: authResult.auth.accountID,
         preferences,
+        start,
       };
     }
 
@@ -652,20 +695,23 @@ export async function connectSyncAccount(
     }
     // A register has already created the account: its recovery code and
     // Account ID are issued once, so they still reach the caller.
-    const failAfterWipe = () => {
+    const failAfterRefusal = (refusal: SyncSecretsRefusal) => {
       const { recoveryCode, login: issuedLogin } = authResult.auth;
+      const errorCode = supersededCode(refusal);
       if (!recoveryCode) {
-        return { ok: false as const, errorCode: "sync_not_prepared" as const };
+        return { ok: false as const, errorCode };
       }
       return {
         ok: false as const,
-        errorCode: "sync_not_prepared" as const,
+        errorCode,
         recoveryCode,
         ...(issuedLogin.length > 0 ? { accountLogin: issuedLogin } : {}),
       };
     };
-    if (readSyncWipeEpoch() !== wipeEpoch) {
-      return failAfterWipe();
+    // Before the billing cache is dropped: it may be the standing session's.
+    const refusedEarly = await readSyncSecretsRefusal(secretStore, start);
+    if (refusedEarly) {
+      return failAfterRefusal(refusedEarly);
     }
     // New managed session (possibly a different account): drop billing-cache
     // state derived under the previous session BEFORE the new session is
@@ -673,21 +719,22 @@ export async function connectSyncAccount(
     // snapshot readable as this session's offline grace. The post-connect
     // billing refresh repopulates it.
     await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
-    if (
-      !(await writeNewManagedSession(
-        secretStore,
+    const refusal = await changeSyncSecretsSince(
+      secretStore,
+      start,
+      (current) =>
         applyManagedAuthResultToSecrets(
-          { ...keyed.secrets, ...NO_SESSION_TOKEN },
+          { ...keyedRecordOver(keyed, current), ...NO_SESSION_TOKEN },
           authResult.auth,
         ),
-        wipeEpoch,
-      ))
-    ) {
-      return failAfterWipe();
+      writeNewManagedSession,
+    );
+    if (refusal) {
+      return failAfterRefusal(refusal);
     }
     const keyReset = holdNewAccountKeyPhrase(keyed);
 
-    const nextPreferences: SyncPreferencesRecord = {
+    const signedInPreferences: SyncPreferencesRecord = {
       ...bindSyncPreferencesToAccount(preferences, authResult.auth.accountID),
       normalizedEndpoint: normalizedEndpoint.endpoint.baseURL,
       setupStatus: "connected",
@@ -697,16 +744,15 @@ export async function connectSyncAccount(
       guestSessionExpiresAt: null,
       guestSessionRenewable: false,
     };
-    if (
-      !(await writeSignedInPreferences(
-        storage,
-        nextPreferences,
-        preferences,
-        authResult.auth.accountID,
-        wipeEpoch,
-      ))
-    ) {
-      return failAfterWipe();
+    const nextPreferences = await writeSignedInPreferences(
+      storage,
+      signedInPreferences,
+      preferences,
+      authResult.auth.accountID,
+      wipeEpoch,
+    );
+    if (!nextPreferences) {
+      return failAfterRefusal("wiped");
     }
     await discardPreviousSessionBillingCache(storage);
 
@@ -757,6 +803,7 @@ export async function connectSyncAccount(
       challengeExpiresAt: authResult.auth.totpChallenge.challengeExpiresAt,
       accountID: authResult.auth.accountID,
       preferences,
+      start,
     };
   }
 
@@ -777,8 +824,9 @@ export async function connectSyncAccount(
   if (!(await confirmKeyReplacement(keyed))) {
     return failAfterRegister("account_key_replacement_declined");
   }
-  if (readSyncWipeEpoch() !== wipeEpoch) {
-    return failAfterRegister("sync_not_prepared");
+  const refusedBeforeAttach = await readSyncSecretsRefusal(secretStore, start);
+  if (refusedBeforeAttach) {
+    return failAfterRegister(supersededCode(refusedBeforeAttach));
   }
   const attachDeviceResult = await client.attachDevice(authResult.auth.sessionToken, {
     deviceID: keyed.secrets.device.deviceID,
@@ -792,6 +840,17 @@ export async function connectSyncAccount(
   // may guard an existing backup, so the upload replaces it after the
   // overwrite confirm and the step-up prompt.
   if (mode === "register") {
+    const refusedBeforePackage = await readSyncSecretsRefusal(secretStore, start);
+    if (refusedBeforePackage) {
+      await releaseRefusedDevice(
+        client,
+        authResult.auth.sessionToken,
+        secretStore,
+        keyed.secrets,
+        refusedBeforePackage,
+      );
+      return failAfterRegister(supersededCode(refusedBeforePackage));
+    }
     const syncedRecoveryKey = await syncRecoveryKeyIfSupported(
       client,
       authResult.auth.sessionToken,
@@ -806,30 +865,31 @@ export async function connectSyncAccount(
     }
   }
 
-  const current = await secretStore.readSyncSecrets();
-  if (!current || readSyncWipeEpoch() !== wipeEpoch) {
-    await releaseAttachedDevice(client, authResult.auth.sessionToken, keyed.secrets);
-    return failAfterRegister("sync_not_prepared");
-  }
-  if (
-    !(await writeNewSelfHostedSession(
+  const refusal = await changeSyncSecretsSince(
+    secretStore,
+    start,
+    (current) => ({
+      ...keyedRecordOver(keyed, current),
+      ...bindSessionToken(
+        authResult.auth.sessionToken,
+        normalizedEndpoint.endpoint.baseURL,
+      ),
+    }),
+    writeNewSelfHostedSession,
+  );
+  if (refusal) {
+    await releaseRefusedDevice(
+      client,
+      authResult.auth.sessionToken,
       secretStore,
-      {
-        ...keepManagedSessionOf(keyed.secrets, current),
-        ...bindSessionToken(
-          authResult.auth.sessionToken,
-          normalizedEndpoint.endpoint.baseURL,
-        ),
-      },
-      wipeEpoch,
-    ))
-  ) {
-    await releaseAttachedDevice(client, authResult.auth.sessionToken, keyed.secrets);
-    return failAfterRegister("sync_not_prepared");
+      keyed.secrets,
+      refusal,
+    );
+    return failAfterRegister(supersededCode(refusal));
   }
   const keyReset = holdNewAccountKeyPhrase(keyed);
 
-  const nextPreferences: SyncPreferencesRecord = {
+  const signedInPreferences: SyncPreferencesRecord = {
     ...bindSyncPreferencesToAccount(preferences, authResult.auth.accountID),
     normalizedEndpoint: normalizedEndpoint.endpoint.baseURL,
     setupStatus: "connected",
@@ -838,15 +898,14 @@ export async function connectSyncAccount(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
-  if (
-    !(await writeSignedInPreferences(
-      storage,
-      nextPreferences,
-      preferences,
-      authResult.auth.accountID,
-      wipeEpoch,
-    ))
-  ) {
+  const nextPreferences = await writeSignedInPreferences(
+    storage,
+    signedInPreferences,
+    preferences,
+    authResult.auth.accountID,
+    wipeEpoch,
+  );
+  if (!nextPreferences) {
     await releaseAttachedDevice(client, authResult.auth.sessionToken, keyed.secrets);
     return failAfterRegister("sync_not_prepared");
   }
@@ -894,6 +953,9 @@ export async function finalizeSyncSessionAfterTOTP(
   // to renew itself and expire in hours.
   input: {
     sessionToken: string;
+    // What the password step started from. The screen always passes it; without
+    // it a key replaced between the password and the code goes unnoticed.
+    start?: SyncSecretsStart;
     sessionExpiresAt?: string;
     refreshToken?: string;
     refreshTokenExpiresAt?: string;
@@ -930,8 +992,9 @@ export async function finalizeSyncSessionAfterTOTP(
     return normalizedEndpoint;
   }
 
-  const wipeEpoch = readSyncWipeEpoch();
-  const secrets = await secretStore.readSyncSecrets();
+  const { start: startNow, secrets } = await readSyncSecretsStart(secretStore);
+  const start = input.start ?? startNow;
+  const { wipeEpoch } = start;
   if (!secrets) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
@@ -961,31 +1024,32 @@ export async function finalizeSyncSessionAfterTOTP(
     ) {
       return { ok: false, errorCode: "account_key_replacement_declined" };
     }
-    if (readSyncWipeEpoch() !== wipeEpoch) {
-      return { ok: false, errorCode: "sync_not_prepared" };
+    const refusedEarly = await readSyncSecretsRefusal(secretStore, start);
+    if (refusedEarly) {
+      return { ok: false, errorCode: supersededCode(refusedEarly) };
     }
     // Same session-boundary purge as the password-only connect path, before
     // the new session is stored.
     await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
-    if (
-      !(await writeNewManagedSession(
-        secretStore,
-        {
-          ...keyed.secrets,
-          ...NO_SESSION_TOKEN,
-          managedAuthSessionToken: input.sessionToken,
-          managedAuthSessionExpiresAt: input.sessionExpiresAt ?? null,
-          managedRefreshToken: input.refreshToken ?? null,
-          managedRefreshTokenExpiresAt: input.refreshTokenExpiresAt ?? null,
-        },
-        wipeEpoch,
-      ))
-    ) {
-      return { ok: false, errorCode: "sync_not_prepared" };
+    const refusal = await changeSyncSecretsSince(
+      secretStore,
+      start,
+      (current) => ({
+        ...keyedRecordOver(keyed, current),
+        ...NO_SESSION_TOKEN,
+        managedAuthSessionToken: input.sessionToken,
+        managedAuthSessionExpiresAt: input.sessionExpiresAt ?? null,
+        managedRefreshToken: input.refreshToken ?? null,
+        managedRefreshTokenExpiresAt: input.refreshTokenExpiresAt ?? null,
+      }),
+      writeNewManagedSession,
+    );
+    if (refusal) {
+      return { ok: false, errorCode: supersededCode(refusal) };
     }
     const keyReset = holdNewAccountKeyPhrase(keyed);
 
-    const nextPreferences: SyncPreferencesRecord = {
+    const signedInPreferences: SyncPreferencesRecord = {
       ...bindSyncPreferencesToAccount(preferences, sessionResult.session.accountID),
       normalizedEndpoint: normalizedEndpoint.endpoint.baseURL,
       setupStatus: "connected",
@@ -995,15 +1059,14 @@ export async function finalizeSyncSessionAfterTOTP(
       guestSessionExpiresAt: null,
       guestSessionRenewable: false,
     };
-    if (
-      !(await writeSignedInPreferences(
-        storage,
-        nextPreferences,
-        preferences,
-        sessionResult.session.accountID,
-        wipeEpoch,
-      ))
-    ) {
+    const nextPreferences = await writeSignedInPreferences(
+      storage,
+      signedInPreferences,
+      preferences,
+      sessionResult.session.accountID,
+      wipeEpoch,
+    );
+    if (!nextPreferences) {
       return { ok: false, errorCode: "sync_not_prepared" };
     }
     await discardPreviousSessionBillingCache(storage);
@@ -1034,8 +1097,9 @@ export async function finalizeSyncSessionAfterTOTP(
   ) {
     return { ok: false, errorCode: "account_key_replacement_declined" };
   }
-  if (readSyncWipeEpoch() !== wipeEpoch) {
-    return { ok: false, errorCode: "sync_not_prepared" };
+  const refusedBeforeAttach = await readSyncSecretsRefusal(secretStore, start);
+  if (refusedBeforeAttach) {
+    return { ok: false, errorCode: supersededCode(refusedBeforeAttach) };
   }
   const attachDeviceResult = await client.attachDevice(input.sessionToken, {
     deviceID: keyed.secrets.device.deviceID,
@@ -1050,27 +1114,28 @@ export async function finalizeSyncSessionAfterTOTP(
 
   // A TOTP challenge only follows a login, so the package is left to the
   // upload, as on a login connect.
-  const current = await secretStore.readSyncSecrets();
-  if (!current || readSyncWipeEpoch() !== wipeEpoch) {
-    await releaseAttachedDevice(client, input.sessionToken, keyed.secrets);
-    return { ok: false, errorCode: "sync_not_prepared" };
-  }
-  if (
-    !(await writeNewSelfHostedSession(
+  const refusal = await changeSyncSecretsSince(
+    secretStore,
+    start,
+    (current) => ({
+      ...keyedRecordOver(keyed, current),
+      ...bindSessionToken(input.sessionToken, normalizedEndpoint.endpoint.baseURL),
+    }),
+    writeNewSelfHostedSession,
+  );
+  if (refusal) {
+    await releaseRefusedDevice(
+      client,
+      input.sessionToken,
       secretStore,
-      {
-        ...keepManagedSessionOf(keyed.secrets, current),
-        ...bindSessionToken(input.sessionToken, normalizedEndpoint.endpoint.baseURL),
-      },
-      wipeEpoch,
-    ))
-  ) {
-    await releaseAttachedDevice(client, input.sessionToken, keyed.secrets);
-    return { ok: false, errorCode: "sync_not_prepared" };
+      keyed.secrets,
+      refusal,
+    );
+    return { ok: false, errorCode: supersededCode(refusal) };
   }
   const keyReset = holdNewAccountKeyPhrase(keyed);
 
-  const nextPreferences: SyncPreferencesRecord = {
+  const signedInPreferences: SyncPreferencesRecord = {
     ...bindSyncPreferencesToAccount(preferences, input.accountID),
     normalizedEndpoint: normalizedEndpoint.endpoint.baseURL,
     setupStatus: "connected",
@@ -1079,9 +1144,14 @@ export async function finalizeSyncSessionAfterTOTP(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
-  if (
-    !(await writeSignedInPreferences(storage, nextPreferences, preferences, input.accountID, wipeEpoch))
-  ) {
+  const nextPreferences = await writeSignedInPreferences(
+    storage,
+    signedInPreferences,
+    preferences,
+    input.accountID,
+    wipeEpoch,
+  );
+  if (!nextPreferences) {
     await releaseAttachedDevice(client, input.sessionToken, keyed.secrets);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
@@ -1472,8 +1542,8 @@ async function bindUpgradedGuestAccount(
   now: Date,
   wipeEpoch: number,
 ): Promise<{ preferences: SyncPreferencesRecord; keyReset: { accountKeyReset?: true } } | null> {
-  // Re-read: the call may have renewed the session, and keySecretsForAccount
-  // carries the record's tokens over.
+  // Re-read: the call may have renewed the session, and its tokens go over to
+  // the new key.
   const currentSecrets = await secretStore.readSyncSecrets();
   const keyAccount = await readKeyAccountPreferences(storage, preferences);
   if (readSyncWipeEpoch() !== wipeEpoch) {
@@ -1483,25 +1553,31 @@ async function bindUpgradedGuestAccount(
   if (currentSecrets) {
     const keyed = keySecretsForAccount(currentSecrets, keyAccount, accountID, now);
     if (keyed.recoveryPhrase !== null) {
-      if (!(await writeSyncSecretsUnlessWiped(secretStore, keyed.secrets, wipeEpoch))) {
+      if (
+        !(await writeSyncSecretsUnlessWiped(
+          secretStore,
+          keyedRecordOver(keyed, currentSecrets),
+          wipeEpoch,
+        ))
+      ) {
         return null;
       }
       keyReset = holdNewAccountKeyPhrase(keyed);
     }
   }
 
-  const nextPreferences: SyncPreferencesRecord = {
-    ...bindSyncPreferencesToAccount(preferences, accountID),
-    guestSessionExpiresAt: null,
-    guestSessionRenewable: false,
-  };
-  if (
-    readSyncWipeEpoch() !== wipeEpoch ||
-    !(await writeSignedInPreferences(storage, nextPreferences, preferences, accountID, wipeEpoch))
-  ) {
-    return null;
-  }
-  return { preferences: nextPreferences, keyReset };
+  const nextPreferences = await writeSignedInPreferences(
+    storage,
+    {
+      ...bindSyncPreferencesToAccount(preferences, accountID),
+      guestSessionExpiresAt: null,
+      guestSessionRenewable: false,
+    },
+    preferences,
+    accountID,
+    wipeEpoch,
+  );
+  return nextPreferences && { preferences: nextPreferences, keyReset };
 }
 
 function mapUpgradeGuestPartnerAccountAPIError(
@@ -1618,6 +1694,7 @@ export async function recoverSyncAccess(
       totpChallengeRequired: true;
       challengeID: string;
       challengeExpiresAt: string;
+      start: SyncSecretsStart;
     }
   | {
       ok: false;
@@ -1662,7 +1739,7 @@ export async function recoverSyncAccess(
     return normalizedEndpoint;
   }
 
-  const wipeEpoch = readSyncWipeEpoch();
+  const { start } = await readSyncSecretsStart(secretStore);
   if (preferences.mode === "managed") {
     const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     const authResult = await managedClient.login({
@@ -1683,6 +1760,7 @@ export async function recoverSyncAccess(
         totpChallengeRequired: true,
         challengeID: authResult.auth.totpChallenge.challengeID,
         challengeExpiresAt: authResult.auth.totpChallenge.challengeExpiresAt,
+        start,
       };
     }
     if (!authResult.auth.entitlement.syncAllowed) {
@@ -1702,7 +1780,7 @@ export async function recoverSyncAccess(
       authResult.auth,
       normalizedRecoveryPhrase,
       now,
-      wipeEpoch,
+      start,
       accountKeyReplacementGuard,
     );
   }
@@ -1726,6 +1804,7 @@ export async function recoverSyncAccess(
       totpChallengeRequired: true,
       challengeID: authResult.auth.totpChallenge.challengeID,
       challengeExpiresAt: authResult.auth.totpChallenge.challengeExpiresAt,
+      start,
     };
   }
 
@@ -1739,7 +1818,7 @@ export async function recoverSyncAccess(
     authResult.auth.accountID,
     normalizedRecoveryPhrase,
     now,
-    wipeEpoch,
+    start,
     accountKeyReplacementGuard,
   );
 }
@@ -1754,7 +1833,7 @@ async function completeManagedRecovery(
   managedAuth: ManagedCloudAuthResult,
   normalizedRecoveryPhrase: string,
   now: Date,
-  wipeEpoch: number,
+  start: SyncSecretsStart,
   accountKeyReplacementGuard: AccountKeyReplacementGuard | undefined,
 ): Promise<
   | RecoverSyncAccessSuccess
@@ -1763,6 +1842,7 @@ async function completeManagedRecovery(
       errorCode: SyncRecoverErrorCode;
     } & SyncRetryAfter)
 > {
+  const { wipeEpoch } = start;
   const syncSessionResult = await managedClient.createSyncSession(
     managedAuth.sessionToken,
   );
@@ -1812,6 +1892,10 @@ async function completeManagedRecovery(
   if (adoption) {
     return adoption;
   }
+  const refusedBeforeAttach = await readSyncSecretsRefusal(secretStore, start);
+  if (refusedBeforeAttach) {
+    return { ok: false, errorCode: supersededCode(refusedBeforeAttach) };
+  }
 
   const capabilities = buildManagedCapabilitiesDocument(
     managedAuth.entitlement.syncAllowed,
@@ -1839,18 +1923,20 @@ async function completeManagedRecovery(
 
   // Recovery establishes a fresh managed session context as well: purge the
   // previous session's billing cache before the recovered session is stored.
-  if (readSyncWipeEpoch() !== wipeEpoch) {
+  const refusedEarly = await readSyncSecretsRefusal(secretStore, start);
+  if (refusedEarly) {
     await releaseAttachedDevice(
       client,
       syncSessionResult.auth.sessionToken,
       recoveredSecrets,
     );
-    return { ok: false, errorCode: "sync_not_prepared" };
+    return { ok: false, errorCode: supersededCode(refusedEarly) };
   }
   await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
-  if (
-    !(await writeNewManagedSession(
-      secretStore,
+  const refusal = await changeSyncSecretsSince(
+    secretStore,
+    start,
+    () =>
       applyManagedAuthResultToSecrets(
         {
           ...recoveredSecrets,
@@ -1858,18 +1944,18 @@ async function completeManagedRecovery(
         },
         managedAuth,
       ),
-      wipeEpoch,
-    ))
-  ) {
+    writeNewManagedSession,
+  );
+  if (refusal) {
     await releaseAttachedDevice(
       client,
       syncSessionResult.auth.sessionToken,
       recoveredSecrets,
     );
-    return { ok: false, errorCode: "sync_not_prepared" };
+    return { ok: false, errorCode: supersededCode(refusal) };
   }
 
-  const nextPreferences: SyncPreferencesRecord = {
+  const signedInPreferences: SyncPreferencesRecord = {
     ...createDefaultSyncPreferencesRecord(),
     ...bindSyncPreferencesToAccount(preferences, managedAuth.accountID),
     deviceLabel: preferences.deviceLabel.trim(),
@@ -1887,15 +1973,14 @@ async function completeManagedRecovery(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
-  if (
-    !(await writeSignedInPreferences(
-      storage,
-      nextPreferences,
-      preferences,
-      managedAuth.accountID,
-      wipeEpoch,
-    ))
-  ) {
+  const nextPreferences = await writeSignedInPreferences(
+    storage,
+    signedInPreferences,
+    preferences,
+    managedAuth.accountID,
+    wipeEpoch,
+  );
+  if (!nextPreferences) {
     await releaseAttachedDevice(
       client,
       syncSessionResult.auth.sessionToken,
@@ -1933,6 +2018,8 @@ export async function finalizeSyncRecoveryAfterTOTP(
   input: {
     sessionToken: string;
     recoveryPhrase: string;
+    // As on finalizeSyncSessionAfterTOTP.
+    start?: SyncSecretsStart;
     sessionExpiresAt?: string;
     refreshToken?: string;
     refreshTokenExpiresAt?: string;
@@ -1975,7 +2062,7 @@ export async function finalizeSyncRecoveryAfterTOTP(
     return normalizedEndpoint;
   }
 
-  const wipeEpoch = readSyncWipeEpoch();
+  const start = input.start ?? (await readSyncSecretsStart(secretStore)).start;
   if (preferences.mode === "managed") {
     const managedClient = managedClientFactory(MANAGED_CLOUD_AUTH_BASE_URL);
     // The challenge answer carries no entitlement; the session read is the
@@ -2014,7 +2101,7 @@ export async function finalizeSyncRecoveryAfterTOTP(
       managedAuth,
       normalizedRecoveryPhrase,
       now,
-      wipeEpoch,
+      start,
       accountKeyReplacementGuard,
     );
   }
@@ -2029,7 +2116,7 @@ export async function finalizeSyncRecoveryAfterTOTP(
     input.accountID,
     normalizedRecoveryPhrase,
     now,
-    wipeEpoch,
+    start,
     accountKeyReplacementGuard,
   );
 }
@@ -2044,7 +2131,7 @@ async function completeCommunityRecovery(
   accountID: string | undefined,
   normalizedRecoveryPhrase: string,
   now: Date,
-  wipeEpoch: number,
+  start: SyncSecretsStart,
   accountKeyReplacementGuard: AccountKeyReplacementGuard | undefined,
 ): Promise<
   | RecoverSyncAccessSuccess
@@ -2053,6 +2140,7 @@ async function completeCommunityRecovery(
       errorCode: SyncRecoverErrorCode;
     }
 > {
+  const { wipeEpoch } = start;
   const capabilitiesResult = await client.getCapabilities(sessionToken);
   if (!capabilitiesResult.ok) {
     return withRetryAfter(
@@ -2100,6 +2188,10 @@ async function completeCommunityRecovery(
   if (adoption) {
     return adoption;
   }
+  const refusedBeforeAttach = await readSyncSecretsRefusal(secretStore, start);
+  if (refusedBeforeAttach) {
+    return { ok: false, errorCode: supersededCode(refusedBeforeAttach) };
+  }
 
   const attachDeviceResult = await client.attachDevice(sessionToken, {
     deviceID: recoveredSecrets.device.deviceID,
@@ -2112,22 +2204,18 @@ async function completeCommunityRecovery(
     );
   }
 
-  if (readSyncWipeEpoch() !== wipeEpoch) {
+  const refusal = await changeSyncSecretsSince(
+    secretStore,
+    start,
+    () => ({ ...recoveredSecrets, ...bindSessionToken(sessionToken, baseURL) }),
+    writeNewSelfHostedSession,
+  );
+  if (refusal) {
     await releaseAttachedDevice(client, sessionToken, recoveredSecrets);
-    return { ok: false, errorCode: "sync_not_prepared" };
-  }
-  if (
-    !(await writeNewSelfHostedSession(
-      secretStore,
-      { ...recoveredSecrets, ...bindSessionToken(sessionToken, baseURL) },
-      wipeEpoch,
-    ))
-  ) {
-    await releaseAttachedDevice(client, sessionToken, recoveredSecrets);
-    return { ok: false, errorCode: "sync_not_prepared" };
+    return { ok: false, errorCode: supersededCode(refusal) };
   }
 
-  const nextPreferences: SyncPreferencesRecord = {
+  const signedInPreferences: SyncPreferencesRecord = {
     ...createDefaultSyncPreferencesRecord(),
     ...bindSyncPreferencesToAccount(preferences, accountID),
     deviceLabel: preferences.deviceLabel.trim(),
@@ -2144,7 +2232,14 @@ async function completeCommunityRecovery(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
-  if (!(await writeSignedInPreferences(storage, nextPreferences, preferences, accountID, wipeEpoch))) {
+  const nextPreferences = await writeSignedInPreferences(
+    storage,
+    signedInPreferences,
+    preferences,
+    accountID,
+    wipeEpoch,
+  );
+  if (!nextPreferences) {
     await releaseAttachedDevice(client, sessionToken, recoveredSecrets);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
@@ -2203,6 +2298,9 @@ export async function runSyncUpload(
     Number.isNaN(restoreEpoch)
   ) {
     return { ok: false, errorCode: "sync_not_prepared" };
+  }
+  if (!namesSameConnection(storedPreferences, preferences)) {
+    return { ok: false, errorCode: "connection_replaced" };
   }
 
   const prepared = await readPreparedSyncContext(
@@ -2484,6 +2582,13 @@ export async function runSyncUpload(
     );
   }
 
+  // Keys recreated during the write: this backup is under the old one, and its
+  // floor beside the new one would refuse every later upload.
+  const heldAfterWrite = await secretStore.readSyncSecrets().catch(() => null);
+  if (heldAfterWrite?.masterKeyHex !== prepared.secrets.masterKeyHex) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
+
   // The floor is the generation this device sealed, never the server's echo,
   // and never below a floor stored meanwhile (a restore that ran during the
   // write). The stored record keeps any binding written since the start.
@@ -2588,6 +2693,9 @@ export async function runSyncRestore(
   // may predate a binding.
   const storedPreferences =
     (await storage.readSyncPreferencesRecord().catch(() => null)) ?? preferences;
+  if (!namesSameConnection(storedPreferences, preferences)) {
+    return { ok: false, errorCode: "connection_replaced" };
+  }
   const prepared = await readPreparedSyncContext(
     secretStore,
     preferences,
@@ -3431,13 +3539,17 @@ async function readPreparedSyncContext(
     ) {
       return { ok: false, errorCode: "not_connected" };
     }
-    const nextSecrets = {
-      ...current,
-      ...bindSessionToken(
-        syncSessionResult.auth.sessionToken,
-        normalizedEndpoint.endpoint.baseURL,
-      ),
-    };
+    // An own server's token stays: its connection was stored since the caller
+    // read the cloud's.
+    const nextSecrets = holdsSessionOfOtherServer(current, normalizedEndpoint.endpoint.baseURL)
+      ? current
+      : {
+          ...current,
+          ...bindSessionToken(
+            syncSessionResult.auth.sessionToken,
+            normalizedEndpoint.endpoint.baseURL,
+          ),
+        };
     if (!(await writeSyncSecretsUnlessWiped(secretStore, nextSecrets, wipeEpoch))) {
       return { ok: false, errorCode: "not_connected" };
     }
@@ -3491,12 +3603,18 @@ async function mapManagedSessionRunFailure(
   return mapManagedSessionCallError(errorCode, mapManagedRunAPIError);
 }
 
+const CLOUD_SESSION_ADDRESS = sessionAddressOf({ mode: "managed", endpointInput: "" });
+
 // In managed mode the sync session is minted from the managed session, so it
 // ends with it or with the sync entitlement.
 async function clearSyncSessionToken(secretStore: SyncSecretStore): Promise<void> {
   const wipeEpoch = readSyncWipeEpoch();
   const current = await secretStore.readSyncSecrets();
-  if (current && holdsSessionToken(current)) {
+  if (
+    current &&
+    holdsSessionToken(current) &&
+    !holdsSessionOfOtherServer(current, CLOUD_SESSION_ADDRESS)
+  ) {
     await writeSyncSecretsUnlessWiped(
       secretStore,
       { ...current, ...NO_SESSION_TOKEN },
@@ -3532,6 +3650,24 @@ async function releaseAttachedDevice(
   } catch {
     // Best-effort: the sign-in already failed and reports its own error.
   }
+}
+
+// As above for a sign-in the device refused. A superseding sign-in to the same
+// account uses the same device, which then stays attached.
+async function releaseRefusedDevice(
+  client: Pick<SyncAPIClient, "removeDevice">,
+  sessionToken: string,
+  secretStore: SyncSecretStore,
+  attached: Pick<SyncSecretsRecord, "device">,
+  refusal: SyncSecretsRefusal,
+): Promise<void> {
+  if (refusal === "superseded") {
+    const held = await secretStore.readSyncSecrets();
+    if (held?.device.deviceID === attached.device.deviceID) {
+      return;
+    }
+  }
+  await releaseAttachedDevice(client, sessionToken, attached);
 }
 
 function isSameSyncTarget(

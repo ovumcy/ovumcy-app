@@ -607,6 +607,9 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.tooManyDevices;
     case "sync_not_prepared":
       return viewData.errors.syncNotPrepared;
+    case "sign_in_superseded":
+    case "connection_replaced":
+      return viewData.errors.signInSuperseded;
     case "restore_incomplete":
       return viewData.errors.restoreIncomplete;
     case "restore_failed":

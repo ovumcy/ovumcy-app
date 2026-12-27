@@ -2506,6 +2506,7 @@ describe("BackupSyncScreen", () => {
         challengeExpiresAt: "2026-05-17T08:05:00.000Z",
         accountID: "managed-account-1",
         preferences: preparedPreferences,
+        start: { wipeEpoch: 0, establishCount: 0, keyTag: null },
       });
 
     const connectedPreferences = {
@@ -2623,6 +2624,7 @@ describe("BackupSyncScreen", () => {
       expect(completeSpy.mock.calls[0]?.[4]).toEqual({
         challengeID: "challenge-123",
         code: "123456",
+        start: { wipeEpoch: 0, establishCount: 0, keyTag: null },
       });
 
       // After a successful challenge the prompt is gone and the screen
@@ -2690,6 +2692,7 @@ describe("BackupSyncScreen", () => {
         challengeExpiresAt: "2026-05-17T08:05:00.000Z",
         accountID: "managed-account-1",
         preferences: preparedPreferences,
+        start: { wipeEpoch: 0, establishCount: 0, keyTag: null },
       });
     const completeSpy = jest
       .spyOn(backupSyncScreenService, "completeBackupSyncTOTPChallenge")

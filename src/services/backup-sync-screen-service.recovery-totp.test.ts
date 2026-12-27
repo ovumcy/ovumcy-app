@@ -14,6 +14,7 @@ import {
 } from "./backup-sync-screen-service";
 
 const NOW = new Date("2026-03-20T08:05:00.000Z");
+const START = { wipeEpoch: 0, establishCount: 0, keyTag: null };
 const PHRASE = "alpha beta gamma delta epsilon zeta";
 
 const selfHosted: SyncPreferencesRecord = {
@@ -51,6 +52,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       totpChallengeRequired: true as const,
       challengeID: "challenge-1",
       challengeExpiresAt: "2026-03-20T08:10:00.000Z",
+      start: START,
     };
     jest.spyOn(syncClientService, "recoverSyncAccess").mockResolvedValue(challenge);
 
@@ -90,7 +92,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       secretStore,
       createLoadedSettingsStateFixture(),
       selfHosted,
-      { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE },
+      { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE, start: START },
       NOW,
     );
 
@@ -105,6 +107,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       {
         sessionToken: "session-after-totp",
         recoveryPhrase: PHRASE,
+        start: START,
         sessionExpiresAt: "2026-03-21T08:05:00.000Z",
         accountID: "account-1",
       },
@@ -132,7 +135,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       createSyncSecretStoreMock(),
       createLoadedSettingsStateFixture(),
       selfHosted,
-      { challengeID: "challenge-1", code: "000000", recoveryPhrase: PHRASE },
+      { challengeID: "challenge-1", code: "000000", recoveryPhrase: PHRASE, start: START },
       NOW,
     );
 
@@ -158,7 +161,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       createSyncSecretStoreMock(),
       createLoadedSettingsStateFixture(),
       selfHosted,
-      { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE },
+      { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE, start: START },
       NOW,
     );
 
@@ -195,7 +198,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       secretStore,
       createLoadedSettingsStateFixture(),
       managed,
-      { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE },
+      { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE, start: START },
       NOW,
     );
 
@@ -206,6 +209,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       {
         sessionToken: "managed-after-totp",
         recoveryPhrase: PHRASE,
+        start: START,
         sessionExpiresAt: "2026-03-20T09:05:00.000Z",
         accountID: "managed-account-1",
         refreshToken: "refresh-1",
@@ -237,7 +241,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       createSyncSecretStoreMock(),
       createLoadedSettingsStateFixture(),
       managed,
-      { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE },
+      { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE, start: START },
       NOW,
     );
 

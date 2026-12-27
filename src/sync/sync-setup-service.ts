@@ -55,6 +55,8 @@ export type LoadSyncSetupStateResult = {
 };
 
 export type PrepareSyncSetupErrorCode =
+  // The caller's screen shows no session, and the device holds one.
+  | "connection_replaced"
   | "endpoint_required"
   | "invalid_endpoint"
   | "unsupported_scheme"
@@ -145,6 +147,8 @@ export async function prepareSyncSetup(
   secretStore: SyncSecretStore,
   currentPreferences: SyncPreferencesRecord,
   now: Date,
+  // Whether the caller's screen shows a session; false asks for the check below.
+  callerShowsSession = true,
 ): Promise<
   | {
       ok: true;
@@ -209,6 +213,12 @@ export async function prepareSyncSetup(
       secretStore.readSyncSecrets(),
       storage.readSyncPreferencesRecord(),
     ]);
+    const adoptedSecrets = withAdoptedSessionAddress(existingSecrets, savedPreferences);
+    // A sign-in that finished after the caller's screen was loaded: new keys
+    // chosen on that screen would carry its session on unseen.
+    if (!callerShowsSession && holdsSessionFor(adoptedSecrets, savedPreferences)) {
+      return { ok: false, errorCode: "connection_replaced" };
+    }
     const result = createSyncSecretsRecord(nextLabel, now);
     // New keys do not end the signed-in session: dropping its tokens without
     // a logout would leave the server session alive while every caller that
@@ -220,7 +230,7 @@ export async function prepareSyncSetup(
       savedPreferences.normalizedEndpoint === nextPreferences.normalizedEndpoint;
     const keptSessionToken = sameSelfHostedServer
       ? readSessionTokenFor(
-          withAdoptedSessionAddress(existingSecrets, savedPreferences),
+          adoptedSecrets,
           normalizedEndpoint.endpoint.baseURL,
         )
       : null;

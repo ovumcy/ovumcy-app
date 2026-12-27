@@ -300,7 +300,9 @@ describe("sync run and device errors", () => {
 
     await expect(
       runSyncRestore(
-        createLocalAppStorageMock(),
+        createLocalAppStorageMock({
+          readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+        }),
         preparedSecretStore("session-1"),
         preferences,
         jest.fn().mockReturnValue(client),
@@ -317,9 +319,12 @@ describe("sync run and device errors", () => {
     });
     const apiClientFactory = jest.fn().mockReturnValue(client);
     const secretStore = preparedSecretStore("session-1");
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+    });
 
     await expect(
-      runSyncRestore(createLocalAppStorageMock(), secretStore, preferences, apiClientFactory, jest.fn()),
+      runSyncRestore(storage, secretStore, preferences, apiClientFactory, jest.fn()),
     ).resolves.toEqual({ ok: false, errorCode: "sync_not_allowed" });
     await expect(
       listSyncDevices(secretStore, preferences, apiClientFactory, jest.fn()),

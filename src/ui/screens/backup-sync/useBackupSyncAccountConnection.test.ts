@@ -43,6 +43,8 @@ const mockDisconnectBackupSyncAccount = jest.mocked(
   backupSyncScreenService.disconnectBackupSyncAccount,
 );
 
+const START = { wipeEpoch: 0, establishCount: 0, keyTag: null };
+
 describe("useBackupSyncAccountConnection", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -216,6 +218,7 @@ describe("useBackupSyncAccountConnection", () => {
         challengeExpiresAt: "2026-03-20T08:05:00.000Z",
         preferences: core.state!.syncPreferences,
         accountID: "account-1",
+        start: START,
       });
       const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
 
@@ -232,6 +235,7 @@ describe("useBackupSyncAccountConnection", () => {
         challengeID: "challenge-1",
         challengeExpiresAt: "2026-03-20T08:05:00.000Z",
         preferences: core.state!.syncPreferences,
+        start: START,
       });
       expect(result.current.accountPasswordValue).toBe("");
       expect(core.setErrorState).toHaveBeenCalledWith(null);
@@ -428,6 +432,7 @@ describe("useBackupSyncAccountConnection", () => {
         challengeExpiresAt: "2026-03-20T08:05:00.000Z",
         preferences: core.state!.syncPreferences,
         accountID: "account-1",
+        start: START,
       });
       const rendered = await renderHook(() => useBackupSyncAccountConnection(core));
 
@@ -447,6 +452,32 @@ describe("useBackupSyncAccountConnection", () => {
       });
 
       expect(mockCompleteBackupSyncTOTPChallenge).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["shows a newer sign-in instead of an error", true],
+      ["reports the refusal when no session is held", false],
+    ])("%s when the finish came too late", async (_name, hasSyncSession) => {
+      mockCompleteBackupSyncTOTPChallenge.mockResolvedValue({
+        ok: false,
+        errorCode: "sign_in_superseded",
+        challengeSpent: true,
+      });
+      const { core, result } = await renderHookWithPendingChallenge();
+      jest.mocked(core.reloadStoredState).mockResolvedValue(
+        createLoadedSettingsStateFixture({ hasSyncSession }),
+      );
+      jest.mocked(core.setErrorState).mockClear();
+
+      await act(async () => {
+        await result.current.handleSubmitTOTPChallenge();
+      });
+
+      expect(jest.mocked(core.setErrorState).mock.calls).toEqual(
+        hasSyncSession ? [] : [[expect.objectContaining({ code: "sign_in_superseded" })]],
+      );
+      expect(result.current.pendingTOTPChallenge).toBeNull();
+      expect(result.current.isAuthenticatingSync).toBe(false);
     });
 
     it("submits the typed code against the captured challenge id", async () => {
@@ -470,7 +501,7 @@ describe("useBackupSyncAccountConnection", () => {
         core.syncSecretStore,
         core.state,
         core.state!.syncPreferences,
-        { challengeID: "challenge-1", code: "123456" },
+        { challengeID: "challenge-1", code: "123456", start: START },
         core.effectiveNow,
         expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
       );
@@ -806,6 +837,7 @@ describe("useBackupSyncAccountConnection", () => {
           totpChallengeRequired: true,
           challengeID: "challenge-1",
           challengeExpiresAt: "2026-03-20T08:05:00.000Z",
+          start: START,
         });
         const rendered = await renderHook(() => useBackupSyncAccountConnection(core));
         await act(() => {
@@ -824,6 +856,7 @@ describe("useBackupSyncAccountConnection", () => {
           purpose: "recover",
           challengeID: "challenge-1",
           challengeExpiresAt: "2026-03-20T08:05:00.000Z",
+          start: START,
           preferences: core.state!.savedSyncPreferences,
         });
         expect(result.current.accountPasswordValue).toBe("");
@@ -855,7 +888,7 @@ describe("useBackupSyncAccountConnection", () => {
           core.syncSecretStore,
           core.state,
           core.state!.savedSyncPreferences,
-          { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE },
+          { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE, start: START },
           core.effectiveNow,
           expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
         );
@@ -863,6 +896,32 @@ describe("useBackupSyncAccountConnection", () => {
         expect(core.setRecoveryPhraseInputValue).toHaveBeenCalledWith("");
         expect(core.setAccountStatusMessage).toHaveBeenCalledWith(
           core.viewData.account.status.recovered,
+        );
+        expect(result.current.pendingTOTPChallenge).toBeNull();
+        expect(result.current.isRecoveringSync).toBe(false);
+      });
+
+      it.each([
+        ["shows a newer sign-in instead of an error", true],
+        ["reports the refusal when no session is held", false],
+      ])("%s when the finish came too late", async (_name, hasSyncSession) => {
+        mockCompleteBackupSyncRecoveryTOTPChallenge.mockResolvedValue({
+          ok: false,
+          errorCode: "sign_in_superseded",
+          challengeSpent: true,
+        });
+        const { core, result } = await recoverIntoChallenge();
+        jest.mocked(core.reloadStoredState).mockResolvedValue(
+          createLoadedSettingsStateFixture({ hasSyncSession }),
+        );
+        jest.mocked(core.setErrorState).mockClear();
+
+        await act(async () => {
+          await result.current.handleSubmitTOTPChallenge();
+        });
+
+        expect(jest.mocked(core.setErrorState).mock.calls).toEqual(
+          hasSyncSession ? [] : [[expect.objectContaining({ code: "sign_in_superseded" })]],
         );
         expect(result.current.pendingTOTPChallenge).toBeNull();
         expect(result.current.isRecoveringSync).toBe(false);

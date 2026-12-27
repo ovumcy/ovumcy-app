@@ -147,7 +147,7 @@ describe("self-hosted session writes keep a managed renewal that landed meanwhil
       jest.fn(),
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(result).toEqual({ ok: false, errorCode: "sign_in_superseded" });
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
   });
 
@@ -165,7 +165,7 @@ describe("self-hosted session writes keep a managed renewal that landed meanwhil
       NOW,
     );
 
-    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(result).toEqual({ ok: false, errorCode: "sign_in_superseded" });
     await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
   });
 });
