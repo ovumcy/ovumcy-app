@@ -737,6 +737,11 @@ async function importContractionSessions(
       skipped += 1;
       continue;
     }
+    // An empty session only ends the one before it on the phone that wrote it.
+    if (session.contractions.length === 0) {
+      skipped += 1;
+      continue;
+    }
 
     if (apply) {
       await storage.writeContractionSession({

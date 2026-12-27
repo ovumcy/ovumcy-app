@@ -331,7 +331,7 @@ export async function buildLocalExportArtifact(
         ? storage.listKickSessions(validation.fromDate, validation.toDate)
         : Promise.resolve<KickCountSession[]>([]),
       needsContractionSessions
-        ? storage.listContractionSessions(validation.fromDate, validation.toDate)
+        ? listFilledContractionSessions(storage, validation.fromDate, validation.toDate)
         : Promise.resolve<ContractionSession[]>([]),
       needsPostpartum
         ? storage.listPostpartumRecords()
@@ -968,7 +968,7 @@ async function readExportedRecordDateSpan(
       storage.listScreeningResponses(),
       storage.listPregnancyRecords(),
       storage.listKickSessions(),
-      storage.listContractionSessions(),
+      listFilledContractionSessions(storage),
       storage.listPostpartumRecords(),
     ]);
   // A start given at setup has no day log, and the export carries it as a row
@@ -1160,4 +1160,14 @@ function escapeCSVField(raw: string): string {
   }
 
   return normalized;
+}
+
+// The timer stores an empty session to end the one before it: no record.
+async function listFilledContractionSessions(
+  storage: LocalAppStorage,
+  fromDate?: LocalDateISO,
+  toDate?: LocalDateISO,
+): Promise<ContractionSession[]> {
+  const sessions = await storage.listContractionSessions(fromDate, toDate);
+  return sessions.filter((session) => session.contractions.length > 0);
 }

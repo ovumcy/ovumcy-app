@@ -186,7 +186,9 @@ describe("Contraction being timed", () => {
     await fireEvent.press(screen.getByTestId("contraction-timer-finish-button"));
 
     await waitFor(async () => {
-      const [stored] = await storage.listContractionSessions();
+      const stored = (await storage.listContractionSessions()).find(
+        (session) => session.contractions.length > 0,
+      );
       expect(stored?.contractions).toHaveLength(1);
       expect(screen.getByTestId(`contraction-timer-history-row-${stored?.id}`)).toBeTruthy();
     });
@@ -204,6 +206,51 @@ describe("Contraction being timed", () => {
 
     write.mockRestore();
     await fireEvent.press(screen.getByTestId("contraction-timer-finish-button"));
-    await waitFor(async () => expect(await storage.listContractionSessions()).toHaveLength(1));
+    await waitFor(async () => {
+      const sessions = await storage.listContractionSessions();
+      expect(sessions.map((session) => session.contractions.length).sort()).toEqual([0, 1]);
+    });
+  });
+});
+
+describe("Finished contraction session", () => {
+  const labour = () => pregnantPhone("2026-03-01", "2027-02-01");
+  const press = (id: string) => fireEvent.press(screen.getByTestId(id));
+
+  async function timeOneContraction(storage: LocalAppStorage) {
+    await openContractionTimer(storage);
+    await press("contraction-timer-toggle-button");
+    await press("contraction-timer-toggle-button");
+    await waitFor(() => expect(screen.queryByTestId("contraction-timer-rows-empty")).toBeNull());
+    const [stored] = await storage.listContractionSessions();
+    return stored!;
+  }
+
+  it("stays in the history when the timer is opened again and the new session is discarded", async () => {
+    const storage = await labour();
+    const finished = await timeOneContraction(storage);
+    await press("contraction-timer-finish-button");
+    const row = `contraction-timer-history-row-${finished.id}`;
+    await screen.findByTestId(row);
+
+    await screen.unmount();
+    await openContractionTimer(storage);
+    expect(screen.getByTestId(row)).toBeTruthy();
+    expect(screen.getByTestId("contraction-timer-rows-empty")).toBeTruthy();
+
+    mockOpenConfirmation.mockResolvedValue(true);
+    await press("contraction-timer-discard-button");
+    await act(async () => {});
+    expect(await storage.listContractionSessions()).toContainEqual(finished);
+  });
+
+  it("stays current, with a message, when the finish cannot be stored", async () => {
+    const storage = await labour();
+    await timeOneContraction(storage);
+    jest.spyOn(storage, "writeContractionSession").mockRejectedValue(new Error("full"));
+    await press("contraction-timer-finish-button");
+
+    expect(await screen.findByText(contractionCopy.counter.saveFailedStatus)).toBeTruthy();
+    expect(screen.queryByTestId("contraction-timer-rows-empty")).toBeNull();
   });
 });

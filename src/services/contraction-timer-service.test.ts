@@ -161,6 +161,7 @@ describe("resumeOrCreateSession", () => {
     const recent = session({
       id: "contraction_recent",
       startedAt: new Date(now.getTime() - 30 * 60_000).toISOString(),
+      contractions: [entry(new Date(now.getTime() - 30 * 60_000).toISOString())],
     });
     const storage = createLocalAppStorageMock({
       listContractionSessions: jest.fn().mockResolvedValue([recent]),
@@ -353,28 +354,36 @@ describe("stopContraction", () => {
 });
 
 describe("discardSession", () => {
-  it("succeeds without deleting when the session has no completed contractions", async () => {
+  it("succeeds without writing when the session has no completed contractions", async () => {
     const storage = createLocalAppStorageMock();
 
-    const result = await discardSession(storage, session({ contractions: [] }));
+    const empty = session({ contractions: [] });
+    const result = await discardSession(storage, empty);
 
-    expect(result).toEqual({ ok: true });
-    expect(storage.deleteContractionSession).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: true, session: empty });
+    expect(storage.writeContractionSession).not.toHaveBeenCalled();
   });
 
-  it("deletes the persisted session when it has at least one completed contraction", async () => {
+  it("empties the persisted session when it has at least one completed contraction", async () => {
     const storage = createLocalAppStorageMock();
     const withData = session({ id: "contraction_x", contractions: [entry("2026-06-01T09:00:00.000Z")] });
 
-    const result = await discardSession(storage, withData);
+    const now = new Date("2026-06-01T09:30:00.000Z");
+    const result = await discardSession(storage, withData, now);
 
-    expect(result).toEqual({ ok: true });
-    expect(storage.deleteContractionSession).toHaveBeenCalledWith("contraction_x");
+    const emptied = {
+      id: "contraction_x",
+      date: formatLocalDate(now),
+      startedAt: now.toISOString(),
+      contractions: [],
+    };
+    expect(result).toEqual({ ok: true, session: emptied });
+    expect(storage.writeContractionSession).toHaveBeenCalledWith(emptied);
   });
 
-  it("returns a generic error when the storage delete throws", async () => {
+  it("returns a generic error when the storage write throws", async () => {
     const storage = createLocalAppStorageMock({
-      deleteContractionSession: jest.fn().mockRejectedValue(new Error("io")),
+      writeContractionSession: jest.fn().mockRejectedValue(new Error("io")),
     });
 
     const result = await discardSession(
@@ -808,10 +817,16 @@ describe("buildContractionTimerViewData birthCta.visible (CHANGE 2, week-20 loss
 });
 
 describe("buildContractionSessionHistoryViewData", () => {
+  const one = [entry("2026-06-01T09:00:00.000Z")];
+
+  it("leaves out a session without contractions", () => {
+    expect(buildContractionSessionHistoryViewData([session()], null, "en").rows).toEqual([]);
+  });
+
   it("excludes the active session and sorts the rest newest first", () => {
-    const active = session({ id: "contraction_active", startedAt: "2026-06-02T09:00:00.000Z" });
-    const older = session({ id: "contraction_older", startedAt: "2026-06-01T09:00:00.000Z" });
-    const newer = session({ id: "contraction_newer", startedAt: "2026-06-01T20:00:00.000Z" });
+    const active = session({ id: "contraction_active", startedAt: "2026-06-02T09:00:00.000Z", contractions: one });
+    const older = session({ id: "contraction_older", startedAt: "2026-06-01T09:00:00.000Z", contractions: one });
+    const newer = session({ id: "contraction_newer", startedAt: "2026-06-01T20:00:00.000Z", contractions: one });
 
     const viewData = buildContractionSessionHistoryViewData(
       [active, older, newer],
@@ -840,6 +855,7 @@ describe("buildContractionSessionHistoryViewData", () => {
       id: "contraction_past",
       date: "2026-06-01",
       startedAt: "2026-06-01T19:00:00.000Z",
+      contractions: one,
     });
 
     const viewData = buildContractionSessionHistoryViewData([past], null, "en");
@@ -915,16 +931,19 @@ describe("defensive branches", () => {
   });
 
   it("renders raw date strings in history rows when a stored value does not parse", () => {
+    const contractions = [entry("2026-06-01T10:00:00.000Z")];
     const history = buildContractionSessionHistoryViewData(
       [
-        session({ id: "contraction_bad", date: "junk", startedAt: "not-a-time" }),
+        session({ id: "contraction_bad", date: "junk", startedAt: "not-a-time", contractions }),
         session({
           id: "contraction_mid",
           startedAt: "2026-06-01T10:00:00.000Z",
+          contractions,
         }),
         session({
           id: "contraction_new",
           startedAt: "2026-06-01T11:00:00.000Z",
+          contractions,
         }),
       ],
       null,

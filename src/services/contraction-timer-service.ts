@@ -63,9 +63,9 @@ function createContractionSessionID(): string {
 }
 let contractionSessionIDCounter = 0;
 
-// A brand-new, empty, NOT-YET-PERSISTED session draft. Nothing is written to
-// storage until its first contraction completes (stopContraction) -- an
-// app kill before that point loses nothing, because nothing was ever saved.
+// A brand-new, empty, NOT-YET-PERSISTED session draft. Opening the timer
+// writes nothing: a session is stored when its first contraction completes
+// (stopContraction), or empty when it follows a finished or discarded one.
 export function createContractionSession(startedAt: Date): ContractionSession {
   return {
     id: createContractionSessionID(),
@@ -123,13 +123,64 @@ export function resolveResumableSession(
 // date-bounded slice -- a labor session's own model bound already caps it at
 // MAX_CONTRACTION_SESSION_SPAN_HOURS (24h), and this screen is opened at most
 // a handful of times ever per pregnancy, so an unbounded local read is simple
-// and cheap rather than a premature date-range optimization.
+// and cheap rather than a premature date-range optimization. A resumed session
+// without contractions starts now, not when the one before it was finished.
 export async function resumeOrCreateSession(
   storage: LocalAppStorage,
   now: Date = new Date(),
 ): Promise<ContractionSession> {
   const sessions = await storage.listContractionSessions();
-  return resolveResumableSession(sessions, now) ?? createContractionSession(now);
+  const resumed = resolveResumableSession(sessions, now);
+  await deleteExpiredEmptySessions(storage, sessions, now);
+  if (!resumed) {
+    return createContractionSession(now);
+  }
+  return hasContractions(resumed)
+    ? resumed
+    : { ...createContractionSession(now), id: resumed.id };
+}
+
+export function hasContractions(session: ContractionSession): boolean {
+  return session.contractions.length > 0;
+}
+
+// An empty session has done its work once the session before it is too old to
+// be resumed. Best effort: one that stays is shown nowhere and is tried again.
+async function deleteExpiredEmptySessions(
+  storage: LocalAppStorage,
+  sessions: readonly ContractionSession[],
+  now: Date,
+): Promise<void> {
+  for (const session of sessions) {
+    if (!hasContractions(session) && resolveResumableSession([session], now) === null) {
+      await deleteSessionRecord(storage, session.id);
+    }
+  }
+}
+
+export type NextSessionResult =
+  | { ok: true; session: ContractionSession }
+  | { ok: false; errorCode: "generic" };
+
+async function storeEmptySession(
+  storage: LocalAppStorage,
+  session: ContractionSession,
+): Promise<NextSessionResult> {
+  try {
+    await storage.writeContractionSession(session);
+    return { ok: true, session };
+  } catch {
+    return { ok: false, errorCode: "generic" };
+  }
+}
+
+// Ends the current session by storing the next, empty one: the most recent
+// session is the one that is resumed, so the finished one stays as it is.
+export async function startNextSession(
+  storage: LocalAppStorage,
+  now: Date = new Date(),
+): Promise<NextSessionResult> {
+  return storeEmptySession(storage, createContractionSession(now));
 }
 
 // Pure: begin timing a contraction. The in-progress "which instant did the
@@ -231,19 +282,19 @@ async function deleteSessionRecord(
   }
 }
 
-// Discards the CURRENT (active) session shown on the timer screen. A session
-// with zero completed contractions was never written to storage (see
-// createContractionSession), so there is nothing to delete -- discarding it
-// is a no-op success. A session with >=1 completed contraction has been
-// upserted per-contraction and must be explicitly removed.
+// Discards the CURRENT (active) session shown on the timer screen. One without
+// contractions holds nothing to discard. Any other is emptied in place rather
+// than deleted: with the row gone, a session finished before it would be the
+// most recent again and be resumed.
 export async function discardSession(
   storage: LocalAppStorage,
   session: ContractionSession,
-): Promise<ServiceResult> {
-  if (session.contractions.length === 0) {
-    return { ok: true };
+  now: Date = new Date(),
+): Promise<NextSessionResult> {
+  if (!hasContractions(session)) {
+    return { ok: true, session };
   }
-  return deleteSessionRecord(storage, session.id);
+  return storeEmptySession(storage, { ...createContractionSession(now), id: session.id });
 }
 
 // Deletes one PAST session row from the history list below the active
@@ -602,8 +653,7 @@ export function buildContractionSessionHistoryViewData(
   const copy = getContractionTimerCopy(language);
 
   const rows: ContractionSessionHistoryRow[] = sessions
-    .filter((session) => session.id !== activeSessionId)
-    .slice()
+    .filter((session) => session.id !== activeSessionId && hasContractions(session))
     .sort((a, b) => (a.startedAt > b.startedAt ? -1 : 1))
     .map((session) => ({
       id: session.id,
