@@ -21,6 +21,7 @@ jest.mock("expo-document-picker", () => ({
 }));
 
 jest.mock("expo-file-system", () => ({
+  Paths: { cache: { uri: "file:///var/mobile/Containers/Data/Application/A1/Library/Caches/" } },
   FileMode: { ReadOnly: "r" },
   File: jest.fn().mockImplementation(() => ({
     get exists() {
@@ -50,13 +51,16 @@ jest.mock("expo-file-system", () => ({
 
 const mockGetDocumentAsync = jest.mocked(DocumentPicker.getDocumentAsync);
 
-function pickedAsset(size?: number) {
+const IOS_COPY =
+  "file:///private/var/mobile/Containers/Data/Application/A1/tmp/com.ovumcy.app-Inbox/backup.json";
+
+function pickedAsset(size?: number, uri = IOS_COPY) {
   return {
     canceled: false as const,
     assets: [
       {
         name: "backup.json",
-        uri: "file:///cache/DocumentPicker/copy.json",
+        uri,
         lastModified: 0,
         ...(size === undefined ? {} : { size }),
       },
@@ -81,14 +85,14 @@ describe("import-file-picker.native", () => {
     mockFileState.delete.mockClear();
   });
 
-  it("restricts the picker to JSON documents and a single cache copy on iOS", async () => {
+  it("restricts the picker to JSON documents and asks for no cache copy on iOS", async () => {
     mockGetDocumentAsync.mockResolvedValue({ canceled: true, assets: null });
 
     await createPlatformImportFilePickerClient("ios").pick();
 
     expect(mockGetDocumentAsync).toHaveBeenCalledWith({
       type: ["application/json", "text/json"],
-      copyToCacheDirectory: true,
+      copyToCacheDirectory: false,
       multiple: false,
     });
   });
@@ -107,7 +111,23 @@ describe("import-file-picker.native", () => {
     expect(mockFileState.delete).not.toHaveBeenCalled();
   });
 
-  it("returns the file content and deletes the cache copy after a successful read", async () => {
+  it("never deletes a file outside the app's temporary directory", async () => {
+    for (const uri of [
+      "file:///private/var/mobile/Library/Mobile%20Documents/com~apple~CloudDocs/backup.json",
+      "file:///private/var/mobile/Containers/Data/Application/B2/tmp/backup.json",
+      "file:///private/var/mobile/Containers/Data/Application/A1/Documents/backup.json",
+    ]) {
+      mockFileState.offset = 0;
+      mockGetDocumentAsync.mockResolvedValue(pickedAsset(64, uri));
+
+      const result = await createPlatformImportFilePickerClient("ios").pick();
+
+      expect(result.status).toBe("picked");
+    }
+    expect(mockFileState.delete).not.toHaveBeenCalled();
+  });
+
+  it("returns the file content and deletes the iOS copy after a successful read", async () => {
     mockGetDocumentAsync.mockResolvedValue(pickedAsset(64));
 
     const result = await createPlatformImportFilePickerClient("ios").pick();
@@ -128,7 +148,7 @@ describe("import-file-picker.native", () => {
     expect(result).toEqual({ status: "picked", content: text });
   });
 
-  it("deletes the cache copy and closes the handle even when reading fails", async () => {
+  it("deletes the iOS copy and closes the handle even when reading fails", async () => {
     mockGetDocumentAsync.mockResolvedValue(pickedAsset(64));
     mockFileState.readError = new Error("io failure");
 

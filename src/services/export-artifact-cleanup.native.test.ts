@@ -15,11 +15,15 @@ let mockPickerDirExists = false;
 const mockPickerDirDelete = jest.fn();
 let mockExportsDirExists = false;
 const mockExportsDirDelete = jest.fn();
+let mockTemporaryEntries: MockFile[] = [];
 
 jest.mock("expo-file-system", () => {
   return {
-    Paths: { cache: "/cache" },
+    Paths: { cache: { uri: "file:///var/mobile/Containers/Data/Application/A1/Library/Caches/" } },
     Directory: jest.fn().mockImplementation((...segments: string[]) => {
+      if (segments[0] === "file:///var/mobile/Containers/Data/Application/A1/tmp/") {
+        return { exists: true, list: () => mockTemporaryEntries };
+      }
       // Two-segment construction targets a cache subdirectory (the export
       // writer's `exports` or the import flow's DocumentPicker); single-segment
       // is the cache root listing.
@@ -59,6 +63,7 @@ describe("cleanupStaleExportArtifacts", () => {
   beforeEach(() => {
     mockExists = true;
     mockEntries = [];
+    mockTemporaryEntries = [];
     mockPickerDirExists = false;
     mockPickerDirDelete.mockReset();
     mockExportsDirExists = false;
@@ -104,6 +109,17 @@ describe("cleanupStaleExportArtifacts", () => {
 
     expect(stuck.delete).toHaveBeenCalledTimes(1);
     expect(fresh.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes the iOS picker inbox and nothing else in the temporary directory", async () => {
+    const inbox = createMockFile("com.ovumcy.app-Inbox");
+    const other = createMockFile("other-library-work");
+    mockTemporaryEntries = [other, inbox];
+
+    await cleanupStaleExportArtifacts();
+
+    expect(inbox.delete).toHaveBeenCalledTimes(1);
+    expect(other.delete).not.toHaveBeenCalled();
   });
 
   it("removes the document-picker cache directory left behind by a killed import", async () => {
