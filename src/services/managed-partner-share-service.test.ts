@@ -952,6 +952,37 @@ describe("managed-partner-share-service", () => {
       ).toEqual(["grant-2", "grant-3", "grant-4"]);
     });
 
+    it("flags the live grants of a phone that holds no key of its own for them", () => {
+      const overview: ManagedCloudPartnerAccessOverview = {
+        owned: {
+          invites: [],
+          grants: [
+            buildGrantFixture({ id: "no-key" }),
+            buildGrantFixture({ id: "revoked", revokedAt: "2026-04-06T08:00:00.000Z" }),
+            buildGrantFixture({ id: "received" }),
+            buildGrantFixture({ id: "other-account" }),
+            buildGrantFixture({ id: "own" }),
+          ],
+        },
+        sharedWithMe: [],
+      };
+      const key = {
+        keyHex: "ab".repeat(32),
+        rotatedAtISO: NOW.toISOString(),
+        sourceInviteID: "invite-1",
+      };
+
+      expect(
+        listManagedPartnerGrantsNeedingReshare(overview, {
+          grantKeysByGrantID: {
+            received: { ...key, role: "partner" },
+            "other-account": { ...key, role: "owner", accountID: "owner-2" },
+            own: { ...key, role: "owner", accountID: "owner-1" },
+          },
+        }),
+      ).toEqual(["no-key", "received", "other-account"]);
+    });
+
     it("flags only live grants without a source invite as needing a re-share", () => {
       expect(isManagedPartnerGrantReshareRequired(buildGrantFixture())).toBe(false);
       expect(

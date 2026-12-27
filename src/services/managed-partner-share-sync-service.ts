@@ -9,6 +9,7 @@ import { loadManagedPremiumFeatures } from "./managed-premium-features-service";
 import { loadManagedPartnerAccess } from "./managed-partner-access-service";
 import {
   isManagedPartnerGrantReshareRequired,
+  isOwnGrantKey,
   reconcileManagedPartnerShareKeys,
   reserveNextManagedPartnerProjectionGeneration,
   resolveManagedPartnerProjectionAccessLevel,
@@ -205,12 +206,7 @@ async function projectManagedPartnerShares(
     // owner device (or the key is a received one), so a projection built here
     // could never be encrypted for it and must not spend a generation.
     const ownerGrantKey = partnerShareSecrets.grantKeysByGrantID[grant.id];
-    if (
-      !ownerGrantKey ||
-      ownerGrantKey.role === "partner" ||
-      (ownerGrantKey.accountID !== undefined &&
-        ownerGrantKey.accountID !== grant.ownerAccountID.trim())
-    ) {
+    if (!ownerGrantKey || !isOwnGrantKey(ownerGrantKey, grant.ownerAccountID)) {
       continue;
     }
     // Reserve the next monotonic generation BEFORE building the payload so

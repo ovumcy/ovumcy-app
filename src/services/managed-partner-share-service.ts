@@ -371,13 +371,7 @@ export async function uploadManagedPartnerProjection(
   if (!grantKey) {
     return { ok: false, errorCode: "share_key_unavailable" };
   }
-  // A received key, or an owner key created under another account than the
-  // projection names, never encrypts this device's data.
-  if (
-    grantKey.role === "partner" ||
-    (grantKey.accountID !== undefined &&
-      grantKey.accountID !== input.projection.ownerAccountID.trim())
-  ) {
+  if (!isOwnGrantKey(grantKey, input.projection.ownerAccountID)) {
     return { ok: false, errorCode: "share_key_unavailable" };
   }
   if (grantKey.sourceInviteID !== listedSourceInviteID) {
@@ -410,8 +404,9 @@ export async function uploadManagedPartnerProjection(
  * owner must revoke it and invite again: the grant predates
  * `source_invite_id` (the server refuses every key context), or this
  * device's K_grant was derived under another invite than the one listed
- * (re-shared since). A grant with no key here is not flagged — it may be
- * keyed on another owner device.
+ * (re-shared since). A grant with no key here is no such case — it may be
+ * keyed on another owner device; the owner's list still says that this device
+ * does not update it (`listManagedPartnerGrantsNeedingReshare`).
  */
 export function isManagedPartnerGrantReshareRequired(
   grant: Pick<ManagedCloudPartnerAccessGrant, "sourceInviteID" | "revokedAt">,
@@ -429,14 +424,38 @@ export function isManagedPartnerGrantReshareRequired(
   );
 }
 
+/**
+ * A received key, or an owner key created under another account than the grant
+ * names, never encrypts this device's data.
+ */
+export function isOwnGrantKey(
+  grantKey: Pick<PartnerShareGrantKeyRecord, "role" | "accountID">,
+  ownerAccountID: string,
+): boolean {
+  return (
+    grantKey.role !== "partner" &&
+    (grantKey.accountID === undefined || grantKey.accountID === ownerAccountID.trim())
+  );
+}
+
+/**
+ * The live grants this device cannot update, for the owner's list: those only a
+ * new invite repairs, and those it holds no key of its own for, such as every
+ * grant on a new phone.
+ */
 export function listManagedPartnerGrantsNeedingReshare(
   overview: ManagedCloudPartnerAccessOverview,
   secrets: Pick<PartnerShareSecretsRecord, "grantKeysByGrantID">,
 ): string[] {
   return overview.owned.grants
-    .filter((grant) =>
-      isManagedPartnerGrantReshareRequired(grant, secrets.grantKeysByGrantID[grant.id]),
-    )
+    .filter((grant) => {
+      const grantKey = secrets.grantKeysByGrantID[grant.id];
+      return (
+        isManagedPartnerGrantReshareRequired(grant, grantKey) ||
+        (grant.revokedAt === null &&
+          (!grantKey || !isOwnGrantKey(grantKey, grant.ownerAccountID)))
+      );
+    })
     .map((grant) => grant.id);
 }
 
