@@ -662,6 +662,63 @@ describe.each(MODES)("%s: what changes nothing", (mode) => {
   });
 });
 
+describe("a key bound to no account yet", () => {
+  // Stored before keys were bound to accounts; the account now has another one.
+  async function refusedUnbound() {
+    const server = installServer();
+    const other = phone("self_hosted");
+    await backUpInBackground(other);
+    const device = phone("self_hosted", {
+      preferences: { accountId: null, lastRemoteGeneration: START.getTime() },
+    });
+    const secrets = await device.held();
+    await open(device);
+    await backUp();
+    await screen.findByText(refusalOf("self_hosted"));
+    jest.mocked(openConfirmation).mockClear();
+    return { server, device, other, secrets };
+  }
+
+  it("is replaced after the confirm and the device check", async () => {
+    const { device, other } = await refusedUnbound();
+    await enter(other.phrase);
+    await screen.findByText(copy.acceptedStatus);
+    expect(questions()).toEqual([copy.replaceKeyPrompt]);
+    expect(requestSensitiveActionChallenge).toHaveBeenCalledWith(copy.replaceKeyDeviceAuthPrompt);
+    expect((await device.held()).masterKeyHex).toBe((await other.held()).masterKeyHex);
+  });
+
+  it("stays when the confirm is dismissed", async () => {
+    const { device, other, secrets } = await refusedUnbound();
+    jest.mocked(openConfirmation).mockResolvedValue(false);
+    await enter(other.phrase);
+    await waitFor(() => expect(questions()).toEqual([copy.replaceKeyPrompt]));
+    await isIdle();
+    expect(requestSensitiveActionChallenge).not.toHaveBeenCalled();
+    expect(await device.held()).toEqual(secrets);
+    expect(screen.getByText(refusalOf("self_hosted"))).toBeTruthy();
+  });
+
+  it.each([
+    ["cancelled", null],
+    ["failed", account.errors.deviceAuthFailed],
+    ["unavailable", account.errors.deviceAuthUnavailable],
+  ] as const)("stays when the device check is %s", async (reason, message) => {
+    const { device, other, secrets } = await refusedUnbound();
+    jest.mocked(requestSensitiveActionChallenge).mockResolvedValue({ ok: false, reason });
+    await enter(other.phrase);
+    await waitFor(() => expect(requestSensitiveActionChallenge).toHaveBeenCalledTimes(1));
+    await isIdle();
+    if (message) {
+      expect(screen.getByTestId("sync-current-phrase-error")).toHaveTextContent(message);
+    } else {
+      expect(screen.queryByTestId("sync-current-phrase-error")).toBeNull();
+    }
+    expect(await device.held()).toEqual(secrets);
+    expect(screen.getByText(refusalOf("self_hosted"))).toBeTruthy();
+  });
+});
+
 it("asks for consent again once it was withdrawn, and sends nothing without it", async () => {
   const { server, device, newPhrase } = await phraseChangedElsewhere("managed");
   const before = await device.held();

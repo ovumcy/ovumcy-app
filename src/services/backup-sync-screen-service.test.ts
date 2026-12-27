@@ -37,6 +37,7 @@ import {
   restoreBackupSyncSnapshot,
   saveBackupSyncDraft,
   uploadBackupSyncSnapshot,
+  adoptBackupSyncRecoveryPhrase,
   upgradeBackupSyncGuestAccount,
 } from "./backup-sync-screen-service";
 import * as cloudPurchaseHandoffService from "./cloud-purchase-handoff-service";
@@ -1902,6 +1903,16 @@ describe("uploadBackupSyncSnapshot", () => {
       );
 
       expect(result).toEqual({ ok: false, errorCode: "consent_required" });
+      expect(
+        await adoptBackupSyncRecoveryPhrase(
+          storage,
+          secretStore,
+          state,
+          preparedSecrets.recoveryPhrase,
+          () => true,
+          { confirmAccountKeyReplacement: async () => true },
+        ),
+      ).toEqual({ ok: false, errorCode: "consent_required" });
       expect(fetchSpy).not.toHaveBeenCalled();
       expect(uploadSpy).not.toHaveBeenCalled();
       uploadSpy.mockRestore();

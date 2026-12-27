@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 
+import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import {
   clearManagedPartnerInviteToken,
   readManagedPartnerInviteToken,
@@ -13,6 +14,7 @@ import {
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
 import { useBackupSyncActions } from "./useBackupSyncActions";
+import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 
 const mockDescribeTwoFactor = jest.mocked(describeSyncAccountTwoFactor);
 
@@ -941,5 +943,116 @@ describe("useBackupSyncActions recovery-key step-up", () => {
       code: "network_failed",
       scope: "sync",
     });
+  });
+});
+
+describe("the current recovery phrase after a refused upload", () => {
+  const mockAdopt = jest.mocked(backupSyncScreenService.adoptBackupSyncRecoveryPhrase);
+  const copy = getCurrentPhraseCopy("en");
+  const phrase = "made-up phrase";
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    clearManagedPartnerInviteToken();
+  });
+
+  async function submit(
+    outcome:
+      | Awaited<ReturnType<typeof backupSyncScreenService.adoptBackupSyncRecoveryPhrase>>
+      | Error,
+    overrides: Partial<BackupSyncSessionCore> = {},
+  ) {
+    const core = createBackupSyncSessionCoreMock({
+      errorState: { code: "managed_recovery_key_overwrite", scope: "sync" },
+      ...overrides,
+    });
+    if (outcome instanceof Error) {
+      mockAdopt.mockRejectedValue(outcome);
+    } else {
+      mockAdopt.mockResolvedValue(outcome);
+    }
+    const { result } = await renderHook(() => useBackupSyncActions(core));
+    await act(() => result.current.handleSubmitCurrentPhrase(phrase));
+    expect(result.current.isAdoptingPhrase).toBe(false);
+    return { core, result, errors: core.viewData.account.errors };
+  }
+
+  it("is not taken without a refusal that asks for it", async () => {
+    const { result } = await submit({ ok: true }, { errorState: null });
+    expect(result.current.offersCurrentPhrase).toBe(false);
+    expect(mockAdopt).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["sign_in_superseded", copy.errors.superseded],
+    ["sync_not_prepared", copy.errors.superseded],
+    ["recovery_phrase_required", copy.errors.wrongPhrase],
+    ["invalid_recovery_phrase", copy.errors.wrongPhrase],
+    ["generic", copy.errors.failed],
+    // The stored connection cannot be read.
+    ["connection_replaced", copy.errors.superseded],
+  ] as const)("keeps the refusal and explains %s", async (errorCode, message) => {
+    const { core, result } = await submit({ ok: false, errorCode });
+    expect(result.current.currentPhraseErrorMessage).toBe(message);
+    expect(result.current.offersCurrentPhrase).toBe(true);
+    expect(core.setErrorState).not.toHaveBeenCalled();
+    expect(core.setState).not.toHaveBeenCalled();
+  });
+
+  it("keeps the refusal when the check throws", async () => {
+    const { core, result } = await submit(new Error("keychain"));
+    expect(result.current.currentPhraseErrorMessage).toBe(copy.errors.failed);
+    expect(core.setErrorState).not.toHaveBeenCalled();
+  });
+
+  it("says when to try again", async () => {
+    const { result, errors } = await submit({
+      ok: false,
+      errorCode: "rate_limited",
+      retryAfterSeconds: 30,
+    });
+    expect(result.current.currentPhraseErrorMessage).toContain(
+      errors.retryInSeconds.replace("%s", "30"),
+    );
+  });
+
+  it("shows the stored connection when it was replaced meanwhile", async () => {
+    const { core, result } = await submit(
+      { ok: false, errorCode: "connection_replaced" },
+      { reloadStoredState: jest.fn().mockResolvedValue(createLoadedSettingsStateFixture()) },
+    );
+    expect(core.setErrorState).toHaveBeenCalledWith(null);
+    expect(result.current.currentPhraseErrorMessage).toBe("");
+  });
+
+  it("ends a session the server refused, and keeps one established since", async () => {
+    const signedOut = createLoadedSettingsStateFixture({ hasSyncSession: false });
+    mockClearUnauthorizedBackupSyncSession.mockResolvedValue({
+      outcome: "signed_out",
+      state: signedOut,
+    });
+    const ended = await submit({ ok: false, errorCode: "unauthorized" });
+    expect(ended.core.setState).toHaveBeenCalledWith(signedOut);
+    expect(ended.core.setErrorState).toHaveBeenCalledWith({
+      code: "unauthorized",
+      scope: "sync",
+    });
+
+    const standing = createLoadedSettingsStateFixture();
+    mockClearUnauthorizedBackupSyncSession.mockResolvedValue({
+      outcome: "superseded",
+      state: standing,
+    });
+    const kept = await submit({ ok: false, errorCode: "unauthorized" });
+    expect(kept.core.setState).toHaveBeenCalledWith(standing);
+    expect(jest.mocked(kept.core.setErrorState).mock.calls).toEqual([[null]]);
+  });
+
+  it("changes nothing on a screen that lost its state meanwhile", async () => {
+    const { core } = await submit({ ok: true });
+    const update = jest.mocked(core.setState).mock.calls[0]![0] as (
+      current: BackupSyncSessionCore["state"],
+    ) => BackupSyncSessionCore["state"];
+    expect(update(null)).toBeNull();
   });
 });
