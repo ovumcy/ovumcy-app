@@ -2852,3 +2852,48 @@ it("never overwrites a day saved while the import runs", async () => {
   expect(outcome).toMatchObject({ dayLogsAdded: 0, dayLogsSkipped: 1 });
   expect((await storage.readDayLogRecord("2026-03-10")).notes).toBe("typed by hand");
 });
+
+describe("a file day that withdraws the stored start, while the import runs", () => {
+  const spottingDay = dayLog("2026-03-10", { isPeriod: true, flow: "spotting" });
+
+  async function restoreWhile(change: (storage: LocalAppStorage) => Promise<unknown>) {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      cycleLength: 31,
+      lastPeriodStart: "2026-03-10",
+    });
+    const readStored = storage.readStoredDayLogRecord.bind(storage);
+    storage.readStoredDayLogRecord = async (date) => {
+      const found = await readStored(date);
+      await change(storage);
+      return found;
+    };
+    const outcome = await importBackupEnvelope(storage, envelope({ dayLogs: [spottingDay] }));
+    return {
+      day: await storage.readDayLogRecord("2026-03-10"),
+      outcome,
+      start: (await storage.readProfileRecord()).lastPeriodStart,
+    };
+  }
+
+  it("leaves a day saved meanwhile and the start as they are", async () => {
+    const { day, outcome, start } = await restoreWhile((storage) =>
+      storage.writeDayLogRecord(dayLog("2026-03-10", { isPeriod: true, flow: "medium" })),
+    );
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 0, dayLogsSkipped: 1 });
+    expect(day.flow).toBe("medium");
+    expect(start).toBe("2026-03-10");
+  });
+
+  it("adds the day and keeps a start moved meanwhile", async () => {
+    const { day, outcome, start } = await restoreWhile((storage) =>
+      storage.updateProfileRecord((profile) => ({ ...profile, lastPeriodStart: "2026-03-20" })),
+    );
+
+    expect(outcome).toMatchObject({ dayLogsAdded: 1, dayLogsSkipped: 0 });
+    expect(day.flow).toBe("spotting");
+    expect(start).toBe("2026-03-20");
+  });
+});

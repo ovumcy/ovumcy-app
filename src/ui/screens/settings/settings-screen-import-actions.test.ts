@@ -228,8 +228,23 @@ describe("reminder rebuild after a JSON import", () => {
 
     await runConfirmImportAction(context, await loadReadyState(), pending);
 
-    expect(context.setImportErrorMessage).toHaveBeenCalled();
+    expect(context.setImportErrorMessage).toHaveBeenLastCalledWith(
+      context.viewData.import.errors.importInterrupted,
+    );
     expect(context.reminderScheduler.sync).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not speak of added entries when the import fails before its first write", async () => {
+    const { context, storage } = createContext();
+    const pending = await pickPending(context);
+    jest.mocked(storage.readStoredDayLogRecord).mockRejectedValueOnce(new Error("disk error"));
+
+    await runConfirmImportAction(context, await loadReadyState(), pending);
+
+    expect(context.setImportErrorMessage).toHaveBeenLastCalledWith(
+      context.viewData.import.errors.importFailed,
+    );
+    expect(calledMutators(storage)).toEqual([]);
   });
 });
 
