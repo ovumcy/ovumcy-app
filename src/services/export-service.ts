@@ -484,7 +484,9 @@ function buildJSONArtifact(
     symptoms: symptomRecords,
     dayLogs: dayLogs.map((record) =>
       withExportCyclePosition(
-        withoutAutoFillMarkBefore(record, values.fromDate),
+        values.preset === "all"
+          ? record
+          : withoutAutoFillMarkBefore(record, values.fromDate),
         cycleStarts,
       ),
     ),
@@ -744,7 +746,9 @@ export function collectExportCycleStarts(
   );
 }
 
-// The mark of a start before the range would date a day the file does not carry.
+// The mark of a start before a chosen range would date a day the file does not
+// carry. The whole history has no such range: there only a cleared start can lie
+// before the first day, and its mark is kept, so the backup restores as it was.
 function withoutAutoFillMarkBefore(record: DayLogRecord, fromDate: string): DayLogRecord {
   const { autoFilledFrom, ...rest } = record;
   return autoFilledFrom !== undefined && autoFilledFrom < fromDate ? rest : record;
