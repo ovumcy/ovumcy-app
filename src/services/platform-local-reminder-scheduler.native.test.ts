@@ -98,46 +98,50 @@ describe("platform-local-reminder-scheduler.native", () => {
     );
   });
 
-  describe("a late one-time plan", () => {
-    const LATE_PLAN = {
+  it("leaves out a plan whose reminder was already shown", async () => {
+    const { createPlatformLocalReminderScheduler } = loadSchedulerModule("standalone");
+    const Notifications = jest.requireMock("expo-notifications") as ExpoNotificationsMock;
+    const shownPlan = {
       kind: "upcoming_period" as const,
       title: "Ovumcy reminder",
       body: "Open Ovumcy to review your next cycle dates.",
       trigger: { type: "once" as const, at: new Date(2026, 3, 22, 20) },
-      onlyWhileWaiting: true as const,
+      alreadyShown: true as const,
     };
 
-    async function syncLateWith(waitingKinds: string[]) {
-      const { createPlatformLocalReminderScheduler } = loadSchedulerModule("standalone");
-      const Notifications = jest.requireMock(
-        "expo-notifications",
-      ) as ExpoNotificationsMock;
-      Notifications.getAllScheduledNotificationsAsync.mockResolvedValueOnce(
-        waitingKinds.map((kind) => ({
-          identifier: `waiting-${kind}`,
-          content: { data: { ovumcyReminderKind: kind } },
-        })),
-      );
-      await expect(
-        createPlatformLocalReminderScheduler().sync([DAILY_PLAN, LATE_PLAN]),
-      ).resolves.toBe("scheduled");
-      return Notifications.scheduleNotificationAsync.mock.calls.map(
+    await expect(
+      createPlatformLocalReminderScheduler().sync([DAILY_PLAN, shownPlan]),
+    ).resolves.toBe("scheduled");
+    expect(
+      Notifications.scheduleNotificationAsync.mock.calls.map(
         ([request]) => request.content.data.ovumcyReminderKind,
-      );
-    }
+      ),
+    ).toEqual(["daily_log"]);
+  });
 
-    it("is scheduled while one of its kind still waits, so a changed forecast keeps its reminder", async () => {
-      await expect(syncLateWith(["daily_log", "upcoming_period"])).resolves.toEqual([
-        "daily_log",
-        "upcoming_period",
-      ]);
-    });
+  it("lists the kinds that still wait, its own only", async () => {
+    const { createPlatformLocalReminderScheduler } = loadSchedulerModule("standalone");
+    const Notifications = jest.requireMock("expo-notifications") as ExpoNotificationsMock;
+    Notifications.getAllScheduledNotificationsAsync.mockResolvedValueOnce(
+      ["upcoming_period", "daily_log", "toString", undefined].map((kind) => ({
+        identifier: `waiting-${kind}`,
+        content: { data: { ovumcyReminderKind: kind } },
+      })),
+    );
 
-    it("is dropped once the reminder was shown", async () => {
-      await expect(syncLateWith(["daily_log", "fertile_window"])).resolves.toEqual([
-        "daily_log",
-      ]);
-    });
+    await expect(createPlatformLocalReminderScheduler().listWaitingKinds!()).resolves.toEqual(
+      new Set(["upcoming_period", "daily_log"]),
+    );
+    expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it("lists nothing in Expo Go, without loading the notifications module", async () => {
+    const { createPlatformLocalReminderScheduler } = loadSchedulerModule("storeClient");
+    const Notifications = jest.requireMock("expo-notifications") as ExpoNotificationsMock;
+    await expect(createPlatformLocalReminderScheduler().listWaitingKinds!()).resolves.toEqual(
+      new Set(),
+    );
+    expect(Notifications.getAllScheduledNotificationsAsync).not.toHaveBeenCalled();
   });
 
   it("schedules a kick-count reminder under its own kind", async () => {

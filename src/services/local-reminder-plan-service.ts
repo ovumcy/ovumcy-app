@@ -63,9 +63,9 @@ export type LocalReminderPlan =
       // A period or fertile-window forecast: the cycle it belongs to, and
       // whether the reminder's own time has passed so that `at` is a later one.
       forecast?: { cycleStart: LocalDateISO; isLate: boolean };
-      // Set by the sync service once this cycle's reminder should have come:
-      // the scheduler then plans it only while one of the kind still waits.
-      onlyWhileWaiting?: true;
+      // Set by the sync service once this cycle's reminder was shown: the
+      // scheduler leaves the plan out.
+      alreadyShown?: true;
     };
 
 export function buildLocalReminderPlans(

@@ -48,11 +48,11 @@ function createNativeReminderScheduler(): LocalReminderScheduler {
         return "permission_denied" satisfies LocalReminderSchedulerSyncResult;
       }
 
-      const waitingKinds = await cancelManagedReminderSchedules(Notifications);
+      await cancelManagedReminderSchedules(Notifications);
       await ensureReminderChannel(Notifications);
 
       for (const plan of plans) {
-        if ("onlyWhileWaiting" in plan && !waitingKinds.has(plan.kind)) {
+        if ("alreadyShown" in plan) {
           continue;
         }
         await Notifications.scheduleNotificationAsync({
@@ -83,6 +83,21 @@ function createNativeReminderScheduler(): LocalReminderScheduler {
       }
 
       return "scheduled" satisfies LocalReminderSchedulerSyncResult;
+    },
+    async listWaitingKinds() {
+      const waitingKinds = new Set<LocalReminderKind>();
+      if (isExpoGoStoreClient()) {
+        return waitingKinds;
+      }
+      const scheduled =
+        await loadExpoNotificationsModule().getAllScheduledNotificationsAsync();
+      for (const request of scheduled) {
+        const kind = request.content.data?.ovumcyReminderKind;
+        if (isOvumcyReminderKind(kind)) {
+          waitingKinds.add(kind);
+        }
+      }
+      return waitingKinds;
     },
   };
 }
@@ -137,20 +152,15 @@ function isOvumcyReminderKind(value: unknown): value is LocalReminderKind {
   );
 }
 
-// Returns the kinds that were still waiting to be shown.
 async function cancelManagedReminderSchedules(
   Notifications: ExpoNotificationsModule,
-): Promise<ReadonlySet<LocalReminderKind>> {
-  const waitingKinds = new Set<LocalReminderKind>();
+) {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   for (const request of scheduled) {
-    const kind = request.content.data?.ovumcyReminderKind;
-    if (isOvumcyReminderKind(kind)) {
-      waitingKinds.add(kind);
+    if (isOvumcyReminderKind(request.content.data?.ovumcyReminderKind)) {
       await Notifications.cancelScheduledNotificationAsync(request.identifier);
     }
   }
-  return waitingKinds;
 }
 
 // A cleared schedule (every reminder off, a local wipe, account deletion) also
@@ -196,6 +206,7 @@ let syncQueue: Promise<unknown> = Promise.resolve();
 export function createPlatformLocalReminderScheduler(): LocalReminderScheduler {
   const scheduler = createNativeReminderScheduler();
   return {
+    ...scheduler,
     sync(plans) {
       const run = syncQueue.then(() => scheduler.sync(plans));
       syncQueue = run.catch(() => undefined);

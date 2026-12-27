@@ -178,11 +178,12 @@ const CREATE_UNREADABLE_ENTRIES_NOTICE_TABLE = `
 
 // v18: the last planned one-time reminder of each kind. The id is the reminder
 // kind; the cycle start and the planned time live in the AEAD-protected payload.
+const REMINDER_MARKS_COLUMNS = "(id TEXT PRIMARY KEY, encrypted_payload TEXT)";
 const CREATE_REMINDER_MARKS_TABLE = `
-  CREATE TABLE IF NOT EXISTS reminder_marks (
-    id TEXT PRIMARY KEY,
-    encrypted_payload TEXT
-  );
+  CREATE TABLE IF NOT EXISTS reminder_marks ${REMINDER_MARKS_COLUMNS};
+`;
+const CREATE_TEMPORARY_REMINDER_MARKS_TABLE = `
+  CREATE TEMP TABLE IF NOT EXISTS reminder_marks ${REMINDER_MARKS_COLUMNS};
 `;
 
 const ADD_PROFILE_ENCRYPTED_PAYLOAD_COLUMN = `
@@ -506,9 +507,16 @@ async function migrateV17UnreadableEntriesNotice(
   await runSchemaStatement(database, CREATE_UNREADABLE_ENTRIES_NOTICE_TABLE);
 }
 
-// v17 -> v18: adds the reminder marks table. Additive only.
+// v17 -> v18: adds the reminder marks table. Additive only. The marks are
+// optional, so a refused create (full storage) must not keep the diary closed:
+// a table that lives only as long as this connection stands in, and the next
+// launch tries again.
 async function migrateV18ReminderMarks(database: LocalAppDatabase): Promise<void> {
-  await runSchemaStatement(database, CREATE_REMINDER_MARKS_TABLE);
+  try {
+    await runSchemaStatement(database, CREATE_REMINDER_MARKS_TABLE);
+  } catch {
+    await runSchemaStatement(database, CREATE_TEMPORARY_REMINDER_MARKS_TABLE);
+  }
 }
 
 async function reconcileBootstrapStateSchema(

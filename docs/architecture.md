@@ -212,7 +212,9 @@ sequence:
   stored value differs, and a refused write is retried at the next launch.
 
 A launch that has nothing to repair changes no byte of the database, so the
-diary still opens when the phone's storage is full.
+diary still opens when the phone's storage is full. The reminder marks are
+optional: when their table cannot be created, a temporary one stands in until the
+next launch.
 
 Schema changes are additive: a new column or table is added as another
 idempotent step and its version constant is bumped. Three steps do touch
