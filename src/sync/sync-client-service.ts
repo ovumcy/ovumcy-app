@@ -54,6 +54,7 @@ import {
   readSyncRestoreEpoch,
   readSyncWipeEpoch,
   runSyncRestoreWrite,
+  whenSyncSecretsSettled,
   writeSyncSecretsUnlessWiped,
 } from "./sync-wipe-epoch";
 import {
@@ -3666,6 +3667,8 @@ async function releaseRefusedDevice(
   refusal: SyncSecretsRefusal,
 ): Promise<void> {
   if (refusal === "superseded") {
+    // The count that refused moves before the other sign-in's write lands.
+    await whenSyncSecretsSettled();
     const held = await secretStore.readSyncSecrets();
     if (
       held?.device.deviceID === attached.device.deviceID &&
