@@ -622,6 +622,41 @@ describe("a stored start with no day of its own under a confirmed mark", () => {
     ).toEqual(starts);
   });
 
+  it("keeps the earlier stored start under a mark dated tomorrow", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.updateProfileRecord((profile) => ({
+      ...profile,
+      lastPeriodStart: "2026-11-10",
+    }));
+
+    const result = await applyManualCycleStart(
+      storage,
+      "2026-12-28",
+      new Date(2026, 11, 27),
+      "en",
+      { markUncertain: false, replaces: [] },
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect((await storage.readProfileRecord()).lastPeriodStart).toBe("2026-11-10");
+  });
+
+  it("does not keep a later stored start that its own spotting day withdraws", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.updateProfileRecord((profile) => ({
+      ...profile,
+      lastPeriodStart: "2026-12-10",
+    }));
+    await storage.writeDayLogRecord({ ...period("2026-12-10"), flow: "spotting" });
+
+    await applyManualCycleStart(storage, "2026-11-10", new Date(2026, 11, 27), "en", {
+      markUncertain: false,
+      replaces: [],
+    });
+
+    expect((await storage.readProfileRecord()).lastPeriodStart).toBe("2026-11-10");
+  });
+
   it("moves the stored start to a newer mark when its own days still open its cycle", async () => {
     const storage = createVolatileWebAppStorage();
     await storage.updateProfileRecord((profile) => ({
