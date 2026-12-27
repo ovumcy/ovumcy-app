@@ -28,7 +28,8 @@ export type FinishKickCountSessionInput = {
 };
 
 export type FinishKickCountSessionResult =
-  | { ok: true; session: KickCountSession }
+  // `shortened`: the count ran past the longest duration a session can hold.
+  | { ok: true; session: KickCountSession; shortened: boolean }
   | { ok: false; errorCode: "save_failed" };
 
 // Persists a finished session: duration is the whole-minute elapsed time
@@ -65,7 +66,7 @@ export async function finishKickCountSession(
     return { ok: false, errorCode: "save_failed" };
   }
 
-  return { ok: true, session };
+  return { ok: true, session, shortened: elapsedMinutes > session.durationMinutes };
 }
 
 // The counts of this pregnancy, from its first day by the due date. Tracking may

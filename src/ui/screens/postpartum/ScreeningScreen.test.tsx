@@ -124,6 +124,27 @@ describe("ScreeningScreen", () => {
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)/dashboard");
   });
 
+  it("dates a check-in finished after midnight on the new day", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 6, 1, 23, 58) });
+    try {
+      const storage = createPostpartumStorageMock();
+      await render(
+        <AppPreferencesTestProvider languageOverride="en">
+          <ScreeningScreen storage={storage} />
+        </AppPreferencesTestProvider>,
+      );
+      await screen.findByTestId("screening-begin-button");
+      jest.setSystemTime(new Date(2026, 6, 2, 0, 3));
+      await completeWith(new Array<number>(9).fill(0));
+      await screen.findByTestId("screening-result-card");
+      expect(storage.writeScreeningResponse).toHaveBeenCalledWith(
+        expect.objectContaining({ date: "2026-07-02" }),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("persists nothing when the questionnaire is abandoned partway through", async () => {
     const storage = createPostpartumStorageMock();
     await renderScreening(storage);

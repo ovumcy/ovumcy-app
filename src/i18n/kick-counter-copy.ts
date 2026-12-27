@@ -30,6 +30,8 @@ const kickCounterCopyEn = {
       cancel: "Keep counting",
     },
     savedStatus: "Session saved locally.",
+    savedAtLimitStatus:
+      "Session saved as 180 minutes, the longest a session can be. The count is kept.",
     saveFailedStatus: "Unable to save this session. Please try again.",
   },
   history: {
@@ -74,6 +76,8 @@ const kickCounterCopyRu: KickCounterCopy = {
       cancel: "Продолжить подсчёт",
     },
     savedStatus: "Сессия сохранена локально.",
+    savedAtLimitStatus:
+      "Сессия сохранена как 180 минут: дольше она быть не может. Число шевелений сохранено.",
     saveFailedStatus: "Не удалось сохранить сессию. Попробуйте ещё раз.",
   },
   history: {
@@ -116,6 +120,8 @@ const kickCounterCopyDe: KickCounterCopy = {
       cancel: "Weiterzählen",
     },
     savedStatus: "Sitzung lokal gespeichert.",
+    savedAtLimitStatus:
+      "Sitzung mit 180 Minuten gespeichert, länger kann eine Sitzung nicht sein. Die Zählung bleibt erhalten.",
     saveFailedStatus: "Diese Sitzung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
   },
   history: {
@@ -158,6 +164,8 @@ const kickCounterCopyFr: KickCounterCopy = {
       cancel: "Continuer à compter",
     },
     savedStatus: "Séance enregistrée localement.",
+    savedAtLimitStatus:
+      "Séance enregistrée avec 180 minutes, la durée maximale d'une séance. Le nombre compté est conservé.",
     saveFailedStatus: "Impossible d'enregistrer cette séance. Réessayez.",
   },
   history: {
@@ -200,6 +208,8 @@ const kickCounterCopyEs: KickCounterCopy = {
       cancel: "Seguir contando",
     },
     savedStatus: "Sesión guardada localmente.",
+    savedAtLimitStatus:
+      "Sesión guardada con 180 minutos, lo máximo que puede durar. El recuento se conserva.",
     saveFailedStatus: "No se pudo guardar esta sesión. Inténtalo de nuevo.",
   },
   history: {
@@ -242,6 +252,8 @@ const kickCounterCopyIt: KickCounterCopy = {
       cancel: "Continua a contare",
     },
     savedStatus: "Sessione salvata localmente.",
+    savedAtLimitStatus:
+      "Sessione salvata con 180 minuti, la durata massima di una sessione. Il conteggio è conservato.",
     saveFailedStatus: "Impossibile salvare questa sessione. Riprova.",
   },
   history: {
@@ -284,6 +296,8 @@ const kickCounterCopyDa: KickCounterCopy = {
       cancel: "Fortsæt med at tælle",
     },
     savedStatus: "Sessionen er gemt lokalt.",
+    savedAtLimitStatus:
+      "Sessionen er gemt som 180 minutter, det længste en session kan vare. Antallet er bevaret.",
     saveFailedStatus: "Sessionen kunne ikke gemmes. Prøv igen.",
   },
   history: {
@@ -325,6 +339,8 @@ const kickCounterCopyMs: KickCounterCopy = {
       cancel: "Teruskan mengira",
     },
     savedStatus: "Sesi disimpan secara setempat.",
+    savedAtLimitStatus:
+      "Sesi disimpan sebagai 180 minit, tempoh paling lama bagi satu sesi. Kiraan dikekalkan.",
     saveFailedStatus: "Tidak dapat menyimpan sesi ini. Cuba lagi.",
   },
   history: {

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 
 import { createEmptyDayLogRecord } from "../../models/day-log";
 import type {
@@ -1032,6 +1033,37 @@ describe("PartnerSharedScreen privacy invariants and row rendering", () => {
     // boundary is the projection builder, not this screen, per
     // architecture.md ("access-level filtering lives in shared projection
     // services").
+  });
+
+  it("loads again when the app returns from the background, and drops a withdrawn view", async () => {
+    const handlers = new Set<(state: AppStateStatus) => void>();
+    const listener = jest.spyOn(AppState, "addEventListener");
+    const original = listener.getMockImplementation();
+    listener.mockImplementation((_type, handler) => {
+      handlers.add(handler as (state: AppStateStatus) => void);
+      return { remove: () => handlers.delete(handler as (state: AppStateStatus) => void) } as never;
+    });
+    const emit = (...states: AppStateStatus[]) =>
+      act(async () => states.forEach((state) => [...handlers].forEach((run) => run(state))));
+    try {
+      setupMocksWithPayload(createProjectionPayload());
+      await renderPartnerSharedScreen();
+      await screen.findByTestId("partner-shared-summary-card");
+      mockLoadManagedPartnerAccess.mockClear();
+
+      await emit("inactive", "active");
+      expect(mockLoadManagedPartnerAccess).not.toHaveBeenCalled();
+
+      mockLoadManagedPartnerAccess.mockResolvedValue({
+        ok: true,
+        value: { owned: { invites: [], grants: [] }, sharedWithMe: [] },
+      });
+      await emit("background", "active");
+      expect(await screen.findByTestId("partner-shared-error-banner")).toBeTruthy();
+      expect(screen.queryByTestId("partner-shared-summary-card")).toBeNull();
+    } finally {
+      listener.mockImplementation(original);
+    }
   });
 
   it("falls back to raw option values, lists cycle factors outside the known catalog, and hides the detail line when a row has no notable fields", async () => {

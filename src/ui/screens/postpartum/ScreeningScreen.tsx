@@ -50,7 +50,6 @@ export function ScreeningScreen({
 }: ScreeningScreenProps) {
   const router = useRouter();
   const { language } = useAppPreferences();
-  const [effectiveNow] = useState(() => now ?? new Date());
 
   const questionnaire = useMemo(
     () => buildScreeningQuestionnaireViewData(language),
@@ -215,7 +214,7 @@ export function ScreeningScreen({
     setIsSaving(true);
     try {
       const response = createScreeningResponse({
-        date: formatLocalDate(effectiveNow),
+        date: formatLocalDate(now ?? new Date()),
         answers: finalAnswers,
       });
       await storage.writeScreeningResponse(response);

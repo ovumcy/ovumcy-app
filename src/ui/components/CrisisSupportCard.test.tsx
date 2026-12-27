@@ -55,6 +55,24 @@ describe("CrisisSupportCard", () => {
     ).toBe("Your support contact: Mum — 07700 900000");
   });
 
+  it("says that a contact was not saved, and keeps what was typed for another try", async () => {
+    const onSaveContact = jest
+      .fn<Promise<void>, []>()
+      .mockRejectedValueOnce(new Error("disk full"))
+      .mockResolvedValue(undefined);
+    await renderCard({}, onSaveContact);
+    await fireEvent.press(screen.getByTestId("crisis-support-card-edit-button"));
+    await fireEvent.changeText(screen.getByTestId("crisis-support-card-name-input"), "Mum");
+
+    await fireEvent.press(screen.getByTestId("crisis-support-card-save-button"));
+    expect(await screen.findByTestId("crisis-support-card-save-error")).toBeTruthy();
+    expect(screen.getByTestId("crisis-support-card-name-input").props.value).toBe("Mum");
+
+    await fireEvent.press(screen.getByTestId("crisis-support-card-save-button"));
+    expect(await screen.findByTestId("crisis-support-card-edit-button")).toBeTruthy();
+    expect(screen.queryByTestId("crisis-support-card-save-error")).toBeNull();
+  });
+
   it("saves an inline edit through the profile-update path with the typed values", async () => {
     const onSaveContact = jest.fn();
     await renderCard({}, onSaveContact);

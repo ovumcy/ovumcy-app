@@ -166,7 +166,10 @@ export function KickCounterScreen({
 
     resetSession();
     await refreshSessions();
-    setStatus({ message: copy.counter.savedStatus, tone: "success" });
+    setStatus({
+      message: result.shortened ? copy.counter.savedAtLimitStatus : copy.counter.savedStatus,
+      tone: "success",
+    });
     setIsSaving(false);
   }
 

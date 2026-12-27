@@ -59,11 +59,13 @@ import { pushPartnerProjectionInBackground } from "./push-partner-projection-in-
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { openPostpartumScreening } from "../../navigation/route-intent";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
+import { useLocalCivilNow } from "../day-log/use-local-civil-now";
 import {
   PregnancyEndFlowScreen,
   type DirectPostpartumStart,
   type UpdateDueDateBasis,
 } from "./PregnancyEndFlowScreen";
+import { useAskBeforeLeaving } from "./use-ask-before-leaving";
 
 type PregnancyEndScreenProps = {
   // Coarse intent from the route (?reason=birth). No health data rides the
@@ -107,7 +109,7 @@ export function PregnancyEndScreen({
 }: PregnancyEndScreenProps) {
   const router = useRouter();
   const { language } = useAppPreferences();
-  const [effectiveNow] = useState(() => now ?? new Date());
+  const effectiveNow = useLocalCivilNow({ now });
   const [status, setStatus] = useState<"loading" | "ready">("loading");
   const [hasActive, setHasActive] = useState(false);
   const [hasEnded, setHasEnded] = useState(false);
@@ -156,10 +158,9 @@ export function PregnancyEndScreen({
   const [hasScreeningData, setHasScreeningData] = useState(false);
   const [isDeletingScreening, setIsDeletingScreening] = useState(false);
   const [screeningDeleteError, setScreeningDeleteError] = useState("");
-  // End date shared by the birth / loss / other steps, prefilled with today.
-  const [endDateValue, setEndDateValue] = useState(() =>
-    formatLocalDate(effectiveNow),
-  );
+  // End date shared by the birth / loss / other steps: today until one is typed.
+  const [typedEndDate, setTypedEndDate] = useState<string | null>(null);
+  const endDateValue = typedEndDate ?? formatLocalDate(effectiveNow);
   // Postpartum birth-details edit form.
   const [activePostpartumRecord, setActivePostpartumRecord] =
     useState<PostpartumRecord | null>(null);
@@ -186,6 +187,24 @@ export function PregnancyEndScreen({
   const pregnancyCopy = getPregnancyCopy(language);
   const postpartumCopy = getPostpartumCopy(language);
   const screeningCopy = getScreeningCopy(language);
+  const dueDatePrefill = resolveUpdateDueDatePrefill(activePregnancyRecord);
+  const hasUnsavedInput =
+    (reason !== null &&
+      !postpartumOfferActive &&
+      !isSaving &&
+      (endDateValue !== formatLocalDate(effectiveNow) || modeOfDelivery !== null)) ||
+    (updateDueDateActive &&
+      !isUpdatingDueDate &&
+      (updateDueDateBasis !== dueDatePrefill.basis ||
+        updateDueDateValue !== dueDatePrefill.value)) ||
+    (editBirthActive &&
+      !isSavingBirthEdit &&
+      (editBirthDate !== activePostpartumRecord?.startedAt ||
+        editBirthMode !== activePostpartumRecord.modeOfDelivery)) ||
+    (directStart === "form" &&
+      !isStartingDirect &&
+      (directStartDate !== "" || directStartMode !== null));
+  useAskBeforeLeaving(hasUnsavedInput, pregnancyCopy.leaveForm);
 
   useEffect(() => {
     let isMounted = true;
@@ -371,7 +390,7 @@ export function PregnancyEndScreen({
 
   function handleEndDateChange(value: string) {
     setError("");
-    setEndDateValue(sanitizeLocalDateInput(value));
+    setTypedEndDate(sanitizeLocalDateInput(value));
   }
 
   function handleEditBirthPress() {
