@@ -79,6 +79,7 @@ import type {
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
   MANAGED_SYNC_BASE_URL,
+  consentAfterDestinationChange,
   createDefaultSyncPreferencesRecord,
   normalizeSyncPendingBlobWrites,
 } from "./sync-contract";
@@ -1247,7 +1248,14 @@ export async function persistGuestPartnerSession(
       refreshFields.managedRefreshTokenExpiresAt ?? input.sessionExpiresAt,
     guestSessionRenewable: refreshFields.managedRefreshToken !== null,
   };
-  await storage.writeSyncPreferencesRecord(nextPreferences, { pendingBlobWrites: [] });
+  const keptConsent = consentAfterDestinationChange(
+    await storage.readSyncPreferencesRecord(),
+    nextPreferences,
+  );
+  await storage.writeSyncPreferencesRecord(nextPreferences, {
+    pendingBlobWrites: [],
+    ...(keptConsent ? { dataSharingConsent: keptConsent } : {}),
+  });
   await discardPreviousSessionBillingCache(storage);
 
   return {

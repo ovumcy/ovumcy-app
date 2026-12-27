@@ -312,6 +312,26 @@ export function withoutDataSharingConsent(
   return next;
 }
 
+/**
+ * The consent record to store when `next` moves sync to another mode or
+ * address, or undefined when no stored consent ends. A consent covers the
+ * destination it was given for: a new one asks again before anything is sent.
+ */
+export function consentAfterDestinationChange(
+  saved: SyncPreferencesRecord,
+  next: Pick<SyncPreferencesRecord, "mode" | "normalizedEndpoint">,
+): DataSharingConsentRecord | undefined {
+  if (saved.mode === next.mode && saved.normalizedEndpoint === next.normalizedEndpoint) {
+    return undefined;
+  }
+  const endedPurposes = resolveSyncModeConsentPurposes(saved.mode).filter(
+    (purpose) => saved.dataSharingConsent?.[purpose] !== undefined,
+  );
+  return endedPurposes.length > 0
+    ? withoutDataSharingConsent(saved.dataSharingConsent, endedPurposes)
+    : undefined;
+}
+
 export type SyncAuthResult = {
   accountID: string;
   sessionToken: string;

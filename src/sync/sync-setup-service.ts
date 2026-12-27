@@ -39,9 +39,9 @@ import {
 } from "../storage/local/storage-contract";
 import {
   MANAGED_SYNC_BASE_URL,
+  consentAfterDestinationChange,
   createDefaultSyncPreferencesRecord,
-  resolveSyncModeConsentPurposes,
-  withoutDataSharingConsent,
+  withDataSharingConsent,
   type SyncPreferencesRecord,
   type SyncSecretsRecord,
 } from "./sync-contract";
@@ -106,23 +106,6 @@ function resolveDraftNormalizedEndpoint(
     return normalizedEndpoint;
   }
   return { ok: true, endpoint: normalizedEndpoint.endpoint.baseURL };
-}
-
-/**
- * The consent record to store when the sync destination changes, or undefined
- * when nothing ends. A consent covers the destination it was given for: a new
- * mode or address asks again before anything is sent there.
- */
-function consentWithoutLeftDestination(
-  savedPreferences: SyncPreferencesRecord,
-  storedConsent: SyncPreferencesRecord["dataSharingConsent"],
-) {
-  const endedPurposes = resolveSyncModeConsentPurposes(
-    savedPreferences.mode,
-  ).filter((purpose) => storedConsent?.[purpose] !== undefined);
-  return endedPurposes.length > 0
-    ? withoutDataSharingConsent(storedConsent, endedPurposes)
-    : undefined;
 }
 
 /**
@@ -276,18 +259,18 @@ export async function prepareSyncSetup(
     const preparedPreferences: SyncPreferencesRecord = retainsSession
       ? nextPreferences
       : { ...nextPreferences, accountId: null };
+    // Read again: a consent can be withdrawn while the keys are written.
+    const keptConsent = consentAfterDestinationChange(
+      await storage.readSyncPreferencesRecord(),
+      preparedPreferences,
+    );
+    if (readSyncWipeEpoch() !== wipeEpoch) {
+      return { ok: false, errorCode: "generic" };
+    }
     // A new sync key can never finish a restore of the old backup, so an
     // unfinished-restore mark would block uploads for good. With the floor
     // reset, the fresh-install probe asks before overwriting a backup instead,
     // and no pending-write mark of the old floor may let it skip that.
-    const keptConsent =
-      savedPreferences.mode !== preparedPreferences.mode ||
-      savedPreferences.normalizedEndpoint !== preparedPreferences.normalizedEndpoint
-        ? consentWithoutLeftDestination(
-            savedPreferences,
-            savedPreferences.dataSharingConsent,
-          )
-        : undefined;
     await storage.writeSyncPreferencesRecord(preparedPreferences, {
       restoreInProgress: false,
       pendingBlobWrites: [],
@@ -421,9 +404,11 @@ export async function saveSyncPreferencesDraft(
     if (materialChange) {
       // Marks name blobs on the old target; none may match on the new one.
       writeOptions.pendingBlobWrites = [];
-      const storedConsent = (await storage.readSyncPreferencesRecord())
-        .dataSharingConsent;
-      const keptConsent = consentWithoutLeftDestination(savedPreferences, storedConsent);
+      const { dataSharingConsent } = await storage.readSyncPreferencesRecord();
+      const keptConsent = consentAfterDestinationChange(
+        withDataSharingConsent(savedPreferences, dataSharingConsent),
+        nextPreferences,
+      );
       if (keptConsent) {
         writeOptions.dataSharingConsent = keptConsent;
       }

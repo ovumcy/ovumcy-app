@@ -2600,6 +2600,35 @@ describe("persistGuestPartnerSession", () => {
     expect(storage.writeManagedBillingCacheRecord).toHaveBeenCalledTimes(2);
   });
 
+  it("ends the consent given for the own server a guest accept leaves", async () => {
+    const storage = createLocalAppStorageMock();
+    const grant = { revision: "2026-12-11", givenAt: "2026-12-20T10:00:00.000Z" };
+    const saved = {
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "self_hosted" as const,
+      endpointInput: "https://192.168.1.20:8080",
+      normalizedEndpoint: "https://192.168.1.20:8080",
+      dataSharingConsent: { self_hosted_sync: grant, managed_sync: grant },
+    };
+    jest.mocked(storage.readSyncPreferencesRecord).mockResolvedValue(saved);
+
+    await persistGuestPartnerSession(
+      storage,
+      createSyncSecretStoreMock(null),
+      saved,
+      {
+        sessionToken: "guest-session-1",
+        sessionExpiresAt: "2026-05-05T08:00:00.000Z",
+      },
+      new Date("2026-04-05T08:00:00.000Z"),
+    );
+
+    expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: "managed" }),
+      { pendingBlobWrites: [], dataSharingConsent: { managed_sync: grant } },
+    );
+  });
+
   it("persists the refresh material a renewable guest received and marks the session renewable", async () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock(null);
