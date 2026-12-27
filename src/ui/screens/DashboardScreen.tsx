@@ -38,7 +38,11 @@ import { endPostpartum } from "../../services/postpartum-mode-service";
 import { pushPartnerProjectionInBackground } from "./pregnancy/push-partner-projection-in-background";
 import { isPregnancyPurchaseSupported } from "../../services/pregnancy-purchase-service";
 import { createPlatformLocalReminderScheduler } from "../../services/platform-local-reminder-scheduler";
-import { createEmptyDayLogRecord, hasDayLogData } from "../../models/day-log";
+import {
+  createEmptyDayLogRecord,
+  hasDayLogData,
+  type DayLogRecord,
+} from "../../models/day-log";
 import type { SyncSecretStore } from "../../security/sync-secret-store";
 import type { PartnerShareSecretStore } from "../../security/partner-share-secret-store";
 import type { LocalAppStorage } from "../../storage/local/storage-contract";
@@ -51,6 +55,7 @@ import {
   openPregnancyEnd,
 } from "../navigation/route-intent";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
+import { confirmPeriodOff } from "./day-log/confirm-period-off";
 import { createDayLogDraft } from "./day-log/day-log-draft";
 import { runManualCycleStartAction } from "./day-log/run-manual-cycle-start-action";
 import { useDayLogAutosave } from "./day-log/use-day-log-autosave";
@@ -298,6 +303,40 @@ export function DashboardScreen({
     setEntryChoice({ civilDate: formatLocalDate(effectiveNow), day });
   }
 
+  async function handlePatch(updates: Partial<DayLogRecord>) {
+    if (!state) {
+      return;
+    }
+    const { entry } = state;
+    setStatus(null);
+    if (updates.isPeriod === false && entry.isPeriod) {
+      const answer = await confirmPeriodOff({
+        cancelLabel: dashboardCopy.cancelAction,
+        confirmPrompt: openConfirmation,
+        date: entry.date,
+        flushPendingDraft,
+        locale: language,
+        now: effectiveNow,
+        storage,
+      });
+      if (answer === "failed") {
+        setStatus({
+          message: state.editorViewData.actions.saveFailedLabel,
+          tone: "error",
+        });
+      }
+      if (answer !== "confirmed") {
+        return;
+      }
+    }
+
+    draft.edit(entry, updates);
+    scheduleSave();
+    setState((current) =>
+      current && { ...current, entry: draft.show(current.entry) },
+    );
+  }
+
   async function handleDelete() {
     if (!state) {
       return;
@@ -474,14 +513,7 @@ export function DashboardScreen({
       isSaving={isSaving || isAutosaving}
       onDelete={handleDelete}
       onManualCycleStart={handleManualCycleStart}
-      onPatch={(updates) => {
-        setStatus(null);
-        draft.edit(state.entry, updates);
-        scheduleSave();
-        setState((current) =>
-          current && { ...current, entry: draft.show(current.entry) },
-        );
-      }}
+      onPatch={(updates) => void handlePatch(updates)}
       onSave={saveNow}
       isDarkTheme={isDarkTheme}
       onToggleTheme={toggleTheme}

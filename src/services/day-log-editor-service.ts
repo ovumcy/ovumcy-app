@@ -16,8 +16,12 @@ import {
 } from "../models/day-log";
 import type { ProfileRecord } from "../models/profile";
 import type { SymptomRecord } from "../models/symptom";
-import type { DayLogUpdateReader, LocalAppStorage } from "../storage/local/storage-contract";
-import { applyDayLogEdit, type DayLogEdit } from "./day-log-edit-service";
+import type {
+  DayLogChangeSet,
+  DayLogUpdateReader,
+  LocalAppStorage,
+} from "../storage/local/storage-contract";
+import { applyDayLogEdit, buildDayLogEdit, type DayLogEdit } from "./day-log-edit-service";
 import {
   buildDayLogVisibility,
   type DayLogVisibilityOptions,
@@ -38,6 +42,7 @@ import {
   shouldAutoFillPeriodWindowFromSave,
 } from "./period-auto-fill-service";
 import {
+  collectCycleStartDates,
   repointStoredCycleStart,
   savedRowWithdrawsStoredCycleStart,
 } from "./cycle-history-service";
@@ -235,7 +240,7 @@ export type DayLogSaveResult =
   | { ok: false; reason: "data_cleared" | "failed" };
 
 // Writes the edited fields onto the row stored now, read and written in one
-// storage step; auto-fill and the stored start judge that merged row.
+// storage step.
 export async function saveDayLogEdit(
   storage: LocalAppStorage,
   edit: DayLogEdit,
@@ -248,77 +253,149 @@ export async function saveDayLogEdit(
       if (storage.readLocalDataEpoch() !== edit.dataEpoch) {
         return null;
       }
-      const [profile, symptomRecords] = await Promise.all([
-        stored.readProfileRecord(),
-        stored.listSymptomRecords(),
-      ]);
-      const relevantRecords = await loadAutoFillRelevantRecords(
-        stored,
-        profile,
-        edit.date,
-      );
-      const storedRecord =
-        relevantRecords.find((record) => record.date === edit.date) ??
-        createEmptyDayLogRecord(edit.date);
-      const merged = applyDayLogEdit(storedRecord, edit);
-      const knownSymptomIDs = filterKnownSymptomIDs(symptomRecords, merged.symptomIDs);
-      const normalized = sanitizeDayLogRecord({
-        ...merged,
-        // An id the catalog lost is not added here, and one the row already
-        // holds is not this edit's to remove.
-        symptomIDs: merged.symptomIDs.filter(
-          (id) => knownSymptomIDs.includes(id) || storedRecord.symptomIDs.includes(id),
-        ),
-      });
-      const recordsToWrite = new Map<string, DayLogRecord>([[normalized.date, normalized]]);
-      // Neither is a day the person emptied: a day the app filled and now takes
-      // back, and a day that was never stored and still holds nothing. A row for
-      // it would keep an import out.
-      const notStored = new Set<string>();
-      if (
-        !hasDayLogData(normalized) &&
-        !relevantRecords.some((record) => record.date === normalized.date)
-      ) {
-        notStored.add(normalized.date);
-      }
-
-      if (shouldAutoFillPeriodWindowFromSave(profile, relevantRecords, normalized)) {
-        appendAutoFilledPeriodDays(recordsToWrite, relevantRecords, normalized, profile, now);
-      } else if (shouldClearAutoFilledNeighbors(profile, relevantRecords, normalized)) {
-        for (const dayToClear of collectAutoFilledPeriodDaysToClear(
-          relevantRecords,
-          normalized.date,
-          profile.periodLength,
-        )) {
-          recordsToWrite.set(
-            dayToClear.date,
-            sanitizeDayLogRecord({
-              ...dayToClear,
-              isPeriod: false,
-            }),
-          );
-          notStored.add(dayToClear.date);
-        }
-      }
-
-      const nextProfile = await resolveStoredStartAfterSave(
-        stored,
-        profile,
-        recordsToWrite,
-        formatLocalDate(now),
-      );
-      saved = normalized;
-      return {
-        writes: [...recordsToWrite.values()].filter((record) => !notStored.has(record.date)),
-        deletes: [...notStored],
-        profile: nextProfile,
-      };
+      const { change, record } = await planDayLogSave(stored, edit, now);
+      saved = record;
+      return change;
     });
   } catch {
     return { ok: false, reason: "failed" };
   }
 
   return saved ? { ok: true, record: saved } : { ok: false, reason: "data_cleared" };
+}
+
+type DayLogSavePlan = {
+  change: DayLogChangeSet;
+  // How many other days lose the period that this day's tick filled in.
+  clearedDayCount: number;
+  record: DayLogRecord;
+};
+
+// What a save writes; auto-fill and the stored start judge the merged row.
+async function planDayLogSave(
+  stored: DayLogUpdateReader,
+  edit: DayLogEdit,
+  now: Date,
+): Promise<DayLogSavePlan> {
+  const [profile, symptomRecords] = await Promise.all([
+    stored.readProfileRecord(),
+    stored.listSymptomRecords(),
+  ]);
+  const relevantRecords = await loadAutoFillRelevantRecords(
+    stored,
+    profile,
+    edit.date,
+  );
+  const storedRecord =
+    relevantRecords.find((record) => record.date === edit.date) ??
+    createEmptyDayLogRecord(edit.date);
+  const merged = applyDayLogEdit(storedRecord, edit);
+  const knownSymptomIDs = filterKnownSymptomIDs(symptomRecords, merged.symptomIDs);
+  const normalized = sanitizeDayLogRecord({
+    ...merged,
+    // An id the catalog lost is not added here, and one the row already
+    // holds is not this edit's to remove.
+    symptomIDs: merged.symptomIDs.filter(
+      (id) => knownSymptomIDs.includes(id) || storedRecord.symptomIDs.includes(id),
+    ),
+  });
+  const recordsToWrite = new Map<string, DayLogRecord>([[normalized.date, normalized]]);
+  // Neither is a day the person emptied: a day the app filled and now takes
+  // back, and a day that was never stored and still holds nothing. A row for
+  // it would keep an import out.
+  const notStored = new Set<string>();
+  let clearedDayCount = 0;
+  if (
+    !hasDayLogData(normalized) &&
+    !relevantRecords.some((record) => record.date === normalized.date)
+  ) {
+    notStored.add(normalized.date);
+  }
+
+  if (shouldAutoFillPeriodWindowFromSave(profile, relevantRecords, normalized)) {
+    appendAutoFilledPeriodDays(recordsToWrite, relevantRecords, normalized, profile, now);
+  } else if (shouldClearAutoFilledNeighbors(profile, relevantRecords, normalized)) {
+    for (const dayToClear of collectAutoFilledPeriodDaysToClear(
+      relevantRecords,
+      normalized.date,
+      profile.periodLength,
+    )) {
+      recordsToWrite.set(
+        dayToClear.date,
+        sanitizeDayLogRecord({
+          ...dayToClear,
+          isPeriod: false,
+        }),
+      );
+      notStored.add(dayToClear.date);
+      clearedDayCount += 1;
+    }
+  }
+
+  const nextProfile = await resolveStoredStartAfterSave(
+    stored,
+    profile,
+    recordsToWrite,
+    formatLocalDate(now),
+  );
+  return {
+    change: {
+      writes: [...recordsToWrite.values()].filter((record) => !notStored.has(record.date)),
+      deletes: [...notStored],
+      profile: nextProfile,
+    },
+    clearedDayCount,
+    record: normalized,
+  };
+}
+
+export type PeriodOffQuestion = { acceptLabel: string; message: string };
+
+// The question an un-tick of the stored period day asks, or null when it changes
+// nothing beyond that day. It is read off the plan the save itself makes, so the
+// days it counts are the days cleared (ovumcy-web periodOffEffectFor).
+export async function readPeriodOffQuestion(
+  storage: LocalAppStorage,
+  date: DayLogRecord["date"],
+  now: Date,
+  locale: string,
+): Promise<PeriodOffQuestion | null> {
+  const todayValue = formatLocalDate(now);
+  const [profile, records, storedRecord] = await Promise.all([
+    storage.readProfileRecord(),
+    storage.listDayLogRecordsInRange(MIN_CANONICAL_DAY_LOG_DATE, todayValue),
+    storage.readDayLogRecord(date),
+  ]);
+  const { change, clearedDayCount } = await planDayLogSave(
+    storage,
+    buildDayLogEdit(storedRecord, { isPeriod: false }, storage.readLocalDataEpoch()),
+    now,
+  );
+  const changedDates = new Set([
+    ...change.writes.map((record) => record.date),
+    ...change.deletes,
+  ]);
+  const startsBefore = collectCycleStartDates(profile, records, todayValue);
+  const startsAfter = collectCycleStartDates(
+    change.profile ?? profile,
+    [...records.filter((record) => !changedDates.has(record.date)), ...change.writes],
+    todayValue,
+  );
+  const movesCycleStart = startsBefore.join() !== startsAfter.join();
+  if (!movesCycleStart && clearedDayCount === 0) {
+    return null;
+  }
+
+  const copy = getDayLogCopy(locale);
+  return {
+    acceptLabel: copy.periodOffAccept,
+    message:
+      clearedDayCount === 0
+        ? copy.periodOffMovesStart
+        : movesCycleStart
+          ? copy.periodOffMovesStartAndClears(clearedDayCount)
+          : copy.periodOffClears(clearedDayCount),
+  };
 }
 
 // The profile to write with a save, or null when profile.lastPeriodStart still

@@ -2,7 +2,11 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
-import { createEmptyDayLogRecord, hasDayLogData } from "../../models/day-log";
+import {
+  createEmptyDayLogRecord,
+  hasDayLogData,
+  type DayLogRecord,
+} from "../../models/day-log";
 import type { CalendarPredictionNoticeKey } from "../../models/profile";
 import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { getShellCopy } from "../../i18n/shell-copy";
@@ -36,6 +40,7 @@ import type { ManagedCloudPremiumFeatures } from "../../sync/managed-cloud-api-c
 import { ScreenScaffold } from "../components/ScreenScaffold";
 import { openConfirmation } from "../confirm/open-confirmation";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
+import { confirmPeriodOff } from "./day-log/confirm-period-off";
 import { createDayLogDraft } from "./day-log/day-log-draft";
 import { runManualCycleStartAction } from "./day-log/run-manual-cycle-start-action";
 import { useDayLogAutosave } from "./day-log/use-day-log-autosave";
@@ -292,6 +297,40 @@ export function CalendarScreen({
     { predictionsSuppressed: state.predictionsSuppressed },
   );
 
+  async function handlePatch(updates: Partial<DayLogRecord>) {
+    if (!state) {
+      return;
+    }
+    const { selectedRecord } = state;
+    setStatus(null);
+    if (updates.isPeriod === false && selectedRecord.isPeriod) {
+      const answer = await confirmPeriodOff({
+        cancelLabel: dashboardCopy.cancelAction,
+        confirmPrompt: openConfirmation,
+        date: selectedRecord.date,
+        flushPendingDraft,
+        locale: language,
+        now: effectiveNow,
+        storage,
+      });
+      if (answer === "failed") {
+        setStatus({
+          message: state.editorViewData.actions.saveFailedLabel,
+          tone: "error",
+        });
+      }
+      if (answer !== "confirmed") {
+        return;
+      }
+    }
+
+    draft.edit(selectedRecord, updates);
+    scheduleSave();
+    setState((current) =>
+      current && { ...current, selectedRecord: draft.show(current.selectedRecord) },
+    );
+  }
+
   async function handleDelete() {
     if (!state) {
       return;
@@ -458,14 +497,7 @@ export function CalendarScreen({
         setMonthValue(nextMonthValue);
         setSelectedDate(buildMonthAnchorDate(nextMonthValue));
       }}
-      onPatch={(updates) => {
-        setStatus(null);
-        draft.edit(state.selectedRecord, updates);
-        scheduleSave();
-        setState((current) =>
-          current && { ...current, selectedRecord: draft.show(current.selectedRecord) },
-        );
-      }}
+      onPatch={(updates) => void handlePatch(updates)}
       onPrevMonth={async () => {
         if (!(await flushPendingDraft())) {
           return;
