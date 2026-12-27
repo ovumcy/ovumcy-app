@@ -15,6 +15,10 @@ import { ContractionTimerScreen } from "./ContractionTimerScreen";
 
 const mockPush = jest.fn();
 
+jest.mock("expo-router/react-navigation", () => ({
+  useNavigation: () => ({ dispatch: jest.fn() }),
+  usePreventRemove: jest.fn(),
+}));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn() }),
 }));

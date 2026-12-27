@@ -6,6 +6,10 @@ import { createLocalAppStorageMock } from "../../../test/create-local-app-storag
 import type { ContractionTimerFlowScreenProps } from "./ContractionTimerFlowScreen";
 import { ContractionTimerScreen } from "./ContractionTimerScreen";
 
+jest.mock("expo-router/react-navigation", () => ({
+  useNavigation: () => ({ dispatch: jest.fn() }),
+  usePreventRemove: jest.fn(),
+}));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn(), back: jest.fn() }),
 }));

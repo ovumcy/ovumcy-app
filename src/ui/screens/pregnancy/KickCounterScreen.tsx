@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { getKickCounterCopy } from "../../../i18n/kick-counter-copy";
+import { getSettingsCopy } from "../../../i18n/settings-copy";
 import { MAX_KICK_COUNT, type PregnancyRecord } from "../../../models/pregnancy";
 import type { ProfileRecord } from "../../../models/profile";
 import { appStorage } from "../../../services/app-bootstrap-service";
@@ -9,16 +10,22 @@ import {
   buildKickCounterViewData,
   deleteKickCountSession,
   finishKickCountSession,
+  listPregnancyKickSessions,
 } from "../../../services/kick-counter-service";
 import type { LocalReminderScheduler } from "../../../services/local-reminder-scheduler-contract";
-import { rebuildLocalReminderScheduleFromStorage } from "../../../services/local-reminder-sync-service";
+import {
+  rebuildLocalReminderScheduleFromStorage,
+  type LocalReminderSyncResult,
+} from "../../../services/local-reminder-sync-service";
 import { createPlatformLocalReminderScheduler } from "../../../services/platform-local-reminder-scheduler";
 import { formatLocalDate } from "../../../services/profile-settings-policy";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { ScreenScaffold } from "../../components/ScreenScaffold";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
+import { useLocalCivilNow } from "../day-log/use-local-civil-now";
 import { KickCounterFlowScreen } from "./KickCounterFlowScreen";
+import { useAskBeforeLeaving } from "./use-ask-before-leaving";
 
 type KickCounterScreenProps = {
   storage?: LocalAppStorage;
@@ -33,6 +40,7 @@ type LoadStatus = "loading" | "ready";
 // phase, and its tapCount starts at 1 (the starting tap) by construction.
 type CountingSession = { startedAt: Date; tapCount: number };
 type StatusState = { message: string; tone: "success" | "error" } | null;
+type ReminderStatusState = { message: string; tone: "info" | "error" } | null;
 
 const ELAPSED_TICK_MS = 1000;
 
@@ -42,7 +50,7 @@ export function KickCounterScreen({
   reminderScheduler = createPlatformLocalReminderScheduler(),
 }: KickCounterScreenProps) {
   const { colors, language } = useAppPreferences();
-  const [effectiveNow] = useState(() => now ?? new Date());
+  const effectiveNow = useLocalCivilNow({ now });
   const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
   const [activePregnancy, setActivePregnancy] = useState<PregnancyRecord | null>(
     null,
@@ -55,7 +63,10 @@ export function KickCounterScreen({
   const [elapsedMs, setElapsedMs] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [status, setStatus] = useState<StatusState>(null);
+  const [reminderStatus, setReminderStatus] = useState<ReminderStatusState>(null);
   const copy = getKickCounterCopy(language);
+  // A count being saved is on its way to storage and needs no question.
+  useAskBeforeLeaving(session !== null && !isSaving, copy.counter.discardConfirm);
 
   useEffect(() => {
     let isMounted = true;
@@ -66,7 +77,7 @@ export function KickCounterScreen({
         storage.readProfileRecord(),
       ]);
       const sessionsResult = pregnancy
-        ? await storage.listKickSessions(pregnancy.startedAt)
+        ? await listPregnancyKickSessions(storage, pregnancy)
         : [];
       if (!isMounted) {
         return;
@@ -113,7 +124,7 @@ export function KickCounterScreen({
       setSessions([]);
       return;
     }
-    setSessions(await storage.listKickSessions(activePregnancy.startedAt));
+    setSessions(await listPregnancyKickSessions(storage, activePregnancy));
   }
 
   function resetSession() {
@@ -198,19 +209,46 @@ export function KickCounterScreen({
   }
 
   async function handleReminderToggle(value: boolean) {
+    setReminderStatus(null);
     // Merged onto the stored profile (not the mount-time copy) so the toggle never
     // clobbers profile fields written elsewhere since this screen loaded.
-    setProfile(
-      await storage.updateProfileRecord((stored) => ({
-        ...stored,
-        kickCountReminderEnabled: value,
-      })),
-    );
+    try {
+      setProfile(
+        await storage.updateProfileRecord((stored) => ({
+          ...stored,
+          kickCountReminderEnabled: value,
+        })),
+      );
+    } catch {
+      setReminderStatus({
+        message: getSettingsCopy(language).reminders.errors.saveFailed,
+        tone: "error",
+      });
+      return;
+    }
     // The toggle is a plan input: schedule or cancel the kick reminder now,
     // not at some later unrelated save.
-    await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler, {
+    const result = await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler, {
       now,
     });
+    if (value) {
+      setReminderStatus(resolveReminderStatus(result));
+    }
+  }
+
+  // Why a reminder that was just switched on will not come, or null when it will.
+  function resolveReminderStatus(result: LocalReminderSyncResult): ReminderStatusState {
+    const { permissionDenied, unavailable } = getSettingsCopy(language).reminders;
+    switch (result) {
+      case "permission_denied":
+        return { message: permissionDenied, tone: "error" };
+      case "failed":
+        return { message: unavailable, tone: "error" };
+      case "unavailable":
+        return { message: unavailable, tone: "info" };
+      default:
+        return null;
+    }
   }
 
   if (loadStatus === "loading") {
@@ -238,6 +276,7 @@ export function KickCounterScreen({
       onReminderToggle={handleReminderToggle}
       onTap={handleTap}
       reminderEnabled={profile?.kickCountReminderEnabled === true}
+      reminderStatus={reminderStatus}
       sessionPhase={session ? "counting" : "idle"}
       statusMessage={status?.message ?? ""}
       statusTone={status?.tone}

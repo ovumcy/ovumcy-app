@@ -22,6 +22,7 @@ import { ScreenScaffold } from "../../components/ScreenScaffold";
 import { openPregnancyEnd } from "../../navigation/route-intent";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
 import { ContractionTimerFlowScreen } from "./ContractionTimerFlowScreen";
+import { useAskBeforeLeaving } from "./use-ask-before-leaving";
 
 type ContractionTimerScreenProps = {
   storage?: LocalAppStorage;
@@ -57,6 +58,11 @@ export function ContractionTimerScreen({
   const [isSaving, setIsSaving] = useState(false);
   const [status, setStatus] = useState<StatusState>(null);
   const copy = getContractionTimerCopy(language);
+  // A contraction being saved is on its way to storage and needs no question.
+  useAskBeforeLeaving(
+    activeContractionStartedAt !== null && !isSaving,
+    copy.counter.leaveConfirm,
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -121,7 +127,8 @@ export function ContractionTimerScreen({
 
   // The in-progress contraction's start instant rides in as an argument from
   // the toggle that already checked it, keeping this free of a re-check.
-  async function handleStop(contractionStartedAt: string) {
+  // Resolves false when it could not be stored; it then goes on being timed.
+  async function handleStop(contractionStartedAt: string): Promise<boolean> {
     setIsSaving(true);
     setStatus(null);
 
@@ -134,7 +141,7 @@ export function ContractionTimerScreen({
     if (!result.ok) {
       setStatus({ message: copy.counter.saveFailedStatus, tone: "error" });
       setIsSaving(false);
-      return;
+      return false;
     }
 
     setSession(result.session);
@@ -143,12 +150,16 @@ export function ContractionTimerScreen({
       await refreshHistory(result.session.id);
     }
     setIsSaving(false);
+    return true;
   }
 
   async function handleFinish() {
+    // Finishing ends the contraction still being timed, as the stop button does.
+    if (activeContractionStartedAt !== null && !(await handleStop(activeContractionStartedAt))) {
+      return;
+    }
     const nextSession = createContractionSession(new Date());
     setSession(nextSession);
-    setActiveContractionStartedAt(null);
     setStatus(null);
     await refreshHistory(nextSession.id);
   }

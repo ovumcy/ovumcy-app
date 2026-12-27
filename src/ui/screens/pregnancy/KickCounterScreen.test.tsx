@@ -8,6 +8,17 @@ import { getKickCounterCopy } from "../../../i18n/kick-counter-copy";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { KickCounterScreen } from "./KickCounterScreen";
 
+jest.mock("expo-router", () => {
+  const { useEffect } = jest.requireActual("react");
+  return {
+    useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+  };
+});
+jest.mock("expo-router/react-navigation", () => ({
+  useNavigation: () => ({ dispatch: jest.fn() }),
+  usePreventRemove: jest.fn(),
+}));
+
 jest.mock("../../confirm/open-confirmation", () => ({
   openConfirmation: jest.fn(),
   openLeaveConfirmation: jest.fn(),
