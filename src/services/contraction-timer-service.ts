@@ -178,7 +178,7 @@ async function storeEmptySession(
 // session is the one that is resumed, so the finished one stays as it is.
 export async function startNextSession(
   storage: LocalAppStorage,
-  now: Date = new Date(),
+  now: Date,
 ): Promise<NextSessionResult> {
   return storeEmptySession(storage, createContractionSession(now));
 }
