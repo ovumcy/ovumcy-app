@@ -305,6 +305,46 @@ test("web onboarding reaches dashboard and stats unlock after local cycle histor
   await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
 });
 
+test("health data does not survive a browser reload", async ({ page }) => {
+  const today = formatLocalDate(new Date());
+  const note = "Made-up note before the reload";
+
+  await page.goto("/");
+  await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
+  await pickOnboardingDay(page, today);
+  await page.getByTestId("onboarding-next-button").click();
+  await page.getByTestId("onboarding-finish-button").click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await page.getByTestId("day-log-notes-input").first().fill(note);
+  await page.getByTestId("day-log-pregnancy-positive").first().click();
+  await expect(page.getByTestId("day-log-status-banner").last()).toBeVisible();
+
+  // Saved, not only typed: the calendar reads the day from the app's storage.
+  await page.locator(tabLink("/calendar")).click();
+  await expect(page.getByTestId(`calendar-marker-data-${today}`)).toBeVisible();
+  await expect(page.getByTestId("calendar-day-panel")).toContainText(note);
+
+  await page.reload();
+
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByTestId("onboarding-next-button")).toBeVisible();
+  const kept = JSON.stringify([
+    await page.context().storageState({ indexedDB: true }),
+    await page.evaluate(() => ({ ...window.sessionStorage })),
+  ]);
+  expect(kept).not.toContain(note);
+
+  // The same day is empty once the app is set up again.
+  await page.getByTestId("onboarding-skip-date-button").click();
+  await page.getByTestId("onboarding-usage-goal-skip").click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByTestId("day-log-notes-input").first()).toHaveValue("");
+  await page.locator(tabLink("/calendar")).click();
+  await expect(page.getByTestId("calendar-day-panel")).toBeVisible();
+  await expect(page.getByTestId(`calendar-marker-data-${today}`)).toHaveCount(0);
+});
+
 test("onboarding without a last period date lands on the empty Today and calendar", async ({
   page,
 }) => {
