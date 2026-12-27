@@ -324,6 +324,7 @@ async function seedOnboardingPeriodDays(
   }
 
   const today = formatLocalDate(now);
+  const anchorDate = formatLocalDate(anchor);
   const existingByDate = new Map(
     (
       await stored.listDayLogRecordsInRange(
@@ -341,10 +342,15 @@ async function seedOnboardingPeriodDays(
       break;
     }
 
+    const { autoFilledFrom, ...existing } =
+      existingByDate.get(date) ?? createEmptyDayLogRecord(date);
+    // The anchor is the person's own answer; the days after it are filled.
+    const filledFrom = existing.isPeriod ? autoFilledFrom : anchorDate;
     seeded.push(
       sanitizeDayLogRecord({
-        ...(existingByDate.get(date) ?? createEmptyDayLogRecord(date)),
+        ...existing,
         isPeriod: true,
+        ...(offset > 0 && filledFrom !== undefined ? { autoFilledFrom: filledFrom } : {}),
       }),
     );
   }

@@ -29,7 +29,7 @@ import {
   SyncSnapshotFromNewerAppError,
   SYNC_SNAPSHOT_SCHEMA_VERSION,
   SYNC_SNAPSHOT_SHAPE,
-  type SyncSnapshotV4,
+  type SyncSnapshotV5,
 } from "./sync-snapshot-service";
 
 const sampleKickSession: KickCountSession = {
@@ -107,7 +107,7 @@ function sampleEndedPregnancy(id: string): PregnancyRecord {
   };
 }
 
-function baseSnapshot(overrides: Partial<SyncSnapshotV4> = {}): SyncSnapshotV4 {
+function baseSnapshot(overrides: Partial<SyncSnapshotV5> = {}): SyncSnapshotV5 {
   return {
     schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION,
     createdAt: "2026-05-20T08:00:00.000Z",
@@ -518,7 +518,7 @@ describe("sync-snapshot-service", () => {
     await source.writePostpartumRecord({ ...sampleActivePostpartum(), feedingStatus });
 
     const snapshot = await buildSyncSnapshot(source, new Date("2026-06-20T08:00:00.000Z"));
-    expect(snapshot.schemaVersion).toBe(4);
+    expect(snapshot.schemaVersion).toBe(5);
     const decoded = decodeSyncSnapshot(encodeSyncSnapshot(snapshot));
     expect(snapshotNeedsNewerApp(decoded)).toBe(false);
 
@@ -1195,7 +1195,7 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
 const anyDay = { ...createEmptyDayLogRecord("2026-05-01") };
 
 describe("restoreSyncSnapshot and content this build cannot keep", () => {
-  const unknownContent: [string, Partial<SyncSnapshotV4>][] = [
+  const unknownContent: [string, Partial<SyncSnapshotV5>][] = [
     ["a pregnancy with an unknown key", { pregnancies: [{ ...sampleActivePregnancy(), trimester: 2 }] }],
     ["a kick session with an unknown key", { kickSessions: [{ ...sampleKickSession, note: "x" }] }],
     ["a contraction session with an unknown key", { contractionSessions: [{ ...sampleContractionSession, hospital: "x" }] }],
@@ -1236,7 +1236,7 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
     ["a day log with an unknown cycle factor", { dayLogs: [{ ...anyDay, cycleFactorKeys: ["stress", "hydration"] }] }],
     ["a profile with an unknown ageGroup", { profile: { ...createDefaultProfileRecord(), ageGroup: "age_70_plus" } }],
     ["a profile with an unknown usageGoal", { profile: { ...createDefaultProfileRecord(), usageGoal: "perimenopause" } }],
-  ] as unknown as [string, Partial<SyncSnapshotV4>][];
+  ] as unknown as [string, Partial<SyncSnapshotV5>][];
 
   it.each(unknownContent)("refuses before the wipe %s", async (_name, overrides) => {
     const storage = createLocalAppStorageMock();
@@ -1266,7 +1266,7 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
         { ...anyDay, cycleFactorKeys: [3, null] },
         null,
         ["flow"],
-      ] as unknown as SyncSnapshotV4["dayLogs"],
+      ] as unknown as SyncSnapshotV5["dayLogs"],
       profile: {
         ...createDefaultProfileRecord(),
         ageGroup: " Under_40 ",
@@ -1274,16 +1274,16 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
         languageOverride: "xx",
         themeOverride: "sepia",
         futurePreference: true,
-      } as unknown as SyncSnapshotV4["profile"],
+      } as unknown as SyncSnapshotV5["profile"],
       contractionSessions: [
         { ...sampleContractionSession, contractions: "none" },
         { ...sampleContractionSession, contractions: [null, 3] },
         null,
-      ] as unknown as SyncSnapshotV4["contractionSessions"],
+      ] as unknown as SyncSnapshotV5["contractionSessions"],
     });
     expect(snapshotNeedsNewerApp(tolerated)).toBe(false);
     expect(
-      snapshotNeedsNewerApp({ ...tolerated, profile: null } as unknown as SyncSnapshotV4),
+      snapshotNeedsNewerApp({ ...tolerated, profile: null } as unknown as SyncSnapshotV5),
     ).toBe(false);
   });
 
@@ -1359,7 +1359,7 @@ function fullDayLog() {
 describe("the synced snapshot shape", () => {
   it("stays pinned to the schema version", () => {
     const pinned = {
-      version: 4,
+      version: 5,
       shape: {
         topLevelKeys: [
           "schemaVersion", "createdAt", "bootstrapState", "profile", "symptomRecords", "dayLogs",
@@ -1404,7 +1404,7 @@ describe("the synced snapshot shape", () => {
             "date", "isPeriod", "cycleStart", "isUncertain", "flow", "mood", "sexActivity", "bbt",
             "bbtExcluded", "bbtTime", "bbtSite", "newThermometer", "cervicalMucus", "mucusSensation",
             "mucusAppearance", "lhTest", "pregnancyTest", "cycleFactorKeys", "symptomIDs", "notes",
-            "weightKg", "bpSystolic", "bpDiastolic",
+            "weightKg", "bpSystolic", "bpDiastolic", "autoFilledFrom",
           ],
           enums: [
             ["flow", ["none", "spotting", "light", "medium", "heavy"]],
@@ -1468,7 +1468,16 @@ describe("the synced snapshot shape", () => {
     expect(keysOf(sanitizeScreeningResponse(sampleScreeningResponse))).toEqual(
       [...shape.screeningResponses.keys].sort(),
     );
-    expect(keysOf(fullDayLog())).toEqual([...shape.dayLogs.keys].sort());
+    // The auto-fill mark sits on a bare period day only, so no one day holds
+    // every key.
+    const filledDayLog = sanitizeDayLogRecord({
+      ...createEmptyDayLogRecord("2026-05-02"),
+      isPeriod: true,
+      autoFilledFrom: "2026-05-01",
+    });
+    expect([...new Set([...keysOf(fullDayLog()), ...keysOf(filledDayLog)])].sort()).toEqual(
+      [...shape.dayLogs.keys].sort(),
+    );
   });
 
   it("lists the profile health values the normalizers produce", () => {

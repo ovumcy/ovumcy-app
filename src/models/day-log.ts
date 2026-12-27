@@ -115,6 +115,11 @@ export type DayLogRecord = {
   weightKg?: number;
   bpSystolic?: number;
   bpDiastolic?: number;
+  // The ticked period day whose auto-fill wrote this one. Present only on a
+  // bare period day nobody has edited since; absent means entered by hand, as
+  // on every day filled before the key existed. An un-tick takes back only the
+  // days that name it. Owner-only: no reduced-trust projection names it.
+  autoFilledFrom?: LocalDateISO;
 };
 
 export function createEmptyDayLogRecord(date: LocalDateISO): DayLogRecord {
@@ -155,6 +160,16 @@ export function hasDayLogData(record: DayLogRecord): boolean {
     (record.weightKg !== undefined && record.weightKg > 0) ||
     (record.bpSystolic !== undefined && record.bpSystolic > 0) ||
     (record.bpDiastolic !== undefined && record.bpDiastolic > 0)
+  );
+}
+
+// A period day that says nothing else: no start mark, flow or other entry.
+export function isBarePeriodDay(record: DayLogRecord): boolean {
+  return (
+    record.isPeriod &&
+    !record.cycleStart &&
+    !record.isUncertain &&
+    !hasDayLogData({ ...record, isPeriod: false })
   );
 }
 

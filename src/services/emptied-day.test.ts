@@ -80,9 +80,9 @@ describe("an un-ticked period start", () => {
   it("keeps a filled day that holds anything else, and the days after it", async () => {
     const storage = await createStorage(
       day("2026-03-10", { isPeriod: true }),
-      day("2026-03-11", { isPeriod: true }),
+      day("2026-03-11", { isPeriod: true, autoFilledFrom: "2026-03-10" }),
       day("2026-03-12", { isPeriod: true, mood: 3 }),
-      day("2026-03-13", { isPeriod: true }),
+      day("2026-03-13", { isPeriod: true, autoFilledFrom: "2026-03-10" }),
     );
 
     await edit(storage, "2026-03-10", { isPeriod: false });

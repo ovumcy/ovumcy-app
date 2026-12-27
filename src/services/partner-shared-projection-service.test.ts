@@ -886,6 +886,34 @@ describe("partner-shared-projection-service", () => {
     expect(shown.dayLogs[1]?.cycleFactorKeys).toEqual(["travel"]);
   });
 
+  // Which days the app filled in is owner-only: the partner sees a period day.
+  it.each(["summary", "full"] as const)(
+    "never ships the auto-fill mark in the %s projection",
+    (accessLevel) => {
+      const projection = buildPartnerSharedProjectionPayload({
+        accessLevel,
+        dayLogs: [
+          {
+            ...createEmptyDayLogRecord("2026-04-05"),
+            isPeriod: true,
+            autoFilledFrom: "2026-04-04",
+          },
+        ],
+        generatedAt: "2026-04-05T08:00:00.000Z",
+        generation: 1,
+        grantID: "grant-1",
+        ownerAccountID: "owner-1",
+        profile: createDefaultProfileRecord(),
+        symptomRecords: createDefaultSymptomRecords(),
+      });
+
+      expect(projection.dayLogs.map((shared) => shared.isPeriod)).toEqual(
+        accessLevel === "summary" ? [] : [true],
+      );
+      expect(JSON.stringify(projection)).not.toContain("autoFilledFrom");
+    },
+  );
+
   // The owner's BBT exclusion is owner-only (web WEB-578 unit 7): the partner
   // sees the reading, never which ones the owner left out of the shift check.
   it.each(["summary", "full"] as const)(

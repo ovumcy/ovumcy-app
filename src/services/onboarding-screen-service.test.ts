@@ -254,6 +254,33 @@ describe("seedOnboardingPeriodDays (via finishOnboarding)", () => {
     // A start marked before stays marked.
     expect(writeDayLogRecord).toHaveBeenCalledWith(markedRecord);
   });
+
+  it("marks the days it fills after the typed start, and neither that day nor one ticked before", async () => {
+    const storage = createVolatileWebAppStorage();
+    const period = (date: string, autoFilledFrom?: string) => ({
+      ...createEmptyDayLogRecord(date),
+      isPeriod: true,
+      ...(autoFilledFrom ? { autoFilledFrom } : {}),
+    });
+    await storage.writeDayLogRecord(period("2026-06-03", "2026-06-02"));
+    await storage.writeDayLogRecord(period("2026-06-05"));
+    await storage.writeDayLogRecord(period("2026-06-06", "2026-06-02"));
+    const state = createLoadedState({ selectedDate: "2026-06-03" });
+
+    await finishOnboarding(
+      storage,
+      { ...state, record: { ...state.record, lastPeriodStart: "2026-06-03" } },
+      new Date(2026, 5, 13),
+    );
+
+    expect(await storage.listDayLogRecordsInRange("2026-06-01", "2026-06-30")).toEqual([
+      period("2026-06-03"),
+      period("2026-06-04", "2026-06-03"),
+      period("2026-06-05"),
+      period("2026-06-06", "2026-06-02"),
+      period("2026-06-07", "2026-06-03"),
+    ]);
+  });
 });
 
 describe("onboarding-screen-service", () => {

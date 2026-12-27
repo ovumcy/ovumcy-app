@@ -23,12 +23,13 @@ function startDay(date: string, overrides: Partial<DayLogRecord> = {}): DayLogRe
   return periodDay(date, { cycleStart: true, ...overrides });
 }
 
-// A run the auto-fill wrote: the start mark on the first day, bare period days after.
+// A run the auto-fill wrote: the start mark on the first day, then bare period
+// days that name it.
 function filledRun(first: string, length: number): DayLogRecord[] {
   const [year, month, day] = first.split("-").map(Number) as [number, number, number];
   return Array.from({ length }, (_, offset) => {
     const date = `${year}-${String(month).padStart(2, "0")}-${String(day + offset).padStart(2, "0")}`;
-    return offset === 0 ? startDay(date) : periodDay(date);
+    return offset === 0 ? startDay(date) : periodDay(date, { autoFilledFrom: first });
   });
 }
 
@@ -255,13 +256,10 @@ describe("settings period start move", () => {
 
   it("keeps a user-edited row in the old run and everything after it", async () => {
     const edited = periodDay("2026-06-07", { notes: "cramps", mood: 2, flow: "heavy" });
-    const storage = await seed({ lastPeriodStart: "2026-06-05" }, [
-      startDay("2026-06-05"),
-      periodDay("2026-06-06"),
-      edited,
-      periodDay("2026-06-08"),
-      periodDay("2026-06-09"),
-    ]);
+    const storage = await seed(
+      { lastPeriodStart: "2026-06-05" },
+      filledRun("2026-06-05", 5).map((record) => (record.date === edited.date ? edited : record)),
+    );
 
     const result = await moveStart(storage, "2026-06-12");
 
@@ -276,7 +274,7 @@ describe("settings period start move", () => {
 
   it("keeps a day of the old run that holds only a pregnancy test", async () => {
     const run = filledRun("2026-06-05", 3);
-    const tested = { ...run[1]!, pregnancyTest: "negative" as const };
+    const tested = periodDay("2026-06-06", { pregnancyTest: "negative" });
     const storage = await seed({ lastPeriodStart: "2026-06-05" }, [run[0]!, tested, run[2]!]);
 
     await moveStart(storage, "2026-06-12");

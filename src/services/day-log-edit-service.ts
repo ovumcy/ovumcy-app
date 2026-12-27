@@ -6,7 +6,7 @@ type DayLogListField = "cycleFactorKeys" | "symptomIDs";
 type DayLogMucusField = "cervicalMucus" | "mucusAppearance" | "mucusSensation";
 type DayLogScalarField = Exclude<
   keyof DayLogRecord,
-  "date" | DayLogListField | DayLogMucusField
+  "autoFilledFrom" | "date" | DayLogListField | DayLogMucusField
 >;
 
 const LIST_FIELDS: readonly DayLogListField[] = ["cycleFactorKeys", "symptomIDs"];
@@ -58,10 +58,13 @@ export function buildNextDayLogRecordPatch(
 
 // The draft keeps the notes as typed (capped, not trimmed): trimming per
 // keystroke would eat the space between two words. The save path sanitizes the
-// record again and trims there.
+// record again and trims there. An edited day is the person's own from then on,
+// so the mark of the fill that wrote it goes, whatever the edit says.
 function toDraftRecord(record: DayLogRecord): DayLogRecord {
   const notes = capDayLogNotes(record.notes);
-  return { ...sanitizeDayLogRecord({ ...record, notes }), notes };
+  const draft = { ...sanitizeDayLogRecord({ ...record, notes }), notes };
+  delete draft.autoFilledFrom;
+  return draft;
 }
 
 // The edit one patch makes to the shown day: the patched fields, plus the ones

@@ -5,6 +5,7 @@ import {
   DAY_LH_TEST_VALUES,
   DAY_PREGNANCY_TEST_VALUES,
   DAY_SEX_ACTIVITY_VALUES,
+  isBarePeriodDay,
   MAX_DAY_NOTES_LENGTH,
   type DayCycleFactorKey,
   type DayFlow,
@@ -16,6 +17,7 @@ import {
 import type { ProfileRecord } from "../models/profile";
 import { sanitizeDayBBTDetails } from "./bbt-measurement-details";
 import { sanitizeDayMucusFields } from "./day-mucus-policy";
+import { isCalendarDate } from "./profile-settings-policy";
 import { normalizeDayLogSymptomIDs } from "./symptom-policy";
 
 export const MIN_DAY_BBT_CELSIUS = 34;
@@ -76,7 +78,7 @@ export function sanitizeDayLogRecord(record: DayLogRecord): DayLogRecord {
   const bpDiastolic = normalizeDayBpDiastolic(record.bpDiastolic);
   const bbt = normalizeDayBBT(record.bbt);
 
-  return {
+  const sanitized: DayLogRecord = {
     ...createEmptyDayLogRecord(record.date),
     isPeriod,
     cycleStart,
@@ -102,6 +104,20 @@ export function sanitizeDayLogRecord(record: DayLogRecord): DayLogRecord {
     ...(bpSystolic !== undefined ? { bpSystolic } : {}),
     ...(bpDiastolic !== undefined ? { bpDiastolic } : {}),
   };
+  const autoFilledFrom: unknown = record.autoFilledFrom;
+  return isAutoFillMarkOf(sanitized, autoFilledFrom)
+    ? { ...sanitized, autoFilledFrom }
+    : sanitized;
+}
+
+// A mark that cannot be true is dropped and the day stays, as entered by hand.
+function isAutoFillMarkOf(record: DayLogRecord, tickedDate: unknown): tickedDate is string {
+  return (
+    typeof tickedDate === "string" &&
+    isCalendarDate(tickedDate) &&
+    tickedDate < record.date &&
+    isBarePeriodDay(record)
+  );
 }
 
 function stringEntries(value: unknown): string[] {
