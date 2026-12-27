@@ -206,8 +206,8 @@ sequence:
   COLUMN`, treating a "duplicate column name" error as already applied;
 - idempotent `CREATE TABLE IF NOT EXISTS` steps for tables added later
   (managed billing cache v13, pregnancy tables v14, postpartum v15, screening
-  v16, the unreadable-entries notice singleton v17);
-- a final `PRAGMA user_version = DATABASE_VERSION` (currently 17), which records
+  v16, the unreadable-entries notice singleton v17, the reminder marks v18);
+- a final `PRAGMA user_version = DATABASE_VERSION` (currently 18), which records
   the version but does not select which steps run. It is written only when the
   stored value differs, and a refused write is retried at the next launch.
 

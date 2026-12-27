@@ -224,6 +224,8 @@ function createInspectableFakeDatabase(state?: Partial<FakeDatabaseState>) {
         return databaseState.postpartumRecordsRows;
       case "screening_responses":
         return databaseState.screeningResponsesRows;
+      case "reminder_marks":
+        return [];
       default:
         throw new Error(`fake: unknown table ${table}`);
     }
@@ -1324,7 +1326,7 @@ describe("sqlite-app-storage", () => {
       dismissedOfferIDs: [],
     });
     expect(inspected.state.hasManagedBillingCacheTable).toBe(true);
-    expect(inspected.state.userVersion).toBe(17);
+    expect(inspected.state.userVersion).toBe(18);
     expect(inspected.state.managedBillingCacheRow?.encrypted_payload).toEqual(
       expect.any(String),
     );
@@ -4664,7 +4666,7 @@ describe("sqlite-app-storage", () => {
     expect(inspected.state.hasPregnancyTables).toBe(true);
     expect(inspected.state.hasPostpartumTable).toBe(true);
     expect(inspected.state.hasScreeningTable).toBe(true);
-    expect(inspected.state.userVersion).toBe(17);
+    expect(inspected.state.userVersion).toBe(18);
 
     // The freshly created pregnancy repos are usable post-upgrade.
     await storage.writePregnancyRecord(

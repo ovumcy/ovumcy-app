@@ -1,6 +1,10 @@
 import { resolveEffectiveLanguage } from "../i18n/runtime";
 import type { ProfileRecord } from "../models/profile";
-import type { LocalAppStorage } from "../storage/local/storage-contract";
+import {
+  type LocalAppStorage,
+  REMINDER_MARK_KINDS,
+  type ReminderMarks,
+} from "../storage/local/storage-contract";
 import { normalizeCycleDayReminders } from "./cycle-day-reminder-policy";
 import { listCycleHistoryRecords, loadPregnancySpans } from "./cycle-history-records";
 import { readLatestBirthDate } from "./cycle-postpartum-gate";
@@ -43,6 +47,33 @@ export async function syncLocalReminderSchedule(
     now?: Date | undefined;
   },
 ): Promise<LocalReminderSyncResult> {
+  return enqueueRebuild(() => syncSchedule(storage, scheduler, profile, options));
+}
+
+// One rebuild at a time, in call order: each reads the reminder marks, replaces
+// the OS schedule and writes the marks back, and an overlapping one would leave
+// a mark for a reminder the other had cancelled.
+let rebuildQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueRebuild<T>(task: () => Promise<T>): Promise<T> {
+  const run = rebuildQueue.then(task);
+  rebuildQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function syncSchedule(
+  storage: LocalAppStorage,
+  scheduler: LocalReminderScheduler,
+  profile: ProfileRecord,
+  options: {
+    locale?: string | undefined;
+    now?: Date | undefined;
+  },
+): Promise<LocalReminderSyncResult> {
+  const { locale = "en", now = new Date() } = options;
+  const localDataEpoch = storage.readLocalDataEpoch();
+  const applyPlans = (plans: readonly LocalReminderPlan[]) =>
+    applyPlansOnce(storage, scheduler, plans, now, localDataEpoch);
   const hasAnyReminderEnabled =
     profile.dailyLogReminderEnabled === true ||
     profile.upcomingPeriodReminderEnabled === true ||
@@ -53,11 +84,10 @@ export async function syncLocalReminderSchedule(
   // Every toggle off: clear the device schedule without touching day-log or
   // pregnancy storage at all.
   if (!hasAnyReminderEnabled) {
-    await scheduler.sync([]);
+    await applyPlans([]);
     return "disabled";
   }
 
-  const { locale = "en", now = new Date() } = options;
   let plans: LocalReminderPlan[];
   try {
     plans = await loadLocalReminderPlans(storage, profile, now, locale);
@@ -65,10 +95,11 @@ export async function syncLocalReminderSchedule(
     // Fail closed: the armed schedule was planned from data this read can no
     // longer confirm (a pregnancy started since would make its period and
     // fertile reminders wrong), so it is cleared until the next rebuild.
-    await scheduler.sync([]).catch(() => undefined);
+    await applyPlans([]).catch(() => undefined);
     return "failed";
   }
-  return syncLocalReminderPlans(scheduler, plans);
+  const result = await applyPlans(plans);
+  return plans.length === 0 ? "disabled" : result;
 }
 
 // Rebuild from what is stored now, for a path that changed a plan input
@@ -87,10 +118,12 @@ export async function rebuildLocalReminderScheduleFromStorage(
   } = {},
 ): Promise<LocalReminderSyncResult> {
   try {
-    const profile = await storage.readProfileRecord();
-    return await syncLocalReminderSchedule(storage, scheduler, profile, {
-      locale: resolveEffectiveLanguage(profile.languageOverride),
-      now: options.now,
+    return await enqueueRebuild(async () => {
+      const profile = await storage.readProfileRecord();
+      return syncSchedule(storage, scheduler, profile, {
+        locale: resolveEffectiveLanguage(profile.languageOverride),
+        now: options.now,
+      });
     });
   } catch {
     return "failed";
@@ -151,14 +184,67 @@ async function loadLocalReminderPlans(
   );
 }
 
-async function syncLocalReminderPlans(
+// A period or fertile-window reminder comes once per cycle. The mark names the
+// last one planned; once its time has passed, a late plan for the same cycle is
+// a repeat. Any doubt (no mark, an unreadable one, another cycle) plans the
+// reminder, and no mark failure keeps one from being planned.
+async function applyPlansOnce(
+  storage: LocalAppStorage,
   scheduler: LocalReminderScheduler,
   plans: readonly LocalReminderPlan[],
-): Promise<LocalReminderSyncResult> {
-  if (plans.length === 0) {
-    await scheduler.sync([]);
-    return "disabled";
-  }
+  now: Date,
+  localDataEpoch: number,
+): Promise<LocalReminderSchedulerSyncResult> {
+  const marks = await storage.readReminderMarks().catch((): ReminderMarks | null => null);
+  const hasPassed = (kind: (typeof REMINDER_MARK_KINDS)[number]) => {
+    const mark = marks?.[kind];
+    return mark !== undefined && Date.parse(mark.plannedAt) <= now.getTime();
+  };
+  const forget = async (kinds: readonly (typeof REMINDER_MARK_KINDS)[number][]) => {
+    for (const kind of kinds) {
+      if (marks === null || marks[kind]) {
+        await storage.writeReminderMark(kind, null, localDataEpoch).catch(() => undefined);
+      }
+    }
+  };
 
-  return scheduler.sync(plans);
+  // A reminder still ahead is about to be cancelled. Its mark goes first: if the
+  // rebuild stops half way, or plans nothing, the mark must not pass for shown.
+  await forget(REMINDER_MARK_KINDS.filter((kind) => !hasPassed(kind)));
+
+  const isRepeat = (plan: LocalReminderPlan) =>
+    REMINDER_MARK_KINDS.some(
+      (kind) =>
+        plan.kind === kind &&
+        "forecast" in plan &&
+        plan.forecast?.isLate === true &&
+        hasPassed(kind) &&
+        marks?.[kind]?.cycleStart === plan.forecast.cycleStart,
+    );
+  const result = await scheduler.sync(
+    plans.map((plan) =>
+      isRepeat(plan) ? { ...plan, onlyWhileWaiting: true as const } : plan,
+    ),
+  );
+  if (result !== "scheduled") {
+    // Nothing can be shown now, so what the marks say no longer holds.
+    await forget(REMINDER_MARK_KINDS);
+    return result;
+  }
+  for (const kind of REMINDER_MARK_KINDS) {
+    const plan = plans.find((candidate) => candidate.kind === kind);
+    if (plan?.trigger.type === "once" && "forecast" in plan && plan.forecast && !isRepeat(plan)) {
+      await storage
+        .writeReminderMark(
+          kind,
+          {
+            cycleStart: plan.forecast.cycleStart,
+            plannedAt: plan.trigger.at.toISOString(),
+          },
+          localDataEpoch,
+        )
+        .catch(() => undefined);
+    }
+  }
+  return result;
 }

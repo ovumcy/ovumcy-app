@@ -22,6 +22,9 @@ export function createNodeSqliteStorage(
   failOn: (text: string | null) => void;
   killOn: (text: string) => void;
   reopenKilled: () => ReturnType<typeof createNodeSqliteStorage>;
+  // Past the storage: what a damaged or foreign file holds.
+  exec: (statement: string) => void;
+  rows: (table: string) => Record<string, unknown>[];
   close: () => void;
 } {
   const engine = new DatabaseSync(path);
@@ -82,6 +85,8 @@ export function createNodeSqliteStorage(
       killing = text;
     },
     reopenKilled: () => createNodeSqliteStorage(killedPath, localDataKeyStore),
+    exec: (statement) => engine.exec(statement),
+    rows: (table) => engine.prepare(`SELECT * FROM ${table}`).all(),
     close: () => engine.close(),
   };
 }

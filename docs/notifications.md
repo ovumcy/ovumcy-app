@@ -40,19 +40,35 @@ For the two prediction-based one-time kinds the trigger instant is resolved as f
 
 1. The candidate day is the target date minus the lead, at the reminder time. While that instant is
    ahead, it is the reminder.
-2. Once that instant has passed, the reminder is planned again only if one of its kind is still
-   waiting in the OS schedule, that is, it has not been shown: the forecast moved closer, or the
-   time was changed to an earlier hour. It then comes at the next reminder time, today or tomorrow.
+2. Once that instant has passed, the reminder is late: it comes at the next reminder time, today or
+   tomorrow, unless this cycle's reminder was already shown (see below).
 3. If the resulting instant falls after 23:59 on the target date, no plan is produced for that kind.
 
 The fertile-window reminder anchors on the window start, which already precedes ovulation, and is
 not governed by the lead-days setting. It is also skipped when the window is not calculable or the
 cycle has no anchor date.
 
-A one-time reminder fires once. A rebuild after it was shown plans nothing until the forecast names
-a date whose own reminder time is ahead. The app keeps no record of shown reminders; it only asks the
-OS what still waits. So a reminder switched on after its own time has passed starts with the next
-forecast. The next one is scheduled only when the schedule is rebuilt
+These two reminders come once per cycle. When one is scheduled, the app stores a mark for its kind:
+the start of the cycle it belongs to and its time (the `reminder_marks` table, at most one row per
+kind). The mark is encrypted like the other local records, stays on the device (no backup, export or
+sync carries it) and goes with every wipe of the local data. A rebuild reads it as follows:
+
+- A late reminder is dropped when the mark names the same cycle, the marked time has passed and the
+  OS no longer holds a reminder of that kind. This also holds when the forecast has moved within the
+  cycle meanwhile.
+- A reminder whose own time is still ahead is always planned, also a second one in the same cycle:
+  the forecast, the lead days or the reminder time moved it to later.
+- A mark that is missing, damaged, unreadable or from another cycle never holds a reminder back. The
+  mark of a reminder not shown yet is removed before the schedule is cancelled, so a rebuild that
+  stops half way, a paused forecast or a toggle switched off does not count as shown. A mark that
+  cannot be written does not stop the reminder; the worst case is a repeat.
+- After a sync restore there is no mark, so a late reminder can come once more.
+
+One case is missed: the app cannot see whether the OS showed a reminder. If the phone was off at the
+marked time (Android drops what it missed), or notifications were blocked then and allowed again
+before the app was next opened, that reminder does not come.
+
+The next one is scheduled only when the schedule is rebuilt
 (see [section 4](#4-when-the-schedule-is-rebuilt)).
 
 ## 2. Lead days

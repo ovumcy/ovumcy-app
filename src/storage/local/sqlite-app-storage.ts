@@ -74,6 +74,9 @@ import type {
   LocalBootstrapState,
   LocalDayLogSummary,
   ManagedBillingCacheRecord,
+  ReminderMark,
+  ReminderMarkKind,
+  ReminderMarks,
   SyncPreferencesWriteOptions,
   UnreadableEntriesNotice,
 } from "./storage-contract";
@@ -82,8 +85,10 @@ import {
   createDefaultManagedBillingCacheRecord,
   mergeUnreadableEntriesNotice,
   normalizeManagedBillingCacheRecord,
+  normalizeReminderMark,
   normalizeUnreadableEntriesNotice,
   persistBootstrapIncompleteOnboardingStep,
+  REMINDER_MARK_KINDS,
 } from "./storage-contract";
 import {
   collectErrorMessages,
@@ -1189,6 +1194,58 @@ export function createSQLiteAppStorage(
     );
   }
 
+  async function readReminderMarksInternal(): Promise<ReminderMarks> {
+    const database = await getHydratedDatabase();
+    const localDataKey = await getLocalDataKey(database);
+    const rows = await withStorageOperationLabel("sqlite/readReminderMarks/select", () =>
+      database.getAllAsync<{ id: string; encrypted_payload: string }>(
+        "SELECT id, encrypted_payload FROM reminder_marks;",
+      ),
+    );
+    const marks: ReminderMarks = {};
+    for (const kind of REMINDER_MARK_KINDS) {
+      const row = rows.find((candidate) => candidate.id === kind);
+      const mark = normalizeReminderMark(
+        row &&
+          tryDecrypt(() =>
+            decryptLocalDataRecord<unknown>(
+              localDataKey,
+              row.encrypted_payload,
+              buildLocalDataAad("reminder_marks", kind),
+            ),
+          ),
+      );
+      if (mark) {
+        marks[kind] = mark;
+      }
+    }
+    return marks;
+  }
+
+  async function writeReminderMarkInternal(
+    kind: ReminderMarkKind,
+    mark: ReminderMark | null,
+  ): Promise<void> {
+    const database = await getHydratedDatabase();
+    const localDataKey = await getLocalDataKey(database);
+    await withStorageOperationLabel("sqlite/writeReminderMark", () =>
+      mark === null
+        ? database.runAsync("DELETE FROM reminder_marks WHERE id = ?;", kind)
+        : database.runAsync(
+            `INSERT INTO reminder_marks (id, encrypted_payload)
+             VALUES (?, ?)
+             ON CONFLICT(id) DO UPDATE SET
+               encrypted_payload = excluded.encrypted_payload;`,
+            kind,
+            encryptLocalDataRecord(
+              localDataKey,
+              { cycleStart: mark.cycleStart, plannedAt: mark.plannedAt },
+              buildLocalDataAad("reminder_marks", kind),
+            ),
+          ),
+    );
+  }
+
   return {
     readBootstrapState() {
       return enqueueStorageOperation(() => readBootstrapStateInternal());
@@ -1390,6 +1447,16 @@ export function createSQLiteAppStorage(
     },
     clearUnreadableEntriesNotice() {
       return enqueueStorageOperation(() => clearUnreadableEntriesNoticeInternal());
+    },
+    readReminderMarks() {
+      return enqueueStorageOperation(() => readReminderMarksInternal());
+    },
+    writeReminderMark(kind, mark, epoch) {
+      return enqueueStorageOperation(async () => {
+        if (epoch === localDataEpoch) {
+          await writeReminderMarkInternal(kind, mark);
+        }
+      });
     },
   };
 }
@@ -1611,6 +1678,7 @@ const PAYLOAD_BEARING_TABLES = [
   "postpartum_records",
   "screening_responses",
   "unreadable_entries_notice",
+  "reminder_marks",
 ] as const;
 
 type PayloadBearingTable = (typeof PAYLOAD_BEARING_TABLES)[number];
@@ -1624,6 +1692,7 @@ const ID_KEYED_LIST_TABLES = [
   "contraction_sessions",
   "postpartum_records",
   "screening_responses",
+  "reminder_marks",
 ] as const;
 
 const NOTICE_ENTRY_TABLES: readonly PayloadBearingTable[] = [
