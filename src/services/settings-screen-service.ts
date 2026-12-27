@@ -93,7 +93,12 @@ export async function saveCycleSettings(
   cycleValues: CycleSettingsValues,
   now: Date,
 ): Promise<SaveStateResult<SaveSettingsErrorCode>> {
-  if (!isValidCycleStartDate(cycleValues.lastPeriodStart, now)) {
+  // An untouched start is not judged: it may have left the accepted window since
+  // it was stored, and that must not hold back the other settings.
+  if (
+    cycleValues.lastPeriodStart !== currentState.profile.lastPeriodStart &&
+    !isValidCycleStartDate(cycleValues.lastPeriodStart, now)
+  ) {
     return {
       ok: false,
       errorCode: "invalid_last_period_start",

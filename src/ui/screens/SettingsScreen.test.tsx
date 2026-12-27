@@ -2370,6 +2370,40 @@ describe("SettingsScreen", () => {
     );
   });
 
+  it("saves the cycle length in January over a start from last year", async () => {
+    const storage = createSettingsStorageMock();
+
+    await render(<SettingsScreen now={new Date(2027, 0, 5)} section="cycle" storage={storage} />);
+
+    await screen.findByTestId("settings-cycle-section");
+    await fireEvent(screen.getByTestId("settings-cycle-length-slider"), "valueChange", 35);
+    await fireEvent.press(screen.getByTestId("settings-save-all-button"));
+
+    await waitFor(() =>
+      expect(storage.writeProfileRecord).toHaveBeenCalledWith(
+        expect.objectContaining({ cycleLength: 35, lastPeriodStart: "2026-03-10" }),
+      ),
+    );
+    expect(screen.queryByTestId("settings-cycle-error-banner")).toBeNull();
+  });
+
+  it("closes the date input on an untouched start older than the accepted window", async () => {
+    const storage = createSettingsStorageMock();
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
+
+    await render(<SettingsScreen now={new Date(2027, 5, 1)} section="cycle" storage={storage} />);
+
+    await screen.findByTestId("settings-cycle-section");
+    await fireEvent.press(screen.getByTestId("settings-cycle-date-field-button"));
+    expect((await screen.findByTestId("settings-cycle-date-input")).props.value).toBe(
+      "2026-03-10",
+    );
+    await fireEvent.press(screen.getByTestId("settings-cycle-date-confirm-button"));
+
+    expect(screen.queryByTestId("settings-cycle-date-input")).toBeNull();
+    expect(screen.queryByTestId("settings-cycle-error-banner")).toBeNull();
+  });
+
   it("shows an inline error for an out-of-bounds typed date instead of saving it", async () => {
     const storage = createSettingsStorageMock();
     Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });

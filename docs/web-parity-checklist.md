@@ -324,7 +324,8 @@ Light / dark, mirrored in `src/ui/theme/tokens.ts` (contrast pinned by `tokens.t
   - danger zone (destructive ink, last)
 - Cycle section:
   - sliders
-  - last period start field
+  - last period start field: accepts the last 365 days, ending today; an
+    untouched start is saved as it is
   - messages
   - auto-period-fill
   - irregular cycle
