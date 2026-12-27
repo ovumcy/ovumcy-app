@@ -702,6 +702,30 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
     expect(w.readStored()).toEqual(before);
   });
 
+  it.each<[string, (w: World, close: () => void) => unknown]>([
+    ["a sign-out", (w) => change(w, { managedAuthSessionToken: null, ...NO_SESSION_TOKEN })],
+    ["new keys", (w) => change(w, { masterKeyHex: THIRD_PHONE.masterKeyHex })],
+    ["a closed screen", (_w, close) => close()],
+  ])("sends nothing more after %s during the question", async (_name, move) => {
+    const w = world(mode, { anotherKey: true });
+    let open = true;
+    let sent = -1;
+    expect(
+      await w.adopt(
+        undefined,
+        async () => {
+          await move(w, () => {
+            open = false;
+          });
+          sent = w.calls.length;
+          return true;
+        },
+        () => open,
+      ),
+    ).toEqual(failure("sign_in_superseded"));
+    expect(w.calls).toHaveLength(sent);
+  });
+
   it("stores nothing when the account got its first backup after the question", async () => {
     const w = world(mode, { anotherKey: true });
     w.server.backup = null;
