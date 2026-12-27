@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { AppPreferencesTestProvider } from "../../test/AppPreferencesTestProvider";
 
@@ -61,6 +62,23 @@ describe("ConfirmDialogProvider", () => {
     );
     expect(screen.getByText("Discard")).toBeTruthy();
     expect(screen.getByText("Keep")).toBeTruthy();
+  });
+
+  it("scrolls a long message inside the dialog and leaves the buttons outside the scroll", async () => {
+    await renderProvider();
+
+    await act(() => {
+      void requestConfirmation("Long question. ".repeat(60), "Delete", "Keep");
+    });
+
+    const scroll = screen.getByTestId("confirm-dialog-message-scroll");
+    expect(within(scroll).getByTestId("confirm-dialog-message")).toBeTruthy();
+    expect(within(scroll).queryByTestId("confirm-dialog-accept")).toBeNull();
+    expect(within(scroll).queryByTestId("confirm-dialog-cancel")).toBeNull();
+    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({
+      flexGrow: 0,
+      flexShrink: 1,
+    });
   });
 
   it("resolves true and hides the modal when the accept button is pressed", async () => {

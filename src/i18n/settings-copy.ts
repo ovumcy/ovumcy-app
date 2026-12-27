@@ -315,12 +315,12 @@ const settingsCopyEn = {
     restoreLabel: "Restore from server",
     disconnectLabel: "Disconnect",
     restorePrompt:
-      "Restore the encrypted backup copy from the server and replace the current local data on this device?",
+      "Restore the encrypted backup copy from the server and replace the current local data on this device? Anything recorded only on this device is lost.",
     restoreAccept: "Restore backup copy",
     restoreDeviceAuthPrompt:
       "Confirm with device security to restore encrypted data from the sync server.",
     syncTargetChangePrompt:
-      "Changing the sync mode or server removes this device's sync keys and signs it out. Your data stays on this device, and your recovery phrase can still restore the old backup. Continue?",
+      "Changing the sync mode or server removes this device's sync keys and signs it out. Your data stays on this device, and your recovery phrase can still restore the old backup. A partner you invited can still read the last shared copy until you revoke their access. Continue?",
     syncTargetChangeAccept:
       "Change and remove keys",
     syncTargetChangeDeviceAuthPrompt:
@@ -346,12 +346,12 @@ const settingsCopyEn = {
     disconnectPrompt:
       "Disconnect this device from the sync server session? Local encrypted keys will stay on this device.",
     disconnectPromptManaged:
-      "Disconnect this device from the sync server session? Local encrypted keys will stay on this device, but partner-access keys are removed: partner sharing on this device, including access accepted as a guest, needs a new invite to resume.",
+      "Disconnect this device from the sync server session? Local encrypted keys will stay on this device, but partner-access keys are removed: partner sharing on this device, including access accepted as a guest, needs a new invite to resume. A partner you invited can still read the last shared copy. If you don't want that, revoke their access first.",
     disconnectDeviceAuthPrompt:
       "Confirm with device security to disconnect this device from the sync server.",
     deleteAccountLabel: "Delete account",
     deleteAccountPrompt:
-      "Permanently delete your account and all its data from the server? This cannot be undone.",
+      "Permanently delete your account and all its data from the server? The diary, settings and sync keys on this device are erased too. This cannot be undone. Export a backup first if you want to keep your records.",
     deleteAccountAccept: "Delete account",
     deleteAccountMaybeDeletedPrompt:
       "Your account may already be deleted. Delete the data on this device?",
@@ -383,7 +383,7 @@ const settingsCopyEn = {
     prepareLabel: "Create recovery phrase",
     regenerateLabel: "Create a new recovery phrase",
     regeneratePrompt:
-      "Recreating local sync keys invalidates older encrypted sync backups until you use the new recovery phrase. Continue?",
+      "A new recovery phrase also creates new sync keys on this device. Encrypted backups made until now cannot be opened with the new phrase. Sync again right away, so that the server has a backup the new phrase opens. Continue?",
     regenerateAccept: "Create new phrase",
     regenerateDeviceAuthPrompt:
       "Confirm with device security to create a new recovery phrase for this device.",
@@ -447,7 +447,7 @@ const settingsCopyEn = {
       rekeyServerUnsupported:
         "Your sync server is too old to replace this account's recovery key safely, so nothing was uploaded and your backup is unchanged. Update the sync server, or enter the account's current recovery phrase below.",
       remoteBackupChanged:
-        "The backup on the server was changed by another device. Restore it first, then upload again.",
+        "The backup on the server was changed by another device. Restoring it replaces the data on this device, so what was recorded here since the last sync is lost. To keep days recorded only here, first export them as JSON in Settings. Then restore, import the file and upload again.",
       invalidPayload:
         "The encrypted backup copy from the server could not be read.",
       backupFromNewerApp:
@@ -640,11 +640,11 @@ const settingsCopyEn = {
       "Closing the app does not clear local data. Use this only when you want to erase local health records from this device.",
     clearTitle: "Clear all local data",
     clearSubtitle:
-      "Removes onboarding, profile settings, daily logs, custom symptoms, and local export state, then returns the app to onboarding.",
+      "Removes onboarding, profile settings, daily logs, pregnancy and postpartum records, check-ins, custom symptoms, local export state, sync keys and the recovery phrase, then returns the app to onboarding.",
     confirmationLabel: "Type CLEAR to confirm",
     confirmationPlaceholder: "CLEAR",
     confirmationHint:
-      "This action cannot be undone from the app. Export a backup first if you want to keep your records.",
+      "This action cannot be undone from the app. Export a backup first if you want to keep your records. A backup on a sync server stays there, but only the recovery phrase you wrote down opens it. A partner you invited can still read the last shared copy. If you don't want that, revoke their access first.",
     deviceAuthPrompt:
       "Confirm with device security to erase local data from this device.",
     action: "Clear local data",
@@ -1005,12 +1005,12 @@ const settingsCopyDe: SettingsCopy = {
     restoreLabel: "Vom Server wiederherstellen",
     disconnectLabel: "Trennen",
     restorePrompt:
-      "Die verschlüsselte Sicherungskopie vom Server wiederherstellen und die aktuellen lokalen Daten auf diesem Gerät ersetzen?",
+      "Die verschlüsselte Sicherungskopie vom Server wiederherstellen und die aktuellen lokalen Daten auf diesem Gerät ersetzen? Was nur auf diesem Gerät eingetragen ist, geht verloren.",
     restoreAccept: "Sicherung wiederherstellen",
     restoreDeviceAuthPrompt:
       "Bestätigen Sie mit Geräteschutz, um verschlüsselte Daten vom Sync-Server wiederherzustellen.",
     syncTargetChangePrompt:
-      "Wenn Sie den Sync-Modus oder Server ändern, werden die Sync-Schlüssel dieses Geräts entfernt und es wird abgemeldet. Ihre Daten bleiben auf diesem Gerät, und mit Ihrer Wiederherstellungsphrase können Sie die alte Sicherung weiterhin wiederherstellen. Fortfahren?",
+      "Wenn Sie den Sync-Modus oder Server ändern, werden die Sync-Schlüssel dieses Geräts entfernt und es wird abgemeldet. Ihre Daten bleiben auf diesem Gerät, und mit Ihrer Wiederherstellungsphrase können Sie die alte Sicherung weiterhin wiederherstellen. Eine von Ihnen eingeladene Person kann die zuletzt geteilte Kopie weiterhin lesen, bis Sie den Zugriff widerrufen. Fortfahren?",
     syncTargetChangeAccept:
       "Ändern und Schlüssel entfernen",
     syncTargetChangeDeviceAuthPrompt:
@@ -1036,12 +1036,12 @@ const settingsCopyDe: SettingsCopy = {
     disconnectPrompt:
       "Dieses Gerät von der Sync-Server-Sitzung trennen? Die lokalen verschlüsselten Schlüssel bleiben auf diesem Gerät.",
     disconnectPromptManaged:
-      "Dieses Gerät von der Sync-Server-Sitzung trennen? Die lokalen verschlüsselten Schlüssel bleiben auf diesem Gerät, aber die Schlüssel für den Partnerzugriff werden entfernt: Partnerfreigaben auf diesem Gerät, auch als Gast angenommener Zugriff, brauchen danach eine neue Einladung.",
+      "Dieses Gerät von der Sync-Server-Sitzung trennen? Die lokalen verschlüsselten Schlüssel bleiben auf diesem Gerät, aber die Schlüssel für den Partnerzugriff werden entfernt: Partnerfreigaben auf diesem Gerät, auch als Gast angenommener Zugriff, brauchen danach eine neue Einladung. Eine von Ihnen eingeladene Person kann die zuletzt geteilte Kopie weiterhin lesen. Wenn Sie das nicht möchten, widerrufen Sie zuerst den Zugriff.",
     disconnectDeviceAuthPrompt:
       "Bestätigen Sie mit Geräteschutz, um dieses Gerät vom Sync-Server zu trennen.",
     deleteAccountLabel: "Konto löschen",
     deleteAccountPrompt:
-      "Ihr Konto und alle Daten dauerhaft vom Server löschen? Dies kann nicht rückgängig gemacht werden.",
+      "Ihr Konto und alle Daten dauerhaft vom Server löschen? Auch das Tagebuch, die Einstellungen und die Sync-Schlüssel auf diesem Gerät werden gelöscht. Dies kann nicht rückgängig gemacht werden. Exportieren Sie zuerst ein Backup, wenn Sie Ihre Einträge behalten möchten.",
     deleteAccountAccept: "Konto löschen",
     deleteAccountMaybeDeletedPrompt:
       "Ihr Konto ist möglicherweise bereits gelöscht. Die Daten auf diesem Gerät löschen?",
@@ -1073,7 +1073,7 @@ const settingsCopyDe: SettingsCopy = {
     prepareLabel: "Wiederherstellungsphrase erstellen",
     regenerateLabel: "Neue Wiederherstellungsphrase erstellen",
     regeneratePrompt:
-      "Das Neuerstellen lokaler Sync-Schlüssel macht ältere verschlüsselte Sync-Backups ungültig, bis Sie die neue Wiederherstellungsphrase verwenden. Fortfahren?",
+      "Mit einer neuen Wiederherstellungsphrase entstehen auch neue Sync-Schlüssel auf diesem Gerät. Bisherige verschlüsselte Backups lassen sich mit der neuen Phrase nicht öffnen. Synchronisieren Sie danach sofort, damit auf dem Server ein Backup liegt, das sich mit der neuen Phrase öffnen lässt. Fortfahren?",
     regenerateAccept: "Neue Phrase erstellen",
     regenerateDeviceAuthPrompt:
       "Bestätigen Sie mit Geräteschutz, um eine neue Wiederherstellungsphrase für dieses Gerät zu erstellen.",
@@ -1148,7 +1148,7 @@ const settingsCopyDe: SettingsCopy = {
       rekeyServerUnsupported:
         "Ihr Sync-Server ist zu alt, um den Wiederherstellungsschlüssel dieses Kontos sicher zu ersetzen, daher wurde nichts hochgeladen und Ihre Sicherung ist unverändert. Aktualisieren Sie den Sync-Server, oder geben Sie unten die aktuelle Wiederherstellungsphrase des Kontos ein.",
       remoteBackupChanged:
-        "Die Sicherung auf dem Server wurde von einem anderen Gerät geändert. Stellen Sie sie zuerst wieder her und laden Sie dann erneut hoch.",
+        "Die Sicherung auf dem Server wurde von einem anderen Gerät geändert. Beim Wiederherstellen ersetzt sie die Daten auf diesem Gerät. Was Sie hier seit der letzten Synchronisierung eingetragen haben, geht dabei verloren. Um Tage zu behalten, die nur hier eingetragen sind, exportieren Sie sie zuerst in den Einstellungen als JSON. Stellen Sie dann die Sicherung wieder her, importieren Sie die Datei und laden Sie erneut hoch.",
       invalidPayload:
         "Die verschlüsselte Sicherungskopie vom Server konnte nicht gelesen werden.",
       backupFromNewerApp:
@@ -1362,10 +1362,10 @@ const settingsCopyDe: SettingsCopy = {
       "Das Schließen der App löscht keine lokalen Daten. Nutzen Sie dies nur, wenn Sie Gesundheitsdaten von diesem Gerät entfernen möchten.",
     clearTitle: "Alle lokalen Daten löschen",
     clearSubtitle:
-      "Entfernt Onboarding, Profileinstellungen, tägliche Einträge, eigene Symptome und den lokalen Exportstatus und bringt die App anschließend zurück ins Onboarding.",
+      "Entfernt Onboarding, Profileinstellungen, tägliche Einträge, Schwangerschafts- und Wochenbett-Einträge, Check-ins, eigene Symptome, den lokalen Exportstatus, die Sync-Schlüssel und die Wiederherstellungsphrase und bringt die App anschließend zurück ins Onboarding.",
     confirmationLabel: "Zum Bestätigen CLEAR eingeben",
     confirmationHint:
-      "Diese Aktion kann in der App nicht rückgängig gemacht werden. Exportieren Sie zuerst ein Backup, wenn Sie Ihre Einträge behalten möchten.",
+      "Diese Aktion kann in der App nicht rückgängig gemacht werden. Exportieren Sie zuerst ein Backup, wenn Sie Ihre Einträge behalten möchten. Ein Backup auf einem Sync-Server bleibt dort, lässt sich aber nur mit der Wiederherstellungsphrase öffnen, die Sie notiert haben. Eine von Ihnen eingeladene Person kann die zuletzt geteilte Kopie weiterhin lesen. Wenn Sie das nicht möchten, widerrufen Sie zuerst den Zugriff.",
     deviceAuthPrompt:
       "Bestätigen Sie mit Geräteschutz, um lokale Daten von diesem Gerät zu löschen.",
     action: "Lokale Daten löschen",
@@ -1733,12 +1733,12 @@ const settingsCopyFr: SettingsCopy = {
     restoreLabel: "Restaurer depuis le serveur",
     disconnectLabel: "Déconnecter",
     restorePrompt:
-      "Restaurer la copie de sauvegarde chiffrée depuis le serveur et remplacer les données locales actuelles de cet appareil ?",
+      "Restaurer la copie de sauvegarde chiffrée depuis le serveur et remplacer les données locales actuelles de cet appareil ? Ce qui est noté seulement sur cet appareil est perdu.",
     restoreAccept: "Restaurer la sauvegarde",
     restoreDeviceAuthPrompt:
       "Confirmez avec la sécurité de l'appareil pour restaurer des données chiffrées depuis le serveur de sync.",
     syncTargetChangePrompt:
-      "Changer le mode de synchronisation ou le serveur supprime les clés de synchronisation de cet appareil et le déconnecte. Vos données restent sur cet appareil, et votre phrase de récupération permet toujours de restaurer l'ancienne sauvegarde. Continuer ?",
+      "Changer le mode de synchronisation ou le serveur supprime les clés de synchronisation de cet appareil et le déconnecte. Vos données restent sur cet appareil, et votre phrase de récupération permet toujours de restaurer l'ancienne sauvegarde. Une personne que vous avez invitée peut toujours lire la dernière copie partagée tant que vous ne retirez pas son accès. Continuer ?",
     syncTargetChangeAccept:
       "Changer et supprimer les clés",
     syncTargetChangeDeviceAuthPrompt:
@@ -1764,12 +1764,12 @@ const settingsCopyFr: SettingsCopy = {
     disconnectPrompt:
       "Déconnecter cet appareil de la session du serveur de sync ? Les clés chiffrées locales resteront sur cet appareil.",
     disconnectPromptManaged:
-      "Déconnecter cet appareil de la session du serveur de sync ? Les clés chiffrées locales resteront sur cet appareil, mais les clés de l'accès partenaire seront supprimées : le partage partenaire sur cet appareil, y compris un accès accepté en tant qu'invité, nécessitera une nouvelle invitation.",
+      "Déconnecter cet appareil de la session du serveur de sync ? Les clés chiffrées locales resteront sur cet appareil, mais les clés de l'accès partenaire seront supprimées : le partage partenaire sur cet appareil, y compris un accès accepté en tant qu'invité, nécessitera une nouvelle invitation. Une personne que vous avez invitée peut toujours lire la dernière copie partagée. Si vous ne le voulez pas, retirez d'abord son accès.",
     disconnectDeviceAuthPrompt:
       "Confirmez avec la sécurité de l'appareil pour déconnecter cet appareil du serveur de sync.",
     deleteAccountLabel: "Supprimer le compte",
     deleteAccountPrompt:
-      "Supprimer définitivement votre compte et toutes ses données du serveur ? Cette action est irréversible.",
+      "Supprimer définitivement votre compte et toutes ses données du serveur ? Le journal, les réglages et les clés de sync de cet appareil sont aussi effacés. Cette action est irréversible. Exportez d'abord une sauvegarde si vous voulez conserver vos données.",
     deleteAccountAccept: "Supprimer le compte",
     deleteAccountMaybeDeletedPrompt:
       "Votre compte a peut-être déjà été supprimé. Supprimer les données de cet appareil ?",
@@ -1802,7 +1802,7 @@ const settingsCopyFr: SettingsCopy = {
     prepareLabel: "Créer la phrase de récupération",
     regenerateLabel: "Créer une nouvelle phrase de récupération",
     regeneratePrompt:
-      "Recréer les clés locales de sync invalide les anciennes sauvegardes chiffrées tant que vous n'utilisez pas la nouvelle phrase de récupération. Continuer ?",
+      "Une nouvelle phrase de récupération crée aussi de nouvelles clés de sync sur cet appareil. Les sauvegardes chiffrées faites jusqu'ici ne s'ouvrent pas avec la nouvelle phrase. Synchronisez aussitôt après, pour que le serveur ait une sauvegarde que la nouvelle phrase ouvre. Continuer ?",
     regenerateAccept: "Créer une nouvelle phrase",
     regenerateDeviceAuthPrompt:
       "Confirmez avec la sécurité de l'appareil pour créer une nouvelle phrase de récupération pour cet appareil.",
@@ -1879,7 +1879,7 @@ const settingsCopyFr: SettingsCopy = {
       rekeyServerUnsupported:
         "Votre serveur de sync est trop ancien pour remplacer la clé de récupération de ce compte en toute sécurité : rien n'a été envoyé et votre sauvegarde est inchangée. Mettez à jour le serveur de sync, ou saisissez ci-dessous la phrase de récupération actuelle du compte.",
       remoteBackupChanged:
-        "La sauvegarde sur le serveur a été modifiée par un autre appareil. Restaurez-la d'abord, puis envoyez à nouveau.",
+        "La sauvegarde sur le serveur a été modifiée par un autre appareil. La restaurer remplace les données de cet appareil : ce que vous avez noté ici depuis la dernière sync est perdu. Pour garder les jours notés seulement ici, exportez-les d'abord en JSON dans les réglages. Ensuite, restaurez, importez le fichier et envoyez à nouveau.",
       invalidPayload:
         "La copie de sauvegarde chiffrée provenant du serveur n'a pas pu être lue.",
       backupFromNewerApp:
@@ -2091,10 +2091,10 @@ const settingsCopyFr: SettingsCopy = {
       "Fermer l'app ne supprime pas les données locales. Utilisez ceci seulement si vous voulez effacer les données de santé de cet appareil.",
     clearTitle: "Effacer toutes les données locales",
     clearSubtitle:
-      "Supprime l'onboarding, les réglages du profil, les entrées quotidiennes, les symptômes personnalisés et l'état local d'export, puis renvoie l'app vers l'onboarding.",
+      "Supprime l'onboarding, les réglages du profil, les entrées quotidiennes, les données de grossesse et de post-partum, les points, les symptômes personnalisés, l'état local d'export, les clés de sync et la phrase de récupération, puis renvoie l'app vers l'onboarding.",
     confirmationLabel: "Tapez CLEAR pour confirmer",
     confirmationHint:
-      "Cette action ne peut pas être annulée depuis l'app. Exportez d'abord une sauvegarde si vous voulez conserver vos données.",
+      "Cette action ne peut pas être annulée depuis l'app. Exportez d'abord une sauvegarde si vous voulez conserver vos données. Une sauvegarde sur un serveur de sync y reste, mais seule la phrase de récupération que vous avez notée l'ouvre. Une personne que vous avez invitée peut toujours lire la dernière copie partagée. Si vous ne le voulez pas, retirez d'abord son accès.",
     deviceAuthPrompt:
       "Confirmez avec la sécurité de l'appareil pour effacer les données locales de cet appareil.",
     action: "Effacer les données locales",
@@ -2450,12 +2450,12 @@ const settingsCopyDa: SettingsCopy = {
     restoreLabel: "Gendan fra server",
     disconnectLabel: "Afbryd forbindelsen",
     restorePrompt:
-      "Vil du gendanne den krypterede backupkopi fra serveren og erstatte de nuværende lokale data på denne enhed?",
+      "Vil du gendanne den krypterede backupkopi fra serveren og erstatte de nuværende lokale data på denne enhed? Det, der kun er registreret på denne enhed, går tabt.",
     restoreAccept: "Gendan backupkopi",
     restoreDeviceAuthPrompt:
       "Bekræft med enhedssikkerhed for at gendanne krypterede data fra synkroniseringsserveren.",
     syncTargetChangePrompt:
-      "Hvis du ændrer synkroniseringstilstand eller server, fjernes denne enheds synkroniseringsnøgler, og du bliver logget ud. Dine data bliver på denne enhed, og din gendannelsesfrase kan stadig gendanne den gamle backup. Vil du fortsætte?",
+      "Hvis du ændrer synkroniseringstilstand eller server, fjernes denne enheds synkroniseringsnøgler, og du bliver logget ud. Dine data bliver på denne enhed, og din gendannelsesfrase kan stadig gendanne den gamle backup. En partner, du har inviteret, kan stadig læse den senest delte kopi, indtil du trækker adgangen tilbage. Vil du fortsætte?",
     syncTargetChangeAccept: "Skift og fjern nøgler",
     syncTargetChangeDeviceAuthPrompt:
       "Bekræft med enhedssikkerhed for at fjerne denne enheds synkroniseringsnøgler.",
@@ -2479,12 +2479,12 @@ const settingsCopyDa: SettingsCopy = {
     disconnectPrompt:
       "Vil du afbryde denne enhed fra synkroniseringsserverens session? De lokale krypterede nøgler bliver på denne enhed.",
     disconnectPromptManaged:
-      "Vil du afbryde denne enhed fra synkroniseringsserverens session? De lokale krypterede nøgler bliver på denne enhed, men nøglerne til partneradgang fjernes: Deling med en partner på denne enhed, også adgang, du har accepteret som gæst, kræver en ny invitation for at fortsætte.",
+      "Vil du afbryde denne enhed fra synkroniseringsserverens session? De lokale krypterede nøgler bliver på denne enhed, men nøglerne til partneradgang fjernes: Deling med en partner på denne enhed, også adgang, du har accepteret som gæst, kræver en ny invitation for at fortsætte. En partner, du har inviteret, kan stadig læse den senest delte kopi. Vil du ikke det, så træk adgangen tilbage først.",
     disconnectDeviceAuthPrompt:
       "Bekræft med enhedssikkerhed for at afbryde denne enhed fra synkroniseringsserveren.",
     deleteAccountLabel: "Slet konto",
     deleteAccountPrompt:
-      "Vil du slette din konto og alle dens data fra serveren for altid? Det kan ikke fortrydes.",
+      "Vil du slette din konto og alle dens data fra serveren for altid? Dagbogen, indstillingerne og synkroniseringsnøglerne på denne enhed slettes også. Det kan ikke fortrydes. Eksportér en backup først, hvis du vil beholde dine registreringer.",
     deleteAccountAccept: "Slet konto",
     deleteAccountMaybeDeletedPrompt:
       "Din konto er måske allerede slettet. Vil du slette dataene på denne enhed?",
@@ -2517,7 +2517,7 @@ const settingsCopyDa: SettingsCopy = {
     prepareLabel: "Opret gendannelsesfrase",
     regenerateLabel: "Opret en ny gendannelsesfrase",
     regeneratePrompt:
-      "Hvis du genopretter de lokale synkroniseringsnøgler, bliver ældre krypterede synkroniseringsbackups ugyldige, indtil du bruger den nye gendannelsesfrase. Vil du fortsætte?",
+      "En ny gendannelsesfrase giver også nye synkroniseringsnøgler på denne enhed. Krypterede backups fra før kan ikke åbnes med den nye frase. Synkronisér igen med det samme, så serveren har en backup, som den nye frase åbner. Vil du fortsætte?",
     regenerateAccept: "Opret ny frase",
     regenerateDeviceAuthPrompt:
       "Bekræft med enhedssikkerhed for at oprette en ny gendannelsesfrase til denne enhed.",
@@ -2585,7 +2585,7 @@ const settingsCopyDa: SettingsCopy = {
       rekeyServerUnsupported:
         "Din synkroniseringsserver er for gammel til at udskifte kontoens gendannelsesnøgle sikkert, så intet blev uploadet, og din backup er uændret. Opdatér synkroniseringsserveren, eller indtast kontoens nuværende gendannelsesfrase nedenfor.",
       remoteBackupChanged:
-        "Backuppen på serveren er blevet ændret af en anden enhed. Gendan den først, og upload derefter igen.",
+        "Backuppen på serveren er blevet ændret af en anden enhed. Når du gendanner den, erstatter den dataene på denne enhed, så det, du har registreret her siden sidste synkronisering, går tabt. Vil du beholde dage, der kun er registreret her, så eksportér dem først som JSON i Indstillinger. Gendan derefter, importér filen, og upload igen.",
       invalidPayload:
         "Den krypterede backupkopi fra serveren kunne ikke læses.",
       backupFromNewerApp:
@@ -2785,11 +2785,11 @@ const settingsCopyDa: SettingsCopy = {
       "Når du lukker appen, ryddes lokale data ikke. Brug dette kun, når du vil slette lokale helbredsregistreringer fra denne enhed.",
     clearTitle: "Ryd alle lokale data",
     clearSubtitle:
-      "Fjerner introduktionen, profilindstillinger, daglige registreringer, egne symptomer og lokal eksporttilstand og sender dig derefter tilbage til introduktionen.",
+      "Fjerner introduktionen, profilindstillinger, daglige registreringer, registreringer om graviditet og tiden efter fødslen, tjek-ind, egne symptomer, lokal eksporttilstand, synkroniseringsnøgler og gendannelsesfrasen og sender dig derefter tilbage til introduktionen.",
     confirmationLabel: "Skriv CLEAR for at bekræfte",
     confirmationPlaceholder: "CLEAR",
     confirmationHint:
-      "Det kan ikke fortrydes fra appen. Eksportér en backup først, hvis du vil beholde dine registreringer.",
+      "Det kan ikke fortrydes fra appen. Eksportér en backup først, hvis du vil beholde dine registreringer. En backup på en synkroniseringsserver bliver liggende, men kun den gendannelsesfrase, du har skrevet ned, kan åbne den. En partner, du har inviteret, kan stadig læse den senest delte kopi. Vil du ikke det, så træk adgangen tilbage først.",
     deviceAuthPrompt:
       "Bekræft med enhedssikkerhed for at slette lokale data fra denne enhed.",
     action: "Ryd lokale data",
@@ -3141,12 +3141,12 @@ const settingsCopyMs: SettingsCopy = {
     restoreLabel: "Pulihkan daripada pelayan",
     disconnectLabel: "Putuskan sambungan",
     restorePrompt:
-      "Pulihkan salinan sandaran tersulit daripada pelayan dan gantikan data setempat semasa pada peranti ini?",
+      "Pulihkan salinan sandaran tersulit daripada pelayan dan gantikan data setempat semasa pada peranti ini? Apa yang hanya direkodkan pada peranti ini akan hilang.",
     restoreAccept: "Pulihkan salinan sandaran",
     restoreDeviceAuthPrompt:
       "Sahkan dengan keselamatan peranti untuk memulihkan data tersulit daripada pelayan segerak.",
     syncTargetChangePrompt:
-      "Menukar mod segerak atau pelayan akan membuang kunci segerak peranti ini dan melog keluarnya. Data anda kekal pada peranti ini, dan frasa pemulihan anda masih boleh memulihkan sandaran lama. Teruskan?",
+      "Menukar mod segerak atau pelayan akan membuang kunci segerak peranti ini dan melog keluarnya. Data anda kekal pada peranti ini, dan frasa pemulihan anda masih boleh memulihkan sandaran lama. Pasangan yang anda jemput masih boleh membaca salinan terakhir yang dikongsi sehingga anda membatalkan aksesnya. Teruskan?",
     syncTargetChangeAccept: "Tukar dan buang kunci",
     syncTargetChangeDeviceAuthPrompt:
       "Sahkan dengan keselamatan peranti untuk membuang kunci segerak peranti ini.",
@@ -3170,12 +3170,12 @@ const settingsCopyMs: SettingsCopy = {
     disconnectPrompt:
       "Putuskan sambungan peranti ini daripada sesi pelayan segerak? Kunci tersulit setempat akan kekal pada peranti ini.",
     disconnectPromptManaged:
-      "Putuskan sambungan peranti ini daripada sesi pelayan segerak? Kunci tersulit setempat akan kekal pada peranti ini, tetapi kunci akses pasangan dibuang: perkongsian pasangan pada peranti ini, termasuk akses yang diterima sebagai tetamu, memerlukan jemputan baharu untuk disambung semula.",
+      "Putuskan sambungan peranti ini daripada sesi pelayan segerak? Kunci tersulit setempat akan kekal pada peranti ini, tetapi kunci akses pasangan dibuang: perkongsian pasangan pada peranti ini, termasuk akses yang diterima sebagai tetamu, memerlukan jemputan baharu untuk disambung semula. Pasangan yang anda jemput masih boleh membaca salinan terakhir yang dikongsi. Jika anda tidak mahu begitu, batalkan aksesnya dahulu.",
     disconnectDeviceAuthPrompt:
       "Sahkan dengan keselamatan peranti untuk memutuskan sambungan peranti ini daripada pelayan segerak.",
     deleteAccountLabel: "Padam akaun",
     deleteAccountPrompt:
-      "Padam akaun anda dan semua datanya daripada pelayan secara kekal? Ini tidak boleh dibatalkan.",
+      "Padam akaun anda dan semua datanya daripada pelayan secara kekal? Diari, tetapan dan kunci segerak pada peranti ini turut dipadam. Ini tidak boleh dibatalkan. Eksport sandaran dahulu jika anda mahu menyimpan rekod anda.",
     deleteAccountAccept: "Padam akaun",
     deleteAccountMaybeDeletedPrompt:
       "Akaun anda mungkin sudah dipadam. Padam data pada peranti ini?",
@@ -3207,7 +3207,7 @@ const settingsCopyMs: SettingsCopy = {
     prepareLabel: "Cipta frasa pemulihan",
     regenerateLabel: "Cipta frasa pemulihan baharu",
     regeneratePrompt:
-      "Mencipta semula kunci segerak setempat membatalkan sandaran segerak tersulit yang lebih lama sehingga anda menggunakan frasa pemulihan baharu. Teruskan?",
+      "Frasa pemulihan baharu juga mencipta kunci segerak baharu pada peranti ini. Sandaran tersulit yang dibuat sebelum ini tidak boleh dibuka dengan frasa baharu. Segerakkan semula dengan segera supaya pelayan mempunyai sandaran yang boleh dibuka dengan frasa baharu. Teruskan?",
     regenerateAccept: "Cipta frasa baharu",
     regenerateDeviceAuthPrompt:
       "Sahkan dengan keselamatan peranti untuk mencipta frasa pemulihan baharu bagi peranti ini.",
@@ -3276,7 +3276,7 @@ const settingsCopyMs: SettingsCopy = {
       rekeyServerUnsupported:
         "Pelayan segerak anda terlalu lama untuk menggantikan kunci pemulihan akaun ini dengan selamat, jadi tiada apa-apa dimuat naik dan sandaran anda tidak berubah. Kemas kini pelayan segerak, atau masukkan frasa pemulihan semasa akaun itu di bawah.",
       remoteBackupChanged:
-        "Sandaran pada pelayan telah diubah oleh peranti lain. Pulihkannya dahulu, kemudian muat naik semula.",
+        "Sandaran pada pelayan telah diubah oleh peranti lain. Memulihkannya akan menggantikan data pada peranti ini, jadi apa yang direkodkan di sini sejak segerak terakhir akan hilang. Untuk menyimpan hari yang hanya direkodkan di sini, eksport sebagai JSON dalam Tetapan dahulu. Kemudian pulihkan, import fail itu dan muat naik semula.",
       invalidPayload:
         "Salinan sandaran tersulit daripada pelayan tidak dapat dibaca.",
       backupFromNewerApp:
@@ -3478,11 +3478,11 @@ const settingsCopyMs: SettingsCopy = {
       "Menutup aplikasi tidak mengosongkan data setempat. Gunakan ini hanya apabila anda mahu memadam rekod kesihatan setempat daripada peranti ini.",
     clearTitle: "Kosongkan semua data setempat",
     clearSubtitle:
-      "Membuang pengenalan, tetapan profil, log harian, simptom tersuai dan keadaan eksport setempat, kemudian mengembalikan aplikasi ke pengenalan.",
+      "Membuang pengenalan, tetapan profil, log harian, rekod kehamilan dan lepas bersalin, semakan kendiri, simptom tersuai, keadaan eksport setempat, kunci segerak dan frasa pemulihan, kemudian mengembalikan aplikasi ke pengenalan.",
     confirmationLabel: "Taip CLEAR untuk mengesahkan",
     confirmationPlaceholder: "CLEAR",
     confirmationHint:
-      "Tindakan ini tidak boleh dibatalkan daripada aplikasi. Eksport sandaran dahulu jika anda mahu menyimpan rekod anda.",
+      "Tindakan ini tidak boleh dibatalkan daripada aplikasi. Eksport sandaran dahulu jika anda mahu menyimpan rekod anda. Sandaran pada pelayan segerak kekal di sana, tetapi hanya frasa pemulihan yang anda catat boleh membukanya. Pasangan yang anda jemput masih boleh membaca salinan terakhir yang dikongsi. Jika anda tidak mahu begitu, batalkan aksesnya dahulu.",
     deviceAuthPrompt:
       "Sahkan dengan keselamatan peranti untuk memadam data setempat daripada peranti ini.",
     action: "Kosongkan data setempat",
@@ -3837,12 +3837,12 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       restoreLabel: "Восстановить с сервера",
       disconnectLabel: "Отключить",
       restorePrompt:
-        "Восстановить зашифрованную резервную копию с сервера и заменить текущие локальные данные на этом устройстве?",
+        "Восстановить зашифрованную резервную копию с сервера и заменить текущие локальные данные на этом устройстве? Всё, что записано только на этом устройстве, пропадёт.",
       restoreAccept: "Восстановить копию",
       restoreDeviceAuthPrompt:
         "Подтвердите защитой устройства восстановление зашифрованных данных с сервера синхронизации.",
       syncTargetChangePrompt:
-        "Смена режима синхронизации или сервера удалит ключи синхронизации на этом устройстве и завершит вход. Ваши данные останутся на устройстве, а фраза восстановления по-прежнему сможет восстановить старую резервную копию. Продолжить?",
+        "Смена режима синхронизации или сервера удалит ключи синхронизации на этом устройстве и завершит вход. Ваши данные останутся на устройстве, а фраза восстановления по-прежнему сможет восстановить старую резервную копию. Партнёр, которого Вы пригласили, сможет читать последнюю переданную копию, пока Вы не отзовёте доступ. Продолжить?",
       syncTargetChangeAccept:
         "Сменить и удалить ключи",
       syncTargetChangeDeviceAuthPrompt:
@@ -3868,12 +3868,12 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       disconnectPrompt:
         "Отключить это устройство от сессии сервера синхронизации? Локальные зашифрованные ключи останутся на устройстве.",
       disconnectPromptManaged:
-        "Отключить это устройство от сессии сервера синхронизации? Локальные зашифрованные ключи останутся на устройстве, но ключи доступа партнёра будут удалены: для доступа партнёра на этом устройстве, в том числе принятого как гость, понадобится новое приглашение.",
+        "Отключить это устройство от сессии сервера синхронизации? Локальные зашифрованные ключи останутся на устройстве, но ключи доступа партнёра будут удалены: для доступа партнёра на этом устройстве, в том числе принятого как гость, понадобится новое приглашение. Партнёр, которого Вы пригласили, по-прежнему сможет читать последнюю переданную копию. Если Вы этого не хотите, сначала отзовите доступ.",
       disconnectDeviceAuthPrompt:
         "Подтвердите защитой устройства отключение этого устройства от сервера синхронизации.",
       deleteAccountLabel: "Удалить аккаунт",
       deleteAccountPrompt:
-        "Безвозвратно удалить Ваш аккаунт и все его данные с сервера? Это действие нельзя отменить.",
+        "Безвозвратно удалить Ваш аккаунт и все его данные с сервера? Дневник, настройки и ключи синхронизации на этом устройстве тоже будут удалены. Это действие нельзя отменить. Если хотите сохранить записи, сначала экспортируйте резервную копию.",
       deleteAccountAccept: "Удалить аккаунт",
       deleteAccountMaybeDeletedPrompt:
         "Возможно, Ваш аккаунт уже удалён. Удалить данные на этом устройстве?",
@@ -3905,7 +3905,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       prepareLabel: "Создать фразу восстановления",
       regenerateLabel: "Создать новую фразу восстановления",
       regeneratePrompt:
-        "Пересоздание локальных ключей синхронизации делает старые зашифрованные резервные копии недоступными, пока Вы не используете новую фразу восстановления. Продолжить?",
+        "Вместе с новой фразой восстановления на этом устройстве появятся новые ключи синхронизации. Прежние зашифрованные резервные копии новой фразой не открыть. Сразу после этого выполните синхронизацию, чтобы на сервере была копия, которую открывает новая фраза. Продолжить?",
       regenerateAccept: "Создать новую фразу",
       regenerateDeviceAuthPrompt:
         "Подтвердите защитой устройства создание новой фразы восстановления для этого устройства.",
@@ -3973,7 +3973,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         rekeyServerUnsupported:
           "Ваш сервер синхронизации слишком старый, чтобы безопасно заменить ключ восстановления аккаунта, поэтому ничего не отправлено и резервная копия не изменилась. Обновите сервер синхронизации или введите ниже текущую фразу восстановления аккаунта.",
         remoteBackupChanged:
-          "Резервную копию на сервере изменило другое устройство. Сначала восстановите её, затем загрузите снова.",
+          "Резервную копию на сервере изменило другое устройство. При восстановлении она заменит данные на этом устройстве, и всё, что Вы записали здесь после последней синхронизации, пропадёт. Чтобы сохранить дни, записанные только здесь, сначала экспортируйте их в JSON в настройках. Затем восстановите копию, импортируйте файл и загрузите снова.",
         invalidPayload:
           "Не удалось прочитать зашифрованную резервную копию, полученную с сервера.",
         backupFromNewerApp:
@@ -4168,11 +4168,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Закрытие приложения не очищает локальные данные. Используйте это только если хотите удалить локальные данные о здоровье с устройства.",
       clearTitle: "Очистить все локальные данные",
       clearSubtitle:
-        "Удаляет первоначальную настройку, настройки профиля, дневные записи, пользовательские симптомы и локальное состояние экспорта, затем возвращает приложение к первоначальной настройке.",
+        "Удаляет первоначальную настройку, настройки профиля, дневные записи, записи о беременности и послеродовом периоде, проверки, пользовательские симптомы, локальное состояние экспорта, ключи синхронизации и фразу восстановления, затем возвращает приложение к первоначальной настройке.",
       confirmationLabel: "Введите CLEAR для подтверждения",
       confirmationPlaceholder: "CLEAR",
       confirmationHint:
-        "Это действие нельзя отменить из приложения. Сначала экспортируйте резервную копию, если хотите сохранить записи.",
+        "Это действие нельзя отменить из приложения. Сначала экспортируйте резервную копию, если хотите сохранить записи. Копия на сервере синхронизации останется, но открыть её сможет только записанная Вами фраза восстановления. Партнёр, которого Вы пригласили, по-прежнему сможет читать последнюю переданную копию. Если Вы этого не хотите, сначала отзовите доступ.",
       deviceAuthPrompt:
         "Подтвердите защитой устройства удаление локальных данных с этого устройства.",
       action: "Очистить локальные данные",
@@ -4523,12 +4523,12 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       restoreLabel: "Restaurar desde el servidor",
       disconnectLabel: "Desconectar",
       restorePrompt:
-        "¿Restaurar la instantánea cifrada desde el servidor y sustituir los datos locales actuales de este dispositivo?",
+        "¿Restaurar la instantánea cifrada desde el servidor y sustituir los datos locales actuales de este dispositivo? Se pierde lo que esté registrado solo en este dispositivo.",
       restoreAccept: "Restaurar instantánea",
       restoreDeviceAuthPrompt:
         "Confirma con la seguridad del dispositivo para restaurar datos cifrados desde el servidor de sync.",
       syncTargetChangePrompt:
-        "Cambiar el modo de sincronización o el servidor elimina las claves de sincronización de este dispositivo y cierra la sesión. Tus datos se quedan en este dispositivo y tu frase de recuperación aún puede restaurar la copia anterior. ¿Continuar?",
+        "Cambiar el modo de sincronización o el servidor elimina las claves de sincronización de este dispositivo y cierra la sesión. Tus datos se quedan en este dispositivo y tu frase de recuperación aún puede restaurar la copia anterior. La pareja que invitaste aún puede leer la última copia compartida hasta que revoques su acceso. ¿Continuar?",
       syncTargetChangeAccept:
         "Cambiar y eliminar claves",
       syncTargetChangeDeviceAuthPrompt:
@@ -4554,12 +4554,12 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       disconnectPrompt:
         "¿Desconectar este dispositivo de la sesión del servidor de sync? Las claves cifradas locales permanecerán en este dispositivo.",
       disconnectPromptManaged:
-        "¿Desconectar este dispositivo de la sesión del servidor de sync? Las claves cifradas locales permanecerán en este dispositivo, pero se eliminarán las claves del acceso de pareja: el acceso de pareja en este dispositivo, incluido el aceptado como invitado, necesitará una nueva invitación.",
+        "¿Desconectar este dispositivo de la sesión del servidor de sync? Las claves cifradas locales permanecerán en este dispositivo, pero se eliminarán las claves del acceso de pareja: el acceso de pareja en este dispositivo, incluido el aceptado como invitado, necesitará una nueva invitación. La pareja que invitaste aún puede leer la última copia compartida. Si no lo quieres, revoca antes su acceso.",
       disconnectDeviceAuthPrompt:
         "Confirma con la seguridad del dispositivo para desconectar este dispositivo del servidor de sync.",
       deleteAccountLabel: "Eliminar cuenta",
       deleteAccountPrompt:
-        "¿Eliminar permanentemente tu cuenta y todos sus datos del servidor? Esta acción no se puede deshacer.",
+        "¿Eliminar permanentemente tu cuenta y todos sus datos del servidor? También se borran el diario, los ajustes y las claves de sync de este dispositivo. Esta acción no se puede deshacer. Exporta una copia antes si quieres conservar los registros.",
       deleteAccountAccept: "Eliminar cuenta",
       deleteAccountMaybeDeletedPrompt:
         "Es posible que tu cuenta ya se haya eliminado. ¿Eliminar los datos de este dispositivo?",
@@ -4592,7 +4592,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       prepareLabel: "Crear frase de recuperación",
       regenerateLabel: "Crear una nueva frase de recuperación",
       regeneratePrompt:
-        "Recrear las claves locales de sync invalida las copias cifradas antiguas hasta que uses la nueva frase de recuperación. ¿Continuar?",
+        "Una nueva frase de recuperación también crea nuevas claves de sync en este dispositivo. Las copias cifradas hechas hasta ahora no se pueden abrir con la nueva frase. Sincroniza justo después para que el servidor tenga una copia que la nueva frase abra. ¿Continuar?",
       regenerateAccept: "Crear nueva frase",
       regenerateDeviceAuthPrompt:
         "Confirma con la seguridad del dispositivo para crear una nueva frase de recuperación para este dispositivo.",
@@ -4665,7 +4665,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         rekeyServerUnsupported:
           "Tu servidor de sync es demasiado antiguo para reemplazar con seguridad la clave de recuperación de esta cuenta, así que no se subió nada y tu copia de respaldo no cambió. Actualiza el servidor de sync, o escribe abajo la frase de recuperación actual de la cuenta.",
         remoteBackupChanged:
-          "Otro dispositivo cambió la copia de respaldo del servidor. Restáurala primero y luego vuelve a subirla.",
+          "Otro dispositivo cambió la copia de respaldo del servidor. Al restaurarla se sustituyen los datos de este dispositivo, y se pierde lo que registraste aquí desde la última sync. Para conservar los días registrados solo aquí, expórtalos primero como JSON en Ajustes. Después restaura, importa el archivo y vuelve a subir la copia.",
         invalidPayload:
           "No se pudo leer la copia de respaldo cifrada recibida del servidor.",
         backupFromNewerApp:
@@ -4863,11 +4863,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Cerrar la app no borra los datos locales. Usa esto solo si quieres borrar los registros de salud de este dispositivo.",
       clearTitle: "Borrar todos los datos locales",
       clearSubtitle:
-        "Elimina onboarding, ajustes del perfil, registros diarios, síntomas personalizados y estado local de exportación, y devuelve la app al onboarding.",
+        "Elimina onboarding, ajustes del perfil, registros diarios, registros de embarazo y posparto, pausas, síntomas personalizados, estado local de exportación, claves de sync y la frase de recuperación, y devuelve la app al onboarding.",
       confirmationLabel: "Escribe CLEAR para confirmar",
       confirmationPlaceholder: "CLEAR",
       confirmationHint:
-        "Esta acción no se puede deshacer desde la app. Exporta una copia antes si quieres conservar los registros.",
+        "Esta acción no se puede deshacer desde la app. Exporta una copia antes si quieres conservar los registros. Una copia en un servidor de sync se queda allí, pero solo la abre la frase de recuperación que anotaste. La pareja que invitaste aún puede leer la última copia compartida. Si no lo quieres, revoca antes su acceso.",
       deviceAuthPrompt:
         "Confirma con la seguridad del dispositivo para borrar los datos locales de este dispositivo.",
       action: "Borrar datos locales",
@@ -5219,12 +5219,12 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       restoreLabel: "Ripristina dal server",
       disconnectLabel: "Disconnetti",
       restorePrompt:
-        "Ripristinare l'istantanea cifrata dal server e sostituire i dati locali attuali di questo dispositivo?",
+        "Ripristinare l'istantanea cifrata dal server e sostituire i dati locali attuali di questo dispositivo? Ciò che è registrato solo su questo dispositivo va perso.",
       restoreAccept: "Ripristina istantanea",
       restoreDeviceAuthPrompt:
         "Conferma con la sicurezza del dispositivo per ripristinare i dati cifrati dal server di sync.",
       syncTargetChangePrompt:
-        "Cambiare la modalità di sincronizzazione o il server rimuove le chiavi di sincronizzazione di questo dispositivo e lo disconnette. I tuoi dati restano su questo dispositivo e la frase di recupero può ancora ripristinare il backup precedente. Continuare?",
+        "Cambiare la modalità di sincronizzazione o il server rimuove le chiavi di sincronizzazione di questo dispositivo e lo disconnette. I tuoi dati restano su questo dispositivo e la frase di recupero può ancora ripristinare il backup precedente. Il partner che hai invitato può ancora leggere l'ultima copia condivisa finché non revochi l'accesso. Continuare?",
       syncTargetChangeAccept:
         "Cambia e rimuovi le chiavi",
       syncTargetChangeDeviceAuthPrompt:
@@ -5250,12 +5250,12 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       disconnectPrompt:
         "Disconnettere questo dispositivo dalla sessione del server di sync? Le chiavi cifrate locali resteranno su questo dispositivo.",
       disconnectPromptManaged:
-        "Disconnettere questo dispositivo dalla sessione del server di sync? Le chiavi cifrate locali resteranno su questo dispositivo, ma le chiavi dell'accesso partner verranno rimosse: l'accesso partner su questo dispositivo, compreso quello accettato come ospite, richiederà un nuovo invito.",
+        "Disconnettere questo dispositivo dalla sessione del server di sync? Le chiavi cifrate locali resteranno su questo dispositivo, ma le chiavi dell'accesso partner verranno rimosse: l'accesso partner su questo dispositivo, compreso quello accettato come ospite, richiederà un nuovo invito. Il partner che hai invitato può ancora leggere l'ultima copia condivisa. Se non lo vuoi, revoca prima l'accesso.",
       disconnectDeviceAuthPrompt:
         "Conferma con la sicurezza del dispositivo per disconnettere questo dispositivo dal server di sync.",
       deleteAccountLabel: "Elimina account",
       deleteAccountPrompt:
-        "Eliminare definitivamente il tuo account e tutti i suoi dati dal server? Questa operazione non può essere annullata.",
+        "Eliminare definitivamente il tuo account e tutti i suoi dati dal server? Vengono eliminati anche il diario, le impostazioni e le chiavi di sync su questo dispositivo. Questa operazione non può essere annullata. Esporta prima una copia se vuoi conservare i registri.",
       deleteAccountAccept: "Elimina account",
       deleteAccountMaybeDeletedPrompt:
         "Il tuo account potrebbe essere già stato eliminato. Eliminare i dati su questo dispositivo?",
@@ -5288,7 +5288,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       prepareLabel: "Crea frase di recupero",
       regenerateLabel: "Crea una nuova frase di recupero",
       regeneratePrompt:
-        "Ricreare le chiavi locali di sync invalida i vecchi backup cifrati finché non usi la nuova frase di recupero. Continuare?",
+        "Una nuova frase di recupero crea anche nuove chiavi di sync su questo dispositivo. I backup cifrati fatti finora non si aprono con la nuova frase. Sincronizza subito dopo, così il server avrà un backup che la nuova frase apre. Continuare?",
       regenerateAccept: "Crea nuova frase",
       regenerateDeviceAuthPrompt:
         "Conferma con la sicurezza del dispositivo per creare una nuova frase di recupero per questo dispositivo.",
@@ -5361,7 +5361,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         rekeyServerUnsupported:
           "Il tuo server di sync è troppo vecchio per sostituire in sicurezza la chiave di recupero di questo account, quindi non è stato caricato nulla e il tuo backup è invariato. Aggiorna il server di sync, oppure inserisci qui sotto la frase di recupero attuale dell'account.",
         remoteBackupChanged:
-          "Il backup sul server è stato modificato da un altro dispositivo. Ripristinalo prima, poi caricalo di nuovo.",
+          "Il backup sul server è stato modificato da un altro dispositivo. Ripristinarlo sostituisce i dati di questo dispositivo, quindi ciò che hai registrato qui dopo l'ultima sync va perso. Per conservare i giorni registrati solo qui, esportali prima come JSON nelle Impostazioni. Poi ripristina, importa il file e carica di nuovo.",
         invalidPayload:
           "Impossibile leggere il backup cifrato ricevuto dal server.",
         backupFromNewerApp:
@@ -5561,11 +5561,11 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Chiudere l'app non elimina i dati locali. Usa questa opzione solo se vuoi eliminare i registri sulla salute di questo dispositivo.",
       clearTitle: "Elimina tutti i dati locali",
       clearSubtitle:
-        "Elimina configurazione iniziale, impostazioni del profilo, registri giornalieri, sintomi personalizzati e stato locale di esportazione, e riporta l'app alla configurazione iniziale.",
+        "Elimina configurazione iniziale, impostazioni del profilo, registri giornalieri, dati di gravidanza e post-partum, momenti di check-in, sintomi personalizzati, stato locale di esportazione, chiavi di sync e frase di recupero, e riporta l'app alla configurazione iniziale.",
       confirmationLabel: "Scrivi CLEAR per confermare",
       confirmationPlaceholder: "CLEAR",
       confirmationHint:
-        "Questa operazione non può essere annullata dall'app. Esporta prima una copia se vuoi conservare i registri.",
+        "Questa operazione non può essere annullata dall'app. Esporta prima una copia se vuoi conservare i registri. Un backup su un server di sync resta lì, ma lo apre solo la frase di recupero che hai annotato. Il partner che hai invitato può ancora leggere l'ultima copia condivisa. Se non lo vuoi, revoca prima l'accesso.",
       deviceAuthPrompt:
         "Conferma con la sicurezza del dispositivo per eliminare i dati locali di questo dispositivo.",
       action: "Elimina dati locali",
