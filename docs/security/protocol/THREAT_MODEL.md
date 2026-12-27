@@ -74,7 +74,7 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | I: a backup copied today is opened with a future quantum computer | T-OP | Mitigated | the key is wrapped symmetrically under the phrase; v2 keeps this with a combined post-quantum and classical KEM | INV-1 / R |
 | D: a key change leaves a device or the phrase without a usable key | n/a | Open | no key change exists; in v2 one transaction, the device opens what it seals before sending, and the new key is kept as pending | INV-3 / R |
 | D: a key change replaces another device's newer backup | n/a | Open | no key change exists; in v2 the server's current blob is re-encrypted, with the expected generation | INV-4 / R |
-| D: starting over erases the last copy of a diary | n/a | Open | not offered yet; in v2 one write, never erase and then upload; not offered over a v1 backup on a device with no records | P |
+| D: starting over erases the last copy of a diary | n/a | Open | not offered yet; in v2 one write, never erase and then upload; over a v1 backup, not offered on a device with no records, and elsewhere only after a warning that the old backup may hold more than this device | P |
 
 ### C-SYNC
 
