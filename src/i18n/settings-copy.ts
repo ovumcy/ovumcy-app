@@ -423,6 +423,8 @@ const settingsCopyEn = {
       invalidRegistrationInput:
         "Choose another password: this one is common, or it contains the app's name or your login. On your own server, also check that the login is valid.",
       registrationFailed: "Unable to create a sync account with these details.",
+      registrationUnconfirmed:
+        "The server's answer did not arrive, so the account may already exist. Sign in with the same login and password. Then make a new recovery code under Advanced, Account security. If the sign-in is refused, create the account again.",
       invalidCredentials: "Invalid login or password.",
       recoveryPhraseRequired: "Recovery phrase is required.",
       invalidRecoveryPhrase: "Enter the exact 12-word recovery phrase.",
@@ -1132,6 +1134,8 @@ const settingsCopyDe: SettingsCopy = {
         "Wählen Sie ein anderes Passwort: Dieses ist weit verbreitet oder enthält den Namen der App oder Ihren Login. Prüfen Sie auf Ihrem eigenen Server auch, ob der Login gültig ist.",
       registrationFailed:
         "Mit diesen Angaben konnte kein Sync-Konto erstellt werden.",
+      registrationUnconfirmed:
+        "Die Antwort des Servers kam nicht an, das Konto existiert also vielleicht schon. Melden Sie sich mit demselben Login und Passwort an. Erstellen Sie danach unter Erweitert, Konto-Sicherheit einen neuen Wiederherstellungscode. Wird die Anmeldung abgelehnt, erstellen Sie das Konto noch einmal.",
       invalidCredentials: "Ungültiger Login oder ungültiges Passwort.",
       recoveryPhraseRequired: "Die Wiederherstellungsphrase ist erforderlich.",
       invalidRecoveryPhrase:
@@ -1875,6 +1879,8 @@ const settingsCopyFr: SettingsCopy = {
         "Choisissez un autre mot de passe : celui-ci est très courant, ou contient le nom de l'application ou votre identifiant. Sur votre propre serveur, vérifiez aussi que l'identifiant est valide.",
       registrationFailed:
         "Impossible de créer un compte de sync avec ces informations.",
+      registrationUnconfirmed:
+        "La réponse du serveur n'est pas arrivée : le compte existe peut-être déjà. Connectez-vous avec le même identifiant et le même mot de passe. Créez ensuite un nouveau code de récupération dans Avancé, Sécurité du compte. Si la connexion est refusée, créez à nouveau le compte.",
       invalidCredentials: "Identifiant ou mot de passe invalide.",
       recoveryPhraseRequired: "La phrase de récupération est obligatoire.",
       invalidRecoveryPhrase:
@@ -2597,6 +2603,8 @@ const settingsCopyDa: SettingsCopy = {
         "Vælg en anden adgangskode: Denne er almindelig eller indeholder appens navn eller dit login. På din egen server skal du også kontrollere, at dit login er gyldigt.",
       registrationFailed:
         "Der kunne ikke oprettes en synkroniseringskonto med disse oplysninger.",
+      registrationUnconfirmed:
+        "Serverens svar kom ikke frem, så kontoen findes måske allerede. Log ind med samme login og adgangskode. Opret derefter en ny gendannelseskode under Avanceret, Kontosikkerhed. Hvis login afvises, skal du oprette kontoen igen.",
       invalidCredentials: "Forkert login eller adgangskode.",
       recoveryPhraseRequired: "Gendannelsesfrase er påkrævet.",
       invalidRecoveryPhrase: "Skriv den nøjagtige gendannelsesfrase på 12 ord.",
@@ -3300,6 +3308,8 @@ const settingsCopyMs: SettingsCopy = {
         "Pilih kata laluan lain: kata laluan ini biasa digunakan, atau mengandungi nama aplikasi atau log masuk anda. Pada pelayan anda sendiri, semak juga sama ada log masuk itu sah.",
       registrationFailed:
         "Tidak dapat mencipta akaun segerak dengan butiran ini.",
+      registrationUnconfirmed:
+        "Jawapan pelayan tidak diterima, jadi akaun itu mungkin sudah wujud. Log masuk dengan log masuk dan kata laluan yang sama. Kemudian jana kod pemulihan baharu di Lanjutan, Keselamatan akaun. Jika log masuk ditolak, cipta akaun itu sekali lagi.",
       invalidCredentials: "Log masuk atau kata laluan tidak sah.",
       recoveryPhraseRequired: "Frasa pemulihan diperlukan.",
       invalidRecoveryPhrase:
@@ -4008,6 +4018,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         invalidRegistrationInput:
           "Выберите другой пароль: этот распространённый либо содержит название приложения или имя для входа. На своём сервере проверьте также, что имя для входа корректно.",
         registrationFailed: "Не удалось создать аккаунт синхронизации с этими данными.",
+        registrationUnconfirmed:
+          "Ответ сервера не пришёл, поэтому аккаунт мог уже появиться. Войдите с тем же логином и паролем. Затем создайте новый код восстановления: «Дополнительно», «Безопасность аккаунта». Если войти не получится, создайте аккаунт ещё раз.",
         invalidCredentials: "Неверное имя для входа или пароль.",
         recoveryPhraseRequired: "Фраза восстановления обязательна.",
         invalidRecoveryPhrase:
@@ -4710,6 +4722,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Elige otra contraseña: esta es muy común, o contiene el nombre de la aplicación o tu login. En tu propio servidor, comprueba también que el login sea válido.",
         registrationFailed:
           "No se pudo crear una cuenta de sync con estos datos.",
+        registrationUnconfirmed:
+          "La respuesta del servidor no llegó, así que la cuenta quizá ya exista. Inicia sesión con el mismo login y la misma contraseña. Después crea un nuevo código de recuperación en Avanzado, Seguridad de la cuenta. Si se rechaza el inicio de sesión, crea la cuenta otra vez.",
         invalidCredentials: "Login o contraseña no válidos.",
         recoveryPhraseRequired: "La frase de recuperación es obligatoria.",
         invalidRecoveryPhrase:
@@ -5418,6 +5432,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Scegli un'altra password: questa è molto comune, oppure contiene il nome dell'app o il tuo login. Sul tuo server, controlla anche che il login sia valido.",
         registrationFailed:
           "Impossibile creare un account sync con questi dati.",
+        registrationUnconfirmed:
+          "La risposta del server non è arrivata, quindi l'account potrebbe già esistere. Accedi con lo stesso login e la stessa password. Poi crea un nuovo codice di recupero in Avanzate, Sicurezza dell'account. Se l'accesso viene rifiutato, crea di nuovo l'account.",
         invalidCredentials: "Login o password non validi.",
         recoveryPhraseRequired: "La frase di recupero è obbligatoria.",
         invalidRecoveryPhrase:

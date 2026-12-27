@@ -52,6 +52,9 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
   } = core;
 
   const [accountLoginValue, setAccountLoginValue] = useState("");
+  // The server and login of a register whose answer was lost. A second try is
+  // refused there because the first one made the account.
+  const unconfirmedRegistrationRef = useRef<string | null>(null);
   const [accountPasswordValue, setAccountPasswordValue] = useState("");
   const [isAuthenticatingSync, setIsAuthenticatingSync] = useState(false);
   const [isRecoveringSync, setIsRecoveringSync] = useState(false);
@@ -163,14 +166,31 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         setIsAuthenticatingSync(false);
         return;
       }
+      const { mode: serverMode, endpointInput } = syncReadyState.syncPreferences;
+      const target = JSON.stringify([
+        serverMode,
+        endpointInput.trim(),
+        accountLoginValue.trim(),
+      ]);
+      if (result.errorCode === "registration_unconfirmed") {
+        unconfirmedRegistrationRef.current = target;
+      }
+      // A server at its account limit answers the second try with a code that
+      // reads as generic.
+      const refusedByFirstTry =
+        mode === "register" &&
+        !result.recoveryCode &&
+        unconfirmedRegistrationRef.current === target &&
+        (result.errorCode === "registration_failed" || result.errorCode === "generic");
       setErrorState({
-        code: result.errorCode,
+        code: refusedByFirstTry ? "registration_unconfirmed" : result.errorCode,
         scope: "account",
         retryAfterSeconds: result.retryAfterSeconds,
       });
       setIsAuthenticatingSync(false);
       return;
     }
+    unconfirmedRegistrationRef.current = null;
 
     if ("totpChallengeRequired" in result) {
       // Keep the password we just verified out of state but DO remember the
