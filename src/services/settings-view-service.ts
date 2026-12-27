@@ -393,6 +393,7 @@ export type SettingsViewData = {
       invalidRegistrationInput: string;
       registrationFailed: string;
       registrationUnconfirmed: string;
+      managedRegistrationUnconfirmed: string;
       invalidCredentials: string;
       recoveryPhraseRequired: string;
       invalidRecoveryPhrase: string;
@@ -1033,6 +1034,8 @@ export function buildSettingsViewData(
           settingsCopy.account.errors.invalidRegistrationInput,
         registrationFailed: settingsCopy.account.errors.registrationFailed,
         registrationUnconfirmed: settingsCopy.account.errors.registrationUnconfirmed,
+        managedRegistrationUnconfirmed:
+          settingsCopy.account.errors.managedRegistrationUnconfirmed,
         invalidCredentials: settingsCopy.account.errors.invalidCredentials,
         recoveryPhraseRequired:
           settingsCopy.account.errors.recoveryPhraseRequired,
