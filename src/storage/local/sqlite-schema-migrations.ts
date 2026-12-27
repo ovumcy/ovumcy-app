@@ -4,8 +4,8 @@
 
 import { createDefaultBootstrapState } from "./storage-contract";
 
-// Written to `PRAGMA user_version` as a stamp only; nothing reads it back.
-// Every hydrate runs the whole idempotent step sequence regardless of the
+// Written to `PRAGMA user_version` as a stamp only, read back only to skip
+// writing the same value again. Every hydrate runs the whole idempotent step sequence regardless of the
 // stored value, so a database with a missing or wrong stamp is still reconciled.
 const DATABASE_VERSION = 17;
 
@@ -305,9 +305,22 @@ export async function ensureLocalAppSchema(database: LocalAppDatabase): Promise<
     "sqlite/schema/reconcileUnreadableEntriesNotice",
     () => migrateV17UnreadableEntriesNotice(database),
   );
-  await withStorageOperationLabel("sqlite/schema/setUserVersion", () =>
-    runSchemaStatement(database, `PRAGMA user_version = ${DATABASE_VERSION};`),
-  );
+  await stampUserVersion(database);
+}
+
+// The stamp decides nothing, so a refused read or write (full storage) must not
+// keep the diary closed; the next launch tries again.
+async function stampUserVersion(database: LocalAppDatabase): Promise<void> {
+  try {
+    const row = await database.getFirstAsync<{ user_version: number }>(
+      "PRAGMA user_version;",
+    );
+    if (row?.user_version !== DATABASE_VERSION) {
+      await runSchemaStatement(database, `PRAGMA user_version = ${DATABASE_VERSION};`);
+    }
+  } catch {
+    // Retried at the next launch.
+  }
 }
 
 async function runSchemaStatement(

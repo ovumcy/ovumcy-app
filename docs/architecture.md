@@ -206,13 +206,17 @@ sequence:
   (managed billing cache v13, pregnancy tables v14, postpartum v15, screening
   v16, the unreadable-entries notice singleton v17);
 - a final `PRAGMA user_version = DATABASE_VERSION` (currently 17), which records
-  the version but does not select which steps run.
+  the version but does not select which steps run. It is written only when the
+  stored value differs, and a refused write is retried at the next launch.
+
+A launch that has nothing to repair changes no byte of the database, so the
+diary still opens when the phone's storage is full.
 
 Schema changes are additive: a new column or table is added as another
 idempotent step and its version constant is bumped. Three steps do touch
 existing data: the legacy `onboarding_profile` table is folded into
 `profile_settings` once and then dropped, `bootstrap_state.profile_version` is
-updated on every hydrate, and rows without an encrypted payload are deleted rather
+raised on hydrate when it is lower, and rows without an encrypted payload are deleted rather
 than adopted (see Hydration).
 
 No release predates schema version 16. The older reconcile steps, and the v1

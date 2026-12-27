@@ -1705,14 +1705,11 @@ async function dropUnauthenticatedLocalDataRows(
         "SELECT encrypted_payload FROM bootstrap_state WHERE id = 1;",
       ),
   );
-  if (bootstrapRow) {
-    const bootstrapState = mapBootstrapStateRow(bootstrapRow, localDataKey);
-    if (bootstrapState) {
-      await upsertBootstrapState(database, bootstrapState, localDataKey);
-    } else {
-      await database.runAsync("DELETE FROM bootstrap_state WHERE id = 1;");
-      removed.bootstrap_state += 1;
-    }
+  // A singleton that authenticates is left as it is: a launch that changes
+  // nothing must not write, or full storage would close the whole diary.
+  if (bootstrapRow && !mapBootstrapStateRow(bootstrapRow, localDataKey)) {
+    await database.runAsync("DELETE FROM bootstrap_state WHERE id = 1;");
+    removed.bootstrap_state += 1;
   }
 
   const profileRow = await withStorageOperationLabel(
@@ -1734,14 +1731,9 @@ async function dropUnauthenticatedLocalDataRows(
         "SELECT encrypted_payload FROM sync_preferences WHERE id = 1;",
       ),
   );
-  if (syncPreferencesRow) {
-    const syncPreferences = mapSyncPreferencesRow(syncPreferencesRow, localDataKey);
-    if (syncPreferences) {
-      await upsertSyncPreferencesRecord(database, syncPreferences, localDataKey);
-    } else {
-      await database.runAsync("DELETE FROM sync_preferences WHERE id = 1;");
-      removed.sync_preferences += 1;
-    }
+  if (syncPreferencesRow && !mapSyncPreferencesRow(syncPreferencesRow, localDataKey)) {
+    await database.runAsync("DELETE FROM sync_preferences WHERE id = 1;");
+    removed.sync_preferences += 1;
   }
 
   for (const table of [
