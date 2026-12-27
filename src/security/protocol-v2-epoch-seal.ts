@@ -1,0 +1,108 @@
+import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+
+import {
+  AEAD_TAG_BYTES,
+  hpkeXwingOpen,
+  hpkeXwingSeal,
+  XWING_CIPHERTEXT_BYTES,
+  XWING_PUBLIC_KEY_BYTES,
+  XWING_SEED_BYTES,
+} from "./protocol-v2-hpke";
+import { EPOCH_KEY_BYTES, SCOPE_ID_BYTES } from "./protocol-v2-keys";
+
+/**
+ * An epoch key sealed to a device or to the recovery key
+ * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5).
+ */
+
+export const KEM_SUITE_XWING = 1;
+export const DEVICE_ID_BYTES = 16;
+export const REGISTRY_HASH_BYTES = 32;
+export const MAX_EPOCH = 0xffffffff;
+export const SEALED_EPOCH_KEY_BYTES = EPOCH_KEY_BYTES + AEAD_TAG_BYTES;
+
+const DELIVERY_INFO = utf8ToBytes("ovumcy/v2/epoch-delivery");
+const RECOVERY_INFO = utf8ToBytes("ovumcy/v2/recovery-package");
+
+export type EpochKeyContext = {
+  scopeId: Uint8Array;
+  epoch: number;
+  registryHash: Uint8Array;
+  /** A 16-byte device id, or the recovery key. */
+  recipient: Uint8Array | "recovery";
+};
+
+export type SealedEpochKey = {
+  kemSuite: number;
+  enc: Uint8Array;
+  ct: Uint8Array;
+};
+
+export function sealEpochKey(
+  recipientKemPublicKey: Uint8Array,
+  epochKey: Uint8Array,
+  context: EpochKeyContext,
+): SealedEpochKey {
+  if (
+    recipientKemPublicKey.length !== XWING_PUBLIC_KEY_BYTES ||
+    epochKey.length !== EPOCH_KEY_BYTES
+  ) {
+    throw new Error("invalid_v2_input_length");
+  }
+  const { enc, ct } = hpkeXwingSeal(
+    recipientKemPublicKey,
+    buildEpochKeyInfo(context),
+    context.registryHash,
+    epochKey,
+  );
+  return { kemSuite: KEM_SUITE_XWING, enc, ct };
+}
+
+/** Throws the same error whatever part of the input is wrong. */
+export function openEpochKey(
+  recipientKemSeed: Uint8Array,
+  sealed: SealedEpochKey,
+  context: EpochKeyContext,
+): Uint8Array {
+  if (
+    recipientKemSeed.length === XWING_SEED_BYTES &&
+    sealed.kemSuite === KEM_SUITE_XWING &&
+    sealed.enc.length === XWING_CIPHERTEXT_BYTES &&
+    sealed.ct.length === SEALED_EPOCH_KEY_BYTES
+  ) {
+    try {
+      return hpkeXwingOpen(
+        recipientKemSeed,
+        sealed,
+        buildEpochKeyInfo(context),
+        context.registryHash,
+      );
+    } catch {
+      // Falls through to the uniform error.
+    }
+  }
+  throw new Error("epoch_key_not_opened");
+}
+
+function buildEpochKeyInfo(context: EpochKeyContext): Uint8Array {
+  const { scopeId, epoch, registryHash, recipient } = context;
+  if (
+    scopeId.length !== SCOPE_ID_BYTES ||
+    registryHash.length !== REGISTRY_HASH_BYTES ||
+    !Number.isInteger(epoch) ||
+    epoch < 1 ||
+    epoch > MAX_EPOCH
+  ) {
+    throw new Error("invalid_epoch_key_context");
+  }
+  const epochBytes = new Uint8Array(4);
+  new DataView(epochBytes.buffer).setUint32(0, epoch);
+
+  if (recipient === "recovery") {
+    return concatBytes(RECOVERY_INFO, scopeId, epochBytes);
+  }
+  if (recipient.length !== DEVICE_ID_BYTES) {
+    throw new Error("invalid_epoch_key_context");
+  }
+  return concatBytes(DELIVERY_INFO, scopeId, epochBytes, recipient);
+}

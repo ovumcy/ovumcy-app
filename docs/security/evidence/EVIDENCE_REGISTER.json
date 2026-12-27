@@ -256,6 +256,50 @@
    "notes": "Static scan of the release APK built by CI from ad1e54fa, which differs from the baseline in build checksum handling, one test and a build-only npm override, with no runtime source change. Debug-signed CI artifact, not the Play build. Merged manifest, network security config, FileProvider paths and permissions read from the APK; no tracker signatures; no credential-format string. The high results are library code or the CI signing key; triage in the private review."
   },
   {
+   "id": "EV-0013",
+   "date": "2026-12-28",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "0964ea815d1fb0300fc7f392db18fa080e18710f"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "manual review",
+    "version": "n/a"
+   },
+   "command": "npm view <package>; README and LICENSE of each candidate; text comparison of draft-connolly-cfrg-xwing-kem-10 and -11",
+   "result": "pass",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0013-protocol-v2-library-review.md",
+    "sha256": "a0c215e1570c9f6138c6d0aab4b3ed120c0d86b9a3a33133d32c1609f14fdefc",
+    "visibility": "public"
+   },
+   "notes": "Library choice for Ed25519 signing and HPKE with X-Wing in protocol v2: the installed @noble packages, no new dependency. @noble/post-quantum 0.7.1 has no independent audit. X-Wing drafts 10 and 11 are the same in algorithm and vectors; version 11 is pinned. Not used by the app yet. Speed under Hermes was not measured."
+  },
+  {
+   "id": "EV-0014",
+   "date": "2026-12-28",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "0964ea815d1fb0300fc7f392db18fa080e18710f"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "jest; go test",
+    "version": "30.5.2; go1.27.4"
+   },
+   "command": "npx jest --ci --testPathPatterns src/security/protocol-v2; go test -v over docs/security/test-vectors/crypto-vectors.v2.json with the Go standard library",
+   "result": "pass",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0014-protocol-v2-vectors.txt",
+    "sha256": "8780eb24f6789e8c90445c334d3cd1f4984825cdf5954cf67db3060d54dff78b",
+    "visibility": "public"
+   },
+   "notes": "Protocol v2 primitives against the published vectors of RFC 8032, RFC 9180, X-Wing draft 11 and draft-ietf-hpke-pq-05 A.5, and against the repository's own vectors with every negative case. A throwaway Go program with no shared code derived the same keys, verified the same signatures and opened the same deliveries. Run on a branch over the source commit that adds the modules, tests and documents. Node and Go on a desktop; no device or emulator run."
+  },
+  {
    "id": "EV-0100",
    "date": "2026-12-19",
    "component": "sync-server",

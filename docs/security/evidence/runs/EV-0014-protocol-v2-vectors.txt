@@ -1,0 +1,121 @@
+jest 30.5.2 — passed 96, failed 0, pending 0
+src/security/protocol-v2-published-vectors.test.ts
+  passed  published vectors for the protocol v2 primitives RFC 8032 7.1 Ed25519 vector 1
+  passed  published vectors for the protocol v2 primitives RFC 8032 7.1 Ed25519 vector 2
+  passed  published vectors for the protocol v2 primitives RFC 8032 7.1 Ed25519 vector 3
+  passed  published vectors for the protocol v2 primitives RFC 8032 7.1 Ed25519 vector 4
+  passed  published vectors for the protocol v2 primitives RFC 8032 7.1 Ed25519 vector 5
+  passed  published vectors for the protocol v2 primitives RFC 9180 base key schedule and first message, KEM id 32
+  passed  published vectors for the protocol v2 primitives RFC 9180 base key schedule and first message, KEM id 33
+  passed  published vectors for the protocol v2 primitives RFC 9180 base key schedule and first message, KEM id 16
+  passed  published vectors for the protocol v2 primitives RFC 9180 base key schedule and first message, KEM id 18
+  passed  published vectors for the protocol v2 primitives X-Wing draft 11 vector 1
+  passed  published vectors for the protocol v2 primitives X-Wing draft 11 vector 2
+  passed  published vectors for the protocol v2 primitives X-Wing draft 11 vector 3
+  passed  published vectors for the protocol v2 primitives HPKE with X-Wing, HKDF-SHA256 and ChaCha20Poly1305, draft-ietf-hpke-pq-05 A.5
+src/security/protocol-v2-vectors.test.ts
+  passed  protocol v2 vectors the app reproduces the published file byte for byte
+  passed  protocol v2 vectors registry-genesis decodes and its signatures verify
+  passed  protocol v2 vectors registry-device-added decodes and its signatures verify
+  passed  protocol v2 vectors registry-phrase-changed decodes and its signatures verify
+  passed  protocol v2 vectors delivery-device-a verifies and opens for its recipient
+  passed  protocol v2 vectors delivery-device-b verifies and opens for its recipient
+  passed  protocol v2 vectors recovery-package verifies and opens for its recipient
+  passed  protocol v2 vectors open-with-another-device is refused
+  passed  protocol v2 vectors open-with-the-recovery-key is refused
+  passed  protocol v2 vectors open-with-the-replaced-phrase is refused
+  passed  protocol v2 vectors open-under-another-scope is refused
+  passed  protocol v2 vectors open-under-another-epoch is refused
+  passed  protocol v2 vectors open-under-another-recipient-id is refused
+  passed  protocol v2 vectors open-a-delivery-as-the-recovery-package is refused
+  passed  protocol v2 vectors open-under-another-registry-entry is refused
+  passed  protocol v2 vectors open-under-an-unknown-suite is refused
+  passed  protocol v2 vectors open-with-the-ml-kem-part-changed is refused
+  passed  protocol v2 vectors open-with-the-x25519-part-changed is refused
+  passed  protocol v2 vectors open-with-the-ciphertext-changed is refused
+  passed  protocol v2 vectors open-with-the-tag-changed is refused
+  passed  protocol v2 vectors open-with-enc-cut is refused
+  passed  protocol v2 vectors open-with-ct-cut is refused
+  passed  protocol v2 vectors signature-s-plus-order is refused
+  passed  protocol v2 vectors signature-non-canonical-r is refused
+  passed  protocol v2 vectors signature-small-order-key is refused
+  passed  protocol v2 vectors signature-non-canonical-key is refused
+  passed  protocol v2 vectors signature-by-another-key is refused
+  passed  protocol v2 vectors signature-delivery-label-on-an-entry is refused
+  passed  protocol v2 vectors signature-cut is refused
+  passed  protocol v2 vectors body-white-space-inside is refused
+  passed  protocol v2 vectors body-white-space-before is refused
+  passed  protocol v2 vectors body-line-end-after is refused
+  passed  protocol v2 vectors body-byte-order-mark is refused
+  passed  protocol v2 vectors body-another-order is refused
+  passed  protocol v2 vectors body-another-order-in-a-device is refused
+  passed  protocol v2 vectors body-repeated-member is refused
+  passed  protocol v2 vectors body-repeated-member-last-wins is refused
+  passed  protocol v2 vectors body-unknown-member is refused
+  passed  protocol v2 vectors body-unknown-member-in-a-device is refused
+  passed  protocol v2 vectors body-prototype-member is refused
+  passed  protocol v2 vectors body-missing-member is refused
+  passed  protocol v2 vectors body-missing-cosigner is refused
+  passed  protocol v2 vectors body-unknown-format is refused
+  passed  protocol v2 vectors body-unknown-kem-suite is refused
+  passed  protocol v2 vectors body-unknown-recovery-suite is refused
+  passed  protocol v2 vectors body-lower-min-protocol is refused
+  passed  protocol v2 vectors body-higher-min-protocol is refused
+  passed  protocol v2 vectors body-number-as-text is refused
+  passed  protocol v2 vectors body-fraction is refused
+  passed  protocol v2 vectors body-exponent is refused
+  passed  protocol v2 vectors body-negative-zero is refused
+  passed  protocol v2 vectors body-negative-integer is refused
+  passed  protocol v2 vectors body-integer-2-to-53 is refused
+  passed  protocol v2 vectors body-integer-2-to-53-plus-1 is refused
+  passed  protocol v2 vectors body-epoch-zero is refused
+  passed  protocol v2 vectors body-epoch-over-u32 is refused
+  passed  protocol v2 vectors body-uppercase-hex is refused
+  passed  protocol v2 vectors body-short-id is refused
+  passed  protocol v2 vectors body-escaped-text is refused
+  passed  protocol v2 vectors body-base64-stray-bits is refused
+  passed  protocol v2 vectors body-base64-without-padding is refused
+  passed  protocol v2 vectors body-base64-url-alphabet is refused
+  passed  protocol v2 vectors body-base64-too-short is refused
+  passed  protocol v2 vectors body-base64-key-with-white-space is refused
+  passed  protocol v2 vectors body-unknown-cosigner is refused
+  passed  protocol v2 vectors body-unknown-signer is refused
+  passed  protocol v2 vectors body-list-as-object is refused
+  passed  protocol v2 vectors body-not-json is refused
+src/security/protocol-v2.property.test.ts
+  passed  protocol v2 (property) opens for the recipient what was sealed to it, for fresh keys
+  passed  protocol v2 (property) seals the same key differently every time
+  passed  protocol v2 (property) verifies a signature only for its key, body and purpose
+  passed  protocol v2 (property) reads random keys and signatures as invalid without throwing
+  passed  protocol v2 (property) gives every registry entry body one encoding
+  passed  protocol v2 (property) gives every delivery body one encoding
+  passed  protocol v2 inputs derives the same recovery keys however the phrase was typed
+  passed  protocol v2 inputs refuses a phrase with a wrong checksum
+  passed  protocol v2 inputs does not seal under a malformed context: scope id
+  passed  protocol v2 inputs does not seal under a malformed context: registry hash
+  passed  protocol v2 inputs does not seal under a malformed context: recipient id
+  passed  protocol v2 inputs does not seal under a malformed context: epoch zero
+  passed  protocol v2 inputs does not seal under a malformed context: epoch over u32
+  passed  protocol v2 inputs does not seal under a malformed context: fractional epoch
+  passed  protocol v2 inputs refuses keys of another length
+
+go 1.27.4, crypto/hpke, crypto/ed25519, crypto/hkdf, encoding/json over crypto-vectors.v2.json
+  vectors_test.go:173: map[device_keys:2 epoch_delivery:3 epoch_keys:1 recovery_keys:2 registry_entry:3]
+  --- PASS: TestVectors
+  vectors_test.go:190: signature-small-order-key: accepted by crypto/ed25519
+  vectors_test.go:190: signature-non-canonical-key: accepted by crypto/ed25519
+  vectors_test.go:205: body-unknown-format: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-unknown-kem-suite: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-unknown-recovery-suite: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-lower-min-protocol: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-higher-min-protocol: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-integer-2-to-53: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-integer-2-to-53-plus-1: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-epoch-zero: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-uppercase-hex: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-short-id: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-base64-too-short: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-unknown-cosigner: needs a value check, re-encoding alone lets it through
+  vectors_test.go:205: body-unknown-signer: needs a value check, re-encoding alone lets it through
+  vectors_test.go:247: map[epoch_delivery_open:15 signature:7 signed_body:39]
+  --- PASS: TestNegative

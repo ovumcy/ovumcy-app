@@ -347,7 +347,7 @@ function validateWrappedSyncKeyMetadata(
   }
 }
 
-function normalizeRecoveryPhrase(value: string): string {
+export function normalizeRecoveryPhrase(value: string): string {
   return value
     .trim()
     .toLowerCase()
