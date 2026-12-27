@@ -25,6 +25,7 @@ Every table keeps its real values in an `encrypted_payload` column, sealed with 
 | `sync_preferences` | sync mode, endpoint, device label, setup status, last sync time and generation; the data-sharing consent record (purpose, consent-text revision, date accepted) | no | defaults only |
 | `managed_billing_cache` | bounded offline-grace copy of the managed billing snapshot | no | none |
 | `pregnancy_records`, `kick_sessions`, `contraction_sessions`, `postpartum_records`, `screening_responses` | pregnancy, postpartum and mood-screening data, including the postpartum feeding status change list (screening answers are the most sensitive class) | yes | `status` enum (records) or `day` (sessions, check-ins) only |
+| `reminder_marks` | the last planned period and fertile-window reminder: the cycle start it belongs to and its time, so that it comes once; never in a backup, an export or a sync snapshot | yes | the reminder kind |
 
 On web builds the app uses an in-memory store that is not persisted. A legacy AsyncStorage backend (`src/storage/local/async-storage-app-storage.ts`) is used only as the migration source for installs that predate SQLite and is cleared on a local-data wipe; new data is not written to it in production code.
 

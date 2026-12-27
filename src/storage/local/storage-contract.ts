@@ -301,6 +301,28 @@ export function mergeUnreadableEntriesNotice(
   });
 }
 
+export const REMINDER_MARK_KINDS = ["upcoming_period", "fertile_window"] as const;
+export type ReminderMarkKind = (typeof REMINDER_MARK_KINDS)[number];
+
+// The last one-time reminder of a kind handed to the OS: the start of the cycle
+// it was planned for and its time. Device-only: never in a backup, an export or
+// a sync snapshot.
+export type ReminderMark = {
+  cycleStart: LocalDateISO;
+  plannedAt: string;
+};
+
+export type ReminderMarks = Partial<Record<ReminderMarkKind, ReminderMark>>;
+
+export function normalizeReminderMark(value: unknown): ReminderMark | null {
+  const mark = value as Partial<ReminderMark> | null;
+  return typeof mark?.cycleStart === "string" &&
+    typeof mark.plannedAt === "string" &&
+    !Number.isNaN(Date.parse(mark.plannedAt))
+    ? { cycleStart: mark.cycleStart, plannedAt: mark.plannedAt }
+    : null;
+}
+
 export interface LocalAppStorage {
   readBootstrapState(): Promise<LocalBootstrapState>;
   writeBootstrapState(state: LocalBootstrapState): Promise<void>;
@@ -452,4 +474,13 @@ export interface LocalAppStorage {
   // The removal mark survives restarts until cleared; a wipe clears it.
   readUnreadableEntriesNotice(): Promise<UnreadableEntriesNotice | null>;
   clearUnreadableEntriesNotice(): Promise<void>;
+  // A mark that is missing, damaged or does not open is left out.
+  readReminderMarks(): Promise<ReminderMarks>;
+  // Null removes the mark. Under a `localDataEpoch` that has moved it writes
+  // nothing: the diary the mark was planned from is gone.
+  writeReminderMark(
+    kind: ReminderMarkKind,
+    mark: ReminderMark | null,
+    localDataEpoch: number,
+  ): Promise<void>;
 }

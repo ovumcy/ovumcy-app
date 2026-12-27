@@ -142,6 +142,8 @@ export function createLocalAppStorageMock(
     deleteAllScreeningData: jest.fn().mockResolvedValue(undefined),
     readUnreadableEntriesNotice: jest.fn().mockResolvedValue(null),
     clearUnreadableEntriesNotice: jest.fn().mockResolvedValue(undefined),
+    readReminderMarks: jest.fn().mockResolvedValue({}),
+    writeReminderMark: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   };
   if (!overrides.commitDayLogChanges) {

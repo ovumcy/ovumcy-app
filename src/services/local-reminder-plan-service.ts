@@ -2,6 +2,7 @@ import type { DayLogRecord } from "../models/day-log";
 import {
   DEFAULT_REMINDER_LEAD_DAYS,
   DEFAULT_REMINDER_TIME,
+  type LocalDateISO,
   type ProfileRecord,
 } from "../models/profile";
 import { KICK_COUNTS_START_WEEK, type PregnancyRecord } from "../models/pregnancy";
@@ -59,9 +60,11 @@ export type LocalReminderPlan =
         type: "once";
         at: Date;
       };
-      // The reminder's own time has passed and `at` is a later one. Only the
-      // scheduler can tell whether it came: it plans this one while a reminder
-      // of the kind is still waiting, and drops it once that one was shown.
+      // A period or fertile-window forecast: the cycle it belongs to, and
+      // whether the reminder's own time has passed so that `at` is a later one.
+      forecast?: { cycleStart: LocalDateISO; isLate: boolean };
+      // Set by the sync service once this cycle's reminder should have come:
+      // the scheduler then plans it only while one of the kind still waits.
       onlyWhileWaiting?: true;
     };
 
@@ -189,7 +192,8 @@ export function buildLocalReminderPlans(
   // a set fertility verdict, so neither reminder below is planned. Cycle-day
   // reminders count from the recorded start and stay, as web's cycle-day
   // decision only consults the pregnancy pause.
-  if (profile.upcomingPeriodReminderEnabled === true) {
+  const cycleStart = projection.cycleAnchorDate;
+  if (profile.upcomingPeriodReminderEnabled === true && cycleStart) {
     const targetDate =
       projection.nextPeriodWindowStartDate ?? projection.nextPeriodDate;
     // The owner's lead-days preference (web parity: reminder_lead_days) sets
@@ -214,7 +218,7 @@ export function buildLocalReminderPlans(
           type: "once",
           at: upcoming.at,
         },
-        ...(upcoming.isLate ? { onlyWhileWaiting: true as const } : {}),
+        forecast: { cycleStart, isLate: upcoming.isLate },
       });
     }
   }
@@ -226,11 +230,11 @@ export function buildLocalReminderPlans(
   // above keeps its recorded-start estimate in those tiers.
   if (
     profile.fertileWindowReminderEnabled === true &&
-    projection.cycleAnchorDate &&
+    cycleStart &&
     !projection.fertilitySuppressed
   ) {
     const window = predictFertileWindow(
-      projection.cycleAnchorDate,
+      cycleStart,
       projection.predictionCycleLength,
       projection.lutealPhase,
       projection.irregularFertilityRange ?? null,
@@ -258,7 +262,7 @@ export function buildLocalReminderPlans(
           type: "once",
           at: upcoming.at,
         },
-        ...(upcoming.isLate ? { onlyWhileWaiting: true as const } : {}),
+        forecast: { cycleStart, isLate: upcoming.isLate },
       });
     }
   }

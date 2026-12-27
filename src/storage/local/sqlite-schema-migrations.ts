@@ -7,7 +7,7 @@ import { createDefaultBootstrapState } from "./storage-contract";
 // Written to `PRAGMA user_version` as a stamp only, read back only to skip
 // writing the same value again. Every hydrate runs the whole idempotent step sequence regardless of the
 // stored value, so a database with a missing or wrong stamp is still reconciled.
-const DATABASE_VERSION = 17;
+const DATABASE_VERSION = 18;
 
 const CREATE_BOOTSTRAP_STATE_TABLE = `
   CREATE TABLE IF NOT EXISTS bootstrap_state (
@@ -176,6 +176,15 @@ const CREATE_UNREADABLE_ENTRIES_NOTICE_TABLE = `
   );
 `;
 
+// v18: the last planned one-time reminder of each kind. The id is the reminder
+// kind; the cycle start and the planned time live in the AEAD-protected payload.
+const CREATE_REMINDER_MARKS_TABLE = `
+  CREATE TABLE IF NOT EXISTS reminder_marks (
+    id TEXT PRIMARY KEY,
+    encrypted_payload TEXT
+  );
+`;
+
 const ADD_PROFILE_ENCRYPTED_PAYLOAD_COLUMN = `
   ALTER TABLE profile_settings ADD COLUMN encrypted_payload TEXT;
 `;
@@ -304,6 +313,9 @@ export async function ensureLocalAppSchema(database: LocalAppDatabase): Promise<
   await withStorageOperationLabel(
     "sqlite/schema/reconcileUnreadableEntriesNotice",
     () => migrateV17UnreadableEntriesNotice(database),
+  );
+  await withStorageOperationLabel("sqlite/schema/reconcileReminderMarks", () =>
+    migrateV18ReminderMarks(database),
   );
   await stampUserVersion(database);
 }
@@ -492,6 +504,11 @@ async function migrateV17UnreadableEntriesNotice(
   database: LocalAppDatabase,
 ): Promise<void> {
   await runSchemaStatement(database, CREATE_UNREADABLE_ENTRIES_NOTICE_TABLE);
+}
+
+// v17 -> v18: adds the reminder marks table. Additive only.
+async function migrateV18ReminderMarks(database: LocalAppDatabase): Promise<void> {
+  await runSchemaStatement(database, CREATE_REMINDER_MARKS_TABLE);
 }
 
 async function reconcileBootstrapStateSchema(

@@ -56,6 +56,7 @@ import type {
   LocalBootstrapState,
   LocalDayLogSummary,
   ManagedBillingCacheRecord,
+  ReminderMarks,
   SyncPreferencesWriteOptions,
 } from "./storage-contract";
 import {
@@ -78,6 +79,7 @@ type VolatileWebStorageState = {
   contractionSessions: Record<string, ContractionSession>;
   postpartumRecords: Record<string, PostpartumRecord>;
   screeningResponses: Record<string, ScreeningResponse>;
+  reminderMarks: ReminderMarks;
 };
 
 // Built in full before the caller's single assignment, so a throw part-way
@@ -638,6 +640,22 @@ function createVolatileWebStore(): {
     },
 
     async clearUnreadableEntriesNotice(): Promise<void> {},
+
+    async readReminderMarks() {
+      return { ...state.reminderMarks };
+    },
+
+    async writeReminderMark(kind, mark, epoch): Promise<void> {
+      if (epoch !== localDataEpoch) {
+        return;
+      }
+      const reminderMarks = { ...state.reminderMarks };
+      delete reminderMarks[kind];
+      state = {
+        ...state,
+        reminderMarks: mark ? { ...reminderMarks, [kind]: { ...mark } } : reminderMarks,
+      };
+    },
   };
 
   return { storage, readState: () => state };
@@ -667,6 +685,7 @@ function createDefaultVolatileWebStorageState(): VolatileWebStorageState {
     contractionSessions: {},
     postpartumRecords: {},
     screeningResponses: {},
+    reminderMarks: {},
   };
 }
 

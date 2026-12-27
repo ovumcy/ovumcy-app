@@ -175,13 +175,13 @@ describe("local-reminder-plan-service", () => {
       }
       return {
         at: plan.trigger.at,
-        onlyWhileWaiting: "onlyWhileWaiting" in plan && plan.onlyWhileWaiting === true,
+        forecast: "forecast" in plan ? plan.forecast : undefined,
       };
     }
 
     function ownTimeOf(kind: "upcoming_period" | "fertile_window"): Date {
       const first = planAt(kind, new Date(2026, 2, 30, 10));
-      expect(first?.onlyWhileWaiting).toBe(false);
+      expect(first?.forecast).toEqual({ cycleStart: "2026-03-28", isLate: false });
       return first!.at;
     }
 
@@ -190,29 +190,35 @@ describe("local-reminder-plan-service", () => {
     }
 
     it.each(["upcoming_period", "fertile_window"] as const)(
-      "is planned again only while one still waits (%s)",
+      "is a late one for the next reminder time (%s)",
       (kind) => {
         const own = ownTimeOf(kind);
         expect(planAt(kind, on(own, 1, 9))).toEqual({
           at: on(own, 1, 20),
-          onlyWhileWaiting: true,
+          forecast: { cycleStart: "2026-03-28", isLate: true },
         });
       },
     );
+
+    it("is not planned once the day it announces is over", () => {
+      const own = ownTimeOf("upcoming_period");
+      expect(planAt("upcoming_period", on(own, 3, 19))).toMatchObject({ at: on(own, 3, 20) });
+      expect(planAt("upcoming_period", on(own, 3, 21))).toBeNull();
+    });
 
     it("keeps a time moved to later the same day as an ordinary reminder", () => {
       const own = ownTimeOf("upcoming_period");
       expect(planAt("upcoming_period", on(own, 0, 10), "21:00")).toEqual({
         at: on(own, 0, 21),
-        onlyWhileWaiting: false,
+        forecast: { cycleStart: "2026-03-28", isLate: false },
       });
     });
 
-    it("moves a time changed to an hour already past to the next day while one waits", () => {
+    it("moves a time changed to an hour already past to the next day", () => {
       const own = ownTimeOf("upcoming_period");
       expect(planAt("upcoming_period", on(own, 0, 10), "09:00")).toEqual({
         at: on(own, 1, 9),
-        onlyWhileWaiting: true,
+        forecast: { cycleStart: "2026-03-28", isLate: true },
       });
     });
   });
