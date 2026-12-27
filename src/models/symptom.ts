@@ -4,6 +4,9 @@ export const MAX_CUSTOM_SYMPTOM_ICON_LENGTH = 16;
 // enforced when a symptom is created and when a backup is imported. A catalog
 // that already exceeds it still exports in full.
 export const MAX_SYMPTOM_CATALOG_SIZE = 200;
+// Above every id the app gives a symptom: "custom_" and a UUID, or a built-in
+// name.
+export const MAX_SYMPTOM_ID_LENGTH = 64;
 export const DEFAULT_CUSTOM_SYMPTOM_ICON = "✨";
 export const DEFAULT_CUSTOM_SYMPTOM_COLOR = "#E8799F";
 
