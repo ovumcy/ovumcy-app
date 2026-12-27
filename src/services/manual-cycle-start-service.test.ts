@@ -591,6 +591,13 @@ describe("a stored start with no day of its own under a confirmed mark", () => {
       "2026-12-10",
       ["2026-11-10", "2026-12-10"],
     ],
+    [
+      "later, and the mark joins a period that is already open",
+      "2026-12-10",
+      [period("2026-11-01", true), period("2026-11-06"), period("2026-11-11")],
+      "2026-11-16",
+      ["2026-11-01", "2026-12-10"],
+    ],
     ["two days after the mark, in its period", "2026-12-12", [], "2026-12-10", ["2026-12-10"]],
   ])("reads the starts right when it is %s", async (_label, stored, rows, marked, starts) => {
     const storage = createVolatileWebAppStorage();
