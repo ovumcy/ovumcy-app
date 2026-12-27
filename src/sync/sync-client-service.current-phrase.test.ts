@@ -1,6 +1,14 @@
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
+import { fromByteArray, toByteArray } from "base64-js";
+
 import {
+  buildLegacySyncPayloadAad,
+  buildLegacyV2SyncPayloadAad,
+  buildSyncPayloadAad,
   createRecoveryPhrase,
   createSyncSecretsRecord,
+  encryptSyncPayload,
   unwrapMasterKeyWithRecoveryPhrase,
   wrapMasterKeyWithRecoveryPhrase,
 } from "../security/sync-crypto";
@@ -18,10 +26,17 @@ import type { SyncAPIClient } from "./sync-api-client";
 import { adoptCurrentRecoveryPhrase } from "./sync-client-service";
 import {
   createDefaultSyncPreferencesRecord,
+  type SyncBlobRecord,
   type SyncPreferencesRecord,
   type SyncSecretsRecord,
 } from "./sync-contract";
 import { bindSessionToken, NO_SESSION_TOKEN } from "./sync-session-token";
+import {
+  buildSyncSnapshot,
+  encodeSyncSnapshot,
+  SYNC_SNAPSHOT_SCHEMA_VERSION,
+  type SyncSnapshotV5,
+} from "./sync-snapshot-service";
 import { clearStoredSyncSecrets, readSyncWipeEpoch, runSyncWipe } from "./sync-wipe-epoch";
 
 const NOW = new Date("2026-12-26T10:00:00.000Z");
@@ -31,7 +46,43 @@ const CLOUD = "https://sync.ovumcy.cloud";
 const FLOOR = NOW.getTime() - 60_000;
 
 type Mode = SyncPreferencesRecord["mode"];
-type Call = "session" | "sync session" | "package" | "capabilities";
+type Call = "session" | "sync session" | "package" | "capabilities" | "backup";
+
+// Deriving a key from a phrase is slow, so every world shares these.
+const DEVICE = createSyncSecretsRecord("Pixel 7", NOW).record;
+const OTHER_PHONE = createSyncSecretsRecord("Other phone", NOW).record;
+const THIRD_PHONE = createSyncSecretsRecord("Third phone", NOW).record;
+const PHRASE = createRecoveryPhrase();
+const PACKAGES = {
+  held: wrapMasterKeyWithRecoveryPhrase(PHRASE, DEVICE.masterKeyHex),
+  other: wrapMasterKeyWithRecoveryPhrase(PHRASE, OTHER_PHONE.masterKeyHex),
+};
+
+let snapshot: SyncSnapshotV5;
+beforeAll(async () => {
+  snapshot = await buildSyncSnapshot(createLocalAppStorageMock(), NOW);
+});
+
+function sealBackup(
+  keyHex: string,
+  options: { schemaVersion?: number; generation?: number; aad?: Uint8Array } = {},
+): SyncBlobRecord {
+  const { schemaVersion = SYNC_SNAPSHOT_SCHEMA_VERSION, generation = FLOOR + 1 } = options;
+  const envelope = encryptSyncPayload(
+    keyHex,
+    encodeSyncSnapshot({ ...snapshot, schemaVersion } as SyncSnapshotV5),
+    options.aad ?? buildSyncPayloadAad(schemaVersion, generation),
+  );
+  const bytes = new TextEncoder().encode(JSON.stringify(envelope));
+  return {
+    schemaVersion,
+    generation,
+    checksumSHA256: bytesToHex(sha256(bytes)),
+    ciphertextBase64: fromByteArray(bytes),
+    ciphertextSize: bytes.length,
+    updatedAt: NOW.toISOString(),
+  };
+}
 
 // A signed-in device and its account, whose package was replaced elsewhere.
 // `anotherKey`: the package wraps a key the device does not hold.
@@ -64,7 +115,7 @@ function world(
       stored = { ...next, ...change };
     }),
   });
-  const { record } = createSyncSecretsRecord("Pixel 7", NOW);
+  const record = DEVICE;
   const initial: SyncSecretsRecord = {
     ...record,
     ...(mode === "managed"
@@ -79,11 +130,9 @@ function world(
       : bindSessionToken("made-up-home-session", HOME)),
   };
   const secretStore = createSyncSecretStoreMock(options.noKeys ? null : initial);
-  const phrase = createRecoveryPhrase();
-  const masterKeyHex = options.anotherKey
-    ? createSyncSecretsRecord("Other phone", NOW).record.masterKeyHex
-    : record.masterKeyHex;
-  const wrappedKey = wrapMasterKeyWithRecoveryPhrase(phrase, masterKeyHex);
+  const phrase = PHRASE;
+  const masterKeyHex = (options.anotherKey ? OTHER_PHONE : DEVICE).masterKeyHex;
+  const wrappedKey = options.anotherKey ? PACKAGES.other : PACKAGES.held;
   let during: { call: Call; run: () => Promise<unknown> } | null = null;
   const calls: Call[] = [];
   const answer = (call: Call, result: unknown) =>
@@ -94,14 +143,21 @@ function world(
         during = null;
         await run();
       }
-      return result;
+      return typeof result === "function" ? result() : result;
     });
+  // What the account stores: another key always comes with its backup.
+  const server = { wrappedKey, backup: sealBackup(masterKeyHex) as SyncBlobRecord | null };
   const api = {
     getRecoveryKey: answer(
       "package",
       options.noPackage
         ? { ok: false, errorCode: "recovery_package_not_found" }
-        : { ok: true, recoveryKey: wrappedKey },
+        : () => ({ ok: true, recoveryKey: server.wrappedKey }),
+    ),
+    getBlob: answer("backup", () =>
+      server.backup
+        ? { ok: true, blob: server.backup }
+        : { ok: false, errorCode: "blob_not_found" },
     ),
     getCapabilities: answer("capabilities", {
       ok: true,
@@ -124,6 +180,8 @@ function world(
     storage,
     secretStore,
     calls,
+    server,
+    api,
     initial,
     phrase,
     masterKeyHex,
@@ -159,8 +217,10 @@ const CASES: [Mode, Call][] = [
   ["managed", "sync session"],
   ["managed", "package"],
   ["managed", "capabilities"],
+  ["managed", "backup"],
   ["self_hosted", "package"],
   ["self_hosted", "capabilities"],
+  ["self_hosted", "backup"],
 ];
 
 const change = async (w: World, fields: Partial<SyncSecretsRecord>) =>
@@ -335,14 +395,16 @@ describe.each(MODES)("%s", (mode) => {
 
 describe.each(CASES)("%s: while the %s request runs", (mode, call) => {
   const superseded = { ok: false, errorCode: "sign_in_superseded" };
+  const asked = call === "backup" ? ({ anotherKey: true } as const) : {};
+  const confirm = async () => true;
 
   it("new keys made here stay", async () => {
-    const w = world(mode);
+    const w = world(mode, asked);
     const fresh = createSyncSecretsRecord("Pixel 7", NOW).record;
     w.while(call, () =>
       change(w, { masterKeyHex: fresh.masterKeyHex, wrappedKey: fresh.wrappedKey }),
     );
-    expect(await w.adopt()).toEqual(superseded);
+    expect(await w.adopt(undefined, confirm)).toEqual(superseded);
     expect(await w.held()).toMatchObject({
       masterKeyHex: fresh.masterKeyHex,
       wrappedKey: fresh.wrappedKey,
@@ -350,31 +412,31 @@ describe.each(CASES)("%s: while the %s request runs", (mode, call) => {
   });
 
   it("a phrase changed here stays", async () => {
-    const w = world(mode);
+    const w = world(mode, asked);
     const wrappedKey = wrapMasterKeyWithRecoveryPhrase(
       createRecoveryPhrase(),
       w.initial.masterKeyHex,
     );
     w.while(call, () => change(w, { wrappedKey }));
-    expect(await w.adopt()).toEqual(superseded);
+    expect(await w.adopt(undefined, confirm)).toEqual(superseded);
     expect((await w.held()).wrappedKey).toEqual(wrappedKey);
   });
 
   it("another sign-in stored meanwhile stays", async () => {
-    const w = world(mode);
+    const w = world(mode, asked);
     const write = mode === "managed" ? writeNewManagedSession : writeNewSelfHostedSession;
     w.while(call, async () => {
       const current = await w.held();
       await write(w.secretStore, current, readSyncWipeEpoch());
     });
-    expect(await w.adopt()).toEqual(superseded);
+    expect(await w.adopt(undefined, confirm)).toEqual(superseded);
     expect((await w.held()).wrappedKey).toEqual(w.initial.wrappedKey);
   });
 
   it("a wipe leaves nothing behind", async () => {
-    const w = world(mode, { capabilities: {} });
+    const w = world(mode, { ...asked, capabilities: {} });
     w.while(call, () => runSyncWipe(() => clearStoredSyncSecrets(w.secretStore)));
-    expect((await w.adopt()).ok).toBe(false);
+    expect((await w.adopt(undefined, confirm)).ok).toBe(false);
     expect(await w.held()).toBeNull();
     expect(w.storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
@@ -418,3 +480,237 @@ it.each(["package", "capabilities"] as const)(
     expect(await w.held()).toEqual({ ...w.initial, ...renewed, wrappedKey: w.wrappedKey });
   },
 );
+
+describe.each(MODES)("%s: the backup is opened before the key is replaced", (mode) => {
+  const failure = (errorCode: string) => ({ ok: false, errorCode });
+
+  // Another key's phrase is typed; the answers and what the device kept.
+  async function refusedWith(prepare: (w: World) => unknown) {
+    const w = world(mode, { anotherKey: true, capabilities: {} });
+    const before = w.readStored();
+    await prepare(w);
+    const confirm = jest.fn(async () => true);
+    const result = await w.adopt(undefined, confirm);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(await w.held()).toEqual(w.initial);
+    expect(w.readStored()).toEqual(before);
+    expect(w.storage.replaceAllLocalData).not.toHaveBeenCalled();
+    return result;
+  }
+
+  it("asks only once the new key opened it", async () => {
+    const w = world(mode, { anotherKey: true });
+    const confirm = jest.fn(async () => {
+      expect(w.calls.filter((call) => call === "backup")).toHaveLength(1);
+      return true;
+    });
+    expect(await w.adopt(undefined, confirm)).toEqual({ ok: true });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect((await w.held()).masterKeyHex).toBe(w.masterKeyHex);
+    expect(w.storage.replaceAllLocalData).not.toHaveBeenCalled();
+  });
+
+  it("does not download it for a new phrase around the same key", async () => {
+    const w = world(mode);
+    expect(await w.adopt()).toEqual({ ok: true });
+    expect(w.calls).not.toContain("backup");
+  });
+
+  it.each([1, 3, SYNC_SNAPSHOT_SCHEMA_VERSION])(
+    "refuses a key that does not open a version %i backup",
+    async (schemaVersion) => {
+      expect(
+        await refusedWith((w) => {
+          w.server.backup = sealBackup(w.initial.masterKeyHex, { schemaVersion });
+        }),
+      ).toEqual(failure("backup_key_mismatch"));
+    },
+  );
+
+  it.each([1, 2, 3])(
+    "accepts the right key for a version %i backup only the phone that wrote it can open",
+    async (schemaVersion) => {
+      const w = world(mode, { anotherKey: true });
+      const aad = buildLegacySyncPayloadAad("other-phone");
+      w.server.backup = sealBackup(w.masterKeyHex, { schemaVersion, aad });
+      const confirm = jest.fn(async () => true);
+      expect(await w.adopt(undefined, confirm)).toEqual({ ok: true });
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect((await w.held()).masterKeyHex).toBe(w.masterKeyHex);
+    },
+  );
+
+  it("refuses another key for such a backup as not opening it", async () => {
+    expect(
+      await refusedWith((w) => {
+        w.server.backup = sealBackup(w.initial.masterKeyHex, {
+          schemaVersion: 3,
+          aad: buildLegacySyncPayloadAad("other-phone"),
+        });
+      }),
+    ).toEqual(failure("backup_key_mismatch"));
+  });
+
+  it("opens a backup of the format before generations were sealed", async () => {
+    const w = world(mode, { anotherKey: true });
+    w.server.backup = sealBackup(w.masterKeyHex, {
+      schemaVersion: 3,
+      aad: buildLegacyV2SyncPayloadAad(3),
+    });
+    expect(await w.adopt(undefined, async () => true)).toEqual({ ok: true });
+  });
+
+  const damage = (backup: SyncBlobRecord, resum: boolean): SyncBlobRecord => {
+    const envelope = JSON.parse(new TextDecoder().decode(toByteArray(backup.ciphertextBase64)));
+    const last = envelope.ciphertextHex.slice(-1);
+    envelope.ciphertextHex = envelope.ciphertextHex.slice(0, -1) + (last === "0" ? "1" : "0");
+    const bytes = new TextEncoder().encode(JSON.stringify(envelope));
+    return {
+      ...backup,
+      ciphertextBase64: fromByteArray(bytes),
+      ...(resum ? { checksumSHA256: bytesToHex(sha256(bytes)) } : {}),
+    };
+  };
+
+  it.each([
+    ["one changed on the server", (w: World) => damage(sealBackup(w.masterKeyHex), false)],
+    ["one stored damaged", (w: World) => damage(sealBackup(w.masterKeyHex), true)],
+    [
+      "an old one changed on the server",
+      (w: World) =>
+        damage(
+          sealBackup(w.masterKeyHex, { schemaVersion: 3, aad: buildLegacySyncPayloadAad("x") }),
+          false,
+        ),
+    ],
+    [
+      "one under another key, changed on the server",
+      (w: World) => damage(sealBackup(w.initial.masterKeyHex), false),
+    ],
+    ["no envelope", (w: World) => ({ ...sealBackup(w.masterKeyHex), ciphertextBase64: "AAAA" })],
+    ["no base64", (w: World) => ({ ...sealBackup(w.masterKeyHex), ciphertextBase64: "?" })],
+    ["an unusable generation", (w: World) => ({ ...sealBackup(w.masterKeyHex), generation: -1 })],
+  ])("calls a damaged backup damaged, not the phrase wrong: %s", async (_name, backup) => {
+    expect(
+      await refusedWith((w) => {
+        w.server.backup = backup(w);
+      }),
+    ).toEqual(failure("invalid_payload"));
+  });
+
+  it("names a backup of a newer app that does not open", async () => {
+    expect(
+      await refusedWith((w) => {
+        w.server.backup = {
+          ...sealBackup(w.masterKeyHex),
+          schemaVersion: SYNC_SNAPSHOT_SCHEMA_VERSION + 1,
+        };
+      }),
+    ).toEqual(failure("backup_from_newer_app"));
+  });
+
+  it.each([
+    [{ ok: false, errorCode: "network_failed" }, failure("network_failed")],
+    [{ ok: false, errorCode: "invalid_response" }, failure("generic")],
+    [
+      { ok: false, errorCode: "server_busy", retryAfterSeconds: 30 },
+      { ...failure("server_busy"), retryAfterSeconds: 30 },
+    ],
+  ])("passes on a failed download: %j", async (answer, expected) => {
+    expect(await refusedWith((w) => w.api.getBlob.mockResolvedValueOnce(answer))).toEqual(expected);
+  });
+
+  it("asks and replaces the key when the account stores a package but no backup", async () => {
+    const w = world(mode, { anotherKey: true });
+    w.server.backup = null;
+    const confirm = jest.fn(async () => true);
+    expect(await w.adopt(undefined, confirm)).toEqual({ ok: true });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect((await w.held()).masterKeyHex).toBe(w.masterKeyHex);
+  });
+
+  it("gives no verdict on the phrase when the key was replaced between the two downloads", async () => {
+    expect(
+      await refusedWith((w) =>
+        w.while("backup", async () => {
+          w.server.wrappedKey = THIRD_PHONE.wrappedKey;
+          w.server.backup = sealBackup(THIRD_PHONE.masterKeyHex);
+        }),
+      ),
+    ).toEqual(failure("backup_changed_meanwhile"));
+  });
+
+  type Move = [name: string, move: (w: World) => unknown, errorCode: string];
+  it.each<Move>([
+    [
+      "a newer backup",
+      (w) => {
+        w.server.backup = sealBackup(w.masterKeyHex, { generation: FLOOR + 2 });
+      },
+      "backup_changed_meanwhile",
+    ],
+    [
+      "another backup of the same generation",
+      (w) => {
+        w.server.backup = sealBackup(w.masterKeyHex);
+      },
+      "backup_changed_meanwhile",
+    ],
+    [
+      "no backup any more",
+      (w) => {
+        w.server.backup = null;
+      },
+      "backup_changed_meanwhile",
+    ],
+    [
+      "another key package",
+      (w) => {
+        w.server.wrappedKey = THIRD_PHONE.wrappedKey;
+      },
+      "backup_changed_meanwhile",
+    ],
+    [
+      "no key package any more",
+      (w) =>
+        w.api.getRecoveryKey.mockResolvedValueOnce({
+          ok: false,
+          errorCode: "recovery_package_not_found",
+        }),
+      "backup_changed_meanwhile",
+    ],
+    [
+      "a backup that cannot be read again",
+      (w) => w.api.getBlob.mockResolvedValueOnce({ ok: false, errorCode: "network_failed" }),
+      "network_failed",
+    ],
+    [
+      "a key package that cannot be read again",
+      (w) => w.api.getRecoveryKey.mockResolvedValueOnce({ ok: false, errorCode: "server_busy" }),
+      "server_busy",
+    ],
+  ])("stores nothing when the account has %s after the question", async (_name, move, errorCode) => {
+    const w = world(mode, { anotherKey: true, capabilities: {} });
+    const before = w.readStored();
+    expect(
+      await w.adopt(undefined, async () => {
+        await move(w);
+        return true;
+      }),
+    ).toEqual(failure(errorCode));
+    expect(await w.held()).toEqual(w.initial);
+    expect(w.readStored()).toEqual(before);
+  });
+
+  it("stores nothing when the account got its first backup after the question", async () => {
+    const w = world(mode, { anotherKey: true });
+    w.server.backup = null;
+    expect(
+      await w.adopt(undefined, async () => {
+        w.server.backup = sealBackup(w.masterKeyHex);
+        return true;
+      }),
+    ).toEqual(failure("backup_changed_meanwhile"));
+    expect(await w.held()).toEqual(w.initial);
+  });
+});

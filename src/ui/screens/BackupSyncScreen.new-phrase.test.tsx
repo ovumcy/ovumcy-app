@@ -137,6 +137,27 @@ function installServer(options: { old?: true } = {}) {
 
   const answer = (home: boolean, route: string, body: Raw): Response => {
     switch (route) {
+      case "POST /auth/login":
+        return json({
+          account_id: ACCOUNT,
+          login: home ? "home-user" : "0123456789abcdef",
+          session_token: "made-up-new-session",
+          session_expires_at: LATER,
+          ...(home
+            ? {}
+            : {
+                refresh_token: "made-up-new-refresh",
+                refresh_token_expires_at: LATER,
+                sync_entitlement: entitlement,
+              }),
+        });
+      case "POST /sync/devices":
+        return json({
+          device_id: body.device_id,
+          device_label: "Pixel 7",
+          created_at: START.toISOString(),
+          last_seen_at: START.toISOString(),
+        });
       case "GET /auth/session":
         return json({
           account_id: ACCOUNT,
@@ -954,4 +975,131 @@ it("a backup stored with the new phrase meanwhile is neither replaced nor lost t
   expect(await device.held()).toEqual(secrets);
   expect(server.kept.blob).toBe(own);
   expect(opens(device.phrase, server)).toBe(true);
+});
+
+// The account's package and its backup do not belong together: the phrase opens
+// the package, but the key in it does not open the backup.
+describe.each(MODES)("%s: a phrase whose key does not open the stored backup", (mode) => {
+  const PLACES = ["upload", "restore"] as const;
+  type Place = (typeof PLACES)[number];
+
+  async function refusedAt(place: Place) {
+    const server = installServer();
+    await backUpInBackground(phone(mode));
+    const writer = phone(mode);
+    server.kept.package = rawPackage((await writer.held()).wrappedKey);
+    const device = phone(mode, { preferences: { lastRemoteGeneration: START.getTime() } });
+    await open(device);
+    if (place === "upload") {
+      await backUp();
+      await screen.findByText(refusalOf(mode));
+    } else {
+      await press("settings-sync-restore-button");
+      await screen.findByText(getExistingBackupCopy("en").otherPhraseError);
+    }
+    const secrets = await device.held();
+    const preferences = device.readStored();
+    const backup = server.kept.blob;
+    jest.mocked(openConfirmation).mockClear();
+    jest.mocked(requestSensitiveActionChallenge).mockClear();
+    return {
+      server,
+      device,
+      phrase: writer.phrase,
+      accountKey: (await writer.held()).masterKeyHex,
+      copy: place === "upload" ? copy : getRestorePhraseCopy("en"),
+      expectNothingChanged: async () => {
+        expect(questions()).toEqual([]);
+        expect(requestSensitiveActionChallenge).not.toHaveBeenCalled();
+        expect(await device.held()).toEqual(secrets);
+        expect(device.readStored()).toEqual(preferences);
+        expect(device.storage.replaceAllLocalData).not.toHaveBeenCalled();
+        expect(server.kept.blob).toBe(backup);
+      },
+    };
+  }
+
+  it.each(PLACES)("keeps the phone's key and says why, below a refused %s", async (place) => {
+    const { phrase, copy: shown, expectNothingChanged } = await refusedAt(place);
+    await enter(phrase);
+    await screen.findByText(`${shown.errors.backupNotOpened} ${shown.errors.useAnyway}`);
+    expect(screen.getByTestId("sync-current-phrase-input").props.value).toBe(phrase);
+    await expectNothingChanged();
+  });
+
+  it.each(PLACES)("calls a damaged backup damaged, below a refused %s", async (place) => {
+    const { server, phrase, copy: shown, expectNothingChanged } = await refusedAt(place);
+    const { ciphertext_base64: whole } = server.kept.blob!;
+    server.kept.blob!.ciphertext_base64 = whole.replace(/^..../, "AAAA");
+    await enter(phrase);
+    await screen.findByText(`${shown.errors.backupUnreadable} ${shown.errors.useAnyway}`);
+    await expectNothingChanged();
+  });
+
+  it.each(PLACES.flatMap((place) => [[place, "break"] as const, [place, "refuse"] as const]))(
+    "does not blame the phrase for a failed download, below a refused %s (%s)",
+    async (place, act) => {
+      const { server, phrase, copy: shown, expectNothingChanged } = await refusedAt(place);
+      server.onNext("GET /sync/blob", act);
+      await enter(phrase);
+      expect(await screen.findByTestId("sync-current-phrase-error")).toHaveTextContent(
+        act === "break" ? account.errors.networkFailed : shown.errors.failed,
+      );
+      await expectNothingChanged();
+    },
+  );
+
+  it("takes the phrase through Restore access once the phone was cleared", async () => {
+    const { device, phrase, accountKey } = await refusedAt("restore");
+    await enter(phrase);
+    await screen.findByText(new RegExp(copy.errors.useAnyway.slice(0, 40)));
+    await screen.unmount();
+    await device.secretStore.clearSyncSecrets();
+    Object.assign(device.readStored(), {
+      setupStatus: "not_configured",
+      preparedAt: null,
+      accountId: null,
+      lastRemoteGeneration: null,
+    });
+
+    await open(device);
+    await press("settings-sync-account-pane-restore");
+    await fireEvent.changeText(await screen.findByTestId("settings-sync-recovery-input"), phrase);
+    await fireEvent.changeText(
+      screen.getByTestId("settings-sync-login-input"),
+      mode === "managed" ? "0123-4567-89ab-cdef" : "home-user",
+    );
+    await fireEvent.changeText(
+      screen.getByTestId("settings-sync-password-input"),
+      "made-up password",
+    );
+    await press("settings-sync-recover-button");
+    await waitFor(async () =>
+      expect((await device.secretStore.readSyncSecrets())?.masterKeyHex).toBe(accountKey),
+    );
+  });
+});
+
+it.each(MODES)("%s: a newer backup stored while the question is open keeps the phone's key", async (mode) => {
+  const server = installServer();
+  const other = phone(mode);
+  await backUpInBackground(other);
+  const device = phone(mode);
+  await open(device);
+  await press("settings-sync-restore-button");
+  await screen.findByText(getExistingBackupCopy("en").otherPhraseError);
+  const secrets = await device.held();
+  jest.mocked(openConfirmation).mockImplementationOnce(async () => {
+    await backUpInBackground(other);
+    return true;
+  });
+  await enter(other.phrase);
+  await screen.findByText(getRestorePhraseCopy("en").errors.backupChanged);
+  expect(await device.held()).toEqual(secrets);
+  const newer = server.kept.blob;
+
+  await press("sync-current-phrase-submit");
+  await screen.findByText(getRestorePhraseCopy("en").acceptedStatus);
+  expect((await device.held()).masterKeyHex).toBe((await other.held()).masterKeyHex);
+  expect(server.kept.blob).toBe(newer);
 });

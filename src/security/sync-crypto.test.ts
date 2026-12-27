@@ -7,6 +7,7 @@ import {
   decryptSyncPayload,
   decryptSyncSnapshotPayload,
   encryptSyncPayload,
+  isSnapshotSealedWithKey,
   isValidRecoveryPhrase,
   unwrapMasterKeyWithRecoveryPhrase,
   wrapMasterKeyWithRecoveryPhrase,
@@ -234,6 +235,24 @@ describe("sync-crypto", () => {
         ),
       ).toThrow();
     });
+  });
+
+  it("tells the key of a backup no AAD opens from another key", () => {
+    const now = new Date("2026-03-19T08:15:00.000Z");
+    const { record } = createSyncSecretsRecord("Galaxy", now);
+    const other = createSyncSecretsRecord("Pixel 7", now).record;
+    const seal = (plaintext: string) =>
+      encryptSyncPayload(
+        record.masterKeyHex,
+        new TextEncoder().encode(plaintext),
+        buildLegacySyncPayloadAad(other.device.deviceID),
+      );
+
+    const snapshot = seal('{"schemaVersion":3,"createdAt":"2026-03-19"}');
+    expect(isSnapshotSealedWithKey(record.masterKeyHex, snapshot)).toBe(true);
+    expect(isSnapshotSealedWithKey(other.masterKeyHex, snapshot)).toBe(false);
+    expect(isSnapshotSealedWithKey(record.masterKeyHex, seal('{"schemaVer'))).toBe(false);
+    expect(isSnapshotSealedWithKey(record.masterKeyHex, seal("no snapshot at all"))).toBe(false);
   });
 
   it("rewraps an existing master key with a fresh recovery phrase", () => {

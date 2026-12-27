@@ -8,6 +8,7 @@ import {
   createSyncSecretsRecord,
   decryptSyncSnapshotPayload,
   encryptSyncPayload,
+  isSnapshotSealedWithKey,
   isValidRecoveryPhrase,
   isValidSyncGeneration,
   unwrapMasterKeyWithRecoveryPhrase,
@@ -2287,13 +2288,123 @@ export type AdoptCurrentRecoveryPhraseErrorCode =
   | "invalid_recovery_phrase"
   | "recovery_package_not_found"
   | "account_key_replacement_declined"
+  // The phrase opens the account's key package, but that key does not open the
+  // stored backup.
+  | "backup_key_mismatch"
+  // The account's backup or key package was replaced since the key was checked
+  // against them; nothing was stored.
+  | "backup_changed_meanwhile"
   // The key, its package or the sign-in changed while the server was asked, or
   // the screen was closed; nothing was stored.
   | "sign_in_superseded";
 
+// Snapshot versions 1 to 3 were once sealed to the device that wrote them.
+const LAST_DEVICE_BOUND_SCHEMA_VERSION = 3;
+
+// Null: the account stores no backup.
+type BackupVersion = Pick<SyncBlobRecord, "generation" | "checksumSHA256"> | null;
+
+type AdoptionCheckFailure = {
+  ok: false;
+  errorCode: AdoptCurrentRecoveryPhraseErrorCode;
+} & SyncRetryAfter;
+
+/**
+ * Opens the stored backup with a key the device does not hold yet, in memory
+ * only: the content is dropped unread. An account without a backup passes,
+ * there is nothing the key could fail to open.
+ */
+async function checkKeyOpensBackup(
+  client: SyncAPIClient,
+  sessionToken: string,
+  masterKeyHex: string,
+  deviceID: string,
+): Promise<{ ok: true; backup: BackupVersion } | AdoptionCheckFailure> {
+  const blobResult = await client.getBlob(sessionToken);
+  if (!blobResult.ok) {
+    return blobResult.errorCode === "blob_not_found"
+      ? { ok: true, backup: null }
+      : withRetryAfter(
+          { ok: false, errorCode: mapRunAPIError(blobResult.errorCode) },
+          blobResult,
+        );
+  }
+  const { schemaVersion, generation, checksumSHA256, ciphertextBase64 } = blobResult.blob;
+  const passed = { ok: true, backup: { generation, checksumSHA256 } } as const;
+  const damaged = { ok: false, errorCode: "invalid_payload" } as const;
+  if (!isValidSyncGeneration(generation)) {
+    return damaged;
+  }
+
+  try {
+    const ciphertextBytes = toByteArray(ciphertextBase64);
+    const envelope = decodeEncryptedEnvelope(ciphertextBytes);
+    try {
+      decryptSyncSnapshotPayload(masterKeyHex, envelope, schemaVersion, generation, deviceID);
+      return passed;
+    } catch {
+      // Not opened: what follows finds out why.
+    }
+    if (schemaVersion > SYNC_SNAPSHOT_SCHEMA_VERSION) {
+      return { ok: false, errorCode: "backup_from_newer_app" };
+    }
+    if (bytesToHex(sha256(ciphertextBytes)) !== checksumSHA256.toLowerCase()) {
+      return damaged;
+    }
+    if (!isSnapshotSealedWithKey(masterKeyHex, envelope)) {
+      return { ok: false, errorCode: "backup_key_mismatch" };
+    }
+    // The right key: a backup that only the phone it was written on can open
+    // is no reason to refuse it, a damaged one is.
+    return schemaVersion <= LAST_DEVICE_BOUND_SCHEMA_VERSION ? passed : damaged;
+  } catch {
+    return damaged;
+  }
+}
+
+/**
+ * Null while the account still stores this package and, when given, the backup
+ * the key was checked against.
+ */
+async function refuseIfAccountMovedOn(
+  client: SyncAPIClient,
+  sessionToken: string,
+  wrappedKey: SyncSecretsRecord["wrappedKey"],
+  checked?: { backup: BackupVersion },
+): Promise<AdoptionCheckFailure | null> {
+  if (checked) {
+    const blobResult = await client.getBlob(sessionToken);
+    if (!blobResult.ok && blobResult.errorCode !== "blob_not_found") {
+      return withRetryAfter(
+        { ok: false, errorCode: mapRunAPIError(blobResult.errorCode) },
+        blobResult,
+      );
+    }
+    const backup = blobResult.ok ? blobResult.blob : null;
+    if (
+      backup?.generation !== checked.backup?.generation ||
+      backup?.checksumSHA256 !== checked.backup?.checksumSHA256
+    ) {
+      return { ok: false, errorCode: "backup_changed_meanwhile" };
+    }
+  }
+  const packageResult = await client.getRecoveryKey(sessionToken);
+  if (!packageResult.ok && packageResult.errorCode !== "recovery_package_not_found") {
+    return withRetryAfter(
+      { ok: false, errorCode: mapRunAPIError(packageResult.errorCode) },
+      packageResult,
+    );
+  }
+  return packageResult.ok && isSameRecoveryKeyPackage(packageResult.recoveryKey, wrappedKey)
+    ? null
+    : { ok: false, errorCode: "backup_changed_meanwhile" };
+}
+
 /**
  * Gives a signed-in device the key its account's current recovery phrase
- * opens, after the package was replaced elsewhere. It only reads from the
+ * opens, after the package was replaced elsewhere. Another key than the held
+ * one has to open the stored backup before the person is asked, and the same
+ * backup and package have to be stored after the answer. It only reads from the
  * server and changes the key and its package alone: the session, the device
  * identity and the rollback floor stay, so the next upload still refuses a
  * backup another device stored meanwhile. The phrase lives in this call only.
@@ -2373,13 +2484,31 @@ export async function adoptCurrentRecoveryPhrase(
       capabilitiesResult,
     );
   }
+  // A rotated phrase wraps the same key; only another key is a replacement.
+  const checked =
+    masterKeyHex === held.masterKeyHex
+      ? null
+      : await checkKeyOpensBackup(
+          client,
+          prepared.sessionToken,
+          masterKeyHex,
+          held.device.deviceID,
+        );
+  if (checked && !checked.ok) {
+    // A key change between the two reads pairs the old package with the new
+    // backup, which is no verdict on the phrase.
+    const movedOn =
+      checked.errorCode === "backup_key_mismatch"
+        ? await refuseIfAccountMovedOn(client, prepared.sessionToken, wrappedKey)
+        : null;
+    return movedOn ?? checked;
+  }
 
   const refusedEarly = await readSyncSecretsRefusal(secretStore, start);
   if (refusedEarly || !isStillWanted()) {
     return { ok: false, errorCode: supersededCode(refusedEarly ?? "superseded") };
   }
-  // A rotated phrase wraps the same key; only another key is a replacement.
-  if (masterKeyHex !== held.masterKeyHex) {
+  if (checked) {
     const adoption = await confirmRecoveryKeyAdoption(
       storage,
       stored,
@@ -2396,6 +2525,16 @@ export async function adoptCurrentRecoveryPhrase(
             ? adoption.errorCode
             : "sync_not_prepared",
       };
+    }
+    // The question may have stood open for long.
+    const movedOn = await refuseIfAccountMovedOn(
+      client,
+      prepared.sessionToken,
+      wrappedKey,
+      checked,
+    );
+    if (movedOn) {
+      return movedOn;
     }
   }
 

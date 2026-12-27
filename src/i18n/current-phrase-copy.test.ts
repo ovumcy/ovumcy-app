@@ -1,4 +1,6 @@
+import { SUPPORTED_INTERFACE_LANGUAGES } from "../models/profile";
 import { getCurrentPhraseCopy, getRestorePhraseCopy } from "./current-phrase-copy";
+import { getSettingsCopy } from "./settings-copy";
 
 // An upload would replace the very backup the phrase was entered for.
 it.each([
@@ -21,3 +23,26 @@ it.each([
   expect(copy.replaceKeyPrompt).not.toBe(replaceKeyPrompt);
   expect(copy.errors.failed).toBe(errors.failed);
 });
+
+it.each(SUPPORTED_INTERFACE_LANGUAGES)(
+  "a key that does not open the backup, a damaged one and a failed connection read differently, in %s",
+  (language) => {
+    const settings = getSettingsCopy(language);
+    for (const { errors } of [getCurrentPhraseCopy(language), getRestorePhraseCopy(language)]) {
+      const texts = [
+        errors.wrongPhrase,
+        errors.superseded,
+        errors.failed,
+        errors.backupNotOpened,
+        errors.backupUnreadable,
+        errors.backupChanged,
+        settings.account.errors.networkFailed,
+      ];
+      expect(new Set(texts).size).toBe(texts.length);
+      // The way on names the controls as the screens do.
+      expect(errors.useAnyway).toContain("JSON");
+      expect(errors.useAnyway).toContain(settings.account.recoverAccessLabel);
+      expect(errors.useAnyway).toContain(settings.danger.clearTitle);
+    }
+  },
+);

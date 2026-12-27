@@ -12,6 +12,12 @@ export type CurrentPhraseCopy = {
     wrongPhrase: string;
     superseded: string;
     failed: string;
+    // The phrase opens the account's key, but that key not the stored backup.
+    backupNotOpened: string;
+    backupUnreadable: string;
+    backupChanged: string;
+    // Follows the two above: the way on for someone who wants this phrase.
+    useAnyway: string;
   };
 };
 
@@ -32,6 +38,14 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       superseded:
         "The key or sign-in on this device changed in the meantime, so nothing was replaced. Upload your backup again.",
       failed: "The phrase could not be checked, and nothing was changed. Please try again.",
+      backupNotOpened:
+        "This phrase is the account's, but the backup on the server does not open with its key. The key on this device was kept, and nothing was changed.",
+      backupUnreadable:
+        "The backup on the server is damaged or cannot be read, so the phrase could not be checked against it. The key on this device was kept, and nothing was changed.",
+      backupChanged:
+        "The backup or its key on the server changed in the meantime, so nothing was replaced. Apply the phrase again.",
+      useAnyway:
+        "To use this phrase here anyway: export your diary as JSON in Settings, choose “Clear all local data” (this also removes the backup key kept on this device), then choose “Restore access”, enter this phrase and import the file.",
     },
   },
   ru: {
@@ -50,6 +64,14 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       superseded:
         "Ключ или вход на этом устройстве тем временем изменились, поэтому ничего не заменено. Отправьте резервную копию ещё раз.",
       failed: "Не удалось проверить фразу, ничего не изменено. Попробуйте ещё раз.",
+      backupNotOpened:
+        "Это фраза Вашего аккаунта, но резервная копия на сервере не открывается её ключом. Ключ на этом устройстве сохранён, ничего не изменено.",
+      backupUnreadable:
+        "Резервная копия на сервере повреждена или не читается, поэтому проверить фразу на ней не удалось. Ключ на этом устройстве сохранён, ничего не изменено.",
+      backupChanged:
+        "Резервная копия или её ключ на сервере тем временем изменились, поэтому ничего не заменено. Примените фразу ещё раз.",
+      useAnyway:
+        "Если всё же нужна эта фраза: экспортируйте дневник в JSON в настройках, выберите «Очистить все локальные данные» (это удалит и ключ резервной копии с этого устройства), затем выберите «Восстановить доступ», введите эту фразу и импортируйте файл.",
     },
   },
   es: {
@@ -68,6 +90,14 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       superseded:
         "La clave o la sesión de este dispositivo cambió mientras tanto, así que no se reemplazó nada. Vuelve a subir tu copia de respaldo.",
       failed: "No se pudo comprobar la frase y no se cambió nada. Inténtalo de nuevo.",
+      backupNotOpened:
+        "Esta frase es la de la cuenta, pero la copia del servidor no se abre con su clave. La clave de este dispositivo se conserva y no se cambió nada.",
+      backupUnreadable:
+        "La copia del servidor está dañada o no se puede leer, así que no se pudo comprobar la frase con ella. La clave de este dispositivo se conserva y no se cambió nada.",
+      backupChanged:
+        "La copia del servidor o su clave cambió mientras tanto, así que no se reemplazó nada. Vuelve a usar la frase.",
+      useAnyway:
+        "Si aun así quieres usar esta frase aquí: exporta tu diario como JSON en Ajustes, elige «Borrar todos los datos locales» (también borra la clave de la copia guardada en este dispositivo), después elige «Restaurar acceso», introduce esta frase e importa el archivo.",
     },
   },
   de: {
@@ -87,6 +117,14 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
         "Der Schlüssel oder die Anmeldung auf diesem Gerät hat sich inzwischen geändert, daher wurde nichts ersetzt. Laden Sie Ihre Sicherung erneut hoch.",
       failed:
         "Die Phrase konnte nicht geprüft werden, und es wurde nichts geändert. Bitte versuchen Sie es erneut.",
+      backupNotOpened:
+        "Diese Phrase gehört zu diesem Konto, aber die Sicherung auf dem Server lässt sich mit ihrem Schlüssel nicht öffnen. Der Schlüssel auf diesem Gerät bleibt erhalten, es wurde nichts geändert.",
+      backupUnreadable:
+        "Die Sicherung auf dem Server ist beschädigt oder nicht lesbar, daher konnte die Phrase nicht daran geprüft werden. Der Schlüssel auf diesem Gerät bleibt erhalten, es wurde nichts geändert.",
+      backupChanged:
+        "Die Sicherung oder ihr Schlüssel auf dem Server hat sich inzwischen geändert, daher wurde nichts ersetzt. Verwenden Sie die Phrase noch einmal.",
+      useAnyway:
+        "Wenn Sie diese Phrase hier trotzdem verwenden möchten: Exportieren Sie Ihr Tagebuch in den Einstellungen als JSON, wählen Sie „Alle lokalen Daten löschen“ (das entfernt auch den Sicherungsschlüssel von diesem Gerät), wählen Sie dann „Zugriff wiederherstellen“, geben Sie diese Phrase ein und importieren Sie die Datei.",
     },
   },
   fr: {
@@ -105,6 +143,14 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       superseded:
         "La clé ou la connexion de cet appareil a changé entre-temps, donc rien n'a été remplacé. Envoyez de nouveau votre sauvegarde.",
       failed: "La phrase n'a pas pu être vérifiée et rien n'a été modifié. Veuillez réessayer.",
+      backupNotOpened:
+        "Cette phrase est bien celle du compte, mais la sauvegarde du serveur ne s'ouvre pas avec sa clé. La clé de cet appareil est conservée et rien n'a été modifié.",
+      backupUnreadable:
+        "La sauvegarde du serveur est endommagée ou illisible, la phrase n'a donc pas pu être vérifiée avec elle. La clé de cet appareil est conservée et rien n'a été modifié.",
+      backupChanged:
+        "La sauvegarde du serveur ou sa clé a changé entre-temps, donc rien n'a été remplacé. Utilisez de nouveau la phrase.",
+      useAnyway:
+        "Pour utiliser quand même cette phrase ici : exportez votre journal en JSON dans les réglages, choisissez « Effacer toutes les données locales » (cela supprime aussi la clé de sauvegarde de cet appareil), puis choisissez « Restaurer l'accès », saisissez cette phrase et importez le fichier.",
     },
   },
   it: {
@@ -123,6 +169,14 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       superseded:
         "Nel frattempo la chiave o l'accesso su questo dispositivo è cambiato, quindi non è stato sostituito nulla. Carica di nuovo il backup.",
       failed: "Impossibile controllare la frase; non è stato cambiato nulla. Riprova.",
+      backupNotOpened:
+        "Questa frase è quella dell'account, ma il backup sul server non si apre con la sua chiave. La chiave su questo dispositivo è stata conservata e non è stato cambiato nulla.",
+      backupUnreadable:
+        "Il backup sul server è danneggiato o illeggibile, quindi non è stato possibile verificare la frase con esso. La chiave su questo dispositivo è stata conservata e non è stato cambiato nulla.",
+      backupChanged:
+        "Nel frattempo il backup sul server o la sua chiave è cambiato, quindi non è stato sostituito nulla. Usa di nuovo la frase.",
+      useAnyway:
+        "Per usare comunque questa frase qui: esporta il diario come JSON nelle Impostazioni, scegli «Elimina tutti i dati locali» (rimuove anche la chiave di backup da questo dispositivo), poi scegli «Ripristina accesso», inserisci questa frase e importa il file.",
     },
   },
   da: {
@@ -141,6 +195,14 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       superseded:
         "Nøglen eller login på denne enhed er ændret i mellemtiden, så intet blev udskiftet. Upload din backup igen.",
       failed: "Frasen kunne ikke kontrolleres, og intet blev ændret. Prøv igen.",
+      backupNotOpened:
+        "Frasen er kontoens, men backuppen på serveren kan ikke åbnes med dens nøgle. Nøglen på denne enhed er bevaret, og intet blev ændret.",
+      backupUnreadable:
+        "Backuppen på serveren er beskadiget eller kan ikke læses, så frasen kunne ikke kontrolleres mod den. Nøglen på denne enhed er bevaret, og intet blev ændret.",
+      backupChanged:
+        "Backuppen på serveren eller dens nøgle er ændret i mellemtiden, så intet blev udskiftet. Brug frasen igen.",
+      useAnyway:
+        "Vil du alligevel bruge denne frase her: Eksportér din dagbog som JSON i Indstillinger, vælg “Ryd alle lokale data” (det fjerner også backupnøglen fra denne enhed), vælg derefter “Gendan adgang”, indtast denne frase, og importér filen.",
     },
   },
   ms: {
@@ -159,6 +221,14 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       superseded:
         "Kunci atau log masuk pada peranti ini telah berubah sementara itu, jadi tiada apa-apa digantikan. Muat naik sandaran anda sekali lagi.",
       failed: "Frasa tidak dapat disemak dan tiada apa-apa diubah. Sila cuba lagi.",
+      backupNotOpened:
+        "Frasa ini milik akaun ini, tetapi sandaran pada pelayan tidak dapat dibuka dengan kuncinya. Kunci pada peranti ini dikekalkan dan tiada apa-apa diubah.",
+      backupUnreadable:
+        "Sandaran pada pelayan rosak atau tidak dapat dibaca, jadi frasa tidak dapat disemak dengannya. Kunci pada peranti ini dikekalkan dan tiada apa-apa diubah.",
+      backupChanged:
+        "Sandaran pada pelayan atau kuncinya telah berubah sementara itu, jadi tiada apa-apa digantikan. Gunakan frasa sekali lagi.",
+      useAnyway:
+        "Untuk tetap menggunakan frasa ini di sini: eksport diari anda sebagai JSON dalam Tetapan, pilih “Kosongkan semua data setempat” (ini turut membuang kunci sandaran daripada peranti ini), kemudian pilih “Pulihkan akses”, masukkan frasa ini dan import fail itu.",
     },
   },
 };

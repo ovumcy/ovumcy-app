@@ -235,6 +235,15 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       case "sync_not_prepared":
         refuse(copy.errors.superseded);
         return;
+      case "backup_key_mismatch":
+        refuse(`${copy.errors.backupNotOpened} ${copy.errors.useAnyway}`);
+        return;
+      case "invalid_payload":
+        refuse(`${copy.errors.backupUnreadable} ${copy.errors.useAnyway}`);
+        return;
+      case "backup_changed_meanwhile":
+        refuse(copy.errors.backupChanged);
+        return;
       case "connection_replaced":
         if (await core.reloadStoredState()) {
           setErrorState(null);

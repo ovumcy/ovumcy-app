@@ -1,4 +1,4 @@
-import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
+import { xchacha20, xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
@@ -29,6 +29,10 @@ const RECOVERY_WRAP_AAD_VERSION = "ovumcy-sync-wrap-v1";
 const SYNC_PAYLOAD_AAD_VERSION = "ovumcy-sync-v3";
 const LEGACY_V2_SYNC_PAYLOAD_AAD_VERSION = "ovumcy-sync-v2";
 const LEGACY_SYNC_PAYLOAD_AAD_VERSION = "ovumcy-sync-v1";
+// What `encodeSyncSnapshot` has written first since snapshot version 1.
+const SNAPSHOT_PLAINTEXT_START = utf8ToBytes('{"schemaVersion":');
+// RFC 8439: block 0 keys the tag, the payload starts at block 1.
+const AEAD_PAYLOAD_BLOCK_COUNTER = 1;
 
 const MANAGED_SESSION_TAG_BYTE_LENGTH = 16;
 
@@ -268,6 +272,28 @@ export function decryptSyncSnapshotPayload(
       sealedGeneration: null,
     };
   }
+}
+
+/**
+ * Whether this key sealed the envelope, asked once no AAD opened it: a backup
+ * in the device-bound format that another device wrote fails every AAD, like
+ * one under another key. Every app version starts the plaintext with the same
+ * bytes, which another key yields with a chance of 2^-136. The tag is not
+ * checked here, so a yes vouches for the key alone, never for the content, and
+ * no byte of the content is returned.
+ */
+export function isSnapshotSealedWithKey(
+  masterKeyHex: string,
+  envelope: EncryptedSyncEnvelope,
+): boolean {
+  const start = xchacha20(
+    hexToBytes(masterKeyHex),
+    hexToBytes(envelope.nonceHex),
+    hexToBytes(envelope.ciphertextHex.slice(0, SNAPSHOT_PLAINTEXT_START.length * 2)),
+    undefined,
+    AEAD_PAYLOAD_BLOCK_COUNTER,
+  );
+  return bytesToHex(start) === bytesToHex(SNAPSHOT_PLAINTEXT_START);
 }
 
 function createDeviceIdentity(deviceLabel: string, now: Date): SyncDeviceIdentity {
