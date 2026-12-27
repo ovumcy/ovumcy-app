@@ -303,10 +303,7 @@ export function DashboardScreen({
     setEntryChoice({ civilDate: formatLocalDate(effectiveNow), day });
   }
 
-  async function handlePatch(updates: Partial<DayLogRecord>) {
-    if (!state) {
-      return;
-    }
+  const handlePatch = async (updates: Partial<DayLogRecord>) => {
     const { entry } = state;
     setStatus(null);
     if (updates.isPeriod === false && entry.isPeriod) {
@@ -335,7 +332,7 @@ export function DashboardScreen({
     setState((current) =>
       current && { ...current, entry: draft.show(current.entry) },
     );
-  }
+  };
 
   async function handleDelete() {
     if (!state) {
