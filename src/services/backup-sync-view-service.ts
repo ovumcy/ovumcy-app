@@ -560,6 +560,9 @@ export function needsCurrentRecoveryPhrase(errorCode: string | undefined): boole
     case "managed_recovery_key_conflict":
     case "recovery_key_changed_elsewhere":
     case "rekey_server_unsupported":
+    // A refused restore: this device made its own phrase before it found the
+    // backup.
+    case "backup_from_other_phrase":
       return true;
     default:
       return false;

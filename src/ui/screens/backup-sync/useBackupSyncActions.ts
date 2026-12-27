@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
+import { getCurrentPhraseCopy, getRestorePhraseCopy } from "../../../i18n/current-phrase-copy";
 import {
   adoptBackupSyncRecoveryPhrase,
   clearUnauthorizedBackupSyncSession,
@@ -51,7 +51,8 @@ export type RecoveryKeyStepUpPrompt = {
  * confirm; restore is device-auth gated with its own confirm. Either action, on
  * an `unauthorized` result, tears down the stale session through the shared core
  * and drops the pending partner-invite buffer. A refusal because the account's
- * phrase changed elsewhere offers a field for the current phrase.
+ * phrase changed elsewhere, or because the backup was made with another one,
+ * offers a field for that phrase.
  */
 export function useBackupSyncActions(core: BackupSyncSessionCore) {
   const {
@@ -95,6 +96,10 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
   } | null>(null);
   const offersCurrentPhrase =
     state !== null && state.hasSyncSession && needsCurrentRecoveryPhrase(errorState?.code);
+  const currentPhraseCopy =
+    errorState?.code === "backup_from_other_phrase"
+      ? getRestorePhraseCopy(language)
+      : getCurrentPhraseCopy(language);
   const currentPhraseErrorMessage =
     currentPhraseError && currentPhraseError.forRefusal === errorState
       ? currentPhraseError.message
@@ -153,7 +158,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
   }
 
   async function adoptPhrase(forState: NonNullable<typeof state>, phrase: string) {
-    const copy = getCurrentPhraseCopy(language);
+    const copy = currentPhraseCopy;
     const refuse = (message: string) =>
       setCurrentPhraseError({ forRefusal: errorState, message });
     setCurrentPhraseError(null);
@@ -521,6 +526,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     handleSubmitRecoveryKeyStepUp,
     handleCancelRecoveryKeyStepUp,
     offersCurrentPhrase,
+    currentPhraseCopy,
     currentPhraseErrorMessage,
     isAdoptingPhrase,
     handleSubmitCurrentPhrase,
