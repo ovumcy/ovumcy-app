@@ -6,8 +6,8 @@ import type {
   ReminderSettingsValues,
   TrackingSettingsValues,
 } from "../models/profile";
-import { MAX_SYMPTOM_CATALOG_SIZE, type SymptomID } from "../models/symptom";
-import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { countCustomSymptoms, MAX_CUSTOM_SYMPTOMS, type SymptomID } from "../models/symptom";
+import type { DayLogChangeSet, LocalAppStorage } from "../storage/local/storage-contract";
 import {
   type ExportArtifact,
   type ExportBuildOptions,
@@ -42,6 +42,7 @@ import {
   type SymptomValidationErrorCode,
 } from "./symptom-policy";
 import { resetDismissedCalendarPredictionNotice } from "./calendar-notice-service";
+import { isSpottingRecord } from "./cycle-history-service";
 import { isPeriodStartMove, planPeriodStartMove } from "./period-start-move-service";
 
 const MIN_DAY_LOG_DATE = "0001-01-01";
@@ -82,8 +83,11 @@ type RefreshExportStateResult =
       state: LoadedSettingsState;
     };
 
-function startOpensNoCycle(storedStart: string | null, typedStart: string): boolean {
-  return storedStart === null || storedStart < typedStart;
+// A spotting row stays spotting under a typed start and opens no cycle.
+function typedStartIsSpotting(change: DayLogChangeSet, typedStart: string): boolean {
+  return change.writes.some(
+    (record) => record.date === typedStart && isSpottingRecord(record),
+  );
 }
 
 // Every section saves only the fields changed since the screen loaded, onto the
@@ -149,10 +153,8 @@ export async function saveCycleSettings(
         now,
         currentState.profile.lastPeriodStart,
       );
-      // The plan's stored start ends earlier than the typed date (or empty)
-      // only when the typed date opens no cycle: a spotting row stays spotting,
-      // and committing would release the old start for nothing.
-      if (startOpensNoCycle(plan.profile.lastPeriodStart, nextProfile.lastPeriodStart)) {
+      // Committing would release the old start for nothing.
+      if (typedStartIsSpotting(plan, nextProfile.lastPeriodStart)) {
         outcome.errorCode = "spotting_last_period_start";
         return null;
       }
@@ -306,7 +308,7 @@ export async function createSettingsSymptom(
   currentState: LoadedSettingsState,
   draft: SymptomDraftValues,
 ): Promise<SaveStateResult<SaveSymptomErrorCode>> {
-  if (currentState.symptomRecords.length >= MAX_SYMPTOM_CATALOG_SIZE) {
+  if (countCustomSymptoms(currentState.symptomRecords) >= MAX_CUSTOM_SYMPTOMS) {
     return { ok: false, errorCode: "catalog_full" };
   }
   const result = createCustomSymptomRecord(currentState.symptomRecords, draft);

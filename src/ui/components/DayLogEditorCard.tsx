@@ -12,6 +12,7 @@ import type { ProfileRecord } from "../../models/profile";
 import type { DayLogEditorViewData } from "../../services/day-log-editor-service";
 import { formatBBTTime, parseTypedBBTTime } from "../../services/bbt-measurement-details";
 import {
+  isDayNotesLimitReached,
   normalizeDayBBT,
   normalizeDayBpDiastolic,
   normalizeDayBpSystolic,
@@ -812,6 +813,15 @@ export function DayLogEditorCard({
               testID="day-log-notes-input"
               value={record.notes}
             />
+            {isDayNotesLimitReached(record.notes) ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={styles.sectionHint}
+                testID="day-log-notes-limit"
+              >
+                {viewData.labels.notesLimitReached}
+              </Text>
+            ) : null}
           </View>
         </View>
       ) : null}

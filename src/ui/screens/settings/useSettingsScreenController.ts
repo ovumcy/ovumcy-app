@@ -169,6 +169,7 @@ export function useSettingsScreenController({
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const exportInFlight = useRef(false);
+  const createSymptomInFlight = useRef(false);
   // Screen state only: the opt-in starts off on every visit.
   const [includeCycleSummaries, setIncludeCycleSummaries] = useState(false);
   const [isSavingReminders, setIsSavingReminders] = useState(false);
@@ -654,7 +655,13 @@ export function useSettingsScreenController({
         applyCycleUpdates({ lastPeriodStart: null });
       },
       onCreateSymptom: () => {
-        void runCreateSymptomAction(symptomActionContext, readyState);
+        if (createSymptomInFlight.current) {
+          return;
+        }
+        createSymptomInFlight.current = true;
+        void runCreateSymptomAction(symptomActionContext, readyState).finally(() => {
+          createSymptomInFlight.current = false;
+        });
       },
       onCreateSymptomDraftChange: (updates) => {
         setCreateSymptomErrorMessage("");

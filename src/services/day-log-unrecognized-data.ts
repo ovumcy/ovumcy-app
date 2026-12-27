@@ -8,7 +8,6 @@ import {
   DAY_PREGNANCY_TEST_VALUES,
   DAY_SEX_ACTIVITY_VALUES,
   DAY_BBT_SITE_VALUES,
-  MAX_DAY_NOTES_LENGTH,
   type DayLogRecord,
 } from "../models/day-log";
 import { parseStoredBBTTime } from "./bbt-measurement-details";
@@ -18,6 +17,7 @@ import {
   normalizeDayBpSystolic,
   normalizeDayWeightKg,
   isDayKey,
+  isWithinDayNotesLimit,
 } from "./day-log-policy";
 
 type DayLogField = Exclude<keyof DayLogRecord, "date">;
@@ -62,7 +62,7 @@ const FIELD_CHECKS: Record<Exclude<DayLogField, "symptomIDs">, (value: unknown) 
   mucusAppearance: isWordOf(DAY_MUCUS_APPEARANCE_VALUES),
   mucusSensation: isWordOf(DAY_MUCUS_SENSATION_VALUES),
   newThermometer: isBoolean,
-  notes: (value) => typeof value === "string" && value.trim().length <= MAX_DAY_NOTES_LENGTH,
+  notes: (value) => typeof value === "string" && isWithinDayNotesLimit(value.trim()),
   pregnancyTest: isWordOf(DAY_PREGNANCY_TEST_VALUES),
   sexActivity: isWordOf(DAY_SEX_ACTIVITY_VALUES),
   weightKg: isReading(normalizeDayWeightKg),

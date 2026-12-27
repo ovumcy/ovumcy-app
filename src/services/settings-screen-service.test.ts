@@ -2,7 +2,7 @@ import { createEmptyDayLogRecord } from "../models/day-log";
 import { createDefaultSyncPreferencesRecord } from "../sync/sync-contract";
 import {
   createDefaultSymptomRecords,
-  MAX_SYMPTOM_CATALOG_SIZE,
+  MAX_CUSTOM_SYMPTOMS,
 } from "../models/symptom";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
@@ -1075,12 +1075,12 @@ describe("settings services", () => {
     );
   });
 
-  it("refuses a new symptom once the catalog holds the shared limit", async () => {
+  it("refuses a new symptom once the person has the shared limit of their own", async () => {
     const storage = createStorageMock();
     const defaults = createDefaultSymptomRecords();
     const fullCatalog = [
       ...defaults,
-      ...Array.from({ length: MAX_SYMPTOM_CATALOG_SIZE - defaults.length }, (_, index) => ({
+      ...Array.from({ length: MAX_CUSTOM_SYMPTOMS }, (_, index) => ({
         ...defaults[0]!,
         id: `filler_${index}`,
         slug: `filler-${index}`,

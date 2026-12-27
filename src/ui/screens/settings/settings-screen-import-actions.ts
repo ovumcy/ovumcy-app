@@ -169,7 +169,9 @@ export async function runConfirmImportAction(
     );
   } catch {
     setImportErrorMessage(
-      resolveSettingsImportErrorMessage("import_failed", viewData),
+      applying
+        ? viewData.import.errors.importInterrupted
+        : resolveSettingsImportErrorMessage("import_failed", viewData),
     );
   } finally {
     // An import can add day logs, a pregnancy record and a profile with its

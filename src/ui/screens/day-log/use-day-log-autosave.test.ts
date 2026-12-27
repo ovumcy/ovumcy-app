@@ -75,6 +75,7 @@ describe("useDayLogAutosave", () => {
   });
 
   it("debounces an edit, reports saving then saved status, and persists only the edited fields", async () => {
+    jest.useFakeTimers();
     const persisted = createDeferred<DayLogSaveResult>();
     const { edit, onPersist, onSaved, result } = await renderAutosave({
       debounceMs: 5,
@@ -84,7 +85,10 @@ describe("useDayLogAutosave", () => {
     await edit({ mood: 4 });
     expect(onPersist).not.toHaveBeenCalled();
     expect(result.current.status).toEqual({ message: labels.savingLabel, tone: "info" });
-    await waitFor(() => expect(onPersist).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(5);
+    });
+    expect(onPersist).toHaveBeenCalledTimes(1);
 
     const record = { ...createEmptyDayLogRecord(DAY), mood: 4 };
     await act(async () => {

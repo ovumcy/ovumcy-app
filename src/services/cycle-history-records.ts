@@ -84,7 +84,7 @@ export function readPregnancyRecordsAfterSpans(
 }
 
 export const MIN_DAY_LOG_DATE = "0001-01-01";
-const MAX_DAY_LOG_DATE = "9999-12-31";
+export const MAX_DAY_LOG_DATE = "9999-12-31";
 const CYCLE_HISTORY_YEARS = 2;
 // buildObservedPeriodClusters keeps two period days in one cluster while
 // fewer than five clear days lie between them.

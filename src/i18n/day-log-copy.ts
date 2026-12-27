@@ -51,6 +51,8 @@ const dayLogCopyEn = {
   notes: "Notes",
   showMoreSymptoms: "More symptoms",
   showFewerSymptoms: "Fewer symptoms",
+  notesLimitReached:
+    "The note is at its limit of 2000 characters. Anything beyond it is not kept.",
   notesPlaceholder: "Anything you want to remember about today.",
   saveToday: "Save today",
   updateEntry: "Update entry",
@@ -198,6 +200,8 @@ const dayLogCopyDe: DayLogCopy = {
   notes: "Notizen",
   showMoreSymptoms: "Mehr Symptome",
   showFewerSymptoms: "Weniger Symptome",
+  notesLimitReached:
+    "Die Notiz hat die Höchstlänge von 2000 Zeichen erreicht. Was darüber hinausgeht, wird nicht gespeichert.",
   notesPlaceholder: "Alles, woran Sie sich heute erinnern möchten.",
   saveToday: "Heute speichern",
   updateEntry: "Eintrag aktualisieren",
@@ -344,6 +348,8 @@ const dayLogCopyFr: DayLogCopy = {
   notes: "Notes",
   showMoreSymptoms: "Plus de symptômes",
   showFewerSymptoms: "Moins de symptômes",
+  notesLimitReached:
+    "La note a atteint la limite de 2000 caractères. Ce qui dépasse n'est pas conservé.",
   notesPlaceholder: "Tout ce dont vous voulez vous souvenir aujourd'hui.",
   saveToday: "Enregistrer aujourd'hui",
   updateEntry: "Mettre à jour l'entrée",
@@ -489,6 +495,8 @@ const dayLogCopyDa: DayLogCopy = {
   notes: "Noter",
   showMoreSymptoms: "Flere symptomer",
   showFewerSymptoms: "Færre symptomer",
+  notesLimitReached:
+    "Noten har nået grænsen på 2000 tegn. Det, der går ud over den, bliver ikke gemt.",
   notesPlaceholder: "Alt, hvad du vil huske om i dag.",
   saveToday: "Gem i dag",
   updateEntry: "Opdater registrering",
@@ -633,6 +641,8 @@ const dayLogCopyMs: DayLogCopy = {
   notes: "Nota",
   showMoreSymptoms: "Lebih banyak simptom",
   showFewerSymptoms: "Kurang simptom",
+  notesLimitReached:
+    "Nota telah mencapai had 2000 aksara. Teks yang melebihinya tidak disimpan.",
   notesPlaceholder: "Apa-apa sahaja yang anda mahu ingat tentang hari ini.",
   saveToday: "Simpan hari ini",
   updateEntry: "Kemas kini entri",
@@ -776,6 +786,8 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     notes: "Заметки",
     showMoreSymptoms: "Ещё симптомы",
     showFewerSymptoms: "Свернуть симптомы",
+    notesLimitReached:
+      "В заметке уже 2000 знаков, это предел. Всё, что дальше, не сохраняется.",
     notesPlaceholder: "Всё, что Вы хотите запомнить о сегодняшнем дне.",
     saveToday: "Сохранить сегодня",
     updateEntry: "Обновить запись",
@@ -917,6 +929,8 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     notes: "Notas",
     showMoreSymptoms: "Más síntomas",
     showFewerSymptoms: "Menos síntomas",
+    notesLimitReached:
+      "La nota ha llegado al límite de 2000 caracteres. Lo que lo supera no se guarda.",
     notesPlaceholder: "Cualquier cosa que quieras recordar sobre hoy.",
     saveToday: "Guardar hoy",
     updateEntry: "Actualizar registro",
@@ -1062,6 +1076,8 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     notes: "Note",
     showMoreSymptoms: "Altri sintomi",
     showFewerSymptoms: "Meno sintomi",
+    notesLimitReached:
+      "La nota ha raggiunto il limite di 2000 caratteri. Ciò che lo supera non viene salvato.",
     notesPlaceholder: "Qualsiasi cosa tu voglia ricordare di oggi.",
     saveToday: "Salva oggi",
     updateEntry: "Aggiorna voce",

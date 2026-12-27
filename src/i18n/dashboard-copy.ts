@@ -152,6 +152,8 @@ const dashboardCopyEn = {
   cycleStartConfirmationRequired:
     "Confirm marking a cycle start with a short gap.",
   futureCycleStartNotice: "Predictions will be recalculated when that day arrives.",
+  cycleStartMarkOnTheDay:
+    "This day can replace your saved cycle start only once it arrives. Mark it on the day.",
   spottingCycleStartNotice:
     "This day is logged as spotting, so it cannot start a period. To mark a cycle start, set the flow to Light or heavier.",
   implantationWarning:
@@ -312,6 +314,8 @@ const dashboardCopyDe: DashboardCopy = {
     "Bestätigen Sie das Markieren eines Zyklusbeginns mit kurzem Abstand.",
   futureCycleStartNotice:
     "Die Vorhersagen werden neu berechnet, wenn dieser Tag erreicht ist.",
+  cycleStartMarkOnTheDay:
+    "Dieser Tag kann Ihren gespeicherten Zyklusbeginn erst ersetzen, wenn er gekommen ist. Markieren Sie ihn an diesem Tag.",
   spottingCycleStartNotice:
     "Dieser Tag ist als Schmierblutung eingetragen und kann keine Periode beginnen. Um einen Zyklusbeginn zu markieren, wählen Sie als Blutung „Leicht“ oder stärker.",
   implantationWarning:
@@ -470,6 +474,8 @@ const dashboardCopyFr: DashboardCopy = {
     "Confirmez le marquage d'un début de cycle avec un intervalle court.",
   futureCycleStartNotice:
     "Les prédictions seront recalculées lorsque ce jour arrivera.",
+  cycleStartMarkOnTheDay:
+    "Ce jour ne pourra remplacer votre début de cycle enregistré qu'une fois arrivé. Marquez-le le jour même.",
   spottingCycleStartNotice:
     "Ce jour est noté comme spotting, il ne peut donc pas commencer des règles. Pour marquer un début de cycle, choisissez un flux « Léger » ou plus abondant.",
   implantationWarning:
@@ -656,6 +662,8 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Подтвердите отметку начала цикла при коротком интервале.",
     futureCycleStartNotice:
       "Прогнозы будут пересчитаны, когда наступит этот день.",
+    cycleStartMarkOnTheDay:
+      "Этот день сможет заменить сохранённое начало цикла, только когда наступит. Отметьте его в сам этот день.",
     spottingCycleStartNotice:
       "Этот день отмечен как мажущие выделения, поэтому не может начать месячные. Чтобы отметить начало цикла, выберите интенсивность «Слабая» или сильнее.",
     implantationWarning:
@@ -812,6 +820,8 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Confirma marcar un inicio de ciclo con un intervalo corto.",
     futureCycleStartNotice:
       "Las predicciones se recalcularán cuando llegue ese día.",
+    cycleStartMarkOnTheDay:
+      "Este día solo podrá reemplazar tu inicio de ciclo guardado cuando llegue. Márcalo ese mismo día.",
     spottingCycleStartNotice:
       "Este día está registrado como manchado, así que no puede iniciar un período. Para marcar un inicio de ciclo, elige un flujo «Ligero» o más abundante.",
     implantationWarning:
@@ -969,6 +979,8 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Conferma la marcatura di un inizio ciclo con un intervallo breve.",
     futureCycleStartNotice:
       "Le previsioni saranno ricalcolate quando quel giorno arriverà.",
+    cycleStartMarkOnTheDay:
+      "Questo giorno potrà sostituire l'inizio ciclo salvato solo quando arriverà. Segnalo quel giorno stesso.",
     spottingCycleStartNotice:
       "Questo giorno è registrato come spotting, quindi non può iniziare un ciclo. Per segnare l'inizio di un ciclo, scegli un flusso «Leggero» o più abbondante.",
     implantationWarning:
@@ -1125,6 +1137,8 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
       "Bekræft, at du vil markere en cyklusstart med kort afstand til den forrige.",
     futureCycleStartNotice:
       "Forudsigelserne beregnes igen, når den dag kommer.",
+    cycleStartMarkOnTheDay:
+      "Du kan først flytte din cyklusstart til denne dag, når dagen er kommet. Markér den på selve dagen.",
     spottingCycleStartNotice:
       "Denne dag er registreret som pletblødning og kan derfor ikke starte en menstruation. For at markere en cyklusstart skal du sætte blødningen til Let eller kraftigere.",
     implantationWarning:
@@ -1279,6 +1293,8 @@ const dashboardCopyCatalog: Record<InterfaceLanguage, DashboardCopy> = {
     cycleStartConfirmationRequired:
       "Sahkan penandaan permulaan kitaran dengan sela yang pendek.",
     futureCycleStartNotice: "Ramalan akan dikira semula apabila hari itu tiba.",
+    cycleStartMarkOnTheDay:
+      "Hari ini hanya boleh menggantikan permulaan kitaran tersimpan anda apabila ia tiba. Tandakannya pada hari itu.",
     spottingCycleStartNotice:
       "Hari ini direkodkan sebagai bintik darah, jadi ia tidak boleh memulakan haid. Untuk menanda permulaan kitaran, tetapkan aliran kepada Ringan atau lebih banyak.",
     implantationWarning:

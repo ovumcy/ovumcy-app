@@ -37,9 +37,9 @@ type RuleNumberFieldProps = {
   value: number;
 };
 
-// The field keeps its own text so it can be emptied and retyped; only an
-// in-range number reaches the draft, and leaving the field shows the draft
-// value again.
+// The field keeps its own text so it can be emptied and retyped, and takes only
+// an in-range number: a keystroke out of range is not entered, so the field never
+// shows another number than the draft holds. Leaving it shows the draft again.
 function RuleNumberField({
   accessibilityLabel,
   max,
@@ -60,9 +60,13 @@ function RuleNumberField({
       onBlur={() => setDraft(null)}
       onChangeText={(next) => {
         const digits = next.replace(/[^0-9]/g, "");
-        setDraft(digits);
+        if (digits === "") {
+          setDraft(digits);
+          return;
+        }
         const parsed = Number(digits);
-        if (digits !== "" && parsed >= min && parsed <= max) {
+        if (parsed >= min && parsed <= max) {
+          setDraft(digits);
           onCommit(parsed);
         }
       }}

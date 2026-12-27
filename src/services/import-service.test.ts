@@ -12,7 +12,8 @@ import {
 } from "../models/profile";
 import {
   createDefaultSymptomRecords,
-  MAX_SYMPTOM_CATALOG_SIZE,
+  countCustomSymptoms,
+  MAX_CUSTOM_SYMPTOMS,
   MAX_SYMPTOM_ID_LENGTH,
   type SymptomRecord,
 } from "../models/symptom";
@@ -578,7 +579,7 @@ describe("import-service symptom ids that name nothing on the device or in the f
     );
 
     expect((await storage.readStoredDayLogRecord("2026-03-10"))?.symptomIDs).toEqual([
-      ...unknown.slice(0, MAX_SYMPTOM_CATALOG_SIZE),
+      ...unknown.slice(0, MAX_CUSTOM_SYMPTOMS),
       "cramps",
     ]);
   });
@@ -2665,7 +2666,8 @@ describe("import-service device settings on a pristine device", () => {
 
 describe("import-service symptom catalog limit", () => {
   function fillCatalog(symptoms: SymptomRecord[], size: number) {
-    while (symptoms.length < size) {
+    // The built-in symptoms do not count.
+    while (countCustomSymptoms(symptoms) < size) {
       const index = symptoms.length;
       symptoms.push({
         id: `filler_${index}`,
@@ -2694,7 +2696,7 @@ describe("import-service symptom catalog limit", () => {
   }
 
   it("parses a backup whose catalog exceeds the limit instead of refusing it", () => {
-    const symptoms = Array.from({ length: MAX_SYMPTOM_CATALOG_SIZE + 5 }, (_, index) =>
+    const symptoms = Array.from({ length: MAX_CUSTOM_SYMPTOMS + 5 }, (_, index) =>
       portableSymptom(`s${index}`, `Symptom ${index}`),
     );
 
@@ -2705,7 +2707,7 @@ describe("import-service symptom catalog limit", () => {
 
   it("adds new symptoms only while the catalog has room and drops the marks of the rest", async () => {
     const { storage, symptoms, dayLogs } = createStatefulStorage();
-    fillCatalog(symptoms, MAX_SYMPTOM_CATALOG_SIZE - 1);
+    fillCatalog(symptoms, MAX_CUSTOM_SYMPTOMS - 1);
 
     const outcome = await importBackupEnvelope(
       storage,
@@ -2720,7 +2722,7 @@ describe("import-service symptom catalog limit", () => {
     );
 
     expect(outcome).toMatchObject({ symptomsAdded: 1, symptomsOverLimit: 1, dayLogsAdded: 3 });
-    expect(symptoms).toHaveLength(MAX_SYMPTOM_CATALOG_SIZE);
+    expect(countCustomSymptoms(symptoms)).toBe(MAX_CUSTOM_SYMPTOMS);
     const glow = symptoms.find((symptom) => symptom.label === "Glow");
     expect(dayLogs.get("2026-03-10")?.symptomIDs).toEqual([glow?.id]);
     expect(dayLogs.get("2026-03-11")?.symptomIDs).toEqual([]);
@@ -2729,7 +2731,7 @@ describe("import-service symptom catalog limit", () => {
 
   it("keeps the new symptoms of one day within the room left in the catalog", async () => {
     const { storage, symptoms, dayLogs } = createStatefulStorage();
-    fillCatalog(symptoms, MAX_SYMPTOM_CATALOG_SIZE - 1);
+    fillCatalog(symptoms, MAX_CUSTOM_SYMPTOMS - 1);
 
     const outcome = await importBackupEnvelope(
       storage,
@@ -2740,7 +2742,7 @@ describe("import-service symptom catalog limit", () => {
     );
 
     expect(outcome).toMatchObject({ symptomsAdded: 1, symptomsOverLimit: 1 });
-    expect(symptoms).toHaveLength(MAX_SYMPTOM_CATALOG_SIZE);
+    expect(countCustomSymptoms(symptoms)).toBe(MAX_CUSTOM_SYMPTOMS);
     expect(dayLogs.get("2026-03-10")?.symptomIDs).toHaveLength(1);
   });
 
@@ -2758,9 +2760,9 @@ describe("import-service symptom catalog limit", () => {
       dayLogs: [dayLog("2026-03-10", { mood: 2, symptomIDs: ["file_a", "file_b"] })],
     });
     const previewed = createStatefulStorage();
-    fillCatalog(previewed.symptoms, MAX_SYMPTOM_CATALOG_SIZE);
+    fillCatalog(previewed.symptoms, MAX_CUSTOM_SYMPTOMS);
     const applied = createStatefulStorage();
-    fillCatalog(applied.symptoms, MAX_SYMPTOM_CATALOG_SIZE);
+    fillCatalog(applied.symptoms, MAX_CUSTOM_SYMPTOMS);
 
     const preview = await previewImportBackupEnvelope(previewed.storage, backup);
     const outcome = await importBackupEnvelope(applied.storage, backup);
@@ -2768,4 +2770,85 @@ describe("import-service symptom catalog limit", () => {
     expect(preview).toEqual(outcome);
     expect(outcome).toMatchObject({ symptomsAdded: 0, symptomsOverLimit: 2 });
   });
+});
+
+describe("a cycle start of the file in a period that has a start on this device", () => {
+  const period = (date: string, overrides: Partial<DayLogRecord> = {}) =>
+    dayLog(date, { isPeriod: true, ...overrides });
+
+  async function restoreInto(
+    stored: DayLogRecord[],
+    file: DayLogRecord[],
+    profile: Partial<ProfileRecord> = {},
+  ) {
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      cycleLength: 31,
+      ...profile,
+    });
+    for (const record of stored) {
+      await storage.writeDayLogRecord(record);
+    }
+    const preview = await previewImportBackupEnvelope(storage, envelope({ dayLogs: file }));
+    const outcome = await importBackupEnvelope(storage, envelope({ dayLogs: file }));
+    expect(preview).toEqual(outcome);
+    const days = await storage.listDayLogRecordsInRange("2026-01-01", "2026-12-31");
+    return { days, marks: days.filter((day) => day.cycleStart).map((day) => day.date), outcome };
+  }
+
+  it("keeps the device's start and restores the day without its mark", async () => {
+    const { days, marks, outcome } = await restoreInto(
+      [period("2026-03-12", { cycleStart: true })],
+      [
+        period("2026-03-10", { cycleStart: true, isUncertain: true, flow: "light" }),
+        period("2026-03-11"),
+      ],
+    );
+
+    expect(marks).toEqual(["2026-03-12"]);
+    expect(days[0]).toMatchObject({ date: "2026-03-10", flow: "light", isUncertain: false });
+    expect(outcome).toMatchObject({ dayLogsAdded: 2, dayLogsUnrecognized: 1 });
+  });
+
+  it("counts a start given at setup, which has no day of its own", async () => {
+    const { marks } = await restoreInto(
+      [],
+      [period("2026-03-10", { cycleStart: true }), period("2026-03-11")],
+      { lastPeriodStart: "2026-03-12" },
+    );
+
+    expect(marks).toEqual([]);
+  });
+
+  it("restores both starts of one period of the file, and one in another period", async () => {
+    const { marks, outcome } = await restoreInto(
+      [period("2026-01-05", { cycleStart: true })],
+      [
+        period("2026-03-10", { cycleStart: true }),
+        period("2026-03-12", { cycleStart: true, isUncertain: true }),
+      ],
+    );
+
+    expect(marks).toEqual(["2026-01-05", "2026-03-10", "2026-03-12"]);
+    expect(outcome.dayLogsUnrecognized).toBe(0);
+  });
+});
+
+it("never overwrites a day saved while the import runs", async () => {
+  const storage = createVolatileWebAppStorage();
+  const readStored = storage.readStoredDayLogRecord.bind(storage);
+  storage.readStoredDayLogRecord = async (date) => {
+    const found = await readStored(date);
+    await storage.writeDayLogRecord(dayLog(date, { notes: "typed by hand" }));
+    return found;
+  };
+
+  const outcome = await importBackupEnvelope(
+    storage,
+    envelope({ dayLogs: [dayLog("2026-03-10", { mood: 2 })] }),
+  );
+
+  expect(outcome).toMatchObject({ dayLogsAdded: 0, dayLogsSkipped: 1 });
+  expect((await storage.readDayLogRecord("2026-03-10")).notes).toBe("typed by hand");
 });

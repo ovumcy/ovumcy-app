@@ -14,7 +14,7 @@ import {
   type DaySexActivity,
   type DaySymptomID,
 } from "../models/day-log";
-import type { ProfileRecord } from "../models/profile";
+import { MAX_PERIOD_LENGTH, type ProfileRecord } from "../models/profile";
 import type { SymptomRecord } from "../models/symptom";
 import type {
   DayLogChangeSet,
@@ -99,6 +99,7 @@ export type DayLogEditorViewData = {
     notes: string;
     showMoreSymptoms: string;
     showFewerSymptoms: string;
+    notesLimitReached: string;
     notesPlaceholder: string;
     periodOffHint: string;
     deleteHint: string;
@@ -282,11 +283,7 @@ async function planDayLogSave(
     stored.readProfileRecord(),
     stored.listSymptomRecords(),
   ]);
-  const relevantRecords = await loadAutoFillRelevantRecords(
-    stored,
-    profile,
-    edit.date,
-  );
+  const relevantRecords = await loadAutoFillRelevantRecords(stored, edit.date);
   const storedRecord =
     relevantRecords.find((record) => record.date === edit.date) ??
     createEmptyDayLogRecord(edit.date);
@@ -319,7 +316,6 @@ async function planDayLogSave(
     for (const dayToClear of collectAutoFilledPeriodDaysToClear(
       relevantRecords,
       normalized.date,
-      profile.periodLength,
     )) {
       recordsToWrite.set(
         dayToClear.date,
@@ -558,6 +554,7 @@ export function buildDayLogEditorViewData(
       notes: dayLogCopy.notes,
       showMoreSymptoms: dayLogCopy.showMoreSymptoms,
       showFewerSymptoms: dayLogCopy.showFewerSymptoms,
+      notesLimitReached: dayLogCopy.notesLimitReached,
       notesPlaceholder: dayLogCopy.notesPlaceholder,
       periodOffHint: dayLogCopy.periodOffHint,
       deleteHint: dayLogCopy.deleteHint,
@@ -699,7 +696,6 @@ function formatDayLogDateLabel(
 
 async function loadAutoFillRelevantRecords(
   storage: DayLogUpdateReader,
-  profile: ProfileRecord,
   date: DayLogRecord["date"],
 ) {
   const parsedDate = parseLocalDate(date);
@@ -709,7 +705,7 @@ async function loadAutoFillRelevantRecords(
 
   return storage.listDayLogRecordsInRange(
     formatLocalDate(addDays(parsedDate, -1)),
-    formatLocalDate(addDays(parsedDate, Math.max(profile.periodLength - 1, 0))),
+    formatLocalDate(addDays(parsedDate, MAX_PERIOD_LENGTH - 1)),
   );
 }
 
