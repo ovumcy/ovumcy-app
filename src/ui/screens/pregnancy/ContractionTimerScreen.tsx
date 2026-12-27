@@ -111,6 +111,7 @@ export function ContractionTimerScreen({
     [pastSessions, session, language],
   );
 
+  // Called once isSaving is off: a failed read must not leave the timer locked.
   async function refreshHistory(activeSessionId: string) {
     const all = await storage.listContractionSessions();
     setPastSessions(all.filter((entry) => entry.id !== activeSessionId));
@@ -148,10 +149,10 @@ export function ContractionTimerScreen({
 
     setSession(result.session);
     setActiveContractionStartedAt(null);
+    setIsSaving(false);
     if (result.rolledOver) {
       await refreshHistory(result.session.id);
     }
-    setIsSaving(false);
     return true;
   }
 
@@ -167,13 +168,13 @@ export function ContractionTimerScreen({
 
     setIsSaving(true);
     const result = await startNextSession(storage, new Date());
-    if (result.ok) {
-      setSession(result.session);
-      await refreshHistory(result.session.id);
-    } else {
-      setStatus({ message: copy.counter.saveFailedStatus, tone: "error" });
-    }
     setIsSaving(false);
+    if (!result.ok) {
+      setStatus({ message: copy.counter.saveFailedStatus, tone: "error" });
+      return;
+    }
+    setSession(result.session);
+    await refreshHistory(result.session.id);
   }
 
   async function handleDiscard() {
@@ -192,8 +193,8 @@ export function ContractionTimerScreen({
     setSession(nextSession);
     setActiveContractionStartedAt(null);
     setStatus(result.ok ? null : { message: copy.counter.discardFailedStatus, tone: "error" });
-    await refreshHistory(nextSession.id);
     setIsSaving(false);
+    await refreshHistory(nextSession.id);
   }
 
   async function handleDeleteHistorySession(id: string) {

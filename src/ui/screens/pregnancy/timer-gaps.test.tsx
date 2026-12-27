@@ -244,6 +244,17 @@ describe("Finished contraction session", () => {
     expect(await storage.listContractionSessions()).toContainEqual(finished);
   });
 
+  it.each(["finish", "discard"])("leaves the timer usable when the history read after a %s fails", async (action) => {
+    const storage = await labour();
+    await timeOneContraction(storage);
+    mockOpenConfirmation.mockResolvedValue(true);
+    jest.spyOn(storage, "listContractionSessions").mockRejectedValue(new Error("busy"));
+    await expect(press(`contraction-timer-${action}-button`)).rejects.toThrow("busy");
+
+    await waitFor(() => expect(screen.getByTestId("contraction-timer-rows-empty")).toBeTruthy());
+    expect(screen.getByTestId("contraction-timer-toggle-button")).toBeEnabled();
+  });
+
   it("stays current, with a message, when the finish cannot be stored", async () => {
     const storage = await labour();
     await timeOneContraction(storage);
