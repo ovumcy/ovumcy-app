@@ -1,3 +1,7 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { createEmptyDayLogRecord } from "../models/day-log";
 import { createDefaultProfileRecord } from "../models/profile";
 import {
@@ -300,6 +304,30 @@ describe.each(backends)("restoring a damaged backup on %s storage", (_name, crea
     expect(storage.readLocalDataEpoch()).toBe(epoch);
   });
 
+  it("keeps the rest of a day that names a symptom left out", async () => {
+    const storage = create();
+    const day = {
+      ...createEmptyDayLogRecord("2026-03-10"),
+      isPeriod: true,
+      cycleStart: true,
+      flow: "heavy" as const,
+      mood: 4,
+      bbt: 36.7,
+      notes: "from the backup",
+      symptomIDs: ["custom_nameless", aura.id],
+    };
+
+    await restore(
+      storage,
+      backup({
+        symptomRecords: [{ ...aura, id: "custom_nameless", label: null }, aura],
+        dayLogs: [day],
+      }),
+    );
+
+    await expect(storage.readDayLogRecord("2026-03-10")).resolves.toEqual(day);
+  });
+
   it("counts a finished restore, so an edit made to the old data is dropped", async () => {
     const storage = create();
     const epoch = storage.readLocalDataEpoch();
@@ -392,5 +420,93 @@ describe("a restore the SQLite storage cannot finish", () => {
       lastRemoteGeneration: 200,
       restoreInProgress: false,
     });
+  });
+
+  describe("killed partway", () => {
+    let directory: string;
+    beforeEach(() => {
+      directory = mkdtempSync(join(tmpdir(), "restore-kill-"));
+    });
+    afterEach(() => {
+      rmSync(directory, { recursive: true, force: true });
+    });
+
+    it.each(["DELETE FROM symptoms", "INSERT INTO day_logs", "COMMIT;"])(
+      "opens with the diary from before when the app dies right before %s",
+      async (statement) => {
+        const path = join(directory, "app.db");
+        const phone = createNodeSqliteStorage(path);
+        await seedPhone(phone.storage);
+        const before = await buildSyncSnapshot(phone.storage, NOW);
+        const fileBefore = readFileSync(path);
+
+        phone.killOn(statement);
+        await restore(phone.storage, backup());
+        phone.close();
+
+        expect(existsSync(`${path}.killed-journal`)).toBe(true);
+        if (statement === "COMMIT;") {
+          // The half-done transaction had reached the file: the journal undoes it.
+          expect(readFileSync(`${path}.killed`).equals(fileBefore)).toBe(false);
+        }
+        const restarted = phone.reopenKilled();
+        expect(await buildSyncSnapshot(restarted.storage, NOW)).toEqual(before);
+        await expect(
+          restarted.storage.readSyncPreferencesRecord(),
+        ).resolves.toMatchObject({ lastRemoteGeneration: 100, restoreInProgress: false });
+        restarted.close();
+      },
+    );
+  });
+});
+
+describe("a phone an earlier restore left with unchecked records", () => {
+  it("reads its settings with defaults only for the damaged ones", async () => {
+    const { reopen, storage } = createNodeSqliteStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      cycleLength: 31,
+      lastPeriodStart: "2026-03-01",
+      crisisContactName: "Sam",
+      temperatureUnit: 5,
+      ageGroup: 5,
+      usageGoal: 5,
+      reminderTime: {},
+      periodLength: "x",
+    } as never);
+
+    await expect(reopen().readProfileRecord()).resolves.toMatchObject({
+      ...createDefaultProfileRecord(),
+      cycleLength: 31,
+      lastPeriodStart: "2026-03-01",
+      crisisContactName: "Sam",
+    });
+  });
+
+  it("reads its settings when the whole profile was a text", async () => {
+    const { reopen, storage } = createNodeSqliteStorage();
+    await storage.writeProfileRecord("profile" as never);
+
+    await expect(reopen().readProfileRecord()).resolves.toEqual(
+      createDefaultProfileRecord(),
+    );
+  });
+
+  it("lists its symptoms without those that have no usable id", async () => {
+    const { reopen, storage } = createNodeSqliteStorage();
+    for (const record of [aura, { ...aura, id: 7 }, { ...aura, id: undefined }, "text"]) {
+      await storage.writeSymptomRecord(record as SymptomRecord);
+    }
+    await storage.writeDayLogRecord({
+      ...createEmptyDayLogRecord("2026-03-10"),
+      notes: "kept",
+      symptomIDs: [aura.id],
+    });
+
+    const restarted = reopen();
+    expect(await customSymptoms(restarted)).toEqual([aura]);
+    expect((await buildSyncSnapshot(restarted, NOW)).dayLogs).toMatchObject([
+      { notes: "kept", symptomIDs: [aura.id] },
+    ]);
   });
 });

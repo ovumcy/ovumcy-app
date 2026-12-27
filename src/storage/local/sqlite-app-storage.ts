@@ -35,11 +35,8 @@ import {
 } from "../../security/local-data-key-store";
 import {
   createDefaultProfileRecord,
-  normalizeCalendarPredictionNoticeKey,
   normalizeInterfaceLanguage,
-  normalizeOnboardingHelperNoticeKey,
   normalizeThemePreference,
-  normalizeWeekStartDay,
   type LocalDateISO,
   type ProfileRecord,
 } from "../../models/profile";
@@ -62,10 +59,9 @@ import {
   profileToOnboardingRecord,
 } from "../../services/onboarding-policy";
 import { sanitizeDayLogRecord } from "../../services/day-log-policy";
-import {
-  normalizeAgeGroup,
-  normalizeTemperatureUnit,
-} from "../../services/profile-settings-policy";
+import { sanitizeRestoredSymptomRecord } from "../../services/symptom-policy";
+import { sanitizeUntrustedProfileRecord } from "../../services/untrusted-profile";
+import { normalizeTemperatureUnit } from "../../services/profile-settings-policy";
 import {
   clearAsyncStorageLocalAppData,
   hasAsyncStorageLocalAppData,
@@ -2713,21 +2709,19 @@ function mapProfileSettingsRow(
     return null;
   }
 
+  // Restores of earlier versions stored a snapshot's settings unchecked. A value
+  // of another type takes its default here, or it would fail every read. The
+  // start date is kept as stored: "today" may lie ahead after a flight west.
+  const settings = sanitizeUntrustedProfileRecord(record);
+  if (!settings) {
+    return createDefaultProfileRecord();
+  }
   return {
     ...createDefaultProfileRecord(),
     ...record,
-    temperatureUnit: normalizeTemperatureUnit(record.temperatureUnit),
-    languageOverride: normalizeInterfaceLanguage(record.languageOverride),
-    themeOverride: normalizeThemePreference(record.themeOverride),
-    firstDayOfWeek: normalizeWeekStartDay(record.firstDayOfWeek),
-    dismissedCalendarPredictionNoticeKey: normalizeCalendarPredictionNoticeKey(
-      record.dismissedCalendarPredictionNoticeKey,
-    ) ?? null,
-    dismissedOnboardingHelperNoticeKey: normalizeOnboardingHelperNoticeKey(
-      record.dismissedOnboardingHelperNoticeKey,
-    ) ?? null,
-    ageGroup: normalizeAgeGroup(record.ageGroup ?? ""),
-    usageGoal: record.usageGoal ?? "health",
+    ...settings,
+    lastPeriodStart:
+      typeof record.lastPeriodStart === "string" ? record.lastPeriodStart : null,
   };
 }
 
@@ -2784,8 +2778,10 @@ function mapSymptomRow(
     return null;
   }
 
+  // Restores of earlier versions stored a snapshot's symptoms unchecked: a row
+  // with no usable id is skipped, so it cannot fail every read of the catalog.
   return tryDecrypt(() =>
-    decryptSymptomPayload(localDataKey, row.id, payload),
+    sanitizeRestoredSymptomRecord(decryptSymptomPayload(localDataKey, row.id, payload)),
   );
 }
 
