@@ -175,6 +175,45 @@ describe.each([
 
     expect(await periodDays(storage)).toEqual([]);
   });
+
+  it("stay with their mark when the ticked day is cleared, and go once it is ticked and un-ticked again", async () => {
+    const source = await createStorage();
+    await tick(source, 10);
+    await clearDayLogEditorRecord(source, march(10), NOW);
+
+    const storage = await carry(source);
+    await storage.writeProfileRecord({
+      ...(await storage.readProfileRecord()),
+      autoPeriodFill: true,
+      periodLength: 5,
+    });
+    expect(await periodDays(storage)).toEqual([[11, 10], [12, 10], [13, 10], [14, 10]]);
+
+    await tick(storage, 10);
+    expect(await periodDays(storage)).toEqual([[10, null], [11, 10], [12, 10], [13, 10], [14, 10]]);
+
+    await untick(storage, 10);
+    expect(await periodDays(storage)).toEqual([]);
+  });
+
+  it("leave a day without the mark alone when the cleared day is ticked and un-ticked again", async () => {
+    const source = await createStorage();
+    await tick(source, 10);
+    await edit(source, 13, { flow: "heavy" });
+    await edit(source, 13, { flow: "none" });
+    await clearDayLogEditorRecord(source, march(10), NOW);
+
+    const storage = await carry(source);
+    await storage.writeProfileRecord({
+      ...(await storage.readProfileRecord()),
+      autoPeriodFill: true,
+      periodLength: 5,
+    });
+    await tick(storage, 10);
+    await untick(storage, 10);
+
+    expect(await periodDays(storage)).toEqual([[13, null], [14, 10]]);
+  });
 });
 
 describe("a day the person made their own", () => {
