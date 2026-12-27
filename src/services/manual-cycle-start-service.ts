@@ -26,6 +26,7 @@ import { addDays, atLocalDay, diffCalendarDays, formatLocalDate, parseLocalDate 
 
 const MIN_DAY_LOG_DATE = "0001-01-01";
 const MAX_DAY_LOG_DATE = "9999-12-31";
+// Also the last day a period day or a pregnancy test can be entered ahead.
 const MANUAL_CYCLE_START_FUTURE_DAYS = 2;
 const MANUAL_CYCLE_START_SUGGESTION_GAP_DAYS = 15;
 
@@ -720,7 +721,7 @@ export function resolvePeriodClusterBounds(
   return [clusterStart, clusterEnd];
 }
 
-function isAllowedManualCycleStartDate(dateValue: string, now: Date): boolean {
+export function isAllowedManualCycleStartDate(dateValue: string, now: Date): boolean {
   const targetDate = parseLocalDate(dateValue);
   if (!targetDate) {
     return false;

@@ -15,6 +15,8 @@ const calendarCopyEn = {
   doneEdit: "Done",
   futureEntryWarning:
     "This is a future date. Entries logged in advance may affect prediction accuracy.",
+  farFutureMarkRefused:
+    "A period day or a pregnancy test can be recorded up to 2 days ahead.",
   dismissNotice: "Dismiss notice",
   predictionModeIrregular:
     "Irregular cycle mode is on. Ovumcy still shows predictions here, but they should be read as approximate guidance rather than exact dates.",
@@ -90,6 +92,8 @@ const calendarCopyDe: CalendarCopy = {
   doneEdit: "Fertig",
   futureEntryWarning:
     "Dies ist ein zukünftiges Datum. Vorab eingetragene Daten können die Vorhersagegenauigkeit beeinflussen.",
+  farFutureMarkRefused:
+    "Periodentage und Schwangerschaftstests lassen sich höchstens 2 Tage im Voraus eintragen.",
   dismissNotice: "Hinweis schließen",
   predictionModeIrregular:
     "Der Modus für unregelmäßige Zyklen ist aktiv. Ovumcy zeigt hier weiterhin Vorhersagen an, aber sie sollten als ungefähre Orientierung und nicht als exakte Daten gelesen werden.",
@@ -162,6 +166,8 @@ const calendarCopyFr: CalendarCopy = {
   doneEdit: "Terminé",
   futureEntryWarning:
     "Cette date est dans le futur. Les entrées ajoutées à l'avance peuvent affecter la précision des prédictions.",
+  farFutureMarkRefused:
+    "Un jour de règles ou un test de grossesse peut être saisi au plus 2 jours à l'avance.",
   dismissNotice: "Fermer l'avis",
   predictionModeIrregular:
     "Le mode cycle irrégulier est activé. Ovumcy affiche encore des prédictions ici, mais elles doivent être lues comme une indication approximative et non comme des dates exactes.",
@@ -238,6 +244,8 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     doneEdit: "Готово",
     futureEntryWarning:
       "Это будущая дата. Записи, добавленные заранее, могут повлиять на точность прогнозов.",
+    farFutureMarkRefused:
+      "День месячных или тест на беременность можно отметить не более чем на 2 дня вперёд.",
     dismissNotice: "Скрыть уведомление",
     predictionModeIrregular:
       "Включён режим нерегулярного цикла. Ovumcy всё ещё показывает прогнозы, но здесь их нужно читать как приблизительный ориентир, а не как точные даты.",
@@ -308,6 +316,8 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     doneEdit: "Listo",
     futureEntryWarning:
       "Esta es una fecha futura. Las entradas registradas por adelantado pueden afectar a la precisión de las predicciones.",
+    farFutureMarkRefused:
+      "Un día de período o una prueba de embarazo se puede registrar con 2 días de antelación como máximo.",
     dismissNotice: "Cerrar aviso",
     predictionModeIrregular:
       "El modo de ciclo irregular está activo. Ovumcy seguirá mostrando predicciones aquí, pero deben leerse como una guía aproximada y no como fechas exactas.",
@@ -379,6 +389,8 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     doneEdit: "Fatto",
     futureEntryWarning:
       "Questa è una data futura. Le voci registrate in anticipo possono influenzare la precisione delle previsioni.",
+    farFutureMarkRefused:
+      "Un giorno di mestruazioni o un test di gravidanza si può registrare con al massimo 2 giorni di anticipo.",
     dismissNotice: "Chiudi avviso",
     predictionModeIrregular:
       "La modalità ciclo irregolare è attiva. Ovumcy mostra ancora le previsioni qui, ma vanno lette come un'indicazione approssimativa e non come date esatte.",
@@ -449,6 +461,8 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     doneEdit: "Færdig",
     futureEntryWarning:
       "Det er en dato i fremtiden. Registreringer, du laver i forvejen, kan gøre forudsigelserne mindre præcise.",
+    farFutureMarkRefused:
+      "En menstruationsdag eller en graviditetstest kan højst registreres 2 dage frem.",
     dismissNotice: "Luk besked",
     predictionModeIrregular:
       "Tilstanden for uregelmæssig cyklus er slået til. Ovumcy viser stadig forudsigelser her, men de skal læses som en omtrentlig vejledning og ikke som nøjagtige datoer.",
@@ -519,6 +533,8 @@ const calendarCopyCatalog: Record<InterfaceLanguage, CalendarCopy> = {
     doneEdit: "Selesai",
     futureEntryWarning:
       "Ini ialah tarikh akan datang. Entri yang direkodkan lebih awal boleh menjejaskan ketepatan ramalan.",
+    farFutureMarkRefused:
+      "Hari haid atau ujian kehamilan boleh direkodkan selebih-lebihnya 2 hari ke hadapan.",
     dismissNotice: "Tutup notis",
     predictionModeIrregular:
       "Mod kitaran tidak teratur dihidupkan. Ovumcy masih memaparkan ramalan di sini, tetapi ramalan itu perlu dibaca sebagai panduan anggaran, bukan tarikh yang tepat.",

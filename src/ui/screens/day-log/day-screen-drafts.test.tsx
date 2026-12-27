@@ -383,6 +383,71 @@ describe.each(screens)("$name taking the period mark off", ({ open }) => {
   });
 });
 
+describe("Calendar marks ahead of today", () => {
+  const LAST_ALLOWED = "2026-03-19";
+  const TOO_FAR = "2026-03-20";
+  const REFUSED = "A period day or a pregnancy test can be recorded up to 2 days ahead.";
+
+  async function openDay(date: string, stored?: Partial<DayLogRecord>) {
+    const storage = await createStorage();
+    if (stored) {
+      await storage.writeDayLogRecord({ ...createEmptyDayLogRecord(date), ...stored });
+    }
+    await renderWithProvider(
+      <CalendarScreen autosaveDebounceMs={1} now={NOW} storage={storage} />,
+    );
+    await fireEvent.press(
+      await screen.findByTestId(`calendar-day-${date}`, undefined, { timeout: 5_000 }),
+    );
+    // A day without an entry opens in the editor.
+    if (stored) {
+      await fireEvent.press(await screen.findByTestId("calendar-day-edit-button"));
+    }
+    await screen.findByTestId("day-log-notes-input");
+    return storage;
+  }
+
+  it.each(["day-log-period-toggle", "day-log-pregnancy-positive"])(
+    "refuses a new one more than two days ahead (%s)",
+    async (control) => {
+      const storage = await openDay(TOO_FAR);
+      await fireEvent.press(screen.getByTestId(control));
+      expect(await screen.findByText(REFUSED)).toBeTruthy();
+
+      await fireEvent.changeText(screen.getByTestId("day-log-notes-input"), "trip");
+      await waitFor(async () =>
+        expect((await storage.readDayLogRecord(TOO_FAR)).notes).toBe("trip"),
+      );
+      expect(await storage.readDayLogRecord(TOO_FAR)).toMatchObject({
+        isPeriod: false,
+        pregnancyTest: "none",
+      });
+      expect(screen.queryByText(REFUSED)).toBeNull();
+    },
+  );
+
+  it("takes one two days ahead", async () => {
+    const storage = await openDay(LAST_ALLOWED);
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await waitFor(async () =>
+      expect((await storage.readDayLogRecord(LAST_ALLOWED)).isPeriod).toBe(true),
+    );
+  });
+
+  it("lets a stored one be changed and removed", async () => {
+    const storage = await openDay(TOO_FAR, { isPeriod: true, pregnancyTest: "negative" });
+    await fireEvent.press(screen.getByTestId("day-log-pregnancy-positive"));
+    await waitFor(async () =>
+      expect((await storage.readDayLogRecord(TOO_FAR)).pregnancyTest).toBe("positive"),
+    );
+    await fireEvent.press(screen.getByTestId("day-log-pregnancy-none"));
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await waitFor(async () =>
+      expect(await storage.readDayLogRecord(TOO_FAR)).toEqual(createEmptyDayLogRecord(TOO_FAR)),
+    );
+  });
+});
+
 describe("Calendar leaving a day whose draft cannot be saved", () => {
   it.each([
     ["another day", "calendar-day-2026-03-14"],

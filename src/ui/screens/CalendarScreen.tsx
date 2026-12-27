@@ -8,6 +8,7 @@ import {
   type DayLogRecord,
 } from "../../models/day-log";
 import type { CalendarPredictionNoticeKey } from "../../models/profile";
+import { getCalendarCopy } from "../../i18n/calendar-copy";
 import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { getShellCopy } from "../../i18n/shell-copy";
 import { appStorage } from "../../services/app-bootstrap-service";
@@ -26,6 +27,7 @@ import {
 import {
   buildClearEntryPrompt,
   clearDayLogEditorRecord,
+  isMarkTooFarAhead,
   resolveBleedingSafetyHint,
   saveDayLogEdit,
 } from "../../services/day-log-editor-service";
@@ -300,6 +302,10 @@ export function CalendarScreen({
   const handlePatch = async (updates: Partial<DayLogRecord>) => {
     const { selectedRecord } = state;
     setStatus(null);
+    if (isMarkTooFarAhead(selectedRecord, updates, effectiveNow)) {
+      setStatus({ message: getCalendarCopy(language).farFutureMarkRefused, tone: "error" });
+      return;
+    }
     if (updates.isPeriod === false && selectedRecord.isPeriod) {
       const answer = await confirmPeriodOff({
         cancelLabel: dashboardCopy.cancelAction,
