@@ -142,18 +142,22 @@ afterEach(() => {
 });
 
 describe("disconnect after the connection changed mode", () => {
+  const chooseOtherServer = async () => {
+    await fireEvent.changeText(
+      await screen.findByTestId("settings-sync-endpoint-input"),
+      OTHER_SERVER,
+    );
+  };
+
   it.each([
-    ["Ovumcy Cloud", () => press("settings-sync-mode-managed")],
+    ["Ovumcy Cloud", () => press("settings-sync-mode-managed"), {}],
+    ["another own server", chooseOtherServer, {}],
     [
-      "another own server",
-      async () => {
-        await fireEvent.changeText(
-          await screen.findByTestId("settings-sync-endpoint-input"),
-          OTHER_SERVER,
-        );
-      },
+      "another own server beside a held cloud session",
+      chooseOtherServer,
+      { managedAuthSessionToken: "made-up-cloud" },
     ],
-  ])("offers no disconnect once the keys were recreated for %s", async (_name, choose) => {
+  ])("offers no disconnect once the keys were recreated for %s", async (_name, choose, held) => {
     const { storage } = statefulStorage({
       mode: "self_hosted",
       endpointInput: HOME_SERVER,
@@ -161,7 +165,11 @@ describe("disconnect after the connection changed mode", () => {
       setupStatus: "connected",
     });
     const syncSecretStore = createSyncSecretStoreMock(
-      secretsWith({ authSessionToken: "made-up-home", authSessionBaseURL: HOME_SERVER }),
+      secretsWith({
+        authSessionToken: "made-up-home",
+        authSessionBaseURL: HOME_SERVER,
+        ...held,
+      }),
     );
     const calls = installFetch((call) =>
       call.url.endsWith("/sync/capabilities") ? homeCapabilities() : json({}),

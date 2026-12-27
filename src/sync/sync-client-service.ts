@@ -2960,7 +2960,8 @@ export async function disconnectSyncAccount(
 ): Promise<{
   ok: true;
   preferences: SyncPreferencesRecord;
-  // A session established during the disconnect stood; `preferences` are its.
+  // A session established during the disconnect, or one that had replaced the
+  // caller's connection, stood; `preferences` are its.
   superseded: boolean;
   remoteSignOut: SyncRemoteSignOut;
 }> {

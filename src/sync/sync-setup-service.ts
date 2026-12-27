@@ -19,10 +19,12 @@ import {
 import { isSyncDeviceLabelLengthValid } from "./sync-input-limits";
 import {
   bindSessionToken,
-  holdsSessionUnder,
+  holdsSessionOfOtherServer,
+  holdsSessionToken,
   NO_SESSION_TOKEN,
   readSessionTokenFor,
   readStoredSyncSession,
+  sessionAddressOf,
   withAdoptedSessionAddress,
 } from "./sync-session-token";
 import {
@@ -134,7 +136,10 @@ export async function loadSyncSetupState(
   const { preferences, secrets } = await readStoredSyncSession(storage, secretStore);
 
   return {
-    hasAuthSession: holdsSessionUnder(secrets, preferences),
+    hasAuthSession:
+      typeof secrets?.managedAuthSessionToken === "string" ||
+      (holdsSessionToken(secrets) &&
+        !holdsSessionOfOtherServer(secrets, sessionAddressOf(preferences))),
     preferences,
     hasStoredSecrets: secrets !== null,
   };
@@ -151,6 +156,8 @@ export async function prepareSyncSetup(
       preferences: SyncPreferencesRecord;
       recoveryPhrase: string;
       secrets: SyncSecretsRecord;
+      // The session of the prepared mode and server outlived the new keys.
+      retainsSession: boolean;
     }
   | {
       ok: false;
@@ -266,6 +273,7 @@ export async function prepareSyncSetup(
       preferences: preparedPreferences,
       recoveryPhrase: result.recoveryPhrase,
       secrets,
+      retainsSession,
     };
   } catch {
     return {

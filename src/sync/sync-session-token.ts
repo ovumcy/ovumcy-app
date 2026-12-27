@@ -87,18 +87,6 @@ export function holdsSessionOfOtherServer(
   );
 }
 
-/** Whether the device is signed in, as a screen under `preferences` shows it. */
-export function holdsSessionUnder(
-  secrets: SyncSecretsRecord | null,
-  preferences: Pick<SyncPreferencesRecord, "mode" | "endpointInput">,
-): boolean {
-  return (
-    typeof secrets?.managedAuthSessionToken === "string" ||
-    (holdsSessionToken(secrets) &&
-      !holdsSessionOfOtherServer(secrets, sessionAddressOf(preferences)))
-  );
-}
-
 /**
  * True when `stored` names another connection than `caller` does, by mode or
  * by server, and the device holds that one's session: a sign-in replaced the
