@@ -89,9 +89,9 @@ function oldStartIsCorrected(
 //   - when the old start is being corrected, its mark is released (the row is
 //     removed only when it holds nothing else) and, under the stored auto-fill
 //     setting, the days its own fill wrote after it are removed, so the old
-//     run does not stay behind as a cycle of its own. A removed day the new
-//     run covers, the old start included, is filled again from the new start,
-//     so the next move or un-tick finds one whole run. The date corrected is
+//     run does not stay behind as a cycle of its own. A day of the old run the
+//     new one covers, a bare old start included, is filled again from the new
+//     start, so the next move or un-tick finds one whole run. The date corrected is
 //     `shownStart`, the one the screen showed: a start stored since, by a
 //     restore or a sync, was never seen there and keeps its days.
 // A row holding any user data is never removed or rewritten beyond its marks.
@@ -130,17 +130,17 @@ export function planPeriodStartMove(
     oldStartIsCorrected(profile, records, oldStart, newStart, todayValue)
       ? oldRecord
       : null;
-  const removed = new Set<string>();
+  const isMarkedStart =
+    correctedRecord !== null && (correctedRecord.cycleStart || correctedRecord.isUncertain);
+  const oldRun = new Set<string>();
   if (correctedRecord && isBareStartRow(correctedRecord)) {
-    if (correctedRecord.cycleStart || correctedRecord.isUncertain) {
-      removed.add(correctedRecord.date);
-    }
+    oldRun.add(correctedRecord.date);
     if (profile.autoPeriodFill) {
       collectAutoFilledPeriodDaysToClear(
         records,
         correctedRecord.date,
         profile.periodLength,
-      ).forEach((record) => removed.add(record.date));
+      ).forEach((record) => oldRun.add(record.date));
     }
   }
   // The days of the new period: none of them is removed with the old run.
@@ -149,7 +149,7 @@ export function planPeriodStartMove(
     ...(nextProfile.autoPeriodFill
       ? appendAutoFilledPeriodDays(
           writes,
-          records.filter((record) => !removed.has(record.date)),
+          records.filter((record) => !oldRun.has(record.date)),
           startRecord,
           nextProfile,
           now,
@@ -159,17 +159,18 @@ export function planPeriodStartMove(
 
   if (
     correctedRecord &&
-    !removed.has(correctedRecord.date) &&
-    !newRun.has(correctedRecord.date) &&
-    (correctedRecord.cycleStart || correctedRecord.isUncertain)
+    isMarkedStart &&
+    !oldRun.has(correctedRecord.date) &&
+    !newRun.has(correctedRecord.date)
   ) {
     writes.set(
       correctedRecord.date,
       sanitizeDayLogRecord({ ...correctedRecord, cycleStart: false, isUncertain: false }),
     );
   }
-  for (const date of removed) {
-    if (!newRun.has(date)) {
+  for (const date of oldRun) {
+    // An old start without a mark is a plain ticked day: outside the new run it stays.
+    if (!newRun.has(date) && (isMarkedStart || date !== oldStart)) {
       deletes.add(date);
     }
   }

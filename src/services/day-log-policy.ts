@@ -110,11 +110,16 @@ export function sanitizeDayLogRecord(record: DayLogRecord): DayLogRecord {
     : sanitized;
 }
 
+// The canonical key of a day: a padded date would pass the calendar check, sort
+// before every date and never match one.
+export function isDayKey(value: unknown): value is string {
+  return typeof value === "string" && value.length === 10 && isCalendarDate(value);
+}
+
 // A mark that cannot be true is dropped and the day stays, as entered by hand.
 function isAutoFillMarkOf(record: DayLogRecord, tickedDate: unknown): tickedDate is string {
   return (
-    typeof tickedDate === "string" &&
-    isCalendarDate(tickedDate) &&
+    isDayKey(tickedDate) &&
     tickedDate < record.date &&
     isBarePeriodDay(record)
   );
