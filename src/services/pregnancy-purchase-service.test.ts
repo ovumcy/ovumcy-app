@@ -4,6 +4,7 @@ import {
   loadPregnancyUnlockOffer,
   purchasePregnancyModule,
   restorePregnancyModulePurchase,
+  settlePregnancyModulePurchase,
 } from "./pregnancy-purchase-service";
 
 type StoreCalls = Omit<StoreClient, "supported">;
@@ -150,6 +151,7 @@ describe("default store client", () => {
   it("buys and restores nothing under Jest, where no store is wired", async () => {
     await expect(purchasePregnancyModule()).resolves.toBe("unavailable");
     await expect(restorePregnancyModulePurchase()).resolves.toBe("unavailable");
+    await expect(settlePregnancyModulePurchase()).resolves.toBe(false);
     await expect(loadPregnancyUnlockOffer()).resolves.toEqual({
       status: "unsupported",
     });
