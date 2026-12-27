@@ -89,8 +89,9 @@ function oldStartIsCorrected(
 //   - when the old start is being corrected, its mark is released (the row is
 //     removed only when it holds nothing else) and, under the stored auto-fill
 //     setting, the days its own fill wrote after it are removed, so the old
-//     run does not stay behind as a cycle of its own; one the new run covers
-//     is filled again, from the new start. The date corrected is
+//     run does not stay behind as a cycle of its own. A removed day the new
+//     run covers, the old start included, is filled again from the new start,
+//     so the next move or un-tick finds one whole run. The date corrected is
 //     `shownStart`, the one the screen showed: a start stored since, by a
 //     restore or a sync, was never seen there and keeps its days.
 // A row holding any user data is never removed or rewritten beyond its marks.
@@ -129,22 +130,26 @@ export function planPeriodStartMove(
     oldStartIsCorrected(profile, records, oldStart, newStart, todayValue)
       ? oldRecord
       : null;
-  const oldRun = new Set(
-    correctedRecord && profile.autoPeriodFill && isBareStartRow(correctedRecord)
-      ? collectAutoFilledPeriodDaysToClear(
-          records,
-          correctedRecord.date,
-          profile.periodLength,
-        ).map((record) => record.date)
-      : [],
-  );
+  const removed = new Set<string>();
+  if (correctedRecord && isBareStartRow(correctedRecord)) {
+    if (correctedRecord.cycleStart || correctedRecord.isUncertain) {
+      removed.add(correctedRecord.date);
+    }
+    if (profile.autoPeriodFill) {
+      collectAutoFilledPeriodDaysToClear(
+        records,
+        correctedRecord.date,
+        profile.periodLength,
+      ).forEach((record) => removed.add(record.date));
+    }
+  }
   // The days of the new period: none of them is removed with the old run.
   const newRun = new Set([
     newStart,
     ...(nextProfile.autoPeriodFill
       ? appendAutoFilledPeriodDays(
           writes,
-          records.filter((record) => !oldRun.has(record.date)),
+          records.filter((record) => !removed.has(record.date)),
           startRecord,
           nextProfile,
           now,
@@ -154,21 +159,16 @@ export function planPeriodStartMove(
 
   if (
     correctedRecord &&
+    !removed.has(correctedRecord.date) &&
     !newRun.has(correctedRecord.date) &&
     (correctedRecord.cycleStart || correctedRecord.isUncertain)
   ) {
-    const released = sanitizeDayLogRecord({
-      ...correctedRecord,
-      cycleStart: false,
-      isUncertain: false,
-    });
-    if (isBareStartRow(released)) {
-      deletes.add(released.date);
-    } else {
-      writes.set(released.date, released);
-    }
+    writes.set(
+      correctedRecord.date,
+      sanitizeDayLogRecord({ ...correctedRecord, cycleStart: false, isUncertain: false }),
+    );
   }
-  for (const date of oldRun) {
+  for (const date of removed) {
     if (!newRun.has(date)) {
       deletes.add(date);
     }

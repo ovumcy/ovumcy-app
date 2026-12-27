@@ -365,6 +365,18 @@ describe("the other writers of a period run", () => {
       expect(await periodDays(storage)).toEqual([]);
     });
 
+    it("leaves one whole run behind each of two moves to an earlier date", async () => {
+      const storage = await createStorage();
+      await markStart(storage, 12);
+
+      await moveStart(storage, 12, 10);
+      expect(await periodDays(storage)).toEqual([[10, null], [11, 10], [12, 10], [13, 10], [14, 10]]);
+
+      await moveStart(storage, 10, 3);
+      expect(await periodDays(storage)).toEqual([[3, null], [4, 3], [5, 3], [6, 3], [7, 3]]);
+      expect((await storage.readProfileRecord()).lastPeriodStart).toBe(march(3));
+    });
+
     it("keeps bare days the person ticked after the old start", async () => {
       const storage = await createStorage({ periodLength: 3 });
       await markStart(storage, 10);
