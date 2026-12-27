@@ -196,6 +196,31 @@ describe("disconnect after the connection changed mode", () => {
     expect(signOuts(calls)).toHaveLength(0);
   });
 
+  it("offers the sign-in form, and neither Disconnect nor Delete account, when only the cloud's session is held", async () => {
+    const { storage } = statefulStorage({
+      mode: "self_hosted",
+      endpointInput: HOME_SERVER,
+      normalizedEndpoint: HOME_SERVER,
+      setupStatus: "local_ready",
+    });
+    const syncSecretStore = createSyncSecretStoreMock(
+      secretsWith({ managedAuthSessionToken: "made-up-cloud" }),
+    );
+    const calls = installFetch(() => json({}));
+
+    await render(
+      <BackupSyncScreen now={NOW} storage={storage} syncSecretStore={syncSecretStore} />,
+    );
+
+    expect(await screen.findByTestId("settings-sync-login-button")).toBeTruthy();
+    expect(screen.queryByTestId("settings-sync-disconnect-button")).toBeNull();
+    expect(screen.queryByTestId("settings-sync-delete-account-button")).toBeNull();
+    expect(calls).toHaveLength(0);
+    expect((await syncSecretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+      "made-up-cloud",
+    );
+  });
+
   it("still offers and sends the sign-out after the keys were recreated for the same server", async () => {
     const { storage } = statefulStorage({
       mode: "self_hosted",

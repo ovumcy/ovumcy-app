@@ -331,6 +331,29 @@ describe("the adoption beside a connect to another server", () => {
   });
 });
 
+describe("a session of the other mode", () => {
+  it.each([
+    [
+      "an own server is stored and only the cloud's session is held",
+      selfHosted(SERVER_A),
+      { authSessionToken: null, managedAuthSessionToken: "made-up-managed" },
+    ],
+    [
+      "the cloud is stored and only an own server's session is held",
+      { ...createDefaultSyncPreferencesRecord(), setupStatus: "connected" as const },
+      { authSessionToken: TOKEN_A, authSessionBaseURL: SERVER_A },
+    ],
+  ])("reads as not connected when %s, and stays stored", async (_name, preferences, session) => {
+    const secretStore = createSyncSecretStoreMock(legacySecrets(session));
+    const before = await secretStore.readSyncSecrets();
+
+    const state = await loadSyncSetupState(storageHolding(preferences), secretStore);
+
+    expect(state.hasAuthSession).toBe(false);
+    expect(await secretStore.readSyncSecrets()).toEqual(before);
+  });
+});
+
 describe("a session of another server", () => {
   const boundToB = () =>
     legacySecrets({ authSessionToken: TOKEN_B, authSessionBaseURL: SERVER_B });

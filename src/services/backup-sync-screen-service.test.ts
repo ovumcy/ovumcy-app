@@ -2301,6 +2301,10 @@ describe("disconnectBackupSyncAccount", () => {
 });
 
 describe("clearUnauthorizedBackupSyncSession", () => {
+  beforeEach(() => {
+    global.fetch = jest.fn().mockRejectedValue(new Error("offline"));
+  });
+
   afterEach(() => {
     global.fetch = originalFetch;
   });
@@ -2376,7 +2380,7 @@ describe("clearUnauthorizedBackupSyncSession", () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock({
       ...PREPARED_MANAGED_SECRETS,
-      authSessionToken: "stale-session-1",
+      managedAuthSessionToken: "access-old",
     });
     const initialState = await loadSettingsScreenState(
       storage,
@@ -2411,7 +2415,7 @@ describe("clearUnauthorizedBackupSyncSession", () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock({
       ...PREPARED_MANAGED_SECRETS,
-      authSessionToken: "stale-session-1",
+      managedAuthSessionToken: "access-old",
     });
     const initialState = await loadSettingsScreenState(
       storage,
@@ -2444,7 +2448,7 @@ describe("clearUnauthorizedBackupSyncSession", () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock({
       ...PREPARED_MANAGED_SECRETS,
-      authSessionToken: "stale-session-1",
+      managedAuthSessionToken: "access-old",
     });
     const initialState = await loadSettingsScreenState(
       storage,
