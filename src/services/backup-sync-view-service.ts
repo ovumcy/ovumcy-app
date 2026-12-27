@@ -214,6 +214,37 @@ export function buildBackupSyncDirtyState(
     : false;
 }
 
+// Whether both states hold the same stored connection, sign-in included.
+export function hasSameSyncTarget(
+  left: LoadedSettingsState,
+  right: LoadedSettingsState,
+): boolean {
+  const before = left.savedSyncPreferences;
+  const after = right.savedSyncPreferences;
+  return (
+    left.hasSyncSession === right.hasSyncSession &&
+    before.mode === after.mode &&
+    before.endpointInput === after.endpointInput &&
+    before.deviceLabel === after.deviceLabel
+  );
+}
+
+// A reload under a server address or device name that is typed and not saved yet
+// keeps them, unless the stored connection is another one by now.
+export function keepUnsavedSyncDraft(
+  shown: LoadedSettingsState | null,
+  loaded: LoadedSettingsState,
+): LoadedSettingsState {
+  if (!shown || !hasSameSyncTarget(shown, loaded)) {
+    return loaded;
+  }
+  const { mode, endpointInput, deviceLabel } = shown.syncPreferences;
+  return {
+    ...loaded,
+    syncPreferences: { ...loaded.syncPreferences, mode, endpointInput, deviceLabel },
+  };
+}
+
 export function revertBackupSyncDraftState(
   state: LoadedSettingsState,
 ): LoadedSettingsState {

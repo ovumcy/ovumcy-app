@@ -9,6 +9,8 @@ import { getPartnerCopy } from "../../../i18n/partner-copy";
 import { appStorage, readHasCompletedOnboarding } from "../../../services/app-bootstrap-service";
 import {
   buildBackupSyncDirtyState,
+  hasSameSyncTarget,
+  keepUnsavedSyncDraft,
   revertBackupSyncDraftState,
   type BackupSyncErrorScope,
 } from "../../../services/backup-sync-view-service";
@@ -82,6 +84,7 @@ import { useAppPreferences } from "../../providers/AppPreferencesProvider";
 import type {
   ManagedCloudPartnerAccessOverview,
 } from "../../../sync/managed-cloud-api-client";
+import { useLocalCivilNow } from "../day-log/use-local-civil-now";
 import { resolvePartnerErrorMessage } from "./backup-sync-partner-errors";
 
 // A route param that expo-router may hand back as a single string or (if the
@@ -136,9 +139,16 @@ export function useBackupSyncSessionCore({
     invite_token?: string | string[];
     "#"?: string | string[];
   }>();
-  const [effectiveNow] = useState(() => now ?? new Date());
+  // For what the screen shows. A load or an action reads the clock itself: a new
+  // day must not run the focus load again, which clears a recovery code on screen.
+  const effectiveNow = useLocalCivilNow({ now });
+  const readCurrentTime = useCallback(() => now ?? new Date(), [now]);
   const [isLoading, setIsLoading] = useState(true);
   const [state, setState] = useState<LoadedSettingsState | null>(null);
+  const shownStateRef = useRef(state);
+  useEffect(() => {
+    shownStateRef.current = state;
+  }, [state]);
   // False for a partner who only reads a shared view: Back has no settings to
   // return to, so the screen offers the setup of their own diary instead.
   const [hasOwnDiary, setHasOwnDiary] = useState(true);
@@ -200,7 +210,6 @@ export function useBackupSyncSessionCore({
   const shellCopy = getShellCopy(language);
   const partnerCopy = getPartnerCopy(language);
   const viewData = buildSettingsViewData(effectiveNow, language);
-  const readCurrentTime = useCallback(() => now ?? new Date(), [now]);
   const isSyncDirty = buildBackupSyncDirtyState(state);
 
   function captureInboundInvite(inviteToken: string, inviteSecretHex: string) {
@@ -334,7 +343,7 @@ export function useBackupSyncSessionCore({
         partnerShareSecrets = await reconcileManagedPartnerShareKeys(
           partnerShareSecretStore,
           partnerResult.value,
-          effectiveNow,
+          readCurrentTime(),
           clearEpoch,
           listingStartedAt,
         );
@@ -365,7 +374,7 @@ export function useBackupSyncSessionCore({
           storage,
           syncSecretStore,
           partnerShareSecretStore,
-          effectiveNow,
+          readCurrentTime(),
         );
         pushedReshareGrantIDs = pushResult.reshareRequiredGrantIDs;
       }
@@ -383,7 +392,7 @@ export function useBackupSyncSessionCore({
         needsPartnerShareConsent,
       };
     },
-    [effectiveNow, partnerCopy, partnerShareSecretStore, storage, syncSecretStore],
+    [partnerCopy, partnerShareSecretStore, readCurrentTime, storage, syncSecretStore],
   );
 
   useFocusEffect(
@@ -441,7 +450,7 @@ export function useBackupSyncSessionCore({
         const loadedState = await loadSettingsScreenState(
           storage,
           syncSecretStore,
-          effectiveNow,
+          readCurrentTime(),
         );
         if (!isMounted) {
           return;
@@ -452,7 +461,8 @@ export function useBackupSyncSessionCore({
           return;
         }
 
-        setState(loadedState);
+        const shown = shownStateRef.current;
+        setState(keepUnsavedSyncDraft(shown, loadedState));
         // A confirmed managed rotation the user has not acknowledged is shown
         // again once the device challenge passes (below): the server already
         // retired the old phrase, but the reveal stays behind device auth.
@@ -460,7 +470,9 @@ export function useBackupSyncSessionCore({
         setAccountChangeRecoveryPhrase(accountChangePhraseState);
         setGeneratedRecoveryCode("");
         setGeneratedAccountLogin("");
-        setRecoveryPhraseInputValue("");
+        if (!shown || !hasSameSyncTarget(shown, loadedState)) {
+          setRecoveryPhraseInputValue("");
+        }
         resetPartnerFeedback();
         const [partnerState, dismissedIDs] = await Promise.all([
           loadPartnerState(loadedState),
@@ -516,10 +528,10 @@ export function useBackupSyncSessionCore({
           const reloadedState = await loadSettingsScreenState(
             storage,
             syncSecretStore,
-            effectiveNow,
+            readCurrentTime(),
           );
           if (isMounted) {
-            setState(reloadedState);
+            setState((current) => keepUnsavedSyncDraft(current, reloadedState));
           }
         } catch {
           // The state already shown stands; the next plan check re-reads.
@@ -542,8 +554,8 @@ export function useBackupSyncSessionCore({
       // array.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
-      effectiveNow,
       loadPartnerState,
+      readCurrentTime,
       resetPartnerFeedback,
       router,
       storage,

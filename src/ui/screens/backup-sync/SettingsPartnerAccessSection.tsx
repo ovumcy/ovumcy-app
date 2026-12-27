@@ -18,6 +18,7 @@ import { StatusBanner } from "../../components/StatusBanner";
 import type { AppThemeColors } from "../../theme/tokens";
 import { spacing } from "../../theme/tokens";
 import { useThemedStyles } from "../../theme/useThemedStyles";
+import { listPendingPartnerInvites } from "./pending-partner-invites";
 
 // The invite link carries the client-only invite secret in its fragment, so
 // it goes only to the OS share sheet the user opens: never the clipboard, a
@@ -92,21 +93,10 @@ export function SettingsPartnerAccessSection({
   statusMessage,
 }: SettingsPartnerAccessSectionProps) {
   const styles = useThemedStyles(createStyles);
-  const ownedInvites = overview?.owned.invites ?? [];
-  // "Pending invites" should list only invites still awaiting a response: an
-  // accepted invite already shows up as an active grant below, and a revoked
-  // one is gone, so keeping either here makes the list lie about what is
-  // actionable. An expired invite can no longer be accepted either; an
-  // unparseable expiry stays listed so it can still be revoked. Expiry is
-  // judged against the mount-time clock.
+  // Expiry is judged against the mount-time clock.
   const [nowMs] = useState(() => Date.now());
   const [shareUnavailable, setShareUnavailable] = useState(false);
-  const pendingOwnedInvites = ownedInvites.filter(
-    (invite) =>
-      !invite.acceptedAt &&
-      !invite.revokedAt &&
-      !(Date.parse(invite.expiresAt) <= nowMs),
-  );
+  const pendingOwnedInvites = listPendingPartnerInvites(overview, nowMs);
   const ownedGrants = overview?.owned.grants ?? [];
   // "Active partner access" must list only live grants. A revoked grant stays in
   // owned.grants, but showing it here leaves the owner unsure whether a revoke
@@ -117,7 +107,8 @@ export function SettingsPartnerAccessSection({
   const sharedWithMeGrants = (overview?.sharedWithMe ?? []).filter(
     (grant) => !grant.revokedAt,
   );
-  const hasOwnerHistory = ownedInvites.length > 0 || ownedGrants.length > 0;
+  const hasOwnerHistory =
+    (overview?.owned.invites ?? []).length > 0 || ownedGrants.length > 0;
   const hasSharedAccess = sharedWithMeGrants.length > 0;
 
   return (
