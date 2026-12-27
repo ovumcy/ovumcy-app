@@ -294,6 +294,35 @@ describe("sync-setup-service", () => {
     );
   });
 
+  it.each([
+    ["another own server", { endpointInput: "https://192.168.1.30:8080" }, true],
+    ["the cloud", { mode: "managed" as const }, true],
+    ["the same own server", { deviceLabel: "Tablet" }, false],
+  ])("ends only the left destination's consent when new keys are made for %s", async (_name, change, ends) => {
+    const storage = createLocalAppStorageMock();
+    const grant = { revision: "2026-11-25", givenAt: "2026-11-25T10:00:00.000Z" };
+    const saved = {
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "self_hosted" as const,
+      endpointInput: "https://192.168.1.20:8080",
+      normalizedEndpoint: "https://192.168.1.20:8080",
+      deviceLabel: "Phone",
+      dataSharingConsent: { self_hosted_sync: grant, managed_sync: grant },
+    };
+    jest.mocked(storage.readSyncPreferencesRecord).mockResolvedValue(saved);
+
+    const result = await prepareSyncSetup(
+      storage,
+      createSyncSecretStoreMock(),
+      { ...saved, ...change },
+      new Date("2026-12-27T08:15:00.000Z"),
+    );
+
+    expect(result.ok).toBe(true);
+    const options = jest.mocked(storage.writeSyncPreferencesRecord).mock.calls[0]?.[1];
+    expect(options?.dataSharingConsent).toEqual(ends ? { managed_sync: grant } : undefined);
+  });
+
   it("keeps the data-sharing consent when only the device label changes", async () => {
     const storage = createLocalAppStorageMock();
     const saved = { ...createDefaultSyncPreferencesRecord(), mode: "managed" as const, deviceLabel: "Phone" };

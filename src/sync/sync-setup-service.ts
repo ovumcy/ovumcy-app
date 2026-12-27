@@ -109,6 +109,23 @@ function resolveDraftNormalizedEndpoint(
 }
 
 /**
+ * The consent record to store when the sync destination changes, or undefined
+ * when nothing ends. A consent covers the destination it was given for: a new
+ * mode or address asks again before anything is sent there.
+ */
+function consentWithoutLeftDestination(
+  savedPreferences: SyncPreferencesRecord,
+  storedConsent: SyncPreferencesRecord["dataSharingConsent"],
+) {
+  const endedPurposes = resolveSyncModeConsentPurposes(
+    savedPreferences.mode,
+  ).filter((purpose) => storedConsent?.[purpose] !== undefined);
+  return endedPurposes.length > 0
+    ? withoutDataSharingConsent(storedConsent, endedPurposes)
+    : undefined;
+}
+
+/**
  * True when saving `currentPreferences` would clear the stored sync secrets:
  * secrets exist and the mode or normalized endpoint changes. An endpoint that
  * does not normalize is refused by the save itself, so it clears nothing.
@@ -263,9 +280,18 @@ export async function prepareSyncSetup(
     // unfinished-restore mark would block uploads for good. With the floor
     // reset, the fresh-install probe asks before overwriting a backup instead,
     // and no pending-write mark of the old floor may let it skip that.
+    const keptConsent =
+      savedPreferences.mode !== preparedPreferences.mode ||
+      savedPreferences.normalizedEndpoint !== preparedPreferences.normalizedEndpoint
+        ? consentWithoutLeftDestination(
+            savedPreferences,
+            savedPreferences.dataSharingConsent,
+          )
+        : undefined;
     await storage.writeSyncPreferencesRecord(preparedPreferences, {
       restoreInProgress: false,
       pendingBlobWrites: [],
+      ...(keptConsent ? { dataSharingConsent: keptConsent } : {}),
     });
 
     return {
@@ -388,8 +414,6 @@ export async function saveSyncPreferencesDraft(
     }
     // Cleared secrets end the old backup relationship along with the floor;
     // see prepareSyncSetup for why the unfinished-restore mark goes too.
-    // A consent covers the destination it was given for: a new mode or
-    // endpoint asks again before anything is sent there.
     const writeOptions: SyncPreferencesWriteOptions = {};
     if (shouldResetPreparedState) {
       writeOptions.restoreInProgress = false;
@@ -399,14 +423,9 @@ export async function saveSyncPreferencesDraft(
       writeOptions.pendingBlobWrites = [];
       const storedConsent = (await storage.readSyncPreferencesRecord())
         .dataSharingConsent;
-      const endedPurposes = resolveSyncModeConsentPurposes(
-        savedPreferences.mode,
-      ).filter((purpose) => storedConsent?.[purpose] !== undefined);
-      if (endedPurposes.length > 0) {
-        writeOptions.dataSharingConsent = withoutDataSharingConsent(
-          storedConsent,
-          endedPurposes,
-        );
+      const keptConsent = consentWithoutLeftDestination(savedPreferences, storedConsent);
+      if (keptConsent) {
+        writeOptions.dataSharingConsent = keptConsent;
       }
     }
     // A wipe since the start leaves the reset store; the draft must not refill it.

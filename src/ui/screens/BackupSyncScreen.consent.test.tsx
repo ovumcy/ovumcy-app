@@ -11,6 +11,7 @@ import {
   withDataSharingConsent,
   type SyncPreferencesRecord,
 } from "../../sync/sync-contract";
+import { openConfirmation } from "../confirm/open-confirmation";
 import { BackupSyncScreen } from "./BackupSyncScreen";
 
 const mockUseEffect = React.useEffect;
@@ -244,6 +245,45 @@ describe("BackupSyncScreen data-sharing consent", () => {
 
     expect(await screen.findByTestId("data-sharing-consent-dialog")).toBeTruthy();
     expect(connectSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["asks again after new keys for another own server", "https://192.168.1.30:8080", true],
+    ["does not ask again after new keys for the same own server", "https://192.168.1.20:8080", false],
+  ])("%s", async (_name, nextServer, asks) => {
+    jest.mocked(openConfirmation).mockResolvedValueOnce(true);
+    await renderReadyToLogIn(
+      managedPreferences({
+        mode: "self_hosted",
+        endpointInput: "https://192.168.1.20:8080",
+        normalizedEndpoint: "https://192.168.1.20:8080",
+        dataSharingConsent: {
+          self_hosted_sync: {
+            revision: DATA_SHARING_CONSENT_REVISION,
+            givenAt: "2026-05-01T08:00:00.000Z",
+          },
+        },
+      }),
+    );
+    await fireEvent.changeText(
+      screen.getByTestId("settings-sync-endpoint-input"),
+      nextServer,
+    );
+    await fireEvent.press(screen.getByTestId("settings-sync-prepare-button"));
+    await fireEvent.press(
+      await screen.findByTestId("settings-sync-recovery-modal-confirm-button"),
+    );
+
+    await fireEvent.press(screen.getByTestId("settings-sync-login-button"));
+
+    if (asks) {
+      expect(await screen.findByTestId("data-sharing-consent-dialog")).toBeTruthy();
+      expect(connectSpy).not.toHaveBeenCalled();
+    } else {
+      await waitFor(() => expect(connectSpy).toHaveBeenCalledTimes(1));
+      expect(screen.queryByTestId("data-sharing-consent-dialog")).toBeNull();
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("says the withdrawal failed and keeps the control when the write fails", async () => {
