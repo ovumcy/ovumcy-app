@@ -190,6 +190,22 @@ describe("Leaving the forms that manage a pregnancy", () => {
     expect(mockPreventsLeaving).toBe(true);
   });
 
+  it("does not stop the screen from leaving once postpartum is ended beside an open form", async () => {
+    mockOpenConfirmation.mockResolvedValue(true);
+    const storage = createVolatileWebAppStorage();
+    await storage.writePostpartumRecord(createPostpartumRecord({ startedAt: "2026-06-01" }));
+    await openEnd(storage);
+    await press("pregnancy-end-postpartum-edit-button");
+    await type("pregnancy-end-postpartum-edit-date-input", "2026-06-02");
+    let preventedOnLeave = true;
+    mockReplace.mockImplementation(() => {
+      preventedOnLeave = mockPreventsLeaving;
+    });
+    await press("pregnancy-end-postpartum-end-button");
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    expect(preventedOnLeave).toBe(false);
+  });
+
   it("asks about a birth date typed to start postpartum", async () => {
     await openEnd(createVolatileWebAppStorage());
     await press("pregnancy-end-direct-start-button");

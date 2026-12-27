@@ -1061,6 +1061,25 @@ describe("PartnerSharedScreen privacy invariants and row rendering", () => {
       await emit("background", "active");
       expect(await screen.findByTestId("partner-shared-error-banner")).toBeTruthy();
       expect(screen.queryByTestId("partner-shared-summary-card")).toBeNull();
+
+      // An answer from before the withdrawal, arriving after the new one.
+      let answerLate: () => void = () => undefined;
+      const ended = { owned: { invites: [], grants: [] }, sharedWithMe: [] };
+      setupMocksWithPayload(createProjectionPayload());
+      const payload = await mockLoadManagedPartnerProjection.getMockImplementation()!(
+        ...([] as unknown as Parameters<typeof loadManagedPartnerProjection>),
+      );
+      mockLoadManagedPartnerProjection.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerLate = () => resolve(payload);
+        }),
+      );
+      await emit("background", "active");
+      mockLoadManagedPartnerAccess.mockResolvedValue({ ok: true, value: ended });
+      await emit("background", "active");
+      await act(async () => answerLate());
+      expect(screen.getByTestId("partner-shared-error-banner")).toBeTruthy();
+      expect(screen.queryByTestId("partner-shared-summary-card")).toBeNull();
     } finally {
       listener.mockImplementation(original);
     }
