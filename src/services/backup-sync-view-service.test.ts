@@ -36,7 +36,7 @@ describe("backup sync view service", () => {
     ).toBe(viewData.account.errors.invalidEndpoint);
     expect(
       resolveBackupSyncErrorMessage("unauthorized", viewData.account),
-    ).toBe(viewData.account.errors.notConnected);
+    ).toBe("Session expired. Sign in again.");
     expect(
       resolveBackupSyncErrorMessage("recovery_phrase_required", viewData.account),
     ).toBe(viewData.account.errors.recoveryPhraseRequired);
@@ -585,7 +585,7 @@ describe("backup sync view service", () => {
       copy.errors.notConnected,
     );
     expect(resolveBackupSyncDeviceErrorMessage("unauthorized", copy)).toBe(
-      copy.errors.notConnected,
+      copy.errors.sessionEnded,
     );
     expect(resolveBackupSyncDeviceErrorMessage("sync_not_allowed", copy)).toBe(
       copy.errors.syncNotAllowed,

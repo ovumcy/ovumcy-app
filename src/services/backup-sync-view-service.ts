@@ -518,8 +518,9 @@ export function resolveBackupSyncDeviceErrorMessage(
   switch (errorCode) {
     case "sync_not_prepared":
     case "not_connected":
-    case "unauthorized":
       return copy.errors.notConnected;
+    case "unauthorized":
+      return copy.errors.sessionEnded;
     case "sync_not_allowed":
       return managedPlanStatus === "active"
         ? copy.errors.syncNotIncluded
@@ -636,8 +637,9 @@ export function resolveBackupSyncErrorMessage(
         ? viewData.status.syncNotIncluded
         : viewData.syncBlockedNoPlan;
     case "not_connected":
-    case "unauthorized":
       return viewData.errors.notConnected;
+    case "unauthorized":
+      return viewData.errors.sessionEnded;
     case "blob_not_found":
       return viewData.errors.blobNotFound;
     case "remote_backup_changed":
