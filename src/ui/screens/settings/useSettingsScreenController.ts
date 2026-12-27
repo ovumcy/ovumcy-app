@@ -41,6 +41,7 @@ import {
   listUnsavedSymptomRows,
   type SymptomDraftValues,
 } from "../../../services/symptom-policy";
+import { formatTypedClockTime } from "../../../services/typed-clock-time";
 import type { SyncSecretStore } from "../../../security/sync-secret-store";
 import type { PartnerShareSecretStore } from "../../../security/partner-share-secret-store";
 import type { WipeScopeSecretStores } from "../../../security/wipe-scope-secrets";
@@ -915,7 +916,7 @@ export function useSettingsScreenController({
         applyReminderUpdates({ reminderLeadDays: value });
       },
       onReminderTimeChange: (value) => {
-        applyReminderUpdates({ reminderTime: value });
+        applyReminderUpdates({ reminderTime: formatTypedClockTime(value) });
       },
       onSavePendingSettings: () => {
         void runSavePendingSettingsAction(saveActionContext, readyState, {

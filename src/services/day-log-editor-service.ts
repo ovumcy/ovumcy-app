@@ -79,6 +79,7 @@ export type DayLogEditorViewData = {
     bbtExcluded: string;
     bbtTime: string;
     bbtTimeHint: string;
+    bbtDetailsHidden: string;
     bbtSite: string;
     newThermometer: string;
     weight: string;
@@ -449,6 +450,7 @@ export function buildDayLogEditorViewData(
       bbtExcluded: dayLogCopy.bbtExcluded,
       bbtTime: dayLogCopy.bbtTime,
       bbtTimeHint: dayLogCopy.bbtTimeHint,
+      bbtDetailsHidden: dayLogCopy.bbtDetailsHidden,
       bbtSite: dayLogCopy.bbtSite,
       newThermometer: dayLogCopy.newThermometer,
       weight: dayLogCopy.weight,

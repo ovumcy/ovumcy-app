@@ -917,7 +917,9 @@ describe("failure and device-auth paths", () => {
     await fireEvent.press(screen.getByTestId("pregnancy-end-update-due-date-confirm-button"));
     expect(await screen.findByText(validation.invalidDate)).toBeTruthy();
 
-    await fireEvent.changeText(input, "2026-11-05");
+    // The number pad has no hyphen: the field puts them in.
+    await fireEvent.changeText(input, "20261105");
+    expect(input.props.value).toBe("2026-11-05");
     await fireEvent.press(screen.getByTestId("pregnancy-end-update-due-date-confirm-button"));
     expect(await screen.findByText(validation.saveFailed)).toBeTruthy();
   });
@@ -1681,14 +1683,14 @@ describe("PregnancyEndScreen end date", () => {
     await view.unmount();
   });
 
-  it("passes a valid earlier date, trimmed, to the ended record", async () => {
+  it("passes a valid earlier date, typed as digits, to the ended record", async () => {
     mockOpenConfirmation.mockResolvedValue(true);
     const storage = activeStorage();
     const view = await renderEnd(storage, "birth");
 
     await fireEvent.changeText(
       await screen.findByTestId("pregnancy-end-date-input"),
-      "2026-06-10 ",
+      "20260610",
     );
     await fireEvent.press(screen.getByTestId("pregnancy-end-confirm-button"));
 
@@ -1832,7 +1834,7 @@ describe("PregnancyEndScreen postpartum birth details edit", () => {
 
     await fireEvent.changeText(
       await screen.findByTestId("pregnancy-end-postpartum-edit-date-input"),
-      "2026-05-28",
+      "20260528",
     );
     await fireEvent.press(
       screen.getByTestId("pregnancy-end-postpartum-edit-mode-vaginal"),
@@ -1883,7 +1885,7 @@ describe("PregnancyEndScreen postpartum birth details edit", () => {
 
   it.each([
     ["", endCopy.endDate.errors.missingDate],
-    ["junk", endCopy.endDate.errors.invalidDate],
+    ["2026-02-31", endCopy.endDate.errors.invalidDate],
     ["2026-06-16", endCopy.endDate.errors.future],
     ["2025-12-31", endCopy.endDate.errors.beforeStart],
   ])("shows the message for %j and writes nothing", async (value, message) => {
@@ -2091,7 +2093,7 @@ describe("PregnancyEndScreen postpartum start from a birth date", () => {
     expect(loadUnlocked).toHaveBeenCalledTimes(1);
     await fireEvent.changeText(
       screen.getByTestId("pregnancy-end-direct-start-date-input"),
-      "2026-05-20",
+      "20260520",
     );
     await fireEvent.press(screen.getByTestId("pregnancy-end-direct-start-mode-cesarean"));
     await fireEvent.press(screen.getByTestId("pregnancy-end-direct-start-confirm-button"));
