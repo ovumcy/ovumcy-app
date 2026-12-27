@@ -500,7 +500,14 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         return;
       }
       setErrorState({
-        code: result.errorCode,
+        // The other phrase refusals belong to an upload. A server can send one
+        // here too, and its message and field would lead to an upload over the
+        // backup that was to be restored.
+        code:
+          result.errorCode !== "backup_from_other_phrase" &&
+          needsCurrentRecoveryPhrase(result.errorCode)
+            ? "restore_failed"
+            : result.errorCode,
         scope: "sync",
         retryAfterSeconds: result.retryAfterSeconds,
       });

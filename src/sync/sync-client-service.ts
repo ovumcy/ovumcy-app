@@ -2960,8 +2960,9 @@ export async function runSyncRestore(
       prepared.secrets.device.deviceID,
     );
   } catch {
-    // Only names the reason: nothing is written, and an answer that does not
-    // show another package leaves the backup unreadable as before.
+    // Names the reason, which also decides whether the phrase field is offered.
+    // Nothing is written, and an answer that does not show another package
+    // leaves the backup unreadable as before.
     const packageResult = await client.getRecoveryKey(prepared.sessionToken);
     return {
       ok: false,
