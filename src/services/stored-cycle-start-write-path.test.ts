@@ -373,7 +373,8 @@ describe("one-time stored cycle start repoint", () => {
     } as unknown as Parameters<typeof importBackupEnvelope>[1]);
 
     expect(outcome.profileRestored).toBe(false);
-    expect(outcome.dayLogsAdded).toBe(2);
+    // Two recorded days, and the start only the settings of the file hold.
+    expect(outcome.dayLogsAdded).toBe(3);
     expect(await storage.readProfileRecord()).toEqual(before);
   });
 });
