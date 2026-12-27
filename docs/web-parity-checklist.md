@@ -538,7 +538,9 @@ store subscription (MNG-55). `cross-repo-manifest.json` pins refreshed 2026-12-0
     settings-import capability with the same strictly additive semantics; the
     app adds a two-phase preview → confirm step on top of web's one-shot form,
     opens web's JSON export as well as its own, and additionally restores the backup's profile when the local profile is
-    still pristine (untouched defaults);
+    still pristine (untouched defaults); on any other device the start held only
+    in the backup's settings goes onto its own day, as `last_period_start` of
+    a web file does;
   - mobile bottom tabs remain platform-native chrome;
   - Stats "Current phase" detection (`detectCurrentPhase` in
     `src/services/cycle-history-service.ts`) now matches web's phase

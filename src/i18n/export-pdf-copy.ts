@@ -12,6 +12,8 @@ const exportPDFCopyEn = {
   summaryAverageCycleLengthLabel: "Average cycle length",
   summaryAveragePeriodLengthLabel: "Avg. logged period length",
   summaryLoggedPeriodLengthFootnote: "Values reflect logged days only, not full period duration.",
+  summaryCyclesLimitNote: (shown: number, total: number) =>
+    `Completed cycles in this report: the last ${shown} of ${total} in the chosen range.`,
   summaryAverageMoodLabel: "Average mood",
   summaryRangeLabel: "Range",
   calendarTitle: "Color calendar (last 6 months)",
@@ -91,6 +93,8 @@ const exportPDFCopyEn = {
   pregnancyTestsTitle: "Pregnancy tests",
   pregnancyTestNegativeLabel: "Negative",
   pregnancyTestPositiveLabel: "Positive",
+  pregnancyTestsLimitNote: (shown: number, total: number) =>
+    `Showing the last ${shown} of ${total} tests in the chosen range.`,
   pregnancyPausedNote: (date: string) =>
     `Cycle predictions are paused in the app because of the positive test recorded on ${date}.`,
   shortLutealWarningTitle: "Short luteal phase",
@@ -111,6 +115,8 @@ const exportPDFCopyDe: ExportPDFCopy = {
   summaryAverageCycleLengthLabel: "Durchschnittliche Zykluslänge",
   summaryAveragePeriodLengthLabel: "Ø erfasste Periodendauer",
   summaryLoggedPeriodLengthFootnote: "Werte basieren nur auf erfassten Tagen, nicht auf der vollständigen Periodendauer.",
+  summaryCyclesLimitNote: (shown: number, total: number) =>
+    `Abgeschlossene Zyklen in diesem Bericht: die letzten ${shown} von ${total} im gewählten Zeitraum.`,
   summaryAverageMoodLabel: "Durchschnittliche Stimmung",
   summaryRangeLabel: "Zeitraum",
   calendarTitle: "Farbkalender (letzte 6 Monate)",
@@ -192,6 +198,8 @@ const exportPDFCopyDe: ExportPDFCopy = {
   pregnancyTestsTitle: "Schwangerschaftstests",
   pregnancyTestNegativeLabel: "Negativ",
   pregnancyTestPositiveLabel: "Positiv",
+  pregnancyTestsLimitNote: (shown: number, total: number) =>
+    `Gezeigt werden die letzten ${shown} von ${total} Tests im gewählten Zeitraum.`,
   pregnancyPausedNote: (date: string) =>
     `Die Zyklusprognosen sind in der App pausiert, weil am ${date} ein positiver Test erfasst wurde.`,
   shortLutealWarningTitle: "Kurze Lutealphase",
@@ -210,6 +218,8 @@ const exportPDFCopyFr: ExportPDFCopy = {
   summaryAverageCycleLengthLabel: "Durée moyenne du cycle",
   summaryAveragePeriodLengthLabel: "Durée moy. des règles (jours saisis)",
   summaryLoggedPeriodLengthFootnote: "Les valeurs reflètent uniquement les jours saisis, pas la durée totale des règles.",
+  summaryCyclesLimitNote: (shown: number, total: number) =>
+    `Cycles terminés dans ce rapport : les ${shown} derniers sur ${total} de la période choisie.`,
   summaryAverageMoodLabel: "Humeur moyenne",
   summaryRangeLabel: "Plage",
   calendarTitle: "Calendrier en couleurs (6 derniers mois)",
@@ -291,6 +301,8 @@ const exportPDFCopyFr: ExportPDFCopy = {
   pregnancyTestsTitle: "Tests de grossesse",
   pregnancyTestNegativeLabel: "Négatif",
   pregnancyTestPositiveLabel: "Positif",
+  pregnancyTestsLimitNote: (shown: number, total: number) =>
+    `Les ${shown} derniers tests sur ${total} de la période choisie sont affichés.`,
   pregnancyPausedNote: (date: string) =>
     `Les prévisions de cycle sont suspendues dans l'application en raison du test positif enregistré le ${date}.`,
   shortLutealWarningTitle: "Phase lutéale courte",
@@ -309,6 +321,8 @@ const exportPDFCopyDa: ExportPDFCopy = {
   summaryAverageCycleLengthLabel: "Gennemsnitlig cykluslængde",
   summaryAveragePeriodLengthLabel: "Gns. registreret menstruationslængde",
   summaryLoggedPeriodLengthFootnote: "Værdierne afspejler kun registrerede dage, ikke menstruationens fulde varighed.",
+  summaryCyclesLimitNote: (shown: number, total: number) =>
+    `Afsluttede cyklusser i denne rapport: de seneste ${shown} af ${total} i den valgte periode.`,
   summaryAverageMoodLabel: "Gennemsnitligt humør",
   summaryRangeLabel: "Periode",
   calendarTitle: "Farvekalender (seneste 6 måneder)",
@@ -390,6 +404,8 @@ const exportPDFCopyDa: ExportPDFCopy = {
   pregnancyTestsTitle: "Graviditetstests",
   pregnancyTestNegativeLabel: "Negativ",
   pregnancyTestPositiveLabel: "Positiv",
+  pregnancyTestsLimitNote: (shown: number, total: number) =>
+    `Viser de seneste ${shown} af ${total} test i den valgte periode.`,
   pregnancyPausedNote: (date: string) =>
     `Cyklusforudsigelserne er sat på pause i appen på grund af den positive test, der blev registreret ${date}.`,
   shortLutealWarningTitle: "Kort lutealfase",
@@ -408,6 +424,8 @@ const exportPDFCopyMs: ExportPDFCopy = {
   summaryAverageCycleLengthLabel: "Purata panjang kitaran",
   summaryAveragePeriodLengthLabel: "Purata tempoh haid direkodkan",
   summaryLoggedPeriodLengthFootnote: "Nilai hanya mencerminkan hari yang direkodkan, bukan tempoh haid sepenuhnya.",
+  summaryCyclesLimitNote: (shown: number, total: number) =>
+    `Kitaran lengkap dalam laporan ini: ${shown} terakhir daripada ${total} dalam julat yang dipilih.`,
   summaryAverageMoodLabel: "Purata mood",
   summaryRangeLabel: "Julat",
   calendarTitle: "Kalendar berwarna (6 bulan terakhir)",
@@ -487,6 +505,8 @@ const exportPDFCopyMs: ExportPDFCopy = {
   pregnancyTestsTitle: "Ujian kehamilan",
   pregnancyTestNegativeLabel: "Negatif",
   pregnancyTestPositiveLabel: "Positif",
+  pregnancyTestsLimitNote: (shown: number, total: number) =>
+    `Menunjukkan ${shown} ujian terakhir daripada ${total} dalam julat yang dipilih.`,
   pregnancyPausedNote: (date: string) =>
     `Ramalan kitaran dijeda dalam aplikasi kerana ujian positif yang direkodkan pada ${date}.`,
   shortLutealWarningTitle: "Fasa luteal pendek",
@@ -507,6 +527,8 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     summaryAverageCycleLengthLabel: "Средняя длина цикла",
     summaryAveragePeriodLengthLabel: "Ср. длит. месячных (записанные дни)",
     summaryLoggedPeriodLengthFootnote: "Значения отражают только записанные дни, а не полную длительность месячных.",
+    summaryCyclesLimitNote: (shown: number, total: number) =>
+      `Завершённые циклы в этом отчёте: последние ${shown} из ${total} за выбранный период.`,
     summaryAverageMoodLabel: "Среднее настроение",
     summaryRangeLabel: "Диапазон",
     calendarTitle: "Цветной календарь (последние 6 месяцев)",
@@ -588,6 +610,8 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     pregnancyTestsTitle: "Тесты на беременность",
     pregnancyTestNegativeLabel: "Отрицательный",
     pregnancyTestPositiveLabel: "Положительный",
+    pregnancyTestsLimitNote: (shown: number, total: number) =>
+      `Показаны последние тесты: ${shown} из ${total} за выбранный период.`,
     pregnancyPausedNote: (date: string) =>
       `Прогнозы цикла в приложении приостановлены из-за положительного теста от ${date}.`,
     shortLutealWarningTitle: "Короткая лютеиновая фаза",
@@ -608,6 +632,8 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     summaryAverageCycleLengthLabel: "Duración media del ciclo",
     summaryAveragePeriodLengthLabel: "Dur. media del período (días registrados)",
     summaryLoggedPeriodLengthFootnote: "Los valores reflejan solo los días registrados, no la duración total del período.",
+    summaryCyclesLimitNote: (shown: number, total: number) =>
+      `Ciclos completos en este informe: los últimos ${shown} de ${total} del intervalo elegido.`,
     summaryAverageMoodLabel: "Estado de ánimo medio",
     summaryRangeLabel: "Rango",
     calendarTitle: "Calendario en color (últimos 6 meses)",
@@ -691,6 +717,8 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     pregnancyTestsTitle: "Pruebas de embarazo",
     pregnancyTestNegativeLabel: "Negativa",
     pregnancyTestPositiveLabel: "Positiva",
+    pregnancyTestsLimitNote: (shown: number, total: number) =>
+      `Se muestran las últimas ${shown} de ${total} pruebas del intervalo elegido.`,
     pregnancyPausedNote: (date: string) =>
       `Las predicciones del ciclo están pausadas en la aplicación por la prueba positiva registrada el ${date}.`,
     shortLutealWarningTitle: "Fase lútea corta",
@@ -709,6 +737,8 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     summaryAverageCycleLengthLabel: "Lunghezza media del ciclo",
     summaryAveragePeriodLengthLabel: "Durata media delle mestruazioni (giorni registrati)",
     summaryLoggedPeriodLengthFootnote: "I valori riflettono solo i giorni registrati, non la durata totale delle mestruazioni.",
+    summaryCyclesLimitNote: (shown: number, total: number) =>
+      `Cicli completi in questo report: gli ultimi ${shown} su ${total} dell'intervallo scelto.`,
     summaryAverageMoodLabel: "Umore medio",
     summaryRangeLabel: "Intervallo",
     calendarTitle: "Calendario a colori (ultimi 6 mesi)",
@@ -790,6 +820,8 @@ const exportPDFCopyCatalog: Record<InterfaceLanguage, ExportPDFCopy> = {
     pregnancyTestsTitle: "Test di gravidanza",
     pregnancyTestNegativeLabel: "Negativo",
     pregnancyTestPositiveLabel: "Positivo",
+    pregnancyTestsLimitNote: (shown: number, total: number) =>
+      `Sono mostrati gli ultimi ${shown} test su ${total} dell'intervallo scelto.`,
     pregnancyPausedNote: (date: string) =>
       `Le previsioni del ciclo sono in pausa nell'app a causa del test positivo registrato il ${date}.`,
     shortLutealWarningTitle: "Fase luteale corta",

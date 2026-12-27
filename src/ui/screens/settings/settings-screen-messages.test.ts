@@ -51,6 +51,7 @@ describe("resolveSettingsImportErrorMessage", () => {
   it.each([
     ["malformed", () => viewData.import.errors.malformed],
     ["unrecognized_format", () => viewData.import.errors.unrecognizedFormat],
+    ["newer_version", () => viewData.import.errors.newerVersion],
     ["too_large", () => viewData.import.errors.tooLarge],
     ["pick_unavailable", () => viewData.import.errors.pickUnavailable],
     ["read_failed", () => viewData.import.errors.readFailed],

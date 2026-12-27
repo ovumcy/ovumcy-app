@@ -551,6 +551,8 @@ const settingsCopyEn = {
       "PDF export is an Ovumcy Cloud perk. CSV and JSON stay available locally on this device.",
     pdfPlanHint:
       "This Ovumcy Cloud account needs an active plan to unlock PDF export.",
+    pdfScopeHint:
+      "The PDF covers at most the last %d completed cycles and the last %d pregnancy tests of the chosen range.",
     noData:
       "No tracked entries yet. Once you log days in dashboard or calendar, export becomes available here.",
     presetLabel: "Presets",
@@ -568,7 +570,8 @@ const settingsCopyEn = {
     jsonAction: "Export as JSON",
     pdfAction: "Export as PDF",
     csvStatus: "CSV export is ready.",
-    jsonStatus: "JSON backup is ready.",
+    jsonStatus:
+      "JSON backup is ready. Check that the file was saved before you rely on it.",
     pdfStatus: "PDF report is ready.",
     includeCyclesLabel: "Include detected cycle summaries",
     includeCyclesHint:
@@ -608,6 +611,10 @@ const settingsCopyEn = {
     previewScreeningResponsesTemplate: "New check-ins: %d",
     previewScreeningResponsesSkippedTemplate:
       "Check-ins skipped (duplicates or unreadable): %d",
+    previewStartsLeftOutTemplate:
+      "Period starts left out because this device has its own entry for that day or period: %d",
+    previewRecordsLeftOutTemplate:
+      "Pregnancy, postpartum and timer records left out (unreadable, or a current record of that kind is already here): %d",
     previewProfileRestore:
       "Cycle settings from the backup will be applied — this device still has the default settings.",
     previewProfileKept: "Your current settings stay unchanged.",
@@ -618,6 +625,7 @@ const settingsCopyEn = {
     previewChanged:
       "This device changed since the preview. Check the updated numbers and confirm again.",
     previewNothingNew: "Everything in this backup is already on this device.",
+    previewNothingToAdd: "There is nothing to add from this backup.",
     confirmAction: "Restore now",
     cancelAction: "Cancel",
     applyingLabel: "Restoring...",
@@ -628,6 +636,8 @@ const settingsCopyEn = {
       malformed:
         "This file can't be read as a backup. Choose an unmodified JSON export created by Ovumcy.",
       unrecognizedFormat: "This file isn't a valid Ovumcy export.",
+      newerVersion:
+        "This backup was made by a newer version of Ovumcy. Update the app, then try again.",
       tooLarge: "That file is too large to import.",
       pickUnavailable: "Choosing files isn't available on this device right now.",
       readFailed: "The selected file couldn't be read. Please try again.",
@@ -1264,6 +1274,8 @@ const settingsCopyDe: SettingsCopy = {
       "Der PDF-Export ist ein Ovumcy-Cloud-Vorteil. CSV und JSON bleiben lokal auf diesem Gerät verfügbar.",
     pdfPlanHint:
       "Dieses Ovumcy-Cloud-Konto braucht einen aktiven Tarif, um den PDF-Export freizuschalten.",
+    pdfScopeHint:
+      "Das PDF enthält höchstens die letzten %d abgeschlossenen Zyklen und die letzten %d Schwangerschaftstests des gewählten Zeitraums.",
     noData:
       "Es gibt noch keine erfassten Einträge. Sobald Sie Tage im Dashboard oder Kalender protokollieren, wird der Export hier verfügbar.",
     presetLabel: "Voreinstellungen",
@@ -1280,7 +1292,8 @@ const settingsCopyDe: SettingsCopy = {
     jsonAction: "Als JSON exportieren",
     pdfAction: "Als PDF exportieren",
     csvStatus: "CSV-Export ist bereit.",
-    jsonStatus: "JSON-Backup ist bereit.",
+    jsonStatus:
+      "JSON-Backup ist bereit. Prüfe, ob die Datei gespeichert wurde, bevor du dich darauf verlässt.",
     pdfStatus: "PDF-Bericht ist bereit.",
     includeCyclesLabel: "Erkannte Zykluszusammenfassungen einbeziehen",
     includeCyclesHint:
@@ -1324,6 +1337,10 @@ const settingsCopyDe: SettingsCopy = {
     previewScreeningResponsesTemplate: "Neue Check-ins: %d",
     previewScreeningResponsesSkippedTemplate:
       "Übersprungene Check-ins (doppelt oder nicht lesbar): %d",
+    previewStartsLeftOutTemplate:
+      "Ausgelassene Periodenbeginne, weil dieses Gerät für den Tag oder die Periode einen eigenen Eintrag hat: %d",
+    previewRecordsLeftOutTemplate:
+      "Ausgelassene Schwangerschafts-, Wochenbett- und Timer-Einträge (nicht lesbar, oder ein aktueller Eintrag dieser Art ist schon vorhanden): %d",
     previewProfileRestore:
       "Die Zykluseinstellungen aus der Sicherung werden übernommen — dieses Gerät hat noch die Standardeinstellungen.",
     previewProfileKept: "Ihre aktuellen Einstellungen bleiben unverändert.",
@@ -1335,6 +1352,7 @@ const settingsCopyDe: SettingsCopy = {
       "Auf diesem Gerät hat sich seit der Vorschau etwas geändert. Prüfen Sie die neuen Zahlen und bestätigen Sie erneut.",
     previewNothingNew:
       "Alles aus dieser Sicherung ist bereits auf diesem Gerät vorhanden.",
+    previewNothingToAdd: "Aus dieser Sicherung gibt es nichts hinzuzufügen.",
     confirmAction: "Jetzt wiederherstellen",
     cancelAction: "Abbrechen",
     applyingLabel: "Wird wiederhergestellt...",
@@ -1346,6 +1364,8 @@ const settingsCopyDe: SettingsCopy = {
       malformed:
         "Diese Datei konnte nicht als Sicherung gelesen werden. Wählen Sie einen unveränderten JSON-Export aus Ovumcy.",
       unrecognizedFormat: "Diese Datei ist kein gültiger Ovumcy-Export.",
+      newerVersion:
+        "Diese Sicherung stammt aus einer neueren Version von Ovumcy. Aktualisiere die App und versuche es erneut.",
       tooLarge: "Diese Datei ist zu groß zum Importieren.",
       pickUnavailable:
         "Die Dateiauswahl ist auf diesem Gerät gerade nicht verfügbar.",
@@ -1995,6 +2015,8 @@ const settingsCopyFr: SettingsCopy = {
       "L'export PDF est un avantage Ovumcy Cloud. CSV et JSON restent disponibles localement sur cet appareil.",
     pdfPlanHint:
       "Ce compte Ovumcy Cloud a besoin d'un plan actif pour débloquer l'export PDF.",
+    pdfScopeHint:
+      "Le PDF contient au plus les %d derniers cycles terminés et les %d derniers tests de grossesse de la période choisie.",
     noData:
       "Aucune entrée enregistrée pour le moment. Une fois des jours saisis dans le tableau de bord ou le calendrier, l'export apparaîtra ici.",
     presetLabel: "Préréglages",
@@ -2011,7 +2033,8 @@ const settingsCopyFr: SettingsCopy = {
     jsonAction: "Exporter en JSON",
     pdfAction: "Exporter en PDF",
     csvStatus: "L'export CSV est prêt.",
-    jsonStatus: "La sauvegarde JSON est prête.",
+    jsonStatus:
+      "La sauvegarde JSON est prête. Vérifiez que le fichier a bien été enregistré avant de compter dessus.",
     pdfStatus: "Le rapport PDF est prêt.",
     includeCyclesLabel: "Inclure les résumés de cycles détectés",
     includeCyclesHint:
@@ -2055,6 +2078,10 @@ const settingsCopyFr: SettingsCopy = {
     previewScreeningResponsesTemplate: "Nouveaux points : %d",
     previewScreeningResponsesSkippedTemplate:
       "Points ignorés (en double ou illisibles) : %d",
+    previewStartsLeftOutTemplate:
+      "Débuts de règles laissés de côté, car cet appareil a déjà sa propre saisie pour ce jour ou ces règles : %d",
+    previewRecordsLeftOutTemplate:
+      "Données de grossesse, de post-partum et de minuteur laissées de côté (illisibles, ou un suivi en cours du même type existe déjà ici) : %d",
     previewProfileRestore:
       "Les réglages de cycle de la sauvegarde seront appliqués — cet appareil a encore les réglages par défaut.",
     previewProfileKept: "Vos réglages actuels restent inchangés.",
@@ -2066,6 +2093,7 @@ const settingsCopyFr: SettingsCopy = {
       "Cet appareil a changé depuis l'aperçu. Vérifiez les nouveaux chiffres et confirmez à nouveau.",
     previewNothingNew:
       "Tout le contenu de cette sauvegarde est déjà sur cet appareil.",
+    previewNothingToAdd: "Il n'y a rien à ajouter depuis cette sauvegarde.",
     confirmAction: "Restaurer maintenant",
     cancelAction: "Annuler",
     applyingLabel: "Restauration...",
@@ -2077,6 +2105,8 @@ const settingsCopyFr: SettingsCopy = {
       malformed:
         "Ce fichier n'a pas pu être lu comme une sauvegarde. Choisissez un export JSON non modifié créé par Ovumcy.",
       unrecognizedFormat: "Ce fichier n'est pas un export Ovumcy valide.",
+      newerVersion:
+        "Cette sauvegarde vient d'une version plus récente d'Ovumcy. Mettez l'application à jour, puis réessayez.",
       tooLarge: "Ce fichier est trop volumineux pour être importé.",
       pickUnavailable:
         "Le choix de fichiers n'est pas disponible sur cet appareil pour le moment.",
@@ -2693,6 +2723,8 @@ const settingsCopyDa: SettingsCopy = {
       "PDF-eksport er en fordel ved Ovumcy Cloud. CSV og JSON er stadig tilgængelige lokalt på denne enhed.",
     pdfPlanHint:
       "Denne Ovumcy Cloud-konto skal have et aktivt abonnement for at låse op for PDF-eksport.",
+    pdfScopeHint:
+      "PDF'en omfatter højst de seneste %d afsluttede cyklusser og de seneste %d graviditetstest i den valgte periode.",
     noData:
       "Ingen registreringer endnu. Når du registrerer dage på oversigten eller i kalenderen, kan du eksportere her.",
     presetLabel: "Forvalg",
@@ -2710,7 +2742,8 @@ const settingsCopyDa: SettingsCopy = {
     jsonAction: "Eksportér som JSON",
     pdfAction: "Eksportér som PDF",
     csvStatus: "CSV-eksporten er klar.",
-    jsonStatus: "JSON-backuppen er klar.",
+    jsonStatus:
+      "JSON-backuppen er klar. Tjek, at filen blev gemt, før du regner med den.",
     pdfStatus: "PDF-rapporten er klar.",
     includeCyclesLabel: "Medtag opsummeringer af registrerede cyklusser",
     includeCyclesHint:
@@ -2752,6 +2785,10 @@ const settingsCopyDa: SettingsCopy = {
     previewScreeningResponsesTemplate: "Nye tjek-ind: %d",
     previewScreeningResponsesSkippedTemplate:
       "Sprungne tjek-ind (dubletter eller kan ikke læses): %d",
+    previewStartsLeftOutTemplate:
+      "Menstruationsstarter udeladt, fordi denne enhed har sin egen registrering for den dag eller menstruation: %d",
+    previewRecordsLeftOutTemplate:
+      "Graviditets-, efterfødsels- og timerregistreringer udeladt (kan ikke læses, eller der findes allerede en aktuel af samme slags her): %d",
     previewProfileRestore:
       "Cyklusindstillingerne fra backuppen bliver anvendt – denne enhed har stadig standardindstillingerne.",
     previewProfileKept: "Dine nuværende indstillinger forbliver uændrede.",
@@ -2762,6 +2799,7 @@ const settingsCopyDa: SettingsCopy = {
     previewChanged:
       "Denne enhed er ændret siden eksemplet. Tjek de opdaterede tal, og bekræft igen.",
     previewNothingNew: "Alt i denne backup findes allerede på denne enhed.",
+    previewNothingToAdd: "Der er intet at tilføje fra denne backup.",
     confirmAction: "Gendan nu",
     cancelAction: "Annullér",
     applyingLabel: "Gendanner...",
@@ -2773,6 +2811,8 @@ const settingsCopyDa: SettingsCopy = {
       malformed:
         "Filen kan ikke læses som en backup. Vælg en uændret JSON-eksport fra Ovumcy.",
       unrecognizedFormat: "Filen er ikke en gyldig Ovumcy-eksport.",
+      newerVersion:
+        "Denne backup er lavet af en nyere version af Ovumcy. Opdater appen, og prøv igen.",
       tooLarge: "Filen er for stor til at kunne importeres.",
       pickUnavailable: "Det er ikke muligt at vælge filer på denne enhed lige nu.",
       readFailed: "Den valgte fil kunne ikke læses. Prøv igen.",
@@ -3385,6 +3425,8 @@ const settingsCopyMs: SettingsCopy = {
       "Eksport PDF ialah kelebihan Ovumcy Cloud. CSV dan JSON kekal tersedia secara setempat pada peranti ini.",
     pdfPlanHint:
       "Akaun Ovumcy Cloud ini memerlukan pelan aktif untuk membuka eksport PDF.",
+    pdfScopeHint:
+      "PDF ini meliputi paling banyak %d kitaran lengkap terakhir dan %d ujian kehamilan terakhir dalam julat yang dipilih.",
     noData:
       "Belum ada entri yang dijejak. Setelah anda merekod hari dalam papan pemuka atau kalendar, eksport akan tersedia di sini.",
     presetLabel: "Praset",
@@ -3402,7 +3444,8 @@ const settingsCopyMs: SettingsCopy = {
     jsonAction: "Eksport sebagai JSON",
     pdfAction: "Eksport sebagai PDF",
     csvStatus: "Eksport CSV sudah sedia.",
-    jsonStatus: "Sandaran JSON sudah sedia.",
+    jsonStatus:
+      "Sandaran JSON sudah sedia. Pastikan fail itu telah disimpan sebelum anda bergantung padanya.",
     pdfStatus: "Laporan PDF sudah sedia.",
     includeCyclesLabel: "Sertakan ringkasan kitaran yang dikesan",
     includeCyclesHint:
@@ -3445,6 +3488,10 @@ const settingsCopyMs: SettingsCopy = {
     previewScreeningResponsesTemplate: "Semakan kendiri baharu: %d",
     previewScreeningResponsesSkippedTemplate:
       "Semakan kendiri dilangkau (pendua atau tidak boleh dibaca): %d",
+    previewStartsLeftOutTemplate:
+      "Permulaan haid yang ditinggalkan kerana peranti ini mempunyai catatannya sendiri untuk hari atau haid itu: %d",
+    previewRecordsLeftOutTemplate:
+      "Rekod kehamilan, selepas bersalin dan pemasa yang ditinggalkan (tidak boleh dibaca, atau rekod semasa jenis itu sudah ada di sini): %d",
     previewProfileRestore:
       "Tetapan kitaran daripada sandaran akan digunakan - peranti ini masih mempunyai tetapan lalai.",
     previewProfileKept: "Tetapan semasa anda kekal tidak berubah.",
@@ -3456,6 +3503,7 @@ const settingsCopyMs: SettingsCopy = {
       "Peranti ini berubah sejak pratonton. Semak nombor yang dikemas kini dan sahkan semula.",
     previewNothingNew:
       "Segala-galanya dalam sandaran ini sudah ada pada peranti ini.",
+    previewNothingToAdd: "Tiada apa-apa untuk ditambah daripada sandaran ini.",
     confirmAction: "Pulihkan sekarang",
     cancelAction: "Batal",
     applyingLabel: "Memulihkan...",
@@ -3466,6 +3514,8 @@ const settingsCopyMs: SettingsCopy = {
       malformed:
         "Fail ini tidak dapat dibaca sebagai sandaran. Pilih eksport JSON Ovumcy yang tidak diubah suai.",
       unrecognizedFormat: "Fail ini bukan eksport Ovumcy yang sah.",
+      newerVersion:
+        "Sandaran ini dibuat oleh versi Ovumcy yang lebih baharu. Kemas kini aplikasi, kemudian cuba lagi.",
       tooLarge: "Fail itu terlalu besar untuk diimport.",
       pickUnavailable: "Memilih fail tidak tersedia pada peranti ini sekarang.",
       readFailed: "Fail yang dipilih tidak dapat dibaca. Sila cuba lagi.",
@@ -4078,6 +4128,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "PDF-экспорт входит в план Ovumcy Cloud. CSV и JSON по-прежнему доступны локально на этом устройстве.",
       pdfPlanHint:
         "Для этого аккаунта Ovumcy Cloud нужен активный план, чтобы открыть PDF-экспорт.",
+      pdfScopeHint:
+        "PDF охватывает не весь выбранный период, если записей много: завершённых циклов — не больше %d последних, тестов на беременность — не больше %d последних.",
       noData:
         "Пока нет записанных дней. После записей на панели или в календаре экспорт станет доступен здесь.",
       presetLabel: "Период",
@@ -4095,7 +4147,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       jsonAction: "Экспорт JSON",
       pdfAction: "Экспорт PDF",
       csvStatus: "CSV-экспорт готов.",
-      jsonStatus: "JSON-копия готова.",
+      jsonStatus:
+        "JSON-копия готова. Проверьте, что файл сохранился, прежде чем на него полагаться.",
       pdfStatus: "PDF-отчёт готов.",
       includeCyclesLabel: "Добавить сводки по распознанным циклам",
       includeCyclesHint:
@@ -4136,6 +4189,10 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewScreeningResponsesTemplate: "Новых проверок: %d",
       previewScreeningResponsesSkippedTemplate:
         "Пропущено проверок (повторы или не читаются): %d",
+      previewStartsLeftOutTemplate:
+        "Пропущено начал месячных, потому что на этом устройстве есть своя запись за этот день или эти месячные: %d",
+      previewRecordsLeftOutTemplate:
+        "Пропущено записей о беременности, послеродовом периоде и таймерах (не читаются, или текущая запись такого вида уже есть): %d",
       previewProfileRestore:
         "Настройки цикла из копии будут применены — на этом устройстве ещё стандартные настройки.",
       previewProfileKept: "Ваши текущие настройки останутся без изменений.",
@@ -4146,6 +4203,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewChanged:
         "С момента предпросмотра на устройстве что-то изменилось. Проверьте обновлённые цифры и подтвердите снова.",
       previewNothingNew: "Всё из этой копии уже есть на этом устройстве.",
+      previewNothingToAdd: "Из этой копии нечего добавить.",
       confirmAction: "Восстановить сейчас",
       cancelAction: "Отмена",
       applyingLabel: "Восстановление...",
@@ -4156,6 +4214,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         malformed:
           "Не удалось прочитать этот файл как резервную копию. Выберите неизменённый JSON-экспорт, созданный в Ovumcy.",
         unrecognizedFormat: "Этот файл не является допустимым экспортом Ovumcy.",
+        newerVersion:
+          "Эта копия сделана более новой версией Ovumcy. Обновите приложение и попробуйте снова.",
         tooLarge: "Этот файл слишком большой для импорта.",
         pickUnavailable: "Выбор файлов сейчас недоступен на этом устройстве.",
         readFailed: "Не удалось прочитать выбранный файл. Попробуйте ещё раз.",
@@ -4771,6 +4831,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "La exportación en PDF es una ventaja de Ovumcy Cloud. CSV y JSON siguen disponibles localmente en este dispositivo.",
       pdfPlanHint:
         "Esta cuenta de Ovumcy Cloud necesita un plan activo para desbloquear la exportación en PDF.",
+      pdfScopeHint:
+        "El PDF incluye como máximo los últimos %d ciclos completos y las últimas %d pruebas de embarazo del intervalo elegido.",
       noData:
         "Todavía no hay entradas registradas. Cuando registres días en el panel o en el calendario, la exportación aparecerá aquí.",
       presetLabel: "Preajustes",
@@ -4788,7 +4850,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       jsonAction: "Exportar JSON",
       pdfAction: "Exportar PDF",
       csvStatus: "La exportación CSV está lista.",
-      jsonStatus: "La copia JSON está lista.",
+      jsonStatus:
+        "La copia JSON está lista. Comprueba que el archivo se haya guardado antes de confiar en ella.",
       pdfStatus: "El informe PDF está listo.",
       includeCyclesLabel: "Incluir resúmenes de ciclos detectados",
       includeCyclesHint:
@@ -4830,6 +4893,10 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewScreeningResponsesTemplate: "Nuevas pausas: %d",
       previewScreeningResponsesSkippedTemplate:
         "Pausas omitidas (duplicadas o ilegibles): %d",
+      previewStartsLeftOutTemplate:
+        "Inicios de periodo omitidos porque este dispositivo ya tiene su propio registro para ese día o periodo: %d",
+      previewRecordsLeftOutTemplate:
+        "Registros de embarazo, posparto y temporizadores omitidos (ilegibles, o ya hay aquí uno actual de ese tipo): %d",
       previewProfileRestore:
         "Se aplicarán los ajustes de ciclo de la copia — este dispositivo aún tiene los ajustes predeterminados.",
       previewProfileKept: "Tus ajustes actuales se mantienen sin cambios.",
@@ -4840,6 +4907,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewChanged:
         "Este dispositivo cambió desde la vista previa. Revisa las cifras actualizadas y confirma de nuevo.",
       previewNothingNew: "Todo lo de esta copia ya está en este dispositivo.",
+      previewNothingToAdd: "No hay nada que añadir de esta copia.",
       confirmAction: "Restaurar ahora",
       cancelAction: "Cancelar",
       applyingLabel: "Restaurando...",
@@ -4850,6 +4918,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         malformed:
           "Este archivo no se pudo leer como copia de seguridad. Elige una exportación JSON sin modificar creada por Ovumcy.",
         unrecognizedFormat: "Este archivo no es una exportación válida de Ovumcy.",
+        newerVersion:
+          "Esta copia se hizo con una versión más reciente de Ovumcy. Actualiza la aplicación y vuelve a intentarlo.",
         tooLarge: "Ese archivo es demasiado grande para importarlo.",
         pickUnavailable:
           "Elegir archivos no está disponible en este dispositivo ahora mismo.",
@@ -5467,6 +5537,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "L'esportazione in PDF è un vantaggio di Ovumcy Cloud. CSV e JSON restano disponibili localmente su questo dispositivo.",
       pdfPlanHint:
         "Questo account Ovumcy Cloud richiede un piano attivo per sbloccare l'esportazione in PDF.",
+      pdfScopeHint:
+        "Il PDF contiene al massimo gli ultimi %d cicli completi e gli ultimi %d test di gravidanza dell'intervallo scelto.",
       noData:
         "Ancora nessuna voce registrata. Quando registrerai i giorni nel cruscotto o nel calendario, l'esportazione apparirà qui.",
       presetLabel: "Preimpostazioni",
@@ -5484,7 +5556,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       jsonAction: "Esporta JSON",
       pdfAction: "Esporta PDF",
       csvStatus: "L'esportazione CSV è pronta.",
-      jsonStatus: "La copia JSON è pronta.",
+      jsonStatus:
+        "La copia JSON è pronta. Controlla che il file sia stato salvato prima di farci affidamento.",
       pdfStatus: "Il report PDF è pronto.",
       includeCyclesLabel: "Includi i riepiloghi dei cicli rilevati",
       includeCyclesHint:
@@ -5526,6 +5599,10 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       previewScreeningResponsesTemplate: "Nuovi momenti: %d",
       previewScreeningResponsesSkippedTemplate:
         "Momenti saltati (duplicati o non leggibili): %d",
+      previewStartsLeftOutTemplate:
+        "Inizi delle mestruazioni esclusi perché questo dispositivo ha già una propria registrazione per quel giorno o quelle mestruazioni: %d",
+      previewRecordsLeftOutTemplate:
+        "Dati di gravidanza, post parto e timer esclusi (non leggibili, o qui ce n'è già uno attuale dello stesso tipo): %d",
       previewProfileRestore:
         "Le impostazioni del ciclo del backup verranno applicate — questo dispositivo ha ancora le impostazioni predefinite.",
       previewProfileKept: "Le tue impostazioni attuali restano invariate.",
@@ -5537,6 +5614,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Questo dispositivo è cambiato dopo l'anteprima. Controlla i numeri aggiornati e conferma di nuovo.",
       previewNothingNew:
         "Tutto il contenuto di questo backup è già su questo dispositivo.",
+      previewNothingToAdd: "Non c'è nulla da aggiungere da questo backup.",
       confirmAction: "Ripristina ora",
       cancelAction: "Annulla",
       applyingLabel: "Ripristino in corso...",
@@ -5548,6 +5626,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         malformed:
           "Questo file non può essere letto come backup. Scegli un'esportazione JSON non modificata creata da Ovumcy.",
         unrecognizedFormat: "Questo file non è un'esportazione Ovumcy valida.",
+        newerVersion:
+          "Questo backup è stato creato da una versione più recente di Ovumcy. Aggiorna l'app e riprova.",
         tooLarge: "Quel file è troppo grande per l'importazione.",
         pickUnavailable:
           "La scelta dei file non è disponibile su questo dispositivo al momento.",

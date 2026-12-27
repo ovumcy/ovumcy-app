@@ -54,6 +54,8 @@ export function resolveSettingsImportErrorMessage(
       return viewData.import.errors.malformed;
     case "unrecognized_format":
       return viewData.import.errors.unrecognizedFormat;
+    case "newer_version":
+      return viewData.import.errors.newerVersion;
     case "too_large":
       return viewData.import.errors.tooLarge;
     case "pick_unavailable":

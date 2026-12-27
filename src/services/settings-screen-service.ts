@@ -14,6 +14,7 @@ import {
   type ExportServiceDependencies,
   buildLocalExportArtifact,
   loadLocalExportState,
+  reloadLocalExportState,
 } from "./export-service";
 import {
   changedFields,
@@ -502,7 +503,7 @@ export async function refreshSettingsStateAfterImport(
   const [profile, symptomRecords, exportResult] = await Promise.all([
     storage.readProfileRecord(),
     storage.listSymptomRecords(),
-    loadLocalExportState(storage, now),
+    reloadLocalExportState(storage, now, currentState.exportState),
   ]);
 
   const nextState = createLoadedSettingsState(

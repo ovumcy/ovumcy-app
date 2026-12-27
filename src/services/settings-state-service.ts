@@ -8,7 +8,8 @@ import type { SyncPreferencesRecord } from "../sync/sync-contract";
 import { loadSyncSetupState } from "../sync/sync-setup-service";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { buildEntitlementTokenGate } from "./entitlement-token-gate-service";
-import { loadLocalExportState } from "./export-service";
+import type { LoadedExportState } from "../models/export";
+import { reloadLocalExportState } from "./export-service";
 import { loadManagedBillingSnapshotWithSource } from "./managed-premium-features-service";
 import {
   createEmptySettingsManagedPremiumAccess,
@@ -79,12 +80,14 @@ export async function loadSettingsScreenState(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   now: Date,
+  // The export range already on the screen; none loads the default one.
+  shownExportState?: LoadedExportState,
 ): Promise<LoadedSettingsState> {
   const [profile, syncState, symptomRecords, exportResult] = await Promise.all([
     storage.readProfileRecord(),
     loadSyncSetupState(storage, secretStore),
     storage.listSymptomRecords(),
-    loadLocalExportState(storage, now),
+    reloadLocalExportState(storage, now, shownExportState),
   ]);
 
   let syncCapabilities = null;

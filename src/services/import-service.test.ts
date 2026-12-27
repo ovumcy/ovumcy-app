@@ -226,7 +226,7 @@ describe("import-service parse", () => {
     // 5 is one past the highest known version — still fail-closed.
     expect(
       parseImportEnvelope(JSON.stringify({ app: "ovumcy", formatVersion: 5 })),
-    ).toEqual({ ok: false, errorCode: "unrecognized_format" });
+    ).toEqual({ ok: false, errorCode: "newer_version" });
   });
 
   it("accepts formatVersion 4", () => {
@@ -1037,8 +1037,10 @@ describe("import-service profile restore (pristine-only)", () => {
 
     expect(preview.profileRestored).toBe(false);
     expect(outcome.profileRestored).toBe(false);
-    expect(outcome.dayLogsAdded).toBe(1);
+    // The recorded day, and the start only the file's settings hold.
+    expect(outcome.dayLogsAdded).toBe(2);
     expect(dayLogs.has("2026-03-02")).toBe(true);
+    expect(dayLogs.get("2026-03-01")).toMatchObject({ isPeriod: true, cycleStart: true });
     expect(storage.writeProfileRecord).not.toHaveBeenCalled();
     expect(getProfile()).toEqual(createDefaultProfileRecord());
   });
@@ -1389,7 +1391,8 @@ describe("previewImportBackupEnvelope (dry-run)", () => {
 
     expect(preview).toEqual(applied);
     expect(preview).toEqual({
-      dayLogsAdded: 1,
+      // One is the start only the file's settings hold.
+      dayLogsAdded: 2,
       dayLogsSkipped: 1,
       dayLogsRejected: 1,
       dayLogsUnrecognized: 0,
@@ -1406,6 +1409,9 @@ describe("previewImportBackupEnvelope (dry-run)", () => {
       postpartumRecordsSkipped: 0,
       screeningResponsesAdded: 0,
       screeningResponsesSkipped: 0,
+      recordsLeftOut: 0,
+      screeningResponsesUnreadable: 0,
+      cycleStartsLeftOut: 0,
       symptomsOverLimit: 0,
       reminderSettingsAvailable: false,
     });
@@ -1441,6 +1447,9 @@ describe("import-service v1 compatibility", () => {
       postpartumRecordsSkipped: 0,
       screeningResponsesAdded: 0,
       screeningResponsesSkipped: 0,
+      recordsLeftOut: 0,
+      screeningResponsesUnreadable: 0,
+      cycleStartsLeftOut: 0,
       symptomsOverLimit: 0,
       reminderSettingsAvailable: false,
     });
