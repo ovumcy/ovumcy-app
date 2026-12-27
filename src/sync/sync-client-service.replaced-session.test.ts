@@ -95,11 +95,15 @@ describe("a sign-out asked from a connection another sign-in replaced", () => {
   });
 
   it.each([
-    ["the cloud", cloud, home],
-    ["an own server", home, cloud],
-  ])("leaves the replacing session to a late refusal from %s", async (_name, caller, stored) => {
-    const held = { ...HOME_SESSION, ...CLOUD_SESSION };
-    const phone = device(stored, held);
+    [
+      "the cloud",
+      cloud,
+      home,
+      { ...HOME_SESSION, managedAuthSessionToken: null, managedRefreshToken: null },
+    ],
+    ["an own server", home, cloud, { ...HOME_SESSION, ...CLOUD_SESSION }],
+  ])("leaves the replacing session to a late refusal from %s", async (_name, caller, stored, left) => {
+    const phone = device(stored, { ...HOME_SESSION, ...CLOUD_SESSION });
 
     const result = await clearLocalSyncSessionSince(
       phone.storage,
@@ -110,7 +114,7 @@ describe("a sign-out asked from a connection another sign-in replaced", () => {
     );
 
     expect(result).toEqual({ preferences: stored, cleared: false });
-    expect(await phone.secretStore.readSyncSecrets()).toMatchObject(held);
+    expect(await phone.secretStore.readSyncSecrets()).toMatchObject(left);
     expect(phone.storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
