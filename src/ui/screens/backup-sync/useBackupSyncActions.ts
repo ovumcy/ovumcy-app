@@ -17,7 +17,7 @@ import { formatRestoredStatus } from "../../../services/settings-view-service";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { openConfirmation } from "../../confirm/open-confirmation";
-import { SAME_ACCOUNT_KEY_CHALLENGE } from "../device-auth-gate";
+import { PHRASE_KEY_CHALLENGE } from "../device-auth-gate";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
@@ -187,7 +187,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
             }
             const challenge = await requestSensitiveActionChallenge(
               copy.replaceKeyDeviceAuthPrompt,
-              SAME_ACCOUNT_KEY_CHALLENGE,
+              PHRASE_KEY_CHALLENGE,
             );
             if (!challenge.ok && challenge.reason !== "cancelled") {
               refuse(
