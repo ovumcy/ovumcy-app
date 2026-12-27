@@ -16,13 +16,22 @@ const mockPickerDirDelete = jest.fn();
 let mockExportsDirExists = false;
 const mockExportsDirDelete = jest.fn();
 let mockTemporaryEntries: MockFile[] = [];
+let mockTemporaryExists = true;
+const IOS_CACHE = "file:///var/mobile/Containers/Data/Application/A1/Library/Caches/";
+let mockCacheURI = IOS_CACHE;
 
 jest.mock("expo-file-system", () => {
   return {
-    Paths: { cache: { uri: "file:///var/mobile/Containers/Data/Application/A1/Library/Caches/" } },
+    Paths: {
+      cache: {
+        get uri() {
+          return mockCacheURI;
+        },
+      },
+    },
     Directory: jest.fn().mockImplementation((...segments: string[]) => {
       if (segments[0] === "file:///var/mobile/Containers/Data/Application/A1/tmp/") {
-        return { exists: true, list: () => mockTemporaryEntries };
+        return { exists: mockTemporaryExists, list: () => mockTemporaryEntries };
       }
       // Two-segment construction targets a cache subdirectory (the export
       // writer's `exports` or the import flow's DocumentPicker); single-segment
@@ -64,6 +73,8 @@ describe("cleanupStaleExportArtifacts", () => {
     mockExists = true;
     mockEntries = [];
     mockTemporaryEntries = [];
+    mockTemporaryExists = true;
+    mockCacheURI = IOS_CACHE;
     mockPickerDirExists = false;
     mockPickerDirDelete.mockReset();
     mockExportsDirExists = false;
@@ -120,6 +131,20 @@ describe("cleanupStaleExportArtifacts", () => {
 
     expect(inbox.delete).toHaveBeenCalledTimes(1);
     expect(other.delete).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["on Android", "file:///data/user/0/app.ovumcy.mobile/cache/", true],
+    ["without a temporary directory", IOS_CACHE, false],
+  ])("looks for no picker inbox %s", async (_name, cacheURI, exists) => {
+    const inbox = createMockFile("com.ovumcy.app-Inbox");
+    mockTemporaryEntries = [inbox];
+    mockCacheURI = cacheURI;
+    mockTemporaryExists = exists;
+
+    await cleanupStaleExportArtifacts();
+
+    expect(inbox.delete).not.toHaveBeenCalled();
   });
 
   it("removes the document-picker cache directory left behind by a killed import", async () => {
