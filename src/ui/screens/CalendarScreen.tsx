@@ -297,10 +297,7 @@ export function CalendarScreen({
     { predictionsSuppressed: state.predictionsSuppressed },
   );
 
-  async function handlePatch(updates: Partial<DayLogRecord>) {
-    if (!state) {
-      return;
-    }
+  const handlePatch = async (updates: Partial<DayLogRecord>) => {
     const { selectedRecord } = state;
     setStatus(null);
     if (updates.isPeriod === false && selectedRecord.isPeriod) {
@@ -329,7 +326,7 @@ export function CalendarScreen({
     setState((current) =>
       current && { ...current, selectedRecord: draft.show(current.selectedRecord) },
     );
-  }
+  };
 
   async function handleDelete() {
     if (!state) {
