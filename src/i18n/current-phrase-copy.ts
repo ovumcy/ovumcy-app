@@ -45,7 +45,7 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       backupChanged:
         "The backup or its key on the server changed in the meantime, so nothing was replaced. Apply the phrase again.",
       useAnyway:
-        "To use this phrase here anyway: export your diary as JSON in Settings, choose “Clear all local data” (this also removes the backup key kept on this device), then choose “Restore access”, enter this phrase and import the file.",
+        "To use this phrase here anyway: export your diary as JSON in Settings, choose “Clear all local data” (this also removes this device's own backup key, and a backup only that key opens is then lost for good), then choose “Restore access”, enter this phrase and import the file.",
     },
   },
   ru: {
@@ -71,7 +71,7 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       backupChanged:
         "Резервная копия или её ключ на сервере тем временем изменились, поэтому ничего не заменено. Примените фразу ещё раз.",
       useAnyway:
-        "Если всё же нужна эта фраза: экспортируйте дневник в JSON в настройках, выберите «Очистить все локальные данные» (это удалит и ключ резервной копии с этого устройства), затем выберите «Восстановить доступ», введите эту фразу и импортируйте файл.",
+        "Если всё же нужна эта фраза: экспортируйте дневник в JSON в настройках, выберите «Очистить все локальные данные» (это удалит и собственный ключ этого устройства; копию, которую открывает только он, потом не открыть никогда), затем выберите «Восстановить доступ», введите эту фразу и импортируйте файл.",
     },
   },
   es: {
@@ -97,7 +97,7 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       backupChanged:
         "La copia del servidor o su clave cambió mientras tanto, así que no se reemplazó nada. Vuelve a usar la frase.",
       useAnyway:
-        "Si aun así quieres usar esta frase aquí: exporta tu diario como JSON en Ajustes, elige «Borrar todos los datos locales» (también borra la clave de la copia guardada en este dispositivo), después elige «Restaurar acceso», introduce esta frase e importa el archivo.",
+        "Si aun así quieres usar esta frase aquí: exporta tu diario como JSON en Ajustes, elige «Borrar todos los datos locales» (también borra la clave propia de este dispositivo, y una copia que solo ella abre se pierde para siempre), después elige «Restaurar acceso», introduce esta frase e importa el archivo.",
     },
   },
   de: {
@@ -124,7 +124,7 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       backupChanged:
         "Die Sicherung oder ihr Schlüssel auf dem Server hat sich inzwischen geändert, daher wurde nichts ersetzt. Verwenden Sie die Phrase noch einmal.",
       useAnyway:
-        "Wenn Sie diese Phrase hier trotzdem verwenden möchten: Exportieren Sie Ihr Tagebuch in den Einstellungen als JSON, wählen Sie „Alle lokalen Daten löschen“ (das entfernt auch den Sicherungsschlüssel von diesem Gerät), wählen Sie dann „Zugriff wiederherstellen“, geben Sie diese Phrase ein und importieren Sie die Datei.",
+        "Wenn Sie diese Phrase hier trotzdem verwenden möchten: Exportieren Sie Ihr Tagebuch in den Einstellungen als JSON, wählen Sie „Alle lokalen Daten löschen“ (das entfernt auch den eigenen Sicherungsschlüssel dieses Geräts; eine Sicherung, die nur er öffnet, ist dann endgültig verloren), wählen Sie dann „Zugriff wiederherstellen“, geben Sie diese Phrase ein und importieren Sie die Datei.",
     },
   },
   fr: {
@@ -150,7 +150,7 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       backupChanged:
         "La sauvegarde du serveur ou sa clé a changé entre-temps, donc rien n'a été remplacé. Utilisez de nouveau la phrase.",
       useAnyway:
-        "Pour utiliser quand même cette phrase ici : exportez votre journal en JSON dans les réglages, choisissez « Effacer toutes les données locales » (cela supprime aussi la clé de sauvegarde de cet appareil), puis choisissez « Restaurer l'accès », saisissez cette phrase et importez le fichier.",
+        "Pour utiliser quand même cette phrase ici : exportez votre journal en JSON dans les réglages, choisissez « Effacer toutes les données locales » (cela supprime aussi la clé propre à cet appareil ; une sauvegarde qu'elle seule ouvre est alors définitivement perdue), puis choisissez « Restaurer l'accès », saisissez cette phrase et importez le fichier.",
     },
   },
   it: {
@@ -176,7 +176,7 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       backupChanged:
         "Nel frattempo il backup sul server o la sua chiave è cambiato, quindi non è stato sostituito nulla. Usa di nuovo la frase.",
       useAnyway:
-        "Per usare comunque questa frase qui: esporta il diario come JSON nelle Impostazioni, scegli «Elimina tutti i dati locali» (rimuove anche la chiave di backup da questo dispositivo), poi scegli «Ripristina accesso», inserisci questa frase e importa il file.",
+        "Per usare comunque questa frase qui: esporta il diario come JSON nelle Impostazioni, scegli «Elimina tutti i dati locali» (rimuove anche la chiave propria di questo dispositivo; un backup che solo quella chiave apre è poi perso per sempre), poi scegli «Ripristina accesso», inserisci questa frase e importa il file.",
     },
   },
   da: {
@@ -202,7 +202,7 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       backupChanged:
         "Backuppen på serveren eller dens nøgle er ændret i mellemtiden, så intet blev udskiftet. Brug frasen igen.",
       useAnyway:
-        "Vil du alligevel bruge denne frase her: Eksportér din dagbog som JSON i Indstillinger, vælg “Ryd alle lokale data” (det fjerner også backupnøglen fra denne enhed), vælg derefter “Gendan adgang”, indtast denne frase, og importér filen.",
+        "Vil du alligevel bruge denne frase her: Eksportér din dagbog som JSON i Indstillinger, vælg “Ryd alle lokale data” (det fjerner også denne enheds egen backupnøgle, og en backup, som kun den nøgle åbner, er så tabt for altid), vælg derefter “Gendan adgang”, indtast denne frase, og importér filen.",
     },
   },
   ms: {
@@ -228,7 +228,7 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
       backupChanged:
         "Sandaran pada pelayan atau kuncinya telah berubah sementara itu, jadi tiada apa-apa digantikan. Gunakan frasa sekali lagi.",
       useAnyway:
-        "Untuk tetap menggunakan frasa ini di sini: eksport diari anda sebagai JSON dalam Tetapan, pilih “Kosongkan semua data setempat” (ini turut membuang kunci sandaran daripada peranti ini), kemudian pilih “Pulihkan akses”, masukkan frasa ini dan import fail itu.",
+        "Untuk tetap menggunakan frasa ini di sini: eksport diari anda sebagai JSON dalam Tetapan, pilih “Kosongkan semua data setempat” (ini turut membuang kunci sandaran peranti ini sendiri, dan sandaran yang hanya dibuka oleh kunci itu akan hilang selama-lamanya), kemudian pilih “Pulihkan akses”, masukkan frasa ini dan import fail itu.",
     },
   },
 };
