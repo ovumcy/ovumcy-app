@@ -14,6 +14,8 @@ It is a design document written by the project. It is not an independent audit, 
 | ovumcy-sync-community | `2d54399` (API version 0.4.6) |
 | Ovumcy Cloud account service | `79a8761` |
 
+Parts 2 and 3 were checked again on 2026-12-27 against ovumcy-app `9ec74bd8`, ovumcy-sync-community `0397429` and the account service at `fa9340f`. Section 1.8 lists where v1 differs from the baseline at those revisions.
+
 Terms:
 
 - **Operator**: whoever runs a server, including its database, environment and TLS terminator. For the hosted product the same operator runs both the sync server and the account service.
@@ -127,6 +129,15 @@ Server-side field encryption (TOTP secrets and, on Ovumcy Cloud, retained store 
 | Unlinkability of payment and storage | Not provided on Ovumcy Cloud: one account id joins them. |
 | Release verifiability | Server images are signed with provenance and SBOM; the app build is not reproducible; the hosted service cannot be verified by users. |
 
+### 1.8 Changes since the baseline
+
+| Section | Change |
+| --- | --- |
+| 1.4 | `PUT /sync/blob` requires `expected_generation` (sync server, after 0.4.7, not in a release yet). |
+| 1.5, password reset | On an account with TOTP, a reset without a current TOTP code is held for 48 hours by default and can be cancelled from a signed-in device. With a code it applies at once and TOTP stays on. |
+| 1.5, phrase change | On Ovumcy Cloud the package changes only through the bridge. The sync server refuses a changed package sent from a hosted session. |
+| 1.5, restore | Entering the phrase on another device leaves the existing devices connected. A hosted sign-in attaches no device row; a recovery does. The device id is renewed on recovery and on a change of account, so server rows do not list the account's devices reliably. |
+
 ## Part 2: Target protocol (v2)
 
 ### 2.1 Goals and invariants
@@ -146,7 +157,7 @@ The v2 protocol keeps every v1 confidentiality property and adds integrity and a
 | INV-9 | The party that sees the payment cannot link it to the storage account, and the storage server cannot learn the payment identity. | U |
 | INV-10 | A client never silently downgrades: a protocol version or security feature it has seen in use for an account is required from then on. | all |
 
-Non-goals: preventing the operator from withholding or deleting data (availability), hiding that an account exists or when it syncs at coarse granularity, and protecting data that a device or phrase holder legitimately had before it was revoked.
+Non-goals: preventing the operator from withholding or deleting data (availability), hiding that an account exists or when it syncs at coarse granularity, and protecting data that a device or phrase holder legitimately had before it was revoked, and moving a v1 backup to v2 (DEC-8).
 
 ### 2.2 Primitives (v2)
 
@@ -155,13 +166,20 @@ Non-goals: preventing the operator from withholding or deleting data (availabili
 | AEAD | XChaCha20-Poly1305 (unchanged) | in use |
 | KDF, MAC | HKDF-SHA256, HMAC-SHA256 | in use |
 | Device and recovery signatures | Ed25519 (RFC 8032), strict verification | verification in use; signing new |
-| Key delivery to devices and to the recovery key | HPKE (RFC 9180) base mode, `DHKEM(X25519, HKDF-SHA256)`, `HKDF-SHA256`, `ChaCha20Poly1305`; each delivery is also signed by the sending device | candidate |
+| Key delivery to devices and to the recovery key (`kem_suite` 1) | HPKE (RFC 9180) base mode with the X-Wing KEM (ML-KEM-768 combined with X25519; an Internet-Draft, not an RFC), `HKDF-SHA256`, `ChaCha20Poly1305`; each delivery is also signed by the sending device | candidate |
 | Password authentication | OPAQUE (RFC 9807), ristretto255 + SHA-512, Argon2id as the key-stretching function | candidate, client and both servers |
 | Unlinkable entitlement | Privacy Pass (RFC 9576, 9577, 9578), publicly verifiable token type `0x0002` (blind RSA, RFC 9474) | candidate; Ovumcy Cloud issues, sync server verifies |
 | Padding | Padmé | candidate |
-| Canonical encoding of signed JSON | RFC 8785 (JSON Canonicalization Scheme) | candidate |
+| Signed JSON | the signature covers the exact bytes that are sent and stored (section 2.5) | new |
 
-No custom primitive is introduced. A library moves from "candidate" to "in use" only after its review status (published third-party audits, conformance to the RFC test vectors, maintenance, React Native support) is recorded in the evidence register. Device signatures and HPKE are classical; the entitlement signature stays post-quantum; the recovery phrase keeps its 128-bit entropy, which remains the narrowest post-quantum margin.
+No custom primitive is introduced. A library moves from "candidate" to "in use" only after its review status (published third-party audits, conformance to the RFC test vectors, maintenance, React Native support) is recorded in the evidence register. A candidate without a published third-party audit is recorded as such.
+
+Post-quantum position:
+
+- v1 wraps the master key symmetrically, so a stored v1 backup does not depend on elliptic curves. An X25519-only delivery would have made stored v2 backups weaker than that against an attacker who copies them now and has a quantum computer later. The combined KEM avoids it: opening a delivery needs both ML-KEM-768 and X25519 to be broken.
+- Device and recovery signatures are classical (Ed25519). Forging one needs a quantum computer while the account is in use; an old copy gains nothing from it.
+- The entitlement signature stays post-quantum.
+- The recovery phrase keeps its 128-bit entropy.
 
 ### 2.3 Key hierarchy
 
@@ -169,18 +187,18 @@ No custom primitive is introduced. A library moves from "candidate" to "in use" 
 recovery phrase (BIP-39, 128-bit)
   seed = BIP-39 seed (PBKDF2-HMAC-SHA512, 2048)
     recovery_sig_sk  = Ed25519 seed  HKDF(seed, salt="ovumcy/v2", info="ovumcy/v2/recovery-sig")
-    recovery_kem_sk  = X25519 sk     HKDF(seed, salt="ovumcy/v2", info="ovumcy/v2/recovery-kem")
+    recovery_kem_sk  = X-Wing seed   HKDF(seed, salt="ovumcy/v2", info="ovumcy/v2/recovery-kem")
 
 device (per install)
   device_sig_sk  Ed25519, random
-  device_kem_sk  X25519, random
+  device_kem_sk  X-Wing seed, random
 
 epoch key K_e (32 random bytes, one per epoch)
   K_blob   = HKDF(K_e, salt=scope_id, info="ovumcy/v2/blob")
   K_label  = HKDF(K_e, salt=scope_id, info="ovumcy/v2/device-label")
 ```
 
-Devices hold the recovery public keys only. A device can therefore seal a new epoch key to the recovery key without knowing the phrase, and a revoked device that kept a public key learns nothing from it. `scope_id` is 16 random bytes chosen at genesis; it names the account's cryptographic state independently of any server account id.
+Every value above is 32 bytes; an X-Wing public key is 1216 bytes and its ciphertext 1120 bytes. Devices hold the recovery public keys only. A device can therefore seal a new epoch key to the recovery key without knowing the phrase, and a revoked device that kept a public key learns nothing from it. `scope_id` is 16 random bytes chosen at genesis; it names the account's cryptographic state independently of any server account id. A start-over (section 2.5) draws a new one.
 
 ### 2.4 Domain-separation table (v2)
 
@@ -189,7 +207,7 @@ Every label is ASCII, prefixed `ovumcy/v2/`, and used for exactly one purpose. A
 | Label | Primitive | Input bound |
 | --- | --- | --- |
 | `ovumcy/v2/recovery-sig` | HKDF info | recovery signing seed |
-| `ovumcy/v2/recovery-kem` | HKDF info | recovery KEM key |
+| `ovumcy/v2/recovery-kem` | HKDF info | recovery KEM seed |
 | `ovumcy/v2/blob` | HKDF info | snapshot key from `K_e` |
 | `ovumcy/v2/device-label` | HKDF info | device label key from `K_e` |
 | `ovumcy/v2/local-lookup` | HKDF info | HMAC key for opaque local row keys (replaces the v1 SHA-256 preimage) |
@@ -205,57 +223,89 @@ Every label is ASCII, prefixed `ovumcy/v2/`, and used for exactly one purpose. A
 | `ovumcy/v2/label-aad` | AEAD AAD prefix | encrypted device label, bound to `scope_id ‖ device_id` |
 | `ovumcy/v2/partner-grant` | HKDF salt | partner grant key (replaces `ovumcy-partner-share-grant-v1` at the next partner format) |
 
-Integers are big-endian at the stated width. A variable-length byte string inside a hash or signature input is prefixed with its 4-byte length.
+Integers are big-endian at the stated width. A variable-length byte string inside a hash or signature input is prefixed with its 4-byte length; a hash of one whole byte string, such as `SHA-256(body)`, is not. Outside JSON, identifiers, keys and hashes are raw bytes, `epoch` is a u32 and a device's `recipient_id` is its 16-byte id.
 
 ### 2.5 Objects (v2)
 
-**Device keys.** Generated on the device at first v2 sync and kept in OS secure storage with the existing this-device-only class. `device_id` stays 16 random bytes and is the identifier the server already uses. `deviceSecretHex` is removed.
+**Device keys.** Generated on the device at first v2 sync and kept in OS secure storage with the existing this-device-only class, in an entry of their own: added to the existing secrets record they would bring it close to the size some iOS versions refuse. They are software keys, encrypted at rest by the platform. `device_id` stays 16 random bytes. `deviceSecretHex` is removed.
 
-**Signed device registry.** An append-only chain of entries. Each entry is a JSON object canonicalized with RFC 8785:
+**Signed JSON.** Registry entries, deliveries and checkpoints are JSON objects that travel as `{ body, sig, cosig? }`, where `body` is the base64 of the exact bytes that were signed. The server stores and returns those bytes unchanged. A writer emits the members in the order shown here, with no white space, lowercase hex, standard base64 and integers below 2^53. A reader decodes `body`, encodes the result again by the same rules and refuses the object unless the bytes are identical, which also excludes unknown, missing and repeated members. No general canonicalization scheme is needed.
+
+**Signed device registry.** An append-only chain of entries. The body of an entry:
 
 ```
 {
   "format": 1,
   "scope_id": <hex 16>,
-  "seq": <uint64, genesis = 0>,
+  "seq": <integer, genesis = 0>,
   "prev": <hex 32 of the previous entry hash; zeros at genesis>,
-  "epoch": <uint32>,
+  "epoch": <integer, genesis = 1>,
   "min_protocol": 2,
   "recovery_sig_pk": <hex 32>,
-  "recovery_kem_pk": <hex 32>,
+  "recovery_kem_suite": 1,
+  "recovery_kem_pk": <base64, length fixed by the suite>,
   "devices": [
-    { "device_id": <hex 16>, "sig_pk": <hex 32>, "kem_pk": <hex 32>,
-      "added_seq": <uint64>, "label_ct": <base64 AEAD of the label under K_label> }
+    { "device_id": <hex 16>, "sig_pk": <hex 32>, "kem_suite": 1, "kem_pk": <base64>,
+      "added_seq": <integer>, "label_ct": <base64 of the label sealed under K_label> }
   ],
   "revoked": [<device_id>, ...],
   "signer": <device_id or "recovery">,
-  "cosigner": <"recovery" or absent>,
-  "sig": <hex 64>,
-  "cosig": <hex 64 or absent>
+  "cosigner": <"recovery" or null>
 }
 ```
 
-`entry_hash = SHA-256("ovumcy/v2/registry-hash" ‖ JCS(entry without sig, cosig))`. `sig` and `cosig` are Ed25519 over `"ovumcy/v2/registry-sig" ‖ entry_hash`. Rules:
+`entry_hash = SHA-256("ovumcy/v2/registry-hash" ‖ u32 length(body) ‖ body)`. `sig` and `cosig` are Ed25519 over `"ovumcy/v2/registry-sig" ‖ entry_hash`. Rules:
 
-1. Genesis is signed by the recovery key and lists the creating device.
-2. A later entry is valid if `prev` is the hash of the entry at `seq − 1`, its signer is a device listed and not revoked in the entry at `seq − 1` (or the recovery key), and its change is one of: add a device; revoke devices and advance the epoch (rule 5); change the recovery keys and advance the epoch (rule 3); replace the device set with the recovering device and advance the epoch (rule 4); advance the epoch alone. Any other combination is invalid.
-3. A recovery-key change (phrase change) carries a `cosig` by the new recovery key and advances the epoch.
-4. A device that recovers with a phrase never trusts the device set it is shown: it appends an entry signed by the recovery key that lists only itself, revokes every other device and advances the epoch. Other devices are then re-admitted one by one. A revocation the server withheld therefore cannot leave a revoked device with the new epoch key.
-5. Revoking a device advances the epoch in the same entry.
-6. Genesis records the v1 phrase fingerprint and the last v1 generation the creating device knew, so a later device can tell a genuine first genesis from a second one and never falls back to the v1 package.
-7. The server stores entries and serves them in order; it never creates one.
+1. Genesis is signed by the recovery key, lists the creating device and starts epoch 1.
+2. A later entry is valid if `scope_id` is unchanged, `prev` is the hash of the entry at `seq − 1`, and its signer is a device listed in the entry at `seq − 1` or the recovery key of that entry. It may add devices, revoke devices, change the recovery keys, advance the epoch by one and rewrite labels. Everything else stays as it was. A device that signs is still listed afterwards, at least one device is listed, and an entry that changes nothing is invalid.
+3. An entry that revokes a device or changes the recovery keys advances the epoch. A change of the recovery keys (phrase change) also carries a `cosig` by the new recovery key.
+4. `revoked` only grows. A revoked device id, and the keys listed with it, never return; a device that comes back is a new device with new keys.
+5. A device keeps the hash and `seq` of the newest entry it has verified (its trusted entry) beside its keys, and the full chain in its local database. It accepts a chain only if the chain contains the trusted entry.
+6. A device that has only the phrase derives the recovery keys from it. It accepts a chain only if every entry is valid, the newest entry carries those keys, and the entry that introduced them (genesis, or the latest phrase change) is signed or co-signed with them.
+7. The server never creates an entry. It checks an arriving entry before storing it: size limits, `scope_id`, `seq`, `prev`, and the signatures against the keys in the stored predecessor. The check keeps a stolen session from filling an append-only list with rubbish. It is not an authority: a device trusts only its own verification.
 
-**Epoch and key delivery.** On every epoch advance the rotating device draws `K_{e+1}`, re-encrypts the snapshot under it, and for each listed device produces
+**A new device with the phrase.** The device verifies the chain by rule 6, opens the recovery package with the phrase, restores the backup, and shows the list of devices with their labels. The person chooses which devices to keep; no answer is preselected. The device then appends one entry signed by the recovery key: it adds itself, or adds itself, revokes the devices that were not kept and advances the epoch. Until that entry is stored the device is not a member, and it uploads nothing. If the app stops before the answer, the restored diary stays and the next attempt asks for the phrase again. The single entry also lets a full device list be shortened by the device that joins.
+
+A server can present an older genuine chain in which a device that was removed later is still listed. That is why the list is shown and never accepted silently: a device kept by mistake receives the current epoch key.
+
+**Removing a device** revokes it and advances the epoch in one entry. The recovery phrase stays valid, because the new epoch key is sealed to the recovery public key. The app offers a phrase change afterwards and does not require one.
+
+**Epoch and key delivery.** On every epoch advance the rotating device draws `K_{e+1}`, re-encrypts the backup under it, and seals the key to each listed device. An entry that only adds a device comes with a delivery of the current epoch key to that device. The body of a delivery:
 
 ```
-delivery = { scope_id, epoch, recipient_id, registry_hash, enc, ct, sender_id, sig }
-enc, ct  = HPKE.Seal(pk = recipient kem_pk,
-                     info = "ovumcy/v2/epoch-delivery" ‖ scope_id ‖ epoch ‖ recipient_id,
-                     aad  = registry_hash, pt = K_{e+1})
-sig      = Ed25519(sender sig_sk, "ovumcy/v2/epoch-delivery-sig" ‖ SHA-256(JCS(delivery without sig)))
+{ "format": 1, "scope_id", "epoch", "recipient_id", "registry_hash", "kem_suite", "enc", "ct", "sender_id" }
+
+enc, ct = HPKE.Seal(pk = recipient kem_pk,
+                    info = "ovumcy/v2/epoch-delivery" ‖ scope_id ‖ epoch ‖ recipient_id,
+                    aad  = registry_hash, pt = K_e)
+sig     = Ed25519(sender sig_sk, "ovumcy/v2/epoch-delivery-sig" ‖ SHA-256(body))
 ```
 
-The **recovery package v2** is the same object addressed to the recovery key (recipient id `"recovery"`, `info` prefix `ovumcy/v2/recovery-package`). Its server-visible tag `recovery_key_id = SHA-256(recovery_kem_pk)[0..16]` replaces the v1 phrase fingerprint as the compare-and-swap value. Like the v1 fingerprint it is a deterministic function of the phrase and is safe only because the phrase has 128 bits of entropy. Because the sync server keeps one blob per account and the blob is re-encrypted at every epoch, only the current epoch key is needed to read current data.
+A recipient accepts a delivery only if `registry_hash` names an entry in the chain it has verified, that entry has the same `epoch`, and the sender is a device listed in it.
+
+The **recovery package v2** is the same object addressed to the recovery key (recipient id `"recovery"`, `info` prefix `ovumcy/v2/recovery-package`). Its server-visible tag `recovery_key_id = SHA-256(recovery_kem_pk)[0..16]` (32 hex characters) replaces the 16-character v1 phrase fingerprint as the compare-and-swap value, in columns of its own. Like the v1 fingerprint it is a deterministic function of the phrase and is safe only because the phrase has 128 bits of entropy. Because the sync server keeps one blob per account and the blob is re-encrypted at every epoch, only the current epoch key is needed to read current data.
+
+**State write.** Every change of the registry is one request that the server commits in one transaction or not at all:
+
+```
+{ entries, deliveries, recovery_package?, blob?, expected_registry_hash, expected_generation }
+```
+
+- An entry that advances the epoch must come with a blob, a recovery package and one delivery per listed device; the server refuses it otherwise.
+- Before it stores anything the server checks every object in the request, and every later `PUT /sync/blob`: the signature, that the author or sender is listed in the newest entry, and that `scope_id`, `epoch` and `counter` fit that entry and the declared generation. A stolen session without a device key can then neither overwrite the backup nor replace the recovery package. As with rule 7 this is admission only.
+- The write commits only while the stored newest entry and the stored generation equal the expected values. Of two devices that write at once, one wins; the other reads the new state and repeats.
+- A rotation re-encrypts the plaintext of the blob the server currently holds, never the device's own database, which may be older. The device's own snapshot is used only when the server holds no blob.
+- A device keeps two values apart: the newest blob it has verified, and the blob its local diary is based on. Rotating over another device's newer backup moves the first and not the second, so a later upload still asks for a restore first.
+- Before it sends, the device opens its own delivery and the new blob from the bytes it is about to send. When the phrase is in memory (setup, start-over, phrase change) it also opens the recovery package with the phrase.
+- The new epoch key is stored as pending before the request and stays until a verified entry of that epoch or a later one settles which key is valid. After a lost reply the device reads the registry and compares. Its own delivery is the second way back to the key.
+
+**Lost or shortened server state.** The server can lose the registry without malice: a lapsed hosted account is erased, a self-hosted server can remove inactive accounts, and an operator can restore an old database. When the server holds nothing, or only the first part of a device's verified chain, the device sends the missing entries again byte for byte, seals the current epoch key again for the recovery key and each listed device, and uploads its backup with a counter above the highest it has verified. The phrase is not needed. When the server holds an older backup, or the device's diary is not based on the newest backup it has verified, it asks the person first. A chain that neither contains nor is a first part of the device's own is refused, with a message of its own and never as a wrong phrase.
+
+For hosted accounts the sync server reports its newest entry to the account service at each session mint, and the account service names the last one it was told at the next mint. A sync server that holds nothing then accepts only a chain that contains the named entry, so a removed device cannot plant a shorter one after an erase. When no device is left to send the chain, the account begins again through a start-over, which also replaces the named entry. A self-hosted server has no second record. There the other devices refuse the shorter chain, and starting over is the way out.
+
+**Start-over.** Replaces the whole stored state (registry, deliveries, recovery package, blob, and any v1 package and blob) with a new genesis under a new `scope_id`, a new phrase and a first blob, in one state write. It is never an erase followed by an upload. It names the state it replaces, so a newer backup from another device is not dropped unseen. It requires fresh account credentials (section 2.6), the device's own lock and a typed word. The diary on the device is not changed. Every other device sees a foreign chain, stops syncing and says that the backup was started over elsewhere or that the server shows a different one; it joins the new state only as a new device, with the new phrase.
+
+**Accounts that hold a v1 backup.** A v2 client does not open v1 packages or blobs. It recognises them, says that an earlier version made the backup, overwrites nothing, and offers a start-over only when the local diary has records. On an empty device the stored backup may be the last copy, and an earlier version can still open it. Over a v2 backup that nobody can open any more, because the devices and the phrase are lost, a start-over from an empty device stays possible after a separate warning.
 
 **Blob envelope v5 (binary).** Sent base64-encoded in the existing `ciphertext_base64` field, with `schema_version` set to 6 (snapshot schema 5 is already in use, and a v1 client refuses any value above the one it knows as "from a newer app"). The `format` byte in the header numbers this envelope and is separate from `schema_version`.
 
@@ -265,7 +315,7 @@ header:
   suite           u8      = 1   (XChaCha20-Poly1305, Ed25519, SHA-256, Padmé)
   scope_id        [16]
   epoch           u32
-  counter         u64     strictly increasing; the first v5 blob uses the stored v1 generation + 1
+  counter         u64     strictly increasing within a scope; the first v5 blob uses 1
   registry_seq    u64     registry entry the author had verified
   prev_head       [32]    zeros for the first v5 blob
   author_id       [16]
@@ -277,25 +327,30 @@ padded = u32 plaintext_length ‖ snapshot bytes ‖ zero bytes up to Padmé(4 +
 head   = SHA-256("ovumcy/v2/head" ‖ header ‖ nonce ‖ SHA-256(ciphertext))
 ```
 
-The wire `generation` carries `counter`; the server's strictly-greater check is unchanged and its clock ceiling does not apply to v5 blobs. The snapshot schema version moves inside the plaintext. A reader rejects the blob unless the signature verifies, the author is listed and not revoked in the newest registry entry the reader has verified, `registry_seq` and `epoch` are not lower than those of the predecessor blob, and `epoch` is the current epoch of that newest entry. Checkpoints signed by a revoked device are ignored.
+The wire `generation` carries `counter`; the server's strictly-greater check is unchanged, and `expected_generation` is always sent. The snapshot schema version moves inside the plaintext. A reader rejects the blob unless the signature verifies, the author is listed and not revoked in the newest registry entry the reader has verified, `registry_seq` and `epoch` are not lower than those of the newest blob the reader has verified, and `epoch` is the current epoch of that newest entry. A counter below the newest verified one is a rollback, and the reader refuses it; the device can put its own diary in its place after the person confirms. Until the server keeps the header list below, `prev_head` is checked only when the blob directly follows the reader's verified head.
 
-**State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v5 headers with their nonce, `SHA-256(ciphertext)` and signature (about 170 bytes each). A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference. A checkpoint is
+**State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v5 headers with their nonce, `SHA-256(ciphertext)` and signature (about 170 bytes each). The list starts with the first blob stored after the server gains it; links before that cannot be checked. A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference. The body of a checkpoint is
 
 ```
-{ scope_id, device_id, counter, head, registry_seq, registry_hash, epoch, sig }
-sig = Ed25519(device sig_sk, "ovumcy/v2/checkpoint-sig" ‖ SHA-256(JCS(fields without sig)))
+{ "format": 1, "scope_id", "device_id", "counter", "head", "registry_seq", "registry_hash", "epoch" }
+sig = Ed25519(device sig_sk, "ovumcy/v2/checkpoint-sig" ‖ SHA-256(body))
 ```
+
+Checkpoints signed by a revoked device are ignored.
 
 Each device posts its latest checkpoint after every verified upload or restore, and on every sync fetches the others' and checks that each head lies on the chain it has verified, fetching headers back to that counter when needed. A mismatch is a detected fork: the app stops syncing for the account and tells the user. The app can also show a short code derived from the latest checkpoint so two devices can be compared by eye.
 
-**Encrypted device label.** `label_ct = AEAD(K_label, aad = "ovumcy/v2/label-aad" ‖ scope_id ‖ device_id, label)`. The entry that advances the epoch re-encrypts every listed label under the new `K_label`, so a device admitted later can read them. The plaintext `device_label` field is sent as a fixed placeholder until the server drops it.
+**Encrypted device label.** `label_ct = nonce ‖ AEAD(K_label, nonce, aad = "ovumcy/v2/label-aad" ‖ scope_id ‖ device_id, label)`, with the label padded to a fixed length. The entry that advances the epoch re-encrypts every listed label under the new `K_label`, so a device admitted later can read them. The plaintext `device_label` field is sent as a fixed placeholder until the server drops it.
 
-**Partner share.** The key schedule is kept. The next partner format adds the owner's device signature over each projection, replaces the grant HKDF salt with `ovumcy/v2/partner-grant`, removes the unkeyed digest fallback, and pads projections with Padmé.
+**Partner share.** Partner keys are not derived from the backup key, so an epoch advance does not change them. Taking a share away from a lost device means ending the share and inviting again, and the removal screen says so. The key schedule is kept. The next partner format adds the owner's device signature over each projection, replaces the grant HKDF salt with `ovumcy/v2/partner-grant`, removes the unkeyed digest fallback, and pads projections with Padmé.
 
 ### 2.6 Authentication (v2)
 
 - **OPAQUE** replaces the password field on registration, sign-in, step-up and password change on both servers. The server stores the OPAQUE registration record and never sees the password or a password-equivalent hash. The OPAQUE export key derives no data key: health-data keys stay independent of the password.
 - **Data-affecting changes need device signatures.** Attaching a device, advancing the epoch and replacing the recovery package take effect on other devices only when signed as in 2.5. A server-side account takeover (stolen password, leaked recovery code, operator) can still delete or withhold data, but cannot make a device trust a new member or a new key.
+- **Phrase change and start-over need fresh account credentials**, so that a stolen session alone cannot start either. A self-hosted server checks the password, and the TOTP code when enrolled, in the request itself. For a hosted account the account service checks them and gives the sync server a permission over the bridge: one use, short-lived, bound to the account, the operation and the new `recovery_key_id`. The device then sends the state write itself, directly to the sync server; the account service never carries a registry entry, delivery or blob. The permission decides only whether the server accepts the write. Other devices still require the signatures.
+- **Adding or removing a device** needs a valid signature and a session, and no password. A device whose lock the person can open can therefore remove the others; the phrase survives a removal, so its holder can come back and remove that device in turn.
+- **Server device rows** serve sessions only. The app shows the signed registry and nothing else as the list of devices, and the row limit never blocks a recovery.
 - **TOTP** stays a second factor against outside attackers. It is not an operator bound and is not described as one. Stage A decides how its secret is held apart from the database environment.
 - **Certificate pinning** covers the hosted hosts on both platforms with a fail-safe expiry policy, and the trust-on-first-use pin for self-hosted endpoints is enforced.
 - **Entitlement tokens** are verified with production keys and `sub` bound to the active account until stage U replaces `sub` with an unlinkable token.
@@ -310,15 +365,17 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 
 ### 2.8 Version negotiation and downgrade rules (v2)
 
-1. The capability document gains `protocol_versions` (list of integers) and `features` (list of strings). A v2 client requires `2` in the list for any account whose registry exists.
-2. `min_protocol` in the signed registry is authoritative: once an account has a registry, a client refuses v3 blobs, v1 packages and the v1 AAD fallbacks for it, whatever the capability document says.
-3. Compare-and-swap, atomic re-key and a stored recovery package are required for a v2 account. A server that lacks any of them is reported to the user as incompatible.
-4. A v2 client never writes a v3 blob or a v1 package for an account, and treats a server that reports no registry for an account whose genesis it has seen as incompatible.
-5. Unknown `format`, `suite` or `min_protocol` values are refused, never parsed best-effort.
+1. The capability document gains `protocol_versions` (list of integers) and `features` (list of strings). A v2 client requires `2` in the list before it sets up, uploads or restores anything. A server without it gets a request to update; the diary keeps working and nothing is sent.
+2. A v2 client neither writes nor opens v3 blobs, v1 packages and the v1 AAD fallbacks, whatever the capability document says. It recognises them only to explain what they are.
+3. Compare-and-swap, the state write and a stored recovery package are part of protocol 2. A server that advertises `2` and lacks one of them is reported to the user as incompatible.
+4. A server that reports no registry for an account whose chain the device has verified has lost state, or hides it. The device sends its chain again (section 2.5) and never falls back to v1.
+5. Once an account has a registry, the server refuses blob writes with `schema_version` below 6 and every v1 package for it, so the account does not depend on an old client behaving well.
+6. Unknown `format`, `suite`, `kem_suite` or `min_protocol` values are refused, never parsed best-effort.
 
 ### 2.9 Limits of a fresh install and of a device with no trusted state
 
-- **Recovery from the phrase alone.** The phrase anchors the registry, and the recovering device starts a fresh device set and epoch (rule 4 in 2.5), so it cannot be given a forged device set or a key a revoked device knows. The other devices must be re-admitted afterwards. It cannot know the newest counter: the server can present an older genuine head. The device learns of a newer state only when another device's checkpoint reaches it, or when the user compares checkpoint codes between devices.
+- **Recovery from the phrase alone.** The phrase anchors the registry, so the server cannot add a device of its own. The recovering device cannot know the newest state: the server can present an older genuine chain and backup, including one from before a device was removed. The person sees the list and decides; a removed device that is kept there by mistake receives the new keys. The device learns of a newer state only when another device's checkpoint reaches it, or when the user compares checkpoint codes between devices.
+- **Phone and phrase both lost.** The backup cannot be opened by anyone. A start-over makes a new one.
 - **A single-device user** gets rollback protection relative to that device's own history and no fork detection, because there is nothing to compare with.
 - **A device offline for a long time** detects divergence only for the part of history that another device's checkpoint covers.
 - **Fork detection depends on the relay.** The operator relays checkpoints and can withhold them. The guarantee is fork consistency: once the devices exchange any checkpoint, a split is detected. An independent witness or transparency log would remove the dependence on the operator's relay (decision DEC-4).
@@ -333,23 +390,42 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 | DEC-2 | The generation becomes a counter. | Wall-clock values leak timing and can be pushed ahead of real time; ordering needs only monotonicity. | The wire field stays an integer; a later format can carry time again inside the ciphertext. |
 | DEC-3 | `deviceSecretHex` is removed, not given a role. | Device signing and KEM keys are generated separately; an unused secret beside the master key adds exposure and no function. | Re-adding a field to the secrets record. |
 | DEC-4 | Fork detection uses device-to-device checkpoints relayed by the sync server, plus an optional checkpoint code compared by eye; no independent witness or transparency log yet. | No new infrastructure or third party; a witness has no demonstrated advantage for multi-device users that outweighs a new dependency. It is the next step if single-device or long-offline users need more. | Adding a witness that countersigns checkpoints; the checkpoint already carries what a witness would sign. |
-| DEC-5 | Recovery uses asymmetric keys derived from the phrase. | Devices seal new epochs to the recovery key without the phrase; a revoked device learns nothing from the public key. | A symmetric wrap as in v1, at the cost of needing the phrase at every rotation. |
-| DEC-6 | Signed JSON objects use RFC 8785; the blob header is fixed-width binary. | Registry entries and checkpoints are small and inspectable; the blob is large and hashed. | Deterministic CBOR in a later registry `format`. |
+| DEC-5 | Recovery uses asymmetric keys derived from the phrase, with the combined KEM of DEC-13. | Devices seal new epochs to the recovery key without the phrase; a revoked device learns nothing from the public key. | A symmetric wrap as in v1, at the cost of needing the phrase at every rotation. |
+| DEC-6 | Signed JSON is signed and stored as exact bytes, with one fixed way to write it; the blob header is fixed-width binary. This replaces RFC 8785. | The app and the server are written in different languages, and two canonicalizers that disagree on one input would break a chain that cannot be repaired. | Deterministic CBOR in a later registry `format`. |
 | DEC-7 | Padmé padding. | Leaks O(log log L) bits with at most about 12 % overhead and needs no bucket table. | Power-of-two buckets in a later `suite`. |
+| DEC-8 | No v1 account is moved to v2, and the v2 client has no v1 reader. | The app has no release, and no install outside the project is known. A move would be the riskiest code in the program and would keep the old format alive. | Before the first release only: adding a one-time move with the phrase. |
+| DEC-9 | A device that joins with the phrase shows the verified list and asks which devices to keep. | It fits both a stolen phone and a second phone. Always revoking the others disconnects the first phone each time a second is added. | Revoking all others by default; the entry format allows both. |
+| DEC-10 | Removing a device changes the key and only offers a phrase change. | The phrase is not on the device, and a forced change leaves outdated paper copies. | Requiring the change in the app; no format change. |
+| DEC-11 | A server without protocol 2 is refused with a request to update. | One format to support, and no silent downgrade. | Not planned; it would need a v1 writer. |
+| DEC-12 | A start-over exists, behind fresh credentials, the device lock and a typed word. | Without it, damaged server state could be left only by deleting the account. | Removing the route; no format depends on it. |
+| DEC-13 | Keys are sealed with a combined post-quantum and classical KEM from the first v2 blob. | A backup copied today cannot be protected later. The cost is about 1.6 KB per listed device in each entry. | A later `kem_suite`; copies already taken keep the protection they had. |
+| DEC-14 | The server checks signatures on arrival, for admission only: registry entries, deliveries, the recovery package and blobs. | An append-only list that accepts rubbish can be blocked for good by one stolen session, and a stolen session could overwrite the backup. | Dropping the check; clients do not rely on it. |
 
 ## Part 3: Migration plan
 
-No step deletes user data. Each step ships separately on each side with a migration test, and states its rollback.
+v1 accounts are not moved (DEC-8). No step touches the diary on a device, and a stored v1 backup is replaced only by a start-over that the person asks for. The client part stays behind a build switch until every step before it is deployed.
 
 | Step | Change | Data handling | Rollback |
 | --- | --- | --- | --- |
-| MIG-0 | Servers store opaque registry entries, deliveries, headers and checkpoints; the capability document lists `protocol_versions`; the server refuses blob writes with `schema_version` below 5 for an account that has a registry. | Additive tables and routes; v1 clients unaffected until their account has a registry. | Remove the routes; the tables are ignored. |
-| MIG-1 | Client creates device keys and drops `deviceSecretHex`. | Secrets record gains keys; nothing uploaded. | An older client ignores the new fields. |
-| MIG-2 | Genesis: the first v2 device asks the user to type the current phrase (or to create a new one if it is lost), derives the recovery keys, writes the registry genesis, draws `K_1`, and uploads the v5 blob and a recovery package v2. The v1 package stays until MIG-5. | The v3 blob is replaced by a v5 blob of the same data; the device keeps its local database throughout. | A v2 client never writes v3 again (2.8, rule 4). Until MIG-5 the v1 package and master key still exist, so a release that withdraws v2 can restore the account to v1 from any device's local data; that is a release rollback, not a client fallback. |
-| MIG-3 | Other devices verify the registry on their next sync and are admitted by a signed entry (from a device that approves them, or from the recovery key after the user types the phrase), then receive `K_1`. | A device that has not upgraded sees blob format 5, refuses it as from a newer app and reports that an update is required; its local data is untouched. | As MIG-2. |
-| MIG-4 | Rollback floor and generation move to counter semantics, checked against the header chain. | The local floor is replaced by the verified head. | Keep the old floor until MIG-5. |
-| MIG-5 | Once every listed device has upgraded, or the user confirms, the client deletes the v1 package and sets `min_protocol` 2 for the account. | The v1 master key is erased from secure storage. | None: from here the account is v2 only. The app announces the step before it runs. |
+| MIG-0 | Sync server: tables and routes for registry entries, deliveries and the recovery package v2; the state write; `protocol_versions` in the capability document. It refuses blob writes with `schema_version` below 6, and v1 packages, for an account that has a registry. | Additive. v1 routes and accounts work as before until the last v1 client is gone. | Remove the routes; the tables are ignored. An older server refuses a newer database, so going back also means restoring its backup. |
+| MIG-1 | Account service: stores `recovery_key_id` and the newest entry, issues the permission for a phrase change and a start-over. | New columns, empty until an account uses v2. | Revert; the columns are ignored. |
+| MIG-2 | Client switched on: device keys in their own entry, `deviceSecretHex` removed, setup and start-over write v2 only, the v1 writer and reader are deleted. | v1 key material on a device counts as "backup not set up". Setting it up creates new keys and a new phrase. | A build without the switch, for accounts still without v2 state. An account that has v2 state cannot go back. |
+| MIG-3, MIG-4, MIG-5 | Withdrawn. They admitted devices to a moved account, converted the v1 rollback floor and deleted the v1 package. | None: v2 counters start at 1 in a new scope. | n/a |
 | MIG-6 | OPAQUE registration at the next sign-in; the server keeps the bcrypt hash until the OPAQUE record exists, then deletes it. | Accounts that never sign in again keep the bcrypt hash. | Before deletion, fall back to the hash; after, OPAQUE only. |
 | MIG-7 | Storage accounts redeemed with Privacy Pass tokens; existing hosted accounts are offered a move that creates a storage account and re-uploads under it. | The old storage account is purged only after the new one holds a verified blob. | Keep the bridge-minted account until the user confirms. |
 
 A device with unsynced local changes always keeps them: every step that replaces remote state first checks that the local database is the newest known state, or asks the user, as the v1 upload-over-backup confirmation does.
+
+### 3.1 Before installing the first v2 build over an early build
+
+The v2 build does not open a v1 backup, and uninstalling the app deletes the diary; on Android the app opts out of the platform's own backup. On every device that holds a diary:
+
+1. If the diary exists only as a server backup, restore it with the early build first.
+2. Export a JSON file with the range set to all records, and keep it off the device. The export covers only the chosen range.
+3. Check the file in the import preview.
+4. Install the new build over the old one. A build signed with another key cannot be installed that way; the old app then has to be removed, and the file is the only way to carry the diary over.
+5. Start the backup over from the device with the fullest diary. A device that joins later receives that backup in place of its own diary.
+
+An import adds day records, symptoms and pregnancy records. On a device that has been through onboarding it does not restore cycle settings, reminders and preferences.
+
+An early build that meets a v2 account refuses to restore it as made by a newer app, and the server refuses its uploads. Its local diary is untouched.
