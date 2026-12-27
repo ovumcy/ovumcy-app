@@ -473,6 +473,9 @@ describe("useBackupSyncAccountConnection", () => {
         await result.current.handleSubmitTOTPChallenge();
       });
 
+      expect(jest.mocked(core.setRecoveryPhraseInputValue).mock.calls).toEqual(
+        hasSyncSession ? [[""]] : [],
+      );
       expect(jest.mocked(core.setErrorState).mock.calls).toEqual(
         hasSyncSession ? [] : [[expect.objectContaining({ code: "sign_in_superseded" })]],
       );
@@ -920,7 +923,10 @@ describe("useBackupSyncAccountConnection", () => {
           await result.current.handleSubmitTOTPChallenge();
         });
 
-        expect(jest.mocked(core.setErrorState).mock.calls).toEqual(
+        expect(jest.mocked(core.setRecoveryPhraseInputValue).mock.calls).toEqual(
+        hasSyncSession ? [[""]] : [],
+      );
+      expect(jest.mocked(core.setErrorState).mock.calls).toEqual(
           hasSyncSession ? [] : [[expect.objectContaining({ code: "sign_in_superseded" })]],
         );
         expect(result.current.pendingTOTPChallenge).toBeNull();

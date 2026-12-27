@@ -393,6 +393,21 @@ describe("an own server that already attached the device", () => {
     expect(w.readStored().setupStatus).toBe("connected");
   });
 
+  it("frees the device when the sign-in that came first is to the cloud", async () => {
+    const w = world("self_hosted");
+    w.while("attach", () =>
+      connectSyncAccount(
+        w.storage, w.secretStore, cloud, CREDENTIALS, "login", NOW, w.api, w.managed,
+      ),
+    );
+    await expect(connect(w, "self_hosted")).resolves.toEqual({
+      ok: false,
+      errorCode: "sign_in_superseded",
+    });
+    expect(w.calls).toContain("release");
+    expect(w.readStored().mode).toBe("managed");
+  });
+
   it("hands the recovery code of a refused registration back", async () => {
     const w = world("self_hosted");
     w.while("attach", () => prepareSyncSetup(w.storage, w.secretStore, w.readStored(), NOW));
