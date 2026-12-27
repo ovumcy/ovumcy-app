@@ -104,6 +104,27 @@ describe("SettingsSyncSetupSection", () => {
     expect(screen.queryByTestId("settings-sync-recovery-import-block")).toBeNull();
   });
 
+  it("points to Restore access under step 1 only while the device holds no key", async () => {
+    const viewData = buildSettingsViewData(new Date(2026, 2, 21), "en").account;
+    const props = { ...createBaseProps(viewData), existingBackupHint: "Already have a backup?" };
+
+    const view = await render(
+      <AppPreferencesTestProvider>
+        <SettingsSyncSetupSection {...props} />
+      </AppPreferencesTestProvider>,
+    );
+    expect(screen.getByTestId("settings-sync-existing-backup-hint")).toBeTruthy();
+    expect(screen.getByTestId("settings-sync-account-pane-restore")).toBeTruthy();
+
+    await view.rerender(
+      <AppPreferencesTestProvider>
+        <SettingsSyncSetupSection {...props} hasStoredSyncSecrets />
+      </AppPreferencesTestProvider>,
+    );
+    expect(screen.queryByTestId("settings-sync-existing-backup-hint")).toBeNull();
+    expect(screen.queryByTestId("settings-sync-account-pane-restore")).toBeNull();
+  });
+
   // APP-107: "Sign in to accept" on a partner invite bumps the request; the
   // section must reveal the account step and return to the sign-in pane.
   it("reveals the account step on each new focus request and switches back to sign-in", async () => {

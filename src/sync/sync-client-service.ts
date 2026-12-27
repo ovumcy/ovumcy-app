@@ -192,6 +192,9 @@ export type SyncRunErrorCode =
   // uploaded since); the upload refused to overwrite it. Restore first.
   | "remote_backup_changed"
   | "invalid_payload"
+  // The backup does not open under this device's key, and the account stores
+  // another key package: it was made with another recovery phrase.
+  | "backup_from_other_phrase"
   | "upload_over_backup_declined"
   | "restore_older_backup_declined"
   // The backup holds a record kind this build cannot read; nothing was wiped.
@@ -2945,6 +2948,10 @@ export async function runSyncRestore(
     encryptedEnvelope = decodeEncryptedEnvelope(
       toByteArray(blobResult.blob.ciphertextBase64),
     );
+  } catch {
+    return { ok: false, errorCode: "invalid_payload" };
+  }
+  try {
     opened = decryptSyncSnapshotPayload(
       prepared.secrets.masterKeyHex,
       encryptedEnvelope,
@@ -2953,7 +2960,20 @@ export async function runSyncRestore(
       prepared.secrets.device.deviceID,
     );
   } catch {
-    return { ok: false, errorCode: "invalid_payload" };
+    // Only names the reason: nothing is written, and an answer that does not
+    // show another package leaves the backup unreadable as before.
+    const packageResult = await client.getRecoveryKey(prepared.sessionToken);
+    return {
+      ok: false,
+      errorCode:
+        packageResult.ok &&
+        !isSameRecoveryKeyPackage(
+          packageResult.recoveryKey,
+          prepared.secrets.wrappedKey,
+        )
+          ? "backup_from_other_phrase"
+          : "invalid_payload",
+    };
   }
 
   let snapshot;

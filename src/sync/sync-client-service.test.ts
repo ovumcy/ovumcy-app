@@ -6205,6 +6205,7 @@ describe("snapshot AAD across devices", () => {
     options: {
       rollbackFloor?: number | null;
       guard?: RestoreOlderBackupGuard;
+      getRecoveryKey?: SyncAPIClient["getRecoveryKey"];
     } = {},
   ) {
     const storage = createSelfHostedStorageMock();
@@ -6214,6 +6215,7 @@ describe("snapshot AAD across devices", () => {
       { ...selfHostedPreferences, lastRemoteGeneration: options.rollbackFloor ?? null },
       jest.fn().mockReturnValue(
         createAPIClientMock({
+          ...(options.getRecoveryKey ? { getRecoveryKey: options.getRecoveryKey } : {}),
           getBlob: jest.fn().mockResolvedValue({
             ok: true,
             blob: {
@@ -6331,6 +6333,31 @@ describe("snapshot AAD across devices", () => {
     expect(result.ok).toBe(true);
     expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
   });
+
+  it.each([
+    ["another package", "other", "backup_from_other_phrase"],
+    ["this device's own package", "own", "invalid_payload"],
+    ["no package", "none", "invalid_payload"],
+  ])(
+    "names another recovery phrase as the reason only when the account stores another package (%s)",
+    async (_name, stored, errorCode) => {
+      const first = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
+      const second = createSyncSecretsRecord("Pixel 8", new Date("2026-03-21T08:00:00.000Z"));
+      const { blob } = await uploadFromDevice(first.record);
+      const packages = { other: first.record.wrappedKey, own: second.record.wrappedKey };
+
+      const { result, storage } = await restoreOnDevice(second.record, blob, {
+        getRecoveryKey: jest.fn().mockResolvedValue(
+          stored === "none"
+            ? { ok: false, errorCode: "recovery_package_not_found" }
+            : { ok: true, recoveryKey: packages[stored as "other" | "own"] },
+        ),
+      });
+
+      expect(result).toEqual({ ok: false, errorCode });
+      expectLocalDataUntouched(storage);
+    },
+  );
 
   it("refuses a legacy device-bound blob written by another device", async () => {
     const deviceA = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
