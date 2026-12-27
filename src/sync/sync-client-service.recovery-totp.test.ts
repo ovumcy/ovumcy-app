@@ -97,6 +97,7 @@ describe("self-hosted phrase recovery with two-factor on", () => {
       totpChallengeRequired: true,
       challengeID: "challenge-1",
       challengeExpiresAt: "2026-03-20T08:10:00.000Z",
+      start: expect.objectContaining({ keyTag: null }),
     });
     expect(client.getCapabilities).not.toHaveBeenCalled();
     expect(client.getRecoveryKey).not.toHaveBeenCalled();
@@ -271,6 +272,7 @@ describe("managed phrase recovery with two-factor on", () => {
       totpChallengeRequired: true,
       challengeID: "challenge-1",
       challengeExpiresAt: "2026-03-20T08:10:00.000Z",
+      start: expect.objectContaining({ keyTag: null }),
     });
     expect(managed.createSyncSession).not.toHaveBeenCalled();
     expect(apiClientFactory).not.toHaveBeenCalled();

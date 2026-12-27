@@ -169,6 +169,10 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         return;
       }
       setPendingStepUp(null);
+      if (result.errorCode === "connection_replaced" && (await core.reloadStoredState())) {
+        setIsSyncingNow(false);
+        return;
+      }
       if (result.errorCode === "unauthorized") {
         const cleared = await clearUnauthorizedBackupSyncSession(
           storage,
@@ -306,6 +310,10 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     }
     if (!result.ok) {
       if (result.errorCode === "restore_older_backup_declined") {
+        setIsRestoringSync(false);
+        return;
+      }
+      if (result.errorCode === "connection_replaced" && (await core.reloadStoredState())) {
         setIsRestoringSync(false);
         return;
       }

@@ -16,6 +16,7 @@ import {
   withdrawDataSharingConsent,
 } from "../../../services/data-sharing-consent-service";
 import { resolveSyncModeConsentPurposes } from "../../../sync/sync-contract";
+import type { SyncSecretsStart } from "../../../sync/sync-secrets-start";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { openConfirmation } from "../../confirm/open-confirmation";
@@ -65,6 +66,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
     challengeID: string;
     challengeExpiresAt: string;
     preferences: import("../../../sync/sync-contract").SyncPreferencesRecord;
+    start: SyncSecretsStart;
   } | null>(null);
   const [totpChallengeCode, setTotpChallengeCode] = useState("");
 
@@ -79,6 +81,15 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         "account",
       ),
   };
+
+  // A refused late answer leaves the screen showing the earlier key or sign-in.
+  // True when the device turns out to be signed in: nothing is left to ask.
+  async function isSettledByNewerSignIn(errorCode: string): Promise<boolean> {
+    return (
+      errorCode === "sign_in_superseded" &&
+      (await core.reloadStoredState())?.hasSyncSession === true
+    );
+  }
 
   async function handleConnectSync(mode: "register" | "login") {
     if (!state) {
@@ -126,6 +137,10 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         core.setGeneratedRecoveryCode(result.recoveryCode);
         core.setGeneratedAccountLogin(result.accountLogin ?? "");
       }
+      if (await isSettledByNewerSignIn(result.errorCode)) {
+        setIsAuthenticatingSync(false);
+        return;
+      }
       setErrorState({
         code: result.errorCode,
         scope: "account",
@@ -145,6 +160,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         challengeID: result.challengeID,
         challengeExpiresAt: result.challengeExpiresAt,
         preferences: result.preferences,
+        start: result.start,
       });
       setAccountPasswordValue("");
       setErrorState(null);
@@ -201,13 +217,17 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       {
         challengeID: pendingTOTPChallenge.challengeID,
         code: totpChallengeCode,
+        start: pendingTOTPChallenge.start,
       },
       effectiveNow,
       accountKeyReplacementGuard,
     );
     if (!result.ok) {
       // The spent challenge cannot be resumed; the owner signs in again.
-      if (result.errorCode === "account_key_replacement_declined") {
+      if (
+        result.errorCode === "account_key_replacement_declined" ||
+        (await isSettledByNewerSignIn(result.errorCode))
+      ) {
         setPendingTOTPChallenge(null);
         setTotpChallengeCode("");
         setIsAuthenticatingSync(false);
@@ -257,13 +277,17 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         challengeID: challenge.challengeID,
         code: totpChallengeCode,
         recoveryPhrase: core.recoveryPhraseInputValue,
+        start: challenge.start,
       },
       effectiveNow,
       accountKeyReplacementGuard,
     );
     if (!result.ok) {
       // The spent challenge cannot be resumed; the phrase stays in its field.
-      if (result.errorCode === "account_key_replacement_declined") {
+      if (
+        result.errorCode === "account_key_replacement_declined" ||
+        (await isSettledByNewerSignIn(result.errorCode))
+      ) {
         setPendingTOTPChallenge(null);
         setTotpChallengeCode("");
         setIsRecoveringSync(false);
@@ -342,7 +366,10 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
     );
     if (!result.ok) {
       // The confirm already reported a failed or unavailable device check.
-      if (result.errorCode === "account_key_replacement_declined") {
+      if (
+        result.errorCode === "account_key_replacement_declined" ||
+        (await isSettledByNewerSignIn(result.errorCode))
+      ) {
         setIsRecoveringSync(false);
         return;
       }
@@ -363,6 +390,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         challengeID: result.challengeID,
         challengeExpiresAt: result.challengeExpiresAt,
         preferences: syncReadyState.savedSyncPreferences,
+        start: result.start,
       });
       setAccountPasswordValue("");
       setErrorState(null);

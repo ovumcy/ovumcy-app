@@ -121,6 +121,12 @@ function installFetch(answer: (call: Call) => Response | Promise<Response>) {
 const signOuts = (calls: Call[]) =>
   calls.filter((call) => call.method === "DELETE" && call.url.endsWith("/auth/session"));
 
+// Lets a late answer run to its end, whatever it does with it.
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
 async function press(testID: string) {
   await fireEvent.press(await screen.findByTestId(testID));
 }
@@ -249,7 +255,7 @@ describe("disconnect after the connection changed mode", () => {
     expect((await syncSecretStore.readSyncSecrets())?.authSessionToken).toBeNull();
   });
 
-  it.each([false, true])("keeps a cloud sign-in that finished after the screen was reopened (sync in the plan: %s)", async (syncAllowed) => {
+  it.each([false, true])("refuses a cloud sign-in that finished after an own server was connected (sync in the plan: %s)", async (syncAllowed) => {
     const { storage, readStored } = statefulStorage({
       mode: "managed",
       setupStatus: "local_ready",
@@ -330,34 +336,19 @@ describe("disconnect after the connection changed mode", () => {
         }),
       );
     });
-    await waitFor(() =>
-      expect(readStored()).toMatchObject({ mode: "managed", setupStatus: "connected" }),
-    );
+    await settle();
 
-    // The screen still shows the home server: nothing is signed out, and the
-    // cloud connection that replaced it is shown instead.
-    await press("settings-sync-disconnect-button");
-    await waitFor(() =>
-      expect(
-        screen.getByTestId("settings-sync-mode-managed").props.accessibilityState,
-      ).toMatchObject({ checked: true }),
-    );
-    expect(screen.queryByText(account.status.disconnected)).toBeNull();
-    expect(signOuts(calls)).toHaveLength(0);
-    expect(readStored()).toMatchObject({ mode: "managed", setupStatus: "connected" });
-    expect((await syncSecretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
-      "made-up-cloud",
-    );
-
-    // One more tap disconnects the connection now shown.
-    await press("settings-sync-disconnect-button");
-    await screen.findByText(account.status.disconnected);
-    expect(signOuts(calls).some((call) => !call.url.startsWith(HOME_SERVER))).toBe(true);
-    expect(readStored()).toMatchObject({ mode: "managed", setupStatus: "local_ready" });
+    // The connection made meanwhile stands, and its Disconnect ends it.
+    expect(readStored()).toMatchObject({ mode: "self_hosted", setupStatus: "connected" });
     expect(await syncSecretStore.readSyncSecrets()).toMatchObject({
+      authSessionToken: "made-up-home",
       managedAuthSessionToken: null,
       managedRefreshToken: null,
     });
+    await press("settings-sync-disconnect-button");
+    await screen.findByText(account.status.disconnected);
+    expect(signOuts(calls).map((call) => call.url)).toEqual([`${HOME_SERVER}/auth/session`]);
+    expect(readStored()).toMatchObject({ mode: "self_hosted", setupStatus: "local_ready" });
     await second.unmount();
   });
 });

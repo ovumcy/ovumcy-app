@@ -188,10 +188,12 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
       effectiveNow,
     );
     if (!result.ok) {
-      setErrorState({
-        code: result.errorCode,
-        scope: "local",
-      });
+      if (result.errorCode !== "connection_replaced" || !(await core.reloadStoredState())) {
+        setErrorState({
+          code: result.errorCode,
+          scope: "local",
+        });
+      }
       setIsPreparingSync(false);
       return;
     }

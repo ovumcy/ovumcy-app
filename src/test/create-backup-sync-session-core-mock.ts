@@ -158,6 +158,7 @@ export function createBackupSyncSessionCoreMock(
       showOwnerControls: false,
     }),
     reloadPartnerAccess: jest.fn().mockResolvedValue(undefined),
+    reloadStoredState: jest.fn().mockResolvedValue(null),
     // Offers
     dismissedOfferIDs: [],
     setDismissedOfferIDs: jest.fn(),

@@ -17,6 +17,7 @@ import {
 import * as syncClientService from "../sync/sync-client-service";
 import { DATA_SHARING_CONSENT_REVISION } from "./data-sharing-consent-service";
 import * as syncTotpService from "../sync/sync-totp-service";
+import { readSyncSecretsStart } from "../sync/sync-secrets-start";
 import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import {
   createLocalAppStorageMock,
@@ -49,6 +50,11 @@ import { runAsWebPlatform } from "../test/lan-http-platform";
 runAsWebPlatform();
 
 const originalFetch = global.fetch;
+
+// What the password step hands to the code step.
+async function startOf(secretStore: Parameters<typeof readSyncSecretsStart>[0]) {
+  return (await readSyncSecretsStart(secretStore)).start;
+}
 
 const PREPARED_MANAGED_SECRETS: SyncSecretsRecord = {
   device: {
@@ -1367,7 +1373,7 @@ describe("completeBackupSyncTOTPChallenge", () => {
       secretStore,
       state,
       state.syncPreferences,
-      { challengeID: "chal-1", code: "12" },
+      { challengeID: "chal-1", code: "12", start: await startOf(secretStore) },
       new Date(2026, 2, 19),
     );
 
@@ -1396,7 +1402,7 @@ describe("completeBackupSyncTOTPChallenge", () => {
       secretStore,
       state,
       state.syncPreferences,
-      { challengeID: "chal-1", code: "123456" },
+      { challengeID: "chal-1", code: "123456", start: await startOf(secretStore) },
       new Date(2026, 2, 19),
     );
 
@@ -1449,7 +1455,7 @@ describe("completeBackupSyncTOTPChallenge", () => {
       secretStore,
       state,
       state.syncPreferences,
-      { challengeID: "chal-1", code: "123456" },
+      { challengeID: "chal-1", code: "123456", start: await startOf(secretStore) },
       new Date(2026, 2, 19),
     );
 
@@ -1534,7 +1540,7 @@ describe("completeBackupSyncTOTPChallenge", () => {
       secretStore,
       state,
       state.syncPreferences,
-      { challengeID: "chal-1", code: "123456" },
+      { challengeID: "chal-1", code: "123456", start: await startOf(secretStore) },
       new Date(2026, 2, 19),
     );
 
@@ -1596,7 +1602,7 @@ describe("completeBackupSyncTOTPChallenge", () => {
       secretStore,
       state,
       { ...state.syncPreferences, accountId: "managed-account-1" },
-      { challengeID: "chal-1", code: "123456" },
+      { challengeID: "chal-1", code: "123456", start: await startOf(secretStore) },
       screenNow,
       { confirmAccountKeyReplacement: async () => true },
     );
@@ -1680,7 +1686,7 @@ describe("completeBackupSyncTOTPChallenge", () => {
       secretStore,
       state,
       state.syncPreferences,
-      { challengeID: "chal-1", code: "123456" },
+      { challengeID: "chal-1", code: "123456", start: await startOf(secretStore) },
       new Date(2026, 2, 19),
     );
 
@@ -2557,7 +2563,7 @@ describe("account key reset hand-off to the screen", () => {
       secretStore,
       state,
       selfHostedConnected,
-      { challengeID: "chal-1", code: "123456" },
+      { challengeID: "chal-1", code: "123456", start: await startOf(secretStore) },
       new Date(2026, 2, 19),
     );
 

@@ -79,6 +79,19 @@ function createSelfHostedUploadStorage() {
   });
 }
 
+// A device whose stored connection is the own server the uploads and restores
+// below name.
+function createSelfHostedStorageMock() {
+  return createLocalAppStorageMock({
+    readSyncPreferencesRecord: jest.fn().mockResolvedValue({
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "self_hosted",
+      endpointInput: "192.168.1.20:8080",
+      normalizedEndpoint: "http://192.168.1.20:8080",
+    }),
+  });
+}
+
 describe("sync-client-service", () => {
   it("registers a prepared managed device through ovumcy-managed without touching the sync endpoint", async () => {
     const storage = createLocalAppStorageMock();
@@ -1276,7 +1289,7 @@ describe("sync-client-service", () => {
   });
 
   it("restores a remote encrypted blob back into canonical local storage", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedStorageMock();
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -3363,6 +3376,7 @@ describe("connectSyncAccount TOTP challenge handoff", () => {
       challengeExpiresAt: "2026-03-20T08:15:00.000Z",
       accountID: "managed-account-1",
       preferences,
+      start: expect.objectContaining({ keyTag: expect.any(String) }),
     });
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(preparedSecrets.record);
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
@@ -3416,6 +3430,7 @@ describe("connectSyncAccount TOTP challenge handoff", () => {
       challengeExpiresAt: "2026-03-20T08:15:00.000Z",
       accountID: "account-1",
       preferences,
+      start: expect.objectContaining({ keyTag: expect.any(String) }),
     });
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(preparedSecrets.record);
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
@@ -4906,7 +4921,7 @@ describe("recoverSyncAccess self-hosted failures", () => {
 
 describe("runSyncUpload additional branches", () => {
   it("returns the prepared-context failure without attempting an upload", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedStorageMock();
     const secretStore = createSyncSecretStoreMock(null);
     const apiClientFactory = jest.fn();
 
@@ -4929,7 +4944,7 @@ describe("runSyncUpload additional branches", () => {
   });
 
   it("returns unauthorized without uploading when getCapabilities is unauthorized", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedStorageMock();
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -5412,7 +5427,7 @@ describe("runSyncUpload additional branches", () => {
   ] as const)(
     "stops before any write when getCapabilities fails with %s",
     async (capabilitiesError, expected) => {
-      const storage = createLocalAppStorageMock();
+      const storage = createSelfHostedStorageMock();
       const preparedSecrets = createSyncSecretsRecord(
         "Pixel 7",
         new Date("2026-03-20T08:00:00.000Z"),
@@ -5470,7 +5485,7 @@ describe("runSyncUpload additional branches", () => {
 
 describe("runSyncRestore additional branches", () => {
   it("returns the prepared-context failure without attempting a restore", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedStorageMock();
     const secretStore = createSyncSecretStoreMock(null);
     const apiClientFactory = jest.fn();
 
@@ -5493,7 +5508,7 @@ describe("runSyncRestore additional branches", () => {
   });
 
   it("maps a getBlob failure", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedStorageMock();
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -5532,7 +5547,7 @@ describe("runSyncRestore additional branches", () => {
   });
 
   it("returns invalid_payload when the stored envelope has the wrong shape", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedStorageMock();
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -5580,7 +5595,7 @@ describe("runSyncRestore additional branches", () => {
   });
 
   it("returns invalid_payload when the decrypted payload is not a valid sync snapshot", async () => {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedStorageMock();
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -5641,7 +5656,7 @@ describe("runSyncRestore additional branches", () => {
   ])(
     "asks for an app update, before any wipe, on %s",
     async (_name, envelopeIsNewer, payloadIsNewer, extraPayloadKeys) => {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedStorageMock();
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -6191,7 +6206,7 @@ describe("snapshot AAD across devices", () => {
       guard?: RestoreOlderBackupGuard;
     } = {},
   ) {
-    const storage = createLocalAppStorageMock();
+    const storage = createSelfHostedStorageMock();
     const result = await runSyncRestore(
       storage,
       createSyncSecretStoreMock({ ...secrets, authSessionToken: "session-2", authSessionBaseURL: "http://192.168.1.20:8080" }),
@@ -6448,7 +6463,13 @@ describe("snapshot AAD across devices", () => {
       const deviceA = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
       const { blob } = await uploadFromDevice(deviceA.record);
       const floor = blob.generation - 1;
-      const storage = createLocalAppStorageMock();
+      const holdingFloor = () =>
+        createLocalAppStorageMock({
+          readSyncPreferencesRecord: jest
+            .fn()
+            .mockResolvedValue({ ...selfHostedPreferences, lastRemoteGeneration: floor }),
+        });
+      const storage = holdingFloor();
       jest.mocked(storage.replaceAllLocalData).mockRejectedValueOnce(new Error("disk full"));
       const run = (target: typeof storage) =>
         runSyncRestore(
@@ -6473,7 +6494,7 @@ describe("snapshot AAD across devices", () => {
       await expect(run(storage)).rejects.toThrow("disk full");
       expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
 
-      const ok = createLocalAppStorageMock();
+      const ok = holdingFloor();
       await expect(run(ok)).resolves.toMatchObject({ ok: true });
       expect(ok.writeSyncPreferencesRecord).not.toHaveBeenCalled();
       expect(lastReplacement(ok)).toMatchObject({
@@ -6484,7 +6505,7 @@ describe("snapshot AAD across devices", () => {
 
     it("refuses to upload while a restore that stopped partway is unfinished, whatever the caller's copy says", async () => {
       const deviceA = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
-      const storage = createLocalAppStorageMock();
+      const storage = createSelfHostedStorageMock();
       jest.mocked(storage.readSyncPreferencesRecord).mockResolvedValue({
         ...selfHostedPreferences,
         restoreInProgress: true,
@@ -6512,7 +6533,7 @@ describe("snapshot AAD across devices", () => {
     it("clears the unfinished-restore mark when the server holds no backup to restore", async () => {
       const deviceA = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
       const marked = { ...selfHostedPreferences, restoreInProgress: true };
-      const storage = createLocalAppStorageMock();
+      const storage = createSelfHostedStorageMock();
       jest.mocked(storage.readSyncPreferencesRecord).mockResolvedValue(marked);
 
       const result = await runSyncRestore(

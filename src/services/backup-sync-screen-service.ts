@@ -22,6 +22,7 @@ import {
   type UploadOverBackupGuard,
 } from "../sync/sync-client-service";
 import type { SyncRecoveryKeyStepUp } from "../sync/sync-api-client";
+import type { SyncSecretsStart } from "../sync/sync-secrets-start";
 import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import type {
   SyncCapabilityDocument,
@@ -127,6 +128,7 @@ export async function prepareBackupSyncSetup(
     secretStore,
     currentState.syncPreferences,
     now,
+    currentState.hasSyncSession,
   );
   if (!result.ok) {
     return result;
@@ -241,6 +243,7 @@ export async function connectBackupSyncAccount(
       challengeExpiresAt: string;
       preferences: SyncPreferencesRecord;
       accountID: string;
+      start: SyncSecretsStart;
     }
   | {
       ok: false;
@@ -274,6 +277,7 @@ export async function connectBackupSyncAccount(
       challengeExpiresAt: result.challengeExpiresAt,
       preferences: result.preferences,
       accountID: result.accountID,
+      start: result.start,
     };
   }
 
@@ -532,7 +536,7 @@ export async function completeBackupSyncTOTPChallenge(
   secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
   preferences: SyncPreferencesRecord,
-  input: { challengeID: string; code: string },
+  input: { challengeID: string; code: string; start: SyncSecretsStart },
   now: Date,
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
@@ -549,7 +553,10 @@ export async function completeBackupSyncTOTPChallenge(
       retryAfterSeconds?: number;
     }
 > {
-  const challengeResult = await completeTOTPChallenge(preferences, input);
+  const challengeResult = await completeTOTPChallenge(preferences, {
+    challengeID: input.challengeID,
+    code: input.code,
+  });
   if (!challengeResult.ok) {
     return challengeResult;
   }
@@ -560,6 +567,7 @@ export async function completeBackupSyncTOTPChallenge(
     preferences,
     {
       sessionToken: challengeResult.auth.sessionToken,
+      start: input.start,
       sessionExpiresAt: challengeResult.auth.sessionExpiresAt,
       accountID: challengeResult.auth.accountID,
       ...(challengeResult.auth.refreshToken
@@ -621,6 +629,7 @@ export async function recoverBackupSyncAccess(
       totpChallengeRequired: true;
       challengeID: string;
       challengeExpiresAt: string;
+      start: SyncSecretsStart;
     }
   | {
       ok: false;
@@ -667,7 +676,12 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
   secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
   preferences: SyncPreferencesRecord,
-  input: { challengeID: string; code: string; recoveryPhrase: string },
+  input: {
+    challengeID: string;
+    code: string;
+    recoveryPhrase: string;
+    start: SyncSecretsStart;
+  },
   now: Date,
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,
 ): Promise<
@@ -697,6 +711,7 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
     {
       sessionToken: challengeResult.auth.sessionToken,
       recoveryPhrase: input.recoveryPhrase,
+      start: input.start,
       sessionExpiresAt: challengeResult.auth.sessionExpiresAt,
       accountID: challengeResult.auth.accountID,
       ...(challengeResult.auth.refreshToken

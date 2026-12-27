@@ -393,6 +393,7 @@ export type SettingsViewData = {
       recoveryPackageNotFound: string;
       tooManyDevices: string;
       syncNotPrepared: string;
+      signInSuperseded: string;
       restoreIncomplete: string;
       notConnected: string;
       recoveryKeyChangedElsewhere: string;
@@ -1032,6 +1033,7 @@ export function buildSettingsViewData(
           settingsCopy.account.errors.recoveryPackageNotFound,
         tooManyDevices: settingsCopy.account.errors.tooManyDevices,
         syncNotPrepared: settingsCopy.account.errors.syncNotPrepared,
+        signInSuperseded: settingsCopy.account.errors.signInSuperseded,
         restoreIncomplete: settingsCopy.account.errors.restoreIncomplete,
         notConnected: settingsCopy.account.errors.notConnected,
         recoveryKeyChangedElsewhere:

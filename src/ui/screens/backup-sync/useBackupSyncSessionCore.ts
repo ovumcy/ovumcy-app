@@ -575,6 +575,21 @@ export function useBackupSyncSessionCore({
     }
   }
 
+  // Shows what the device holds now, after a call refused because this screen's
+  // copy was out of date. Null when it cannot be read.
+  async function reloadStoredState(): Promise<LoadedSettingsState | null> {
+    const stored = await loadSettingsScreenState(
+      storage,
+      syncSecretStore,
+      readCurrentTime(),
+    ).catch(() => null);
+    if (stored) {
+      setState(stored);
+      await reloadPartnerAccess(stored);
+    }
+    return stored;
+  }
+
   // Live grants without partner-share consent: ask, and push only on yes.
   async function askPartnerShareConsent(nextState: LoadedSettingsState) {
     if (!(await ensureDataSharingConsent("partner_share"))) {
@@ -772,6 +787,7 @@ export function useBackupSyncSessionCore({
     resetPartnerFeedback,
     loadPartnerState,
     reloadPartnerAccess,
+    reloadStoredState,
     // Offers
     dismissedOfferIDs,
     setDismissedOfferIDs,

@@ -66,10 +66,20 @@ export async function runSyncRestoreWrite<T>(write: () => Promise<T>): Promise<T
 // that nothing changed the record since its read.
 let secretsRevision = 0;
 let secretsChangesInProgress = 0;
+let settledWaiters: (() => void)[] = [];
 
 /** Changes with every write or clear of the secrets; NaN while one runs. */
 export function readSyncSecretsRevision(): number {
   return secretsChangesInProgress > 0 ? Number.NaN : secretsRevision;
+}
+
+/** Resolves once no write or clear of the secrets is running. */
+export function whenSyncSecretsSettled(): Promise<void> {
+  return secretsChangesInProgress === 0
+    ? Promise.resolve()
+    : new Promise((resolve) => {
+        settledWaiters.push(resolve);
+      });
 }
 
 async function changeSyncSecrets(change: () => Promise<void>): Promise<void> {
@@ -80,6 +90,11 @@ async function changeSyncSecrets(change: () => Promise<void>): Promise<void> {
   } finally {
     secretsChangesInProgress -= 1;
     secretsRevision += 1;
+    if (secretsChangesInProgress === 0) {
+      const waiters = settledWaiters;
+      settledWaiters = [];
+      waiters.forEach((resolve) => resolve());
+    }
   }
 }
 

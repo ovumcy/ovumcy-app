@@ -105,6 +105,14 @@ export function holdsSessionFor(
   );
 }
 
+/** True when both send to the cloud, or both to the same own server. */
+export function namesSameConnection(
+  a: Pick<SyncPreferencesRecord, "mode" | "endpointInput">,
+  b: Pick<SyncPreferencesRecord, "mode" | "endpointInput">,
+): boolean {
+  return a.mode === b.mode && sessionAddressOf(a) === sessionAddressOf(b);
+}
+
 /**
  * True when `stored` names another connection than `caller` does, by mode or
  * by server, and the device holds that one's session: a sign-in replaced the
