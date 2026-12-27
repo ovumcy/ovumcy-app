@@ -198,6 +198,17 @@ describe("DayLogEditorCard text refused after an in-range beginning", () => {
     expect(bbtInput().props.value).toBe("36.50");
   });
 
+  it("brings nothing back when a refused text is erased on a day without a reading", async () => {
+    let latest = createEmptyDayLogRecord("2026-05-31");
+    await render(<RangeHarness initial={{}} onRecord={(r) => (latest = r)} />);
+
+    await typeInto("day-log-bbt-input", ["3", ""]);
+    await fireEvent(bbtInput(), "blur");
+
+    expect(latest.bbt).toBe(0);
+    expect(bbtInput().props.value).toBe("");
+  });
+
   it("leaves a day without a reading empty", async () => {
     let latest = createEmptyDayLogRecord("2026-05-31");
     await render(<RangeHarness initial={{}} onRecord={(r) => (latest = r)} />);
@@ -330,6 +341,7 @@ describe("DayLogEditorCard value stored elsewhere", () => {
   it.each([
     ["day-log-weight-input", { weightKg: 65 }, "66", { weightKg: 70.5 }, "70.5"],
     ["day-log-weight-input", { weightKg: 65 }, "66.0", { weightKg: 66 }, "66.0"],
+    ["day-log-weight-input", { weightKg: 65 }, "66", {}, ""],
     ["day-log-bp-systolic-input", { bpSystolic: 118 }, "119", { bpSystolic: 125 }, "125"],
     ["day-log-bp-systolic-input", { bpSystolic: 118 }, "119", { bpSystolic: 119 }, "119"],
     ["day-log-bp-diastolic-input", { bpDiastolic: 76 }, "77", { bpDiastolic: 80 }, "80"],
