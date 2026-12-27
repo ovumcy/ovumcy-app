@@ -1802,7 +1802,7 @@ describe("SettingsScreen", () => {
             id: "c1",
             date: "2026-02-11",
             startedAt: "2026-02-11T10:00:00.000Z",
-            contractions: [],
+            contractions: [{ startedAt: "2026-02-11T10:00:00.000Z", durationSeconds: 60 }],
           },
         ],
       }),
