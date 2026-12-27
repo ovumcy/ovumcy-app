@@ -59,6 +59,10 @@ export type LocalReminderPlan =
         type: "once";
         at: Date;
       };
+      // The reminder's own time has passed and `at` is a later one. Only the
+      // scheduler can tell whether it came: it plans this one while a reminder
+      // of the kind is still waiting, and drops it once that one was shown.
+      onlyWhileWaiting?: true;
     };
 
 export function buildLocalReminderPlans(
@@ -192,7 +196,7 @@ export function buildLocalReminderPlans(
     // how far ahead of the predicted period window the reminder fires; 0
     // means on the day itself. Re-clamped here defensively in case a value
     // reaches the profile through a path that skipped the settings sanitize.
-    const triggerAt = resolveUpcomingTriggerDate(
+    const upcoming = resolveUpcomingTrigger(
       targetDate,
       clampReminderLeadDays(profile.reminderLeadDays ?? DEFAULT_REMINDER_LEAD_DAYS),
       now,
@@ -200,7 +204,7 @@ export function buildLocalReminderPlans(
       minute,
       resolvedTimeZone,
     );
-    if (triggerAt) {
+    if (upcoming) {
       plans.push({
         kind: "upcoming_period",
         title: copy.notificationTitle,
@@ -208,8 +212,9 @@ export function buildLocalReminderPlans(
         timeZone: resolvedTimeZone,
         trigger: {
           type: "once",
-          at: triggerAt,
+          at: upcoming.at,
         },
+        ...(upcoming.isLate ? { onlyWhileWaiting: true as const } : {}),
       });
     }
   }
@@ -235,7 +240,7 @@ export function buildLocalReminderPlans(
     // fertile-window START, which already precedes ovulation by several
     // days — applying the shared lead here would double-count the head
     // start. A fixed 1-day heads-up before the window keeps prior behavior.
-    const triggerAt = resolveUpcomingTriggerDate(
+    const upcoming = resolveUpcomingTrigger(
       window.fertilityStart,
       1,
       now,
@@ -243,7 +248,7 @@ export function buildLocalReminderPlans(
       minute,
       resolvedTimeZone,
     );
-    if (window.calculable && triggerAt) {
+    if (window.calculable && upcoming) {
       plans.push({
         kind: "fertile_window",
         title: copy.notificationTitle,
@@ -251,8 +256,9 @@ export function buildLocalReminderPlans(
         timeZone: resolvedTimeZone,
         trigger: {
           type: "once",
-          at: triggerAt,
+          at: upcoming.at,
         },
+        ...(upcoming.isLate ? { onlyWhileWaiting: true as const } : {}),
       });
     }
   }
@@ -342,14 +348,14 @@ function buildCycleDayReminderPlans(
   return plans;
 }
 
-function resolveUpcomingTriggerDate(
+function resolveUpcomingTrigger(
   targetDateValue: string | null | undefined,
   leadDays: number,
   now: Date,
   hour: number,
   minute: number,
   timeZone: string,
-): Date | null {
+): { at: Date; isLate: boolean } | null {
   if (!targetDateValue) {
     return null;
   }
@@ -359,11 +365,16 @@ function resolveUpcomingTriggerDate(
     return null;
   }
 
+  const candidateDate = addDays(targetDate, -leadDays);
+  const ownTime = atZonedTime(candidateDate, hour, minute, timeZone);
+  if (ownTime > now) {
+    return { at: ownTime, isLate: false };
+  }
+
   // "Today" is the calendar day in the reminder's resolved zone — not the
   // device zone — so the lead-day floor matches the day the email channel
   // delivers on when the two zones differ.
   const today = zonedCalendarDay(now, timeZone);
-  const candidateDate = addDays(targetDate, -leadDays);
   const baseDate = candidateDate < today ? today : candidateDate;
   let triggerAt = atZonedTime(baseDate, hour, minute, timeZone);
   if (triggerAt <= now) {
@@ -371,7 +382,7 @@ function resolveUpcomingTriggerDate(
   }
 
   const lastAllowed = atZonedTime(targetDate, 23, 59, timeZone);
-  return triggerAt <= lastAllowed ? triggerAt : null;
+  return triggerAt <= lastAllowed ? { at: triggerAt, isLate: true } : null;
 }
 
 // Resolve the requested zone, falling back to the device zone and finally UTC.

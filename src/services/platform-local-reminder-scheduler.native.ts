@@ -48,10 +48,13 @@ function createNativeReminderScheduler(): LocalReminderScheduler {
         return "permission_denied" satisfies LocalReminderSchedulerSyncResult;
       }
 
-      await cancelManagedReminderSchedules(Notifications);
+      const waitingKinds = await cancelManagedReminderSchedules(Notifications);
       await ensureReminderChannel(Notifications);
 
       for (const plan of plans) {
+        if ("onlyWhileWaiting" in plan && !waitingKinds.has(plan.kind)) {
+          continue;
+        }
         await Notifications.scheduleNotificationAsync({
           content: {
             title: plan.title,
@@ -134,15 +137,20 @@ function isOvumcyReminderKind(value: unknown): value is LocalReminderKind {
   );
 }
 
+// Returns the kinds that were still waiting to be shown.
 async function cancelManagedReminderSchedules(
   Notifications: ExpoNotificationsModule,
-) {
+): Promise<ReadonlySet<LocalReminderKind>> {
+  const waitingKinds = new Set<LocalReminderKind>();
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   for (const request of scheduled) {
-    if (isOvumcyReminderKind(request.content.data?.ovumcyReminderKind)) {
+    const kind = request.content.data?.ovumcyReminderKind;
+    if (isOvumcyReminderKind(kind)) {
+      waitingKinds.add(kind);
       await Notifications.cancelScheduledNotificationAsync(request.identifier);
     }
   }
+  return waitingKinds;
 }
 
 // A cleared schedule (every reminder off, a local wipe, account deletion) also
