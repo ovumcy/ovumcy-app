@@ -12,7 +12,7 @@
     "ovumcy-web": {
       "role": "Go free-tier parity reference (cycle prediction + observed-ovulation authority)",
       "branch": "main",
-      "commit": "6f0b38ddda054f078ef4361eb7796370f54e7037",
+      "commit": "1fa73411366ef873a359633d01036211fd39419a",
       "pin": "exact"
     },
     "ovumcy-managed": {
