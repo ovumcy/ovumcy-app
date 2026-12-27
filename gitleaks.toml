@@ -57,4 +57,26 @@ useDefault = true
     '''^0b46f60d73c1e1458b807f48264aba08b6e3dcdbb3d4b10270a35bb27d376017$''',
     '''^0a903db8366f4803dad0be0d861d1f819e4ccf277c10b57187ffe8eb5b3f272c$''',
     '''^1c69fb0ed09e9cd447d2c03a558063b45526ede31293b1952041a0d9d069b5f0$''',
+    # Published test keys of RFC 8032, RFC 9180 and draft-ietf-hpke-pq-05 in
+    # src/security/__fixtures__/protocol-v2-published-vectors.json.
+    '''^9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60$''',
+    '''^4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb$''',
+    '''^c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7$''',
+    '''^f5e5767cf153319517630f226876b86c8160cc583bc013744c6bf255f5cc0ee5$''',
+    '''^833fe62409237b9d62ec77587520911e9a759cec1d19755b7da901b96dca3d42$''',
+    '''^0bbe78490412b4bbea4812666f7916932b828bba79942424abb65244930d69a7$''',
+    '''^ad2744de8e17f4ebba575b3f5f5a8fa1f69c2a07f6e7500bc60ca6e3e3ec1c91$''',
+    '''^0d3ece252ccb001e47224140b43435925e43f5d6b540f6f5a5ad93da02d92b6091a57c3fc859e4ab3d461b27274baf99050e59117fedb8acd1985b2dbabcaf24$''',
+    '''^4302f647bcb0bee815af1a991ad7cc4057ae9e378b006c2b862a8e3e86e661c1$''',
+    '''^806520f82ef0b03c823b7fc524b6b55a088f566b9751b89551c170f4113bd850$''',
+    '''^a8f45490a92a3b04d1dbf6cf2c3939ad8bfc9bfcb97c04bffe116730c9dfe3fc$''',
+    '''^e73f28d166cffc37eadd9f78c770d70c2007bacd02dd7a7b2390956401e89c0157d395fa13fe60fa8902578b8cca9a20ed00be644b7eb6f77e3332ecfc63b601$''',
+    '''^f4ae46e447f44ddb7af4edf67b7bbce376d774b6e06a8d88571ecfefdec87745$''',
+    '''^e059d39125d1f09a7232413a13ec5cb18a37417675442c962700d59da46d105a$''',
+    '''^100a6260ae1a2660dd575fd4f8bf8ebddda22b8bdb0f1bca9fcb26c0aa12418e$''',
+    # Synthetic keys in docs/security/test-vectors/crypto-vectors.v2.json, derived from
+    # SHA-256 of public "ovumcy-test-vector-v2|<label>" strings.
+    '''^402c6fc5e11e470b511fc1a173ab1211a9e62c43de2d70b897732c8228a04cc9$''',
+    '''^f39c2adb8daa54899af1116606d70282f6588b5f9c8057813df8bbc3ebd6e5a9$''',
+    '''^791d92fae7388fa8e6054d982655f13d257d361cbee801814806acff8b894a1e$''',
   ]

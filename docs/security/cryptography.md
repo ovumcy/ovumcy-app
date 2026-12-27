@@ -109,9 +109,13 @@ The app performs no TOTP computation. There is no HMAC-SHA1 or code-generation c
 
 Server-side secret storage and replay protection are described in [two-factor.md](../two-factor.md). Client validation rows: [Client TOTP validation, challenge, and replay handling](../../SECURITY.md#client-totp-validation-challenge-and-replay-handling).
 
-### 7. Randomness source
+### 7. Protocol v2 primitives, not used yet
 
-Security-relevant randomness comes from `getRandomBytes` of `expo-crypto`, the platform CSPRNG, imported in `src/security/payload-crypto.ts` and `src/security/sync-crypto.ts`. It supplies every AEAD nonce, the local-data key, the sync master key, device secret and device id, and the recovery-phrase entropy. Non-secret record ids (pregnancy, postpartum, screening, contraction sessions) use `crypto.randomUUID()`, with a time-and-counter fallback where it is unavailable; they are identifiers, not key material. `Math.random` does not appear anywhere under `src/`.
+`src/security/protocol-v2-*.ts` holds the keys, signatures and key sealing of the [target protocol](protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md#part-2-target-protocol-v2): Ed25519 signing and strict verification (`@noble/curves`), HPKE with X-Wing (`@noble/post-quantum`, which has no independent audit, with the RFC 9180 key schedule on `@noble/hashes`), and the reader and writer of signed JSON. No screen or service imports them, so nothing the app stores or sends uses them. The library comparison is [EV-0013](evidence/runs/EV-0013-protocol-v2-library-review.md); the vectors are in [test-vectors](test-vectors/README.md).
+
+### 8. Randomness source
+
+Security-relevant randomness comes from `getRandomBytes` of `expo-crypto`, the platform CSPRNG, imported in `src/security/payload-crypto.ts` and `src/security/sync-crypto.ts` (and in the unused modules of item 7). It supplies every AEAD nonce, the local-data key, the sync master key, device secret and device id, and the recovery-phrase entropy. Non-secret record ids (pregnancy, postpartum, screening, contraction sessions) use `crypto.randomUUID()`, with a time-and-counter fallback where it is unavailable; they are identifiers, not key material. `Math.random` does not appear anywhere under `src/`.
 
 ## Post-Quantum Posture
 

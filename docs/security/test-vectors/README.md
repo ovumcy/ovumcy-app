@@ -16,19 +16,47 @@ synthetic; the recovery phrase is the published BIP-39 reference vector for entr
 byte, another row key, a relabelled generation, another device id for a v1 blob, another recovery
 phrase, a changed access level, a wrong digest.
 
+## Protocol v2
+
+`crypto-vectors.v2.json` covers the primitives of the target protocol, sections 2.3 to 2.5 of the
+[specification](../protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md). The app does not use these formats
+yet. Another repository copies the file unchanged; `madeBy` in it says how it was made.
+
+| Kind | What a reader checks |
+|---|---|
+| `recovery_keys` | phrase → BIP-39 seed → signing and KEM seeds → public keys and `recovery_key_id` |
+| `device_keys` | public keys from the two seeds |
+| `epoch_keys` | `K_blob` and `K_label` from an epoch key and `scope_id` |
+| `registry_entry` | `bodyUtf8` is the exact signed text; its entry hash, the signed message, the signature and the co-signature. The three entries form a chain: genesis, a second device, a phrase change with a new epoch. `label_ct` holds filler bytes, not a sealed label |
+| `epoch_delivery` | the signature, and opening `enc` and `ct` from the body with `recipientKemSeedHex`, `infoHex` and `aadHex`. `encapsulationRandomHex` (ML-KEM part first) repeats the sealing where a library allows it |
+
+Every reader refuses each case in `negative`:
+
+- `signature`: complete inputs. Two of them carry a public key of small order, which
+  `crypto/ed25519` of the Go standard library accepts; `note` marks them.
+- `signed_body`: replace the first `find` in the `bodyUtf8` of the vector named by `against`.
+  Encoding the parsed value again catches the changes of form; lengths, alphabets and allowed values
+  need checks of their own.
+- `epoch_delivery_open`: open the named vector with the values in `change`, or after `edit`.
+
+`src/security/protocol-v2-vectors.test.ts` keeps the file equal to what the code produces.
+`src/security/protocol-v2-published-vectors.test.ts` runs the published vectors of RFC 8032, RFC 9180,
+the X-Wing draft and draft-ietf-hpke-pq, stored with their sources in
+`src/security/__fixtures__/protocol-v2-published-vectors.json`.
+
 ## Checks
 
-`src/security/crypto-test-vectors.test.ts` (part of `npm test`, so every pull request) rebuilds the
-file through the app's own encrypt functions with the nonces fixed and requires it to match byte
+`src/security/crypto-test-vectors.test.ts` (part of `npm test`, so every pull request) rebuilds
+`crypto-vectors.v1.json` through the app's own encrypt functions with the nonces fixed and requires it to match byte
 for byte, opens every vector through the app's decrypt functions, and requires each negative case
 to be refused.
 
-A format change that keeps old data readable leaves this file unchanged. A deliberate new format
-version adds a new file (`crypto-vectors.v2.json`) beside this one, so readers of the old version
-stay tested; `OVUMCY_WRITE_CRYPTO_VECTORS=1` regenerates a file from the test.
+A format change that keeps old data readable leaves a file unchanged. A deliberate new format
+version adds a new file beside the old ones, so readers of the old version stay tested;
+`OVUMCY_WRITE_CRYPTO_VECTORS=1` regenerates a file from its test.
 
 ## Servers
 
 ovumcy-sync-community and ovumcy-managed store these blobs and packages without opening them. They
-do not read this file yet; a server-side check of the `blob` checksum and of package shapes
+do not read these files yet; a server-side check of the `blob` checksum and of package shapes
 against it is open in the security program.

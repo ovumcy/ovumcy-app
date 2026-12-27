@@ -165,8 +165,8 @@ Non-goals: preventing the operator from withholding or deleting data (availabili
 | --- | --- | --- |
 | AEAD | XChaCha20-Poly1305 (unchanged) | in use |
 | KDF, MAC | HKDF-SHA256, HMAC-SHA256 | in use |
-| Device and recovery signatures | Ed25519 (RFC 8032), strict verification | verification in use; signing new |
-| Key delivery to devices and to the recovery key (`kem_suite` 1) | HPKE (RFC 9180) base mode with the X-Wing KEM (ML-KEM-768 combined with X25519; an Internet-Draft, not an RFC), `HKDF-SHA256`, `ChaCha20Poly1305`; each delivery is also signed by the sending device | candidate |
+| Device and recovery signatures | Ed25519 (RFC 8032), strict verification: a non-canonical encoding of a key or signature and a public key of small order are refused | implemented, not used yet (EV-0013, EV-0014) |
+| Key delivery to devices and to the recovery key (`kem_suite` 1) | HPKE (RFC 9180) base mode with the X-Wing KEM (ML-KEM-768 combined with X25519; an Internet-Draft, not an RFC, pinned to draft-connolly-cfrg-xwing-kem-11), `HKDF-SHA256`, `ChaCha20Poly1305`; HPKE ids `0x647a`, `0x0001`, `0x0003`; each delivery is also signed by the sending device | implemented, not used yet; the X-Wing library has no independent audit (EV-0013, EV-0014) |
 | Password authentication | OPAQUE (RFC 9807), ristretto255 + SHA-512, Argon2id as the key-stretching function | candidate, client and both servers |
 | Unlinkable entitlement | Privacy Pass (RFC 9576, 9577, 9578), publicly verifiable token type `0x0002` (blind RSA, RFC 9474) | candidate; Ovumcy Cloud issues, sync server verifies |
 | Padding | Padmé | candidate |

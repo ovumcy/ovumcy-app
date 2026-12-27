@@ -1,0 +1,242 @@
+import { bytesToHex } from "@noble/hashes/utils.js";
+import { fromByteArray } from "base64-js";
+import * as fc from "fast-check";
+
+import { MAX_EPOCH, openEpochKey, sealEpochKey } from "./protocol-v2-epoch-seal";
+import {
+  buildRecoveryKeyId,
+  createDeviceKeys,
+  deriveEpochSubkeys,
+  deriveRecoveryKeys,
+} from "./protocol-v2-keys";
+import {
+  signEpochDelivery,
+  signRegistryEntry,
+  verifyEd25519Strict,
+  verifyEpochDeliverySignature,
+  verifyRegistryEntrySignature,
+} from "./protocol-v2-signature";
+import {
+  decodeEpochDeliveryBody,
+  decodeRegistryEntryBody,
+  encodeEpochDeliveryBody,
+  encodeRegistryEntryBody,
+  type RegistryDevice,
+} from "./protocol-v2-signed-json";
+import { createRecoveryPhrase } from "./sync-crypto";
+
+const bytes = (length: number) => fc.uint8Array({ minLength: length, maxLength: length });
+const hexOf = (length: number) => bytes(length).map(bytesToHex);
+const base64Of = (length: number) => bytes(length).map(fromByteArray);
+const epochArb = fc.integer({ min: 1, max: MAX_EPOCH });
+const seqArb = fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER });
+const recipientArb = fc.oneof(bytes(16), fc.constant("recovery" as const));
+
+const deviceArb: fc.Arbitrary<RegistryDevice> = fc.record(
+  {
+    device_id: hexOf(16),
+    sig_pk: hexOf(32),
+    kem_suite: fc.constant(1 as const),
+    kem_pk: base64Of(1216),
+    added_seq: seqArb,
+    label_ct: fc.uint8Array({ minLength: 41, maxLength: 200 }).map(fromByteArray),
+  },
+  { noNullPrototype: true },
+);
+
+describe("protocol v2 (property)", () => {
+  it("opens for the recipient what was sealed to it, for fresh keys", () => {
+    fc.assert(
+      fc.property(
+        bytes(32),
+        bytes(16),
+        epochArb,
+        bytes(32),
+        recipientArb,
+        (epochKey, scopeId, epoch, registryHash, recipient) => {
+          const keys = createDeviceKeys();
+          const context = { scopeId, epoch, registryHash, recipient };
+          const sealed = sealEpochKey(keys.kemPublicKey, epochKey, context);
+
+          expect(bytesToHex(openEpochKey(keys.kemSeed, sealed, context))).toBe(
+            bytesToHex(epochKey),
+          );
+          expect(() =>
+            openEpochKey(createDeviceKeys().kemSeed, sealed, context),
+          ).toThrow("epoch_key_not_opened");
+        },
+      ),
+      { numRuns: 25 },
+    );
+  });
+
+  it("seals the same key differently every time", () => {
+    const keys = createDeviceKeys();
+    const context = {
+      scopeId: new Uint8Array(16),
+      epoch: 1,
+      registryHash: new Uint8Array(32),
+      recipient: "recovery" as const,
+    };
+    const first = sealEpochKey(keys.kemPublicKey, new Uint8Array(32), context);
+    const second = sealEpochKey(keys.kemPublicKey, new Uint8Array(32), context);
+    expect(bytesToHex(first.enc)).not.toBe(bytesToHex(second.enc));
+    expect(bytesToHex(first.ct)).not.toBe(bytesToHex(second.ct));
+  });
+
+  it("verifies a signature only for its key, body and purpose", () => {
+    fc.assert(
+      fc.property(
+        fc.uint8Array({ maxLength: 300 }),
+        fc.uint8Array({ maxLength: 300 }),
+        (body, otherBody) => {
+          fc.pre(bytesToHex(body) !== bytesToHex(otherBody));
+          const { signingSeed, signingPublicKey } = createDeviceKeys();
+          const entry = signRegistryEntry(signingSeed, body);
+          const delivery = signEpochDelivery(signingSeed, body);
+
+          expect(verifyRegistryEntrySignature(signingPublicKey, body, entry)).toBe(true);
+          expect(verifyEpochDeliverySignature(signingPublicKey, body, delivery)).toBe(true);
+          expect(verifyRegistryEntrySignature(signingPublicKey, otherBody, entry)).toBe(false);
+          expect(verifyEpochDeliverySignature(signingPublicKey, otherBody, delivery)).toBe(false);
+          expect(verifyRegistryEntrySignature(signingPublicKey, body, delivery)).toBe(false);
+          expect(verifyEpochDeliverySignature(signingPublicKey, body, entry)).toBe(false);
+        },
+      ),
+      { numRuns: 25 },
+    );
+  });
+
+  it("reads random keys and signatures as invalid without throwing", () => {
+    fc.assert(
+      fc.property(
+        fc.uint8Array({ maxLength: 40 }),
+        fc.uint8Array({ maxLength: 40 }),
+        fc.uint8Array({ maxLength: 80 }),
+        (publicKey, message, signature) => {
+          expect(verifyEd25519Strict(publicKey, message, signature)).toBe(false);
+        },
+      ),
+    );
+    fc.assert(
+      fc.property(bytes(32), bytes(32), bytes(64), (publicKey, message, signature) => {
+        expect(verifyEd25519Strict(publicKey, message, signature)).toBe(false);
+      }),
+    );
+  });
+
+  it("gives every registry entry body one encoding", () => {
+    fc.assert(
+      fc.property(
+        fc.record(
+          {
+            format: fc.constant(1 as const),
+            scope_id: hexOf(16),
+            seq: seqArb,
+            prev: hexOf(32),
+            epoch: epochArb,
+            min_protocol: fc.constant(2 as const),
+            recovery_sig_pk: hexOf(32),
+            recovery_kem_suite: fc.constant(1 as const),
+            recovery_kem_pk: base64Of(1216),
+            devices: fc.array(deviceArb, { maxLength: 3 }),
+            revoked: fc.array(hexOf(16), { maxLength: 3 }),
+            signer: fc.oneof(hexOf(16), fc.constant("recovery")),
+            cosigner: fc.constantFrom("recovery" as const, null),
+          },
+          { noNullPrototype: true },
+        ),
+        (body) => {
+          const encoded = encodeRegistryEntryBody(body);
+          expect(decodeRegistryEntryBody(encoded)).toEqual(body);
+
+          const reversed = Object.fromEntries(
+            Object.entries(body).reverse(),
+          ) as typeof body;
+          expect(bytesToHex(encodeRegistryEntryBody(reversed))).toBe(bytesToHex(encoded));
+        },
+      ),
+      { numRuns: 25 },
+    );
+  });
+
+  it("gives every delivery body one encoding", () => {
+    fc.assert(
+      fc.property(
+        fc.record(
+          {
+            format: fc.constant(1 as const),
+            scope_id: hexOf(16),
+            epoch: epochArb,
+            recipient_id: fc.oneof(hexOf(16), fc.constant("recovery")),
+            registry_hash: hexOf(32),
+            kem_suite: fc.constant(1 as const),
+            enc: base64Of(1120),
+            ct: base64Of(48),
+            sender_id: hexOf(16),
+          },
+          { noNullPrototype: true },
+        ),
+        (body) => {
+          expect(decodeEpochDeliveryBody(encodeEpochDeliveryBody(body))).toEqual(body);
+        },
+      ),
+      { numRuns: 25 },
+    );
+  });
+});
+
+describe("protocol v2 inputs", () => {
+  const keys = createDeviceKeys();
+  const context = {
+    scopeId: new Uint8Array(16),
+    epoch: 1,
+    registryHash: new Uint8Array(32),
+    recipient: new Uint8Array(16),
+  };
+
+  it("derives the same recovery keys however the phrase was typed", () => {
+    const phrase = createRecoveryPhrase();
+    const keysFromPhrase = deriveRecoveryKeys(phrase);
+    expect(deriveRecoveryKeys(`  ${phrase.toUpperCase().replace(/ /g, "\n ")} `)).toEqual(
+      keysFromPhrase,
+    );
+    expect(buildRecoveryKeyId(keysFromPhrase.kemPublicKey)).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it("refuses a phrase with a wrong checksum", () => {
+    expect(() => deriveRecoveryKeys("abandon ".repeat(12))).toThrow(
+      "invalid_recovery_phrase",
+    );
+  });
+
+  it.each([
+    ["scope id", { scopeId: new Uint8Array(15) }],
+    ["registry hash", { registryHash: new Uint8Array(0) }],
+    ["recipient id", { recipient: new Uint8Array(17) }],
+    ["epoch zero", { epoch: 0 }],
+    ["epoch over u32", { epoch: MAX_EPOCH + 1 }],
+    ["fractional epoch", { epoch: 1.5 }],
+  ])("does not seal under a malformed context: %s", (_name, change) => {
+    expect(() =>
+      sealEpochKey(keys.kemPublicKey, new Uint8Array(32), { ...context, ...change }),
+    ).toThrow("invalid_epoch_key_context");
+  });
+
+  it("refuses keys of another length", () => {
+    const short = new Uint8Array(31);
+    expect(() => sealEpochKey(keys.kemPublicKey, short, context)).toThrow(
+      "invalid_v2_input_length",
+    );
+    expect(() =>
+      sealEpochKey(keys.kemPublicKey.subarray(1), new Uint8Array(32), context),
+    ).toThrow("invalid_v2_input_length");
+    expect(() => buildRecoveryKeyId(short)).toThrow("invalid_v2_input_length");
+    expect(() => deriveEpochSubkeys(short, new Uint8Array(16))).toThrow(
+      "invalid_v2_input_length",
+    );
+    expect(() => deriveEpochSubkeys(new Uint8Array(32), short)).toThrow(
+      "invalid_v2_input_length",
+    );
+  });
+});
