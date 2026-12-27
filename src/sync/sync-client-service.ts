@@ -1252,6 +1252,9 @@ export async function persistGuestPartnerSession(
     await storage.readSyncPreferencesRecord(),
     nextPreferences,
   );
+  if (readSyncWipeEpoch() !== wipeEpoch) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
   await storage.writeSyncPreferencesRecord(nextPreferences, {
     pendingBlobWrites: [],
     ...(keptConsent ? { dataSharingConsent: keptConsent } : {}),
