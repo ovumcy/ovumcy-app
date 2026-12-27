@@ -184,7 +184,7 @@ export async function loadLocalExportState(
   const [availableSummary, recordDates] = await Promise.all([
     storage.readDayLogSummary(),
     // A failed read keeps the day-log bounds rather than failing Settings.
-    readExportedRecordDateSpan(storage).catch(() => null),
+    readExportedRecordDateSpan(storage, formatLocalDate(now)).catch(() => null),
   ]);
   const normalizedAvailable = widenSummaryToDateSpan(
     normalizeExportSummary(availableSummary),
@@ -938,16 +938,22 @@ type ExportDateSpan = { from: LocalDateISO; to: LocalDateISO };
 // no day logs had no valid range at all. totalEntries stays the day-log count.
 async function readExportedRecordDateSpan(
   storage: LocalAppStorage,
+  todayValue: LocalDateISO,
 ): Promise<ExportDateSpan | null> {
-  const [screening, pregnancies, kickSessions, contractionSessions, postpartum] =
+  const [profile, screening, pregnancies, kickSessions, contractionSessions, postpartum] =
     await Promise.all([
+      storage.readProfileRecord(),
       storage.listScreeningResponses(),
       storage.listPregnancyRecords(),
       storage.listKickSessions(),
       storage.listContractionSessions(),
       storage.listPostpartumRecords(),
     ]);
+  // A start given at setup has no day log, and the export carries it as a row
+  // and as the start its cycle is counted from.
+  const storedStart = profile.lastPeriodStart;
   const dates: (LocalDateISO | null)[] = [
+    storedStart !== null && storedStart <= todayValue ? storedStart : null,
     ...screening.map((response) => response.date),
     ...kickSessions.map((session) => session.date),
     ...contractionSessions.map((session) => session.date),

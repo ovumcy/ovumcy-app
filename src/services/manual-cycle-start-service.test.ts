@@ -4,7 +4,9 @@ import { createPostpartumRecord } from "../models/postpartum";
 import { createPregnancyRecord } from "../models/pregnancy";
 import type { ProfileRecord } from "../models/profile";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { completedCycleHistory } from "./__fixtures__/completed-cycles";
+import { collectCycleStartDates } from "./cycle-history-service";
 import {
   applyManualCycleStart,
   buildManualCycleStartViewData,
@@ -569,6 +571,64 @@ describe("manual-cycle-start-service", () => {
     );
 
     expect(viewData?.notices.suggestion).toBeUndefined();
+  });
+});
+
+describe("a stored start with no day of its own under a confirmed mark", () => {
+  const period = (date: string, cycleStart = false) => ({
+    ...createEmptyDayLogRecord(date),
+    isPeriod: true,
+    cycleStart,
+  });
+
+  it.each([
+    ["later than the marked period", "2026-12-10", [], "2026-11-10", ["2026-11-10", "2026-12-10"]],
+    ["earlier than the marked period", "2026-11-10", [], "2026-12-10", ["2026-11-10", "2026-12-10"]],
+    [
+      "on a single ticked day",
+      "2026-11-10",
+      [period("2026-11-10")],
+      "2026-12-10",
+      ["2026-11-10", "2026-12-10"],
+    ],
+    ["two days after the mark, in its period", "2026-12-12", [], "2026-12-10", ["2026-12-10"]],
+  ])("reads the starts right when it is %s", async (_label, stored, rows, marked, starts) => {
+    const storage = createVolatileWebAppStorage();
+    const now = new Date(2026, 11, 27);
+    await storage.updateProfileRecord((profile) => ({ ...profile, lastPeriodStart: stored }));
+    for (const row of rows) {
+      await storage.writeDayLogRecord(row);
+    }
+
+    const result = await applyManualCycleStart(storage, marked, now, "en", {
+      markUncertain: false,
+      replaces: [],
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(
+      collectCycleStartDates(
+        await storage.readProfileRecord(),
+        await storage.listDayLogRecordsInRange("2026-01-01", "2026-12-31"),
+        "2026-12-27",
+      ),
+    ).toEqual(starts);
+  });
+
+  it("moves the stored start to a newer mark when its own days still open its cycle", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.updateProfileRecord((profile) => ({
+      ...profile,
+      lastPeriodStart: "2026-11-10",
+    }));
+    await storage.writeDayLogRecord(period("2026-11-10", true));
+
+    await applyManualCycleStart(storage, "2026-12-10", new Date(2026, 11, 27), "en", {
+      markUncertain: false,
+      replaces: [],
+    });
+
+    expect((await storage.readProfileRecord()).lastPeriodStart).toBe("2026-12-10");
   });
 });
 
