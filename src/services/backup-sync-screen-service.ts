@@ -2,6 +2,7 @@ import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { readManagedEstablishCount } from "../sync/managed-session-refresh-service";
 import {
+  adoptCurrentRecoveryPhrase,
   clearLocalSyncSessionSince,
   connectSyncAccount,
   disconnectSyncAccount,
@@ -13,6 +14,7 @@ import {
   runSyncUpload,
   upgradeGuestPartnerAccount,
   type AccountKeyReplacementGuard,
+  type AdoptCurrentRecoveryPhraseErrorCode,
   type RestoreOlderBackupGuard,
   type SyncConnectErrorCode,
   type SyncRecoverErrorCode,
@@ -747,6 +749,44 @@ async function handOffOwedPurchasesAfterSignIn(
   if (preferences.mode === "managed") {
     await handOffCloudPurchases({ storage, secretStore });
   }
+}
+
+/**
+ * Gives the signed-in device its account's current key after the recovery
+ * phrase changed elsewhere. Reaches the server only with a current consent for
+ * the destination, like an upload.
+ */
+export async function adoptBackupSyncRecoveryPhrase(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  currentState: LoadedSettingsState,
+  recoveryPhrase: string,
+  isStillWanted: () => boolean,
+  accountKeyReplacementGuard: AccountKeyReplacementGuard,
+): Promise<
+  | { ok: true }
+  | {
+      ok: false;
+      errorCode: AdoptCurrentRecoveryPhraseErrorCode | "consent_required";
+      retryAfterSeconds?: number;
+    }
+> {
+  if (
+    !isDataSharingConsentCurrent(
+      await storage.readSyncPreferencesRecord(),
+      resolveSyncConsentPurpose(currentState.savedSyncPreferences.mode),
+    )
+  ) {
+    return { ok: false, errorCode: "consent_required" };
+  }
+  return adoptCurrentRecoveryPhrase(
+    storage,
+    secretStore,
+    currentState.savedSyncPreferences,
+    recoveryPhrase,
+    isStillWanted,
+    accountKeyReplacementGuard,
+  );
 }
 
 function buildRecoveredSettingsState(

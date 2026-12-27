@@ -549,6 +549,23 @@ export function formatBackupSyncLastSeen(
   return formatSettingsLastSync(value, locale);
 }
 
+/**
+ * The refusals of a device that does not hold the key its account's current
+ * recovery phrase opens. Their messages point at the phrase field shown below
+ * them; signing in again does not help while the device holds keys.
+ */
+export function needsCurrentRecoveryPhrase(errorCode: string | undefined): boolean {
+  switch (errorCode) {
+    case "managed_recovery_key_overwrite":
+    case "managed_recovery_key_conflict":
+    case "recovery_key_changed_elsewhere":
+    case "rekey_server_unsupported":
+      return true;
+    default:
+      return false;
+  }
+}
+
 export function resolveBackupSyncErrorMessage(
   errorCode: string,
   viewData: SettingsViewData["account"],

@@ -42,6 +42,10 @@ import { SettingsSyncSetupSection } from "./backup-sync/SettingsSyncSetupSection
 import type { AccountChangeRecoveryOffer } from "./backup-sync/SettingsSyncSetupSection";
 import { SettingsPartnerAccessSection } from "./backup-sync/SettingsPartnerAccessSection";
 import { SettingsSyncDevicesSection } from "./backup-sync/SettingsSyncDevicesSection";
+import {
+  BackupSyncCurrentPhraseSection,
+  type BackupSyncCurrentPhraseSectionProps,
+} from "./backup-sync/BackupSyncCurrentPhraseSection";
 import { BackupSyncRecoveryKeyStepUpSection } from "./backup-sync/BackupSyncRecoveryKeyStepUpSection";
 import { BackupSyncTOTPChallengeSection } from "./backup-sync/BackupSyncTOTPChallengeSection";
 import type { RecoveryKeyStepUpPrompt } from "./backup-sync/useBackupSyncActions";
@@ -153,6 +157,7 @@ export type BackupSyncFlowScreenProps = {
   onTOTPChallengeCodeChange: (value: string) => void;
   onSubmitTOTPChallenge: () => void | Promise<void>;
   onCancelTOTPChallenge: () => void;
+  currentPhraseEntry: BackupSyncCurrentPhraseSectionProps | null;
   recoveryKeyStepUpPrompt: RecoveryKeyStepUpPrompt | null;
   isSyncingNow: boolean;
   onSubmitRecoveryKeyStepUp: (
@@ -274,6 +279,7 @@ export function BackupSyncFlowScreen({
   onTOTPChallengeCodeChange,
   onSubmitTOTPChallenge,
   onCancelTOTPChallenge,
+  currentPhraseEntry,
   recoveryKeyStepUpPrompt,
   isSyncingNow,
   onSubmitRecoveryKeyStepUp,
@@ -417,6 +423,11 @@ export function BackupSyncFlowScreen({
         accountFocusRequest={accountFocusRequest}
         onRevealAccountStep={revealAccountStep}
         onRevealAboveKeyboard={revealAboveKeyboard}
+        currentPhraseEntry={
+          currentPhraseEntry ? (
+            <BackupSyncCurrentPhraseSection {...currentPhraseEntry} />
+          ) : null
+        }
         uploadStepUp={
           recoveryKeyStepUpPrompt ? (
             <BackupSyncRecoveryKeyStepUpSection

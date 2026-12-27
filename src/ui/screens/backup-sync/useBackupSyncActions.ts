@@ -1,11 +1,17 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import {
+  adoptBackupSyncRecoveryPhrase,
   clearUnauthorizedBackupSyncSession,
   readBackupSyncSessionEpoch,
   restoreBackupSyncSnapshot,
   uploadBackupSyncSnapshot,
 } from "../../../services/backup-sync-screen-service";
+import {
+  needsCurrentRecoveryPhrase,
+  resolveBackupSyncErrorMessage,
+} from "../../../services/backup-sync-view-service";
 import { resolveSyncConsentPurpose } from "../../../services/data-sharing-consent-service";
 import { formatRestoredStatus } from "../../../services/settings-view-service";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
@@ -43,15 +49,20 @@ export type RecoveryKeyStepUpPrompt = {
  * from the server. Upload guards a fresh-install overwrite behind a destructive
  * confirm; restore is device-auth gated with its own confirm. Either action, on
  * an `unauthorized` result, tears down the stale session through the shared core
- * and drops the pending partner-invite buffer.
+ * and drops the pending partner-invite buffer. A refusal because the account's
+ * phrase changed elsewhere offers a field for the current phrase.
  */
 export function useBackupSyncActions(core: BackupSyncSessionCore) {
   const {
+    errorState,
+    language,
     reloadPartnerAccess,
     resetFeedbackMessages,
     saveSyncDraftIfNeeded,
+    setAccountChangeRecoveryPhrase,
     setAccountStatusMessage,
     setErrorState,
+    setGeneratedRecoveryPhrase,
     setPendingPartnerInviteToken,
     setState,
     state,
@@ -73,6 +84,179 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
   } | null>(null);
   const recoveryKeyStepUpPrompt =
     pendingStepUp && pendingStepUp.forState === state ? pendingStepUp.prompt : null;
+
+  const [isAdoptingPhrase, setIsAdoptingPhrase] = useState(false);
+  const adoptInFlightRef = useRef(false);
+  // Belongs to the refusal it was given under, so a later one starts clean.
+  const [currentPhraseError, setCurrentPhraseError] = useState<{
+    forRefusal: typeof errorState;
+    message: string;
+  } | null>(null);
+  const offersCurrentPhrase =
+    state !== null && state.hasSyncSession && needsCurrentRecoveryPhrase(errorState?.code);
+  const currentPhraseErrorMessage =
+    currentPhraseError && currentPhraseError.forRefusal === errorState
+      ? currentPhraseError.message
+      : "";
+  const isScreenOpenRef = useRef(true);
+  useEffect(() => {
+    isScreenOpenRef.current = true;
+    return () => {
+      isScreenOpenRef.current = false;
+    };
+  }, []);
+
+  // Ends the session the server refused. True when another one was established
+  // since the call: the refusal was the old one's, so the screen shows the new
+  // one and no error.
+  async function isRefusalSettledByNewSession(
+    forState: NonNullable<typeof state>,
+    sessionEpoch: number,
+  ): Promise<boolean> {
+    const cleared = await clearUnauthorizedBackupSyncSession(
+      storage,
+      syncSecretStore,
+      forState,
+      sessionEpoch,
+      core.readCurrentTime(),
+    );
+    if (cleared.outcome === "superseded") {
+      setErrorState(null);
+      setState(cleared.state);
+      await reloadPartnerAccess(cleared.state);
+      return true;
+    }
+    if (cleared.outcome === "signed_out") {
+      clearManagedPartnerInviteToken();
+      setPendingPartnerInviteToken("");
+      setState(cleared.state);
+      await reloadPartnerAccess(cleared.state);
+    }
+    return false;
+  }
+
+  // The phrase lives in the field's own state and this call's argument. Only
+  // success clears the refusal it stands under.
+  async function handleSubmitCurrentPhrase(phrase: string): Promise<void> {
+    if (!state || !offersCurrentPhrase || adoptInFlightRef.current) {
+      return;
+    }
+    adoptInFlightRef.current = true;
+    setIsAdoptingPhrase(true);
+    try {
+      await adoptPhrase(state, phrase);
+    } finally {
+      adoptInFlightRef.current = false;
+      setIsAdoptingPhrase(false);
+    }
+  }
+
+  async function adoptPhrase(forState: NonNullable<typeof state>, phrase: string) {
+    const copy = getCurrentPhraseCopy(language);
+    const refuse = (message: string) =>
+      setCurrentPhraseError({ forRefusal: errorState, message });
+    setCurrentPhraseError(null);
+    if (
+      !(await core.ensureDataSharingConsent(
+        resolveSyncConsentPurpose(forState.savedSyncPreferences.mode),
+      ))
+    ) {
+      return;
+    }
+
+    const sessionEpoch = readBackupSyncSessionEpoch();
+    let result: Awaited<ReturnType<typeof adoptBackupSyncRecoveryPhrase>>;
+    try {
+      result = await adoptBackupSyncRecoveryPhrase(
+        storage,
+        syncSecretStore,
+        forState,
+        phrase,
+        () => isScreenOpenRef.current,
+        {
+          confirmAccountKeyReplacement: async () => {
+            if (
+              !(await openConfirmation(
+                copy.replaceKeyPrompt,
+                copy.replaceKeyAccept,
+                viewData.common.cancelAction,
+              ))
+            ) {
+              return false;
+            }
+            const challenge = await requestSensitiveActionChallenge(
+              copy.replaceKeyDeviceAuthPrompt,
+            );
+            if (!challenge.ok && challenge.reason !== "cancelled") {
+              refuse(
+                resolveBackupSyncErrorMessage(
+                  challenge.reason === "unavailable"
+                    ? "deviceAuthUnavailable"
+                    : "deviceAuthFailed",
+                  viewData.account,
+                ),
+              );
+            }
+            return challenge.ok;
+          },
+        },
+      );
+    } catch {
+      refuse(copy.errors.failed);
+      return;
+    }
+
+    if (result.ok) {
+      setErrorState(null);
+      // Any phrase or card still on screen belongs to the replaced package; a
+      // new state object retires the cards opened for the old one.
+      setGeneratedRecoveryPhrase("");
+      setAccountChangeRecoveryPhrase("none");
+      setState((current) => (current ? { ...current } : current));
+      setAccountStatusMessage(copy.acceptedStatus);
+      return;
+    }
+    switch (result.errorCode) {
+      // The confirm already said why, or was dismissed.
+      case "account_key_replacement_declined":
+        return;
+      case "recovery_phrase_required":
+      case "invalid_recovery_phrase":
+        refuse(copy.errors.wrongPhrase);
+        return;
+      case "sign_in_superseded":
+      case "sync_not_prepared":
+        refuse(copy.errors.superseded);
+        return;
+      case "connection_replaced":
+        if (await core.reloadStoredState()) {
+          setErrorState(null);
+          return;
+        }
+        refuse(copy.errors.superseded);
+        return;
+      case "unauthorized":
+        if (!(await isRefusalSettledByNewSession(forState, sessionEpoch))) {
+          setErrorState({ code: result.errorCode, scope: "sync" });
+        }
+        return;
+      case "generic":
+        refuse(copy.errors.failed);
+        return;
+      default: {
+        const message = resolveBackupSyncErrorMessage(
+          result.errorCode,
+          viewData.account,
+          forState.managedPremiumAccess.planStatus,
+        );
+        refuse(
+          result.retryAfterSeconds === undefined
+            ? message
+            : `${message} ${viewData.account.errors.retryInSeconds.replace("%s", String(result.retryAfterSeconds))}`,
+        );
+      }
+    }
+  }
 
   async function handleSyncNow() {
     setPendingStepUp(null);
@@ -174,29 +358,12 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         setIsSyncingNow(false);
         return;
       }
-      if (result.errorCode === "unauthorized") {
-        const cleared = await clearUnauthorizedBackupSyncSession(
-          storage,
-          syncSecretStore,
-          syncReadyState,
-          sessionEpoch,
-          core.readCurrentTime(),
-        );
-        if (cleared.outcome === "superseded") {
-          // A session established since the call stands: the refusal was
-          // the old session's, so the screen shows the new one, no error.
-          setErrorState(null);
-          setState(cleared.state);
-          await reloadPartnerAccess(cleared.state);
-          setIsSyncingNow(false);
-          return;
-        }
-        if (cleared.outcome === "signed_out") {
-          clearManagedPartnerInviteToken();
-          setPendingPartnerInviteToken("");
-          setState(cleared.state);
-          await reloadPartnerAccess(cleared.state);
-        }
+      if (
+        result.errorCode === "unauthorized" &&
+        (await isRefusalSettledByNewSession(syncReadyState, sessionEpoch))
+      ) {
+        setIsSyncingNow(false);
+        return;
       }
       setErrorState({
         code: result.errorCode,
@@ -318,29 +485,12 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         setIsRestoringSync(false);
         return;
       }
-      if (result.errorCode === "unauthorized") {
-        const cleared = await clearUnauthorizedBackupSyncSession(
-          storage,
-          syncSecretStore,
-          state,
-          sessionEpoch,
-          core.readCurrentTime(),
-        );
-        if (cleared.outcome === "superseded") {
-          // A session established since the call stands: the refusal was
-          // the old session's, so the screen shows the new one, no error.
-          setErrorState(null);
-          setState(cleared.state);
-          await reloadPartnerAccess(cleared.state);
-          setIsRestoringSync(false);
-          return;
-        }
-        if (cleared.outcome === "signed_out") {
-          clearManagedPartnerInviteToken();
-          setPendingPartnerInviteToken("");
-          setState(cleared.state);
-          await reloadPartnerAccess(cleared.state);
-        }
+      if (
+        result.errorCode === "unauthorized" &&
+        (await isRefusalSettledByNewSession(state, sessionEpoch))
+      ) {
+        setIsRestoringSync(false);
+        return;
       }
       setErrorState({
         code: result.errorCode,
@@ -368,5 +518,9 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     recoveryKeyStepUpPrompt,
     handleSubmitRecoveryKeyStepUp,
     handleCancelRecoveryKeyStepUp,
+    offersCurrentPhrase,
+    currentPhraseErrorMessage,
+    isAdoptingPhrase,
+    handleSubmitCurrentPhrase,
   };
 }
