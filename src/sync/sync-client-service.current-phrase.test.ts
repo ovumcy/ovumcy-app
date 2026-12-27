@@ -711,23 +711,66 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
 
   // The backup would be refused for its key; that verdict must not be given.
   it.each(
-    ENDINGS.flatMap(([name, move]) => [
-      [name, "capabilities", move] as const,
-      [name, "backup", move] as const,
-    ]),
-  )("gives no verdict and sends nothing more after %s during the %s request", async (_name, call, move) => {
+    ENDINGS.flatMap(([name, move]) =>
+      (["package", "capabilities", "backup", "second package"] as const).map(
+        (request) => [name, request, move] as const,
+      ),
+    ),
+  )("gives no verdict and sends nothing more after %s during the %s request", async (_name, request, move) => {
     const w = world(mode, { anotherKey: true });
     w.server.backup = sealBackup(THIRD_PHONE.masterKeyHex);
     let open = true;
-    w.while(call, async () => {
+    let sent = -1;
+    const end = async () => {
+      await move(w, () => {
+        open = false;
+      });
+      sent = w.calls.length;
+    };
+    if (request === "second package") {
+      w.while("backup", async () => w.while("package", end));
+    } else {
+      w.while(request, end);
+    }
+    const confirm = jest.fn(async () => true);
+    expect(await w.adopt(undefined, confirm, () => open)).toEqual(failure("sign_in_superseded"));
+    expect(w.calls).toHaveLength(sent);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it.each(ENDINGS)("gives no verdict on a wrong phrase after %s", async (_name, move) => {
+    const w = world(mode, { anotherKey: true });
+    let open = true;
+    w.while("package", async () => {
       await move(w, () => {
         open = false;
       });
     });
-    const confirm = jest.fn(async () => true);
+    expect(await w.adopt(createRecoveryPhrase(), undefined, () => open)).toEqual(
+      failure("sign_in_superseded"),
+    );
+  });
+
+  it.each(
+    ENDINGS.flatMap(([name, move]) =>
+      (["backup", "package"] as const).map((request) => [name, request, move] as const),
+    ),
+  )("sends nothing more after %s while the %s is read again", async (_name, request, move) => {
+    const w = world(mode, { anotherKey: true });
+    let open = true;
+    let sent = -1;
+    const confirm = async () => {
+      w.while(request, async () => {
+        await move(w, () => {
+          open = false;
+        });
+        w.server.backup = null;
+        sent = w.calls.length;
+      });
+      return true;
+    };
     expect(await w.adopt(undefined, confirm, () => open)).toEqual(failure("sign_in_superseded"));
-    expect(w.calls.at(-1)).toBe(call);
-    expect(confirm).not.toHaveBeenCalled();
+    expect(w.calls).toHaveLength(sent);
   });
 
   it.each(ENDINGS)("sends nothing more after %s during the question", async (_name, move) => {

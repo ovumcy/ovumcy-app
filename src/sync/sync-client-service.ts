@@ -2370,16 +2370,21 @@ async function checkKeyOpensBackup(
 
 /**
  * Null while the account still stores this package and, when given, the backup
- * the key was checked against.
+ * the key was checked against. `findSuperseded` is asked after each request.
  */
 async function refuseIfAccountMovedOn(
   client: SyncAPIClient,
   sessionToken: string,
   wrappedKey: SyncSecretsRecord["wrappedKey"],
+  findSuperseded: () => Promise<AdoptionCheckFailure | null>,
   checked?: { backup: BackupVersion },
 ): Promise<AdoptionCheckFailure | null> {
   if (checked) {
     const blobResult = await client.getBlob(sessionToken);
+    const superseded = await findSuperseded();
+    if (superseded) {
+      return superseded;
+    }
     if (!blobResult.ok && blobResult.errorCode !== "blob_not_found") {
       return withRetryAfter(
         { ok: false, errorCode: mapRunAPIError(blobResult.errorCode) },
@@ -2395,6 +2400,10 @@ async function refuseIfAccountMovedOn(
     }
   }
   const packageResult = await client.getRecoveryKey(sessionToken);
+  const superseded = await findSuperseded();
+  if (superseded) {
+    return superseded;
+  }
   if (!packageResult.ok && packageResult.errorCode !== "recovery_package_not_found") {
     return withRetryAfter(
       { ok: false, errorCode: mapRunAPIError(packageResult.errorCode) },
@@ -2445,6 +2454,15 @@ export async function adoptCurrentRecoveryPhrase(
   if (!namesSameConnection(stored, preferences)) {
     return { ok: false, errorCode: "connection_replaced" };
   }
+  // Asked after every request and after the question: a sign-in, key or screen
+  // that is gone gets no further request and no verdict on the phrase.
+  const findSuperseded = async (): Promise<AdoptionCheckFailure | null> => {
+    const current = await secretStore.readSyncSecrets();
+    const refused = await readSyncSecretsRefusal(secretStore, start);
+    return refused || !holdsSessionFor(current, stored) || !isStillWanted()
+      ? { ok: false, errorCode: supersededCode(refused ?? "superseded") }
+      : null;
+  };
   const prepared = await readPreparedSyncContext(
     secretStore,
     preferences,
@@ -2455,9 +2473,17 @@ export async function adoptCurrentRecoveryPhrase(
   if (!prepared.ok) {
     return prepared;
   }
+  const supersededByPreparing = await findSuperseded();
+  if (supersededByPreparing) {
+    return supersededByPreparing;
+  }
 
   const client = apiClientFactory(prepared.baseURL);
   const packageResult = await client.getRecoveryKey(prepared.sessionToken);
+  const supersededByPackage = await findSuperseded();
+  if (supersededByPackage) {
+    return supersededByPackage;
+  }
   let masterKeyHex: string;
   let wrappedKey: SyncSecretsRecord["wrappedKey"];
   if (packageResult.ok) {
@@ -2484,24 +2510,15 @@ export async function adoptCurrentRecoveryPhrase(
     return { ok: false, errorCode: "recovery_package_not_found" };
   }
   const capabilitiesResult = await client.getCapabilities(prepared.sessionToken);
+  const supersededByCapabilities = await findSuperseded();
+  if (supersededByCapabilities) {
+    return supersededByCapabilities;
+  }
   if (!capabilitiesResult.ok) {
     return withRetryAfter(
       { ok: false, errorCode: mapRunAPIError(capabilitiesResult.errorCode) },
       capabilitiesResult,
     );
-  }
-  // Asked before every step below: a sign-in, key or screen that is gone gets
-  // no further request and no verdict on the phrase.
-  const findSuperseded = async () => {
-    const current = await secretStore.readSyncSecrets();
-    const refused = await readSyncSecretsRefusal(secretStore, start);
-    return refused || !holdsSessionFor(current, stored) || !isStillWanted()
-      ? ({ ok: false, errorCode: supersededCode(refused ?? "superseded") } as const)
-      : null;
-  };
-  const supersededEarly = await findSuperseded();
-  if (supersededEarly) {
-    return supersededEarly;
   }
   // A rotated phrase wraps the same key; only another key is a replacement.
   if (masterKeyHex !== held.masterKeyHex) {
@@ -2521,7 +2538,7 @@ export async function adoptCurrentRecoveryPhrase(
       // backup, which is no verdict on the phrase.
       const movedOn =
         checked.errorCode === "backup_key_mismatch"
-          ? await refuseIfAccountMovedOn(client, sessionToken, wrappedKey)
+          ? await refuseIfAccountMovedOn(client, sessionToken, wrappedKey, findSuperseded)
           : null;
       return movedOn ?? checked;
     }
@@ -2545,7 +2562,13 @@ export async function adoptCurrentRecoveryPhrase(
     // The question may have stood open for long.
     const outdated =
       (await findSuperseded()) ??
-      (await refuseIfAccountMovedOn(client, sessionToken, wrappedKey, checked));
+      (await refuseIfAccountMovedOn(
+        client,
+        sessionToken,
+        wrappedKey,
+        findSuperseded,
+        checked,
+      ));
     if (outdated) {
       return outdated;
     }
