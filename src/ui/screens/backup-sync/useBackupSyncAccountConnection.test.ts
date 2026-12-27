@@ -446,6 +446,26 @@ describe("useBackupSyncAccountConnection", () => {
         });
       });
 
+      it("names the refusal itself once a sign-in was refused", async () => {
+        const core = createBackupSyncSessionCoreMock();
+        const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+        for (const [mode, errorCode] of [
+          ["register", "registration_unconfirmed"],
+          ["login", "invalid_credentials"],
+          ["register", "registration_failed"],
+        ] as const) {
+          mockConnectBackupSyncAccount.mockResolvedValueOnce({ ok: false, errorCode });
+          await act(async () => {
+            await result.current.handleConnectSync(mode);
+          });
+        }
+
+        expect(core.setErrorState).toHaveBeenLastCalledWith({
+          code: "registration_failed",
+          scope: "account",
+        });
+      });
+
       it("names a refusal that says nothing about the account", async () => {
         const core = await registerTwice("rate_limited");
 
