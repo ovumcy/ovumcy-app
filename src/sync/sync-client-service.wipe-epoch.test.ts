@@ -426,6 +426,27 @@ describe("sync flows superseded by a local wipe", () => {
     expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
+
+  it("writes no guest preferences when a wipe lands during the read before them", async () => {
+    const storage = storageFor(createDefaultSyncPreferencesRecord());
+    const read = storage.readSyncPreferencesRecord;
+    jest.mocked(read).mockImplementation(async () => {
+      advanceSyncWipeEpoch();
+      return createDefaultSyncPreferencesRecord();
+    });
+
+    const result = await persistGuestPartnerSession(
+      storage,
+      createSyncSecretStoreMock(null),
+      createDefaultSyncPreferencesRecord(),
+      { sessionToken: "guest-session", sessionExpiresAt: "2026-04-20T08:00:00.000Z" },
+      NOW,
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(read).toHaveBeenCalled();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
 });
 
 describe("unfinished-restore mark across an account change", () => {
