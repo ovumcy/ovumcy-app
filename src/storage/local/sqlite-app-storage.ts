@@ -73,7 +73,6 @@ import {
   readAsyncStorageProfileRecord,
 } from "./async-storage-app-storage";
 import type {
-  ClearAllLocalDataOptions,
   DayLogChangeSet,
   LocalAppStorage,
   LocalBootstrapState,
@@ -392,54 +391,60 @@ export function createSQLiteAppStorage(
     );
   }
 
-  // A sync restore's wipe. The sync preferences row (the retained floor, marked
-  // restore-in-progress) is written inside the wipe's own transaction, so a
-  // kill leaves either the old data or the marked row, never an empty device
-  // with no mark. The local-data key stays: swapping it is a second durable
-  // step that cannot commit together with the wipe, and a kill between the two
-  // would read as a key mismatch and reset the marked row away. The rest of
-  // the seed follows the commit; hydrate completes it if the app dies first.
-  async function clearForSyncRestoreInternal(
-    retained: SyncPreferencesRecord,
+  // The local-data key stays: swapping it is a second durable step that cannot
+  // commit together with the data, and a kill between the two would read as a key
+  // mismatch and reset what was just written.
+  async function replaceAllLocalDataInternal(
+    build: Parameters<LocalAppStorage["replaceAllLocalData"]>[0],
   ): Promise<void> {
-    await waitForResetBarrier();
-    const releaseBarrier = beginResetBarrier();
+    const database = await getHydratedDatabase();
+    const localDataKey = await getLocalDataKey(database);
+    const data = build({
+      profile: await readProfileRecordInternal(),
+      syncPreferences: await readSyncPreferencesRecordInternal(),
+    });
+    await wipeLocalAppTables(
+      database,
+      () => markDanglingTransaction(database),
+      async () => {
+        await ensureSeedRows(database, localDataKey);
+        await upsertBootstrapState(database, data.bootstrapState, localDataKey);
+        await upsertProfileRecord(database, data.profile, localDataKey);
+        await upsertSyncPreferencesRecord(database, data.syncPreferences, localDataKey);
+        for (const record of data.symptomRecords) {
+          await upsertSymptomRecord(database, record, localDataKey);
+        }
+        for (const record of data.dayLogs) {
+          await upsertDayLogRecord(database, record, localDataKey);
+        }
+        for (const record of data.pregnancies) {
+          await upsertPregnancyRecord(database, record, localDataKey);
+        }
+        for (const session of data.kickSessions) {
+          await upsertKickSession(database, session, localDataKey);
+        }
+        for (const session of data.contractionSessions) {
+          await upsertContractionSession(database, session, localDataKey);
+        }
+        for (const record of data.postpartumRecords) {
+          await upsertPostpartumRecord(database, record, localDataKey);
+        }
+        for (const response of data.screeningResponses) {
+          await upsertScreeningResponse(database, response, localDataKey);
+        }
+      },
+    );
+    localDataEpoch += 1;
+    // Best effort once the data is in: the next launch finds the encrypted rows
+    // and clears the legacy source itself.
     try {
-      const database = await getOrCreateHydratedDatabase();
-      const localDataKey = await getLocalDataKey(database);
-      await wipeLocalAppTables(
-        database,
-        () => {
-          danglingTransactionDatabase = database;
-        },
-        () =>
-          upsertSyncPreferencesRecord(
-            database,
-            // The wipe ends any data-sharing consent; the record's copy is not carried.
-            withDataSharingConsent(
-              { ...retained, restoreInProgress: true },
-              undefined,
-            ),
-            localDataKey,
-          ),
-      );
       await legacyStorageSource.clear();
-      await ensureSeedRows(database, localDataKey);
-    } catch (error) {
-      hydratedDatabasePromise = null;
-      localDataKeyPromise = null;
-      throw error;
-    } finally {
-      releaseBarrier();
+    } catch {
+      // Retried at the next launch.
     }
   }
 
-  async function clearAllLocalDataInternal(
-    options?: ClearAllLocalDataOptions,
-  ): Promise<void> {
-    if (options?.restoreSyncPreferences) {
-      return clearForSyncRestoreInternal(options.restoreSyncPreferences);
-    }
+  async function clearAllLocalDataInternal(): Promise<void> {
     await waitForResetBarrier();
     const releaseBarrier = beginResetBarrier();
     try {
@@ -1195,11 +1200,14 @@ export function createSQLiteAppStorage(
     writeBootstrapState(state) {
       return enqueueStorageOperation(() => writeBootstrapStateInternal(state));
     },
-    clearAllLocalData(options?: ClearAllLocalDataOptions) {
+    clearAllLocalData() {
       // Counted when it is asked for: a save queued behind the wipe already
       // sees the new count.
       localDataEpoch += 1;
-      return enqueueStorageOperation(() => clearAllLocalDataInternal(options));
+      return enqueueStorageOperation(() => clearAllLocalDataInternal());
+    },
+    replaceAllLocalData(build) {
+      return enqueueStorageOperation(() => replaceAllLocalDataInternal(build));
     },
     readLocalDataEpoch() {
       return localDataEpoch;

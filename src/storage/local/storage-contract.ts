@@ -240,12 +240,19 @@ export type SyncPreferencesUpdate = {
   options?: SyncPreferencesWriteOptions;
 };
 
-export type ClearAllLocalDataOptions = {
-  // Set only by a sync restore. The wipe then commits together with a sync
-  // preferences row holding this record marked restore-in-progress, and keeps
-  // the local-data key, so no instant after the wipe is an empty device with no
-  // mark. Without it the wipe resets the sync preferences and rotates the key.
-  restoreSyncPreferences?: SyncPreferencesRecord;
+// The whole local data set a sync restore puts in place of the stored one.
+export type LocalDataReplacement = {
+  bootstrapState: LocalBootstrapState;
+  profile: ProfileRecord;
+  // Stored exactly as given, marks and consent included.
+  syncPreferences: SyncPreferencesRecord;
+  symptomRecords: readonly SymptomRecord[];
+  dayLogs: readonly DayLogRecord[];
+  pregnancies: readonly PregnancyRecord[];
+  kickSessions: readonly KickCountSession[];
+  contractionSessions: readonly ContractionSession[];
+  postpartumRecords: readonly PostpartumRecord[];
+  screeningResponses: readonly ScreeningResponse[];
 };
 
 // What kinds of entries were removed because the local-data key no longer
@@ -288,8 +295,22 @@ export function mergeUnreadableEntriesNotice(
 export interface LocalAppStorage {
   readBootstrapState(): Promise<LocalBootstrapState>;
   writeBootstrapState(state: LocalBootstrapState): Promise<void>;
-  clearAllLocalData(options?: ClearAllLocalDataOptions): Promise<void>;
-  // Counts the wipes requested since launch, a sync restore's included. An edit
+  clearAllLocalData(): Promise<void>;
+  // Replaces every stored record in one step: the wipe and the new data commit
+  // together, so a failure or a kill at any instant leaves the old data whole.
+  // `build` is synchronous, reads the stored records it is given, and may throw
+  // to change nothing. A record the storage refuses fails the whole step. The
+  // local-data key is kept, and built-in symptoms the data lacks are seeded.
+  replaceAllLocalData(
+    build: (
+      stored: Readonly<{
+        profile: ProfileRecord;
+        syncPreferences: SyncPreferencesRecord;
+      }>,
+    ) => LocalDataReplacement,
+  ): Promise<void>;
+  // Counts the wipes requested since launch and the replacements that landed: a
+  // failed one leaves the data, and the edits made to it, in place. An edit
   // made under an earlier count belongs to data that is gone: it is dropped,
   // never written into what replaced it.
   readLocalDataEpoch(): number;

@@ -124,10 +124,11 @@ export type SyncPreferencesRecord = {
   // compared against. Null when unknown (a record written before this field
   // existed, a device that never signed in, or a key set up while signed out).
   accountId: string | null;
-  // restoreInProgress is true from the wipe that starts a sync restore until
-  // the restore's final preferences write. A restore that stops partway leaves
-  // it set, and uploads refuse while it is set, so partial local data never
-  // replaces the backup; a retried restore that completes clears it. Absent
+  // restoreInProgress marks a device whose restore stopped partway. An earlier
+  // build wiped first and wrote the records after, and left it set on a failure
+  // or a kill; this build replaces the data in one step and never sets it.
+  // Uploads refuse while it is set, so partial local data never replaces the
+  // backup; a retried restore that completes clears it. Absent
   // (a record written before this field existed) reads as false.
   //
   // Only the restore sets or clears it: `writeSyncPreferencesRecord` keeps the

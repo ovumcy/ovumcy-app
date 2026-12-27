@@ -51,7 +51,6 @@ import {
 import { sanitizeDayLogRecord } from "../../services/day-log-policy";
 import { normalizeAgeGroup } from "../../services/profile-settings-policy";
 import type {
-  ClearAllLocalDataOptions,
   DayLogChangeSet,
   LocalAppStorage,
   LocalBootstrapState,
@@ -102,6 +101,13 @@ function withDayLogChanges(
 }
 
 export function createVolatileWebAppStorage(): LocalAppStorage {
+  return createVolatileWebStore().storage;
+}
+
+function createVolatileWebStore(): {
+  storage: LocalAppStorage;
+  readState: () => VolatileWebStorageState;
+} {
   let state = createDefaultVolatileWebStorageState();
   let localDataEpoch = 0;
 
@@ -132,7 +138,7 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
     };
   }
 
-  return {
+  const storage: LocalAppStorage = {
     async readBootstrapState(): Promise<LocalBootstrapState> {
       return {
         ...state.bootstrapState,
@@ -161,22 +167,54 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
       };
     },
 
-    async clearAllLocalData(options?: ClearAllLocalDataOptions): Promise<void> {
+    async clearAllLocalData(): Promise<void> {
       localDataEpoch += 1;
-      const fresh = createDefaultVolatileWebStorageState();
-      // One assignment: the reset and the restore mark land together.
-      state = options?.restoreSyncPreferences
-        ? {
-            ...fresh,
-            syncPreferencesRecord: mergeSyncPreferencesRecord(
-              // The wipe ends any data-sharing consent; the record's copy is not carried.
-              withDataSharingConsent(
-                { ...options.restoreSyncPreferences, restoreInProgress: true },
-                undefined,
-              ),
-            ),
-          }
-        : fresh;
+      state = createDefaultVolatileWebStorageState();
+    },
+
+    async replaceAllLocalData(build): Promise<void> {
+      // Written to a store of its own and put in place by one assignment. An
+      // unchanged `state` reference means nothing was written meanwhile;
+      // otherwise it is built again, as updateDayLogs does.
+      for (;;) {
+        const base = state;
+        const data = build({
+          profile: mergeProfileRecord(base.profileRecord),
+          syncPreferences: mergeSyncPreferencesRecord(base.syncPreferencesRecord),
+        });
+        const staged = createVolatileWebStore();
+        await staged.storage.writeBootstrapState(data.bootstrapState);
+        await staged.storage.writeProfileRecord(data.profile);
+        for (const record of data.symptomRecords) {
+          await staged.storage.writeSymptomRecord(record);
+        }
+        for (const record of data.dayLogs) {
+          await staged.storage.writeDayLogRecord(record);
+        }
+        for (const record of data.pregnancies) {
+          await staged.storage.writePregnancyRecord(record);
+        }
+        for (const session of data.kickSessions) {
+          await staged.storage.writeKickSession(session);
+        }
+        for (const session of data.contractionSessions) {
+          await staged.storage.writeContractionSession(session);
+        }
+        for (const record of data.postpartumRecords) {
+          await staged.storage.writePostpartumRecord(record);
+        }
+        for (const response of data.screeningResponses) {
+          await staged.storage.writeScreeningResponse(response);
+        }
+        if (state === base) {
+          state = {
+            ...staged.readState(),
+            syncPreferencesRecord: mergeSyncPreferencesRecord(data.syncPreferences),
+          };
+          localDataEpoch += 1;
+          return;
+        }
+      }
     },
 
     readLocalDataEpoch(): number {
@@ -601,6 +639,8 @@ export function createVolatileWebAppStorage(): LocalAppStorage {
 
     async clearUnreadableEntriesNotice(): Promise<void> {},
   };
+
+  return { storage, readState: () => state };
 }
 
 function filterSortedDayLogRecords(

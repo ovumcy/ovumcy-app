@@ -609,6 +609,8 @@ export function resolveBackupSyncErrorMessage(
       return viewData.errors.syncNotPrepared;
     case "restore_incomplete":
       return viewData.errors.restoreIncomplete;
+    case "restore_failed":
+      return viewData.errors.restoreFailed;
     case "sync_not_allowed":
       return managedPlanStatus === "active"
         ? viewData.status.syncNotIncluded

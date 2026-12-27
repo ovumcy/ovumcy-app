@@ -18,7 +18,7 @@ import {
   buildLocalDataAad,
   encryptLocalDataRecord,
 } from "../../security/local-data-crypto";
-import { createDefaultBootstrapState } from "./storage-contract";
+import { createDefaultBootstrapState, type LocalDataReplacement } from "./storage-contract";
 import { createDefaultSyncPreferencesRecord } from "../../sync/sync-contract";
 
 // Plaintext profile columns as the schema still carries them; reads never
@@ -1116,9 +1116,18 @@ describe("sqlite-app-storage", () => {
       openDatabase,
     });
 
-    await storage.clearAllLocalData({
-      restoreSyncPreferences: createDefaultSyncPreferencesRecord(),
-    });
+    await storage.replaceAllLocalData(({ profile, syncPreferences }) => ({
+      bootstrapState: createDefaultBootstrapState(),
+      profile,
+      syncPreferences,
+      symptomRecords: [],
+      dayLogs: [],
+      pregnancies: [],
+      kickSessions: [],
+      contractionSessions: [],
+      postpartumRecords: [],
+      screeningResponses: [],
+    }));
 
     expect(openDatabase).toHaveBeenCalledTimes(1);
     expect(statements[0]).toBe("PRAGMA secure_delete = ON;");
@@ -1434,7 +1443,7 @@ describe("sqlite-app-storage", () => {
     );
   });
 
-  describe("a sync restore's wipe", () => {
+  describe("replacing all local data for a sync restore", () => {
     function createRestoreWipeStorage() {
       let failSource: string | undefined;
       let failRollback = false;
@@ -1491,70 +1500,44 @@ describe("sqlite-app-storage", () => {
       lastRemoteGeneration: 100,
     };
 
-    it("commits the wipe and the marked floor in one transaction and keeps the key", async () => {
+    const replacement = (): LocalDataReplacement => ({
+      bootstrapState: createDefaultBootstrapState(),
+      profile: createDefaultProfileRecord(),
+      syncPreferences: { ...retained, lastRemoteGeneration: 200 },
+      symptomRecords: [],
+      dayLogs: [{ ...createEmptyDayLogRecord("2026-04-01"), isPeriod: true }],
+      pregnancies: [],
+      kickSessions: [],
+      contractionSessions: [],
+      postpartumRecords: [],
+      screeningResponses: [],
+    });
+
+    it("commits the wipe, the data and the preferences in one transaction and keeps the key", async () => {
       const { executed, localDataKeyStore, storage } = createRestoreWipeStorage();
       await storage.writeSyncPreferencesRecord(retained);
-      await storage.writeDayLogRecord({
-        ...createEmptyDayLogRecord("2026-03-10"),
-        isPeriod: true,
-      });
       const keyBefore = await localDataKeyStore.readLocalDataKey();
       executed.length = 0;
 
-      await storage.clearAllLocalData({ restoreSyncPreferences: retained });
+      await storage.replaceAllLocalData(replacement);
 
-      const begin = executed.indexOf("BEGIN IMMEDIATE;");
-      const commit = executed.indexOf("COMMIT;");
-      const lastDelete = executed.lastIndexOf("DELETE FROM screening_responses;");
-      const markedInsert = executed.findIndex((source) =>
-        source.includes("INSERT INTO sync_preferences"),
-      );
-      expect(begin).toBe(0);
-      expect(lastDelete).toBeGreaterThan(begin);
-      expect(markedInsert).toBeGreaterThan(lastDelete);
-      expect(markedInsert).toBeLessThan(commit);
-      // Nothing is written to sync_preferences after the commit: the mark was
-      // already inside it.
-      expect(
-        executed
-          .slice(commit)
-          .some((source) => source.includes("INSERT INTO sync_preferences")),
-      ).toBe(false);
-
+      expect(executed[0]).toBe("BEGIN IMMEDIATE;");
+      expect(executed.at(-1)).toBe("COMMIT;");
+      expect(executed.filter((source) => source === "COMMIT;")).toHaveLength(1);
       expect(localDataKeyStore.clearLocalDataKey).not.toHaveBeenCalled();
       await expect(localDataKeyStore.readLocalDataKey()).resolves.toBe(keyBefore);
       await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
-        lastRemoteGeneration: 100,
-        restoreInProgress: true,
-      });
-      await expect(storage.readDayLogSummary()).resolves.toMatchObject({
-        totalEntries: 0,
+        lastRemoteGeneration: 200,
+        restoreInProgress: false,
       });
     });
 
-    it("rolls back, leaving the old data, when the marked floor cannot be written", async () => {
-      const { executed, failOn, storage } = createRestoreWipeStorage();
-      await storage.readBootstrapState();
-      executed.length = 0;
-      failOn("INSERT INTO sync_preferences");
-      await expect(
-        storage.clearAllLocalData({ restoreSyncPreferences: retained }),
-      ).rejects.toThrow("simulated kill");
-
-      // The failed write sits inside the transaction, which is rolled back
-      // rather than committed.
-      expect(executed).toContain("ROLLBACK;");
-      expect(executed).not.toContain("COMMIT;");
-    });
-
-    it("rolls back a restore wipe left open by a failed ROLLBACK before the next operation", async () => {
+    it("rolls back a replacement left open by a failed ROLLBACK before the next operation", async () => {
       const { executed, failNextRollback, failOn, storage } = createRestoreWipeStorage();
       await storage.readBootstrapState();
-      failOn("INSERT INTO sync_preferences");
+      failOn("INSERT INTO day_logs");
       failNextRollback();
-      await expect(
-        storage.clearAllLocalData({ restoreSyncPreferences: retained }),
-      ).rejects.toThrow("simulated kill");
+      await expect(storage.replaceAllLocalData(replacement)).rejects.toThrow("simulated kill");
       failOn("never matches any statement");
       executed.length = 0;
 
@@ -1563,42 +1546,20 @@ describe("sqlite-app-storage", () => {
       expect(executed[0]).toBe("ROLLBACK;");
     });
 
-    it("keeps the mark, the floor and the key for a restart right after the restore wipe commits", async () => {
-      const inspected = createInspectableFakeDatabase();
-      const localDataKeyStore = createFakeLocalDataKeyStore();
-      let killOnClear = false;
-      const legacyStorageSource = {
-        clear: jest.fn(async () => {
-          if (killOnClear) {
-            throw new Error("simulated kill");
-          }
-        }),
-        hasData: jest.fn().mockResolvedValue(false),
-        readBootstrapState: jest.fn(),
-        readProfileRecord: jest.fn(),
-      };
-      const open = () =>
-        createSQLiteAppStorage({
-          legacyStorageSource,
-          localDataKeyStore,
-          openDatabase: async () => inspected.database,
-        });
-      const first = open();
-      await first.writeSyncPreferencesRecord(retained);
-      const keyBefore = await localDataKeyStore.readLocalDataKey();
-      killOnClear = true;
-      await expect(
-        first.clearAllLocalData({ restoreSyncPreferences: retained }),
-      ).rejects.toThrow("simulated kill");
-
-      const restarted = open();
-
-      await expect(restarted.readSyncPreferencesRecord()).resolves.toMatchObject({
-        lastRemoteGeneration: 100,
-        restoreInProgress: true,
+    it("keeps the new data when the legacy source cannot be cleared after it", async () => {
+      const storage = createSQLiteAppStorage({
+        legacyStorageSource: {
+          clear: jest.fn().mockRejectedValue(new Error("legacy clear failed")),
+          hasData: jest.fn().mockResolvedValue(false),
+          readBootstrapState: jest.fn(),
+          readProfileRecord: jest.fn(),
+        },
+        localDataKeyStore: createFakeLocalDataKeyStore(),
+        openDatabase: async () => createInspectableFakeDatabase().database,
       });
-      expect(await localDataKeyStore.readLocalDataKey()).toBe(keyBefore);
-      expect(localDataKeyStore.clearLocalDataKey).not.toHaveBeenCalled();
+
+      await expect(storage.replaceAllLocalData(replacement)).resolves.toBeUndefined();
+      expect((await storage.readDayLogRecord("2026-04-01")).isPeriod).toBe(true);
     });
 
     it("rotates the key and resets the preferences on a plain wipe", async () => {

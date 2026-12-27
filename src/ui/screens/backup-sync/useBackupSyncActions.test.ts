@@ -354,7 +354,7 @@ describe("useBackupSyncActions", () => {
 
       expect(result.current.isRestoringSync).toBe(false);
       expect(core.setErrorState).toHaveBeenCalledWith({
-        code: "sync_not_prepared",
+        code: "restore_failed",
         scope: "sync",
       });
     });

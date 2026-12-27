@@ -37,27 +37,34 @@ import {
   SCREENING_INSTRUMENT_VALUES,
   type ScreeningResponse,
 } from "../models/screening";
-import { type ProfileRecord, withoutDeviceAppLockState } from "../models/profile";
+import {
+  createDefaultProfileRecord,
+  type ProfileRecord,
+  withoutDeviceAppLockState,
+} from "../models/profile";
 import type { SymptomRecord } from "../models/symptom";
-import type {
-  LocalAppStorage,
-  LocalBootstrapState,
+import {
+  createDefaultBootstrapState,
+  type LocalAppStorage,
+  type LocalBootstrapState,
+  resolveBootstrapIncompleteOnboardingStep,
 } from "../storage/local/storage-contract";
-import { normalizeCycleDayReminders } from "../services/cycle-day-reminder-policy";
 import type { LocalReminderScheduler } from "../services/local-reminder-scheduler-contract";
 import { rebuildLocalReminderScheduleFromStorage } from "../services/local-reminder-sync-service";
 import { createPlatformLocalReminderScheduler } from "../services/platform-local-reminder-scheduler";
-import {
-  isCalendarDate,
-  sanitizeRestoredLastPeriodStart,
-} from "../services/profile-settings-policy";
+import { isCalendarDate } from "../services/profile-settings-policy";
 import {
   repointLegacyStoredCycleStart,
   withoutStoredCycleStartRepointState,
 } from "../services/stored-cycle-start-repoint-service";
+import { sanitizeRestoredSymptomRecord } from "../services/symptom-policy";
+import { sanitizeUntrustedProfileRecord } from "../services/untrusted-profile";
 import {
   createDefaultSyncPreferencesRecord,
   type SyncPreferencesRecord,
+  withDataSharingConsent,
+  withProbeBeforeUpload,
+  withSyncPendingBlobWrites,
 } from "./sync-contract";
 import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
@@ -516,11 +523,6 @@ export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV5): boolean {
   );
 }
 
-// A failed read aborts the restore before the wipe rather than dropping the lock.
-async function readLocalAppLockEnabled(storage: LocalAppStorage): Promise<boolean> {
-  return (await storage.readProfileRecord()).appLockEnabled === true;
-}
-
 export async function restoreSyncSnapshot(
   storage: LocalAppStorage,
   snapshot: SyncSnapshotV5,
@@ -532,115 +534,54 @@ export async function restoreSyncSnapshot(
   if (snapshotNeedsNewerApp(snapshot)) {
     throw new SyncSnapshotFromNewerAppError();
   }
-  // Checked synchronously right before each write is queued: a wipe advances
-  // the epoch before it queues its own reset, so a write that passed the check
-  // is queued ahead of the reset and erased by it.
+  // Checked right before the replacement is queued: a wipe advances the epoch
+  // before it queues its own reset, so a replacement that passed the check is
+  // queued ahead of the reset and erased by it. Checked again when it runs.
   const ensureNotWiped = () => {
     if (wipeEpoch !== null && readSyncWipeEpoch() !== wipeEpoch) {
       throw new SyncRestoreSupersededError();
     }
   };
   ensureNotWiped();
-  // App lock is a setting of this device, not of the snapshot: it survives the
-  // wipe below, and a lock flag inside the snapshot is ignored.
-  const localAppLockEnabled = await readLocalAppLockEnabled(storage);
-  ensureNotWiped();
-  // The wipe resets the sync preferences, and with them the rollback floor.
-  // The floor the device held before the restore goes back in the wipe itself:
-  // the storage commits the wipe and a sync preferences row holding that floor,
-  // marked restore-in-progress, as one step. A kill at any instant therefore
-  // leaves either the old data or the marked floor, never an empty device with
-  // no mark; the mark blocks uploads until the final write below clears it, and
-  // a write that fails partway leaves the floor where it was. The restored
-  // preferences (the raised floor) are written only after the data is in.
-  await storage.clearAllLocalData({
-    restoreSyncPreferences:
-      retainedPreferences ?? createDefaultSyncPreferencesRecord(),
-  });
-  ensureNotWiped();
-  await storage.writeBootstrapState(snapshot.bootstrapState);
-  ensureNotWiped();
-  await storage.writeProfileRecord({
-    ...withoutDeviceAppLockState(snapshot.profile),
-    lastPeriodStart: sanitizeRestoredLastPeriodStart(snapshot.profile.lastPeriodStart),
-    cycleDayReminders: normalizeCycleDayReminders(snapshot.profile.cycleDayReminders),
-    ...(localAppLockEnabled ? { appLockEnabled: true } : {}),
-  });
-
-  for (const symptomRecord of snapshot.symptomRecords) {
+  // One storage step takes the old data out and puts the backup in, with the
+  // raised rollback floor: a failure or a kill at any instant leaves the device
+  // as it was. What the storage would refuse is dropped before that step, so an
+  // error in it is the storage's own.
+  await storage.replaceAllLocalData((stored) => {
     ensureNotWiped();
-    await storage.writeSymptomRecord(symptomRecord);
-  }
-
-  for (const dayLogRecord of selectRestorableDays(snapshot.dayLogs)) {
-    ensureNotWiped();
-    await storage.writeDayLogRecord(dayLogRecord);
-  }
-
-  // Records the storage layer would reject (failed sanitize, a second active
-  // pregnancy/postpartum) are dropped here, before any write, mirroring how
-  // legacy day-log rows are tolerated. Every write below is expected to land,
-  // so a storage error aborts the restore with the floor still at its old
-  // value instead of committing a reduced data set.
-  for (const record of selectRestorableWithOneActive(
-    snapshot.pregnancies,
-    sanitizePregnancyRecord,
-  )) {
-    ensureNotWiped();
-    await storage.writePregnancyRecord(record);
-  }
-
-  for (const session of selectRestorable(
-    snapshot.kickSessions,
-    sanitizeKickCountSession,
-  )) {
-    ensureNotWiped();
-    await storage.writeKickSession(session);
-  }
-
-  for (const session of selectRestorable(
-    snapshot.contractionSessions,
-    sanitizeContractionSession,
-  )) {
-    ensureNotWiped();
-    await storage.writeContractionSession(session);
-  }
-
-  for (const record of selectRestorableWithOneActive(
-    snapshot.postpartumRecords,
-    sanitizePostpartumRecord,
-  )) {
-    ensureNotWiped();
-    await storage.writePostpartumRecord(record);
-  }
-
-  // Screening responses are an append-only history with no active concept;
-  // the storage layer recomputes score/selfHarmFlag from the answers.
-  for (const response of selectRestorable(
-    snapshot.screeningResponses,
-    sanitizeScreeningResponse,
-  )) {
-    ensureNotWiped();
-    await storage.writeScreeningResponse(response);
-  }
-
-  // Every data write has landed: only now does the floor rise and the
-  // in-progress mark clear.
-  // An upload that landed while the data was written raised the stored floor;
-  // the restored record never lowers it.
-  const storedFloor = (await storage.readSyncPreferencesRecord().catch(() => null))
-    ?.lastRemoteGeneration;
-  const finalPreferences =
-    typeof storedFloor === "number" &&
-    Number.isFinite(storedFloor) &&
-    (syncPreferences.lastRemoteGeneration === null ||
-      storedFloor > syncPreferences.lastRemoteGeneration)
-      ? { ...syncPreferences, lastRemoteGeneration: storedFloor }
-      : syncPreferences;
-  ensureNotWiped();
-  await storage.writeSyncPreferencesRecord(finalPreferences, {
-    restoreInProgress: false,
-    probeBeforeUpload: false,
+    return {
+      bootstrapState: sanitizeRestoredBootstrapState(snapshot.bootstrapState),
+      profile: buildRestoredProfile(
+        snapshot.profile,
+        stored.profile.appLockEnabled === true,
+      ),
+      syncPreferences: buildRestoredPreferences(
+        syncPreferences,
+        retainedPreferences ?? createDefaultSyncPreferencesRecord(),
+        stored.syncPreferences,
+      ),
+      symptomRecords: selectRestorableSymptoms(snapshot.symptomRecords),
+      dayLogs: selectRestorableDays(snapshot.dayLogs),
+      pregnancies: selectRestorableWithOneActive(
+        snapshot.pregnancies,
+        sanitizePregnancyRecord,
+      ),
+      kickSessions: selectRestorable(snapshot.kickSessions, sanitizeKickCountSession),
+      contractionSessions: selectRestorable(
+        snapshot.contractionSessions,
+        sanitizeContractionSession,
+      ),
+      postpartumRecords: selectRestorableWithOneActive(
+        snapshot.postpartumRecords,
+        sanitizePostpartumRecord,
+      ),
+      // Screening responses are an append-only history with no active concept;
+      // the storage layer recomputes score/selfHarmFlag from the answers.
+      screeningResponses: selectRestorable(
+        snapshot.screeningResponses,
+        sanitizeScreeningResponse,
+      ),
+    };
   });
 
   // The snapshot may come from an older client, which reads the stored cycle
@@ -667,10 +608,91 @@ export async function restoreSyncSnapshot(
   await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler);
 }
 
+// A flag of another type reads as completed: the backup comes from a device that
+// was set up, and asking again would write new answers over the restored profile.
+function sanitizeRestoredBootstrapState(value: unknown): LocalBootstrapState {
+  const state = asRecord(value) ?? {};
+  const hasCompletedOnboarding = state.hasCompletedOnboarding !== false;
+  const profileVersion = state.profileVersion;
+  return {
+    hasCompletedOnboarding,
+    profileVersion:
+      typeof profileVersion === "number" &&
+      Number.isFinite(profileVersion) &&
+      profileVersion > 0
+        ? profileVersion
+        : createDefaultBootstrapState().profileVersion,
+    incompleteOnboardingStep: resolveBootstrapIncompleteOnboardingStep(
+      state.incompleteOnboardingStep,
+      hasCompletedOnboarding,
+    ),
+  };
+}
+
+// A damaged setting takes its default; a key this build does not know stays, so
+// the next upload does not lose it. App lock is a setting of this device, not of
+// the snapshot: it survives the restore, and a flag in the snapshot is ignored.
+function buildRestoredProfile(value: unknown, appLockEnabled: boolean): ProfileRecord {
+  return {
+    ...withoutDeviceAppLockState({
+      ...asRecord(value),
+      ...(sanitizeUntrustedProfileRecord(value) ?? createDefaultProfileRecord()),
+    }),
+    ...(appLockEnabled ? { appLockEnabled: true } : {}),
+  };
+}
+
+// The floor never moves down: the stored row may have been raised, and its list
+// of unconfirmed uploads extended, by an upload that landed after the caller read
+// `retained`. A row since bound to another server or account says nothing about
+// this backup. A restore ends any data-sharing consent, as a wipe does.
+function buildRestoredPreferences(
+  restored: SyncPreferencesRecord,
+  retained: SyncPreferencesRecord,
+  stored: SyncPreferencesRecord,
+): SyncPreferencesRecord {
+  const sameTarget =
+    stored.mode === retained.mode &&
+    stored.normalizedEndpoint === retained.normalizedEndpoint &&
+    stored.accountId === retained.accountId;
+  const current = sameTarget ? stored : retained;
+  const floors = [
+    restored.lastRemoteGeneration,
+    retained.lastRemoteGeneration,
+    current.lastRemoteGeneration,
+  ].filter((floor): floor is number => typeof floor === "number" && Number.isFinite(floor));
+  return withProbeBeforeUpload(
+    withSyncPendingBlobWrites(
+      withDataSharingConsent(
+        {
+          ...restored,
+          lastRemoteGeneration: floors.length > 0 ? Math.max(...floors) : null,
+          restoreInProgress: false,
+        },
+        undefined,
+      ),
+      current.pendingBlobWrites,
+    ),
+    false,
+  );
+}
+
+// The first record of a repeated id is kept, as with days.
+function selectRestorableSymptoms(records: readonly unknown[]): SymptomRecord[] {
+  const byID = new Map<string, SymptomRecord>();
+  for (const value of records) {
+    const record = sanitizeRestoredSymptomRecord(value);
+    if (record && !byID.has(record.id)) {
+      byID.set(record.id, record);
+    }
+  }
+  return [...byID.values()];
+}
+
 // A day goes back only under a calendar date, placed as the file import places
 // it: the date trimmed, the first record of a repeated one kept. No screen can
 // show a day without such a date, and an entry that is no record at all would
-// stop the restore after the wipe.
+// fail the whole restore.
 function selectRestorableDays(records: readonly DayLogRecord[]): DayLogRecord[] {
   const byDate = new Map<string, DayLogRecord>();
   for (const record of records) {
