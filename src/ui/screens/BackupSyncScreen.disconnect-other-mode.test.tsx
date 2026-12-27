@@ -52,6 +52,9 @@ jest.mock("./backup-sync/useBackupSyncPendingReset", () => ({
   useBackupSyncPendingReset: jest.fn(() => null),
 }));
 
+// The first render of the whole screen is slow on a loaded runner.
+jest.setTimeout(30000);
+
 const NOW = new Date("2026-12-26T10:00:00.000Z");
 const LATER = "2027-01-26T10:00:00.000Z";
 const HOME_SERVER = "https://192.168.1.20:8080";

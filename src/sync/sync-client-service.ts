@@ -3150,8 +3150,8 @@ export async function clearLocalSyncSession(
  * as of `sinceEstablish` (`readManagedEstablishCount` before its call), and
  * leaves alone a managed session established after it: a 401 or a server-side
  * revoke of the earlier session never signs the new one out. A session of the
- * other sync mode that the stored preferences name is left alone too. `cleared`
- * is false when such a session stood; `preferences` are then the stored ones.
+ * other sync mode that the stored preferences name stands too, and only the
+ * caller's own credentials go. `cleared` is false when such a session stood; `preferences` are then the stored ones.
  */
 export async function clearLocalSyncSessionSince(
   storage: LocalAppStorage,
@@ -3220,10 +3220,10 @@ async function clearLocalSyncSessionUnlessSuperseded(
   if (superseded()) {
     return keepNewerSession(storage, preferences);
   }
-  if (
+  const otherModeStands =
     preferencesAtStart.mode !== preferences.mode &&
-    isReplacedByStoredSession(heldSecrets, preferences, preferencesAtStart)
-  ) {
+    isReplacedByStoredSession(heldSecrets, preferences, preferencesAtStart);
+  if (otherModeStands && preferences.mode !== "managed") {
     return { preferences: preferencesAtStart, cleared: false };
   }
   clearPendingManagedRecoveryRotation();
@@ -3252,7 +3252,8 @@ async function clearLocalSyncSessionUnlessSuperseded(
       secretStore,
       {
         ...base,
-        ...NO_SESSION_TOKEN,
+        // An own server's token stands when only the cloud session ends here.
+        ...(otherModeStands ? {} : NO_SESSION_TOKEN),
         managedAuthSessionToken: nextManagedAuthSessionToken,
       },
       wipeEpoch,
@@ -3303,7 +3304,7 @@ async function clearLocalSyncSessionUnlessSuperseded(
   // as the pending partner-invite buffer.
   await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
 
-  return { preferences: nextPreferences, cleared: true };
+  return { preferences: nextPreferences, cleared: !otherModeStands };
 }
 
 // Second half of the new-session purge: a billing load of the previous session
