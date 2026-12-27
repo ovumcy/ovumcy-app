@@ -2454,8 +2454,9 @@ export async function adoptCurrentRecoveryPhrase(
   if (!namesSameConnection(stored, preferences)) {
     return { ok: false, errorCode: "connection_replaced" };
   }
-  // Asked after every request and after the question: a sign-in, key or screen
-  // that is gone gets no further request and no verdict on the phrase.
+  // Asked before the first request to the sync server, after every one and
+  // after the question: a sign-in, key or screen that is gone gets no further
+  // request there and no verdict on the phrase.
   const findSuperseded = async (): Promise<AdoptionCheckFailure | null> => {
     const current = await secretStore.readSyncSecrets();
     const refused = await readSyncSecretsRefusal(secretStore, start);

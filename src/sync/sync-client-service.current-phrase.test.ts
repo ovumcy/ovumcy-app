@@ -702,21 +702,31 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
     expect(w.readStored()).toEqual(before);
   });
 
-  type Ending = [name: string, move: (w: World, close: () => void) => unknown];
+  type Ending = [
+    name: string,
+    move: (w: World, close: () => void) => unknown,
+    errorCode?: "sync_not_prepared",
+  ];
   const ENDINGS: Ending[] = [
     ["a sign-out", (w) => change(w, { managedAuthSessionToken: null, ...NO_SESSION_TOKEN })],
     ["new keys", (w) => change(w, { masterKeyHex: THIRD_PHONE.masterKeyHex })],
     ["a closed screen", (_w, close) => close()],
+    [
+      "a wipe",
+      (w) => runSyncWipe(() => clearStoredSyncSecrets(w.secretStore)),
+      "sync_not_prepared",
+    ],
   ];
 
   // The backup would be refused for its key; that verdict must not be given.
   it.each(
-    ENDINGS.flatMap(([name, move]) =>
+    ENDINGS.flatMap(([name, move, errorCode]) =>
       (["package", "capabilities", "backup", "second package"] as const).map(
-        (request) => [name, request, move] as const,
+        (request) => [name, request, move, errorCode] as const,
       ),
     ),
-  )("gives no verdict and sends nothing more after %s during the %s request", async (_name, request, move) => {
+  )("gives no verdict and sends nothing more after %s during the %s request", async (...row) => {
+    const [, request, move, errorCode = "sign_in_superseded"] = row;
     const w = world(mode, { anotherKey: true });
     w.server.backup = sealBackup(THIRD_PHONE.masterKeyHex);
     let open = true;
@@ -733,12 +743,13 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
       w.while(request, end);
     }
     const confirm = jest.fn(async () => true);
-    expect(await w.adopt(undefined, confirm, () => open)).toEqual(failure("sign_in_superseded"));
+    expect(await w.adopt(undefined, confirm, () => open)).toEqual(failure(errorCode));
     expect(w.calls).toHaveLength(sent);
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it.each(ENDINGS)("gives no verdict on a wrong phrase after %s", async (_name, move) => {
+  it.each(ENDINGS)("gives no verdict on a wrong phrase after %s", async (...row) => {
+    const [, move, errorCode = "sign_in_superseded"] = row;
     const w = world(mode, { anotherKey: true });
     let open = true;
     w.while("package", async () => {
@@ -747,16 +758,20 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
       });
     });
     expect(await w.adopt(createRecoveryPhrase(), undefined, () => open)).toEqual(
-      failure("sign_in_superseded"),
+      failure(errorCode),
     );
   });
 
   it.each(
-    ENDINGS.flatMap(([name, move]) =>
-      (["backup", "package"] as const).map((request) => [name, request, move] as const),
+    ENDINGS.flatMap(([name, move, errorCode]) =>
+      (["backup", "package"] as const).map(
+        (request) => [name, request, move, errorCode] as const,
+      ),
     ),
-  )("sends nothing more after %s while the %s is read again", async (_name, request, move) => {
-    const w = world(mode, { anotherKey: true });
+  )("sends nothing more after %s while the %s is read again", async (...row) => {
+    const [, request, move, errorCode = "sign_in_superseded"] = row;
+    const w = world(mode, { anotherKey: true, capabilities: {} });
+    const before = w.readStored();
     let open = true;
     let sent = -1;
     const confirm = async () => {
@@ -769,11 +784,13 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
       });
       return true;
     };
-    expect(await w.adopt(undefined, confirm, () => open)).toEqual(failure("sign_in_superseded"));
+    expect(await w.adopt(undefined, confirm, () => open)).toEqual(failure(errorCode));
     expect(w.calls).toHaveLength(sent);
+    expect(w.readStored()).toEqual(before);
   });
 
-  it.each(ENDINGS)("sends nothing more after %s during the question", async (_name, move) => {
+  it.each(ENDINGS)("sends nothing more after %s during the question", async (...row) => {
+    const [, move, errorCode = "sign_in_superseded"] = row;
     const w = world(mode, { anotherKey: true });
     let open = true;
     let sent = -1;
@@ -789,7 +806,7 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
         },
         () => open,
       ),
-    ).toEqual(failure("sign_in_superseded"));
+    ).toEqual(failure(errorCode));
     expect(w.calls).toHaveLength(sent);
   });
 
