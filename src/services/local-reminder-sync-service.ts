@@ -186,8 +186,9 @@ async function loadLocalReminderPlans(
 
 // A period or fertile-window reminder comes once per cycle. The mark names the
 // last one planned; it was shown once its time has passed and the OS no longer
-// holds it. A late plan for the same cycle is then a repeat. Any doubt (no mark, an unreadable one, another cycle) plans the
-// reminder, and no mark failure keeps one from being planned.
+// holds it. A late plan for the same cycle is then a repeat. Any doubt (no mark,
+// an unreadable one, another cycle) plans the reminder, and no mark failure
+// keeps one from being planned.
 async function applyPlansOnce(
   storage: LocalAppStorage,
   scheduler: LocalReminderScheduler,
