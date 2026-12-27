@@ -282,7 +282,13 @@ describe("sign-in binds the rollback floor to the account", () => {
   });
 
   it("keeps the account a disconnect leaves, so the next sign-in is compared against it", async () => {
-    const storage = createLocalAppStorageMock();
+    const connected = {
+      ...floorFrom("account-a", "self_hosted"),
+      setupStatus: "connected" as const,
+    };
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(connected),
+    });
     const secretStore = createSyncSecretStoreMock({
       ...createSyncSecretsRecord("Pixel 7", NOW).record,
       authSessionToken: "community-session",
@@ -291,7 +297,7 @@ describe("sign-in binds the rollback floor to the account", () => {
     const result = await disconnectSyncAccount(
       storage,
       secretStore,
-      { ...floorFrom("account-a", "self_hosted"), setupStatus: "connected" },
+      connected,
       jest.fn().mockReturnValue({
         ...communityClient("account-a"),
         logout: jest.fn().mockResolvedValue({ ok: true }),

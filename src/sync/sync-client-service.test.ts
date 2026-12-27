@@ -1366,7 +1366,6 @@ describe("sync-client-service", () => {
   });
 
   it("clears only the auth session when disconnecting an existing sync account", async () => {
-    const storage = createLocalAppStorageMock();
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -1385,6 +1384,9 @@ describe("sync-client-service", () => {
       setupStatus: "connected" as const,
       preparedAt: "2026-03-20T08:00:00.000Z",
     };
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+    });
     const logout = jest.fn().mockResolvedValue({ ok: true });
     const apiClientFactory = jest.fn().mockReturnValue(
       createAPIClientMock({
@@ -2112,16 +2114,19 @@ describe("sync-client-service", () => {
     it("leaves managed credentials alone when disconnecting a self-hosted sync", async () => {
       const secretStore = createManagedSecretStore();
       const managedLogout = jest.fn();
+      const selfHosted = {
+        ...managedPreferences,
+        mode: "self_hosted" as const,
+        endpointInput: "192.168.1.20:8080",
+        normalizedEndpoint: "http://192.168.1.20:8080",
+      };
 
       await disconnectSyncAccount(
-        createLocalAppStorageMock(),
+        createLocalAppStorageMock({
+          readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHosted),
+        }),
         secretStore,
-        {
-          ...managedPreferences,
-          mode: "self_hosted" as const,
-          endpointInput: "192.168.1.20:8080",
-          normalizedEndpoint: "http://192.168.1.20:8080",
-        },
+        selfHosted,
         jest.fn().mockReturnValue(createAPIClientMock({ logout: jest.fn() })),
         jest.fn().mockReturnValue(
           createManagedClientMock({ logout: managedLogout }),
@@ -3075,7 +3080,9 @@ describe("sync device management", () => {
       apiClientFactory,
     );
     const currentResult = await removeSyncDevice(
-      createLocalAppStorageMock(),
+      createLocalAppStorageMock({
+        readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHostedPreferences),
+      }),
       secretStore,
       selfHostedPreferences,
       preparedSecrets.record.device.deviceID,
@@ -6004,7 +6011,16 @@ describe("sync device management additional branches", () => {
 
 describe("disconnectSyncAccount and clearLocalSyncSession additional branches", () => {
   it("skips the community logout call when the self-hosted endpoint fails to normalize, but still clears local state", async () => {
-    const storage = createLocalAppStorageMock();
+    const preferences = {
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "self_hosted" as const,
+      endpointInput: "   ",
+      deviceLabel: "Pixel 7",
+      setupStatus: "connected" as const,
+    };
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+    });
     const preparedSecrets = createSyncSecretsRecord(
       "Pixel 7",
       new Date("2026-03-20T08:00:00.000Z"),
@@ -6019,13 +6035,7 @@ describe("disconnectSyncAccount and clearLocalSyncSession additional branches", 
     const result = await disconnectSyncAccount(
       storage,
       secretStore,
-      {
-        ...createDefaultSyncPreferencesRecord(),
-        mode: "self_hosted",
-        endpointInput: "   ",
-        deviceLabel: "Pixel 7",
-        setupStatus: "connected",
-      },
+      preferences,
       apiClientFactory,
     );
 

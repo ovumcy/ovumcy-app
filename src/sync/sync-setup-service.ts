@@ -19,12 +19,10 @@ import {
 import { isSyncDeviceLabelLengthValid } from "./sync-input-limits";
 import {
   bindSessionToken,
-  holdsSessionOfOtherServer,
-  holdsSessionToken,
+  holdsSessionUnder,
   NO_SESSION_TOKEN,
   readSessionTokenFor,
   readStoredSyncSession,
-  sessionAddressOf,
   withAdoptedSessionAddress,
 } from "./sync-session-token";
 import {
@@ -136,10 +134,7 @@ export async function loadSyncSetupState(
   const { preferences, secrets } = await readStoredSyncSession(storage, secretStore);
 
   return {
-    hasAuthSession:
-      typeof secrets?.managedAuthSessionToken === "string" ||
-      (holdsSessionToken(secrets) &&
-        !holdsSessionOfOtherServer(secrets, sessionAddressOf(preferences))),
+    hasAuthSession: holdsSessionUnder(secrets, preferences),
     preferences,
     hasStoredSecrets: secrets !== null,
   };

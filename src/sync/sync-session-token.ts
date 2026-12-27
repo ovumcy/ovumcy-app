@@ -87,6 +87,38 @@ export function holdsSessionOfOtherServer(
   );
 }
 
+/** Whether the device is signed in, as a screen under `preferences` shows it. */
+export function holdsSessionUnder(
+  secrets: SyncSecretsRecord | null,
+  preferences: Pick<SyncPreferencesRecord, "mode" | "endpointInput">,
+): boolean {
+  return (
+    typeof secrets?.managedAuthSessionToken === "string" ||
+    (holdsSessionToken(secrets) &&
+      !holdsSessionOfOtherServer(secrets, sessionAddressOf(preferences)))
+  );
+}
+
+/**
+ * True when `stored` names another connection than `caller` does, by mode or
+ * by server, and the device holds that one's session: a sign-in replaced the
+ * connection the caller still shows.
+ */
+export function isReplacedByStoredSession(
+  secrets: SyncSecretsRecord | null,
+  caller: SyncPreferencesRecord,
+  stored: SyncPreferencesRecord,
+): boolean {
+  if (stored.mode === "managed") {
+    return caller.mode !== "managed" && Boolean(secrets?.managedAuthSessionToken);
+  }
+  return (
+    (caller.mode !== stored.mode ||
+      holdsSessionOfOtherServer(secrets, sessionAddressOf(caller))) &&
+    readSessionTokenFor(secrets, sessionAddressOf(stored)) !== null
+  );
+}
+
 export function digestStoredSessionToken(secrets: SyncSecretsRecord): string | null {
   return secrets.authSessionToken
     ? bytesToHex(sha256(utf8ToBytes(secrets.authSessionToken)))

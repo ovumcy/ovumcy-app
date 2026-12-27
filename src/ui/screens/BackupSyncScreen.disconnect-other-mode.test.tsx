@@ -1,0 +1,327 @@
+import React from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+
+import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
+import { createSyncSecretsRecord } from "../../security/sync-crypto";
+import { buildSettingsViewData } from "../../services/settings-view-service";
+import type { SyncPreferencesWriteOptions } from "../../storage/local/storage-contract";
+import {
+  createDefaultSyncPreferencesRecord,
+  type SyncPreferencesRecord,
+  type SyncSecretsRecord,
+} from "../../sync/sync-contract";
+import { createSettingsStorageMock } from "../../test/create-settings-storage-mock";
+import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
+import { openConfirmation } from "../confirm/open-confirmation";
+import { BackupSyncScreen } from "./BackupSyncScreen";
+
+const mockUseEffect = React.useEffect;
+const mockRouter = {
+  back: jest.fn(),
+  dismissTo: jest.fn(),
+  push: jest.fn(),
+  replace: jest.fn(),
+};
+let mockPreventRemove = false;
+
+jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    mockUseEffect(effect, [effect]);
+  },
+  useLocalSearchParams: () => ({}),
+  useRouter: () => mockRouter,
+}));
+
+jest.mock("expo-router/react-navigation", () => ({
+  useNavigation: () => ({ dispatch: jest.fn() }),
+  usePreventRemove: (preventRemove: boolean) => {
+    mockPreventRemove = preventRemove;
+  },
+}));
+
+jest.mock("../confirm/open-confirmation", () => ({
+  openConfirmation: jest.fn(),
+  openLeaveConfirmation: jest.fn(),
+}));
+
+jest.mock("../../security/sensitive-action-auth", () => ({
+  requestSensitiveActionChallenge: jest.fn(),
+}));
+
+jest.mock("./backup-sync/useBackupSyncPendingReset", () => ({
+  useBackupSyncPendingReset: jest.fn(() => null),
+}));
+
+const NOW = new Date("2026-12-26T10:00:00.000Z");
+const LATER = "2027-01-26T10:00:00.000Z";
+const HOME_SERVER = "https://192.168.1.20:8080";
+const OTHER_SERVER = "https://192.168.1.30:8080";
+const account = buildSettingsViewData(NOW, "en").account;
+const originalFetch = global.fetch;
+
+function json(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function homeCapabilities() {
+  return json({
+    mode: "self_hosted",
+    sync_enabled: true,
+    recovery_supported: true,
+    push_supported: false,
+    portal_supported: false,
+    advanced_cloud_insights: false,
+    max_devices: 5,
+    max_blob_bytes: 1024,
+  });
+}
+
+// The database half of the storage: what one screen writes the next one reads.
+function statefulStorage(initial: Partial<SyncPreferencesRecord>) {
+  let stored: SyncPreferencesRecord = {
+    ...createDefaultSyncPreferencesRecord(),
+    deviceLabel: "Pixel 7",
+    preparedAt: "2026-12-20T10:00:00.000Z",
+    ...initial,
+  };
+  const storage = createSettingsStorageMock({
+    readSyncPreferencesRecord: jest.fn(async () => ({ ...stored })),
+    writeSyncPreferencesRecord: jest.fn(
+      async (next: SyncPreferencesRecord, options?: SyncPreferencesWriteOptions) => {
+        const consent = options?.dataSharingConsent ?? stored.dataSharingConsent;
+        stored = { ...next, ...(consent ? { dataSharingConsent: consent } : {}) };
+      },
+    ),
+  });
+  return { storage, readStored: () => stored };
+}
+
+function secretsWith(session: Partial<SyncSecretsRecord>): SyncSecretsRecord {
+  return { ...createSyncSecretsRecord("Pixel 7", NOW).record, ...session };
+}
+
+type Call = { method: string; url: string };
+
+function installFetch(answer: (call: Call) => Response | Promise<Response>) {
+  const calls: Call[] = [];
+  global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const call = { method: init?.method ?? "GET", url: String(input) };
+    calls.push(call);
+    return answer(call);
+  }) as unknown as typeof fetch;
+  return calls;
+}
+
+const signOuts = (calls: Call[]) =>
+  calls.filter((call) => call.method === "DELETE" && call.url.endsWith("/auth/session"));
+
+async function press(testID: string) {
+  await fireEvent.press(await screen.findByTestId(testID));
+}
+
+async function signIn(login: string) {
+  await fireEvent.changeText(await screen.findByTestId("settings-sync-login-input"), login);
+  await fireEvent.changeText(
+    screen.getByTestId("settings-sync-password-input"),
+    "made-up password",
+  );
+  await press("settings-sync-login-button");
+  await press("data-sharing-consent-agree");
+}
+
+beforeEach(() => {
+  jest.mocked(openConfirmation).mockReset().mockResolvedValue(true);
+  jest.mocked(requestSensitiveActionChallenge).mockReset().mockResolvedValue({ ok: true });
+});
+
+afterEach(() => {
+  global.fetch = originalFetch;
+});
+
+describe("disconnect after the connection changed mode", () => {
+  it.each([
+    ["Ovumcy Cloud", () => press("settings-sync-mode-managed")],
+    [
+      "another own server",
+      async () => {
+        await fireEvent.changeText(
+          await screen.findByTestId("settings-sync-endpoint-input"),
+          OTHER_SERVER,
+        );
+      },
+    ],
+  ])("offers no disconnect once the keys were recreated for %s", async (_name, choose) => {
+    const { storage } = statefulStorage({
+      mode: "self_hosted",
+      endpointInput: HOME_SERVER,
+      normalizedEndpoint: HOME_SERVER,
+      setupStatus: "connected",
+    });
+    const syncSecretStore = createSyncSecretStoreMock(
+      secretsWith({ authSessionToken: "made-up-home", authSessionBaseURL: HOME_SERVER }),
+    );
+    const calls = installFetch((call) =>
+      call.url.endsWith("/sync/capabilities") ? homeCapabilities() : json({}),
+    );
+
+    await render(
+      <BackupSyncScreen now={NOW} storage={storage} syncSecretStore={syncSecretStore} />,
+    );
+    await screen.findByTestId("settings-sync-disconnect-button");
+    await choose();
+    await press("settings-sync-prepare-button");
+    await press("settings-sync-recovery-modal-confirm-button");
+
+    // The home session went with the old keys, so the screen shows none.
+    await waitFor(() =>
+      expect(screen.queryByTestId("settings-sync-disconnect-button")).toBeNull(),
+    );
+    expect(screen.getByTestId("settings-sync-login-button")).toBeTruthy();
+    expect(screen.queryByText(account.status.disconnected)).toBeNull();
+    expect((await syncSecretStore.readSyncSecrets())?.authSessionToken).toBeNull();
+    expect(signOuts(calls)).toHaveLength(0);
+  });
+
+  it("still offers and sends the sign-out after the keys were recreated for the same server", async () => {
+    const { storage } = statefulStorage({
+      mode: "self_hosted",
+      endpointInput: HOME_SERVER,
+      normalizedEndpoint: HOME_SERVER,
+      setupStatus: "connected",
+    });
+    const syncSecretStore = createSyncSecretStoreMock(
+      secretsWith({ authSessionToken: "made-up-home", authSessionBaseURL: HOME_SERVER }),
+    );
+    const calls = installFetch((call) =>
+      call.url.endsWith("/sync/capabilities") ? homeCapabilities() : json({}),
+    );
+
+    await render(
+      <BackupSyncScreen now={NOW} storage={storage} syncSecretStore={syncSecretStore} />,
+    );
+    await press("settings-sync-prepare-button");
+    await press("settings-sync-recovery-modal-confirm-button");
+    await press("settings-sync-disconnect-button");
+
+    await screen.findByText(account.status.disconnected);
+    expect(signOuts(calls).map((call) => call.url)).toEqual([
+      `${HOME_SERVER}/auth/session`,
+    ]);
+    expect((await syncSecretStore.readSyncSecrets())?.authSessionToken).toBeNull();
+  });
+
+  it.each([false, true])("keeps a cloud sign-in that finished after the screen was reopened (sync in the plan: %s)", async (syncAllowed) => {
+    const { storage, readStored } = statefulStorage({
+      mode: "managed",
+      setupStatus: "local_ready",
+    });
+    const syncSecretStore = createSyncSecretStoreMock(secretsWith({}));
+    let answerCloudSignIn: (response: Response) => void = () => {};
+    const calls = installFetch((call) => {
+      const home = call.url.startsWith(HOME_SERVER);
+      if (call.url.endsWith("/auth/login")) {
+        return home
+          ? json({
+              account_id: "home-account",
+              session_token: "made-up-home",
+              session_expires_at: LATER,
+            })
+          : new Promise<Response>((resolve) => {
+              answerCloudSignIn = resolve;
+            });
+      }
+      if (home && call.url.endsWith("/sync/capabilities")) {
+        return homeCapabilities();
+      }
+      if (home && call.url.endsWith("/sync/devices")) {
+        return json({
+          device_id: "device-1",
+          device_label: "Pixel 7",
+          created_at: NOW.toISOString(),
+          last_seen_at: NOW.toISOString(),
+        });
+      }
+      return json({});
+    });
+
+    // The cloud sign-in is sent, and its answer is slow.
+    const first = await render(
+      <BackupSyncScreen now={NOW} storage={storage} syncSecretStore={syncSecretStore} />,
+    );
+    await signIn("0123-4567-89ab-cdef");
+    await waitFor(() =>
+      expect(calls.some((call) => call.url.endsWith("/auth/login"))).toBe(true),
+    );
+    // Nothing keeps the person on the screen meanwhile.
+    expect(mockPreventRemove).toBe(false);
+    await first.unmount();
+
+    // The reopened screen signs in to the person's own server instead.
+    const second = await render(
+      <BackupSyncScreen now={NOW} storage={storage} syncSecretStore={syncSecretStore} />,
+    );
+    await press("settings-sync-mode-self_hosted");
+    await fireEvent.changeText(
+      await screen.findByTestId("settings-sync-endpoint-input"),
+      HOME_SERVER,
+    );
+    await press("settings-sync-prepare-button");
+    await press("settings-sync-recovery-modal-confirm-button");
+    await signIn("home-user");
+    await screen.findByTestId("settings-sync-disconnect-button");
+    expect(readStored()).toMatchObject({ mode: "self_hosted", setupStatus: "connected" });
+
+    // The late answer arrives. A sign-in stores no sync token, whatever the plan.
+    await act(async () => {
+      answerCloudSignIn(
+        json({
+          account_id: "cloud-account",
+          login: "0123456789abcdef",
+          session_token: "made-up-cloud",
+          session_expires_at: LATER,
+          refresh_token: "made-up-refresh",
+          refresh_token_expires_at: LATER,
+          sync_entitlement: {
+            sync_allowed: syncAllowed,
+            source: "none",
+            updated_at: NOW.toISOString(),
+            effective_at: NOW.toISOString(),
+            explanation: "",
+          },
+        }),
+      );
+    });
+    await waitFor(() =>
+      expect(readStored()).toMatchObject({ mode: "managed", setupStatus: "connected" }),
+    );
+
+    // The screen still shows the home server: nothing is signed out, and the
+    // cloud connection that replaced it is shown instead.
+    await press("settings-sync-disconnect-button");
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("settings-sync-mode-managed").props.accessibilityState,
+      ).toMatchObject({ checked: true }),
+    );
+    expect(screen.queryByText(account.status.disconnected)).toBeNull();
+    expect(signOuts(calls)).toHaveLength(0);
+    expect(readStored()).toMatchObject({ mode: "managed", setupStatus: "connected" });
+    expect((await syncSecretStore.readSyncSecrets())?.managedAuthSessionToken).toBe(
+      "made-up-cloud",
+    );
+
+    // One more tap disconnects the connection now shown.
+    await press("settings-sync-disconnect-button");
+    await screen.findByText(account.status.disconnected);
+    expect(signOuts(calls).some((call) => !call.url.startsWith(HOME_SERVER))).toBe(true);
+    expect(readStored()).toMatchObject({ mode: "managed", setupStatus: "local_ready" });
+    expect(await syncSecretStore.readSyncSecrets()).toMatchObject({
+      managedAuthSessionToken: null,
+      managedRefreshToken: null,
+    });
+    await second.unmount();
+  });
+});
