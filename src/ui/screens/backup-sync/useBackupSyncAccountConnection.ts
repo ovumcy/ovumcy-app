@@ -174,6 +174,9 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       ]);
       if (result.errorCode === "registration_unconfirmed") {
         unconfirmedRegistrationRef.current = target;
+      } else if (mode === "login" && result.errorCode === "invalid_credentials") {
+        // The account is not theirs, so the next refusal speaks for itself.
+        unconfirmedRegistrationRef.current = null;
       }
       // A server at its account limit answers the second try with a code that
       // reads as generic.
