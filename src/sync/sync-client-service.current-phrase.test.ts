@@ -702,11 +702,35 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
     expect(w.readStored()).toEqual(before);
   });
 
-  it.each<[string, (w: World, close: () => void) => unknown]>([
+  type Ending = [name: string, move: (w: World, close: () => void) => unknown];
+  const ENDINGS: Ending[] = [
     ["a sign-out", (w) => change(w, { managedAuthSessionToken: null, ...NO_SESSION_TOKEN })],
     ["new keys", (w) => change(w, { masterKeyHex: THIRD_PHONE.masterKeyHex })],
     ["a closed screen", (_w, close) => close()],
-  ])("sends nothing more after %s during the question", async (_name, move) => {
+  ];
+
+  // The backup would be refused for its key; that verdict must not be given.
+  it.each(
+    ENDINGS.flatMap(([name, move]) => [
+      [name, "capabilities", move] as const,
+      [name, "backup", move] as const,
+    ]),
+  )("gives no verdict and sends nothing more after %s during the %s request", async (_name, call, move) => {
+    const w = world(mode, { anotherKey: true });
+    w.server.backup = sealBackup(THIRD_PHONE.masterKeyHex);
+    let open = true;
+    w.while(call, async () => {
+      await move(w, () => {
+        open = false;
+      });
+    });
+    const confirm = jest.fn(async () => true);
+    expect(await w.adopt(undefined, confirm, () => open)).toEqual(failure("sign_in_superseded"));
+    expect(w.calls.at(-1)).toBe(call);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it.each(ENDINGS)("sends nothing more after %s during the question", async (_name, move) => {
     const w = world(mode, { anotherKey: true });
     let open = true;
     let sent = -1;

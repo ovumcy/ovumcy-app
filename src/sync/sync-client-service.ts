@@ -2490,31 +2490,41 @@ export async function adoptCurrentRecoveryPhrase(
       capabilitiesResult,
     );
   }
+  // Asked before every step below: a sign-in, key or screen that is gone gets
+  // no further request and no verdict on the phrase.
+  const findSuperseded = async () => {
+    const current = await secretStore.readSyncSecrets();
+    const refused = await readSyncSecretsRefusal(secretStore, start);
+    return refused || !holdsSessionFor(current, stored) || !isStillWanted()
+      ? ({ ok: false, errorCode: supersededCode(refused ?? "superseded") } as const)
+      : null;
+  };
+  const supersededEarly = await findSuperseded();
+  if (supersededEarly) {
+    return supersededEarly;
+  }
   // A rotated phrase wraps the same key; only another key is a replacement.
-  const checked =
-    masterKeyHex === held.masterKeyHex
-      ? null
-      : await checkKeyOpensBackup(
-          client,
-          prepared.sessionToken,
-          masterKeyHex,
-          held.device.deviceID,
-        );
-  if (checked && !checked.ok) {
-    // A key change between the two reads pairs the old package with the new
-    // backup, which is no verdict on the phrase.
-    const movedOn =
-      checked.errorCode === "backup_key_mismatch"
-        ? await refuseIfAccountMovedOn(client, prepared.sessionToken, wrappedKey)
-        : null;
-    return movedOn ?? checked;
-  }
-
-  const refusedEarly = await readSyncSecretsRefusal(secretStore, start);
-  if (refusedEarly || !isStillWanted()) {
-    return { ok: false, errorCode: supersededCode(refusedEarly ?? "superseded") };
-  }
-  if (checked) {
+  if (masterKeyHex !== held.masterKeyHex) {
+    const { sessionToken } = prepared;
+    const checked = await checkKeyOpensBackup(
+      client,
+      sessionToken,
+      masterKeyHex,
+      held.device.deviceID,
+    );
+    const supersededByCheck = await findSuperseded();
+    if (supersededByCheck) {
+      return supersededByCheck;
+    }
+    if (!checked.ok) {
+      // A key change between the two reads pairs the old package with the new
+      // backup, which is no verdict on the phrase.
+      const movedOn =
+        checked.errorCode === "backup_key_mismatch"
+          ? await refuseIfAccountMovedOn(client, sessionToken, wrappedKey)
+          : null;
+      return movedOn ?? checked;
+    }
     const adoption = await confirmRecoveryKeyAdoption(
       storage,
       stored,
@@ -2532,21 +2542,12 @@ export async function adoptCurrentRecoveryPhrase(
             : "sync_not_prepared",
       };
     }
-    // The question may have stood open for long: nothing more is sent for a
-    // sign-in that ended, and the account may have changed since the check.
-    const current = await secretStore.readSyncSecrets();
-    const refusedSince = await readSyncSecretsRefusal(secretStore, start);
-    if (refusedSince || !holdsSessionFor(current, stored) || !isStillWanted()) {
-      return { ok: false, errorCode: supersededCode(refusedSince ?? "superseded") };
-    }
-    const movedOn = await refuseIfAccountMovedOn(
-      client,
-      prepared.sessionToken,
-      wrappedKey,
-      checked,
-    );
-    if (movedOn) {
-      return movedOn;
+    // The question may have stood open for long.
+    const outdated =
+      (await findSuperseded()) ??
+      (await refuseIfAccountMovedOn(client, sessionToken, wrappedKey, checked));
+    if (outdated) {
+      return outdated;
     }
   }
 
