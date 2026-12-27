@@ -24,6 +24,7 @@ export type KickCounterFlowScreenProps = {
   statusMessage: string;
   statusTone?: "error" | "info" | "success" | undefined;
   reminderEnabled: boolean;
+  reminderStatus?: { message: string; tone: "error" | "info" } | null;
   onTap: () => void;
   onFinish: () => void | Promise<void>;
   onDiscard: () => void | Promise<void>;
@@ -41,6 +42,7 @@ export function KickCounterFlowScreen({
   statusMessage,
   statusTone = "success",
   reminderEnabled,
+  reminderStatus = null,
   onTap,
   onFinish,
   onDiscard,
@@ -151,6 +153,13 @@ export function KickCounterFlowScreen({
           testID="kick-counter-reminder-toggle"
           value={reminderEnabled}
         />
+        {reminderStatus ? (
+          <StatusBanner
+            message={reminderStatus.message}
+            testID="kick-counter-reminder-status"
+            tone={reminderStatus.tone}
+          />
+        ) : null}
       </FeatureCard>
 
       <PregnancyDisclaimer
