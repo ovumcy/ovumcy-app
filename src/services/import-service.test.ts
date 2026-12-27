@@ -13,6 +13,7 @@ import {
 import {
   createDefaultSymptomRecords,
   MAX_SYMPTOM_CATALOG_SIZE,
+  MAX_SYMPTOM_ID_LENGTH,
   type SymptomRecord,
 } from "../models/symptom";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
@@ -523,6 +524,104 @@ describe("import-service unrecognised data", () => {
       dayLogsUnrecognized: 2,
     });
     expect(dayLogs.get("2026-03-10")).toMatchObject({ flow: "none", notes: "kept" });
+  });
+});
+
+describe("import-service symptom ids that name nothing on the device or in the file", () => {
+  it("leaves out an id longer than any the app gives, keeps the rest of the day and counts it", async () => {
+    const storage = createVolatileWebAppStorage();
+    const file = envelope({
+      dayLogs: [
+        dayLog("2026-03-10", {
+          notes: "kept",
+          mood: 4,
+          symptomIDs: ["cramps", "x".repeat(1_000_000), "custom_gone"],
+        }),
+        // Nothing is left of this one.
+        dayLog("2026-03-11", { symptomIDs: ["y".repeat(MAX_SYMPTOM_ID_LENGTH + 1)] }),
+        dayLog("2026-03-12", { symptomIDs: [`  ${"z".repeat(MAX_SYMPTOM_ID_LENGTH)}  `] }),
+      ],
+    });
+
+    const preview = await previewImportBackupEnvelope(storage, file);
+    const result = await restoreFromJSONBackup(storage, JSON.stringify(file));
+
+    expect(result).toEqual({ ok: true, outcome: preview });
+    expect(preview).toMatchObject({
+      dayLogsAdded: 2,
+      dayLogsSkipped: 1,
+      dayLogsRejected: 0,
+      dayLogsUnrecognized: 3,
+    });
+    expect(await storage.readStoredDayLogRecord("2026-03-10")).toMatchObject({
+      notes: "kept",
+      mood: 4,
+      symptomIDs: ["cramps", "custom_gone"],
+    });
+    expect(await storage.readStoredDayLogRecord("2026-03-11")).toBeNull();
+    expect((await storage.readStoredDayLogRecord("2026-03-12"))?.symptomIDs).toEqual([
+      "z".repeat(MAX_SYMPTOM_ID_LENGTH),
+    ]);
+  });
+
+  it("keeps no more of them on a day than a symptom list holds, and every known one", async () => {
+    const storage = createVolatileWebAppStorage();
+    const unknown = Array.from({ length: 5000 }, (_, index) => `gone_${index}`);
+
+    await importBackupEnvelope(
+      storage,
+      envelope({
+        dayLogs: [dayLog("2026-03-10", { symptomIDs: ["gone_0", ...unknown, "cramps"] })],
+      }),
+    );
+
+    expect((await storage.readStoredDayLogRecord("2026-03-10"))?.symptomIDs).toEqual([
+      ...unknown.slice(0, MAX_SYMPTOM_CATALOG_SIZE),
+      "cramps",
+    ]);
+  });
+
+  it("restores a symptom of the file whatever the length of its id there", async () => {
+    const { storage, symptoms, dayLogs } = createStatefulStorage();
+    const longID = "custom_".repeat(100);
+
+    const outcome = await importBackupEnvelope(
+      storage,
+      envelope({
+        symptoms: [
+          {
+            id: longID,
+            slug: "jaw-pain",
+            label: "Jaw pain",
+            icon: "🔥",
+            color: "#E8799F",
+            isArchived: false,
+            sortOrder: 900,
+            isDefault: false,
+          },
+        ],
+        dayLogs: [dayLog("2026-03-10", { symptomIDs: [longID] })],
+      }),
+    );
+
+    const added = symptoms.find((record) => record.label === "Jaw pain");
+    expect(outcome).toMatchObject({ symptomsAdded: 1, dayLogsUnrecognized: 0 });
+    expect(dayLogs.get("2026-03-10")?.symptomIDs).toEqual([added?.id]);
+  });
+
+  it("gives no id longer than the limit itself", () => {
+    const custom = createCustomSymptomRecord([], {
+      label: "Jaw pain",
+      icon: "🔥",
+      color: "#E8799F",
+    });
+    const ids = createDefaultSymptomRecords().map((record) => record.id);
+    if (custom.ok) {
+      ids.push(custom.record.id);
+    }
+
+    expect(custom.ok).toBe(true);
+    expect(Math.max(...ids.map((id) => id.length))).toBeLessThanOrEqual(MAX_SYMPTOM_ID_LENGTH);
   });
 });
 

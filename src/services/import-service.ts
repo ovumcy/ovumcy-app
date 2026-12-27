@@ -35,7 +35,11 @@ import {
   resolveScreenCaptureProtectionEnabled,
   type ProfileRecord,
 } from "../models/profile";
-import { MAX_SYMPTOM_CATALOG_SIZE, type SymptomRecord } from "../models/symptom";
+import {
+  MAX_SYMPTOM_CATALOG_SIZE,
+  MAX_SYMPTOM_ID_LENGTH,
+  type SymptomRecord,
+} from "../models/symptom";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { MIN_DAY_LOG_DATE } from "./cycle-history-records";
 import {
@@ -441,6 +445,7 @@ async function walkBackupEnvelope(
     const remappedSymptomIDs = remapImportedSymptomIDs(
       record?.symptomIDs,
       symptomIDMap,
+      symptomImportResult.catalogIDs,
     );
     const sanitizedWithAllSymptoms = sanitizeDayLogRecord({
       ...createEmptyDayLogRecord(date),
@@ -1143,24 +1148,37 @@ async function importCustomSymptoms(
 // Applies the old-id -> new-id map built by importCustomSymptoms to one day
 // log's imported symptomIDs. Returns undefined ("no override") for anything
 // that isn't an array, so a missing/malformed field falls through to its
-// existing pass-through behavior unchanged. An id with no map entry
-// (built-in, or a symptom that failed to import and was dropped) is left as
-// written -- it is then caught the same way it always was, by
-// filterKnownSymptomIDs at read time.
+// existing pass-through behavior unchanged. An id that names nothing here (a
+// symptom that failed to import, or a newer app's built-in one) is kept for
+// filterKnownSymptomIDs to hide at read time, but only within the app's own
+// limits: whatever the file says there would otherwise be stored in the day.
 function remapImportedSymptomIDs(
   rawValue: DayLogRecord["symptomIDs"] | undefined,
   idMap: ReadonlyMap<string, string>,
+  catalogIDs: ReadonlySet<string>,
 ): DayLogRecord["symptomIDs"] | undefined {
   if (!Array.isArray(rawValue)) {
     return undefined;
   }
 
   // The file is untrusted: a non-string element (number, null, object) is
-  // dropped on its own, the day's other ids and fields still import. Strings
-  // are passed through as-is when the map has nothing for them.
-  return rawValue
-    .filter((value): value is string => typeof value === "string")
-    .map((value) => idMap.get(value.trim()) ?? value);
+  // dropped on its own, the day's other ids and fields still import.
+  const unknownIDs = new Set<string>();
+  return rawValue.flatMap((value: unknown) => {
+    if (typeof value !== "string") {
+      return [];
+    }
+    const fileID = value.trim();
+    const id = idMap.get(fileID) ?? fileID;
+    if (id !== fileID || catalogIDs.has(id)) {
+      return [id];
+    }
+    if (id.length > MAX_SYMPTOM_ID_LENGTH || unknownIDs.size >= MAX_SYMPTOM_CATALOG_SIZE) {
+      return [];
+    }
+    unknownIDs.add(id);
+    return [id];
+  });
 }
 
 type ImportedRecordKind =
