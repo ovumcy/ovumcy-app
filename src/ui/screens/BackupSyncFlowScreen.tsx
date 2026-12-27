@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { selectAccountDeletionStepUpCopy } from "../../i18n/account-deletion-stepup-copy";
 import { selectAccountSecurityCopy } from "../../i18n/account-security-copy";
 import { getDeviceCopy } from "../../i18n/device-copy";
+import { getExistingBackupCopy } from "../../i18n/existing-backup-copy";
 import {
   selectRecoveryKeyStepUpCopy,
   type RecoveryKeyStepUpCopy,
@@ -420,6 +421,7 @@ export function BackupSyncFlowScreen({
       ) : null}
       {partnerSectionLeads ? partnerSection : null}
       <SettingsSyncSetupSection
+        existingBackupHint={getExistingBackupCopy(language).restoreInsteadHint}
         accountFocusRequest={accountFocusRequest}
         onRevealAccountStep={revealAccountStep}
         onRevealAboveKeyboard={revealAboveKeyboard}

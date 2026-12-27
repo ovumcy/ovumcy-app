@@ -3,6 +3,7 @@ import { toByteArray } from "base64-js";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { getCurrentPhraseCopy } from "../../i18n/current-phrase-copy";
+import { getExistingBackupCopy } from "../../i18n/existing-backup-copy";
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
 import {
   createRecoveryPhrase,
@@ -539,6 +540,24 @@ it("a phone that never had the account's phrase still asks before its first back
   await waitFor(() => expect(questions()).toEqual([account.uploadOverBackupPrompt]));
   expect(server.kept.blob).toBe(backup);
 });
+
+it.each(MODES)(
+  "%s: restoring a backup made with another phrase says so and changes nothing",
+  async (mode) => {
+    const server = installServer();
+    await backUpInBackground(phone(mode));
+    const device = phone(mode);
+    const { masterKeyHex, wrappedKey } = await device.held();
+    await open(device);
+    await press("settings-sync-restore-button");
+
+    await screen.findByText(getExistingBackupCopy("en").otherPhraseError);
+    expect(screen.queryByText(account.errors.invalidPayload)).toBeNull();
+    expect(await device.held()).toMatchObject({ masterKeyHex, wrappedKey });
+    expect(device.storage.replaceAllLocalData).not.toHaveBeenCalled();
+    expect(server.kept.blob).not.toBeNull();
+  },
+);
 
 it("cloud: after a lapsed account was erased, the current phrase makes the first backup possible", async () => {
   const { server, device, newPhrase } = await phraseChangedElsewhere("managed");

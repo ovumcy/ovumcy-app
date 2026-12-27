@@ -73,6 +73,8 @@ type SettingsSyncSetupSectionProps = {
   uploadStepUp?: ReactNode;
   // Shown right under the refusal that asks for the phrase.
   currentPhraseEntry?: ReactNode;
+  // Shown under step 1 while "Restore access" is still offered.
+  existingBackupHint?: string;
   recoveryRotationStepUp?: ReactNode;
   onDeleteAccount: () => void | Promise<void>;
   onDeviceLabelChange: (value: string) => void;
@@ -127,6 +129,7 @@ export function SettingsSyncSetupSection({
   accountDeletionStepUp,
   uploadStepUp,
   currentPhraseEntry,
+  existingBackupHint,
   recoveryRotationStepUp,
   onDeleteAccount,
   onDeviceLabelChange,
@@ -318,6 +321,13 @@ export function SettingsSyncSetupSection({
           <View style={styles.stepHeader}>
             {renderStepTitle(presentation.localStepTitle, hasStoredSyncSecrets)}
             <Text style={styles.helperText}>{viewData.localStepHint}</Text>
+            {existingBackupHint &&
+            !hasStoredSyncSecrets &&
+            presentation.supportsInlineAccountAuth ? (
+              <Text style={styles.helperText} testID="settings-sync-existing-backup-hint">
+                {existingBackupHint}
+              </Text>
+            ) : null}
           </View>
 
           {errorPresentation.localMessage ? (

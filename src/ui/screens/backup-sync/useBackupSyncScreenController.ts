@@ -1,6 +1,7 @@
 import { usePreventRemove } from "expo-router/react-navigation";
 
 import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
+import { getExistingBackupCopy } from "../../../i18n/existing-backup-copy";
 import { getSubscriptionCopy } from "../../../i18n/subscription-copy";
 import {
   buildBackupSyncSetupPresentation,
@@ -111,13 +112,20 @@ export function useBackupSyncScreenController(
     viewData,
   } = core;
 
-  const errorPresentation = resolveBackupSyncErrorPresentation(
+  const resolvedErrorPresentation = resolveBackupSyncErrorPresentation(
     errorState?.code,
     errorState?.scope,
     viewData.account,
     errorState?.retryAfterSeconds,
     state?.managedPremiumAccess.planStatus,
   );
+  const errorPresentation =
+    errorState?.code === "backup_from_other_phrase"
+      ? {
+          ...resolvedErrorPresentation,
+          syncMessage: getExistingBackupCopy(language).otherPhraseError,
+        }
+      : resolvedErrorPresentation;
 
   usePreventRemove(
     isSyncDirty &&
