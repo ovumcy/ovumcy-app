@@ -168,7 +168,7 @@ function resolveSymptomName(
 // one, on a date no day may record. Here the mark is on a day, so the start is
 // put on its own: the file's CSV does the same. A day recorded without a period,
 // as spotting or with an uncertain mark, is not a start, and stays as it is.
-function withStoredStart(
+export function withStoredStart(
   dayLogs: DayLogRecord[],
   storedStart: unknown,
   now: Date,
@@ -177,8 +177,9 @@ function withStoredStart(
   if (!isCalendarDate(date) || date > formatLocalDate(now)) {
     return dayLogs;
   }
-  const index = dayLogs.findIndex(
-    (record) => typeof record.date === "string" && record.date.trim() === date,
+  // The app's own file comes here unchecked: an entry may be no object at all.
+  const index = (dayLogs as (Partial<DayLogRecord> | null)[]).findIndex(
+    (record) => typeof record?.date === "string" && record.date.trim() === date,
   );
   const recorded = dayLogs[index];
   if (!recorded) {

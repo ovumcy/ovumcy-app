@@ -239,6 +239,28 @@ export async function loadLocalExportState(
   };
 }
 
+// Reads the export section again under the range on the screen. An end date left
+// at the last possible day moves with it, so a range up to "today" does not stop
+// at the day the screen was opened.
+export function reloadLocalExportState(
+  storage: LocalAppStorage,
+  now: Date,
+  shown?: LoadedExportState,
+): Promise<LoadExportStateResult> {
+  if (!shown) {
+    return loadLocalExportState(storage, now);
+  }
+  const { bounds, values } = shown;
+  return values.preset === "custom" && values.toDate === bounds.maxDate
+    ? loadLocalExportState(storage, now).then(({ state }) =>
+        loadLocalExportState(storage, now, {
+          ...values,
+          toDate: state.bounds.maxDate ?? values.toDate,
+        }),
+      )
+    : loadLocalExportState(storage, now, values);
+}
+
 export async function buildLocalExportArtifact(
   storage: LocalAppStorage,
   state: LoadedExportState,

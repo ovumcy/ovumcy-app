@@ -10,7 +10,12 @@ import type {
   ManagedCloudBillingOffer,
   ManagedCloudBillingSnapshot,
 } from "../sync/managed-cloud-api-client";
-import type { ExportBackupEnvelope, LoadedExportState } from "../models/export";
+import {
+  MAX_EXPORT_PDF_CYCLES,
+  MAX_EXPORT_PDF_PREGNANCY_TESTS,
+  type ExportBackupEnvelope,
+  type LoadedExportState,
+} from "../models/export";
 import type {
   AgeGroupOption,
   CycleSettingsValues,
@@ -469,6 +474,7 @@ export type SettingsViewData = {
     sensitiveHint: string;
     pdfCloudOnlyHint: string;
     pdfPlanHint: string;
+    pdfScopeHint: string;
     noData: string;
     presetLabel: string;
     presetOptions: {
@@ -1125,6 +1131,10 @@ export function buildSettingsViewData(
       sensitiveHint: settingsCopy.export.sensitiveHint,
       pdfCloudOnlyHint: settingsCopy.export.pdfCloudOnlyHint,
       pdfPlanHint: settingsCopy.export.pdfPlanHint,
+      pdfScopeHint: formatTemplate(settingsCopy.export.pdfScopeHint, [
+        String(MAX_EXPORT_PDF_CYCLES),
+        String(MAX_EXPORT_PDF_PREGNANCY_TESTS),
+      ]),
       noData: settingsCopy.export.noData,
       presetLabel: settingsCopy.export.presetLabel,
       presetOptions: [
@@ -1841,6 +1851,8 @@ export function buildSettingsImportPreviewViewData(
     );
   }
 
+  detailLines.push(...buildImportLeftOutLines(outcome, viewData));
+
   // The pregnancy-mode + postpartum/screening counts participate in hasChanges so a v2/v3 backup
   // whose only new content is one of these collections can actually be
   // confirmed — otherwise the preview would list rows to add while
@@ -1865,12 +1877,50 @@ export function buildSettingsImportPreviewViewData(
     profileLine: profileRestored
       ? viewData.previewProfileRestore
       : viewData.previewProfileKept,
-    nothingNewLine: hasChanges ? "" : viewData.previewNothingNew,
+    nothingNewLine: hasChanges
+      ? ""
+      : isPartOfBackupLeftOut(outcome)
+        ? viewData.previewNothingToAdd
+        : viewData.previewNothingNew,
     canConfirm: hasChanges,
     remindersOptInLabel: outcome.reminderSettingsAvailable
       ? viewData.previewRemindersOptIn
       : "",
   };
+}
+
+function buildImportLeftOutLines(
+  outcome: ImportOutcome,
+  viewData: SettingsViewData["import"],
+): string[] {
+  return [
+    ...(outcome.cycleStartsLeftOut > 0
+      ? [
+          formatTemplate(viewData.previewStartsLeftOutTemplate, [
+            String(outcome.cycleStartsLeftOut),
+          ]),
+        ]
+      : []),
+    ...(outcome.recordsLeftOut > 0
+      ? [
+          formatTemplate(viewData.previewRecordsLeftOutTemplate, [
+            String(outcome.recordsLeftOut),
+          ]),
+        ]
+      : []),
+  ];
+}
+
+// Whether the file holds something the device neither has nor gets.
+function isPartOfBackupLeftOut(outcome: ImportOutcome): boolean {
+  return (
+    outcome.dayLogsRejected > 0 ||
+    outcome.dayLogsUnrecognized > 0 ||
+    outcome.symptomsOverLimit > 0 ||
+    outcome.cycleStartsLeftOut > 0 ||
+    outcome.recordsLeftOut > 0 ||
+    outcome.screeningResponsesUnreadable > 0
+  );
 }
 
 export function buildSettingsImportResultMessage(
@@ -1912,6 +1962,7 @@ export function buildSettingsImportResultMessage(
           ]),
         ]
       : []),
+    ...buildImportLeftOutLines(outcome, viewData),
   ];
   return notes.join(" ");
 }

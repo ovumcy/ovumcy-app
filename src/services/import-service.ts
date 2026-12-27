@@ -36,6 +36,8 @@ import {
 import type { LocalAppStorage } from "../storage/local/storage-contract";
 import { MIN_DAY_LOG_DATE } from "./cycle-history-records";
 import {
+  collectCycleStartDates,
+  isInPeriodOfAnotherStart,
   repointStoredCycleStart,
   savedRowWithdrawsStoredCycleStart,
 } from "./cycle-history-service";
@@ -49,7 +51,7 @@ import {
 import { createCustomSymptomRecord, normalizeSymptomLabelKey } from "./symptom-policy";
 import { formatLocalDate, isCalendarDate } from "./profile-settings-policy";
 import { sanitizeUntrustedProfileRecord } from "./untrusted-profile";
-import { convertWebExportFile, readWebExportFile } from "./web-export-file";
+import { convertWebExportFile, readWebExportFile, withStoredStart } from "./web-export-file";
 
 // Free, offline, local-only JSON restore. Mirrors ovumcy-web's
 // POST /api/v1/imports/json settings-import capability: it parses a backup
@@ -125,11 +127,15 @@ export const MAX_IMPORT_CONTRACTION_SESSIONS = 20000;
 export const MAX_IMPORT_POSTPARTUM_RECORDS = 200;
 export const MAX_IMPORT_SCREENING_RESPONSES = 20000;
 
+// The formatVersion this app writes, the newest it can read.
+const LATEST_IMPORT_FORMAT_VERSION = 4;
+
 export { MAX_IMPORT_FILE_BYTES } from "./import-limits";
 
 export type ImportParseErrorCode =
   | "malformed"
   | "unrecognized_format"
+  | "newer_version"
   | "too_large";
 
 export type ImportEnvelope = ExportBackupEnvelope & {
@@ -170,6 +176,15 @@ export type ImportOutcome = {
   postpartumRecordsSkipped: number;
   screeningResponsesAdded: number;
   screeningResponsesSkipped: number;
+  // Pregnancy, kick, contraction and postpartum records counted as skipped
+  // though the device does not hold them: unreadable, or active beside another
+  // active record.
+  recordsLeftOut: number;
+  // The same for check-ins, which are unreadable or already here.
+  screeningResponsesUnreadable: number;
+  // 1 when the start kept in the file's settings was not put on its day (see
+  // resolveBackupStoredStart).
+  cycleStartsLeftOut: number;
   // New custom symptoms left out because the catalog reached
   // MAX_SYMPTOM_CATALOG_SIZE; their marks on imported days are dropped.
   symptomsOverLimit: number;
@@ -223,11 +238,18 @@ export function parseImportEnvelope(
     };
   }
   if (
+    candidate.app === "ovumcy" &&
+    Number.isInteger(candidate.formatVersion) &&
+    (candidate.formatVersion as number) > LATEST_IMPORT_FORMAT_VERSION
+  ) {
+    return { ok: false, errorCode: "newer_version" };
+  }
+  if (
     candidate.app !== "ovumcy" ||
     (candidate.formatVersion !== 1 &&
       candidate.formatVersion !== 2 &&
       candidate.formatVersion !== 3 &&
-      candidate.formatVersion !== 4)
+      candidate.formatVersion !== LATEST_IMPORT_FORMAT_VERSION)
   ) {
     return { ok: false, errorCode: "unrecognized_format" };
   }
@@ -351,6 +373,9 @@ async function walkBackupEnvelope(
     postpartumRecordsSkipped: 0,
     screeningResponsesAdded: 0,
     screeningResponsesSkipped: 0,
+    recordsLeftOut: 0,
+    screeningResponsesUnreadable: 0,
+    cycleStartsLeftOut: 0,
     symptomsOverLimit: 0,
     reminderSettingsAvailable: false,
   };
@@ -363,6 +388,11 @@ async function walkBackupEnvelope(
   );
   outcome.profileRestored = profileResult.restored;
   outcome.reminderSettingsAvailable = profileResult.reminderSettingsAvailable;
+
+  const storedStart = profileResult.restored
+    ? { dayLogs: envelope.dayLogs, leftOut: false }
+    : await resolveBackupStoredStart(storage, envelope);
+  outcome.cycleStartsLeftOut = storedStart.leftOut ? 1 : 0;
 
   const symptomImportResult = await importCustomSymptoms(
     storage,
@@ -388,7 +418,7 @@ async function walkBackupEnvelope(
   const seenDayLogDates = new Set<string>();
   const profileBeforeDayLogs = apply ? await storage.readProfileRecord() : null;
   let rowWithdrawingStoredStart: DayLogRecord | null = null;
-  for (const rawRecord of envelope.dayLogs ?? []) {
+  for (const rawRecord of storedStart.dayLogs ?? []) {
     const record = rawRecord as Partial<DayLogRecord> | null;
     // Trimmed once, before the seen-set, the duplicate read and the write, so
     // a padded date addresses the same day as its canonical form.
@@ -531,6 +561,12 @@ async function walkBackupEnvelope(
   );
   outcome.screeningResponsesAdded = screeningResult.added;
   outcome.screeningResponsesSkipped = screeningResult.skipped;
+  outcome.screeningResponsesUnreadable = screeningResult.leftOut;
+  outcome.recordsLeftOut =
+    pregnancyResult.leftOut +
+    kickSessionResult.leftOut +
+    contractionSessionResult.leftOut +
+    postpartumResult.leftOut;
 
   return outcome;
 }
@@ -551,17 +587,19 @@ async function importPregnancyRecords(
   storage: LocalAppStorage,
   rawRecords: readonly unknown[] | undefined,
   apply: boolean,
-): Promise<{ added: number; skipped: number }> {
+): Promise<{ added: number; skipped: number; leftOut: number }> {
   if (!rawRecords || rawRecords.length === 0) {
-    return { added: 0, skipped: 0 };
+    return { added: 0, skipped: 0, leftOut: 0 };
   }
 
   let skipped = 0;
+  let leftOut = 0;
   const sanitized: PregnancyRecord[] = [];
   for (const raw of rawRecords) {
     const record = sanitizePregnancyRecord(raw);
     if (!record) {
       skipped += 1;
+      leftOut += 1;
       continue;
     }
     sanitized.push(record);
@@ -597,6 +635,7 @@ async function importPregnancyRecords(
       // One-active-pregnancy invariant: skip rather than overwrite, end, or
       // let the storage layer's own guard throw past this item.
       skipped += 1;
+      leftOut += 1;
       continue;
     }
 
@@ -613,7 +652,7 @@ async function importPregnancyRecords(
     added += 1;
   }
 
-  return { added, skipped };
+  return { added, skipped, leftOut };
 }
 
 function pregnancyStatusOrder(status: PregnancyStatus): number {
@@ -631,9 +670,9 @@ async function importKickSessions(
   storage: LocalAppStorage,
   rawSessions: readonly unknown[] | undefined,
   apply: boolean,
-): Promise<{ added: number; skipped: number }> {
+): Promise<{ added: number; skipped: number; leftOut: number }> {
   if (!rawSessions || rawSessions.length === 0) {
-    return { added: 0, skipped: 0 };
+    return { added: 0, skipped: 0, leftOut: 0 };
   }
 
   const existing = await storage.listKickSessions();
@@ -641,10 +680,16 @@ async function importKickSessions(
 
   let added = 0;
   let skipped = 0;
+  let leftOut = 0;
   for (const raw of rawSessions) {
     const session = sanitizeKickCountSession(raw);
-    const fingerprint = session ? contentFingerprint(session) : null;
-    if (!session || fingerprint === null || seen.has(fingerprint)) {
+    if (!session) {
+      skipped += 1;
+      leftOut += 1;
+      continue;
+    }
+    const fingerprint = contentFingerprint(session);
+    if (seen.has(fingerprint)) {
       skipped += 1;
       continue;
     }
@@ -656,7 +701,7 @@ async function importKickSessions(
     added += 1;
   }
 
-  return { added, skipped };
+  return { added, skipped, leftOut };
 }
 
 // Additive merge for contraction sessions — identical shape to
@@ -667,9 +712,9 @@ async function importContractionSessions(
   storage: LocalAppStorage,
   rawSessions: readonly unknown[] | undefined,
   apply: boolean,
-): Promise<{ added: number; skipped: number }> {
+): Promise<{ added: number; skipped: number; leftOut: number }> {
   if (!rawSessions || rawSessions.length === 0) {
-    return { added: 0, skipped: 0 };
+    return { added: 0, skipped: 0, leftOut: 0 };
   }
 
   const existing = await storage.listContractionSessions();
@@ -678,15 +723,16 @@ async function importContractionSessions(
 
   let added = 0;
   let skipped = 0;
+  let leftOut = 0;
   for (const raw of rawSessions) {
     const session = sanitizeContractionSession(raw);
-    const fingerprint = session ? contentFingerprint(session) : null;
-    if (
-      !session ||
-      fingerprint === null ||
-      seen.has(fingerprint) ||
-      seenStarts.has(session.startedAt)
-    ) {
+    if (!session) {
+      skipped += 1;
+      leftOut += 1;
+      continue;
+    }
+    const fingerprint = contentFingerprint(session);
+    if (seen.has(fingerprint) || seenStarts.has(session.startedAt)) {
       skipped += 1;
       continue;
     }
@@ -702,7 +748,7 @@ async function importContractionSessions(
     added += 1;
   }
 
-  return { added, skipped };
+  return { added, skipped, leftOut };
 }
 
 // Additive merge for postpartum records — mirrors importPregnancyRecords
@@ -720,17 +766,19 @@ async function importPostpartumRecords(
   storage: LocalAppStorage,
   rawRecords: readonly unknown[] | undefined,
   apply: boolean,
-): Promise<{ added: number; skipped: number }> {
+): Promise<{ added: number; skipped: number; leftOut: number }> {
   if (!rawRecords || rawRecords.length === 0) {
-    return { added: 0, skipped: 0 };
+    return { added: 0, skipped: 0, leftOut: 0 };
   }
 
   let skipped = 0;
+  let leftOut = 0;
   const sanitized: PostpartumRecord[] = [];
   for (const raw of rawRecords) {
     const record = sanitizePostpartumRecord(raw);
     if (!record) {
       skipped += 1;
+      leftOut += 1;
       continue;
     }
     sanitized.push(record);
@@ -767,6 +815,7 @@ async function importPostpartumRecords(
       // One-active-postpartum invariant: skip rather than overwrite, end, or
       // let the storage layer's own guard throw past this item.
       skipped += 1;
+      leftOut += 1;
       continue;
     }
 
@@ -783,7 +832,7 @@ async function importPostpartumRecords(
     added += 1;
   }
 
-  return { added, skipped };
+  return { added, skipped, leftOut };
 }
 
 function postpartumStatusOrder(status: PostpartumStatus): number {
@@ -802,9 +851,9 @@ async function importScreeningResponses(
   storage: LocalAppStorage,
   rawResponses: readonly unknown[] | undefined,
   apply: boolean,
-): Promise<{ added: number; skipped: number }> {
+): Promise<{ added: number; skipped: number; leftOut: number }> {
   if (!rawResponses || rawResponses.length === 0) {
-    return { added: 0, skipped: 0 };
+    return { added: 0, skipped: 0, leftOut: 0 };
   }
 
   const existing = await storage.listScreeningResponses();
@@ -812,10 +861,16 @@ async function importScreeningResponses(
 
   let added = 0;
   let skipped = 0;
+  let leftOut = 0;
   for (const raw of rawResponses) {
     const response = sanitizeScreeningResponse(raw);
-    const fingerprint = response ? contentFingerprint(response) : null;
-    if (!response || fingerprint === null || seen.has(fingerprint)) {
+    if (!response) {
+      skipped += 1;
+      leftOut += 1;
+      continue;
+    }
+    const fingerprint = contentFingerprint(response);
+    if (seen.has(fingerprint)) {
       skipped += 1;
       continue;
     }
@@ -830,7 +885,7 @@ async function importScreeningResponses(
     added += 1;
   }
 
-  return { added, skipped };
+  return { added, skipped, leftOut };
 }
 
 // Restore the envelope's profile only while the device is still pristine: the
@@ -861,6 +916,50 @@ async function commitRowWithdrawingStoredStart(
       lastPeriodStart: repointStoredCycleStart(profile, mergedRecords, todayValue),
     },
   });
+}
+
+// A configured device keeps its own profile, so a start that the file holds
+// only in its settings (given at setup, on no recorded period day) would be
+// lost with its cycle. It goes onto its own day, as the start of a web file
+// does, unless this device already has a start in that period or its own row on
+// that day; then it is left out. Read before any day is written, so preview and
+// apply decide the same.
+async function resolveBackupStoredStart(
+  storage: LocalAppStorage,
+  envelope: ImportEnvelope,
+): Promise<{ dayLogs: ImportEnvelope["dayLogs"]; leftOut: boolean }> {
+  const dayLogs = envelope.dayLogs ?? [];
+  const kept = { dayLogs, leftOut: false };
+  const start = sanitizeImportedProfileRecord(envelope.profile)?.lastPeriodStart ?? null;
+  const now = new Date();
+  const todayValue = formatLocalDate(now);
+  if (start === null || start > todayValue) {
+    return kept;
+  }
+  const fileRecords = (dayLogs as (Partial<DayLogRecord> | null)[]).flatMap((record) => {
+    const date = typeof record?.date === "string" ? record.date.trim() : "";
+    return isCalendarDate(date)
+      ? [sanitizeDayLogRecord({ ...createEmptyDayLogRecord(date), ...record, date })]
+      : [];
+  });
+  const withoutStoredStart = { ...createDefaultProfileRecord(), lastPeriodStart: null };
+  if (collectCycleStartDates(withoutStoredStart, fileRecords, todayValue).includes(start)) {
+    return kept;
+  }
+
+  const profile = await storage.readProfileRecord();
+  const records = await storage.listDayLogRecordsInRange(MIN_DAY_LOG_DATE, todayValue);
+  if (collectCycleStartDates(profile, records, todayValue).includes(start)) {
+    return kept;
+  }
+  if (
+    isInPeriodOfAnotherStart(profile, records, start, todayValue) ||
+    (await storage.readStoredDayLogRecord(start))
+  ) {
+    return { dayLogs, leftOut: true };
+  }
+  const placed = withStoredStart(dayLogs, start, now);
+  return { dayLogs: placed, leftOut: placed === dayLogs };
 }
 
 async function restorePristineProfile(
@@ -1039,8 +1138,9 @@ async function importCustomSymptoms(
 
     // Held back, not written: the walker commits a symptom only once a day
     // that references it is actually written.
-    pending.set(result.record.id, result.record);
-    existing = [...existing, result.record];
+    const imported = { ...result.record, isArchived: record?.isArchived === true };
+    pending.set(imported.id, imported);
+    existing = [...existing, imported];
   }
 
   return { pending, idMap, catalogIDs, catalogSize };

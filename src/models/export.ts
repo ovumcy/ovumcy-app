@@ -246,6 +246,10 @@ export type ExportPDFPregnancyTest = {
   result: "negative" | "positive";
 };
 
+// The report holds the latest of each, however long the chosen range is.
+export const MAX_EXPORT_PDF_CYCLES = 6;
+export const MAX_EXPORT_PDF_PREGNANCY_TESTS = 24;
+
 export type ExportPDFReport = {
   generatedAt: string;
   language: InterfaceLanguage;
@@ -257,6 +261,9 @@ export type ExportPDFReport = {
   extendedReportRows: ExportPDFExtendedReportRow[];
   shortLutealWarning: ExportPDFShortLutealWarning | null;
   pregnancyTests: ExportPDFPregnancyTest[];
+  // How many the chosen range holds; the report lists the latest of them.
+  completedCyclesInRange: number;
+  pregnancyTestsInRange: number;
   // Non-null only while the shared projection reports an active pause, so the
   // report never re-derives the pregnancy rule on its own.
   pregnancyPauseDate: LocalDateISO | null;

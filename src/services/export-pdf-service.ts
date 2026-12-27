@@ -3,6 +3,7 @@ import { type PDFDocument, type PDFFont, type PDFPage, type RGB } from "pdf-lib"
 import { getDayLogCopy } from "../i18n/day-log-copy";
 import { getExportPDFCopy } from "../i18n/export-pdf-copy";
 import { resolveEffectiveLanguage } from "../i18n/runtime";
+import { MAX_EXPORT_PDF_CYCLES, MAX_EXPORT_PDF_PREGNANCY_TESTS } from "../models/export";
 import type {
   ExportPDFAdvancedFertilityItem,
   ExportPDFCalendarDay,
@@ -42,8 +43,6 @@ import { buildStatsAdvancedFertility } from "./stats-advanced-fertility-service"
 import { buildStatsExtendedReports } from "./stats-extended-reports-service";
 import { buildShortLutealHint } from "./stats-premium-insights-service";
 
-const MAX_EXPORT_PDF_CYCLES = 6;
-const MAX_EXPORT_PDF_PREGNANCY_TESTS = 24;
 const PAGE_WIDTH = PageSizesRuntime.A4[1];
 const PAGE_HEIGHT = PageSizesRuntime.A4[0];
 const PAGE_MARGIN = 28;
@@ -266,6 +265,8 @@ export function buildExportPDFReport({
       }
     : null;
 
+  const pregnancyTests = buildExportPDFPregnancyTests(sortedDayLogs);
+
   return {
     generatedAt: now.toISOString(),
     language,
@@ -284,7 +285,9 @@ export function buildExportPDFReport({
     advancedFertility: advancedFertilityItems,
     extendedReportRows,
     shortLutealWarning,
-    pregnancyTests: buildExportPDFPregnancyTests(sortedDayLogs),
+    pregnancyTests: pregnancyTests.slice(-MAX_EXPORT_PDF_PREGNANCY_TESTS),
+    completedCyclesInRange: history.completedCycles.length,
+    pregnancyTestsInRange: pregnancyTests.length,
     pregnancyPauseDate: projection.isPregnancyPaused
       ? projection.pregnancyTestDate
       : null,
@@ -299,8 +302,7 @@ function buildExportPDFPregnancyTests(
     .map((record) => ({
       date: record.date,
       result: record.pregnancyTest as ExportPDFPregnancyTest["result"],
-    }))
-    .slice(-MAX_EXPORT_PDF_PREGNANCY_TESTS);
+    }));
 }
 
 function buildAdvancedFertilityItemsForPDF(
@@ -584,6 +586,7 @@ function drawShortLutealWarningSection(
 function drawPregnancyTestsSection(
   layout: ExportPDFLayoutContext,
   tests: readonly ExportPDFPregnancyTest[],
+  testsInRange: number,
   pauseDate: ExportPDFReport["pregnancyPauseDate"],
   pdfCopy: ReturnType<typeof getExportPDFCopy>,
 ) {
@@ -594,6 +597,14 @@ function drawPregnancyTestsSection(
   }
 
   layout.cursorY = drawSectionHeading(layout, pdfCopy.pregnancyTestsTitle);
+  if (testsInRange > tests.length) {
+    layout.cursorY = drawTextBlock(layout, pdfCopy.pregnancyTestsLimitNote(tests.length, testsInRange), {
+      color: COLOR_MUTED,
+      font: layout.fonts.regular,
+      fontSize: BODY_FONT_SIZE,
+      lineHeight: LINE_HEIGHT,
+    });
+  }
 
   for (const test of tests) {
     const label =
@@ -708,10 +719,11 @@ async function renderExportPDFDocument(
   const layout = createLayoutContext(doc, regularFont, boldFont);
 
   drawDocumentHeader(layout, report, pdfCopy);
-  drawSummarySection(layout, report.summary, pdfCopy);
+  drawSummarySection(layout, report.summary, report.completedCyclesInRange, pdfCopy);
   drawPregnancyTestsSection(
     layout,
     report.pregnancyTests,
+    report.pregnancyTestsInRange,
     report.pregnancyPauseDate,
     pdfCopy,
   );
@@ -843,6 +855,7 @@ function drawDocumentHeader(
 function drawSummarySection(
   layout: ExportPDFLayoutContext,
   summary: ExportPDFSummary,
+  completedCyclesInRange: number,
   pdfCopy: ReturnType<typeof getExportPDFCopy>,
 ) {
   layout.cursorY = drawSectionHeading(layout, pdfCopy.summaryTitle);
@@ -882,6 +895,14 @@ function drawSummarySection(
 
   drawStatCards(layout, cards);
   layout.cursorY -= 4;
+  if (completedCyclesInRange > summary.completedCycles) {
+    layout.cursorY = drawTextBlock(layout, pdfCopy.summaryCyclesLimitNote(summary.completedCycles, completedCyclesInRange), {
+      color: COLOR_MUTED,
+      font: layout.fonts.regular,
+      fontSize: SMALL_FONT_SIZE,
+      lineHeight: 10,
+    });
+  }
   layout.cursorY = drawTextBlock(layout, pdfCopy.summaryLoggedPeriodLengthFootnote, {
     color: COLOR_MUTED,
     font: layout.fonts.regular,

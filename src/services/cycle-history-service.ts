@@ -1,4 +1,5 @@
 import {
+  createEmptyDayLogRecord,
   DAY_CYCLE_FACTOR_KEYS,
   type DayCycleFactorKey,
   type DayLogRecord,
@@ -1196,6 +1197,22 @@ export function collectCycleStartDates(
     const start = resolveClusterBoundary(cluster, todayValue);
     return start ? [start] : [];
   });
+}
+
+// Whether a start on `date` would join a period that already has one of its own.
+export function isInPeriodOfAnotherStart(
+  profile: ProfileRecord,
+  records: readonly DayLogRecord[],
+  date: string,
+  todayValue: string,
+): boolean {
+  const starts = new Set(collectCycleStartDates(profile, [...records], todayValue));
+  const joined = buildObservedPeriodClusters(
+    profile,
+    [...records, { ...createEmptyDayLogRecord(date), isPeriod: true }],
+    todayValue,
+  ).find((cluster) => cluster.days.some((day) => day.date === date));
+  return joined?.days.some((day) => day.date !== date && starts.has(day.date)) === true;
 }
 
 // Whether startDate opens a cycle without the running-period rule (web

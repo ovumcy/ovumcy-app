@@ -1742,7 +1742,8 @@ describe("SettingsScreen", () => {
     await fireEvent.press(screen.getByTestId("settings-import-pick-button"));
 
     await screen.findByTestId("settings-import-preview");
-    expect(screen.getByText("New days to add: 1")).toBeTruthy();
+    // One recorded day, and the period start only the file's settings hold.
+    expect(screen.getByText("New days to add: 2")).toBeTruthy();
     expect(
       screen.getByText("Days already on this device (kept unchanged): 1"),
     ).toBeTruthy();
@@ -1760,9 +1761,12 @@ describe("SettingsScreen", () => {
 
     await screen.findByTestId("settings-import-status-banner");
     expect(
-      screen.getByText("Restored 1 day (1 already present, 0 ignored)."),
+      screen.getByText("Restored 2 days (1 already present, 0 ignored)."),
     ).toBeTruthy();
-    expect(storage.writeDayLogRecord).toHaveBeenCalledTimes(1);
+    expect(storage.writeDayLogRecord).toHaveBeenCalledTimes(2);
+    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ date: "2026-01-05", cycleStart: true, isPeriod: true }),
+    );
     expect(storage.writeDayLogRecord).toHaveBeenCalledWith(
       expect.objectContaining({ date: "2026-03-02", mood: 4 }),
     );
@@ -2126,7 +2130,9 @@ describe("SettingsScreen", () => {
         notes: "existing entry",
       })),
     });
-    const importFilePickerClient = createImportPickerMock(importEnvelopeJSON());
+    const importFilePickerClient = createImportPickerMock(
+      importEnvelopeJSON({ profile: { lastPeriodStart: null, cycleLength: 30 } }),
+    );
 
     await render(
       <SettingsScreen

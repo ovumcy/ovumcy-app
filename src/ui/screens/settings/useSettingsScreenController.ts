@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 
 import { getShellCopy } from "../../../i18n/shell-copy";
@@ -56,6 +56,7 @@ import { openLeaveConfirmation } from "../../confirm/open-confirmation";
 import { openPregnancyEnd } from "../../navigation/route-intent";
 import { useRegisterTabLeaveGuard } from "../../navigation/TabLeaveGuardContext";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
+import { useLocalCivilNow } from "../day-log/use-local-civil-now";
 import type { SettingsFlowScreenProps } from "../SettingsFlowScreen";
 import { runClearAllDataAction } from "./settings-screen-danger-actions";
 import {
@@ -164,7 +165,7 @@ export function useSettingsScreenController({
     syncProfilePreferences,
   } = useAppPreferences();
   const router = useRouter();
-  const [effectiveNow] = useState(() => now ?? new Date());
+  const effectiveNow = useLocalCivilNow({ now });
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const exportInFlight = useRef(false);
@@ -181,6 +182,10 @@ export function useSettingsScreenController({
     null,
   );
   const [state, setState] = useState<LoadedSettingsState | null>(null);
+  const shownExportState = useRef<LoadedSettingsState["exportState"] | undefined>(undefined);
+  useEffect(() => {
+    shownExportState.current = state?.exportState;
+  }, [state?.exportState]);
   const [cycleErrorMessage, setCycleErrorMessage] = useState("");
   const [cycleStatusMessage, setCycleStatusMessage] = useState("");
   const [clearDataConfirmationValue, setClearDataConfirmationValue] = useState("");
@@ -244,7 +249,17 @@ export function useSettingsScreenController({
     useCallback(() => {
       let isMounted = true;
 
-      void loadSettingsScreenState(storage, syncSecretStore, effectiveNow).then((loadedState) => {
+      const shown = shownExportState.current;
+      void loadSettingsScreenState(
+        storage,
+        syncSecretStore,
+        effectiveNow,
+        shown,
+      ).then((loaded) => {
+        // A range chosen while the reload ran is newer than the loaded one.
+        const chosen = shownExportState.current;
+        const loadedState =
+          chosen && chosen !== shown ? { ...loaded, exportState: chosen } : loaded;
         if (!isMounted) {
           return;
         }

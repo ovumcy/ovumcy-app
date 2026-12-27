@@ -193,6 +193,12 @@ export function SettingsExportSection({
             />
           ) : null}
 
+          {presentationState.canExportPDF ? (
+            <Text style={styles.summaryText} testID="settings-export-pdf-scope">
+              {viewData.pdfScopeHint}
+            </Text>
+          ) : null}
+
           <BinaryToggleCard
             compact
             description={viewData.includeCyclesHint}
