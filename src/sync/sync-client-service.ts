@@ -2340,7 +2340,13 @@ async function checkKeyOpensBackup(
     const ciphertextBytes = toByteArray(ciphertextBase64);
     const envelope = decodeEncryptedEnvelope(ciphertextBytes);
     try {
-      decryptSyncSnapshotPayload(masterKeyHex, envelope, schemaVersion, generation, deviceID);
+      decryptSyncSnapshotPayload(
+        masterKeyHex,
+        envelope,
+        schemaVersion,
+        generation,
+        deviceID,
+      ).payload.fill(0);
       return passed;
     } catch {
       // Not opened: what follows finds out why.
@@ -2526,7 +2532,13 @@ export async function adoptCurrentRecoveryPhrase(
             : "sync_not_prepared",
       };
     }
-    // The question may have stood open for long.
+    // The question may have stood open for long: nothing more is sent for a
+    // sign-in that ended, and the account may have changed since the check.
+    const current = await secretStore.readSyncSecrets();
+    const refusedSince = await readSyncSecretsRefusal(secretStore, start);
+    if (refusedSince || !holdsSessionFor(current, stored) || !isStillWanted()) {
+      return { ok: false, errorCode: supersededCode(refusedSince ?? "superseded") };
+    }
     const movedOn = await refuseIfAccountMovedOn(
       client,
       prepared.sessionToken,
