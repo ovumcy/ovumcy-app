@@ -4,11 +4,11 @@ import {
 } from "../../security/sensitive-action-auth";
 
 /**
- * The challenge before a phrase replaces the key held for the same account.
- * With nothing to challenge (no device lock at all, or web) the confirm in
- * front of it stands alone.
+ * The challenge before a phrase replaces the held key with another one of the
+ * signed-in account. With nothing to challenge (no device lock at all, or web)
+ * the confirm in front of it stands alone.
  */
-export const SAME_ACCOUNT_KEY_CHALLENGE = {
+export const PHRASE_KEY_CHALLENGE = {
   allowWebBypass: true,
   proceedWithoutDeviceSecurity: true,
 } as const satisfies SensitiveActionChallengeOptions;

@@ -22,7 +22,7 @@ import type { SyncSecretsStart } from "../../../sync/sync-secrets-start";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { openConfirmation } from "../../confirm/open-confirmation";
-import { SAME_ACCOUNT_KEY_CHALLENGE } from "../device-auth-gate";
+import { PHRASE_KEY_CHALLENGE } from "../device-auth-gate";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 
 /**
@@ -84,7 +84,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
             deviceAuthPrompt: copy.replaceKeyDeviceAuthPrompt,
           },
           "account",
-          SAME_ACCOUNT_KEY_CHALLENGE,
+          PHRASE_KEY_CHALLENGE,
         );
       }
       return core.confirmSyncKeyRemoval(
