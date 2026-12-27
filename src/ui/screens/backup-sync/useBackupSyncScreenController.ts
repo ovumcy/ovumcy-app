@@ -83,6 +83,7 @@ export function useBackupSyncScreenController(
     generatedAccountLogin,
     generatedRecoveryCode,
     generatedRecoveryPhrase,
+    hasOwnDiary,
     isLoading,
     isPartnerInviteReplaced,
     isSavingSyncDraft,
@@ -238,7 +239,10 @@ export function useBackupSyncScreenController(
       pendingReset,
       authLoginValue: connection.accountLoginValue,
       authPasswordValue: connection.accountPasswordValue,
-      backLabel: viewData.account.backToSettingsLabel,
+      backIcon: hasOwnDiary ? "arrow-left" : "edit-3",
+      backLabel: hasOwnDiary
+        ? viewData.account.backToSettingsLabel
+        : partnerCopy.startOwnDiaryLabel,
       billingOffers,
       confirmActionLabel: viewData.common.confirmAction,
       dataSharingConsent: core.pendingDataSharingConsent
@@ -262,6 +266,11 @@ export function useBackupSyncScreenController(
       isPreparing: recovery.isPreparingSync,
       isRotatingRecoveryPhrase: recovery.isRotatingRecoveryPhrase,
       onBack: () => {
+        if (!hasOwnDiary) {
+          // Pushed, so the system back returns to the shared view.
+          router.push("/onboarding");
+          return;
+        }
         router.dismissTo("/(tabs)/settings");
       },
       onAuthLoginChange: (value) => {

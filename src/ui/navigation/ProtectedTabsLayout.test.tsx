@@ -4,6 +4,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react-nat
 import { AppState, Dimensions, Platform, Text, View } from "react-native";
 
 import { createLocalAppStorageMock } from "../../test/create-local-app-storage-mock";
+import { createSyncSecretStoreMock } from "../../test/create-sync-secret-store-mock";
 import { TAB_BAR_BASE_CONTENT_HEIGHT } from "../layout/tab-bar-metrics";
 import { ProtectedTabsLayout } from "./ProtectedTabsLayout";
 
@@ -116,6 +117,23 @@ describe("ProtectedTabsLayout", () => {
     await waitFor(() =>
       expect(screen.getByTestId("protected-tabs-redirect")).toHaveTextContent(
         "/onboarding",
+      ),
+    );
+  });
+
+  it("redirects a partner without a diary to the shared view, not the setup", async () => {
+    await render(
+      <ProtectedTabsLayout
+        storage={createStorageMock(false)}
+        syncSecretStore={createSyncSecretStoreMock({
+          managedAuthSessionToken: "guest-session-1",
+        } as never)}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("protected-tabs-redirect")).toHaveTextContent(
+        "/backup-sync",
       ),
     );
   });

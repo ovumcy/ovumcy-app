@@ -139,6 +139,9 @@ export function useBackupSyncSessionCore({
   const [effectiveNow] = useState(() => now ?? new Date());
   const [isLoading, setIsLoading] = useState(true);
   const [state, setState] = useState<LoadedSettingsState | null>(null);
+  // False for a partner who only reads a shared view: Back has no settings to
+  // return to, so the screen offers the setup of their own diary instead.
+  const [hasOwnDiary, setHasOwnDiary] = useState(true);
   const [errorState, setErrorState] = useState<{
     code: string;
     scope: BackupSyncErrorScope;
@@ -393,6 +396,7 @@ export function useBackupSyncSessionCore({
           return;
         }
 
+        setHasOwnDiary(hasCompletedOnboarding);
         if (!hasCompletedOnboarding) {
           // A guest partner (issue #118) never runs the owner's cycle-tracking
           // wizard — `hasCompletedOnboarding` stays false for them by design
@@ -758,6 +762,7 @@ export function useBackupSyncSessionCore({
     isPartnerInviteReplaced,
     state,
     setState,
+    hasOwnDiary,
     isSyncDirty,
     // Feedback
     errorState,

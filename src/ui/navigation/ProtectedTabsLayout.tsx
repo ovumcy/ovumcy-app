@@ -15,7 +15,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getShellCopy } from "../../i18n/shell-copy";
 import {
   appStorage,
-  readHasCompletedOnboarding,
+  type EntryHref,
+  resolveInitialEntryHref,
 } from "../../services/app-bootstrap-service";
 import { refreshManagedPartnerSharedProjectionsOnAppActive } from "../../services/managed-partner-share-refresh-service";
 import type { PartnerShareSecretStore } from "../../security/partner-share-secret-store";
@@ -65,9 +66,8 @@ export function ProtectedTabsLayout({
   // longest labels ("Einstellungen", "Календарь") would ellipsize at 11px.
   const isNarrowWebTabBar =
     Platform.OS === "web" && windowWidth < NARROW_WEB_TAB_BAR_WIDTH;
-  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<
-    boolean | null
-  >(null);
+  const [entryHref, setEntryHref] = useState<EntryHref | null>(null);
+  const hasCompletedOnboarding = entryHref === "/(tabs)/dashboard";
   const shellCopy = getShellCopy(language);
   const bottomInset = Platform.OS === "android"
     ? Math.max(insets.bottom, 10)
@@ -87,21 +87,21 @@ export function ProtectedTabsLayout({
   useEffect(() => {
     let isMounted = true;
 
-    void readHasCompletedOnboarding(storage).then((completed) => {
+    void resolveInitialEntryHref(storage, syncSecretStore).then((href) => {
       if (!isMounted) {
         return;
       }
 
-      setHasCompletedOnboarding(completed);
+      setEntryHref(href);
     });
 
     return () => {
       isMounted = false;
     };
-  }, [storage]);
+  }, [storage, syncSecretStore]);
 
   useEffect(() => {
-    if (hasCompletedOnboarding !== true) {
+    if (!hasCompletedOnboarding) {
       return;
     }
 
@@ -148,12 +148,12 @@ export function ProtectedTabsLayout({
     syncSecretStore,
   ]);
 
-  if (hasCompletedOnboarding === null) {
+  if (entryHref === null) {
     return null;
   }
 
   if (!hasCompletedOnboarding) {
-    return <Redirect href="/onboarding" />;
+    return <Redirect href={entryHref} />;
   }
 
   return (

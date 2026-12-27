@@ -1709,6 +1709,12 @@ describe("BackupSyncScreen", () => {
 
       await screen.findByTestId("settings-sync-section");
       expect(mockReplace).not.toHaveBeenCalledWith("/onboarding");
+
+      // There are no settings to go back to: the button names the setup it opens.
+      expect(screen.getByText("Start your own diary")).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("backup-sync-back-button"));
+      expect(mockPush).toHaveBeenCalledWith("/onboarding");
+      expect(mockDismissTo).not.toHaveBeenCalled();
     });
   });
 

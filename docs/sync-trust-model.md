@@ -478,6 +478,10 @@ Generating a `SyncSecretsRecord` internally wraps a freshly generated recovery p
 
 That invariant has to hold outside guest accept too. Because guest accept leaves `hasStoredSyncSecrets` true, the backup-sync screen's local step ("Protect this device") would otherwise offer its normal "Create a new recovery phrase" / regenerate affordance to a guest exactly like it does to an owner — reachable through the same confirm-dialog + device-auth gate, and ending in a real, freshly generated phrase. `SettingsSyncSetupSection` hides that affordance for a guest session (`buildBackupSyncSetupPresentation`'s `shouldShowPrepareAction`, gated on `isGuestPartnerAccount`), and `prepareSyncSetup` (`src/sync/sync-setup-service.ts`) independently refuses to run for a guest session as a second gate at the boundary that actually mints the phrase, so a caller that bypassed the hidden UI control still cannot obtain one.
 
+### Opening the app again
+
+A guest has no diary, so the setup flag stays false. While a session is stored, the app opens on Backup & sync, where the shared view is, and never on the owner's setup (`resolveInitialEntryHref`; the tabs redirect by the same rule). The button in place of "Back to settings" starts the setup of a diary of their own. An ended session, or one that cannot be read, opens the setup.
+
 ### Web
 
 Guest sessions on web go through the existing session-only in-memory secret store (`platform-sync-secret-store.web.ts`'s module-level `Map`) — the same non-durable store every web sync secret already uses. Nothing new or guest-specific is added to browser storage; the guest session, like every other web sync session, ends when the tab closes.

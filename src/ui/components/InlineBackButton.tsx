@@ -6,12 +6,15 @@ import { spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 
 type InlineBackButtonProps = {
+  // Another icon where the button leads onward instead of back.
+  icon?: "arrow-left" | "edit-3" | undefined;
   label: string;
   onPress: () => void;
   testID?: string;
 };
 
 export function InlineBackButton({
+  icon = "arrow-left",
   label,
   onPress,
   testID,
@@ -26,7 +29,7 @@ export function InlineBackButton({
       testID={testID}
     >
       <View style={styles.content}>
-        <Feather name="arrow-left" size={16} style={styles.icon} />
+        <Feather name={icon} size={16} style={styles.icon} />
         <Text style={styles.label}>{label}</Text>
       </View>
     </Pressable>

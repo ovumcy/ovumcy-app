@@ -108,9 +108,11 @@ plus a `.web.ts` override.
 4. `app/index.tsx` renders `AppEntryScreen`, which calls
    `resolveInitialEntryHref` in `src/services/app-bootstrap-service.ts`. That
    reads the bootstrap state and returns `/(tabs)/dashboard` when onboarding is
-   complete and `/onboarding` otherwise; the screen does a `router.replace`.
-5. `app/(tabs)/_layout.tsx` renders `ProtectedTabsLayout`, which re-reads the
-   onboarding flag and, once onboarding is complete, refreshes managed
+   complete, `/backup-sync` when it is not but a sync session is stored (a partner
+   who only reads a shared view), and `/onboarding` otherwise; the screen does a
+   `router.replace`.
+5. `app/(tabs)/_layout.tsx` renders `ProtectedTabsLayout`, which resolves
+   the same entry and, once onboarding is complete, refreshes managed
    partner-share projections on mount and whenever the app returns to the
    foreground (best-effort; failures are swallowed).
 
