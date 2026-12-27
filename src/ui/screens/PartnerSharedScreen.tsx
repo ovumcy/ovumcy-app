@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from "react-native";
 
 import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { getDayLogCopy } from "../../i18n/day-log-copy";
@@ -28,6 +28,7 @@ import type { AppThemeColors } from "../theme/tokens";
 import { spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
+import { useLocalCivilNow } from "./day-log/use-local-civil-now";
 
 type PartnerSharedScreenProps = {
   now?: Date | undefined;
@@ -47,7 +48,7 @@ export function PartnerSharedScreen({
   const dayLogCopy = getDayLogCopy(language);
   const dashboardCopy = getDashboardCopy(language);
   const settingsCopy = getSettingsCopy(language);
-  const [effectiveNow] = useState(() => now ?? new Date());
+  const effectiveNow = useLocalCivilNow({ now });
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [readState, setReadState] = useState<ReturnType<
@@ -122,14 +123,30 @@ export function PartnerSharedScreen({
       // A throw anywhere in the load (an unreadable listing, a payload the
       // read path cannot render) ends in the generic error, never a spinner
       // left up forever.
-      void load().catch(() => {
-        if (isMounted) {
-          setErrorMessage(copy.errors.generic);
-          setIsLoading(false);
+      const run = () => {
+        void load().catch(() => {
+          if (isMounted) {
+            setErrorMessage(copy.errors.generic);
+            setIsLoading(false);
+          }
+        });
+      };
+      run();
+
+      // The access may have been withdrawn, or the data aged, while the app was
+      // away. A passing "inactive" (a system sheet over the app) reloads nothing.
+      let wasInBackground = false;
+      const subscription = AppState.addEventListener("change", (nextState) => {
+        if (nextState === "background") {
+          wasInBackground = true;
+        } else if (nextState === "active" && wasInBackground) {
+          wasInBackground = false;
+          run();
         }
       });
       return () => {
         isMounted = false;
+        subscription.remove();
       };
     }, [copy, effectiveNow, language, params.grant_id, partnerShareSecretStore, syncSecretStore]),
   );

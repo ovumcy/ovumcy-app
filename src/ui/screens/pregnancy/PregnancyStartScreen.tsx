@@ -27,7 +27,9 @@ import { sanitizeLocalDateInput } from "../../../services/profile-settings-polic
 import { openPregnancyEnd } from "../../navigation/route-intent";
 import { ScreenScaffold } from "../../components/ScreenScaffold";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
+import { useLocalCivilNow } from "../day-log/use-local-civil-now";
 import { PregnancyStartFlowScreen } from "./PregnancyStartFlowScreen";
+import { useAskBeforeLeaving } from "./use-ask-before-leaving";
 
 type PregnancyStartScreenProps = {
   storage?: LocalAppStorage;
@@ -48,10 +50,13 @@ export function PregnancyStartScreen({
 }: PregnancyStartScreenProps) {
   const router = useRouter();
   const { colors, language } = useAppPreferences();
-  const [effectiveNow] = useState(() => now ?? new Date());
+  const effectiveNow = useLocalCivilNow({ now });
+  // The prefill is read once: a new day must not replace what is typed.
+  const [openedAt] = useState(effectiveNow);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [basis, setBasis] = useState<EddBasis>("lmp");
+  const [prefill, setPrefill] = useState({ lmpDate: "", edd: "" });
   const [lmpDate, setLmpDate] = useState("");
   const [eddInput, setEddInput] = useState("");
   // Multiples(education-only). Both start undefined -- never touching
@@ -63,6 +68,12 @@ export function PregnancyStartScreen({
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const copy = getPregnancyCopy(language);
+  const isEdited =
+    basis !== "lmp" ||
+    lmpDate !== prefill.lmpDate ||
+    eddInput !== prefill.edd ||
+    fetusCount !== undefined;
+  useAskBeforeLeaving(isEdited && !isSaving, copy.leaveForm);
 
   useEffect(() => {
     let isMounted = true;
@@ -79,7 +90,7 @@ export function PregnancyStartScreen({
       }
 
       // The prefill is a convenience: a failed read leaves a blank form.
-      const defaults = await loadPregnancyStartDefaults(storage, effectiveNow).catch(() => ({
+      const defaults = await loadPregnancyStartDefaults(storage, openedAt).catch(() => ({
         defaultLmp: null,
         defaultEdd: null,
       }));
@@ -87,15 +98,17 @@ export function PregnancyStartScreen({
         return;
       }
 
-      setLmpDate(defaults.defaultLmp ?? "");
-      setEddInput(defaults.defaultEdd ?? "");
+      const values = { lmpDate: defaults.defaultLmp ?? "", edd: defaults.defaultEdd ?? "" };
+      setPrefill(values);
+      setLmpDate(values.lmpDate);
+      setEddInput(values.edd);
       setStatus("ready");
     })();
 
     return () => {
       isMounted = false;
     };
-  }, [effectiveNow, storage]);
+  }, [openedAt, storage]);
 
   const currentInput = useMemo<StartPregnancyInput>(
     () => ({

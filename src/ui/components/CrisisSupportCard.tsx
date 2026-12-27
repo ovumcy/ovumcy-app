@@ -8,6 +8,7 @@ import { useThemedStyles } from "../theme/useThemedStyles";
 import { AppButton } from "./AppButton";
 import { AppTextInput } from "./AppTextInput";
 import { healthTextInputProps } from "./private-input-props";
+import { StatusBanner } from "./StatusBanner";
 
 // Shared, presentational crisis-support block — the epic's
 // hard-safety surface.
@@ -41,12 +42,14 @@ export function CrisisSupportCard({
   const [name, setName] = useState(viewData.contactName);
   const [phone, setPhone] = useState(viewData.contactPhone);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   function handleOpenEdit() {
     // Seed the inputs from the currently-saved contact each time edit opens, so
     // a prior cancelled edit never leaks into the next one.
     setName(viewData.contactName);
     setPhone(viewData.contactPhone);
+    setSaveFailed(false);
     setIsEditing(true);
   }
 
@@ -56,11 +59,14 @@ export function CrisisSupportCard({
 
   async function handleSave() {
     setIsSaving(true);
+    setSaveFailed(false);
     try {
       // Raw typed values — the host normalizes (trim + length cap) in the
       // profile policy layer before persisting.
       await onSaveContact({ name, phone });
       setIsEditing(false);
+    } catch {
+      setSaveFailed(true);
     } finally {
       setIsSaving(false);
     }
@@ -111,6 +117,13 @@ export function CrisisSupportCard({
           <Text style={styles.privacyNote} testID={`${testID}-privacy-note`}>
             {viewData.privacyNote}
           </Text>
+          {saveFailed ? (
+            <StatusBanner
+              message={viewData.form.saveFailed}
+              testID={`${testID}-save-error`}
+              tone="error"
+            />
+          ) : null}
           <View style={styles.actionsRow}>
             <AppButton
               label={viewData.form.cancel}

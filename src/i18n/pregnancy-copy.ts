@@ -53,6 +53,12 @@ const pregnancyCopyEn = {
     unsupportedBody:
       "This version of the app has no store connection, so pregnancy mode cannot be unlocked from it. Everything you have already logged stays available.",
   },
+  leaveForm: {
+    title: "Leave without saving?",
+    body: "What you entered here will not be kept.",
+    confirm: "Leave",
+    cancel: "Keep editing",
+  },
   wizard: {
     title: "Set up pregnancy mode",
     subtitle:
@@ -255,6 +261,12 @@ const pregnancyCopyRu: PregnancyCopy = {
     unsupportedBody:
       "В этой версии приложения нет связи с магазином, поэтому разблокировать режим беременности из неё нельзя. Всё, что уже записано, остаётся доступным.",
   },
+  leaveForm: {
+    title: "Выйти без сохранения?",
+    body: "Введённое здесь не сохранится.",
+    confirm: "Выйти",
+    cancel: "Продолжить ввод",
+  },
   wizard: {
     title: "Настройка режима беременности",
     subtitle:
@@ -438,6 +450,12 @@ const pregnancyCopyDe: PregnancyCopy = {
     unsupportedTitle: "Käufe sind hier nicht verfügbar",
     unsupportedBody:
       "Diese Version der App hat keine Store-Anbindung, daher lässt sich der Schwangerschaftsmodus hier nicht freischalten. Alles, was Sie bereits erfasst haben, bleibt verfügbar.",
+  },
+  leaveForm: {
+    title: "Ohne Speichern verlassen?",
+    body: "Ihre Eingaben hier werden nicht gespeichert.",
+    confirm: "Verlassen",
+    cancel: "Weiter bearbeiten",
   },
   wizard: {
     title: "Schwangerschaftsmodus einrichten",
@@ -624,6 +642,12 @@ const pregnancyCopyFr: PregnancyCopy = {
     unsupportedBody:
       "Cette version de l'application n'est reliée à aucune boutique : le mode grossesse ne peut donc pas y être débloqué. Tout ce que vous avez déjà saisi reste disponible.",
   },
+  leaveForm: {
+    title: "Quitter sans enregistrer ?",
+    body: "Ce que vous avez saisi ici ne sera pas conservé.",
+    confirm: "Quitter",
+    cancel: "Continuer la saisie",
+  },
   wizard: {
     title: "Configurer le mode grossesse",
     subtitle:
@@ -808,6 +832,12 @@ const pregnancyCopyEs: PregnancyCopy = {
     unsupportedTitle: "Las compras no están disponibles aquí",
     unsupportedBody:
       "Esta versión de la app no tiene conexión con ninguna tienda, así que el modo embarazo no se puede desbloquear desde ella. Todo lo que ya has registrado sigue disponible.",
+  },
+  leaveForm: {
+    title: "¿Salir sin guardar?",
+    body: "Lo que has introducido aquí no se conservará.",
+    confirm: "Salir",
+    cancel: "Seguir editando",
   },
   wizard: {
     title: "Configurar el modo embarazo",
@@ -994,6 +1024,12 @@ const pregnancyCopyIt: PregnancyCopy = {
     unsupportedBody:
       "Questa versione dell'app non è collegata a nessuno store, quindi la modalità gravidanza non può essere sbloccata da qui. Tutto ciò che hai già registrato resta disponibile.",
   },
+  leaveForm: {
+    title: "Uscire senza salvare?",
+    body: "Quello che hai inserito qui non verrà conservato.",
+    confirm: "Esci",
+    cancel: "Continua a modificare",
+  },
   wizard: {
     title: "Configura la modalità gravidanza",
     subtitle:
@@ -1179,6 +1215,12 @@ const pregnancyCopyDa: PregnancyCopy = {
     unsupportedBody:
       "Denne version af appen har ingen forbindelse til en butik, så graviditetstilstand kan ikke låses op herfra. Alt, hvad du allerede har registreret, forbliver tilgængeligt.",
   },
+  leaveForm: {
+    title: "Forlad uden at gemme?",
+    body: "Det, du har indtastet her, bliver ikke gemt.",
+    confirm: "Forlad",
+    cancel: "Fortsæt med at redigere",
+  },
   wizard: {
     title: "Opsæt graviditetstilstand",
     subtitle:
@@ -1362,6 +1404,12 @@ const pregnancyCopyMs: PregnancyCopy = {
     unsupportedTitle: "Pembelian tidak tersedia di sini",
     unsupportedBody:
       "Versi aplikasi ini tidak mempunyai sambungan ke kedai, jadi mod kehamilan tidak boleh dibuka kuncinya daripadanya. Semua yang telah anda rekodkan kekal tersedia.",
+  },
+  leaveForm: {
+    title: "Keluar tanpa menyimpan?",
+    body: "Apa yang anda masukkan di sini tidak akan disimpan.",
+    confirm: "Keluar",
+    cancel: "Teruskan mengedit",
   },
   wizard: {
     title: "Sediakan mod kehamilan",

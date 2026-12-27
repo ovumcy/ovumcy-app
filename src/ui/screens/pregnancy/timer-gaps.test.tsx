@@ -108,6 +108,24 @@ describe("Leaving the kick counter", () => {
   });
 });
 
+describe("A count longer than a session can hold", () => {
+  it("says that it was saved as the longest session", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 7, 10, 8) });
+    try {
+      const storage = await pregnantPhone();
+      await fireEvent.press(await openKickCounter(storage));
+      jest.setSystemTime(new Date(2026, 7, 10, 12));
+      await fireEvent.press(screen.getByTestId("kick-counter-finish-button"));
+      expect(await screen.findByText(kickCopy.counter.savedAtLimitStatus)).toBeTruthy();
+      expect(await storage.listKickSessions()).toMatchObject([
+        { durationMinutes: 180, kickCount: 1 },
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe("Kick count history", () => {
   const count = (id: string, date: string) => ({ id, date, durationMinutes: 30, kickCount: 10 });
 

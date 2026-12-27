@@ -35,6 +35,7 @@ const crisisCopyEn = {
     phonePlaceholder: "Phone number",
     save: "Save contact",
     cancel: "Cancel",
+    saveFailed: "The contact could not be saved. Please try again.",
   },
   // The quiet "Support resources" row on the postpartum dashboard that expands
   // in place to reveal this block plus the mental-health red-flag context.
@@ -62,6 +63,7 @@ const crisisCopyRu: CrisisCopy = {
     phonePlaceholder: "Номер телефона",
     save: "Сохранить контакт",
     cancel: "Отмена",
+    saveFailed: "Не удалось сохранить контакт. Попробуйте ещё раз.",
   },
   supportResources: {
     rowLabel: "Ресурсы поддержки",
@@ -85,6 +87,7 @@ const crisisCopyDe: CrisisCopy = {
     phonePlaceholder: "Telefonnummer",
     save: "Kontakt speichern",
     cancel: "Abbrechen",
+    saveFailed: "Der Kontakt konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
   },
   supportResources: {
     rowLabel: "Unterstützungsangebote",
@@ -108,6 +111,7 @@ const crisisCopyFr: CrisisCopy = {
     phonePlaceholder: "Numéro de téléphone",
     save: "Enregistrer le contact",
     cancel: "Annuler",
+    saveFailed: "Le contact n'a pas pu être enregistré. Réessayez.",
   },
   supportResources: {
     rowLabel: "Ressources de soutien",
@@ -131,6 +135,7 @@ const crisisCopyEs: CrisisCopy = {
     phonePlaceholder: "Número de teléfono",
     save: "Guardar contacto",
     cancel: "Cancelar",
+    saveFailed: "No se pudo guardar el contacto. Inténtalo de nuevo.",
   },
   supportResources: {
     rowLabel: "Recursos de apoyo",
@@ -154,6 +159,7 @@ const crisisCopyIt: CrisisCopy = {
     phonePlaceholder: "Numero di telefono",
     save: "Salva contatto",
     cancel: "Annulla",
+    saveFailed: "Impossibile salvare il contatto. Riprova.",
   },
   supportResources: {
     rowLabel: "Risorse di supporto",
@@ -177,6 +183,7 @@ const crisisCopyDa: CrisisCopy = {
     phonePlaceholder: "Telefonnummer",
     save: "Gem kontakt",
     cancel: "Annullér",
+    saveFailed: "Kontakten kunne ikke gemmes. Prøv igen.",
   },
   supportResources: {
     rowLabel: "Støttemuligheder",
@@ -200,6 +207,7 @@ const crisisCopyMs: CrisisCopy = {
     phonePlaceholder: "Nombor telefon",
     save: "Simpan kenalan",
     cancel: "Batal",
+    saveFailed: "Kenalan tidak dapat disimpan. Cuba lagi.",
   },
   supportResources: {
     rowLabel: "Sumber sokongan",
@@ -249,6 +257,7 @@ export type CrisisSupportViewData = {
     phonePlaceholder: string;
     save: string;
     cancel: string;
+    saveFailed: string;
   };
 };
 
@@ -276,6 +285,7 @@ export function buildCrisisSupportViewData(
       phonePlaceholder: copy.form.phonePlaceholder,
       save: copy.form.save,
       cancel: copy.form.cancel,
+      saveFailed: copy.form.saveFailed,
     },
   };
 }

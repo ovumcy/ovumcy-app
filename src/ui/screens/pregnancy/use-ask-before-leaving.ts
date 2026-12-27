@@ -10,12 +10,12 @@ type LeaveQuestion = {
   cancel: string;
 };
 
-// What a timer is measuring lives on its screen only, so leaving the screen
-// drops it. Dismissing the question stays.
-export function useAskBeforeLeaving(isMeasuring: boolean, question: LeaveQuestion) {
+// What a timer is measuring, or a form holds unsaved, lives on its screen only, so
+// leaving the screen drops it. Dismissing the question stays.
+export function useAskBeforeLeaving(wouldLose: boolean, question: LeaveQuestion) {
   const [isLeaving, setIsLeaving] = useState(false);
 
-  usePreventRemove(isMeasuring && !isLeaving, ({ repeat }) => {
+  usePreventRemove(wouldLose && !isLeaving, ({ repeat }) => {
     void (async () => {
       const leaves = await openConfirmation(
         `${question.title}\n\n${question.body}`,

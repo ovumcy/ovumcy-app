@@ -18,8 +18,10 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 
 jest.mock("expo-router", () => ({
+  useFocusEffect: jest.fn(),
   useRouter: () => ({ replace: mockReplace, push: mockPush, back: mockBack }),
 }));
+jest.mock("expo-router/react-navigation", () => ({ usePreventRemove: jest.fn() }));
 
 jest.mock("../../../services/pregnancy-entitlement-service", () => {
   const actual = jest.requireActual(
