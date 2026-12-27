@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LockAwareModal } from "../navigation/app-lock-context";
 
 import type { AppThemeColors } from "../theme/tokens";
@@ -65,9 +65,17 @@ export function ConfirmDialogProvider({ children }: ConfirmDialogProviderProps) 
             onPress={() => undefined}
             style={styles.dialog}
           >
-            <Text style={styles.message} testID="confirm-dialog-message">
-              {request?.message ?? ""}
-            </Text>
+            {/* A long message at a large font size scrolls, so the buttons
+                stay on screen. */}
+            <ScrollView
+              bounces={false}
+              style={styles.messageScroll}
+              testID="confirm-dialog-message-scroll"
+            >
+              <Text style={styles.message} testID="confirm-dialog-message">
+                {request?.message ?? ""}
+              </Text>
+            </ScrollView>
             <View
               style={[
                 styles.actions,
@@ -108,7 +116,7 @@ const createStyles = (colors: AppThemeColors) =>
       backgroundColor: colors.scrim,
       flex: 1,
       justifyContent: "center",
-      paddingHorizontal: spacing.lg,
+      padding: spacing.lg,
     },
     dialog: {
       backgroundColor: colors.surfaceElevated,
@@ -116,6 +124,7 @@ const createStyles = (colors: AppThemeColors) =>
       borderRadius: radii.card,
       borderWidth: 1,
       elevation: 8,
+      flexShrink: 1,
       gap: spacing.lg,
       maxWidth: 420,
       padding: spacing.lg,
@@ -124,6 +133,10 @@ const createStyles = (colors: AppThemeColors) =>
       shadowOpacity: 1,
       shadowRadius: 28,
       width: "100%",
+    },
+    messageScroll: {
+      flexGrow: 0,
+      flexShrink: 1,
     },
     message: {
       color: colors.text,
