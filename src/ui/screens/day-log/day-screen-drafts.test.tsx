@@ -2,7 +2,7 @@ import * as React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
 
-import { createEmptyDayLogRecord } from "../../../models/day-log";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../../../models/day-log";
 import { createDefaultProfileRecord } from "../../../models/profile";
 import { createVolatileWebAppStorage } from "../../../storage/local/volatile-web-app-storage";
 import { AppPreferencesTestProvider } from "../../../test/AppPreferencesTestProvider";
@@ -281,6 +281,105 @@ describe.each(screens)("$name day draft", ({ open, pressMark }) => {
     await view.unmount();
 
     expect((await storage.readDayLogSummary()).hasData).toBe(false);
+  });
+});
+
+describe.each(screens)("$name taking the period mark off", ({ open }) => {
+  const YESTERDAY = "2026-03-16";
+
+  async function openTickedDay(fields: Partial<DayLogRecord> = {}) {
+    const storage = await createStorage();
+    await storage.writeDayLogRecord({
+      ...createEmptyDayLogRecord(TODAY),
+      isPeriod: true,
+      ...fields,
+    });
+    await open(storage, 1);
+    return storage;
+  }
+
+  const pressPeriod = () => fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+
+  it("asks first when the start of the cycle goes with it", async () => {
+    const storage = await openTickedDay({ flow: "heavy" });
+
+    await pressPeriod();
+
+    await waitFor(async () =>
+      expect(await storage.readDayLogRecord(TODAY)).toEqual(createEmptyDayLogRecord(TODAY)),
+    );
+    expect(mockOpenConfirmation).toHaveBeenCalledTimes(1);
+    expect(mockOpenConfirmation).toHaveBeenCalledWith(
+      "Un-marking this day moves the start of your cycle. Your statistics will be recalculated.",
+      "Yes, un-mark",
+      "Cancel",
+    );
+  });
+
+  it("keeps the day as it is when the question is not confirmed", async () => {
+    mockOpenConfirmation.mockResolvedValue(false);
+    const storage = await openTickedDay({ flow: "heavy" });
+
+    await pressPeriod();
+
+    await waitFor(() => expect(mockOpenConfirmation).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(await storage.readDayLogRecord(TODAY)).toMatchObject({
+      flow: "heavy",
+      isPeriod: true,
+    });
+    expect(screen.getByTestId("day-log-flow-heavy")).toBeTruthy();
+  });
+
+  it("asks nothing when only the day itself changes", async () => {
+    const storage = await createStorage();
+    for (const date of ["2026-03-15", YESTERDAY, TODAY]) {
+      await storage.writeDayLogRecord({ ...createEmptyDayLogRecord(date), isPeriod: true });
+    }
+    await open(storage, 1);
+
+    await pressPeriod();
+
+    await waitFor(async () =>
+      expect((await storage.readDayLogRecord(TODAY)).isPeriod).toBe(false),
+    );
+    expect(mockOpenConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("asks about a tick that is still waiting to be stored", async () => {
+    const storage = await createStorage();
+    await open(storage, NEVER);
+
+    await pressPeriod();
+    await waitFor(() => expect(screen.getByTestId("day-log-flow-heavy")).toBeTruthy());
+    await pressPeriod();
+
+    await waitFor(() => expect(mockOpenConfirmation).toHaveBeenCalledTimes(1));
+  });
+
+  it("keeps the mark when a pending draft cannot be stored", async () => {
+    const storage = await openTickedDay();
+    jest.spyOn(storage, "updateDayLogs").mockRejectedValue(new Error("disk full"));
+
+    await fireEvent.changeText(notesInput(), "typed before");
+    await pressPeriod();
+
+    expect((await screen.findAllByText(SAVE_FAILED)).length).toBeGreaterThan(0);
+    expect(mockOpenConfirmation).not.toHaveBeenCalled();
+    expect(screen.getByTestId("day-log-flow-heavy")).toBeTruthy();
+  });
+
+  it("keeps the mark and says so when the stored days cannot be read", async () => {
+    const storage = await openTickedDay();
+    jest.spyOn(storage, "readDayLogRecord").mockRejectedValue(new Error("unreadable"));
+
+    await pressPeriod();
+
+    expect((await screen.findAllByText(SAVE_FAILED)).length).toBeGreaterThan(0);
+    expect(mockOpenConfirmation).not.toHaveBeenCalled();
+    expect(screen.getByTestId("day-log-flow-heavy")).toBeTruthy();
   });
 });
 
