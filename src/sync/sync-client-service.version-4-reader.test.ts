@@ -106,7 +106,7 @@ describe("a build that reads sync snapshots up to version 4", () => {
     const result = await runSyncRestore(storage, secretStore, preferences, () => client);
 
     expect(result).toEqual({ ok: false, errorCode: "backup_from_newer_app" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
     expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });

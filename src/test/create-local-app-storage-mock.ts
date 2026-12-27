@@ -8,7 +8,17 @@ import {
   createDefaultManagedBillingCacheRecord,
   type DayLogChangeSet,
   type LocalAppStorage,
+  type LocalDataReplacement,
 } from "../storage/local/storage-contract";
+
+const replacements = new WeakMap<LocalAppStorage, LocalDataReplacement>();
+
+// What the last completed replaceAllLocalData on this mock put in place.
+export function lastReplacement(
+  storage: LocalAppStorage,
+): LocalDataReplacement | undefined {
+  return replacements.get(storage);
+}
 
 export function createLocalAppStorageMock(
   overrides: Partial<LocalAppStorage> = {},
@@ -25,6 +35,16 @@ export function createLocalAppStorageMock(
     }),
     writeBootstrapState: jest.fn().mockResolvedValue(undefined),
     clearAllLocalData: jest.fn().mockResolvedValue(undefined),
+    // Builds the replacement from this mock's own reads, as a storage does.
+    replaceAllLocalData: jest.fn(async (build: Parameters<LocalAppStorage["replaceAllLocalData"]>[0]) => {
+      const replacement = build({
+        profile: await storage.readProfileRecord(),
+        syncPreferences: await storage
+          .readSyncPreferencesRecord()
+          .catch(() => createDefaultSyncPreferencesRecord()),
+      });
+      replacements.set(storage, replacement);
+    }),
     readProfileRecord: jest.fn().mockResolvedValue(defaultProfile),
     writeProfileRecord: jest.fn().mockResolvedValue(undefined),
     readLocalDataEpoch: jest.fn(() => 0),

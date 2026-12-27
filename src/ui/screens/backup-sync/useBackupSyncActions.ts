@@ -300,7 +300,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       );
     } catch {
       // A throw must not leave the screen busy.
-      setErrorState({ code: "sync_not_prepared", scope: "sync" });
+      setErrorState({ code: "restore_failed", scope: "sync" });
       setIsRestoringSync(false);
       return;
     }

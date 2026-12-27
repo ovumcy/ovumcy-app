@@ -1,3 +1,4 @@
+import { createDefaultProfileRecord } from "../models/profile";
 import { fromByteArray } from "base64-js";
 
 import { createEmptyDayLogRecord } from "../models/day-log";
@@ -6,7 +7,10 @@ import {
   createSyncSecretsRecord,
   encryptSyncPayload,
 } from "../security/sync-crypto";
-import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import {
+  createLocalAppStorageMock,
+  lastReplacement,
+} from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { wipeOnSignedInRead } from "../test/wipe-on-signed-in-read";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
@@ -134,7 +138,7 @@ describe("a restore against the stored rollback floor", () => {
     const result = await restore();
 
     expect(result).toEqual({ ok: false, errorCode: "restore_older_backup_declined" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
   it("asks under a stored floor when the caller's copy has none", async () => {
@@ -146,7 +150,7 @@ describe("a restore against the stored rollback floor", () => {
     const result = await restore();
 
     expect(result).toEqual({ ok: false, errorCode: "restore_older_backup_declined" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
   it("restores nothing over a sync target saved while the confirm was open", async () => {
@@ -165,7 +169,7 @@ describe("a restore against the stored rollback floor", () => {
     const result = await restore();
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
@@ -179,24 +183,42 @@ describe("a restore against the stored rollback floor", () => {
     const result = await restore();
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
-  it("never lowers a floor an upload stored while the restored data was written", async () => {
+  it("never lowers a floor an upload stored right before the data was replaced", async () => {
     const { storage, restore } = await setupRestore();
-    const reads = jest.mocked(storage.readSyncPreferencesRecord);
-    reads.mockResolvedValue(selfHosted({ lastRemoteGeneration: 100 }));
-    jest.mocked(storage.writeDayLogRecord).mockImplementationOnce(async () => {
-      reads.mockResolvedValue(selfHosted({ lastRemoteGeneration: 900 }));
-    });
+    const write = { generation: 900, checksumSHA256: "ab".repeat(32) };
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 100 }))
+      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 100 }))
+      .mockResolvedValue(
+        selfHosted({ lastRemoteGeneration: 900, pendingBlobWrites: [write] }),
+      );
 
     const result = await restore();
 
     expect(result.ok).toBe(true);
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
-      expect.objectContaining({ lastRemoteGeneration: 900 }),
-      { restoreInProgress: false, probeBeforeUpload: false },
-    );
+    expect(lastReplacement(storage)?.syncPreferences).toMatchObject({
+      lastRemoteGeneration: 900,
+      pendingBlobWrites: [write],
+    });
+  });
+
+  it("takes nothing from a stored record bound to another server since", async () => {
+    const { storage, restore } = await setupRestore();
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 100 }))
+      .mockResolvedValueOnce(selfHosted({ lastRemoteGeneration: 100 }))
+      .mockResolvedValue(
+        selfHosted({ lastRemoteGeneration: 900, normalizedEndpoint: "http://192.168.1.99:8080" }),
+      );
+
+    await restore();
+
+    expect(lastReplacement(storage)?.syncPreferences.lastRemoteGeneration).toBe(456);
   });
 
   it("restores from the start copy when the record cannot be re-read", async () => {
@@ -212,9 +234,7 @@ describe("a restore against the stored rollback floor", () => {
       ok: true,
       preferences: expect.objectContaining({ lastRemoteGeneration: 456 }),
     });
-    expect(storage.clearAllLocalData).toHaveBeenCalledWith({
-      restoreSyncPreferences: expect.objectContaining({ lastRemoteGeneration: 300 }),
-    });
+    expect(lastReplacement(storage)?.syncPreferences.lastRemoteGeneration).toBe(456);
   });
 
   it("asks when the stored floor is unreadable, whatever the caller's copy holds", async () => {
@@ -245,50 +265,36 @@ describe("a restore against the stored rollback floor", () => {
         setupStatus: "connected",
       }),
     });
-    expect(storage.clearAllLocalData).toHaveBeenCalledWith({
-      restoreSyncPreferences: expect.objectContaining({ lastRemoteGeneration: 700 }),
-    });
+    expect(lastReplacement(storage)?.syncPreferences.lastRemoteGeneration).toBe(700);
   });
 });
 
 describe("sync flows superseded by a local wipe", () => {
-  it("writes no records after a wipe lands mid-restore", async () => {
+  it("replaces nothing when a wipe lands before the restore's storage step runs", async () => {
     const { storage, reminderScheduler, restore } = await setupRestore();
-    jest.mocked(storage.writeDayLogRecord).mockImplementationOnce(async () => {
+    jest.mocked(storage.readProfileRecord).mockImplementationOnce(async () => {
+      advanceSyncWipeEpoch();
+      return createDefaultProfileRecord();
+    });
+
+    const result = await restore();
+
+    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
+    expect(storage.replaceAllLocalData).toHaveBeenCalledTimes(1);
+    expect(lastReplacement(storage)).toBeUndefined();
+    expect(reminderScheduler.sync).not.toHaveBeenCalled();
+  });
+
+  it("reports no restore when a wipe lands while the data is replaced", async () => {
+    const { storage, reminderScheduler, restore } = await setupRestore();
+    jest.mocked(storage.replaceAllLocalData).mockImplementationOnce(async () => {
       advanceSyncWipeEpoch();
     });
 
     const result = await restore();
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
-    expect(storage.writeDayLogRecord).toHaveBeenCalledTimes(1);
-    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(FIRST_DAY);
-    expect(storage.writePregnancyRecord).not.toHaveBeenCalled();
-    expect(storage.writeScreeningResponse).not.toHaveBeenCalled();
-    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalledWith(
-      expect.anything(),
-      { restoreInProgress: false },
-    );
-    expect(reminderScheduler.sync).not.toHaveBeenCalled();
-  });
-
-  it("writes no connected preferences when a wipe lands during the last record write", async () => {
-    const { storage, reminderScheduler, restore } = await setupRestore();
-    jest
-      .mocked(storage.writeDayLogRecord)
-      .mockImplementationOnce(async () => undefined)
-      .mockImplementationOnce(async () => {
-        advanceSyncWipeEpoch();
-      });
-
-    const result = await restore();
-
-    expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
-    expect(storage.writeDayLogRecord).toHaveBeenCalledTimes(2);
-    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalledWith(
-      expect.anything(),
-      { restoreInProgress: false },
-    );
+    expect(storage.writeProfileRecord).not.toHaveBeenCalled();
     expect(reminderScheduler.sync).not.toHaveBeenCalled();
   });
 
@@ -296,21 +302,17 @@ describe("sync flows superseded by a local wipe", () => {
     const { storage, reminderScheduler, restore } = await setupRestore();
     const { storedCycleStartRepointVersion: _version, ...unversionedProfile } =
       await storage.readProfileRecord();
-    jest
-      .mocked(storage.writeSyncPreferencesRecord)
-      .mockImplementation(async (_record, options) => {
-        if (options?.restoreInProgress === false) {
-          jest.mocked(storage.readProfileRecord).mockImplementationOnce(async () => {
-            advanceSyncWipeEpoch();
-            return unversionedProfile;
-          });
-        }
+    jest.mocked(storage.replaceAllLocalData).mockImplementationOnce(async () => {
+      jest.mocked(storage.readProfileRecord).mockImplementationOnce(async () => {
+        advanceSyncWipeEpoch();
+        return unversionedProfile;
       });
+    });
 
     const result = await restore();
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
-    expect(storage.writeProfileRecord).toHaveBeenCalledTimes(1);
+    expect(storage.writeProfileRecord).not.toHaveBeenCalled();
     expect(reminderScheduler.sync).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,3 @@
-import { createEmptyDayLogRecord } from "../../models/day-log";
 import { createDefaultProfileRecord } from "../../models/profile";
 import {
   createDefaultSyncPreferencesRecord,
@@ -312,8 +311,17 @@ describe("volatile-web-app-storage", () => {
       notes: "Explicitly wiped",
     });
 
+    await storage.writeSyncPreferencesRecord(
+      { ...createDefaultSyncPreferencesRecord(), lastRemoteGeneration: 100 },
+      { restoreInProgress: true },
+    );
+
     await storage.clearAllLocalData();
 
+    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
+      lastRemoteGeneration: null,
+      restoreInProgress: false,
+    });
     await expect(storage.readBootstrapState()).resolves.toEqual({
       hasCompletedOnboarding: false,
       profileVersion: 2,
@@ -410,37 +418,6 @@ describe("volatile-web-app-storage", () => {
     await expect(storage.readSyncPreferencesRecord()).resolves.not.toHaveProperty(
       "probeBeforeUpload",
     );
-  });
-
-  it("wipes for a sync restore with the retained floor already marked in progress", async () => {
-    const storage = createVolatileWebAppStorage();
-    const retained = {
-      ...createDefaultSyncPreferencesRecord(),
-      lastRemoteGeneration: 100,
-      dataSharingConsent: {
-        managed_sync: { revision: "r1", givenAt: "2026-03-01T00:00:00.000Z" },
-      },
-    };
-    await storage.writeSyncPreferencesRecord(retained);
-    await storage.writeDayLogRecord({
-      ...createEmptyDayLogRecord("2026-03-18"),
-      isPeriod: true,
-    });
-
-    await storage.clearAllLocalData({ restoreSyncPreferences: retained });
-
-    const stored = await storage.readSyncPreferencesRecord();
-    expect(stored).toMatchObject({ lastRemoteGeneration: 100, restoreInProgress: true });
-    expect(stored.dataSharingConsent).toBeUndefined();
-    await expect(storage.readDayLogSummary()).resolves.toMatchObject({
-      totalEntries: 0,
-    });
-
-    await storage.clearAllLocalData();
-    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
-      lastRemoteGeneration: null,
-      restoreInProgress: false,
-    });
   });
 
   it("keeps pregnancy records, kick sessions, and contraction sessions for the current session", async () => {

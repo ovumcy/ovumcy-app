@@ -14,7 +14,10 @@ import {
   encryptSyncPayload,
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
-import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import {
+  createLocalAppStorageMock,
+  lastReplacement,
+} from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { expectRefreshesShareOneRetryKey } from "../test/refresh-retry-key";
 import type { SyncAPIClient } from "./sync-api-client";
@@ -1355,14 +1358,12 @@ describe("sync-client-service", () => {
     });
     // The applied snapshot replaced the plan inputs: one schedule rebuild.
     expect(reminderScheduler.sync).toHaveBeenCalledTimes(1);
-    expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
-    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(dayLog);
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        lastRemoteGeneration: 456,
-      }),
-      { restoreInProgress: false, probeBeforeUpload: false },
-    );
+    expect(storage.replaceAllLocalData).toHaveBeenCalledTimes(1);
+    expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
+    expect(lastReplacement(storage)?.syncPreferences).toMatchObject({
+      lastRemoteGeneration: 456,
+      restoreInProgress: false,
+    });
   });
 
   it("clears only the auth session when disconnecting an existing sync account", async () => {
@@ -5459,7 +5460,7 @@ describe("runSyncRestore additional branches", () => {
 
     expect(result).toEqual({ ok: false, errorCode: "sync_not_prepared" });
     expect(apiClientFactory).not.toHaveBeenCalled();
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
   it("maps a getBlob failure", async () => {
@@ -5498,7 +5499,7 @@ describe("runSyncRestore additional branches", () => {
 
     expect(result).toEqual({ ok: false, errorCode: "blob_not_found" });
     expect(reminderScheduler.sync).not.toHaveBeenCalled();
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
   it("returns invalid_payload when the stored envelope has the wrong shape", async () => {
@@ -5546,7 +5547,7 @@ describe("runSyncRestore additional branches", () => {
     );
 
     expect(result).toEqual({ ok: false, errorCode: "invalid_payload" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
   it("returns invalid_payload when the decrypted payload is not a valid sync snapshot", async () => {
@@ -5598,7 +5599,7 @@ describe("runSyncRestore additional branches", () => {
     );
 
     expect(result).toEqual({ ok: false, errorCode: "invalid_payload" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -5670,7 +5671,7 @@ describe("runSyncRestore additional branches", () => {
     );
 
     expect(result).toEqual({ ok: false, errorCode: "backup_from_newer_app" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
     },
   );
@@ -6239,7 +6240,7 @@ describe("snapshot AAD across devices", () => {
   }
 
   function expectLocalDataUntouched(storage: ReturnType<typeof createLocalAppStorageMock>) {
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
     expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   }
@@ -6253,7 +6254,7 @@ describe("snapshot AAD across devices", () => {
     const { result, storage } = await restoreOnDevice(deviceB, blob);
 
     expect(result.ok).toBe(true);
-    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(dayLog);
+    expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
   });
 
   it("restores nothing when a wipe lands while the older-backup confirm is open", async () => {
@@ -6283,7 +6284,7 @@ describe("snapshot AAD across devices", () => {
     const { result, storage } = await restoreOnDevice(deviceA.record, blob);
 
     expect(result.ok).toBe(true);
-    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(dayLog);
+    expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
   });
 
   it("refuses a legacy device-bound blob written by another device", async () => {
@@ -6294,7 +6295,7 @@ describe("snapshot AAD across devices", () => {
     const { result, storage } = await restoreOnDevice(deviceB, blob);
 
     expect(result).toEqual({ ok: false, errorCode: "invalid_payload" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
   it("refuses a blob whose reported schema version differs from the sealed one", async () => {
@@ -6307,7 +6308,7 @@ describe("snapshot AAD across devices", () => {
     });
 
     expect(result).toEqual({ ok: false, errorCode: "invalid_payload" });
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
   it("refuses before any wipe a backup holding a check-in type this build cannot read", async () => {
@@ -6414,12 +6415,12 @@ describe("snapshot AAD across devices", () => {
       expectLocalDataUntouched(storage);
     });
 
-    it("keeps the floor where it was when the restored data write fails, and raises it only after the data is in", async () => {
+    it("keeps the floor where it was when the restored data cannot be stored, and raises it in the same step as the data", async () => {
       const deviceA = createSyncSecretsRecord("Pixel 7", new Date("2026-03-20T08:00:00.000Z"));
       const { blob } = await uploadFromDevice(deviceA.record);
       const floor = blob.generation - 1;
       const storage = createLocalAppStorageMock();
-      jest.mocked(storage.writeProfileRecord).mockRejectedValueOnce(new Error("disk full"));
+      jest.mocked(storage.replaceAllLocalData).mockRejectedValueOnce(new Error("disk full"));
       const run = (target: typeof storage) =>
         runSyncRestore(
           target,
@@ -6441,30 +6442,15 @@ describe("snapshot AAD across devices", () => {
         );
 
       await expect(run(storage)).rejects.toThrow("disk full");
-      // The old floor goes in with the wipe itself; no write raises it.
-      expect(
-        jest.mocked(storage.clearAllLocalData).mock.calls.map(
-          ([options]) => options?.restoreSyncPreferences?.lastRemoteGeneration,
-        ),
-      ).toEqual([floor]);
       expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
 
       const ok = createLocalAppStorageMock();
       await expect(run(ok)).resolves.toMatchObject({ ok: true });
-      expect(
-        jest.mocked(ok.clearAllLocalData).mock.calls.map(
-          ([options]) => options?.restoreSyncPreferences?.lastRemoteGeneration,
-        ),
-      ).toEqual([floor]);
-      const okWritten = jest.mocked(ok.writeSyncPreferencesRecord).mock.calls.map(
-        ([record]) => record.lastRemoteGeneration,
-      );
-      expect(okWritten).toEqual([blob.generation]);
-      expect(
-        jest.mocked(ok.writeSyncPreferencesRecord).mock.invocationCallOrder.at(-1),
-      ).toBeGreaterThan(
-        jest.mocked(ok.writeProfileRecord).mock.invocationCallOrder[0] ?? 0,
-      );
+      expect(ok.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+      expect(lastReplacement(ok)).toMatchObject({
+        dayLogs: [dayLog],
+        syncPreferences: { lastRemoteGeneration: blob.generation },
+      });
     });
 
     it("refuses to upload while a restore that stopped partway is unfinished, whatever the caller's copy says", async () => {
@@ -6512,7 +6498,7 @@ describe("snapshot AAD across devices", () => {
       );
 
       expect(result).toEqual({ ok: false, errorCode: "blob_not_found" });
-      expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+      expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
       // The floor is written back as stored; the mark is dropped and the next
       // upload is flagged to probe instead.
       expect(storage.writeSyncPreferencesRecord).toHaveBeenCalledWith(marked, {
@@ -6557,6 +6543,11 @@ describe("snapshot AAD across devices", () => {
               };
               state = probeBeforeUpload === true ? { ...rest, probeBeforeUpload } : rest;
             }),
+        });
+        const replace = storage.replaceAllLocalData;
+        storage.replaceAllLocalData = jest.fn(async (build) => {
+          await replace(build);
+          state = lastReplacement(storage)?.syncPreferences ?? state;
         });
         return { storage, read: () => state };
       }
@@ -6711,7 +6702,7 @@ describe("snapshot AAD across devices", () => {
         const { storage, read, restoreResult } = await restoreFindingNoBackup();
 
         expect(restoreResult).toEqual({ ok: false, errorCode: "blob_not_found" });
-        expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+        expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
         expect(read()).toMatchObject({
           lastRemoteGeneration: floor,
           restoreInProgress: false,
@@ -6825,7 +6816,7 @@ describe("snapshot AAD across devices", () => {
 
         expect(run.guard.confirmRestoreOlderBackup).toHaveBeenCalledTimes(1);
         expect(run.result).toEqual({ ok: false, errorCode: "restore_older_backup_declined" });
-        expect(run.storage.clearAllLocalData).not.toHaveBeenCalled();
+        expect(run.storage.replaceAllLocalData).not.toHaveBeenCalled();
         expect(run.storage.writeDayLogRecord).not.toHaveBeenCalled();
         expect(run.read()).toEqual(run.before);
         expect(run.read().probeBeforeUpload).toBe(true);
@@ -7029,10 +7020,10 @@ describe("snapshot AAD across devices", () => {
         ok: true,
         preferences: { restoreInProgress: false },
       });
-      expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
-        expect.objectContaining({ lastRemoteGeneration: blob.generation }),
-        { restoreInProgress: false, probeBeforeUpload: false },
-      );
+      expect(lastReplacement(storage)?.syncPreferences).toMatchObject({
+        lastRemoteGeneration: blob.generation,
+        restoreInProgress: false,
+      });
     });
 
     it("refuses an older blob when no confirm is wired", async () => {
@@ -7063,7 +7054,7 @@ describe("snapshot AAD across devices", () => {
         ok: true,
         preferences: expect.objectContaining({ lastRemoteGeneration: floor }),
       });
-      expect(storage.writeDayLogRecord).toHaveBeenCalledWith(dayLog);
+      expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
     });
 
     it("asks before restoring a legacy v2 blob on a device that has a floor", async () => {
@@ -7098,7 +7089,7 @@ describe("snapshot AAD across devices", () => {
           ok: true,
           preferences: expect.objectContaining({ lastRemoteGeneration: blob.generation }),
         });
-        expect(storage.writeDayLogRecord).toHaveBeenCalledWith(dayLog);
+        expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
       }
     });
 
@@ -7114,7 +7105,7 @@ describe("snapshot AAD across devices", () => {
         ok: true,
         preferences: expect.objectContaining({ lastRemoteGeneration: 42 }),
       });
-      expect(storage.writeDayLogRecord).toHaveBeenCalledWith(dayLog);
+      expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
     });
 
     it("asks before restoring when the stored floor is unreadable", async () => {

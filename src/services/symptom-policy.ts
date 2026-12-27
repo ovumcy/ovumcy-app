@@ -6,6 +6,8 @@ import {
   HIDDEN_BUILTIN_ENTRY_PICKER_SYMPTOM_IDS,
   MAX_CUSTOM_SYMPTOM_NAME_LENGTH,
   MAX_CUSTOM_SYMPTOM_ICON_LENGTH,
+  MAX_SYMPTOM_ID_LENGTH,
+  getBuiltinSymptomDefinition,
   type SymptomID,
   type SymptomRecord,
 } from "../models/symptom";
@@ -168,6 +170,52 @@ export function normalizeDayLogSymptomIDs(values: readonly string[]): SymptomID[
   }
 
   return normalized;
+}
+
+// A symptom from a sync snapshot. Null for one that cannot stand in the catalog:
+// no record, no usable id, or a custom one with no name. Any other damaged field
+// takes its default, an over-long name is cut, and a key this build does not
+// know stays, so the next upload does not lose it.
+export function sanitizeRestoredSymptomRecord(value: unknown): SymptomRecord | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const id = typeof record.id === "string" ? record.id.trim() : "";
+  if (id === "" || id.length > MAX_SYMPTOM_ID_LENGTH) {
+    return null;
+  }
+
+  const builtin = getBuiltinSymptomDefinition(id);
+  const label =
+    typeof record.label === "string" && record.label.trim() !== ""
+      ? [...record.label].slice(0, MAX_CUSTOM_SYMPTOM_NAME_LENGTH).join("")
+      : builtin?.label;
+  if (label === undefined) {
+    return null;
+  }
+
+  return {
+    ...record,
+    id,
+    slug: typeof record.slug === "string" ? record.slug : id,
+    label,
+    icon:
+      typeof record.icon === "string" &&
+      [...record.icon].length <= MAX_CUSTOM_SYMPTOM_ICON_LENGTH
+        ? record.icon
+        : (builtin?.icon ?? DEFAULT_CUSTOM_SYMPTOM_ICON),
+    color:
+      typeof record.color === "string" && HEX_SYMPTOM_COLOR_PATTERN.test(record.color)
+        ? record.color
+        : (builtin?.color ?? DEFAULT_CUSTOM_SYMPTOM_COLOR),
+    isArchived: record.isArchived === true,
+    sortOrder:
+      typeof record.sortOrder === "number" && Number.isFinite(record.sortOrder)
+        ? record.sortOrder
+        : BUILTIN_SYMPTOM_DEFINITIONS.length,
+    isDefault: builtin !== null || record.isDefault === true,
+  };
 }
 
 export function filterKnownSymptomIDs(

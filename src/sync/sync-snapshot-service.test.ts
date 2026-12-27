@@ -18,7 +18,10 @@ import type { ScreeningResponse } from "../models/screening";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
 import { createDefaultSymptomRecords } from "../models/symptom";
 import { createDefaultBootstrapState } from "../storage/local/storage-contract";
-import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import {
+  createLocalAppStorageMock,
+  lastReplacement,
+} from "../test/create-local-app-storage-mock";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import {
   buildSyncSnapshot,
@@ -185,7 +188,7 @@ describe("sync-snapshot-service", () => {
     expect(decodedSnapshot).toEqual(snapshot);
   });
 
-  it("restores a snapshot by clearing local data and rewriting canonical records", async () => {
+  it("restores a snapshot by replacing the local data with its canonical records", async () => {
     const dayLog = {
       ...createEmptyDayLogRecord("2026-03-12"),
       mood: 4,
@@ -222,17 +225,19 @@ describe("sync-snapshot-service", () => {
       syncPreferences,
     );
 
-    expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
-    expect(storage.writeBootstrapState).toHaveBeenCalledWith(bootstrapState);
-    expect(storage.writeProfileRecord).toHaveBeenCalledWith(
-      expect.objectContaining({ cycleLength: 28 }),
-    );
-    expect(storage.writeSyncPreferencesRecord).toHaveBeenLastCalledWith(
+    expect(storage.replaceAllLocalData).toHaveBeenCalledTimes(1);
+    expect(lastReplacement(storage)).toEqual({
+      bootstrapState,
+      profile: createDefaultProfileRecord(),
       syncPreferences,
-      { restoreInProgress: false, probeBeforeUpload: false },
-    );
-    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(dayLog);
-    expect(storage.writeSymptomRecord).toHaveBeenCalledTimes(symptomRecords.length);
+      symptomRecords,
+      dayLogs: [dayLog],
+      pregnancies: [],
+      kickSessions: [],
+      contractionSessions: [],
+      postpartumRecords: [],
+      screeningResponses: [],
+    });
   });
 
   it("preserves the pregnancyTest field through an encode/decode roundtrip", () => {
@@ -635,9 +640,7 @@ describe("sync-snapshot-service", () => {
       createDefaultSyncPreferencesRecord(),
     );
 
-    const writtenIDs = (storage.writePregnancyRecord as jest.Mock).mock.calls.map(
-      (call) => (call[0] as PregnancyRecord).id,
-    );
+    const writtenIDs = lastReplacement(storage)?.pregnancies.map(({ id }) => id);
     expect(writtenIDs).toEqual([endedA.id, endedB.id, active.id]);
   });
 
@@ -655,9 +658,7 @@ describe("sync-snapshot-service", () => {
       createDefaultSyncPreferencesRecord(),
     );
 
-    const writtenIDs = (storage.writePostpartumRecord as jest.Mock).mock.calls.map(
-      (call) => (call[0] as PostpartumRecord).id,
-    );
+    const writtenIDs = lastReplacement(storage)?.postpartumRecords.map(({ id }) => id);
     expect(writtenIDs).toEqual([endedA.id, endedB.id, active.id]);
   });
 
@@ -754,54 +755,15 @@ describe("sync-snapshot-service", () => {
       createDefaultSyncPreferencesRecord(),
     );
 
-    expect(
-      jest.mocked(storage.writePregnancyRecord).mock.calls.map((call) => call[0].id),
-    ).toEqual([ended.id, firstActive.id, firstActive.id]);
-    expect(
-      jest.mocked(storage.writePostpartumRecord).mock.calls.map((call) => call[0].id),
-    ).toEqual([firstPostpartum.id]);
+    expect(lastReplacement(storage)?.pregnancies.map(({ id }) => id)).toEqual([
+      ended.id,
+      firstActive.id,
+      firstActive.id,
+    ]);
+    expect(lastReplacement(storage)?.postpartumRecords.map(({ id }) => id)).toEqual([
+      firstPostpartum.id,
+    ]);
   });
-
-  it.each([
-    "writePregnancyRecord",
-    "writeKickSession",
-    "writeContractionSession",
-    "writePostpartumRecord",
-    "writeScreeningResponse",
-  ] as const)(
-    "aborts with the old floor kept when %s fails in storage",
-    async (method) => {
-      const target = createVolatileWebAppStorage();
-      const retained = {
-        ...createDefaultSyncPreferencesRecord(),
-        lastRemoteGeneration: 100,
-      };
-      const failing = {
-        ...target,
-        [method]: jest.fn().mockRejectedValue(new Error("disk full")),
-      };
-
-      await expect(
-        restoreSyncSnapshot(
-          failing,
-          baseSnapshot({
-            pregnancies: [sampleActivePregnancy()],
-            kickSessions: [sampleKickSession],
-            contractionSessions: [sampleContractionSession],
-            postpartumRecords: [sampleActivePostpartum()],
-            screeningResponses: [sampleScreeningResponse],
-          }),
-          { ...retained, lastRemoteGeneration: 200 },
-          { sync: jest.fn().mockResolvedValue("scheduled") },
-          retained,
-        ),
-      ).rejects.toThrow("disk full");
-      await expect(target.readSyncPreferencesRecord()).resolves.toMatchObject({
-        lastRemoteGeneration: 100,
-        restoreInProgress: true,
-      });
-    },
-  );
 });
 
 describe("restoreSyncSnapshot and the dates of its days", () => {
@@ -906,7 +868,7 @@ describe("restoreSyncSnapshot reminder rebuild", () => {
   it("does not rebuild when applying the snapshot fails", async () => {
     const storage = createLocalAppStorageMock();
     jest
-      .mocked(storage.writeProfileRecord)
+      .mocked(storage.replaceAllLocalData)
       .mockRejectedValue(new Error("disk full"));
     const scheduler = { sync: jest.fn().mockResolvedValue("scheduled") };
 
@@ -920,211 +882,6 @@ describe("restoreSyncSnapshot reminder rebuild", () => {
     ).rejects.toThrow("disk full");
 
     expect(scheduler.sync).not.toHaveBeenCalled();
-  });
-
-  it("leaves the restore marked in progress when it stops partway, and clears the mark once a retry completes", async () => {
-    const target = createVolatileWebAppStorage();
-    const retained = {
-      ...createDefaultSyncPreferencesRecord(),
-      lastRemoteGeneration: 100,
-    };
-    const restored = { ...retained, lastRemoteGeneration: 200 };
-    const scheduler = { sync: jest.fn().mockResolvedValue("scheduled") };
-    const writeProfileRecord = target.writeProfileRecord.bind(target);
-    const failing = {
-      ...target,
-      writeProfileRecord: jest.fn().mockRejectedValue(new Error("disk full")),
-    };
-
-    await expect(
-      restoreSyncSnapshot(failing, baseSnapshot(), restored, scheduler, retained),
-    ).rejects.toThrow("disk full");
-    await expect(target.readSyncPreferencesRecord()).resolves.toMatchObject({
-      lastRemoteGeneration: 100,
-      restoreInProgress: true,
-    });
-
-    // An ordinary preferences write built from a copy without the mark keeps it.
-    await target.writeSyncPreferencesRecord({ ...retained, restoreInProgress: false });
-    await expect(target.readSyncPreferencesRecord()).resolves.toMatchObject({
-      restoreInProgress: true,
-    });
-
-    await restoreSyncSnapshot(
-      { ...target, writeProfileRecord },
-      baseSnapshot(),
-      restored,
-      scheduler,
-      { ...retained, restoreInProgress: true },
-    );
-    await expect(target.readSyncPreferencesRecord()).resolves.toMatchObject({
-      lastRemoteGeneration: 200,
-      restoreInProgress: false,
-    });
-  });
-
-  it("marks the restore in progress even with no retained preferences", async () => {
-    const storage = createLocalAppStorageMock();
-    jest.mocked(storage.writeProfileRecord).mockRejectedValue(new Error("disk full"));
-
-    await expect(
-      restoreSyncSnapshot(storage, baseSnapshot(), createDefaultSyncPreferencesRecord(), {
-        sync: jest.fn().mockResolvedValue("scheduled"),
-      }),
-    ).rejects.toThrow("disk full");
-
-    // The mark rides the wipe itself, with the floor the device held.
-    expect(jest.mocked(storage.clearAllLocalData).mock.calls).toEqual([
-      [{ restoreSyncPreferences: createDefaultSyncPreferencesRecord() }],
-    ]);
-    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
-  });
-
-  it("hands the retained floor to the wipe, never to a write after it", async () => {
-    const storage = createLocalAppStorageMock();
-    const retained = {
-      ...createDefaultSyncPreferencesRecord(),
-      lastRemoteGeneration: 100,
-    };
-
-    await restoreSyncSnapshot(
-      storage,
-      baseSnapshot(),
-      { ...retained, lastRemoteGeneration: 200 },
-      { sync: jest.fn().mockResolvedValue("scheduled") },
-      retained,
-    );
-
-    expect(jest.mocked(storage.clearAllLocalData).mock.calls).toEqual([
-      [{ restoreSyncPreferences: retained }],
-    ]);
-    expect(jest.mocked(storage.writeSyncPreferencesRecord).mock.calls).toEqual([
-      [
-        { ...retained, lastRemoteGeneration: 200 },
-        { restoreInProgress: false, probeBeforeUpload: false },
-      ],
-    ]);
-  });
-
-  describe("a kill at any step of the restore", () => {
-    const OLD_DAY = "2026-01-05";
-    const retained = {
-      ...createDefaultSyncPreferencesRecord(),
-      lastRemoteGeneration: 100,
-    };
-    const restored = { ...retained, lastRemoteGeneration: 200 };
-
-    async function seedDeviceWithData() {
-      const target = createVolatileWebAppStorage();
-      await target.writeSyncPreferencesRecord(retained);
-      await target.writeDayLogRecord({
-        ...createEmptyDayLogRecord(OLD_DAY),
-        isPeriod: true,
-      });
-      return target;
-    }
-
-    // Every storage call is a step; the kill lands right before step `killAt`,
-    // so nothing of that step reaches disk. Returns how many steps ran.
-    async function restoreKilledBefore(
-      target: Awaited<ReturnType<typeof seedDeviceWithData>>,
-      killAt: number,
-    ): Promise<{ steps: number; killed: boolean }> {
-      let steps = 0;
-      const killable = Object.fromEntries(
-        Object.entries(target).map(([name, member]) => [
-          name,
-          typeof member === "function"
-            ? (...args: unknown[]) => {
-                if (steps === killAt) {
-                  steps += 1;
-                  throw new Error("process killed");
-                }
-                steps += 1;
-                return (member as (...a: unknown[]) => unknown)(...args);
-              }
-            : member,
-        ]),
-      ) as typeof target;
-      let killed = false;
-      try {
-        await restoreSyncSnapshot(
-          killable,
-          baseSnapshot({
-            dayLogs: [{ ...createEmptyDayLogRecord("2026-02-02"), isPeriod: true }],
-          }),
-          restored,
-          { sync: jest.fn().mockResolvedValue("scheduled") },
-          retained,
-        );
-      } catch (error) {
-        killed = (error as Error).message === "process killed";
-        if (!killed) {
-          throw error;
-        }
-      }
-      return { steps, killed };
-    }
-
-    it("leaves the old data or the marked floor, never an empty device with no mark", async () => {
-      const { steps } = await restoreKilledBefore(await seedDeviceWithData(), -1);
-      expect(steps).toBeGreaterThan(4);
-
-      let killedRuns = 0;
-      for (let killAt = 0; killAt < steps; killAt += 1) {
-        const target = await seedDeviceWithData();
-        const { killed } = await restoreKilledBefore(target, killAt);
-        killedRuns += killed ? 1 : 0;
-
-        const preferences = await target.readSyncPreferencesRecord();
-        const oldDataIntact =
-          (await target.readDayLogRecord(OLD_DAY)).isPeriod === true;
-        const marked = preferences.restoreInProgress === true;
-        const label = `kill before step ${killAt}`;
-
-        if (marked) {
-          // The marked state keeps the floor the restore must not lower.
-          expect([label, preferences.lastRemoteGeneration]).toEqual([label, 100]);
-        } else if (oldDataIntact) {
-          expect([label, preferences.lastRemoteGeneration]).toEqual([label, 100]);
-        } else {
-          // Neither: only a finished restore may look like this.
-          expect([label, preferences.lastRemoteGeneration]).toEqual([label, 200]);
-        }
-      }
-      expect(killedRuns).toBeGreaterThan(4);
-    });
-
-    it("marks the device when the kill lands right after the wipe", async () => {
-      const target = await seedDeviceWithData();
-      // Step 0 reads this device's app lock, step 1 is the wipe; step 2 is
-      // whatever the restore does next.
-      await restoreKilledBefore(target, 2);
-
-      await expect(target.readSyncPreferencesRecord()).resolves.toMatchObject({
-        lastRemoteGeneration: 100,
-        restoreInProgress: true,
-      });
-      expect((await target.readDayLogRecord(OLD_DAY)).isPeriod).toBe(false);
-    });
-
-    it("keeps the mark through a kill after the wipe and clears it once a retry completes", async () => {
-      const target = await seedDeviceWithData();
-      await restoreKilledBefore(target, 3);
-
-      await restoreSyncSnapshot(
-        target,
-        baseSnapshot(),
-        restored,
-        { sync: jest.fn().mockResolvedValue("scheduled") },
-        { ...retained, restoreInProgress: true },
-      );
-
-      await expect(target.readSyncPreferencesRecord()).resolves.toMatchObject({
-        lastRemoteGeneration: 200,
-        restoreInProgress: false,
-      });
-    });
   });
 
   it("keeps a successful restore when the rebuild itself fails", async () => {
@@ -1220,7 +977,7 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
         createDefaultSyncPreferencesRecord(),
       ),
     ).rejects.toBeInstanceOf(SyncSnapshotFromNewerAppError);
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
   });
 
   it("refuses before the wipe, leaving local data and the sync preferences untouched", async () => {
@@ -1234,7 +991,7 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
       ),
     ).rejects.toBeInstanceOf(SyncSnapshotFromNewerAppError);
 
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
     expect(storage.writeScreeningResponse).not.toHaveBeenCalled();
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
@@ -1249,9 +1006,8 @@ describe("restoreSyncSnapshot and a backup from a newer app", () => {
       createDefaultSyncPreferencesRecord(),
     );
 
-    expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
-    expect(storage.writeScreeningResponse).toHaveBeenCalledTimes(1);
-    expect(storage.writeScreeningResponse).toHaveBeenCalledWith(sampleScreeningResponse);
+    expect(storage.replaceAllLocalData).toHaveBeenCalledTimes(1);
+    expect(lastReplacement(storage)?.screeningResponses).toEqual([sampleScreeningResponse]);
   });
 });
 
@@ -1309,7 +1065,7 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
     await expect(
       restoreSyncSnapshot(storage, snapshot, createDefaultSyncPreferencesRecord()),
     ).rejects.toBeInstanceOf(SyncSnapshotFromNewerAppError);
-    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
+    expect(storage.replaceAllLocalData).not.toHaveBeenCalled();
     expect(storage.writeDayLogRecord).not.toHaveBeenCalled();
     expect(storage.writeProfileRecord).not.toHaveBeenCalled();
   });
@@ -1362,9 +1118,8 @@ describe("restoreSyncSnapshot and content this build cannot keep", () => {
       { sync: jest.fn().mockResolvedValue("scheduled") },
     );
 
-    expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
-    expect(storage.writeKickSession).toHaveBeenCalledTimes(1);
-    expect(storage.writeKickSession).toHaveBeenCalledWith(clamped);
+    expect(storage.replaceAllLocalData).toHaveBeenCalledTimes(1);
+    expect(lastReplacement(storage)?.kickSessions).toEqual([clamped]);
   });
 
   it("passes a fully populated snapshot of this build through encode, decode and the net", async () => {

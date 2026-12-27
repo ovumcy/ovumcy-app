@@ -18,7 +18,10 @@ import * as syncClientService from "../sync/sync-client-service";
 import { DATA_SHARING_CONSENT_REVISION } from "./data-sharing-consent-service";
 import * as syncTotpService from "../sync/sync-totp-service";
 import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
-import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import {
+  createLocalAppStorageMock,
+  lastReplacement,
+} from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { createLoadedSettingsStateFixture } from "../test/create-backup-sync-session-core-mock";
 import {
@@ -2202,8 +2205,8 @@ describe("restoreBackupSyncSnapshot", () => {
     expect(result.state.hasSyncSession).toBe(true);
     expect(result.state.syncPreferences.lastRemoteGeneration).toBe(456);
     expect(result.state.syncPreferences.setupStatus).toBe("connected");
-    expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
-    expect(storage.writeDayLogRecord).toHaveBeenCalledWith(dayLog);
+    expect(storage.replaceAllLocalData).toHaveBeenCalledTimes(1);
+    expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
   });
 });
 

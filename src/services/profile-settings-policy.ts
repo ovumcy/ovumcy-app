@@ -45,8 +45,10 @@ export type SettingsDateBounds = {
   maxDate: LocalDateISO;
 };
 
-export function normalizeAgeGroup(value: string): AgeGroup {
-  switch (value.trim().toLowerCase()) {
+// The age group and the temperature unit are normalized on every profile read, so
+// a stored value of another type falls back rather than failing each read.
+export function normalizeAgeGroup(value: unknown): AgeGroup {
+  switch (typeof value === "string" ? value.trim().toLowerCase() : "") {
     case "under_40":
       return "under_40";
     case "age_40_45":
@@ -69,8 +71,10 @@ export function normalizeUsageGoal(value: string): UsageGoal {
   }
 }
 
-export function normalizeTemperatureUnit(value: string): TemperatureUnit {
-  return value.trim().toLowerCase() === "f" ? "f" : DEFAULT_TEMPERATURE_UNIT;
+export function normalizeTemperatureUnit(value: unknown): TemperatureUnit {
+  return typeof value === "string" && value.trim().toLowerCase() === "f"
+    ? "f"
+    : DEFAULT_TEMPERATURE_UNIT;
 }
 
 // Personal crisis-support contact caps. Generous but bounded: a
