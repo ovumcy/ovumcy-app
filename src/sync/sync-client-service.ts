@@ -10,6 +10,7 @@ import {
   encryptSyncPayload,
   isValidRecoveryPhrase,
   isValidSyncGeneration,
+  unwrapMasterKeyWithRecoveryPhrase,
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import {
@@ -22,6 +23,7 @@ import {
 } from "./sync-endpoint-policy";
 import {
   bindSessionToken,
+  holdsSessionFor,
   holdsSessionOfOtherServer,
   holdsSessionToken,
   isReplacedByStoredSession,
@@ -38,7 +40,6 @@ import {
   isSessionEstablishedSince,
   readManagedEstablishCount,
   keepManagedSessionOf,
-  managedSessionTagOf,
   settleInFlightManagedRefresh,
   writeNewManagedSession,
   writeNewSelfHostedSession,
@@ -48,7 +49,10 @@ import {
   type ManagedSessionCallFailure,
 } from "./managed-session-call";
 import type { EntitlementTokenStore } from "../security/entitlement-token-store";
-import { holdAccountChangeRecoveryPhrase } from "./account-change-recovery-phrase";
+import {
+  clearAccountChangeRecoveryPhrase,
+  holdAccountChangeRecoveryPhrase,
+} from "./account-change-recovery-phrase";
 import { exceedsBlobUploadLimit } from "./bounded-response-body";
 import {
   readSyncRestoreEpoch,
@@ -2255,6 +2259,158 @@ async function completeCommunityRecovery(
   };
 }
 
+export type AdoptCurrentRecoveryPhraseErrorCode =
+  | SyncRunErrorCode
+  | "recovery_phrase_required"
+  // The phrase does not open the package the signed-in account stores.
+  | "invalid_recovery_phrase"
+  | "recovery_package_not_found"
+  | "account_key_replacement_declined"
+  // The key, its package or the sign-in changed while the server was asked, or
+  // the screen was closed; nothing was stored.
+  | "sign_in_superseded";
+
+/**
+ * Gives a signed-in device the key its account's current recovery phrase
+ * opens, after the package was replaced elsewhere. It only reads from the
+ * server and changes the key and its package alone: the session, the device
+ * identity and the rollback floor stay, so the next upload still refuses a
+ * backup another device stored meanwhile. The phrase lives in this call only.
+ */
+export async function adoptCurrentRecoveryPhrase(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  preferences: SyncPreferencesRecord,
+  recoveryPhrase: string,
+  // False once the screen that asked is closed: a late answer stores nothing.
+  isStillWanted: () => boolean,
+  accountKeyReplacementGuard?: AccountKeyReplacementGuard,
+  apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
+  managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
+): Promise<
+  | { ok: true }
+  | ({ ok: false; errorCode: AdoptCurrentRecoveryPhraseErrorCode } & SyncRetryAfter)
+> {
+  const phrase = recoveryPhrase.trim();
+  if (phrase.length === 0) {
+    return { ok: false, errorCode: "recovery_phrase_required" };
+  }
+  if (!isValidRecoveryPhrase(phrase)) {
+    return { ok: false, errorCode: "invalid_recovery_phrase" };
+  }
+
+  const { start, secrets: held } = await readSyncSecretsStart(secretStore);
+  if (!held) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
+  const stored = await storage.readSyncPreferencesRecord();
+  if (!namesSameConnection(stored, preferences)) {
+    return { ok: false, errorCode: "connection_replaced" };
+  }
+  const prepared = await readPreparedSyncContext(
+    secretStore,
+    preferences,
+    apiClientFactory,
+    managedClientFactory,
+    stored.accountId,
+  );
+  if (!prepared.ok) {
+    return prepared;
+  }
+
+  const client = apiClientFactory(prepared.baseURL);
+  const packageResult = await client.getRecoveryKey(prepared.sessionToken);
+  if (!packageResult.ok) {
+    return withRetryAfter(
+      {
+        ok: false,
+        errorCode:
+          packageResult.errorCode === "recovery_package_not_found"
+            ? packageResult.errorCode
+            : mapRunAPIError(packageResult.errorCode),
+      },
+      packageResult,
+    );
+  }
+  const wrappedKey = packageResult.recoveryKey;
+  let masterKeyHex: string;
+  try {
+    masterKeyHex = unwrapMasterKeyWithRecoveryPhrase(phrase, wrappedKey);
+  } catch {
+    return { ok: false, errorCode: "invalid_recovery_phrase" };
+  }
+  const capabilitiesResult = await client.getCapabilities(prepared.sessionToken);
+  if (!capabilitiesResult.ok) {
+    return withRetryAfter(
+      { ok: false, errorCode: mapRunAPIError(capabilitiesResult.errorCode) },
+      capabilitiesResult,
+    );
+  }
+
+  const refusedEarly = await readSyncSecretsRefusal(secretStore, start);
+  if (refusedEarly || !isStillWanted()) {
+    return { ok: false, errorCode: supersededCode(refusedEarly ?? "superseded") };
+  }
+  // A rotated phrase wraps the same key; only another key is a replacement.
+  if (masterKeyHex !== held.masterKeyHex) {
+    const adoption = await confirmRecoveryKeyAdoption(
+      storage,
+      stored,
+      stored.accountId ?? undefined,
+      accountKeyReplacementGuard,
+      start.wipeEpoch,
+    );
+    if (adoption) {
+      return {
+        ok: false,
+        errorCode:
+          adoption.errorCode === "account_key_replacement_declined"
+            ? adoption.errorCode
+            : "sync_not_prepared",
+      };
+    }
+  }
+
+  // A server that predates both preconditions takes the next backup over one
+  // another device stored meanwhile. The refused package stood in the way until
+  // now, so the upload has to probe and ask; marked before the key is stored.
+  const { atomicRekey, blobCreateIfAbsent } = capabilitiesResult.capabilities;
+  if (atomicRekey !== true && blobCreateIfAbsent !== true) {
+    const marked = await storage.updateSyncPreferencesRecord((latest) =>
+      namesSameConnection(latest, stored) &&
+      latest.accountId === stored.accountId &&
+      readSyncWipeEpoch() === start.wipeEpoch &&
+      isStillWanted()
+        ? { record: latest, options: { probeBeforeUpload: true } }
+        : null,
+    );
+    if (!marked) {
+      return { ok: false, errorCode: "sign_in_superseded" };
+    }
+  }
+
+  const refusal = await changeSyncSecretsSince(secretStore, start, (current) => {
+    // A phrase change here keeps the key, so only its package tells it apart.
+    if (
+      !current ||
+      current.wrappedKey?.wrappedMasterKeyHex !== held.wrappedKey?.wrappedMasterKeyHex ||
+      !holdsSessionFor(current, stored) ||
+      !isStillWanted()
+    ) {
+      return null;
+    }
+    const { recoveryPhraseUnrevealed: _settled, ...rest } = current;
+    return { ...rest, masterKeyHex, wrappedKey };
+  });
+  if (refusal) {
+    return { ok: false, errorCode: supersededCode(refusal) };
+  }
+  // Phrases still waiting to be shown or sent belong to the replaced package.
+  clearAccountChangeRecoveryPhrase();
+  clearPendingManagedRecoveryRotation();
+  return { ok: true };
+}
+
 function mapPreparedContextToConnectError(
   errorCode: SyncRunErrorCode,
 ): SyncConnectErrorCode {
@@ -4348,7 +4504,7 @@ function isSameRecoveryKeyPackage(
 // expectedPhraseFingerprintHex is the fingerprint the managed mint named for
 // the account's current phrase (MNG-70), carried here in memory only. A device
 // holding another phrase was rotated past: it uploads nothing and gets the
-// managed phrase-change message (sign back in with the current phrase), and the
+// managed phrase-change message (enter the current phrase below it), and the
 // sync server refuses the same first put with recovery_key_conflict for builds
 // that skip this check.
 async function putRecoveryKeyWithoutStepUp(

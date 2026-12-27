@@ -438,14 +438,14 @@ const settingsCopyEn = {
         "The last restore did not finish, so the data on this device may be incomplete. Restore the backup again before uploading.",
       notConnected: "Connect this device to a sync server first.",
       recoveryKeyChangedElsewhere:
-        "Your account's recovery phrase was changed, and this device still holds the old one. If you changed it here, finish the change; otherwise disconnect and sign back in with the new phrase.",
+        "This device does not hold your account's current recovery phrase, so nothing was uploaded. The phrase may have been changed, here or on another device. Enter the current phrase below. The diary on this device stays as it is.",
       recoveryKeyRotationConflict:
-        "Your recovery phrase was already changed elsewhere (on another device, or by an earlier change here that was never confirmed), so this change was not saved and the phrase shown now never became active. Use the phrase from that change. To change it from here, disconnect and sign back in with that phrase first.",
+        "Your recovery phrase was already changed elsewhere (on another device, or by an earlier change here that was never confirmed), so this change was not saved and the phrase shown now never became active. Enter the phrase from that change below. After that you can change it from here.",
       blobNotFound: "No encrypted backup copy exists on this server yet.",
       recoveryKeyReplacedOnServer:
-        "Another device replaced this account's recovery key on your sync server, so the key on this device no longer matches. Disconnect, then sign back in with the account's current recovery phrase.",
+        "Another device replaced this account's recovery key on your sync server, so the key on this device no longer matches. Enter the account's current recovery phrase below. The diary on this device stays as it is.",
       rekeyServerUnsupported:
-        "Your sync server is too old to replace this account's recovery key safely, so nothing was uploaded and your backup is unchanged. Update the sync server, or disconnect and sign back in with the account's current recovery phrase.",
+        "Your sync server is too old to replace this account's recovery key safely, so nothing was uploaded and your backup is unchanged. Update the sync server, or enter the account's current recovery phrase below.",
       remoteBackupChanged:
         "The backup on the server was changed by another device. Restore it first, then upload again.",
       invalidPayload:
@@ -1138,15 +1138,15 @@ const settingsCopyDe: SettingsCopy = {
       notConnected:
         "Verbinden Sie dieses Gerät zuerst mit einem Sync-Server.",
       recoveryKeyChangedElsewhere:
-        "Die Wiederherstellungsphrase Ihres Kontos wurde geändert, dieses Gerät hat noch die alte. Haben Sie sie hier geändert, schließen Sie die Änderung ab; sonst trennen Sie die Verbindung und melden Sie sich mit der neuen Phrase wieder an.",
+        "Dieses Gerät hat nicht die aktuelle Wiederherstellungsphrase Ihres Kontos, daher wurde nichts hochgeladen. Möglicherweise wurde die Phrase geändert, hier oder auf einem anderen Gerät. Geben Sie unten die aktuelle Phrase ein. Das Tagebuch auf diesem Gerät bleibt unverändert.",
       recoveryKeyRotationConflict:
-        "Ihre Wiederherstellungsphrase wurde bereits anderswo geändert (auf einem anderen Gerät oder durch eine frühere, nie bestätigte Änderung hier), daher wurde diese Änderung nicht gespeichert und die jetzt angezeigte Phrase wurde nie aktiv. Verwenden Sie die Phrase aus jener Änderung. Um sie hier zu ändern, trennen Sie zuerst die Verbindung und melden Sie sich mit dieser Phrase wieder an.",
+        "Ihre Wiederherstellungsphrase wurde bereits anderswo geändert (auf einem anderen Gerät oder durch eine frühere, nie bestätigte Änderung hier), daher wurde diese Änderung nicht gespeichert und die jetzt angezeigte Phrase wurde nie aktiv. Geben Sie unten die Phrase aus jener Änderung ein. Danach können Sie sie hier ändern.",
       blobNotFound:
         "Auf diesem Server gibt es noch keine verschlüsselte Sicherungskopie.",
       recoveryKeyReplacedOnServer:
-        "Ein anderes Gerät hat den Wiederherstellungsschlüssel dieses Kontos auf Ihrem Sync-Server ersetzt, der Schlüssel auf diesem Gerät passt nicht mehr. Trennen Sie die Verbindung und melden Sie sich mit der aktuellen Wiederherstellungsphrase des Kontos wieder an.",
+        "Ein anderes Gerät hat den Wiederherstellungsschlüssel dieses Kontos auf Ihrem Sync-Server ersetzt, der Schlüssel auf diesem Gerät passt nicht mehr. Geben Sie unten die aktuelle Wiederherstellungsphrase des Kontos ein. Das Tagebuch auf diesem Gerät bleibt unverändert.",
       rekeyServerUnsupported:
-        "Ihr Sync-Server ist zu alt, um den Wiederherstellungsschlüssel dieses Kontos sicher zu ersetzen, daher wurde nichts hochgeladen und Ihre Sicherung ist unverändert. Aktualisieren Sie den Sync-Server, oder trennen Sie die Verbindung und melden Sie sich mit der aktuellen Wiederherstellungsphrase des Kontos wieder an.",
+        "Ihr Sync-Server ist zu alt, um den Wiederherstellungsschlüssel dieses Kontos sicher zu ersetzen, daher wurde nichts hochgeladen und Ihre Sicherung ist unverändert. Aktualisieren Sie den Sync-Server, oder geben Sie unten die aktuelle Wiederherstellungsphrase des Kontos ein.",
       remoteBackupChanged:
         "Die Sicherung auf dem Server wurde von einem anderen Gerät geändert. Stellen Sie sie zuerst wieder her und laden Sie dann erneut hoch.",
       invalidPayload:
@@ -1869,15 +1869,15 @@ const settingsCopyFr: SettingsCopy = {
       notConnected:
         "Connectez d'abord cet appareil à un serveur de sync.",
       recoveryKeyChangedElsewhere:
-        "La phrase de récupération de votre compte a été changée et cet appareil conserve l'ancienne. Si vous l'avez changée ici, terminez le changement ; sinon déconnectez-vous et reconnectez-vous avec la nouvelle phrase.",
+        "Cet appareil n'a pas la phrase de récupération actuelle de votre compte : rien n'a été envoyé. La phrase a peut-être été changée, ici ou sur un autre appareil. Saisissez la phrase actuelle ci-dessous. Le journal sur cet appareil reste inchangé.",
       recoveryKeyRotationConflict:
-        "Votre phrase de récupération a déjà été changée ailleurs (sur un autre appareil, ou par un changement antérieur ici jamais confirmé) : ce changement n'a donc pas été enregistré et la phrase affichée maintenant n'est jamais devenue active. Utilisez la phrase issue de ce changement. Pour la changer ici, déconnectez-vous puis reconnectez-vous d'abord avec cette phrase.",
+        "Votre phrase de récupération a déjà été changée ailleurs (sur un autre appareil, ou par un changement antérieur ici jamais confirmé) : ce changement n'a donc pas été enregistré et la phrase affichée maintenant n'est jamais devenue active. Saisissez ci-dessous la phrase issue de ce changement. Vous pourrez ensuite la changer ici.",
       blobNotFound:
         "Aucune copie de sauvegarde chiffrée n'existe encore sur ce serveur.",
       recoveryKeyReplacedOnServer:
-        "Un autre appareil a remplacé la clé de récupération de ce compte sur votre serveur de sync, et la clé de cet appareil ne correspond plus. Déconnectez-vous, puis reconnectez-vous avec la phrase de récupération actuelle du compte.",
+        "Un autre appareil a remplacé la clé de récupération de ce compte sur votre serveur de sync, et la clé de cet appareil ne correspond plus. Saisissez ci-dessous la phrase de récupération actuelle du compte. Le journal sur cet appareil reste inchangé.",
       rekeyServerUnsupported:
-        "Votre serveur de sync est trop ancien pour remplacer la clé de récupération de ce compte en toute sécurité : rien n'a été envoyé et votre sauvegarde est inchangée. Mettez à jour le serveur de sync, ou déconnectez-vous puis reconnectez-vous avec la phrase de récupération actuelle du compte.",
+        "Votre serveur de sync est trop ancien pour remplacer la clé de récupération de ce compte en toute sécurité : rien n'a été envoyé et votre sauvegarde est inchangée. Mettez à jour le serveur de sync, ou saisissez ci-dessous la phrase de récupération actuelle du compte.",
       remoteBackupChanged:
         "La sauvegarde sur le serveur a été modifiée par un autre appareil. Restaurez-la d'abord, puis envoyez à nouveau.",
       invalidPayload:
@@ -2575,15 +2575,15 @@ const settingsCopyDa: SettingsCopy = {
         "Den seneste gendannelse blev ikke færdig, så dataene på denne enhed kan være ufuldstændige. Gendan backuppen igen, før du uploader.",
       notConnected: "Forbind først denne enhed til en synkroniseringsserver.",
       recoveryKeyChangedElsewhere:
-        "Kontoens gendannelsesfrase er blevet ændret, og denne enhed har stadig den gamle. Hvis du ændrede den her, skal du gøre ændringen færdig. Ellers skal du afbryde forbindelsen og logge ind igen med den nye frase.",
+        "Denne enhed har ikke kontoens nuværende gendannelsesfrase, så intet blev uploadet. Frasen kan være blevet ændret, her eller på en anden enhed. Indtast den nuværende frase nedenfor. Dagbogen på denne enhed forbliver uændret.",
       recoveryKeyRotationConflict:
-        "Din gendannelsesfrase er allerede blevet ændret et andet sted (på en anden enhed eller ved en tidligere ændring her, som aldrig blev bekræftet), så denne ændring blev ikke gemt, og den frase, der vises nu, blev aldrig aktiv. Brug frasen fra den ændring. Hvis du vil ændre den herfra, skal du først afbryde forbindelsen og logge ind igen med den frase.",
+        "Din gendannelsesfrase er allerede blevet ændret et andet sted (på en anden enhed eller ved en tidligere ændring her, som aldrig blev bekræftet), så denne ændring blev ikke gemt, og den frase, der vises nu, blev aldrig aktiv. Indtast frasen fra den ændring nedenfor. Derefter kan du ændre den herfra.",
       blobNotFound:
         "Der findes endnu ingen krypteret backupkopi på denne server.",
       recoveryKeyReplacedOnServer:
-        "En anden enhed har udskiftet kontoens gendannelsesnøgle på din synkroniseringsserver, så nøglen på denne enhed ikke længere passer. Afbryd forbindelsen, og log derefter ind igen med kontoens nuværende gendannelsesfrase.",
+        "En anden enhed har udskiftet kontoens gendannelsesnøgle på din synkroniseringsserver, så nøglen på denne enhed ikke længere passer. Indtast kontoens nuværende gendannelsesfrase nedenfor. Dagbogen på denne enhed forbliver uændret.",
       rekeyServerUnsupported:
-        "Din synkroniseringsserver er for gammel til at udskifte kontoens gendannelsesnøgle sikkert, så intet blev uploadet, og din backup er uændret. Opdatér synkroniseringsserveren, eller afbryd forbindelsen, og log ind igen med kontoens nuværende gendannelsesfrase.",
+        "Din synkroniseringsserver er for gammel til at udskifte kontoens gendannelsesnøgle sikkert, så intet blev uploadet, og din backup er uændret. Opdatér synkroniseringsserveren, eller indtast kontoens nuværende gendannelsesfrase nedenfor.",
       remoteBackupChanged:
         "Backuppen på serveren er blevet ændret af en anden enhed. Gendan den først, og upload derefter igen.",
       invalidPayload:
@@ -3267,14 +3267,14 @@ const settingsCopyMs: SettingsCopy = {
         "Pemulihan terakhir tidak selesai, jadi data pada peranti ini mungkin tidak lengkap. Pulihkan sandaran sekali lagi sebelum memuat naik.",
       notConnected: "Sambungkan peranti ini ke pelayan segerak dahulu.",
       recoveryKeyChangedElsewhere:
-        "Frasa pemulihan akaun anda telah ditukar, dan peranti ini masih memegang yang lama. Jika anda menukarnya di sini, selesaikan perubahan itu; jika tidak, putuskan sambungan dan log masuk semula dengan frasa baharu.",
+        "Peranti ini tidak memegang frasa pemulihan semasa akaun anda, jadi tiada apa-apa dimuat naik. Frasa itu mungkin telah ditukar, di sini atau pada peranti lain. Masukkan frasa semasa di bawah. Diari pada peranti ini kekal seperti sedia ada.",
       recoveryKeyRotationConflict:
-        "Frasa pemulihan anda sudah ditukar di tempat lain (pada peranti lain, atau melalui perubahan terdahulu di sini yang tidak pernah disahkan), jadi perubahan ini tidak disimpan dan frasa yang dipaparkan sekarang tidak pernah menjadi aktif. Gunakan frasa daripada perubahan itu. Untuk menukarnya dari sini, putuskan sambungan dan log masuk semula dengan frasa itu dahulu.",
+        "Frasa pemulihan anda sudah ditukar di tempat lain (pada peranti lain, atau melalui perubahan terdahulu di sini yang tidak pernah disahkan), jadi perubahan ini tidak disimpan dan frasa yang dipaparkan sekarang tidak pernah menjadi aktif. Masukkan frasa daripada perubahan itu di bawah. Selepas itu anda boleh menukarnya dari sini.",
       blobNotFound: "Belum ada salinan sandaran tersulit pada pelayan ini.",
       recoveryKeyReplacedOnServer:
-        "Peranti lain telah menggantikan kunci pemulihan akaun ini pada pelayan segerak anda, jadi kunci pada peranti ini tidak lagi sepadan. Putuskan sambungan, kemudian log masuk semula dengan frasa pemulihan semasa akaun itu.",
+        "Peranti lain telah menggantikan kunci pemulihan akaun ini pada pelayan segerak anda, jadi kunci pada peranti ini tidak lagi sepadan. Masukkan frasa pemulihan semasa akaun itu di bawah. Diari pada peranti ini kekal seperti sedia ada.",
       rekeyServerUnsupported:
-        "Pelayan segerak anda terlalu lama untuk menggantikan kunci pemulihan akaun ini dengan selamat, jadi tiada apa-apa dimuat naik dan sandaran anda tidak berubah. Kemas kini pelayan segerak, atau putuskan sambungan dan log masuk semula dengan frasa pemulihan semasa akaun itu.",
+        "Pelayan segerak anda terlalu lama untuk menggantikan kunci pemulihan akaun ini dengan selamat, jadi tiada apa-apa dimuat naik dan sandaran anda tidak berubah. Kemas kini pelayan segerak, atau masukkan frasa pemulihan semasa akaun itu di bawah.",
       remoteBackupChanged:
         "Sandaran pada pelayan telah diubah oleh peranti lain. Pulihkannya dahulu, kemudian muat naik semula.",
       invalidPayload:
@@ -3963,15 +3963,15 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
           "Последнее восстановление не завершилось, поэтому данные на этом устройстве могут быть неполными. Восстановите резервную копию ещё раз перед отправкой.",
         notConnected: "Сначала подключите это устройство к серверу синхронизации.",
         recoveryKeyChangedElsewhere:
-          "Фраза восстановления аккаунта была изменена, а на этом устройстве осталась старая. Если Вы меняли её здесь, завершите смену; иначе отключитесь и войдите снова с новой фразой.",
+          "На этом устройстве нет текущей фразы восстановления Вашего аккаунта, поэтому ничего не отправлено. Возможно, фразу сменили здесь или на другом устройстве. Введите текущую фразу ниже. Дневник на этом устройстве останется без изменений.",
         recoveryKeyRotationConflict:
-          "Фразу восстановления уже сменили в другом месте (на другом устройстве или прежней, так и не подтверждённой сменой здесь), поэтому эта смена не сохранена, а показанная сейчас фраза так и не стала активной. Используйте фразу из той смены. Чтобы сменить её здесь, сначала отключитесь и войдите снова с этой фразой.",
+          "Фразу восстановления уже сменили в другом месте (на другом устройстве или прежней, так и не подтверждённой сменой здесь), поэтому эта смена не сохранена, а показанная сейчас фраза так и не стала активной. Введите ниже фразу из той смены. После этого её можно будет сменить здесь.",
         blobNotFound:
           "На этом сервере ещё нет зашифрованной резервной копии.",
         recoveryKeyReplacedOnServer:
-          "Другое устройство заменило ключ восстановления аккаунта на Вашем сервере синхронизации, и ключ на этом устройстве больше не подходит. Отключитесь и войдите снова с текущей фразой восстановления аккаунта.",
+          "Другое устройство заменило ключ восстановления аккаунта на Вашем сервере синхронизации, и ключ на этом устройстве больше не подходит. Введите ниже текущую фразу восстановления аккаунта. Дневник на этом устройстве останется без изменений.",
         rekeyServerUnsupported:
-          "Ваш сервер синхронизации слишком старый, чтобы безопасно заменить ключ восстановления аккаунта, поэтому ничего не отправлено и резервная копия не изменилась. Обновите сервер синхронизации или отключитесь и войдите снова с текущей фразой восстановления аккаунта.",
+          "Ваш сервер синхронизации слишком старый, чтобы безопасно заменить ключ восстановления аккаунта, поэтому ничего не отправлено и резервная копия не изменилась. Обновите сервер синхронизации или введите ниже текущую фразу восстановления аккаунта.",
         remoteBackupChanged:
           "Резервную копию на сервере изменило другое устройство. Сначала восстановите её, затем загрузите снова.",
         invalidPayload:
@@ -4655,15 +4655,15 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         notConnected:
           "Primero conecta este dispositivo a un servidor de sync.",
         recoveryKeyChangedElsewhere:
-          "La frase de recuperación de tu cuenta cambió y este dispositivo aún tiene la anterior. Si la cambiaste aquí, termina el cambio; si no, desconéctate y vuelve a entrar con la frase nueva.",
+          "Este dispositivo no tiene la frase de recuperación actual de tu cuenta, así que no se subió nada. Es posible que la frase se haya cambiado, aquí o en otro dispositivo. Escribe abajo la frase actual. El diario de este dispositivo queda como está.",
         recoveryKeyRotationConflict:
-          "Tu frase de recuperación ya se cambió en otro lugar (en otro dispositivo, o con un cambio anterior aquí que nunca se confirmó), así que este cambio no se guardó y la frase que se muestra ahora nunca llegó a estar activa. Usa la frase de ese cambio. Para cambiarla desde aquí, desconéctate primero y vuelve a entrar con esa frase.",
+          "Tu frase de recuperación ya se cambió en otro lugar (en otro dispositivo, o con un cambio anterior aquí que nunca se confirmó), así que este cambio no se guardó y la frase que se muestra ahora nunca llegó a estar activa. Escribe abajo la frase de ese cambio. Después podrás cambiarla desde aquí.",
         blobNotFound:
           "Todavía no existe una copia de respaldo cifrada en este servidor.",
         recoveryKeyReplacedOnServer:
-          "Otro dispositivo reemplazó la clave de recuperación de esta cuenta en tu servidor de sync, y la clave de este dispositivo ya no coincide. Desconéctate y vuelve a entrar con la frase de recuperación actual de la cuenta.",
+          "Otro dispositivo reemplazó la clave de recuperación de esta cuenta en tu servidor de sync, y la clave de este dispositivo ya no coincide. Escribe abajo la frase de recuperación actual de la cuenta. El diario de este dispositivo queda como está.",
         rekeyServerUnsupported:
-          "Tu servidor de sync es demasiado antiguo para reemplazar con seguridad la clave de recuperación de esta cuenta, así que no se subió nada y tu copia de respaldo no cambió. Actualiza el servidor de sync, o desconéctate y vuelve a entrar con la frase de recuperación actual de la cuenta.",
+          "Tu servidor de sync es demasiado antiguo para reemplazar con seguridad la clave de recuperación de esta cuenta, así que no se subió nada y tu copia de respaldo no cambió. Actualiza el servidor de sync, o escribe abajo la frase de recuperación actual de la cuenta.",
         remoteBackupChanged:
           "Otro dispositivo cambió la copia de respaldo del servidor. Restáurala primero y luego vuelve a subirla.",
         invalidPayload:
@@ -5351,15 +5351,15 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         notConnected:
           "Collega prima questo dispositivo a un server di sync.",
         recoveryKeyChangedElsewhere:
-          "La frase di recupero del tuo account è stata cambiata e questo dispositivo ha ancora quella vecchia. Se l'hai cambiata qui, completa la modifica; altrimenti disconnettiti e accedi di nuovo con la nuova frase.",
+          "Questo dispositivo non ha la frase di recupero attuale del tuo account, quindi non è stato caricato nulla. La frase potrebbe essere stata cambiata, qui o su un altro dispositivo. Inserisci qui sotto la frase attuale. Il diario su questo dispositivo resta com'è.",
         recoveryKeyRotationConflict:
-          "La frase di recupero è già stata cambiata altrove (su un altro dispositivo, o da una modifica precedente qui mai confermata), quindi questa modifica non è stata salvata e la frase mostrata ora non è mai diventata attiva. Usa la frase di quella modifica. Per cambiarla da qui, disconnettiti prima e accedi di nuovo con quella frase.",
+          "La frase di recupero è già stata cambiata altrove (su un altro dispositivo, o da una modifica precedente qui mai confermata), quindi questa modifica non è stata salvata e la frase mostrata ora non è mai diventata attiva. Inserisci qui sotto la frase di quella modifica. Dopo potrai cambiarla da qui.",
         blobNotFound:
           "Non esiste ancora un backup cifrato su questo server.",
         recoveryKeyReplacedOnServer:
-          "Un altro dispositivo ha sostituito la chiave di recupero di questo account sul tuo server di sync, e la chiave su questo dispositivo non corrisponde più. Disconnettiti, poi accedi di nuovo con la frase di recupero attuale dell'account.",
+          "Un altro dispositivo ha sostituito la chiave di recupero di questo account sul tuo server di sync, e la chiave su questo dispositivo non corrisponde più. Inserisci qui sotto la frase di recupero attuale dell'account. Il diario su questo dispositivo resta com'è.",
         rekeyServerUnsupported:
-          "Il tuo server di sync è troppo vecchio per sostituire in sicurezza la chiave di recupero di questo account, quindi non è stato caricato nulla e il tuo backup è invariato. Aggiorna il server di sync, oppure disconnettiti e accedi di nuovo con la frase di recupero attuale dell'account.",
+          "Il tuo server di sync è troppo vecchio per sostituire in sicurezza la chiave di recupero di questo account, quindi non è stato caricato nulla e il tuo backup è invariato. Aggiorna il server di sync, oppure inserisci qui sotto la frase di recupero attuale dell'account.",
         remoteBackupChanged:
           "Il backup sul server è stato modificato da un altro dispositivo. Ripristinalo prima, poi caricalo di nuovo.",
         invalidPayload:

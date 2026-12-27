@@ -145,6 +145,10 @@ function createActionsFixture(
     recoveryKeyStepUpPrompt: null,
     handleSubmitRecoveryKeyStepUp: jest.fn(),
     handleCancelRecoveryKeyStepUp: jest.fn(),
+    offersCurrentPhrase: false,
+    currentPhraseErrorMessage: "",
+    isAdoptingPhrase: false,
+    handleSubmitCurrentPhrase: jest.fn(),
     ...overrides,
   };
 }

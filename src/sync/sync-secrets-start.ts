@@ -72,12 +72,13 @@ export async function readSyncSecretsRefusal(
  * one it brings. Another write during the read (a token refresh, a rename)
  * only repeats the read: it keeps the key, so it never refuses. `write` runs in
  * the step that made the check, so an establish it records moves the count
- * before any other writer can pass the same check.
+ * before any other writer can pass the same check. A null from `change` writes
+ * nothing and refuses as superseded.
  */
 export async function changeSyncSecretsSince(
   secretStore: SyncSecretStore,
   start: SyncSecretsStart,
-  change: (current: SyncSecretsRecord | null) => SyncSecretsRecord,
+  change: (current: SyncSecretsRecord | null) => SyncSecretsRecord | null,
   write: typeof writeSyncSecretsUnlessWiped = writeSyncSecretsUnlessWiped,
 ): Promise<SyncSecretsRefusal | null> {
   for (;;) {
@@ -89,7 +90,11 @@ export async function changeSyncSecretsSince(
       return refusal;
     }
     if (revision === readSyncSecretsRevision()) {
-      return (await write(secretStore, change(current), start.wipeEpoch)) ? null : "wiped";
+      const next = change(current);
+      if (!next) {
+        return "superseded";
+      }
+      return (await write(secretStore, next, start.wipeEpoch)) ? null : "wiped";
     }
   }
 }

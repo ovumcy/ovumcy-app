@@ -71,6 +71,8 @@ type SettingsSyncSetupSectionProps = {
   onDisconnect: () => void | Promise<void>;
   accountDeletionStepUp?: ReactNode;
   uploadStepUp?: ReactNode;
+  // Shown right under the refusal that asks for the phrase.
+  currentPhraseEntry?: ReactNode;
   recoveryRotationStepUp?: ReactNode;
   onDeleteAccount: () => void | Promise<void>;
   onDeviceLabelChange: (value: string) => void;
@@ -124,6 +126,7 @@ export function SettingsSyncSetupSection({
   onDisconnect,
   accountDeletionStepUp,
   uploadStepUp,
+  currentPhraseEntry,
   recoveryRotationStepUp,
   onDeleteAccount,
   onDeviceLabelChange,
@@ -324,6 +327,7 @@ export function SettingsSyncSetupSection({
               tone="error"
             />
           ) : null}
+          {errorPresentation.localMessage ? currentPhraseEntry : null}
 
           {isPreparing ? (
             <View style={styles.progressCard} testID="settings-sync-preparing-block">
@@ -712,6 +716,7 @@ export function SettingsSyncSetupSection({
               tone="error"
             />
           ) : null}
+          {errorPresentation.syncMessage ? currentPhraseEntry : null}
 
           {errorPresentation.deleteAccountMessage ? (
             <StatusBanner

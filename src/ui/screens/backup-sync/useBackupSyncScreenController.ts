@@ -1,5 +1,6 @@
 import { usePreventRemove } from "expo-router/react-navigation";
 
+import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import { getSubscriptionCopy } from "../../../i18n/subscription-copy";
 import {
   buildBackupSyncSetupPresentation,
@@ -190,6 +191,7 @@ export function useBackupSyncScreenController(
     // destructive action, or an upload that re-marks the device connected.
     isSyncing:
       actions.isSyncingNow ||
+      actions.isAdoptingPhrase ||
       deletion.isDeletingAccount ||
       connection.isDisconnectingSync,
     locale: language,
@@ -437,6 +439,17 @@ export function useBackupSyncScreenController(
         void connection.handleSubmitTOTPChallenge();
       },
       onCancelTOTPChallenge: connection.handleCancelTOTPChallenge,
+      currentPhraseEntry: actions.offersCurrentPhrase
+        ? {
+            copy: getCurrentPhraseCopy(language),
+            errorMessage: actions.currentPhraseErrorMessage,
+            isBusy: actions.isAdoptingPhrase,
+            isDisabled: presentation.accountActionsDisabled,
+            label: viewData.account.recoveryPhraseInputLabel,
+            placeholder: viewData.account.recoveryPhraseInputPlaceholder,
+            onSubmit: actions.handleSubmitCurrentPhrase,
+          }
+        : null,
       recoveryKeyStepUpPrompt: actions.recoveryKeyStepUpPrompt,
       isSyncingNow: actions.isSyncingNow,
       onSubmitRecoveryKeyStepUp: actions.handleSubmitRecoveryKeyStepUp,
