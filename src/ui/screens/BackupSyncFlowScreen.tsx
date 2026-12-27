@@ -186,6 +186,7 @@ export type BackupSyncFlowScreenProps = {
   onCancelDeviceRemovalStepUp: () => void;
   pendingReset: PendingPasswordReset | null;
   viewData: SettingsViewData["account"];
+  backIcon?: "arrow-left" | "edit-3" | undefined;
   backLabel?: string;
   onBack?: (() => void | Promise<void>) | undefined;
   showStandaloneHeader?: boolean;
@@ -300,6 +301,7 @@ export function BackupSyncFlowScreen({
   onCancelDeviceRemovalStepUp,
   pendingReset,
   viewData,
+  backIcon,
   backLabel,
   onBack,
   showStandaloneHeader = true,
@@ -381,6 +383,7 @@ export function BackupSyncFlowScreen({
       topAccessory={
         showStandaloneHeader && onBack && backLabel ? (
           <InlineBackButton
+            icon={backIcon}
             label={backLabel}
             onPress={onBack}
             testID="backup-sync-back-button"

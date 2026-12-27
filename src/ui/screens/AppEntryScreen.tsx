@@ -9,7 +9,9 @@ import {
   appStorage,
   resolveInitialEntryHref,
 } from "../../services/app-bootstrap-service";
+import type { SyncSecretStore } from "../../security/sync-secret-store";
 import type { LocalAppStorage } from "../../storage/local/storage-contract";
+import { syncSecretStore as defaultSyncSecretStore } from "../../sync/app-sync-service";
 import { AppButton } from "../components/AppButton";
 import { BrandLockup } from "../components/BrandLockup";
 import { AppScreenSurface } from "../components/AppScreenSurface";
@@ -20,10 +22,12 @@ import { useThemedStyles } from "../theme/useThemedStyles";
 
 type AppEntryScreenProps = {
   storage?: LocalAppStorage;
+  syncSecretStore?: SyncSecretStore;
 };
 
 export function AppEntryScreen({
   storage = appStorage,
+  syncSecretStore = defaultSyncSecretStore,
 }: AppEntryScreenProps) {
   const { colors, language } = useAppPreferences();
   const insets = useSafeAreaInsets();
@@ -39,7 +43,7 @@ export function AppEntryScreen({
 
     // A failed hydrate is not cached by the storage layer, so a retry opens
     // the database again instead of leaving the splash up forever.
-    resolveInitialEntryHref(storage).then(
+    resolveInitialEntryHref(storage, syncSecretStore).then(
       (href) => {
         if (isMounted) {
           router.replace(href);
@@ -55,7 +59,7 @@ export function AppEntryScreen({
     return () => {
       isMounted = false;
     };
-  }, [attempt, router, storage]);
+  }, [attempt, router, storage, syncSecretStore]);
 
   return (
     <AppScreenSurface>

@@ -4,6 +4,7 @@ import { ruDayWord } from "./ru-plural";
 
 const partnerCopyEn = {
   title: "Partner access",
+  startOwnDiaryLabel: "Start your own diary",
   subtitle:
     "Invite a partner by link, choose the access level, and revoke access quickly when needed.",
   planLocked:
@@ -163,6 +164,7 @@ const partnerCopyEn = {
 
 const partnerCopyDe = {
   title: "Partnerzugriff",
+  startOwnDiaryLabel: "Eigenes Tagebuch beginnen",
   subtitle:
     "Partner per Link einladen, Zugriffslevel wählen und den Zugriff bei Bedarf schnell widerrufen.",
   planLocked:
@@ -326,6 +328,7 @@ const partnerCopyDe = {
 
 const partnerCopyFr = {
   title: "Accès partenaire",
+  startOwnDiaryLabel: "Commencer votre propre journal",
   subtitle:
     "Inviter un partenaire par lien, choisir le niveau d’accès et retirer rapidement l’accès si besoin.",
   planLocked:
@@ -491,6 +494,7 @@ const partnerCopyFr = {
 
 const partnerCopyRu = {
   title: "Доступ партнёра",
+  startOwnDiaryLabel: "Начать свой дневник",
   subtitle:
     "Приглашайте партнёра по ссылке, выбирайте уровень доступа и при необходимости быстро отзывайте доступ.",
   planLocked:
@@ -651,6 +655,7 @@ const partnerCopyRu = {
 
 const partnerCopyEs = {
   title: "Acceso de pareja",
+  startOwnDiaryLabel: "Empezar tu propio diario",
   subtitle:
     "Invita a una pareja por enlace, elige el nivel de acceso y retira el acceso rápidamente si hace falta.",
   planLocked:
@@ -815,6 +820,7 @@ const partnerCopyEs = {
 
 const partnerCopyIt = {
   title: "Accesso partner",
+  startOwnDiaryLabel: "Inizia il tuo diario",
   subtitle:
     "Invita un partner tramite link, scegli il livello di accesso e revoca l'accesso rapidamente quando serve.",
   planLocked:
@@ -978,6 +984,7 @@ const partnerCopyIt = {
 
 const partnerCopyDa = {
   title: "Partneradgang",
+  startOwnDiaryLabel: "Start din egen dagbog",
   subtitle:
     "Inviter en partner med et link, vælg adgangsniveauet, og træk adgangen hurtigt tilbage, hvis det bliver nødvendigt.",
   planLocked:
@@ -1136,6 +1143,7 @@ const partnerCopyDa = {
 
 const partnerCopyMs = {
   title: "Akses pasangan",
+  startOwnDiaryLabel: "Mulakan diari anda sendiri",
   subtitle:
     "Jemput pasangan melalui pautan, pilih tahap akses dan batalkan akses dengan cepat apabila perlu.",
   planLocked:

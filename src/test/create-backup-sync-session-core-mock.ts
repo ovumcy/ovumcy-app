@@ -119,6 +119,7 @@ export function createBackupSyncSessionCoreMock(
     isLoading: false,
     isPartnerInviteReplaced: false,
     state,
+    hasOwnDiary: true,
     setState: jest.fn(),
     isSyncDirty: false,
     // Feedback
