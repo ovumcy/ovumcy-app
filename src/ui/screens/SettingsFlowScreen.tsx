@@ -1,6 +1,4 @@
-import DateTimePicker, {
-  type DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
+import type { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import {
   Platform,
   ScrollView,
@@ -40,6 +38,7 @@ import { SettingsInterfaceSection } from "../components/SettingsInterfaceSection
 import { ScreenTopBar } from "../components/ScreenTopBar";
 import { SettingsSymptomsSection } from "../components/SettingsSymptomsSection";
 import { resolveBottomContentPadding } from "../layout/bottom-content-padding";
+import { LockAwareDateTimePicker } from "../navigation/LockAwareDateTimePicker";
 import { useThemedStyles } from "../theme/useThemedStyles";
 import { SettingsCycleSection } from "./settings/SettingsCycleSection";
 import {
@@ -568,7 +567,7 @@ export function SettingsFlowScreen({
           {section === "data" &&
           flowState.exportSection.supportsNativeDatePicker &&
           showExportDatePicker ? (
-            <DateTimePicker
+            <LockAwareDateTimePicker
               display="default"
               maximumDate={flowState.exportPickerMaximumDate ?? now}
               mode="date"

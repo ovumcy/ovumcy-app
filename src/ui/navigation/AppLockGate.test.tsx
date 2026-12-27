@@ -1,13 +1,15 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AppState, type AppStateStatus, Text } from "react-native";
+import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
+import { AppState, type AppStateStatus, Keyboard, Platform, Text } from "react-native";
 
 import type { AppUnlockOutcome } from "../../security/app-lock";
 import {
   AppPreferencesContextProvider,
   createAppPreferencesContextValue,
 } from "../providers/AppPreferencesProvider";
-import { LockAwareModal } from "./app-lock-context";
+import { AppLockedContext, LockAwareModal } from "./app-lock-context";
 import { AppLockGate } from "./AppLockGate";
+import { LockAwareDateTimePicker } from "./LockAwareDateTimePicker";
 
 const mockPromptState = { inFlight: false, settled: [] as ((ok: boolean) => void)[] };
 
@@ -117,6 +119,39 @@ describe("AppLockGate", () => {
     expect(screen.queryByTestId("app-lock-screen")).toBeNull();
     await emitAppState("background");
     expect(screen.queryByTestId("app-lock-screen")).toBeNull();
+  });
+
+  it("dismisses the keyboard when the app locks", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
+    await renderGate();
+    await pressUnlock();
+    expect(dismiss).not.toHaveBeenCalled();
+
+    await emitAppState("background");
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes an open date picker off the lock screen, also when Android refused it in the background", async () => {
+    const os = Platform.OS;
+    Platform.OS = "android";
+    const dismiss = jest.spyOn(DateTimePickerAndroid, "dismiss").mockResolvedValue(true);
+    try {
+      const tree = (locked: boolean) => (
+        <AppLockedContext.Provider value={locked}>
+          <LockAwareDateTimePicker mode="date" testID="picker" value={new Date(2026, 2, 17)} />
+        </AppLockedContext.Provider>
+      );
+      const view = await render(tree(false));
+      expect(screen.queryByTestId("picker")).not.toBeNull();
+
+      await view.rerender(tree(true));
+      expect(screen.queryByTestId("picker")).toBeNull();
+      dismiss.mockClear();
+      await emitAppState("active");
+      expect(dismiss).toHaveBeenCalledWith("date");
+    } finally {
+      Platform.OS = os;
+    }
   });
 
   it("renders nothing until the stored setting has been read", async () => {
