@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, BackHandler, Platform, StyleSheet, View } from "react-native";
+import { AppState, BackHandler, Keyboard, Platform, StyleSheet, View } from "react-native";
 
 import { getAppLockCopy } from "../../i18n/app-lock-copy";
 import {
@@ -66,6 +66,8 @@ export function AppLockGate({
   }, []);
 
   const lock = useCallback(() => {
+    // A focused field under the lock would keep taking keys.
+    Keyboard.dismiss();
     setMessage(null);
     setLocked(true);
   }, []);
@@ -191,8 +193,8 @@ export function AppLockGate({
     return lockScreen;
   }
 
-  // Drawn in the same tree, above the app; the app's own modals hide while
-  // locked (LockAwareModal), so nothing native sits on top of it.
+  // Drawn in the same tree, above the app; the app's own modals and date pickers
+  // hide while locked (LockAwareModal, LockAwareDateTimePicker), so nothing native sits on top of it.
   const hidden = locked || covered;
   return (
     <AppLockedContext.Provider value={locked}>

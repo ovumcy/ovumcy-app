@@ -1,6 +1,4 @@
-import DateTimePicker, {
-  type DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
+import type { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { Pressable, Text, View } from "react-native";
 
 import type { PredictionMode } from "../../../models/profile";
@@ -15,6 +13,7 @@ import { ChoiceGroup } from "../../components/ChoiceGroup";
 import { FeatureCard } from "../../components/FeatureCard";
 import { LabeledSliderField } from "../../components/LabeledSliderField";
 import { StatusBanner } from "../../components/StatusBanner";
+import { LockAwareDateTimePicker } from "../../navigation/LockAwareDateTimePicker";
 import type { SettingsFlowStyles } from "./settings-flow-styles";
 
 type SettingsCycleSectionProps = {
@@ -226,7 +225,7 @@ export function SettingsCycleSection({
           </>
         )}
         {supportsNativeDatePicker && showDatePicker ? (
-          <DateTimePicker
+          <LockAwareDateTimePicker
             display="default"
             maximumDate={cyclePickerMaximumDate ?? now}
             minimumDate={cyclePickerMinimumDate ?? now}

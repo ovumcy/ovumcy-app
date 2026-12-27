@@ -9,14 +9,17 @@ jest.mock("@react-native-community/datetimepicker", () => {
   const React = require("react");
   const { View } = require("react-native");
 
-  return function MockDateTimePicker(
+  function MockDateTimePicker(
     props: Record<string, unknown> & { testID?: string },
   ) {
     return React.createElement(View, {
       ...props,
       testID: props.testID || "mock-date-picker",
     });
-  };
+  }
+  return Object.assign(MockDateTimePicker, {
+    DateTimePickerAndroid: { dismiss: jest.fn().mockResolvedValue(false) },
+  });
 });
 
 jest.mock("@react-native-community/slider", () => {
