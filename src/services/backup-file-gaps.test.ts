@@ -280,6 +280,12 @@ describe("the export range on a reload", () => {
     expect(past.state.values).toMatchObject({ fromDate: "2026-03-02", toDate: "2026-03-05" });
     const open = await reloadLocalExportState(storage, later, shown("2026-03-02", "2026-03-17"));
     expect(open.state.values).toMatchObject({ fromDate: "2026-03-02", toDate: "2026-03-19" });
+    const emptied = await reloadLocalExportState(
+      createVolatileWebAppStorage(),
+      later,
+      shown("2026-03-02", "2026-03-17"),
+    );
+    expect(emptied.state.values).toMatchObject({ fromDate: "2026-03-02", toDate: "2026-03-17" });
     const preset = await reloadLocalExportState(storage, later, state);
     expect(preset.state.values).toMatchObject({ preset: "all", toDate: "2026-03-19" });
   });

@@ -88,6 +88,29 @@ describe("Settings export range", () => {
     expect(await screen.findByText(/JSON backup is ready\. Check that the file was saved/)).toBeTruthy();
   });
 
+  it("is not taken back by a reload that started before it was chosen", async () => {
+    const deliver = jest.fn().mockResolvedValue({ ok: true });
+    const storage = storageWithDays();
+    await render(
+      <SettingsScreen exportDeliveryClient={{ deliver }} section="data" storage={storage} />,
+    );
+    await screen.findByTestId("settings-export-section");
+    let finishReload: () => void = () => undefined;
+    jest.mocked(storage.listSymptomRecords).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishReload = () => resolve([]);
+      }),
+    );
+    await returnToSettings();
+    await fireEvent.press(screen.getByTestId("settings-export-preset-30"));
+    await act(async () => finishReload());
+
+    expect(await exportedRange(deliver)).toEqual({
+      fromDate: "2026-02-16",
+      toDate: "2026-03-17",
+    });
+  });
+
   it("ends today in Settings opened two days ago", async () => {
     const deliver = jest.fn().mockResolvedValue({ ok: true });
     await render(
