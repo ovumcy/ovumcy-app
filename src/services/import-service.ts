@@ -389,9 +389,10 @@ async function walkBackupEnvelope(
   outcome.profileRestored = profileResult.restored;
   outcome.reminderSettingsAvailable = profileResult.reminderSettingsAvailable;
 
+  const fileDayLogs = envelope.dayLogs;
   const storedStart = profileResult.restored
-    ? { dayLogs: envelope.dayLogs, leftOut: false }
-    : await resolveBackupStoredStart(storage, envelope);
+    ? { dayLogs: fileDayLogs, leftOut: false }
+    : await resolveBackupStoredStart(storage, envelope.profile, fileDayLogs);
   outcome.cycleStartsLeftOut = storedStart.leftOut ? 1 : 0;
 
   const symptomImportResult = await importCustomSymptoms(
@@ -418,7 +419,7 @@ async function walkBackupEnvelope(
   const seenDayLogDates = new Set<string>();
   const profileBeforeDayLogs = apply ? await storage.readProfileRecord() : null;
   let rowWithdrawingStoredStart: DayLogRecord | null = null;
-  for (const rawRecord of storedStart.dayLogs ?? []) {
+  for (const rawRecord of storedStart.dayLogs) {
     const record = rawRecord as Partial<DayLogRecord> | null;
     // Trimmed once, before the seen-set, the duplicate read and the write, so
     // a padded date addresses the same day as its canonical form.
@@ -926,11 +927,11 @@ async function commitRowWithdrawingStoredStart(
 // apply decide the same.
 async function resolveBackupStoredStart(
   storage: LocalAppStorage,
-  envelope: ImportEnvelope,
-): Promise<{ dayLogs: ImportEnvelope["dayLogs"]; leftOut: boolean }> {
-  const dayLogs = envelope.dayLogs ?? [];
+  fileProfile: unknown,
+  dayLogs: DayLogRecord[],
+): Promise<{ dayLogs: DayLogRecord[]; leftOut: boolean }> {
   const kept = { dayLogs, leftOut: false };
-  const start = sanitizeImportedProfileRecord(envelope.profile)?.lastPeriodStart ?? null;
+  const start = sanitizeImportedProfileRecord(fileProfile)?.lastPeriodStart ?? null;
   const now = new Date();
   const todayValue = formatLocalDate(now);
   if (start === null || start > todayValue) {
