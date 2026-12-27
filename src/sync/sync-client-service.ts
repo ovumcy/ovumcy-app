@@ -66,6 +66,7 @@ import {
   changeSyncSecretsSince,
   readSyncSecretsRefusal,
   readSyncSecretsStart,
+  replacesStartKey,
   type SyncSecretsRefusal,
   type SyncSecretsStart,
 } from "./sync-secrets-start";
@@ -421,18 +422,25 @@ function supersededCode(
   return refusal === "wiped" ? "sync_not_prepared" : "sign_in_superseded";
 }
 
+/**
+ * `other_account`: the stored key may serve another account. `same_account`: a
+ * phrase brings the signed-in account another key than the one held.
+ */
+export type KeyReplacementReason = "other_account" | "same_account";
+
 export type AccountKeyReplacementGuard = {
   // Confirm plus device auth. Resolving false (the safe dismissal answer)
   // leaves the stored key and session untouched.
-  confirmAccountKeyReplacement: () => Promise<boolean>;
+  confirmAccountKeyReplacement: (reason: KeyReplacementReason) => Promise<boolean>;
 };
 
 // Without a guard a replacement is refused: no caller may replace a key
 // bound to another account unasked.
 async function isAccountKeyReplacementConfirmed(
   guard: AccountKeyReplacementGuard | undefined,
+  reason: KeyReplacementReason = "other_account",
 ): Promise<boolean> {
-  return guard ? (await guard.confirmAccountKeyReplacement()) === true : false;
+  return guard ? (await guard.confirmAccountKeyReplacement(reason)) === true : false;
 }
 
 // A key bound to an account is replaced by any account the device has not
@@ -461,27 +469,34 @@ function mayServeAnotherAccount(
 }
 
 // Recovery adopts the signed-in account's own key, so it drops a key that may
-// serve any other account (an unnamed one counts as other). Asked after the
-// phrase opened the package and before the device attach; null means go on.
-// The stored record is read too: the caller's copy may predate a sign-in.
+// serve any other account (an unnamed one counts as other), or another key of
+// this account. One question covers both. Asked after the phrase opened the
+// package and before the device attach; null means go on. The stored record is
+// read too: the caller's copy may predate a sign-in.
 async function confirmRecoveryKeyAdoption(
   storage: LocalAppStorage,
   preferences: SyncPreferencesRecord,
   accountId: string | undefined,
   guard: AccountKeyReplacementGuard | undefined,
-  wipeEpoch: number,
+  start: SyncSecretsStart,
+  masterKeyHex: string,
 ): Promise<{ ok: false; errorCode: SyncRecoverErrorCode } | null> {
   const stored = await storage.readSyncPreferencesRecord().catch(() => null);
-  if (
-    !mayServeAnotherAccount(preferences, accountId) &&
-    (stored === null || !mayServeAnotherAccount(stored, accountId))
-  ) {
+  const servesAnother =
+    mayServeAnotherAccount(preferences, accountId) ||
+    (stored !== null && mayServeAnotherAccount(stored, accountId));
+  if (!servesAnother && !replacesStartKey(start, masterKeyHex)) {
     return null;
   }
-  if (!(await isAccountKeyReplacementConfirmed(guard))) {
+  if (
+    !(await isAccountKeyReplacementConfirmed(
+      guard,
+      servesAnother ? "other_account" : "same_account",
+    ))
+  ) {
     return { ok: false, errorCode: "account_key_replacement_declined" };
   }
-  if (readSyncWipeEpoch() !== wipeEpoch) {
+  if (readSyncWipeEpoch() !== start.wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   return null;
@@ -1896,7 +1911,8 @@ async function completeManagedRecovery(
     preferences,
     managedAuth.accountID,
     accountKeyReplacementGuard,
-    wipeEpoch,
+    start,
+    recoveredSecrets.masterKeyHex,
   );
   if (adoption) {
     return adoption;
@@ -2192,7 +2208,8 @@ async function completeCommunityRecovery(
     preferences,
     accountID,
     accountKeyReplacementGuard,
-    wipeEpoch,
+    start,
+    recoveredSecrets.masterKeyHex,
   );
   if (adoption) {
     return adoption;
@@ -2365,7 +2382,8 @@ export async function adoptCurrentRecoveryPhrase(
       stored,
       stored.accountId ?? undefined,
       accountKeyReplacementGuard,
-      start.wipeEpoch,
+      start,
+      masterKeyHex,
     );
     if (adoption) {
       return {

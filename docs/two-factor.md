@@ -49,7 +49,7 @@ Removing a device from a self-hosted (community) server's device list asks for c
 
 When an upload would replace the recovery-key package your self-hosted (community) server holds — typically the first upload after *Set up sync on this device* created a new phrase — the server asks for your password and, with two-factor on, a current 6-digit code. The app shows a prompt for them and retries the upload once you confirm. A wrong password or code, or a code already used, keeps the prompt open with that message. Both values travel in the request body only and are cleared from the screen afterwards.
 
-The server cannot write the package and the backup in one step, so the app checks the backup first: before replacing the package it makes sure the encrypted backup fits the server's size limit and is newer than the stored one. An unchanged package is never rewritten. A device that has already uploaded under its own key never replaces a different package: another device changed it, and this device takes the current phrase instead, in a field below that message.
+The server cannot write the package and the backup in one step, so the app checks the backup first: before replacing the package it makes sure the encrypted backup fits the server's size limit and is newer than the stored one. An unchanged package is never rewritten. A device that has already uploaded under its own key never replaces a different package: another device changed it, and this device takes the current phrase instead, in a field below that message. If the phrase opens another key, the app asks before it replaces the one on this device and checks the device lock, when one is set.
 
 ## Changing The Recovery Phrase On Ovumcy Cloud
 

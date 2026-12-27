@@ -33,7 +33,10 @@ import {
   backupSyncDraftClearsStoredSecrets,
   saveBackupSyncDraft,
 } from "../../../services/backup-sync-screen-service";
-import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
+import {
+  requestSensitiveActionChallenge,
+  type SensitiveActionChallengeOptions,
+} from "../../../security/sensitive-action-auth";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import {
   createPlatformExportDeliveryClient,
@@ -651,6 +654,7 @@ export function useBackupSyncSessionCore({
   async function confirmSyncKeyRemoval(
     prompt: { message: string; accept: string; deviceAuthPrompt: string },
     scope: BackupSyncErrorScope,
+    challengeOptions?: SensitiveActionChallengeOptions,
   ): Promise<boolean> {
     const confirmed = await openConfirmation(
       prompt.message,
@@ -662,6 +666,7 @@ export function useBackupSyncSessionCore({
     }
     const challengeResult = await requestSensitiveActionChallenge(
       prompt.deviceAuthPrompt,
+      challengeOptions,
     );
     if (!challengeResult.ok) {
       if (challengeResult.reason === "unavailable") {

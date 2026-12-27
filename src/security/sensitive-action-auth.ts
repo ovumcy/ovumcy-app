@@ -8,7 +8,7 @@ type SensitiveActionChallengeResult =
       reason: "cancelled" | "failed" | "unavailable";
     };
 
-type SensitiveActionChallengeOptions = {
+export type SensitiveActionChallengeOptions = {
   allowWebBypass?: boolean;
   // For a baseline local feature (export) that must stay usable on a device
   // with no screen lock or biometrics: when the platform reports that no device

@@ -1,4 +1,17 @@
-import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
+import {
+  requestSensitiveActionChallenge,
+  type SensitiveActionChallengeOptions,
+} from "../../security/sensitive-action-auth";
+
+/**
+ * The challenge before a phrase replaces the key held for the same account.
+ * With nothing to challenge (no device lock at all, or web) the confirm in
+ * front of it stands alone.
+ */
+export const SAME_ACCOUNT_KEY_CHALLENGE = {
+  allowWebBypass: true,
+  proceedWithoutDeviceSecurity: true,
+} as const satisfies SensitiveActionChallengeOptions;
 
 export type DeviceAuthGateResult =
   | { ok: true }

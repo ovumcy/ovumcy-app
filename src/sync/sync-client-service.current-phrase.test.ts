@@ -135,7 +135,7 @@ function world(
     },
     adopt: (
       typed: string = phrase,
-      confirm?: () => Promise<boolean>,
+      confirm?: (reason: string) => Promise<boolean>,
       isStillWanted: () => boolean = () => true,
       caller: SyncPreferencesRecord = stored,
     ) =>
@@ -169,7 +169,7 @@ const change = async (w: World, fields: Partial<SyncSecretsRecord>) =>
 describe.each(MODES)("%s", (mode) => {
   it("changes only the key and its package, and leaves the preferences alone", async () => {
     const w = world(mode, { anotherKey: true });
-    expect(await w.adopt()).toEqual({ ok: true });
+    expect(await w.adopt(undefined, async () => true)).toEqual({ ok: true });
     expect(await w.held()).toEqual({
       ...w.initial,
       masterKeyHex: w.masterKeyHex,
@@ -215,22 +215,57 @@ describe.each(MODES)("%s", (mode) => {
     expect([...empty.calls, ...w.calls]).toEqual([]);
   });
 
-  it("asks before a key bound to no account is replaced, and never without a guard", async () => {
-    const unbound = { anotherKey: true, preferences: { accountId: null } } as const;
-    const w = world(mode, unbound);
+  it.each([
+    ["this account's", "account-1", "same_account"],
+    ["no account's", null, "other_account"],
+  ])("asks once before %s key is replaced, and never without a guard", async (_name, accountId, reason) => {
+    const w = world(mode, { anotherKey: true, preferences: { accountId }, capabilities: {} });
+    const before = w.readStored();
     const declined = { ok: false, errorCode: "account_key_replacement_declined" };
     expect(await w.adopt()).toEqual(declined);
-    expect(await w.adopt(undefined, async () => false)).toEqual(declined);
+    const confirm = jest.fn(async () => false);
+    expect(await w.adopt(undefined, confirm)).toEqual(declined);
+    expect(confirm.mock.calls).toEqual([[reason]]);
     expect(await w.held()).toEqual(w.initial);
+    expect(w.readStored()).toEqual(before);
     expect(await w.adopt(undefined, async () => true)).toEqual({ ok: true });
     expect((await w.held()).masterKeyHex).toBe(w.masterKeyHex);
   });
 
   it("asks nothing for a new phrase around the same key", async () => {
     const confirm = jest.fn(async () => false);
-    const w = world(mode, { preferences: { accountId: null } });
-    expect(await w.adopt(undefined, confirm)).toEqual({ ok: true });
+    for (const accountId of ["account-1", null]) {
+      const w = world(mode, { preferences: { accountId } });
+      expect(await w.adopt(undefined, confirm)).toEqual({ ok: true });
+    }
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("stores nothing when the key, the phrase or the sign-in moved on during the confirm", async () => {
+    const fresh = createSyncSecretsRecord("Pixel 7", NOW).record;
+    const moves: ((w: World) => Promise<unknown>)[] = [
+      (w) => change(w, { masterKeyHex: fresh.masterKeyHex, wrappedKey: fresh.wrappedKey }),
+      (w) =>
+        change(w, {
+          wrappedKey: wrapMasterKeyWithRecoveryPhrase(
+            createRecoveryPhrase(),
+            w.initial.masterKeyHex,
+          ),
+        }),
+      (w) => change(w, { managedAuthSessionToken: null, ...NO_SESSION_TOKEN }),
+    ];
+    for (const move of moves) {
+      const w = world(mode, { anotherKey: true });
+      let moved: SyncSecretsRecord | null = null;
+      expect(
+        await w.adopt(undefined, async () => {
+          await move(w);
+          moved = await w.held();
+          return true;
+        }),
+      ).toEqual({ ok: false, errorCode: "sign_in_superseded" });
+      expect(await w.held()).toEqual(moved);
+    }
   });
 
   it("stores nothing when the screen closes or a wipe lands during the confirm", async () => {

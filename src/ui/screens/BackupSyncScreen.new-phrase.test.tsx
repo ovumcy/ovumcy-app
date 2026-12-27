@@ -662,14 +662,17 @@ describe.each(MODES)("%s: what changes nothing", (mode) => {
   });
 });
 
-describe("a key bound to no account yet", () => {
-  // Stored before keys were bound to accounts; the account now has another one.
-  async function refusedUnbound() {
+describe.each([
+  ["this account's", ACCOUNT],
+  // Stored before keys were bound to accounts.
+  ["no account's", null],
+])("%s key, while the account has another one", (_name, accountId) => {
+  async function refusedForAnotherKey() {
     const server = installServer();
     const other = phone("self_hosted");
     await backUpInBackground(other);
     const device = phone("self_hosted", {
-      preferences: { accountId: null, lastRemoteGeneration: START.getTime() },
+      preferences: { accountId, lastRemoteGeneration: START.getTime() },
     });
     const secrets = await device.held();
     await open(device);
@@ -680,16 +683,22 @@ describe("a key bound to no account yet", () => {
   }
 
   it("is replaced after the confirm and the device check", async () => {
-    const { device, other } = await refusedUnbound();
+    const { device, other } = await refusedForAnotherKey();
     await enter(other.phrase);
     await screen.findByText(copy.acceptedStatus);
     expect(questions()).toEqual([copy.replaceKeyPrompt]);
-    expect(requestSensitiveActionChallenge).toHaveBeenCalledWith(copy.replaceKeyDeviceAuthPrompt);
+    // Nothing enrolled, or web: the confirm alone is enough.
+    expect(jest.mocked(requestSensitiveActionChallenge).mock.calls).toEqual([
+      [
+        copy.replaceKeyDeviceAuthPrompt,
+        { allowWebBypass: true, proceedWithoutDeviceSecurity: true },
+      ],
+    ]);
     expect((await device.held()).masterKeyHex).toBe((await other.held()).masterKeyHex);
   });
 
   it("stays when the confirm is dismissed", async () => {
-    const { device, other, secrets } = await refusedUnbound();
+    const { device, other, secrets } = await refusedForAnotherKey();
     jest.mocked(openConfirmation).mockResolvedValue(false);
     await enter(other.phrase);
     await waitFor(() => expect(questions()).toEqual([copy.replaceKeyPrompt]));
@@ -704,7 +713,7 @@ describe("a key bound to no account yet", () => {
     ["failed", account.errors.deviceAuthFailed],
     ["unavailable", account.errors.deviceAuthUnavailable],
   ] as const)("stays when the device check is %s", async (reason, message) => {
-    const { device, other, secrets } = await refusedUnbound();
+    const { device, other, secrets } = await refusedForAnotherKey();
     jest.mocked(requestSensitiveActionChallenge).mockResolvedValue({ ok: false, reason });
     await enter(other.phrase);
     await waitFor(() => expect(requestSensitiveActionChallenge).toHaveBeenCalledTimes(1));
@@ -716,6 +725,10 @@ describe("a key bound to no account yet", () => {
     }
     expect(await device.held()).toEqual(secrets);
     expect(screen.getByText(refusalOf("self_hosted"))).toBeTruthy();
+
+    jest.mocked(requestSensitiveActionChallenge).mockResolvedValue({ ok: true });
+    await press("sync-current-phrase-submit");
+    await screen.findByText(copy.acceptedStatus);
   });
 });
 
