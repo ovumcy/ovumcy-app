@@ -967,10 +967,9 @@ function sanitizeImportedProfileRecord(candidate: unknown): ProfileRecord | null
   return sanitized
     ? {
         ...sanitized,
-        cycleDayReminders: (sanitized.cycleDayReminders ?? []).map((rule) => ({
-          ...rule,
-          showLabel: false,
-        })),
+        cycleDayReminders: normalizeCycleDayReminders(sanitized.cycleDayReminders).map(
+          (rule) => ({ ...rule, showLabel: false }),
+        ),
       }
     : null;
 }
