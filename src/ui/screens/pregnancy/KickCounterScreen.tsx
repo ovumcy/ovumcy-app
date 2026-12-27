@@ -39,7 +39,7 @@ type LoadStatus = "loading" | "ready";
 // at least one tap" cannot drift apart: a non-null session IS the counting
 // phase, and its tapCount starts at 1 (the starting tap) by construction.
 type CountingSession = { startedAt: Date; tapCount: number };
-type StatusState = { message: string; tone: "success" | "error" } | null;
+type StatusState = { message: string; tone: "success" | "info" | "error" } | null;
 type ReminderStatusState = { message: string; tone: "info" | "error" } | null;
 
 const ELAPSED_TICK_MS = 1000;
@@ -166,10 +166,12 @@ export function KickCounterScreen({
 
     resetSession();
     await refreshSessions();
-    setStatus({
-      message: result.shortened ? copy.counter.savedAtLimitStatus : copy.counter.savedStatus,
-      tone: "success",
-    });
+    // The info tone stays on screen; a success hides itself after a moment.
+    setStatus(
+      result.shortened
+        ? { message: copy.counter.savedAtLimitStatus, tone: "info" }
+        : { message: copy.counter.savedStatus, tone: "success" },
+    );
     setIsSaving(false);
   }
 

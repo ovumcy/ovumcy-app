@@ -191,20 +191,26 @@ export function PregnancyEndScreen({
   const hasUnsavedInput =
     (reason !== null &&
       !postpartumOfferActive &&
-      !isSaving &&
       (endDateValue !== formatLocalDate(effectiveNow) || modeOfDelivery !== null)) ||
     (updateDueDateActive &&
-      !isUpdatingDueDate &&
       (updateDueDateBasis !== dueDatePrefill.basis ||
         updateDueDateValue !== dueDatePrefill.value)) ||
     (editBirthActive &&
-      !isSavingBirthEdit &&
       (editBirthDate !== activePostpartumRecord?.startedAt ||
         editBirthMode !== activePostpartumRecord.modeOfDelivery)) ||
-    (directStart === "form" &&
-      !isStartingDirect &&
-      (directStartDate !== "" || directStartMode !== null));
-  useAskBeforeLeaving(hasUnsavedInput, pregnancyCopy.leaveForm);
+    (directStart === "form" && (directStartDate !== "" || directStartMode !== null));
+  // Each of these leaves the screen once it succeeds, with a form beside it still
+  // open or not, and must not be stopped by the question.
+  const isActing =
+    isSaving ||
+    isUpdatingDueDate ||
+    isSavingBirthEdit ||
+    isStartingDirect ||
+    isEndingPostpartum ||
+    isDeleting ||
+    isDeletingPostpartum ||
+    isDeletingScreening;
+  useAskBeforeLeaving(hasUnsavedInput && !isActing, pregnancyCopy.leaveForm);
 
   useEffect(() => {
     let isMounted = true;

@@ -36,6 +36,11 @@ type PartnerSharedScreenProps = {
   syncSecretStore?: SyncSecretStore;
 };
 
+type PartnerSharedReadState = ReturnType<typeof buildPartnerSharedReadState>;
+
+// Carries the message the screen shows for a refused load.
+class SharedViewError extends Error {}
+
 export function PartnerSharedScreen({
   now,
   partnerShareSecretStore = defaultPartnerShareSecretStore,
@@ -51,39 +56,23 @@ export function PartnerSharedScreen({
   const effectiveNow = useLocalCivilNow({ now });
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
-  const [readState, setReadState] = useState<ReturnType<
-    typeof buildPartnerSharedReadState
-  > | null>(null);
+  const [readState, setReadState] = useState<PartnerSharedReadState | null>(null);
   const params = useLocalSearchParams<{ grant_id?: string | string[] }>();
 
   useFocusEffect(
     useCallback(() => {
-      let isMounted = true;
-
-      async function load() {
-        setIsLoading(true);
-        setErrorMessage("");
-        setReadState(null);
-
+      async function load(): Promise<PartnerSharedReadState> {
         const grantID = Array.isArray(params.grant_id)
           ? params.grant_id[0] ?? ""
           : params.grant_id ?? "";
         const trimmedGrantID = String(grantID).trim();
         if (trimmedGrantID.length === 0) {
-          if (isMounted) {
-            setErrorMessage(copy.errors.partnerAccessNotFound);
-            setIsLoading(false);
-          }
-          return;
+          throw new SharedViewError(copy.errors.partnerAccessNotFound);
         }
 
         const accessResult = await loadManagedPartnerAccess(syncSecretStore, "managed");
         if (!accessResult.ok) {
-          if (isMounted) {
-            setErrorMessage(resolveSharedViewErrorMessage(accessResult.errorCode, copy));
-            setIsLoading(false);
-          }
-          return;
+          throw new SharedViewError(resolveSharedViewErrorMessage(accessResult.errorCode, copy));
         }
 
         const grant =
@@ -91,11 +80,7 @@ export function PartnerSharedScreen({
           accessResult.value.owned.grants.find((item) => item.id === trimmedGrantID) ??
           null;
         if (!grant) {
-          if (isMounted) {
-            setErrorMessage(copy.sharedViewAccessEnded);
-            setIsLoading(false);
-          }
-          return;
+          throw new SharedViewError(copy.sharedViewAccessEnded);
         }
 
         const projectionResult = await loadManagedPartnerProjection(
@@ -105,33 +90,39 @@ export function PartnerSharedScreen({
           grant,
         );
         if (!projectionResult.ok) {
-          if (isMounted) {
-            setErrorMessage(resolveSharedViewErrorMessage(projectionResult.errorCode, copy));
-            setIsLoading(false);
-          }
-          return;
+          throw new SharedViewError(
+            resolveSharedViewErrorMessage(projectionResult.errorCode, copy),
+          );
         }
-
-        if (!isMounted) {
-          return;
-        }
-
-        setReadState(buildPartnerSharedReadState(projectionResult.value, effectiveNow, language));
-        setIsLoading(false);
+        return buildPartnerSharedReadState(projectionResult.value, effectiveNow, language);
       }
 
-      // A throw anywhere in the load (an unreadable listing, a payload the
-      // read path cannot render) ends in the generic error, never a spinner
-      // left up forever.
-      const run = () => {
-        void load().catch(() => {
-          if (isMounted) {
-            setErrorMessage(copy.errors.generic);
-            setIsLoading(false);
-          }
-        });
+      // Only the latest load writes: an older one still in flight must not bring
+      // back a view that was withdrawn since.
+      let latestLoad = 0;
+      const run = async () => {
+        latestLoad += 1;
+        const thisLoad = latestLoad;
+        setIsLoading(true);
+        setErrorMessage("");
+        setReadState(null);
+
+        let loaded: PartnerSharedReadState | null = null;
+        let message = "";
+        try {
+          loaded = await load();
+        } catch (error) {
+          // Any other throw (an unreadable listing, a payload the read path
+          // cannot render) ends in the generic error, never a spinner left up.
+          message = error instanceof SharedViewError ? error.message : copy.errors.generic;
+        }
+        if (thisLoad === latestLoad) {
+          setReadState(loaded);
+          setErrorMessage(message);
+          setIsLoading(false);
+        }
       };
-      run();
+      void run();
 
       // The access may have been withdrawn, or the data aged, while the app was
       // away. A passing "inactive" (a system sheet over the app) reloads nothing.
@@ -141,11 +132,11 @@ export function PartnerSharedScreen({
           wasInBackground = true;
         } else if (nextState === "active" && wasInBackground) {
           wasInBackground = false;
-          run();
+          void run();
         }
       });
       return () => {
-        isMounted = false;
+        latestLoad = -1;
         subscription.remove();
       };
     }, [copy, effectiveNow, language, params.grant_id, partnerShareSecretStore, syncSecretStore]),
