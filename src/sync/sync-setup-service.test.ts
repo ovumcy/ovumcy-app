@@ -831,6 +831,30 @@ describe("a local wipe during setup", () => {
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
 
+  it("writes no prepared settings when the wipe lands during the read before them", async () => {
+    const storage = createLocalAppStorageMock();
+    const secretStore = createSyncSecretStoreMock(managedSecrets());
+    const wipe = wipeOn(secretStore);
+    jest
+      .mocked(storage.readSyncPreferencesRecord)
+      .mockResolvedValueOnce(managedDraft)
+      .mockImplementationOnce(async () => {
+        await wipe();
+        return managedDraft;
+      });
+
+    const result = await prepareSyncSetup(
+      storage,
+      secretStore,
+      managedDraft,
+      new Date("2026-03-20T08:15:00.000Z"),
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "generic" });
+    await expect(secretStore.readSyncSecrets()).resolves.toBeNull();
+    expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
   it("clears the new keys again when the wipe lands during their write", async () => {
     const storage = createLocalAppStorageMock();
     const secretStore = createSyncSecretStoreMock(managedSecrets());
