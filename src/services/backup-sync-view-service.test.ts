@@ -786,6 +786,7 @@ describe("backup sync view service", () => {
       ["too_many_devices", viewData.account.errors.tooManyDevices],
       ["sync_not_prepared", viewData.account.errors.syncNotPrepared],
       ["restore_incomplete", viewData.account.errors.restoreIncomplete],
+      ["restore_failed", viewData.account.errors.restoreFailed],
       ["not_connected", viewData.account.errors.notConnected],
       ["blob_not_found", viewData.account.errors.blobNotFound],
       ["remote_backup_changed", viewData.account.errors.remoteBackupChanged],
