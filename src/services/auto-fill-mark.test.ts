@@ -280,6 +280,8 @@ describe("a file whose mark cannot be true", () => {
     ["not text", 20260310, 1],
     ["the day itself", march(11), 0],
     ["a later day", march(12), 0],
+    ["a later day behind a space", ` ${march(12)}`, 1],
+    ["an earlier day with a space after it", `${march(10)} `, 1],
   ])("keeps the day without the mark: %s", async (_name, autoFilledFrom, unrecognized) => {
     const storage = await createStorage();
 
@@ -377,6 +379,27 @@ describe("the other writers of a period run", () => {
       expect((await storage.readProfileRecord()).lastPeriodStart).toBe(march(3));
     });
 
+    it("leaves one whole run behind when the first start is a plain tick", async () => {
+      const storage = await createStorage();
+      await tick(storage, 12);
+
+      await moveStart(storage, 12, 10);
+      expect(await periodDays(storage)).toEqual([[10, null], [11, 10], [12, 10], [13, 10], [14, 10]]);
+
+      await moveStart(storage, 10, 3);
+      expect(await periodDays(storage)).toEqual([[3, null], [4, 3], [5, 3], [6, 3], [7, 3]]);
+      expect((await storage.readProfileRecord()).lastPeriodStart).toBe(march(3));
+    });
+
+    it("keeps a plain ticked start the new period does not reach", async () => {
+      const storage = await createStorage({ periodLength: 3 });
+      await tick(storage, 12);
+
+      await moveStart(storage, 12, 3);
+
+      expect(await periodDays(storage)).toEqual([[3, null], [4, 3], [5, 3], [12, null]]);
+    });
+
     it("keeps bare days the person ticked after the old start", async () => {
       const storage = await createStorage({ periodLength: 3 });
       await markStart(storage, 10);
@@ -408,6 +431,30 @@ describe("the other writers of a period run", () => {
 });
 
 describe("the exported files", () => {
+  it("name no ticked day before the range of the JSON file", async () => {
+    const storage = await createStorage();
+    await tick(storage, 10);
+    await tick(storage, 20);
+    const { state } = await loadLocalExportState(storage, NOW);
+    const built = await buildLocalExportArtifact(
+      storage,
+      { ...state, values: { preset: "custom", fromDate: march(12), toDate: march(30) } },
+      "json",
+      NOW,
+    );
+    const { dayLogs } = JSON.parse(built.ok ? String(built.artifact.content) : "{}") as {
+      dayLogs: DayLogRecord[];
+    };
+
+    expect(dayLogs.map(({ date, autoFilledFrom }) => [date, autoFilledFrom])).toEqual([
+      [march(12), undefined],
+      [march(13), undefined],
+      [march(14), undefined],
+      [march(20), undefined],
+      ...[21, 22, 23, 24].map((date) => [march(date), march(20)]),
+    ]);
+  });
+
   it("carry the mark in the JSON backup only", async () => {
     const storage = await createStorage();
     await tick(storage, 10);

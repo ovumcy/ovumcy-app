@@ -17,8 +17,8 @@ import {
   normalizeDayBpDiastolic,
   normalizeDayBpSystolic,
   normalizeDayWeightKg,
+  isDayKey,
 } from "./day-log-policy";
-import { isCalendarDate } from "./profile-settings-policy";
 
 type DayLogField = Exclude<keyof DayLogRecord, "date">;
 
@@ -44,7 +44,7 @@ function isReading(normalize: (value: number) => number | undefined) {
 // Typed as a full record, so a new day-log field fails the build here instead
 // of being lost by an import without a word.
 const FIELD_CHECKS: Record<Exclude<DayLogField, "symptomIDs">, (value: unknown) => boolean> = {
-  autoFilledFrom: (value) => typeof value === "string" && isCalendarDate(value),
+  autoFilledFrom: isDayKey,
   bbt: (value) => value === 0 || isReading((bbt) => normalizeDayBBT(bbt) || undefined)(value),
   bbtExcluded: isBoolean,
   bbtSite: isWordOf(DAY_BBT_SITE_VALUES),

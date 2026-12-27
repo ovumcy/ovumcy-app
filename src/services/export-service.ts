@@ -482,7 +482,12 @@ function buildJSONArtifact(
     summary,
     profile: withoutDeviceAppLockState(withoutStoredCycleStartRepointState(profile)),
     symptoms: symptomRecords,
-    dayLogs: dayLogs.map((record) => withExportCyclePosition(record, cycleStarts)),
+    dayLogs: dayLogs.map((record) =>
+      withExportCyclePosition(
+        withoutAutoFillMarkBefore(record, values.fromDate),
+        cycleStarts,
+      ),
+    ),
     // Pregnancy records are episodic (they can span far beyond the selected
     // day-log range, e.g. an active pregnancy's due date), so unlike dayLogs/
     // kickSessions/contractionSessions they are NOT filtered by the export
@@ -737,6 +742,12 @@ export function collectExportCycleStarts(
   return collectCycleStartDates(profile, records, todayValue).filter(
     (start) => start >= fromDate && start <= toDate,
   );
+}
+
+// The mark of a start before the range would date a day the file does not carry.
+function withoutAutoFillMarkBefore(record: DayLogRecord, fromDate: string): DayLogRecord {
+  const { autoFilledFrom, ...rest } = record;
+  return autoFilledFrom !== undefined && autoFilledFrom < fromDate ? rest : record;
 }
 
 export function resolveExportCyclePosition(
