@@ -204,8 +204,19 @@ operation at all.
   refunded by Google after three days — and never consumes it. The
   acknowledgment an owned purchase still owes is started on every read of the
   store, never awaited.
-- The store is asked only from the pregnancy surfaces, never by the launch
-  tasks. The dashboard is one of them while a positive test is logged and no
+- A payment can end after the sheet closed, or after the app was killed, and
+  then no pregnancy surface may ever read the store again. So a "purchase
+  begun" mark is set on the device before the sheet opens; if it cannot be
+  stored, the sheet does not open. It is a bare boolean, kept beside the
+  "handoff owed" mark below: no token, no price, and never ownership. While it
+  is set, a launch task reads the store, which starts the acknowledgment a paid
+  purchase owes. The mark is cleared once the store holds the purchase as
+  acknowledged, or holds none; a pending or not yet acknowledged purchase and a
+  store that cannot be read keep it. A sheet the user cancelled with no purchase
+  behind it clears it at once. It survives sign-in and sign-out, since the
+  purchase belongs to the store account, and a local wipe removes it.
+- The store is asked only from the pregnancy surfaces, and by the launch tasks
+  only while that mark is set. The dashboard is one of them while a positive test is logged and no
   pregnancy record exists, so for that user it is asked on every dashboard
   load. Starting its billing client also starts the store vendor's own diagnostics,
   the one accepted exception to the no-telemetry posture (`SECURITY.md`,

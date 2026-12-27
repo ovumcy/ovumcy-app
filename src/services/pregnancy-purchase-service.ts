@@ -1,7 +1,9 @@
 // Buying and restoring the one-time pregnancy-module purchase. The store's
 // purchase list is the only truth: every function re-reads it and never
-// infers ownership from how the purchase sheet ended. Nothing is persisted,
-// and nothing here touches managed billing or a sync session.
+// infers ownership from how the purchase sheet ended. Nothing is persisted
+// here, and nothing here touches managed billing or a sync session. The app
+// buys through `pregnancy-begun-purchase-service`, which notes the purchase
+// on the device first.
 
 import { storeClient } from "../billing/store-client";
 import {
@@ -112,6 +114,27 @@ export async function restorePregnancyModulePurchase(
 ): Promise<PregnancyRestoreResult> {
   const state = await readState(client);
   return state === "not_owned" ? "not_found" : state;
+}
+
+/**
+ * Re-reads the store for a purchase begun earlier and starts the
+ * acknowledgment it may owe. True once nothing is left to follow: the store
+ * holds the module purchase as acknowledged, or holds none. An unreadable
+ * store, a pending purchase or one not acknowledged yet answers false.
+ */
+export async function settlePregnancyModulePurchase(
+  client: StoreClient = storeClient,
+): Promise<boolean> {
+  let purchases: readonly StorePurchase[];
+  try {
+    purchases = await client.listPurchases();
+  } catch {
+    return false;
+  }
+  acknowledgeOwedPregnancyPurchase(client, purchases);
+  return purchases
+    .filter((purchase) => purchase.productId === PREGNANCY_MODULE_PRODUCT_ID)
+    .every((purchase) => purchase.state === "purchased" && purchase.acknowledged);
 }
 
 // Every read also starts the acknowledgment an owned purchase still owes;

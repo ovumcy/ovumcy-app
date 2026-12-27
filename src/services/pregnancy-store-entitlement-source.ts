@@ -7,9 +7,9 @@
 // offline, and a refunded or revoked purchase drops out of it on its own.
 //
 // The store is asked only from the pregnancy surfaces that call this source or
-// the purchase service, never by the launch tasks: starting the store's
-// billing client also starts the store vendor's own diagnostics
-// (docs/privacy.md, Egress). One of those surfaces is the dashboard, which
+// the purchase service, and by the launch tasks only while a purchase begun on
+// this device is unsettled: starting the store's billing client also starts the
+// store vendor's own diagnostics (docs/privacy.md, Egress). One of those surfaces is the dashboard, which
 // asks only while a positive test is logged and no pregnancy record exists.
 
 import { storeClient } from "../billing/store-client";

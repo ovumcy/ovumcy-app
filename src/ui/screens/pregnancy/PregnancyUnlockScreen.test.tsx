@@ -181,7 +181,7 @@ describe("PregnancyUnlockScreen", () => {
     let finishLoad: (offer: PregnancyUnlockOffer) => void = () => undefined;
     const loading = await render(
       <AppPreferencesTestProvider languageOverride="en">
-        <PregnancyUnlockScreen
+        <PregnancyUnlockScreen purchase={jest.fn()}
           loadOffer={() =>
             new Promise<PregnancyUnlockOffer>((resolve) => {
               finishLoad = resolve;
@@ -225,7 +225,7 @@ describe("PregnancyUnlockScreen", () => {
     // The default services run as iOS under Jest, where no store is wired.
     await render(
       <AppPreferencesTestProvider languageOverride="en">
-        <PregnancyUnlockScreen />
+        <PregnancyUnlockScreen purchase={jest.fn()} />
       </AppPreferencesTestProvider>,
     );
 

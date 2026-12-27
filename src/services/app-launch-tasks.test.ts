@@ -3,6 +3,7 @@ import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock
 import { STORED_CYCLE_START_REPOINT_TIMEOUT_MS, runAppLaunchTasks } from "./app-launch-tasks";
 import { cleanupStaleExportArtifacts } from "./export-artifact-cleanup";
 import { handOffOwedCloudPurchasesAtLaunch } from "./cloud-purchase-handoff-service";
+import { settleBegunModulePurchaseAtLaunch } from "./pregnancy-begun-purchase-service";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 
 jest.mock("./export-artifact-cleanup", () => ({
@@ -12,6 +13,11 @@ jest.mock("./cloud-purchase-handoff-service", () => ({
   handOffOwedCloudPurchasesAtLaunch: jest.fn().mockResolvedValue(undefined),
 }));
 
+jest.mock("./pregnancy-begun-purchase-service", () => ({
+  settleBegunModulePurchaseAtLaunch: jest.fn().mockResolvedValue(undefined),
+}));
+
+const mockModuleCheck = jest.mocked(settleBegunModulePurchaseAtLaunch);
 const mockCleanup = jest.mocked(cleanupStaleExportArtifacts);
 const mockLaunchHandoff = jest.mocked(handOffOwedCloudPurchasesAtLaunch);
 
@@ -24,6 +30,7 @@ describe("runAppLaunchTasks", () => {
     mockCleanup.mockReset();
     mockCleanup.mockResolvedValue(undefined);
     mockLaunchHandoff.mockClear();
+    mockModuleCheck.mockClear();
   });
 
   it("sweeps stale export artifacts and rebuilds the reminder schedule once", async () => {
@@ -175,6 +182,21 @@ describe("runAppLaunchTasks", () => {
     expect(mockLaunchHandoff).toHaveBeenCalledTimes(1);
     expect(mockLaunchHandoff).toHaveBeenCalledWith({ storage, secretStore });
     expect(mockLaunchHandoff.mock.invocationCallOrder[0]).toBeGreaterThan(
+      scheduler.sync.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("follows a begun module purchase after the rebuild, with or without a secret store", async () => {
+    const scheduler = { sync: jest.fn().mockRejectedValue(new Error("scheduler down")) };
+    const storage = createLocalAppStorageMock({
+      readProfileRecord: jest.fn().mockResolvedValue({ languageOverride: "en" }),
+    });
+
+    await runAppLaunchTasks(storage, scheduler);
+
+    expect(mockModuleCheck).toHaveBeenCalledTimes(1);
+    expect(mockModuleCheck).toHaveBeenCalledWith(storage);
+    expect(mockModuleCheck.mock.invocationCallOrder[0]).toBeGreaterThan(
       scheduler.sync.mock.invocationCallOrder[0]!,
     );
   });

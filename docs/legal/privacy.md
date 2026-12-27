@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-12-22. Published at `https://ovumcy.com/privacy`.
+Last updated: 2026-12-27. Published at `https://ovumcy.com/privacy`.
 
 > **Not launched yet.** The Ovumcy app and Ovumcy Cloud have not been released to the public,
 > and nothing can be bought in them. The parts of this policy about the app, purchases, sync
@@ -56,12 +56,14 @@ pregnancy and postpartum start screens, the module's purchase screen, and the ho
 a positive pregnancy test is logged and no pregnancy has been started; the Backup & sync screen
 while you are signed in to Ovumcy Cloud, including when you buy or change a subscription there;
 right after you create an Ovumcy Cloud account, sign in or recover it; and at app start while a
-subscription purchase has not yet reached our server. Once started, it talks to the Play Store
+subscription purchase has not yet reached our server, or while a purchase of the module started
+on this phone is not yet confirmed. Once started, it talks to the Play Store
 app on your phone and may send Google diagnostic data about its own operation, under Google's
 privacy policy; the app cannot turn this off. It never receives health data.
 
 *The pregnancy & postpartum module.* The app gives the library only the product ID, with no
-account identifier. The app stores no purchase record of its own: it asks Google Play on your
+account identifier. The app stores no purchase record of its own, only a note that a purchase
+was started, until it is confirmed. It asks Google Play on your
 phone whether your store account owns the module each time it needs to know, and sends
 nothing about this purchase to our servers.
 

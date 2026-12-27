@@ -329,7 +329,9 @@ are in [`SECURITY.md`](../SECURITY.md) and
   `store-client.native.ts` is the only file that imports the store library
   (`expo-iap`, pinned exactly) — Google Play today, every other platform
   answers "store unavailable". `src/services/pregnancy-purchase-service.ts`
-  buys, restores and acknowledges; the unlock screen is `/pregnancy-unlock`,
+  buys, restores and acknowledges, and
+  `src/services/pregnancy-begun-purchase-service.ts` keeps the "purchase begun"
+  mark that lets a launch task follow an unfinished one; the unlock screen is `/pregnancy-unlock`,
   the only route a locked pregnancy surface opens. The model is the
   *Purchase flows* section of `docs/sync-trust-model.md`.
 
