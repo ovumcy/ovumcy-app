@@ -3150,8 +3150,10 @@ export async function clearLocalSyncSession(
  * as of `sinceEstablish` (`readManagedEstablishCount` before its call), and
  * leaves alone a managed session established after it: a 401 or a server-side
  * revoke of the earlier session never signs the new one out. A session of the
- * other sync mode that the stored preferences name stands too, and only the
- * caller's own credentials go. `cleared` is false when such a session stood; `preferences` are then the stored ones.
+ * other sync mode that the stored preferences name stands too: a managed
+ * caller then loses only its own credentials, a self-hosted one nothing.
+ * `cleared` is false when such a session stood; `preferences` are then the
+ * stored ones.
  */
 export async function clearLocalSyncSessionSince(
   storage: LocalAppStorage,
