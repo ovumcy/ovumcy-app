@@ -383,7 +383,13 @@ describe("SettingsScreen", () => {
       "Jaw pain",
     );
     await fireEvent.press(screen.getByTestId("settings-symptom-create-icon-🔥"));
-    await fireEvent.press(screen.getByTestId("settings-symptom-create-action-button"));
+    // A second tap before the first is stored adds nothing.
+    const createButton = screen.getByTestId("settings-symptom-create-action-button");
+    await act(async () => {
+      void fireEvent.press(createButton);
+      void fireEvent.press(createButton);
+    });
+    expect(storage.writeSymptomRecord).toHaveBeenCalledTimes(1);
 
     await waitFor(() =>
       expect(storage.writeSymptomRecord).toHaveBeenCalledWith(
@@ -1190,7 +1196,11 @@ describe("SettingsScreen", () => {
     expect(screen.getByTestId("settings-cycle-day-rule-0-hour").props.value).toBe("18");
 
     await fireEvent(hourInput, "focus");
-    await fireEvent.changeText(hourInput, "31");
+    await fireEvent.changeText(hourInput, "2");
+    await fireEvent.changeText(hourInput, "24");
+    // Nothing the draft does not hold stays in the field, saved without a blur too.
+    expect(hourInput.props.value).toBe("2");
+    await fireEvent.changeText(hourInput, "18");
     await fireEvent(hourInput, "blur");
     expect(screen.getByTestId("settings-cycle-day-rule-0-hour").props.value).toBe("18");
 
@@ -2195,7 +2205,7 @@ describe("SettingsScreen", () => {
     await fireEvent.press(screen.getByTestId("settings-import-confirm-button"));
 
     await screen.findByTestId("settings-import-error-banner");
-    expect(screen.getByText("Restore failed. Please try again.")).toBeTruthy();
+    expect(screen.getByText(/^The restore stopped before it was finished\./)).toBeTruthy();
     // Unlike a successful confirm, a thrown exception leaves the preview in
     // place (only the success path clears it) so the user can retry.
     expect(screen.getByTestId("settings-import-preview")).toBeTruthy();
@@ -2432,7 +2442,7 @@ describe("SettingsScreen", () => {
     await screen.findByTestId("settings-cycle-error-banner");
     expect(
       screen.getByText(
-        "Please enter a valid last period start date that is not in the future.",
+        "Enter a last period start date within the last year, not in the future.",
       ),
     ).toBeTruthy();
     // The picker stays open so the user can correct the typed value.

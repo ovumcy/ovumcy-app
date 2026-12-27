@@ -888,6 +888,14 @@ describe("DayLogEditorCard notes input", () => {
       "x".repeat(MAX_DAY_NOTES_LENGTH + 5),
     );
     expect(latest.notes).toHaveLength(MAX_DAY_NOTES_LENGTH);
+    expect(screen.getByTestId("day-log-notes-limit")).toBeTruthy();
+
+    // An emoji is one character and is never cut in half.
+    const long = `${"x".repeat(MAX_DAY_NOTES_LENGTH - 1)}🌙`;
+    await fireEvent.changeText(screen.getByTestId("day-log-notes-input"), `${long}🌙`);
+    expect(latest.notes).toBe(long);
+
+    await fireEvent.changeText(screen.getByTestId("day-log-notes-input"), "short");
+    expect(screen.queryByTestId("day-log-notes-limit")).toBeNull();
   });
 });
-

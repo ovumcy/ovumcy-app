@@ -66,7 +66,7 @@ describe("collectAutoFilledPeriodDaysToClear", () => {
       filledDay("2026-05-08"),
       filledDay("2026-05-09"),
     ];
-    const cleared = collectAutoFilledPeriodDaysToClear(records, "2026-05-05", 5);
+    const cleared = collectAutoFilledPeriodDaysToClear(records, "2026-05-05");
     expect(cleared.map((record) => record.date)).toEqual([
       "2026-05-06",
       "2026-05-07",
@@ -85,20 +85,20 @@ describe("collectAutoFilledPeriodDaysToClear", () => {
       { ...filledDay("2026-05-07"), ...overrides } as DayLogRecord,
       filledDay("2026-05-08"),
     ];
-    const cleared = collectAutoFilledPeriodDaysToClear(records, "2026-05-05", 5);
+    const cleared = collectAutoFilledPeriodDaysToClear(records, "2026-05-05");
     expect(cleared.map((record) => record.date)).toEqual(["2026-05-06"]);
   });
 
   it("returns an empty list when the anchor has no auto-filled neighbors", () => {
     const records = [periodDay("2026-05-06", { symptomIDs: ["cramps"] })];
     expect(
-      collectAutoFilledPeriodDaysToClear(records, "2026-05-05", 5),
+      collectAutoFilledPeriodDaysToClear(records, "2026-05-05"),
     ).toEqual([]);
   });
 
   it("returns an empty list when the anchor date is malformed", () => {
     expect(
-      collectAutoFilledPeriodDaysToClear([filledDay("2026-05-06")], "not-a-date", 5),
+      collectAutoFilledPeriodDaysToClear([filledDay("2026-05-06")], "not-a-date"),
     ).toEqual([]);
   });
 });

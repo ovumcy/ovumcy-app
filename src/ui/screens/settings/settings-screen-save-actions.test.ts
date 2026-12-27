@@ -600,3 +600,23 @@ describe("runSavePendingSettingsAction: rebuild after a partial save", () => {
     expect(rebuildSpy).not.toHaveBeenCalled();
   });
 });
+
+it("says that the reminders could not be scheduled and leaves the saved section clean", async () => {
+  const context = createContext();
+  context.reminderScheduler.sync.mockRejectedValue(new Error("refused by the system"));
+  const loaded = await loadReadyState();
+  const readyState = {
+    ...loaded,
+    reminderValues: { ...loaded.reminderValues, dailyLogReminderEnabled: true },
+  };
+
+  await expect(
+    runSavePendingSettingsAction(context, readyState, { ...allClean, isReminderDirty: true }),
+  ).resolves.toBe(true);
+
+  expect(context.setReminderStatusMessage).toHaveBeenLastCalledWith(
+    viewData.reminders.status.unavailable,
+  );
+  expect(context.setReminderStatusTone).toHaveBeenLastCalledWith("error");
+  expect(buildSettingsDirtyState(shownState(context, readyState)!).isReminderDirty).toBe(false);
+});

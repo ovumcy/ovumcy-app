@@ -241,18 +241,23 @@ export function normalizeDayBpDiastolic(
 // trailing space is part of the next word); trimming happens when the record
 // is sanitized for storage.
 export function capDayLogNotes(value: string): string {
-  return value.length <= MAX_DAY_NOTES_LENGTH
+  return isWithinDayNotesLimit(value)
     ? value
-    : value.slice(0, MAX_DAY_NOTES_LENGTH);
+    : [...value].slice(0, MAX_DAY_NOTES_LENGTH).join("");
+}
+
+// The limit counts characters as ovumcy-web does, so an emoji is one of them and
+// is never cut in half.
+export function isWithinDayNotesLimit(value: string): boolean {
+  return value.length <= MAX_DAY_NOTES_LENGTH || [...value].length <= MAX_DAY_NOTES_LENGTH;
+}
+
+export function isDayNotesLimitReached(value: string): boolean {
+  return value.length >= MAX_DAY_NOTES_LENGTH && [...value].length >= MAX_DAY_NOTES_LENGTH;
 }
 
 export function trimDayLogNotes(value: string): string {
-  const normalized = value.trim();
-  if (normalized.length <= MAX_DAY_NOTES_LENGTH) {
-    return normalized;
-  }
-
-  return normalized.slice(0, MAX_DAY_NOTES_LENGTH);
+  return capDayLogNotes(value.trim());
 }
 
 export function normalizeDayCycleFactorKeys(

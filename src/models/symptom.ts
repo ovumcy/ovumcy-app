@@ -1,9 +1,9 @@
 export const MAX_CUSTOM_SYMPTOM_NAME_LENGTH = 40;
 export const MAX_CUSTOM_SYMPTOM_ICON_LENGTH = 16;
-// One limit for the whole catalog (built-in, custom and hidden entries alike),
-// enforced when a symptom is created and when a backup is imported. A catalog
-// that already exceeds it still exports in full.
-export const MAX_SYMPTOM_CATALOG_SIZE = 200;
+// The person's own symptoms, hidden ones included; the built-in ones do not count
+// (as on ovumcy-web). Enforced when a symptom is created and when a backup is
+// imported. A catalog that already exceeds it still exports in full.
+export const MAX_CUSTOM_SYMPTOMS = 200;
 // Above every id the app gives a symptom: "custom_" and a UUID, or a built-in
 // name.
 export const MAX_SYMPTOM_ID_LENGTH = 64;
@@ -133,4 +133,8 @@ export function createBuiltinSymptomRecords(): SymptomRecord[] {
 
 export function createDefaultSymptomRecords(): SymptomRecord[] {
   return createBuiltinSymptomRecords();
+}
+
+export function countCustomSymptoms(records: readonly SymptomRecord[]): number {
+  return records.filter((record) => !record.isDefault).length;
 }

@@ -361,16 +361,15 @@ describe("settings period start move", () => {
 
     await moveStart(storage, "2026-06-03");
 
-    // The old rows stay (the later cycle makes the old start history); only the
-    // one-start-per-period rule moves the mark inside the shared period.
+    // The old rows stay: the later cycle makes the old start history.
     expect((await rowOn(storage, "2026-06-01"))?.isPeriod).toBe(true);
     expect((await rowOn(storage, "2026-06-02"))?.isPeriod).toBe(true);
     expect((await rowOn(storage, "2026-06-03"))?.cycleStart).toBe(true);
-    expect((await rowOn(storage, "2026-06-01"))?.cycleStart).toBe(false);
+    expect((await rowOn(storage, "2026-06-01"))?.cycleStart).toBe(true);
     expect((await rowOn(storage, "2026-06-30"))?.cycleStart).toBe(true);
   });
 
-  it("releases a competing mark inside the new start's period", async () => {
+  it("keeps another start marked in the new start's period", async () => {
     const storage = await seed({ lastPeriodStart: "2026-06-10" }, [
       startDay("2026-06-10"),
       periodDay("2026-06-11"),
@@ -380,7 +379,21 @@ describe("settings period start move", () => {
     await moveStart(storage, "2026-06-11", { autoPeriodFill: false });
 
     const marks = (await allRows(storage)).filter((record) => record.cycleStart);
-    expect(marks.map((record) => record.date)).toEqual(["2026-06-11"]);
+    expect(marks.map((record) => record.date)).toEqual(["2026-06-11", "2026-06-12"]);
+  });
+
+  it("stores the earlier start of the period a date is typed in, and not as spotting", async () => {
+    const storage = await seed({ lastPeriodStart: "2026-06-10" }, [
+      startDay("2026-05-10"),
+      periodDay("2026-05-11"),
+      startDay("2026-06-10"),
+    ]);
+
+    const result = await moveStart(storage, "2026-05-11", { autoPeriodFill: false });
+
+    expect(result.ok).toBe(true);
+    expect((await rowOn(storage, "2026-05-10"))?.cycleStart).toBe(true);
+    expect((await storage.readProfileRecord()).lastPeriodStart).toBe("2026-05-10");
   });
 
   it("writes nothing when the commit fails", async () => {

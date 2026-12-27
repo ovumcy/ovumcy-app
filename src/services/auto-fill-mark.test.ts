@@ -504,3 +504,13 @@ describe("the exported files", () => {
     expect(csv.ok && String(csv.artifact.content)).not.toMatch(/fill/i);
   });
 });
+
+it("an un-tick clears the whole fill after the period length was shortened", async () => {
+  const storage = await createStorage({ periodLength: 7 });
+  await tick(storage, 10);
+  await storage.updateProfileRecord((profile) => ({ ...profile, periodLength: 4 }));
+
+  await untick(storage, 10);
+
+  expect((await rows(storage)).filter((row) => row.isPeriod)).toEqual([]);
+});

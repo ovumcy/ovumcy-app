@@ -240,17 +240,23 @@ export async function runSavePendingSettingsAction(
   // The interface language is a plan input: reminder copy is localized, so a
   // language change rebuilds the schedule in the saved language.
   if (isCycleDirty || isReminderDirty || isInterfaceDirty) {
-    const reminderSyncResult = await syncLocalReminderSchedule(
-      storage,
-      reminderScheduler,
-      nextState.profile,
-      {
-        locale: isInterfaceDirty
-          ? resolveEffectiveLanguage(nextState.interfaceValues.languageOverride)
-          : locale,
-        now: reminderNow,
-      },
-    );
+    let reminderSyncResult: LocalReminderSyncResult;
+    try {
+      reminderSyncResult = await syncLocalReminderSchedule(
+        storage,
+        reminderScheduler,
+        nextState.profile,
+        {
+          locale: isInterfaceDirty
+            ? resolveEffectiveLanguage(nextState.interfaceValues.languageOverride)
+            : locale,
+          now: reminderNow,
+        },
+      );
+    } catch {
+      // The settings are stored; only the device refused the schedule.
+      reminderSyncResult = "failed";
+    }
     if (isReminderDirty) {
       setReminderStatusMessage(
         resolveReminderStatusMessage(reminderSyncResult, viewData),

@@ -29,14 +29,16 @@ import {
   type ProfileRecord,
 } from "../models/profile";
 import {
-  MAX_SYMPTOM_CATALOG_SIZE,
+  countCustomSymptoms,
+  MAX_CUSTOM_SYMPTOMS,
   MAX_SYMPTOM_ID_LENGTH,
   type SymptomRecord,
 } from "../models/symptom";
-import type { LocalAppStorage } from "../storage/local/storage-contract";
-import { MIN_DAY_LOG_DATE } from "./cycle-history-records";
+import type { DayLogChangeSet, LocalAppStorage } from "../storage/local/storage-contract";
+import { MAX_DAY_LOG_DATE, MIN_DAY_LOG_DATE } from "./cycle-history-records";
 import {
   collectCycleStartDates,
+  collectMarksInTakenPeriods,
   isInPeriodOfAnotherStart,
   repointStoredCycleStart,
   savedRowWithdrawsStoredCycleStart,
@@ -67,7 +69,8 @@ import { convertWebExportFile, readWebExportFile, withStoredStart } from "./web-
 //     never stored receives the imported entry. Records are run through
 //     sanitizeDayLogRecord, so unknown enum values collapse to neutral defaults
 //     rather than failing the whole import; dayLogsUnrecognized counts the days
-//     that lost something that way. An imported day on the stored
+//     that lost something that way, a cycle-start mark in a period that already
+//     has a start here included. An imported day on the stored
 //     cycle start's date that would withdraw it (spotting or an uncertain
 //     cycle-start mark) repoints profile.lastPeriodStart in the same commit,
 //     as saving that day in the editor does; no other profile field moves.
@@ -111,7 +114,7 @@ import { convertWebExportFile, readWebExportFile, withStoredStart } from "./web-
 // Guardrail mirroring web's MaxImportEntries — bounds a hostile/oversized file.
 export const MAX_IMPORT_DAY_LOGS = 20000;
 // Guardrail against a hostile file, far above any real catalog: an existing
-// catalog over MAX_SYMPTOM_CATALOG_SIZE still exports in full and imports with
+// catalog over MAX_CUSTOM_SYMPTOMS still exports in full and imports with
 // a warning (new symptoms past the limit are counted in symptomsOverLimit).
 // Each entry is checked against the growing catalog, so the count is bounded
 // here rather than by the byte cap alone.
@@ -186,7 +189,7 @@ export type ImportOutcome = {
   // resolveBackupStoredStart).
   cycleStartsLeftOut: number;
   // New custom symptoms left out because the catalog reached
-  // MAX_SYMPTOM_CATALOG_SIZE; their marks on imported days are dropped.
+  // MAX_CUSTOM_SYMPTOMS; their marks on imported days are dropped.
   symptomsOverLimit: number;
   // The restorable profile turns on at least one reminder. Reminders are
   // restored only on an explicit opt-in (ImportApplyOptions.restoreReminders).
@@ -394,6 +397,9 @@ async function walkBackupEnvelope(
     ? { dayLogs: fileDayLogs, leftOut: false }
     : await resolveBackupStoredStart(storage, envelope.profile, fileDayLogs);
   outcome.cycleStartsLeftOut = storedStart.leftOut ? 1 : 0;
+  const competingMarks = profileResult.restored
+    ? new Set<string>()
+    : await collectCompetingMarks(storage, storedStart.dayLogs);
 
   const symptomImportResult = await importCustomSymptoms(
     storage,
@@ -417,7 +423,7 @@ async function walkBackupEnvelope(
   // nothing) and the apply (whose earlier writes are visible to later reads)
   // on the same decision.
   const seenDayLogDates = new Set<string>();
-  const profileBeforeDayLogs = apply ? await storage.readProfileRecord() : null;
+  const lastPeriodStart = apply ? (await storage.readProfileRecord()).lastPeriodStart : null;
   let rowWithdrawingStoredStart: DayLogRecord | null = null;
   for (const rawRecord of storedStart.dayLogs) {
     const record = rawRecord as Partial<DayLogRecord> | null;
@@ -443,6 +449,7 @@ async function walkBackupEnvelope(
     }
 
     if (
+      competingMarks.has(date) ||
       envelope.unrecognizedDayDates?.has(date) ||
       hasUnrecognizedDayLogData(record as Partial<DayLogRecord>, isKnownSymptomID)
     ) {
@@ -463,6 +470,7 @@ async function walkBackupEnvelope(
       ...createEmptyDayLogRecord(date),
       ...(record as DayLogRecord),
       date,
+      ...(competingMarks.has(date) ? { cycleStart: false, isUncertain: false } : {}),
       ...(remappedSymptomIDs !== undefined
         ? { symptomIDs: remappedSymptomIDs }
         : {}),
@@ -472,7 +480,7 @@ async function walkBackupEnvelope(
       if (!pendingSymptoms.has(symptomID)) {
         continue;
       }
-      if (catalogSize + reservedForDay >= MAX_SYMPTOM_CATALOG_SIZE) {
+      if (catalogSize + reservedForDay >= MAX_CUSTOM_SYMPTOMS) {
         pendingSymptoms.delete(symptomID);
         symptomsOverLimit.add(symptomID);
       } else {
@@ -504,23 +512,21 @@ async function walkBackupEnvelope(
       outcome.symptomsAdded += 1;
     }
 
-    if (
-      profileBeforeDayLogs?.lastPeriodStart === date &&
-      savedRowWithdrawsStoredCycleStart(sanitized, null)
-    ) {
+    if (lastPeriodStart === date && savedRowWithdrawsStoredCycleStart(sanitized, null)) {
       rowWithdrawingStoredStart = sanitized;
-    } else if (apply) {
-      await storage.writeDayLogRecord(sanitized);
+    } else if (apply && !(await writeMissingDay(storage, sanitized))) {
+      outcome.dayLogsSkipped += 1;
+      continue;
     }
     outcome.dayLogsAdded += 1;
   }
   outcome.symptomsOverLimit = symptomsOverLimit.size;
-  if (profileBeforeDayLogs && rowWithdrawingStoredStart) {
-    await commitRowWithdrawingStoredStart(
-      storage,
-      profileBeforeDayLogs,
-      rowWithdrawingStoredStart,
-    );
+  if (
+    rowWithdrawingStoredStart &&
+    !(await writeMissingDay(storage, rowWithdrawingStoredStart, true))
+  ) {
+    outcome.dayLogsAdded -= 1;
+    outcome.dayLogsSkipped += 1;
   }
 
   const pregnancyResult = await importPregnancyRecords(
@@ -904,23 +910,69 @@ async function importScreeningResponses(
 // configuration that history is read against, whereas custom symptoms are
 // vocabulary and pregnancy, session and screening records carry their own
 // dates and ids and never read the restored cycle fields.
-// Written after every other imported day, so the repoint reads them all; the
-// row and the repointed start land as one unit, as an editor save does.
-async function commitRowWithdrawingStoredStart(
+// Adds a day only while the device still has none on that date, checked and written
+// in one storage step: a day saved while the import runs is never overwritten.
+// Resolves to whether the day was added. A row that withdraws the stored start
+// comes after every other imported day, so the repoint reads them all; the row and
+// the repointed start land as one unit, as an editor save does.
+async function writeMissingDay(
   storage: LocalAppStorage,
-  profile: ProfileRecord,
   row: DayLogRecord,
-): Promise<void> {
-  const todayValue = formatLocalDate(new Date());
-  const storedRecords = await storage.listDayLogRecordsInRange(MIN_DAY_LOG_DATE, todayValue);
-  const mergedRecords = [...storedRecords.filter((record) => record.date !== row.date), row];
-  await storage.commitDayLogChanges({
-    writes: [row],
-    deletes: [],
-    profile: {
-      ...profile,
-      lastPeriodStart: repointStoredCycleStart(profile, mergedRecords, todayValue),
-    },
+  withdrawsStoredStart = false,
+): Promise<boolean> {
+  const outcome = { added: false };
+  await storage.updateDayLogs(async (stored) => {
+    const onDate = await stored.listDayLogRecordsInRange(row.date, row.date);
+    outcome.added = !onDate.some((record) => record.date === row.date);
+    if (!outcome.added) {
+      return null;
+    }
+    const change: DayLogChangeSet = { writes: [row], deletes: [], profile: null };
+    if (!withdrawsStoredStart) {
+      return change;
+    }
+    const profile = await stored.readProfileRecord();
+    if (profile.lastPeriodStart !== row.date) {
+      return change;
+    }
+    const todayValue = formatLocalDate(new Date());
+    const records = await stored.listDayLogRecordsInRange(MIN_DAY_LOG_DATE, todayValue);
+    return {
+      ...change,
+      profile: {
+        ...profile,
+        lastPeriodStart: repointStoredCycleStart(profile, [...records, row], todayValue),
+      },
+    };
+  });
+  return outcome.added;
+}
+
+// The dates whose cycle-start mark the file's days lose, read before any day is
+// written, so preview and apply decide the same.
+async function collectCompetingMarks(
+  storage: LocalAppStorage,
+  dayLogs: readonly DayLogRecord[],
+): Promise<Set<string>> {
+  const stored = await storage.listDayLogRecordsInRange(MIN_DAY_LOG_DATE, MAX_DAY_LOG_DATE);
+  const storedDates = new Set(stored.map((record) => record.date));
+  const added = new Map<string, DayLogRecord>();
+  for (const record of sanitizeFileDays(dayLogs)) {
+    if (!storedDates.has(record.date) && !added.has(record.date)) {
+      added.set(record.date, record);
+    }
+  }
+  return collectMarksInTakenPeriods(await storage.readProfileRecord(), stored, [
+    ...added.values(),
+  ]);
+}
+
+function sanitizeFileDays(dayLogs: readonly DayLogRecord[]): DayLogRecord[] {
+  return (dayLogs as readonly (Partial<DayLogRecord> | null)[]).flatMap((record) => {
+    const date = typeof record?.date === "string" ? record.date.trim() : "";
+    return isCalendarDate(date)
+      ? [sanitizeDayLogRecord({ ...createEmptyDayLogRecord(date), ...record, date })]
+      : [];
   });
 }
 
@@ -942,12 +994,7 @@ async function resolveBackupStoredStart(
   if (start === null || start > todayValue) {
     return kept;
   }
-  const fileRecords = (dayLogs as (Partial<DayLogRecord> | null)[]).flatMap((record) => {
-    const date = typeof record?.date === "string" ? record.date.trim() : "";
-    return isCalendarDate(date)
-      ? [sanitizeDayLogRecord({ ...createEmptyDayLogRecord(date), ...record, date })]
-      : [];
-  });
+  const fileRecords = sanitizeFileDays(dayLogs);
   // Nothing is lost when the days open that cycle themselves, or when an earlier
   // mark in the same period stands before the stored start in the file too.
   const opensCycleInFile = (lastPeriodStart: string | null) =>
@@ -1106,7 +1153,7 @@ async function importCustomSymptoms(
   // shared by every install, so a day log referencing one already resolves.
   const idMap = new Map<string, string>();
   let existing = await storage.listSymptomRecords();
-  const catalogSize = existing.length;
+  const catalogSize = countCustomSymptoms(existing);
   const catalogIDs = new Set(existing.map((record) => record.id));
 
   for (const rawSymptom of symptoms ?? []) {
@@ -1187,7 +1234,7 @@ function remapImportedSymptomIDs(
     if (id !== fileID || catalogIDs.has(id)) {
       return [id];
     }
-    if (id.length > MAX_SYMPTOM_ID_LENGTH || unknownIDs.size >= MAX_SYMPTOM_CATALOG_SIZE) {
+    if (id.length > MAX_SYMPTOM_ID_LENGTH || unknownIDs.size >= MAX_CUSTOM_SYMPTOMS) {
       return [];
     }
     unknownIDs.add(id);

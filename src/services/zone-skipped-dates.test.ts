@@ -1,10 +1,12 @@
 import { createEmptyDayLogRecord } from "../models/day-log";
 import type { ExportBackupEnvelope } from "../models/export";
+import { createDefaultProfileRecord } from "../models/profile";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { cycleDayOf } from "./cycle-temperature-description";
 import { clampDateToBounds, validateExportRangeValues } from "./export-policy";
 import { resolveExportCyclePosition } from "./export-service";
 import { importBackupEnvelope } from "./import-service";
+import { buildManualCycleStartViewData } from "./manual-cycle-start-service";
 import { diffLocalDays, isCalendarDate, parseLocalDate } from "./profile-settings-policy";
 
 // Pacific/Apia had no 2011-12-30: its local midnight reads as the 31st. The
@@ -49,6 +51,27 @@ describe("a date the device's zone skipped", () => {
 
     expect(outcome).toMatchObject({ dayLogsAdded: 1, dayLogsRejected: 0 });
     expect(await storage.listDayLogRecordsInRange(SKIPPED, SKIPPED)).toEqual([day]);
+  });
+
+  it("does not split the period it lies in", () => {
+    const period = (date: string, cycleStart = false) => ({
+      ...createEmptyDayLogRecord(date),
+      isPeriod: true,
+      cycleStart,
+    });
+    const target = period("2011-12-31");
+
+    const view = buildManualCycleStartViewData(
+      createDefaultProfileRecord(),
+      [period("2011-12-29", true), period(SKIPPED), target],
+      target,
+      new Date(2012, 0, 2),
+    );
+
+    expect(view?.prompts[0]).toMatchObject({
+      kind: "replace_existing",
+      replaces: [{ date: "2011-12-29" }],
+    });
   });
 
   it("bounds an export range and keeps its place in the cycle", () => {

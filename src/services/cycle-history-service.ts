@@ -1215,6 +1215,50 @@ export function isInPeriodOfAnotherStart(
   return joined?.days.some((day) => day.date !== date && starts.has(day.date)) === true;
 }
 
+// The added days whose cycle-start mark falls in a period where the stored days or
+// the stored start already hold a start: that one stays (ovumcy-web
+// dropCompetingImportedCycleStarts). Added marks never compete with each other.
+export function collectMarksInTakenPeriods(
+  profile: Pick<ProfileRecord, "lastPeriodStart">,
+  storedRecords: readonly DayLogRecord[],
+  addedRecords: readonly DayLogRecord[],
+): Set<string> {
+  const lastDate = "9999-12-31";
+  const taken = new Set(
+    storedRecords
+      .filter((record) => record.isPeriod && record.cycleStart)
+      .map((record) => record.date),
+  );
+  const storedStart = profile.lastPeriodStart;
+  if (
+    storedStart &&
+    ![...storedRecords, ...addedRecords].some(
+      (record) =>
+        record.date === storedStart && savedRowWithdrawsStoredCycleStart(record, null),
+    )
+  ) {
+    taken.add(storedStart);
+  }
+  const marked = new Set(
+    addedRecords.filter((record) => record.cycleStart).map((record) => record.date),
+  );
+  const dropped = new Set<string>();
+  for (const { days } of buildObservedPeriodClusters(
+    profile,
+    [...storedRecords, ...addedRecords],
+    lastDate,
+  )) {
+    if (days.some((day) => taken.has(day.date))) {
+      for (const { date } of days) {
+        if (marked.has(date) && !taken.has(date)) {
+          dropped.add(date);
+        }
+      }
+    }
+  }
+  return dropped;
+}
+
 // Whether startDate opens a cycle without the running-period rule (web
 // cycleStartIsSettled): a lone unflagged day dated today or yesterday opens a
 // provisional cycle that is withdrawn the day after when no second day

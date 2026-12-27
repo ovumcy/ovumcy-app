@@ -72,7 +72,8 @@ function oldStartIsCorrected(
   ) {
     return false;
   }
-  if (records.some((record) => record.cycleStart && record.date > oldStart)) {
+  const [, oldPeriodEnd] = resolvePeriodClusterBounds(records, oldStart);
+  if (records.some((record) => record.cycleStart && record.date > oldPeriodEnd)) {
     return false;
   }
   return (
@@ -93,7 +94,9 @@ function oldStartIsCorrected(
 //     new one covers, a bare old start included, is filled again from the new
 //     start, so the next move or un-tick finds one whole run. The date corrected is
 //     `shownStart`, the one the screen showed: a start stored since, by a
-//     restore or a sync, was never seen there and keeps its days.
+//     restore or a sync, was never seen there and keeps its days;
+//   - any other start marked in the new start's period stays, as on the site: the
+//     form asks nothing about it.
 // A row holding any user data is never removed or rewritten beyond its marks.
 export function planPeriodStartMove(
   profile: ProfileRecord,
@@ -136,11 +139,9 @@ export function planPeriodStartMove(
   if (correctedRecord && isBareStartRow(correctedRecord)) {
     oldRun.add(correctedRecord.date);
     if (profile.autoPeriodFill) {
-      collectAutoFilledPeriodDaysToClear(
-        records,
-        correctedRecord.date,
-        profile.periodLength,
-      ).forEach((record) => oldRun.add(record.date));
+      collectAutoFilledPeriodDaysToClear(records, correctedRecord.date).forEach((record) =>
+        oldRun.add(record.date),
+      );
     }
   }
   // The days of the new period: none of them is removed with the old run.
@@ -175,8 +176,6 @@ export function planPeriodStartMove(
     }
   }
 
-  releaseCompetingStarts(records, writes, deletes, newStart);
-
   return {
     writes: [...writes.values()],
     deletes: [...deletes],
@@ -191,9 +190,10 @@ export function planPeriodStartMove(
 
 // The stored start ends where the rows put the anchor, as every other write path
 // leaves it: a start moved earlier can leave a later period behind (rows the move
-// may not remove, e.g. days ticked after the old start with auto-fill off), and a
-// typed date on a spotting row opens no cycle, so it is withdrawn as a spotting
-// save on the stored start is.
+// may not remove, e.g. days ticked after the old start with auto-fill off), an
+// earlier mark in the typed date's period opens that period, and a typed date on a
+// spotting row opens no cycle, so it is withdrawn as a spotting save on the stored
+// start is.
 function repointToAnchorAfterMove(
   nextProfile: ProfileRecord,
   merged: DayLogRecord[],
@@ -217,30 +217,4 @@ function mergeChanges(
     ...records.filter((record) => !writes.has(record.date) && !deletes.has(record.date)),
     ...writes.values(),
   ];
-}
-
-// One period holds one start: any other mark inside the new start's period is
-// released, as a manual start does.
-function releaseCompetingStarts(
-  records: readonly DayLogRecord[],
-  writes: Map<string, DayLogRecord>,
-  deletes: ReadonlySet<string>,
-  newStart: string,
-): void {
-  const merged = mergeChanges(records, writes, deletes);
-  const [clusterStart, clusterEnd] = resolvePeriodClusterBounds(merged, newStart);
-  for (const record of merged) {
-    if (
-      record.date === newStart ||
-      !record.cycleStart ||
-      record.date < clusterStart ||
-      record.date > clusterEnd
-    ) {
-      continue;
-    }
-    writes.set(
-      record.date,
-      sanitizeDayLogRecord({ ...record, cycleStart: false, isUncertain: false }),
-    );
-  }
 }

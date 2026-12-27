@@ -22,7 +22,14 @@ import { buildPregnancySpans } from "./cycle-history-records";
 import { calcOvulationDay, resolveLutealPhase } from "./cycle-prediction-policy";
 import { sanitizeDayLogRecord } from "./day-log-policy";
 import { appendAutoFilledPeriodDays } from "./period-auto-fill-service";
-import { addDays, atLocalDay, diffCalendarDays, formatLocalDate, parseLocalDate } from "./profile-settings-policy";
+import {
+  addDays,
+  atLocalDay,
+  diffCalendarDays,
+  diffLocalDays,
+  formatLocalDate,
+  parseLocalDate,
+} from "./profile-settings-policy";
 
 const MIN_DAY_LOG_DATE = "0001-01-01";
 const MAX_DAY_LOG_DATE = "9999-12-31";
@@ -121,6 +128,16 @@ export function buildManualCycleStartViewData(
     options.pregnancyEndDates ?? [],
     options.pregnancySpans ?? [],
   );
+  if (wouldReplaceStoredStartAhead(profile, policy, record.date, now)) {
+    return {
+      buttonLabel,
+      isActive: record.cycleStart,
+      isBlocked: true,
+      prompts: [],
+      notices: { future: dashboardCopy.cycleStartMarkOnTheDay },
+    };
+  }
+
   const prompts: ManualCycleStartPrompt[] = [];
   // The implantation notice is a prediction: it places the bleed against an
   // estimated ovulation, so it obeys the same suppression as every other
@@ -286,6 +303,10 @@ function planManualCycleStart(
     options.pregnancyEndDates ?? [],
     options.pregnancySpans ?? [],
   );
+
+  if (wouldReplaceStoredStartAhead(profile, policy, record.date, now)) {
+    return { ok: false, errorMessage: dashboardCopy.cycleStartMarkOnTheDay };
+  }
 
   if (!isSameReplacedList(policy.replaces, options.replaces)) {
     return {
@@ -656,6 +677,20 @@ function cycleStartsReplacedBy(
     .sort((left, right) => left.date.localeCompare(right.date));
 }
 
+// A mark on a day still to come may not take the stored start's place: until that
+// day the running cycle would have no start (ovumcy-web MarkOnTheDay).
+function wouldReplaceStoredStartAhead(
+  profile: ProfileRecord,
+  policy: ManualCycleStartPolicy,
+  date: string,
+  now: Date,
+): boolean {
+  return (
+    isFutureManualCycleStartDate(date, now) &&
+    policy.replaces.some((replaced) => replaced.date === profile.lastPeriodStart)
+  );
+}
+
 function isSameReplacedList(
   stored: readonly ReplacedCycleStart[],
   agreed: readonly ReplacedCycleStart[],
@@ -700,14 +735,14 @@ export function resolvePeriodClusterBounds(
     clusterEnd = currentDate;
 
     let pointer = previousDate;
-    while (pointer && isAdjacentDate(pointer, clusterStart, 1)) {
+    while (pointer && diffLocalDays(pointer, clusterStart) === 1) {
       clusterStart = pointer;
       const currentIndex = sortedDates.indexOf(pointer);
       pointer = currentIndex > 0 ? (sortedDates[currentIndex - 1] ?? null) : null;
     }
 
     pointer = nextDate;
-    while (pointer && isAdjacentDate(clusterEnd, pointer, 1)) {
+    while (pointer && diffLocalDays(clusterEnd, pointer) === 1) {
       clusterEnd = pointer;
       const currentIndex = sortedDates.indexOf(pointer);
       pointer =
@@ -770,20 +805,6 @@ function formatDisplayDate(dateValue: string, locale: string): string {
     month: "short",
     year: "numeric",
   }).format(parsed);
-}
-
-function isAdjacentDate(
-  leftDateValue: string,
-  rightDateValue: string,
-  expectedDays: number,
-): boolean {
-  const leftDate = parseLocalDate(leftDateValue);
-  const rightDate = parseLocalDate(rightDateValue);
-  if (!leftDate || !rightDate) {
-    return false;
-  }
-
-  return diffCalendarDays(leftDate, rightDate) === expectedDays;
 }
 
 

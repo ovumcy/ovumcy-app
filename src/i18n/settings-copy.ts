@@ -534,7 +534,7 @@ const settingsCopyEn = {
       labelInvalidCharacters:
         "Use plain text only. Angle brackets and control characters are not allowed.",
       duplicateLabel: "That symptom name already exists in your list.",
-      catalogFull: "Your symptom list has reached its limit of 200 entries.",
+      catalogFull: "You have reached the limit of 200 symptoms of your own.",
       saveFailed: "Unable to save this symptom right now. Please try again.",
       notFound: "This symptom could not be found anymore. Reload settings and try again.",
     },
@@ -641,6 +641,8 @@ const settingsCopyEn = {
       tooLarge: "That file is too large to import.",
       pickUnavailable: "Choosing files isn't available on this device right now.",
       readFailed: "The selected file couldn't be read. Please try again.",
+      importInterrupted:
+        "The restore stopped before it was finished. Some entries may already have been added. Restore the same file again to add the rest; nothing is added twice.",
       importFailed: "Restore failed. Please try again.",
     },
   },
@@ -672,7 +674,7 @@ const settingsCopyEn = {
       "Cycle settings saved. The last period start was taken from your logged days, so it differs from the date you entered.",
     trackingSaved: "Tracking fields updated for dashboard and calendar.",
     invalidLastPeriodStart:
-      "Please enter a valid last period start date that is not in the future.",
+      "Enter a last period start date within the last year, not in the future.",
     spottingLastPeriodStart:
       "This day is logged as spotting, so it cannot start a period. Change the day in the calendar first.",
     saveFailed: "Unable to save your settings. Please try again.",
@@ -1254,7 +1256,7 @@ const settingsCopyDe: SettingsCopy = {
       labelInvalidCharacters:
         "Verwenden Sie nur Klartext. Spitzklammern und Steuerzeichen sind nicht erlaubt.",
       duplicateLabel: "Dieser Symptomname existiert bereits in Ihrer Liste.",
-      catalogFull: "Ihre Symptomliste hat die Höchstzahl von 200 Einträgen erreicht.",
+      catalogFull: "Sie haben die Höchstzahl von 200 eigenen Symptomen erreicht.",
       saveFailed:
         "Dieses Symptom konnte gerade nicht gespeichert werden. Bitte versuchen Sie es erneut.",
       notFound:
@@ -1371,6 +1373,8 @@ const settingsCopyDe: SettingsCopy = {
         "Die Dateiauswahl ist auf diesem Gerät gerade nicht verfügbar.",
       readFailed:
         "Die ausgewählte Datei konnte nicht gelesen werden. Bitte versuchen Sie es erneut.",
+      importInterrupted:
+        "Die Wiederherstellung wurde nicht abgeschlossen. Einige Einträge wurden möglicherweise schon hinzugefügt. Stellen Sie dieselbe Datei noch einmal wieder her, um den Rest hinzuzufügen; nichts wird doppelt hinzugefügt.",
       importFailed:
         "Wiederherstellung fehlgeschlagen. Bitte versuchen Sie es erneut.",
     },
@@ -1408,7 +1412,7 @@ const settingsCopyDe: SettingsCopy = {
     trackingSaved:
       "Tracking-Felder für Dashboard und Kalender aktualisiert.",
     invalidLastPeriodStart:
-      "Bitte geben Sie ein gültiges Startdatum der letzten Periode ein, das nicht in der Zukunft liegt.",
+      "Geben Sie als Beginn der letzten Periode ein Datum aus dem letzten Jahr ein, das nicht in der Zukunft liegt.",
     spottingLastPeriodStart:
       "Dieser Tag ist als Schmierblutung eingetragen und kann keine Periode beginnen. Ändern Sie den Tag zuerst im Kalender.",
     saveFailed:
@@ -1995,7 +1999,7 @@ const settingsCopyFr: SettingsCopy = {
       labelInvalidCharacters:
         "Utilisez uniquement du texte simple. Les chevrons et caractères de contrôle ne sont pas autorisés.",
       duplicateLabel: "Ce nom de symptôme existe déjà dans votre liste.",
-      catalogFull: "Votre liste de symptômes a atteint sa limite de 200 entrées.",
+      catalogFull: "Vous avez atteint la limite de 200 symptômes personnels.",
       saveFailed:
         "Impossible d'enregistrer ce symptôme pour le moment. Réessayez.",
       notFound:
@@ -2111,6 +2115,8 @@ const settingsCopyFr: SettingsCopy = {
       pickUnavailable:
         "Le choix de fichiers n'est pas disponible sur cet appareil pour le moment.",
       readFailed: "Le fichier sélectionné n'a pas pu être lu. Réessayez.",
+      importInterrupted:
+        "La restauration s'est arrêtée avant la fin. Certaines entrées ont peut-être déjà été ajoutées. Restaurez de nouveau le même fichier pour ajouter le reste ; rien n'est ajouté deux fois.",
       importFailed: "Échec de la restauration. Réessayez.",
     },
   },
@@ -2147,7 +2153,7 @@ const settingsCopyFr: SettingsCopy = {
     trackingSaved:
       "Les champs de suivi ont été mis à jour pour le tableau de bord et le calendrier.",
     invalidLastPeriodStart:
-      "Saisissez une date valide de début des dernières règles qui ne soit pas dans le futur.",
+      "Saisissez une date de début des dernières règles comprise dans l'année écoulée et pas dans le futur.",
     spottingLastPeriodStart:
       "Ce jour est noté comme spotting, il ne peut donc pas commencer des règles. Modifiez d'abord ce jour dans le calendrier.",
     saveFailed:
@@ -2705,7 +2711,7 @@ const settingsCopyDa: SettingsCopy = {
       labelInvalidCharacters:
         "Brug kun almindelig tekst. Vinkelparenteser og kontroltegn er ikke tilladt.",
       duplicateLabel: "Du har allerede et symptom med det navn.",
-      catalogFull: "Din symptomliste har nået grænsen på 200 poster.",
+      catalogFull: "Du har nået grænsen på 200 egne symptomer.",
       saveFailed: "Symptomet kunne ikke gemmes lige nu. Prøv igen.",
       notFound:
         "Symptomet kunne ikke findes mere. Genindlæs indstillingerne, og prøv igen.",
@@ -2816,6 +2822,8 @@ const settingsCopyDa: SettingsCopy = {
       tooLarge: "Filen er for stor til at kunne importeres.",
       pickUnavailable: "Det er ikke muligt at vælge filer på denne enhed lige nu.",
       readFailed: "Den valgte fil kunne ikke læses. Prøv igen.",
+      importInterrupted:
+        "Gendannelsen stoppede, før den var færdig. Nogle poster kan allerede være tilføjet. Gendan den samme fil igen for at tilføje resten; intet tilføjes to gange.",
       importFailed: "Gendannelsen mislykkedes. Prøv igen.",
     },
   },
@@ -2848,7 +2856,7 @@ const settingsCopyDa: SettingsCopy = {
       "Cyklusindstillingerne er gemt. Startdatoen for din seneste menstruation er taget fra dine registrerede dage, så den afviger fra den dato, du skrev.",
     trackingSaved: "Registreringsfelterne er opdateret for oversigten og kalenderen.",
     invalidLastPeriodStart:
-      "Vælg en gyldig startdato for din seneste menstruation. Den må ikke ligge i fremtiden.",
+      "Skriv en startdato for din seneste menstruation inden for det seneste år. Den må ikke ligge i fremtiden.",
     spottingLastPeriodStart:
       "Denne dag er registreret som pletblødning, så den kan ikke starte en menstruation. Ret først dagen i kalenderen.",
     saveFailed: "Dine indstillinger kunne ikke gemmes. Prøv igen.",
@@ -3407,7 +3415,7 @@ const settingsCopyMs: SettingsCopy = {
       labelInvalidCharacters:
         "Gunakan teks biasa sahaja. Kurungan sudut dan aksara kawalan tidak dibenarkan.",
       duplicateLabel: "Nama simptom itu sudah ada dalam senarai anda.",
-      catalogFull: "Senarai simptom anda telah mencapai had 200 entri.",
+      catalogFull: "Anda telah mencapai had 200 simptom tersuai.",
       saveFailed: "Tidak dapat menyimpan simptom ini sekarang. Sila cuba lagi.",
       notFound:
         "Simptom ini tidak lagi ditemui. Muat semula tetapan dan cuba lagi.",
@@ -3519,6 +3527,8 @@ const settingsCopyMs: SettingsCopy = {
       tooLarge: "Fail itu terlalu besar untuk diimport.",
       pickUnavailable: "Memilih fail tidak tersedia pada peranti ini sekarang.",
       readFailed: "Fail yang dipilih tidak dapat dibaca. Sila cuba lagi.",
+      importInterrupted:
+        "Pemulihan terhenti sebelum selesai. Sesetengah entri mungkin telah ditambah. Pulihkan fail yang sama sekali lagi untuk menambah bakinya; tiada apa-apa ditambah dua kali.",
       importFailed: "Pemulihan gagal. Cuba lagi.",
     },
   },
@@ -3552,7 +3562,7 @@ const settingsCopyMs: SettingsCopy = {
     trackingSaved:
       "Ruangan penjejakan dikemas kini untuk papan pemuka dan kalendar.",
     invalidLastPeriodStart:
-      "Masukkan tarikh mula haid terakhir yang sah dan bukan pada masa hadapan.",
+      "Masukkan tarikh mula haid terakhir dalam tempoh setahun yang lalu dan bukan pada masa hadapan.",
     spottingLastPeriodStart:
       "Hari ini direkodkan sebagai bintik darah, jadi ia tidak boleh memulakan haid. Ubah hari itu dalam kalendar dahulu.",
     saveFailed: "Tidak dapat menyimpan tetapan anda. Sila cuba lagi.",
@@ -4111,7 +4121,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         labelInvalidCharacters:
           "Используйте только обычный текст. Угловые скобки и управляющие символы запрещены.",
         duplicateLabel: "Такое название уже есть в Вашем списке.",
-        catalogFull: "В списке симптомов уже максимальное число записей — 200.",
+        catalogFull: "Своих симптомов уже 200, это предел.",
         saveFailed: "Сейчас не удалось сохранить симптом. Попробуйте ещё раз.",
         notFound: "Этот симптом больше не найден. Перезагрузите настройки и попробуйте снова.",
       },
@@ -4219,6 +4229,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         tooLarge: "Этот файл слишком большой для импорта.",
         pickUnavailable: "Выбор файлов сейчас недоступен на этом устройстве.",
         readFailed: "Не удалось прочитать выбранный файл. Попробуйте ещё раз.",
+        importInterrupted:
+          "Восстановление прервалось. Часть записей могла уже добавиться. Восстановите тот же файл ещё раз, чтобы добавить остальное: дважды ничего не добавится.",
         importFailed: "Не удалось восстановить данные. Попробуйте снова.",
       },
     },
@@ -4251,7 +4263,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Настройки цикла сохранены. Начало последних месячных взято из отмеченных дней, поэтому оно отличается от введённой даты.",
       trackingSaved: "Дополнительное отслеживание обновлено для панели и календаря.",
       invalidLastPeriodStart:
-        "Введите корректную дату начала последних месячных, не в будущем.",
+        "Введите дату начала последних месячных за последний год, не в будущем.",
       spottingLastPeriodStart:
         "Этот день отмечен как мажущие выделения, поэтому не может начать месячные. Сначала измените день в календаре.",
       saveFailed: "Не удалось сохранить настройки. Попробуйте ещё раз.",
@@ -4814,7 +4826,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         labelInvalidCharacters:
           "Usa solo texto simple. No se permiten corchetes angulares ni caracteres de control.",
         duplicateLabel: "Ese nombre ya existe en tu lista.",
-        catalogFull: "Tu lista de síntomas ha llegado al límite de 200 entradas.",
+        catalogFull: "Has llegado al límite de 200 síntomas propios.",
         saveFailed: "No se pudo guardar este síntoma ahora. Inténtalo de nuevo.",
         notFound: "No se pudo encontrar este síntoma. Recarga ajustes e inténtalo de nuevo.",
       },
@@ -4924,6 +4936,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         pickUnavailable:
           "Elegir archivos no está disponible en este dispositivo ahora mismo.",
         readFailed: "No se pudo leer el archivo seleccionado. Inténtalo de nuevo.",
+        importInterrupted:
+          "La restauración se detuvo antes de terminar. Es posible que algunas entradas ya se hayan añadido. Restaura el mismo archivo otra vez para añadir el resto; nada se añade dos veces.",
         importFailed: "No se pudo restaurar. Inténtalo de nuevo.",
       },
     },
@@ -4957,7 +4971,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Ajustes del ciclo guardados. El inicio del último período se tomó de tus días registrados, por eso difiere de la fecha que introdujiste.",
       trackingSaved: "Los campos de seguimiento se actualizaron para el panel y el calendario.",
       invalidLastPeriodStart:
-        "Introduce una fecha válida del último período que no esté en el futuro.",
+        "Introduce una fecha de inicio del último período dentro del último año y que no esté en el futuro.",
       spottingLastPeriodStart:
         "Este día está registrado como manchado, así que no puede iniciar un período. Cambia primero el día en el calendario.",
       saveFailed: "No se pudieron guardar los ajustes. Inténtalo de nuevo.",
@@ -5520,7 +5534,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         labelInvalidCharacters:
           "Usa solo testo semplice. Parentesi angolari e caratteri di controllo non sono consentiti.",
         duplicateLabel: "Quel nome esiste già nella tua lista.",
-        catalogFull: "La tua lista di sintomi ha raggiunto il limite di 200 voci.",
+        catalogFull: "Hai raggiunto il limite di 200 sintomi personalizzati.",
         saveFailed: "Impossibile salvare questo sintomo in questo momento. Riprova.",
         notFound: "Impossibile trovare questo sintomo. Ricarica le impostazioni e riprova.",
       },
@@ -5632,6 +5646,8 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         pickUnavailable:
           "La scelta dei file non è disponibile su questo dispositivo al momento.",
         readFailed: "Impossibile leggere il file selezionato. Riprova.",
+        importInterrupted:
+          "Il ripristino si è interrotto prima della fine. Alcune voci potrebbero essere già state aggiunte. Ripristina di nuovo lo stesso file per aggiungere il resto; nulla viene aggiunto due volte.",
         importFailed: "Ripristino fallito. Riprova.",
       },
     },
@@ -5665,7 +5681,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Impostazioni del ciclo salvate. L'inizio dell'ultimo ciclo è stato preso dai giorni registrati, quindi è diverso dalla data inserita.",
       trackingSaved: "I campi di tracciamento sono stati aggiornati per il cruscotto e il calendario.",
       invalidLastPeriodStart:
-        "Inserisci una data valida dell'ultimo ciclo che non sia nel futuro.",
+        "Inserisci una data di inizio dell'ultimo ciclo compresa nell'ultimo anno e non nel futuro.",
       spottingLastPeriodStart:
         "Questo giorno è registrato come spotting, quindi non può iniziare un ciclo. Modifica prima il giorno nel calendario.",
       saveFailed: "Impossibile salvare le impostazioni. Riprova.",

@@ -1,6 +1,6 @@
 import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import { createDefaultProfileRecord } from "../models/profile";
-import { MAX_SYMPTOM_CATALOG_SIZE } from "../models/symptom";
+import { MAX_CUSTOM_SYMPTOMS } from "../models/symptom";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { hasUnrecognizedDayLogData } from "./day-log-unrecognized-data";
 import {
@@ -296,7 +296,7 @@ describe("import of an ovumcy-web export", () => {
   });
 
   it("does not count a symptom left out by the list's limit as unrecognised", async () => {
-    const names = Array.from({ length: MAX_SYMPTOM_CATALOG_SIZE }, (_, index) => `s${index}`);
+    const names = Array.from({ length: MAX_CUSTOM_SYMPTOMS + 1 }, (_, index) => `s${index}`);
     const { outcome } = await importFile(
       webFile([webEntry("2026-05-01", { other_symptoms: names })]),
     );

@@ -207,7 +207,8 @@ describe("additive JSON import on the stored cycle start", () => {
       may,
       { ...createEmptyDayLogRecord("2026-06-12"), mood: 3 },
     ]);
-    const commit = jest.spyOn(storage, "commitDayLogChanges");
+    const commit = jest.spyOn(storage, "updateDayLogs");
+    const writeProfile = jest.spyOn(storage, "writeProfileRecord");
 
     const outcome = await importDays(storage, [
       { ...createEmptyDayLogRecord("2026-06-12"), isPeriod: true, flow: "spotting" },
@@ -221,16 +222,14 @@ describe("additive JSON import on the stored cycle start", () => {
       { ...createEmptyDayLogRecord("2026-06-12"), isPeriod: true, flow: "spotting" },
     ]);
     expect(commit).toHaveBeenCalledTimes(1);
-    expect(commit).toHaveBeenCalledWith({
-      writes: [expect.objectContaining({ date: "2026-06-12", flow: "spotting" })],
-      deletes: [],
-      profile: expect.objectContaining({ lastPeriodStart: "2026-05-01" }),
-    });
+    expect(writeProfile).not.toHaveBeenCalled();
+    expect((await storage.readDayLogRecord("2026-06-12")).flow).toBe("spotting");
+    expect(await storedStart(storage)).toBe("2026-05-01");
   });
 
   it("writes nothing in the preview", async () => {
     const storage = await seed({ lastPeriodStart: "2026-06-12" }, [may]);
-    const commit = jest.spyOn(storage, "commitDayLogChanges");
+    const commit = jest.spyOn(storage, "updateDayLogs");
 
     const outcome = await previewImportBackupEnvelope(storage, {
       dayLogs: [{ ...createEmptyDayLogRecord("2026-06-12"), isPeriod: true, flow: "spotting" }],

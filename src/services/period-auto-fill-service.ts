@@ -4,16 +4,16 @@ import {
   isBarePeriodDay,
   type DayLogRecord,
 } from "../models/day-log";
-import type { ProfileRecord } from "../models/profile";
+import { MAX_PERIOD_LENGTH, type ProfileRecord } from "../models/profile";
 import { sanitizeDayLogRecord } from "./day-log-policy";
 import { addDays, formatLocalDate, parseLocalDate } from "./profile-settings-policy";
 
 // The days directly after a ticked day that its own fill wrote and nobody has
-// edited since. The first other day ends the walk.
+// edited since. The first other day ends the walk. The fill mark says how far it
+// went: the period length may have been shortened after it.
 export function collectAutoFilledPeriodDaysToClear(
   records: readonly DayLogRecord[],
   anchorDate: DayLogRecord["date"],
-  periodLength: number,
 ): DayLogRecord[] {
   const anchor = parseLocalDate(anchorDate);
   if (!anchor) {
@@ -23,7 +23,7 @@ export function collectAutoFilledPeriodDaysToClear(
   const recordsByDate = new Map(records.map((record) => [record.date, record]));
   const cleared: DayLogRecord[] = [];
 
-  for (let offset = 1; offset < periodLength; offset += 1) {
+  for (let offset = 1; offset < MAX_PERIOD_LENGTH; offset += 1) {
     const date = formatLocalDate(addDays(anchor, offset));
     const record = recordsByDate.get(date);
     if (!record || record.autoFilledFrom !== anchorDate || !isBarePeriodDay(record)) {

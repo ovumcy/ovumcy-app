@@ -641,6 +641,32 @@ describe("a stored start with no day of its own under a confirmed mark", () => {
     expect((await storage.readProfileRecord()).lastPeriodStart).toBe("2026-11-10");
   });
 
+  it("does not let a mark dated tomorrow replace the stored start", async () => {
+    const storage = createVolatileWebAppStorage();
+    const now = new Date(2026, 11, 27);
+    await storage.updateProfileRecord((profile) => ({
+      ...profile,
+      lastPeriodStart: "2026-12-27",
+    }));
+    await storage.writeDayLogRecord(period("2026-12-27", true));
+
+    const view = buildManualCycleStartViewData(
+      await storage.readProfileRecord(),
+      [period("2026-12-27", true)],
+      createEmptyDayLogRecord("2026-12-28"),
+      now,
+    );
+    const result = await applyManualCycleStart(storage, "2026-12-28", now, "en", {
+      markUncertain: true,
+      replaces: [{ date: "2026-12-27", isUncertain: false }],
+    });
+
+    expect(view).toMatchObject({ isBlocked: true, prompts: [] });
+    expect(result).toEqual({ ok: false, errorMessage: view?.notices.future });
+    expect((await storage.readDayLogRecord("2026-12-27")).cycleStart).toBe(true);
+    expect((await storage.readProfileRecord()).lastPeriodStart).toBe("2026-12-27");
+  });
+
   it("does not keep a later stored start that its own spotting day withdraws", async () => {
     const storage = createVolatileWebAppStorage();
     await storage.updateProfileRecord((profile) => ({
