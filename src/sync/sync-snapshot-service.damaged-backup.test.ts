@@ -6,6 +6,8 @@ import { createEmptyDayLogRecord } from "../models/day-log";
 import { createDefaultProfileRecord } from "../models/profile";
 import {
   createDefaultSymptomRecords,
+  DEFAULT_CUSTOM_SYMPTOM_COLOR,
+  DEFAULT_CUSTOM_SYMPTOM_ICON,
   MAX_CUSTOM_SYMPTOM_NAME_LENGTH,
   MAX_SYMPTOM_ID_LENGTH,
   type SymptomRecord,
@@ -175,6 +177,19 @@ describe.each(backends)("restoring a damaged backup on %s storage", (_name, crea
     expect((await customSymptoms(storage)).map(({ id, label }) => [id, label])).toEqual([
       [aura.id, "Aura"],
       ["custom_long", "é".repeat(MAX_CUSTOM_SYMPTOM_NAME_LENGTH)],
+    ]);
+  });
+
+  it("gives a custom symptom the default icon and color when its own are damaged", async () => {
+    const storage = create();
+
+    await restore(
+      storage,
+      backup({ symptomRecords: [{ ...aura, icon: {}, color: "red" }] }),
+    );
+
+    expect(await customSymptoms(storage)).toEqual([
+      { ...aura, icon: DEFAULT_CUSTOM_SYMPTOM_ICON, color: DEFAULT_CUSTOM_SYMPTOM_COLOR },
     ]);
   });
 
@@ -367,6 +382,27 @@ describe.each(backends)("restoring a damaged backup on %s storage", (_name, crea
       "Aura",
       "Mine",
     ]);
+  });
+});
+
+describe("a restore on the web storage while something else is saved", () => {
+  it("builds again over the newer write and lands once", async () => {
+    const storage = createVolatileWebAppStorage();
+    await seedPhone(storage);
+    const epoch = storage.readLocalDataEpoch();
+
+    const restoring = restore(storage, backup());
+    // An upload that lands while the restore is being prepared raises the floor.
+    await storage.writeSyncPreferencesRecord(floor(300));
+    await restoring;
+
+    await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
+      lastRemoteGeneration: 300,
+    });
+    expect((await buildSyncSnapshot(storage, NOW)).dayLogs.map(({ notes }) => notes)).toEqual([
+      "from the backup",
+    ]);
+    expect(storage.readLocalDataEpoch()).toBe(epoch + 1);
   });
 });
 
