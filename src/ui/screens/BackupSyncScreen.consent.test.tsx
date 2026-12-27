@@ -248,9 +248,9 @@ describe("BackupSyncScreen data-sharing consent", () => {
   });
 
   it.each([
-    ["asks again after new keys for another own server", "https://192.168.1.30:8080", true],
-    ["does not ask again after new keys for the same own server", "https://192.168.1.20:8080", false],
-  ])("%s", async (_name, nextServer, asks) => {
+    ["https://192.168.1.30:8080", true],
+    ["https://192.168.1.20:8080", false],
+  ])("after new keys for %s asks again only when it is another own server", async (nextServer, asks) => {
     jest.mocked(openConfirmation).mockResolvedValueOnce(true);
     await renderReadyToLogIn(
       managedPreferences({
