@@ -4,6 +4,7 @@ import { handOffOwedCloudPurchasesAtLaunch } from "./cloud-purchase-handoff-serv
 import { cleanupStaleExportArtifacts } from "./export-artifact-cleanup";
 import type { LocalReminderScheduler } from "./local-reminder-scheduler-contract";
 import { rebuildLocalReminderScheduleFromStorage } from "./local-reminder-sync-service";
+import { settleBegunModulePurchaseAtLaunch } from "./pregnancy-begun-purchase-service";
 import { repointLegacyStoredCycleStart } from "./stored-cycle-start-repoint-service";
 
 export const STORED_CYCLE_START_REPOINT_TIMEOUT_MS = 10_000;
@@ -57,6 +58,10 @@ export async function runAppLaunchTasks(
     // every launch rebuilds the schedule from stored data.
     await rebuildLocalReminderScheduleFromStorage(storage, scheduler);
   } finally {
+    // A purchase of the pregnancy module begun on this device is followed until
+    // the store holds it as acknowledged, or holds none. The store is read only
+    // while that mark is set. Never throws.
+    await settleBegunModulePurchaseAtLaunch(storage);
     // A store purchase whose handoff to the managed cloud is still owed is
     // handed over again. The store is read only while that mark is set;
     // otherwise nothing here contacts it. Never throws.

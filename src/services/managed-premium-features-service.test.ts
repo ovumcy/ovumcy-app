@@ -12,7 +12,10 @@ import {
 } from "../sync/managed-session-refresh-service";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
-import { normalizeManagedBillingCacheRecord } from "../storage/local/storage-contract";
+import {
+  normalizeManagedBillingCacheRecord,
+  resetManagedBillingCacheAtSessionBoundary,
+} from "../storage/local/storage-contract";
 import { dismissBillingOffer } from "./offers-service";
 import goldenEntitlementVector from "../security/__fixtures__/entitlement-hybrid-golden.json";
 import * as entitlementTokenService from "./entitlement-token-service";
@@ -149,6 +152,29 @@ describe("normalizeManagedBillingCacheRecord — handoff-owed mark", () => {
           cloudPurchaseHandoffOwed: value,
         } as never),
       ).not.toHaveProperty("cloudPurchaseHandoffOwed");
+    }
+  });
+
+  it("keeps the module purchase mark as a literal true, and across a session boundary", () => {
+    const marked = normalizeManagedBillingCacheRecord({
+      snapshot: null,
+      dismissedOfferIDs: ["offer-1"],
+      modulePurchaseBegun: true,
+    });
+    expect(marked.modulePurchaseBegun).toBe(true);
+    expect(resetManagedBillingCacheAtSessionBoundary(marked)).toEqual({
+      snapshot: null,
+      dismissedOfferIDs: [],
+      modulePurchaseBegun: true,
+    });
+    for (const value of ["true", 1, false, null]) {
+      expect(
+        normalizeManagedBillingCacheRecord({
+          snapshot: null,
+          dismissedOfferIDs: [],
+          modulePurchaseBegun: value,
+        } as never),
+      ).not.toHaveProperty("modulePurchaseBegun");
     }
   });
 

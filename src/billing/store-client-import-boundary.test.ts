@@ -36,6 +36,13 @@ const PURCHASE_CHAIN_IMPORTS: Record<string, string[]> = {
   "src/services/pregnancy-entitlement-service.ts": [
     "./pregnancy-store-entitlement-source",
   ],
+  // The one file of the chain that reaches storage: it keeps the bare
+  // "purchase begun" mark and never answers ownership.
+  "src/services/pregnancy-begun-purchase-service.ts": [
+    "../billing/store-contract",
+    "../storage/local/storage-contract",
+    "./pregnancy-purchase-service",
+  ],
   "src/services/cloud-subscription-service.ts": [
     "../billing/store-client",
     "../billing/store-contract",
@@ -192,7 +199,7 @@ describe("store library import boundary", () => {
     );
   });
 
-  it("keeps managed billing, sync and storage out of the pregnancy purchase chain", () => {
+  it("keeps managed billing and sync out of the pregnancy purchase chain, and storage to the begun-purchase mark", () => {
     const actual = Object.fromEntries(
       Object.keys(PURCHASE_CHAIN_IMPORTS).map((file) => [
         file,
@@ -209,7 +216,7 @@ describe("store library import boundary", () => {
     expect(actual).toEqual(allowed);
   });
 
-  it("contacts the store only from the pregnancy surfaces, the cloud plan step and the owed-handoff launch check", () => {
+  it("contacts the store only from the pregnancy surfaces, the cloud plan step and the two launch checks", () => {
     // Starting the store's billing client also starts the store vendor's own
     // diagnostics, so who can reach the store is an exact, reviewed list. A
     // platform-suffixed path (`store-client.native`) counts as the module.
@@ -257,10 +264,15 @@ describe("store library import boundary", () => {
       "src/services/pregnancy-purchase-service.ts",
     ]);
     expect(importersOf("pregnancy-purchase-service")).toEqual([
+      "src/services/pregnancy-begun-purchase-service.ts",
       "src/ui/screens/DashboardScreen.tsx",
       "src/ui/screens/pregnancy/PregnancyEndScreen.tsx",
       "src/ui/screens/pregnancy/PregnancyStartScreen.tsx",
       "src/ui/screens/pregnancy/PregnancyUnlockScreen.tsx",
+    ]);
+    expect(importersOf("pregnancy-begun-purchase-service")).toEqual([
+      "app/pregnancy-unlock.tsx",
+      "src/services/app-launch-tasks.ts",
     ]);
     expect(importersOf("pregnancy-entitlement-service")).toEqual([
       "src/services/dashboard-view-service.ts",
@@ -269,20 +281,26 @@ describe("store library import boundary", () => {
       "src/ui/screens/pregnancy/PregnancyStartScreen.tsx",
     ]);
 
-    // The launch reaches the store only through the owed-handoff check, which
-    // reads the store only while a handoff is marked owed.
-    for (const launchFile of ["app/_layout.tsx", "src/services/app-launch-tasks.ts"]) {
+    // The launch reaches the store only through the owed-handoff check and the
+    // begun-purchase check, each of which reads it only while its mark is set.
+    for (const [launchFile, allowed] of [
+      ["app/_layout.tsx", []],
+      ["src/services/app-launch-tasks.ts", ["./pregnancy-begun-purchase-service"]],
+    ] as const) {
       expect(
         importedModules(read(launchFile)).filter((specifier) =>
           /pregnancy|billing|store-|cloud-subscription/i.test(specifier),
         ),
-      ).toEqual([]);
+      ).toEqual(allowed);
     }
     expect(importedModules(read("app/_layout.tsx")).filter((s) => /cloud|purchase/i.test(s))).toEqual([]);
     const launchTasks = withoutComments(read("src/services/app-launch-tasks.ts"));
     expect(
       importedModules(launchTasks).filter((specifier) => /cloud|purchase/i.test(specifier)),
-    ).toEqual(["./cloud-purchase-handoff-service"]);
+    ).toEqual(["./cloud-purchase-handoff-service", "./pregnancy-begun-purchase-service"]);
+    expect(launchTasks).toMatch(
+      /import \{ settleBegunModulePurchaseAtLaunch \} from "\.\/pregnancy-begun-purchase-service";/,
+    );
     expect(launchTasks).toMatch(
       /import \{ handOffOwedCloudPurchasesAtLaunch \} from "\.\/cloud-purchase-handoff-service";/,
     );

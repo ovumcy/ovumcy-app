@@ -5,7 +5,6 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { getPregnancyCopy } from "../../../i18n/pregnancy-copy";
 import {
   loadPregnancyUnlockOffer,
-  purchasePregnancyModule,
   restorePregnancyModulePurchase,
   type PregnancyPurchaseResult,
   type PregnancyRestoreResult,
@@ -25,7 +24,9 @@ import { useThemedStyles } from "../../theme/useThemedStyles";
 // the billing snapshot, and nothing routes to the subscription screen.
 type PregnancyUnlockScreenProps = {
   loadOffer?: () => Promise<PregnancyUnlockOffer>;
-  purchase?: () => Promise<PregnancyPurchaseResult>;
+  // No default: the route passes the purchase that is noted on the device
+  // before the store's sheet opens.
+  purchase: () => Promise<PregnancyPurchaseResult>;
   restore?: () => Promise<PregnancyRestoreResult>;
 };
 
@@ -33,7 +34,7 @@ type Notice = "cancelled" | "restore_not_found" | null;
 
 export function PregnancyUnlockScreen({
   loadOffer = loadPregnancyUnlockOffer,
-  purchase = purchasePregnancyModule,
+  purchase,
   restore = restorePregnancyModulePurchase,
 }: PregnancyUnlockScreenProps) {
   const router = useRouter();

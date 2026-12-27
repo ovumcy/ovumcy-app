@@ -50,6 +50,9 @@ export type ManagedBillingCacheRecord = {
   // Kept only beside the owed mark: after a non-terminal server refusal the
   // launch check waits until `nextAttemptAt`. No token, no plan.
   cloudPurchaseHandoffRetry?: CloudPurchaseHandoffRetry;
+  // "A purchase of the pregnancy module was begun on this device": a bare
+  // mark, never ownership. While it is set, a launch task re-reads the store.
+  modulePurchaseBegun?: true;
 };
 
 export type CloudPurchaseHandoffRetry = {
@@ -89,13 +92,18 @@ export function createDefaultManagedBillingCacheRecord(): ManagedBillingCacheRec
 // A session boundary drops everything derived under the ended session. The
 // owed mark stays: it says a store purchase on this device may be unregistered,
 // which no account change settles, and a sign-in whose own handoff fails must
-// not lose it. Its pause goes: the next account answers afresh.
+// not lose it. Its pause goes: the next account answers afresh. The module
+// mark stays too: that purchase belongs to the store account, not a session.
 export function resetManagedBillingCacheAtSessionBoundary(
   current: ManagedBillingCacheRecord,
 ): ManagedBillingCacheRecord {
-  return current.cloudPurchaseHandoffOwed === true
-    ? { ...createDefaultManagedBillingCacheRecord(), cloudPurchaseHandoffOwed: true }
-    : createDefaultManagedBillingCacheRecord();
+  return {
+    ...createDefaultManagedBillingCacheRecord(),
+    ...(current.cloudPurchaseHandoffOwed === true
+      ? { cloudPurchaseHandoffOwed: true }
+      : {}),
+    ...(current.modulePurchaseBegun === true ? { modulePurchaseBegun: true } : {}),
+  };
 }
 
 export function normalizeManagedBillingCacheRecord(
@@ -120,6 +128,7 @@ export function normalizeManagedBillingCacheRecord(
       : defaults.dismissedOfferIDs,
     ...(owed ? { cloudPurchaseHandoffOwed: true } : {}),
     ...(retry ? { cloudPurchaseHandoffRetry: retry } : {}),
+    ...(record.modulePurchaseBegun === true ? { modulePurchaseBegun: true } : {}),
   };
 }
 
