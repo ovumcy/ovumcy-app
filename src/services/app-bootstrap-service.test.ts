@@ -39,6 +39,12 @@ describe("resolveInitialEntryHref", () => {
     ).resolves.toBe("/onboarding");
   });
 
+  it("opens the setup on a phone whose own secret store holds nothing", async () => {
+    await expect(resolveInitialEntryHref(storageMock(false))).resolves.toBe(
+      "/onboarding",
+    );
+  });
+
   it("opens the setup when the session cannot be read", async () => {
     const broken = {
       ...createSyncSecretStoreMock(),
