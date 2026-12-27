@@ -11,11 +11,7 @@ import { isGuestPartnerAccount } from "../../../services/backup-sync-view-servic
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
-import {
-  holdsSessionOfOtherServer,
-  holdsSessionToken,
-  sessionAddressOf,
-} from "../../../sync/sync-session-token";
+import { holdsSessionFor } from "../../../sync/sync-session-token";
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import type { RecoveryKeyStepUpPrompt } from "./useBackupSyncActions";
@@ -175,8 +171,8 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
     await runDeletion(state, undefined);
   }
 
-  // `hasSyncSession` counts either server's token; the card speaks for the
-  // saved mode's server, and a stray token of the other one never decides it.
+  // Read again from the store: the session the screen loaded may have gone, and
+  // another server's asks for no password, because the deletion refuses it.
   async function hasModeSessionToken(forState: NonNullable<typeof state>) {
     let secrets: Awaited<ReturnType<typeof syncSecretStore.readSyncSecrets>>;
     try {
@@ -184,17 +180,7 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
     } catch {
       return true;
     }
-    if (forState.savedSyncPreferences.mode === "managed") {
-      return typeof secrets?.managedAuthSessionToken === "string";
-    }
-    // Another server's session asks for no password: the deletion refuses it.
-    return (
-      holdsSessionToken(secrets) &&
-      !holdsSessionOfOtherServer(
-        secrets,
-        sessionAddressOf(forState.savedSyncPreferences),
-      )
-    );
+    return holdsSessionFor(secrets, forState.savedSyncPreferences);
   }
 
   // The password and code live only in the card's own field state and this

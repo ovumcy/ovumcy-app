@@ -1121,7 +1121,7 @@ describe("deleteOvumcyAccount managed session renewal", () => {
     expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
   });
 
-  it("a self-hosted device holding only a stray managed token is not blocked by the guard", async () => {
+  it("wipes nothing on an own server when only a cloud session is held", async () => {
     const storage = createLocalAppStorageMock();
     const managedClientFactory = jest.fn();
     const apiClientFactory = jest.fn();
@@ -1138,9 +1138,9 @@ describe("deleteOvumcyAccount managed session renewal", () => {
       { now: NOW, expectsServerSession: true },
     );
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: false, errorCode: "unauthorized" });
     expect(apiClientFactory).not.toHaveBeenCalled();
     expect(managedClientFactory).not.toHaveBeenCalled();
-    expect(storage.clearAllLocalData).toHaveBeenCalledTimes(1);
+    expect(storage.clearAllLocalData).not.toHaveBeenCalled();
   });
 });

@@ -228,9 +228,10 @@ export async function deleteOvumcyAccount(
   options: {
     now?: Date;
     /**
-     * The caller loaded a connected session. A session that has since gone
-     * (a dead refresh chain clears it) then aborts as `unauthorized` instead
-     * of taking the local-only path with the server account still alive.
+     * The caller loaded a connected session. A session of the saved mode that
+     * is not held (a dead refresh chain clears it, or only the other mode's is
+     * stored) then aborts as `unauthorized` instead of taking the local-only
+     * path with the server account still alive.
      */
     expectsServerSession?: boolean;
   } = {},
@@ -243,13 +244,7 @@ export async function deleteOvumcyAccount(
     preferences.mode === "managed"
       ? Boolean(secrets?.managedAuthSessionToken)
       : holdsSessionToken(secrets);
-  // Managed only: the managed token is what a dead refresh chain clears, and a
-  // self-hosted device may legitimately keep a stray managed token.
-  if (
-    options.expectsServerSession &&
-    preferences.mode === "managed" &&
-    !hadServerAccount
-  ) {
+  if (options.expectsServerSession && !hadServerAccount) {
     return { ok: false, errorCode: "unauthorized" };
   }
 

@@ -88,6 +88,24 @@ export function holdsSessionOfOtherServer(
 }
 
 /**
+ * True when the device is signed in to the connection `preferences` name: the
+ * cloud's own session in managed mode, otherwise the own server's token. A
+ * session of the other mode can be held beside it and never counts.
+ */
+export function holdsSessionFor(
+  secrets: SyncSecretsRecord | null,
+  preferences: SyncPreferencesRecord,
+): boolean {
+  if (preferences.mode === "managed") {
+    return typeof secrets?.managedAuthSessionToken === "string";
+  }
+  return (
+    holdsSessionToken(secrets) &&
+    !holdsSessionOfOtherServer(secrets, sessionAddressOf(preferences))
+  );
+}
+
+/**
  * True when `stored` names another connection than `caller` does, by mode or
  * by server, and the device holds that one's session: a sign-in replaced the
  * connection the caller still shows.
