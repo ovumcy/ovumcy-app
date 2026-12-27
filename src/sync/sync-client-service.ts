@@ -11,6 +11,7 @@ import {
   isValidRecoveryPhrase,
   isValidSyncGeneration,
   unwrapMasterKeyWithRecoveryPhrase,
+  wrapMasterKeyWithRecoveryPhrase,
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import {
@@ -2320,24 +2321,30 @@ export async function adoptCurrentRecoveryPhrase(
 
   const client = apiClientFactory(prepared.baseURL);
   const packageResult = await client.getRecoveryKey(prepared.sessionToken);
-  if (!packageResult.ok) {
+  let masterKeyHex: string;
+  let wrappedKey: SyncSecretsRecord["wrappedKey"];
+  if (packageResult.ok) {
+    wrappedKey = packageResult.recoveryKey;
+    try {
+      masterKeyHex = unwrapMasterKeyWithRecoveryPhrase(phrase, wrappedKey);
+    } catch {
+      return { ok: false, errorCode: "invalid_recovery_phrase" };
+    }
+  } else if (packageResult.errorCode !== "recovery_package_not_found") {
     return withRetryAfter(
-      {
-        ok: false,
-        errorCode:
-          packageResult.errorCode === "recovery_package_not_found"
-            ? packageResult.errorCode
-            : mapRunAPIError(packageResult.errorCode),
-      },
+      { ok: false, errorCode: mapRunAPIError(packageResult.errorCode) },
       packageResult,
     );
-  }
-  const wrappedKey = packageResult.recoveryKey;
-  let masterKeyHex: string;
-  try {
-    masterKeyHex = unwrapMasterKeyWithRecoveryPhrase(phrase, wrappedKey);
-  } catch {
-    return { ok: false, errorCode: "invalid_recovery_phrase" };
+  } else if (prepared.managedPhraseFingerprintHex) {
+    // The sync host erases a lapsed account, package and backup, while the
+    // cloud still names its current phrase: that phrase then wraps this key.
+    masterKeyHex = held.masterKeyHex;
+    wrappedKey = wrapMasterKeyWithRecoveryPhrase(phrase, masterKeyHex);
+    if (wrappedKey.phraseFingerprintHex !== prepared.managedPhraseFingerprintHex) {
+      return { ok: false, errorCode: "invalid_recovery_phrase" };
+    }
+  } else {
+    return { ok: false, errorCode: "recovery_package_not_found" };
   }
   const capabilitiesResult = await client.getCapabilities(prepared.sessionToken);
   if (!capabilitiesResult.ok) {

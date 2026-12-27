@@ -104,6 +104,8 @@ function installServer(options: { old?: true } = {}) {
   const kept: { package: Raw | null; blob: Raw | null } = { package: null, blob: null };
   let next: { route: string; act: "hold" | "break" | "refuse" } | null = null;
   let letGo: (() => void) | null = null;
+  // The cloud keeps the current phrase's fingerprint when the sync host erases.
+  let erasedFingerprint: string | null = null;
   const seen: string[] = [];
   const entitlement = {
     sync_allowed: true,
@@ -146,7 +148,7 @@ function installServer(options: { old?: true } = {}) {
           account_id: ACCOUNT,
           session_token: "made-up-cloud-sync",
           session_expires_at: LATER,
-          recovery_phrase_fingerprint_hex: kept.package?.phrase_fingerprint_hex ?? null,
+          recovery_phrase_fingerprint_hex: kept.package?.phrase_fingerprint_hex ?? erasedFingerprint,
         });
       case "PUT /account/recovery-key":
         if (kept.package?.phrase_fingerprint_hex !== body.expected_phrase_fingerprint_hex) {
@@ -231,6 +233,11 @@ function installServer(options: { old?: true } = {}) {
       next = { route, act };
     },
     isHeld: () => letGo !== null,
+    erase: () => {
+      erasedFingerprint = kept.package!.phrase_fingerprint_hex;
+      kept.package = null;
+      kept.blob = null;
+    },
     release: async () => {
       await act(async () => {
         letGo?.();
@@ -531,6 +538,21 @@ it("a phone that never had the account's phrase still asks before its first back
   await backUp();
   await waitFor(() => expect(questions()).toEqual([account.uploadOverBackupPrompt]));
   expect(server.kept.blob).toBe(backup);
+});
+
+it("cloud: after a lapsed account was erased, the current phrase makes the first backup possible", async () => {
+  const { server, device, newPhrase } = await phraseChangedElsewhere("managed");
+  server.erase();
+  await open(device);
+  await backUp();
+  await screen.findByText(refusalOf("managed"));
+  expect(server.kept).toEqual({ package: null, blob: null });
+
+  await enter(newPhrase);
+  await screen.findByText(copy.acceptedStatus);
+  await backUp();
+  await screen.findByText(account.status.uploaded);
+  expect(opens(newPhrase, server)).toBe(true);
 });
 
 it("an own server too old to replace the package takes the account's phrase", async () => {

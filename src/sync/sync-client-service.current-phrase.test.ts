@@ -1,6 +1,7 @@
 import {
   createRecoveryPhrase,
   createSyncSecretsRecord,
+  unwrapMasterKeyWithRecoveryPhrase,
   wrapMasterKeyWithRecoveryPhrase,
 } from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
@@ -42,6 +43,8 @@ function world(
     capabilities?: Record<string, boolean>;
     noKeys?: true;
     noPackage?: true;
+    // The cloud still names the account's current phrase, as after a lapse.
+    named?: true;
   } = {},
 ) {
   let stored: SyncPreferencesRecord = {
@@ -113,6 +116,7 @@ function world(
     createSyncSession: answer("sync session", {
       ok: true,
       auth: { accountID: "account-1", sessionToken: "made-up-cloud-sync" },
+      recoveryPhraseFingerprintHex: options.named ? wrappedKey.phraseFingerprintHex : null,
     }),
   };
   const held = async () => (await secretStore.readSyncSecrets())!;
@@ -339,6 +343,21 @@ describe.each(CASES)("%s: while the %s request runs", (mode, call) => {
     expect(await w.held()).toBeNull();
     expect(w.storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
   });
+});
+
+it("wraps the held key under the phrase the cloud names once the account was erased", async () => {
+  const w = world("managed", { noPackage: true, named: true });
+  expect(await w.adopt(createRecoveryPhrase())).toEqual({
+    ok: false,
+    errorCode: "invalid_recovery_phrase",
+  });
+  expect(await w.held()).toEqual(w.initial);
+
+  expect(await w.adopt()).toEqual({ ok: true });
+  const { wrappedKey, ...rest } = await w.held();
+  const { wrappedKey: _old, ...before } = w.initial;
+  expect(rest).toEqual(before);
+  expect(unwrapMasterKeyWithRecoveryPhrase(w.phrase, wrappedKey)).toBe(w.initial.masterKeyHex);
 });
 
 it.each([
