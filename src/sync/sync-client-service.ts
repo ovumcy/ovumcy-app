@@ -847,6 +847,7 @@ export async function connectSyncAccount(
         authResult.auth.sessionToken,
         secretStore,
         keyed.secrets,
+        normalizedEndpoint.endpoint.baseURL,
         refusedBeforePackage,
       );
       return failAfterRegister(supersededCode(refusedBeforePackage));
@@ -883,6 +884,7 @@ export async function connectSyncAccount(
       authResult.auth.sessionToken,
       secretStore,
       keyed.secrets,
+      normalizedEndpoint.endpoint.baseURL,
       refusal,
     );
     return failAfterRegister(supersededCode(refusal));
@@ -1129,6 +1131,7 @@ export async function finalizeSyncSessionAfterTOTP(
       input.sessionToken,
       secretStore,
       keyed.secrets,
+      normalizedEndpoint.endpoint.baseURL,
       refusal,
     );
     return { ok: false, errorCode: supersededCode(refusal) };
@@ -3653,17 +3656,21 @@ async function releaseAttachedDevice(
 }
 
 // As above for a sign-in the device refused. A superseding sign-in to the same
-// account uses the same device, which then stays attached.
+// server under the same key uses the same device, which then stays attached.
 async function releaseRefusedDevice(
   client: Pick<SyncAPIClient, "removeDevice">,
   sessionToken: string,
   secretStore: SyncSecretStore,
   attached: Pick<SyncSecretsRecord, "device">,
+  baseURL: string,
   refusal: SyncSecretsRefusal,
 ): Promise<void> {
   if (refusal === "superseded") {
     const held = await secretStore.readSyncSecrets();
-    if (held?.device.deviceID === attached.device.deviceID) {
+    if (
+      held?.device.deviceID === attached.device.deviceID &&
+      readSessionTokenFor(held, baseURL) !== null
+    ) {
       return;
     }
   }

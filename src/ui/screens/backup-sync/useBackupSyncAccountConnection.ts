@@ -83,12 +83,18 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
   };
 
   // A refused late answer leaves the screen showing the earlier key or sign-in.
-  // True when the device turns out to be signed in: nothing is left to ask.
+  // True when the device turns out to be signed in: nothing is left to ask, and
+  // the typed password and phrase go as after any sign-in.
   async function isSettledByNewerSignIn(errorCode: string): Promise<boolean> {
-    return (
-      errorCode === "sign_in_superseded" &&
-      (await core.reloadStoredState())?.hasSyncSession === true
-    );
+    if (
+      errorCode !== "sign_in_superseded" ||
+      (await core.reloadStoredState())?.hasSyncSession !== true
+    ) {
+      return false;
+    }
+    setAccountPasswordValue("");
+    setRecoveryPhraseInputValue("");
+    return true;
   }
 
   async function handleConnectSync(mode: "register" | "login") {
