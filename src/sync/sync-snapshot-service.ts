@@ -47,7 +47,10 @@ import { normalizeCycleDayReminders } from "../services/cycle-day-reminder-polic
 import type { LocalReminderScheduler } from "../services/local-reminder-scheduler-contract";
 import { rebuildLocalReminderScheduleFromStorage } from "../services/local-reminder-sync-service";
 import { createPlatformLocalReminderScheduler } from "../services/platform-local-reminder-scheduler";
-import { sanitizeRestoredLastPeriodStart } from "../services/profile-settings-policy";
+import {
+  isCalendarDate,
+  sanitizeRestoredLastPeriodStart,
+} from "../services/profile-settings-policy";
 import {
   repointLegacyStoredCycleStart,
   withoutStoredCycleStartRepointState,
@@ -569,7 +572,7 @@ export async function restoreSyncSnapshot(
     await storage.writeSymptomRecord(symptomRecord);
   }
 
-  for (const dayLogRecord of snapshot.dayLogs) {
+  for (const dayLogRecord of selectRestorableDays(snapshot.dayLogs)) {
     ensureNotWiped();
     await storage.writeDayLogRecord(dayLogRecord);
   }
@@ -662,6 +665,22 @@ export async function restoreSyncSnapshot(
   // during the repoint owns the reminder rebuild instead.
   ensureNotWiped();
   await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler);
+}
+
+// A day goes back only under a calendar date, placed as the file import places
+// it: the date trimmed, the first record of a repeated one kept. No screen can
+// show a day without such a date, and an entry that is no record at all would
+// stop the restore after the wipe.
+function selectRestorableDays(records: readonly DayLogRecord[]): DayLogRecord[] {
+  const byDate = new Map<string, DayLogRecord>();
+  for (const record of records) {
+    const rawDate = asRecord(record)?.date;
+    const date = typeof rawDate === "string" ? rawDate.trim() : "";
+    if (isCalendarDate(date) && !byDate.has(date)) {
+      byDate.set(date, { ...record, date });
+    }
+  }
+  return [...byDate.values()];
 }
 
 function selectRestorable<T>(
