@@ -677,6 +677,11 @@ export function useSettingsScreenController({
         const parsed = parseLocalDate(nextValue);
         const bounds = viewData.cycle.dateBounds;
 
+        if (nextValue === readyState.cycleValues.lastPeriodStart) {
+          setShowDatePicker(false);
+          return;
+        }
+
         if (!parsed || nextValue < bounds.minDate || nextValue > bounds.maxDate) {
           setCycleErrorMessage(viewData.status.invalidLastPeriodStart);
           return;

@@ -898,36 +898,63 @@ describe("settings services", () => {
     );
   });
 
-  it("rejects out-of-range cycle start dates", async () => {
-    const storage = createStorageMock();
+  it.each([
+    ["from last year", "2026-12-20"],
+    ["older than the accepted window", "2025-06-01"],
+    ["after today, once the device moved to an earlier zone", "2027-01-06"],
+  ])("saves another setting over an untouched start %s", async (_case, start) => {
+    const storage = createVolatileWebAppStorage();
+    await storage.updateProfileRecord((stored) => ({ ...stored, lastPeriodStart: start }));
+    const loaded = createLoadedSettingsState(
+      await storage.readProfileRecord(),
+      createDefaultSyncPreferencesRecord(),
+      false,
+      false,
+      createDefaultSymptomRecords(),
+      createExportState(),
+    );
 
-    await expect(
-      saveCycleSettings(
-        storage,
-        createLoadedSettingsState(
-          await storage.readProfileRecord(),
-          createDefaultSyncPreferencesRecord(),
-          false,
-          false,
-          createDefaultSymptomRecords(),
-          createExportState(),
-        ),
-        {
-          lastPeriodStart: "2025-12-31",
-          cycleLength: 28,
-          periodLength: 5,
-          autoPeriodFill: true,
-          irregularCycle: false,
-          unpredictableCycle: false,
-          ageGroup: "under_40",
-          usageGoal: "health",
-        },
-        new Date(2026, 2, 17),
-      ),
-    ).resolves.toEqual({
-      ok: false,
-      errorCode: "invalid_last_period_start",
+    const result = await saveCycleSettings(
+      storage,
+      loaded,
+      { ...loaded.cycleValues, cycleLength: 31 },
+      new Date(2027, 0, 5),
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(await storage.readProfileRecord()).toMatchObject({
+      cycleLength: 31,
+      lastPeriodStart: start,
     });
+  });
+
+  it.each([
+    ["2026-12-20", true],
+    ["2026-01-05", true],
+    ["2026-01-04", false],
+    ["2027-01-06", false],
+  ])("answers a start of %s typed on 5 January 2027: accepted %s", async (start, ok) => {
+    const storage = createVolatileWebAppStorage();
+    const loaded = createLoadedSettingsState(
+      await storage.readProfileRecord(),
+      createDefaultSyncPreferencesRecord(),
+      false,
+      false,
+      createDefaultSymptomRecords(),
+      createExportState(),
+    );
+
+    const result = await saveCycleSettings(
+      storage,
+      loaded,
+      { ...loaded.cycleValues, lastPeriodStart: start },
+      new Date(2027, 0, 5),
+    );
+
+    expect(result).toMatchObject(
+      ok ? { ok } : { ok, errorCode: "invalid_last_period_start" },
+    );
+    expect((await storage.readProfileRecord()).lastPeriodStart).toBe(ok ? start : null);
   });
 
   it("normalizes tracking settings before persisting", async () => {

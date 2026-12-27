@@ -296,12 +296,15 @@ export function sanitizeLocalDateInput(raw: string): string {
   return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
 }
 
+// The last year, ending today, as on the site: a floor at 1 January would leave
+// a December start no date to be entered under in early January.
+const SETTINGS_CYCLE_START_WINDOW_DAYS = 365;
+
 export function getSettingsCycleStartDateBounds(now: Date): SettingsDateBounds {
   const today = atLocalDay(now);
-  const minDate = new Date(today.getFullYear(), 0, 1);
 
   return {
-    minDate: formatLocalDate(minDate),
+    minDate: formatLocalDate(addDays(today, -SETTINGS_CYCLE_START_WINDOW_DAYS)),
     maxDate: formatLocalDate(today),
   };
 }
