@@ -38,16 +38,21 @@ kind has its own toggle in the profile; a kind whose toggle is off produces no p
 
 For the two prediction-based one-time kinds the trigger instant is resolved as follows:
 
-1. The candidate day is the target date minus the lead. A candidate earlier than today becomes today.
-2. The candidate day is combined with the reminder time. If that instant is not after the current
-   moment, the reminder moves to the next day at the same time.
+1. The candidate day is the target date minus the lead, at the reminder time. While that instant is
+   ahead, it is the reminder.
+2. Once that instant has passed, the reminder is planned again only if one of its kind is still
+   waiting in the OS schedule, that is, it has not been shown: the forecast moved closer, or the
+   time was changed to an earlier hour. It then comes at the next reminder time, today or tomorrow.
 3. If the resulting instant falls after 23:59 on the target date, no plan is produced for that kind.
 
 The fertile-window reminder anchors on the window start, which already precedes ovulation, and is
 not governed by the lead-days setting. It is also skipped when the window is not calculable or the
 cycle has no anchor date.
 
-A one-time reminder fires once. The next one is scheduled only when the schedule is rebuilt
+A one-time reminder fires once. A rebuild after it was shown plans nothing until the forecast names
+a date whose own reminder time is ahead. The app keeps no record of shown reminders; it only asks the
+OS what still waits. So a reminder switched on after its own time has passed starts with the next
+forecast. The next one is scheduled only when the schedule is rebuilt
 (see [section 4](#4-when-the-schedule-is-rebuilt)).
 
 ## 2. Lead days
@@ -87,7 +92,7 @@ Paths that do not hold the profile they changed go through
 effective interface language. There is no background job and no resync on screen focus. A rebuild
 runs:
 
-- at every app launch, so a one-time reminder that already fired is replaced;
+- at every app launch, so a one-time reminder that already fired is followed by the next forecast's;
 - after a day-log save on the Dashboard or Calendar screen (including autosave);
 - after deleting a day entry, and starting a cycle manually, on either screen;
 - after accepting a cycle return after postpartum on the Dashboard;

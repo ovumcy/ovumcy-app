@@ -146,6 +146,77 @@ describe("local-reminder-plan-service", () => {
     });
   });
 
+  describe("a one-time reminder whose own time has passed", () => {
+    const records = [
+      ...completedCycleHistory({ currentStart: "2026-03-01", completed: 2 }),
+      { ...createEmptyDayLogRecord("2026-03-01"), isPeriod: true, cycleStart: true },
+      { ...createEmptyDayLogRecord("2026-03-28"), isPeriod: true, cycleStart: true },
+    ];
+
+    function planAt(
+      kind: "upcoming_period" | "fertile_window",
+      now: Date,
+      reminderTime = "20:00",
+    ) {
+      const profile = {
+        ...createDefaultProfileRecord(),
+        upcomingPeriodReminderEnabled: true,
+        fertileWindowReminderEnabled: true,
+        reminderTime,
+      };
+      const plan = buildLocalReminderPlans(profile, records, now, "en").find(
+        (candidate) => candidate.kind === kind,
+      );
+      if (!plan) {
+        return null;
+      }
+      if (plan.trigger.type !== "once" || !("at" in plan.trigger)) {
+        throw new Error("expected a one-shot plan");
+      }
+      return {
+        at: plan.trigger.at,
+        onlyWhileWaiting: "onlyWhileWaiting" in plan && plan.onlyWhileWaiting === true,
+      };
+    }
+
+    function ownTimeOf(kind: "upcoming_period" | "fertile_window"): Date {
+      const first = planAt(kind, new Date(2026, 2, 30, 10));
+      expect(first?.onlyWhileWaiting).toBe(false);
+      return first!.at;
+    }
+
+    function on(day: Date, offsetDays: number, hour: number): Date {
+      return new Date(day.getFullYear(), day.getMonth(), day.getDate() + offsetDays, hour);
+    }
+
+    it.each(["upcoming_period", "fertile_window"] as const)(
+      "is planned again only while one still waits (%s)",
+      (kind) => {
+        const own = ownTimeOf(kind);
+        expect(planAt(kind, on(own, 1, 9))).toEqual({
+          at: on(own, 1, 20),
+          onlyWhileWaiting: true,
+        });
+      },
+    );
+
+    it("keeps a time moved to later the same day as an ordinary reminder", () => {
+      const own = ownTimeOf("upcoming_period");
+      expect(planAt("upcoming_period", on(own, 0, 10), "21:00")).toEqual({
+        at: on(own, 0, 21),
+        onlyWhileWaiting: false,
+      });
+    });
+
+    it("moves a time changed to an hour already past to the next day while one waits", () => {
+      const own = ownTimeOf("upcoming_period");
+      expect(planAt("upcoming_period", on(own, 0, 10), "09:00")).toEqual({
+        at: on(own, 1, 9),
+        onlyWhileWaiting: true,
+      });
+    });
+  });
+
   it("keeps only the daily reminder in facts-only mode", () => {
     const profile = {
       ...createDefaultProfileRecord(),
