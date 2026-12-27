@@ -6,7 +6,7 @@ import type {
   ImportFilePickerClient,
   ImportFilePickResult,
 } from "./import-file-picker";
-import { isInAppTemporaryDirectory } from "./app-temporary-directory.native";
+import { isInAppTemporaryDirectory } from "./export-artifact-cleanup.native";
 import { MAX_IMPORT_FILE_BYTES } from "./import-limits";
 
 const READ_CHUNK_BYTES = 1024 * 1024;

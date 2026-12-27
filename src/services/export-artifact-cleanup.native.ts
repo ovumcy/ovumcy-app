@@ -1,6 +1,5 @@
 import { Directory, Paths } from "expo-file-system";
 
-import { readAppTemporaryDirectoryURI } from "./app-temporary-directory.native";
 import { EXPORT_CACHE_SUBDIRECTORY } from "./export-cache-directory";
 
 const ARTIFACT_PREFIXES = ["ovumcy-export-", "ovumcy-private-export-"];
@@ -15,6 +14,23 @@ const IMPORT_PICKER_CACHE_DIRECTORY = "DocumentPicker";
 // process kill mid-import leaves the copy — a health-data backup — behind, and
 // earlier versions never deleted it.
 const PICKER_INBOX_SUFFIX = "-Inbox";
+
+// expo-file-system names no temporary directory; on iOS it lies beside
+// Library/Caches in the app's own container. Null elsewhere.
+function readAppTemporaryDirectoryURI(): string | null {
+  const container = /^(file:\/\/.+\/)Library\/Caches\/?$/.exec(Paths.cache.uri)?.[1];
+  return container ? `${container}tmp/` : null;
+}
+
+// iOS writes the same path with and without the /private prefix.
+const withoutPrivate = (uri: string) => uri.replace(/^file:\/\/\/private\//, "file:///");
+
+export function isInAppTemporaryDirectory(uri: string): boolean {
+  const directory = readAppTemporaryDirectoryURI();
+  return (
+    directory !== null && withoutPrivate(uri).startsWith(withoutPrivate(directory))
+  );
+}
 
 type DeletableEntry = {
   name: string;
