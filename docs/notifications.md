@@ -61,12 +61,15 @@ sync carries it) and goes with every wipe of the local data. A rebuild reads it 
 - A mark that is missing, damaged, unreadable or from another cycle never holds a reminder back. The
   mark of a reminder not shown yet is removed before the schedule is cancelled, so a rebuild that
   stops half way, a paused forecast or a toggle switched off does not count as shown. A mark that
-  cannot be written does not stop the reminder; the worst case is a repeat.
+  cannot be written does not stop the reminder: it is scheduled, and can come once more.
 - After a sync restore there is no mark, so a late reminder can come once more.
 
-One case is missed: the app cannot see whether the OS showed a reminder. If the phone was off at the
-marked time (Android drops what it missed), or notifications were blocked then and allowed again
-before the app was next opened, that reminder does not come.
+The app cannot see whether the OS showed a reminder, so these are missed:
+
+- The phone was off at the marked time (Android drops what it missed), or notifications were blocked
+  then and allowed again before the app was next opened.
+- A rebuild cleared the schedule while the storage refused to remove the mark, and the app was not
+  opened again before the marked time.
 
 The next one is scheduled only when the schedule is rebuilt
 (see [section 4](#4-when-the-schedule-is-rebuilt)).
