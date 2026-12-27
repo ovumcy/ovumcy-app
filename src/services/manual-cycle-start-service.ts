@@ -400,11 +400,14 @@ function storedStartOpensAnotherPeriod(
     date > latest ? date : latest,
   );
   const starts = collectCycleStartDates(profile, records, horizon);
-  if (!starts.includes(storedStart) || !starts.includes(markedDate)) {
+  if (!starts.includes(storedStart)) {
     return false;
   }
+  if (storedStart > markedDate) {
+    return true;
+  }
   return (
-    storedStart > markedDate ||
+    starts.includes(markedDate) &&
     !collectCycleStartDates({ ...profile, lastPeriodStart: null }, records, horizon).includes(
       storedStart,
     )
