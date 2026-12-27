@@ -214,7 +214,7 @@ describe.each(screens)("$name day draft", ({ open, pressMark }) => {
       ),
     );
     expect(await storage.readProfileRecord()).toEqual(
-      expect.objectContaining({ lastPeriodStart: TODAY, themeOverride: "dark" }),
+      expect.objectContaining({ lastPeriodStart: "2026-02-10", themeOverride: "dark" }),
     );
   });
 

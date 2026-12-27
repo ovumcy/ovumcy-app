@@ -11,9 +11,11 @@ import { resetDismissedCalendarPredictionNotice } from "./calendar-notice-servic
 import {
   buildCycleHistorySummary,
   inferUserLutealPhase,
+  collectCycleStartDates,
   isSpottingRecord,
   repointStoredCycleStart,
   resolveLatestCycleStartAnchorBeforeOrOn,
+  savedRowWithdrawsStoredCycleStart,
   type PregnancySpan,
 } from "./cycle-history-service";
 import { buildPregnancySpans } from "./cycle-history-records";
@@ -351,9 +353,10 @@ function planManualCycleStart(
   };
 }
 
-// A confirmed mark becomes profile.lastPeriodStart. An uncertain mark is not
-// mirrored: the stored start stays, unless it sits inside the marked cluster,
-// where it is repointed to the boundary the rows still give.
+// A confirmed mark becomes profile.lastPeriodStart, unless that would lose the
+// period the stored start opens. An uncertain mark is not mirrored: the stored
+// start stays, unless it sits inside the marked cluster, where it is repointed
+// to the boundary the rows still give.
 function resolveStoredStartAfterManualMark(
   profile: ProfileRecord,
   records: readonly DayLogRecord[],
@@ -362,18 +365,50 @@ function resolveStoredStartAfterManualMark(
   [clusterStart, clusterEnd]: readonly [string, string],
   now: Date,
 ): ProfileRecord["lastPeriodStart"] {
-  if (!markedRecord.isUncertain) {
-    return markedRecord.date;
-  }
   const storedStart = profile.lastPeriodStart;
-  if (!storedStart || storedStart < clusterStart || storedStart > clusterEnd) {
-    return storedStart;
-  }
   const mergedRecords = [
     ...records.filter((current) => !recordsToWrite.has(current.date)),
     ...recordsToWrite.values(),
   ];
+  if (!markedRecord.isUncertain) {
+    return storedStart &&
+      storedStartOpensAnotherPeriod(profile, storedStart, mergedRecords, markedRecord.date, now)
+      ? storedStart
+      : markedRecord.date;
+  }
+  if (!storedStart || storedStart < clusterStart || storedStart > clusterEnd) {
+    return storedStart;
+  }
   return repointStoredCycleStart(profile, mergedRecords, formatLocalDate(now));
+}
+
+// Whether the stored start has to stay beside the mark: it opens a period of its
+// own that is later than the marked one, or an earlier one that no logged day
+// opens (a start given at setup has no day), so nothing else would keep it.
+function storedStartOpensAnotherPeriod(
+  profile: ProfileRecord,
+  storedStart: string,
+  records: DayLogRecord[],
+  markedDate: string,
+  now: Date,
+): boolean {
+  const storedRow = records.find((record) => record.date === storedStart);
+  if (storedRow && savedRowWithdrawsStoredCycleStart(storedRow, null)) {
+    return false;
+  }
+  const horizon = [formatLocalDate(now), storedStart, markedDate].reduce((latest, date) =>
+    date > latest ? date : latest,
+  );
+  const starts = collectCycleStartDates(profile, records, horizon);
+  if (!starts.includes(storedStart) || !starts.includes(markedDate)) {
+    return false;
+  }
+  return (
+    storedStart > markedDate ||
+    !collectCycleStartDates({ ...profile, lastPeriodStart: null }, records, horizon).includes(
+      storedStart,
+    )
+  );
 }
 
 function resolveManualCycleStartPolicy(

@@ -10,6 +10,7 @@ import { createDefaultSymptomRecords } from "../models/symptom";
 import { endedPostpartum, endedPregnancy } from "../test/birth-records";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { listCycleHistoryRecords } from "./cycle-history-records";
 import type { ExportPDFBuildInput } from "./export-pdf-service";
 import {
@@ -355,6 +356,10 @@ describe("export-service", () => {
 
   it("still offers no range on a device that holds no records at all", async () => {
     const storage = createStorageMock({
+      readProfileRecord: jest.fn().mockResolvedValue({
+        ...(await createStorageMock().readProfileRecord()),
+        lastPeriodStart: null,
+      }),
       listDayLogRecordsInRange: jest.fn().mockResolvedValue([]),
       readDayLogSummary: jest.fn().mockResolvedValue(createEmptyExportSummaryForTest()),
     });
@@ -1373,6 +1378,44 @@ describe("cycle placement (ovumcy-web WEB-587 part 2)", () => {
     expect(await run("2026-01-01", "2026-03-10")).toContain("\n2026-02-20,");
     expect(await run("2026-02-21", "2026-03-10")).not.toContain("2026-02-20,");
     expect(await run("2026-01-01", "2026-02-19")).not.toContain("2026-02-20,");
+  });
+
+  it("starts the whole history at a stored start older than the first logged day", async () => {
+    const storage = createVolatileWebAppStorage();
+    const today = new Date(2026, 11, 27);
+    await storage.updateProfileRecord((profile) => ({
+      ...profile,
+      lastPeriodStart: "2026-12-10",
+    }));
+    await storage.writeDayLogRecord({ ...createEmptyDayLogRecord("2026-12-15"), mood: 3 });
+
+    const { state } = await loadLocalExportState(storage, today);
+    expect(state.values).toMatchObject({ preset: "all", fromDate: "2026-12-10" });
+
+    const csv = await buildLocalExportArtifact(storage, state, "csv", today);
+    const json = await buildLocalExportArtifact(storage, state, "json", today);
+    if (!csv.ok || !json.ok) {
+      throw new Error("expected both artifacts");
+    }
+    const lines = String(csv.artifact.content).split("\n");
+    expect(lines[1]).toMatch(/^2026-12-10,/);
+    expect(lines[2]?.split(",").slice(-6, -4)).toEqual(["1", "6"]);
+    expect(JSON.parse(String(json.artifact.content)).dayLogs).toEqual([
+      expect.objectContaining({ date: "2026-12-15", cycleNumber: 1, cycleDay: 6 }),
+    ]);
+  });
+
+  it("leaves a stored start after today out of the whole history", async () => {
+    const storage = createVolatileWebAppStorage();
+    await storage.updateProfileRecord((profile) => ({
+      ...profile,
+      lastPeriodStart: "2026-12-28",
+    }));
+    await storage.writeDayLogRecord({ ...createEmptyDayLogRecord("2026-12-15"), mood: 3 });
+
+    const { state } = await loadLocalExportState(storage, new Date(2026, 11, 27));
+
+    expect(state.bounds.maxDate).not.toBe("2026-12-28");
   });
 
   it("resolves positions across month and leap-day boundaries", () => {
