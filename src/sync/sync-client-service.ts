@@ -22,8 +22,8 @@ import {
 } from "./sync-endpoint-policy";
 import {
   bindSessionToken,
-  holdsSessionOfOtherServer,
   holdsSessionToken,
+  isReplacedByStoredSession,
   NO_SESSION_TOKEN,
   readSessionTokenFor,
   sessionAddressOf,
@@ -2969,6 +2969,7 @@ export async function disconnectSyncAccount(
   // The local wipe below must not wait on a slow or hanging server.
   const confirmed = await settleWithin(
     revokeRemoteSessions(
+      storage,
       secretStore,
       preferences,
       apiClientFactory,
@@ -2977,16 +2978,13 @@ export async function disconnectSyncAccount(
     remoteTimeoutMs,
   );
 
-  // Spared too: a session on a server the stored preferences name and the caller's
-  // do not, as the caller still shows the connection that session replaced.
+  // Spared too: a session of the connection the stored preferences name and the
+  // caller's do not, as the caller still shows the one that session replaced.
   const [heldSecrets, storedPreferences] = await Promise.all([
     secretStore.readSyncSecrets(),
-    storage.readSyncPreferencesRecord().catch(() => preferences),
+    readStoredPreferences(storage, preferences),
   ]);
-  if (
-    holdsSessionOfOtherServer(heldSecrets, sessionAddressOf(preferences)) &&
-    readSessionTokenFor(heldSecrets, sessionAddressOf(storedPreferences))
-  ) {
+  if (isReplacedByStoredSession(heldSecrets, preferences, storedPreferences)) {
     return {
       ok: true,
       preferences: storedPreferences,
@@ -3028,6 +3026,7 @@ export type SyncRemoteSignOut = "confirmed" | "unconfirmed";
 const DISCONNECT_REMOTE_TIMEOUT_MS = 10_000;
 
 async function revokeRemoteSessions(
+  storage: LocalAppStorage,
   secretStore: SyncSecretStore,
   preferences: SyncPreferencesRecord,
   apiClientFactory: SyncAPIClientFactory,
@@ -3044,8 +3043,14 @@ async function revokeRemoteSessions(
     // not the token it spent.
     await settleInFlightManagedRefresh();
   }
-  const secrets = await secretStore.readSyncSecrets();
-  if (isSessionEstablishedSince(establishCount, secrets)) {
+  const [secrets, storedPreferences] = await Promise.all([
+    secretStore.readSyncSecrets(),
+    readStoredPreferences(storage, preferences),
+  ]);
+  if (
+    isSessionEstablishedSince(establishCount, secrets) ||
+    isReplacedByStoredSession(secrets, preferences, storedPreferences)
+  ) {
     return false;
   }
 
@@ -3143,8 +3148,9 @@ export async function clearLocalSyncSession(
  * clearLocalSyncSessionSince ends the local session the caller acted on, read
  * as of `sinceEstablish` (`readManagedEstablishCount` before its call), and
  * leaves alone a managed session established after it: a 401 or a server-side
- * revoke of the earlier session never signs the new one out. `cleared` is
- * false when a newer session stood; `preferences` are then the stored ones.
+ * revoke of the earlier session never signs the new one out. A session of the
+ * other sync mode that the stored preferences name is left alone too. `cleared`
+ * is false when such a session stood; `preferences` are then the stored ones.
  */
 export async function clearLocalSyncSessionSince(
   storage: LocalAppStorage,
@@ -3165,13 +3171,19 @@ export async function clearLocalSyncSessionSince(
   );
 }
 
+async function readStoredPreferences(
+  storage: LocalAppStorage,
+  fallback: SyncPreferencesRecord,
+): Promise<SyncPreferencesRecord> {
+  return (await storage.readSyncPreferencesRecord().catch(() => null)) ?? fallback;
+}
+
 async function keepNewerSession(
   storage: LocalAppStorage,
   fallback: SyncPreferencesRecord,
 ): Promise<{ preferences: SyncPreferencesRecord; cleared: false }> {
   return {
-    preferences:
-      (await storage.readSyncPreferencesRecord().catch(() => null)) ?? fallback,
+    preferences: await readStoredPreferences(storage, fallback),
     cleared: false,
   };
 }
@@ -3194,7 +3206,11 @@ async function clearLocalSyncSessionUnlessSuperseded(
     endManagedSessionRefresh();
   }
   const wipeEpoch = readSyncWipeEpoch();
-  let secrets = await secretStore.readSyncSecrets();
+  const [heldSecrets, preferencesAtStart] = await Promise.all([
+    secretStore.readSyncSecrets(),
+    readStoredPreferences(storage, preferences),
+  ]);
+  let secrets = heldSecrets;
   const nextManagedAuthSessionToken =
     preferences.mode === "managed" ? null : secrets?.managedAuthSessionToken ?? null;
   // Checked before anything is dropped: an establish during the read keeps
@@ -3202,6 +3218,12 @@ async function clearLocalSyncSessionUnlessSuperseded(
   // issued in this same step, ahead of any token a later establish caches.
   if (superseded()) {
     return keepNewerSession(storage, preferences);
+  }
+  if (
+    preferencesAtStart.mode !== preferences.mode &&
+    isReplacedByStoredSession(heldSecrets, preferences, preferencesAtStart)
+  ) {
+    return { preferences: preferencesAtStart, cleared: false };
   }
   clearPendingManagedRecoveryRotation();
   clearGuestAcceptRetryKey();
@@ -3246,10 +3268,10 @@ async function clearLocalSyncSessionUnlessSuperseded(
   // The stored record, not the caller's copy: an upload that finished while
   // this clear ran has raised the rollback floor, and a stale copy would
   // lower it again.
-  const stored = await storage.readSyncPreferencesRecord().catch(() => null);
-  const storedPreferences =
-    stored && stored.mode === preferences.mode ? stored : preferences;
-  const nextPreferences: SyncPreferencesRecord = {
+  const storedPreferences = await readStoredPreferences(storage, preferences);
+  // A record of the other mode is not the ended session's: it stays as it is.
+  const recordOfOtherMode = storedPreferences.mode !== preferences.mode;
+  const signedOutPreferences: SyncPreferencesRecord = {
     ...storedPreferences,
     setupStatus: nextHasManagedCloudSession
       ? "connected"
@@ -3263,6 +3285,7 @@ async function clearLocalSyncSessionUnlessSuperseded(
     guestSessionExpiresAt: null,
     guestSessionRenewable: false,
   };
+  const nextPreferences = recordOfOtherMode ? storedPreferences : signedOutPreferences;
   if (superseded()) {
     return keepNewerSession(storage, preferences);
   }
@@ -3270,7 +3293,9 @@ async function clearLocalSyncSessionUnlessSuperseded(
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return { preferences: createDefaultSyncPreferencesRecord(), cleared: true };
   }
-  await storage.writeSyncPreferencesRecord(nextPreferences);
+  if (!recordOfOtherMode) {
+    await storage.writeSyncPreferencesRecord(nextPreferences);
+  }
 
   // Session boundary: the cached billing snapshot (and dismissed offer ids)
   // belong to the managed account context that just ended — same invariant

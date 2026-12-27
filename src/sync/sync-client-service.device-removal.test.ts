@@ -145,7 +145,9 @@ describe("removeSyncDevice step-up", () => {
 describe("removeSyncDevice on the current device", () => {
   it("clears the self-hosted session the server revoked", async () => {
     const { record, store } = secrets({ authSessionToken: "session-1", authSessionBaseURL: "https://192.168.1.20:8080" });
-    const storage = createLocalAppStorageMock();
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(selfHosted),
+    });
 
     const result = await removeSyncDevice(
       storage,

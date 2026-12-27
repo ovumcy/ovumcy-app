@@ -22,6 +22,7 @@ import {
   type UploadOverBackupGuard,
 } from "../sync/sync-client-service";
 import type { SyncRecoveryKeyStepUp } from "../sync/sync-api-client";
+import { holdsSessionUnder } from "../sync/sync-session-token";
 import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import type {
   SyncCapabilityDocument,
@@ -138,7 +139,8 @@ export async function prepareBackupSyncSetup(
       currentState.profile,
       result.preferences,
       true,
-      currentState.hasSyncSession,
+      // New keys for another mode or server keep no session of the old one.
+      holdsSessionUnder(result.secrets, result.preferences),
       currentState.symptomRecords,
       currentState.exportState,
       result.preferences,
