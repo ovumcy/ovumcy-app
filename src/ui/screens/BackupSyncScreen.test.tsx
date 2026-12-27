@@ -1840,6 +1840,8 @@ describe("BackupSyncScreen", () => {
         partnerCopy.accessLevelSummary,
         partnerCopy.accessLevelSummaryHint,
         `${partnerCopy.lastSeenLabel}: ${formatBackupSyncLastSeen(rawLastSeen, "en", partnerCopy.lastSeenNever)}`,
+        // This phone holds no key for the grant.
+        partnerCopy.grantReshareRequiredHint,
       ].join(". "),
     );
   });
