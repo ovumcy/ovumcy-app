@@ -1368,6 +1368,7 @@ describe("sync-client-service", () => {
         lastSyncedAt: "2026-03-20T08:12:00.000Z",
         setupStatus: "connected",
       }),
+      entriesLeftOut: 0,
     });
     // The applied snapshot replaced the plan inputs: one schedule rebuild.
     expect(reminderScheduler.sync).toHaveBeenCalledTimes(1);
@@ -7103,6 +7104,7 @@ describe("snapshot AAD across devices", () => {
       expect(result).toEqual({
         ok: true,
         preferences: expect.objectContaining({ lastRemoteGeneration: floor }),
+        entriesLeftOut: 0,
       });
       expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
     });
@@ -7138,6 +7140,7 @@ describe("snapshot AAD across devices", () => {
         expect(result).toEqual({
           ok: true,
           preferences: expect.objectContaining({ lastRemoteGeneration: blob.generation }),
+          entriesLeftOut: 0,
         });
         expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
       }
@@ -7154,6 +7157,7 @@ describe("snapshot AAD across devices", () => {
       expect(result).toEqual({
         ok: true,
         preferences: expect.objectContaining({ lastRemoteGeneration: 42 }),
+        entriesLeftOut: 0,
       });
       expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
     });
@@ -7186,6 +7190,7 @@ describe("snapshot AAD across devices", () => {
       expect(result).toEqual({
         ok: true,
         preferences: expect.objectContaining({ lastRemoteGeneration: floor }),
+        entriesLeftOut: 0,
       });
     });
 

@@ -233,6 +233,7 @@ describe("a restore against the stored rollback floor", () => {
     expect(result).toEqual({
       ok: true,
       preferences: expect.objectContaining({ lastRemoteGeneration: 456 }),
+      entriesLeftOut: 0,
     });
     expect(lastReplacement(storage)?.syncPreferences.lastRemoteGeneration).toBe(456);
   });
@@ -264,6 +265,7 @@ describe("a restore against the stored rollback floor", () => {
         accountId: "acct-1",
         setupStatus: "connected",
       }),
+      entriesLeftOut: 0,
     });
     expect(lastReplacement(storage)?.syncPreferences.lastRemoteGeneration).toBe(700);
   });

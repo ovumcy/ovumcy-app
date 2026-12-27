@@ -2685,6 +2685,7 @@ export async function runSyncRestore(
   | {
       ok: true;
       preferences: SyncPreferencesRecord;
+      entriesLeftOut: number;
     }
   | {
       ok: false;
@@ -2853,8 +2854,9 @@ export async function runSyncRestore(
   if (readSyncWipeEpoch() !== wipeEpoch) {
     return { ok: false, errorCode: "sync_not_prepared" };
   }
+  let entriesLeftOut: number;
   try {
-    await runSyncRestoreWrite(() =>
+    entriesLeftOut = await runSyncRestoreWrite(() =>
       restoreSyncSnapshot(
         storage,
         snapshot,
@@ -2871,7 +2873,7 @@ export async function runSyncRestore(
     throw error;
   }
 
-  return { ok: true, preferences: nextPreferences };
+  return { ok: true, preferences: nextPreferences, entriesLeftOut };
 }
 
 /**

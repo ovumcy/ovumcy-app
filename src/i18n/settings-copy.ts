@@ -400,6 +400,7 @@ const settingsCopyEn = {
     recovered: "Sync access restored on this device.",
     uploaded: "Encrypted backup copy uploaded to the sync server.",
     restored: "Encrypted backup copy restored from the sync server.",
+    restoredLeftOutTemplate: "Damaged entries left out: %d",
     disconnected: "Sync server session removed from this device.",
     disconnectedRemoteUnconfirmed:
       "Signed out on this device. The server did not confirm the sign-out, so the server session ends when it expires.",
@@ -1091,6 +1092,7 @@ const settingsCopyDe: SettingsCopy = {
       "Verschlüsselte Sicherungskopie auf den Sync-Server hochgeladen.",
     restored:
       "Verschlüsselte Sicherungskopie vom Sync-Server wiederhergestellt.",
+    restoredLeftOutTemplate: "Beschädigte Einträge ausgelassen: %d",
     disconnected: "Die Sync-Server-Sitzung wurde von diesem Gerät entfernt.",
     disconnectedRemoteUnconfirmed:
       "Auf diesem Gerät abgemeldet. Der Server hat die Abmeldung nicht bestätigt, daher endet die Server-Sitzung erst mit ihrem Ablauf.",
@@ -1820,6 +1822,7 @@ const settingsCopyFr: SettingsCopy = {
       "Copie de sauvegarde chiffrée téléversée vers le serveur de sync.",
     restored:
       "Copie de sauvegarde chiffrée restaurée depuis le serveur de sync.",
+    restoredLeftOutTemplate: "Entrées endommagées laissées de côté : %d",
     disconnected: "La session du serveur de sync a été supprimée de cet appareil.",
     disconnectedRemoteUnconfirmed:
       "Déconnecté sur cet appareil. Le serveur n'a pas confirmé la déconnexion : la session du serveur prendra fin à son expiration.",
@@ -2531,6 +2534,7 @@ const settingsCopyDa: SettingsCopy = {
     recovered: "Synkroniseringsadgangen er gendannet på denne enhed.",
     uploaded: "Den krypterede backupkopi er uploadet til synkroniseringsserveren.",
     restored: "Den krypterede backupkopi er gendannet fra synkroniseringsserveren.",
+    restoredLeftOutTemplate: "Beskadigede registreringer udeladt: %d",
     disconnected: "Synkroniseringsserverens session er fjernet fra denne enhed.",
     disconnectedRemoteUnconfirmed:
       "Du er logget ud på denne enhed. Serveren bekræftede ikke udlogningen, så serversessionen slutter, når den udløber.",
@@ -3220,6 +3224,7 @@ const settingsCopyMs: SettingsCopy = {
     recovered: "Akses segerak dipulihkan pada peranti ini.",
     uploaded: "Salinan sandaran tersulit dimuat naik ke pelayan segerak.",
     restored: "Salinan sandaran tersulit dipulihkan daripada pelayan segerak.",
+    restoredLeftOutTemplate: "Catatan rosak yang ditinggalkan: %d",
     disconnected: "Sesi pelayan segerak dibuang daripada peranti ini.",
     disconnectedRemoteUnconfirmed:
       "Dilog keluar pada peranti ini. Pelayan tidak mengesahkan log keluar itu, jadi sesi pelayan tamat apabila ia tamat tempoh.",
@@ -3917,6 +3922,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
       recovered: "Доступ к синхронизации восстановлен на этом устройстве.",
       uploaded: "Зашифрованная резервная копия отправлена на сервер синхронизации.",
       restored: "Зашифрованная резервная копия восстановлена с сервера синхронизации.",
+      restoredLeftOutTemplate: "Повреждённых записей пропущено: %d",
       disconnected: "Сессия сервера синхронизации удалена с этого устройства.",
       disconnectedRemoteUnconfirmed:
         "Выход на этом устройстве выполнен. Сервер не подтвердил выход, поэтому сессия на сервере закончится, когда истечёт её срок.",
@@ -4605,6 +4611,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "La copia de respaldo cifrada se subió al servidor de sync.",
       restored:
         "La copia de respaldo cifrada se restauró desde el servidor de sync.",
+      restoredLeftOutTemplate: "Entradas dañadas omitidas: %d",
       disconnected: "La sesión del servidor de sync se eliminó de este dispositivo.",
       disconnectedRemoteUnconfirmed:
         "Sesión cerrada en este dispositivo. El servidor no confirmó el cierre, así que la sesión del servidor terminará cuando caduque.",
@@ -5300,6 +5307,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         "Il backup cifrato è stato caricato sul server di sync.",
       restored:
         "Il backup cifrato è stato ripristinato dal server di sync.",
+      restoredLeftOutTemplate: "Voci danneggiate tralasciate: %d",
       disconnected: "La sessione del server di sync è stata rimossa da questo dispositivo.",
       disconnectedRemoteUnconfirmed:
         "Disconnesso su questo dispositivo. Il server non ha confermato la disconnessione, quindi la sessione del server terminerà alla sua scadenza.",

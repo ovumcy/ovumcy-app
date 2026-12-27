@@ -7,6 +7,7 @@ import {
   uploadBackupSyncSnapshot,
 } from "../../../services/backup-sync-screen-service";
 import { resolveSyncConsentPurpose } from "../../../services/data-sharing-consent-service";
+import { formatRestoredStatus } from "../../../services/settings-view-service";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { openConfirmation } from "../../confirm/open-confirmation";
@@ -353,7 +354,9 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     setErrorState(null);
     setState(result.state);
     await reloadPartnerAccess(result.state);
-    setAccountStatusMessage(viewData.account.status.restored);
+    setAccountStatusMessage(
+      formatRestoredStatus(viewData.account.status, result.entriesLeftOut),
+    );
     setIsRestoringSync(false);
   }
 

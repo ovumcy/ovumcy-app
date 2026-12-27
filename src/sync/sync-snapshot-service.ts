@@ -47,6 +47,7 @@ import {
   createDefaultBootstrapState,
   type LocalAppStorage,
   type LocalBootstrapState,
+  type LocalDataReplacement,
   resolveBootstrapIncompleteOnboardingStep,
 } from "../storage/local/storage-contract";
 import type { LocalReminderScheduler } from "../services/local-reminder-scheduler-contract";
@@ -523,6 +524,7 @@ export function snapshotNeedsNewerApp(snapshot: SyncSnapshotV5): boolean {
   );
 }
 
+// Resolves to the number of the backup's entries that were left out.
 export async function restoreSyncSnapshot(
   storage: LocalAppStorage,
   snapshot: SyncSnapshotV5,
@@ -530,7 +532,7 @@ export async function restoreSyncSnapshot(
   reminderScheduler: LocalReminderScheduler = createPlatformLocalReminderScheduler(),
   retainedPreferences: SyncPreferencesRecord | null = null,
   wipeEpoch: number | null = null,
-): Promise<void> {
+): Promise<number> {
   if (snapshotNeedsNewerApp(snapshot)) {
     throw new SyncSnapshotFromNewerAppError();
   }
@@ -543,13 +545,14 @@ export async function restoreSyncSnapshot(
     }
   };
   ensureNotWiped();
+  let entriesLeftOut = 0;
   // One storage step takes the old data out and puts the backup in, with the
   // raised rollback floor: a failure or a kill at any instant leaves the device
   // as it was. What the storage would refuse is dropped before that step, so an
   // error in it is the storage's own.
   await storage.replaceAllLocalData((stored) => {
     ensureNotWiped();
-    return {
+    const replacement = {
       bootstrapState: sanitizeRestoredBootstrapState(snapshot.bootstrapState),
       profile: buildRestoredProfile(
         snapshot.profile,
@@ -582,6 +585,9 @@ export async function restoreSyncSnapshot(
         sanitizeScreeningResponse,
       ),
     };
+    // Assigned, not added to: a storage may build the replacement twice.
+    entriesLeftOut = countEntriesLeftOut(snapshot, replacement);
+    return replacement;
   });
 
   // The snapshot may come from an older client, which reads the stored cycle
@@ -606,6 +612,26 @@ export async function restoreSyncSnapshot(
   // during the repoint owns the reminder rebuild instead.
   ensureNotWiped();
   await rebuildLocalReminderScheduleFromStorage(storage, reminderScheduler);
+  return entriesLeftOut;
+}
+
+// Storage keeps one record per id, so a repeat counts as left out.
+function countEntriesLeftOut(
+  snapshot: SyncSnapshotV5,
+  kept: Omit<LocalDataReplacement, "bootstrapState" | "profile" | "syncPreferences">,
+): number {
+  const leftOut = (records: readonly unknown[], keptRecords: readonly { id: string }[]) =>
+    records.length - new Set(keptRecords.map(({ id }) => id.trim())).size;
+  return (
+    snapshot.dayLogs.length -
+    kept.dayLogs.length +
+    leftOut(snapshot.symptomRecords, kept.symptomRecords) +
+    leftOut(snapshot.pregnancies, kept.pregnancies) +
+    leftOut(snapshot.kickSessions, kept.kickSessions) +
+    leftOut(snapshot.contractionSessions, kept.contractionSessions) +
+    leftOut(snapshot.postpartumRecords, kept.postpartumRecords) +
+    leftOut(snapshot.screeningResponses, kept.screeningResponses)
+  );
 }
 
 // A flag of another type reads as completed: the backup comes from a device that
