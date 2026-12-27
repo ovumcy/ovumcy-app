@@ -34,7 +34,7 @@ const partnerCopyEn = {
   activePartnersEmpty: "No active partner access yet.",
   activePartnerLabel: "Partner access",
   grantReshareRequiredHint:
-    "This partner access no longer receives updates from this device. Revoke access and send a new invite to keep sharing.",
+    "This device cannot send updates to this partner. If none of your other devices does, revoke access and send a new invite to keep sharing.",
   sharedGrantLegacyHint:
     "This shared view may no longer update. Ask the owner to remove your access and send a new invite.",
   sharedWithMeTitle: "Access shared with this account",
@@ -193,7 +193,7 @@ const partnerCopyDe = {
   activePartnersEmpty: "Noch kein aktiver Partnerzugriff.",
   activePartnerLabel: "Partnerzugriff",
   grantReshareRequiredHint:
-    "Dieser Partnerzugriff erhält von diesem Gerät keine Aktualisierungen mehr. Widerrufen Sie den Zugriff und senden Sie eine neue Einladung, um weiter zu teilen.",
+    "Dieses Gerät kann diesem Partnerzugriff keine Aktualisierungen senden. Wenn es auch keines Ihrer anderen Geräte tut, widerrufen Sie den Zugriff und senden Sie eine neue Einladung, um weiter zu teilen.",
   sharedGrantLegacyHint:
     "Diese geteilte Ansicht wird möglicherweise nicht mehr aktualisiert. Bitten Sie die Person, die sie geteilt hat, Ihren Zugriff zu entfernen und eine neue Einladung zu senden.",
   sharedWithMeTitle: "Mit diesem Konto geteilter Zugriff",
@@ -356,7 +356,7 @@ const partnerCopyFr = {
   activePartnersEmpty: "Aucun accès partenaire actif pour le moment.",
   activePartnerLabel: "Accès partenaire",
   grantReshareRequiredHint:
-    "Cet accès partenaire ne reçoit plus de mises à jour depuis cet appareil. Retirez l’accès et envoyez une nouvelle invitation pour continuer le partage.",
+    "Cet appareil ne peut pas envoyer de mises à jour à cet accès partenaire. Si aucun de vos autres appareils ne le fait, retirez l’accès et envoyez une nouvelle invitation pour continuer le partage.",
   sharedGrantLegacyHint:
     "Cette vue partagée peut ne plus être mise à jour. Demandez à la personne qui la partage de retirer votre accès et de vous envoyer une nouvelle invitation.",
   sharedWithMeTitle: "Accès partagé avec ce compte",
@@ -521,7 +521,7 @@ const partnerCopyRu = {
   activePartnersEmpty: "Пока нет активного доступа партнёров.",
   activePartnerLabel: "Доступ партнёра",
   grantReshareRequiredHint:
-    "Этот доступ партнёра больше не получает обновления с этого устройства. Отзовите доступ и отправьте новое приглашение, чтобы продолжить делиться данными.",
+    "Это устройство не может отправлять обновления этому партнёру. Если их не отправляет и другое Ваше устройство, отзовите доступ и отправьте новое приглашение, чтобы продолжить делиться данными.",
   sharedGrantLegacyHint:
     "Эти общие данные могут больше не обновляться. Попросите владельца удалить Ваш доступ и отправить новое приглашение.",
   sharedWithMeTitle: "Доступ, выданный этому аккаунту",
@@ -681,7 +681,7 @@ const partnerCopyEs = {
   activePartnersEmpty: "Todavía no hay acceso de pareja activo.",
   activePartnerLabel: "Acceso de pareja",
   grantReshareRequiredHint:
-    "Este acceso de pareja ya no recibe actualizaciones desde este dispositivo. Revoca el acceso y envía una nueva invitación para seguir compartiendo.",
+    "Este dispositivo no puede enviar actualizaciones a este acceso de pareja. Si ninguno de tus otros dispositivos lo hace, revoca el acceso y envía una nueva invitación para seguir compartiendo.",
   sharedGrantLegacyHint:
     "Es posible que esta vista compartida ya no se actualice. Pide a quien la comparte que elimine tu acceso y te envíe una nueva invitación.",
   sharedWithMeTitle: "Acceso compartido con esta cuenta",
@@ -845,7 +845,7 @@ const partnerCopyIt = {
   activePartnersEmpty: "Ancora nessun accesso partner attivo.",
   activePartnerLabel: "Accesso partner",
   grantReshareRequiredHint:
-    "Questo accesso partner non riceve più aggiornamenti da questo dispositivo. Revoca l’accesso e invia un nuovo invito per continuare a condividere.",
+    "Questo dispositivo non può inviare aggiornamenti a questo accesso partner. Se non lo fa nessun altro tuo dispositivo, revoca l’accesso e invia un nuovo invito per continuare a condividere.",
   sharedGrantLegacyHint:
     "Questa vista condivisa potrebbe non aggiornarsi più. Chiedi a chi la condivide di rimuovere il tuo accesso e di inviarti un nuovo invito.",
   sharedWithMeTitle: "Accesso condiviso con questo account",
@@ -1008,7 +1008,7 @@ const partnerCopyDa = {
   activePartnersEmpty: "Ingen aktiv partneradgang endnu.",
   activePartnerLabel: "Partneradgang",
   grantReshareRequiredHint:
-    "Denne partneradgang modtager ikke længere opdateringer fra denne enhed. Træk adgangen tilbage, og send en ny invitation for at fortsætte med at dele.",
+    "Denne enhed kan ikke sende opdateringer til denne partneradgang. Hvis ingen af dine andre enheder gør det, så træk adgangen tilbage, og send en ny invitation for at fortsætte med at dele.",
   sharedGrantLegacyHint:
     "Denne delte visning bliver måske ikke længere opdateret. Bed ejeren om at fjerne din adgang og sende en ny invitation.",
   sharedWithMeTitle: "Adgang delt med denne konto",
@@ -1166,7 +1166,7 @@ const partnerCopyMs = {
   activePartnersEmpty: "Belum ada akses pasangan yang aktif.",
   activePartnerLabel: "Akses pasangan",
   grantReshareRequiredHint:
-    "Akses pasangan ini tidak lagi menerima kemas kini daripada peranti ini. Batalkan akses dan hantar jemputan baharu untuk terus berkongsi.",
+    "Peranti ini tidak dapat menghantar kemas kini kepada akses pasangan ini. Jika tiada peranti anda yang lain melakukannya, batalkan akses dan hantar jemputan baharu untuk terus berkongsi.",
   sharedGrantLegacyHint:
     "Paparan kongsi ini mungkin tidak lagi dikemas kini. Minta pemilik membuang akses anda dan menghantar jemputan baharu.",
   sharedWithMeTitle: "Akses dikongsi dengan akaun ini",
