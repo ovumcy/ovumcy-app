@@ -147,6 +147,9 @@ describe("AppLockGate", () => {
       await view.rerender(tree(true));
       expect(screen.queryByTestId("picker")).toBeNull();
       dismiss.mockClear();
+      await emitAppState("background");
+      expect(dismiss).not.toHaveBeenCalled();
+      dismiss.mockRejectedValueOnce(new Error("no activity"));
       await emitAppState("active");
       expect(dismiss).toHaveBeenCalledWith("date");
     } finally {
