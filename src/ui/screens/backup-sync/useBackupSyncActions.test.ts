@@ -419,6 +419,7 @@ describe("useBackupSyncActions", () => {
       const core = createBackupSyncSessionCoreMock();
       mockRestoreBackupSyncSnapshot.mockResolvedValue({
         ok: true,
+        entriesLeftOut: 0,
         state: core.state!,
       });
       const { result } = await renderHook(() => useBackupSyncActions(core));
@@ -546,6 +547,7 @@ describe("useBackupSyncActions", () => {
       const core = createBackupSyncSessionCoreMock();
       mockRestoreBackupSyncSnapshot.mockResolvedValue({
         ok: true,
+        entriesLeftOut: 0,
         state: restoredState,
       });
       const { result } = await renderHook(() => useBackupSyncActions(core));
@@ -563,12 +565,30 @@ describe("useBackupSyncActions", () => {
       expect(result.current.isRestoringSync).toBe(false);
     });
 
+    it("says how many damaged entries the restore left out", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      mockRestoreBackupSyncSnapshot.mockResolvedValue({
+        ok: true,
+        entriesLeftOut: 3,
+        state: core.state!,
+      });
+      const { result } = await renderHook(() => useBackupSyncActions(core));
+
+      await act(async () => {
+        await result.current.handleRestoreSync();
+      });
+
+      expect(core.setAccountStatusMessage).toHaveBeenCalledWith(
+        "Encrypted backup copy restored from the sync server. Damaged entries left out: 3",
+      );
+    });
+
     function restoreThroughOlderBackupGuard(core: ReturnType<typeof createBackupSyncSessionCoreMock>) {
       mockRestoreBackupSyncSnapshot.mockImplementation(
         async (_storage, _secretStore, _state, _now, guard) => {
           const confirmed = (await guard?.confirmRestoreOlderBackup()) ?? false;
           return confirmed
-            ? { ok: true, state: core.state! }
+            ? { ok: true, state: core.state!, entriesLeftOut: 0 }
             : { ok: false, errorCode: "restore_older_backup_declined" };
         },
       );

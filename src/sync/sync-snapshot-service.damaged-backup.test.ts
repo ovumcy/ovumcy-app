@@ -111,7 +111,7 @@ const floor = (lastRemoteGeneration: number) => ({
   lastRemoteGeneration,
 });
 
-function restore(storage: LocalAppStorage, snapshot: SyncSnapshotV5): Promise<void> {
+function restore(storage: LocalAppStorage, snapshot: SyncSnapshotV5): Promise<number> {
   return restoreSyncSnapshot(
     storage,
     snapshot,
@@ -300,6 +300,43 @@ describe.each(backends)("restoring a damaged backup on %s storage", (_name, crea
     expect(restored.screeningResponses).toEqual([screening]);
   });
 
+  it("counts no entry of a sound backup, nor a setting returned to its default", async () => {
+    await expect(restore(create(), backup())).resolves.toBe(0);
+    await expect(restore(create(), backup({ profile: "text" }))).resolves.toBe(0);
+  });
+
+  it("counts every entry it leaves out, a repeated one and a second active record included", async () => {
+    const storage = create();
+    const day = createEmptyDayLogRecord("2026-03-10");
+    const active = { ...pregnancy, status: "active", endedAt: null, endReason: null };
+    const sent = {
+      symptomRecords: [null, aura, { ...aura, label: "Second" }],
+      dayLogs: [5, day, { ...day, date: " 2026-03-10 " }, { ...day, date: "2026-02-30" }],
+      pregnancies: [
+        {},
+        pregnancy,
+        pregnancy,
+        { ...active, id: "pregnancy-2" },
+        { ...active, id: "pregnancy-3" },
+      ],
+      kickSessions: [kick, { ...kick, id: " kick-1 " }],
+      contractionSessions: [[], contraction],
+      postpartumRecords: [postpartum, { ...postpartum, id: "postpartum-2" }],
+      screeningResponses: ["text", screening],
+    };
+
+    await expect(restore(storage, backup(sent))).resolves.toBe(2 + 3 + 3 + 1 + 1 + 1 + 1);
+
+    const stored = await buildSyncSnapshot(storage, NOW);
+    expect(await customSymptoms(storage)).toHaveLength(1);
+    expect(stored.dayLogs).toHaveLength(1);
+    expect(stored.pregnancies).toHaveLength(2);
+    expect(stored.kickSessions).toHaveLength(1);
+    expect(stored.contractionSessions).toHaveLength(1);
+    expect(stored.postpartumRecords).toHaveLength(1);
+    expect(stored.screeningResponses).toHaveLength(1);
+  });
+
   it("changes nothing when a record the storage refuses reaches it", async () => {
     const storage = create();
     await seedPhone(storage);
@@ -391,10 +428,10 @@ describe("a restore on the web storage while something else is saved", () => {
     await seedPhone(storage);
     const epoch = storage.readLocalDataEpoch();
 
-    const restoring = restore(storage, backup());
+    const restoring = restore(storage, backup({ symptomRecords: [null, aura] }));
     // An upload that lands while the restore is being prepared raises the floor.
     await storage.writeSyncPreferencesRecord(floor(300));
-    await restoring;
+    await expect(restoring).resolves.toBe(1);
 
     await expect(storage.readSyncPreferencesRecord()).resolves.toMatchObject({
       lastRemoteGeneration: 300,

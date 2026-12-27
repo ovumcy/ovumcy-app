@@ -2161,7 +2161,8 @@ describe("restoreBackupSyncSnapshot", () => {
       bootstrapState: await storage.readBootstrapState(),
       profile: await storage.readProfileRecord(),
       symptomRecords: await storage.listSymptomRecords(),
-      dayLogs: [dayLog],
+      // The second record of a date is left out.
+      dayLogs: [dayLog, { ...dayLog, mood: 1 }],
       pregnancies: [],
       kickSessions: [],
       contractionSessions: [],
@@ -2211,6 +2212,7 @@ describe("restoreBackupSyncSnapshot", () => {
     expect(result.state.hasSyncSession).toBe(true);
     expect(result.state.syncPreferences.lastRemoteGeneration).toBe(456);
     expect(result.state.syncPreferences.setupStatus).toBe("connected");
+    expect(result.entriesLeftOut).toBe(1);
     expect(storage.replaceAllLocalData).toHaveBeenCalledTimes(1);
     expect(lastReplacement(storage)?.dayLogs).toEqual([dayLog]);
   });

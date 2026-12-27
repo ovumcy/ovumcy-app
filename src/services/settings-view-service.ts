@@ -367,6 +367,7 @@ export type SettingsViewData = {
       recovered: string;
       uploaded: string;
       restored: string;
+      restoredLeftOutTemplate: string;
       disconnected: string;
       disconnectedRemoteUnconfirmed: string;
       syncNotIncluded: string;
@@ -1002,6 +1003,7 @@ export function buildSettingsViewData(
         recovered: settingsCopy.account.recovered,
         uploaded: settingsCopy.account.uploaded,
         restored: settingsCopy.account.restored,
+        restoredLeftOutTemplate: settingsCopy.account.restoredLeftOutTemplate,
         disconnected: settingsCopy.account.disconnected,
         disconnectedRemoteUnconfirmed: settingsCopy.account.disconnectedRemoteUnconfirmed,
         syncNotIncluded: settingsCopy.account.syncNotIncluded,
@@ -2016,6 +2018,18 @@ function resolveSummaryDateValue(
   }
 
   return normalizedDraftValue;
+}
+
+export function formatRestoredStatus(
+  status: { restored: string; restoredLeftOutTemplate: string },
+  entriesLeftOut: number,
+): string {
+  if (entriesLeftOut === 0) {
+    return status.restored;
+  }
+  return `${status.restored} ${formatTemplate(status.restoredLeftOutTemplate, [
+    String(entriesLeftOut),
+  ])}`;
 }
 
 function formatTemplate(template: string, values: string[]): string {

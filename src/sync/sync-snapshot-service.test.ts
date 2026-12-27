@@ -895,7 +895,7 @@ describe("restoreSyncSnapshot reminder rebuild", () => {
         createDefaultSyncPreferencesRecord(),
         scheduler,
       ),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(0);
 
     expect(scheduler.sync).toHaveBeenCalledTimes(1);
   });

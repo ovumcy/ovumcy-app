@@ -16,6 +16,7 @@ import {
   buildSettingsViewData,
   createEmptySettingsManagedPremiumAccess,
   createLoadedSettingsState,
+  formatRestoredStatus,
   revertLoadedSettingsDraftValues,
 } from "./settings-view-service";
 
@@ -715,4 +716,22 @@ describe("buildSettingsViewData self-hosted endpoint hint", () => {
       );
     },
   );
+});
+
+describe("formatRestoredStatus", () => {
+  it.each([
+    ["en", "Damaged entries left out: 12"],
+    ["de", "Beschädigte Einträge ausgelassen: 12"],
+    ["fr", "Entrées endommagées laissées de côté : 12"],
+    ["ru", "Повреждённых записей пропущено: 12"],
+    ["es", "Entradas dañadas omitidas: 12"],
+    ["it", "Voci danneggiate tralasciate: 12"],
+    ["da", "Beskadigede registreringer udeladt: 12"],
+    ["ms", "Catatan rosak yang ditinggalkan: 12"],
+  ])("adds the number left out only above zero (%s)", (language, line) => {
+    const { status } = buildSettingsViewData(new Date(2026, 2, 22), language).account;
+
+    expect(formatRestoredStatus(status, 0)).toBe(status.restored);
+    expect(formatRestoredStatus(status, 12)).toBe(`${status.restored} ${line}`);
+  });
 });

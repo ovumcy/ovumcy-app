@@ -847,6 +847,7 @@ export async function restoreBackupSyncSnapshot(
   | {
       ok: true;
       state: LoadedSettingsState;
+      entriesLeftOut: number;
     }
   | {
       ok: false;
@@ -873,6 +874,7 @@ export async function restoreBackupSyncSnapshot(
 
   return {
     ok: true,
+    entriesLeftOut: result.entriesLeftOut,
     state: createLoadedSettingsState(
       profile,
       result.preferences,
