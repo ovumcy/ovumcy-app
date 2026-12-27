@@ -41,6 +41,7 @@ import {
   collectAutoFilledPeriodDaysToClear,
   shouldAutoFillPeriodWindowFromSave,
 } from "./period-auto-fill-service";
+import { isAllowedManualCycleStartDate } from "./manual-cycle-start-service";
 import {
   collectCycleStartDates,
   repointStoredCycleStart,
@@ -347,6 +348,22 @@ async function planDayLogSave(
     clearedDayCount,
     record: normalized,
   };
+}
+
+// Whether an edit records a new period day or pregnancy test further ahead than
+// a cycle start may be: ovumcy-web refuses a whole file that holds one. A mark
+// the day already has can be changed and removed.
+export function isMarkTooFarAhead(
+  shown: DayLogRecord,
+  updates: Partial<DayLogRecord>,
+  now: Date,
+): boolean {
+  const addsPeriod = updates.isPeriod === true && !shown.isPeriod;
+  const addsTest =
+    updates.pregnancyTest !== undefined &&
+    updates.pregnancyTest !== "none" &&
+    shown.pregnancyTest === "none";
+  return (addsPeriod || addsTest) && !isAllowedManualCycleStartDate(shown.date, now);
 }
 
 export type PeriodOffQuestion = { acceptLabel: string; message: string };
