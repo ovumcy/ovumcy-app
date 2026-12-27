@@ -1,4 +1,8 @@
-import { createSyncSecretsRecord } from "../security/sync-crypto";
+import {
+  createRecoveryPhrase,
+  createSyncSecretsRecord,
+  wrapMasterKeyWithRecoveryPhrase,
+} from "../security/sync-crypto";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { wipeOnSecretsWrite } from "../test/wipe-on-secrets-write";
@@ -12,6 +16,7 @@ import {
 import {
   finalizeSyncRecoveryAfterTOTP,
   recoverSyncAccess,
+  type KeyReplacementReason,
 } from "./sync-client-service";
 import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
 
@@ -112,7 +117,9 @@ function managedClient(): ManagedCloudAPIClient {
   } as unknown as ManagedCloudAPIClient;
 }
 
-type Guard = { confirmAccountKeyReplacement: jest.Mock<Promise<boolean>, []> };
+type Guard = {
+  confirmAccountKeyReplacement: jest.Mock<Promise<boolean>, [KeyReplacementReason]>;
+};
 
 function answering(answer: boolean): Guard {
   return { confirmAccountKeyReplacement: jest.fn().mockResolvedValue(answer) };
@@ -129,11 +136,28 @@ async function recover(
     stored?: Partial<SyncPreferencesRecord>;
     wipeOnSignedInRead?: boolean;
     wipeOnSecretsWrite?: boolean;
+    // `same`: the device holds the account's key under an earlier phrase.
+    held?: "same" | "none";
+    whileAsked?: (secretStore: ReturnType<typeof createSyncSecretStoreMock>) => Promise<unknown>;
   } = {},
 ) {
   const account = serverAccount();
   const previous = createSyncSecretsRecord("Pixel 7", NOW).record;
-  const secretStore = createSyncSecretStoreMock(previous);
+  if (options.held === "same") {
+    previous.masterKeyHex = account.record.masterKeyHex;
+    previous.wrappedKey = wrapMasterKeyWithRecoveryPhrase(
+      createRecoveryPhrase(),
+      previous.masterKeyHex,
+    );
+  }
+  const secretStore = createSyncSecretStoreMock(options.held === "none" ? null : previous);
+  const { whileAsked } = options;
+  if (whileAsked) {
+    guard?.confirmAccountKeyReplacement.mockImplementation(async () => {
+      await whileAsked(secretStore);
+      return true;
+    });
+  }
   if (options.wipeOnSecretsWrite) {
     wipeOnSecretsWrite(secretStore);
   }
@@ -206,7 +230,7 @@ describe("a phrase recovery onto a key bound to another account", () => {
 
       expect(result).toEqual({ ok: false, errorCode: "account_key_replacement_declined" });
       if (guard) {
-        expect(guard.confirmAccountKeyReplacement).toHaveBeenCalledTimes(1);
+        expect(guard.confirmAccountKeyReplacement.mock.calls).toEqual([["other_account"]]);
       }
       expect(community.attachDevice).not.toHaveBeenCalled();
       expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
@@ -231,18 +255,6 @@ describe("a phrase recovery onto a key bound to another account", () => {
     );
   });
 
-  it.each([
-    ["the same account", RECOVERED_ACCOUNT],
-    ["no account", null],
-  ])("asks nothing when the key is bound to %s", async (_label, boundTo) => {
-    for (const [mode, path] of PATHS) {
-      const guard = answering(false);
-      const { result } = await recover(path, mode, boundTo, guard);
-
-      expect(result.ok).toBe(true);
-      expect(guard.confirmAccountKeyReplacement).not.toHaveBeenCalled();
-    }
-  });
 
   it("asks nothing when the phrase does not open the account's package", async () => {
     const guard = answering(true);
@@ -263,7 +275,7 @@ describe("a phrase recovery onto a key bound to another account", () => {
     "%s %s recovery attaches no device when a wipe lands during the prompt",
     async (mode, path) => {
       const guard: Guard = {
-        confirmAccountKeyReplacement: jest.fn(async () => {
+        confirmAccountKeyReplacement: jest.fn(async (_reason: KeyReplacementReason) => {
           advanceSyncWipeEpoch();
           return true;
         }),
@@ -275,6 +287,81 @@ describe("a phrase recovery onto a key bound to another account", () => {
       expect(secretStore.writeSyncSecrets).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("a phrase recovery that brings the same account another key", () => {
+  const HELD_FOR = [
+    ["the same account", RECOVERED_ACCOUNT, {}],
+    ["no account yet", null, {}],
+    [
+      "a guest session",
+      null,
+      {
+        setupStatus: "connected" as const,
+        guestSessionExpiresAt: "2026-03-27T08:05:00.000Z",
+      },
+    ],
+  ] as const;
+
+  it.each(HELD_FOR)(
+    "asks once when the key serves %s, and stores nothing when declined",
+    async (_label, boundTo, held) => {
+      for (const [mode, path] of PATHS) {
+        for (const guard of [answering(false), undefined]) {
+          const { result, previous, secretStore, storage, community } = await recover(
+            path,
+            mode,
+            boundTo,
+            guard,
+            undefined,
+            { preferences: held },
+          );
+
+          expect(result).toEqual({ ok: false, errorCode: "account_key_replacement_declined" });
+          if (guard) {
+            expect(guard.confirmAccountKeyReplacement.mock.calls).toEqual([["same_account"]]);
+          }
+          expect(community.attachDevice).not.toHaveBeenCalled();
+          expect(await secretStore.readSyncSecrets()).toEqual(previous);
+          expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+          expect(storage.writeManagedBillingCacheRecord).not.toHaveBeenCalled();
+        }
+        const { result } = await recover(path, mode, boundTo, answering(true), undefined, {
+          preferences: held,
+        });
+        expect(result.ok).toBe(true);
+      }
+    },
+  );
+
+  it.each([
+    ["the phrase opens the key already held", "same"],
+    ["the device holds no key", "none"],
+  ] as const)("asks nothing when %s", async (_label, held) => {
+    for (const [mode, path] of PATHS) {
+      const guard = answering(false);
+      const { result } = await recover(path, mode, RECOVERED_ACCOUNT, guard, undefined, { held });
+
+      expect(result.ok).toBe(true);
+      expect(guard.confirmAccountKeyReplacement).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each(PATHS)("%s %s recovery keeps keys made while the question was open", async (mode, path) => {
+    const fresh = createSyncSecretsRecord("Pixel 7", NOW).record;
+    const { result, secretStore, community } = await recover(
+      path,
+      mode,
+      RECOVERED_ACCOUNT,
+      answering(true),
+      undefined,
+      { whileAsked: (store) => store.writeSyncSecrets(fresh) },
+    );
+
+    expect(result).toEqual({ ok: false, errorCode: "sign_in_superseded" });
+    expect(community.attachDevice).not.toHaveBeenCalled();
+    expect(await secretStore.readSyncSecrets()).toEqual(fresh);
+  });
 });
 
 describe("a phrase recovery onto a key that names no account", () => {
@@ -290,23 +377,8 @@ describe("a phrase recovery onto a key that names no account", () => {
       });
 
       expect(result).toEqual({ ok: false, errorCode: "account_key_replacement_declined" });
-      expect(guard.confirmAccountKeyReplacement).toHaveBeenCalledTimes(1);
+      expect(guard.confirmAccountKeyReplacement.mock.calls).toEqual([["other_account"]]);
       expect(community.attachDevice).not.toHaveBeenCalled();
-    }
-  });
-
-  it("asks nothing for the key a guest accept minted", async () => {
-    for (const [mode, path] of PATHS) {
-      const guard = answering(false);
-      const { result } = await recover(path, mode, null, guard, undefined, {
-        preferences: {
-          setupStatus: "connected",
-          guestSessionExpiresAt: "2026-03-27T08:05:00.000Z",
-        },
-      });
-
-      expect(result.ok).toBe(true);
-      expect(guard.confirmAccountKeyReplacement).not.toHaveBeenCalled();
     }
   });
 

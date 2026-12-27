@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
+import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import * as backupSyncScreenService from "../../../services/backup-sync-screen-service";
 import { resolveBackupSyncConnectedStatusMessage } from "../../../services/backup-sync-view-service";
@@ -99,7 +100,7 @@ describe("useBackupSyncAccountConnection", () => {
 
         expect(core.confirmSyncKeyRemoval).not.toHaveBeenCalled();
         const guard = mockConnectBackupSyncAccount.mock.calls[0]?.[6];
-        await expect(guard?.confirmAccountKeyReplacement()).resolves.toBe(false);
+        await expect(guard?.confirmAccountKeyReplacement("other_account")).resolves.toBe(false);
         expect(core.confirmSyncKeyRemoval).toHaveBeenCalledWith(
           expect.objectContaining({
             message: core.viewData.account.accountChangePrompt,
@@ -743,6 +744,33 @@ describe("useBackupSyncAccountConnection", () => {
         core.effectiveNow,
         expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
       );
+    });
+
+    it("asks about the replaced key, not another account, when the phrase brings the same account another key", async () => {
+      mockRecoverBackupSyncAccess.mockResolvedValue({
+        ok: false,
+        errorCode: "account_key_replacement_declined",
+      });
+      const core = createBackupSyncSessionCoreMock();
+      const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+      await act(async () => {
+        await result.current.handleRecoverSync();
+      });
+      const guard = mockRecoverBackupSyncAccess.mock.calls[0]?.[6];
+      const copy = getCurrentPhraseCopy(core.language);
+
+      await expect(guard?.confirmAccountKeyReplacement("same_account")).resolves.toBe(true);
+      expect(jest.mocked(core.confirmSyncKeyRemoval).mock.calls).toEqual([
+        [
+          {
+            message: copy.replaceKeyPrompt,
+            accept: copy.replaceKeyAccept,
+            deviceAuthPrompt: copy.replaceKeyDeviceAuthPrompt,
+          },
+          "account",
+          { allowWebBypass: true, proceedWithoutDeviceSecurity: true },
+        ],
+      ]);
     });
 
     it("adds no error and keeps the phrase when the key replacement was declined", async () => {

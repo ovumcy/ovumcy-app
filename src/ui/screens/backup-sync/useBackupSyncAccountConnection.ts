@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
+import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import {
   resolveBackupSyncConnectedStatusMessage,
 } from "../../../services/backup-sync-view-service";
@@ -16,10 +17,12 @@ import {
   withdrawDataSharingConsent,
 } from "../../../services/data-sharing-consent-service";
 import { resolveSyncModeConsentPurposes } from "../../../sync/sync-contract";
+import type { KeyReplacementReason } from "../../../sync/sync-client-service";
 import type { SyncSecretsStart } from "../../../sync/sync-secrets-start";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { openConfirmation } from "../../confirm/open-confirmation";
+import { SAME_ACCOUNT_KEY_CHALLENGE } from "../device-auth-gate";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 
 /**
@@ -71,15 +74,28 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
   const [totpChallengeCode, setTotpChallengeCode] = useState("");
 
   const accountKeyReplacementGuard = {
-    confirmAccountKeyReplacement: () =>
-      core.confirmSyncKeyRemoval(
+    confirmAccountKeyReplacement: (reason: KeyReplacementReason) => {
+      if (reason === "same_account") {
+        const copy = getCurrentPhraseCopy(language);
+        return core.confirmSyncKeyRemoval(
+          {
+            message: copy.replaceKeyPrompt,
+            accept: copy.replaceKeyAccept,
+            deviceAuthPrompt: copy.replaceKeyDeviceAuthPrompt,
+          },
+          "account",
+          SAME_ACCOUNT_KEY_CHALLENGE,
+        );
+      }
+      return core.confirmSyncKeyRemoval(
         {
           message: viewData.account.accountChangePrompt,
           accept: viewData.account.accountChangeAccept,
           deviceAuthPrompt: viewData.account.accountChangeDeviceAuthPrompt,
         },
         "account",
-      ),
+      );
+    },
   };
 
   // A refused late answer leaves the screen showing the earlier key or sign-in.

@@ -261,7 +261,7 @@ describe("useBackupSyncGuestUpgrade", () => {
       });
 
       const guard = mockUpgradeBackupSyncGuestAccount.mock.calls[0]?.[5];
-      await expect(guard?.confirmAccountKeyReplacement()).resolves.toBe(false);
+      await expect(guard?.confirmAccountKeyReplacement("other_account")).resolves.toBe(false);
       expect(core.confirmSyncKeyRemoval).toHaveBeenCalledWith(
         expect.objectContaining({ message: core.viewData.account.accountChangePrompt }),
         "account",

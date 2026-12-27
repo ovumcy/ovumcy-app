@@ -30,10 +30,17 @@ export type SyncSecretsRefusal = "wiped" | "superseded";
 
 const START_KEY_TAG_INFO = "ovumcy-sign-in-start-key-tag|";
 
+function tagKey(masterKeyHex: string): string {
+  return bytesToHex(sha256(utf8ToBytes(`${START_KEY_TAG_INFO}${masterKeyHex}`)));
+}
+
 function keyTagOf(secrets: SyncSecretsRecord | null): string | null {
-  return secrets
-    ? bytesToHex(sha256(utf8ToBytes(`${START_KEY_TAG_INFO}${secrets.masterKeyHex}`)))
-    : null;
+  return secrets ? tagKey(secrets.masterKeyHex) : null;
+}
+
+/** Whether the device held a key at `start`, and another one than this. */
+export function replacesStartKey(start: SyncSecretsStart, masterKeyHex: string): boolean {
+  return start.keyTag !== null && start.keyTag !== tagKey(masterKeyHex);
 }
 
 export async function readSyncSecretsStart(

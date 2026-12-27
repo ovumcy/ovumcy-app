@@ -793,6 +793,8 @@ describe("useBackupSyncSessionCore", () => {
         expect(outcome).toBeNull();
         expect(openConfirmation).toHaveBeenCalledTimes(1);
         expect(requestSensitiveActionChallenge).toHaveBeenCalledTimes(1);
+        // No opt-in: a device with nothing enrolled is refused here.
+        expect(jest.mocked(requestSensitiveActionChallenge).mock.calls[0]?.[1]).toBeUndefined();
         expect(clearSpy).not.toHaveBeenCalled();
         expect(await syncSecretStore.readSyncSecrets()).not.toBeNull();
         expect(result.current.errorState).toEqual({ code: "deviceAuthFailed", scope: "sync" });
