@@ -1,4 +1,4 @@
-import { createEmptyDayLogRecord } from "../models/day-log";
+import { createEmptyDayLogRecord, type DayLogRecord } from "../models/day-log";
 import { createDefaultProfileRecord } from "../models/profile";
 import { sanitizeDayLogRecord } from "../services/day-log-policy";
 import { normalizeAgeGroup, normalizeUsageGoal } from "../services/profile-settings-policy";
@@ -802,6 +802,69 @@ describe("sync-snapshot-service", () => {
       });
     },
   );
+});
+
+describe("restoreSyncSnapshot and the dates of its days", () => {
+  const logged = (date: unknown, notes: string) =>
+    ({ ...createEmptyDayLogRecord("2026-03-10"), date, notes }) as DayLogRecord;
+
+  async function restoreDays(dayLogs: readonly unknown[]): Promise<DayLogRecord[]> {
+    const storage = createVolatileWebAppStorage();
+    await restoreSyncSnapshot(
+      storage,
+      decodeSyncSnapshot(
+        encodeSyncSnapshot(baseSnapshot({ dayLogs: dayLogs as DayLogRecord[] })),
+      ),
+      createDefaultSyncPreferencesRecord(),
+      { sync: jest.fn().mockResolvedValue("scheduled") },
+    );
+    // The full range by text: an impossible date would sort into it.
+    return storage.listDayLogRecordsInRange("0000-00-00", "9999-99-99");
+  }
+
+  it("leaves out a day whose date is no calendar date and restores every other day", async () => {
+    const restored = await restoreDays([
+      logged("2026-03-10", "before"),
+      logged("2026-02-30", "no such day"),
+      logged("2026-13-01", "no such month"),
+      logged("2026-3-9", "not the stored form"),
+      logged("yesterday", "no date"),
+      logged("", "empty"),
+      logged(20260311, "a number"),
+      logged(undefined, "none"),
+      logged("2028-02-29", "leap day"),
+    ]);
+
+    expect(restored.map(({ date, notes }) => [date, notes])).toEqual([
+      ["2026-03-10", "before"],
+      ["2028-02-29", "leap day"],
+    ]);
+  });
+
+  it("finishes the restore past an entry that is no day record", async () => {
+    const restored = await restoreDays([null, "2026-03-12", logged("2026-03-10", "kept")]);
+
+    expect(restored.map(({ date, notes }) => [date, notes])).toEqual([["2026-03-10", "kept"]]);
+  });
+
+  it("keeps a day the device's time zone skipped", async () => {
+    expect((await restoreDays([logged("2011-12-30", "Samoa")])).map(({ date }) => date)).toEqual([
+      "2011-12-30",
+    ]);
+  });
+
+  it("restores a padded date under its own day, and the first record of a repeated one", async () => {
+    const restored = await restoreDays([
+      logged("2026-03-10", "first"),
+      logged("2026-03-10 ", "repeat"),
+      logged(" 2026-03-11 ", "padded"),
+    ]);
+
+    expect(restored.map(({ date, notes }) => [date, notes])).toEqual([
+      ["2026-03-10", "first"],
+      ["2026-03-11", "padded"],
+    ]);
+  });
 });
 
 describe("restoreSyncSnapshot reminder rebuild", () => {
