@@ -27,6 +27,7 @@ import { runDeviceAuthGate } from "../device-auth-gate";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 import type { ManagedCloudPartnerAccessLevel } from "../../../sync/managed-cloud-api-client";
 import { resolvePartnerErrorMessage } from "./backup-sync-partner-errors";
+import { listPendingPartnerInvites } from "./pending-partner-invites";
 import { withdrawDataSharingConsent } from "../../../services/data-sharing-consent-service";
 
 function isInviteSecretUsable(inviteToken: string, inviteSecretHex: string): boolean {
@@ -62,7 +63,7 @@ type AcceptedGrantAwaitingKey = {
 export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
   const acceptedGrantAwaitingKey = useRef<AcceptedGrantAwaitingKey | null>(null);
   const {
-    effectiveNow,
+    readCurrentTime,
     language,
     partnerCopy,
     partnerShareSecretStore,
@@ -227,7 +228,7 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
         accepted.grant,
         accepted.inviteToken,
         inviteSecretHex,
-        effectiveNow,
+        readCurrentTime(),
         accepted.clearEpoch,
       );
     } catch (error) {
@@ -283,7 +284,7 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
       syncSecretStore,
       state,
       pendingPartnerInviteToken,
-      effectiveNow,
+      readCurrentTime(),
     );
     if (!result.ok) {
       setPartnerErrorMessage(resolvePartnerErrorMessage(result.errorCode, partnerCopy));
@@ -392,8 +393,13 @@ export function useBackupSyncPartnerAccess(core: BackupSyncSessionCore) {
     }
 
     resetPartnerFeedback();
+    // The server cancels every open invite together with the access.
+    const cancelsInvites =
+      listPendingPartnerInvites(core.partnerOverview, readCurrentTime().getTime()).length > 0;
     const confirmed = await openConfirmation(
-      partnerCopy.revokeGrantLabel,
+      cancelsInvites
+        ? `${partnerCopy.revokeGrantLabel}\n\n${partnerCopy.revokeGrantCancelsInvites}`
+        : partnerCopy.revokeGrantLabel,
       viewData.common.confirmAction,
       viewData.common.cancelAction,
     );

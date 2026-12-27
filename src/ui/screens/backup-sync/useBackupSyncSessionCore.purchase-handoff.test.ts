@@ -87,7 +87,7 @@ describe("useBackupSyncSessionCore plan-step handoff", () => {
       setup.finishHandoff("handed_over");
     });
 
-    await waitFor(() => expect(result.current.state).toBe(setup.reloaded));
+    await waitFor(() => expect(result.current.state).toEqual(setup.reloaded));
     expect(setup.loadSpy).toHaveBeenCalledTimes(2);
     await unmount();
   });

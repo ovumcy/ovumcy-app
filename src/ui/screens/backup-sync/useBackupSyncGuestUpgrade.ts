@@ -103,7 +103,7 @@ export function useBackupSyncGuestUpgrade(core: BackupSyncSessionCore) {
       syncSecretStore,
       state,
       { password: passwordValue },
-      effectiveNow,
+      core.readCurrentTime(),
       {
         confirmAccountKeyReplacement: () =>
           core.confirmSyncKeyRemoval(

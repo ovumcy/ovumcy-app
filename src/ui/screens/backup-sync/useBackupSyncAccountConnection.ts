@@ -34,7 +34,7 @@ import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
  */
 export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
   const {
-    effectiveNow,
+    readCurrentTime,
     ensureDataSharingConsent,
     language,
     reloadPartnerAccess,
@@ -146,7 +146,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         password: accountPasswordValue,
       },
       mode,
-      effectiveNow,
+      readCurrentTime(),
       accountKeyReplacementGuard,
     );
     if (!result.ok) {
@@ -241,7 +241,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         code: totpChallengeCode,
         start: pendingTOTPChallenge.start,
       },
-      effectiveNow,
+      readCurrentTime(),
       accountKeyReplacementGuard,
     );
     if (!result.ok) {
@@ -301,7 +301,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         recoveryPhrase: core.recoveryPhraseInputValue,
         start: challenge.start,
       },
-      effectiveNow,
+      readCurrentTime(),
       accountKeyReplacementGuard,
     );
     if (!result.ok) {
@@ -383,7 +383,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
         password: accountPasswordValue,
       },
       core.recoveryPhraseInputValue,
-      effectiveNow,
+      readCurrentTime(),
       accountKeyReplacementGuard,
     );
     if (!result.ok) {

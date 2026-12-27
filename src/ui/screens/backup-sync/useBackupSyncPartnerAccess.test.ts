@@ -1280,6 +1280,37 @@ describe("useBackupSyncPartnerAccess", () => {
       expect(mockRevokeManagedPartnerGrant).not.toHaveBeenCalled();
     });
 
+    it("says in the question that open invites are cancelled too", async () => {
+      const invite = {
+        id: "invite-1",
+        acceptedAt: null,
+        revokedAt: null,
+        expiresAt: "2026-03-27T08:00:00.000Z",
+      };
+      const askWith = async (invites: object[]) => {
+        const core = createBackupSyncSessionCoreMock({
+          partnerOverview: { owned: { invites, grants: [] }, sharedWithMe: [] } as never,
+        });
+        mockOpenConfirmation.mockResolvedValue(false);
+        const { result } = await renderHook(() => useBackupSyncPartnerAccess(core));
+        await act(async () => {
+          await result.current.handleRevokePartnerGrant("grant-1");
+        });
+        return { asked: mockOpenConfirmation.mock.calls.at(-1)?.[0], copy: core.partnerCopy };
+      };
+
+      const open = await askWith([invite]);
+      expect(open.asked).toContain(open.copy.revokeGrantLabel);
+      expect(open.asked).toContain(open.copy.revokeGrantCancelsInvites);
+
+      const closed = await askWith([
+        { ...invite, acceptedAt: "2026-03-19T08:00:00.000Z" },
+        { ...invite, revokedAt: "2026-03-19T08:00:00.000Z" },
+        { ...invite, expiresAt: "2026-03-19T08:00:00.000Z" },
+      ]);
+      expect(closed.asked).toBe(closed.copy.revokeGrantLabel);
+    });
+
     it("surfaces the mapped error and never touches the local grant key when the server call fails", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockOpenConfirmation.mockResolvedValue(true);

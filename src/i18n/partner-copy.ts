@@ -48,6 +48,8 @@ const partnerCopyEn = {
   openSharedViewLabel: "Open shared view",
   revokeInviteLabel: "Revoke invite",
   revokeGrantLabel: "Revoke access",
+  revokeGrantCancelsInvites:
+    "This also cancels every invite that has not been accepted yet. Their links stop working.",
   acceptTitle: "Accept partner invite",
   acceptReadyHint:
     "This link is ready to be accepted on the currently signed-in Ovumcy Cloud account.",
@@ -146,7 +148,8 @@ const partnerCopyEn = {
       passwordTooShort: "Password must be at least 12 characters.",
       passwordTooLong:
         "Password is too long: use at most 72 characters, fewer with non-Latin letters or emoji.",
-      invalidRegistrationInput: "Use a stronger password.",
+      invalidRegistrationInput:
+        "Choose another password: this one is common, or it contains the app's name.",
       registrationFailed:
         "Unable to create the account right now. Please try again.",
       unauthorized:
@@ -208,6 +211,8 @@ const partnerCopyDe = {
   openSharedViewLabel: "Geteilte Ansicht öffnen",
   revokeInviteLabel: "Einladung widerrufen",
   revokeGrantLabel: "Zugriff widerrufen",
+  revokeGrantCancelsInvites:
+    "Damit werden auch alle noch nicht angenommenen Einladungen widerrufen. Ihre Links funktionieren dann nicht mehr.",
   acceptTitle: "Partnereinladung annehmen",
   acceptReadyHint:
     "Dieser Link kann mit dem aktuell angemeldeten Ovumcy-Cloud-Konto angenommen werden.",
@@ -309,7 +314,8 @@ const partnerCopyDe = {
       passwordTooShort: "Das Passwort muss mindestens 12 Zeichen lang sein.",
       passwordTooLong:
         "Das Passwort ist zu lang: höchstens 72 Zeichen, mit nicht-lateinischen Buchstaben oder Emoji weniger.",
-      invalidRegistrationInput: "Verwenden Sie ein stärkeres Passwort.",
+      invalidRegistrationInput:
+        "Wählen Sie ein anderes Passwort: Dieses ist weit verbreitet oder enthält den Namen der App.",
       registrationFailed:
         "Das Konto kann gerade nicht erstellt werden. Bitte versuchen Sie es erneut.",
       unauthorized:
@@ -373,6 +379,8 @@ const partnerCopyFr = {
   openSharedViewLabel: "Ouvrir la vue partagée",
   revokeInviteLabel: "Retirer l’invitation",
   revokeGrantLabel: "Retirer l’accès",
+  revokeGrantCancelsInvites:
+    "Cela annule aussi toutes les invitations qui n’ont pas encore été acceptées. Leurs liens cesseront de fonctionner.",
   acceptTitle: "Accepter l’invitation partenaire",
   acceptReadyHint:
     "Ce lien peut être accepté avec le compte Ovumcy Cloud actuellement connecté.",
@@ -475,7 +483,8 @@ const partnerCopyFr = {
         "Le mot de passe doit comporter au moins 12 caractères.",
       passwordTooLong:
         "Le mot de passe est trop long : 72 caractères au maximum, moins avec des lettres non latines ou des emoji.",
-      invalidRegistrationInput: "Utilisez un mot de passe plus robuste.",
+      invalidRegistrationInput:
+        "Choisissez un autre mot de passe : celui-ci est très courant, ou contient le nom de l'application.",
       registrationFailed:
         "Impossible de créer le compte pour le moment. Veuillez réessayer.",
       unauthorized:
@@ -538,6 +547,8 @@ const partnerCopyRu = {
   openSharedViewLabel: "Открыть общие данные",
   revokeInviteLabel: "Отозвать приглашение",
   revokeGrantLabel: "Отозвать доступ",
+  revokeGrantCancelsInvites:
+    "Вместе с доступом отзываются и все ещё не принятые приглашения. Их ссылки перестанут работать.",
   acceptTitle: "Принять приглашение партнёра",
   acceptReadyHint:
     "Эту ссылку можно принять в текущем вошедшем аккаунте Ovumcy Cloud.",
@@ -638,7 +649,8 @@ const partnerCopyRu = {
       passwordTooShort: "Пароль должен содержать не менее 12 символов.",
       passwordTooLong:
         "Пароль слишком длинный: не более 72 латинских символов; кириллица и эмодзи занимают больше места.",
-      invalidRegistrationInput: "Укажите более надёжный пароль.",
+      invalidRegistrationInput:
+        "Выберите другой пароль: этот распространённый либо содержит название приложения.",
       registrationFailed: "Не удалось создать аккаунт. Попробуйте ещё раз.",
       unauthorized:
         "Сессия истекла. Попросите у владельца новую ссылку-приглашение.",
@@ -700,6 +712,8 @@ const partnerCopyEs = {
   openSharedViewLabel: "Abrir vista compartida",
   revokeInviteLabel: "Revocar invitación",
   revokeGrantLabel: "Revocar acceso",
+  revokeGrantCancelsInvites:
+    "Esto también cancela todas las invitaciones que aún no se han aceptado. Sus enlaces dejarán de funcionar.",
   acceptTitle: "Aceptar invitación de pareja",
   acceptReadyHint:
     "Este enlace puede aceptarse con la cuenta de Ovumcy Cloud que ya inició sesión.",
@@ -802,7 +816,8 @@ const partnerCopyEs = {
       passwordTooShort: "La contraseña debe tener al menos 12 caracteres.",
       passwordTooLong:
         "La contraseña es demasiado larga: 72 caracteres como máximo, menos con letras no latinas o emoji.",
-      invalidRegistrationInput: "Usa una contraseña más segura.",
+      invalidRegistrationInput:
+        "Elige otra contraseña: esta es muy común, o contiene el nombre de la aplicación.",
       registrationFailed:
         "No se puede crear la cuenta ahora mismo. Inténtalo de nuevo.",
       unauthorized:
@@ -865,6 +880,8 @@ const partnerCopyIt = {
   openSharedViewLabel: "Apri vista condivisa",
   revokeInviteLabel: "Revoca invito",
   revokeGrantLabel: "Revoca accesso",
+  revokeGrantCancelsInvites:
+    "Questo annulla anche tutti gli inviti non ancora accettati. I loro link smetteranno di funzionare.",
   acceptTitle: "Accetta invito partner",
   acceptReadyHint:
     "Questo link è pronto per essere accettato con l'account Ovumcy Cloud attualmente connesso.",
@@ -967,7 +984,8 @@ const partnerCopyIt = {
       passwordTooShort: "La password deve contenere almeno 12 caratteri.",
       passwordTooLong:
         "La password è troppo lunga: al massimo 72 caratteri, meno con lettere non latine o emoji.",
-      invalidRegistrationInput: "Usa una password più sicura.",
+      invalidRegistrationInput:
+        "Scegli un'altra password: questa è molto comune, oppure contiene il nome dell'app.",
       registrationFailed:
         "Impossibile creare l'account in questo momento. Riprova.",
       unauthorized:
@@ -1028,6 +1046,8 @@ const partnerCopyDa = {
   openSharedViewLabel: "Åbn delt visning",
   revokeInviteLabel: "Træk invitation tilbage",
   revokeGrantLabel: "Træk adgang tilbage",
+  revokeGrantCancelsInvites:
+    "Det annullerer også alle invitationer, der endnu ikke er accepteret. Deres links holder op med at virke.",
   acceptTitle: "Accepter partnerinvitation",
   acceptReadyHint:
     "Dette link er klar til at blive accepteret på den Ovumcy Cloud-konto, du er logget ind på nu.",
@@ -1127,7 +1147,8 @@ const partnerCopyDa = {
       passwordTooShort: "Adgangskoden skal være mindst 12 tegn.",
       passwordTooLong:
         "Adgangskoden er for lang: brug højst 72 tegn, færre med ikke-latinske bogstaver eller emojis.",
-      invalidRegistrationInput: "Brug en stærkere adgangskode.",
+      invalidRegistrationInput:
+        "Vælg en anden adgangskode: Denne er almindelig eller indeholder appens navn.",
       registrationFailed: "Kontoen kan ikke oprettes lige nu. Prøv igen.",
       unauthorized:
         "Denne session er udløbet. Bed ejeren om et nyt invitationslink.",
@@ -1187,6 +1208,8 @@ const partnerCopyMs = {
   openSharedViewLabel: "Buka paparan kongsi",
   revokeInviteLabel: "Batalkan jemputan",
   revokeGrantLabel: "Batalkan akses",
+  revokeGrantCancelsInvites:
+    "Ini juga membatalkan semua jemputan yang belum diterima. Pautannya tidak akan berfungsi lagi.",
   acceptTitle: "Terima jemputan pasangan",
   acceptReadyHint:
     "Pautan ini sedia diterima pada akaun Ovumcy Cloud yang sedang log masuk.",
@@ -1288,7 +1311,8 @@ const partnerCopyMs = {
       passwordTooShort: "Kata laluan mestilah sekurang-kurangnya 12 aksara.",
       passwordTooLong:
         "Kata laluan terlalu panjang: gunakan paling banyak 72 aksara, lebih sedikit jika menggunakan huruf bukan Latin atau emoji.",
-      invalidRegistrationInput: "Gunakan kata laluan yang lebih kukuh.",
+      invalidRegistrationInput:
+        "Pilih kata laluan lain: kata laluan ini biasa digunakan, atau mengandungi nama aplikasi.",
       registrationFailed:
         "Tidak dapat mencipta akaun buat masa ini. Cuba lagi.",
       unauthorized:

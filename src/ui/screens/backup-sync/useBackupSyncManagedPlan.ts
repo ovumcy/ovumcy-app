@@ -17,7 +17,7 @@ import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
  */
 export function useBackupSyncManagedPlan(core: BackupSyncSessionCore) {
   const {
-    effectiveNow,
+    readCurrentTime,
     reloadPartnerAccess,
     resetFeedbackMessages,
     setDismissedOfferIDs,
@@ -39,7 +39,7 @@ export function useBackupSyncManagedPlan(core: BackupSyncSessionCore) {
     const refreshed = await loadSettingsScreenState(
       storage,
       syncSecretStore,
-      effectiveNow,
+      readCurrentTime(),
     );
     setState(refreshed);
     await reloadPartnerAccess(refreshed);

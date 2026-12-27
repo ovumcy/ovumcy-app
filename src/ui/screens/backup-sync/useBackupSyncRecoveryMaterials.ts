@@ -39,7 +39,7 @@ import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
   const {
     accountChangeRecoveryPhrase,
-    effectiveNow,
+    readCurrentTime,
     exportDeliveryClient,
     generatedRecoveryPhrase,
     language,
@@ -185,7 +185,7 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
       storage,
       syncSecretStore,
       state,
-      effectiveNow,
+      readCurrentTime(),
     );
     if (!result.ok) {
       if (result.errorCode !== "connection_replaced" || !(await core.reloadStoredState())) {
@@ -236,7 +236,7 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
       setIsRotatingRecoveryPhrase(true);
       let result: Awaited<ReturnType<typeof rotateManagedRecoveryPhrase>>;
       try {
-        result = await rotateManagedRecoveryPhrase(syncSecretStore, stepUp, effectiveNow);
+        result = await rotateManagedRecoveryPhrase(syncSecretStore, stepUp, readCurrentTime());
       } catch {
         result = { ok: false, errorCode: "generic" };
       }
@@ -381,7 +381,7 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
     const result = await deliverRecoveryPhraseArtifact(
       exportDeliveryClient,
       generatedRecoveryPhrase,
-      effectiveNow,
+      readCurrentTime(),
     );
 
     if (!result.ok) {

@@ -420,7 +420,8 @@ const settingsCopyEn = {
       cleartextNotPermitted: "On Android and iPhone, the sync server must use https.",
       appUpdateRequired:
         "Update Ovumcy to keep syncing. This version can no longer connect securely to Ovumcy Cloud.",
-      invalidRegistrationInput: "Use a valid login and a stronger password.",
+      invalidRegistrationInput:
+        "Choose another password: this one is common, or it contains the app's name or your login. On your own server, also check that the login is valid.",
       registrationFailed: "Unable to create a sync account with these details.",
       invalidCredentials: "Invalid login or password.",
       recoveryPhraseRequired: "Recovery phrase is required.",
@@ -1128,7 +1129,7 @@ const settingsCopyDe: SettingsCopy = {
       appUpdateRequired:
         "Aktualisiere Ovumcy, um weiter zu synchronisieren. Diese Version kann sich nicht mehr sicher mit Ovumcy Cloud verbinden.",
       invalidRegistrationInput:
-        "Nutzen Sie einen gültigen Login und ein stärkeres Passwort.",
+        "Wählen Sie ein anderes Passwort: Dieses ist weit verbreitet oder enthält den Namen der App oder Ihren Login. Prüfen Sie auf Ihrem eigenen Server auch, ob der Login gültig ist.",
       registrationFailed:
         "Mit diesen Angaben konnte kein Sync-Konto erstellt werden.",
       invalidCredentials: "Ungültiger Login oder ungültiges Passwort.",
@@ -1871,7 +1872,7 @@ const settingsCopyFr: SettingsCopy = {
       appUpdateRequired:
         "Mettez à jour Ovumcy pour continuer à synchroniser. Cette version ne peut plus se connecter de façon sécurisée à Ovumcy Cloud.",
       invalidRegistrationInput:
-        "Utilisez un identifiant valide et un mot de passe plus robuste.",
+        "Choisissez un autre mot de passe : celui-ci est très courant, ou contient le nom de l'application ou votre identifiant. Sur votre propre serveur, vérifiez aussi que l'identifiant est valide.",
       registrationFailed:
         "Impossible de créer un compte de sync avec ces informations.",
       invalidCredentials: "Identifiant ou mot de passe invalide.",
@@ -2592,7 +2593,8 @@ const settingsCopyDa: SettingsCopy = {
       cleartextNotPermitted: "På Android og iPhone skal synkroniseringsserveren bruge https.",
       appUpdateRequired:
         "Opdater Ovumcy for at fortsætte synkroniseringen. Denne version kan ikke længere oprette en sikker forbindelse til Ovumcy Cloud.",
-      invalidRegistrationInput: "Brug et gyldigt login og en stærkere adgangskode.",
+      invalidRegistrationInput:
+        "Vælg en anden adgangskode: Denne er almindelig eller indeholder appens navn eller dit login. På din egen server skal du også kontrollere, at dit login er gyldigt.",
       registrationFailed:
         "Der kunne ikke oprettes en synkroniseringskonto med disse oplysninger.",
       invalidCredentials: "Forkert login eller adgangskode.",
@@ -3295,7 +3297,7 @@ const settingsCopyMs: SettingsCopy = {
       appUpdateRequired:
         "Kemas kini Ovumcy untuk terus menyegerak. Versi ini tidak lagi boleh bersambung dengan selamat ke Ovumcy Cloud.",
       invalidRegistrationInput:
-        "Gunakan log masuk yang sah dan kata laluan yang lebih kukuh.",
+        "Pilih kata laluan lain: kata laluan ini biasa digunakan, atau mengandungi nama aplikasi atau log masuk anda. Pada pelayan anda sendiri, semak juga sama ada log masuk itu sah.",
       registrationFailed:
         "Tidak dapat mencipta akaun segerak dengan butiran ini.",
       invalidCredentials: "Log masuk atau kata laluan tidak sah.",
@@ -4004,7 +4006,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         appUpdateRequired:
           "Обновите Ovumcy, чтобы продолжить синхронизацию. Эта версия больше не может безопасно подключаться к Ovumcy Cloud.",
         invalidRegistrationInput:
-          "Используйте корректное имя для входа и более надёжный пароль.",
+          "Выберите другой пароль: этот распространённый либо содержит название приложения или имя для входа. На своём сервере проверьте также, что имя для входа корректно.",
         registrationFailed: "Не удалось создать аккаунт синхронизации с этими данными.",
         invalidCredentials: "Неверное имя для входа или пароль.",
         recoveryPhraseRequired: "Фраза восстановления обязательна.",
@@ -4705,7 +4707,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         appUpdateRequired:
           "Actualiza Ovumcy para seguir sincronizando. Esta versión ya no puede conectarse de forma segura a Ovumcy Cloud.",
         invalidRegistrationInput:
-          "Usa un login válido y una contraseña más fuerte.",
+          "Elige otra contraseña: esta es muy común, o contiene el nombre de la aplicación o tu login. En tu propio servidor, comprueba también que el login sea válido.",
         registrationFailed:
           "No se pudo crear una cuenta de sync con estos datos.",
         invalidCredentials: "Login o contraseña no válidos.",
@@ -5413,7 +5415,7 @@ const settingsCopyCatalog: Record<InterfaceLanguage, SettingsCopy> = {
         appUpdateRequired:
           "Aggiorna Ovumcy per continuare a sincronizzare. Questa versione non può più connettersi in modo sicuro a Ovumcy Cloud.",
         invalidRegistrationInput:
-          "Usa un login valido e una password più robusta.",
+          "Scegli un'altra password: questa è molto comune, oppure contiene il nome dell'app o il tuo login. Sul tuo server, controlla anche che il login sia valido.",
         registrationFailed:
           "Impossibile creare un account sync con questi dati.",
         invalidCredentials: "Login o password non validi.",

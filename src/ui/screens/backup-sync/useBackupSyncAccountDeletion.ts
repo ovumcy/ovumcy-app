@@ -37,7 +37,7 @@ import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
   const {
     certPinStore,
-    effectiveNow,
+    readCurrentTime,
     entitlementTokenStore,
     partnerShareSecretStore,
     resetFeedbackMessages,
@@ -114,7 +114,7 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
       preferences: state.savedSyncPreferences,
       activeSubscription: state.managedPremiumAccess.activeSubscription,
       planStatus: state.managedPremiumAccess.planStatus,
-      now: effectiveNow,
+      now: readCurrentTime(),
     });
 
     if (
