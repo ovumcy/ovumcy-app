@@ -402,6 +402,7 @@ export type SettingsViewData = {
       signInSuperseded: string;
       restoreIncomplete: string;
       notConnected: string;
+      sessionEnded: string;
       recoveryKeyChangedElsewhere: string;
       recoveryKeyRotationConflict: string;
       blobNotFound: string;
@@ -1044,6 +1045,7 @@ export function buildSettingsViewData(
         signInSuperseded: settingsCopy.account.errors.signInSuperseded,
         restoreIncomplete: settingsCopy.account.errors.restoreIncomplete,
         notConnected: settingsCopy.account.errors.notConnected,
+        sessionEnded: selectAccountSecurityCopy(resolveCopyLanguage(locale)).errors.unauthorized,
         recoveryKeyChangedElsewhere:
           settingsCopy.account.errors.recoveryKeyChangedElsewhere,
         recoveryKeyRotationConflict:

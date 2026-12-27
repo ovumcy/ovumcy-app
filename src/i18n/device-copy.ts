@@ -27,6 +27,7 @@ export type DeviceCopy = {
   fallbackDeviceLabel: string;
   errors: {
     notConnected: string;
+    sessionEnded: string;
     syncNotAllowed: string;
     syncNotIncluded: string;
     deviceNotFound: string;
@@ -64,6 +65,7 @@ const deviceCopyEn: DeviceCopy = {
   fallbackDeviceLabel: "Unnamed device",
   errors: {
     notConnected: "Connect this device to your sync account first.",
+    sessionEnded: "Session expired. Sign in again.",
     syncNotAllowed: "Managing devices requires an active Ovumcy Cloud plan.",
     syncNotIncluded:
       "Managing devices needs cloud sync, which your Ovumcy Cloud plan does not include.",
@@ -104,6 +106,7 @@ const deviceCopyDe: DeviceCopy = {
   fallbackDeviceLabel: "Unbenanntes Gerät",
   errors: {
     notConnected: "Verbinden Sie dieses Gerät zuerst mit Ihrem Sync-Konto.",
+    sessionEnded: "Sitzung abgelaufen. Melden Sie sich erneut an.",
     syncNotAllowed:
       "Die Geräteverwaltung erfordert einen aktiven Ovumcy-Cloud-Plan.",
     syncNotIncluded:
@@ -146,6 +149,7 @@ const deviceCopyFr: DeviceCopy = {
   fallbackDeviceLabel: "Appareil sans nom",
   errors: {
     notConnected: "Connectez d'abord cet appareil à votre compte de sync.",
+    sessionEnded: "Session expirée. Reconnectez-vous.",
     syncNotAllowed:
       "La gestion des appareils demande un plan Ovumcy Cloud actif.",
     syncNotIncluded:
@@ -188,6 +192,7 @@ const deviceCopyRu: DeviceCopy = {
   fallbackDeviceLabel: "Устройство без названия",
   errors: {
     notConnected: "Сначала подключите это устройство к аккаунту синхронизации.",
+    sessionEnded: "Сессия истекла. Войдите снова.",
     syncNotAllowed:
       "Для управления устройствами нужен активный план Ovumcy Cloud.",
     syncNotIncluded:
@@ -229,6 +234,7 @@ const deviceCopyEs: DeviceCopy = {
   fallbackDeviceLabel: "Dispositivo sin nombre",
   errors: {
     notConnected: "Primero conecta este dispositivo a tu cuenta de sync.",
+    sessionEnded: "La sesión ha caducado. Vuelve a iniciar sesión.",
     syncNotAllowed:
       "Gestionar dispositivos requiere un plan activo de Ovumcy Cloud.",
     syncNotIncluded:
@@ -271,6 +277,7 @@ const deviceCopyIt: DeviceCopy = {
   fallbackDeviceLabel: "Dispositivo senza nome",
   errors: {
     notConnected: "Collega prima questo dispositivo al tuo account di sync.",
+    sessionEnded: "Sessione scaduta. Accedi di nuovo.",
     syncNotAllowed:
       "La gestione dei dispositivi richiede un piano Ovumcy Cloud attivo.",
     syncNotIncluded:
@@ -313,6 +320,7 @@ const deviceCopyDa: DeviceCopy = {
   fallbackDeviceLabel: "Enhed uden navn",
   errors: {
     notConnected: "Forbind først denne enhed til din synkroniseringskonto.",
+    sessionEnded: "Sessionen er udløbet. Log ind igen.",
     syncNotAllowed: "Administration af enheder kræver en aktiv Ovumcy Cloud-plan.",
     syncNotIncluded:
       "Administration af enheder kræver cloud-synkronisering, som din Ovumcy Cloud-plan ikke omfatter.",
@@ -353,6 +361,7 @@ const deviceCopyMs: DeviceCopy = {
   fallbackDeviceLabel: "Peranti tanpa nama",
   errors: {
     notConnected: "Sambungkan peranti ini ke akaun penyegerakan anda dahulu.",
+    sessionEnded: "Sesi telah tamat. Log masuk semula.",
     syncNotAllowed: "Pengurusan peranti memerlukan pelan Ovumcy Cloud yang aktif.",
     syncNotIncluded:
       "Pengurusan peranti memerlukan penyegerakan awan, yang tidak termasuk dalam pelan Ovumcy Cloud anda.",

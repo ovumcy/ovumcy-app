@@ -10,6 +10,7 @@ import {
   buildKickCounterViewData,
   deleteKickCountSession,
   finishKickCountSession,
+  listPregnancyKickSessions,
 } from "./kick-counter-service";
 import { addDays, formatLocalDate, parseLocalDate } from "./profile-settings-policy";
 
@@ -364,5 +365,20 @@ describe("defensive branches", () => {
     } finally {
       delete (cryptoObject as Record<string, unknown>).randomUUID;
     }
+  });
+});
+
+describe("listPregnancyKickSessions", () => {
+  it.each([
+    ["the first day by the due date", "2026-10-08", "2026-08-10", "2026-01-01"],
+    ["the day tracking began when that is earlier", "2026-10-08", "2025-12-20", "2025-12-20"],
+    ["the day tracking began when the due date is unreadable", "soon", "2026-08-10", "2026-08-10"],
+  ])("reads from %s", async (_from, edd, startedAt, firstDay) => {
+    const listKickSessions = jest.fn().mockResolvedValue([]);
+    await listPregnancyKickSessions(
+      createLocalAppStorageMock({ listKickSessions }),
+      { ...createPregnancyRecord({ edd: "2026-10-08", eddBasis: "lmp", lmpDate: "2026-01-01", startedAt }), edd },
+    );
+    expect(listKickSessions).toHaveBeenCalledWith(firstDay);
   });
 });

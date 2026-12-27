@@ -42,7 +42,7 @@ export function KickCounterFlowScreen({
   statusMessage,
   statusTone = "success",
   reminderEnabled,
-  reminderStatus = null,
+  reminderStatus,
   onTap,
   onFinish,
   onDiscard,
