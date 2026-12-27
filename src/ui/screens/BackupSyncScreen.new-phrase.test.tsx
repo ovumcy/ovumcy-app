@@ -103,7 +103,7 @@ function rawPackage(wrappedKey: WrappedSyncKeyMetadata): Raw {
 // PUT /sync/rekey and takes any newer generation, as early releases did.
 function installServer(options: { old?: true } = {}) {
   const kept: { package: Raw | null; blob: Raw | null } = { package: null, blob: null };
-  let next: { route: string; act: "hold" | "break" | "refuse" } | null = null;
+  let next: { route: string; act: "hold" | "break" | "refuse" | { error: string } } | null = null;
   let letGo: (() => void) | null = null;
   // The cloud keeps the current phrase's fingerprint when the sync host erases.
   let erasedFingerprint: string | null = null;
@@ -214,6 +214,9 @@ function installServer(options: { old?: true } = {}) {
     if (planned === "refuse") {
       return json({ error: "internal" }, 500);
     }
+    if (typeof planned === "object" && planned !== null) {
+      return json(planned, 409);
+    }
     const response = answer(
       url.startsWith(HOME),
       route,
@@ -230,7 +233,7 @@ function installServer(options: { old?: true } = {}) {
   return {
     kept,
     seen,
-    onNext: (route: string, act: "hold" | "break" | "refuse") => {
+    onNext: (route: string, act: "hold" | "break" | "refuse" | { error: string }) => {
       next = { route, act };
     },
     isHeld: () => letGo !== null,
@@ -907,6 +910,20 @@ describe.each(MODES)("%s: a phone that made its own phrase before it found the b
     expect(screen.queryByText(refusal)).toBeNull();
     expect(screen.queryByTestId("sync-current-phrase")).toBeNull();
   });
+
+  it.each(["managed_recovery_key_overwrite", "recovery_key_conflict"])(
+    "shows no field when the server answers a restore with %s",
+    async (error) => {
+      const server = installServer();
+      await backUpInBackground(phone(mode));
+      await open(phone(mode));
+      server.onNext("GET /sync/blob", { error });
+      await press("settings-sync-restore-button");
+      await screen.findByTestId("settings-sync-actions-error-banner");
+      expect(screen.queryByText(refusalOf(mode))).toBeNull();
+      expect(screen.queryByTestId("sync-current-phrase")).toBeNull();
+    },
+  );
 
   it("shows no field for a damaged backup of its own", async () => {
     const server = installServer();
