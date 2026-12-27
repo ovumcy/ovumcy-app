@@ -23,6 +23,7 @@ import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "../../../sync/app-partner-share-service";
 import { syncSecretStore as defaultSyncSecretStore } from "../../../sync/app-sync-service";
 import { pushPartnerProjectionInBackground } from "./push-partner-projection-in-background";
+import { sanitizeLocalDateInput } from "../../../services/profile-settings-policy";
 import { openPregnancyEnd } from "../../navigation/route-intent";
 import { ScreenScaffold } from "../../components/ScreenScaffold";
 import { useAppPreferences } from "../../providers/AppPreferencesProvider";
@@ -134,9 +135,9 @@ export function PregnancyStartScreen({
   function handleDateChange(value: string) {
     setError("");
     if (basis === "lmp") {
-      setLmpDate(value);
+      setLmpDate(sanitizeLocalDateInput(value));
     } else {
-      setEddInput(value);
+      setEddInput(sanitizeLocalDateInput(value));
     }
   }
 

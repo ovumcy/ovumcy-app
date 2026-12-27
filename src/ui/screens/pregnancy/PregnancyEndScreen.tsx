@@ -46,7 +46,10 @@ import {
   type UpdateEddInput,
 } from "../../../services/pregnancy-mode-service";
 import { resolveBirthOptionVisible } from "../../../services/pregnancy-timeline-service";
-import { formatLocalDate } from "../../../services/profile-settings-policy";
+import {
+  formatLocalDate,
+  sanitizeLocalDateInput,
+} from "../../../services/profile-settings-policy";
 import type { PartnerShareSecretStore } from "../../../security/partner-share-secret-store";
 import type { SyncSecretStore } from "../../../security/sync-secret-store";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
@@ -368,7 +371,7 @@ export function PregnancyEndScreen({
 
   function handleEndDateChange(value: string) {
     setError("");
-    setEndDateValue(value);
+    setEndDateValue(sanitizeLocalDateInput(value));
   }
 
   function handleEditBirthPress() {
@@ -383,7 +386,7 @@ export function PregnancyEndScreen({
 
   function handleEditBirthDateChange(value: string) {
     setEditBirthError("");
-    setEditBirthDate(value);
+    setEditBirthDate(sanitizeLocalDateInput(value));
   }
 
   function handleCancelBirthEdit() {
@@ -490,7 +493,7 @@ export function PregnancyEndScreen({
 
   function handleDirectStartDateChange(value: string) {
     setDirectStartError("");
-    setDirectStartDate(value);
+    setDirectStartDate(sanitizeLocalDateInput(value));
   }
 
   function handleCancelDirectStart() {
@@ -692,7 +695,7 @@ export function PregnancyEndScreen({
 
   function handleUpdateDueDateChange(value: string) {
     setUpdateDueDateError("");
-    setUpdateDueDateValue(value);
+    setUpdateDueDateValue(sanitizeLocalDateInput(value));
   }
 
   function handleCancelUpdateDueDate() {

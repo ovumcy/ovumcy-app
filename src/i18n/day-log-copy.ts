@@ -34,6 +34,8 @@ const dayLogCopyEn = {
   bbtExcluded: "Leave this reading out of the temperature-shift check",
   bbtTime: "Measured at",
   bbtTimeHint: "Enter the measurement time as HH:MM.",
+  bbtDetailsHidden:
+    "This reading also has measurement details that are hidden in Settings. Clearing the temperature deletes them too.",
   bbtSite: "Measured where",
   newThermometer: "First reading on a new thermometer",
   weight: "Weight",
@@ -167,6 +169,8 @@ const dayLogCopyDe: DayLogCopy = {
   bbtExcluded: "Diesen Wert bei der Prüfung auf einen Temperaturanstieg nicht berücksichtigen",
   bbtTime: "Gemessen um",
   bbtTimeHint: "Geben Sie die Messzeit als HH:MM ein.",
+  bbtDetailsHidden:
+    "Zu diesem Wert gehören auch Messdetails, die in den Einstellungen ausgeblendet sind. Sie werden gelöscht, wenn Sie die Temperatur entfernen.",
   bbtSite: "Gemessen wo",
   newThermometer: "Erste Messung mit einem neuen Thermometer",
   weight: "Gewicht",
@@ -300,6 +304,8 @@ const dayLogCopyFr: DayLogCopy = {
   bbtExcluded: "Ne pas prendre en compte cette mesure pour détecter une hausse de température",
   bbtTime: "Mesurée à",
   bbtTimeHint: "Saisissez l’heure de la mesure au format HH:MM.",
+  bbtDetailsHidden:
+    "Cette mesure a aussi des détails masqués dans les Réglages. Ils sont supprimés si la température est effacée.",
   bbtSite: "Lieu de mesure",
   newThermometer: "Première mesure avec un nouveau thermomètre",
   weight: "Poids",
@@ -433,6 +439,8 @@ const dayLogCopyDa: DayLogCopy = {
   bbtExcluded: "Udelad denne måling fra tjekket for temperaturstigning",
   bbtTime: "Målt kl.",
   bbtTimeHint: "Indtast tidspunktet for målingen som TT:MM.",
+  bbtDetailsHidden:
+    "Målingen har også detaljer, der er skjult i Indstillinger. De slettes, hvis du fjerner temperaturen.",
   bbtSite: "Målt hvor",
   newThermometer: "Første måling med nyt termometer",
   weight: "Vægt",
@@ -564,6 +572,8 @@ const dayLogCopyMs: DayLogCopy = {
   bbtExcluded: "Kecualikan bacaan ini daripada pemeriksaan peralihan suhu",
   bbtTime: "Diukur pada",
   bbtTimeHint: "Masukkan masa ukuran dalam format HH:MM.",
+  bbtDetailsHidden:
+    "Bacaan ini juga mempunyai butiran ukuran yang disembunyikan dalam Tetapan. Butiran itu dipadamkan jika suhu dikosongkan.",
   bbtSite: "Diukur di mana",
   newThermometer: "Bacaan pertama dengan termometer baharu",
   weight: "Berat",
@@ -697,6 +707,8 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     bbtExcluded: "Не учитывать это показание при поиске температурного сдвига",
     bbtTime: "Время измерения",
     bbtTimeHint: "Укажите время измерения в формате ЧЧ:ММ.",
+    bbtDetailsHidden:
+      "У этого измерения есть и подробности, скрытые в настройках. Если стереть температуру, они тоже удалятся.",
     bbtSite: "Место измерения",
     newThermometer: "Первое измерение новым термометром",
     weight: "Вес",
@@ -829,6 +841,8 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     bbtExcluded: "No tener en cuenta esta medición para detectar una subida de temperatura",
     bbtTime: "Medida a las",
     bbtTimeHint: "Introduce la hora de la medición como HH:MM.",
+    bbtDetailsHidden:
+      "Esta medición también tiene detalles ocultos en Ajustes. Se eliminan si borras la temperatura.",
     bbtSite: "Dónde se midió",
     newThermometer: "Primera medición con un termómetro nuevo",
     weight: "Peso",
@@ -961,6 +975,8 @@ const dayLogCopyCatalog: Record<InterfaceLanguage, DayLogCopy> = {
     bbtExcluded: "Non considerare questa rilevazione per individuare un rialzo della temperatura",
     bbtTime: "Rilevata alle",
     bbtTimeHint: "Inserisci l’ora della rilevazione come HH:MM.",
+    bbtDetailsHidden:
+      "Questa rilevazione ha anche dettagli nascosti nelle Impostazioni. Vengono eliminati se cancelli la temperatura.",
     bbtSite: "Dove è stata rilevata",
     newThermometer: "Prima rilevazione con un termometro nuovo",
     weight: "Peso",

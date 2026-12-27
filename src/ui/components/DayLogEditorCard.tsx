@@ -32,6 +32,7 @@ import { FeatureCard } from "./FeatureCard";
 import { MoodFaceScale } from "./MoodFaceScale";
 import { MultiSelectChipGroup } from "./MultiSelectChipGroup";
 import { StatusBanner } from "./StatusBanner";
+import { formatTypedClockTime } from "../../services/typed-clock-time";
 import type { AppThemeColors } from "../theme/tokens";
 import { spacing } from "../theme/tokens";
 import { useThemedStyles } from "../theme/useThemedStyles";
@@ -72,6 +73,30 @@ function useValueChange<T>(value: T, onChange: () => void) {
 function parseBbtText(text: string, unit: ProfileRecord["temperatureUnit"]): number {
   return text === "" ? 0 : roundTemperature(unitToCelsius(Number(text), unit));
 }
+
+type BbtReading = Pick<DayLogRecord, "bbt"> &
+  Partial<Pick<DayLogRecord, "bbtExcluded" | "bbtSite" | "bbtTime" | "newThermometer">>;
+
+function pickBbtReading(record: DayLogRecord): BbtReading {
+  const { bbt, bbtExcluded, bbtSite, bbtTime, newThermometer } = record;
+  return {
+    bbt,
+    ...(bbtExcluded !== undefined ? { bbtExcluded } : {}),
+    ...(bbtSite !== undefined ? { bbtSite } : {}),
+    ...(bbtTime !== undefined ? { bbtTime } : {}),
+    ...(newThermometer !== undefined ? { newThermometer } : {}),
+  };
+}
+
+function hasBbtMeasurementDetails(reading: BbtReading): boolean {
+  return (
+    Boolean(reading.bbtTime) ||
+    (reading.bbtSite ?? "none") !== "none" ||
+    reading.newThermometer === true
+  );
+}
+
+type MetricKey = "weightKg" | "bpSystolic" | "bpDiastolic";
 
 function isTextOf(text: string, value: number | undefined): boolean {
   return text === "" ? value === undefined : Number(text) === value;
@@ -123,12 +148,19 @@ export function DayLogEditorCard({
   const [bbtText, setBbtText] = useState(() =>
     formatTemperatureValue(record.bbt, temperatureUnit),
   );
+  // The reading held when typing in the field began, for a refused text to bring
+  // back; null between edits. `emptied`: its details went with the reading.
+  const [bbtBefore, setBbtBefore] = useState<{
+    emptied: boolean;
+    reading: BbtReading;
+  } | null>(null);
   const nextBbtKey = `${record.date}:${temperatureUnit}`;
   if (nextBbtKey !== bbtKey) {
     // Reset the editable text when the day or the unit changes, without
     // reformatting live keystrokes within the same day (React's "adjust state
     // during render" pattern — no effect needed).
     setBbtKey(nextBbtKey);
+    setBbtBefore(null);
     setBbtText(formatTemperatureValue(record.bbt, temperatureUnit));
   }
 
@@ -137,30 +169,72 @@ export function DayLogEditorCard({
     setBbtRangeError(false);
   }
   useValueChange(record.bbt, () => {
-    if (!bbtRangeError && parseBbtText(bbtText, temperatureUnit) !== record.bbt) {
+    if (parseBbtText(bbtText, temperatureUnit) === record.bbt) {
+      return;
+    }
+    if (!bbtRangeError) {
       setBbtText(formatTemperatureValue(record.bbt, temperatureUnit));
+    }
+    if (record.bbt !== bbtBefore?.reading.bbt) {
+      setBbtBefore(null);
     }
   });
 
   // An out-of-range (or half-typed) value is shown as an error and never
   // patched: autosave runs per keystroke, and a patch of such a value would
   // make sanitize store no reading, erasing the saved one and its details.
-  // Only an emptied field clears the reading.
+  // Its beginning may have been in range ("36" of "365") and stored, so the
+  // reading held before the edit is put back. Only an emptied field clears it.
   function handleBbtChange(value: string) {
     const sanitized = sanitizeBbtInput(value);
     setBbtText(sanitized);
+    const { emptied, reading } = bbtBefore ?? {
+      emptied: false,
+      reading: pickBbtReading(record),
+    };
     if (sanitized === "") {
       setBbtRangeError(false);
+      if (record.bbt > 0) {
+        // Details switched since the edit began are the ones to bring back.
+        setBbtBefore({
+          emptied: true,
+          reading: { ...pickBbtReading(record), bbt: reading.bbt },
+        });
+      }
       onPatch({ bbt: 0 });
       return;
     }
     const celsius = parseBbtText(sanitized, temperatureUnit);
-    if (!(normalizeDayBBT(celsius) > 0)) {
-      setBbtRangeError(true);
+    if (normalizeDayBBT(celsius) > 0) {
+      setBbtRangeError(false);
+      setBbtBefore({ emptied, reading });
+      // A reading left out of the checks stays out when it is retyped.
+      onPatch(
+        record.bbt <= 0 && reading.bbtExcluded === true
+          ? { bbt: celsius, bbtExcluded: true }
+          : { bbt: celsius },
+      );
       return;
     }
+    setBbtRangeError(true);
+    const restores = record.bbt > 0 && record.bbt !== reading.bbt;
+    setBbtBefore({ emptied: emptied && !restores, reading });
+    if (restores) {
+      onPatch(emptied && reading.bbt > 0 ? reading : { bbt: reading.bbt });
+    }
+  }
+
+  function handleBbtBlur() {
+    const restored =
+      bbtRangeError && record.bbt <= 0 && bbtBefore && bbtBefore.reading.bbt > 0
+        ? bbtBefore.reading
+        : null;
+    if (restored) {
+      onPatch(restored);
+    }
+    setBbtText(formatTemperatureValue((restored ?? record).bbt, temperatureUnit));
     setBbtRangeError(false);
-    onPatch({ bbt: celsius });
+    setBbtBefore(null);
   }
 
   // Keyed to the reading's presence too: clearing the reading clears the
@@ -180,12 +254,16 @@ export function DayLogEditorCard({
     }
   });
 
-  // A partial time patches "" (sanitize stores no time) until it parses.
+  // A partial time leaves the stored one alone; only an emptied field clears it.
   function handleBbtTimeChange(value: string) {
-    const sanitized = value.replace(/[^\d:]/g, "");
-    setBbtTimeText(sanitized);
-    const minutes = parseTypedBBTTime(sanitized);
-    onPatch({ bbtTime: minutes === null ? "" : formatBBTTime(minutes) });
+    const text = formatTypedClockTime(value);
+    setBbtTimeText(text);
+    const minutes = parseTypedBBTTime(text);
+    if (minutes !== null) {
+      onPatch({ bbtTime: formatBBTTime(minutes) });
+    } else if (text === "") {
+      onPatch({ bbtTime: "" });
+    }
   }
 
   // Pregnancy metrics (weightKg/bpSystolic/bpDiastolic) are genuinely
@@ -210,8 +288,15 @@ export function DayLogEditorCard({
   const [weightRangeError, setWeightRangeError] = useState(false);
   const [systolicRangeError, setSystolicRangeError] = useState(false);
   const [diastolicRangeError, setDiastolicRangeError] = useState(false);
+  // The value each metric held when typing in its field began, 0 for none.
+  const [metricsBefore, setMetricsBefore] = useState<
+    Partial<Record<MetricKey, number | undefined>>
+  >({});
+  const endMetricEdit = (key: MetricKey) =>
+    setMetricsBefore((current) => ({ ...current, [key]: undefined }));
   if (record.date !== metricsKey) {
     setMetricsKey(record.date);
+    setMetricsBefore({});
     setWeightText(formatOptionalDecimal(record.weightKg));
     setSystolicText(formatOptionalInteger(record.bpSystolic));
     setDiastolicText(formatOptionalInteger(record.bpDiastolic));
@@ -219,30 +304,51 @@ export function DayLogEditorCard({
     setSystolicRangeError(false);
     setDiastolicRangeError(false);
   }
+  // A value the field did not store came from another screen: a refused text
+  // must not put the older one back over it.
+  const endMetricEditUnlessRestored = (key: MetricKey) => {
+    if ((record[key] ?? 0) !== metricsBefore[key]) {
+      endMetricEdit(key);
+    }
+  };
   useValueChange(record.weightKg, () => {
-    if (!weightRangeError && !isTextOf(weightText, record.weightKg)) {
+    if (isTextOf(weightText, record.weightKg)) {
+      return;
+    }
+    if (!weightRangeError) {
       setWeightText(formatOptionalDecimal(record.weightKg));
     }
+    endMetricEditUnlessRestored("weightKg");
   });
   useValueChange(record.bpSystolic, () => {
-    if (!systolicRangeError && !isTextOf(systolicText, record.bpSystolic)) {
+    if (isTextOf(systolicText, record.bpSystolic)) {
+      return;
+    }
+    if (!systolicRangeError) {
       setSystolicText(formatOptionalInteger(record.bpSystolic));
     }
+    endMetricEditUnlessRestored("bpSystolic");
   });
   useValueChange(record.bpDiastolic, () => {
-    if (!diastolicRangeError && !isTextOf(diastolicText, record.bpDiastolic)) {
+    if (isTextOf(diastolicText, record.bpDiastolic)) {
+      return;
+    }
+    if (!diastolicRangeError) {
       setDiastolicText(formatOptionalInteger(record.bpDiastolic));
     }
+    endMetricEditUnlessRestored("bpDiastolic");
   });
 
-  // Same contract as the BBT field: empty clears (0 maps to an absent key),
-  // an out-of-range value shows an error and leaves the stored value alone.
+  // Same contract as the BBT field: empty clears (0 maps to an absent key), an
+  // out-of-range value shows an error and leaves the value held before the edit.
   function applyMetricInput(
     sanitized: string,
     isInRange: (parsed: number) => boolean,
     setError: (hasError: boolean) => void,
-    patchKey: "weightKg" | "bpSystolic" | "bpDiastolic",
+    patchKey: MetricKey,
   ) {
+    const before = metricsBefore[patchKey] ?? record[patchKey] ?? 0;
+    setMetricsBefore((current) => ({ ...current, [patchKey]: before }));
     if (sanitized === "") {
       setError(false);
       onPatch({ [patchKey]: 0 });
@@ -251,6 +357,9 @@ export function DayLogEditorCard({
     const parsed = Number(sanitized);
     if (!Number.isFinite(parsed) || !isInRange(parsed)) {
       setError(true);
+      if ((record[patchKey] ?? 0) !== before) {
+        onPatch({ [patchKey]: before });
+      }
       return;
     }
     setError(false);
@@ -306,6 +415,9 @@ export function DayLogEditorCard({
     </View>
   );
 
+  const hidesBbtDetails =
+    !viewData.visibility.showBBTDetails && hasBbtMeasurementDetails(record);
+
   // These four sections render in both layouts; only their order differs
   // (calendar puts BBT first, dashboard puts it last). Define each once.
   const bbtSection = viewData.visibility.showBBT ? (
@@ -318,10 +430,7 @@ export function DayLogEditorCard({
         accessibilityLabel={viewData.labels.bbt}
         inputMode="decimal"
         maxLength={6}
-        onBlur={() => {
-          setBbtText(formatTemperatureValue(record.bbt, temperatureUnit));
-          setBbtRangeError(false);
-        }}
+        onBlur={handleBbtBlur}
         onChangeText={handleBbtChange}
         placeholder="0.00"
         style={styles.input}
@@ -334,6 +443,11 @@ export function DayLogEditorCard({
           testID="day-log-bbt-range-error"
           tone="error"
         />
+      ) : null}
+      {hidesBbtDetails ? (
+        <Text style={styles.sectionHint} testID="day-log-bbt-details-hidden">
+          {viewData.labels.bbtDetailsHidden}
+        </Text>
       ) : null}
       {/* The owner's exclusion is kept only beside a reading (sanitize drops
           it otherwise), so the toggle waits for one; clearing the reading
@@ -357,7 +471,6 @@ export function DayLogEditorCard({
             autoCapitalize="none"
             autoCorrect={false}
             inputMode="numeric"
-            keyboardType="numbers-and-punctuation"
             maxLength={5}
             onBlur={() => setBbtTimeText(record.bbtTime ?? "")}
             onChangeText={handleBbtTimeChange}
@@ -614,6 +727,7 @@ export function DayLogEditorCard({
                 onBlur={() => {
                   setWeightText(formatOptionalDecimal(record.weightKg));
                   setWeightRangeError(false);
+                  endMetricEdit("weightKg");
                 }}
                 onChangeText={handleWeightChange}
                 placeholder="0.00"
@@ -644,6 +758,7 @@ export function DayLogEditorCard({
                 onBlur={() => {
                   setSystolicText(formatOptionalInteger(record.bpSystolic));
                   setSystolicRangeError(false);
+                  endMetricEdit("bpSystolic");
                 }}
                 onChangeText={handleSystolicChange}
                 placeholder={viewData.labels.bloodPressureSystolicPlaceholder}
@@ -660,6 +775,7 @@ export function DayLogEditorCard({
                 onBlur={() => {
                   setDiastolicText(formatOptionalInteger(record.bpDiastolic));
                   setDiastolicRangeError(false);
+                  endMetricEdit("bpDiastolic");
                 }}
                 onChangeText={handleDiastolicChange}
                 placeholder={viewData.labels.bloodPressureDiastolicPlaceholder}

@@ -111,7 +111,6 @@ export function SettingsRemindersSection({
           autoCapitalize="none"
           autoCorrect={false}
           inputMode="numeric"
-          keyboardType="numbers-and-punctuation"
           maxLength={5}
           onChangeText={onReminderTimeChange}
           placeholder="20:00"

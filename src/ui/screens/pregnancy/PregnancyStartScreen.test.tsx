@@ -406,6 +406,25 @@ describe("PregnancyStartScreen", () => {
       expect(screen.getByTestId("pregnancy-start-date-step")).toBeTruthy();
     });
 
+    it("puts the hyphens into a date typed as digits on the number pad", async () => {
+      await renderStart();
+      await fireEvent.press(await screen.findByTestId("pregnancy-start-next-button"));
+
+      const input = await screen.findByTestId("pregnancy-start-date-input");
+      await fireEvent.changeText(input, "20260301");
+      expect(input.props.value).toBe("2026-03-01");
+    });
+
+    it("puts the hyphens into a due date typed as digits", async () => {
+      await renderStart();
+      await fireEvent.press(await screen.findByTestId("pregnancy-start-basis-manual"));
+      await fireEvent.press(screen.getByTestId("pregnancy-start-next-button"));
+
+      const input = await screen.findByTestId("pregnancy-start-date-input");
+      await fireEvent.changeText(input, "20261105");
+      expect(input.props.value).toBe("2026-11-05");
+    });
+
     it("steps back through the wizard and leaves the screen from step one", async () => {
       await renderStart();
 
@@ -453,7 +472,7 @@ describe("PregnancyStartScreen", () => {
       // Malformed input is rejected as an invalid date, still on the step.
       await fireEvent.changeText(
         screen.getByTestId("pregnancy-start-date-input"),
-        "not-a-date",
+        "2026-02-31",
       );
       await fireEvent.press(screen.getByTestId("pregnancy-start-next-button"));
       expect(

@@ -1129,7 +1129,7 @@ describe("SettingsScreen", () => {
     ).toBeNull();
 
     await fireEvent.press(screen.getByTestId("settings-toggle-reminder-daily-log"));
-    await fireEvent.changeText(screen.getByTestId("settings-reminder-time-input"), "21:30");
+    await fireEvent.changeText(screen.getByTestId("settings-reminder-time-input"), "2130");
     await fireEvent.press(screen.getByTestId("settings-save-all-button"));
 
     await waitFor(() =>
