@@ -942,8 +942,15 @@ async function resolveBackupStoredStart(
       ? [sanitizeDayLogRecord({ ...createEmptyDayLogRecord(date), ...record, date })]
       : [];
   });
-  const withoutStoredStart = { ...createDefaultProfileRecord(), lastPeriodStart: null };
-  if (collectCycleStartDates(withoutStoredStart, fileRecords, todayValue).includes(start)) {
+  // Nothing is lost when the days open that cycle themselves, or when an earlier
+  // mark in the same period stands before the stored start in the file too.
+  const opensCycleInFile = (lastPeriodStart: string | null) =>
+    collectCycleStartDates(
+      { ...createDefaultProfileRecord(), lastPeriodStart },
+      fileRecords,
+      todayValue,
+    ).includes(start);
+  if (opensCycleInFile(null) || !opensCycleInFile(start)) {
     return kept;
   }
 

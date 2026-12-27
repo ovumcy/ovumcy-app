@@ -115,6 +115,17 @@ describe("the start given at setup, restored on a phone already set up", () => {
     expect((await storage.readStoredDayLogRecord(ago(40)))?.cycleStart).toBe(false);
   });
 
+  it("adds nothing for a stored start that an earlier mark in the file replaces", async () => {
+    const storage = await phoneSetUpWith(ago(5));
+    const file = backupWithStart(ago(38), [
+      day(ago(40), { isPeriod: true, cycleStart: true }),
+      day(ago(39), { isPeriod: true }),
+    ]);
+
+    expect(await restore(storage, file)).toMatchObject({ dayLogsAdded: 2, cycleStartsLeftOut: 0 });
+    expect(await storage.readStoredDayLogRecord(ago(38))).toBeNull();
+  });
+
   it.each([
     ["the start given at setup", ago(38), []],
     [
