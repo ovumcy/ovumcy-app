@@ -393,6 +393,30 @@ describe("an own server that already attached the device", () => {
     expect(w.readStored().setupStatus).toBe("connected");
   });
 
+  it("waits for the write of the sign-in that came first before it judges the device", async () => {
+    const w = world("self_hosted");
+    const write = w.secretStore.writeSyncSecrets.bind(w.secretStore);
+    let land: (() => void) | null = null;
+    jest.spyOn(w.secretStore, "writeSyncSecrets").mockImplementationOnce(async (next) => {
+      await new Promise<void>((resolve) => (land = resolve));
+      await write(next);
+    });
+    const ticks = () => new Promise((resolve) => setTimeout(resolve, 10));
+    let first: Promise<unknown> = Promise.resolve();
+    w.while("attach", async () => {
+      first = connect(w, "self_hosted");
+      await ticks();
+    });
+    const late = connect(w, "self_hosted", "register");
+    await ticks();
+    await ticks();
+    expect(land).not.toBeNull();
+    (land as unknown as () => void)();
+    await expect(late).resolves.toMatchObject({ ok: false, errorCode: "sign_in_superseded" });
+    await expect(first).resolves.toMatchObject({ ok: true });
+    expect(w.calls).not.toContain("release");
+  });
+
   it("frees the device when the sign-in that came first is to the cloud", async () => {
     const w = world("self_hosted");
     w.while("attach", () =>
