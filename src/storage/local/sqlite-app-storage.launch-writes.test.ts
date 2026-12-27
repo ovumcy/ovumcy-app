@@ -40,6 +40,31 @@ describe("a launch with full storage", () => {
     },
   );
 
+  it("opens the diary on the first launch that cannot add the reminder marks table", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "launch-writes-"));
+    const phone = createNodeSqliteStorage(join(directory, "diary.db"));
+    const plannedAt = "2026-12-20T19:00:00.000Z";
+    try {
+      phone.failOn("CREATE TABLE IF NOT EXISTS reminder_marks");
+      await phone.storage.writeDayLogRecord(day);
+
+      const full = phone.reopen();
+      await expect(full.readDayLogRecord(day.date)).resolves.toMatchObject({ mood: 3 });
+      await full.writeReminderMark("upcoming_period", { cycleStart: day.date, plannedAt }, 0);
+      await expect(full.readReminderMarks()).resolves.toMatchObject({
+        upcoming_period: { plannedAt },
+      });
+      expect(phone.rows("main.sqlite_schema").map(({ name }) => name)).not.toContain(
+        "reminder_marks",
+      );
+      await full.clearAllLocalData();
+      await expect(full.readReminderMarks()).resolves.toEqual({});
+    } finally {
+      phone.close();
+      rmSync(directory, { recursive: true });
+    }
+  });
+
   it("keeps the key and the diary when a needed write is refused, and opens once there is room", async () => {
     const phone = createNodeSqliteStorage();
     await phone.storage.writeDayLogRecord(day);

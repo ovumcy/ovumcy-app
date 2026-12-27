@@ -31,11 +31,11 @@ function startOf(date: string): DayLogRecord {
 // The phone: keeps what waits, shows what is due, and like the platform
 // scheduler cancels everything before it schedules again.
 function createPhone() {
-  let waiting: { kind: string; at: Date }[] = [];
+  let waiting: { kind: LocalReminderPlan["kind"]; at: Date }[] = [];
+  let isListReadable = true;
   let scheduling: "works" | "stops after the cancel" | "is denied" = "works";
   const scheduler: LocalReminderScheduler = {
     async sync(plans: readonly LocalReminderPlan[]) {
-      const kinds = new Set(waiting.map(({ kind }) => kind));
       waiting = [];
       if (scheduling === "is denied") {
         return "permission_denied";
@@ -47,16 +47,25 @@ function createPhone() {
         if (plan.trigger.type !== "once") {
           continue;
         }
-        if ("onlyWhileWaiting" in plan && plan.onlyWhileWaiting && !kinds.has(plan.kind)) {
+        if ("alreadyShown" in plan) {
           continue;
         }
         waiting.push({ kind: plan.kind, at: plan.trigger.at });
       }
       return "scheduled";
     },
+    async listWaitingKinds() {
+      if (!isListReadable) {
+        throw new Error("busy");
+      }
+      return new Set(waiting.map(({ kind }) => kind));
+    },
   };
   return {
     scheduler,
+    hideList() {
+      isListReadable = false;
+    },
     scheduling(next: typeof scheduling) {
       scheduling = next;
     },
@@ -169,6 +178,33 @@ describe("a one-time reminder comes once", () => {
     expect(phone.showDue(at(27, 20))).toBe(1);
     await rebuild(storage, phone, at(28, 9));
     expect(phone.waitingAt()).toEqual([]);
+  });
+
+  it.each<[string, (storage: LocalAppStorage, phone: ReturnType<typeof createPhone>) => Promise<unknown>]>([
+    [
+      "switched off",
+      async (storage, phone) => {
+        await change(storage, { upcomingPeriodReminderEnabled: false });
+        await rebuild(storage, phone, at(27, 9));
+        await change(storage, { upcomingPeriodReminderEnabled: true });
+      },
+    ],
+    [
+      "stopped half way",
+      async (storage, phone) => {
+        phone.scheduling("stops after the cancel");
+        await rebuild(storage, phone, at(27, 9));
+        phone.scheduling("works");
+      },
+    ],
+  ])("keeps one planned anew because it was late, after a rebuild %s", async (_label, disturb) => {
+    const { storage } = createNodeSqliteStorage();
+    const phone = await setUp(storage);
+    await rebuild(storage, phone, at(3, 9));
+    await rebuild(storage, phone, at(26, 20, 5));
+    await disturb(storage, phone);
+    await rebuild(storage, phone, at(27, 10));
+    expect(phone.waitingAt()).toEqual([at(27, 20)]);
   });
 
   it("keeps a time moved to later the same day, and one moved to an hour already past", async () => {
@@ -289,6 +325,13 @@ describe("a reminder mark that cannot be used plans the reminder", () => {
       readReminderMarks: () => Promise.reject(new Error("busy")),
     };
     await rebuild(refusing, phone, at(27, 9));
+    expect(phone.waitingAt()).toEqual([at(27, 20)]);
+  });
+
+  it("with a schedule that cannot be listed", async () => {
+    const { disk, phone } = await shownThen(() => undefined);
+    phone.hideList();
+    await rebuild(disk.storage, phone, at(27, 9));
     expect(phone.waitingAt()).toEqual([at(27, 20)]);
   });
 

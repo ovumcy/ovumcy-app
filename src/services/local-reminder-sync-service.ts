@@ -185,8 +185,8 @@ async function loadLocalReminderPlans(
 }
 
 // A period or fertile-window reminder comes once per cycle. The mark names the
-// last one planned; once its time has passed, a late plan for the same cycle is
-// a repeat. Any doubt (no mark, an unreadable one, another cycle) plans the
+// last one planned; it was shown once its time has passed and the OS no longer
+// holds it. A late plan for the same cycle is then a repeat. Any doubt (no mark, an unreadable one, another cycle) plans the
 // reminder, and no mark failure keeps one from being planned.
 async function applyPlansOnce(
   storage: LocalAppStorage,
@@ -196,10 +196,18 @@ async function applyPlansOnce(
   localDataEpoch: number,
 ): Promise<LocalReminderSchedulerSyncResult> {
   const marks = await storage.readReminderMarks().catch((): ReminderMarks | null => null);
-  const hasPassed = (kind: (typeof REMINDER_MARK_KINDS)[number]) => {
+  const passedKinds = REMINDER_MARK_KINDS.filter((kind) => {
     const mark = marks?.[kind];
     return mark !== undefined && Date.parse(mark.plannedAt) <= now.getTime();
-  };
+  });
+  // Android may show an alarm late, so a passed time alone is no proof. A
+  // schedule that cannot be read is a doubt like any other.
+  const waitingKinds =
+    passedKinds.length > 0 && scheduler.listWaitingKinds
+      ? await scheduler.listWaitingKinds().catch(() => new Set(REMINDER_MARK_KINDS))
+      : new Set();
+  const wasShown = (kind: (typeof REMINDER_MARK_KINDS)[number]) =>
+    passedKinds.includes(kind) && !waitingKinds.has(kind);
   const forget = async (kinds: readonly (typeof REMINDER_MARK_KINDS)[number][]) => {
     for (const kind of kinds) {
       if (marks === null || marks[kind]) {
@@ -208,9 +216,9 @@ async function applyPlansOnce(
     }
   };
 
-  // A reminder still ahead is about to be cancelled. Its mark goes first: if the
-  // rebuild stops half way, or plans nothing, the mark must not pass for shown.
-  await forget(REMINDER_MARK_KINDS.filter((kind) => !hasPassed(kind)));
+  // A reminder not shown yet is about to be cancelled. Its mark goes first: if
+  // the rebuild stops half way, or plans nothing, it must not pass for shown.
+  await forget(REMINDER_MARK_KINDS.filter((kind) => !wasShown(kind)));
 
   const isRepeat = (plan: LocalReminderPlan) =>
     REMINDER_MARK_KINDS.some(
@@ -218,12 +226,12 @@ async function applyPlansOnce(
         plan.kind === kind &&
         "forecast" in plan &&
         plan.forecast?.isLate === true &&
-        hasPassed(kind) &&
+        wasShown(kind) &&
         marks?.[kind]?.cycleStart === plan.forecast.cycleStart,
     );
   const result = await scheduler.sync(
     plans.map((plan) =>
-      isRepeat(plan) ? { ...plan, onlyWhileWaiting: true as const } : plan,
+      isRepeat(plan) ? { ...plan, alreadyShown: true as const } : plan,
     ),
   );
   if (result !== "scheduled") {
