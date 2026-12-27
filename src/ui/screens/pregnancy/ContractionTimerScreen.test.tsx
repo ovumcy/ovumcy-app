@@ -284,7 +284,9 @@ describe("ContractionTimerScreen", () => {
     await fireEvent.press(screen.getByTestId("contraction-timer-discard-button"));
 
     await waitFor(() => {
-      expect(storage.deleteContractionSession).toHaveBeenCalledWith("contraction_discard");
+      expect(storage.writeContractionSession).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "contraction_discard", contractions: [] }),
+      );
     });
     await waitFor(() => {
       expect(screen.getByTestId("contraction-timer-rows-empty")).toBeTruthy();
@@ -415,7 +417,7 @@ describe("failure paths", () => {
           id: "contraction_hist",
           date: "2026-05-20",
           startedAt: "2026-05-20T09:00:00.000Z",
-          contractions: [],
+          contractions: [entry("2026-05-20T09:00:00.000Z", 40)],
         },
       ]),
       deleteContractionSession: jest.fn().mockRejectedValue(new Error("busy")),
@@ -452,7 +454,7 @@ describe("failure paths", () => {
             id: "contraction_hist",
             date: "2026-05-20",
             startedAt: "2026-05-20T09:00:00.000Z",
-            contractions: [],
+            contractions: [entry("2026-05-20T09:00:00.000Z", 40)],
           },
         ]),
       });
@@ -551,7 +553,7 @@ describe("failure paths", () => {
     const storage = createLocalAppStorageMock({
       readActivePregnancy: jest.fn().mockResolvedValue(activeRecord()),
       listContractionSessions: jest.fn().mockResolvedValue([seeded]),
-      deleteContractionSession: jest.fn().mockRejectedValue(new Error("busy")),
+      writeContractionSession: jest.fn().mockRejectedValue(new Error("busy")),
     });
     await renderScreen(storage);
 

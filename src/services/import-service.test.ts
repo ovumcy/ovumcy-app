@@ -167,7 +167,9 @@ function contractionSession(
     id: "contraction_test",
     date: "2026-03-10",
     startedAt: "2026-03-10T10:00:00.000Z",
-    contractions: [],
+    contractions: [
+      { startedAt: overrides.startedAt ?? "2026-03-10T10:00:00.000Z", durationSeconds: 60 },
+    ],
     ...overrides,
   };
 }

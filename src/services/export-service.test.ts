@@ -61,7 +61,7 @@ function contractionSessionFixture(
     id: "contraction_export_test",
     date: "2026-03-18",
     startedAt: "2026-03-18T10:00:00.000Z",
-    contractions: [],
+    contractions: [{ startedAt: "2026-03-18T10:00:00.000Z", durationSeconds: 60 }],
     ...overrides,
   };
 }

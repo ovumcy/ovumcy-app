@@ -12,8 +12,10 @@ import {
   deleteContractionHistorySession,
   discardSession,
   formatMinSecLabel,
+  hasContractions,
   resumeOrCreateSession,
   startContraction,
+  startNextSession,
   stopContraction,
 } from "../../../services/contraction-timer-service";
 import type { LocalAppStorage } from "../../../storage/local/storage-contract";
@@ -158,10 +160,20 @@ export function ContractionTimerScreen({
     if (activeContractionStartedAt !== null && !(await handleStop(activeContractionStartedAt))) {
       return;
     }
-    const nextSession = createContractionSession(new Date());
-    setSession(nextSession);
     setStatus(null);
-    await refreshHistory(nextSession.id);
+    if (activeContractionStartedAt === null && !hasContractions(session)) {
+      return;
+    }
+
+    setIsSaving(true);
+    const result = await startNextSession(storage, new Date());
+    if (result.ok) {
+      setSession(result.session);
+      await refreshHistory(result.session.id);
+    } else {
+      setStatus({ message: copy.counter.saveFailedStatus, tone: "error" });
+    }
+    setIsSaving(false);
   }
 
   async function handleDiscard() {
@@ -175,8 +187,8 @@ export function ContractionTimerScreen({
     }
 
     setIsSaving(true);
-    const result = await discardSession(storage, session);
-    const nextSession = createContractionSession(new Date());
+    const result = await discardSession(storage, session, new Date());
+    const nextSession = result.ok ? result.session : createContractionSession(new Date());
     setSession(nextSession);
     setActiveContractionStartedAt(null);
     setStatus(result.ok ? null : { message: copy.counter.discardFailedStatus, tone: "error" });
