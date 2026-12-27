@@ -402,6 +402,60 @@ describe("useBackupSyncAccountConnection", () => {
       });
     });
 
+    describe("after a registration whose answer was lost", () => {
+      async function registerTwice(secondErrorCode: string, secondLogin = "alice") {
+        const core = createBackupSyncSessionCoreMock();
+        const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+        await act(async () => result.current.setAccountLoginValue("alice"));
+        mockConnectBackupSyncAccount.mockResolvedValueOnce({
+          ok: false,
+          errorCode: "registration_unconfirmed",
+        });
+        await act(async () => {
+          await result.current.handleConnectSync("register");
+        });
+        await act(async () => result.current.setAccountLoginValue(secondLogin));
+        mockConnectBackupSyncAccount.mockResolvedValueOnce({
+          ok: false,
+          errorCode: secondErrorCode as "generic",
+        });
+        await act(async () => {
+          await result.current.handleConnectSync("register");
+        });
+        return core;
+      }
+
+      it.each(["registration_failed", "generic"])(
+        "keeps pointing at the sign-in when the second try answers %s",
+        async (errorCode) => {
+          const core = await registerTwice(errorCode);
+
+          expect(core.setErrorState).toHaveBeenLastCalledWith({
+            code: "registration_unconfirmed",
+            scope: "account",
+          });
+        },
+      );
+
+      it("names the refusal itself for another login", async () => {
+        const core = await registerTwice("registration_failed", "bob");
+
+        expect(core.setErrorState).toHaveBeenLastCalledWith({
+          code: "registration_failed",
+          scope: "account",
+        });
+      });
+
+      it("names a refusal that says nothing about the account", async () => {
+        const core = await registerTwice("rate_limited");
+
+        expect(core.setErrorState).toHaveBeenLastCalledWith({
+          code: "rate_limited",
+          scope: "account",
+        });
+      });
+    });
+
     it("surfaces the Account ID with the recovery code when a managed register's later steps fail", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockConnectBackupSyncAccount.mockResolvedValue({
