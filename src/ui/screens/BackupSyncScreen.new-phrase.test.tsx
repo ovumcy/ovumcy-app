@@ -2,7 +2,7 @@ import React from "react";
 import { toByteArray } from "base64-js";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
-import { getCurrentPhraseCopy } from "../../i18n/current-phrase-copy";
+import { getCurrentPhraseCopy, getRestorePhraseCopy } from "../../i18n/current-phrase-copy";
 import { getExistingBackupCopy } from "../../i18n/existing-backup-copy";
 import { requestSensitiveActionChallenge } from "../../security/sensitive-action-auth";
 import {
@@ -776,4 +776,165 @@ it("the typed phrase and the field are gone once the screen is opened again", as
   await open(device);
   await backUp();
   expect((await screen.findByTestId("sync-current-phrase-input")).props.value).toBe("");
+});
+
+describe.each(MODES)("%s: a phone that made its own phrase before it found the backup", (mode) => {
+  const restoreCopy = getRestorePhraseCopy("en");
+  const refusal = getExistingBackupCopy("en").otherPhraseError;
+
+  async function refusedRestore() {
+    const server = installServer();
+    const old = phone(mode);
+    await backUpInBackground(old);
+    const backup = server.kept.blob;
+    const device = phone(mode);
+    const { masterKeyHex, wrappedKey } = await device.held();
+    const view = await open(device);
+    await press("settings-sync-restore-button");
+    await screen.findByText(refusal);
+    const secrets = await device.held();
+    expect(secrets).toMatchObject({ masterKeyHex, wrappedKey });
+    jest.mocked(openConfirmation).mockClear();
+    jest.mocked(requestSensitiveActionChallenge).mockClear();
+    return {
+      server,
+      old,
+      device,
+      view,
+      secrets,
+      expectNothingChanged: async () => {
+        expect(await device.held()).toEqual(secrets);
+        expect(device.storage.replaceAllLocalData).not.toHaveBeenCalled();
+        expect(server.kept.blob).toBe(backup);
+        expect(opens(old.phrase, server)).toBe(true);
+      },
+    };
+  }
+
+  it("takes the backup's phrase after the question and the device check, then restores", async () => {
+    const { server, old, device, secrets } = await refusedRestore();
+    const backup = server.kept.blob;
+    await enter(old.phrase);
+    await screen.findByText(restoreCopy.acceptedStatus);
+    expect(questions()).toEqual([restoreCopy.replaceKeyPrompt]);
+    expect(requestSensitiveActionChallenge).toHaveBeenCalledTimes(1);
+    const { masterKeyHex } = await old.held();
+    const held = await device.held();
+    expect(held).toEqual({ ...secrets, masterKeyHex, wrappedKey: held.wrappedKey });
+    expect(device.storage.replaceAllLocalData).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("sync-current-phrase")).toBeNull();
+
+    await press("settings-sync-restore-button");
+    await waitFor(() => expect(device.storage.replaceAllLocalData).toHaveBeenCalledTimes(1));
+    expect(questions()).toEqual([restoreCopy.replaceKeyPrompt, account.restorePrompt]);
+    expect(server.kept.blob).toBe(backup);
+  });
+
+  it("still restores when the app was closed right after the key was replaced", async () => {
+    const { old, device, view } = await refusedRestore();
+    await enter(old.phrase);
+    await screen.findByText(restoreCopy.acceptedStatus);
+    await view.unmount();
+    expect(device.storage.replaceAllLocalData).not.toHaveBeenCalled();
+
+    await open(device);
+    await press("settings-sync-restore-button");
+    await waitFor(() => expect(device.storage.replaceAllLocalData).toHaveBeenCalledTimes(1));
+  });
+
+  it("changes nothing for a wrong phrase", async () => {
+    const { device, expectNothingChanged } = await refusedRestore();
+    for (const phrase of [createRecoveryPhrase(), device.phrase, "not a phrase"]) {
+      await enter(phrase);
+      await screen.findByText(restoreCopy.errors.wrongPhrase);
+      await expectNothingChanged();
+    }
+    expect(questions()).toEqual([]);
+  });
+
+  it("changes nothing when the question or the device check is cancelled", async () => {
+    const { old, expectNothingChanged } = await refusedRestore();
+    jest.mocked(openConfirmation).mockResolvedValueOnce(false);
+    await enter(old.phrase);
+    await waitFor(() => expect(questions()).toEqual([restoreCopy.replaceKeyPrompt]));
+    await isIdle();
+    expect(requestSensitiveActionChallenge).not.toHaveBeenCalled();
+    await expectNothingChanged();
+
+    jest
+      .mocked(requestSensitiveActionChallenge)
+      .mockResolvedValueOnce({ ok: false, reason: "cancelled" });
+    await press("sync-current-phrase-submit");
+    await waitFor(() => expect(requestSensitiveActionChallenge).toHaveBeenCalledTimes(1));
+    await isIdle();
+    await expectNothingChanged();
+    expect(screen.getByText(refusal)).toBeTruthy();
+  });
+
+  it.each(["signed out", "signed in to another account"])(
+    "drops an answer that arrives after the phone was %s",
+    async (change) => {
+      const { server, old, device, secrets } = await refusedRestore();
+      server.onNext("GET /sync/recovery-key", "hold");
+      await enter(old.phrase);
+      await waitFor(() => expect(server.isHeld()).toBe(true));
+      const next = change === "signed out" ? null : await phone(mode).held();
+      await (next
+        ? device.secretStore.writeSyncSecrets(next)
+        : device.secretStore.clearSyncSecrets());
+      await server.release();
+
+      await screen.findByText(restoreCopy.errors.superseded);
+      expect(await device.secretStore.readSyncSecrets()).toEqual(next);
+      expect(next?.masterKeyHex).not.toBe(secrets.masterKeyHex);
+      expect(device.storage.replaceAllLocalData).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["GET /sync/blob", "break"],
+    ["GET /sync/blob", "refuse"],
+    ["GET /sync/recovery-key", "break"],
+    ["GET /sync/recovery-key", "refuse"],
+  ] as const)("shows no field after a failed %s (%s)", async (route, act) => {
+    const server = installServer();
+    await backUpInBackground(phone(mode));
+    const device = phone(mode);
+    await open(device);
+    server.onNext(route, act);
+    await press("settings-sync-restore-button");
+    await screen.findByTestId("settings-sync-actions-error-banner");
+    expect(screen.queryByText(refusal)).toBeNull();
+    expect(screen.queryByTestId("sync-current-phrase")).toBeNull();
+  });
+
+  it("shows no field for a damaged backup of its own", async () => {
+    const server = installServer();
+    const device = phone(mode);
+    await backUpInBackground(device);
+    server.kept.blob!.ciphertext_base64 = server.kept.blob!.ciphertext_base64.replace(/^..../, "AAAA");
+    await open(device);
+    await press("settings-sync-restore-button");
+    await screen.findByText(account.errors.invalidPayload);
+    expect(screen.queryByTestId("sync-current-phrase")).toBeNull();
+  });
+});
+
+it("a backup stored with the new phrase meanwhile is neither replaced nor lost to the old one", async () => {
+  const server = installServer();
+  const old = phone("self_hosted");
+  await backUpInBackground(old);
+  const device = phone("self_hosted");
+  await open(device);
+  await press("settings-sync-restore-button");
+  await screen.findByText(getExistingBackupCopy("en").otherPhraseError);
+  await backUpInBackground(device);
+  const own = server.kept.blob;
+  const secrets = await device.held();
+
+  await enter(old.phrase);
+  await screen.findByText(getRestorePhraseCopy("en").errors.wrongPhrase);
+  expect(await device.held()).toEqual(secrets);
+  expect(server.kept.blob).toBe(own);
+  expect(opens(device.phrase, server)).toBe(true);
 });

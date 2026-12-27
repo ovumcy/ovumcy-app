@@ -163,6 +163,100 @@ const STRINGS: Record<InterfaceLanguage, CurrentPhraseCopy> = {
   },
 };
 
+// Below a refused restore the next step is another restore, never an upload:
+// an upload would replace the backup the phrase was entered for.
+type RestorePhraseCopy = Pick<CurrentPhraseCopy, "acceptedStatus" | "replaceKeyPrompt"> &
+  Pick<CurrentPhraseCopy["errors"], "wrongPhrase" | "superseded">;
+
+const RESTORE_STRINGS: Record<InterfaceLanguage, RestorePhraseCopy> = {
+  en: {
+    acceptedStatus:
+      "This device now uses the phrase of the stored backup. Nothing is restored yet: choose restore again.",
+    replaceKeyPrompt:
+      "This phrase belongs to the stored backup. The key on this device will be replaced, and the recovery phrase created on this device will stop working. The diary on this device stays until you confirm the restore. Continue?",
+    wrongPhrase:
+      "This phrase does not open the stored backup. Check all 12 words and use the phrase you saved for that backup; if you changed it later, use the latest one. Nothing was changed.",
+    superseded:
+      "The key or sign-in on this device changed in the meantime, so nothing was replaced. Restore the backup again.",
+  },
+  ru: {
+    acceptedStatus:
+      "Теперь на этом устройстве фраза сохранённой резервной копии. Ничего ещё не восстановлено: запустите восстановление ещё раз.",
+    replaceKeyPrompt:
+      "Эта фраза относится к сохранённой резервной копии. Ключ на этом устройстве будет заменён, и фраза восстановления, созданная на этом устройстве, перестанет работать. Дневник на этом устройстве останется, пока Вы не подтвердите восстановление. Продолжить?",
+    wrongPhrase:
+      "Эта фраза не открывает сохранённую резервную копию. Проверьте все 12 слов и возьмите фразу, которую Вы сохранили для этой копии; если меняли её позже, возьмите последнюю. Ничего не изменено.",
+    superseded:
+      "Ключ или вход на этом устройстве тем временем изменились, поэтому ничего не заменено. Восстановите резервную копию ещё раз.",
+  },
+  es: {
+    acceptedStatus:
+      "Este dispositivo ya usa la frase de la copia guardada. Todavía no se ha restaurado nada: vuelve a restaurar.",
+    replaceKeyPrompt:
+      "Esta frase pertenece a la copia guardada. Se reemplazará la clave de este dispositivo y la frase de recuperación creada en este dispositivo dejará de servir. El diario de este dispositivo se conserva hasta que confirmes la restauración. ¿Continuar?",
+    wrongPhrase:
+      "Esta frase no abre la copia guardada. Revisa las 12 palabras y usa la frase que guardaste para esa copia; si la cambiaste después, usa la última. No se cambió nada.",
+    superseded:
+      "La clave o la sesión de este dispositivo cambió mientras tanto, así que no se reemplazó nada. Vuelve a restaurar la copia.",
+  },
+  de: {
+    acceptedStatus:
+      "Dieses Gerät verwendet jetzt die Phrase der gespeicherten Sicherung. Es wurde noch nichts wiederhergestellt: Starten Sie die Wiederherstellung erneut.",
+    replaceKeyPrompt:
+      "Diese Phrase gehört zur gespeicherten Sicherung. Der Schlüssel auf diesem Gerät wird ersetzt, und die auf diesem Gerät erstellte Wiederherstellungsphrase funktioniert nicht mehr. Das Tagebuch auf diesem Gerät bleibt erhalten, bis Sie die Wiederherstellung bestätigen. Fortfahren?",
+    wrongPhrase:
+      "Diese Phrase öffnet die gespeicherte Sicherung nicht. Prüfen Sie alle 12 Wörter und verwenden Sie die Phrase, die Sie für diese Sicherung aufbewahrt haben; wurde sie später geändert, die neueste. Es wurde nichts geändert.",
+    superseded:
+      "Der Schlüssel oder die Anmeldung auf diesem Gerät hat sich inzwischen geändert, daher wurde nichts ersetzt. Stellen Sie die Sicherung erneut wieder her.",
+  },
+  fr: {
+    acceptedStatus:
+      "Cet appareil utilise maintenant la phrase de la sauvegarde enregistrée. Rien n'est encore restauré : relancez la restauration.",
+    replaceKeyPrompt:
+      "Cette phrase correspond à la sauvegarde enregistrée. La clé de cet appareil sera remplacée et la phrase de récupération créée sur cet appareil ne fonctionnera plus. Le journal de cet appareil est conservé jusqu'à ce que vous confirmiez la restauration. Continuer ?",
+    wrongPhrase:
+      "Cette phrase n'ouvre pas la sauvegarde enregistrée. Vérifiez les 12 mots et utilisez la phrase que vous avez conservée pour cette sauvegarde ; si vous l'avez changée depuis, prenez la dernière. Rien n'a été modifié.",
+    superseded:
+      "La clé ou la connexion de cet appareil a changé entre-temps, donc rien n'a été remplacé. Restaurez de nouveau la sauvegarde.",
+  },
+  it: {
+    acceptedStatus:
+      "Questo dispositivo ora usa la frase del backup salvato. Non è stato ancora ripristinato nulla: avvia di nuovo il ripristino.",
+    replaceKeyPrompt:
+      "Questa frase appartiene al backup salvato. La chiave su questo dispositivo verrà sostituita e la frase di recupero creata su questo dispositivo non funzionerà più. Il diario su questo dispositivo resta finché non confermi il ripristino. Continuare?",
+    wrongPhrase:
+      "Questa frase non apre il backup salvato. Controlla tutte le 12 parole e usa la frase che hai conservato per quel backup; se l'hai cambiata in seguito, usa l'ultima. Non è stato cambiato nulla.",
+    superseded:
+      "Nel frattempo la chiave o l'accesso su questo dispositivo è cambiato, quindi non è stato sostituito nulla. Ripristina di nuovo il backup.",
+  },
+  da: {
+    acceptedStatus:
+      "Denne enhed bruger nu frasen til den gemte backup. Intet er gendannet endnu: Start gendannelsen igen.",
+    replaceKeyPrompt:
+      "Denne frase hører til den gemte backup. Nøglen på denne enhed bliver udskiftet, og gendannelsesfrasen, der blev oprettet på denne enhed, holder op med at virke. Dagbogen på denne enhed bevares, indtil du bekræfter gendannelsen. Fortsæt?",
+    wrongPhrase:
+      "Denne frase åbner ikke den gemte backup. Kontrollér alle 12 ord, og brug den frase, du gemte til den backup; hvis du har ændret den senere, så brug den nyeste. Intet blev ændret.",
+    superseded:
+      "Nøglen eller login på denne enhed er ændret i mellemtiden, så intet blev udskiftet. Gendan din backup igen.",
+  },
+  ms: {
+    acceptedStatus:
+      "Peranti ini kini menggunakan frasa sandaran yang disimpan. Belum ada apa-apa dipulihkan: mulakan pemulihan sekali lagi.",
+    replaceKeyPrompt:
+      "Frasa ini milik sandaran yang disimpan. Kunci pada peranti ini akan digantikan, dan frasa pemulihan yang dicipta pada peranti ini tidak lagi berfungsi. Diari pada peranti ini kekal sehingga anda mengesahkan pemulihan. Teruskan?",
+    wrongPhrase:
+      "Frasa ini tidak membuka sandaran yang disimpan. Semak kesemua 12 perkataan dan gunakan frasa yang anda simpan untuk sandaran itu; jika anda menukarnya kemudian, gunakan yang terbaharu. Tiada apa-apa diubah.",
+    superseded:
+      "Kunci atau log masuk pada peranti ini telah berubah sementara itu, jadi tiada apa-apa digantikan. Pulihkan sandaran sekali lagi.",
+  },
+};
+
 export function getCurrentPhraseCopy(language: InterfaceLanguage): CurrentPhraseCopy {
   return STRINGS[language];
+}
+
+export function getRestorePhraseCopy(language: InterfaceLanguage): CurrentPhraseCopy {
+  const { acceptedStatus, replaceKeyPrompt, ...errors } = RESTORE_STRINGS[language];
+  const copy = STRINGS[language];
+  return { ...copy, acceptedStatus, replaceKeyPrompt, errors: { ...copy.errors, ...errors } };
 }

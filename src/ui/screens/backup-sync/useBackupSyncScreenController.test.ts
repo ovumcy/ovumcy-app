@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
+import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import { selectManagedRecoveryRotationCopy } from "../../../i18n/managed-recovery-rotation-copy";
 import { selectRecoveryKeyStepUpCopy } from "../../../i18n/recovery-key-stepup-copy";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
@@ -146,6 +147,7 @@ function createActionsFixture(
     handleSubmitRecoveryKeyStepUp: jest.fn(),
     handleCancelRecoveryKeyStepUp: jest.fn(),
     offersCurrentPhrase: false,
+    currentPhraseCopy: getCurrentPhraseCopy("en"),
     currentPhraseErrorMessage: "",
     isAdoptingPhrase: false,
     handleSubmitCurrentPhrase: jest.fn(),

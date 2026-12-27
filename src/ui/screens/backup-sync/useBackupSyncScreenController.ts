@@ -1,6 +1,5 @@
 import { usePreventRemove } from "expo-router/react-navigation";
 
-import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
 import { getExistingBackupCopy } from "../../../i18n/existing-backup-copy";
 import { getSubscriptionCopy } from "../../../i18n/subscription-copy";
 import {
@@ -458,7 +457,7 @@ export function useBackupSyncScreenController(
       onCancelTOTPChallenge: connection.handleCancelTOTPChallenge,
       currentPhraseEntry: actions.offersCurrentPhrase
         ? {
-            copy: getCurrentPhraseCopy(language),
+            copy: actions.currentPhraseCopy,
             errorMessage: actions.currentPhraseErrorMessage,
             isBusy: actions.isAdoptingPhrase,
             isDisabled: presentation.accountActionsDisabled,
