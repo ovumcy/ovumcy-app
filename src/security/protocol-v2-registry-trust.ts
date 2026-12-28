@@ -143,8 +143,13 @@ export function settleTrust(
     stored.trusted !== null &&
     containsEntry(registry, stored.trusted) &&
     stored.epochKey?.epoch === newest.body.epoch;
+  // A start-over names the entry it replaces, so the server can still take it
+  // while that entry is the newest one.
   const canStillCome =
-    pending !== null && pending.seq !== 0 && pending.seq > newest.body.seq;
+    pending !== null &&
+    (pending.seq === 0
+      ? stored.trusted?.hash === newest.hash
+      : pending.seq > newest.body.seq);
   return {
     trusted,
     epochKey: keepsKey ? stored.epochKey : null,

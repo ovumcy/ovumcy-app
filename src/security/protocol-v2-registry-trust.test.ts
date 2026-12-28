@@ -336,8 +336,19 @@ describe("what the device trusts after it accepted a chain", () => {
     expect(settleTrust(trusting(second, otherThird), third.registry)).toEqual(trusting(third));
   });
 
-  it("drops a start-over once the old list is accepted after it", () => {
-    expect(settleTrust(trusting(second, startedOver), third.registry)).toEqual(trusting(third));
+  it("keeps a start-over while the old list stands still, and drops it once that moves on", () => {
+    const waiting = trusting(second, startedOver);
+    expect(settleTrust(waiting, second.registry)).toEqual(waiting);
+    expect(settleTrust(waiting, third.registry)).toEqual(trusting(third));
+  });
+
+  it("drops a first list of its own when the device joins another one by the phrase", () => {
+    const waiting = { ...trusting(first, startedOver), trusted: null, epochKey: null };
+    expect(settleTrust(waiting, second.registry)).toEqual({
+      trusted: entryOf(second.registry),
+      epochKey: null,
+      pending: null,
+    });
   });
 
   it("takes a list it started over, with its key, instead of the old one", () => {
