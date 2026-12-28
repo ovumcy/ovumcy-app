@@ -13,7 +13,9 @@ import {
 } from "../security/protocol-v2-registry";
 import type { BuiltEntry } from "../security/protocol-v2-registry-builder";
 import {
+  type ChainReadOrder,
   containsTrusted,
+  isSameWait,
   type RegistryAnchor,
   restoreStoredRegistry,
   settleTrust,
@@ -30,6 +32,7 @@ import {
   type ExpectedServerState,
   type PendingEntry,
   type RegistryTrust,
+  type StoredBackupState,
   type StoredEpochKey,
 } from "../security/registry-trust-record";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
@@ -141,15 +144,17 @@ export function loadDeviceRegistry(
 
 /**
  * Stores a chain that `acceptRegistry` or `acceptRegistryWithPhrase` returned,
- * and settles the pending entry by it. `readAfterBackup` as in `settleTrust`.
- * After any result but `saved`, load again before the next list is accepted: the
- * chain can be stored already, and only a load counts its last part.
+ * and settles the pending entry by it. A chain that contains the entry settles it
+ * always; without `order` no other one does, so pass it for every chain that was
+ * read from a server. The chain has to be judged by a load from before that read.
+ * After any result but `saved`, load and read again: the chain can be stored
+ * already, and only a load counts its last part.
  */
 export function saveDeviceRegistry(
   stores: DeviceRegistryStores,
   writer: DeviceRegistryWriter,
   registry: VerifiedRegistry,
-  readAfterBackup = 0,
+  order: ChainReadOrder | null = null,
 ): Promise<DeviceRegistryWriteResult> {
   return serializedRegistryState(async (): Promise<DeviceRegistryWriteResult> => {
     const found = await readTrust(stores.keyStore, writer);
@@ -162,7 +167,7 @@ export function saveDeviceRegistry(
     const chain = registry.entries.map(({ signed }) => signed);
     const stored = await writeChain(stores.storage, chain, writer.wipeEpoch);
     return stored === "stored"
-      ? settle(stores, writer, registry, readAfterBackup)
+      ? settle(stores, writer, registry, order)
       : { status: stored };
   });
 }
@@ -279,6 +284,55 @@ export function saveEpochKey(
   );
 }
 
+/**
+ * Stores what is about to be sent from the local diary, before the request. A
+ * backup found at the server later is known for this one by its head.
+ */
+export function saveUpload(
+  { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
+  writer: DeviceRegistryWriter,
+  upload: StoredBackupState,
+): Promise<DeviceRegistryWriteResult> {
+  return serializedRegistryState(() =>
+    changeTrust(keyStore, writer, (trust) => ({ ...trust, upload })),
+  );
+}
+
+/**
+ * Stores the newest backup of the list `registry` ends: one that opened, or one
+ * that the server confirmed. The state never goes back within a list, so an
+ * older backup than the stored one, or another one under its counter, is
+ * `outdated`. `isDiary` says that the local diary now holds what this backup
+ * holds, as after a restore; for the backup this device sent last it is known.
+ */
+export function saveVerifiedBackup(
+  { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
+  writer: DeviceRegistryWriter,
+  { newest }: VerifiedRegistry,
+  backup: StoredBackupState,
+  isDiary = false,
+): Promise<DeviceRegistryWriteResult> {
+  return serializedRegistryState(() =>
+    changeTrust(keyStore, writer, (trust) => {
+      const { backup: stored, upload } = trust;
+      const goesOn =
+        stored === null ||
+        stored.counter < backup.counter ||
+        (stored.counter === backup.counter && isSameHead(stored.head, backup.head));
+      if (trust.trusted?.hash !== newest.hash || !goesOn) {
+        return null;
+      }
+      return isDiary || (upload !== null && isSameHead(upload.head, backup.head))
+        ? { ...trust, backup, diaryHead: backup.head, upload: null }
+        : { ...trust, backup };
+    }),
+  );
+}
+
+export function isSameHead(left: Uint8Array | null, right: Uint8Array): boolean {
+  return left !== null && bytesToHex(left) === bytesToHex(right);
+}
+
 /** A device that trusts an entry never takes a chain without it. */
 function mayFollow(registry: VerifiedRegistry, trust: RegistryTrust): boolean {
   return trust.trusted === null || containsTrusted(registry, trust);
@@ -304,13 +358,14 @@ function isFreed(
   { expectedEntry }: ExpectedServerState,
   waitingAtRead: PendingEntry | null,
 ): boolean {
-  const wasStored =
-    waitingAtRead?.hash === waiting.hash &&
-    waitingAtRead.expectedEntry === waiting.expectedEntry;
   const isTaken =
     expectedEntry === waiting.hash ||
     (newest.hash !== waiting.hash && entries[waiting.seq]?.hash === waiting.hash);
-  return wasStored && expectedEntry !== waiting.expectedEntry && !isTaken;
+  return (
+    isSameWait(waiting, waitingAtRead) &&
+    expectedEntry !== waiting.expectedEntry &&
+    !isTaken
+  );
 }
 
 function recordOf(
@@ -345,12 +400,12 @@ async function settle(
   { keyStore, storage }: DeviceRegistryStores,
   writer: DeviceRegistryWriter,
   registry: VerifiedRegistry,
-  readAfterBackup?: number,
+  order: ChainReadOrder | null = null,
 ): Promise<DeviceRegistryWriteResult> {
   let waited = false;
   const result = await changeTrust(keyStore, writer, (trust) => {
     waited = trust.pending !== null;
-    return mayFollow(registry, trust) ? settleTrust(trust, registry, readAfterBackup) : null;
+    return mayFollow(registry, trust) ? settleTrust(trust, registry, order) : null;
   });
   if (waited && result.status === "saved" && result.trust.pending === null) {
     // An entry left behind is replaced by the next one, and read by nothing.

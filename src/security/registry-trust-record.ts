@@ -20,9 +20,26 @@ export type RegistryTrust = {
   epochKey: StoredEpochKey | null;
   /** An entry this device built and sent, until the registry settles it. */
   pending: PendingEntry | null;
-  /** The newest backup verified in the scope of the trusted entry. Nothing sets it yet. */
-  backup: VerifiedBackupState | null;
+  /** The newest backup verified in the scope of the trusted entry. */
+  backup: StoredBackupState | null;
+  /**
+   * Head of the backup that the local diary is based on: the last one this device
+   * made from its diary, or restored. It can be older than `backup`, after a key
+   * change over a newer backup of another device; an upload then asks first.
+   */
+  diaryHead: Uint8Array | null;
+  /**
+   * The last backup this device sent from its own diary, until the server's
+   * answer or the stored backup shows what became of it.
+   */
+  upload: StoredBackupState | null;
 };
+
+/**
+ * `checksum` is the SHA-256 of the whole envelope in lowercase hex, as the server
+ * stores it: after a restore two backups can carry the same counter.
+ */
+export type StoredBackupState = VerifiedBackupState & { checksum: string };
 
 /** `hash` is the entry hash in lowercase hex. */
 export type TrustedEntry = { seq: number; hash: string };
@@ -48,6 +65,8 @@ export const NO_REGISTRY_TRUST: RegistryTrust = {
   epochKey: null,
   pending: null,
   backup: null,
+  diaryHead: null,
+  upload: null,
 };
 
 const HEX_32_BYTES = /^[0-9a-f]{64}$/;
@@ -58,6 +77,8 @@ type TrustMembers = {
   epoch_key: unknown;
   pending: unknown;
   backup: unknown;
+  diary_head: unknown;
+  upload: unknown;
 };
 
 export function encodeRegistryTrust({
@@ -65,6 +86,8 @@ export function encodeRegistryTrust({
   epochKey,
   pending,
   backup,
+  diaryHead,
+  upload,
 }: RegistryTrust): TrustMembers {
   return {
     trusted: trusted && encodeEntry(trusted),
@@ -75,12 +98,9 @@ export function encodeRegistryTrust({
       expected_entry: pending.expectedEntry,
       expected_generation: pending.expectedGeneration,
     },
-    backup: backup && {
-      counter: backup.counter,
-      epoch: backup.epoch,
-      registry_seq: backup.registrySeq,
-      head: bytesToHex(backup.head),
-    },
+    backup: backup && encodeBackup(backup),
+    diary_head: diaryHead && bytesToHex(diaryHead),
+    upload: upload && encodeBackup(upload),
   };
 }
 
@@ -100,16 +120,31 @@ export function decodeRegistryTrust(
     return entry && key && expected && { ...entry, ...key, ...expected };
   });
   const backup = nullable(members.backup, decodeBackup);
+  const diaryHead = members.diary_head;
+  const upload = nullable(members.upload, decodeBackup);
   return trusted === undefined ||
     epochKey === undefined ||
     pending === undefined ||
-    backup === undefined
+    backup === undefined ||
+    (diaryHead !== null && !isHex(diaryHead)) ||
+    upload === undefined
     ? null
-    : { trusted, epochKey, pending, backup };
+    : {
+        trusted,
+        epochKey,
+        pending,
+        backup,
+        diaryHead: diaryHead === null ? null : hexToBytes(diaryHead),
+        upload,
+      };
 }
 
 function encodeEntry({ seq, hash }: TrustedEntry) {
   return { seq, hash };
+}
+
+function encodeBackup({ counter, epoch, registrySeq, head, checksum }: StoredBackupState) {
+  return { counter, epoch, registry_seq: registrySeq, head: bytesToHex(head), checksum };
 }
 
 function encodeKey({ epoch, key }: StoredEpochKey) {
@@ -139,12 +174,14 @@ function decodeBackup({
   epoch,
   registry_seq: registrySeq,
   head,
-}: Record<string, unknown>): VerifiedBackupState | null {
+  checksum,
+}: Record<string, unknown>): StoredBackupState | null {
   return isInteger(counter, 1, Number.MAX_SAFE_INTEGER) &&
     isInteger(epoch, 1, MAX_U32) &&
     isInteger(registrySeq, 0, Number.MAX_SAFE_INTEGER) &&
-    isHex(head)
-    ? { counter, epoch, registrySeq, head: hexToBytes(head) }
+    isHex(head) &&
+    isHex(checksum)
+    ? { counter, epoch, registrySeq, head: hexToBytes(head), checksum }
     : null;
 }
 
