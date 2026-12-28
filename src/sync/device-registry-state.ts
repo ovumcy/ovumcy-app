@@ -188,8 +188,10 @@ export function saveDeviceRegistry(
  * the new entry. The waiting one then reads as lost: it is still settled by a
  * list that contains it, and the new change can be stored again or built anew.
  *
- * The same start-over can be stored again for another newest entry. It then
- * replaces another list than the person agreed to: show that one and ask first.
+ * The same start-over can be stored again for another newest entry or a higher
+ * generation. It then replaces another list, or a newer backup, than the person
+ * agreed to: show that and ask first. Any other entry needs a new answer only
+ * when it puts the own diary in the place of a backup that cannot be used.
  */
 export function savePendingEntry(
   { keyStore, storage }: DeviceRegistryStores,
