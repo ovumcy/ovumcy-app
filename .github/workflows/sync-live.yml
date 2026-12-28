@@ -117,6 +117,21 @@ jobs:
               process.exit(1);
             }'
 
+      # Protocol v2, which no build has switched on yet. Pin leg only: the
+      # oldest supported server does not know it.
+      - name: Live protocol v2 suite
+        if: ${{ matrix.leg == 'pin' }}
+        env:
+          OVUMCY_SYNC_LIVE_BASE_URL: http://127.0.0.1:8080
+        run: |
+          npm run test:live:sync-v2 -- --json --outputFile="$RUNNER_TEMP/sync-live-v2.json"
+          node -e '
+            const r = require(process.env.RUNNER_TEMP + "/sync-live-v2.json");
+            if (r.numPassedTests === 0 || r.numPendingTests > 0) {
+              console.error(`protocol v2 suite did not run: passed=${r.numPassedTests} pending=${r.numPendingTests}`);
+              process.exit(1);
+            }'
+
       # APP-127 privacy harness: canary leak scan of traffic, the server's
       # database and log, and the operator-attack cases. Pin leg only: the
       # attacks target today's protocol, not the oldest supported server.

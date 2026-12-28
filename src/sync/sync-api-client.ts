@@ -1,3 +1,4 @@
+import type { SignedObject } from "../security/protocol-v2-signed-object";
 import type {
   SyncAuthResult,
   SyncBlobRecord,
@@ -96,6 +97,61 @@ export type SyncAPIFailure = {
   retryAfterSeconds?: number;
 };
 
+/** Keys that only the protocol 2 routes send. */
+export type SyncStateErrorCode =
+  | SyncAPIErrorCode
+  // 409. The state moved, or does not fit the write: read it again.
+  | "registry_conflict"
+  | "blob_registry_mismatch"
+  // 409. A protocol 1 backup or package is there: only a start-over replaces it.
+  | "start_over_required"
+  // 409. The list lacks an entry that the managed service remembers.
+  | "named_entry_missing"
+  | "registry_last_places"
+  | "registry_full"
+  // 403, managed account. Its service issues no permissions yet.
+  | "managed_account_step_up"
+  | "state_permission_required"
+  // 400. An entry of a later format than the server reads: update the server.
+  | "registry_entry_unsupported"
+  // 400 and 413. The request itself was refused; it does not succeed unchanged.
+  | "invalid_state_write"
+  | "invalid_registry_entry"
+  | "invalid_delivery"
+  | "invalid_ciphertext"
+  | "registry_entry_too_large"
+  | "payload_too_large";
+
+export type SyncStateFailure = {
+  ok: false;
+  errorCode: SyncStateErrorCode;
+  retryAfterSeconds?: number;
+};
+
+export type SyncRegistryHead = { seq: number; entryHash: string };
+
+export type SyncBackupUpload = {
+  schemaVersion: number;
+  generation: number;
+  checksumSHA256: string;
+  ciphertextBase64: string;
+};
+
+/** The backup at the server that a write replaces, as this device last read it. */
+export type SyncStoredBackup = { generation: number; checksumSHA256: string };
+
+export type SyncStateWrite = {
+  operation: "append" | "start_over";
+  entries: SignedObject[];
+  deliveries: SignedObject[];
+  recoveryPackage: SignedObject | null;
+  blob: SyncBackupUpload | null;
+  /** Hash of the newest entry there; null when the server holds no registry. */
+  expectedEntry: string | null;
+  /** Null when it holds no backup. */
+  replaced: SyncStoredBackup | null;
+};
+
 export type SyncRecoveryKeyStepUp = {
   currentPassword: string;
   code?: string;
@@ -179,6 +235,25 @@ export type SyncAPIClient = {
       expectedGeneration?: number;
     },
   ): Promise<{ ok: true; blob: SyncBlobRecord } | SyncAPIFailure>;
+  // Protocol 2. One page of the signed device registry, oldest entry first. The
+  // entries are as they came; `newest` is only what the server says.
+  getRegistry(
+    sessionToken: string,
+    input: { fromSeq: number },
+  ): Promise<
+    | { ok: true; newest: SyncRegistryHead | null; entries: unknown[] }
+    | SyncStateFailure
+  >;
+  // Protocol 2. PUT /sync/blob with a v5 envelope, on an account with a registry.
+  putBackup(
+    sessionToken: string,
+    input: { blob: SyncBackupUpload; replaced: SyncStoredBackup | null },
+  ): Promise<{ ok: true; blob: SyncBlobRecord } | SyncStateFailure>;
+  // Protocol 2. POST /sync/state: all of it is stored, or nothing.
+  writeState(
+    sessionToken: string,
+    input: SyncStateWrite,
+  ): Promise<{ ok: true; newest: SyncRegistryHead; generation: number } | SyncStateFailure>;
   // PUT /sync/rekey: the package and the blob sealed under it land in one
   // transaction or not at all. `expectedGeneration` is required; 0 means no
   // blob is stored yet. A differing package needs the step-up.
@@ -279,6 +354,8 @@ export const SYNC_REQUEST_TIMEOUT_MS = 30_000;
 // A blob may reach the server's 16 MiB default cap, which a slow mobile link
 // cannot move in 30 s.
 export const SYNC_BLOB_TRANSFER_TIMEOUT_MS = 120_000;
+// A page holds at most 1 MiB of entry bodies, in base64 with two signatures each.
+export const MAX_REGISTRY_PAGE_BYTES = 4 << 20;
 
 type ErrorPayload = {
   error?: string;
@@ -369,6 +446,21 @@ type RawSyncBlobRecord = {
   ciphertext_base64: string;
   ciphertext_size: number;
   updated_at: string;
+};
+
+type RawSyncRegistryHead = {
+  seq: number;
+  entry_hash: string;
+};
+
+type RawSyncRegistryPage = {
+  newest: RawSyncRegistryHead | null;
+  entries: unknown[];
+};
+
+type RawSyncStateWritten = {
+  newest: RawSyncRegistryHead;
+  generation: number;
 };
 
 type RawRecoveryKeyPackage = {
@@ -822,6 +914,90 @@ export function createSyncAPIClient(
       );
     },
 
+    async getRegistry(sessionToken, { fromSeq }) {
+      const result = await requestJSON<RawSyncRegistryPage, SyncStateErrorCode>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/sync/registry",
+        {
+          method: "GET",
+          query: `?from_seq=${fromSeq}`,
+          sessionToken,
+          maxResponseBytes: MAX_REGISTRY_PAGE_BYTES,
+        },
+        isRawSyncRegistryPage,
+        "invalid_response",
+        mapStateErrorKey,
+      );
+      if (!result.ok) {
+        return result;
+      }
+      const { newest, entries } = result.payload;
+      return { ok: true, newest: newest && mapRegistryHead(newest), entries };
+    },
+
+    async putBackup(sessionToken, { blob, replaced }) {
+      const result = await requestJSON<RawSyncBlobRecord, SyncStateErrorCode>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/sync/blob",
+        {
+          method: "PUT",
+          sessionToken,
+          body: {
+            schema_version: blob.schemaVersion,
+            generation: blob.generation,
+            checksum_sha256: blob.checksumSHA256,
+            ciphertext_base64: blob.ciphertextBase64,
+            expected_generation: replaced?.generation ?? 0,
+          },
+          timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
+        },
+        isRawSyncBlobRecord,
+        "invalid_response",
+        mapStateErrorKey,
+      );
+      return result.ok ? { ok: true, blob: mapSyncBlobRecord(result.payload) } : result;
+    },
+
+    async writeState(sessionToken, input) {
+      const { blob, replaced } = input;
+      const result = await requestJSON<RawSyncStateWritten, SyncStateErrorCode>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/sync/state",
+        {
+          method: "POST",
+          sessionToken,
+          body: {
+            operation: input.operation,
+            entries: input.entries,
+            deliveries: input.deliveries,
+            recovery_package: input.recoveryPackage,
+            blob: blob && {
+              schema_version: blob.schemaVersion,
+              generation: blob.generation,
+              checksum_sha256: blob.checksumSHA256,
+              ciphertext_base64: blob.ciphertextBase64,
+            },
+            expected_registry_hash: input.expectedEntry,
+            expected_generation: replaced?.generation ?? 0,
+          },
+          timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
+        },
+        isRawSyncStateWritten,
+        "invalid_response",
+        mapStateErrorKey,
+      );
+      return result.ok
+        ? {
+            ok: true,
+            newest: mapRegistryHead(result.payload.newest),
+            generation: result.payload.generation,
+          }
+        : result;
+    },
+
     async rekey(sessionToken, input, stepUp) {
       const code = stepUp?.code?.trim();
       return requestJSON<RawRekeyResult>(
@@ -960,7 +1136,9 @@ function isAccountDeletedPayload(value: unknown): boolean {
   );
 }
 
-async function requestJSON<T>(
+type RequestFailure<Code> = { ok: false; errorCode: Code; retryAfterSeconds?: number };
+
+async function requestJSON<T, Code extends SyncStateErrorCode = SyncAPIErrorCode>(
   fetchImpl: FetchLike,
   baseURL: string,
   path: string,
@@ -969,13 +1147,17 @@ async function requestJSON<T>(
     body?: unknown;
     sessionToken?: string;
     timeoutMs?: number;
+    maxResponseBytes?: number;
+    query?: string;
   },
   guard: (value: unknown) => value is T,
   invalidResponseCode: SyncAPIErrorCode,
-): Promise<{ ok: true; payload: T } | SyncAPIFailure> {
-  const response = await performFetch(fetchImpl, `${baseURL}${path}`, options);
+  mapKey: (key: unknown, status: number) => Code | SyncAPIErrorCode = mapServerErrorKey,
+): Promise<{ ok: true; payload: T } | RequestFailure<Code | SyncAPIErrorCode>> {
+  const url = `${baseURL}${path}${options.query ?? ""}`;
+  const response = await performFetch(fetchImpl, url, options);
   if (!response.ok) {
-    return readFailure(response);
+    return readFailure(response, mapKey);
   }
 
   let payload: unknown;
@@ -1000,6 +1182,7 @@ async function performFetch(
     body?: unknown;
     sessionToken?: string;
     timeoutMs?: number;
+    maxResponseBytes?: number;
   },
 ): Promise<Response> {
   if (isManagedPinSetExpired(url)) {
@@ -1041,7 +1224,13 @@ async function performFetch(
   try {
     // The race settles on the deadline even if a fetch ignores the signal.
     return await Promise.race([
-      fetchAndBuffer(fetchImpl, url, requestInit, () => controller.abort()),
+      fetchAndBuffer(
+        fetchImpl,
+        url,
+        requestInit,
+        () => controller.abort(),
+        options.maxResponseBytes ?? MAX_RESPONSE_BYTES,
+      ),
       timedOut,
     ]);
   } finally {
@@ -1056,6 +1245,7 @@ async function fetchAndBuffer(
   url: string,
   requestInit: RequestInit,
   abort: () => void,
+  maxResponseBytes: number,
 ): Promise<Response> {
   try {
     const response = await fetchImpl(url, requestInit);
@@ -1065,7 +1255,7 @@ async function fetchAndBuffer(
     }
     // An oversize body is refused as an unusable response, like a foreign
     // origin.
-    const body = await readBoundedResponseText(response, MAX_RESPONSE_BYTES, abort);
+    const body = await readBoundedResponseText(response, maxResponseBytes, abort);
     if (body === null) {
       return networkFailedResponse();
     }
@@ -1089,7 +1279,10 @@ function networkFailedResponse(): Response {
   });
 }
 
-async function readErrorCode(response: Response): Promise<SyncAPIErrorCode> {
+async function readErrorCode<Code extends string>(
+  response: Response,
+  mapKey: (key: unknown, status: number) => Code,
+): Promise<Code | "network_failed"> {
   if (response.status === 599) {
     return "network_failed";
   }
@@ -1100,17 +1293,25 @@ async function readErrorCode(response: Response): Promise<SyncAPIErrorCode> {
   } catch {
     key = undefined;
   }
-  return mapServerErrorKey(key, response.status);
+  return mapKey(key, response.status);
 }
 
 const MAX_RETRY_AFTER_SECONDS = 3600;
 
-async function readFailure(response: Response): Promise<SyncAPIFailure> {
+function readFailure(response: Response): Promise<SyncAPIFailure>;
+function readFailure<Code extends string>(
+  response: Response,
+  mapKey: (key: unknown, status: number) => Code,
+): Promise<RequestFailure<Code | SyncAPIErrorCode>>;
+async function readFailure(
+  response: Response,
+  mapKey: (key: unknown, status: number) => string = mapServerErrorKey,
+): Promise<RequestFailure<string>> {
   if (isAppUpdateRequiredResponse(response)) {
     return { ok: false, errorCode: "app_update_required" };
   }
-  const errorCode = await readErrorCode(response);
-  const failure: SyncAPIFailure = { ok: false, errorCode };
+  const errorCode = await readErrorCode(response, mapKey);
+  const failure: RequestFailure<string> = { ok: false, errorCode };
   if (errorCode === "rate_limited" || errorCode === "server_busy") {
     const retryAfterSeconds = parseRetryAfterSeconds(response.headers.get("Retry-After"));
     if (retryAfterSeconds !== null) {
@@ -1186,8 +1387,62 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
   }
 }
 
+// Apart from the keys above, so that a protocol 1 request reads every answer as
+// it did before protocol 2.
+export function mapStateErrorKey(key: unknown, status: number): SyncStateErrorCode {
+  switch (key) {
+    case "registry_conflict":
+    case "blob_registry_mismatch":
+    case "start_over_required":
+    case "named_entry_missing":
+    case "registry_last_places":
+    case "registry_full":
+    case "managed_account_step_up":
+    case "state_permission_required":
+    case "registry_entry_unsupported":
+    case "invalid_state_write":
+    case "invalid_registry_entry":
+    case "invalid_delivery":
+    case "invalid_ciphertext":
+    case "registry_entry_too_large":
+    case "payload_too_large":
+      return key;
+    default:
+      return mapServerErrorKey(key, status);
+  }
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function isRawSyncRegistryHead(value: unknown): value is RawSyncRegistryHead {
+  return (
+    isObject(value) &&
+    Number.isSafeInteger(value.seq) &&
+    (value.seq as number) >= 0 &&
+    typeof value.entry_hash === "string"
+  );
+}
+
+function isRawSyncRegistryPage(value: unknown): value is RawSyncRegistryPage {
+  return (
+    isObject(value) &&
+    (value.newest === null || isRawSyncRegistryHead(value.newest)) &&
+    Array.isArray(value.entries)
+  );
+}
+
+function isRawSyncStateWritten(value: unknown): value is RawSyncStateWritten {
+  return (
+    isObject(value) &&
+    isRawSyncRegistryHead(value.newest) &&
+    typeof value.generation === "number"
+  );
+}
+
+function mapRegistryHead({ seq, entry_hash }: RawSyncRegistryHead): SyncRegistryHead {
+  return { seq, entryHash: entry_hash };
 }
 
 function isRawSyncTOTPChallenge(value: unknown): value is RawSyncTOTPChallenge {

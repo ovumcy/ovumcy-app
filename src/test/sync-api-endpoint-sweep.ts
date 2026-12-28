@@ -23,6 +23,22 @@ export const SYNC_ENDPOINTS: Record<
       checksumSHA256: "00",
       ciphertextBase64: "AA==",
     }),
+  getRegistry: (c) => c.getRegistry("s", { fromSeq: 0 }),
+  putBackup: (c) =>
+    c.putBackup("s", {
+      blob: { schemaVersion: 6, generation: 1, checksumSHA256: "00", ciphertextBase64: "AA==" },
+      replaced: null,
+    }),
+  writeState: (c) =>
+    c.writeState("s", {
+      operation: "append",
+      entries: [],
+      deliveries: [],
+      recoveryPackage: null,
+      blob: null,
+      expectedEntry: null,
+      replaced: null,
+    }),
   putRecoveryKey: (c) =>
     c.putRecoveryKey("s", {
       algorithm: "xchacha20poly1305",

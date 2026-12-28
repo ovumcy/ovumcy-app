@@ -1,0 +1,204 @@
+import {
+  createSyncAPIClient,
+  mapServerErrorKey,
+  mapStateErrorKey,
+  MAX_REGISTRY_PAGE_BYTES,
+  type SyncStateWrite,
+} from "./sync-api-client";
+
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+function clientFor(response: Response) {
+  const fetchImpl = jest.fn().mockResolvedValue(response);
+  const request = () => {
+    const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    return { url, method: init.method, body: init.body && JSON.parse(init.body as string) };
+  };
+  return { client: createSyncAPIClient("https://sync.example", fetchImpl), request };
+}
+
+const entry = { body: "AA==", sig: "00" };
+const blob = {
+  schemaVersion: 6,
+  generation: 3,
+  checksumSHA256: "ab",
+  ciphertextBase64: "AAAA",
+};
+const rawBlob = {
+  schema_version: 6,
+  generation: 3,
+  checksum_sha256: "ab",
+  ciphertext_base64: "AAAA",
+};
+const write: SyncStateWrite = {
+  operation: "append",
+  entries: [entry],
+  deliveries: [entry],
+  recoveryPackage: entry,
+  blob,
+  expectedEntry: "cd",
+  replaced: { generation: 2, checksumSHA256: "ef" },
+};
+const head = { seq: 1, entry_hash: "cd" };
+
+describe("the registry read", () => {
+  it("asks for the entries from a position on", async () => {
+    const { client, request } = clientFor(jsonResponse({ newest: head, entries: [entry] }));
+    await expect(client.getRegistry("session", { fromSeq: 64 })).resolves.toEqual({
+      ok: true,
+      newest: { seq: 1, entryHash: "cd" },
+      entries: [entry],
+    });
+    expect(request()).toMatchObject({
+      url: "https://sync.example/sync/registry?from_seq=64",
+      method: "GET",
+    });
+  });
+
+  it("reads an account without a list", async () => {
+    const { client } = clientFor(jsonResponse({ newest: null, entries: [] }));
+    await expect(client.getRegistry("session", { fromSeq: 0 })).resolves.toEqual({
+      ok: true,
+      newest: null,
+      entries: [],
+    });
+  });
+
+  it.each([
+    ["no newest entry", { entries: [] }],
+    ["a position that is no integer", { newest: { seq: 1.5, entry_hash: "cd" }, entries: [] }],
+    ["a negative position", { newest: { seq: -1, entry_hash: "cd" }, entries: [] }],
+    ["no hash", { newest: { seq: 1 }, entries: [] }],
+    ["no entries", { newest: head }],
+    ["a list in place of the page", []],
+  ])("does not take a page with %s for an empty account", async (_, page) => {
+    const { client } = clientFor(jsonResponse(page));
+    await expect(client.getRegistry("session", { fromSeq: 0 })).resolves.toEqual({
+      ok: false,
+      errorCode: "invalid_response",
+    });
+  });
+
+  it("stops at a page above the bound", async () => {
+    const oversized = new Response("{}", {
+      headers: { "Content-Length": String(MAX_REGISTRY_PAGE_BYTES + 1) },
+    });
+    const { client } = clientFor(oversized);
+    await expect(client.getRegistry("session", { fromSeq: 0 })).resolves.toMatchObject({
+      ok: false,
+    });
+  });
+});
+
+describe("the state write", () => {
+  it("names what it replaces", async () => {
+    const { client, request } = clientFor(jsonResponse({ newest: head, generation: 3 }));
+    await expect(client.writeState("session", write)).resolves.toEqual({
+      ok: true,
+      newest: { seq: 1, entryHash: "cd" },
+      generation: 3,
+    });
+    expect(request()).toEqual({
+      url: "https://sync.example/sync/state",
+      method: "POST",
+      body: {
+        operation: "append",
+        entries: [entry],
+        deliveries: [entry],
+        recovery_package: entry,
+        blob: rawBlob,
+        expected_registry_hash: "cd",
+        expected_generation: 2,
+      },
+    });
+  });
+
+  it("says that it expects nothing there", async () => {
+    const { client, request } = clientFor(jsonResponse({ newest: head, generation: 0 }));
+    await client.writeState("session", {
+      ...write,
+      blob: null,
+      recoveryPackage: null,
+      expectedEntry: null,
+      replaced: null,
+    });
+    expect(request().body).toMatchObject({
+      blob: null,
+      recovery_package: null,
+      expected_registry_hash: null,
+      expected_generation: 0,
+    });
+  });
+
+  it.each([{}, { newest: null, generation: 1 }, { newest: head }])(
+    "does not take %j for a confirmation",
+    async (answer) => {
+      const { client } = clientFor(jsonResponse(answer));
+      await expect(client.writeState("session", write)).resolves.toEqual({
+        ok: false,
+        errorCode: "invalid_response",
+      });
+    },
+  );
+});
+
+it("sends a backup with the generation it replaces", async () => {
+  const stored = { ...rawBlob, ciphertext_size: 3, updated_at: "2026-01-01T00:00:00Z" };
+  const { client, request } = clientFor(jsonResponse(stored));
+  const replaced = { generation: 2, checksumSHA256: "ef" };
+  await expect(client.putBackup("session", { blob, replaced })).resolves.toMatchObject({
+    ok: true,
+    blob,
+  });
+  expect(request()).toEqual({
+    url: "https://sync.example/sync/blob",
+    method: "PUT",
+    body: { ...rawBlob, expected_generation: 2 },
+  });
+});
+
+describe("mapStateErrorKey", () => {
+  it.each([
+    ["registry_conflict", 409],
+    ["blob_registry_mismatch", 409],
+    ["start_over_required", 409],
+    ["named_entry_missing", 409],
+    ["registry_last_places", 409],
+    ["registry_full", 409],
+    ["managed_account_step_up", 403],
+    ["state_permission_required", 403],
+    ["registry_entry_unsupported", 400],
+    ["invalid_state_write", 400],
+    ["invalid_registry_entry", 400],
+    ["invalid_delivery", 400],
+    ["invalid_ciphertext", 400],
+    ["registry_entry_too_large", 413],
+    ["payload_too_large", 413],
+  ])("keeps %s, and leaves protocol 1 answers as they were", (key, status) => {
+    expect(mapStateErrorKey(key, status)).toBe(key);
+    expect(mapServerErrorKey(key, status)).toBe("generic");
+  });
+
+  it.each([
+    ["stale_generation", 409],
+    ["invalid_blob", 400],
+    ["invalid_recovery_package", 400],
+    ["rate_limited", 429],
+    ["a_key_added_later", 400],
+    [undefined, 503],
+  ])("reads %s as protocol 1 does", (key, status) => {
+    expect(mapStateErrorKey(key, status)).toBe(mapServerErrorKey(key, status));
+  });
+
+  it("answers a refused write with its key", async () => {
+    const { client } = clientFor(jsonResponse({ error: "registry_conflict" }, 409));
+    await expect(client.writeState("session", write)).resolves.toEqual({
+      ok: false,
+      errorCode: "registry_conflict",
+    });
+  });
+});

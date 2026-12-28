@@ -1,0 +1,336 @@
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { fromByteArray, toByteArray } from "base64-js";
+
+import { createDeviceKeyStore } from "../security/device-key-store";
+import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
+import {
+  checkBackupEnvelope,
+  parseBackupEnvelope,
+  sealBackupEnvelope,
+} from "../security/protocol-v2-backup-envelope";
+import {
+  openRecoveryPackage,
+  sealEpochDeliveries,
+  sealRecoveryPackage,
+} from "../security/protocol-v2-key-delivery";
+import {
+  findListedDevice,
+  type VerifiedRegistry,
+  verifyRegistryChain,
+} from "../security/protocol-v2-registry";
+import { type BuiltEntry, joinRegistry } from "../security/protocol-v2-registry-builder";
+import { acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
+import type { SignedObject } from "../security/protocol-v2-signed-object";
+import type { StoredEpochKey } from "../security/registry-trust-record";
+import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
+import { savePendingEntry } from "../sync/device-registry-state";
+import type {
+  SyncBackupUpload,
+  SyncStateErrorCode,
+  SyncStateWrite,
+} from "../sync/sync-api-client";
+import type { SyncBlobRecord } from "../sync/sync-contract";
+import { readPresentState, type SyncStateContext } from "../sync/sync-state-read";
+import type { WriteContext } from "../sync/sync-state-write";
+import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
+import { built, phrase } from "./registry-fixture";
+import { createInMemorySecureStoreBackend } from "./secure-store-inventory";
+
+/**
+ * One account of a sync server under protocol v2, in memory. It judges a write
+ * in the order of the real one (ovumcy-sync-community, `WriteState`), and shows
+ * whatever a test puts into `state`, as a hostile server would.
+ */
+
+type Method = keyof SyncStateContext["api"];
+type ServerState = {
+  entries: SignedObject[];
+  deliveries: SignedObject[];
+  recoveryPackage: SignedObject | null;
+  blob: SyncBlobRecord | null;
+};
+/** Stands between the phone and the server for one request; `send` is the server. */
+type Interceptor = (send: () => Promise<unknown>) => Promise<unknown>;
+
+const refuse = (errorCode: SyncStateErrorCode) => ({ ok: false as const, errorCode });
+
+export const LOST = refuse("network_failed");
+export const lostRequest: Interceptor = async () => LOST;
+export const lostAnswer: Interceptor = async (send) => {
+  await send();
+  return LOST;
+};
+
+export function createSyncStateServer({ pageSize = 512 } = {}) {
+  let state: ServerState = {
+    entries: [],
+    deliveries: [],
+    recoveryPackage: null,
+    blob: null,
+  };
+  const waiting: { method: Method; intercept: Interceptor }[] = [];
+  const requests: { method: Method; input: unknown }[] = [];
+
+  function handle<R>(method: Method, input: unknown, serve: () => R): Promise<R> {
+    requests.push({ method, input });
+    const index = waiting.findIndex((next) => next.method === method);
+    const send = async () => serve();
+    if (index < 0) {
+      return send();
+    }
+    const [{ intercept }] = waiting.splice(index, 1) as [(typeof waiting)[number]];
+    return intercept(send) as Promise<R>;
+  }
+
+  const api: SyncStateContext["api"] = {
+    getRegistry: (_, { fromSeq }) =>
+      handle("getRegistry", { fromSeq }, () => {
+        const registry = registryOf(state.entries);
+        const newest = registry && {
+          seq: registry.newest.body.seq,
+          entryHash: registry.newest.hash,
+        };
+        const entries = state.entries.slice(fromSeq, fromSeq + pageSize);
+        return { ok: true as const, newest, entries };
+      }),
+    getBlob: () =>
+      handle("getBlob", null, () =>
+        state.blob
+          ? { ok: true as const, blob: state.blob }
+          : { ok: false as const, errorCode: "blob_not_found" as const },
+      ),
+    putBackup: (_, input) =>
+      handle("putBackup", input, () => {
+        const refusal = judgeBlob(registryOf(state.entries), input.blob);
+        if (refusal) {
+          return refuse(refusal);
+        }
+        if ((input.replaced?.generation ?? 0) !== (state.blob?.generation ?? 0)) {
+          return refuse("stale_generation");
+        }
+        const blob = recordOf(input.blob);
+        state = { ...state, blob };
+        return { ok: true as const, blob };
+      }),
+    writeState: (_, input) => handle("writeState", input, () => write(input)),
+  };
+
+  function write(input: SyncStateWrite) {
+    const before = registryOf(state.entries);
+    if ((before?.newest.hash ?? null) !== input.expectedEntry) {
+      return refuse("registry_conflict");
+    }
+    const isStartOver = input.operation === "start_over";
+    if (!isStartOver && before === null && state.blob !== null) {
+      return refuse("start_over_required");
+    }
+    if ((state.blob?.generation ?? 0) !== (input.replaced?.generation ?? 0)) {
+      return refuse("stale_generation");
+    }
+    const entries = [...(isStartOver ? [] : state.entries), ...input.entries];
+    const checked = verifyRegistryChain(entries);
+    if (!checked.ok) {
+      return refuse("invalid_registry_entry");
+    }
+    const refusal = input.blob && judgeBlob(checked.registry, input.blob);
+    if (refusal) {
+      return refuse(refusal);
+    }
+    state = {
+      entries,
+      deliveries: input.deliveries,
+      recoveryPackage: input.recoveryPackage ?? state.recoveryPackage,
+      blob: input.blob ? recordOf(input.blob) : isStartOver ? null : state.blob,
+    };
+    const { newest } = checked.registry;
+    return {
+      ok: true as const,
+      newest: { seq: newest.body.seq, entryHash: newest.hash },
+      generation: state.blob?.generation ?? 0,
+    };
+  }
+
+  return {
+    api,
+    requests,
+    /** The bodies of the requests of one kind, in order. */
+    sent: (method: Method) =>
+      requests.filter((request) => request.method === method).map(({ input }) => input),
+    /** The next request of this kind goes through `intercept`; several wait in turn. */
+    intercept(method: Method, intercept: Interceptor) {
+      waiting.push({ method, intercept });
+    },
+    get state() {
+      return state;
+    },
+    set state(next: ServerState) {
+      state = next;
+    },
+  };
+}
+
+export type SyncStateServer = ReturnType<typeof createSyncStateServer>;
+
+export function registryOf(entries: readonly SignedObject[]): VerifiedRegistry | null {
+  if (entries.length === 0) {
+    return null;
+  }
+  const checked = verifyRegistryChain(entries);
+  return checked.ok ? checked.registry : null;
+}
+
+function judgeBlob(
+  registry: VerifiedRegistry | null,
+  { schemaVersion, generation, ciphertextBase64 }: SyncBackupUpload,
+): SyncStateErrorCode | null {
+  const parsed = parseBackupEnvelope(toByteArray(ciphertextBase64));
+  if (!registry || !parsed.ok || schemaVersion !== 6 || parsed.envelope.counter !== generation) {
+    return "invalid_blob";
+  }
+  const { body } = registry.newest;
+  const author = findListedDevice(body, bytesToHex(parsed.envelope.authorId));
+  const checked = checkBackupEnvelope(parsed.envelope, {
+    scopeId: hexToBytes(body.scope_id),
+    registrySeq: body.seq,
+    epoch: body.epoch,
+    authorSigningKey: author ? hexToBytes(author.sig_pk) : null,
+    newestBackup: null,
+  });
+  if (checked.ok) {
+    return null;
+  }
+  return checked.reason === "bad_signature" ? "invalid_blob" : "blob_registry_mismatch";
+}
+
+function recordOf(blob: SyncBackupUpload): SyncBlobRecord {
+  return {
+    ...blob,
+    ciphertextSize: toByteArray(blob.ciphertextBase64).length,
+    updatedAt: "2026-01-01T00:00:00Z",
+  };
+}
+
+/** A backup as another build, or another device, makes it. */
+export function sealedBlob(input: {
+  registry: VerifiedRegistry;
+  author: StoredDeviceKeys;
+  epochKey: StoredEpochKey;
+  counter: number;
+  snapshot: Uint8Array;
+  prevHead?: Uint8Array;
+}): SyncBlobRecord {
+  const { registry, author, epochKey, counter, snapshot } = input;
+  const { body } = registry.newest;
+  const { envelope } = sealBackupEnvelope({
+    header: {
+      scopeId: hexToBytes(body.scope_id),
+      epoch: epochKey.epoch,
+      counter,
+      registrySeq: body.seq,
+      prevHead: input.prevHead ?? new Uint8Array(32),
+      authorId: hexToBytes(author.deviceID),
+    },
+    snapshot,
+    epochKey: epochKey.key,
+    signingSeed: author.keys.signingSeed,
+  });
+  return recordOf({
+    schemaVersion: 6,
+    generation: counter,
+    checksumSHA256: bytesToHex(sha256(envelope)),
+    ciphertextBase64: fromByteArray(envelope),
+  });
+}
+
+/** A protocol 1 backup, as far as this protocol looks at one. */
+export const earlierBlob: SyncBlobRecord = recordOf({
+  schemaVersion: 5,
+  generation: 7,
+  checksumSHA256: bytesToHex(sha256(new Uint8Array([1, 2, 3]))),
+  ciphertextBase64: fromByteArray(new Uint8Array([1, 2, 3])),
+});
+
+/** All of it is in its storage: a further call is what a restarted app does. */
+export type Phone = { deviceID: string; context: WriteContext };
+
+/** A phone with its own storage and no keys yet. */
+export function createPhone(
+  server: Pick<SyncStateServer, "api">,
+  name: string,
+  changes: Partial<WriteContext> = {},
+): Phone {
+  const deviceID = bytesToHex(sha256(new TextEncoder().encode(name))).slice(0, 32);
+  const context = {
+    api: server.api,
+    callSync: <R>(call: (sessionToken: string) => Promise<R>) => call("session"),
+    stores: {
+      keyStore: createDeviceKeyStore(createInMemorySecureStoreBackend()),
+      storage: createVolatileWebAppStorage(),
+    },
+    wipeEpoch: readSyncWipeEpoch(),
+    isCurrent: () => true,
+    ...changes,
+  };
+  return { deviceID, context };
+}
+
+/** Joins the list with the phrase, as unit tests of the state need it. */
+export async function joinWithPhrase(
+  phone: Phone,
+  server: SyncStateServer,
+): Promise<BuiltEntry> {
+  const { context, deviceID } = phone;
+  const { stores, wipeEpoch } = context;
+  const keys = await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch);
+  const accepted = acceptRegistryWithPhrase(server.state.entries, phrase);
+  if (keys.status !== "present" || !accepted.ok) {
+    throw new Error("cannot_join");
+  }
+  const { registry } = accepted;
+  const opened = openRecoveryPackage(server.state.recoveryPackage, registry, phrase);
+  if (!opened.ok) {
+    throw new Error("cannot_join");
+  }
+  const joined = built(
+    joinRegistry({
+      registry,
+      device: keys,
+      label: "Second",
+      recovery: phrase,
+      removeDeviceIDs: [],
+      epochKey: opened.epochKey,
+    }),
+  );
+  const replaced = server.state.blob;
+  const expectedEntry = registry.newest.hash;
+  await savePendingEntry(stores, { device: keys, wipeEpoch }, joined, {
+    expectedEntry,
+    expectedGeneration: replaced?.generation ?? 0,
+  });
+  await writeEntry(server, joined, keys);
+  await readPresentState(context);
+  return joined;
+}
+
+/** Puts an entry there, with the objects a phone sends beside it. */
+export async function writeEntry(
+  server: SyncStateServer,
+  { entry, registry, epochKey }: BuiltEntry,
+  sender: StoredDeviceKeys,
+  blob: SyncBackupUpload | null = null,
+): Promise<void> {
+  const source = { registry, sender, epochKey };
+  const result = await server.api.writeState("session", {
+    operation: "append",
+    entries: [entry],
+    deliveries: sealEpochDeliveries(source),
+    recoveryPackage: sealRecoveryPackage(source),
+    blob,
+    expectedEntry: registry.newest.body.prev,
+    replaced: server.state.blob,
+  });
+  if (!result.ok) {
+    throw new Error(result.errorCode);
+  }
+}
