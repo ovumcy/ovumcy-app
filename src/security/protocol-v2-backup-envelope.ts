@@ -125,6 +125,10 @@ export function nextBackupCounter(newestCounter: number | null): number | null {
   if (newestCounter === null) {
     return 1;
   }
+  // Null asks for a start-over, so a damaged stored value must not give it.
+  if (!isValidCounter(newestCounter)) {
+    throw new Error("invalid_backup_counter");
+  }
   return newestCounter < Number.MAX_SAFE_INTEGER ? newestCounter + 1 : null;
 }
 
@@ -221,11 +225,14 @@ export function openBackupEnvelope(
   const { headerBytes, nonce, ciphertext, scopeId } = envelope;
   const { blobKey } = deriveEpochSubkeys(epochKey, scopeId);
   const cipher = xchacha20poly1305(blobKey, nonce, buildAad(headerBytes));
-  // Outside the try: running out of memory is not a key that does not fit.
-  const padded = new Uint8Array(ciphertext.length - AEAD_TAG_BYTES);
+  let padded: Uint8Array;
   try {
-    cipher.decrypt(ciphertext, padded);
-  } catch {
+    padded = cipher.decrypt(ciphertext);
+  } catch (error) {
+    // A failed allocation, which must not read as a key that does not fit.
+    if (error instanceof RangeError) {
+      throw error;
+    }
     return { ok: false, reason: "not_opened" };
   }
   const snapshot = removePadding(padded);
@@ -240,7 +247,11 @@ function findOriginRefusal(
 ): BackupRefusal | null {
   const ownScope = sameBytes(envelope.scopeId, reader.scopeId);
   if (reader.authorSigningKey === null) {
-    return ownScope ? "unknown_author" : "foreign_scope";
+    if (!ownScope) {
+      return "foreign_scope";
+    }
+    // A device added since this one last read the registry is not listed yet.
+    return envelope.registrySeq > reader.registrySeq ? "registry_behind" : "unknown_author";
   }
   if (!verifyBackupEnvelopeSignature(envelope, reader.authorSigningKey)) {
     return "bad_signature";
@@ -354,12 +365,15 @@ function isValidHeader(header: BackupEnvelopeHeader): boolean {
     Number.isInteger(header.epoch) &&
     header.epoch >= 1 &&
     header.epoch <= MAX_EPOCH &&
-    Number.isSafeInteger(header.counter) &&
-    header.counter >= 1 &&
+    isValidCounter(header.counter) &&
     Number.isSafeInteger(header.registrySeq) &&
     header.registrySeq >= 0 &&
     (header.counter > 1 || isZero(header.prevHead))
   );
+}
+
+function isValidCounter(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 1;
 }
 
 function requireWritableHeader(header: BackupEnvelopeHeader): void {

@@ -329,6 +329,7 @@ describe("v5 backup envelope", () => {
 
     it.each<[string, Partial<BackupEnvelopeHeader>, Partial<BackupReaderState>, string]>([
       ["an author the registry does not list", {}, { authorSigningKey: null }, "unknown_author"],
+      ["a device added after this one read the registry", { registrySeq: 7 }, { authorSigningKey: null }, "registry_behind"],
       ["another scope", { scopeId: filled(16, 9) }, {}, "foreign_scope"],
       ["another scope by an author not listed here", { scopeId: filled(16, 9) }, { authorSigningKey: null }, "foreign_scope"],
       ["an older counter", { counter: 6 }, {}, "rollback"],
@@ -410,4 +411,11 @@ describe("v5 backup envelope", () => {
     expect(nextBackupCounter(Number.MAX_SAFE_INTEGER - 1)).toBe(Number.MAX_SAFE_INTEGER);
     expect(nextBackupCounter(Number.MAX_SAFE_INTEGER)).toBeNull();
   });
+
+  it.each([Number.NaN, 0, -1, 1.5, 2 ** 53])(
+    "does not take the damaged counter %p for the last one",
+    (counter) => {
+      expect(() => nextBackupCounter(counter)).toThrow("invalid_backup_counter");
+    },
+  );
 });

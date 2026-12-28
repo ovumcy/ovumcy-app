@@ -735,6 +735,32 @@ function readBackup(envelopeHex: string, newestBackup: string | null) {
     : { refusedAt: "open", reason: opened.reason };
 }
 
+/** What a server can check: it has no epoch key and no history of a device. */
+function passesPublicCheck(envelopeHex: string): boolean {
+  const bytes = hexToBytes(envelopeHex);
+  const entry = decodeRegistryEntryBody(utf8ToBytes(entries[2]!.bodyUtf8));
+  const author = entry.devices.find(({ device_id }) => device_id === envelopeHex.slice(140, 172));
+  if (bytes.length < 194 || author === undefined) {
+    return false;
+  }
+  const head = sha256(
+    concatBytes(
+      utf8ToBytes("ovumcy/v2/head"),
+      bytes.subarray(0, 110),
+      sha256(bytes.subarray(110, -64)),
+    ),
+  );
+  return (
+    envelopeHex.startsWith(`0501${entry.scope_id}${entry.epoch.toString(16).padStart(8, "0")}`) &&
+    envelopeHex.slice(44, 60) !== "0".repeat(16) &&
+    verifyEd25519Strict(
+      hexToBytes(author.sig_pk),
+      concatBytes(utf8ToBytes("ovumcy/v2/blob-sig"), head),
+      bytes.subarray(-64),
+    )
+  );
+}
+
 function openDelivery(
   vector: ReturnType<typeof deliveryVector>,
   negative?: OpenNegative,
@@ -862,7 +888,15 @@ describe("protocol v2 vectors", () => {
       refusedAt: item.refusedAt,
       reason: item.reason,
     });
+    expect(passesPublicCheck(item.envelopeHex)).toBe(!item.publicCheckRefuses);
   });
+
+  it.each(backups.map((vector) => [vector.id, vector.envelopeHex] as const))(
+    "%s passes a check without the epoch key",
+    (_id, envelopeHex) => {
+      expect(passesPublicCheck(envelopeHex)).toBe(true);
+    },
+  );
 
   it.each(
     negatives
