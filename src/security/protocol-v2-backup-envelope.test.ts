@@ -343,8 +343,20 @@ describe("v5 backup envelope", () => {
       ["a lower epoch than the newest backup", {}, { newestBackup: { ...newest, epoch: 4 } }, "stale_author"],
       ["the same counter with another content", { counter: 7 }, {}, "diverged"],
       ["the next counter after another head", { prevHead: otherHead }, {}, "diverged"],
-    ])("refuses %s", (_name, overrides, state, reason) => {
-      expect(read(seal(overrides).envelope, state)).toBe(reason);
+    ])("refuses %s, and moves nothing the reader holds", (_name, overrides, state, reason) => {
+      const held = { ...reader, ...state };
+      const before = structuredClone(held);
+      expect(read(seal(overrides).envelope, held)).toBe(reason);
+      expect(held).toEqual(before);
+    });
+
+    it.each([
+      ["an older backup", { counter: 5, prevHead: otherHead }],
+      ["another history", { counter: 8, prevHead: otherHead }],
+    ])("takes the own diary in the place of %s", (_name, refused) => {
+      const own = seal({ counter: nextBackupCounter(Math.max(refused.counter, newest.counter))! });
+      expect(typeof read(seal(refused).envelope)).toBe("string");
+      expect(read(own.envelope)).toEqual(snapshot);
     });
 
     it("takes the newest verified backup again", () => {

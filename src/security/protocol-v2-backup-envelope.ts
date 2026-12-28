@@ -98,7 +98,7 @@ export type BackupRefusal =
   | "bad_signature"
   /** Older than the newest backup this device has verified. */
   | "rollback"
-  /** Names a registry state this device has not read: read it, then retry. */
+  /** Names a registry state this device has not read: read it, retry once. */
   | "registry_behind"
   /** Sealed before the key change the newest registry entry records. */
   | "superseded_epoch"
@@ -118,8 +118,9 @@ export type BackupResult<Value, Reason> =
 
 /**
  * The counter after the newest verified backup of the scope, 1 when there is
- * none. Null at the last integer JSON carries exactly: the scope takes no
- * further backup, and only a start-over goes on.
+ * none. A device that replaces a refused backup passes the larger of that
+ * counter and its own. Null at the last integer JSON carries exactly: the scope
+ * takes no further backup, and only a start-over goes on.
  */
 export function nextBackupCounter(newestCounter: number | null): number | null {
   if (newestCounter === null) {
@@ -206,7 +207,8 @@ export function verifyBackupEnvelopeSignature(
  * signature comes before the rules that read the header, so damage never passes
  * for a rollback. Without a key for the author nothing is authenticated: the
  * result is then a hint made of bytes a server could have changed, and no
- * reason to offer a start-over. The same holds for a failed parse.
+ * reason to offer a start-over. The same holds for a failed parse. After a
+ * refusal the caller keeps every value it has stored as it was.
  */
 export function checkBackupEnvelope(
   envelope: BackupEnvelope,

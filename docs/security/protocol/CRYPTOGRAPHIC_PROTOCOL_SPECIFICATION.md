@@ -345,18 +345,20 @@ head   = SHA-256("ovumcy/v2/head" ‖ header ‖ nonce ‖ SHA-256(ciphertext))
 
 `Padmé(L)` rounds `L` up to a multiple of `2^(E − S)`, where `E = floor(log2 L)` and `S = floor(log2 E) + 1`; lengths from 4 to 7 stay as they are. A reader refuses a plaintext whose padded length is not exactly `Padmé(4 + plaintext_length)` or whose padding holds a byte other than zero.
 
-The wire `generation` carries `counter`; the server's strictly-greater check is unchanged, and `expected_generation` is always sent. `counter` and `registry_seq` stay below 2^53, so JSON carries them exactly. A device writes the counter of the newest blob it has verified plus one, and 1 when the scope has none. After 2^53 − 1 there is no next counter, and only a start-over goes on. The sync server takes a counter above its own clock in milliseconds only as the successor of a stored one that is already above it. One dishonest device can therefore move the counter ahead and not use it up; together with the server it can. `prev_head` is zero exactly when `counter` is 1, and a reader refuses any other blob. The snapshot schema version moves inside the plaintext.
+The wire `generation` carries `counter`; the server's strictly-greater check is unchanged, and `expected_generation` is always sent. `counter` and `registry_seq` stay below 2^53, so JSON carries them exactly. A device writes the counter of the newest blob it has verified plus one, and 1 when the scope has none. After 2^53 − 1 there is no next counter, and only a start-over goes on. The sync server takes a counter above its own clock in milliseconds only as the successor of a stored one that is already above it. With an honest server one dishonest device can therefore move the counter ahead and not use it up. A hostile server together with a listed device can reach the limit, and a start-over is then the way out; such a server can withhold the backup anyway. `prev_head` is zero exactly when `counter` is 1, and a reader refuses any other blob. The snapshot schema version moves inside the plaintext.
 
 A reader rejects the blob unless all of this holds:
 
 - The signature verifies, and the author is listed and not revoked in the newest registry entry the reader has verified.
 - `scope_id` is the reader's, and `epoch` is the current epoch of that newest entry.
-- `registry_seq` is not higher than the `seq` of that entry. A higher value means that the reader has to read the registry again and retry. Without this bound one listed device could write the largest number, and every later honest blob would then fail the next rule.
+- `registry_seq` is not higher than the `seq` of that entry. A higher value means that the reader has to read the registry again and retry once. If the list still ends below the value, the refusal of that blob is final; a server that hides the newest entry gives the same picture. Without this bound one listed device could write the largest number, and every later honest blob would then fail the next rule.
 - `registry_seq` and `epoch` are not lower than those of the newest blob the reader has verified.
-- `counter` is not below the newest verified one. A lower counter is a rollback; the device can put its own diary in its place after the person confirms.
-- The history does not diverge. A blob with the newest verified counter has the same head, and a blob with the counter after it names that head in `prev_head`. Until the server keeps the header list below, `prev_head` is not checked across a larger step.
+- `counter` is not below the newest verified one. A lower counter is a rollback.
+- The history does not diverge. A blob with the newest verified counter has the same head, and a blob with the counter after it names that head in `prev_head`. Until the server keeps the header list below, `prev_head` is not checked across a larger step. An honest server that was restored from an old database can cause a divergence too, so the app does not call it an attack.
 
-Each refusal has a result of its own, and none of them is reported as a wrong phrase.
+Each refusal has a result of its own, and none of them is reported as a wrong phrase. A refused blob moves nothing the device has stored: not the counter, the head, `registry_seq` or the epoch.
+
+After a rollback or a divergence the device can put its own diary in the place of the refused blob once the person confirms. The new blob takes a counter above both the refused one and the newest verified one, and its `prev_head` is the head of the newest blob the device has verified. The device does not go back to 1 within the scope.
 
 **State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v5 headers with their nonce, `SHA-256(ciphertext)` and signature (206 bytes each). The list starts with the first blob stored after the server gains it; links before that cannot be checked. A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference. The body of a checkpoint is
 
