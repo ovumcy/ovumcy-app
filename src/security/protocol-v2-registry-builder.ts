@@ -1,13 +1,19 @@
-import { bytesToHex } from "@noble/hashes/utils.js";
+import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray } from "base64-js";
 import { getRandomBytes } from "expo-crypto";
 
 import type { StoredDeviceKeys } from "./device-keys";
 import { openDeviceLabel, sealDeviceLabel } from "./protocol-v2-device-label";
-import { EPOCH_KEY_BYTES, type ProtocolV2Keys, SCOPE_ID_BYTES } from "./protocol-v2-keys";
+import {
+  commitToEpochKey,
+  EPOCH_KEY_BYTES,
+  type ProtocolV2Keys,
+  SCOPE_ID_BYTES,
+} from "./protocol-v2-keys";
 import {
   continueRegistry,
   findListedDevice,
+  isKeyOfEntry,
   isListedWithKeys,
   MAX_REGISTRY_ENTRIES,
   NO_ENTRY_HASH,
@@ -52,6 +58,8 @@ export type BuildRefusal = {
   reason:
     /** No chain takes a further entry: only a start-over goes on. */
     | "chain_full"
+    /** The chain is almost full: a device can only remove devices, the phrase can still do all. */
+    | "last_places"
     /** Too many devices for one entry. */
     | "entry_too_large"
     /** This device is not in the list, or not with these keys. */
@@ -89,10 +97,10 @@ export function createRegistry(input: {
       seq: 0,
       prev: NO_ENTRY_HASH,
       epoch: epochKey.epoch,
+      epoch_key_commit: commitmentTo(epochKey, scopeID),
       min_protocol: 2,
       ...recoveryPublicKeys(recovery),
-      devices: [listDevice(device, label, { seq: 0, scopeID, epochKey })],
-      revoked: [],
+      devices: [listDevice(device, label, { scopeID, epochKey })],
       signer: "recovery",
       cosigner: null,
     },
@@ -118,13 +126,13 @@ export function joinRegistry(input: {
   epochKey: StoredEpochKey;
 }): BuiltEntry | BuildRefusal {
   const { registry, device, label, recovery, removeDeviceIDs } = input;
-  const { scope_id: scopeID, seq } = registry.newest.body;
+  const { scope_id: scopeID } = registry.newest.body;
   return buildNextEntry(registry, input.epochKey, {
     signer: { id: "recovery", keys: recovery },
     remove: removeDeviceIDs,
     list: (staying, epochKey) => [
       ...staying,
-      listDevice(device, label, { seq: seq + 1, scopeID, epochKey }),
+      listDevice(device, label, { scopeID, epochKey }),
     ],
   });
 }
@@ -162,15 +170,20 @@ export function renameDevice(input: {
   });
 }
 
-/** Signed by this device and co-signed with the new phrase. */
+/**
+ * Signed by this device and co-signed with the new phrase. In the last places of
+ * a chain it has to remove a device as well.
+ */
 export function changePhrase(input: {
   registry: VerifiedRegistry;
   signer: StoredDeviceKeys;
   newPhrase: ProtocolV2Keys;
+  removeDeviceIDs?: readonly string[];
   epochKey: StoredEpochKey;
 }): BuiltEntry | BuildRefusal {
   return buildNextEntry(input.registry, input.epochKey, {
     signer: signerOf(input.signer),
+    remove: input.removeDeviceIDs ?? [],
     newPhrase: input.newPhrase,
   });
 }
@@ -181,7 +194,7 @@ function buildNextEntry(
   { signer, remove = [], newPhrase, list }: EntryChange,
 ): BuiltEntry | BuildRefusal {
   const { body: previous, hash } = registry.newest;
-  if (currentKey.epoch !== previous.epoch) {
+  if (!isKeyOfEntry(currentKey, previous)) {
     throw invalidEntry();
   }
   const refusal = findRefusal(registry, signer, remove);
@@ -202,8 +215,8 @@ function buildNextEntry(
     seq: previous.seq + 1,
     prev: hash,
     epoch: epochKey.epoch,
+    epoch_key_commit: commitmentTo(epochKey, previous.scope_id),
     devices: list ? list(staying, epochKey) : staying,
-    revoked: [...previous.revoked, ...new Set(remove)],
     signer: signer.id,
     cosigner: newPhrase ? "recovery" : null,
   };
@@ -218,6 +231,9 @@ function buildNextEntry(
   }
   if (checked.reason === "broken" && checked.rule === "known_device") {
     return { ok: false, reason: "device_known" };
+  }
+  if (checked.reason === "broken" && checked.rule === "last_places") {
+    return { ok: false, reason: "last_places" };
   }
   throw invalidEntry();
 }
@@ -253,6 +269,10 @@ function signerOf({ deviceID, keys }: StoredDeviceKeys): Signer {
   return { id: deviceID, keys };
 }
 
+function commitmentTo({ epoch, key }: StoredEpochKey, scopeID: string): string {
+  return commitToEpochKey(key, hexToBytes(scopeID), epoch);
+}
+
 function drawEpochKey(epoch: number): StoredEpochKey {
   return { epoch, key: getRandomBytes(EPOCH_KEY_BYTES) };
 }
@@ -268,14 +288,13 @@ function recoveryPublicKeys(recovery: ProtocolV2Keys) {
 function listDevice(
   { deviceID, keys }: StoredDeviceKeys,
   label: string,
-  entry: { seq: number; scopeID: string; epochKey: StoredEpochKey },
+  entry: { scopeID: string; epochKey: StoredEpochKey },
 ): RegistryDevice {
   return {
     device_id: deviceID,
     sig_pk: bytesToHex(keys.signingPublicKey),
     kem_suite: 1,
     kem_pk: fromByteArray(keys.kemPublicKey),
-    added_seq: entry.seq,
     label_ct: sealDeviceLabel(label, {
       epochKey: entry.epochKey.key,
       scopeID: entry.scopeID,

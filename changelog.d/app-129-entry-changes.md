@@ -1,0 +1,3 @@
+### Internal
+
+- **Signed device list of protocol v2: a stricter entry.** Each entry now commits to the epoch key, so a device that was sent another key than the rest can tell. A phone can no longer fill the list until nobody can be removed from it: the last 64 places are kept for removals. The keys of a replaced recovery phrase never return, an entry written by a later version of the app is told apart from a damaged one, and an entry no longer carries the ids of removed devices. No screen or service uses the list yet, and none exists outside tests. The shared test vectors cover a refused case for each new rule.

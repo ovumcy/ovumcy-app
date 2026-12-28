@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { bytesToNumberLE, numberToBytesLE } from "@noble/curves/utils.js";
+import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256, sha512 } from "@noble/hashes/sha2.js";
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { mnemonicToSeedSync } from "@scure/bip39";
@@ -16,6 +17,7 @@ import {
   padSnapshot,
   signCraftedEnvelope,
 } from "../test/craft-backup-envelope";
+import type { StoredDeviceKeys } from "./device-keys";
 import {
   type BackupEnvelopeHeader,
   type BackupOpenFailure,
@@ -37,15 +39,22 @@ import {
   sealEpochKey,
 } from "./protocol-v2-epoch-seal";
 import { hpkeXwingSeal } from "./protocol-v2-hpke";
+import { openEpochDelivery, openRecoveryPackage } from "./protocol-v2-key-delivery";
 import {
   buildRecoveryKeyId,
+  commitToEpochKey,
   createDeviceKeys,
   deriveEpochSubkeys,
   deriveRecoveryKeys,
   type ProtocolV2Keys,
 } from "./protocol-v2-keys";
 import { isUsableSealingKey } from "./protocol-v2-public-keys";
-import { type RegistryRule, verifyRegistryChain } from "./protocol-v2-registry";
+import {
+  continueRegistry,
+  type RegistryRule,
+  type VerifiedRegistry,
+  verifyRegistryChain,
+} from "./protocol-v2-registry";
 import {
   hashRegistryEntry,
   signEpochDelivery,
@@ -59,6 +68,7 @@ import {
   decodeRegistryEntryBody,
   encodeEpochDeliveryBody,
   encodeRegistryEntryBody,
+  readRegistryEntryBody,
   type RegistryDevice,
   type RegistryEntryBody,
 } from "./protocol-v2-signed-json";
@@ -139,6 +149,11 @@ function recoveryKeysVector(id: string, phrase: string) {
   };
 }
 
+/** The key of epoch 2 is `secondEpochKey`. */
+function commitmentOf(epoch: number): string {
+  return commitToEpochKey(fixed(`epoch-key-${epoch}`), scopeId, epoch);
+}
+
 function epochKeysVector() {
   const { blobKey, deviceLabelKey } = deriveEpochSubkeys(secondEpochKey, scopeId);
   return {
@@ -146,6 +161,11 @@ function epochKeysVector() {
     kind: "epoch_keys",
     epochKeyHex: bytesToHex(secondEpochKey),
     scopeIdHex: bytesToHex(scopeId),
+    epoch: 2,
+    epochKeyCommitInfoHex: bytesToHex(
+      concatBytes(utf8ToBytes("ovumcy/v2/epoch-key-commit"), Uint8Array.of(0, 0, 0, 2)),
+    ),
+    epochKeyCommitHex: commitmentOf(2),
     blobInfoUtf8: "ovumcy/v2/blob",
     blobKeyHex: bytesToHex(blobKey),
     deviceLabelInfoUtf8: "ovumcy/v2/device-label",
@@ -153,13 +173,12 @@ function epochKeysVector() {
   };
 }
 
-function listed(device: typeof deviceA, addedSeq: number, label: string): RegistryDevice {
+function listed(device: typeof deviceA, label: string): RegistryDevice {
   return {
     device_id: bytesToHex(device.id),
     sig_pk: bytesToHex(device.keys.signingPublicKey),
     kem_suite: 1,
     kem_pk: fromByteArray(device.keys.kemPublicKey),
-    added_seq: addedSeq,
     label_ct: fromByteArray(fixed(label, 104)),
   };
 }
@@ -174,11 +193,11 @@ function entryBody(
   return {
     format: 1,
     scope_id: bytesToHex(scopeId),
+    epoch_key_commit: commitmentOf(fields.epoch),
     min_protocol: 2,
     recovery_sig_pk: bytesToHex(recovery.signingPublicKey),
     recovery_kem_suite: 1,
     recovery_kem_pk: fromByteArray(recovery.kemPublicKey),
-    revoked: [],
     ...fields,
   };
 }
@@ -215,7 +234,7 @@ function registryVectors() {
       seq: 0,
       prev: ZERO_HASH,
       epoch: 1,
-      devices: [listed(deviceA, 0, "label-a-1")],
+      devices: [listed(deviceA, "label-a-1")],
       signer: "recovery",
       cosigner: null,
     }),
@@ -227,7 +246,7 @@ function registryVectors() {
       seq: 1,
       prev: genesis.entryHashHex,
       epoch: 1,
-      devices: [listed(deviceA, 0, "label-a-1"), listed(deviceB, 1, "label-b-1")],
+      devices: [listed(deviceA, "label-a-1"), listed(deviceB, "label-b-1")],
       signer: bytesToHex(deviceA.id),
       cosigner: null,
     }),
@@ -239,7 +258,7 @@ function registryVectors() {
       seq: 2,
       prev: added.entryHashHex,
       epoch: 2,
-      devices: [listed(deviceA, 0, "label-a-2"), listed(deviceB, 1, "label-b-2")],
+      devices: [listed(deviceA, "label-a-2"), listed(deviceB, "label-b-2")],
       signer: bytesToHex(deviceA.id),
       cosigner: "recovery",
     }),
@@ -248,20 +267,78 @@ function registryVectors() {
   );
   const removed = registryVector(
     "registry-device-removed",
-    {
-      ...entryBody(secondRecovery, {
-        seq: 3,
-        prev: phraseChanged.entryHashHex,
-        epoch: 3,
-        devices: [listed(deviceA, 0, "label-a-3")],
-        signer: bytesToHex(deviceA.id),
-        cosigner: null,
-      }),
-      revoked: [bytesToHex(deviceB.id)],
-    },
+    entryBody(secondRecovery, {
+      seq: 3,
+      prev: phraseChanged.entryHashHex,
+      epoch: 3,
+      devices: [listed(deviceA, "label-a-3")],
+      signer: bytesToHex(deviceA.id),
+      cosigner: null,
+    }),
     deviceA.keys,
   );
   return [genesis, added, phraseChanged, removed] as const;
+}
+
+/**
+ * Four entries around `seq` 448, where the last places begin. The 446 before
+ * them are left out, so a reader takes the first one as its newest entry.
+ */
+function lateRegistryVectors() {
+  const late = (...input: Parameters<typeof registryVector>) => ({
+    ...registryVector(...input),
+    kind: "registry_late_entry",
+  });
+  const newRecovery = deviceKeys("late-recovery");
+  const signedByA = { signer: bytesToHex(deviceA.id), cosigner: null };
+  const start = late(
+    "registry-late-446",
+    entryBody(secondRecovery, {
+      seq: 446,
+      prev: bytesToHex(fixed("late-prev")),
+      epoch: 4,
+      devices: [listed(deviceA, "label-a-4"), listed(deviceB, "label-b-4")],
+      ...signedByA,
+    }),
+    deviceA.keys,
+  );
+  const renamed = late(
+    "registry-late-447-renamed",
+    entryBody(secondRecovery, {
+      seq: 447,
+      prev: start.entryHashHex,
+      epoch: 4,
+      devices: [listed(deviceA, "label-a-4"), listed(deviceB, "label-b-new")],
+      ...signedByA,
+    }),
+    deviceA.keys,
+  );
+  const removed = late(
+    "registry-late-448-removed-and-phrase-changed",
+    entryBody(newRecovery, {
+      seq: 448,
+      prev: renamed.entryHashHex,
+      epoch: 5,
+      devices: [listed(deviceA, "label-a-5")],
+      signer: bytesToHex(deviceA.id),
+      cosigner: "recovery",
+    }),
+    deviceA.keys,
+    newRecovery,
+  );
+  const added = late(
+    "registry-late-449-added-with-the-phrase",
+    entryBody(newRecovery, {
+      seq: 449,
+      prev: removed.entryHashHex,
+      epoch: 5,
+      devices: [listed(deviceA, "label-a-5"), listed(deviceC, "label-c-5")],
+      signer: "recovery",
+      cosigner: null,
+    }),
+    newRecovery,
+  );
+  return [start, renamed, removed, added] as const;
 }
 
 const LABEL_PADDED_BYTES = 64;
@@ -278,8 +355,8 @@ function labelAad(device: typeof deviceA): Uint8Array {
   return concatBytes(utf8ToBytes("ovumcy/v2/label-aad"), scopeId, device.id);
 }
 
-function padLabel(text: Uint8Array, length = LABEL_PADDED_BYTES): Uint8Array {
-  const padded = new Uint8Array(length);
+function padLabel(text: Uint8Array): Uint8Array {
+  const padded = new Uint8Array(LABEL_PADDED_BYTES);
   padded[0] = text.length;
   padded.set(text, 1);
   return padded;
@@ -335,7 +412,6 @@ function deviceLabelNegatives(
     ["padding-not-zero", craft(paddingSet)],
     ["length-past-the-end", craft(lengthPastTheEnd)],
     ["not-utf-8", craft(padLabel(Uint8Array.of(0xff)))],
-    ["of-another-size", craft(padLabel(utf8ToBytes("A"), 32))],
   ];
   return cases.map(([id, labelCt, device = deviceA]) => ({
     id: `label-${id}`,
@@ -357,13 +433,11 @@ type ChainNegative = {
 };
 
 /** Each entry breaks one rule and is right in everything else. */
-function chainNegatives([
-  genesis,
-  added,
-  phraseChanged,
-  removed,
-]: ReturnType<typeof registryVectors>): ChainNegative[] {
-  const chain = [genesis, added, phraseChanged, removed];
+function chainNegatives(
+  chain: ReturnType<typeof registryVectors>,
+  late: ReturnType<typeof lateRegistryVectors>,
+): ChainNegative[] {
+  const [genesis, added] = chain;
   const [idA, idB, idC] = [deviceA, deviceB, deviceC].map(({ id }) => bytesToHex(id)) as [
     string,
     string,
@@ -372,17 +446,17 @@ function chainNegatives([
   const read = (vector: typeof genesis) => decodeRegistryEntryBody(utf8ToBytes(vector.bodyUtf8));
 
   type Signers = { signer?: ProtocolV2Keys; cosigner?: ProtocolV2Keys };
-  /** A change of the newest of the first `length` entries. */
-  const after = (
-    length: number,
+  /** A change of the newest entry of `before`, with the commitment its epoch asks for. */
+  const follow = (
+    before: readonly (typeof genesis)[],
     rule: RegistryRule,
     id: string,
     change: (previous: RegistryEntryBody) => Partial<RegistryEntryBody>,
     { signer = deviceA.keys, cosigner }: Signers = {},
   ): ChainNegative => {
-    const before = chain.slice(0, length);
     const newest = before.at(-1);
     const previous = read(newest ?? genesis);
+    const changed = change(previous);
     const body = {
       ...previous,
       ...(newest && {
@@ -391,7 +465,8 @@ function chainNegatives([
         signer: idA,
         cosigner: null,
       }),
-      ...change(previous),
+      epoch_key_commit: commitmentOf(changed.epoch ?? previous.epoch),
+      ...changed,
     };
     const vector = registryVector(id, body, signer, cosigner);
     return {
@@ -404,13 +479,29 @@ function chainNegatives([
       ...(vector.cosignatureHex !== undefined && { cosignatureHex: vector.cosignatureHex }),
     };
   };
+  type FollowInput = Parameters<typeof follow> extends [unknown, ...infer Rest] ? Rest : never;
+  const after = (length: number, ...input: FollowInput) =>
+    follow(chain.slice(0, length), ...input);
+  /** After `seq` 447, where a device may only remove devices. */
+  const late448 = (...[id, change, signers]: [string, FollowInput[2], Signers?]) =>
+    follow(late.slice(0, 2), "last_places", `last-places-${id}`, change, signers);
+
+  const signingKeyOf = ({ signingPublicKey }: ProtocolV2Keys) => bytesToHex(signingPublicKey);
+  const sealingKeyOf = ({ kemPublicKey }: ProtocolV2Keys) => fromByteArray(kemPublicKey);
   const withPhrase = (recovery: ProtocolV2Keys) => ({
-    recovery_sig_pk: bytesToHex(recovery.signingPublicKey),
-    recovery_kem_pk: fromByteArray(recovery.kemPublicKey),
+    recovery_sig_pk: signingKeyOf(recovery),
+    recovery_kem_pk: sealingKeyOf(recovery),
   });
-  const adding = (seq: number, change: Partial<RegistryDevice> = {}) =>
+  const newPhrase = deviceKeys("new-recovery");
+  /** A phrase change, with keys that no one of the chain may have had. */
+  const changingPhrase = (epoch: number, keys: ProtocolV2Keys) => () => ({
+    ...withPhrase(keys),
+    epoch,
+    cosigner: "recovery" as const,
+  });
+  const adding = (change: Partial<RegistryDevice> = {}) =>
     ({ devices }: RegistryEntryBody) => ({
-      devices: [...devices, { ...listed(deviceC, seq, "label-c"), ...change }],
+      devices: [...devices, { ...listed(deviceC, "label-c"), ...change }],
     });
   const relabelled = (device: RegistryDevice, label: string) => ({
     ...device,
@@ -420,37 +511,42 @@ function chainNegatives([
   const phrase = { signer: firstRecovery };
 
   return [
-    after(0, "genesis", "first-entry-with-two-devices", (first) => adding(0)(first), phrase),
+    after(0, "genesis", "first-entry-with-two-devices", adding(), phrase),
     after(0, "genesis", "first-entry-in-epoch-2", () => ({ epoch: 2 }), phrase),
+    after(0, "known_device", "first-device-with-the-signing-key-of-the-phrase", () => ({
+      devices: [{ ...listed(deviceA, "label-a-1"), sig_pk: signingKeyOf(firstRecovery) }],
+    }), phrase),
+    after(0, "known_device", "first-device-with-the-sealing-key-of-the-phrase", () => ({
+      devices: [{ ...listed(deviceA, "label-a-1"), kem_pk: sealingKeyOf(firstRecovery) }],
+    }), phrase),
     after(1, "scope", "another-scope", (previous) => ({
-      ...adding(1)(previous),
+      ...adding()(previous),
       scope_id: bytesToHex(fixed("other-scope-id", 16)),
     })),
     after(1, "sequence", "entry-left-out", (previous) => ({
-      ...adding(2)(previous),
+      ...adding()(previous),
       seq: 2,
       prev: added.entryHashHex,
     })),
     after(1, "sequence", "another-predecessor", (previous) => ({
-      ...adding(1)(previous),
+      ...adding()(previous),
       prev: added.entryHashHex,
     })),
     after(4, "signer", "signed-by-a-removed-device", (previous) => ({
-      ...adding(4)(previous),
+      ...adding()(previous),
       signer: idB,
     }), { signer: deviceB.keys }),
     after(1, "signer", "signed-by-the-added-device", (previous) => ({
-      ...adding(1)(previous),
+      ...adding()(previous),
       signer: idC,
     }), { signer: deviceC.keys }),
     after(2, "signer", "signer-removes-itself", ({ devices }) => ({
       devices: devices.slice(1),
-      revoked: [idA],
       epoch: 2,
     })),
-    after(1, "signature", "signed-with-another-key", adding(1), { signer: deviceC.keys }),
+    after(1, "signature", "signed-with-another-key", adding(), { signer: deviceC.keys }),
     after(3, "signature", "signed-with-the-replaced-phrase", (previous) => ({
-      ...adding(3)(previous),
+      ...adding()(previous),
       signer: "recovery",
     }), phrase),
     after(1, "cosignature", "phrase-changed-by-a-device-alone", () => ({
@@ -468,12 +564,12 @@ function chainNegatives([
       cosigner: "recovery",
     }), { cosigner: firstRecovery }),
     after(1, "cosignature", "co-signed-without-a-new-phrase", (previous) => ({
-      ...adding(1)(previous),
+      ...adding()(previous),
       cosigner: "recovery",
     }), { cosigner: firstRecovery }),
-    after(1, "unusable_key", "added-signing-key-of-low-order", adding(1, { sig_pk: `01${"00".repeat(31)}` })),
-    after(1, "unusable_key", "added-sealing-key-of-low-order", adding(1, { kem_pk: fromByteArray(lowOrder) })),
-    after(1, "unusable_key", "added-sealing-key-over-the-modulus", adding(1, { kem_pk: fromByteArray(overModulus) })),
+    after(1, "unusable_key", "added-signing-key-of-low-order", adding({ sig_pk: `01${"00".repeat(31)}` })),
+    after(1, "unusable_key", "added-sealing-key-of-low-order", adding({ kem_pk: fromByteArray(lowOrder) })),
+    after(1, "unusable_key", "added-sealing-key-over-the-modulus", adding({ kem_pk: fromByteArray(overModulus) })),
     after(2, "devices", "list-in-another-order", ({ devices }) => ({
       devices: devices.toReversed().map((device) => relabelled(device, "label-moved")),
     })),
@@ -483,38 +579,70 @@ function chainNegatives([
         kem_pk: fromByteArray(deviceC.keys.kemPublicKey),
       })),
     })),
-    after(2, "devices", "device-left-out-and-not-revoked", ({ devices }) => ({
-      devices: devices.slice(0, 1),
-      epoch: 2,
+    after(2, "devices", "added-device-before-the-listed-ones", ({ devices }) => ({
+      devices: [listed(deviceC, "label-c"), ...devices],
     })),
     after(1, "devices", "last-device-removed", () => ({
       devices: [],
-      revoked: [idA],
       epoch: 2,
       signer: "recovery",
     }), phrase),
-    after(4, "revoked", "revoked-device-forgotten", (previous) => ({
-      ...adding(4)(previous),
-      revoked: [],
+    late448("renamed-by-a-device", ({ devices }) => ({
+      devices: devices.map((device) => relabelled(device, "label-late")),
     })),
-    after(1, "revoked", "unknown-device-revoked", () => ({ revoked: [idC], epoch: 2 })),
-    after(4, "known_device", "removed-device-id-returns", adding(4, { device_id: idB })),
-    after(4, "known_device", "removed-signing-key-returns", adding(4, { sig_pk: bytesToHex(deviceB.keys.signingPublicKey) })),
-    after(4, "known_device", "removed-sealing-key-returns", adding(4, { kem_pk: fromByteArray(deviceB.keys.kemPublicKey) })),
+    late448("added-by-a-device", adding()),
+    late448("removed-and-added-by-a-device", ({ devices }) => ({
+      devices: [...devices.slice(0, 1), listed(deviceC, "label-c")],
+      epoch: 5,
+    })),
+    late448("new-epoch-by-a-device", () => ({ epoch: 5 })),
+    late448("phrase-changed-without-a-removal", changingPhrase(5, newPhrase), { cosigner: newPhrase }),
+    after(2, "known_device", "one-device-twice", ({ devices }) => ({
+      devices: [...devices, devices[1]!],
+    })),
+    after(4, "known_device", "removed-device-returns", ({ devices }) => ({
+      devices: [...devices, listed(deviceB, "label-b-new")],
+    })),
+    after(4, "known_device", "removed-device-id-returns", adding({ device_id: idB })),
+    after(4, "known_device", "removed-signing-key-returns", adding({ sig_pk: signingKeyOf(deviceB.keys) })),
+    after(4, "known_device", "removed-sealing-key-returns", adding({ kem_pk: sealingKeyOf(deviceB.keys) })),
+    after(1, "known_device", "added-device-with-the-signing-key-of-the-phrase", adding({ sig_pk: signingKeyOf(firstRecovery) })),
+    after(3, "known_device", "added-device-with-the-sealing-key-of-the-replaced-phrase", adding({ kem_pk: sealingKeyOf(firstRecovery) })),
+    after(1, "known_device", "added-device-with-a-key-of-the-new-phrase", (previous) => ({
+      ...adding({ sig_pk: signingKeyOf(newPhrase) })(previous),
+      ...changingPhrase(2, newPhrase)(),
+    }), { cosigner: newPhrase }),
     after(1, "recovery_keys", "only-the-recovery-signing-key-changed", () => ({
       recovery_sig_pk: bytesToHex(secondRecovery.signingPublicKey),
       epoch: 2,
       cosigner: "recovery",
     }), { cosigner: secondRecovery }),
+    after(3, "known_recovery", "replaced-phrase-returns", changingPhrase(3, firstRecovery), { cosigner: firstRecovery }),
+    after(1, "known_recovery", "new-phrase-with-the-signing-key-of-a-listed-device", () => ({
+      ...changingPhrase(2, newPhrase)(),
+      recovery_sig_pk: signingKeyOf(deviceA.keys),
+    }), { cosigner: deviceA.keys }),
+    after(4, "known_recovery", "new-phrase-with-the-sealing-key-of-a-removed-device", () => ({
+      ...changingPhrase(4, newPhrase)(),
+      recovery_kem_pk: sealingKeyOf(deviceB.keys),
+    }), { cosigner: newPhrase }),
     after(2, "epoch", "device-removed-in-the-same-epoch", ({ devices }) => ({
       devices: devices.slice(0, 1),
-      revoked: [idB],
     })),
     after(1, "epoch", "phrase-changed-in-the-same-epoch", () => ({
       ...withPhrase(secondRecovery),
       cosigner: "recovery",
     }), { cosigner: secondRecovery }),
     after(1, "epoch", "epoch-left-out", () => ({ epoch: 3 })),
+    after(1, "epoch_key", "commitment-changed-in-the-same-epoch", (previous) => ({
+      ...adding()(previous),
+      epoch_key_commit: commitmentOf(2),
+    })),
+    after(2, "epoch_key", "commitment-kept-in-a-new-epoch", ({ devices }) => ({
+      devices: devices.slice(0, 1),
+      epoch: 2,
+      epoch_key_commit: commitmentOf(1),
+    })),
     after(1, "no_change", "nothing-changed", () => ({})),
   ];
 }
@@ -524,11 +652,12 @@ function deliveryVector(
   registryHashHex: string,
   recipient: Uint8Array | "recovery",
   recipientKeys: ProtocolV2Keys,
+  epochKey = secondEpochKey,
 ) {
   const epoch = 2;
   const encapsulationRandom = fixed(`${id}-encapsulation`, 64);
   const sealed = withRandom([encapsulationRandom], () =>
-    sealEpochKey(recipientKeys.kemPublicKey, secondEpochKey, {
+    sealEpochKey(recipientKeys.kemPublicKey, epochKey, {
       scopeId,
       epoch,
       registryHash: hexToBytes(registryHashHex),
@@ -564,7 +693,7 @@ function deliveryVector(
           ),
     ),
     aadHex: registryHashHex,
-    epochKeyHex: bytesToHex(secondEpochKey),
+    epochKeyHex: bytesToHex(epochKey),
     bodyUtf8: new TextDecoder().decode(body),
     signedMessageHex: bytesToHex(
       concatBytes(utf8ToBytes("ovumcy/v2/epoch-delivery-sig"), sha256(body)),
@@ -572,6 +701,19 @@ function deliveryVector(
     signerPublicKeyHex: bytesToHex(deviceA.keys.signingPublicKey),
     signatureHex: bytesToHex(signEpochDelivery(deviceA.keys.signingSeed, body)),
   };
+}
+
+type KeyNegative = Omit<ReturnType<typeof deliveryVector>, "kind"> & {
+  kind: "epoch_delivery_key";
+};
+
+/** Right in everything, and the key inside is not the one the entry commits to. */
+function keyNegatives(registryHashHex: string): KeyNegative[] {
+  const other = fixed("other-epoch-key");
+  return [
+    deliveryVector("key-of-a-delivery", registryHashHex, deviceB.id, deviceB.keys, other),
+    deliveryVector("key-of-the-recovery-package", registryHashHex, "recovery", secondRecovery, other),
+  ].map((vector) => ({ ...vector, kind: "epoch_delivery_key" }));
 }
 
 type OpenNegative = {
@@ -714,6 +856,8 @@ type BodyNegative = {
   against: string;
   find: string;
   replace: string;
+  /** What a reader reports; only an entry can be `unsupported`. */
+  reason: "malformed" | "unsupported";
 };
 
 function bodyNegatives(
@@ -727,10 +871,16 @@ function bodyNegatives(
   const encEnd = `${enc.slice(-8)}",`;
   const slash = enc.indexOf("/");
   const aroundSlash = enc.slice(slash - 4, slash + 5);
-  const keyStart = decodeRegistryEntryBody(
-    utf8ToBytes(genesis.bodyUtf8),
-  ).recovery_kem_pk.slice(0, 8);
-  const edits: [string, string, string, string][] = [
+  const {
+    recovery_kem_pk: recoveryKey,
+    epoch_key_commit: commitment,
+    devices,
+  } = decodeRegistryEntryBody(utf8ToBytes(genesis.bodyUtf8));
+  const keyStart = recoveryKey.slice(0, 8);
+  const list = `"devices":${JSON.stringify(devices)}`;
+  const label = `"label_ct":"${devices[0]!.label_ct}"`;
+  const labelOf = (size: number) => `"label_ct":"${fromByteArray(fixed("label-a-1", size))}"`;
+  const edits: [string, string, string, string, BodyNegative["reason"]?][] = [
     ["white-space-inside", delivery.id, `"format":1`, `"format": 1`],
     ["white-space-before", delivery.id, `{"format"`, ` {"format"`],
     ["line-end-after", delivery.id, `${bytesToHex(deviceA.id)}"}`, `${bytesToHex(deviceA.id)}"}\n`],
@@ -740,15 +890,32 @@ function bodyNegatives(
     ["repeated-member", delivery.id, `"format":1`, `"format":1,"format":1`],
     ["repeated-member-last-wins", delivery.id, `"epoch":2`, `"epoch":3,"epoch":2`],
     ["unknown-member", delivery.id, `"format":1`, `"format":1,"extra":0`],
-    ["unknown-member-in-a-device", entry, `"added_seq":0`, `"added_seq":0,"extra":0`],
+    ["unknown-member-in-a-device", entry, `"kem_suite":1,"kem_pk"`, `"kem_suite":1,"extra":0,"kem_pk"`],
+    ["revoked-list", entry, `,"signer"`, `,"revoked":[],"signer"`],
+    ["added-seq-in-a-device", entry, `,"label_ct"`, `,"added_seq":0,"label_ct"`],
     ["prototype-member", delivery.id, `"format":1`, `"format":1,"__proto__":{}`],
     ["missing-member", delivery.id, `"format":1,`, ``],
     ["missing-cosigner", entry, `,"cosigner":null`, ``],
+    ["missing-epoch-key-commit", entry, `"epoch_key_commit":"${commitment}",`, ``],
+    ["short-epoch-key-commit", entry, commitment, commitment.slice(2)],
     ["unknown-format", delivery.id, `"format":1`, `"format":2`],
+    ["later-format", entry, `"format":1`, `"format":2`, "unsupported"],
+    ["later-format-that-is-not-json", entry, `"format":1,"scope_id"`, `"format":2,scope_id`, "unsupported"],
+    ["later-format-of-forty-digits", entry, `"format":1`, `"format":${"9".repeat(40)}`, "unsupported"],
+    ["format-twice-in-another-case", entry, `"format":1`, `"format":1,"Format":2`],
+    ["later-format-in-another-case", entry, `"format":1`, `"Format":2`],
+    ["later-format-after-white-space", entry, `{"format":1`, ` {"format":2`],
+    ["later-format-with-white-space", entry, `"format":1`, `"format": 2`],
+    ["later-format-with-a-leading-zero", entry, `"format":1`, `"format":02`],
+    ["later-format-as-a-fraction", entry, `"format":1`, `"format":2.0`],
+    ["later-format-in-second-place", entry, `"format":1,${scope}`, `${scope},"format":2`],
+    ["format-zero", entry, `"format":1`, `"format":0`],
     ["unknown-kem-suite", delivery.id, `"kem_suite":1`, `"kem_suite":2`],
     ["unknown-recovery-suite", entry, `"recovery_kem_suite":1`, `"recovery_kem_suite":2`],
     ["lower-min-protocol", entry, `"min_protocol":2`, `"min_protocol":1`],
-    ["higher-min-protocol", entry, `"min_protocol":2`, `"min_protocol":3`],
+    ["higher-min-protocol", entry, `"min_protocol":2`, `"min_protocol":3`, "unsupported"],
+    ["higher-min-protocol-and-unknown-member", entry, `"min_protocol":2`, `"min_protocol":3,"extra":0`],
+    ["min-protocol-2-to-53", entry, `"min_protocol":2`, `"min_protocol":9007199254740992`],
     ["number-as-text", delivery.id, `"epoch":2`, `"epoch":"2"`],
     ["fraction", delivery.id, `"epoch":2`, `"epoch":2.0`],
     ["exponent", delivery.id, `"epoch":2`, `"epoch":2e0`],
@@ -768,15 +935,19 @@ function bodyNegatives(
     ["base64-key-with-white-space", entry, keyStart, ` ${keyStart}`],
     ["unknown-cosigner", entry, `"cosigner":null`, `"cosigner":"${bytesToHex(deviceA.id)}"`],
     ["unknown-signer", entry, `"signer":"recovery"`, `"signer":"server"`],
-    ["list-as-object", entry, `"revoked":[]`, `"revoked":{}`],
+    ["list-as-object", entry, list, `"devices":{}`],
+    ["list-as-null", entry, list, `"devices":null`],
+    ["label-one-byte-short", entry, label, labelOf(103)],
+    ["label-one-byte-long", entry, label, labelOf(105)],
     ["not-json", delivery.id, `{"format"`, `"format"`],
   ];
-  return edits.map(([id, against, find, replace]) => ({
+  return edits.map(([id, against, find, replace, reason = "malformed"]) => ({
     id: `body-${id}`,
     kind,
     against,
     find,
     replace,
+    reason,
   }));
 }
 
@@ -841,7 +1012,7 @@ type BackupNegative = {
   newestBackup: string | null;
   refusedAt: "parse" | "check" | "open";
   reason: BackupParseFailure | BackupRefusal | BackupOpenFailure;
-  /** Whether the format, scope, epoch, author and signature alone show it. */
+  /** Whether the format, the signature and the newest registry entry alone show it. */
   publicCheckRefuses: boolean;
   envelopeHex: string;
 };
@@ -905,7 +1076,7 @@ function backupNegatives(
       ["epoch-zero", "malformed", true, craft({ epoch: 0 })],
       ["counter-zero", "malformed", true, craft({ counter: 0n, prevHead: zeros })],
       ["counter-2-to-53", "malformed", false, craft({ counter: 2n ** 53n })],
-      ["registry-seq-2-to-53", "malformed", false, craft({ registrySeq: 2n ** 53n })],
+      ["registry-seq-2-to-53", "malformed", true,craft({ registrySeq: 2n ** 53n })],
       ["first-with-a-predecessor", "malformed", false, craft({ counter: 1n }), null],
       ["later-without-a-predecessor", "malformed", false, craft({ prevHead: zeros })],
     ]),
@@ -927,7 +1098,7 @@ function backupNegatives(
       ["another-scope", "foreign_scope", true, craft({ scopeId: otherScope })],
       ["earlier-epoch", "superseded_epoch", true, craft({ epoch: 1 })],
       ["later-epoch", "registry_behind", true, craft({ epoch: 3 })],
-      ["later-registry-entry", "registry_behind", false, craft({ registrySeq: 3n })],
+      ["later-registry-entry", "registry_behind", true,craft({ registrySeq: 3n })],
       ["earlier-registry-entry", "stale_author", false, craft({ registrySeq: 1n })],
       ["older-counter", "rollback", false, hexToBytes(first.envelopeHex), second.id],
       ["same-counter-another-head", "diverged", false, craft({ nonce: fixed("other-nonce", 24) }), second.id],
@@ -949,10 +1120,13 @@ function buildFile() {
   const backupFirst = backupVector("backup-first", deviceA, 1, new Uint8Array(32));
   const backupSecond = backupVector("backup-second", deviceB, 2, hexToBytes(backupFirst.headHex));
   const chain = registryVectors();
+  const late = lateRegistryVectors();
   const [genesis, , phraseChanged] = chain;
   const label = deviceLabelVector("device-label", "Anna's phone", "Anna's phone");
   // 64 bytes of text: the last character does not fit, and is left out whole.
   const longLabel = deviceLabelVector("device-label-cut", "ж".repeat(32), "ж".repeat(31));
+  // Four bytes a character, and two units of UTF-16: 63 is inside the last one.
+  const pairLabel = deviceLabelVector("device-label-cut-four-bytes", "📱".repeat(16), "📱".repeat(15));
   const deliveryToA = deliveryVector("delivery-device-a", phraseChanged.entryHashHex, deviceA.id, deviceA.keys);
   const deliveryToB = deliveryVector("delivery-device-b", phraseChanged.entryHashHex, deviceB.id, deviceB.keys);
   const recoveryPackage = deliveryVector("recovery-package", phraseChanged.entryHashHex, "recovery", secondRecovery);
@@ -978,7 +1152,9 @@ function buildFile() {
       epochKeysVector(),
       label,
       longLabel,
+      pairLabel,
       ...chain,
+      ...late,
       deliveryToA,
       deliveryToB,
       recoveryPackage,
@@ -987,10 +1163,11 @@ function buildFile() {
     ],
     negative: [
       ...openNegatives(),
+      ...keyNegatives(phraseChanged.entryHashHex),
       ...signatureNegatives(genesis, deliveryToB),
       ...sealingKeyNegatives(),
       ...deviceLabelNegatives(label),
-      ...chainNegatives(chain),
+      ...chainNegatives(chain, late),
       ...bodyNegatives(genesis, deliveryToB),
       ...backupNegatives(backupFirst, backupSecond),
     ],
@@ -1005,6 +1182,10 @@ const deliveries = built.vectors.filter(
 const entries = built.vectors.filter(
   (vector): vector is ReturnType<typeof registryVector> =>
     vector.kind === "registry_entry",
+);
+const lateEntries = built.vectors.filter(
+  (vector): vector is ReturnType<typeof registryVector> =>
+    vector.kind === "registry_late_entry",
 );
 
 const backups = built.vectors.filter(
@@ -1057,6 +1238,7 @@ function passesPublicCheck(envelopeHex: string): boolean {
   return (
     envelopeHex.startsWith(`0501${entry.scope_id}${entry.epoch.toString(16).padStart(8, "0")}`) &&
     envelopeHex.slice(44, 60) !== "0".repeat(16) &&
+    BigInt(`0x${envelopeHex.slice(60, 76)}`) <= BigInt(entry.seq) &&
     verifyEd25519Strict(
       hexToBytes(author.sig_pk),
       concatBytes(utf8ToBytes("ovumcy/v2/blob-sig"), head),
@@ -1104,7 +1286,25 @@ describe("protocol v2 vectors", () => {
     expect(readFileSync(VECTORS_PATH, "utf8")).toBe(text);
   });
 
-  it.each(entries.map((vector) => [vector.id, vector] as const))(
+  it("the epoch key commitment matches a second derivation", () => {
+    const vector = built.vectors.find((item) => item.kind === "epoch_keys") as ReturnType<
+      typeof epochKeysVector
+    >;
+    const again = hkdf(
+      sha256,
+      hexToBytes(vector.epochKeyHex),
+      hexToBytes(vector.scopeIdHex),
+      hexToBytes(vector.epochKeyCommitInfoHex),
+      32,
+    );
+    expect(bytesToHex(again)).toBe(vector.epochKeyCommitHex);
+    expect(decodeRegistryEntryBody(utf8ToBytes(entries[2]!.bodyUtf8))).toMatchObject({
+      epoch: vector.epoch,
+      epoch_key_commit: vector.epochKeyCommitHex,
+    });
+  });
+
+  it.each([...entries, ...lateEntries].map((vector) => [vector.id, vector] as const))(
     "%s decodes and its signatures verify",
     (_id, vector) => {
       const body = utf8ToBytes(vector.bodyUtf8);
@@ -1126,7 +1326,7 @@ describe("protocol v2 vectors", () => {
       if (vector.cosignatureHex !== undefined) {
         expect(
           verifyRegistryEntrySignature(
-            secondRecovery.signingPublicKey,
+            hexToBytes(vector.cosignerPublicKeyHex!),
             body,
             hexToBytes(vector.cosignatureHex),
           ),
@@ -1300,11 +1500,48 @@ describe("protocol v2 vectors", () => {
       item.cosignatureHex === undefined ? undefined : hexToBytes(item.cosignatureHex),
     );
 
-  it("the registry entries form a valid chain", () => {
-    expect(verifyRegistryChain(entries.map(signedEntry))).toMatchObject({
+  /** Checks a chain, or a run of late entries whose first one is taken as it is. */
+  const checkChain = (chain: { bodyUtf8: string; signatureHex: string; kind: string }[]) => {
+    const [first, ...following] = chain.map(signedEntry);
+    if (chain[0]!.kind !== "registry_late_entry") {
+      return verifyRegistryChain([first, ...following]);
+    }
+    const bytes = utf8ToBytes(chain[0]!.bodyUtf8);
+    const newest = {
+      signed: first!,
+      body: decodeRegistryEntryBody(bytes),
+      hash: bytesToHex(hashRegistryEntry(bytes)),
+    };
+    return continueRegistry({ entries: [newest], newest } as unknown as VerifiedRegistry, following);
+  };
+
+  it.each([
+    ["the registry entries form a valid chain", entries],
+    ["the late entries follow each other", lateEntries],
+  ])("%s", (_name, chain) => {
+    expect(checkChain(chain)).toMatchObject({
       ok: true,
-      registry: { newest: { hash: entries.at(-1)!.entryHashHex } },
+      registry: { newest: { hash: chain.at(-1)!.entryHashHex } },
     });
+  });
+
+  it.each(
+    negatives
+      .filter((item): item is KeyNegative => item.kind === "epoch_delivery_key")
+      .map((item) => [item.id, item] as const),
+  )("%s opens, and is refused for the key inside", (_id, item) => {
+    const checked = verifyRegistryChain(entries.slice(0, 3).map(signedEntry));
+    if (!checked.ok) {
+      throw new Error(checked.reason);
+    }
+    const signed = signedEntry(item);
+    const device = { deviceID: bytesToHex(deviceB.id), keys: deviceB.keys } as StoredDeviceKeys;
+    expect(
+      item.id === "key-of-a-delivery"
+        ? openEpochDelivery(signed, checked.registry, device)
+        : openRecoveryPackage(signed, checked.registry, secondRecovery),
+    ).toEqual({ ok: false, reason: "wrong_key" });
+    expect(bytesToHex(openDelivery({ ...item, kind: "epoch_delivery" }))).toBe(item.epochKeyHex);
   });
 
   it.each(
@@ -1312,8 +1549,10 @@ describe("protocol v2 vectors", () => {
       .filter((item): item is ChainNegative => item.kind === "registry_chain")
       .map((item) => [item.id, item] as const),
   )("%s is refused, with its own rule", (_id, item) => {
-    const before = item.after.map((id) => entries.find((entry) => entry.id === id)!);
-    expect(verifyRegistryChain([...before, item].map(signedEntry))).toEqual({
+    const before = item.after.map(
+      (id) => [...entries, ...lateEntries].find((entry) => entry.id === id)!,
+    );
+    expect(checkChain([...before, item])).toEqual({
       ok: false,
       reason: "broken",
       index: item.after.length,
@@ -1330,8 +1569,11 @@ describe("protocol v2 vectors", () => {
     expect(vector).toBeDefined();
     expect(vector!.bodyUtf8).toContain(item.find);
     const changed = utf8ToBytes(vector!.bodyUtf8.replace(item.find, () => item.replace));
-    const decode =
-      vector!.kind === "registry_entry" ? decodeRegistryEntryBody : decodeEpochDeliveryBody;
-    expect(() => decode(changed)).toThrow("invalid_signed_body");
+    if (vector!.kind === "registry_entry") {
+      expect(readRegistryEntryBody(changed)).toBe(item.reason);
+    } else {
+      expect(item.reason).toBe("malformed");
+      expect(() => decodeEpochDeliveryBody(changed)).toThrow("invalid_signed_body");
+    }
   });
 });

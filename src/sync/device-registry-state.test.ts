@@ -246,12 +246,12 @@ describe("the device registry of this device", () => {
       saveEpochKey(stores, writer(), changed.registry, opened.epochKey),
     ).resolves.toEqual({ status: "saved", trust: trusting(changed) });
 
-    // Another delivery of the same epoch does not replace the key.
+    // A key the list does not commit to replaces nothing.
     const other = { ...opened.epochKey, key: new Uint8Array(32).fill(7) };
     await expect(saveEpochKey(stores, writer(), changed.registry, other)).resolves.toEqual({
-      status: "saved",
-      trust: trusting(changed),
+      status: "outdated",
     });
+    expect(summary(await loadDeviceRegistry(stores))).toMatchObject({ trust: trusting(changed) });
   });
 });
 

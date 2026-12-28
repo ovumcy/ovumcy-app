@@ -197,6 +197,7 @@ device (per install)
 epoch key K_e (32 random bytes, one per epoch)
   K_blob   = HKDF(K_e, salt=scope_id, info="ovumcy/v2/blob")
   K_label  = HKDF(K_e, salt=scope_id, info="ovumcy/v2/device-label")
+  epoch_key_commit = HKDF(K_e, salt=scope_id, info="ovumcy/v2/epoch-key-commit" ‖ u32 epoch)   public
 ```
 
 Every value above is 32 bytes; an X-Wing public key is 1216 bytes and its ciphertext 1120 bytes. Devices hold the recovery public keys only. A device can therefore seal a new epoch key to the recovery key without knowing the phrase, and a revoked device that kept a public key learns nothing from it. `scope_id` is 16 random bytes chosen at genesis; it names the account's cryptographic state independently of any server account id. A start-over (section 2.5) draws a new one.
@@ -211,6 +212,7 @@ Every label is ASCII, prefixed `ovumcy/v2/`, and used for exactly one purpose. A
 | `ovumcy/v2/recovery-kem` | HKDF info | recovery KEM seed |
 | `ovumcy/v2/blob` | HKDF info | snapshot key from `K_e` |
 | `ovumcy/v2/device-label` | HKDF info | device label key from `K_e` |
+| `ovumcy/v2/epoch-key-commit` | HKDF info | commitment to `K_e` in a registry entry; followed by `epoch` |
 | `ovumcy/v2/local-lookup` | HKDF info | HMAC key for opaque local row keys (replaces the v1 SHA-256 preimage) |
 | `ovumcy/v2/blob-aad` | AEAD AAD prefix | blob header |
 | `ovumcy/v2/head` | SHA-256 prefix | state head |
@@ -241,28 +243,28 @@ Integers are big-endian at the stated width. A variable-length byte string insid
   "seq": <integer, genesis = 0>,
   "prev": <hex 32 of the previous entry hash; zeros at genesis>,
   "epoch": <integer, genesis = 1>,
+  "epoch_key_commit": <hex 32, section 2.3>,
   "min_protocol": 2,
   "recovery_sig_pk": <hex 32>,
   "recovery_kem_suite": 1,
   "recovery_kem_pk": <base64, length fixed by the suite>,
   "devices": [
     { "device_id": <hex 16>, "sig_pk": <hex 32>, "kem_suite": 1, "kem_pk": <base64>,
-      "added_seq": <integer>, "label_ct": <base64 of the label sealed under K_label> }
+      "label_ct": <base64 of the label sealed under K_label, 104 bytes> }
   ],
-  "revoked": [<device_id>, ...],
   "signer": <device_id or "recovery">,
   "cosigner": <"recovery" or null>
 }
 ```
 
-`entry_hash = SHA-256("ovumcy/v2/registry-hash" ‖ u32 length(body) ‖ body)`. `sig` and `cosig` are Ed25519 over `"ovumcy/v2/registry-sig" ‖ entry_hash`. The app and the server apply the same rules and refuse the same keys:
+`entry_hash = SHA-256("ovumcy/v2/registry-hash" ‖ u32 length(body) ‖ body)`. `sig` and `cosig` are Ed25519 over `"ovumcy/v2/registry-sig" ‖ entry_hash`. A device is revoked by an entry when the entry before lists it and this one does not. The entry says so nowhere else, and the `seq` at which a device was added is that of the first entry that lists it.
 
-1. Genesis is signed by the recovery key, lists exactly one device (the creating one), has an empty `revoked` and a null `cosigner`, and starts epoch 1.
-2. A later entry is valid if `scope_id` is unchanged, `prev` is the hash of the entry at `seq − 1`, and its signer is a device listed in the entry at `seq − 1` or the recovery key of that entry. It may add devices, revoke devices, change the recovery keys, advance the epoch by one and rewrite labels. Everything else stays as it was. A device that signs is still listed afterwards, at least one device is listed, and an entry that changes nothing is invalid. In detail:
-   - Devices that stay keep their order, `sig_pk`, `kem_suite`, `kem_pk` and `added_seq`. Added devices follow them, and `added_seq` is the `seq` of the entry that adds the device.
-   - A device leaves the list only by being revoked, and only a listed device can be revoked. Newly revoked ids are appended to `revoked`.
-3. An entry that revokes a device or changes the recovery keys advances the epoch. `recovery_sig_pk` and `recovery_kem_pk` change together or not at all: both come from one phrase, and `recovery_key_id` covers only the sealing key, so a changed signing key alone would go unnoticed. `cosigner` is `"recovery"`, with a `cosig` by the new recovery key, exactly when they change (phrase change), and null otherwise.
-4. `revoked` only grows. The id and the two keys of an added device were never listed in any earlier entry of the chain, for that device or another, and do not repeat among the devices the entry adds. The newest entry is not enough for this check, because `revoked` holds ids and no keys. So a revoked id and its keys never return; a device that comes back is a new device with new keys. Keys are compared as encoded public keys. The rule makes a returning device create new keys; it cannot show that a signer deliberately reuses a secret, and that signer could as well add a fresh key.
+The app and the server apply the same rules and refuse the same entries:
+
+1. Genesis is signed by the recovery key, lists exactly one device (the creating one), has a null `cosigner`, and starts epoch 1.
+2. A later entry is valid if `scope_id` is unchanged, `prev` is the hash of the entry at `seq − 1`, and its signer is a device listed in the entry at `seq − 1` or the recovery key of that entry. It may add devices, revoke devices, change the recovery keys, advance the epoch by one and rewrite labels. Everything else stays as it was. A device that signs is still listed afterwards, at least one device is listed, and an entry that changes nothing is invalid. The devices of the entry before whose ids the entry still names come first, in the same order and with the same `sig_pk`, `kem_suite` and `kem_pk`. Every device after them is an added one.
+3. An entry that revokes a device or changes the recovery keys advances the epoch. `recovery_sig_pk` and `recovery_kem_pk` change together or not at all: both come from one phrase, and `recovery_key_id` covers only the sealing key, so a changed signing key alone would go unnoticed. `cosigner` is `"recovery"`, with a `cosig` by the new recovery key, exactly when they change (phrase change), and null otherwise. `epoch_key_commit` stays as it was while the epoch stays, and differs from the one before when the epoch advances.
+4. Nothing returns. The id and the two keys of an added device stand in no earlier entry of the chain, for that device, another one or the recovery phrase, do not repeat among the devices the entry adds, and are not recovery keys of the entry itself; the last holds for genesis too. The two new keys of a phrase change stand in no earlier entry either, as recovery keys or as keys of a device. This check needs the whole chain; the newest entry shows only who is listed now. So a revoked id and its keys never return, and neither does a replaced phrase; a device that comes back is a new device with new keys. Keys are compared as encoded public keys. The rule makes a returning device create new keys; it cannot show that a signer deliberately reuses a secret, and that signer could as well add a fresh key.
 5. A device keeps the hash and `seq` of the newest entry it has verified (its trusted entry) beside its keys, and the full chain in its local database. It accepts a chain only if the chain contains the trusted entry.
    - One entry can stand in for the trusted one: an entry the device built itself and stored as pending before it sent it ("State write" below), when that entry is the genesis of a start-over, or when the device trusts no entry yet because it is joining. Otherwise a device that lost the answer to its own start-over would call its own list a foreign one. No other pending entry counts: the device may have trusted another entry in its place since. A pending start-over is kept while the old list stands still, because a slow server can still commit it, and dropped once a further entry of the old list is accepted: the request names the entry it replaces and can no longer succeed.
    - Entries that equal the ones the device has verified, signatures included, are not verified again. The entries after them are checked against the whole chain, as rule 4 requires.
@@ -272,7 +274,28 @@ Integers are big-endian at the stated width. A variable-length byte string insid
 8. The app and the server check every key an entry brings in, of a device or of the recovery phrase, and refuse the same ones. A signing key of small order or in a non-canonical encoding is refused: a signature check with the first can pass for anyone, and the second would let one key count as two. A sealing key is refused when its ML-KEM part holds a coefficient that is not below the modulus, or when its X25519 part is of low order: no epoch key could be sealed to it safely, and the next rotation would fail for every device. It is also refused when the X25519 part, the last 32 bytes read as a little-endian number, has its top bit set or is not below 2^255 − 19. X25519 itself accepts such a value as a second form of another key; here one public key has one encoding.
 9. The decoded `body` of an entry holds at most 64 KB (65,536 bytes) and the decoded `body` of a delivery at most 4 KB (4,096 bytes). A chain holds at most 512 entries, genesis included (`seq` 0 to 511). The limits bound what a reader has to download and check. They are constants of the protocol and not settings of a server: a chain that one server accepted has to be accepted when a device sends it again to another.
    - A full chain takes no further entry, so no device can be removed from it and the phrase cannot be changed, except by starting over. The server answers it with an error code of its own, apart from the one for a body that is too large, so that the app can offer the start-over.
-   - An entry takes about 2 KB for each listed device, so 64 KB leaves room for about 30 devices, and for fewer as `revoked` grows.
+   - An entry takes 1,929 bytes for each listed device and about 2.1 KB for the rest, so 64 KB holds 32 devices. An entry does not grow with the devices that left.
+10. The last 64 places of a chain, `seq` 448 to 511, are kept for removals. There an entry whose `signer` is a device revokes at least one device and adds none; a `cosig` by the recovery key does not change that. So a phrase change signed by a device revokes a device in the same entry. An entry signed by the recovery key may use every place for every change.
+    - The rule has a result of its own, so the app can say that a list is almost full while a removal is still possible.
+    - Devices alone can use up at most one place fewer than devices are listed there, so a removal always finds a place. This holds against devices and not against someone who has the phrase.
+    - A removal by a device also always fits into 64 KB, a phrase change in the same entry included: every member but the list has a fixed length, or grows by a few bytes at most, and a device that leaves gives back 1,929.
+
+**The commitment to the epoch key.** Without it a listed device could send one key to some devices and another to the rest, or seal a useless one into the recovery package, and each would see only that its backup does not open. `epoch_key_commit` fixes the key for everybody. It gives nothing away, because `K_e` is 32 random bytes.
+
+- A device compares the key with the commitment before it seals the key for anyone. Whoever opens a delivery or the recovery package compares before the key is used or stored. A mismatch has a result of its own, "wrong key". It is no bad backup and no wrong phrase: the device that sent the key is at fault.
+- The epoch is part of the input, so the value differs after every advance even when the key is the same. A new value therefore does not prove a new key; only a device that holds both keys can compare them.
+- The server can check the form and rule 3, and nothing else.
+
+**A later format of an entry.** A reader takes these steps in this order, and the app and the server give the same answer:
+
+1. The size limit of rule 9. A later format therefore cannot have larger entries for a reader of this one.
+2. The format, from the first bytes of `body` alone: exactly `{"format":`, then a decimal number of any length whose first digit is 1 to 9, then `,`. Anything else is malformed. Any number but 1 is "not supported", whatever follows it, and whatever `sig` and `cosig` look like. A general JSON parser must not decide this step: parsers disagree about repeated names and about letter case, so `{"format":1,"Format":2}` would get two answers.
+3. The signatures' form and the strict reading of format 1 ("Signed JSON" above).
+4. `min_protocol`, an integer from 2 to 2^53 − 1. A value above the reader's own protocol is "not supported".
+
+On "not supported" a device stops. It keeps everything it has stored, uploads nothing and asks for an update of the app. It never speaks of damage, an attack or a wrong phrase. The answer does not prove that a later version exists, because these steps come before any signature: a server can cause it too, and gains no more than by withholding the list. The server refuses to store such an entry, with an error of its own, so that the app can ask for an update of the server. One listed device can then not lock the others out by naming a huge number.
+
+For later versions: `format` and `min_protocol` never go down along a chain. A later version starts its format with an entry that a listed device or the recovery key signs, and readers of format 1 need no more than this rule. An entry of an earlier format is read, kept and sent again byte for byte for ever: a later version adds entries and never rewrites them.
 
 **A new device with the phrase.** The device verifies the chain by rule 6, opens the recovery package with the phrase, restores the backup, and shows the list of devices with their labels. On every path that takes a phrase, a key or diary already on the device is replaced only after the backup has been opened and the person has confirmed. The person chooses which devices to keep; no answer is preselected. The device then appends one entry signed by the recovery key: it adds itself, or adds itself, revokes the devices that were not kept and advances the epoch. Until that entry is stored the device is not a member, and it uploads nothing. If the app stops before the answer, the restored diary stays and the next attempt asks for the phrase again. The single entry also lets a full device list be shortened by the device that joins.
 
@@ -291,7 +314,7 @@ enc, ct = HPKE.Seal(pk = recipient kem_pk,
 sig     = Ed25519(sender sig_sk, "ovumcy/v2/epoch-delivery-sig" ‖ SHA-256(body))
 ```
 
-A recipient accepts a delivery only if `registry_hash` names an entry in the chain it has verified, that entry has the same `epoch`, and lists the sender and the recipient with the keys in use. A delivery whose epoch is over in the newest entry is genuine and no longer of use; the reader says so apart from the other refusals.
+A recipient accepts a delivery only if `registry_hash` names an entry in the chain it has verified, that entry has the same `epoch`, and lists the sender and the recipient with the keys in use, and if the key inside is the one that entry commits to. A delivery whose epoch is over in the newest entry is genuine and no longer of use; the reader says so apart from the other refusals.
 
 The **recovery package v2** is the same object addressed to the recovery key (recipient id `"recovery"`, `info` prefix `ovumcy/v2/recovery-package`). Its server-visible tag `recovery_key_id = SHA-256(recovery_kem_pk)[0..16]` (32 hex characters) replaces the 16-character v1 phrase fingerprint as the compare-and-swap value, in columns of its own. Like the v1 fingerprint it is a deterministic function of the phrase and is safe only because the phrase has 128 bits of entropy. Because the sync server keeps one blob per account and the blob is re-encrypted at every epoch, only the current epoch key is needed to read current data.
 
@@ -374,7 +397,7 @@ Checkpoints signed by a revoked device are ignored.
 
 Each device posts its latest checkpoint after every verified upload or restore, and on every sync fetches the others' and checks that each head lies on the chain it has verified, fetching headers back to that counter when needed. A mismatch is a detected fork: the app stops syncing for the account and tells the user. The app can also show a short code derived from the latest checkpoint so two devices can be compared by eye.
 
-**Encrypted device label.** `label_ct = nonce ‖ AEAD(K_label, nonce, aad = "ovumcy/v2/label-aad" ‖ scope_id ‖ device_id, padded)`, where `padded` is always 64 bytes: `u8 length ‖ UTF-8 text ‖ zeros`. `label_ct` is therefore always 104 bytes (nonce 24, padded text 64, tag 16), and its size says nothing about the name. A name longer than 63 bytes is cut at a whole character. A label that does not open, or has another form, never makes an entry or a chain invalid: a server and a device without the epoch key cannot see it, so the readers would disagree about the chain. The device is then shown without a name, and gets an empty label at the next change of the key. What the chain rules check is only that `label_ct` is longer than a nonce and a tag. The entry that advances the epoch re-encrypts every listed label under the new `K_label`, so a device admitted later can read them. The plaintext `device_label` field is sent as a fixed placeholder until the server drops it.
+**Encrypted device label.** `label_ct = nonce ‖ AEAD(K_label, nonce, aad = "ovumcy/v2/label-aad" ‖ scope_id ‖ device_id, padded)`, where `padded` is always 64 bytes: `u8 length ‖ UTF-8 text ‖ zeros`. `label_ct` is therefore always 104 bytes (nonce 24, padded text 64, tag 16), and its size says nothing about the name. The text takes at most 63 bytes of UTF-8. A longer name is cut after the last code point that fits whole, never inside one, so fewer than 63 bytes can be used. An entry whose `label_ct` has another length is malformed; otherwise a listed device could fill entries with it. What is inside never makes an entry or a chain invalid: a server and a device without the epoch key cannot see it, so the readers would disagree about the chain. A device whose label does not open is shown without a name, and gets an empty label at the next change of the key. The entry that advances the epoch re-encrypts every listed label under the new `K_label`, so a device admitted later can read them. The plaintext `device_label` field is sent as a fixed placeholder until the server drops it.
 
 **Partner share.** Partner keys are not derived from the backup key, so an epoch advance does not change them. Taking a share away from a lost device means ending the share and inviting again, and the removal screen says so. The key schedule is kept. The next partner format adds the owner's device signature over each projection, replaces the grant HKDF salt with `ovumcy/v2/partner-grant`, removes the unkeyed digest fallback, and pads projections with Padmé.
 
@@ -404,7 +427,7 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 3. Compare-and-swap, the state write and a stored recovery package are part of protocol 2. A server that advertises `2` and lacks one of them is reported to the user as incompatible.
 4. A server that reports no registry for an account whose chain the device has verified has lost state, or hides it. The device sends its chain again (section 2.5) and never falls back to v1.
 5. Once an account has a registry, the server refuses blob writes with `schema_version` below 6 and every v1 package for it, so the account does not depend on an old client behaving well.
-6. Unknown `format`, `suite`, `kem_suite` or `min_protocol` values are refused, never parsed best-effort.
+6. Unknown `format`, `suite`, `kem_suite` or `min_protocol` values are refused, never parsed best-effort. A registry entry of a later format or protocol is "not supported" and not malformed (2.5, "A later format of an entry").
 
 ### 2.9 Limits of a fresh install and of a device with no trusted state
 
@@ -425,7 +448,7 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 | DEC-3 | `deviceSecretHex` is removed, not given a role. | Device signing and KEM keys are generated separately; an unused secret beside the master key adds exposure and no function. | Re-adding a field to the secrets record. |
 | DEC-4 | Fork detection uses device-to-device checkpoints relayed by the sync server, plus an optional checkpoint code compared by eye; no independent witness or transparency log yet. | No new infrastructure or third party; a witness has no demonstrated advantage for multi-device users that outweighs a new dependency. It is the next step if single-device or long-offline users need more. | Adding a witness that countersigns checkpoints; the checkpoint already carries what a witness would sign. |
 | DEC-5 | Recovery uses asymmetric keys derived from the phrase, with the combined KEM of DEC-13. | Devices seal new epochs to the recovery key without the phrase; a revoked device learns nothing from the public key. | A symmetric wrap as in v1, at the cost of needing the phrase at every rotation. |
-| DEC-6 | Signed JSON is signed and stored as exact bytes, with one fixed way to write it; the blob header is fixed-width binary. This replaces RFC 8785. | The app and the server are written in different languages, and two canonicalizers that disagree on one input would break a chain that cannot be repaired. | Deterministic CBOR in a later registry `format`. |
+| DEC-6 | Signed JSON is signed and stored as exact bytes, with one fixed way to write it; the blob header is fixed-width binary. This replaces RFC 8785. | The app and the server are written in different languages, and two canonicalizers that disagree on one input would break a chain that cannot be repaired. | Another encoding in a later registry `format`, behind the leading bytes that every format has (2.5). |
 | DEC-7 | Padmé padding. | Leaks O(log log L) bits with at most about 12 % overhead and needs no bucket table. | Power-of-two buckets in a later `suite`. |
 | DEC-8 | No v1 account is moved to v2, and the v2 client has no v1 reader. | The app has no release, and no install outside the project is known. A move would be the riskiest code in the program and would keep the old format alive. | Before the first release only: adding a one-time move with the phrase. |
 | DEC-9 | A device that joins with the phrase shows the verified list and asks which devices to keep. | It fits both a stolen phone and a second phone. Always revoking the others disconnects the first phone each time a second is added. | Revoking all others by default; the entry format allows both. |
@@ -435,6 +458,9 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 | DEC-13 | Keys are sealed with a combined post-quantum and classical KEM from the first v2 blob. | A backup copied today cannot be protected later. The cost is about 1.6 KB per listed device in each entry. | A later `kem_suite`; copies already taken keep the protection they had. |
 | DEC-14 | The server checks signatures on arrival, for admission only: registry entries, deliveries, the recovery package and blobs. | An append-only list that accepts rubbish can be blocked for good by one stolen session, and a stolen session could overwrite the backup. | Dropping the check; clients do not rely on it. |
 | DEC-15 | A chain ends at 512 entries, and entries and deliveries have a fixed largest size. | A new device downloads and checks the whole chain, and without a limit a member device could make it grow for ever. Ordinary use makes a few entries a year. | Raising a number before the first release; afterwards a server that accepts more first, then the app. |
+| DEC-16 | An entry commits to its epoch key. | One dishonest device could otherwise give the devices different keys, or lock the phrase out, and nobody could tell which key is right. | A later `format` without the member. |
+| DEC-17 | In the last 64 places of a chain a device can only remove devices. | A device could otherwise fill the chain, and it could then not be removed any more. | Changing the number before the first release; a later `format` afterwards. |
+| DEC-18 | An entry holds no list of revoked ids and no `seq` of a device's first entry. | Both follow from the chain, and the list of ids made every later entry larger. | A later `format` with the members. |
 
 ## Part 3: Migration plan
 

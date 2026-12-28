@@ -1,3 +1,4 @@
+import { bytesToHex } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
 import * as fc from "fast-check";
 
@@ -5,7 +6,7 @@ import { built, deviceNamed, keysNamed, signedEntries } from "../test/registry-f
 import type { StoredDeviceKeys } from "./device-keys";
 import { openDeviceLabel, sealDeviceLabel } from "./protocol-v2-device-label";
 import type { ProtocolV2Keys } from "./protocol-v2-keys";
-import { verifyRegistryChain } from "./protocol-v2-registry";
+import { isKeyOfEntry, verifyRegistryChain } from "./protocol-v2-registry";
 import {
   type BuiltEntry,
   changePhrase,
@@ -135,6 +136,56 @@ describe("registry chains (property)", () => {
         const { body, hash } = registry.entries[pick % chain.length]!;
         const trust = { trusted: { seq: body.seq, hash }, epochKey: null, pending: null };
         expect(acceptRegistry(chain, { trust, registry: null }).ok).toBe(true);
+      }),
+      { numRuns: 25 },
+    );
+  });
+
+  it("the commitment to the epoch key changes with the epoch, and only then", () => {
+    fc.assert(
+      fc.property(listArb(1), ({ newest: { registry, epochKey } }) => {
+        const bodies = registry.entries.map(({ body }) => body);
+        bodies.slice(1).forEach((body, index) => {
+          const before = bodies[index]!;
+          expect(body.epoch_key_commit === before.epoch_key_commit).toBe(
+            body.epoch === before.epoch,
+          );
+        });
+        expect(isKeyOfEntry(epochKey, registry.newest.body)).toBe(true);
+      }),
+      { numRuns: 15 },
+    );
+  });
+
+  it("no key that was ever in a chain comes back, for a device or as the phrase", () => {
+    fc.assert(
+      fc.property(listArb(1), fc.nat(), fc.boolean(), ({ newest, phrase, devices, used }, pick, ofPhrase) => {
+        const { registry, epochKey } = newest;
+        const name = `${ofPhrase ? "phrase" : "device"}-${pick % used}`;
+        const keys = ofPhrase ? keysNamed(name) : deviceNamed(name).keys;
+        const wasListed = registry.entries.some(({ body }) =>
+          [body.recovery_sig_pk, ...body.devices.map(({ sig_pk }) => sig_pk)].includes(
+            bytesToHex(keys.signingPublicKey),
+          ),
+        );
+        const joined = joinRegistry({
+          registry,
+          device: { ...deviceNamed("fresh"), keys } as StoredDeviceKeys,
+          label: "x",
+          recovery: phrase,
+          removeDeviceIDs: [],
+          epochKey,
+        });
+        const change = () =>
+          changePhrase({ registry, signer: devices[0]!, newPhrase: keys, epochKey });
+
+        if (wasListed) {
+          expect(joined).toEqual({ ok: false, reason: "device_known" });
+          expect(change).toThrow("invalid_registry_change");
+        } else {
+          expect(joined.ok).toBe(true);
+          expect(change()).toMatchObject({ ok: true });
+        }
       }),
       { numRuns: 25 },
     );

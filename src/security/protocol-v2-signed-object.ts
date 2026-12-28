@@ -28,19 +28,12 @@ export function readSignedObject(
   value: unknown,
   maxBodyBytes: number,
 ): SignedObjectParts | null {
-  if (typeof value !== "object" || value === null) {
-    return null;
-  }
-  const { body, sig, cosig } = value as Record<string, unknown>;
-  if (
-    typeof body !== "string" ||
-    !isSignature(sig) ||
-    (cosig !== undefined && !isSignature(cosig))
-  ) {
-    return null;
-  }
-  const bytes = decodeBody(body, maxBodyBytes);
+  const bytes = readSignedBody(value, maxBodyBytes);
   if (bytes === null) {
+    return null;
+  }
+  const { body, sig, cosig } = value as { body: string } & Record<string, unknown>;
+  if (!isSignature(sig) || (cosig !== undefined && !isSignature(cosig))) {
     return null;
   }
   return {
@@ -49,6 +42,15 @@ export function readSignedObject(
     sig: hexToBytes(sig),
     cosig: cosig === undefined ? null : hexToBytes(cosig),
   };
+}
+
+/** The body alone, whatever the signatures beside it look like. */
+export function readSignedBody(value: unknown, maxBodyBytes: number): Uint8Array | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  const { body } = value as Record<string, unknown>;
+  return typeof body === "string" ? decodeBody(body, maxBodyBytes) : null;
 }
 
 export function writeSignedObject(

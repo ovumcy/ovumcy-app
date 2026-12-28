@@ -8,12 +8,8 @@ import {
   REGISTRY_HASH_BYTES,
   SEALED_EPOCH_KEY_BYTES,
 } from "./protocol-v2-epoch-seal";
-import {
-  AEAD_TAG_BYTES,
-  XWING_CIPHERTEXT_BYTES,
-  XWING_PUBLIC_KEY_BYTES,
-} from "./protocol-v2-hpke";
-import { SCOPE_ID_BYTES } from "./protocol-v2-keys";
+import { XWING_CIPHERTEXT_BYTES, XWING_PUBLIC_KEY_BYTES } from "./protocol-v2-hpke";
+import { EPOCH_KEY_COMMIT_BYTES, SCOPE_ID_BYTES } from "./protocol-v2-keys";
 
 /**
  * Bodies of signed JSON objects
@@ -26,14 +22,19 @@ import { SCOPE_ID_BYTES } from "./protocol-v2-keys";
  */
 
 const SIGNING_PUBLIC_KEY_BYTES = 32;
-const LABEL_NONCE_BYTES = 24;
+const LABEL_BYTES = 104;
+/** The protocol this reader implements. */
+const PROTOCOL = 2;
+/** Every format of an entry starts with these bytes, a number and a comma. */
+const FORMAT_PREFIX = utf8ToBytes('{"format":');
+const DIGIT_0 = 0x30;
+const COMMA = 0x2c;
 
 export type RegistryDevice = {
   device_id: string;
   sig_pk: string;
   kem_suite: 1;
   kem_pk: string;
-  added_seq: number;
   label_ct: string;
 };
 
@@ -43,12 +44,12 @@ export type RegistryEntryBody = {
   seq: number;
   prev: string;
   epoch: number;
-  min_protocol: 2;
+  epoch_key_commit: string;
+  min_protocol: number;
   recovery_sig_pk: string;
   recovery_kem_suite: 1;
   recovery_kem_pk: string;
   devices: RegistryDevice[];
-  revoked: string[];
   signer: string;
   cosigner: "recovery" | null;
 };
@@ -69,8 +70,50 @@ export function encodeRegistryEntryBody(body: RegistryEntryBody): Uint8Array {
   return encode(registryEntry(body));
 }
 
+/** The strict parse of format 1 alone; an entry from elsewhere goes through `readRegistryEntryBody`. */
 export function decodeRegistryEntryBody(bytes: Uint8Array): RegistryEntryBody {
   return decode(bytes, registryEntry);
+}
+
+/**
+ * Tells an entry of a later version from a damaged one. The format comes from
+ * the leading bytes and not from a JSON parser: parsers disagree about repeated
+ * and differently cased names, and the server has to give the same answer.
+ */
+export function readRegistryEntryBody(
+  bytes: Uint8Array,
+): RegistryEntryBody | "malformed" | "unsupported" {
+  if (hasLaterFormat(bytes)) {
+    return "unsupported";
+  }
+  try {
+    const body = decodeRegistryEntryBody(bytes);
+    return body.min_protocol > PROTOCOL ? "unsupported" : body;
+  } catch {
+    return "malformed";
+  }
+}
+
+/** False also for a body that shows no format at all. */
+export function hasLaterFormat(bytes: Uint8Array): boolean {
+  if (!FORMAT_PREFIX.every((byte, index) => bytes[index] === byte)) {
+    return false;
+  }
+  let end = FORMAT_PREFIX.length;
+  while (isDigit(bytes[end])) {
+    end += 1;
+  }
+  const digits = bytes.subarray(FORMAT_PREFIX.length, end);
+  return (
+    digits.length > 0 &&
+    digits[0] !== DIGIT_0 &&
+    bytes[end] === COMMA &&
+    !(digits.length === 1 && digits[0] === DIGIT_0 + 1)
+  );
+}
+
+function isDigit(byte: number | undefined): boolean {
+  return byte !== undefined && byte >= DIGIT_0 && byte <= DIGIT_0 + 9;
 }
 
 export function encodeEpochDeliveryBody(body: EpochDeliveryBody): Uint8Array {
@@ -112,12 +155,12 @@ function registryEntry(value: unknown): RegistryEntryBody {
     seq: integer(source.seq, 0, Number.MAX_SAFE_INTEGER),
     prev: hex(source.prev, REGISTRY_HASH_BYTES),
     epoch: integer(source.epoch, 1, MAX_EPOCH),
-    min_protocol: literal(source.min_protocol, 2),
+    epoch_key_commit: hex(source.epoch_key_commit, EPOCH_KEY_COMMIT_BYTES),
+    min_protocol: integer(source.min_protocol, PROTOCOL, Number.MAX_SAFE_INTEGER),
     recovery_sig_pk: hex(source.recovery_sig_pk, SIGNING_PUBLIC_KEY_BYTES),
     recovery_kem_suite: literal(source.recovery_kem_suite, KEM_SUITE_XWING),
     recovery_kem_pk: base64(source.recovery_kem_pk, XWING_PUBLIC_KEY_BYTES),
     devices: list(source.devices).map(registryDevice),
-    revoked: list(source.revoked).map((id) => hex(id, DEVICE_ID_BYTES)),
     signer: deviceIdOrRecovery(source.signer),
     cosigner:
       source.cosigner === null ? null : literal(source.cosigner, "recovery"),
@@ -131,8 +174,7 @@ function registryDevice(value: unknown): RegistryDevice {
     sig_pk: hex(source.sig_pk, SIGNING_PUBLIC_KEY_BYTES),
     kem_suite: literal(source.kem_suite, KEM_SUITE_XWING),
     kem_pk: base64(source.kem_pk, XWING_PUBLIC_KEY_BYTES),
-    added_seq: integer(source.added_seq, 0, Number.MAX_SAFE_INTEGER),
-    label_ct: sealedLabel(source.label_ct),
+    label_ct: base64(source.label_ct, LABEL_BYTES),
   };
 }
 
@@ -202,14 +244,6 @@ function deviceIdOrRecovery(value: unknown): string {
 function base64(value: unknown, byteLength: number): string {
   const text = canonicalBase64(value);
   if (toByteArray(text).length !== byteLength) {
-    throw invalid();
-  }
-  return text;
-}
-
-function sealedLabel(value: unknown): string {
-  const text = canonicalBase64(value);
-  if (toByteArray(text).length <= LABEL_NONCE_BYTES + AEAD_TAG_BYTES) {
     throw invalid();
   }
   return text;

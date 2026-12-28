@@ -19,6 +19,7 @@ import { isValidRecoveryPhrase, normalizeRecoveryPhrase } from "./sync-crypto";
 
 export const SCOPE_ID_BYTES = 16;
 export const EPOCH_KEY_BYTES = 32;
+export const EPOCH_KEY_COMMIT_BYTES = 32;
 
 const ED25519_SEED_BYTES = 32;
 const DERIVED_KEY_BYTES = 32;
@@ -28,6 +29,7 @@ const RECOVERY_SIGNING_INFO = utf8ToBytes("ovumcy/v2/recovery-sig");
 const RECOVERY_KEM_INFO = utf8ToBytes("ovumcy/v2/recovery-kem");
 const BLOB_KEY_INFO = utf8ToBytes("ovumcy/v2/blob");
 const DEVICE_LABEL_KEY_INFO = utf8ToBytes("ovumcy/v2/device-label");
+const EPOCH_KEY_COMMIT_INFO = utf8ToBytes("ovumcy/v2/epoch-key-commit");
 
 /** The two seeds are secret; the two public keys go into the registry. */
 export type ProtocolV2Keys = {
@@ -84,6 +86,24 @@ export function deriveEpochSubkeys(
       DERIVED_KEY_BYTES,
     ),
   };
+}
+
+/**
+ * What a registry entry shows of its epoch key, in lowercase hex: whoever holds
+ * the key can tell it from another one. The epoch is an input, so the value also
+ * changes when an epoch starts with the key of the one before.
+ */
+export function commitToEpochKey(
+  epochKey: Uint8Array,
+  scopeId: Uint8Array,
+  epoch: number,
+): string {
+  requireLength(epochKey, EPOCH_KEY_BYTES);
+  requireLength(scopeId, SCOPE_ID_BYTES);
+  const info = new Uint8Array(EPOCH_KEY_COMMIT_INFO.length + 4);
+  info.set(EPOCH_KEY_COMMIT_INFO);
+  new DataView(info.buffer).setUint32(EPOCH_KEY_COMMIT_INFO.length, epoch);
+  return bytesToHex(hkdf(sha256, epochKey, scopeId, info, EPOCH_KEY_COMMIT_BYTES));
 }
 
 export function keysFromSeeds(
