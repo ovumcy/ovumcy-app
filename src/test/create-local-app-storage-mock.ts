@@ -144,6 +144,8 @@ export function createLocalAppStorageMock(
     clearUnreadableEntriesNotice: jest.fn().mockResolvedValue(undefined),
     readReminderMarks: jest.fn().mockResolvedValue({}),
     writeReminderMark: jest.fn().mockResolvedValue(undefined),
+    readDeviceRegistryEntries: jest.fn().mockResolvedValue([]),
+    writeDeviceRegistryEntries: jest.fn().mockResolvedValue(true),
     ...overrides,
   };
   if (!overrides.commitDayLogChanges) {

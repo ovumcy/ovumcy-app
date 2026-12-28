@@ -50,6 +50,7 @@ import {
 } from "../../services/onboarding-policy";
 import { sanitizeDayLogRecord } from "../../services/day-log-policy";
 import { normalizeAgeGroup } from "../../services/profile-settings-policy";
+import type { SignedObject } from "../../security/protocol-v2-signed-object";
 import type {
   DayLogChangeSet,
   LocalAppStorage,
@@ -80,6 +81,7 @@ type VolatileWebStorageState = {
   postpartumRecords: Record<string, PostpartumRecord>;
   screeningResponses: Record<string, ScreeningResponse>;
   reminderMarks: ReminderMarks;
+  deviceRegistryEntries: readonly SignedObject[];
 };
 
 // Built in full before the caller's single assignment, so a throw part-way
@@ -212,6 +214,8 @@ function createVolatileWebStore(): {
           state = {
             ...staged.readState(),
             syncPreferencesRecord: mergeSyncPreferencesRecord(data.syncPreferences),
+            // It belongs to the sync account, not to the restored diary.
+            deviceRegistryEntries: base.deviceRegistryEntries,
           };
           localDataEpoch += 1;
           return;
@@ -656,6 +660,21 @@ function createVolatileWebStore(): {
         reminderMarks: mark ? { ...reminderMarks, [kind]: { ...mark } } : reminderMarks,
       };
     },
+
+    async readDeviceRegistryEntries() {
+      return state.deviceRegistryEntries.map((entry) => ({ ...entry }));
+    },
+
+    async writeDeviceRegistryEntries(entries, isCurrent): Promise<boolean> {
+      if (!isCurrent()) {
+        return false;
+      }
+      state = {
+        ...state,
+        deviceRegistryEntries: entries.map((entry) => ({ ...entry })),
+      };
+      return true;
+    },
   };
 
   return { storage, readState: () => state };
@@ -686,6 +705,7 @@ function createDefaultVolatileWebStorageState(): VolatileWebStorageState {
     postpartumRecords: {},
     screeningResponses: {},
     reminderMarks: {},
+    deviceRegistryEntries: [],
   };
 }
 

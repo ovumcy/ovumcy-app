@@ -145,6 +145,7 @@ const CANARY_PROBES: readonly CanaryProbe[] = [
   { table: "postpartum_records", aadTable: "postpartum_records", keyColumn: "id" },
   { table: "screening_responses", aadTable: "screening_responses", keyColumn: "id" },
   { table: "reminder_marks", aadTable: "reminder_marks", keyColumn: "id" },
+  { table: "device_registry_entries", aadTable: "device_registry_entries", keyColumn: "id" },
 ];
 
 function canarySelect(probe: CanaryProbe, tail: string): string {
@@ -181,6 +182,7 @@ async function hasEncryptedLocalData(database: LocalAppDatabase): Promise<boolea
     postpartumRecordRow,
     screeningResponseRow,
     reminderMarkRow,
+    deviceRegistryEntryRow,
   ] =
     await Promise.all([
       database.getFirstAsync<{ encrypted_payload: string | null }>(
@@ -219,6 +221,9 @@ async function hasEncryptedLocalData(database: LocalAppDatabase): Promise<boolea
     database.getFirstAsync<{ encrypted_payload: string | null }>(
       "SELECT encrypted_payload FROM reminder_marks WHERE encrypted_payload IS NOT NULL AND encrypted_payload != '' LIMIT 1;",
     ),
+    database.getFirstAsync<{ encrypted_payload: string | null }>(
+      "SELECT encrypted_payload FROM device_registry_entries WHERE encrypted_payload IS NOT NULL AND encrypted_payload != '' LIMIT 1;",
+    ),
   ]);
 
   return Boolean(
@@ -233,11 +238,13 @@ async function hasEncryptedLocalData(database: LocalAppDatabase): Promise<boolea
       contractionSessionRow?.encrypted_payload ||
       postpartumRecordRow?.encrypted_payload ||
       screeningResponseRow?.encrypted_payload ||
-      reminderMarkRow?.encrypted_payload,
+      reminderMarkRow?.encrypted_payload ||
+      deviceRegistryEntryRow?.encrypted_payload,
   );
 }
 
-const LOCAL_APP_TABLES = [
+// What a restore replaces.
+const DIARY_TABLES = [
   "day_logs",
   "symptoms",
   "profile_settings",
@@ -253,25 +260,46 @@ const LOCAL_APP_TABLES = [
   "reminder_marks",
 ] as const;
 
+const LOCAL_APP_TABLES = [...DIARY_TABLES, "device_registry_entries"] as const;
+
 // One transaction: a kill mid-wipe rolls back to the pre-wipe state instead
 // of leaving some tables emptied and others holding stale ciphertext.
-// `afterWipe` runs inside the same transaction, so what it writes commits with
-// the wipe or not at all.
 export async function wipeLocalAppTables(
   database: LocalAppDatabase,
   onRollbackFailed?: () => void,
-  afterWipe?: () => Promise<void>,
+): Promise<void> {
+  await runLocalDataTransaction(
+    database,
+    () => deleteAllRows(database, LOCAL_APP_TABLES),
+    onRollbackFailed,
+  );
+}
+
+// Empties the diary and runs `write` in the same transaction, so what it writes
+// commits with the wipe or not at all. The device registry stays: it belongs to
+// the sync account, and a diary restored from a backup does not change it.
+export async function replaceDiaryTables(
+  database: LocalAppDatabase,
+  write: () => Promise<void>,
+  onRollbackFailed: () => void,
 ): Promise<void> {
   await runLocalDataTransaction(
     database,
     async () => {
-      for (const table of LOCAL_APP_TABLES) {
-        await database.runAsync(`DELETE FROM ${table};`);
-      }
-      await afterWipe?.();
+      await deleteAllRows(database, DIARY_TABLES);
+      await write();
     },
     onRollbackFailed,
   );
+}
+
+async function deleteAllRows(
+  database: LocalAppDatabase,
+  tables: readonly string[],
+): Promise<void> {
+  for (const table of tables) {
+    await database.runAsync(`DELETE FROM ${table};`);
+  }
 }
 
 // The task's failure is the one rethrown; a failed ROLLBACK is reported through

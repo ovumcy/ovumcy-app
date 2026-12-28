@@ -7,7 +7,7 @@ import { createDefaultBootstrapState } from "./storage-contract";
 // Written to `PRAGMA user_version` as a stamp only, read back only to skip
 // writing the same value again. Every hydrate runs the whole idempotent step sequence regardless of the
 // stored value, so a database with a missing or wrong stamp is still reconciled.
-const DATABASE_VERSION = 18;
+const DATABASE_VERSION = 19;
 
 const CREATE_BOOTSTRAP_STATE_TABLE = `
   CREATE TABLE IF NOT EXISTS bootstrap_state (
@@ -186,6 +186,18 @@ const CREATE_TEMPORARY_REMINDER_MARKS_TABLE = `
   CREATE TEMP TABLE IF NOT EXISTS reminder_marks ${REMINDER_MARKS_COLUMNS};
 `;
 
+// v19: the signed device registry of the sync account, one row for each entry.
+// The id is the entry's place in the chain; ids and public keys of the account's
+// devices live in the AEAD-protected payload.
+const DEVICE_REGISTRY_ENTRIES_COLUMNS =
+  "(id INTEGER PRIMARY KEY, encrypted_payload TEXT)";
+const CREATE_DEVICE_REGISTRY_ENTRIES_TABLE = `
+  CREATE TABLE IF NOT EXISTS device_registry_entries ${DEVICE_REGISTRY_ENTRIES_COLUMNS};
+`;
+const CREATE_TEMPORARY_DEVICE_REGISTRY_ENTRIES_TABLE = `
+  CREATE TEMP TABLE IF NOT EXISTS device_registry_entries ${DEVICE_REGISTRY_ENTRIES_COLUMNS};
+`;
+
 const ADD_PROFILE_ENCRYPTED_PAYLOAD_COLUMN = `
   ALTER TABLE profile_settings ADD COLUMN encrypted_payload TEXT;
 `;
@@ -317,6 +329,9 @@ export async function ensureLocalAppSchema(database: LocalAppDatabase): Promise<
   );
   await withStorageOperationLabel("sqlite/schema/reconcileReminderMarks", () =>
     migrateV18ReminderMarks(database),
+  );
+  await withStorageOperationLabel("sqlite/schema/reconcileDeviceRegistry", () =>
+    migrateV19DeviceRegistryEntries(database),
   );
   await stampUserVersion(database);
 }
@@ -516,6 +531,19 @@ async function migrateV18ReminderMarks(database: LocalAppDatabase): Promise<void
     await runSchemaStatement(database, CREATE_REMINDER_MARKS_TABLE);
   } catch {
     await runSchemaStatement(database, CREATE_TEMPORARY_REMINDER_MARKS_TABLE);
+  }
+}
+
+// v18 -> v19: adds the device registry table. Additive only. The registry can
+// be read from the server again, so a refused create is handled like that of
+// the reminder marks.
+async function migrateV19DeviceRegistryEntries(
+  database: LocalAppDatabase,
+): Promise<void> {
+  try {
+    await runSchemaStatement(database, CREATE_DEVICE_REGISTRY_ENTRIES_TABLE);
+  } catch {
+    await runSchemaStatement(database, CREATE_TEMPORARY_DEVICE_REGISTRY_ENTRIES_TABLE);
   }
 }
 

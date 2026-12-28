@@ -3,7 +3,6 @@ import { fromByteArray } from "base64-js";
 import * as fc from "fast-check";
 
 import {
-  hasCanonicalX25519Part,
   MAX_EPOCH,
   openEpochKey,
   sealEpochKey,
@@ -14,6 +13,7 @@ import {
   deriveEpochSubkeys,
   deriveRecoveryKeys,
 } from "./protocol-v2-keys";
+import { isUsableSealingKey } from "./protocol-v2-public-keys";
 import {
   signEpochDelivery,
   signRegistryEntry,
@@ -77,10 +77,10 @@ describe("protocol v2 (property)", () => {
 
   it("accepts the sealing key of every fresh device and phrase", () => {
     for (let run = 0; run < 25; run += 1) {
-      expect(hasCanonicalX25519Part(createDeviceKeys().kemPublicKey)).toBe(true);
+      expect(isUsableSealingKey(createDeviceKeys().kemPublicKey)).toBe(true);
     }
     const { kemPublicKey } = deriveRecoveryKeys(createRecoveryPhrase());
-    expect(hasCanonicalX25519Part(kemPublicKey)).toBe(true);
+    expect(isUsableSealingKey(kemPublicKey)).toBe(true);
   });
 
   it("takes an X25519 part up to the last value below the prime", () => {
@@ -91,11 +91,34 @@ describe("protocol v2 (property)", () => {
       key[key.length - 1] = last;
       return key;
     };
-    // 2^255 - 19 is ed ff .. ff 7f.
-    expect(hasCanonicalX25519Part(withX25519Part(0xec, 0x7f))).toBe(true);
-    expect(hasCanonicalX25519Part(withX25519Part(0xed, 0x7f))).toBe(false);
-    expect(hasCanonicalX25519Part(withX25519Part(0xec, 0xff))).toBe(false);
-    expect(hasCanonicalX25519Part(createDeviceKeys().kemPublicKey.subarray(1))).toBe(false);
+    // 2^255 - 19 is ed ff .. ff 7f. The value right below it has low order.
+    expect(isUsableSealingKey(withX25519Part(0xeb, 0x7f))).toBe(true);
+    expect(isUsableSealingKey(withX25519Part(0xec, 0x7f))).toBe(false);
+    expect(isUsableSealingKey(withX25519Part(0xed, 0x7f))).toBe(false);
+    expect(isUsableSealingKey(withX25519Part(0xeb, 0xff))).toBe(false);
+    expect(isUsableSealingKey(createDeviceKeys().kemPublicKey.subarray(1))).toBe(false);
+  });
+
+  it("takes an ML-KEM coefficient up to the last value below the modulus", () => {
+    const { kemPublicKey } = createDeviceKeys();
+    // Twelve bits each, two coefficients in three bytes; 384 bytes a polynomial.
+    const withCoefficient = (index: number, value: number) => {
+      const key = kemPublicKey.slice();
+      const at = Math.floor(index / 2) * 3;
+      if (index % 2 === 0) {
+        key[at] = value & 0xff;
+        key[at + 1] = (key[at + 1]! & 0xf0) | (value >> 8);
+      } else {
+        key[at + 1] = (key[at + 1]! & 0x0f) | ((value & 0x0f) << 4);
+        key[at + 2] = value >> 4;
+      }
+      return key;
+    };
+    for (const index of [0, 1, 255, 256, 766, 767]) {
+      expect(isUsableSealingKey(withCoefficient(index, 3328))).toBe(true);
+      expect(isUsableSealingKey(withCoefficient(index, 3329))).toBe(false);
+      expect(isUsableSealingKey(withCoefficient(index, 4095))).toBe(false);
+    }
   });
 
   it("seals the same key differently every time", () => {
@@ -307,15 +330,15 @@ describe("protocol v2 inputs", () => {
         key[0] = 0xff;
         key[1]! |= 0x0f;
       }),
-    ).toThrow("modulus");
+    ).toThrow("invalid_sealing_key");
     // u = 0 and u = 1 are of low order.
-    expect(seal((key) => key.fill(0, -32))).toThrow("invalid private or public key");
+    expect(seal((key) => key.fill(0, -32))).toThrow("invalid_sealing_key");
     expect(
       seal((key) => {
         key.fill(0, -32);
         key[key.length - 32] = 1;
       }),
-    ).toThrow("invalid private or public key");
+    ).toThrow("invalid_sealing_key");
   });
 
   it("refuses keys of another length", () => {
