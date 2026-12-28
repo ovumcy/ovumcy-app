@@ -183,6 +183,7 @@ const readers: [string, Reader][] = [
         d.secretStore,
         {
           certPinStore: { clearAllPinSets: async () => undefined },
+          deviceKeyStore: { clearDeviceKeys: async () => undefined },
           entitlementTokenStore: { clearEntitlementToken: async () => undefined },
           partnerShareSecretStore: { clearPartnerShareSecrets: async () => undefined },
         } as never,

@@ -99,7 +99,6 @@ describe("settings services", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -197,7 +196,6 @@ describe("settings services", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -303,7 +301,6 @@ describe("settings services", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -426,7 +423,6 @@ describe("settings services", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -529,7 +525,6 @@ describe("settings services", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -587,7 +582,6 @@ describe("settings services", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: null,
       authSessionToken: "sync-session",
       managedAuthSessionToken: "managed-session",
@@ -630,7 +624,6 @@ describe("settings services", () => {
     const secretStore = createSyncSecretStoreMock({
       device: { deviceID: "d", deviceLabel: "P", createdAt: "2026-03-19T08:15:00.000Z" },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: null,
       authSessionToken: "sync-session",
       managedAuthSessionToken: "managed-session",
@@ -1473,7 +1466,6 @@ describe("settings services", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",

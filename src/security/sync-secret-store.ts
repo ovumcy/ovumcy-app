@@ -29,7 +29,14 @@ export function createSyncSecretStore(
       }
 
       try {
-        return JSON.parse(rawValue) as SyncSecretsRecord;
+        // Records of earlier builds hold an unused `deviceSecretHex`. Left out
+        // here, it leaves secure storage with the next write of the record; a
+        // write from this read could put an older record back over a newer one.
+        const record = JSON.parse(rawValue) as SyncSecretsRecord & {
+          deviceSecretHex?: string;
+        };
+        delete record.deviceSecretHex;
+        return record;
       } catch {
         return null;
       }

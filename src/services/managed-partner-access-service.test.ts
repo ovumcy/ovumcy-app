@@ -30,7 +30,6 @@ describe("managed-partner-access-service", () => {
         createdAt: "2026-04-05T08:00:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",

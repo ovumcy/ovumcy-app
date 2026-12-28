@@ -89,6 +89,7 @@ export function createBackupSyncSessionCoreMock(
   const core: BackupSyncSessionCore = {
     // Resolved dependencies
     certPinStore: wipeScopeSecretStores.certPinStore,
+    deviceKeyStore: wipeScopeSecretStores.deviceKeyStore,
     entitlementTokenStore: wipeScopeSecretStores.entitlementTokenStore,
     exportDeliveryClient: { deliver: jest.fn() },
     partnerShareSecretStore: createPartnerShareSecretStoreStub(),

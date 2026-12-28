@@ -28,7 +28,7 @@ without them the server-side scan is skipped and the network checks still run.
 ## Canary method
 
 Each run mints values unique to it and plants them in a day log: a note, a temperature and a
-weight. The recovery phrase, master key and device secret of every account the run creates are
+weight. The recovery phrase and master key of every account the run creates are
 added as canaries too. A canary counts as found in any of these forms: plain, lower or upper case,
 percent-encoded, hex, UTF-16LE, standard or URL-safe base64 at every byte alignment, and its
 SHA-256 as hex, base64 or raw bytes (a bare hash of a low-entropy value lets the holder guess it).

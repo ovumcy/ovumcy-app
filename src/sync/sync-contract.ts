@@ -443,7 +443,6 @@ export type EncryptedSyncEnvelope = {
 export type SyncSecretsRecord = {
   device: SyncDeviceIdentity;
   masterKeyHex: string;
-  deviceSecretHex: string;
   wrappedKey: WrappedSyncKeyMetadata;
   authSessionToken: string | null;
   // The normalized address of the server that issued `authSessionToken`, in

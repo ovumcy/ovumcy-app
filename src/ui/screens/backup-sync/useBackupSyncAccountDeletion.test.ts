@@ -256,6 +256,7 @@ describe("useBackupSyncAccountDeletion", () => {
         core.syncSecretStore,
         {
           certPinStore: core.certPinStore,
+          deviceKeyStore: core.deviceKeyStore,
           entitlementTokenStore: core.entitlementTokenStore,
           partnerShareSecretStore: core.partnerShareSecretStore,
         },

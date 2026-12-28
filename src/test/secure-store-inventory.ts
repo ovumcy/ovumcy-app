@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "fs";
 import { join, relative, sep } from "path";
 
 import { createCertPinStore } from "../security/cert-pin-store";
+import { createDeviceKeyStore } from "../security/device-key-store";
 import {
   createEntitlementTokenStore,
   ENTITLEMENT_TOKEN_MAX_CHUNKS,
@@ -147,6 +148,7 @@ export function createSecretStoresOverBackend(
     syncSecretStore: createSyncSecretStore(backend),
     wipeScopeSecretStores: {
       certPinStore: createCertPinStore(backend),
+      deviceKeyStore: createDeviceKeyStore(backend),
       entitlementTokenStore: createEntitlementTokenStore(backend),
       partnerShareSecretStore: createPartnerShareSecretStore(backend),
     },

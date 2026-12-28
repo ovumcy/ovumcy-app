@@ -127,8 +127,6 @@ async function connectedDevice(label: string) {
     { label: "recovery phrase", value: prepared.recoveryPhrase },
     { label: "master key", value: prepared.secrets.masterKeyHex },
     { label: "master key bytes", value: hexToBytes(prepared.secrets.masterKeyHex) },
-    { label: "device secret", value: prepared.secrets.deviceSecretHex },
-    { label: "device secret bytes", value: hexToBytes(prepared.secrets.deviceSecretHex) },
   );
   const login = `${makeCanaryToken("harness").toLowerCase()}@ovumcy.test`;
   const connected = await connectSyncAccount(

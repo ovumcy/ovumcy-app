@@ -1,4 +1,5 @@
 import type { CertPinStore } from "./cert-pin-store";
+import type { DeviceKeyStore } from "./device-key-store";
 import type { EntitlementTokenStore } from "./entitlement-token-store";
 import type { PartnerShareSecretStore } from "./partner-share-secret-store";
 import type { SyncSecretStore } from "./sync-secret-store";
@@ -15,6 +16,7 @@ import { runSyncWipe } from "../sync/sync-wipe-epoch";
 // one as part of the storage reset.
 export type WipeScopeSecretStores = {
   certPinStore: Pick<CertPinStore, "clearAll">;
+  deviceKeyStore: Pick<DeviceKeyStore, "clearDeviceKeys">;
   entitlementTokenStore: Pick<EntitlementTokenStore, "clearEntitlementToken">;
   partnerShareSecretStore: Pick<
     PartnerShareSecretStore,
@@ -23,12 +25,13 @@ export type WipeScopeSecretStores = {
 };
 
 /**
- * Deletes every wipe-scope SecureStore entry: sync secrets, partner-share
- * secrets, the entitlement token and the sync certificate pins. The managed
- * session ends first, so a refresh or token mint still in flight cannot write
- * its result back over the wipe. The clears run as one sync wipe
- * (`runSyncWipe`), so a sync flow awaiting the network when the wipe starts, or
- * one that read the epoch or the secrets while it ran, writes nothing back.
+ * Deletes every wipe-scope SecureStore entry: sync secrets, this device's
+ * protocol v2 keys, partner-share secrets, the entitlement token and the sync
+ * certificate pins. The managed session ends first, so a refresh or token mint
+ * still in flight cannot write its result back over the wipe. The clears run as
+ * one sync wipe (`runSyncWipe`), so a sync flow awaiting the network when the
+ * wipe starts, or one that read the epoch or the secrets while it ran, writes
+ * nothing back.
  *
  * Every clear is attempted even when an earlier one throws, so one failing
  * entry never leaves the others behind; the first error is rethrown once all
@@ -46,6 +49,7 @@ export async function clearWipeScopeSecrets(
     clearGuestAcceptRetryKey();
     const clears: (() => Promise<void>)[] = [
       () => syncSecretStore.clearSyncSecrets(),
+      () => stores.deviceKeyStore.clearDeviceKeys(),
       () => stores.partnerShareSecretStore.clearPartnerShareSecrets(),
       () => stores.entitlementTokenStore.clearEntitlementToken(),
       () => stores.certPinStore.clearAll(),

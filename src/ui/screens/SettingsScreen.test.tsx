@@ -883,7 +883,6 @@ describe("SettingsScreen", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -1040,7 +1039,6 @@ describe("SettingsScreen", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -1575,7 +1573,6 @@ describe("SettingsScreen", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",

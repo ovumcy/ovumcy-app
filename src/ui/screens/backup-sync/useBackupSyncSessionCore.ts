@@ -77,6 +77,7 @@ import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "../..
 import { syncSecretStore as defaultSyncSecretStore } from "../../../sync/app-sync-service";
 import {
   certPinStore as defaultCertPinStore,
+  deviceKeyStore as defaultDeviceKeyStore,
   entitlementTokenStore as defaultEntitlementTokenStore,
 } from "../../../sync/app-wipe-scope-secret-stores";
 import { loadSyncSetupState } from "../../../sync/sync-setup-service";
@@ -102,6 +103,7 @@ function resolveSingleRouteParam(
 
 export type BackupSyncSessionCoreOptions = {
   certPinStore?: WipeScopeSecretStores["certPinStore"] | undefined;
+  deviceKeyStore?: WipeScopeSecretStores["deviceKeyStore"] | undefined;
   entitlementTokenStore?: WipeScopeSecretStores["entitlementTokenStore"] | undefined;
   exportDeliveryClient?: ExportDeliveryClient | undefined;
   now?: Date | undefined;
@@ -125,6 +127,7 @@ export type BackupSyncSessionCore = ReturnType<typeof useBackupSyncSessionCore>;
 
 export function useBackupSyncSessionCore({
   certPinStore = defaultCertPinStore,
+  deviceKeyStore = defaultDeviceKeyStore,
   entitlementTokenStore = defaultEntitlementTokenStore,
   exportDeliveryClient = createPlatformExportDeliveryClient(),
   now,
@@ -747,6 +750,7 @@ export function useBackupSyncSessionCore({
   return {
     // Resolved dependencies
     certPinStore,
+    deviceKeyStore,
     entitlementTokenStore,
     exportDeliveryClient,
     partnerShareSecretStore,

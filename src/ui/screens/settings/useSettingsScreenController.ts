@@ -50,6 +50,7 @@ import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "../..
 import { syncSecretStore as defaultSyncSecretStore } from "../../../sync/app-sync-service";
 import {
   certPinStore as defaultCertPinStore,
+  deviceKeyStore as defaultDeviceKeyStore,
   entitlementTokenStore as defaultEntitlementTokenStore,
 } from "../../../sync/app-wipe-scope-secret-stores";
 import { openLeaveConfirmation } from "../../confirm/open-confirmation";
@@ -95,6 +96,7 @@ import { useSettingsExitGuards } from "./useSettingsExitGuards";
 
 type UseSettingsScreenControllerOptions = {
   certPinStore?: WipeScopeSecretStores["certPinStore"];
+  deviceKeyStore?: WipeScopeSecretStores["deviceKeyStore"];
   entitlementTokenStore?: WipeScopeSecretStores["entitlementTokenStore"];
   exportDeliveryClient?: ExportDeliveryClient;
   exportServiceDependencies?: ExportServiceDependencies | undefined;
@@ -147,6 +149,7 @@ const SETTINGS_SECTION_HREFS: Record<
 
 export function useSettingsScreenController({
   certPinStore = defaultCertPinStore,
+  deviceKeyStore = defaultDeviceKeyStore,
   entitlementTokenStore = defaultEntitlementTokenStore,
   exportDeliveryClient = createPlatformExportDeliveryClient(),
   exportServiceDependencies,
@@ -593,6 +596,7 @@ export function useSettingsScreenController({
     viewData,
     wipeScopeSecretStores: {
       certPinStore,
+      deviceKeyStore,
       entitlementTokenStore,
       partnerShareSecretStore,
     },

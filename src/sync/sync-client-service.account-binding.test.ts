@@ -330,7 +330,6 @@ describe("a sign-in to another account replaces the sync key", () => {
       return;
     }
     expect(stored.masterKeyHex).not.toBe(previous.masterKeyHex);
-    expect(stored.deviceSecretHex).not.toBe(previous.deviceSecretHex);
     expect(stored.device.deviceID).not.toBe(previous.device.deviceID);
     expect(stored.device.deviceLabel).toBe(previous.device.deviceLabel);
     expect(stored.recoveryPhraseUnrevealed).toBe(true);

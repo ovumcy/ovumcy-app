@@ -27,7 +27,6 @@ function createSecrets(overrides: Partial<SyncSecretsRecord> = {}): SyncSecretsR
       createdAt: "2026-07-01T08:00:00.000Z",
     },
     masterKeyHex: "aa",
-    deviceSecretHex: "bb",
     wrappedKey: {
       algorithm: "xchacha20poly1305" as const,
       kdf: "bip39_seed_hkdf_sha256" as const,

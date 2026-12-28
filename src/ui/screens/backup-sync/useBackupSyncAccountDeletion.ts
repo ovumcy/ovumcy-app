@@ -37,6 +37,7 @@ import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
   const {
     certPinStore,
+    deviceKeyStore,
     readCurrentTime,
     entitlementTokenStore,
     partnerShareSecretStore,
@@ -263,6 +264,7 @@ export function useBackupSyncAccountDeletion(core: BackupSyncSessionCore) {
   ) {
     const wipeScopeSecretStores = {
       certPinStore,
+      deviceKeyStore,
       entitlementTokenStore,
       partnerShareSecretStore,
     };
