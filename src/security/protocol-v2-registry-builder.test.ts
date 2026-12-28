@@ -15,6 +15,7 @@ import {
 } from "../test/registry-fixture";
 import type { StoredDeviceKeys } from "./device-keys";
 import { openDeviceLabel } from "./protocol-v2-device-label";
+import { openEpochDelivery, sealEpochDelivery } from "./protocol-v2-key-delivery";
 import {
   isKeyOfEntry,
   MAX_REGISTRY_ENTRIES,
@@ -30,14 +31,17 @@ import {
   removeDevices,
   renameDevice,
 } from "./protocol-v2-registry-builder";
+import { acceptRegistry } from "./protocol-v2-registry-trust";
 import {
   encodeRegistryEntryBody,
   type RegistryDevice,
   type RegistryEntryBody,
 } from "./protocol-v2-signed-json";
 import { MAX_ENTRY_BODY_BYTES } from "./protocol-v2-signed-object";
+import { NO_REGISTRY_TRUST } from "./registry-trust-record";
 
 const { first, second } = twoDevices();
+const WITHOUT_ANY_KEY = { withoutCurrentKey: true, earlierKey: null } as const;
 
 /** The names in the newest entry, as a holder of the epoch key reads them. */
 function names({ registry, epochKey }: BuiltEntry): (string | null)[] {
@@ -170,7 +174,7 @@ describe("registry entries", () => {
           registry: second.registry,
           signer: phone,
           deviceIDs: [tablet.deviceID],
-          epochKey: null,
+          epochKey: WITHOUT_ANY_KEY,
         }),
       1,
     ],
@@ -181,7 +185,7 @@ describe("registry entries", () => {
           registry: second.registry,
           signer: phone,
           newPhrase: otherPhrase,
-          epochKey: null,
+          epochKey: WITHOUT_ANY_KEY,
         }),
       2,
     ],
@@ -194,16 +198,109 @@ describe("registry entries", () => {
           label: "Laptop",
           recovery: phrase,
           removeDeviceIDs: [tablet.deviceID],
-          epochKey: null,
+          epochKey: WITHOUT_ANY_KEY,
         }),
       2,
     ],
-  ])("start a new epoch without the current key by %s, and lose the names", (name, build, left) => {
+  ])("start a new epoch without any key by %s, and lose the names", (name, build, left) => {
     const entry = built(build());
     expectValid(entry);
     expect(entry.epochKey.epoch).toBe(2);
     const lost = Array(left).fill("");
     expect(names(entry)).toEqual(name.startsWith("a joining") ? ["", "Laptop"] : lost);
+  });
+
+  describe("after a listed device began an epoch with a key that it gave to nobody", () => {
+    const withLaptop = built(
+      joinRegistry({
+        registry: second.registry,
+        device: laptop,
+        label: "Laptop",
+        recovery: phrase,
+        removeDeviceIDs: [],
+        epochKey: second.epochKey,
+      }),
+    );
+    const { body, hash } = withLaptop.registry.newest;
+    const unreadable = craftEntry(
+      {
+        ...body,
+        seq: body.seq + 1,
+        prev: hash,
+        epoch: 2,
+        epoch_key_commit: "ab".repeat(32),
+        devices: body.devices.map((device) => ({
+          ...device,
+          label_ct: fromByteArray(new Uint8Array(104)),
+        })),
+        signer: tablet.deviceID,
+        cosigner: null,
+      },
+      tablet.keys,
+    );
+    const anchor = {
+      trust: { ...NO_REGISTRY_TRUST, trusted: { seq: body.seq, hash } },
+      registry: withLaptop.registry,
+    };
+    const accept = (entries: readonly unknown[]) => {
+      const accepted = acceptRegistry([...signedEntries(withLaptop.registry), ...entries], anchor);
+      if (!accepted.ok) {
+        throw new Error(accepted.reason);
+      }
+      return accepted.registry;
+    };
+    const change = {
+      registry: accept([unreadable]),
+      epochKey: { withoutCurrentKey: true, earlierKey: withLaptop.epochKey },
+    } as const;
+    const newDevice = deviceNamed("new phone");
+
+    it.each<[string, () => BuiltEntry | BuildRefusal, StoredDeviceKeys, string[]]>([
+      [
+        "a listed device",
+        () => removeDevices({ ...change, signer: phone, deviceIDs: [tablet.deviceID] }),
+        phone,
+        ["Phone", "Laptop"],
+      ],
+      [
+        "the recovery key",
+        () =>
+          joinRegistry({
+            ...change,
+            device: newDevice,
+            label: "New phone",
+            recovery: phrase,
+            removeDeviceIDs: [tablet.deviceID],
+          }),
+        newDevice,
+        ["Phone", "Laptop", "New phone"],
+      ],
+    ])("remove it, signed by %s, with the names of before", (_name, build, sender, left) => {
+      const removed = built(build());
+      expectValid(removed);
+      expect(names(removed)).toEqual(left);
+      // Every other device takes the entry, and the key that comes with it.
+      const registry = accept([unreadable, removed.entry]);
+      const delivery = sealEpochDelivery(
+        { registry: removed.registry, sender, epochKey: removed.epochKey },
+        laptop.deviceID,
+      );
+      expect(openEpochDelivery(delivery, registry, laptop)).toEqual({
+        ok: true,
+        epochKey: removed.epochKey,
+      });
+    });
+
+    it("change no name before that", () => {
+      const rename = { signer: phone, deviceID: phone.deviceID, label: "x" };
+      expect(() =>
+        renameDevice({ ...change, ...rename, epochKey: withLaptop.epochKey }),
+      ).toThrow(new Error("invalid_registry_change"));
+      expect(renameDevice({ ...change, ...rename, epochKey: change.epochKey as never })).toEqual({
+        ok: false,
+        reason: "epoch_key_missing",
+      });
+    });
   });
 
   it("go on without a name that no key opens", () => {
@@ -359,9 +456,20 @@ describe("a change that cannot be made", () => {
         label: "Laptop",
         recovery: phrase,
         removeDeviceIDs: [],
-        epochKey: null,
+        epochKey: { withoutCurrentKey: true, earlierKey: epochKey },
       }),
     ).toEqual({ ok: false, reason: "epoch_key_missing" });
+  });
+
+  it.each([null, undefined])("throws when the key is %s, and never goes on without it", (none) => {
+    expect(() =>
+      removeDevices({
+        registry,
+        signer: phone,
+        deviceIDs: [tablet.deviceID],
+        epochKey: none as never,
+      }),
+    ).toThrow(new Error("invalid_registry_change"));
   });
 
   /** The list as the newest entry of a longer chain. */

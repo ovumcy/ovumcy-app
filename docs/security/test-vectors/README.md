@@ -44,6 +44,10 @@ Every reader refuses each case in `negative`:
 - `registry_chain`: an entry that may not follow the entries named by `after`, oldest first; an empty
   `after` makes it a first entry. It is signed and right in everything but `rule`, the app's name for
   the broken rule. Where `after` names late entries, the first of them is taken as it is.
+  `chain-known-device-and-replaced-phrase-in-one-entry` breaks two rules, and `rule` is the one that
+  section 2.5, rule 4, names first.
+- `signed_object`: `objectUtf8` is a whole object as it travels, in place of a registry entry. Its `body`
+  is missing, no text, or spelled in another letter case, and `reason` is always `malformed`.
 - `epoch_delivery_key`: the members of `epoch_delivery`. The signature is right and the delivery opens to
   `epochKeyHex`, which is not the key that `registry-phrase-changed` commits to. A server cannot see it.
 - `device_label_open`: a `labelCt` that does not open to a name for `deviceIdHex`, with the epoch key

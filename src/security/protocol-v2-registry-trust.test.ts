@@ -29,6 +29,7 @@ import {
 import {
   acceptRegistry,
   acceptRegistryWithPhrase,
+  currentEpochKey,
   type RegistryAnchor,
   restoreStoredRegistry,
   settleTrust,
@@ -335,11 +336,12 @@ describe("what the device trusts after it accepted a chain", () => {
     expect(settleTrust(trusting(second), third.registry)).toEqual(trusting(third));
   });
 
-  it("drops the key of an epoch that is over", () => {
-    expect(settleTrust(trusting(third), removal.registry)).toEqual({
-      ...NO_REGISTRY_TRUST,
-      trusted: entryOf(removal.registry),
-    });
+  it("keeps the key of an epoch that is over, and never as the current one", () => {
+    const after = settleTrust(trusting(third), removal.registry);
+    expect(after).toEqual({ ...trusting(third), trusted: entryOf(removal.registry) });
+    expect(currentEpochKey(after, removal.registry)).toBeNull();
+    expect(currentEpochKey(trusting(removal), removal.registry)).toEqual(removal.epochKey);
+    expect(currentEpochKey(NO_REGISTRY_TRUST, removal.registry)).toBeNull();
   });
 
   it("turns the pending key into the current one when its entry arrived", () => {
@@ -348,7 +350,7 @@ describe("what the device trusts after it accepted a chain", () => {
     expect(settleTrust(trusting(third, removal), after.registry)).toEqual(trusting(after));
   });
 
-  it("takes no pending key when a later entry changed the epoch again", () => {
+  it("takes the pending key for an earlier one when a later entry changed the epoch again", () => {
     const again = built(
       changePhrase({
         registry: removal.registry,
@@ -357,10 +359,9 @@ describe("what the device trusts after it accepted a chain", () => {
         epochKey: removal.epochKey,
       }),
     );
-    expect(settleTrust(trusting(third, removal), again.registry)).toEqual({
-      ...NO_REGISTRY_TRUST,
-      trusted: entryOf(again.registry),
-    });
+    const after = settleTrust(trusting(third, removal), again.registry);
+    expect(after).toEqual({ ...trusting(removal), trusted: entryOf(again.registry) });
+    expect(currentEpochKey(after, again.registry)).toBeNull();
   });
 
   it("keeps a pending entry whose place is still free, and drops one that lost it", () => {
@@ -376,24 +377,16 @@ describe("what the device trusts after it accepted a chain", () => {
     expect(settleTrust(waiting, third.registry)).toEqual(trusting(third));
   });
 
-  it("drops a first list of its own when the device joins another one by the phrase", () => {
-    const waiting = { ...NO_REGISTRY_TRUST, pending: pendingOf(startedOver) };
-    expect(settleTrust(waiting, second.registry)).toEqual({
+  it.each<[string, PendingEntry, BuiltEntry]>([
+    ["a first list of its own, when another one is there", pendingOf(startedOver), second],
+    ["a join, while the list stands where the request expects it", pendingOf(second), first],
+    ["a join, when the list is another one", pendingOf(second), startedOver],
+    ["a join, when the list ends before that place", pendingOf(third), first],
+  ])("keeps %s", (_name, pending, shown) => {
+    expect(settleTrust({ ...NO_REGISTRY_TRUST, pending }, shown.registry)).toEqual({
       ...NO_REGISTRY_TRUST,
-      trusted: entryOf(second.registry),
-    });
-  });
-
-  it("keeps a join while the list stands where the request expects it", () => {
-    const waiting = { ...NO_REGISTRY_TRUST, pending: pendingOf(second) };
-    expect(settleTrust(waiting, first.registry)).toEqual({
-      ...waiting,
-      trusted: entryOf(first.registry),
-    });
-    // The list was started over: its first entry stands before the place of the join.
-    expect(settleTrust(waiting, startedOver.registry)).toEqual({
-      ...NO_REGISTRY_TRUST,
-      trusted: entryOf(startedOver.registry),
+      trusted: entryOf(shown.registry),
+      pending,
     });
   });
 
@@ -402,7 +395,8 @@ describe("what the device trusts after it accepted a chain", () => {
     const waiting = { ...trusting(second), pending: pendingOf(startedOver, otherThird) };
     expect(settleTrust(waiting, second.registry)).toEqual(waiting);
     expect(settleTrust(waiting, otherThird.registry).pending).toEqual(waiting.pending);
-    expect(settleTrust(waiting, third.registry)).toEqual(trusting(third));
+    // Neither the own list nor its backups say anything about that other one.
+    expect(settleTrust(waiting, third.registry, 9).pending).toEqual(waiting.pending);
   });
 
   it("does not take a later epoch of the old list for the end of a start-over", () => {

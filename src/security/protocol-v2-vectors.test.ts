@@ -626,6 +626,11 @@ function chainNegatives(
       ...changingPhrase(4, newPhrase)(),
       recovery_kem_pk: sealingKeyOf(deviceB.keys),
     }), { cosigner: newPhrase }),
+    // Breaks two rules. The added device is checked first.
+    after(3, "known_device", "known-device-and-replaced-phrase-in-one-entry", (previous) => ({
+      ...adding({ sig_pk: signingKeyOf(deviceB.keys) })(previous),
+      ...changingPhrase(3, firstRecovery)(),
+    }), { cosigner: firstRecovery }),
     after(2, "epoch", "device-removed-in-the-same-epoch", ({ devices }) => ({
       devices: devices.slice(0, 1),
     })),
@@ -951,6 +956,34 @@ function bodyNegatives(
   }));
 }
 
+type ObjectNegative = {
+  id: string;
+  kind: "signed_object";
+  /** The object as it travels. */
+  objectUtf8: string;
+  reason: "malformed";
+};
+
+/** `body` has its exact name. A parser that ignores letter case would accept the first two. */
+function objectNegatives(genesis: ReturnType<typeof registryVector>): ObjectNegative[] {
+  const { signatureHex: sig } = genesis;
+  const bodyOf = (text: string) => fromByteArray(utf8ToBytes(text));
+  const body = bodyOf(genesis.bodyUtf8);
+  const objects: [string, object][] = [
+    ["body-in-another-case", { Body: body, sig }],
+    ["later-format-in-another-case", { Body: bodyOf('{"format":2,"scope_id":""}'), sig }],
+    ["body-missing", { sig }],
+    ["body-as-number", { body: 1, sig }],
+    ["body-as-null", { body: null, sig }],
+  ];
+  return objects.map(([id, value]) => ({
+    id: `object-${id}`,
+    kind: "signed_object",
+    objectUtf8: JSON.stringify(value),
+    reason: "malformed",
+  }));
+}
+
 /** 1120 bytes end in "==": the character before it carries four unused bits. */
 function withStrayBits(encEnd: string): string {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -1169,6 +1202,7 @@ function buildFile() {
       ...deviceLabelNegatives(label),
       ...chainNegatives(chain, late),
       ...bodyNegatives(genesis, deliveryToB),
+      ...objectNegatives(genesis),
       ...backupNegatives(backupFirst, backupSecond),
     ],
   };
@@ -1540,8 +1574,25 @@ describe("protocol v2 vectors", () => {
       item.id === "key-of-a-delivery"
         ? openEpochDelivery(signed, checked.registry, device)
         : openRecoveryPackage(signed, checked.registry, secondRecovery),
-    ).toEqual({ ok: false, reason: "wrong_key" });
+    ).toEqual({
+      ok: false,
+      reason: "wrong_key",
+      senderID: bytesToHex(deviceA.id),
+      epochSignerID: bytesToHex(deviceA.id),
+    });
     expect(bytesToHex(openDelivery({ ...item, kind: "epoch_delivery" }))).toBe(item.epochKeyHex);
+  });
+
+  it.each(
+    negatives
+      .filter((item): item is ObjectNegative => item.kind === "signed_object")
+      .map((item) => [item.id, item] as const),
+  )("%s is no signed object", (_id, item) => {
+    expect(verifyRegistryChain([JSON.parse(item.objectUtf8)])).toEqual({
+      ok: false,
+      reason: item.reason,
+      index: 0,
+    });
   });
 
   it.each(

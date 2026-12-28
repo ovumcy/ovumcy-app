@@ -4,6 +4,7 @@ import { fromByteArray } from "base64-js";
 import type { ProtocolV2Keys } from "./protocol-v2-keys";
 import {
   continueRegistry,
+  isKeyOfEntry,
   MAX_REGISTRY_ENTRIES,
   type RegistryChainRefusal,
   type RegistryEntry,
@@ -14,7 +15,12 @@ import {
 } from "./protocol-v2-registry";
 import type { RegistryEntryBody } from "./protocol-v2-signed-json";
 import { isSameSignedObject, type SignedObject } from "./protocol-v2-signed-object";
-import type { PendingEntry, RegistryTrust, TrustedEntry } from "./registry-trust-record";
+import type {
+  PendingEntry,
+  RegistryTrust,
+  StoredEpochKey,
+  TrustedEntry,
+} from "./registry-trust-record";
 
 /**
  * Which valid chain this device takes for its account's
@@ -119,10 +125,13 @@ export function restoreStoredRegistry(
 }
 
 /**
- * What the device trusts once it has accepted this chain. The pending key
- * becomes the current one when its entry is in the chain and no later entry
- * changed the key; it is dropped once the server can no longer take its entry.
- * With `epochKey` null the device takes the current key from its delivery.
+ * What the device trusts once it has accepted this chain. A pending entry in it
+ * is settled and leaves its key. One that is not in it is dropped only when the
+ * chain shows that the server can no longer take it.
+ *
+ * The key of an earlier epoch stays until the current one replaces it: if a
+ * device gave that one to nobody, the earlier key still opens names and backups
+ * of its epoch.
  *
  * `readAfterBackup` is the counter of a backup of this scope that the device
  * verified before it read this chain, 0 without one. The order matters: a backup
@@ -140,40 +149,40 @@ export function settleTrust(
   // The state of a backup belongs to one scope.
   const backup = goesOn ? stored.backup : null;
   if (pending !== null && containsEntry(registry, pending)) {
-    const isCurrent = pending.epoch === newest.body.epoch;
-    return {
-      trusted,
-      epochKey: isCurrent ? { epoch: pending.epoch, key: pending.key } : null,
-      pending: null,
-      backup,
-    };
+    const epochKey = { epoch: pending.epoch, key: pending.key };
+    return { trusted, epochKey, pending: null, backup };
   }
-  const keepsKey = goesOn && stored.epochKey?.epoch === newest.body.epoch;
-  const canStillCome =
-    pending !== null &&
-    pending.expectedGeneration >= readAfterBackup &&
-    canStillFollow(pending, newest, stored.trusted);
   return {
     trusted,
-    epochKey: keepsKey ? stored.epochKey : null,
-    pending: canStillCome ? pending : null,
+    epochKey: goesOn ? stored.epochKey : null,
+    pending: pending && isTooLate(pending, registry, readAfterBackup) ? null : pending,
     backup,
   };
 }
 
-/** Whether the server can take the pending entry while this is the newest one there. */
-function canStillFollow(
-  pending: PendingEntry,
-  { body, hash }: RegistryEntry,
-  trusted: TrustedEntry | null,
+/** The key of the newest entry's epoch; null while the device holds an earlier one or none. */
+export function currentEpochKey(
+  { epochKey }: RegistryTrust,
+  { newest }: VerifiedRegistry,
+): StoredEpochKey | null {
+  return epochKey && isKeyOfEntry(epochKey, newest.body) ? epochKey : null;
+}
+
+/**
+ * Whether the server can no longer take the pending entry: the entry its request
+ * expects has a successor in this chain, or a later backup than it expects. A
+ * chain without the expected entry shows nothing. It can have been read before
+ * the request was made, and a start-over can expect a list that this device
+ * never accepted.
+ */
+function isTooLate(
+  { expectedEntry, expectedGeneration }: PendingEntry,
+  { entries, newest }: VerifiedRegistry,
+  readAfterBackup: number,
 ): boolean {
-  if (pending.seq > 0 && trusted !== null) {
-    return pending.seq > body.seq;
-  }
-  // A start-over names the entry it replaces. That can be another list's: the
-  // device's own list then stands where it did, and shows nothing. A device that
-  // joins trusts no list yet, so a place in this one says nothing about its entry.
-  return hash === pending.expectedEntry || hash === trusted?.hash;
+  return newest.hash === expectedEntry
+    ? readAfterBackup > expectedGeneration
+    : entries.some(({ hash }) => hash === expectedEntry);
 }
 
 /** Whether the chain contains what the device trusts already (rule 5). */

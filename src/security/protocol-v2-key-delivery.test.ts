@@ -1,5 +1,5 @@
 import { hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
-import { toByteArray } from "base64-js";
+import { fromByteArray, toByteArray } from "base64-js";
 
 import {
   built,
@@ -11,6 +11,7 @@ import {
   twoDevices,
 } from "../test/registry-fixture";
 import type { StoredDeviceKeys } from "./device-keys";
+import { sealEpochKey } from "./protocol-v2-epoch-seal";
 import {
   openEpochDelivery,
   openRecoveryPackage,
@@ -163,6 +164,28 @@ describe("epoch key deliveries", () => {
     expect(openEpochDelivery(changed(toTablet, { ct }), registry, tablet)).toEqual(
       refused("not_opened"),
     );
+  });
+
+  it("name their sender when they hold another key, apart from who began the epoch", () => {
+    const next = built(
+      changePhrase({ registry, signer: phone, newPhrase: otherPhrase, epochKey }),
+    );
+    const { body, hash } = next.registry.newest;
+    const honest = sealEpochDelivery({ ...source, ...next }, tablet.deviceID);
+    const { enc, ct } = sealEpochKey(tablet.keys.kemPublicKey, new Uint8Array(32).fill(7), {
+      scopeId: hexToBytes(body.scope_id),
+      epoch: body.epoch,
+      registryHash: hexToBytes(hash),
+      recipient: hexToBytes(tablet.deviceID),
+    });
+    const wrong = { enc: fromByteArray(enc), ct: fromByteArray(ct) };
+    const bySender = changed(honest, { ...wrong, sender_id: tablet.deviceID }, tablet);
+    expect(openEpochDelivery(bySender, next.registry, tablet)).toEqual({
+      ok: false,
+      reason: "wrong_key",
+      senderID: tablet.deviceID,
+      epochSignerID: phone.deviceID,
+    });
   });
 
   it.each<[string, () => unknown]>([
