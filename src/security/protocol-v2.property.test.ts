@@ -223,6 +223,49 @@ describe("protocol v2 inputs", () => {
     ).toThrow("invalid_epoch_key_context");
   });
 
+  it.each(["null", "[]", '"text"', "1"])(
+    "refuses a signed body that is not an object: %s",
+    (text) => {
+      const body = new TextEncoder().encode(text);
+      expect(() => decodeRegistryEntryBody(body)).toThrow("invalid_signed_body");
+      expect(() => decodeEpochDeliveryBody(body)).toThrow("invalid_signed_body");
+    },
+  );
+
+  it.each([
+    ["no text inside", fromByteArray(new Uint8Array(40))],
+    ["a number", 1],
+    ["not base64", "*"],
+  ])("refuses a device label: %s", (_name, label) => {
+    const entryWithLabel = (label_ct: unknown) =>
+      encodeRegistryEntryBody({
+        format: 1,
+        scope_id: "00".repeat(16),
+        seq: 0,
+        prev: "00".repeat(32),
+        epoch: 1,
+        min_protocol: 2,
+        recovery_sig_pk: "00".repeat(32),
+        recovery_kem_suite: 1,
+        recovery_kem_pk: fromByteArray(keys.kemPublicKey),
+        devices: [
+          {
+            device_id: "00".repeat(16),
+            sig_pk: "00".repeat(32),
+            kem_suite: 1,
+            kem_pk: fromByteArray(keys.kemPublicKey),
+            added_seq: 0,
+            label_ct: label_ct as string,
+          },
+        ],
+        revoked: [],
+        signer: "recovery",
+        cosigner: null,
+      });
+    expect(() => entryWithLabel(fromByteArray(new Uint8Array(41)))).not.toThrow();
+    expect(() => entryWithLabel(label)).toThrow("invalid_signed_body");
+  });
+
   it("refuses keys of another length", () => {
     const short = new Uint8Array(31);
     expect(() => sealEpochKey(keys.kemPublicKey, short, context)).toThrow(

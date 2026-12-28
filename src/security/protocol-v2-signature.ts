@@ -63,13 +63,9 @@ export function verifyEd25519Strict(
   ) {
     return false;
   }
-  try {
-    // The library's default (ZIP-215) accepts non-canonical points and a
-    // small-order key, under which one signature fits every message.
-    return ed25519.verify(signature, message, publicKey, { zip215: false });
-  } catch {
-    return false;
-  }
+  // The library's default (ZIP-215) accepts non-canonical points and a
+  // small-order key, under which one signature fits every message.
+  return ed25519.verify(signature, message, publicKey, { zip215: false });
 }
 
 function registryMessage(body: Uint8Array): Uint8Array {
