@@ -61,6 +61,11 @@ export type SyncAPIErrorCode =
   // PUT /sync/rekey (409): the stored package changed between the server's
   // read and its write, so another device replaced it.
   | "recovery_key_conflict"
+  // POST /auth/recovery-code/regenerate (409): the code or the password hash
+  // moved while the request ran. The session is live, nothing was written, and
+  // the code itself may be unchanged: a sign-in that rehashes the password
+  // causes it too.
+  | "recovery_code_changed"
   | "stale_generation"
   // A request field the server does not know; on a blob PUT this marks a
   // server that predates `expected_generation`.
@@ -1148,6 +1153,7 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
     case "invalid_recovery_package":
     case "managed_recovery_key_overwrite":
     case "recovery_key_conflict":
+    case "recovery_code_changed":
     case "stale_generation":
     case "invalid_json":
     case "blob_not_found":

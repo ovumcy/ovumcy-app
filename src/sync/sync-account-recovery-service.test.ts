@@ -1512,6 +1512,30 @@ describe("sync-account-recovery-service", () => {
       );
     });
 
+    it("keeps recovery_code_changed from the community server and leaves the session alone", async () => {
+      const secrets = connectedSecrets();
+      const secretStore = createSyncSecretStoreMock(secrets);
+      const apiFactory = jest.fn().mockReturnValue(
+        communityClientMock({
+          regenerateRecoveryCode: jest
+            .fn()
+            .mockResolvedValue({ ok: false, errorCode: "recovery_code_changed" }),
+        }),
+      );
+
+      const result = await regenerateSyncAccountRecoveryCode(
+        createLocalAppStorageMock(),
+        secretStore,
+        selfHostedPreferences(),
+        { currentPassword: "current password 12345" },
+        apiFactory,
+        jest.fn(),
+      );
+
+      expect(result).toEqual({ ok: false, errorCode: "recovery_code_changed" });
+      await expect(secretStore.readSyncSecrets()).resolves.toEqual(secrets);
+    });
+
     it("maps invalid_current_password from managed client", async () => {
       const secretStore = createSyncSecretStoreMock(connectedSecrets());
       const managedFactory = jest.fn().mockReturnValue(
