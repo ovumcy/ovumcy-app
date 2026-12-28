@@ -260,6 +260,27 @@ describe("two flows at once", () => {
     });
   });
 
+  it("never move it back when it moved on while the chain was written", async () => {
+    const storage = memoryStorage();
+    const { stores } = await setUp(storage);
+    await store(stores, second);
+    const write = storage.writeDeviceRegistryEntries.getMockImplementation()!;
+    storage.writeDeviceRegistryEntries.mockImplementationOnce(async (...input) => {
+      const newer = () => trusting(removal);
+      await stores.keyStore.updateRegistryTrust(phone.deviceID, newer, readSyncWipeEpoch());
+      return write(...input);
+    });
+    await expect(saveDeviceRegistry(stores, writer(), third.registry)).resolves.toEqual({
+      status: "outdated",
+    });
+    // The newer entry is trusted, and its chain comes from the server.
+    expect(summary(await loadDeviceRegistry(stores))).toEqual({
+      status: "chain_missing",
+      length: null,
+      trust: trusting(removal),
+    });
+  });
+
   it("never replace the trusted list by another one", async () => {
     const { stores } = await setUp();
     await store(stores, second);
