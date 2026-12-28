@@ -76,8 +76,9 @@ export type DeviceRegistryState =
       anchor: RegistryAnchor;
       /**
        * The signed entry of `anchor.trust.pending`, for `resumePendingEntry`.
-       * Null without one, and when the database lost it: the entry is then still
-       * pending, and only what the server shows settles it.
+       * Null without one, and when the database lost it: the entry can then not be
+       * sent again, and stays pending until the server's list settles it or
+       * another entry takes its place.
        */
       pendingEntry: SignedObject | null;
     }
@@ -141,6 +142,8 @@ export function loadDeviceRegistry(
 /**
  * Stores a chain that `acceptRegistry` or `acceptRegistryWithPhrase` returned,
  * and settles the pending entry by it. `readAfterBackup` as in `settleTrust`.
+ * After any result but `saved`, load again before the next list is accepted: the
+ * chain can be stored already, and only a load counts its last part.
  */
 export function saveDeviceRegistry(
   stores: DeviceRegistryStores,
