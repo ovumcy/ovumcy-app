@@ -225,12 +225,15 @@ describe("the registry table", () => {
     await expect(disk.storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
   });
 
-  it("does not keep a diary save out after a write that could not be taken back", async () => {
+  it.each<[string, (storage: LocalAppStorage) => Promise<boolean>]>([
+    ["the chain", (storage) => storage.writeDeviceRegistryEntries(chain, always)],
+    ["the entry being sent", (storage) => storage.writePendingRegistryEntry(entry("sent"), always)],
+  ])("does not keep a diary save out after a write of %s that could not be taken back", async (_name, write) => {
     const disk = createNodeSqliteStorage();
-    await disk.storage.writeDeviceRegistryEntries(chain, always);
+    await write(disk.storage);
     disk.exec("DROP TABLE device_registry_entries");
     disk.failOn("ROLLBACK");
-    await expect(disk.storage.writeDeviceRegistryEntries(chain, always)).rejects.toThrow();
+    await expect(write(disk.storage)).rejects.toThrow();
     disk.failOn(null);
     await disk.storage.writeDayLogRecord(day);
     await expect(disk.reopen().readDayLogRecord(day.date)).resolves.toMatchObject({ mood: 3 });

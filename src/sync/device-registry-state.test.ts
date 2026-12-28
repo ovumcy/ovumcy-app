@@ -363,6 +363,20 @@ describe("two flows at once", () => {
     });
   });
 
+  it("never leave an entry pending when the list moved on while it was written", async () => {
+    const storage = memoryStorage();
+    const { stores } = await setUp(storage);
+    await store(stores, third);
+    const moved = trusting(renamed(third, "Moved on"));
+    const write = storage.writePendingRegistryEntry.getMockImplementation()!;
+    storage.writePendingRegistryEntry.mockImplementationOnce(async (...input) => {
+      await stores.keyStore.updateRegistryTrust(phone.deviceID, () => moved, readSyncWipeEpoch());
+      return write(...input);
+    });
+    await expect(send(stores, removal)).resolves.toEqual({ status: "outdated" });
+    expect(summary(await loadDeviceRegistry(stores))).toMatchObject({ trust: moved });
+  });
+
   it("never move it back when it moved on while the chain was written", async () => {
     const storage = memoryStorage();
     const { stores } = await setUp(storage);
@@ -812,6 +826,21 @@ describe("the entry this device is sending", () => {
     await expect(send(stores, next)).resolves.toEqual({ status: "unsettled" });
     await stores.storage.writePendingRegistryEntry(null, () => true);
     await store(stores, next);
+  });
+
+  it("is settled also when the database cannot delete it, and blocks no other one", async () => {
+    const { stores } = await setUp();
+    await send(stores, first);
+    jest
+      .mocked(stores.storage.writePendingRegistryEntry)
+      .mockRejectedValueOnce(new Error("database is locked"));
+    await expect(saveDeviceRegistry(stores, writer(), first.registry)).resolves.toEqual({
+      status: "saved",
+      trust: trusting(first),
+    });
+    await expect(stores.storage.readPendingRegistryEntry()).resolves.toEqual(first.entry);
+    await expect(loadJoined(stores)).resolves.toMatchObject({ pendingEntry: null });
+    await store(stores, renamed(first, "Next"));
   });
 
   it("is not pending when the database or secure storage did not keep it", async () => {
