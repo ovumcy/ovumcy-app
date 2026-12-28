@@ -2,7 +2,12 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { fromByteArray } from "base64-js";
 import * as fc from "fast-check";
 
-import { MAX_EPOCH, openEpochKey, sealEpochKey } from "./protocol-v2-epoch-seal";
+import {
+  hasCanonicalX25519Part,
+  MAX_EPOCH,
+  openEpochKey,
+  sealEpochKey,
+} from "./protocol-v2-epoch-seal";
 import {
   buildRecoveryKeyId,
   createDeviceKeys,
@@ -68,6 +73,29 @@ describe("protocol v2 (property)", () => {
       ),
       { numRuns: 25 },
     );
+  });
+
+  it("accepts the sealing key of every fresh device and phrase", () => {
+    for (let run = 0; run < 25; run += 1) {
+      expect(hasCanonicalX25519Part(createDeviceKeys().kemPublicKey)).toBe(true);
+    }
+    const { kemPublicKey } = deriveRecoveryKeys(createRecoveryPhrase());
+    expect(hasCanonicalX25519Part(kemPublicKey)).toBe(true);
+  });
+
+  it("takes an X25519 part up to the last value below the prime", () => {
+    const withX25519Part = (first: number, last: number) => {
+      const key = createDeviceKeys().kemPublicKey;
+      key.fill(0xff, -32);
+      key[key.length - 32] = first;
+      key[key.length - 1] = last;
+      return key;
+    };
+    // 2^255 - 19 is ed ff .. ff 7f.
+    expect(hasCanonicalX25519Part(withX25519Part(0xec, 0x7f))).toBe(true);
+    expect(hasCanonicalX25519Part(withX25519Part(0xed, 0x7f))).toBe(false);
+    expect(hasCanonicalX25519Part(withX25519Part(0xec, 0xff))).toBe(false);
+    expect(hasCanonicalX25519Part(createDeviceKeys().kemPublicKey.subarray(1))).toBe(false);
   });
 
   it("seals the same key differently every time", () => {
