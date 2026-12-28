@@ -16,6 +16,7 @@ import {
 import type { StoredDeviceKeys } from "./device-keys";
 import { openDeviceLabel } from "./protocol-v2-device-label";
 import {
+  isKeyOfEntry,
   MAX_REGISTRY_ENTRIES,
   type VerifiedRegistry,
   verifyRegistryChain,
@@ -28,7 +29,11 @@ import {
   removeDevices,
   renameDevice,
 } from "./protocol-v2-registry-builder";
-import type { RegistryDevice } from "./protocol-v2-signed-json";
+import {
+  encodeRegistryEntryBody,
+  type RegistryDevice,
+  type RegistryEntryBody,
+} from "./protocol-v2-signed-json";
 import { MAX_ENTRY_BODY_BYTES } from "./protocol-v2-signed-object";
 
 const { first, second } = twoDevices();
@@ -56,9 +61,9 @@ describe("registry entries", () => {
       epoch: 1,
       signer: "recovery",
       cosigner: null,
-      revoked: [],
-      devices: [{ device_id: phone.deviceID, added_seq: 0 }],
+      devices: [{ device_id: phone.deviceID }],
     });
+    expect(isKeyOfEntry(first.epochKey, first.registry.newest.body)).toBe(true);
     expect(first.epochKey.epoch).toBe(1);
     expect(names(first)).toEqual(["Phone"]);
     expect(again.registry.newest.body.scope_id).not.toBe(first.registry.newest.body.scope_id);
@@ -88,9 +93,10 @@ describe("registry entries", () => {
     expectValid(joined);
     expect(joined.registry.newest.body).toMatchObject({
       epoch: 2,
-      revoked: [phone.deviceID, tablet.deviceID],
-      devices: [{ device_id: laptop.deviceID, added_seq: 2 }],
+      devices: [{ device_id: laptop.deviceID }],
     });
+    expect(isKeyOfEntry(joined.epochKey, joined.registry.newest.body)).toBe(true);
+    expect(isKeyOfEntry(second.epochKey, joined.registry.newest.body)).toBe(false);
     expect(joined.epochKey.epoch).toBe(2);
     expect(joined.epochKey.key).not.toEqual(second.epochKey.key);
     expect(names(joined)).toEqual(["Laptop"]);
@@ -110,7 +116,7 @@ describe("registry entries", () => {
     expect(removed.registry.newest.body).toMatchObject({
       epoch: 2,
       signer: tablet.deviceID,
-      revoked: [phone.deviceID],
+      devices: [{ device_id: tablet.deviceID }],
     });
     expect(names(removed)).toEqual(["Tablet"]);
     expect(names({ ...removed, epochKey: second.epochKey })).toEqual([null]);
@@ -151,7 +157,6 @@ describe("registry entries", () => {
       cosigner: "recovery",
       recovery_sig_pk: bytesToHex(otherPhrase.signingPublicKey),
       recovery_kem_pk: fromByteArray(otherPhrase.kemPublicKey),
-      revoked: [],
     });
     expect(names(changed)).toEqual(["Phone", "Tablet"]);
   });
@@ -160,7 +165,7 @@ describe("registry entries", () => {
     const { body, hash } = first.registry.newest;
     const unnamed: RegistryDevice[] = body.devices.map((device) => ({
       ...device,
-      label_ct: fromByteArray(new Uint8Array(41)),
+      label_ct: fromByteArray(new Uint8Array(104)),
     }));
     const checked = verifyRegistryChain([
       first.entry,
@@ -241,16 +246,54 @@ describe("a change that cannot be made", () => {
     ).toEqual({ ok: false, reason: "chain_full" });
   });
 
-  it("is refused when the list no longer fits an entry", () => {
+  it("is refused in the last places, unless it only removes devices or the phrase signs it", () => {
+    const refusal = { ok: false, reason: "last_places" };
+    const change = { registry: endingWith({ seq: 447 }), signer: phone, epochKey };
+    const rename = { deviceID: phone.deviceID, label: "x" };
+    const removeDeviceIDs = [tablet.deviceID];
+
+    expect(renameDevice({ ...change, ...rename })).toEqual(refusal);
+    expect(changePhrase({ ...change, newPhrase: otherPhrase })).toEqual(refusal);
+    expect(renameDevice({ ...change, ...rename, registry: endingWith({ seq: 446 }) }).ok).toBe(true);
+    expect(removeDevices({ ...change, deviceIDs: removeDeviceIDs }).ok).toBe(true);
+    expect(changePhrase({ ...change, newPhrase: otherPhrase, removeDeviceIDs }).ok).toBe(true);
+    expect(
+      joinRegistry({
+        registry: endingWith({ seq: 510 }),
+        device: laptop,
+        label: "Laptop",
+        recovery: phrase,
+        removeDeviceIDs: [],
+        epochKey,
+      }).ok,
+    ).toBe(true);
+  });
+
+  it("is refused when the list no longer fits an entry, and a device can still be removed from it", () => {
     const { body } = registry.newest;
-    const [device] = body.devices;
-    const crowded = {
-      ...registry,
-      newest: {
-        ...registry.newest,
-        body: { ...body, devices: Array(Math.ceil(MAX_ENTRY_BODY_BYTES / 1624)).fill(device) },
-      },
-    } as VerifiedRegistry;
+    const devices = [...body.devices];
+    for (let count = devices.length; count < 32; count += 1) {
+      devices.push({
+        ...devices[0]!,
+        device_id: count.toString(16).padStart(32, "0"),
+        sig_pk: count.toString(16).padStart(64, "0"),
+        kem_pk: fromByteArray(new Uint8Array(1216).fill(count)),
+      });
+    }
+    // The shortest texts wherever an entry after it can have longer ones.
+    const crowded = endingWith({ seq: 99, devices, signer: "recovery", cosigner: null });
+    const removeDeviceIDs = [tablet.deviceID];
+    const largest = changePhrase({
+      registry: crowded,
+      signer: phone,
+      newPhrase: otherPhrase,
+      removeDeviceIDs,
+      epochKey,
+    });
+
+    expect(sizeOf(crowded)).toBeGreaterThan(MAX_ENTRY_BODY_BYTES - 1929);
+    expect(sizeOf(crowded)).toBeLessThanOrEqual(MAX_ENTRY_BODY_BYTES);
+    expect(sizeOf(built(largest).registry)).toBeLessThan(sizeOf(crowded) - 1800);
     expect(
       joinRegistry({
         registry: crowded,
@@ -263,6 +306,14 @@ describe("a change that cannot be made", () => {
     ).toEqual({ ok: false, reason: "entry_too_large" });
   });
 
+  /** The list as the newest entry of a longer chain. */
+  function endingWith(change: Partial<RegistryEntryBody>): VerifiedRegistry {
+    const newest = { ...registry.newest, body: { ...registry.newest.body, ...change } };
+    return { entries: [newest], newest } as unknown as VerifiedRegistry;
+  }
+
+  const sizeOf = ({ newest }: VerifiedRegistry) => encodeRegistryEntryBody(newest.body).length;
+
   it.each<[string, () => unknown]>([
     [
       "the key of another epoch",
@@ -274,6 +325,20 @@ describe("a change that cannot be made", () => {
           label: "x",
           epochKey: { ...epochKey, epoch: 2 },
         }),
+    ],
+    [
+      "another key than the list commits to",
+      () =>
+        removeDevices({
+          registry,
+          signer: phone,
+          deviceIDs: [tablet.deviceID],
+          epochKey: { ...epochKey, key: new Uint8Array(32) },
+        }),
+    ],
+    [
+      "the keys of a listed device as the new phrase",
+      () => changePhrase({ registry, signer: phone, newPhrase: tablet.keys, epochKey }),
     ],
     [
       "a device that removes itself",

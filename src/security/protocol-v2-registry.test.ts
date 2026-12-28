@@ -1,4 +1,4 @@
-import { bytesToHex } from "@noble/hashes/utils.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray } from "base64-js";
 
 import {
@@ -58,13 +58,17 @@ function next(
   );
 }
 
-function listedLaptop(seq: number, change: Partial<RegistryDevice> = {}): RegistryDevice {
+/** An entry whose body starts as given and is no entry of this version. */
+function entryOfText(text: string): SignedObject {
+  return { body: fromByteArray(utf8ToBytes(text)), sig: "00".repeat(64) };
+}
+
+function listedLaptop(change: Partial<RegistryDevice> = {}): RegistryDevice {
   return {
     device_id: laptop.deviceID,
     sig_pk: bytesToHex(laptop.keys.signingPublicKey),
     kem_suite: 1,
     kem_pk: fromByteArray(laptop.keys.kemPublicKey),
-    added_seq: seq,
     label_ct: fromByteArray(new Uint8Array(104)),
     ...change,
   };
@@ -120,6 +124,41 @@ describe("registry chain", () => {
     });
   });
 
+  const later = entryOfText('{"format":2,"anything":');
+  it.each<[string, unknown]>([
+    ["alone", later],
+    ["with signatures of another form", { ...later, sig: "a longer one", cosig: 1 }],
+    ["without a signature", { body: later.body }],
+    ["at the size limit", entryOfText('{"format":2,'.padEnd(MAX_ENTRY_BODY_BYTES))],
+  ])("reports a later format %s as unsupported, with its place", (_name, value) => {
+    expect(verifyRegistryChain([chain[0], value, chain[2]])).toEqual({
+      ok: false,
+      reason: "unsupported",
+      index: 1,
+    });
+  });
+
+  it.each<[string, unknown]>([
+    ["over the size limit", entryOfText('{"format":2,'.padEnd(MAX_ENTRY_BODY_BYTES + 1))],
+    ["with nothing after it", entryOfText('{"format":2}')],
+    ["with no number", entryOfText('{"format":,')],
+    ["cut inside the number", entryOfText('{"format":2')],
+    ["that is this one, with signatures of another form", { ...chain[1], sig: "a longer one" }],
+  ])("reports a format %s as malformed", (_name, value) => {
+    expect(verifyRegistryChain([chain[0], value])).toEqual({
+      ok: false,
+      reason: "malformed",
+      index: 1,
+    });
+  });
+
+  it("reports the first fault, so a later format hides no broken entry before it", () => {
+    expect(verifyRegistryChain([chain[0], chain[2], later])).toMatchObject({
+      reason: "broken",
+      index: 1,
+    });
+  });
+
   it("ignores members of the wire object that carry nothing signed", () => {
     const received = { ...chain[0], stored_at: "2026-12-28" };
     const checked = verifyRegistryChain([received]);
@@ -131,7 +170,7 @@ describe("registry chain", () => {
       next(removed.registry, {
         devices: [
           ...removed.registry.newest.body.devices,
-          listedLaptop(3, { sig_pk: bytesToHex(tablet.keys.signingPublicKey) }),
+          listedLaptop({ sig_pk: bytesToHex(tablet.keys.signingPublicKey) }),
         ],
       }),
     ];
@@ -147,24 +186,20 @@ describe("registry chain", () => {
     });
   });
 
-  it.each<[string, (seq: number) => Partial<RegistryEntryBody>, string]>([
-    [
-      "the same new device twice",
-      (seq) => ({ devices: [listedLaptop(seq), listedLaptop(seq)] }),
-      "known_device",
-    ],
+  it.each<[string, RegistryDevice[]]>([
+    ["the same new device twice", [listedLaptop(), listedLaptop()]],
     [
       "two new devices with one sealing key",
-      (seq) => {
-        const other = { device_id: "ab".repeat(16), sig_pk: bytesToHex(keysNamed("x").signingPublicKey) };
-        return { devices: [listedLaptop(seq), listedLaptop(seq, other)] };
-      },
-      "known_device",
+      [
+        listedLaptop(),
+        listedLaptop({
+          device_id: "ab".repeat(16),
+          sig_pk: bytesToHex(keysNamed("x").signingPublicKey),
+        }),
+      ],
     ],
-    ["a wrong added_seq", () => ({ devices: [listedLaptop(0)] }), "devices"],
-  ])("refuses %s", (_name, change, rule) => {
+  ])("refuses %s", (_name, added) => {
     const { registry } = first;
-    const { devices: added = [] } = change(1);
     const following = next(registry, {
       devices: [...registry.newest.body.devices, ...added],
     });
@@ -172,26 +207,14 @@ describe("registry chain", () => {
       ok: false,
       reason: "broken",
       index: 1,
-      rule,
+      rule: "known_device",
     });
-  });
-
-  it.each<[string, Partial<RegistryEntryBody>, string]>([
-    ["one device twice", { revoked: [tablet.deviceID, tablet.deviceID] }, "revoked"],
-    ["a device that stays listed", { revoked: [tablet.deviceID], devices: second.registry.newest.body.devices }, "devices"],
-  ])("refuses an entry that revokes %s", (_name, change, rule) => {
-    const { registry } = second;
-    const following = next(registry, {
-      epoch: 2,
-      devices: registry.newest.body.devices.slice(0, 1),
-      ...change,
-    });
-    expect(continueRegistry(registry, [following])).toMatchObject({ reason: "broken", rule });
   });
 
   it("takes a new epoch as a change of its own", () => {
     const { registry } = first;
-    expect(continueRegistry(registry, [next(registry, { epoch: 2 })]).ok).toBe(true);
+    const following = next(registry, { epoch: 2, epoch_key_commit: "ab".repeat(32) });
+    expect(continueRegistry(registry, [following]).ok).toBe(true);
   });
 
   it("refuses new recovery keys that cannot be used, whoever co-signs them", () => {
@@ -213,7 +236,7 @@ describe("registry chain", () => {
 
   it("finds a device by its id and tells its keys from others", () => {
     const { body } = second.registry.newest;
-    expect(findListedDevice(body, tablet.deviceID)?.added_seq).toBe(1);
+    expect(findListedDevice(body, tablet.deviceID)).toBe(body.devices[1]);
     expect(findListedDevice(body, laptop.deviceID)).toBeUndefined();
     expect(isListedWithKeys(body, tablet.deviceID, tablet.keys)).toBe(true);
     expect(isListedWithKeys(body, tablet.deviceID, phone.keys)).toBe(false);

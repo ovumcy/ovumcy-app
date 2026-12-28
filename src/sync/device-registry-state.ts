@@ -3,7 +3,7 @@ import type {
   RegistryTrustUpdateResult,
 } from "../security/device-key-store";
 import { readDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
-import type { VerifiedRegistry } from "../security/protocol-v2-registry";
+import { isKeyOfEntry, type VerifiedRegistry } from "../security/protocol-v2-registry";
 import type { BuiltEntry } from "../security/protocol-v2-registry-builder";
 import {
   containsTrusted,
@@ -159,8 +159,8 @@ export function savePendingEntry(
 
 /**
  * Stores the current epoch key from the delivery made for this device. A key
- * the device holds already stays, also against another one: any listed device
- * can sign a delivery. The result then holds the key that stayed.
+ * that the list does not commit to is never stored, nor one for another entry
+ * than the trusted one: both are `outdated`.
  */
 export function saveEpochKey(
   { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
@@ -170,8 +170,8 @@ export function saveEpochKey(
 ): Promise<DeviceRegistryWriteResult> {
   return serialized(() =>
     changeTrust(keyStore, writer, (trust) =>
-      trust.trusted?.hash === newest.hash && epochKey.epoch === newest.body.epoch
-        ? { ...trust, epochKey: trust.epochKey ?? epochKey }
+      trust.trusted?.hash === newest.hash && isKeyOfEntry(epochKey, newest.body)
+        ? { ...trust, epochKey }
         : null,
     ),
   );

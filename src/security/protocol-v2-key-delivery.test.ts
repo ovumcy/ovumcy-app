@@ -179,6 +179,10 @@ describe("epoch key deliveries", () => {
       "the key of another epoch",
       () => sealRecoveryPackage({ ...source, epochKey: { ...epochKey, epoch: 2 } }),
     ],
+    [
+      "another key than the list commits to",
+      () => sealEpochDeliveries({ ...source, epochKey: { ...epochKey, key: new Uint8Array(32) } }),
+    ],
     ["a recipient that is not listed", () => sealEpochDelivery(source, laptop.deviceID)],
   ])("are not made with %s", (_name, seal) => {
     expect(seal).toThrow(new Error("invalid_delivery_source"));

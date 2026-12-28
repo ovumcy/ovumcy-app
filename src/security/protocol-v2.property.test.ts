@@ -43,8 +43,7 @@ const deviceArb: fc.Arbitrary<RegistryDevice> = fc.record(
     sig_pk: hexOf(32),
     kem_suite: fc.constant(1 as const),
     kem_pk: base64Of(1216),
-    added_seq: seqArb,
-    label_ct: fc.uint8Array({ minLength: 41, maxLength: 200 }).map(fromByteArray),
+    label_ct: base64Of(104),
   },
   { noNullPrototype: true },
 );
@@ -186,12 +185,12 @@ describe("protocol v2 (property)", () => {
             seq: seqArb,
             prev: hexOf(32),
             epoch: epochArb,
-            min_protocol: fc.constant(2 as const),
+            epoch_key_commit: hexOf(32),
+            min_protocol: fc.maxSafeNat().map((above) => Math.max(2, above)),
             recovery_sig_pk: hexOf(32),
             recovery_kem_suite: fc.constant(1 as const),
             recovery_kem_pk: base64Of(1216),
             devices: fc.array(deviceArb, { maxLength: 3 }),
-            revoked: fc.array(hexOf(16), { maxLength: 3 }),
             signer: fc.oneof(hexOf(16), fc.constant("recovery")),
             cosigner: fc.constantFrom("recovery" as const, null),
           },
@@ -284,7 +283,8 @@ describe("protocol v2 inputs", () => {
   );
 
   it.each([
-    ["no text inside", fromByteArray(new Uint8Array(40))],
+    ["one byte short", fromByteArray(new Uint8Array(103))],
+    ["one byte long", fromByteArray(new Uint8Array(105))],
     ["a number", 1],
     ["not base64", "*"],
   ])("refuses a device label: %s", (_name, label) => {
@@ -295,6 +295,7 @@ describe("protocol v2 inputs", () => {
         seq: 0,
         prev: "00".repeat(32),
         epoch: 1,
+        epoch_key_commit: "00".repeat(32),
         min_protocol: 2,
         recovery_sig_pk: "00".repeat(32),
         recovery_kem_suite: 1,
@@ -305,15 +306,13 @@ describe("protocol v2 inputs", () => {
             sig_pk: "00".repeat(32),
             kem_suite: 1,
             kem_pk: fromByteArray(keys.kemPublicKey),
-            added_seq: 0,
             label_ct: label_ct as string,
           },
         ],
-        revoked: [],
         signer: "recovery",
         cosigner: null,
       });
-    expect(() => entryWithLabel(fromByteArray(new Uint8Array(41)))).not.toThrow();
+    expect(() => entryWithLabel(fromByteArray(new Uint8Array(104)))).not.toThrow();
     expect(() => entryWithLabel(label)).toThrow("invalid_signed_body");
   });
 

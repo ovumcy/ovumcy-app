@@ -10,6 +10,7 @@ import {
 import type { ProtocolV2Keys } from "./protocol-v2-keys";
 import {
   findListedDevice,
+  isKeyOfEntry,
   isListedWithKeys,
   type RegistryEntry,
   type VerifiedRegistry,
@@ -61,7 +62,12 @@ export type DeliveryRefusal = {
     /** Holds the key of an epoch that is over. */
     | "superseded"
     /** The sender signed something that does not open. */
-    | "not_opened";
+    | "not_opened"
+    /**
+     * It opened, and holds another key than the one the list commits to. Not a
+     * bad backup and not a wrong phrase: the device that sent it is at fault.
+     */
+    | "wrong_key";
 };
 
 export type DeliveryResult = { ok: true; epochKey: StoredEpochKey } | DeliveryRefusal;
@@ -119,7 +125,7 @@ function seal(
   const { body: entry, hash } = registry.newest;
   if (
     !isListedWithKeys(entry, sender.deviceID, sender.keys) ||
-    epochKey.epoch !== entry.epoch
+    !isKeyOfEntry(epochKey, entry)
   ) {
     throw new Error("invalid_delivery_source");
   }
@@ -163,8 +169,9 @@ function open(
   if (reason !== null) {
     return { ok: false, reason };
   }
+  let key: Uint8Array;
   try {
-    const key = openEpochKey(
+    key = openEpochKey(
       recipient.keys.kemSeed,
       { kemSuite: body.kem_suite, enc: toByteArray(body.enc), ct: toByteArray(body.ct) },
       {
@@ -174,10 +181,15 @@ function open(
         recipient: recipientOf(body.recipient_id),
       },
     );
-    return { ok: true, epochKey: { epoch: body.epoch, key } };
   } catch {
     return { ok: false, reason: "not_opened" };
   }
+  // A delivery for an epoch that is over was refused, so the newest entry
+  // commits to the key of the named one.
+  const epochKey = { epoch: body.epoch, key };
+  return isKeyOfEntry(epochKey, registry.newest.body)
+    ? { ok: true, epochKey }
+    : { ok: false, reason: "wrong_key" };
 }
 
 type ReadDelivery = { bytes: Uint8Array; sig: Uint8Array; body: EpochDeliveryBody };

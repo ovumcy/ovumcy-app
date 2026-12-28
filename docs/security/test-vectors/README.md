@@ -26,9 +26,10 @@ yet. Another repository copies the file unchanged; `madeBy` in it says how it wa
 |---|---|
 | `recovery_keys` | phrase → BIP-39 seed → signing and KEM seeds → public keys and `recovery_key_id` |
 | `device_keys` | public keys from the two seeds |
-| `epoch_keys` | `K_blob` and `K_label` from an epoch key and `scope_id` |
+| `epoch_keys` | `K_blob` and `K_label` from an epoch key and `scope_id`, and the `epoch_key_commit` of that key for `epoch` |
 | `registry_entry` | `bodyUtf8` is the exact signed text; its entry hash, the signed message, the signature and the co-signature. The four entries form a chain: genesis, a second device, a phrase change with a new epoch, and the removal of the second device. `label_ct` holds filler bytes, not a sealed label |
-| `device_label` | `labelCt` opens under `K_label` of `epochKeyHex` with `aadHex` to `paddedHex`, which holds `openedUtf8`. The second one cuts a name that is too long |
+| `registry_late_entry` | the same members, for four entries with `seq` 446 to 449 that follow each other. The entries before them are not in the file, so a reader takes the first one as its newest entry and checks the others against it: a device changes a name in the last ordinary place, a device revokes another one and changes the phrase in the first of the last places, and the recovery key adds a device after that |
+| `device_label` | `labelCt` opens under `K_label` of `epochKeyHex` with `aadHex` to `paddedHex`, which holds `openedUtf8`. The other two cut a name that is too long: one of two bytes a character, and one of four, where three bytes stay unused |
 | `epoch_delivery` | the signature, and opening `enc` and `ct` from the body with `recipientKemSeedHex`, `infoHex` and `aadHex`. `encapsulationRandomHex` (ML-KEM part first) repeats the sealing where a library allows it |
 | `backup_envelope` | `envelopeHex` is the whole v5 envelope. Its header holds the listed values, `headHex` is its state head, `signedMessageHex` is what the author signed, and it opens to `snapshotUtf8` under `K_blob` of `epochKeyHex`; `paddedLength` counts the bytes under the cipher without the tag. The two form a chain: the first backup, and the next one by another device |
 
@@ -42,19 +43,22 @@ Every reader refuses each case in `negative`:
   part is of low order, or an ML-KEM coefficient is not below the modulus.
 - `registry_chain`: an entry that may not follow the entries named by `after`, oldest first; an empty
   `after` makes it a first entry. It is signed and right in everything but `rule`, the app's name for
-  the broken rule.
+  the broken rule. Where `after` names late entries, the first of them is taken as it is.
+- `epoch_delivery_key`: the members of `epoch_delivery`. The signature is right and the delivery opens to
+  `epochKeyHex`, which is not the key that `registry-phrase-changed` commits to. A server cannot see it.
 - `device_label_open`: a `labelCt` that does not open to a name for `deviceIdHex`, with the epoch key
   and `scope_id` of the `device_label` vectors. An entry that carries it stays valid.
 - `signed_body`: replace the first `find` in the `bodyUtf8` of the vector named by `against`.
   Encoding the parsed value again catches the changes of form; lengths, alphabets and allowed values
-  need checks of their own.
+  need checks of their own. `reason` is `malformed`, or `unsupported` for an entry of a later format or
+  protocol, which a reader has to tell apart (section 2.5, "A later format of an entry").
 - `epoch_delivery_open`: open the named vector with the values in `change`, or after `edit`.
 - `backup_envelope`: a complete envelope, read by a device whose newest registry entry is
   `registry-phrase-changed` and whose newest verified backup is the vector named by
   `newestBackup`. `refusedAt` and `reason` are the app's step and result. A server has no epoch key
   and does not know what a device has verified: it refuses the cases with `publicCheckRefuses` true,
-  which the format, `scope_id`, `epoch`, the author and the signature show on their own, given a
-  declared generation equal to the counter in the header.
+  which the format, `scope_id`, `epoch`, the author, a `registry_seq` above the newest entry's `seq` and
+  the signature show on their own, given a declared generation equal to the counter in the header.
 
 `src/security/protocol-v2-vectors.test.ts` keeps the file equal to what the code produces.
 `src/security/protocol-v2-published-vectors.test.ts` runs the published vectors of RFC 8032, RFC 9180,

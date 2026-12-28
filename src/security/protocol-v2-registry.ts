@@ -1,20 +1,23 @@
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
 
-import type { ProtocolV2Keys } from "./protocol-v2-keys";
+import { commitToEpochKey, type ProtocolV2Keys } from "./protocol-v2-keys";
 import { isUsableSealingKey, isUsableSigningKey } from "./protocol-v2-public-keys";
 import { hashRegistryEntry, verifyRegistryEntrySignature } from "./protocol-v2-signature";
 import {
-  decodeRegistryEntryBody,
+  hasLaterFormat,
+  readRegistryEntryBody,
   type RegistryDevice,
   type RegistryEntryBody,
 } from "./protocol-v2-signed-json";
 import {
   MAX_ENTRY_BODY_BYTES,
+  readSignedBody,
   readSignedObject,
   type SignedObject,
   type SignedObjectParts,
 } from "./protocol-v2-signed-object";
+import type { StoredEpochKey } from "./registry-trust-record";
 
 /**
  * The signed device registry
@@ -28,6 +31,9 @@ import {
 
 /** A protocol constant, not a server setting (rule 9). */
 export const MAX_REGISTRY_ENTRIES = 512;
+
+/** From this `seq` on a device may only remove devices, so there is always room for that. */
+const FIRST_OF_LAST_PLACES = MAX_REGISTRY_ENTRIES - 64;
 
 /** `prev` of the first entry. */
 export const NO_ENTRY_HASH = "00".repeat(32);
@@ -59,18 +65,27 @@ export type RegistryRule =
   | "cosignature"
   | "unusable_key"
   | "devices"
-  | "revoked"
+  /** A device may only remove devices there. */
+  | "last_places"
   | "known_device"
   | "recovery_keys"
+  | "known_recovery"
   | "epoch"
+  | "epoch_key"
   | "no_change";
 
 export type RegistryChainRefusal =
   | { reason: "empty" }
   /** More entries than any chain may hold. */
   | { reason: "too_long" }
-  /** Entry `index` is no registry entry, or one of an unknown format. */
+  /** Entry `index` is no registry entry. */
   | { reason: "malformed"; index: number }
+  /**
+   * Entry `index` was written for a later version of the app. The caller stops,
+   * keeps what is stored, uploads nothing and asks for an update. It is no sign
+   * of damage, of an attack or of a wrong phrase.
+   */
+  | { reason: "unsupported"; index: number }
   /** Entry `index` may not follow the ones before it. */
   | { reason: "broken"; index: number; rule: RegistryRule };
 
@@ -108,10 +123,11 @@ export function restoreRegistry(
 ): VerifiedRegistry | null {
   const entries: RegistryEntry[] = [];
   for (const value of stored.slice(0, MAX_REGISTRY_ENTRIES)) {
-    const entry = readEntry(value)?.entry;
-    if (!entry || !followsInSequence(entry, entries.at(-1))) {
+    const read = readEntry(value);
+    if (typeof read === "string" || !followsInSequence(read.entry, entries.at(-1))) {
       return null;
     }
+    const { entry } = read;
     entries.push(entry);
     if (entry.hash === hash) {
       return asVerified(entries);
@@ -140,6 +156,19 @@ export function isListedWithKeys(
   );
 }
 
+/**
+ * Whether this is the key the entry's epoch runs on. Asked before a key from a
+ * delivery is used or stored, and before a key is sent on.
+ */
+export function isKeyOfEntry(
+  { epoch, key }: StoredEpochKey,
+  { scope_id: scopeID, epoch: entryEpoch, epoch_key_commit: commitment }: RegistryEntryBody,
+): boolean {
+  return (
+    epoch === entryEpoch && commitToEpochKey(key, hexToBytes(scopeID), epoch) === commitment
+  );
+}
+
 function checkEntries(
   before: readonly RegistryEntry[],
   chain: readonly unknown[],
@@ -148,20 +177,18 @@ function checkEntries(
     return { ok: false, reason: "too_long" };
   }
   const entries = [...before];
-  const known = new Set(
-    before.flatMap(({ body }) => body.devices.flatMap(namesOfDevice)),
-  );
+  const known = new Set(before.flatMap(({ body }) => namesInEntry(body)));
   for (const value of chain) {
     const index = entries.length;
     const read = readEntry(value);
-    if (read === null) {
-      return { ok: false, reason: "malformed", index };
+    if (typeof read === "string") {
+      return { ok: false, reason: read, index };
     }
     const rule = findBrokenRule(read, entries.at(-1), known);
     if (rule !== null) {
       return { ok: false, reason: "broken", index, rule };
     }
-    read.entry.body.devices.flatMap(namesOfDevice).forEach((name) => known.add(name));
+    namesInEntry(read.entry.body).forEach((name) => known.add(name));
     entries.push(read.entry);
   }
   return entries.length === 0
@@ -175,18 +202,19 @@ function asVerified(entries: readonly RegistryEntry[]): VerifiedRegistry {
 
 type ReadEntry = { entry: RegistryEntry; parts: SignedObjectParts };
 
-function readEntry(value: unknown): ReadEntry | null {
+function readEntry(value: unknown): ReadEntry | "malformed" | "unsupported" {
   const parts = readSignedObject(value, MAX_ENTRY_BODY_BYTES);
   if (parts === null) {
-    return null;
+    // A later format may carry other signatures.
+    const bytes = readSignedBody(value, MAX_ENTRY_BODY_BYTES);
+    return bytes !== null && hasLaterFormat(bytes) ? "unsupported" : "malformed";
   }
-  try {
-    const body = decodeRegistryEntryBody(parts.body);
-    const hash = bytesToHex(hashRegistryEntry(parts.body));
-    return { entry: { signed: parts.signed, body, hash }, parts };
-  } catch {
-    return null;
+  const body = readRegistryEntryBody(parts.body);
+  if (typeof body === "string") {
+    return body;
   }
+  const hash = bytesToHex(hashRegistryEntry(parts.body));
+  return { entry: { signed: parts.signed, body, hash }, parts };
 }
 
 function followsInSequence(
@@ -258,13 +286,12 @@ function findGenesisFault(
   if (
     body.epoch !== 1 ||
     body.devices.length !== 1 ||
-    body.revoked.length !== 0 ||
     body.cosigner !== null
   ) {
     return "genesis";
   }
   return hasUsableRecoveryKeys(body)
-    ? findAddedDeviceFault(body.devices, body.seq, known)
+    ? findAddedDeviceFault(body.devices, body, known)
     : "unusable_key";
 }
 
@@ -273,32 +300,32 @@ function findChangeFault(
   body: RegistryEntryBody,
   known: ReadonlySet<string>,
 ): RegistryRule | null {
-  if (!previous.revoked.every((id, index) => body.revoked[index] === id)) {
-    return "revoked";
-  }
-  const revoked = body.revoked.slice(previous.revoked.length);
-  const staying = previous.devices.filter(({ device_id }) => !revoked.includes(device_id));
+  // A device that the entry no longer names is removed by it.
+  const staying = previous.devices.filter(({ device_id }) => findListedDevice(body, device_id));
   const kept = body.devices.slice(0, staying.length);
-  if (!staying.every((device, index) => isSameDevice(device, kept[index]))) {
-    return "devices";
-  }
-  // Every id that left is in `revoked`; equal counts mean that nothing else is.
-  if (revoked.length !== previous.devices.length - staying.length) {
-    return "revoked";
-  }
-  if (body.devices.length === 0) {
+  if (
+    body.devices.length === 0 ||
+    !staying.every((device, index) => isSameDevice(device, kept[index]))
+  ) {
     return "devices";
   }
   if (body.signer !== "recovery" && !findListedDevice(body, body.signer)) {
     return "signer";
   }
   const added = body.devices.slice(staying.length);
+  const removes = staying.length < previous.devices.length;
+  if (
+    body.seq >= FIRST_OF_LAST_PLACES &&
+    body.signer !== "recovery" &&
+    (!removes || added.length > 0)
+  ) {
+    return "last_places";
+  }
   return (
-    findAddedDeviceFault(added, body.seq, known) ??
-    findRecoveryKeyFault(previous, body) ??
+    findAddedDeviceFault(added, body, known) ??
+    findRecoveryKeyFault(previous, body, known) ??
     findEpochFault(previous, body, {
-      mustAdvance:
-        revoked.length > 0 || body.recovery_sig_pk !== previous.recovery_sig_pk,
+      mustAdvance: removes || body.recovery_sig_pk !== previous.recovery_sig_pk,
       changed:
         added.length > 0 ||
         staying.some((device, index) => device.label_ct !== kept[index]?.label_ct),
@@ -311,19 +338,24 @@ function findEpochFault(
   body: RegistryEntryBody,
   entry: { mustAdvance: boolean; changed: boolean },
 ): RegistryRule | null {
-  if (body.epoch === previous.epoch + 1) {
-    return null;
-  }
-  if (body.epoch !== previous.epoch || entry.mustAdvance) {
+  const advances = body.epoch === previous.epoch + 1;
+  if (!advances && (body.epoch !== previous.epoch || entry.mustAdvance)) {
     return "epoch";
   }
-  return entry.changed ? null : "no_change";
+  if (advances === (body.epoch_key_commit === previous.epoch_key_commit)) {
+    return "epoch_key";
+  }
+  return advances || entry.changed ? null : "no_change";
 }
 
-/** Both keys come from one phrase, so they change together (rule 3). */
+/**
+ * Both keys come from one phrase, so they change together (rule 3), and neither
+ * was in the chain before, for a phrase or a device (rule 4).
+ */
 function findRecoveryKeyFault(
   previous: RegistryEntryBody,
   body: RegistryEntryBody,
+  known: ReadonlySet<string>,
 ): RegistryRule | null {
   const changed = body.recovery_sig_pk !== previous.recovery_sig_pk;
   if (changed !== (body.recovery_kem_pk !== previous.recovery_kem_pk)) {
@@ -332,20 +364,30 @@ function findRecoveryKeyFault(
   if (changed !== (body.cosigner !== null)) {
     return "cosignature";
   }
-  return changed && !hasUsableRecoveryKeys(body) ? "unusable_key" : null;
+  if (!changed) {
+    return null;
+  }
+  if (namesOfRecovery(body).some((name) => known.has(name))) {
+    return "known_recovery";
+  }
+  return hasUsableRecoveryKeys(body) ? null : "unusable_key";
 }
 
-/** Ids and keys must be new to the whole chain, not only to the entry before (rule 4). */
+/**
+ * Ids and keys must be new to the whole chain, not only to the entry before, and
+ * no key may be a recovery key, of this entry either (rule 4).
+ */
 function findAddedDeviceFault(
   added: readonly RegistryDevice[],
-  seq: number,
+  body: RegistryEntryBody,
   known: ReadonlySet<string>,
 ): RegistryRule | null {
   const names = added.flatMap(namesOfDevice);
-  if (added.some((device) => device.added_seq !== seq)) {
-    return "devices";
-  }
-  if (new Set(names).size !== names.length || names.some((name) => known.has(name))) {
+  const recovery = namesOfRecovery(body);
+  if (
+    new Set(names).size !== names.length ||
+    names.some((name) => known.has(name) || recovery.includes(name))
+  ) {
     return "known_device";
   }
   return added.every((device) => hasUsableKeys(device.sig_pk, device.kem_pk))
@@ -354,8 +396,16 @@ function findAddedDeviceFault(
 }
 
 /** What never changes, repeats or returns. */
+function namesInEntry(body: RegistryEntryBody): string[] {
+  return [...namesOfRecovery(body), ...body.devices.flatMap(namesOfDevice)];
+}
+
 function namesOfDevice(device: RegistryDevice): string[] {
   return [`id:${device.device_id}`, `sig:${device.sig_pk}`, `kem:${device.kem_pk}`];
+}
+
+function namesOfRecovery(body: RegistryEntryBody): string[] {
+  return [`sig:${body.recovery_sig_pk}`, `kem:${body.recovery_kem_pk}`];
 }
 
 function isSameDevice(left: RegistryDevice, right: RegistryDevice | undefined): boolean {
@@ -363,8 +413,7 @@ function isSameDevice(left: RegistryDevice, right: RegistryDevice | undefined): 
     right !== undefined &&
     left.device_id === right.device_id &&
     left.sig_pk === right.sig_pk &&
-    left.kem_pk === right.kem_pk &&
-    left.added_seq === right.added_seq
+    left.kem_pk === right.kem_pk
   );
 }
 
