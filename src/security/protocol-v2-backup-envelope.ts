@@ -203,9 +203,10 @@ export function verifyBackupEnvelopeSignature(
 
 /**
  * Decides whether this device takes the backup, before any decryption. The
- * signature comes before every rule that reads the header, so damage never
- * passes for a rollback; only an author the registry does not list is
- * reported from unauthenticated bytes, because there is no key to check with.
+ * signature comes before the rules that read the header, so damage never passes
+ * for a rollback. Without a key for the author nothing is authenticated: the
+ * result is then a hint made of bytes a server could have changed, and no
+ * reason to offer a start-over. The same holds for a failed parse.
  */
 export function checkBackupEnvelope(
   envelope: BackupEnvelope,
@@ -368,7 +369,7 @@ function isValidHeader(header: BackupEnvelopeHeader): boolean {
     isValidCounter(header.counter) &&
     Number.isSafeInteger(header.registrySeq) &&
     header.registrySeq >= 0 &&
-    (header.counter > 1 || isZero(header.prevHead))
+    (header.counter === 1) === isZero(header.prevHead)
   );
 }
 
@@ -381,8 +382,7 @@ function requireWritableHeader(header: BackupEnvelopeHeader): void {
     !isValidHeader(header) ||
     header.scopeId.length !== SCOPE_ID_BYTES ||
     header.prevHead.length !== HEAD_BYTES ||
-    header.authorId.length !== DEVICE_ID_BYTES ||
-    (header.counter > 1 && isZero(header.prevHead))
+    header.authorId.length !== DEVICE_ID_BYTES
   ) {
     throw new Error("invalid_backup_header");
   }

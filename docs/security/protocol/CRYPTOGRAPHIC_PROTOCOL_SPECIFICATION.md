@@ -345,7 +345,7 @@ head   = SHA-256("ovumcy/v2/head" ‖ header ‖ nonce ‖ SHA-256(ciphertext))
 
 `Padmé(L)` rounds `L` up to a multiple of `2^(E − S)`, where `E = floor(log2 L)` and `S = floor(log2 E) + 1`; lengths from 4 to 7 stay as they are. A reader refuses a plaintext whose padded length is not exactly `Padmé(4 + plaintext_length)` or whose padding holds a byte other than zero.
 
-The wire `generation` carries `counter`; the server's strictly-greater check is unchanged, and `expected_generation` is always sent. `counter` and `registry_seq` stay below 2^53, so JSON carries them exactly. A device writes the counter of the newest blob it has verified plus one, and 1 when the scope has none. After 2^53 − 1 there is no next counter, and only a start-over goes on. A writer sets `prev_head` to zeros exactly when `counter` is 1, and a reader refuses a blob with counter 1 that names a predecessor. The snapshot schema version moves inside the plaintext.
+The wire `generation` carries `counter`; the server's strictly-greater check is unchanged, and `expected_generation` is always sent. `counter` and `registry_seq` stay below 2^53, so JSON carries them exactly. A device writes the counter of the newest blob it has verified plus one, and 1 when the scope has none. After 2^53 − 1 there is no next counter, and only a start-over goes on. The sync server takes a counter above its own clock in milliseconds only as the successor of a stored one that is already above it. One dishonest device can therefore move the counter ahead and not use it up; together with the server it can. `prev_head` is zero exactly when `counter` is 1, and a reader refuses any other blob. The snapshot schema version moves inside the plaintext.
 
 A reader rejects the blob unless all of this holds:
 
@@ -358,7 +358,7 @@ A reader rejects the blob unless all of this holds:
 
 Each refusal has a result of its own, and none of them is reported as a wrong phrase.
 
-**State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v5 headers with their nonce, `SHA-256(ciphertext)` and signature (about 170 bytes each). The list starts with the first blob stored after the server gains it; links before that cannot be checked. A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference. The body of a checkpoint is
+**State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v5 headers with their nonce, `SHA-256(ciphertext)` and signature (206 bytes each). The list starts with the first blob stored after the server gains it; links before that cannot be checked. A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference. The body of a checkpoint is
 
 ```
 { "format": 1, "scope_id", "device_id", "counter", "head", "registry_seq", "registry_hash", "epoch" }

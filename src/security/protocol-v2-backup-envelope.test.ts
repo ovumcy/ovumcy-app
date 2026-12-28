@@ -261,6 +261,7 @@ describe("v5 backup envelope", () => {
       ["the largest counter", craft({ counter: 2n ** 64n - 1n }), "malformed"],
       ["a registry_seq of 2^53", craft({ registrySeq: 2n ** 53n }), "malformed"],
       ["a first backup that names a predecessor", craft({ counter: 1n }), "malformed"],
+      ["a later backup that names none", craft({ prevHead: filled(32, 0) }), "malformed"],
     ])("refuses %s", (_name, bytes, reason) => {
       expect(read(bytes)).toBe(reason);
     });
@@ -377,6 +378,20 @@ describe("v5 backup envelope", () => {
   describe("opening", () => {
     it("with the key of another epoch fails apart from damage", () => {
       expect(read(seal().envelope, {}, filled(32, 0x34))).toBe("not_opened");
+    });
+
+    it("passes on a failed allocation instead of blaming the key", () => {
+      const parsed = parseBackupEnvelope(seal().envelope);
+      const accepted = parsed.ok && checkBackupEnvelope(parsed.envelope, reader);
+      if (!accepted || !accepted.ok) {
+        throw new Error("the envelope was refused");
+      }
+      Object.defineProperty(accepted.envelope.ciphertext, "subarray", {
+        value: () => {
+          throw new RangeError("Array buffer allocation failed");
+        },
+      });
+      expect(() => openBackupEnvelope(accepted.envelope, epochKey)).toThrow(RangeError);
     });
 
     it("binds the header: a header signed again over the old ciphertext fails", () => {

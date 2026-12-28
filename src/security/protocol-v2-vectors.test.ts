@@ -610,6 +610,7 @@ function backupNegatives(
       ["counter-2-to-53", "malformed", false, craft({ counter: 2n ** 53n })],
       ["registry-seq-2-to-53", "malformed", false, craft({ registrySeq: 2n ** 53n })],
       ["first-with-a-predecessor", "malformed", false, craft({ counter: 1n }), null],
+      ["later-without-a-predecessor", "malformed", false, craft({ prevHead: zeros })],
     ]),
     ...at("check", [
       ["scope-changed", "bad_signature", true, flip(2)],
