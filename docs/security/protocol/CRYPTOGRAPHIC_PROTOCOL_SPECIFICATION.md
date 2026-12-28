@@ -170,7 +170,7 @@ Non-goals: preventing the operator from withholding or deleting data (availabili
 | Key delivery to devices and to the recovery key (`kem_suite` 1) | HPKE (RFC 9180) base mode with the X-Wing KEM (ML-KEM-768 combined with X25519; an Internet-Draft, not an RFC, pinned to draft-connolly-cfrg-xwing-kem-11), `HKDF-SHA256`, `ChaCha20Poly1305`; HPKE ids `0x647a`, `0x0001`, `0x0003`; each delivery is also signed by the sending device | implemented, not used yet; the X-Wing library has no independent audit (EV-0013, EV-0014) |
 | Password authentication | OPAQUE (RFC 9807), ristretto255 + SHA-512, Argon2id as the key-stretching function | candidate, client and both servers |
 | Unlinkable entitlement | Privacy Pass (RFC 9576, 9577, 9578), publicly verifiable token type `0x0002` (blind RSA, RFC 9474) | candidate; Ovumcy Cloud issues, sync server verifies |
-| Padding | Padmé | candidate |
+| Padding | Padmé (section 2.5) | implemented, not used yet |
 | Signed JSON | the signature covers the exact bytes that are sent and stored (section 2.5) | new |
 
 No custom primitive is introduced. A library moves from "candidate" to "in use" only after its review status (published third-party audits, conformance to the RFC test vectors, maintenance, React Native support) is recorded in the evidence register. A candidate without a published third-party audit is recorded as such.
@@ -343,7 +343,20 @@ padded = u32 plaintext_length ‖ snapshot bytes ‖ zero bytes up to Padmé(4 +
 head   = SHA-256("ovumcy/v2/head" ‖ header ‖ nonce ‖ SHA-256(ciphertext))
 ```
 
-The wire `generation` carries `counter`; the server's strictly-greater check is unchanged, and `expected_generation` is always sent. The snapshot schema version moves inside the plaintext. A reader rejects the blob unless the signature verifies, the author is listed and not revoked in the newest registry entry the reader has verified, `registry_seq` and `epoch` are not lower than those of the newest blob the reader has verified, and `epoch` is the current epoch of that newest entry. A counter below the newest verified one is a rollback, and the reader refuses it; the device can put its own diary in its place after the person confirms. Until the server keeps the header list below, `prev_head` is checked only when the blob directly follows the reader's verified head.
+`Padmé(L)` rounds `L` up to a multiple of `2^(E − S)`, where `E = floor(log2 L)` and `S = floor(log2 E) + 1`; lengths from 4 to 7 stay as they are. A reader refuses a plaintext whose padded length is not exactly `Padmé(4 + plaintext_length)` or whose padding holds a byte other than zero.
+
+The wire `generation` carries `counter`; the server's strictly-greater check is unchanged, and `expected_generation` is always sent. `counter` and `registry_seq` stay below 2^53, so JSON carries them exactly. A device writes the counter of the newest blob it has verified plus one, and 1 when the scope has none. After 2^53 − 1 there is no next counter, and only a start-over goes on. A writer sets `prev_head` to zeros exactly when `counter` is 1, and a reader refuses a blob with counter 1 that names a predecessor. The snapshot schema version moves inside the plaintext.
+
+A reader rejects the blob unless all of this holds:
+
+- The signature verifies, and the author is listed and not revoked in the newest registry entry the reader has verified.
+- `scope_id` is the reader's, and `epoch` is the current epoch of that newest entry.
+- `registry_seq` is not higher than the `seq` of that entry. A higher value means that the reader has to read the registry again and retry. Without this bound one listed device could write the largest number, and every later honest blob would then fail the next rule.
+- `registry_seq` and `epoch` are not lower than those of the newest blob the reader has verified.
+- `counter` is not below the newest verified one. A lower counter is a rollback; the device can put its own diary in its place after the person confirms.
+- The history does not diverge. A blob with the newest verified counter has the same head, and a blob with the counter after it names that head in `prev_head`. Until the server keeps the header list below, `prev_head` is not checked across a larger step.
+
+Each refusal has a result of its own, and none of them is reported as a wrong phrase.
 
 **State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v5 headers with their nonce, `SHA-256(ciphertext)` and signature (about 170 bytes each). The list starts with the first blob stored after the server gains it; links before that cannot be checked. A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference. The body of a checkpoint is
 
