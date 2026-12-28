@@ -137,7 +137,8 @@ export function saveDeviceRegistry(
  *
  * There is one pending entry. A caller that got no answer reads the registry, or
  * sends the same entry again, before it builds another one: the server may have
- * taken the first, and its key would be gone.
+ * taken the first, and its key would be gone. An entry built on a pending one is
+ * `outdated` until `saveDeviceRegistry` has settled that one.
  */
 export function savePendingEntry(
   { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
@@ -145,9 +146,11 @@ export function savePendingEntry(
   { registry, epochKey }: BuiltEntry,
 ): Promise<DeviceRegistryWriteResult> {
   const { body, hash } = registry.newest;
+  const before = registry.entries.slice(0, -1);
   return serialized(() =>
     changeTrust(keyStore, writer, (trust) =>
-      body.seq === 0 || mayFollow(registry, trust)
+      (body.seq === 0 || mayFollow(registry, trust)) &&
+      !before.some((entry) => entry.hash === trust.pending?.hash)
         ? { ...trust, pending: { seq: body.seq, hash, ...epochKey } }
         : null,
     ),
