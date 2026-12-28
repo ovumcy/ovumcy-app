@@ -12,7 +12,11 @@ import type { VerifiedBackupState } from "./protocol-v2-backup-envelope";
 export type RegistryTrust = {
   /** The newest entry this device has verified; null before it has joined. */
   trusted: TrustedEntry | null;
-  /** The key of the epoch of that entry; null until its delivery is opened. */
+  /**
+   * The newest epoch key this device holds of that list. Once another device has
+   * advanced the epoch it is the earlier one, until the delivery is opened:
+   * `currentEpochKey` tells them apart.
+   */
   epochKey: StoredEpochKey | null;
   /** An entry this device built and sent, until the registry settles it. */
   pending: PendingEntry | null;

@@ -175,18 +175,31 @@ export function saveDeviceRegistry(
  * There is one pending entry, and a different one is `unsettled` until the server
  * has shown what became of it: it may have taken the first, whose key would be
  * gone. Two cases are let through, because the device could otherwise wait for
- * ever: a start-over that expects another newest entry than the waiting request
- * does, and any entry once the database has lost the waiting one, which can then
- * not be sent again. Read the registry before either.
+ * ever:
+ * - The server shows another newest entry than the waiting request expects, so
+ *   it cannot take that one. This counts only for a list that was read after the
+ *   waiting entry was stored. `waitingAtRead` proves it: `anchor.trust.pending`
+ *   of a load from before that read. The new entry starts a list, or follows one
+ *   that `saveDeviceRegistry` stored.
+ * - The database has lost the waiting entry, which can then not be sent again.
+ *   Read the registry before this too.
+ *
+ * A stop between the two writes leaves the waiting record, with its key, beside
+ * the new entry. The waiting one then reads as lost: it is still settled by a
+ * list that contains it, and the new change can be stored again or built anew.
+ *
+ * The same start-over can be stored again for another newest entry. It then
+ * replaces another list than the person agreed to: show that one and ask first.
  */
 export function savePendingEntry(
   { keyStore, storage }: DeviceRegistryStores,
   writer: DeviceRegistryWriter,
-  { entry, registry, epochKey }: BuiltEntry,
+  built: BuiltEntry,
   expected: ExpectedServerState,
+  waitingAtRead: PendingEntry | null = null,
 ): Promise<DeviceRegistryWriteResult> {
-  const { body, hash } = registry.newest;
-  const built = { seq: body.seq, hash, ...epochKey };
+  const { entry, registry, epochKey } = built;
+  const { body } = registry.newest;
   const follows = (trust: RegistryTrust) =>
     isKeyOfEntry(epochKey, body) && (body.seq === 0 || mayFollow(registry, trust));
   return serializedRegistryState(async (): Promise<DeviceRegistryWriteResult> => {
@@ -197,12 +210,20 @@ export function savePendingEntry(
     if (!follows(found.trust)) {
       return { status: "outdated" };
     }
-    const waiting = found.trust.pending;
-    const isLost = waiting !== null && (await readPending(storage, waiting)) === null;
-    const pending = takePlace(waiting, isLost, built, expected);
-    if (pending === null) {
+    const { trusted, pending: waiting } = found.trust;
+    if (
+      waiting !== null &&
+      !isSameRequest(waiting, registry, expected) &&
+      !(
+        isFreed(waiting, registry, expected, waitingAtRead) &&
+        (body.seq === 0 || trusted !== null)
+      ) &&
+      // A read that fails rejects, and changes nothing.
+      (await readPending(storage, waiting)) !== null
+    ) {
       return { status: "unsettled" };
     }
+    const pending = recordOf(built, expected, waiting);
     const stored = await writePending(storage, entry, writer.wipeEpoch);
     return stored === "stored"
       ? changeTrust(keyStore, writer, (trust) =>
@@ -261,26 +282,50 @@ function mayFollow(registry: VerifiedRegistry, trust: RegistryTrust): boolean {
   return trust.trusted === null || containsTrusted(registry, trust);
 }
 
-/** The record for the built entry; null while another one keeps the place. */
-function takePlace(
-  waiting: PendingEntry | null,
-  isLost: boolean,
-  built: Omit<PendingEntry, keyof ExpectedServerState>,
+/** The waiting entry, for the same newest entry at the server. */
+function isSameRequest(
+  waiting: PendingEntry,
+  { newest }: VerifiedRegistry,
+  { expectedEntry }: ExpectedServerState,
+): boolean {
+  return waiting.hash === newest.hash && waiting.expectedEntry === expectedEntry;
+}
+
+/**
+ * Whether the server held another newest entry than the waiting request expects,
+ * in a list that was read after that request was stored. A list that contains
+ * the waiting entry settles it first.
+ */
+function isFreed(
+  waiting: PendingEntry,
+  { entries, newest }: VerifiedRegistry,
+  { expectedEntry }: ExpectedServerState,
+  waitingAtRead: PendingEntry | null,
+): boolean {
+  const wasStored =
+    waitingAtRead?.hash === waiting.hash &&
+    waitingAtRead.expectedEntry === waiting.expectedEntry;
+  const isTaken =
+    expectedEntry === waiting.hash ||
+    (newest.hash !== waiting.hash && entries[waiting.seq]?.hash === waiting.hash);
+  return wasStored && expectedEntry !== waiting.expectedEntry && !isTaken;
+}
+
+function recordOf(
+  { registry: { newest }, epochKey }: BuiltEntry,
   expected: ExpectedServerState,
-): PendingEntry | null {
-  if (waiting?.hash === built.hash) {
-    // An earlier request with this entry can still be on its way.
-    const expectedGeneration = Math.max(
-      waiting.expectedGeneration,
-      expected.expectedGeneration,
-    );
-    return { ...built, ...expected, expectedGeneration };
+  waiting: PendingEntry | null,
+): PendingEntry {
+  const record = { seq: newest.body.seq, hash: newest.hash, ...epochKey, ...expected };
+  if (waiting?.hash !== newest.hash) {
+    return record;
   }
-  const leavesOldList =
-    built.seq === 0 &&
-    expected.expectedEntry !== waiting?.expectedEntry &&
-    expected.expectedEntry !== waiting?.hash;
-  return waiting === null || isLost || leavesOldList ? { ...built, ...expected } : null;
+  // An earlier request with this entry can still be on its way.
+  const expectedGeneration = Math.max(
+    waiting.expectedGeneration,
+    expected.expectedGeneration,
+  );
+  return { ...record, expectedGeneration };
 }
 
 async function readTrust(

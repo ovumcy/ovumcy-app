@@ -62,15 +62,27 @@ export type DeliveryRefusal = {
     /** Holds the key of an epoch that is over. */
     | "superseded"
     /** The sender signed something that does not open. */
-    | "not_opened"
-    /**
-     * It opened, and holds another key than the one the list commits to. Not a
-     * bad backup and not a wrong phrase: the device that sent it is at fault.
-     */
-    | "wrong_key";
+    | "not_opened";
 };
 
-export type DeliveryResult = { ok: true; epochKey: StoredEpochKey } | DeliveryRefusal;
+/**
+ * It opened, and holds another key than the one the list commits to. Not a bad
+ * backup and not a wrong phrase. Read the list and the delivery again, once,
+ * before it counts.
+ */
+export type WrongKeyDelivery = {
+  ok: false;
+  reason: "wrong_key";
+  /** The device that signed the delivery: the only one this shows to be at fault. */
+  senderID: string;
+  /** Who signed the entry that began the epoch: a device id or `"recovery"`. */
+  epochSignerID: string;
+};
+
+export type DeliveryResult =
+  | { ok: true; epochKey: StoredEpochKey }
+  | DeliveryRefusal
+  | WrongKeyDelivery;
 
 /** One delivery for each listed device, in the order of the list. */
 export function sealEpochDeliveries(source: DeliverySource): SignedObject[] {
@@ -187,9 +199,11 @@ function open(
   // A delivery for an epoch that is over was refused, so the newest entry
   // commits to the key of the named one.
   const epochKey = { epoch: body.epoch, key };
-  return isKeyOfEntry(epochKey, registry.newest.body)
-    ? { ok: true, epochKey }
-    : { ok: false, reason: "wrong_key" };
+  if (isKeyOfEntry(epochKey, registry.newest.body)) {
+    return { ok: true, epochKey };
+  }
+  const { signer } = registry.entries.find((entry) => entry.body.epoch === body.epoch)!.body;
+  return { ok: false, reason: "wrong_key", senderID: body.sender_id, epochSignerID: signer };
 }
 
 type ReadDelivery = { bytes: Uint8Array; sig: Uint8Array; body: EpochDeliveryBody };
