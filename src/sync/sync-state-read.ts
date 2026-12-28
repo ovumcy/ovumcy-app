@@ -282,7 +282,10 @@ export function requireSaved(result: DeviceRegistryWriteResult): RegistryTrust {
 export async function readLocally<T>(read: Promise<T>): Promise<T> {
   try {
     return await read;
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) {
+      throw error;
+    }
     throw new SyncStateStopError({ status: "failed", errorCode: "local_read_failed" });
   }
 }

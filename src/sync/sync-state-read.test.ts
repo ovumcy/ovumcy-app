@@ -23,7 +23,7 @@ import {
   type ReadyState,
   type SyncStateContext,
 } from "./sync-state-read";
-import { createFirstState, saveNextBackup } from "./sync-state-write";
+import { createFirstState, saveNextBackup, type ShownBackup } from "./sync-state-write";
 
 const diary = (text: string) => utf8ToBytes(text);
 
@@ -39,10 +39,22 @@ async function create(phone: Phone, recovery = phrase) {
   ).toMatchObject({ status: "created" });
 }
 
-async function save(phone: Phone, text: string) {
-  expect(
-    await saveNextBackup(phone.context, { snapshot: diary(text), maxBlobBytes: 1 << 20 }),
-  ).toMatchObject({ status: "saved" });
+const trySave = ({ context }: Phone, text: string, agreed?: ShownBackup) =>
+  saveNextBackup(context, {
+    readSnapshot: async () => diary(text),
+    maxBlobBytes: 1 << 20,
+    ...(agreed ? { agreed } : {}),
+  });
+
+async function save(phone: Phone, text: string, agreed?: ShownBackup) {
+  expect(await trySave(phone, text, agreed)).toMatchObject({ status: "saved" });
+}
+
+/** What a phone is shown that has not restored the newest backup. */
+async function readShown(phone: Phone): Promise<ShownBackup> {
+  const asked = await trySave(phone, "unused");
+  expect(asked).toMatchObject({ status: "ask_first" });
+  return (asked as { shown: ShownBackup }).shown;
 }
 
 async function setUp(options?: { pageSize: number }) {
@@ -235,11 +247,7 @@ describe("a change between the list and the backup", () => {
     const { server, phone } = await setUp();
     const tablet = createPhone(server, "tablet");
     await joinWithPhrase(tablet, server);
-    const { shown } = (await saveNextBackup(tablet.context, {
-      snapshot: diary("tablet"),
-      maxBlobBytes: 1 << 20,
-    })) as { shown: { entryHash: string; checksum: string } };
-    return { server, phone, tablet, shown };
+    return { server, phone, tablet, shown: await readShown(tablet) };
   }
 
   it("has the list read once more", async () => {
@@ -249,11 +257,7 @@ describe("a change between the list and the backup", () => {
     server.state = before;
     server.intercept("getBlob", async (send) => {
       server.state = after;
-      await saveNextBackup(tablet.context, {
-        snapshot: diary("tablet"),
-        maxBlobBytes: 1 << 20,
-        agreed: shown,
-      });
+      await save(tablet, "tablet", shown);
       return send();
     });
 
@@ -264,11 +268,7 @@ describe("a change between the list and the backup", () => {
 
   it("is a refusal when the list stays behind", async () => {
     const { server, phone, tablet, shown } = await setUpTwo();
-    await saveNextBackup(tablet.context, {
-      snapshot: diary("tablet"),
-      maxBlobBytes: 1 << 20,
-      agreed: shown,
-    });
+    await save(tablet, "tablet", shown);
     server.state = { ...server.state, entries: server.state.entries.slice(0, 1) };
     const { length } = server.sent("getRegistry");
     await expectRefused(phone, {
@@ -312,23 +312,16 @@ describe("an entry that waits for its answer", () => {
   it("stays while only a backup moved that was read after the list", async () => {
     const { server, phone, tablet } = await setUpWaiting();
     server.intercept("getBlob", async (send) => {
-      const { shown } = (await saveNextBackup(tablet.context, {
-        snapshot: diary("tablet"),
-        maxBlobBytes: 1 << 20,
-      })) as { shown: { entryHash: string; checksum: string } };
-      await saveNextBackup(tablet.context, {
-        snapshot: diary("tablet"),
-        maxBlobBytes: 1 << 20,
-        agreed: shown,
-      });
+      await save(tablet, "tablet", await readShown(tablet));
       return send();
     });
     expect(await read(phone)).toMatchObject({ trust: { pending: { expectedGeneration: 1 } } });
 
     // The next run reads a list after that backup: the request can no longer be taken.
-    expect(
-      await saveNextBackup(phone.context, { snapshot: diary("phone"), maxBlobBytes: 1 << 20 }),
-    ).toMatchObject({ status: "ask_first", state: { trust: { pending: null } } });
+    expect(await trySave(phone, "phone")).toMatchObject({
+      status: "ask_first",
+      state: { trust: { pending: null } },
+    });
   });
 });
 
