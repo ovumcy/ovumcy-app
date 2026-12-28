@@ -24,7 +24,7 @@
     "ovumcy-sync-community": {
       "role": "Go zero-knowledge sync transport",
       "branch": "main",
-      "commit": "6697362d85da61f8d5bb7463241830ad37a33fd8",
+      "commit": "f0d61195721d6bf7b9e820dcb2404ded77455cf0",
       "pin": "exact"
     }
   }
