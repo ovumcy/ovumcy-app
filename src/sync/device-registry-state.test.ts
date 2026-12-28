@@ -661,8 +661,9 @@ describe("the entry this device is sending", () => {
       reason: "foreign",
     });
     // The own old list goes on: it is not the one that the request expects.
+    const order = { waitingAtRead: await waitingIn(stores), readAfterBackup: 9 };
     await expect(
-      saveDeviceRegistry(stores, writer(), removal.registry, 9),
+      saveDeviceRegistry(stores, writer(), removal.registry, order),
     ).resolves.toMatchObject({ trust: { pending: entryOf(startedOver.registry) } });
 
     const later = (await loadJoined(stores)).anchor;
@@ -715,8 +716,9 @@ describe("the entry this device is sending", () => {
     );
     const { stores } = await setUp();
     await send(stores, joining(elsewhere));
+    const order = { waitingAtRead: await waitingIn(stores) };
     await expect(
-      saveDeviceRegistry(stores, writer(), acceptedByPhrase(taken)),
+      saveDeviceRegistry(stores, writer(), acceptedByPhrase(taken), order),
     ).resolves.toMatchObject({ status: "saved", trust: { pending: null } });
     await store(stores, joining(taken));
   });
@@ -787,14 +789,66 @@ describe("the entry this device is sending", () => {
     await store(stores, third);
     await send(stores, removal, null, 4);
     const inItsPlace = renamed(third, "In its place");
-    await saveDeviceRegistry(stores, writer(), third.registry, 4);
+    const waitingAtRead = await waitingIn(stores);
+    const readAfter = (readAfterBackup: number) =>
+      saveDeviceRegistry(stores, writer(), third.registry, { waitingAtRead, readAfterBackup });
+    await readAfter(4);
     await expect(send(stores, inItsPlace)).resolves.toEqual({ status: "unsettled" });
-    await expect(saveDeviceRegistry(stores, writer(), third.registry, 5)).resolves.toEqual({
-      status: "saved",
-      trust: trusting(third),
-    });
+    await expect(readAfter(5)).resolves.toEqual({ status: "saved", trust: trusting(third) });
     await expect(stores.storage.readPendingRegistryEntry()).resolves.toBeNull();
     await store(stores, inItsPlace);
+  });
+
+  it("outlives a list that was read before the server was restored", async () => {
+    // This phone was removed, and the server then restored to the list before that.
+    const before = built(
+      joinRegistry({
+        registry: third.registry,
+        device: laptop,
+        label: "Laptop",
+        recovery: phrase,
+        removeDeviceIDs: [phone.deviceID],
+        epochKey: third.epochKey,
+      }),
+    );
+    const { stores } = await setUp();
+    await store(stores, third);
+    const waitingAtRead = await waitingIn(stores);
+    await send(stores, startedOver, third, 4);
+    // The answer to a read from before the restore comes last.
+    await expect(
+      saveDeviceRegistry(stores, writer(), before.registry, {
+        waitingAtRead,
+        readAfterBackup: 9,
+      }),
+    ).resolves.toMatchObject({
+      status: "saved",
+      trust: { pending: entryOf(startedOver.registry) },
+    });
+    // Nor does a load end it, or a save that does not say when it read.
+    await expect(loadJoined(stores)).resolves.toMatchObject({ pendingEntry: startedOver.entry });
+    await saveDeviceRegistry(stores, writer(), before.registry);
+
+    // The restored server commits the start-over, which is still this phone's own.
+    const { anchor } = await loadJoined(stores);
+    expect(acceptRegistry(signedEntries(startedOver.registry), anchor).ok).toBe(true);
+    await expect(saveDeviceRegistry(stores, writer(), startedOver.registry)).resolves.toEqual({
+      status: "saved",
+      trust: trusting(startedOver),
+    });
+  });
+
+  it("is not ended by the load that finishes a stopped write", async () => {
+    const storage = memoryStorage();
+    const { stores } = await setUp(storage);
+    await store(stores, second);
+    await send(stores, startedOver, second);
+    // The chain goes on past the entry that the request expects.
+    await storage.writeDeviceRegistryEntries(signedEntries(third.registry), () => true);
+    await expect(loadJoined(stores)).resolves.toMatchObject({
+      anchor: { trust: { trusted: entryOf(third.registry) } },
+      pendingEntry: startedOver.entry,
+    });
   });
 
   it("stays pending when the database lost it or holds another one", async () => {

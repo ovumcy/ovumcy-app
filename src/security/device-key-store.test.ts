@@ -31,6 +31,8 @@ function entryWith(overrides: Record<string, unknown>): string {
     epoch_key: null,
     pending: null,
     backup: null,
+    diary_head: null,
+    upload: null,
     ...overrides,
   });
 }
@@ -43,7 +45,21 @@ const STORED_PENDING = {
   expected_entry: null,
   expected_generation: 0,
 };
-const STORED_BACKUP = { counter: 1, epoch: 1, registry_seq: 0, head: "c3".repeat(32) };
+const STORED_BACKUP = {
+  counter: 1,
+  epoch: 1,
+  registry_seq: 0,
+  head: "c3".repeat(32),
+  checksum: "d4".repeat(32),
+};
+
+const LONGEST_BACKUP = {
+  counter: Number.MAX_SAFE_INTEGER,
+  epoch: 0xffffffff,
+  registrySeq: Number.MAX_SAFE_INTEGER,
+  head: new Uint8Array(32).fill(5),
+  checksum: "d4".repeat(32),
+};
 
 /** Every member at its longest. */
 const FULL_TRUST: RegistryTrust = {
@@ -57,12 +73,9 @@ const FULL_TRUST: RegistryTrust = {
     expectedEntry: "c3".repeat(32),
     expectedGeneration: Number.MAX_SAFE_INTEGER,
   },
-  backup: {
-    counter: Number.MAX_SAFE_INTEGER,
-    epoch: 0xffffffff,
-    registrySeq: Number.MAX_SAFE_INTEGER,
-    head: new Uint8Array(32).fill(5),
-  },
+  backup: LONGEST_BACKUP,
+  diaryHead: LONGEST_BACKUP.head,
+  upload: LONGEST_BACKUP,
 };
 
 async function backendHolding(value: string): Promise<InMemorySecureStoreBackend> {
@@ -89,7 +102,7 @@ describe("device key store", () => {
     expect(backend.keys()).toEqual([ENTRY_KEY]);
   });
 
-  it("writes at most 921 characters, below the 1800 a secure-store value may take", async () => {
+  it("writes at most 1320 characters, below the 1800 a secure-store value may take", async () => {
     const backend = createInMemorySecureStoreBackend();
     const store = createDeviceKeyStore(backend);
     const seeds = seedsFilledWith(1);
@@ -97,10 +110,10 @@ describe("device key store", () => {
       new TextEncoder().encode((await backend.getItem(ENTRY_KEY)) as string).length;
 
     await store.addDeviceKeySeeds(seeds, readSyncWipeEpoch());
-    await expect(storedBytes()).resolves.toBe(280);
+    await expect(storedBytes()).resolves.toBe(312);
 
     await store.updateRegistryTrust(seeds.deviceID, () => FULL_TRUST, readSyncWipeEpoch());
-    await expect(storedBytes()).resolves.toBe(921);
+    await expect(storedBytes()).resolves.toBe(1320);
     expect(ENTITLEMENT_TOKEN_CHUNK_CHARS).toBe(1800);
   });
 
@@ -159,6 +172,11 @@ describe("device key store", () => {
     ["no backup member", entryWith({ backup: undefined })],
     ["a backup of counter 0", entryWith({ backup: { ...STORED_BACKUP, counter: 0 } })],
     ["a backup without its head", entryWith({ backup: { ...STORED_BACKUP, head: undefined } })],
+    ["a backup without its checksum", entryWith({ backup: { ...STORED_BACKUP, checksum: undefined } })],
+    ["no member for the backup of the diary", entryWith({ diary_head: undefined })],
+    ["a short head for the backup of the diary", entryWith({ diary_head: "c3" })],
+    ["no upload member", entryWith({ upload: undefined })],
+    ["an upload that is text", entryWith({ upload: "c3" })],
   ])("reports %s as damaged, and leaves the entry in place", async (_name, value) => {
     const backend = await backendHolding(value);
     const store = createDeviceKeyStore(backend);
@@ -236,15 +254,28 @@ describe("device key store", () => {
     ).resolves.toEqual({ status: "added" });
   });
 
-  it("reads the stored pending entry and backup", async () => {
+  it("reads the stored pending entry and backups", async () => {
     const backend = await backendHolding(
-      entryWith({ pending: STORED_PENDING, backup: STORED_BACKUP }),
+      entryWith({
+        pending: STORED_PENDING,
+        backup: STORED_BACKUP,
+        diary_head: "e5".repeat(32),
+        upload: { ...STORED_BACKUP, counter: 2 },
+      }),
     );
     await expect(createDeviceKeyStore(backend).readDeviceKeySeeds()).resolves.toMatchObject({
       status: "present",
       trust: {
         pending: { expectedEntry: null, expectedGeneration: 0 },
-        backup: { counter: 1, epoch: 1, registrySeq: 0, head: new Uint8Array(32).fill(0xc3) },
+        backup: {
+          counter: 1,
+          epoch: 1,
+          registrySeq: 0,
+          head: new Uint8Array(32).fill(0xc3),
+          checksum: "d4".repeat(32),
+        },
+        diaryHead: new Uint8Array(32).fill(0xe5),
+        upload: { counter: 2 },
       },
     });
   });

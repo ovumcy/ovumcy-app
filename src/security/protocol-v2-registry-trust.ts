@@ -125,38 +125,55 @@ export function restoreStoredRegistry(
 }
 
 /**
+ * What a chain was read after. Only this shows that the server can no longer
+ * take a pending entry: a chain or a backup from before the entry was stored can
+ * be older than a restore of the server, after which the request still commits.
+ */
+export type ChainReadOrder = {
+  /** `anchor.trust.pending` of a load from before the read; null without one. */
+  waitingAtRead: PendingEntry | null;
+  /**
+   * Counter of a backup of this scope that was read after that load and verified
+   * before the chain was read. One read after the chain can have come with the
+   * pending entry.
+   */
+  readAfterBackup?: number;
+};
+
+/**
  * What the device trusts once it has accepted this chain. A pending entry in it
- * is settled and leaves its key. One that is not in it is dropped only when the
- * chain shows that the server can no longer take it.
+ * is settled and leaves its key. One that is not in it is dropped only when
+ * `order` proves that the server can no longer take it; without `order` it stays.
  *
  * The key of an earlier epoch stays until the current one replaces it: if a
  * device gave that one to nobody, the earlier key still opens names and backups
  * of its epoch.
- *
- * `readAfterBackup` is the counter of a backup of this scope that the device
- * verified before it read this chain, 0 without one. The order matters: a backup
- * read after the chain can be one that came with the pending entry.
  */
 export function settleTrust(
   stored: RegistryTrust,
   registry: VerifiedRegistry,
-  readAfterBackup = 0,
+  order: ChainReadOrder | null = null,
 ): RegistryTrust {
   const { newest } = registry;
   const { pending } = stored;
   const trusted: TrustedEntry = { seq: newest.body.seq, hash: newest.hash };
   const goesOn = stored.trusted !== null && containsEntry(registry, stored.trusted);
-  // The state of a backup belongs to one scope.
-  const backup = goesOn ? stored.backup : null;
+  // The state of a backup belongs to one scope. An upload can be the first one of
+  // the scope that begins here, and is known by its head alone.
+  const backups = {
+    backup: goesOn ? stored.backup : null,
+    diaryHead: goesOn ? stored.diaryHead : null,
+    upload: stored.upload,
+  };
   if (pending !== null && containsEntry(registry, pending)) {
     const epochKey = { epoch: pending.epoch, key: pending.key };
-    return { trusted, epochKey, pending: null, backup };
+    return { trusted, epochKey, pending: null, ...backups };
   }
   return {
     trusted,
     epochKey: goesOn ? stored.epochKey : null,
-    pending: pending && isTooLate(pending, registry, readAfterBackup) ? null : pending,
-    backup,
+    pending: pending && isTooLate(pending, registry, order) ? null : pending,
+    ...backups,
   };
 }
 
@@ -169,20 +186,34 @@ export function currentEpochKey(
 }
 
 /**
- * Whether the server can no longer take the pending entry: the entry its request
- * expects has a successor in this chain, or a later backup than it expects. A
- * chain without the expected entry shows nothing. It can have been read before
- * the request was made, and a start-over can expect a list that this device
- * never accepted.
+ * Whether the server can no longer take the pending entry: in a chain read after
+ * the entry was stored, the one its request expects has a successor, or a later
+ * backup than it expects. A chain without the expected entry shows nothing: a
+ * start-over can expect a list that this device never accepted.
  */
 function isTooLate(
-  { expectedEntry, expectedGeneration }: PendingEntry,
+  pending: PendingEntry,
   { entries, newest }: VerifiedRegistry,
-  readAfterBackup: number,
+  order: ChainReadOrder | null,
 ): boolean {
+  if (order === null || !isSameWait(pending, order.waitingAtRead)) {
+    return false;
+  }
+  const { expectedEntry, expectedGeneration } = pending;
   return newest.hash === expectedEntry
-    ? readAfterBackup > expectedGeneration
+    ? (order.readAfterBackup ?? 0) > expectedGeneration
     : entries.some(({ hash }) => hash === expectedEntry);
+}
+
+/** Whether the waiting request was already stored when `waitingAtRead` was loaded. */
+export function isSameWait(
+  waiting: PendingEntry,
+  waitingAtRead: PendingEntry | null,
+): boolean {
+  return (
+    waitingAtRead?.hash === waiting.hash &&
+    waitingAtRead.expectedEntry === waiting.expectedEntry
+  );
 }
 
 /** Whether the chain contains what the device trusts already (rule 5). */
