@@ -492,7 +492,6 @@ describe("what a sign-in writes", () => {
       const after = (await w.secretStore.readSyncSecrets()) as SyncSecretsRecord;
       expect(after.masterKeyHex).not.toBe(before.masterKeyHex);
       expect(after.wrappedKey).not.toEqual(before.wrappedKey);
-      expect(after.deviceSecretHex).not.toBe(before.deviceSecretHex);
       expect(after.device.deviceID).not.toBe(before.device.deviceID);
       const { masterKeyHex, wrappedKey, device, ...rest } = after;
       const { masterKeyHex: _key, wrappedKey: _package, device: _device, ...restBefore } = before;
@@ -501,7 +500,6 @@ describe("what a sign-in writes", () => {
           ...restBefore,
           authSessionToken: "made-up-new",
           authSessionBaseURL: HOME,
-          deviceSecretHex: after.deviceSecretHex,
           recoveryPhraseUnrevealed: true,
         });
       } else {
@@ -515,7 +513,6 @@ describe("what a sign-in writes", () => {
           managedAuthSessionToken: "made-up-new",
           managedRefreshToken: "made-up-new-refresh",
           managedSessionTag: expect.any(String),
-          deviceSecretHex: after.deviceSecretHex,
           recoveryPhraseUnrevealed: true,
         });
         expect(rest.managedSessionTag).not.toBe("held-tag");

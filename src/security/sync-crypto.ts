@@ -17,7 +17,6 @@ import { NO_SESSION_TOKEN } from "../sync/sync-session-token";
 import { decryptPayload, encryptPayload } from "./payload-crypto";
 
 const DEVICE_ID_BYTE_LENGTH = 16;
-const DEVICE_SECRET_BYTE_LENGTH = 32;
 const MASTER_KEY_BYTE_LENGTH = 32;
 const RECOVERY_ENTROPY_BYTE_LENGTH = 16;
 const RECOVERY_MNEMONIC_WORD_COUNT = 12;
@@ -111,7 +110,6 @@ export function createSyncSecretsRecord(
 } {
   const recoveryPhrase = createRecoveryPhrase();
   const masterKey = getRandomBytes(MASTER_KEY_BYTE_LENGTH);
-  const deviceSecret = getRandomBytes(DEVICE_SECRET_BYTE_LENGTH);
   const wrappedKey = wrapMasterKeyWithRecoveryPhrase(
     recoveryPhrase,
     bytesToHex(masterKey),
@@ -122,7 +120,6 @@ export function createSyncSecretsRecord(
     record: {
       device: createDeviceIdentity(deviceLabel, now),
       masterKeyHex: bytesToHex(masterKey),
-      deviceSecretHex: bytesToHex(deviceSecret),
       wrappedKey,
       ...NO_SESSION_TOKEN,
       managedAuthSessionToken: null,
@@ -144,7 +141,6 @@ export function createRecoveredSyncSecretsRecord(
   return {
     device: createDeviceIdentity(deviceLabel, now),
     masterKeyHex,
-    deviceSecretHex: bytesToHex(getRandomBytes(DEVICE_SECRET_BYTE_LENGTH)),
     wrappedKey,
     ...NO_SESSION_TOKEN,
     managedAuthSessionToken: null,

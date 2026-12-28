@@ -19,6 +19,7 @@ describe("clearWipeScopeSecrets", () => {
       { clearSyncSecrets: jest.fn().mockResolvedValue(undefined) },
       {
         certPinStore: { clearAll: jest.fn().mockResolvedValue(undefined) },
+        deviceKeyStore: { clearDeviceKeys: jest.fn().mockResolvedValue(undefined) },
         entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
         partnerShareSecretStore: {
           clearPartnerShareSecrets: jest.fn().mockResolvedValue(undefined),
@@ -37,6 +38,7 @@ describe("clearWipeScopeSecrets", () => {
       { clearSyncSecrets: jest.fn().mockResolvedValue(undefined) },
       {
         certPinStore: { clearAll: jest.fn().mockResolvedValue(undefined) },
+        deviceKeyStore: { clearDeviceKeys: jest.fn().mockResolvedValue(undefined) },
         entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
         partnerShareSecretStore: {
           clearPartnerShareSecrets: jest.fn().mockResolvedValue(undefined),
@@ -60,6 +62,7 @@ describe("clearWipeScopeSecrets", () => {
       },
       {
         certPinStore: { clearAll: jest.fn().mockResolvedValue(undefined) },
+        deviceKeyStore: { clearDeviceKeys: jest.fn().mockResolvedValue(undefined) },
         entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
         partnerShareSecretStore: {
           clearPartnerShareSecrets: jest.fn().mockResolvedValue(undefined),
@@ -85,6 +88,7 @@ describe("clearWipeScopeSecrets", () => {
         },
         {
           certPinStore: { clearAll: jest.fn().mockResolvedValue(undefined) },
+          deviceKeyStore: { clearDeviceKeys: jest.fn().mockResolvedValue(undefined) },
           entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
           partnerShareSecretStore: {
             clearPartnerShareSecrets: jest.fn().mockResolvedValue(undefined),

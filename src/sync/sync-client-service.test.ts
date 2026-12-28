@@ -1157,9 +1157,6 @@ describe("sync-client-service", () => {
     expect(storedSecrets?.device.deviceID).not.toBe(
       originalSecrets.record.device.deviceID,
     );
-    expect(storedSecrets?.deviceSecretHex).not.toBe(
-      originalSecrets.record.deviceSecretHex,
-    );
   });
 
   it("recovers managed sync access through managed auth and a bridge-minted sync session", async () => {

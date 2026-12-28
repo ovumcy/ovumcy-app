@@ -357,6 +357,7 @@ describe("entitlement token at the end of a session", () => {
     });
     await clearWipeScopeSecrets(storedSecretStore(), {
       certPinStore: { clearAll: jest.fn().mockResolvedValue(undefined) },
+      deviceKeyStore: { clearDeviceKeys: jest.fn().mockResolvedValue(undefined) },
       entitlementTokenStore: tokenStore,
       partnerShareSecretStore: {
         clearPartnerShareSecrets: jest.fn().mockResolvedValue(undefined),

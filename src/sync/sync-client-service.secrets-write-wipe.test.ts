@@ -350,6 +350,7 @@ describe("a local session clear that read the secrets while a wipe ran", () => {
     });
     const wipe = clearWipeScopeSecrets(secretStore, {
       certPinStore: { clearAll: jest.fn().mockResolvedValue(undefined) },
+      deviceKeyStore: { clearDeviceKeys: jest.fn().mockResolvedValue(undefined) },
       entitlementTokenStore: { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) },
       partnerShareSecretStore: {
         clearPartnerShareSecrets: jest.fn().mockImplementation(() => {

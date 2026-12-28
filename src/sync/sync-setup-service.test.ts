@@ -1,9 +1,11 @@
+import { createDeviceKeyStore } from "../security/device-key-store";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
 import { readManagedSessionEpoch } from "./managed-session-refresh-service";
-import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
+import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import { createInMemorySecureStoreBackend } from "../test/secure-store-inventory";
 import {
   loadSyncSetupState,
   prepareSyncSetup,
@@ -26,7 +28,6 @@ describe("sync-setup-service", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -103,7 +104,6 @@ describe("sync-setup-service", () => {
         createdAt: "2026-03-18T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -161,7 +161,6 @@ describe("sync-setup-service", () => {
         createdAt: "2026-03-18T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305" as const,
         kdf: "bip39_seed_hkdf_sha256" as const,
@@ -404,7 +403,6 @@ describe("sync-setup-service", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305",
         kdf: "bip39_seed_hkdf_sha256",
@@ -488,7 +486,6 @@ describe("sync-setup-service", () => {
         createdAt: "2026-03-19T08:15:00.000Z",
       },
       masterKeyHex: "aa",
-      deviceSecretHex: "bb",
       wrappedKey: {
         algorithm: "xchacha20poly1305" as const,
         kdf: "bip39_seed_hkdf_sha256" as const,
@@ -922,5 +919,141 @@ describe("a local wipe during setup", () => {
 
     expect(result).toEqual({ ok: false, errorCode: "generic" });
     expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+  });
+
+  describe("this device's signing and sealing keys", () => {
+    const storedKeys = async () => {
+      const backend = createInMemorySecureStoreBackend();
+      const deviceKeyStore = createDeviceKeyStore(backend);
+      await deviceKeyStore.addDeviceKeySeeds(
+        {
+          deviceID: "0f".repeat(16),
+          signingSeed: new Uint8Array(32).fill(1),
+          kemSeed: new Uint8Array(32).fill(2),
+        },
+        readSyncWipeEpoch(),
+      );
+      return { backend, deviceKeyStore };
+    };
+    const now = new Date("2026-03-20T08:15:00.000Z");
+    const ownServerDraft = {
+      ...managedDraft,
+      mode: "self_hosted" as const,
+      endpointInput: "192.168.1.20:8080",
+    };
+
+    it("are cleared when a changed mode or server resets the stored secrets", async () => {
+      const { backend, deviceKeyStore } = await storedKeys();
+      const secretStore = createSyncSecretStoreMock(managedSecrets());
+
+      await expect(
+        saveSyncPreferencesDraft(
+          createLocalAppStorageMock(),
+          secretStore,
+          managedDraft,
+          ownServerDraft,
+          true,
+          { allowStoredSecretReset: true, deviceKeyStore },
+        ),
+      ).resolves.toMatchObject({ ok: true, hasStoredSecrets: false });
+
+      expect(backend.keys()).toEqual([]);
+    });
+
+    it("stay with the stored secrets when that reset cannot clear them", async () => {
+      const secretStore = createSyncSecretStoreMock(managedSecrets());
+      const storage = createLocalAppStorageMock();
+
+      await expect(
+        saveSyncPreferencesDraft(
+          storage,
+          secretStore,
+          managedDraft,
+          ownServerDraft,
+          true,
+          {
+            allowStoredSecretReset: true,
+            deviceKeyStore: {
+              clearDeviceKeys: jest.fn().mockRejectedValue(new Error("keychain locked")),
+            },
+          },
+        ),
+      ).resolves.toEqual({ ok: false, errorCode: "generic" });
+
+      await expect(secretStore.readSyncSecrets()).resolves.not.toBeNull();
+      expect(storage.writeSyncPreferencesRecord).not.toHaveBeenCalled();
+    });
+
+    it("are kept when the device is only renamed", async () => {
+      const { backend, deviceKeyStore } = await storedKeys();
+
+      await saveSyncPreferencesDraft(
+        createLocalAppStorageMock(),
+        createSyncSecretStoreMock(managedSecrets()),
+        managedDraft,
+        { ...managedDraft, deviceLabel: "Tablet" },
+        true,
+        { allowStoredSecretReset: true, deviceKeyStore },
+      );
+
+      expect(backend.keys()).toEqual(["ovumcy.device-keys-v2"]);
+    });
+
+    it("are cleared once new sync keys are stored", async () => {
+      const { backend, deviceKeyStore } = await storedKeys();
+
+      await expect(
+        prepareSyncSetup(
+          createLocalAppStorageMock(),
+          createSyncSecretStoreMock(managedSecrets()),
+          managedDraft,
+          now,
+          true,
+          deviceKeyStore,
+        ),
+      ).resolves.toMatchObject({ ok: true });
+
+      expect(backend.keys()).toEqual([]);
+    });
+
+    it("are kept when the new sync keys could not be stored", async () => {
+      const { backend, deviceKeyStore } = await storedKeys();
+      const secretStore = createSyncSecretStoreMock(managedSecrets());
+      jest
+        .spyOn(secretStore, "writeSyncSecrets")
+        .mockRejectedValue(new Error("keychain locked"));
+
+      await expect(
+        prepareSyncSetup(
+          createLocalAppStorageMock(),
+          secretStore,
+          managedDraft,
+          now,
+          true,
+          deviceKeyStore,
+        ),
+      ).resolves.toEqual({ ok: false, errorCode: "generic" });
+
+      expect(backend.keys()).toEqual(["ovumcy.device-keys-v2"]);
+    });
+
+    it("never keep the new recovery phrase from being shown when they cannot be cleared", async () => {
+      const secretStore = createSyncSecretStoreMock(managedSecrets());
+
+      const result = await prepareSyncSetup(
+        createLocalAppStorageMock(),
+        secretStore,
+        managedDraft,
+        now,
+        true,
+        { clearDeviceKeys: jest.fn().mockRejectedValue(new Error("keychain locked")) },
+      );
+
+      if (!result.ok) {
+        throw new Error("the new keys are stored, so the setup succeeds");
+      }
+      expect(result.recoveryPhrase.split(" ")).toHaveLength(12);
+      await expect(secretStore.readSyncSecrets()).resolves.toEqual(result.secrets);
+    });
   });
 });

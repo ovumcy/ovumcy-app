@@ -380,8 +380,8 @@ architecture provides:
   the mock in `src/test/create-local-app-storage-mock.ts`; the SQLite adapter
   takes an injectable `openDatabase`, `localDataKeyStore` and
   `legacyStorageSource`.
-- **Secret stores.** Sync, partner-share, entitlement-token and local-data key
-  stores are interfaces with injectable fakes (`src/test`, in-memory key store).
+- **Secret stores.** Sync, device-key, partner-share, entitlement-token and
+  local-data key stores are interfaces with injectable fakes (`src/test`, in-memory key store).
 - **Clock and platform flags.** Services take `now` or `isDevelopment`-style
   options with real defaults.
 - **Providers.** Screen tests wrap components in

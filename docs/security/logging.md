@@ -26,7 +26,7 @@ Since nothing is logged, the rules constrain what any future log line, error mes
 
 Never log, or place in an error message, route parameter, notification payload, clipboard or export filename:
 
-- the local-data key, sync master key, device secret, recovery phrase, wrapped-key material, or any partner-share key (`K_invite`, `K_grant`);
+- the local-data key, sync master key, device signing and sealing keys, recovery phrase, wrapped-key material, or any partner-share key (`K_invite`, `K_grant`);
 - bearer, session or refresh tokens, entitlement tokens, and TOTP secrets, provisioning URIs and codes;
 - partner invite tokens and invite secrets (the `#k=` fragment of an invite link): the pending-invite buffer holds both under one TTL, both are scrubbed from route state and the web address bar after capture, and neither is written anywhere (the OS-provided linking URL that opened the app keeps the raw link in process memory);
 - any decrypted record: day logs, symptoms, notes, pregnancy, postpartum or screening content, weight and blood-pressure values, or screening outcomes and answers;

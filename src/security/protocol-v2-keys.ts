@@ -86,7 +86,7 @@ export function deriveEpochSubkeys(
   };
 }
 
-function keysFromSeeds(
+export function keysFromSeeds(
   signingSeed: Uint8Array,
   kemSeed: Uint8Array,
 ): ProtocolV2Keys {

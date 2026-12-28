@@ -1,3 +1,4 @@
+import type { DeviceKeyStore } from "../security/device-key-store";
 import type { EntitlementTokenStore } from "../security/entitlement-token-store";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
@@ -10,7 +11,10 @@ import { createSyncSecretsRecord } from "../security/sync-crypto";
 // already imports a pure services-layer helper the same way.
 import { isGuestPartnerAccount } from "../services/backup-sync-view-service";
 import { clearAccountChangeRecoveryPhrase } from "./account-change-recovery-phrase";
-import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
+import {
+  deviceKeyStore as defaultDeviceKeyStore,
+  entitlementTokenStore as defaultEntitlementTokenStore,
+} from "./app-wipe-scope-secret-stores";
 import {
   endManagedSessionRefresh,
   managedRefreshRetryKeyOf,
@@ -86,6 +90,7 @@ export type SaveSyncPreferencesDraftOptions = {
   // Set only after the user confirmed and passed device auth for removing the
   // stored sync keys; without it a material draft is refused, nothing cleared.
   allowStoredSecretReset?: boolean;
+  deviceKeyStore?: Pick<DeviceKeyStore, "clearDeviceKeys">;
   entitlementTokenStore?: Pick<EntitlementTokenStore, "clearEntitlementToken">;
 };
 
@@ -149,6 +154,7 @@ export async function prepareSyncSetup(
   now: Date,
   // Whether the caller's screen shows a session; false asks for the check below.
   callerShowsSession = true,
+  deviceKeyStore: Pick<DeviceKeyStore, "clearDeviceKeys"> = defaultDeviceKeyStore,
 ): Promise<
   | {
       ok: true;
@@ -252,6 +258,10 @@ export async function prepareSyncSetup(
     if (!(await writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch))) {
       return { ok: false, errorCode: "generic" };
     }
+    // The record above gave the device a new id, so its signing and sealing
+    // keys go too. A failed delete does not fail the setup, which would hide
+    // the only copy of the new phrase; keys left behind name the old id.
+    await deviceKeyStore.clearDeviceKeys().catch(() => undefined);
     // A new key serves the account of the session it keeps; with no session
     // left it is bound to none yet, so the next sign-in, to any account,
     // keeps it and the phrase revealed below stays the one that opens it. Only
@@ -377,6 +387,7 @@ export async function saveSyncPreferencesDraft(
       // must not revive it, and its entitlement token must not outlive it.
       endManagedSessionRefresh();
       await (options.entitlementTokenStore ?? defaultEntitlementTokenStore).clearEntitlementToken();
+      await (options.deviceKeyStore ?? defaultDeviceKeyStore).clearDeviceKeys();
       await clearStoredSyncSecrets(secretStore);
       // Clearing sync secrets ends the managed session context (mode switch or
       // endpoint change): purge the billing-snapshot cache alongside, per the

@@ -48,7 +48,7 @@ The app has no signing key of its own and no asymmetric key agreement. Every key
 | Wrapping key | `HKDF-SHA256(IKM = BIP-39 seed, salt = none, info = "ovumcy-sync-wrap", L = 32)` | derived on use | never |
 | Phrase fingerprint | `HKDF-SHA256(IKM = BIP-39 seed, salt = none, info = "ovumcy-sync-fingerprint", L = 8)` | in the recovery package | yes, as package metadata |
 | Device id | 16 random bytes | secure storage | yes, in the device registry |
-| Device secret (`deviceSecretHex`) | 32 random bytes | secure storage | never; no code reads it (see decision DEC-3) |
+| Device secret (`deviceSecretHex`) | 32 random bytes | secure storage | never; no code reads it (removed since, see 1.8 and decision DEC-3) |
 | Partner invite secret `S` | 32 random bytes per invite | not stored after the link is built | only in the invite link fragment |
 | `K_invite`, `K_grant` | HKDF, see 1.5 | secure storage | never |
 
@@ -133,6 +133,7 @@ Server-side field encryption (TOTP secrets and, on Ovumcy Cloud, retained store 
 
 | Section | Change |
 | --- | --- |
+| 1.2 | `deviceSecretHex` is removed ahead of the switch-on. New records do not hold it; a record of an earlier build is read without it and loses it at its next write. No build has ever read the value, so an earlier build accepts a record without it. |
 | 1.4 | `PUT /sync/blob` requires `expected_generation` (sync server, after 0.4.7, not in a release yet). |
 | 1.5, password reset | On an account with TOTP, a reset without a current TOTP code is held for 48 hours by default and can be cancelled from a signed-in device. With a code it applies at once and TOTP stays on. |
 | 1.5, phrase change | On Ovumcy Cloud the package changes only through the bridge. The sync server refuses a changed package sent from a hosted session. |
@@ -227,7 +228,7 @@ Integers are big-endian at the stated width. A variable-length byte string insid
 
 ### 2.5 Objects (v2)
 
-**Device keys.** Generated on the device at first v2 sync and kept in OS secure storage with the existing this-device-only class, in an entry of their own: added to the existing secrets record they would bring it close to the size some iOS versions refuse. They are software keys, encrypted at rest by the platform. `device_id` stays 16 random bytes. `deviceSecretHex` is removed.
+**Device keys.** Generated on the device at first v2 sync and kept in OS secure storage with the existing this-device-only class, in an entry of their own: added to the existing secrets record they would bring it close to the size some iOS versions refuse. They are software keys, encrypted at rest by the platform. `device_id` stays 16 random bytes; the entry names the one its keys were made for. An entry that cannot be read at the moment, is damaged, or has a format the app does not know is not the same as no entry: the app neither replaces nor deletes it by itself, because a device with new keys is a new device (rule 4). `deviceSecretHex` is removed.
 
 **Signed JSON.** Registry entries, deliveries and checkpoints are JSON objects that travel as `{ body, sig, cosig? }`, where `body` is the base64 of the exact bytes that were signed, and `sig` and `cosig` are the 64 signature bytes in lowercase hex. The server stores and returns those bytes unchanged. A writer emits the members in the order shown here, with no white space, lowercase hex, standard base64 and integers below 2^53. A reader decodes `body`, encodes the result again by the same rules and refuses the object unless the bytes are identical, which also excludes unknown, missing and repeated members. No general canonicalization scheme is needed.
 
@@ -425,7 +426,7 @@ v1 accounts are not moved (DEC-8). No step touches the diary on a device, and a 
 | --- | --- | --- | --- |
 | MIG-0 | Sync server: tables and routes for registry entries, deliveries and the recovery package v2; the state write; `protocol_versions` in the capability document. It refuses blob writes with `schema_version` below 6, and v1 packages, for an account that has a registry. | Additive. v1 routes and accounts work as before until the last v1 client is gone. | Remove the routes; the tables are ignored. An older server refuses a newer database, so going back also means restoring its backup. |
 | MIG-1 | Account service: stores `recovery_key_id` and the newest entry, issues the permission for a phrase change and a start-over. | New columns, empty until an account uses v2. | Revert; the columns are ignored. |
-| MIG-2 | Client switched on: device keys in their own entry, `deviceSecretHex` removed, setup and start-over write v2 only, the v1 writer and reader are deleted. | v1 key material on a device counts as "backup not set up". Setting it up creates new keys and a new phrase. | A build without the switch, for accounts still without v2 state. An account that has v2 state cannot go back. |
+| MIG-2 | Client switched on: the first v2 sync creates the device keys in their own entry, setup and start-over write v2 only, the v1 writer and reader are deleted. `deviceSecretHex` is already gone (section 1.8). | v1 key material on a device counts as "backup not set up". Setting it up creates new keys and a new phrase. | A build without the switch, for accounts still without v2 state. An account that has v2 state cannot go back. |
 | MIG-3, MIG-4, MIG-5 | Withdrawn. They admitted devices to a moved account, converted the v1 rollback floor and deleted the v1 package. | None: v2 counters start at 1 in a new scope. | n/a |
 | MIG-6 | OPAQUE registration at the next sign-in; the server keeps the bcrypt hash until the OPAQUE record exists, then deletes it. | Accounts that never sign in again keep the bcrypt hash. | Before deletion, fall back to the hash; after, OPAQUE only. |
 | MIG-7 | Storage accounts redeemed with Privacy Pass tokens; existing hosted accounts are offered a move that creates a storage account and re-uploads under it. | The old storage account is purged only after the new one holds a verified blob. | Keep the bridge-minted account until the user confirms. |
