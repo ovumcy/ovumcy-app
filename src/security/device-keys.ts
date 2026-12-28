@@ -9,15 +9,25 @@ import {
   keysFromSeeds,
   type ProtocolV2Keys,
 } from "./protocol-v2-keys";
+import type { RegistryTrust } from "./registry-trust-record";
+
+declare const storedTogether: unique symbol;
 
 /**
  * This device's protocol v2 keys, as stored. No screen or service uses them
  * yet: the first v2 sync creates them.
+ *
+ * Only this module makes one, so whoever asks for it (the registry builder)
+ * never gets keys together with the device id of someone else.
  */
-export type StoredDeviceKeys = { deviceID: string; keys: ProtocolV2Keys };
+export type StoredDeviceKeys = {
+  readonly deviceID: string;
+  readonly keys: ProtocolV2Keys;
+  readonly [storedTogether]: true;
+};
 
 export type DeviceKeysReadResult =
-  | ({ status: "present" } & StoredDeviceKeys)
+  | ({ status: "present"; trust: RegistryTrust } & StoredDeviceKeys)
   | { status: "absent" }
   | DeviceKeysWithheld;
 
@@ -31,7 +41,7 @@ export async function readDeviceKeys(
 ): Promise<DeviceKeysReadResult> {
   const found = await store.readDeviceKeySeeds();
   return found.status === "present"
-    ? { status: "present", ...storedKeysOf(found.seeds) }
+    ? { status: "present", trust: found.trust, ...storedKeysOf(found.seeds) }
     : found;
 }
 
@@ -54,14 +64,12 @@ export async function ensureDeviceKeys(
     return keptResult(found);
   }
 
-  const keys = createDeviceKeys();
-  const added = await store.addDeviceKeySeeds(
-    { deviceID, signingSeed: keys.signingSeed, kemSeed: keys.kemSeed },
-    wipeEpoch,
-  );
+  const { signingSeed, kemSeed } = createDeviceKeys();
+  const seeds = { deviceID, signingSeed, kemSeed };
+  const added = await store.addDeviceKeySeeds(seeds, wipeEpoch);
   switch (added.status) {
     case "added":
-      return { status: "present", created: true, deviceID, keys };
+      return { status: "present", created: true, ...storedKeysOf(seeds) };
     case "kept":
       return keptResult(added.found);
     default:
@@ -79,5 +87,5 @@ function storedKeysOf(seeds: DeviceKeySeeds): StoredDeviceKeys {
   return {
     deviceID: seeds.deviceID,
     keys: keysFromSeeds(seeds.signingSeed, seeds.kemSeed),
-  };
+  } as StoredDeviceKeys;
 }

@@ -33,6 +33,7 @@ import {
   createInMemoryLocalDataKeyStore,
   type LocalDataKeyStore,
 } from "../../security/local-data-key-store";
+import type { SignedObject } from "../../security/protocol-v2-signed-object";
 import {
   createDefaultProfileRecord,
   normalizeInterfaceLanguage,
@@ -97,6 +98,7 @@ import {
   withStorageOperationLabel,
 } from "./sqlite-schema-migrations";
 import {
+  replaceDiaryTables,
   resolveLocalDataKey,
   runLocalDataTransaction,
   wipeLocalAppTables,
@@ -404,9 +406,8 @@ export function createSQLiteAppStorage(
       profile: await readProfileRecordInternal(),
       syncPreferences: await readSyncPreferencesRecordInternal(),
     });
-    await wipeLocalAppTables(
+    await replaceDiaryTables(
       database,
-      () => markDanglingTransaction(database),
       async () => {
         await ensureSeedRows(database, localDataKey);
         await upsertBootstrapState(database, data.bootstrapState, localDataKey);
@@ -434,6 +435,7 @@ export function createSQLiteAppStorage(
           await upsertScreeningResponse(database, response, localDataKey);
         }
       },
+      () => markDanglingTransaction(database),
     );
     localDataEpoch += 1;
     // Best effort once the data is in: the next launch finds the encrypted rows
@@ -1246,6 +1248,68 @@ export function createSQLiteAppStorage(
     );
   }
 
+  async function readDeviceRegistryEntriesInternal(): Promise<SignedObject[]> {
+    const database = await getHydratedDatabase();
+    const localDataKey = await getLocalDataKey(database);
+    const rows = await withStorageOperationLabel("sqlite/readDeviceRegistry/select", () =>
+      database.getAllAsync<{ id: number; encrypted_payload: string }>(
+        "SELECT id, encrypted_payload FROM device_registry_entries ORDER BY id ASC;",
+      ),
+    );
+    const entries: SignedObject[] = [];
+    for (const row of rows) {
+      const seq = entries.length;
+      const entry =
+        row.id === seq
+          ? tryDecrypt(() =>
+              decryptLocalDataRecord<SignedObject>(
+                localDataKey,
+                row.encrypted_payload,
+                buildLocalDataAad("device_registry_entries", String(seq)),
+              ),
+            )
+          : null;
+      if (entry === null) {
+        break;
+      }
+      entries.push(entry);
+    }
+    return entries;
+  }
+
+  async function writeDeviceRegistryEntriesInternal(
+    entries: readonly SignedObject[],
+    isCurrent: () => boolean,
+  ): Promise<boolean> {
+    const database = await getHydratedDatabase();
+    const localDataKey = await getLocalDataKey(database);
+    // A wipe that begins after this queues its clear behind this operation.
+    if (!isCurrent()) {
+      return false;
+    }
+    await withStorageOperationLabel("sqlite/writeDeviceRegistry", () =>
+      runLocalDataTransaction(
+        database,
+        async () => {
+          await database.runAsync("DELETE FROM device_registry_entries;");
+          for (const [seq, { body, sig, cosig }] of entries.entries()) {
+            await database.runAsync(
+              "INSERT INTO device_registry_entries (id, encrypted_payload) VALUES (?, ?);",
+              seq,
+              encryptLocalDataRecord(
+                localDataKey,
+                { body, sig, cosig },
+                buildLocalDataAad("device_registry_entries", String(seq)),
+              ),
+            );
+          }
+        },
+        () => markDanglingTransaction(database),
+      ),
+    );
+    return true;
+  }
+
   return {
     readBootstrapState() {
       return enqueueStorageOperation(() => readBootstrapStateInternal());
@@ -1457,6 +1521,14 @@ export function createSQLiteAppStorage(
           await writeReminderMarkInternal(kind, mark);
         }
       });
+    },
+    readDeviceRegistryEntries() {
+      return enqueueStorageOperation(() => readDeviceRegistryEntriesInternal());
+    },
+    writeDeviceRegistryEntries(entries, isCurrent) {
+      return enqueueStorageOperation(() =>
+        writeDeviceRegistryEntriesInternal(entries, isCurrent),
+      );
     },
   };
 }
@@ -1679,6 +1751,9 @@ const PAYLOAD_BEARING_TABLES = [
   "screening_responses",
   "unreadable_entries_notice",
   "reminder_marks",
+  // Its rows are not opened at hydrate: a server can make the chain megabytes
+  // long, and every read of it stops at the first row that does not open.
+  "device_registry_entries",
 ] as const;
 
 type PayloadBearingTable = (typeof PAYLOAD_BEARING_TABLES)[number];

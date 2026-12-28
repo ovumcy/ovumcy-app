@@ -27,7 +27,8 @@ yet. Another repository copies the file unchanged; `madeBy` in it says how it wa
 | `recovery_keys` | phrase → BIP-39 seed → signing and KEM seeds → public keys and `recovery_key_id` |
 | `device_keys` | public keys from the two seeds |
 | `epoch_keys` | `K_blob` and `K_label` from an epoch key and `scope_id` |
-| `registry_entry` | `bodyUtf8` is the exact signed text; its entry hash, the signed message, the signature and the co-signature. The three entries form a chain: genesis, a second device, a phrase change with a new epoch. `label_ct` holds filler bytes, not a sealed label |
+| `registry_entry` | `bodyUtf8` is the exact signed text; its entry hash, the signed message, the signature and the co-signature. The four entries form a chain: genesis, a second device, a phrase change with a new epoch, and the removal of the second device. `label_ct` holds filler bytes, not a sealed label |
+| `device_label` | `labelCt` opens under `K_label` of `epochKeyHex` with `aadHex` to `paddedHex`, which holds `openedUtf8`. The second one cuts a name that is too long |
 | `epoch_delivery` | the signature, and opening `enc` and `ct` from the body with `recipientKemSeedHex`, `infoHex` and `aadHex`. `encapsulationRandomHex` (ML-KEM part first) repeats the sealing where a library allows it |
 | `backup_envelope` | `envelopeHex` is the whole v5 envelope. Its header holds the listed values, `headHex` is its state head, `signedMessageHex` is what the author signed, and it opens to `snapshotUtf8` under `K_blob` of `epochKeyHex`; `paddedLength` counts the bytes under the cipher without the tag. The two form a chain: the first backup, and the next one by another device |
 
@@ -35,9 +36,15 @@ Every reader refuses each case in `negative`:
 
 - `signature`: complete inputs. Two of them carry a public key of small order, which
   `crypto/ed25519` of the Go standard library accepts; `note` marks them.
-- `sealing_key`: a complete X-Wing public key whose X25519 part, the last 32 bytes, is a second
-  encoding of a point: the top bit set, or a value at or above 2^255 − 19. X25519 libraries accept
-  both, so a reader compares the bytes itself.
+- `sealing_key`: a complete X-Wing public key. In two of them the X25519 part, the last 32 bytes, is
+  a second encoding of a point: the top bit set, or a value at or above 2^255 − 19. X25519 libraries
+  accept both, so a reader compares the bytes itself. To the other three nobody can seal: the X25519
+  part is of low order, or an ML-KEM coefficient is not below the modulus.
+- `registry_chain`: an entry that may not follow the entries named by `after`, oldest first; an empty
+  `after` makes it a first entry. It is signed and right in everything but `rule`, the app's name for
+  the broken rule.
+- `device_label_open`: a `labelCt` that does not open to a name for `deviceIdHex`, with the epoch key
+  and `scope_id` of the `device_label` vectors. An entry that carries it stays valid.
 - `signed_body`: replace the first `find` in the `bodyUtf8` of the vector named by `against`.
   Encoding the parsed value again catches the changes of form; lengths, alphabets and allowed values
   need checks of their own.

@@ -1,0 +1,87 @@
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+
+import type { StoredDeviceKeys } from "../security/device-keys";
+import { keysFromSeeds, type ProtocolV2Keys } from "../security/protocol-v2-keys";
+import type { VerifiedRegistry } from "../security/protocol-v2-registry";
+import {
+  type BuildRefusal,
+  type BuiltEntry,
+  createRegistry,
+  joinRegistry,
+} from "../security/protocol-v2-registry-builder";
+import { signRegistryEntry } from "../security/protocol-v2-signature";
+import {
+  encodeRegistryEntryBody,
+  type RegistryEntryBody,
+} from "../security/protocol-v2-signed-json";
+import {
+  type SignedObject,
+  writeSignedObject,
+} from "../security/protocol-v2-signed-object";
+
+const seed = (text: string) => sha256(utf8ToBytes(`registry-fixture|${text}`));
+
+const keysByName = new Map<string, ProtocolV2Keys>();
+
+/** Keys that depend on the name alone. */
+export function keysNamed(name: string): ProtocolV2Keys {
+  const keys =
+    keysByName.get(name) ?? keysFromSeeds(seed(`${name}|signing`), seed(`${name}|kem`));
+  keysByName.set(name, keys);
+  return keys;
+}
+
+export function deviceNamed(name: string): StoredDeviceKeys {
+  return {
+    deviceID: bytesToHex(seed(`${name}|id`)).slice(0, 32),
+    keys: keysNamed(name),
+  } as StoredDeviceKeys;
+}
+
+export function built(result: BuiltEntry | BuildRefusal): BuiltEntry {
+  if (!result.ok) {
+    throw new Error(`entry not built: ${result.reason}`);
+  }
+  return result;
+}
+
+export function signedEntries({ entries }: VerifiedRegistry): SignedObject[] {
+  return entries.map(({ signed }) => signed);
+}
+
+/** Signs any body, also one that no builder makes. */
+export function craftEntry(
+  body: RegistryEntryBody,
+  signer: ProtocolV2Keys,
+  cosigner?: ProtocolV2Keys,
+): SignedObject {
+  const bytes = encodeRegistryEntryBody(body);
+  return writeSignedObject(
+    bytes,
+    signRegistryEntry(signer.signingSeed, bytes),
+    cosigner && signRegistryEntry(cosigner.signingSeed, bytes),
+  );
+}
+
+export const phone = deviceNamed("phone");
+export const tablet = deviceNamed("tablet");
+export const laptop = deviceNamed("laptop");
+export const phrase = keysNamed("phrase");
+export const otherPhrase = keysNamed("other phrase");
+
+/** The phone starts the list, and the tablet joins it with the phrase. */
+export function twoDevices(): { first: BuiltEntry; second: BuiltEntry } {
+  const first = createRegistry({ device: phone, label: "Phone", recovery: phrase });
+  const second = built(
+    joinRegistry({
+      registry: first.registry,
+      device: tablet,
+      label: "Tablet",
+      recovery: phrase,
+      removeDeviceIDs: [],
+      epochKey: first.epochKey,
+    }),
+  );
+  return { first, second };
+}

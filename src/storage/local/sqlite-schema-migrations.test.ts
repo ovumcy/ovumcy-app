@@ -73,7 +73,7 @@ describe("sqlite-schema-migrations", () => {
     expect(fake.createdTables.has("contraction_sessions")).toBe(true);
     expect(fake.createdTables.has("postpartum_records")).toBe(true);
     expect(fake.createdTables.has("screening_responses")).toBe(true);
-    expect(fake.getUserVersion()).toBe(18);
+    expect(fake.getUserVersion()).toBe(19);
   });
 
   it("is idempotent when the migration runs twice on the same database", async () => {
@@ -84,7 +84,7 @@ describe("sqlite-schema-migrations", () => {
 
     expect(fake.createdTables.has("postpartum_records")).toBe(true);
     expect(fake.createdTables.has("screening_responses")).toBe(true);
-    expect(fake.getUserVersion()).toBe(18);
+    expect(fake.getUserVersion()).toBe(19);
 
     // The screening-table create is guarded by IF NOT EXISTS, so re-running is
     // safe on an already-migrated database.
@@ -99,7 +99,7 @@ describe("sqlite-schema-migrations", () => {
 
     await ensureLocalAppSchema(fake.database);
 
-    expect(fake.getUserVersion()).toBe(18);
+    expect(fake.getUserVersion()).toBe(19);
     expect(fake.createdTables.has("unreadable_entries_notice")).toBe(true);
     expect(
       fake.executedStatements.filter((source) =>
@@ -115,10 +115,23 @@ describe("sqlite-schema-migrations", () => {
 
     await ensureLocalAppSchema(fake.database);
 
-    expect(fake.getUserVersion()).toBe(18);
+    expect(fake.getUserVersion()).toBe(19);
     expect(
       fake.executedStatements.filter((source) => /reminder_marks/.test(source)),
     ).toEqual([expect.stringContaining("CREATE TABLE IF NOT EXISTS reminder_marks")]);
+  });
+
+  it("adds the v19 device registry table without touching existing tables", async () => {
+    const fake = createSchemaFakeDatabase({ userVersion: 18 });
+
+    await ensureLocalAppSchema(fake.database);
+
+    expect(fake.getUserVersion()).toBe(19);
+    expect(
+      fake.executedStatements.filter((source) => /device_registry_entries/.test(source)),
+    ).toEqual([
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS device_registry_entries"),
+    ]);
   });
 
   it("upgrades a v15 database to v16 without dropping existing rows", async () => {
@@ -141,7 +154,7 @@ describe("sqlite-schema-migrations", () => {
 
     await ensureLocalAppSchema(fake.database);
 
-    expect(fake.getUserVersion()).toBe(18);
+    expect(fake.getUserVersion()).toBe(19);
     expect(fake.createdTables.has("screening_responses")).toBe(true);
     // The pre-existing pregnancy/postpartum tables are untouched by v15 -> v16.
     expect(fake.createdTables.has("pregnancy_records")).toBe(true);

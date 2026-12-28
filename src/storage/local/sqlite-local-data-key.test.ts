@@ -13,7 +13,7 @@ import {
 // tables but leaves the pregnancy tables, the postpartum table, or the v16
 // screening table holding stale ciphertext is not deterministic
 // (a key mismatch must reset the local database deterministically). These
-// tests pin the full ELEVEN-table list on both reset triggers — canary auth-tag
+// tests pin the full table list on both reset triggers — canary auth-tag
 // failure and missing-key-with-encrypted-rows — without touching the canary row
 // choice or key handling themselves.
 
@@ -31,6 +31,7 @@ const ALL_LOCAL_APP_TABLES = [
   "screening_responses",
   "unreadable_entries_notice",
   "reminder_marks",
+  "device_registry_entries",
 ] as const;
 
 type EncryptedRowSeed = {
@@ -146,7 +147,7 @@ describe("sqlite-local-data-key", () => {
     );
     // Pin the exact count so a table silently dropped from wipeLocalAppTables
     // (or added without joining the reset) fails here.
-    expect(fake.deletedTables).toHaveLength(13);
+    expect(fake.deletedTables).toHaveLength(14);
   });
 
   it("wipes the pregnancy, postpartum, and screening tables when the stored key no longer authenticates the canary row", async () => {

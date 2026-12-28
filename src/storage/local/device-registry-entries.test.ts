@@ -1,0 +1,180 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { createEmptyDayLogRecord } from "../../models/day-log";
+import { createInMemoryLocalDataKeyStore } from "../../security/local-data-key-store";
+import { createDefaultSyncPreferencesRecord } from "../../sync/sync-contract";
+import { createNodeSqliteStorage } from "../../test/create-node-sqlite-storage";
+import { createDefaultBootstrapState, type LocalAppStorage } from "./storage-contract";
+import { createVolatileWebAppStorage } from "./volatile-web-app-storage";
+
+const TABLE = "device_registry_entries";
+const day = { ...createEmptyDayLogRecord("2026-12-20"), mood: 3 };
+const entry = (name: string) => ({ body: `body-${name}`, sig: "ab".repeat(64) });
+const chain = [entry("0"), { ...entry("1"), cosig: "cd".repeat(64) }, entry("2")];
+const always = () => true;
+
+async function restoreDiary(storage: LocalAppStorage): Promise<void> {
+  const profile = await storage.readProfileRecord();
+  await storage.replaceAllLocalData(() => ({
+    bootstrapState: createDefaultBootstrapState(),
+    profile,
+    syncPreferences: createDefaultSyncPreferencesRecord(),
+    symptomRecords: [],
+    dayLogs: [day],
+    pregnancies: [],
+    kickSessions: [],
+    contractionSessions: [],
+    postpartumRecords: [],
+    screeningResponses: [],
+  }));
+}
+
+describe.each([
+  ["the phone's database", () => createNodeSqliteStorage().storage],
+  ["the browser's memory", createVolatileWebAppStorage],
+])("stored registry entries in %s", (_where, open) => {
+  it("come back as they were written, and are replaced as a whole", async () => {
+    const storage = open();
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual([]);
+    await expect(storage.writeDeviceRegistryEntries(chain, always)).resolves.toBe(true);
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
+
+    const other = [entry("another")];
+    await storage.writeDeviceRegistryEntries(other, always);
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(other);
+  });
+
+  it("are not written for a caller that is no longer current", async () => {
+    const storage = open();
+    await storage.writeDeviceRegistryEntries(chain, always);
+    await expect(storage.writeDeviceRegistryEntries([], () => false)).resolves.toBe(false);
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
+  });
+
+  it("stay when a backup replaces the diary, and go with all local data", async () => {
+    const storage = open();
+    await storage.writeDeviceRegistryEntries(chain, always);
+    await restoreDiary(storage);
+    await expect(storage.readDayLogRecord(day.date)).resolves.toMatchObject({ mood: 3 });
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
+
+    await storage.clearAllLocalData();
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual([]);
+  });
+});
+
+describe("the registry table", () => {
+  it("holds one encrypted row for each entry", async () => {
+    const disk = createNodeSqliteStorage();
+    await disk.storage.writeDeviceRegistryEntries(chain, always);
+    const rows = disk.rows(TABLE);
+    expect(rows.map(({ id }) => id)).toEqual([0, 1, 2]);
+    expect(rows.map((row) => Object.keys(row))).toEqual(
+      Array(3).fill(["id", "encrypted_payload"]),
+    );
+    expect(JSON.stringify(rows)).not.toMatch(/body-|(ab){8}|(cd){8}/);
+  });
+
+  it.each([
+    ["missing", "DELETE FROM device_registry_entries WHERE id = 1", 1],
+    ["damaged", "UPDATE device_registry_entries SET encrypted_payload = 'x' WHERE id = 1", 1],
+    ["empty", "UPDATE device_registry_entries SET encrypted_payload = '' WHERE id = 1", 1],
+    [
+      "a copy of another",
+      `UPDATE device_registry_entries SET encrypted_payload =
+         (SELECT encrypted_payload FROM device_registry_entries WHERE id = 2) WHERE id = 1`,
+      1,
+    ],
+    ["missing at the start", "DELETE FROM device_registry_entries WHERE id = 0", 0],
+  ])("ends before an entry that is %s, now and after a launch", async (_name, statement, left) => {
+    const disk = createNodeSqliteStorage();
+    await disk.storage.writeDayLogRecord(day);
+    await disk.storage.writeDeviceRegistryEntries(chain, always);
+    disk.exec(statement);
+
+    const reopened = disk.reopen();
+    for (const storage of [disk.storage, reopened]) {
+      await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain.slice(0, left));
+    }
+    await expect(reopened.readDayLogRecord(day.date)).resolves.toMatchObject({ mood: 3 });
+    await expect(reopened.readUnreadableEntriesNotice()).resolves.toBeNull();
+  });
+
+  it("is added to a database of the version before, which keeps its data", async () => {
+    const disk = createNodeSqliteStorage();
+    await disk.storage.writeDayLogRecord(day);
+    disk.exec("DROP TABLE device_registry_entries");
+    disk.exec("PRAGMA user_version = 18");
+
+    const upgraded = disk.reopen();
+    await expect(upgraded.readDayLogRecord(day.date)).resolves.toMatchObject({ mood: 3 });
+    await upgraded.writeDeviceRegistryEntries(chain, always);
+    await expect(upgraded.readDeviceRegistryEntries()).resolves.toEqual(chain);
+    expect(disk.rows("pragma_user_version")).toEqual([{ user_version: 19 }]);
+  });
+
+  it("is kept in memory while a full phone cannot add it, and the diary opens", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "device-registry-"));
+    const disk = createNodeSqliteStorage(join(directory, "diary.db"));
+    try {
+      disk.failOn("CREATE TABLE IF NOT EXISTS device_registry_entries");
+      await disk.storage.writeDayLogRecord(day);
+      await disk.storage.writeDeviceRegistryEntries(chain, always);
+      await expect(disk.storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
+      expect(disk.rows("main.sqlite_schema").map(({ name }) => name)).not.toContain(TABLE);
+      await disk.storage.clearAllLocalData();
+      await expect(disk.storage.readDeviceRegistryEntries()).resolves.toEqual([]);
+    } finally {
+      disk.close();
+      rmSync(directory, { recursive: true });
+    }
+  });
+
+  it("is neither opened nor written by a launch", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "device-registry-"));
+    const path = join(directory, "diary.db");
+    const disk = createNodeSqliteStorage(path);
+    try {
+      await disk.storage.writeDayLogRecord(day);
+      await disk.storage.writeDeviceRegistryEntries(chain, always);
+      disk.exec("UPDATE device_registry_entries SET encrypted_payload = 'x' WHERE id = 2");
+      const before = readFileSync(path);
+      await expect(disk.reopen().readDayLogRecord(day.date)).resolves.toMatchObject({ mood: 3 });
+      expect(readFileSync(path).equals(before)).toBe(true);
+    } finally {
+      disk.close();
+      rmSync(directory, { recursive: true });
+    }
+  });
+
+  it("is emptied by the reset after a lost key, also when nothing else is encrypted", async () => {
+    const keyStore = createInMemoryLocalDataKeyStore();
+    const disk = createNodeSqliteStorage(":memory:", keyStore);
+    await disk.storage.writeDeviceRegistryEntries(chain, always);
+    for (const table of [
+      "symptoms",
+      "profile_settings",
+      "bootstrap_state",
+      "sync_preferences",
+      "managed_billing_cache",
+    ]) {
+      disk.exec(`DELETE FROM ${table}`);
+    }
+    await keyStore.clearLocalDataKey();
+    await disk.reopen().readProfileRecord();
+    expect(disk.rows(TABLE)).toEqual([]);
+  });
+
+  it("keeps the chain it had when a write stops halfway", async () => {
+    const disk = createNodeSqliteStorage();
+    await disk.storage.writeDeviceRegistryEntries(chain, always);
+    disk.failOn("INSERT INTO device_registry_entries");
+    await expect(
+      disk.storage.writeDeviceRegistryEntries([entry("another")], always),
+    ).rejects.toThrow("disk full");
+    disk.failOn(null);
+    await expect(disk.storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
+  });
+});

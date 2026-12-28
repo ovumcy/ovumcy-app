@@ -53,6 +53,7 @@ describe("platform device key store", () => {
     await expect(store.readDeviceKeySeeds()).resolves.toEqual({
       status: "present",
       seeds: SEEDS,
+      trust: { trusted: null, pending: null, epochKey: null },
     });
     await store.clearDeviceKeys();
 

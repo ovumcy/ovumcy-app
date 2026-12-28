@@ -8,6 +8,7 @@ import type {
 } from "../../models/pregnancy";
 import type { PostpartumRecord } from "../../models/postpartum";
 import type { ScreeningResponse } from "../../models/screening";
+import type { SignedObject } from "../../security/protocol-v2-signed-object";
 import type {
   DataSharingConsentRecord,
   SyncPendingBlobWrite,
@@ -483,4 +484,15 @@ export interface LocalAppStorage {
     mark: ReminderMark | null,
     localDataEpoch: number,
   ): Promise<void>;
+  // The signed device registry this device has verified, oldest entry first. It
+  // ends before the first entry that is missing or does not open. Reading it
+  // proves nothing: which entry the device trusts is kept beside its keys.
+  readDeviceRegistryEntries(): Promise<SignedObject[]>;
+  // Replaces the stored entries by these, all or none. `isCurrent` runs in the
+  // same storage operation right before the write; when it returns false nothing
+  // is written. Resolves to whether the entries were written.
+  writeDeviceRegistryEntries(
+    entries: readonly SignedObject[],
+    isCurrent: () => boolean,
+  ): Promise<boolean>;
 }

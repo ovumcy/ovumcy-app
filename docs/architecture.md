@@ -206,15 +206,18 @@ sequence:
   COLUMN`, treating a "duplicate column name" error as already applied;
 - idempotent `CREATE TABLE IF NOT EXISTS` steps for tables added later
   (managed billing cache v13, pregnancy tables v14, postpartum v15, screening
-  v16, the unreadable-entries notice singleton v17, the reminder marks v18);
-- a final `PRAGMA user_version = DATABASE_VERSION` (currently 18), which records
+  v16, the unreadable-entries notice singleton v17, the reminder marks v18, the
+  device registry of the next sync protocol v19);
+- a final `PRAGMA user_version = DATABASE_VERSION` (currently 19), which records
   the version but does not select which steps run. It is written only when the
   stored value differs, and a refused write is retried at the next launch.
 
 A launch that has nothing to repair changes no byte of the database, so the
-diary still opens when the phone's storage is full. The reminder marks are
-optional: when their table cannot be created, a temporary one stands in until the
-next launch.
+diary still opens when the phone's storage is full. The reminder marks and the
+device registry are optional: when their table cannot be created, a temporary one
+stands in until the next launch. Registry rows are not opened at launch, because
+a server decides how long the list is; a read of them ends before the first row
+that does not open. A restore leaves them, every wipe deletes them.
 
 Schema changes are additive: a new column or table is added as another
 idempotent step and its version constant is bumped. Three steps do touch

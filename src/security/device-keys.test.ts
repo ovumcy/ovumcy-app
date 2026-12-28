@@ -2,6 +2,7 @@ import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "../sync/sync-wipe-epoch
 import { createInMemorySecureStoreBackend } from "../test/secure-store-inventory";
 import { createDeviceKeyStore } from "./device-key-store";
 import { ensureDeviceKeys, readDeviceKeys } from "./device-keys";
+import { NO_REGISTRY_TRUST } from "./registry-trust-record";
 
 const ENTRY_KEY = "ovumcy.device-keys-v2";
 const DEVICE_ID = "0f".repeat(16);
@@ -24,6 +25,7 @@ describe("device keys", () => {
     const restarted = createDeviceKeyStore(backend);
     await expect(readDeviceKeys(restarted)).resolves.toEqual({
       status: "present",
+      trust: NO_REGISTRY_TRUST,
       deviceID: DEVICE_ID,
       keys: created.keys,
     });

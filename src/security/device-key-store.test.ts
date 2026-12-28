@@ -9,6 +9,7 @@ import {
   type DeviceKeyStoreBackend,
 } from "./device-key-store";
 import { ENTITLEMENT_TOKEN_CHUNK_CHARS } from "./entitlement-token-store";
+import { NO_REGISTRY_TRUST, type RegistryTrust } from "./registry-trust-record";
 
 const ENTRY_KEY = "ovumcy.device-keys-v2";
 
@@ -26,9 +27,24 @@ function entryWith(overrides: Record<string, unknown>): string {
     device_id: "0f".repeat(16),
     signing_seed: "01".repeat(32),
     kem_seed: "02".repeat(32),
+    trusted: null,
+    epoch_key: null,
+    pending: null,
     ...overrides,
   });
 }
+
+/** Every member at its longest. */
+const FULL_TRUST: RegistryTrust = {
+  trusted: { seq: Number.MAX_SAFE_INTEGER, hash: "a1".repeat(32) },
+  epochKey: { epoch: 0xffffffff, key: new Uint8Array(32).fill(3) },
+  pending: {
+    seq: Number.MAX_SAFE_INTEGER,
+    hash: "b2".repeat(32),
+    epoch: 0xffffffff,
+    key: new Uint8Array(32).fill(4),
+  },
+};
 
 async function backendHolding(value: string): Promise<InMemorySecureStoreBackend> {
   const backend = createInMemorySecureStoreBackend();
@@ -49,20 +65,23 @@ describe("device key store", () => {
     await expect(createDeviceKeyStore(backend).readDeviceKeySeeds()).resolves.toEqual({
       status: "present",
       seeds,
+      trust: NO_REGISTRY_TRUST,
     });
     expect(backend.keys()).toEqual([ENTRY_KEY]);
   });
 
-  it("writes an entry of 219 characters, far below the 1800 a secure-store value may take", async () => {
+  it("writes at most 635 characters, below the 1800 a secure-store value may take", async () => {
     const backend = createInMemorySecureStoreBackend();
+    const store = createDeviceKeyStore(backend);
+    const seeds = seedsFilledWith(1);
+    const storedBytes = async () =>
+      new TextEncoder().encode((await backend.getItem(ENTRY_KEY)) as string).length;
 
-    await createDeviceKeyStore(backend).addDeviceKeySeeds(
-      seedsFilledWith(1),
-      readSyncWipeEpoch(),
-    );
+    await store.addDeviceKeySeeds(seeds, readSyncWipeEpoch());
+    await expect(storedBytes()).resolves.toBe(266);
 
-    const value = (await backend.getItem(ENTRY_KEY)) as string;
-    expect(new TextEncoder().encode(value)).toHaveLength(219);
+    await store.updateRegistryTrust(seeds.deviceID, () => FULL_TRUST, readSyncWipeEpoch());
+    await expect(storedBytes()).resolves.toBe(635);
     expect(ENTITLEMENT_TOKEN_CHUNK_CHARS).toBe(1800);
   });
 
@@ -101,6 +120,15 @@ describe("device key store", () => {
     ["a short signing seed", entryWith({ signing_seed: "01".repeat(31) })],
     ["a sealing seed that is not hex", entryWith({ kem_seed: "zz".repeat(32) })],
     ["no sealing seed", entryWith({ kem_seed: null })],
+    ["no trusted entry member", entryWith({ trusted: undefined })],
+    ["a trusted entry without its hash", entryWith({ trusted: { seq: 1 } })],
+    ["a trusted entry with a negative place", entryWith({ trusted: { seq: -1, hash: "a1".repeat(32) } })],
+    ["a trusted entry that is text", entryWith({ trusted: "a1" })],
+    ["no epoch key member", entryWith({ epoch_key: undefined })],
+    ["an epoch key of epoch 0", entryWith({ epoch_key: { epoch: 0, key: "03".repeat(32) } })],
+    ["a short epoch key", entryWith({ epoch_key: { epoch: 1, key: "03" } })],
+    ["no pending entry member", entryWith({ pending: undefined })],
+    ["a pending entry without its key", entryWith({ pending: { seq: 1, hash: "a1".repeat(32), epoch: 1 } })],
   ])("reports %s as damaged, and leaves the entry in place", async (_name, value) => {
     const backend = await backendHolding(value);
     const store = createDeviceKeyStore(backend);
@@ -134,10 +162,14 @@ describe("device key store", () => {
 
     await expect(
       store.addDeviceKeySeeds(seedsFilledWith(7), readSyncWipeEpoch()),
-    ).resolves.toEqual({ status: "kept", found: { status: "present", seeds: first } });
+    ).resolves.toEqual({
+      status: "kept",
+      found: { status: "present", seeds: first, trust: NO_REGISTRY_TRUST },
+    });
     await expect(store.readDeviceKeySeeds()).resolves.toEqual({
       status: "present",
       seeds: first,
+      trust: NO_REGISTRY_TRUST,
     });
   });
 
@@ -152,7 +184,10 @@ describe("device key store", () => {
 
     expect(results).toEqual([
       { status: "added" },
-      { status: "kept", found: { status: "present", seeds: seedsFilledWith(1) } },
+      {
+        status: "kept",
+        found: { status: "present", seeds: seedsFilledWith(1), trust: NO_REGISTRY_TRUST },
+      },
     ]);
   });
 
@@ -187,6 +222,7 @@ describe("device key store", () => {
     await expect(store.readDeviceKeySeeds()).resolves.toEqual({
       status: "present",
       seeds: seedsFilledWith(1),
+      trust: NO_REGISTRY_TRUST,
     });
   });
 
@@ -216,9 +252,106 @@ describe("device key store", () => {
     ]) {
       await expect(
         store.addDeviceKeySeeds(broken, readSyncWipeEpoch()),
-      ).rejects.toEqual(new Error("invalid_device_key_seeds"));
+      ).rejects.toEqual(new Error("invalid_device_key_entry"));
     }
     expect(backend.keys()).toEqual([]);
+  });
+
+  it("changes what the device trusts and never its keys", async () => {
+    const backend = createInMemorySecureStoreBackend();
+    const store = createDeviceKeyStore(backend);
+    const seeds = seedsFilledWith(1);
+    await store.addDeviceKeySeeds(seeds, readSyncWipeEpoch());
+
+    const seen: RegistryTrust[] = [];
+    await expect(
+      store.updateRegistryTrust(
+        seeds.deviceID,
+        (stored) => {
+          seen.push(stored);
+          return FULL_TRUST;
+        },
+        readSyncWipeEpoch(),
+      ),
+    ).resolves.toEqual({ status: "updated" });
+
+    expect(seen).toEqual([NO_REGISTRY_TRUST]);
+    await expect(createDeviceKeyStore(backend).readDeviceKeySeeds()).resolves.toEqual({
+      status: "present",
+      seeds,
+      trust: FULL_TRUST,
+    });
+  });
+
+  it("writes no trust for another device id, without an entry, or when nothing changes", async () => {
+    const backend = createInMemorySecureStoreBackend();
+    const store = createDeviceKeyStore(backend);
+    const seeds = seedsFilledWith(1);
+    const update = jest.fn(() => FULL_TRUST);
+
+    await expect(
+      store.updateRegistryTrust(seeds.deviceID, update, readSyncWipeEpoch()),
+    ).resolves.toEqual({ status: "absent" });
+    await store.addDeviceKeySeeds(seeds, readSyncWipeEpoch());
+    const before = await backend.getItem(ENTRY_KEY);
+    await expect(
+      store.updateRegistryTrust("aa".repeat(16), update, readSyncWipeEpoch()),
+    ).resolves.toEqual({ status: "other_device" });
+    expect(update).not.toHaveBeenCalled();
+    await expect(
+      store.updateRegistryTrust(seeds.deviceID, () => null, readSyncWipeEpoch()),
+    ).resolves.toEqual({ status: "unchanged" });
+
+    await expect(backend.getItem(ENTRY_KEY)).resolves.toBe(before);
+  });
+
+  it.each([
+    ["damaged", "{"],
+    ["unsupported", '{"format":2}'],
+  ])("writes no trust into a %s entry", async (status, value) => {
+    const backend = await backendHolding(value);
+
+    await expect(
+      createDeviceKeyStore(backend).updateRegistryTrust(
+        "0f".repeat(16),
+        () => FULL_TRUST,
+        readSyncWipeEpoch(),
+      ),
+    ).resolves.toEqual({ status });
+    await expect(backend.getItem(ENTRY_KEY)).resolves.toBe(value);
+  });
+
+  it("refuses trust it could not read back, and keeps the entry", async () => {
+    const backend = createInMemorySecureStoreBackend();
+    const store = createDeviceKeyStore(backend);
+    const seeds = seedsFilledWith(1);
+    await store.addDeviceKeySeeds(seeds, readSyncWipeEpoch());
+    const before = await backend.getItem(ENTRY_KEY);
+
+    await expect(
+      store.updateRegistryTrust(
+        seeds.deviceID,
+        () => ({ ...FULL_TRUST, trusted: { seq: 0.5, hash: "a1".repeat(32) } }),
+        readSyncWipeEpoch(),
+      ),
+    ).rejects.toEqual(new Error("invalid_device_key_entry"));
+    await expect(backend.getItem(ENTRY_KEY)).resolves.toBe(before);
+  });
+
+  it("writes no trust for a caller that started before a wipe", async () => {
+    const backend = createInMemorySecureStoreBackend();
+    const store = createDeviceKeyStore(backend);
+    const seeds = seedsFilledWith(1);
+    const before = readSyncWipeEpoch();
+    await runSyncWipe(() => store.clearDeviceKeys());
+    await store.addDeviceKeySeeds(seeds, readSyncWipeEpoch());
+
+    await expect(
+      store.updateRegistryTrust(seeds.deviceID, () => FULL_TRUST, before),
+    ).resolves.toEqual({ status: "wiped" });
+    await expect(store.readDeviceKeySeeds()).resolves.toMatchObject({
+      trust: NO_REGISTRY_TRUST,
+    });
   });
 
   it("stores nothing for a caller that started before a wipe or during one", async () => {
