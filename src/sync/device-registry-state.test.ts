@@ -15,7 +15,11 @@ import {
   removeDevices,
   renameDevice,
 } from "../security/protocol-v2-registry-builder";
-import { acceptRegistry, acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
+import {
+  acceptRegistry,
+  acceptRegistryWithPhrase,
+  type RegistryAnchor,
+} from "../security/protocol-v2-registry-trust";
 import { NO_REGISTRY_TRUST } from "../security/registry-trust-record";
 import { clearAllLocalSettingsData } from "../services/settings-danger-zone-service";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
@@ -393,6 +397,20 @@ describe("a stop before the first write", () => {
     expect(acceptRegistry(signedEntries(startedOver.registry), state.anchor).ok).toBe(true);
     // The request never arrived: the old list stands.
     expect(acceptRegistry(signedEntries(third.registry), state.anchor).ok).toBe(true);
+  });
+
+  it("keeps a start-over that a slow server still works on while the old list is read", async () => {
+    const { stores } = await setUp();
+    await store(stores, third);
+    await savePendingEntry(stores, writer(), startedOver);
+    await saveDeviceRegistry(stores, writer(), third.registry);
+
+    const { anchor } = (await loadDeviceRegistry(stores)) as { anchor: RegistryAnchor };
+    expect(acceptRegistry(signedEntries(startedOver.registry), anchor).ok).toBe(true);
+    await expect(saveDeviceRegistry(stores, writer(), startedOver.registry)).resolves.toEqual({
+      status: "saved",
+      trust: trusting(startedOver),
+    });
   });
 
   it("leaves everything as it was when the database refuses the chain", async () => {
