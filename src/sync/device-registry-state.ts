@@ -134,6 +134,10 @@ export function saveDeviceRegistry(
 /**
  * Stores what an entry this device built leads to, before the request that sends
  * it: after a lost answer the device then knows the entry for its own.
+ *
+ * There is one pending entry. A caller that got no answer reads the registry, or
+ * sends the same entry again, before it builds another one: the server may have
+ * taken the first, and its key would be gone.
  */
 export function savePendingEntry(
   { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
@@ -142,14 +146,19 @@ export function savePendingEntry(
 ): Promise<DeviceRegistryWriteResult> {
   const { body, hash } = registry.newest;
   return serialized(() =>
-    changeTrust(keyStore, writer, (trust) => ({
-      ...trust,
-      pending: { seq: body.seq, hash, ...epochKey },
-    })),
+    changeTrust(keyStore, writer, (trust) =>
+      body.seq === 0 || mayFollow(registry, trust)
+        ? { ...trust, pending: { seq: body.seq, hash, ...epochKey } }
+        : null,
+    ),
   );
 }
 
-/** Stores the current epoch key from the delivery made for this device. */
+/**
+ * Stores the current epoch key from the delivery made for this device. A key
+ * the device holds already stays, also against another one: any listed device
+ * can sign a delivery. The result then holds the key that stayed.
+ */
 export function saveEpochKey(
   { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
   writer: DeviceRegistryWriter,
@@ -159,7 +168,7 @@ export function saveEpochKey(
   return serialized(() =>
     changeTrust(keyStore, writer, (trust) =>
       trust.trusted?.hash === newest.hash && epochKey.epoch === newest.body.epoch
-        ? { ...trust, epochKey }
+        ? { ...trust, epochKey: trust.epochKey ?? epochKey }
         : null,
     ),
   );

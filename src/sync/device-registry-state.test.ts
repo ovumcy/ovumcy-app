@@ -245,10 +245,28 @@ describe("the device registry of this device", () => {
     await expect(
       saveEpochKey(stores, writer(), changed.registry, opened.epochKey),
     ).resolves.toEqual({ status: "saved", trust: trusting(changed) });
+
+    // Another delivery of the same epoch does not replace the key.
+    const other = { ...opened.epochKey, key: new Uint8Array(32).fill(7) };
+    await expect(saveEpochKey(stores, writer(), changed.registry, other)).resolves.toEqual({
+      status: "saved",
+      trust: trusting(changed),
+    });
   });
 });
 
 describe("two flows at once", () => {
+  it("never leave an entry pending that was built on a list the device has moved past", async () => {
+    const { stores } = await setUp();
+    await store(stores, removal);
+    await expect(savePendingEntry(stores, writer(), third)).resolves.toEqual({
+      status: "outdated",
+    });
+    expect(summary(await loadDeviceRegistry(stores))).toMatchObject({
+      trust: trusting(removal),
+    });
+  });
+
   it("never move the trusted entry back", async () => {
     const { stores } = await setUp();
     await store(stores, second);
