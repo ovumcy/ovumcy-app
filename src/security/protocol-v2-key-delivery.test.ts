@@ -1,4 +1,4 @@
-import { hexToBytes } from "@noble/hashes/utils.js";
+import { hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { toByteArray } from "base64-js";
 
 import {
@@ -86,7 +86,8 @@ describe("epoch key deliveries", () => {
   it.each<[string, unknown]>([
     ["nothing", null],
     ["a co-signature", { ...toTablet, cosig: toTablet.sig }],
-    ["a body that is no delivery", registry.newest.signed],
+    ["a registry entry", registry.newest.signed],
+    ["a body that is no delivery", writeSignedObject(utf8ToBytes("{}"), new Uint8Array(64))],
     ["a body over the size limit", writeSignedObject(new Uint8Array(MAX_DELIVERY_BODY_BYTES + 1), new Uint8Array(64))],
   ])("are malformed with %s", (_name, delivery) => {
     expect(openEpochDelivery(delivery, registry, tablet)).toEqual(refused("malformed"));

@@ -299,6 +299,15 @@ describe("a change that cannot be made", () => {
           epochKey,
         }),
     ],
+    [
+      "a phrase key nobody can seal to, for a first entry",
+      () =>
+        createRegistry({
+          device: phone,
+          label: "Phone",
+          recovery: { ...phrase, kemPublicKey: phrase.kemPublicKey.slice().fill(0, -32) },
+        }),
+    ],
   ])("throws, without a detail, when the caller passes %s", (_name, build) => {
     expect(build).toThrow(new Error("invalid_registry_change"));
   });

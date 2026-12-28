@@ -41,9 +41,9 @@ export function isUsableSealingKey(publicKey: Uint8Array): boolean {
 /** FIPS 203, 7.2: two 12-bit coefficients in every three bytes. */
 function hasReducedCoefficients(encoded: Uint8Array): boolean {
   for (let index = 0; index < encoded.length; index += 3) {
-    const [first = 0, middle = 0, last = 0] = encoded.subarray(index, index + 3);
-    const low = first | ((middle & 0x0f) << 8);
-    const high = (middle >>> 4) | (last << 4);
+    const middle = encoded[index + 1]!;
+    const low = encoded[index]! | ((middle & 0x0f) << 8);
+    const high = (middle >>> 4) | (encoded[index + 2]! << 4);
     if (low >= ML_KEM_MODULUS || high >= ML_KEM_MODULUS) {
       return false;
     }

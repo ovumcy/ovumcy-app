@@ -64,7 +64,7 @@ function cipherFor({ epochKey, scopeID, deviceID }: DeviceLabelContext, nonce: U
 }
 
 function readPadded(padded: Uint8Array): string | null {
-  const [length = 0] = padded;
+  const length = padded[0]!;
   if (length > MAX_TEXT_BYTES || padded.subarray(1 + length).some((byte) => byte !== 0)) {
     return null;
   }

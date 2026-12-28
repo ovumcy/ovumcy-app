@@ -40,10 +40,8 @@ export function deviceNamed(name: string): StoredDeviceKeys {
 }
 
 export function built(result: BuiltEntry | BuildRefusal): BuiltEntry {
-  if (!result.ok) {
-    throw new Error(`entry not built: ${result.reason}`);
-  }
-  return result;
+  expect(result).toMatchObject({ ok: true });
+  return result as BuiltEntry;
 }
 
 export function signedEntries({ entries }: VerifiedRegistry): SignedObject[] {
