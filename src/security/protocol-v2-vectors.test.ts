@@ -11,9 +11,11 @@ import { getRandomBytes } from "expo-crypto";
 
 import {
   type EpochKeyContext,
+  hasCanonicalX25519Part,
   openEpochKey,
   sealEpochKey,
 } from "./protocol-v2-epoch-seal";
+import { hpkeXwingSeal } from "./protocol-v2-hpke";
 import {
   buildRecoveryKeyId,
   createDeviceKeys,
@@ -370,6 +372,29 @@ function signatureNegatives(
   ];
 }
 
+type SealingKeyNegative = {
+  id: string;
+  kind: "sealing_key";
+  kemPublicKeyHex: string;
+  note: string;
+};
+
+const X25519_ACCEPTS =
+  "X25519 accepts this one as a second encoding of another key; a reader has to compare the last 32 bytes itself.";
+
+function sealingKeyNegatives(): SealingKeyNegative[] {
+  const kind = "sealing_key";
+  const topBitSet = Uint8Array.from(deviceB.keys.kemPublicKey);
+  topBitSet[topBitSet.length - 1]! |= 0x80;
+  // p + 9 is a second form of u = 9, the base point.
+  const overPrime = Uint8Array.from(deviceB.keys.kemPublicKey);
+  overPrime.set(numberToBytesLE(ed25519.Point.Fp.ORDER + 9n, 32), overPrime.length - 32);
+  return [
+    { id: "sealing-key-x25519-top-bit-set", kind, kemPublicKeyHex: bytesToHex(topBitSet), note: X25519_ACCEPTS },
+    { id: "sealing-key-x25519-over-the-prime", kind, kemPublicKeyHex: bytesToHex(overPrime), note: X25519_ACCEPTS },
+  ];
+}
+
 type BodyNegative = {
   id: string;
   kind: "signed_body";
@@ -484,6 +509,7 @@ function buildFile() {
     negative: [
       ...openNegatives(),
       ...signatureNegatives(genesis, deliveryToB),
+      ...sealingKeyNegatives(),
       ...bodyNegatives(genesis, deliveryToB),
     ],
   };
@@ -608,6 +634,31 @@ describe("protocol v2 vectors", () => {
         hexToBytes(item.signatureHex),
       ),
     ).toBe(false);
+  });
+
+  it.each(
+    negatives
+      .filter((item): item is SealingKeyNegative => item.kind === "sealing_key")
+      .map((item) => [item.id, item] as const),
+  )("%s is refused, though the library seals to it", (_id, item) => {
+    const publicKey = hexToBytes(item.kemPublicKeyHex);
+    const registryHash = new Uint8Array(32);
+    const random = fixed("sealing-key-encapsulation", 64);
+
+    expect(hasCanonicalX25519Part(publicKey)).toBe(false);
+    expect(() =>
+      sealEpochKey(publicKey, secondEpochKey, {
+        scopeId,
+        epoch: 2,
+        registryHash,
+        recipient: deviceB.id,
+      }),
+    ).toThrow("invalid_sealing_key");
+    expect(() =>
+      withRandom([random], () =>
+        hpkeXwingSeal(publicKey, scopeId, registryHash, secondEpochKey),
+      ),
+    ).not.toThrow();
   });
 
   it.each(

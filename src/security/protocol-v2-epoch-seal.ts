@@ -1,3 +1,5 @@
+import { ed25519 } from "@noble/curves/ed25519.js";
+import { bytesToNumberLE } from "@noble/curves/utils.js";
 import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import {
@@ -21,6 +23,7 @@ export const REGISTRY_HASH_BYTES = 32;
 export const MAX_EPOCH = 0xffffffff;
 export const SEALED_EPOCH_KEY_BYTES = EPOCH_KEY_BYTES + AEAD_TAG_BYTES;
 
+const X25519_PUBLIC_KEY_BYTES = 32;
 const DELIVERY_INFO = utf8ToBytes("ovumcy/v2/epoch-delivery");
 const RECOVERY_INFO = utf8ToBytes("ovumcy/v2/recovery-package");
 
@@ -38,6 +41,20 @@ export type SealedEpochKey = {
   ct: Uint8Array;
 };
 
+/**
+ * One of the sealing-key checks of rule 8: X25519 ignores the top bit and
+ * reduces the rest, so it would accept several encodings of one public key.
+ * The other two, an ML-KEM coefficient outside the modulus and a point of low
+ * order, are made by the library when it seals.
+ */
+export function hasCanonicalX25519Part(kemPublicKey: Uint8Array): boolean {
+  return (
+    kemPublicKey.length === XWING_PUBLIC_KEY_BYTES &&
+    bytesToNumberLE(kemPublicKey.subarray(-X25519_PUBLIC_KEY_BYTES)) <
+      ed25519.Point.Fp.ORDER
+  );
+}
+
 export function sealEpochKey(
   recipientKemPublicKey: Uint8Array,
   epochKey: Uint8Array,
@@ -48,6 +65,9 @@ export function sealEpochKey(
     epochKey.length !== EPOCH_KEY_BYTES
   ) {
     throw new Error("invalid_v2_input_length");
+  }
+  if (!hasCanonicalX25519Part(recipientKemPublicKey)) {
+    throw new Error("invalid_sealing_key");
   }
   const { enc, ct } = hpkeXwingSeal(
     recipientKemPublicKey,

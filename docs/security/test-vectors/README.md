@@ -34,6 +34,9 @@ Every reader refuses each case in `negative`:
 
 - `signature`: complete inputs. Two of them carry a public key of small order, which
   `crypto/ed25519` of the Go standard library accepts; `note` marks them.
+- `sealing_key`: a complete X-Wing public key whose X25519 part, the last 32 bytes, is a second
+  encoding of a point: the top bit set, or a value at or above 2^255 − 19. X25519 libraries accept
+  both, so a reader compares the bytes itself.
 - `signed_body`: replace the first `find` in the `bodyUtf8` of the vector named by `against`.
   Encoding the parsed value again catches the changes of form; lengths, alphabets and allowed values
   need checks of their own.
@@ -58,5 +61,6 @@ version adds a new file beside the old ones, so readers of the old version stay 
 ## Servers
 
 ovumcy-sync-community and ovumcy-managed store these blobs and packages without opening them. They
-do not read these files yet; a server-side check of the `blob` checksum and of package shapes
-against it is open in the security program.
+do not read `crypto-vectors.v1.json` yet; a server-side check of the `blob` checksum and of package
+shapes against it is open in the security program. ovumcy-sync-community keeps a copy of
+`crypto-vectors.v2.json` and runs its registry checks against it.
