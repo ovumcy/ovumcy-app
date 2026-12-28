@@ -167,7 +167,10 @@ export function createDeviceKeyStore(
         } catch {
           return { status: "write_failed" };
         }
-        return { status: "added" };
+        // A wipe that began during the write deletes the entry next.
+        return readSyncWipeEpoch() === wipeEpoch
+          ? { status: "added" }
+          : { status: "wiped" };
       });
     },
 
