@@ -294,6 +294,30 @@ describe("protocol v2 inputs", () => {
     expect(() => entryWithLabel(label)).toThrow("invalid_signed_body");
   });
 
+  it("does not seal to a key nobody can use", () => {
+    const seal = (edit: (key: Uint8Array) => void) => () => {
+      const key = Uint8Array.from(keys.kemPublicKey);
+      edit(key);
+      return sealEpochKey(key, new Uint8Array(32), context);
+    };
+    expect(seal(() => undefined)).not.toThrow();
+    // The first ML-KEM coefficient becomes 4095, over the modulus 3329.
+    expect(
+      seal((key) => {
+        key[0] = 0xff;
+        key[1]! |= 0x0f;
+      }),
+    ).toThrow("modulus");
+    // u = 0 and u = 1 are of low order.
+    expect(seal((key) => key.fill(0, -32))).toThrow("invalid private or public key");
+    expect(
+      seal((key) => {
+        key.fill(0, -32);
+        key[key.length - 32] = 1;
+      }),
+    ).toThrow("invalid private or public key");
+  });
+
   it("refuses keys of another length", () => {
     const short = new Uint8Array(31);
     expect(() => sealEpochKey(keys.kemPublicKey, short, context)).toThrow(
