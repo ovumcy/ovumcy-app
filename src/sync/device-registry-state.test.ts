@@ -417,6 +417,36 @@ describe("a stop before the first write", () => {
     expect(acceptRegistry(signedEntries(third.registry), state.anchor).ok).toBe(true);
   });
 
+  it.each([
+    ["a start-over", startedOver],
+    ["a removal", removal],
+  ])("keeps %s that got no answer until its list is saved", async (_name, sent) => {
+    const { stores } = await setUp();
+    await store(stores, third);
+    await savePendingEntry(stores, writer(), sent);
+    await expect(savePendingEntry(stores, writer(), sent)).resolves.toMatchObject({
+      status: "saved",
+    });
+
+    const next = built(
+      renameDevice({
+        registry: sent.registry,
+        signer: phone,
+        deviceID: phone.deviceID,
+        label: "Next",
+        epochKey: sent.epochKey,
+      }),
+    );
+    await expect(savePendingEntry(stores, writer(), next)).resolves.toEqual({
+      status: "outdated",
+    });
+    await expect(saveDeviceRegistry(stores, writer(), sent.registry)).resolves.toEqual({
+      status: "saved",
+      trust: trusting(sent),
+    });
+    await store(stores, next);
+  });
+
   it("keeps a start-over that a slow server still works on while the old list is read", async () => {
     const { stores } = await setUp();
     await store(stores, third);
