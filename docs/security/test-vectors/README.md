@@ -29,6 +29,7 @@ yet. Another repository copies the file unchanged; `madeBy` in it says how it wa
 | `epoch_keys` | `K_blob` and `K_label` from an epoch key and `scope_id` |
 | `registry_entry` | `bodyUtf8` is the exact signed text; its entry hash, the signed message, the signature and the co-signature. The three entries form a chain: genesis, a second device, a phrase change with a new epoch. `label_ct` holds filler bytes, not a sealed label |
 | `epoch_delivery` | the signature, and opening `enc` and `ct` from the body with `recipientKemSeedHex`, `infoHex` and `aadHex`. `encapsulationRandomHex` (ML-KEM part first) repeats the sealing where a library allows it |
+| `backup_envelope` | `envelopeHex` is the whole v5 envelope. Its header holds the listed values, `headHex` is its state head, `signedMessageHex` is what the author signed, and it opens to `snapshotUtf8` under `K_blob` of `epochKeyHex`; `paddedLength` counts the bytes under the cipher without the tag. The two form a chain: the first backup, and the next one by another device |
 
 Every reader refuses each case in `negative`:
 
@@ -41,6 +42,12 @@ Every reader refuses each case in `negative`:
   Encoding the parsed value again catches the changes of form; lengths, alphabets and allowed values
   need checks of their own.
 - `epoch_delivery_open`: open the named vector with the values in `change`, or after `edit`.
+- `backup_envelope`: a complete envelope, read by a device whose newest registry entry is
+  `registry-phrase-changed` and whose newest verified backup is the vector named by
+  `newestBackup`. `refusedAt` and `reason` are the app's step and result. A server has no epoch key
+  and does not know what a device has verified: it refuses the cases with `publicCheckRefuses` true,
+  which the format, `scope_id`, `epoch`, the author and the signature show on their own, given a
+  declared generation equal to the counter in the header.
 
 `src/security/protocol-v2-vectors.test.ts` keeps the file equal to what the code produces.
 `src/security/protocol-v2-published-vectors.test.ts` runs the published vectors of RFC 8032, RFC 9180,

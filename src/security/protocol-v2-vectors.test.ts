@@ -10,6 +10,22 @@ import { fromByteArray, toByteArray } from "base64-js";
 import { getRandomBytes } from "expo-crypto";
 
 import {
+  craftBackupEnvelope,
+  type CraftedEnvelope,
+  padSnapshot,
+  signCraftedEnvelope,
+} from "../test/craft-backup-envelope";
+import {
+  type BackupEnvelopeHeader,
+  type BackupOpenFailure,
+  type BackupParseFailure,
+  type BackupRefusal,
+  checkBackupEnvelope,
+  openBackupEnvelope,
+  parseBackupEnvelope,
+  sealBackupEnvelope,
+} from "./protocol-v2-backup-envelope";
+import {
   type EpochKeyContext,
   hasCanonicalX25519Part,
   openEpochKey,
@@ -474,7 +490,166 @@ function withStrayBits(encEnd: string): string {
   return `${encEnd.slice(0, 5)}${changed}${encEnd.slice(6)}`;
 }
 
+const BACKUP_SNAPSHOT = '{"schemaVersion":5,"note":"synthetic"}';
+// 38 bytes and the length prefix are 42; the next Padmé step is 44.
+const BACKUP_PADDED_LENGTH = 44;
+
+function backupVector(
+  id: string,
+  author: typeof deviceA,
+  counter: number,
+  prevHead: Uint8Array,
+) {
+  const nonce = fixed(`${id}-nonce`, 24);
+  const header: BackupEnvelopeHeader = {
+    scopeId,
+    epoch: 2,
+    counter,
+    registrySeq: 2,
+    prevHead,
+    authorId: author.id,
+  };
+  const { envelope, head } = withRandom([nonce], () =>
+    sealBackupEnvelope({
+      header,
+      snapshot: utf8ToBytes(BACKUP_SNAPSHOT),
+      epochKey: secondEpochKey,
+      signingSeed: author.keys.signingSeed,
+    }),
+  );
+  return {
+    id,
+    kind: "backup_envelope",
+    epochKeyHex: bytesToHex(secondEpochKey),
+    scopeIdHex: bytesToHex(scopeId),
+    epoch: header.epoch,
+    counter,
+    registrySeq: header.registrySeq,
+    prevHeadHex: bytesToHex(prevHead),
+    authorIdHex: bytesToHex(author.id),
+    nonceHex: bytesToHex(nonce),
+    snapshotUtf8: BACKUP_SNAPSHOT,
+    paddedLength: BACKUP_PADDED_LENGTH,
+    envelopeHex: bytesToHex(envelope),
+    headHex: bytesToHex(head),
+    signedMessageHex: bytesToHex(concatBytes(utf8ToBytes("ovumcy/v2/blob-sig"), head)),
+    signerPublicKeyHex: bytesToHex(author.keys.signingPublicKey),
+  };
+}
+
+type BackupNegative = {
+  id: string;
+  kind: "backup_envelope";
+  /** The newest backup the reader has verified before; null for none. */
+  newestBackup: string | null;
+  refusedAt: "parse" | "check" | "open";
+  reason: BackupParseFailure | BackupRefusal | BackupOpenFailure;
+  /** Whether the format, scope, epoch, author and signature alone show it. */
+  publicCheckRefuses: boolean;
+  envelopeHex: string;
+};
+
+/** Crafted without the writer, which refuses to make most of these. */
+function backupNegatives(
+  first: ReturnType<typeof backupVector>,
+  second: ReturnType<typeof backupVector>,
+): BackupNegative[] {
+  const good = hexToBytes(second.envelopeHex);
+  const { blobKey } = deriveEpochSubkeys(secondEpochKey, scopeId);
+  const text = utf8ToBytes(BACKUP_SNAPSHOT);
+  const seedB = deviceB.keys.signingSeed;
+  const zeros = new Uint8Array(32);
+  const craft = (change: Partial<CraftedEnvelope>) =>
+    craftBackupEnvelope({
+      scopeId,
+      epoch: 2,
+      counter: 2n,
+      registrySeq: 2n,
+      prevHead: hexToBytes(first.headHex),
+      authorId: deviceB.id,
+      nonce: hexToBytes(second.nonceHex),
+      padded: padSnapshot(text, BACKUP_PADDED_LENGTH),
+      blobKey,
+      signingSeed: seedB,
+      ...change,
+    });
+  const flip = (index: number) => {
+    const bytes = Uint8Array.from(good);
+    bytes[index < 0 ? bytes.length + index : index]! ^= 1;
+    return bytes;
+  };
+  const paddingSet = padSnapshot(text, BACKUP_PADDED_LENGTH);
+  paddingSet[BACKUP_PADDED_LENGTH - 1] = 1;
+  const signedAgain = signCraftedEnvelope(
+    Uint8Array.from(good.subarray(0, -64), (byte, index) => (index === 29 ? 3 : byte)),
+    seedB,
+  );
+
+  const otherScope = fixed("other-scope-id", 16);
+  type Case = [string, BackupNegative["reason"], boolean, Uint8Array, (string | null)?];
+  const at = (refusedAt: BackupNegative["refusedAt"], cases: Case[]) =>
+    cases.map(
+      ([id, reason, publicCheckRefuses, envelope, newestBackup = first.id]): BackupNegative => ({
+        id: `backup-${id}`,
+        kind: "backup_envelope",
+        newestBackup,
+        refusedAt,
+        reason,
+        publicCheckRefuses,
+        envelopeHex: bytesToHex(envelope),
+      }),
+    );
+
+  return [
+    ...at("parse", [
+      ["unknown-format", "unsupported", true, craft({ format: 6 })],
+      ["unknown-suite", "unsupported", true, craft({ suite: 2 })],
+      ["below-the-smallest-size", "malformed", true, good.subarray(0, 193)],
+      ["epoch-zero", "malformed", true, craft({ epoch: 0 })],
+      ["counter-zero", "malformed", true, craft({ counter: 0n, prevHead: zeros })],
+      ["counter-2-to-53", "malformed", false, craft({ counter: 2n ** 53n })],
+      ["registry-seq-2-to-53", "malformed", false, craft({ registrySeq: 2n ** 53n })],
+      ["first-with-a-predecessor", "malformed", false, craft({ counter: 1n }), null],
+    ]),
+    ...at("check", [
+      ["scope-changed", "bad_signature", true, flip(2)],
+      ["epoch-changed", "bad_signature", true, flip(21)],
+      ["counter-changed", "bad_signature", true, flip(29)],
+      ["registry-seq-changed", "bad_signature", true, flip(37)],
+      ["prev-head-changed", "bad_signature", true, flip(38)],
+      ["nonce-changed", "bad_signature", true, flip(86)],
+      ["ciphertext-changed", "bad_signature", true, flip(110)],
+      ["tag-changed", "bad_signature", true, flip(-65)],
+      ["signature-changed", "bad_signature", true, flip(-1)],
+      ["cut", "bad_signature", true, good.subarray(0, -1)],
+      ["trailing-byte", "bad_signature", true, concatBytes(good, Uint8Array.of(0))],
+      ["another-listed-author", "bad_signature", true, craft({ authorId: deviceA.id })],
+      ["signed-as-a-checkpoint", "bad_signature", true, craft({ signatureLabel: "ovumcy/v2/checkpoint-sig" })],
+      ["unlisted-author", "unknown_author", true, craft({ authorId: fixed("device-c-id", 16) })],
+      ["another-scope", "foreign_scope", true, craft({ scopeId: otherScope })],
+      ["earlier-epoch", "superseded_epoch", true, craft({ epoch: 1 })],
+      ["later-epoch", "registry_behind", true, craft({ epoch: 3 })],
+      ["later-registry-entry", "registry_behind", false, craft({ registrySeq: 3n })],
+      ["earlier-registry-entry", "stale_author", false, craft({ registrySeq: 1n })],
+      ["older-counter", "rollback", false, hexToBytes(first.envelopeHex), second.id],
+      ["same-counter-another-head", "diverged", false, craft({ nonce: fixed("other-nonce", 24) }), second.id],
+      ["another-predecessor", "diverged", false, craft({ prevHead: fixed("other-head") })],
+    ]),
+    ...at("open", [
+      ["sealed-under-another-key", "not_opened", false, craft({ blobKey: fixed("other-blob-key") })],
+      ["header-changed-and-signed-again", "not_opened", false, signedAgain],
+      ["padding-not-zero", "bad_padding", false, craft({ padded: paddingSet })],
+      ["padding-of-another-step", "bad_padding", false, craft({ padded: padSnapshot(text, 46) })],
+      ["no-padding", "bad_padding", false, craft({ padded: padSnapshot(text, 42) })],
+      ["length-past-the-end", "bad_padding", false, craft({ padded: padSnapshot(text, BACKUP_PADDED_LENGTH, 41) })],
+      ["largest-length", "bad_padding", false, craft({ padded: padSnapshot(text, BACKUP_PADDED_LENGTH, 0xffffffff) })],
+    ]),
+  ];
+}
+
 function buildFile() {
+  const backupFirst = backupVector("backup-first", deviceA, 1, new Uint8Array(32));
+  const backupSecond = backupVector("backup-second", deviceB, 2, hexToBytes(backupFirst.headHex));
   const [genesis, added, phraseChanged] = registryVectors();
   const deliveryToA = deliveryVector("delivery-device-a", phraseChanged.entryHashHex, deviceA.id, deviceA.keys);
   const deliveryToB = deliveryVector("delivery-device-b", phraseChanged.entryHashHex, deviceB.id, deviceB.keys);
@@ -505,12 +680,15 @@ function buildFile() {
       deliveryToA,
       deliveryToB,
       recoveryPackage,
+      backupFirst,
+      backupSecond,
     ],
     negative: [
       ...openNegatives(),
       ...signatureNegatives(genesis, deliveryToB),
       ...sealingKeyNegatives(),
       ...bodyNegatives(genesis, deliveryToB),
+      ...backupNegatives(backupFirst, backupSecond),
     ],
   };
 }
@@ -524,6 +702,38 @@ const entries = built.vectors.filter(
   (vector): vector is ReturnType<typeof registryVector> =>
     vector.kind === "registry_entry",
 );
+
+const backups = built.vectors.filter(
+  (vector): vector is ReturnType<typeof backupVector> =>
+    vector.kind === "backup_envelope",
+);
+
+/** Reads as a device whose newest registry entry is `registry-phrase-changed`. */
+function readBackup(envelopeHex: string, newestBackup: string | null) {
+  const parsed = parseBackupEnvelope(hexToBytes(envelopeHex));
+  if (!parsed.ok) {
+    return { refusedAt: "parse", reason: parsed.reason };
+  }
+  const entry = decodeRegistryEntryBody(utf8ToBytes(entries[2]!.bodyUtf8));
+  const author = entry.devices.find(
+    ({ device_id }) => device_id === bytesToHex(parsed.envelope.authorId),
+  );
+  const newest = backups.find(({ id }) => id === newestBackup);
+  const accepted = checkBackupEnvelope(parsed.envelope, {
+    scopeId: hexToBytes(entry.scope_id),
+    registrySeq: entry.seq,
+    epoch: entry.epoch,
+    authorSigningKey: author ? hexToBytes(author.sig_pk) : null,
+    newestBackup: newest ? { ...newest, head: hexToBytes(newest.headHex) } : null,
+  });
+  if (!accepted.ok) {
+    return { refusedAt: "check", reason: accepted.reason };
+  }
+  const opened = openBackupEnvelope(accepted.envelope, secondEpochKey);
+  return opened.ok
+    ? { snapshotUtf8: new TextDecoder().decode(opened.snapshot) }
+    : { refusedAt: "open", reason: opened.reason };
+}
 
 function openDelivery(
   vector: ReturnType<typeof deliveryVector>,
@@ -610,7 +820,49 @@ describe("protocol v2 vectors", () => {
     },
   );
 
+  it.each(backups.map((vector) => [vector.id, vector] as const))(
+    "%s reads after the backup before it, and matches a second writer",
+    (_id, vector) => {
+      const before = vector.counter === 1 ? null : "backup-first";
+      expect(readBackup(vector.envelopeHex, before)).toEqual({
+        snapshotUtf8: vector.snapshotUtf8,
+      });
+      const author = vector.authorIdHex === bytesToHex(deviceA.id) ? deviceA : deviceB;
+      const crafted = craftBackupEnvelope({
+        scopeId: hexToBytes(vector.scopeIdHex),
+        epoch: vector.epoch,
+        counter: BigInt(vector.counter),
+        registrySeq: BigInt(vector.registrySeq),
+        prevHead: hexToBytes(vector.prevHeadHex),
+        authorId: author.id,
+        nonce: hexToBytes(vector.nonceHex),
+        padded: padSnapshot(utf8ToBytes(vector.snapshotUtf8), vector.paddedLength),
+        blobKey: deriveEpochSubkeys(secondEpochKey, scopeId).blobKey,
+        signingSeed: author.keys.signingSeed,
+      });
+      expect(bytesToHex(crafted)).toBe(vector.envelopeHex);
+      expect(
+        verifyEd25519Strict(
+          hexToBytes(vector.signerPublicKeyHex),
+          hexToBytes(vector.signedMessageHex),
+          hexToBytes(vector.envelopeHex).subarray(-64),
+        ),
+      ).toBe(true);
+    },
+  );
+
   const negatives = built.negative;
+
+  it.each(
+    negatives
+      .filter((item): item is BackupNegative => item.kind === "backup_envelope")
+      .map((item) => [item.id, item] as const),
+  )("%s is refused, with its own reason", (_id, item) => {
+    expect(readBackup(item.envelopeHex, item.newestBackup)).toEqual({
+      refusedAt: item.refusedAt,
+      reason: item.reason,
+    });
+  });
 
   it.each(
     negatives
