@@ -384,6 +384,19 @@ describe("what the device trusts after it accepted a chain", () => {
     });
   });
 
+  it("keeps a join while the list stands where the request expects it", () => {
+    const waiting = { ...NO_REGISTRY_TRUST, pending: pendingOf(second) };
+    expect(settleTrust(waiting, first.registry)).toEqual({
+      ...waiting,
+      trusted: entryOf(first.registry),
+    });
+    // The list was started over: its first entry stands before the place of the join.
+    expect(settleTrust(waiting, startedOver.registry)).toEqual({
+      ...NO_REGISTRY_TRUST,
+      trusted: entryOf(startedOver.registry),
+    });
+  });
+
   it("keeps a start-over that names another list than the device's own", () => {
     // The server replaced the list; this device answered with a start-over.
     const waiting = { ...trusting(second), pending: pendingOf(startedOver, otherThird) };

@@ -167,11 +167,12 @@ function canStillFollow(
   { body, hash }: RegistryEntry,
   trusted: TrustedEntry | null,
 ): boolean {
-  if (pending.seq > 0) {
+  if (pending.seq > 0 && trusted !== null) {
     return pending.seq > body.seq;
   }
   // A start-over names the entry it replaces. That can be another list's: the
-  // device's own list then stands where it did, and shows nothing.
+  // device's own list then stands where it did, and shows nothing. A device that
+  // joins trusts no list yet, so a place in this one says nothing about its entry.
   return hash === pending.expectedEntry || hash === trusted?.hash;
 }
 

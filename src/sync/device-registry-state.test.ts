@@ -12,6 +12,7 @@ import {
   type BuiltEntry,
   changePhrase,
   createRegistry,
+  joinRegistry,
   removeDevices,
   renameDevice,
 } from "../security/protocol-v2-registry-builder";
@@ -569,6 +570,44 @@ describe("the entry this device is sending", () => {
       status: "saved",
       trust: trusting(startedOver),
     });
+  });
+
+  it("gives way when the list it joins was started over or has another entry in its place", async () => {
+    const join = (from: BuiltEntry) =>
+      built(
+        joinRegistry({
+          registry: from.registry,
+          device: phone,
+          label: "Phone",
+          recovery: phrase,
+          removeDeviceIDs: [],
+          epochKey: from.epochKey,
+        }),
+      );
+    const list = createRegistry({ device: laptop, label: "Laptop", recovery: phrase });
+    const again = createRegistry({ device: laptop, label: "Laptop", recovery: phrase });
+    const taken = built(
+      renameDevice({
+        registry: list.registry,
+        signer: laptop,
+        deviceID: laptop.deviceID,
+        label: "Renamed",
+        epochKey: list.epochKey,
+      }),
+    );
+    for (const shown of [again, taken]) {
+      const { stores } = await setUp();
+      await send(stores, join(list));
+      await expect(send(stores, join(shown))).resolves.toEqual({ status: "unsettled" });
+      const accepted = acceptRegistryWithPhrase(signedEntries(shown.registry), phrase);
+      if (!accepted.ok) {
+        throw new Error(accepted.reason);
+      }
+      await expect(
+        saveDeviceRegistry(stores, writer(), accepted.registry),
+      ).resolves.toMatchObject({ status: "saved", trust: { pending: null } });
+      await store(stores, join(shown));
+    }
   });
 
   it("frees its place once a later backup is stored than its request expects", async () => {
