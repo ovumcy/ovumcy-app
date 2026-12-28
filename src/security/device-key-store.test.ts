@@ -239,7 +239,7 @@ describe("device key store", () => {
     expect(backend.keys()).toEqual([]);
   });
 
-  it("clears an entry whose write was under way when the wipe started", async () => {
+  it("clears an entry whose write was under way when the wipe started, and reports it as wiped", async () => {
     const backend = createInMemorySecureStoreBackend();
     let writeStarted!: () => void;
     const started = new Promise<void>((resolve) => {
@@ -262,7 +262,8 @@ describe("device key store", () => {
     await started;
     const wiping = runSyncWipe(() => store.clearDeviceKeys());
     release();
-    await Promise.all([adding, wiping]);
+    await expect(adding).resolves.toEqual({ status: "wiped" });
+    await wiping;
 
     expect(backend.keys()).toEqual([]);
   });
