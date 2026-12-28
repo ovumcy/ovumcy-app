@@ -20,12 +20,14 @@ import {
   acceptRegistryWithPhrase,
   type RegistryAnchor,
 } from "../security/protocol-v2-registry-trust";
+import type { SignedObject } from "../security/protocol-v2-signed-object";
 import { NO_REGISTRY_TRUST } from "../security/registry-trust-record";
 import { clearAllLocalSettingsData } from "../services/settings-danger-zone-service";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { createNodeSqliteStorage } from "../test/create-node-sqlite-storage";
 import {
   built,
+  expectedFor,
   laptop,
   otherPhrase,
   phone,
@@ -39,10 +41,12 @@ import {
   createWipeScopeSecretStoresMock,
 } from "../test/secure-store-inventory";
 import { finishLocalAccountDeletion } from "./account-deletion-service";
+import { clearDeviceRegistry } from "./device-registry-clear";
 import {
   type DeviceRegistryState,
   type DeviceRegistryStores,
   loadDeviceRegistry,
+  resumePendingEntry,
   saveDeviceRegistry,
   saveEpochKey,
   savePendingEntry,
@@ -72,16 +76,35 @@ const startedOver = createRegistry({ device: phone, label: "Phone", recovery: ot
 const writer = () => ({ device: phone, wipeEpoch: readSyncWipeEpoch() });
 const entryOf = ({ newest }: VerifiedRegistry) => ({ seq: newest.body.seq, hash: newest.hash });
 const trusting = ({ registry, epochKey }: BuiltEntry) => ({
+  ...NO_REGISTRY_TRUST,
   trusted: entryOf(registry),
   epochKey,
-  pending: null,
 });
+const renamed = (from: BuiltEntry, label: string) =>
+  built(
+    renameDevice({
+      registry: from.registry,
+      signer: phone,
+      deviceID: phone.deviceID,
+      label,
+      epochKey: from.epochKey,
+    }),
+  );
 
 function memoryStorage() {
-  let entries = [] as Awaited<
-    ReturnType<DeviceRegistryStores["storage"]["readDeviceRegistryEntries"]>
-  >;
+  let entries: SignedObject[] = [];
+  let pending: SignedObject | null = null;
   return {
+    readPendingRegistryEntry: jest.fn(async () => pending),
+    writePendingRegistryEntry: jest.fn(
+      async (next: SignedObject | null, isCurrent: () => boolean) => {
+        if (!isCurrent()) {
+          return false;
+        }
+        pending = next;
+        return true;
+      },
+    ),
     readDeviceRegistryEntries: jest.fn(async () => [...entries]),
     writeDeviceRegistryEntries: jest.fn(
       async (next: readonly (typeof entries)[number][], isCurrent: () => boolean) => {
@@ -110,15 +133,30 @@ async function setUp(
   return { backend, stores };
 }
 
+/** As a phone does before it sends the entry; a start-over takes the place of `replaced`. */
+const send = (
+  stores: DeviceRegistryStores,
+  entry: BuiltEntry,
+  replaced: BuiltEntry | null = null,
+  generation = 0,
+) => savePendingEntry(stores, writer(), entry, expectedFor(entry, replaced, generation));
+
 /** As a phone that sent the entry, got the answer and stored it. */
 async function store(stores: DeviceRegistryStores, entry: BuiltEntry): Promise<void> {
-  await expect(savePendingEntry(stores, writer(), entry)).resolves.toMatchObject({
-    status: "saved",
-  });
+  await expect(send(stores, entry)).resolves.toMatchObject({ status: "saved" });
   await expect(saveDeviceRegistry(stores, writer(), entry.registry)).resolves.toEqual({
     status: "saved",
     trust: trusting(entry),
   });
+  await expect(stores.storage.readPendingRegistryEntry()).resolves.toBeNull();
+}
+
+async function loadJoined(stores: DeviceRegistryStores) {
+  const state = await loadDeviceRegistry(stores);
+  if (!("anchor" in state)) {
+    throw new Error(state.status);
+  }
+  return state;
 }
 
 function summary(state: DeviceRegistryState) {
@@ -139,6 +177,7 @@ describe("the device registry of this device", () => {
       status: "not_joined",
       device: phone,
       anchor: { trust: NO_REGISTRY_TRUST, registry: null },
+      pendingEntry: null,
     });
     expect(stores.storage.readDeviceRegistryEntries).not.toHaveBeenCalled();
   });
@@ -193,11 +232,14 @@ describe("the device registry of this device", () => {
     const other = { ...writer(), device: laptop };
     const refused = { status: "other_device" };
     await expect(saveDeviceRegistry(stores, other, second.registry)).resolves.toEqual(refused);
-    await expect(savePendingEntry(stores, other, second)).resolves.toEqual(refused);
+    await expect(
+      savePendingEntry(stores, other, second, expectedFor(second)),
+    ).resolves.toEqual(refused);
     await expect(saveEpochKey(stores, other, second.registry, second.epochKey)).resolves.toEqual(
       refused,
     );
     expect(stores.storage.writeDeviceRegistryEntries).not.toHaveBeenCalled();
+    expect(stores.storage.writePendingRegistryEntry).not.toHaveBeenCalled();
   });
 
   it("writes nothing again when nothing changed", async () => {
@@ -228,7 +270,7 @@ describe("the device registry of this device", () => {
     );
     await expect(saveDeviceRegistry(stores, writer(), changed.registry)).resolves.toEqual({
       status: "saved",
-      trust: { trusted: entryOf(changed.registry), epochKey: null, pending: null },
+      trust: { ...NO_REGISTRY_TRUST, trusted: entryOf(changed.registry) },
     });
     const delivery = sealEpochDelivery({ ...changed, sender: tablet }, phone.deviceID);
     const opened = openEpochDelivery(delivery, changed.registry, phone);
@@ -259,9 +301,7 @@ describe("two flows at once", () => {
   it("never leave an entry pending that was built on a list the device has moved past", async () => {
     const { stores } = await setUp();
     await store(stores, removal);
-    await expect(savePendingEntry(stores, writer(), third)).resolves.toEqual({
-      status: "outdated",
-    });
+    await expect(send(stores, third)).resolves.toEqual({ status: "outdated" });
     expect(summary(await loadDeviceRegistry(stores))).toMatchObject({
       trust: trusting(removal),
     });
@@ -332,65 +372,69 @@ describe("a stop between the two writes", () => {
       await store(stores, before);
     }
     if (sent) {
-      await savePendingEntry(stores, writer(), entry);
+      await send(stores, entry, before);
     }
     stopped = true;
     await expect(saveDeviceRegistry(stores, writer(), entry.registry)).resolves.toEqual({
       status: "write_failed",
     });
-    return { ...stores, keyStore: createDeviceKeyStore(backend) };
+    return {
+      stopped: stores,
+      stores: { ...stores, keyStore: createDeviceKeyStore(backend) },
+    };
   }
 
-  it("leaves a chain past the trusted entry, and the next read of the server settles it", async () => {
-    const stores = await stoppedAfterChain(second, removal, true);
-    const state = await loadDeviceRegistry(stores);
-    expect(summary(state)).toMatchObject({
+  it.each<[string, BuiltEntry | null, BuiltEntry]>([
+    ["changed", second, removal],
+    ["joined", null, second],
+    ["started over", third, startedOver],
+  ])("is finished by the next load for a list the device %s", async (_name, before, entry) => {
+    const { stores, stopped } = await stoppedAfterChain(before, entry, true);
+    const length = entry.registry.entries.length;
+    // The list counts also while the trust cannot be written.
+    expect(summary(await loadJoined(stopped))).toEqual({
+      status: "ready",
+      length,
+      trust: trusting(entry),
+    });
+    for (let load = 0; load < 2; load += 1) {
+      const state = await loadJoined(stores);
+      expect(summary(state)).toEqual({ status: "ready", length, trust: trusting(entry) });
+      expect(state.pendingEntry).toBeNull();
+    }
+    await expect(stores.storage.readPendingRegistryEntry()).resolves.toBeNull();
+  });
+
+  it("is finished for an entry of another device, whose key then comes from its delivery", async () => {
+    const { stores } = await stoppedAfterChain(second, removal, false);
+    expect(summary(await loadDeviceRegistry(stores))).toEqual({
       status: "ready",
       length: 4,
-      trust: { trusted: entryOf(second.registry), epochKey: second.epochKey },
-    });
-    if (state.status !== "ready") {
-      throw new Error("not ready");
-    }
-
-    const accepted = acceptRegistry(signedEntries(removal.registry), state.anchor);
-    if (!accepted.ok) {
-      throw new Error(accepted.reason);
-    }
-    await expect(saveDeviceRegistry(stores, writer(), accepted.registry)).resolves.toEqual({
-      status: "saved",
-      trust: trusting(removal),
+      trust: { ...NO_REGISTRY_TRUST, trusted: entryOf(removal.registry) },
     });
   });
 
-  it("leaves a list the device joined readable by the entry it sent", async () => {
-    const stores = await stoppedAfterChain(null, second, true);
-    expect(summary(await loadDeviceRegistry(stores))).toMatchObject({
-      status: "ready",
-      length: 2,
-      trust: { trusted: null, pending: entryOf(second.registry) },
-    });
-    await expect(saveDeviceRegistry(stores, writer(), second.registry)).resolves.toEqual({
-      status: "saved",
-      trust: trusting(second),
-    });
-  });
-
-  it("leaves a list the device started over readable by the entry it sent", async () => {
-    const stores = await stoppedAfterChain(third, startedOver, true);
-    expect(summary(await loadDeviceRegistry(stores))).toMatchObject({
-      status: "ready",
-      length: 1,
-      trust: { trusted: entryOf(third.registry), pending: entryOf(startedOver.registry) },
-    });
-    await expect(saveDeviceRegistry(stores, writer(), startedOver.registry)).resolves.toEqual({
-      status: "saved",
-      trust: trusting(startedOver),
+  it("does not let the server swap the stored end of the list for another one", async () => {
+    // The removed tablet signs an entry in the place of its removal.
+    const { stopped } = await stoppedAfterChain(third, removal, false);
+    const instead = built(
+      renameDevice({
+        registry: third.registry,
+        signer: tablet,
+        deviceID: tablet.deviceID,
+        label: "Still here",
+        epochKey: third.epochKey,
+      }),
+    );
+    const { anchor } = await loadJoined(stopped);
+    expect(acceptRegistry(signedEntries(instead.registry), anchor)).toEqual({
+      ok: false,
+      reason: "foreign",
     });
   });
 
   it("leaves a first list taken by the phrase as if it had not been taken", async () => {
-    const stores = await stoppedAfterChain(null, second, false);
+    const { stores } = await stoppedAfterChain(null, second, false);
     expect(summary(await loadDeviceRegistry(stores))).toEqual({
       status: "not_joined",
       length: null,
@@ -404,14 +448,11 @@ describe("a stop before the first write", () => {
   it("leaves the sent entry, by which the device knows the list for its own", async () => {
     const { stores } = await setUp();
     await store(stores, third);
-    await savePendingEntry(stores, writer(), startedOver);
+    await send(stores, startedOver, third);
 
     // Killed right after the request was sent.
-    const state = await loadDeviceRegistry(stores);
+    const state = await loadJoined(stores);
     expect(summary(state)).toMatchObject({ status: "ready", length: 3 });
-    if (state.status !== "ready") {
-      throw new Error("not ready");
-    }
     expect(acceptRegistry(signedEntries(startedOver.registry), state.anchor).ok).toBe(true);
     // The request never arrived: the old list stands.
     expect(acceptRegistry(signedEntries(third.registry), state.anchor).ok).toBe(true);
@@ -423,23 +464,20 @@ describe("a stop before the first write", () => {
   ])("keeps %s that got no answer until its list is saved", async (_name, sent) => {
     const { stores } = await setUp();
     await store(stores, third);
-    await savePendingEntry(stores, writer(), sent);
-    await expect(savePendingEntry(stores, writer(), sent)).resolves.toMatchObject({
-      status: "saved",
-    });
+    await send(stores, sent, third);
+    await expect(send(stores, sent, third)).resolves.toMatchObject({ status: "saved" });
 
-    const next = built(
-      renameDevice({
-        registry: sent.registry,
-        signer: phone,
-        deviceID: phone.deviceID,
-        label: "Next",
-        epochKey: sent.epochKey,
-      }),
-    );
-    await expect(savePendingEntry(stores, writer(), next)).resolves.toEqual({
-      status: "outdated",
-    });
+    const next = renamed(sent, "Next");
+    const others: [BuiltEntry, BuiltEntry | null][] = [
+      [next, null],
+      [renamed(third, "In its place"), null],
+      [createRegistry({ device: phone, label: "Phone", recovery: phrase }), third],
+      [createRegistry({ device: phone, label: "Phone", recovery: phrase }), sent],
+    ];
+    for (const [other, replaced] of others) {
+      await expect(send(stores, other, replaced)).resolves.toEqual({ status: "unsettled" });
+    }
+    await expect(loadJoined(stores)).resolves.toMatchObject({ pendingEntry: sent.entry });
     await expect(saveDeviceRegistry(stores, writer(), sent.registry)).resolves.toEqual({
       status: "saved",
       trust: trusting(sent),
@@ -450,7 +488,7 @@ describe("a stop before the first write", () => {
   it("keeps a start-over that a slow server still works on while the old list is read", async () => {
     const { stores } = await setUp();
     await store(stores, third);
-    await savePendingEntry(stores, writer(), startedOver);
+    await send(stores, startedOver, third);
     await saveDeviceRegistry(stores, writer(), third.registry);
 
     const { anchor } = (await loadDeviceRegistry(stores)) as { anchor: RegistryAnchor };
@@ -476,6 +514,202 @@ describe("a stop before the first write", () => {
       length: 2,
       trust: trusting(second),
     });
+  });
+});
+
+describe("the entry this device is sending", () => {
+  it.each<[string, BuiltEntry | null, BuiltEntry]>([
+    ["a change", third, removal],
+    ["a join", null, second],
+    ["a start-over", third, startedOver],
+  ])("is sent again as it was after a restart: %s", async (_name, before, entry) => {
+    const storage = createNodeSqliteStorage().storage;
+    const { backend, stores } = await setUp(storage);
+    if (before) {
+      await store(stores, before);
+    }
+    await send(stores, entry, before, 4);
+
+    const restarted = { ...stores, keyStore: createDeviceKeyStore(backend) };
+    const { anchor, pendingEntry } = await loadJoined(restarted);
+    const { pending } = anchor.trust;
+    expect(pendingEntry).toEqual(entry.entry);
+    // A device that joins has no list of its own yet, and reads it again.
+    const own = anchor.registry ?? first.registry;
+    expect(resumePendingEntry(own, pending!, pendingEntry!)).toEqual(entry);
+    if (entry.registry.newest.body.seq > 0) {
+      expect(resumePendingEntry(null, pending!, pendingEntry!)).toBeNull();
+      expect(resumePendingEntry(entry.registry, pending!, pendingEntry!)).toBeNull();
+    }
+    expect(resumePendingEntry(own, pending!, first.entry)).toBeNull();
+    const otherKey = { ...pending!, key: new Uint8Array(32) };
+    expect(resumePendingEntry(own, otherKey, pendingEntry!)).toBeNull();
+
+    // The first request can still be on its way: the later generation counts.
+    for (const [generation, kept] of [[6, 6], [5, 6]] as const) {
+      await expect(send(restarted, entry, before, generation)).resolves.toMatchObject({
+        status: "saved",
+        trust: { pending: { ...expectedFor(entry, before, kept), ...entryOf(entry.registry) } },
+      });
+    }
+  });
+
+  it("gives its place to a start-over that names another list", async () => {
+    const { stores } = await setUp();
+    await store(stores, third);
+    await send(stores, removal);
+    // The server shows a list this phone does not trust: another phone's start-over.
+    const elsewhere = createRegistry({ device: laptop, label: "Laptop", recovery: phrase });
+    await expect(send(stores, startedOver, elsewhere)).resolves.toMatchObject({
+      status: "saved",
+      trust: { ...trusting(third), pending: entryOf(startedOver.registry) },
+    });
+    await expect(loadJoined(stores)).resolves.toMatchObject({ pendingEntry: startedOver.entry });
+    await expect(saveDeviceRegistry(stores, writer(), startedOver.registry)).resolves.toEqual({
+      status: "saved",
+      trust: trusting(startedOver),
+    });
+  });
+
+  it("frees its place once a later backup is stored than its request expects", async () => {
+    const { stores } = await setUp();
+    await store(stores, third);
+    await send(stores, removal, null, 4);
+    const inItsPlace = renamed(third, "In its place");
+    await saveDeviceRegistry(stores, writer(), third.registry, 4);
+    await expect(send(stores, inItsPlace)).resolves.toEqual({ status: "unsettled" });
+    await expect(saveDeviceRegistry(stores, writer(), third.registry, 5)).resolves.toEqual({
+      status: "saved",
+      trust: trusting(third),
+    });
+    await expect(stores.storage.readPendingRegistryEntry()).resolves.toBeNull();
+    await store(stores, inItsPlace);
+  });
+
+  it("stays pending when the database lost it or holds another one", async () => {
+    const { stores } = await setUp();
+    await store(stores, third);
+    await send(stores, removal);
+    for (const left of [null, startedOver.entry, { body: "?", sig: "" }]) {
+      await stores.storage.writePendingRegistryEntry(left, () => true);
+      const state = await loadJoined(stores);
+      expect(state.pendingEntry).toBeNull();
+      expect(state.anchor.trust.pending).toMatchObject(entryOf(removal.registry));
+    }
+    await expect(saveDeviceRegistry(stores, writer(), removal.registry)).resolves.toEqual({
+      status: "saved",
+      trust: trusting(removal),
+    });
+  });
+
+  it.each<[string, BuiltEntry | null, BuiltEntry, BuiltEntry]>([
+    ["a first list", null, first, createRegistry({ device: phone, label: "Phone", recovery: phrase })],
+    ["a change", third, removal, renamed(third, "Next")],
+  ])("gives up its place once the database lost it: %s", async (_name, before, sent, next) => {
+    // The server holds what it held, so nothing it shows can settle the entry.
+    const { stores } = await setUp();
+    if (before) {
+      await store(stores, before);
+    }
+    await send(stores, sent);
+    await expect(send(stores, next)).resolves.toEqual({ status: "unsettled" });
+    await stores.storage.writePendingRegistryEntry(null, () => true);
+    await store(stores, next);
+  });
+
+  it("is not pending when the database or secure storage did not keep it", async () => {
+    let refuses = false;
+    const { stores } = await setUp(memoryStorage(), (inner) => ({
+      ...inner,
+      setItem: async (key, value) => (refuses ? undefined : inner.setItem(key, value)),
+    }));
+    await store(stores, third);
+
+    const { writePendingRegistryEntry } = stores.storage;
+    jest.mocked(writePendingRegistryEntry).mockRejectedValueOnce(new Error("disk full"));
+    await expect(send(stores, removal)).resolves.toEqual({ status: "chain_not_stored" });
+    jest.mocked(writePendingRegistryEntry).mockResolvedValueOnce(true);
+    await expect(send(stores, removal)).resolves.toEqual({ status: "chain_not_stored" });
+    refuses = true;
+    await expect(send(stores, removal)).resolves.toEqual({ status: "write_failed" });
+
+    refuses = false;
+    const state = await loadJoined(stores);
+    expect(summary(state)).toMatchObject({ trust: trusting(third) });
+    expect(state.pendingEntry).toBeNull();
+    await store(stores, renamed(third, "Next"));
+  });
+
+  it("is refused with a key it does not commit to", async () => {
+    const { stores } = await setUp();
+    const wrong = { ...second, epochKey: { ...second.epochKey, key: new Uint8Array(32) } };
+    await expect(send(stores, wrong)).resolves.toEqual({ status: "outdated" });
+    expect(stores.storage.writePendingRegistryEntry).not.toHaveBeenCalled();
+  });
+
+  it.each(["readDeviceRegistryEntries", "readPendingRegistryEntry"] as const)(
+    "is unknown, and never absent, while %s fails",
+    async (read) => {
+      const { stores } = await setUp();
+      await store(stores, third);
+      await send(stores, removal);
+      jest.mocked(stores.storage[read]).mockRejectedValueOnce(new Error("database is locked"));
+      await expect(loadDeviceRegistry(stores)).rejects.toThrow("database is locked");
+      await expect(loadJoined(stores)).resolves.toMatchObject({ pendingEntry: removal.entry });
+    },
+  );
+});
+
+describe("a list whose chain could not be read back", () => {
+  it("does not end the pending entry", async () => {
+    const { stores } = await setUp();
+    await store(stores, third);
+    await send(stores, removal);
+    jest.mocked(stores.storage.writeDeviceRegistryEntries).mockResolvedValueOnce(true);
+    await expect(saveDeviceRegistry(stores, writer(), removal.registry)).resolves.toEqual({
+      status: "chain_not_stored",
+    });
+    await expect(loadJoined(stores)).resolves.toMatchObject({ pendingEntry: removal.entry });
+  });
+});
+
+describe("the call that clears the registry of this device", () => {
+  it("leaves no keys, no chain and no pending entry", async () => {
+    const storage = createNodeSqliteStorage().storage;
+    const { backend, stores } = await setUp(storage);
+    await store(stores, third);
+    await send(stores, removal);
+    // It waits for a change under way.
+    const saving = saveDeviceRegistry(stores, writer(), third.registry);
+    await clearDeviceRegistry(createDeviceKeyStore(backend), storage);
+    await expect(saving).resolves.toMatchObject({ status: "saved" });
+
+    expect(backend.keys()).toEqual([]);
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual([]);
+    await expect(storage.readPendingRegistryEntry()).resolves.toBeNull();
+    await expect(loadDeviceRegistry(stores)).resolves.toEqual({ status: "absent" });
+  });
+
+  it("keeps the chain when the keys could not be deleted, and says so", async () => {
+    const { stores } = await setUp();
+    await store(stores, third);
+    const clearDeviceKeys = jest.fn().mockRejectedValue(new Error("keychain locked"));
+    await expect(clearDeviceRegistry({ clearDeviceKeys }, stores.storage)).rejects.toThrow(
+      "keychain locked",
+    );
+    await expect(loadJoined(stores)).resolves.toMatchObject({ status: "ready" });
+  });
+
+  it("does not fail for a chain that stays behind without its keys", async () => {
+    const { backend, stores } = await setUp();
+    await store(stores, third);
+    jest
+      .mocked(stores.storage.writeDeviceRegistryEntries)
+      .mockRejectedValueOnce(new Error("disk full"));
+    await expect(
+      clearDeviceRegistry(createDeviceKeyStore(backend), stores.storage),
+    ).resolves.toBeUndefined();
+    await expect(loadDeviceRegistry(stores)).resolves.toEqual({ status: "absent" });
   });
 });
 
@@ -534,7 +768,9 @@ describe("a wipe", () => {
         : createNodeSqliteStorage().storage;
     const { backend, stores } = await setUp(storage);
     await store(stores, second);
+    await send(stores, third);
     await expect(storage.readDeviceRegistryEntries()).resolves.toHaveLength(2);
+    await expect(storage.readPendingRegistryEntry()).resolves.toEqual(third.entry);
 
     const wipeStores = {
       ...createWipeScopeSecretStoresMock(),
@@ -551,6 +787,7 @@ describe("a wipe", () => {
 
     expect(backend.keys()).toEqual([]);
     await expect(storage.readDeviceRegistryEntries()).resolves.toEqual([]);
+    await expect(storage.readPendingRegistryEntry()).resolves.toBeNull();
     await expect(loadDeviceRegistry(stores)).resolves.toEqual({ status: "absent" });
   });
 
@@ -558,7 +795,10 @@ describe("a wipe", () => {
     const { stores } = await setUp();
     const before = writer();
     await runSyncWipe(async () => undefined);
-    await expect(savePendingEntry(stores, before, second)).resolves.toEqual({ status: "wiped" });
+    await expect(
+      savePendingEntry(stores, before, second, expectedFor(second)),
+    ).resolves.toEqual({ status: "wiped" });
+    await expect(stores.storage.readPendingRegistryEntry()).resolves.toBeNull();
     await expect(saveDeviceRegistry(stores, before, second.registry)).resolves.toEqual({
       status: "wiped",
     });
@@ -572,7 +812,7 @@ describe("a wipe", () => {
     const interrupted = {
       ...stores,
       storage: {
-        readDeviceRegistryEntries: () => storage.readDeviceRegistryEntries(),
+        ...storage,
         async writeDeviceRegistryEntries(
           ...args: Parameters<typeof storage.writeDeviceRegistryEntries>
         ) {

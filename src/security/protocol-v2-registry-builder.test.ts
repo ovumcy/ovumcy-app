@@ -22,6 +22,7 @@ import {
   verifyRegistryChain,
 } from "./protocol-v2-registry";
 import {
+  type BuildRefusal,
   type BuiltEntry,
   changePhrase,
   createRegistry,
@@ -159,6 +160,50 @@ describe("registry entries", () => {
       recovery_kem_pk: fromByteArray(otherPhrase.kemPublicKey),
     });
     expect(names(changed)).toEqual(["Phone", "Tablet"]);
+  });
+
+  it.each<[string, () => BuiltEntry | BuildRefusal, number]>([
+    [
+      "a removal",
+      () =>
+        removeDevices({
+          registry: second.registry,
+          signer: phone,
+          deviceIDs: [tablet.deviceID],
+          epochKey: null,
+        }),
+      1,
+    ],
+    [
+      "a new phrase",
+      () =>
+        changePhrase({
+          registry: second.registry,
+          signer: phone,
+          newPhrase: otherPhrase,
+          epochKey: null,
+        }),
+      2,
+    ],
+    [
+      "a joining device that keeps one of two",
+      () =>
+        joinRegistry({
+          registry: second.registry,
+          device: laptop,
+          label: "Laptop",
+          recovery: phrase,
+          removeDeviceIDs: [tablet.deviceID],
+          epochKey: null,
+        }),
+      2,
+    ],
+  ])("start a new epoch without the current key by %s, and lose the names", (name, build, left) => {
+    const entry = built(build());
+    expectValid(entry);
+    expect(entry.epochKey.epoch).toBe(2);
+    const lost = Array(left).fill("");
+    expect(names(entry)).toEqual(name.startsWith("a joining") ? ["", "Laptop"] : lost);
   });
 
   it("go on without a name that no key opens", () => {
@@ -304,6 +349,19 @@ describe("a change that cannot be made", () => {
         epochKey,
       }),
     ).toEqual({ ok: false, reason: "entry_too_large" });
+  });
+
+  it("is refused without the current key when nobody is removed", () => {
+    expect(
+      joinRegistry({
+        registry,
+        device: laptop,
+        label: "Laptop",
+        recovery: phrase,
+        removeDeviceIDs: [],
+        epochKey: null,
+      }),
+    ).toEqual({ ok: false, reason: "epoch_key_missing" });
   });
 
   /** The list as the newest entry of a longer chain. */

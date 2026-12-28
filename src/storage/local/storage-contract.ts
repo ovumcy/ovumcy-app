@@ -495,4 +495,12 @@ export interface LocalAppStorage {
     entries: readonly SignedObject[],
     isCurrent: () => boolean,
   ): Promise<boolean>;
+  // The signed entry this device is sending, kept apart from the chain. Null
+  // when there is none, or it does not open.
+  readPendingRegistryEntry(): Promise<SignedObject | null>;
+  // Replaces it, null removes it. `isCurrent` and the result as above.
+  writePendingRegistryEntry(
+    entry: SignedObject | null,
+    isCurrent: () => boolean,
+  ): Promise<boolean>;
 }

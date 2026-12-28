@@ -82,6 +82,7 @@ type VolatileWebStorageState = {
   screeningResponses: Record<string, ScreeningResponse>;
   reminderMarks: ReminderMarks;
   deviceRegistryEntries: readonly SignedObject[];
+  pendingRegistryEntry: SignedObject | null;
 };
 
 // Built in full before the caller's single assignment, so a throw part-way
@@ -216,6 +217,7 @@ function createVolatileWebStore(): {
             syncPreferencesRecord: mergeSyncPreferencesRecord(data.syncPreferences),
             // It belongs to the sync account, not to the restored diary.
             deviceRegistryEntries: base.deviceRegistryEntries,
+            pendingRegistryEntry: base.pendingRegistryEntry,
           };
           localDataEpoch += 1;
           return;
@@ -675,6 +677,18 @@ function createVolatileWebStore(): {
       };
       return true;
     },
+
+    async readPendingRegistryEntry() {
+      return state.pendingRegistryEntry && { ...state.pendingRegistryEntry };
+    },
+
+    async writePendingRegistryEntry(entry, isCurrent): Promise<boolean> {
+      if (!isCurrent()) {
+        return false;
+      }
+      state = { ...state, pendingRegistryEntry: entry && { ...entry } };
+      return true;
+    },
   };
 
   return { storage, readState: () => state };
@@ -706,6 +720,7 @@ function createDefaultVolatileWebStorageState(): VolatileWebStorageState {
     screeningResponses: {},
     reminderMarks: {},
     deviceRegistryEntries: [],
+    pendingRegistryEntry: null,
   };
 }
 

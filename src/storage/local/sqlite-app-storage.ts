@@ -107,6 +107,9 @@ import {
 export type { LocalAppDatabase } from "./sqlite-schema-migrations";
 
 const DATABASE_NAME = "ovumcy-local.db";
+// Beside the chain, whose rows count from 0: the signed entry of this device
+// that the server has not confirmed yet.
+const PENDING_REGISTRY_ROW_ID = -1;
 const SECURE_DELETE_PRAGMA = "PRAGMA secure_delete = ON;";
 
 type BootstrapStateRow = {
@@ -1253,28 +1256,90 @@ export function createSQLiteAppStorage(
     const localDataKey = await getLocalDataKey(database);
     const rows = await withStorageOperationLabel("sqlite/readDeviceRegistry/select", () =>
       database.getAllAsync<{ id: number; encrypted_payload: string }>(
-        "SELECT id, encrypted_payload FROM device_registry_entries ORDER BY id ASC;",
+        "SELECT id, encrypted_payload FROM device_registry_entries WHERE id >= 0 ORDER BY id ASC;",
       ),
     );
     const entries: SignedObject[] = [];
     for (const row of rows) {
       const seq = entries.length;
       const entry =
-        row.id === seq
-          ? tryDecrypt(() =>
-              decryptLocalDataRecord<SignedObject>(
-                localDataKey,
-                row.encrypted_payload,
-                buildLocalDataAad("device_registry_entries", String(seq)),
-              ),
-            )
-          : null;
+        row.id === seq ? openDeviceRegistryRow(localDataKey, seq, row.encrypted_payload) : null;
       if (entry === null) {
         break;
       }
       entries.push(entry);
     }
     return entries;
+  }
+
+  function openDeviceRegistryRow(
+    localDataKey: string,
+    id: number,
+    payload: string,
+  ): SignedObject | null {
+    return tryDecrypt(() =>
+      decryptLocalDataRecord<SignedObject>(
+        localDataKey,
+        payload,
+        buildLocalDataAad("device_registry_entries", String(id)),
+      ),
+    );
+  }
+
+  async function insertDeviceRegistryRow(
+    database: LocalAppDatabase,
+    localDataKey: string,
+    id: number,
+    { body, sig, cosig }: SignedObject,
+  ): Promise<void> {
+    await database.runAsync(
+      "INSERT INTO device_registry_entries (id, encrypted_payload) VALUES (?, ?);",
+      id,
+      encryptLocalDataRecord(
+        localDataKey,
+        { body, sig, cosig },
+        buildLocalDataAad("device_registry_entries", String(id)),
+      ),
+    );
+  }
+
+  async function readPendingRegistryEntryInternal(): Promise<SignedObject | null> {
+    const database = await getHydratedDatabase();
+    const localDataKey = await getLocalDataKey(database);
+    const row = await withStorageOperationLabel("sqlite/readPendingRegistryEntry/select", () =>
+      database.getFirstAsync<{ encrypted_payload: string }>(
+        "SELECT encrypted_payload FROM device_registry_entries WHERE id = ?;",
+        PENDING_REGISTRY_ROW_ID,
+      ),
+    );
+    return row && openDeviceRegistryRow(localDataKey, PENDING_REGISTRY_ROW_ID, row.encrypted_payload);
+  }
+
+  async function writePendingRegistryEntryInternal(
+    entry: SignedObject | null,
+    isCurrent: () => boolean,
+  ): Promise<boolean> {
+    const database = await getHydratedDatabase();
+    const localDataKey = await getLocalDataKey(database);
+    if (!isCurrent()) {
+      return false;
+    }
+    await withStorageOperationLabel("sqlite/writePendingRegistryEntry", () =>
+      runLocalDataTransaction(
+        database,
+        async () => {
+          await database.runAsync(
+            "DELETE FROM device_registry_entries WHERE id = ?;",
+            PENDING_REGISTRY_ROW_ID,
+          );
+          if (entry) {
+            await insertDeviceRegistryRow(database, localDataKey, PENDING_REGISTRY_ROW_ID, entry);
+          }
+        },
+        () => markDanglingTransaction(database),
+      ),
+    );
+    return true;
   }
 
   async function writeDeviceRegistryEntriesInternal(
@@ -1291,17 +1356,9 @@ export function createSQLiteAppStorage(
       runLocalDataTransaction(
         database,
         async () => {
-          await database.runAsync("DELETE FROM device_registry_entries;");
-          for (const [seq, { body, sig, cosig }] of entries.entries()) {
-            await database.runAsync(
-              "INSERT INTO device_registry_entries (id, encrypted_payload) VALUES (?, ?);",
-              seq,
-              encryptLocalDataRecord(
-                localDataKey,
-                { body, sig, cosig },
-                buildLocalDataAad("device_registry_entries", String(seq)),
-              ),
-            );
+          await database.runAsync("DELETE FROM device_registry_entries WHERE id >= 0;");
+          for (const [seq, entry] of entries.entries()) {
+            await insertDeviceRegistryRow(database, localDataKey, seq, entry);
           }
         },
         () => markDanglingTransaction(database),
@@ -1528,6 +1585,14 @@ export function createSQLiteAppStorage(
     writeDeviceRegistryEntries(entries, isCurrent) {
       return enqueueStorageOperation(() =>
         writeDeviceRegistryEntriesInternal(entries, isCurrent),
+      );
+    },
+    readPendingRegistryEntry() {
+      return enqueueStorageOperation(() => readPendingRegistryEntryInternal());
+    },
+    writePendingRegistryEntry(entry, isCurrent) {
+      return enqueueStorageOperation(() =>
+        writePendingRegistryEntryInternal(entry, isCurrent),
       );
     },
   };

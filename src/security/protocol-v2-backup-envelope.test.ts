@@ -16,6 +16,7 @@ import {
   nextBackupCounter,
   openBackupEnvelope,
   parseBackupEnvelope,
+  replaceRefusedBackup,
   sealBackupEnvelope,
 } from "./protocol-v2-backup-envelope";
 import { deriveEpochSubkeys } from "./protocol-v2-keys";
@@ -351,12 +352,32 @@ describe("v5 backup envelope", () => {
     });
 
     it.each([
-      ["an older backup", { counter: 5, prevHead: otherHead }],
-      ["another history", { counter: 8, prevHead: otherHead }],
-    ])("takes the own diary in the place of %s", (_name, refused) => {
-      const own = seal({ counter: nextBackupCounter(Math.max(refused.counter, newest.counter))! });
-      expect(typeof read(seal(refused).envelope)).toBe("string");
-      expect(read(own.envelope)).toEqual(snapshot);
+      ["an older backup", { counter: 5, prevHead: otherHead }, 8],
+      ["another one of the same counter", { counter: 7, prevHead: otherHead }, 8],
+      ["another history", { counter: 8, prevHead: otherHead }, 9],
+    ])("ends on one history for two devices after %s", (_name, header, counter) => {
+      const refused = seal(header);
+      expect(typeof read(refused.envelope)).toBe("string");
+      const place = replaceRefusedBackup({ counter: header.counter, head: refused.head }, newest)!;
+      expect(place.counter).toBe(counter);
+
+      // The other device holds what this one refused, and takes the own diary.
+      const own = seal(place);
+      const other = { ...reader, newestBackup: { ...newest, ...header, head: refused.head } };
+      expect(read(own.envelope, other)).toEqual(snapshot);
+      // The next backup of either device is then one for both.
+      const agreed = { ...reader, newestBackup: { ...newest, counter, head: own.head } };
+      const next = seal({ counter: counter + 1, prevHead: own.head });
+      expect(read(next.envelope, agreed)).toEqual(snapshot);
+    });
+
+    it("keeps the place after the own newest backup when the refused one is older", () => {
+      expect(replaceRefusedBackup({ counter: 5, head: otherHead }, newest)).toEqual({
+        counter: 8,
+        prevHead: newest.head,
+      });
+      const last = { counter: Number.MAX_SAFE_INTEGER, head: otherHead };
+      expect(replaceRefusedBackup(last, newest)).toBeNull();
     });
 
     it("takes the newest verified backup again", () => {

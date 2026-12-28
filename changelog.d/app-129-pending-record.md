@@ -1,0 +1,3 @@
+### Internal
+
+- **Signed device list of protocol v2: a change that got no answer.** The app now stores the signed entry it is about to send together with what the request expects of the server, so the same entry can be sent again after a restart. A second change waits until the first is settled, a stop between two writes is finished at the next start, and a failed read is never taken for "nothing pending". A device that hands out a wrong key can be removed without the current key. New sync keys and a changed sync mode or server now also delete the stored list. No screen or service uses the list yet.

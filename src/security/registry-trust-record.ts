@@ -1,10 +1,12 @@
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 
+import type { VerifiedBackupState } from "./protocol-v2-backup-envelope";
+
 /**
  * What the device keeps beside its keys about the signed device registry
  * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5, rule 5
- * and "State write"). The three parts share one secure-storage value, so that
- * an accepted list and the key that goes with it are stored together or not at
+ * and "State write"). The parts share one secure-storage value, so that an
+ * accepted list and the key that goes with it are stored together or not at
  * all. Like the store itself, this module loads no v2 cryptography.
  */
 export type RegistryTrust = {
@@ -14,6 +16,8 @@ export type RegistryTrust = {
   epochKey: StoredEpochKey | null;
   /** An entry this device built and sent, until the registry settles it. */
   pending: PendingEntry | null;
+  /** The newest backup verified in the scope of the trusted entry. Nothing sets it yet. */
+  backup: VerifiedBackupState | null;
 };
 
 /** `hash` is the entry hash in lowercase hex. */
@@ -21,29 +25,58 @@ export type TrustedEntry = { seq: number; hash: string };
 
 export type StoredEpochKey = { epoch: number; key: Uint8Array };
 
+/**
+ * What the request that sends an entry expects the server to hold. The server
+ * commits it while both are true, and never otherwise.
+ */
+export type ExpectedServerState = {
+  /** Hash of the newest entry stored there; null when it holds no registry. */
+  expectedEntry: string | null;
+  /** 0 when it holds no backup. */
+  expectedGeneration: number;
+};
+
 /** The epoch and the epoch key are the ones the entry leads to. */
-export type PendingEntry = TrustedEntry & StoredEpochKey;
+export type PendingEntry = TrustedEntry & StoredEpochKey & ExpectedServerState;
 
 export const NO_REGISTRY_TRUST: RegistryTrust = {
   trusted: null,
   epochKey: null,
   pending: null,
+  backup: null,
 };
 
 const HEX_32_BYTES = /^[0-9a-f]{64}$/;
 const MAX_U32 = 0xffffffff;
 
-type TrustMembers = { trusted: unknown; epoch_key: unknown; pending: unknown };
+type TrustMembers = {
+  trusted: unknown;
+  epoch_key: unknown;
+  pending: unknown;
+  backup: unknown;
+};
 
 export function encodeRegistryTrust({
   trusted,
   epochKey,
   pending,
+  backup,
 }: RegistryTrust): TrustMembers {
   return {
     trusted: trusted && encodeEntry(trusted),
     epoch_key: epochKey && encodeKey(epochKey),
-    pending: pending && { ...encodeEntry(pending), ...encodeKey(pending) },
+    pending: pending && {
+      ...encodeEntry(pending),
+      ...encodeKey(pending),
+      expected_entry: pending.expectedEntry,
+      expected_generation: pending.expectedGeneration,
+    },
+    backup: backup && {
+      counter: backup.counter,
+      epoch: backup.epoch,
+      registry_seq: backup.registrySeq,
+      head: bytesToHex(backup.head),
+    },
   };
 }
 
@@ -59,11 +92,16 @@ export function decodeRegistryTrust(
   const pending = nullable(members.pending, (value) => {
     const entry = decodeEntry(value);
     const key = decodeKey(value);
-    return entry && key && { ...entry, ...key };
+    const expected = decodeExpected(value);
+    return entry && key && expected && { ...entry, ...key, ...expected };
   });
-  return trusted === undefined || epochKey === undefined || pending === undefined
+  const backup = nullable(members.backup, decodeBackup);
+  return trusted === undefined ||
+    epochKey === undefined ||
+    pending === undefined ||
+    backup === undefined
     ? null
-    : { trusted, epochKey, pending };
+    : { trusted, epochKey, pending, backup };
 }
 
 function encodeEntry({ seq, hash }: TrustedEntry) {
@@ -80,6 +118,30 @@ function decodeEntry({ seq, hash }: Record<string, unknown>): TrustedEntry | nul
 
 function decodeKey({ epoch, key }: Record<string, unknown>): StoredEpochKey | null {
   return isInteger(epoch, 1, MAX_U32) && isHex(key) ? { epoch, key: hexToBytes(key) } : null;
+}
+
+function decodeExpected({
+  expected_entry: expectedEntry,
+  expected_generation: expectedGeneration,
+}: Record<string, unknown>): ExpectedServerState | null {
+  return (expectedEntry === null || isHex(expectedEntry)) &&
+    isInteger(expectedGeneration, 0, Number.MAX_SAFE_INTEGER)
+    ? { expectedEntry, expectedGeneration }
+    : null;
+}
+
+function decodeBackup({
+  counter,
+  epoch,
+  registry_seq: registrySeq,
+  head,
+}: Record<string, unknown>): VerifiedBackupState | null {
+  return isInteger(counter, 1, Number.MAX_SAFE_INTEGER) &&
+    isInteger(epoch, 1, MAX_U32) &&
+    isInteger(registrySeq, 0, Number.MAX_SAFE_INTEGER) &&
+    isHex(head)
+    ? { counter, epoch, registrySeq, head: hexToBytes(head) }
+    : null;
 }
 
 /** Null stays null; undefined stands for a damaged value. */

@@ -999,12 +999,13 @@ describe("a local wipe during setup", () => {
       expect(backend.keys()).toEqual(["ovumcy.device-keys-v2"]);
     });
 
-    it("are cleared once new sync keys are stored", async () => {
+    it("are cleared with the device list once new sync keys are stored", async () => {
       const { backend, deviceKeyStore } = await storedKeys();
+      const storage = createLocalAppStorageMock();
 
       await expect(
         prepareSyncSetup(
-          createLocalAppStorageMock(),
+          storage,
           createSyncSecretStoreMock(managedSecrets()),
           managedDraft,
           now,
@@ -1014,6 +1015,8 @@ describe("a local wipe during setup", () => {
       ).resolves.toMatchObject({ ok: true });
 
       expect(backend.keys()).toEqual([]);
+      expect(storage.writeDeviceRegistryEntries).toHaveBeenCalledWith([], expect.any(Function));
+      expect(storage.writePendingRegistryEntry).toHaveBeenCalledWith(null, expect.any(Function));
     });
 
     it("are kept when the new sync keys could not be stored", async () => {

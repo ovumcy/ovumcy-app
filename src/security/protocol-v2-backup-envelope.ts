@@ -133,6 +133,22 @@ export function nextBackupCounter(newestCounter: number | null): number | null {
   return newestCounter < Number.MAX_SAFE_INTEGER ? newestCounter + 1 : null;
 }
 
+/**
+ * Counter and `prevHead` of the backup that this device puts in the place of one
+ * it refused as a rollback or a divergence: above both, and after the refused one
+ * unless that is the older one. A device that took the refused backup then takes
+ * this one too. Named after its own newest one instead, two devices would refuse
+ * each other's backups for ever. Null as in `nextBackupCounter`.
+ */
+export function replaceRefusedBackup(
+  refused: Pick<BackupEnvelope, "counter" | "head">,
+  newest: Pick<VerifiedBackupState, "counter" | "head">,
+): Pick<BackupEnvelopeHeader, "counter" | "prevHead"> | null {
+  const last = refused.counter >= newest.counter ? refused : newest;
+  const counter = nextBackupCounter(last.counter);
+  return counter === null ? null : { counter, prevHead: last.head };
+}
+
 /** Size of the envelope for a snapshot of this many bytes, before base64. */
 export function backupEnvelopeLength(snapshotLength: number): number {
   return (

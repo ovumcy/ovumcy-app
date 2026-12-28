@@ -26,6 +26,14 @@ describe("platform device key store", () => {
   });
 
   it("native: writes one entry with the this-device-only after-first-unlock class", async () => {
+    let stored: string | null = null;
+    jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(async (_key, value) => {
+      stored = value;
+    });
+    jest
+      .mocked(SecureStore.getItemAsync)
+      .mockImplementationOnce(async () => stored)
+      .mockImplementationOnce(async () => stored);
     await expect(
       createNativeStore().addDeviceKeySeeds(SEEDS, readSyncWipeEpoch()),
     ).resolves.toEqual({ status: "added" });
@@ -53,7 +61,7 @@ describe("platform device key store", () => {
     await expect(store.readDeviceKeySeeds()).resolves.toEqual({
       status: "present",
       seeds: SEEDS,
-      trust: { trusted: null, pending: null, epochKey: null },
+      trust: { trusted: null, pending: null, epochKey: null, backup: null },
     });
     await store.clearDeviceKeys();
 
