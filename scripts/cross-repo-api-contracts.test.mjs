@@ -80,7 +80,7 @@ const client = {
     return requestAuthResult(fetchImpl, normalizedBaseURL, "/auth/login", input);
   },
   remove(id) {
-    return requestNoPayload(fetchImpl, normalizedBaseURL, \`/sync/devices/\${id}\`, {
+    return requestNoPayload(fetchImpl, normalizedBaseURL, \`/sync/devices/${"$"}{id}\`, {
       method: "DELETE",
     });
   },
