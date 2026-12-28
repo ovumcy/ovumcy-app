@@ -1135,6 +1135,24 @@ describe("SyncAccountSecuritySection", () => {
     ).not.toBe(true);
   });
 
+  it("says that a regenerate lost to another change and can be repeated", async () => {
+    await render(
+      <AppPreferencesTestProvider>
+        <SyncAccountSecuritySection
+          {...baseProps()}
+          regenerateErrorCode="recovery_code_changed"
+        />
+      </AppPreferencesTestProvider>,
+    );
+
+    expect(screen.getByText(copy.errors.recoveryCodeChanged)).toBeTruthy();
+    expect(screen.queryByText(copy.errors.generic)).toBeNull();
+    expect(
+      screen.getByTestId("account-security-regenerate-submit").props.accessibilityState
+        ?.disabled,
+    ).not.toBe(true);
+  });
+
   // resolveTOTPErrorMessage (enable/start stage): the remaining
   // StartTOTPEnrollmentErrorCode branches, plus the generic fallback.
   describe("remaining TOTP enroll-stage error mappings", () => {

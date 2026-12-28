@@ -101,6 +101,8 @@ export type RegenerateSyncRecoveryCodeErrorCode =
   | "totp_replayed"
   | "totp_not_configured"
   | "totp_secret_failed"
+  // Community server only: another request won; nothing was written.
+  | "recovery_code_changed"
   | "unauthorized"
   | "rate_limited"
   | "network_failed"
@@ -934,6 +936,7 @@ function mapCommunityRegenerateError(
   code: SyncAPIErrorCode,
 ): RegenerateSyncRecoveryCodeErrorCode {
   switch (code) {
+    case "recovery_code_changed":
     case "invalid_current_password":
     case "totp_invalid_code":
     case "totp_replayed":

@@ -837,6 +837,8 @@ function resolveRegenerateErrorMessage(
   switch (code) {
     case "regenerate_response_lost":
       return copy.errors.regenerateResponseLost;
+    case "recovery_code_changed":
+      return copy.errors.recoveryCodeChanged;
     case "totp_invalid_code":
     case "totp_replayed":
     case "totp_not_configured":

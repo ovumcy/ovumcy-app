@@ -73,6 +73,7 @@ export type AccountSecurityCopy = {
     unauthorized: string;
     totpCodeRequired: string;
     regenerateResponseLost: string;
+    recoveryCodeChanged: string;
     changePasswordResponseLost: string;
     managedChangePasswordResponseLost: string;
     resetPasswordResponseLost: string;
@@ -165,6 +166,8 @@ const accountSecurityCopyEn: AccountSecurityCopy = {
       "Two-factor is on. Enter the current 6-digit code from your authenticator app.",
     regenerateResponseLost:
       "The answer did not reach this device, so your recovery code may already have been replaced and the old one may no longer work. Use “Generate new recovery code” again.",
+    recoveryCodeChanged:
+      "No new code was created here: another sign-in or change to this account came first. If a new code was just shown somewhere else, that one is valid. Otherwise, use “Generate new recovery code” again.",
     changePasswordResponseLost:
       "The answer did not reach this device, so the password may already have changed and the old recovery code may no longer work. Use “Generate new recovery code” with the password that works.",
     managedChangePasswordResponseLost:
@@ -262,6 +265,8 @@ const accountSecurityCopyDe: AccountSecurityCopy = {
       "Zwei-Faktor ist aktiv. Geben Sie den aktuellen 6-stelligen Code aus Ihrer Authenticator-App ein.",
     regenerateResponseLost:
       "Die Antwort hat dieses Gerät nicht erreicht. Ihr Wiederherstellungscode wurde möglicherweise schon ersetzt, und der bisherige funktioniert dann nicht mehr. Tippen Sie erneut auf „Neuen Wiederherstellungscode erzeugen“.",
+    recoveryCodeChanged:
+      "Hier wurde kein neuer Code erstellt: Eine andere Anmeldung oder Änderung an diesem Konto kam zuvor. Wurde Ihnen gerade an anderer Stelle ein neuer Code angezeigt, gilt dieser. Tippen Sie sonst erneut auf „Neuen Wiederherstellungscode erzeugen“.",
     changePasswordResponseLost:
       "Die Antwort hat dieses Gerät nicht erreicht. Das Passwort wurde möglicherweise schon geändert, und der alte Wiederherstellungscode funktioniert dann nicht mehr. Erzeugen Sie mit dem funktionierenden Passwort einen neuen Wiederherstellungscode.",
     managedChangePasswordResponseLost:
@@ -361,6 +366,8 @@ const accountSecurityCopyFr: AccountSecurityCopy = {
       "La double authentification est activée. Saisissez le code à 6 chiffres actuel de votre application.",
     regenerateResponseLost:
       "La réponse n'est pas parvenue à cet appareil : votre code de récupération a peut-être déjà été remplacé, et l'ancien ne fonctionne alors plus. Utilisez à nouveau « Générer un nouveau code de récupération ».",
+    recoveryCodeChanged:
+      "Aucun nouveau code n'a été créé ici : une autre connexion ou modification de ce compte est passée avant. Si un nouveau code vient de s'afficher ailleurs, c'est celui-là qui est valable. Sinon, utilisez à nouveau « Générer un nouveau code de récupération ».",
     changePasswordResponseLost:
       "La réponse n'est pas parvenue à cet appareil : le mot de passe a peut-être déjà changé et l'ancien code de récupération ne fonctionne peut-être plus. Générez un nouveau code de récupération avec le mot de passe qui fonctionne.",
     managedChangePasswordResponseLost:
@@ -459,6 +466,8 @@ const accountSecurityCopyRu: AccountSecurityCopy = {
       "Двухфакторная аутентификация включена. Введите текущий шестизначный код из приложения-аутентификатора.",
     regenerateResponseLost:
       "Ответ не дошёл до этого устройства: код восстановления, возможно, уже заменён, и прежний тогда больше не работает. Нажмите «Перегенерировать код восстановления» ещё раз.",
+    recoveryCodeChanged:
+      "Новый код здесь не создан: другой вход или изменение в этом аккаунте произошли раньше. Если Вам только что показали новый код в другом месте, действует он. Если нет, нажмите «Перегенерировать код восстановления» ещё раз.",
     changePasswordResponseLost:
       "Ответ не дошёл до устройства: пароль, возможно, уже изменён, и старый код восстановления может не работать. Создайте новый код восстановления с тем паролем, который подходит.",
     managedChangePasswordResponseLost:
@@ -559,6 +568,8 @@ const accountSecurityCopyEs: AccountSecurityCopy = {
       "El doble factor está activado. Introduce el código actual de 6 dígitos de tu app de autenticación.",
     regenerateResponseLost:
       "La respuesta no llegó a este dispositivo: es posible que tu código de recuperación ya se haya reemplazado y que el anterior ya no funcione. Usa de nuevo «Generar nuevo código de recuperación».",
+    recoveryCodeChanged:
+      "Aquí no se ha creado ningún código nuevo: otro inicio de sesión o cambio en esta cuenta se adelantó. Si acaba de mostrarse un código nuevo en otro lugar, ese es el válido. Si no, usa de nuevo «Generar nuevo código de recuperación».",
     changePasswordResponseLost:
       "La respuesta no llegó a este dispositivo: puede que la contraseña ya haya cambiado y que el código de recuperación anterior ya no funcione. Genera un nuevo código de recuperación con la contraseña que funcione.",
     managedChangePasswordResponseLost:
@@ -655,6 +666,8 @@ const accountSecurityCopyIt: AccountSecurityCopy = {
       "L'autenticazione a due fattori è attiva. Inserisci il codice a 6 cifre attuale della tua app di autenticazione.",
     regenerateResponseLost:
       "La risposta non è arrivata su questo dispositivo: il codice di recupero potrebbe essere già stato sostituito e quello precedente non funzionare più. Usa di nuovo «Genera nuovo codice di recupero».",
+    recoveryCodeChanged:
+      "Qui non è stato creato alcun nuovo codice: un altro accesso o un'altra modifica di questo account è arrivata prima. Se un nuovo codice è appena apparso altrove, è quello valido. Altrimenti, usa di nuovo «Genera nuovo codice di recupero».",
     changePasswordResponseLost:
       "La risposta non è arrivata a questo dispositivo: la password potrebbe essere già cambiata e il vecchio codice di recupero potrebbe non funzionare più. Genera un nuovo codice di recupero con la password che funziona.",
     managedChangePasswordResponseLost:
@@ -752,6 +765,8 @@ const accountSecurityCopyDa: AccountSecurityCopy = {
       "Totrinsbekræftelse er slået til. Indtast den aktuelle 6-cifrede kode fra din godkendelsesapp.",
     regenerateResponseLost:
       "Svaret nåede ikke frem til denne enhed, så din gendannelseskode kan allerede være erstattet, og den gamle virker måske ikke længere. Brug „Opret ny gendannelseskode“ igen.",
+    recoveryCodeChanged:
+      "Der blev ikke oprettet en ny kode her: Et andet login eller en anden ændring på denne konto kom først. Hvis en ny kode lige er blevet vist et andet sted, er det den, der gælder. Ellers skal du bruge „Opret ny gendannelseskode“ igen.",
     changePasswordResponseLost:
       "Svaret nåede ikke frem til denne enhed, så adgangskoden kan allerede være skiftet, og den gamle gendannelseskode virker måske ikke længere. Brug „Opret ny gendannelseskode“ med den adgangskode, der virker.",
     managedChangePasswordResponseLost:
@@ -847,6 +862,8 @@ const accountSecurityCopyMs: AccountSecurityCopy = {
       "Pengesahan dua faktor dihidupkan. Masukkan kod 6 digit semasa daripada aplikasi pengesah anda.",
     regenerateResponseLost:
       "Jawapan tidak sampai ke peranti ini, jadi kod pemulihan anda mungkin sudah diganti dan kod lama mungkin tidak lagi berfungsi. Gunakan “Jana kod pemulihan baharu” sekali lagi.",
+    recoveryCodeChanged:
+      "Tiada kod baharu dicipta di sini: log masuk atau perubahan lain pada akaun ini berlaku lebih dahulu. Jika kod baharu baru sahaja dipaparkan di tempat lain, kod itulah yang sah. Jika tidak, gunakan “Jana kod pemulihan baharu” sekali lagi.",
     changePasswordResponseLost:
       "Jawapan tidak sampai ke peranti ini, jadi kata laluan mungkin sudah ditukar dan kod pemulihan lama mungkin tidak lagi berfungsi. Gunakan “Jana kod pemulihan baharu” dengan kata laluan yang berfungsi.",
     managedChangePasswordResponseLost:

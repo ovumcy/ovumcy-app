@@ -1452,6 +1452,23 @@ describe("sync-api-client", () => {
     expect(body).not.toHaveProperty("code");
   });
 
+  it("keeps a regeneration's 409 recovery_code_changed as its own code", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: "recovery_code_changed" }), {
+        status: 409,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const client = createSyncAPIClient(
+      "http://127.0.0.1:8080",
+      fetchMock as jest.MockedFunction<typeof fetch>,
+    );
+
+    await expect(
+      client.regenerateRecoveryCode("session-1", { currentPassword: "current password" }),
+    ).resolves.toEqual({ ok: false, errorCode: "recovery_code_changed" });
+  });
+
   it("keeps a rekey's 409 recovery_key_conflict as its own code", async () => {
     const fetchMock = jest.fn().mockResolvedValue(
       new Response(JSON.stringify({ error: "recovery_key_conflict" }), {
