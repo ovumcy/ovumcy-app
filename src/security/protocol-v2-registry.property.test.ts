@@ -17,6 +17,7 @@ import {
 } from "./protocol-v2-registry-builder";
 import { acceptRegistry } from "./protocol-v2-registry-trust";
 import type { SignedObject } from "./protocol-v2-signed-object";
+import { NO_REGISTRY_TRUST } from "./registry-trust-record";
 
 type List = {
   newest: BuiltEntry;
@@ -134,7 +135,7 @@ describe("registry chains (property)", () => {
         );
         // A device that stopped anywhere on the way takes the whole chain.
         const { body, hash } = registry.entries[pick % chain.length]!;
-        const trust = { trusted: { seq: body.seq, hash }, epochKey: null, pending: null };
+        const trust = { ...NO_REGISTRY_TRUST, trusted: { seq: body.seq, hash } };
         expect(acceptRegistry(chain, { trust, registry: null }).ok).toBe(true);
       }),
       { numRuns: 25 },
@@ -211,7 +212,7 @@ describe("registry chains (property)", () => {
         const chain = chainOf(list);
         const { registry } = list.newest;
         const { body, hash } = registry.newest;
-        const trust = { trusted: { seq: body.seq, hash }, epochKey: null, pending: null };
+        const trust = { ...NO_REGISTRY_TRUST, trusted: { seq: body.seq, hash } };
         const index = pick % chain.length;
         const without = chain.toSpliced(index, 1);
         expect(acceptRegistry(without, { trust, registry }).ok).toBe(false);

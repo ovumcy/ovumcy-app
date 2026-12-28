@@ -56,12 +56,35 @@ describe.each([
   it("stay when a backup replaces the diary, and go with all local data", async () => {
     const storage = open();
     await storage.writeDeviceRegistryEntries(chain, always);
+    await storage.writePendingRegistryEntry(entry("sent"), always);
     await restoreDiary(storage);
     await expect(storage.readDayLogRecord(day.date)).resolves.toMatchObject({ mood: 3 });
     await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
+    await expect(storage.readPendingRegistryEntry()).resolves.toEqual(entry("sent"));
 
     await storage.clearAllLocalData();
     await expect(storage.readDeviceRegistryEntries()).resolves.toEqual([]);
+    await expect(storage.readPendingRegistryEntry()).resolves.toBeNull();
+  });
+
+  it("are apart from the one entry that is being sent", async () => {
+    const storage = open();
+    await expect(storage.readPendingRegistryEntry()).resolves.toBeNull();
+    const cosigned = { ...entry("sent"), cosig: "ef".repeat(64) };
+    for (const sent of [entry("sent before"), cosigned]) {
+      await expect(storage.writePendingRegistryEntry(sent, always)).resolves.toBe(true);
+    }
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual([]);
+
+    await storage.writeDeviceRegistryEntries(chain, always);
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
+    await expect(storage.readPendingRegistryEntry()).resolves.toEqual(cosigned);
+
+    await expect(storage.writePendingRegistryEntry(null, () => false)).resolves.toBe(false);
+    await expect(storage.readPendingRegistryEntry()).resolves.toEqual(cosigned);
+    await expect(storage.writePendingRegistryEntry(null, always)).resolves.toBe(true);
+    await expect(storage.readPendingRegistryEntry()).resolves.toBeNull();
+    await expect(storage.readDeviceRegistryEntries()).resolves.toEqual(chain);
   });
 });
 
@@ -100,6 +123,30 @@ describe("the registry table", () => {
     }
     await expect(reopened.readDayLogRecord(day.date)).resolves.toMatchObject({ mood: 3 });
     await expect(reopened.readUnreadableEntriesNotice()).resolves.toBeNull();
+  });
+
+  it("takes no entry of the chain for the one being sent, nor the other way round", async () => {
+    const disk = createNodeSqliteStorage();
+    await disk.storage.writeDeviceRegistryEntries(chain, always);
+    await disk.storage.writePendingRegistryEntry(entry("sent"), always);
+    expect(disk.rows(TABLE).map(({ id }) => id)).toEqual([-1, 0, 1, 2]);
+    expect(JSON.stringify(disk.rows(TABLE))).not.toMatch(/body-/);
+
+    disk.exec("UPDATE device_registry_entries SET id = 3 WHERE id = -1");
+    disk.exec("UPDATE device_registry_entries SET id = -1 WHERE id = 2");
+    await expect(disk.storage.readPendingRegistryEntry()).resolves.toBeNull();
+    await expect(disk.storage.readDeviceRegistryEntries()).resolves.toEqual(chain.slice(0, 2));
+  });
+
+  it("keeps the entry being sent when writing another one stops halfway", async () => {
+    const disk = createNodeSqliteStorage();
+    await disk.storage.writePendingRegistryEntry(entry("sent"), always);
+    disk.failOn("INSERT INTO device_registry_entries");
+    await expect(
+      disk.storage.writePendingRegistryEntry(entry("another"), always),
+    ).rejects.toThrow("disk full");
+    disk.failOn(null);
+    await expect(disk.reopen().readPendingRegistryEntry()).resolves.toEqual(entry("sent"));
   });
 
   it("is added to a database of the version before, which keeps its data", async () => {

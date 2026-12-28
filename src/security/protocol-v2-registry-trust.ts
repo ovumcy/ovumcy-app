@@ -121,40 +121,58 @@ export function restoreStoredRegistry(
 /**
  * What the device trusts once it has accepted this chain. The pending key
  * becomes the current one when its entry is in the chain and no later entry
- * changed the key; it is dropped once the chain has passed its place without
- * it. With `epochKey` null the device takes the current key from its delivery.
+ * changed the key; it is dropped once the server can no longer take its entry.
+ * With `epochKey` null the device takes the current key from its delivery.
+ *
+ * `readAfterBackup` is the counter of a backup of this scope that the device
+ * verified before it read this chain, 0 without one. The order matters: a backup
+ * read after the chain can be one that came with the pending entry.
  */
 export function settleTrust(
   stored: RegistryTrust,
   registry: VerifiedRegistry,
+  readAfterBackup = 0,
 ): RegistryTrust {
   const { newest } = registry;
   const { pending } = stored;
   const trusted: TrustedEntry = { seq: newest.body.seq, hash: newest.hash };
+  const goesOn = stored.trusted !== null && containsEntry(registry, stored.trusted);
+  // The state of a backup belongs to one scope.
+  const backup = goesOn ? stored.backup : null;
   if (pending !== null && containsEntry(registry, pending)) {
     const isCurrent = pending.epoch === newest.body.epoch;
     return {
       trusted,
       epochKey: isCurrent ? { epoch: pending.epoch, key: pending.key } : null,
       pending: null,
+      backup,
     };
   }
-  const keepsKey =
-    stored.trusted !== null &&
-    containsEntry(registry, stored.trusted) &&
-    stored.epochKey?.epoch === newest.body.epoch;
-  // A start-over names the entry it replaces, so the server can still take it
-  // while that entry is the newest one.
+  const keepsKey = goesOn && stored.epochKey?.epoch === newest.body.epoch;
   const canStillCome =
     pending !== null &&
-    (pending.seq === 0
-      ? stored.trusted?.hash === newest.hash
-      : pending.seq > newest.body.seq);
+    pending.expectedGeneration >= readAfterBackup &&
+    canStillFollow(pending, newest, stored.trusted);
   return {
     trusted,
     epochKey: keepsKey ? stored.epochKey : null,
     pending: canStillCome ? pending : null,
+    backup,
   };
+}
+
+/** Whether the server can take the pending entry while this is the newest one there. */
+function canStillFollow(
+  pending: PendingEntry,
+  { body, hash }: RegistryEntry,
+  trusted: TrustedEntry | null,
+): boolean {
+  if (pending.seq > 0) {
+    return pending.seq > body.seq;
+  }
+  // A start-over names the entry it replaces. That can be another list's: the
+  // device's own list then stands where it did, and shows nothing.
+  return hash === pending.expectedEntry || hash === trusted?.hash;
 }
 
 /** Whether the chain contains what the device trusts already (rule 5). */

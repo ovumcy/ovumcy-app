@@ -11,6 +11,7 @@ import { createSyncSecretsRecord } from "../security/sync-crypto";
 // already imports a pure services-layer helper the same way.
 import { isGuestPartnerAccount } from "../services/backup-sync-view-service";
 import { clearAccountChangeRecoveryPhrase } from "./account-change-recovery-phrase";
+import { clearDeviceRegistry } from "./device-registry-clear";
 import {
   deviceKeyStore as defaultDeviceKeyStore,
   entitlementTokenStore as defaultEntitlementTokenStore,
@@ -261,7 +262,7 @@ export async function prepareSyncSetup(
     // The record above gave the device a new id, so its signing and sealing
     // keys go too. A failed delete does not fail the setup, which would hide
     // the only copy of the new phrase; keys left behind name the old id.
-    await deviceKeyStore.clearDeviceKeys().catch(() => undefined);
+    await clearDeviceRegistry(deviceKeyStore, storage).catch(() => undefined);
     // A new key serves the account of the session it keeps; with no session
     // left it is bound to none yet, so the next sign-in, to any account,
     // keeps it and the phrase revealed below stays the one that opens it. Only
@@ -387,7 +388,7 @@ export async function saveSyncPreferencesDraft(
       // must not revive it, and its entitlement token must not outlive it.
       endManagedSessionRefresh();
       await (options.entitlementTokenStore ?? defaultEntitlementTokenStore).clearEntitlementToken();
-      await (options.deviceKeyStore ?? defaultDeviceKeyStore).clearDeviceKeys();
+      await clearDeviceRegistry(options.deviceKeyStore ?? defaultDeviceKeyStore, storage);
       await clearStoredSyncSecrets(secretStore);
       // Clearing sync secrets ends the managed session context (mode switch or
       // endpoint change): purge the billing-snapshot cache alongside, per the

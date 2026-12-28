@@ -197,6 +197,11 @@ export function createDeviceKeyStore(
     }
     try {
       await backend.setItem(DEVICE_KEY_STORE_KEY, value);
+      // Read back: a request is sent, or a pending key given up, on the word of
+      // this write.
+      if ((await backend.getItem(DEVICE_KEY_STORE_KEY)) !== value) {
+        return { status: "write_failed" };
+      }
     } catch {
       return { status: "write_failed" };
     }

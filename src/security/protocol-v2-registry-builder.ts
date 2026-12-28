@@ -38,7 +38,9 @@ import type { StoredEpochKey } from "./registry-trust-record";
  * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5). Every
  * entry passes the verifier before it is returned. An entry that removes a
  * device or changes the phrase starts a new epoch, with a key drawn here and
- * every name sealed again under it.
+ * every name sealed again under it. It can be made without the current key
+ * (`epochKey` null), and the names are then lost: a listed device can commit to a
+ * key that it gives to nobody, and has to be removable all the same.
  *
  * What a person or another device can cause comes back as a refusal. An input
  * that only a fault in the caller can produce throws.
@@ -67,7 +69,9 @@ export type BuildRefusal = {
     /** A device to remove or rename is not in the list. */
     | "device_not_listed"
     /** The joining device was listed before: it needs a new id and new keys. */
-    | "device_known";
+    | "device_known"
+    /** The entry stays in its epoch, and this device does not hold the key of it. */
+    | "epoch_key_missing";
 };
 
 /** `id` is a device id or `"recovery"`. */
@@ -123,7 +127,7 @@ export function joinRegistry(input: {
   label: string;
   recovery: ProtocolV2Keys;
   removeDeviceIDs: readonly string[];
-  epochKey: StoredEpochKey;
+  epochKey: StoredEpochKey | null;
 }): BuiltEntry | BuildRefusal {
   const { registry, device, label, recovery, removeDeviceIDs } = input;
   const { scope_id: scopeID } = registry.newest.body;
@@ -141,7 +145,7 @@ export function removeDevices(input: {
   registry: VerifiedRegistry;
   signer: StoredDeviceKeys;
   deviceIDs: readonly string[];
-  epochKey: StoredEpochKey;
+  epochKey: StoredEpochKey | null;
 }): BuiltEntry | BuildRefusal {
   return buildNextEntry(input.registry, input.epochKey, {
     signer: signerOf(input.signer),
@@ -179,7 +183,7 @@ export function changePhrase(input: {
   signer: StoredDeviceKeys;
   newPhrase: ProtocolV2Keys;
   removeDeviceIDs?: readonly string[];
-  epochKey: StoredEpochKey;
+  epochKey: StoredEpochKey | null;
 }): BuiltEntry | BuildRefusal {
   return buildNextEntry(input.registry, input.epochKey, {
     signer: signerOf(input.signer),
@@ -190,11 +194,11 @@ export function changePhrase(input: {
 
 function buildNextEntry(
   registry: VerifiedRegistry,
-  currentKey: StoredEpochKey,
+  currentKey: StoredEpochKey | null,
   { signer, remove = [], newPhrase, list }: EntryChange,
 ): BuiltEntry | BuildRefusal {
   const { body: previous, hash } = registry.newest;
-  if (!isKeyOfEntry(currentKey, previous)) {
+  if (currentKey !== null && !isKeyOfEntry(currentKey, previous)) {
     throw invalidEntry();
   }
   const refusal = findRefusal(registry, signer, remove);
@@ -204,6 +208,9 @@ function buildNextEntry(
 
   const startsEpoch = remove.length > 0 || newPhrase !== undefined;
   const epochKey = startsEpoch ? drawEpochKey(previous.epoch + 1) : currentKey;
+  if (epochKey === null) {
+    return { ok: false, reason: "epoch_key_missing" };
+  }
   const staying = previous.devices
     .filter(({ device_id }) => !remove.includes(device_id))
     .map((device) =>
@@ -317,11 +324,17 @@ function withLabel(
 function sealNameAgain(
   device: RegistryDevice,
   scopeID: string,
-  current: StoredEpochKey,
+  current: StoredEpochKey | null,
   next: StoredEpochKey,
 ): RegistryDevice {
-  const context = { epochKey: current.key, scopeID, deviceID: device.device_id };
-  return withLabel(device, openDeviceLabel(device.label_ct, context) ?? "", scopeID, next);
+  const label =
+    current &&
+    openDeviceLabel(device.label_ct, {
+      epochKey: current.key,
+      scopeID,
+      deviceID: device.device_id,
+    });
+  return withLabel(device, label ?? "", scopeID, next);
 }
 
 function invalidEntry(): Error {

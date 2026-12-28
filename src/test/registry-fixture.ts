@@ -19,6 +19,7 @@ import {
   type SignedObject,
   writeSignedObject,
 } from "../security/protocol-v2-signed-object";
+import type { ExpectedServerState } from "../security/registry-trust-record";
 
 const seed = (text: string) => sha256(utf8ToBytes(`registry-fixture|${text}`));
 
@@ -46,6 +47,17 @@ export function built(result: BuiltEntry | BuildRefusal): BuiltEntry {
 
 export function signedEntries({ entries }: VerifiedRegistry): SignedObject[] {
   return entries.map(({ signed }) => signed);
+}
+
+/** What the request with this entry expects at the server; a start-over names `replaced`. */
+export function expectedFor(
+  { registry }: BuiltEntry,
+  replaced: BuiltEntry | null = null,
+  expectedGeneration = 0,
+): ExpectedServerState {
+  const { seq, prev } = registry.newest.body;
+  const expectedEntry = seq === 0 ? (replaced?.registry.newest.hash ?? null) : prev;
+  return { expectedEntry, expectedGeneration };
 }
 
 /** Signs any body, also one that no builder makes. */
