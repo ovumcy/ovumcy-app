@@ -81,4 +81,6 @@ useDefault = true
     '''^791d92fae7388fa8e6054d982655f13d257d361cbee801814806acff8b894a1e$''',
     '''^f8e3c0f9aa83cfab41a2df2500eea8399d6aefc90e0484d6d722344c99c727ed$''',
     '''^764f51f230c60d8e09c767dc19f2347a47f47ed7ef154037098b8186eac7435e$''',
+    # The public epoch_key_commit of the first entry, found inside a base64 body.
+    '''^6dbbe23903fd49bf7c50e24cdb04f1a15fc32552290c527206578884e1b035b2$''',
   ]
