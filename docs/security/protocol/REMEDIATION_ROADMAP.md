@@ -65,7 +65,7 @@ One pull request each. The app part stays behind a build switch that is off unti
 | --- | --- | --- |
 | D1 | app | Device signing and KEM keys in a secure-storage entry of their own; remove `deviceSecretHex`. |
 | D2 | sync | Store and serve registry entries as exact bytes, ordered and append-only; check size, order and signatures on arrival, for admission only; list `protocol_versions`. |
-| D3 | app | Registry genesis, entry creation and verification (rules 1 to 6 of section 2.5); a device refuses blobs whose author is not in the verified registry. |
+| D3 | app | Registry genesis, entry creation and verification (rules 1 to 6, 8 and 9 of section 2.5); a device refuses blobs whose author is not in the verified registry. |
 | D4 | cloud | Session mint carries `recovery_key_id` and the newest registry entry, and implies no device authority. The app sends registry entries directly to the sync server; the account service does not carry them. |
 | D5 | sync | Server device rows serve sessions only; the row limit does not block a recovery. |
 
