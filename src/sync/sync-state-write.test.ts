@@ -18,7 +18,11 @@ import {
   type SyncStateServer,
   writeEntry,
 } from "../test/sync-state-server";
-import { loadDeviceRegistry, savePendingEntry } from "./device-registry-state";
+import {
+  loadDeviceRegistry,
+  savePendingEntry,
+  saveVerifiedBackup,
+} from "./device-registry-state";
 import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import type { SyncBackupUpload, SyncStateWrite } from "./sync-api-client";
 import {
@@ -48,7 +52,7 @@ const create = (phone: Phone, text = "first", recovery: typeof phrase | null = p
   });
 const save = (phone: Phone, text: string, agreed?: ShownBackup) =>
   saveNextBackup(phone.context, {
-    snapshot: diary(text),
+    readSnapshot: async () => diary(text),
     maxBlobBytes: MAX_BLOB_BYTES,
     ...(agreed ? { agreed } : {}),
   });
@@ -443,6 +447,92 @@ describe("the next backup", () => {
     });
     expect(await save(tablet, "tablet", shown)).toMatchObject({ status: "ask_first" });
     await expectBackup(phone, "second");
+  });
+
+  it("holds a restore that finished while the run was starting", async () => {
+    const { phone, tablet, server } = await setUpTwo();
+    const { shown } = (await save(tablet, "tablet")) as { shown: ShownBackup };
+    expect(await save(tablet, "tablet", shown)).toMatchObject({ status: "saved" });
+
+    let local = "phone";
+    server.intercept("getRegistry", async (send) => {
+      const restored = await readReady(phone);
+      const { device, registry, trust } = restored;
+      const writer = { device, wipeEpoch: phone.context.wipeEpoch };
+      local = "tablet and phone";
+      await saveVerifiedBackup(phone.context.stores, writer, registry, trust.backup!, true);
+      return send();
+    });
+    expect(
+      await saveNextBackup(phone.context, {
+        readSnapshot: async () => diary(local),
+        maxBlobBytes: MAX_BLOB_BYTES,
+      }),
+    ).toMatchObject({ status: "saved" });
+    await expectBackup(phone, "tablet and phone");
+  });
+
+  it.each([
+    ["is too large", async () => new Uint8Array(MAX_BLOB_BYTES), { status: "backup_too_large" }],
+    [
+      "cannot be read",
+      async () => Promise.reject(new Error("locked")),
+      { status: "failed", errorCode: "local_read_failed" },
+    ],
+    [
+      "does not fit in memory",
+      async () => Promise.reject(new RangeError("allocation failed")),
+      { status: "failed", errorCode: "out_of_memory" },
+    ],
+  ])("sends nothing when the diary %s", async (_, readSnapshot, expected) => {
+    const { phone, server } = await setUp();
+    const before = await kept(phone);
+    expect(
+      await saveNextBackup(phone.context, { readSnapshot, maxBlobBytes: MAX_BLOB_BYTES }),
+    ).toEqual(expected);
+    expect(uploads(server)).toHaveLength(0);
+    expect(await kept(phone)).toEqual(before);
+  });
+
+  it("is saved also when another run read a newer list during the upload", async () => {
+    const { phone, tablet, server } = await setUpTwo();
+    const { registry, trust, device } = await readReady(tablet);
+    const renamed = built(
+      renameDevice({
+        registry,
+        signer: device,
+        deviceID: device.deviceID,
+        label: "Renamed",
+        epochKey: trust.epochKey!,
+      }),
+    );
+    server.intercept("putBackup", async (send) => {
+      const answer = await send();
+      await writeEntry(server, renamed, device);
+      await readReady(phone);
+      return answer;
+    });
+    expect(await save(phone, "second")).toMatchObject({
+      status: "saved",
+      state: { registry: { newest: { body: { seq: 2 } } } },
+    });
+    expect(uploads(server)).toHaveLength(1);
+  });
+
+  it("leaves a busy server alone for as long as it asks", async () => {
+    const { phone, server } = await setUp();
+    const busy = { ok: false, errorCode: "server_busy", retryAfterSeconds: 5 };
+    const stopped = { status: "failed", errorCode: "server_busy", retryAfterSeconds: 5 };
+    server.intercept("putBackup", async () => busy);
+    expect(await save(phone, "second")).toEqual(stopped);
+    expect(uploads(server)).toHaveLength(1);
+
+    const empty = createSyncStateServer();
+    const other = createPhone(empty, "other");
+    empty.intercept("writeState", async () => busy);
+    expect(await create(other)).toEqual(stopped);
+    expect(writes(empty)).toHaveLength(1);
+    expect(await create(other, "first", null)).toMatchObject({ status: "created" });
   });
 
   it("goes on in a list that another phone has changed", async () => {

@@ -56,7 +56,7 @@ describeIfLive("protocol v2 on a real server", () => {
       });
     const save = (text: string) =>
       saveNextBackup(phone.context, {
-        snapshot: utf8ToBytes(text),
+        readSnapshot: async () => utf8ToBytes(text),
         maxBlobBytes: MAX_BLOB_BYTES,
       });
     return { session, phone, create, save };
@@ -158,6 +158,7 @@ describeIfLive("protocol v2 on a real server", () => {
       generation: 1,
       checksumSHA256: "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
       ciphertextBase64: "AQID",
+      expectedGeneration: 0,
     });
     expect(stored).toMatchObject({ ok: true });
     expect(await create()).toMatchObject({

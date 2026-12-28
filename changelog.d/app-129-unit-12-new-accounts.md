@@ -1,0 +1,3 @@
+### Internal
+
+- **Accounts under protocol v2, switched off.** The app can now create the first device list with its first backup, save every later backup, and read both back. After a lost answer it looks for its own write before it sends anything again, and it never replaces a backup that can hold more than the local diary without a yes to exactly that backup. A device list read before a server was restored no longer ends a change that the server can still take. The live contract check runs this against a real sync server. It stays behind a build switch that is off, and no screen or service uses it yet.

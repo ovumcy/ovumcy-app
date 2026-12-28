@@ -191,16 +191,21 @@ export function createFirstState(
 /**
  * Saves the local diary as the next backup of the list. It never replaces a
  * backup that can hold more than the diary, unless `agreed` names that one.
+ *
+ * `readSnapshot` reads the diary once it is known which backup the diary is based
+ * on. Read before that, it could lack a restore that finished in between, and
+ * would replace the restored backup as if it held it.
  */
 export function saveNextBackup(
   context: SyncStateContext,
-  input: { snapshot: Uint8Array; maxBlobBytes: number; agreed?: ShownBackup },
+  input: {
+    readSnapshot: () => Promise<Uint8Array>;
+    maxBlobBytes: number;
+    agreed?: ShownBackup;
+  },
 ): Promise<SaveBackupResult> {
-  const { snapshot, maxBlobBytes, agreed } = input;
+  const { readSnapshot, maxBlobBytes, agreed } = input;
   return runSyncState(async (): Promise<SaveBackupResult> => {
-    if (exceedsBlobUploadLimit(backupEnvelopeLength(snapshot.length), maxBlobBytes)) {
-      return { status: "backup_too_large" };
-    }
     let state = await settlePendingEntry(context);
     let errorCode: SyncStateErrorCode = "generic";
     let sealed: { upload: SealedBackup; plan: UploadPlan } | null = null;
@@ -215,6 +220,10 @@ export function saveNextBackup(
       // The same bytes again while nothing moved: another nonce would make another
       // backup under the same counter.
       if (sealed === null || !isSamePlan(sealed.plan, plan)) {
+        const snapshot = await readLocally(readSnapshot());
+        if (exceedsBlobUploadLimit(backupEnvelopeLength(snapshot.length), maxBlobBytes)) {
+          return { status: "backup_too_large" };
+        }
         const upload = sealUpload(state.device, state.registry, plan, snapshot);
         if (upload === null) {
           return { status: "seal_failed" };
@@ -230,10 +239,12 @@ export function saveNextBackup(
         context.api.putBackup(token, { blob: upload.blob, replaced: plan.replaced }),
       );
       if (answer.ok && isAnswerFor(answer.blob, upload)) {
-        const trust = requireSaved(
-          await saveVerifiedBackup(context.stores, writer, registry, upload.state, true),
-        );
-        return { status: "saved", state: withOwnBackup({ ...state, trust }, upload) };
+        const kept = await saveVerifiedBackup(context.stores, writer, registry, upload.state, true);
+        if (kept.status !== "outdated") {
+          const trust = requireSaved(kept);
+          return { status: "saved", state: withOwnBackup({ ...state, trust }, upload) };
+        }
+        // Another run on this device has read a newer state: this backup is in it.
       }
       errorCode = answer.ok ? "invalid_response" : answer.errorCode;
       if (!answer.ok && !mayBeStored(answer.errorCode)) {
@@ -242,6 +253,10 @@ export function saveNextBackup(
       state = await settlePendingEntry(context);
       if (hasBackup(state, upload)) {
         return { status: "saved", state };
+      }
+      if (!answer.ok && answer.errorCode === "server_busy") {
+        // It says when to come back; the upload is known then all the same.
+        throw stopAtFailure(answer);
       }
     }
     return { status: "unconfirmed", errorCode };
@@ -294,12 +309,17 @@ async function sendFirstState(
       answer.newest.entryHash === registry.newest.hash &&
       answer.generation === plan.counter
     ) {
-      requireSaved(await saveDeviceRegistry(stores, writer, registry));
-      const trust = requireSaved(
-        await saveVerifiedBackup(stores, writer, registry, upload.state, true),
-      );
-      const state = { status: "ready" as const, device, registry, trust, epochKey, isListed: true };
-      return { status: "created", state: withOwnBackup(state, upload) };
+      const settled = await saveDeviceRegistry(stores, writer, registry);
+      const kept =
+        settled.status === "saved"
+          ? await saveVerifiedBackup(stores, writer, registry, upload.state, true)
+          : settled;
+      if (kept.status !== "outdated") {
+        const trust = requireSaved(kept);
+        const state = { status: "ready" as const, device, registry, trust, epochKey };
+        return { status: "created", state: withOwnBackup({ ...state, isListed: true }, upload) };
+      }
+      // Another run on this device has read a newer state: this entry is in it.
     }
     errorCode = answer.ok ? "invalid_response" : answer.errorCode;
     if (!answer.ok && !mayBeStored(answer.errorCode)) {
@@ -315,6 +335,9 @@ async function sendFirstState(
     }
     if (state.leftBehind !== null) {
       return { status: "occupied", state };
+    }
+    if (!answer.ok && answer.errorCode === "server_busy") {
+      throw stopAtFailure(answer);
     }
   }
   return { status: "unconfirmed", errorCode };
