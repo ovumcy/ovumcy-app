@@ -29,9 +29,10 @@ One account, two honest phones, one server. Both phones begin as members of one 
 | – | `BackupFitsList` | The stored backup is sealed under the key of the newest entry |
 
 - For 3 and 4 the model stops all faults at an arbitrary moment, restarts both apps, drops the requests on their way and lets the person open the phones in turn. The person agrees to every offer. The steps that need the person are: put the own diary in the place of a refused backup, send a waiting start-over again after a new answer, join again with the phrase, and start over when the server stores no list or only the first part of the one the phone trusts, and the other phone does not send the rest.
-- The model says that it has ended only when both phones are on one list. So 4 follows from the steps coming to an end, and `OneHistory` alone shows nothing more. `now-settle-ends` checks that they do, in one small space. The other runs find a phone without a next step, and an exchange that makes more than eight new keys or eight new backups, but not a loop that sends nothing.
-- In the `now-*` runs 5 is a rule of the server and not a result: it refuses a request that names another backup. The runs show that this rule leaves no dead end. The `old-unseen-*` runs show what happens without it.
-- 1 is checked only without a restore and without a lost database. After a lost database, or when the server went back and another change followed, the text accepts the phrase as the way back. After a restore to a first part of the list it promises that no phrase is needed; for that case only 3 and 4 are checked.
+- The model says that it has ended only when both phones are on one list. So 4 follows from the steps coming to an end, and `OneHistory` alone shows nothing more. `now-settle-ends` checks that they do, in one small space. The other runs that check 3 find a phone without a next step, and an exchange that makes more than eight new keys or eight new backups, but not a loop that sends nothing.
+- After the faults the app does not read a backup again that it knows already. Where the text would end a waiting record by such a backup, the model sends the entry again.
+- In the `now-*` runs 5 is a rule of the server and not a result: it refuses a request that names another backup. The runs show that within their bounds this rule leaves no dead end. The `old-unseen-*` runs show what happens without it.
+- 1 is checked only without a restore and without a lost database. After a lost database, or when the server went back and another change followed, the text accepts the phrase as the way back. After a restore to a first part of the list it promises that no phrase is needed. No run checks that promise: the other properties allow a new join with the phrase.
 
 ### Assumptions
 
@@ -78,16 +79,17 @@ Bounds of every run: two phones and one request on its way. "Changes" are the ch
 | `now-restore-four-backups` | 2 to 6 | as before | 1 | 3 | 4 | 3,018,040 |
 | `now-settle-ends` | only `SettleEnds` | as before | 1 | 3 | 2 | 53,166 |
 
-- `now-no-key-loss` has the bounds in which `old-slot-none`, `old-trust-kept` and `old-late-foreign-list` fail, and `now-no-key-loss-three-changes` those of `old-slot-any-read`. A run with only one change could not meet these faults.
+- `now-no-key-loss` has the bounds in which `old-slot-none`, `old-trust-kept` and `old-late-foreign-list` fail, and `now-no-key-loss-three-changes` those of `old-slot-any-read`. A run with only one change can meet only the third of these four faults.
+- `now-no-key-loss-three-changes` never makes the first list longer. In it only start-overs happen, and phrase changes after them; no phone is removed or joins.
 - With a restore only one change begins while faults happen. Two changes that compete around a restore are not checked.
 - Ordinary uploads happen only in the runs with a restore. In the others a new backup comes only with a change of the list.
 - Each phone can leave its list once to join as a new device while faults happen, except in `now-no-key-loss-three-changes` and `now-restore-four-backups`.
-- `now-restore-four-backups` is the run that says something about the name of the replaced backup. With three backups the server never refuses a write only for that name; `now-name-decides` shows that with four it does. In that run only one backup besides the first is made before the restore.
+- `now-restore-four-backups` is the run that says something about the name of the replaced backup. With three backups the server never refuses a write only for that name (`now-name-three-backups`, every state visited); `now-name-decides` shows that with four it does. In that run only one backup besides the first is made before the restore.
 - Two wider runs with earlier versions of the model were stopped, and neither is a result. Four backups without the two limits above: 28 minutes, 5.5 million states, 1.2 million waiting. Three changes with lists of three entries: 25 minutes, 13 million states, 3.4 million waiting. Neither had met a violation.
 
 ### Not covered
 
-- A dishonest phone, a dishonest server, and a stolen session.
+- A dishonest phone that is listed, a dishonest server, also one that shows earlier genuine states, and a stolen session.
 - What the diaries contain. When a person puts the own diary in the place of a refused backup, records of the other phone can be lost, and the app has to say so. The rule that a later upload asks for a restore first is not modelled, and neither is an empty diary after a lost database.
 - A removal that puts the own diary in the place of a backup that cannot be used.
 - More than one restore, a restore together with a lost database, and late answers to reads together with either.

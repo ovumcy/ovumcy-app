@@ -6,7 +6,7 @@ Models of the sync protocol v2 for the TLA+ model checker, TLC. What was checked
 | --- | --- |
 | `StateWrite.tla` | How a phone stores, sends, repeats and replaces its one pending change of the device list ("State write" in section 2.5 of the [specification](../protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md)) |
 | `old-*.cfg` | The text as it was before a correction. The checker has to find a fault here; if it finds none, the model has lost its value |
-| `now-*.cfg` | The present text. No fault is expected, except in `now-name-decides.cfg`, which only shows that a certain case occurs |
+| `now-*.cfg` | The present text. No fault is expected, except in `now-name-decides.cfg`, which only shows that a certain case occurs. `now-name-three-backups.cfg` shows that it does not occur with fewer backups |
 
 ## Run a model
 
