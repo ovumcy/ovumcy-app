@@ -34,8 +34,7 @@ const codePoints = (text: string): number => [...text].length;
 export function findNewPasswordProblem(
   typed: string,
   rules: Readonly<{
-    /** The sign-in name after the server's normalisation. */
-    normalizedName: string;
+    signInName: string;
     /** The servers' list, in lower case. */
     commonPasswords: ReadonlySet<string>;
     /** For a change. After a reset nobody can compare. */
@@ -54,7 +53,7 @@ export function findNewPasswordProblem(
   const compact = lowered.replace(/[\s_-]/g, "");
   const contains = (word: string) => lowered.includes(word) || compact.includes(word);
   if (contains(PRODUCT_NAME)) return "contains-product-name";
-  const name = rules.normalizedName.normalize("NFC");
+  const name = rules.signInName.normalize("NFC").trim().toLowerCase();
   if (codePoints(name) >= MIN_NAME_CODE_POINTS && contains(name)) return "contains-sign-in-name";
   if (password === rules.currentPassword?.normalize("NFC")) return "same-as-current";
   return null;
