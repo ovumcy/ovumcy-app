@@ -469,6 +469,34 @@ describe("a run that something else crosses", () => {
     expect(phone.server.requests).toHaveLength(sent + 1);
   });
 
+  it("renews no session after a sign-in replaced it", async () => {
+    const phone = await backUp("managed");
+    phone.cloud.createSyncSession.mockClear();
+    phone.server.intercept("getRegistry", async () => {
+      await changePhrase(phone);
+      return ENDED;
+    });
+
+    expect(await phone.upload()).toEqual(refusal("sync_not_prepared"));
+    expect(phone.cloud.createSyncSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes no list when a renewal shows that the phrase of the account changed", async () => {
+    const phone = await signUp("managed");
+    await phone.confirmPhrase();
+    const minted = await phone.cloud.createSyncSession("cloud-1");
+    phone.server.intercept("getRegistry", async () => ENDED);
+    phone.cloud.createSyncSession.mockResolvedValueOnce(minted).mockResolvedValue({
+      ok: true,
+      auth: { accountID: "account-1", sessionToken: "session-2", sessionExpiresAt: "" },
+      recoveryPhraseFingerprintHex: "ab".repeat(8),
+    } as typeof minted);
+
+    expect(await phone.upload()).toEqual(refusal("sync_state_changed"));
+    expect(await phone.upload()).toEqual(refusal("managed_recovery_key_overwrite"));
+    expect(writes(phone)).toEqual([]);
+  });
+
   it("says that the keys of an earlier identity could not be removed", async () => {
     const phone = await signUp();
     await ensureDeviceKeys(mockDeviceKeys, "ab".repeat(16), readSyncWipeEpoch());

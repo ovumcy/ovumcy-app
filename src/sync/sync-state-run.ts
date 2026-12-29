@@ -248,13 +248,19 @@ async function openRun(
       if (!isSessionEnded(answer)) {
         return answer;
       }
+      // Before and after: a sign-in can have replaced this identity, and the renewal
+      // must neither touch its session nor send this request under it.
+      await requireCurrent(context);
       const renewed = await openConnection();
       if (renewed.sessionToken === sessionToken) {
         // An own server's session cannot be renewed without the password.
         return answer;
       }
-      // The new session can be that of a sign-in which replaced this identity.
       await requireCurrent(context);
+      if (renewed.managedPhraseFingerprintHex !== connection.managedPhraseFingerprintHex) {
+        // The account's phrase changed: the next run begins with the new one.
+        throw refuse("sync_state_changed");
+      }
       ({ sessionToken } = renewed);
       return call(sessionToken);
     },
