@@ -113,6 +113,13 @@ export function namesSameConnection(
   return a.mode === b.mode && sessionAddressOf(a) === sessionAddressOf(b);
 }
 
+export function isSameSyncTarget(
+  a: Pick<SyncPreferencesRecord, "mode" | "normalizedEndpoint">,
+  b: Pick<SyncPreferencesRecord, "mode" | "normalizedEndpoint">,
+): boolean {
+  return a.mode === b.mode && a.normalizedEndpoint === b.normalizedEndpoint;
+}
+
 /**
  * True when `stored` names another connection than `caller` does, by mode or
  * by server, and the device holds that one's session: a sign-in replaced the

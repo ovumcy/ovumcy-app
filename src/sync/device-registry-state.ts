@@ -43,7 +43,7 @@ import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 /**
  * The device registry as this device keeps it: the chain and the signed entry it
  * is sending in the local database, and the entry it trusts, with the epoch key,
- * beside its keys in secure storage. No screen or service uses it yet.
+ * beside its keys in secure storage. The state engine uses it (`sync-state-read.ts`).
  *
  * The two cannot be written together, so the database is always written first. A
  * stop in between leaves a chain that goes on past the trusted entry; the next

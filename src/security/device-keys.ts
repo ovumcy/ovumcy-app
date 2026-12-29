@@ -14,8 +14,8 @@ import type { RegistryTrust } from "./registry-trust-record";
 declare const storedTogether: unique symbol;
 
 /**
- * This device's protocol v2 keys, as stored. No screen or service uses them
- * yet: the first v2 sync creates them.
+ * This device's protocol v2 keys, as stored. The first backup under protocol v2
+ * creates them.
  *
  * Only this module makes one, so whoever asks for it (the registry builder)
  * never gets keys together with the device id of someone else.

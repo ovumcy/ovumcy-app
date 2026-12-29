@@ -29,6 +29,7 @@ import {
   holdsSessionOfOtherServer,
   holdsSessionToken,
   isReplacedByStoredSession,
+  isSameSyncTarget,
   namesSameConnection,
   NO_SESSION_TOKEN,
   readSessionTokenFor,
@@ -71,7 +72,16 @@ import {
   type SyncSecretsRefusal,
   type SyncSecretsStart,
 } from "./sync-secrets-start";
-import { entitlementTokenStore as defaultEntitlementTokenStore } from "./app-wipe-scope-secret-stores";
+import {
+  deviceKeyStore as defaultDeviceKeyStore,
+  entitlementTokenStore as defaultEntitlementTokenStore,
+} from "./app-wipe-scope-secret-stores";
+import type { DeviceKeyStore } from "../security/device-key-store";
+import { clearDeviceRegistry } from "./device-registry-clear";
+import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
+import { settleRestoreWithoutBackup } from "./sync-missing-backup";
+import { loadStateRun } from "./sync-state-load";
+import type { StateRunInput } from "./sync-state-run";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "./app-partner-share-service";
 import { clearGuestAcceptRetryKey } from "./guest-accept-retry-key";
@@ -183,6 +193,34 @@ export type SyncRecoverErrorCode =
   | "sign_in_superseded"
   | "generic";
 
+/** Refusals that only a run of protocol v2 gives. None of them changed a thing. */
+export type SyncStateRunErrorCode =
+  // The server offers no protocol 2: an own server needs an update, the cloud
+  // is not ready for it.
+  | "sync_server_update_required"
+  | "sync_not_available_yet"
+  // The server says it holds a backup or a recovery package of protocol 1. The
+  // bytes were not opened.
+  | "backup_from_earlier_version"
+  // The first backup names the phrase, and this process does not hold it.
+  | "recovery_phrase_needed"
+  // The account was set up, or can still be, under a phrase confirmed earlier.
+  | "other_recovery_phrase_valid"
+  // The account has a list of devices without this phone, or a key it lacks.
+  | "device_not_joined"
+  // Another device has taken this phone off the list.
+  | "device_removed"
+  // The server lacks entries of the list that this phone has seen, or all of it.
+  | "device_list_shortened"
+  // The list, or the backup, is not what this phone's list allows.
+  | "device_list_refused"
+  | "backup_refused"
+  // The list or the backup changed during the run: try again.
+  | "sync_state_changed"
+  // The keys or the list on this phone cannot be read or stored.
+  | "device_state_unavailable"
+  | "out_of_memory";
+
 export type SyncRunErrorCode =
   | "app_update_required"
   | "sync_not_prepared"
@@ -227,6 +265,7 @@ export type SyncRunErrorCode =
   | "rekey_server_unsupported"
   // The encrypted snapshot exceeds the server's advertised maxBlobBytes.
   | "backup_too_large"
+  | SyncStateRunErrorCode
   | "rate_limited"
   | "server_busy"
   | "network_failed"
@@ -514,12 +553,27 @@ async function confirmRecoveryKeyAdoption(
 
 // Called right after the keyed secrets are written, so the phrase is held for
 // exactly the key the device now uses.
-function holdNewAccountKeyPhrase(keyed: AccountKeyedSecrets): { accountKeyReset?: true } {
+async function settleNewAccountKey(
+  storage: LocalAppStorage,
+  keyed: AccountKeyedSecrets,
+): Promise<{ accountKeyReset?: true }> {
   if (keyed.recoveryPhrase === null) {
     return {};
   }
   holdAccountChangeRecoveryPhrase(keyed.recoveryPhrase, keyed.secrets.masterKeyHex);
+  await forgetReplacedDevice(storage);
   return { accountKeyReset: true };
+}
+
+// The stored secrets name a new device id, so the list and the keys of the old
+// one are of no use. The sign-in stands without it: a run of protocol v2 finds
+// keys of another id and removes them before it makes new ones.
+async function forgetReplacedDevice(storage: LocalAppStorage): Promise<void> {
+  if (PROTOCOL_V2_ENABLED) {
+    await clearDeviceRegistry(defaultDeviceKeyStore, storage, "identity_gone").catch(
+      () => undefined,
+    );
+  }
 }
 
 export type UploadOverBackupGuard = {
@@ -528,7 +582,12 @@ export type UploadOverBackupGuard = {
   // `probe` names what the probe found (a stored backup's generation and
   // checksum, or none), so a caller that remembers an answer can tell a
   // changed server state from the one that was confirmed.
-  confirmUploadOverExistingBackup: (probe?: string) => Promise<boolean>;
+  // `other_phone`: the diary here is not based on the stored backup, which can
+  // hold records another phone saved since.
+  confirmUploadOverExistingBackup: (
+    probe?: string,
+    reason?: "other_phone",
+  ) => Promise<boolean>;
 };
 
 /**
@@ -769,7 +828,7 @@ export async function connectSyncAccount(
     if (refusal) {
       return failAfterRefusal(refusal);
     }
-    const keyReset = holdNewAccountKeyPhrase(keyed);
+    const keyReset = await settleNewAccountKey(storage, keyed);
 
     const signedInPreferences: SyncPreferencesRecord = {
       ...bindSyncPreferencesToAccount(preferences, authResult.auth.accountID),
@@ -881,8 +940,9 @@ export async function connectSyncAccount(
 
   // Only a fresh account stores its package here. On login the stored package
   // may guard an existing backup, so the upload replaces it after the
-  // overwrite confirm and the step-up prompt.
-  if (mode === "register") {
+  // overwrite confirm and the step-up prompt. Protocol v2 stores its own package
+  // with the first list, and a server that holds a protocol 1 package takes none.
+  if (mode === "register" && !PROTOCOL_V2_ENABLED) {
     const refusedBeforePackage = await readSyncSecretsRefusal(secretStore, start);
     if (refusedBeforePackage) {
       await releaseRefusedDevice(
@@ -932,7 +992,7 @@ export async function connectSyncAccount(
     );
     return failAfterRegister(supersededCode(refusal));
   }
-  const keyReset = holdNewAccountKeyPhrase(keyed);
+  const keyReset = await settleNewAccountKey(storage, keyed);
 
   const signedInPreferences: SyncPreferencesRecord = {
     ...bindSyncPreferencesToAccount(preferences, authResult.auth.accountID),
@@ -1092,7 +1152,7 @@ export async function finalizeSyncSessionAfterTOTP(
     if (refusal) {
       return { ok: false, errorCode: supersededCode(refusal) };
     }
-    const keyReset = holdNewAccountKeyPhrase(keyed);
+    const keyReset = await settleNewAccountKey(storage, keyed);
 
     const signedInPreferences: SyncPreferencesRecord = {
       ...bindSyncPreferencesToAccount(preferences, sessionResult.session.accountID),
@@ -1179,7 +1239,7 @@ export async function finalizeSyncSessionAfterTOTP(
     );
     return { ok: false, errorCode: supersededCode(refusal) };
   }
-  const keyReset = holdNewAccountKeyPhrase(keyed);
+  const keyReset = await settleNewAccountKey(storage, keyed);
 
   const signedInPreferences: SyncPreferencesRecord = {
     ...bindSyncPreferencesToAccount(preferences, input.accountID),
@@ -1608,7 +1668,7 @@ async function bindUpgradedGuestAccount(
       ) {
         return null;
       }
-      keyReset = holdNewAccountKeyPhrase(keyed);
+      keyReset = await settleNewAccountKey(storage, keyed);
     }
   }
 
@@ -2001,6 +2061,7 @@ async function completeManagedRecovery(
     );
     return { ok: false, errorCode: supersededCode(refusal) };
   }
+  await forgetReplacedDevice(storage);
 
   const signedInPreferences: SyncPreferencesRecord = {
     ...createDefaultSyncPreferencesRecord(),
@@ -2262,6 +2323,7 @@ async function completeCommunityRecovery(
     await releaseAttachedDevice(client, sessionToken, recoveredSecrets);
     return { ok: false, errorCode: supersededCode(refusal) };
   }
+  await forgetReplacedDevice(storage);
 
   const signedInPreferences: SyncPreferencesRecord = {
     ...createDefaultSyncPreferencesRecord(),
@@ -2488,6 +2550,7 @@ export async function adoptCurrentRecoveryPhrase(
     apiClientFactory,
     managedClientFactory,
     stored.accountId,
+    isStillWanted,
   );
   if (!prepared.ok) {
     return prepared;
@@ -2648,6 +2711,40 @@ function mapPreparedContextToConnectError(
   }
 }
 
+/** What only a run of protocol v2 takes from its caller. */
+export type StateRunOptions = {
+  // A run whose screen was closed sends nothing more.
+  isScreenOpen?: () => boolean;
+  deviceKeyStore?: DeviceKeyStore;
+};
+
+function stateRunInput(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  preferences: SyncPreferencesRecord,
+  apiClientFactory: SyncAPIClientFactory,
+  managedClientFactory: ManagedCloudAPIClientFactory,
+  { isScreenOpen = () => true, deviceKeyStore = defaultDeviceKeyStore }: StateRunOptions = {},
+): StateRunInput {
+  return {
+    storage,
+    secretStore,
+    keyStore: deviceKeyStore,
+    preferences,
+    connect: (accountId) =>
+      readPreparedSyncContext(
+        secretStore,
+        preferences,
+        apiClientFactory,
+        managedClientFactory,
+        accountId,
+        isScreenOpen,
+      ),
+    createClient: apiClientFactory,
+    isScreenOpen,
+  };
+}
+
 export async function runSyncUpload(
   storage: LocalAppStorage,
   secretStore: SyncSecretStore,
@@ -2658,6 +2755,7 @@ export async function runSyncUpload(
   uploadOverBackupGuard?: UploadOverBackupGuard,
   // Held only for this call; never stored or logged.
   recoveryKeyStepUp?: SyncRecoveryKeyStepUp,
+  stateRun?: StateRunOptions,
 ): Promise<
   | {
       ok: true;
@@ -2669,6 +2767,21 @@ export async function runSyncUpload(
       retryAfterSeconds?: number;
     }
 > {
+  if (PROTOCOL_V2_ENABLED) {
+    const { runStateUpload } = await loadStateRun();
+    return runStateUpload({
+      ...stateRunInput(
+        storage,
+        secretStore,
+        preferences,
+        apiClientFactory,
+        managedClientFactory,
+        stateRun,
+      ),
+      now,
+      uploadOverBackupGuard,
+    });
+  }
   // A restore that stopped partway left local data incomplete; uploading it
   // would replace the backup. The stored flag is read rather than the
   // caller's copy, which may predate the restore.
@@ -3059,6 +3172,7 @@ export async function runSyncRestore(
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
   reminderScheduler?: LocalReminderScheduler,
   restoreOlderBackupGuard?: RestoreOlderBackupGuard,
+  stateRun?: StateRunOptions,
 ): Promise<
   | {
       ok: true;
@@ -3071,6 +3185,20 @@ export async function runSyncRestore(
       retryAfterSeconds?: number;
     }
 > {
+  if (PROTOCOL_V2_ENABLED) {
+    const { runStateRestore } = await loadStateRun();
+    return runStateRestore({
+      ...stateRunInput(
+        storage,
+        secretStore,
+        preferences,
+        apiClientFactory,
+        managedClientFactory,
+        stateRun,
+      ),
+      reminderScheduler,
+    });
+  }
   const wipeEpoch = readSyncWipeEpoch();
   // The stored record holds the account the key serves; the caller's copy
   // may predate a binding.
@@ -3097,24 +3225,12 @@ export async function runSyncRestore(
       if (readSyncWipeEpoch() !== wipeEpoch) {
         return { ok: false, errorCode: "sync_not_prepared" };
       }
-      // SF-0004: a missing backup may be transient, so dropping the mark alone
-      // is not enough, and the rollback floor must stay: a later restore of an
-      // older blob still asks against it. The next upload is made to probe the
-      // server and ask before replacing any backup it finds instead, while a
-      // genuinely empty account uploads as a first backup.
-      // One storage operation, so a wipe, a sign-in or a new restore cannot
-      // land between the check and the write.
       try {
-        await storage.updateSyncPreferencesRecord((latest) =>
-          latest.restoreInProgress === true &&
-          readSyncWipeEpoch() === wipeEpoch &&
-          isSameSyncTarget(latest, preferences) &&
-          latest.accountId === storedPreferences.accountId
-            ? {
-                record: latest,
-                options: { restoreInProgress: false, probeBeforeUpload: true },
-              }
-            : null,
+        await settleRestoreWithoutBackup(
+          storage,
+          preferences,
+          storedPreferences.accountId,
+          wipeEpoch,
         );
       } catch {
         return { ok: false, errorCode: "sync_not_prepared" };
@@ -3847,6 +3963,9 @@ async function readPreparedSyncContext(
   // The account the stored key serves; upload and restore pass the stored
   // record's, which a caller's stale copy cannot hide.
   boundAccountId: string | null = preferences.accountId,
+  // Asked between the two cloud requests: a screen closed during the first one
+  // sends no request for a sync session.
+  isStillWanted: () => boolean = () => true,
 ): Promise<
   | {
       ok: true;
@@ -3907,6 +4026,9 @@ async function readPreparedSyncContext(
     if (boundAccountId !== null && boundAccountId !== sessionResult.session.accountID) {
       await clearSyncSessionToken(secretStore);
       return { ok: false, errorCode: "unauthorized" };
+    }
+    if (!isStillWanted()) {
+      return { ok: false, errorCode: "sync_not_prepared" };
     }
 
     const minted = { underSessionToken: "" };
@@ -4076,13 +4198,6 @@ async function releaseRefusedDevice(
     }
   }
   await releaseAttachedDevice(client, sessionToken, attached);
-}
-
-function isSameSyncTarget(
-  a: Pick<SyncPreferencesRecord, "mode" | "normalizedEndpoint">,
-  b: Pick<SyncPreferencesRecord, "mode" | "normalizedEndpoint">,
-): boolean {
-  return a.mode === b.mode && a.normalizedEndpoint === b.normalizedEndpoint;
 }
 
 function higherFloor(a: number | null, b: number | null): number | null {
