@@ -38,6 +38,7 @@ import {
   type StateRunFailure,
 } from "./sync-state-refusal";
 import {
+  holdsSameIdentity,
   importSnapshot,
   oneAtATime,
   openRun,
@@ -146,6 +147,10 @@ export function runStateJoin<S extends SignedIn, F extends SignInFailure>(
 
     const opening = await withOwnKeys(run, () => openAccount(run.context, recovery));
     if (opening.status === "member") {
+      // The list this device is in belongs to its own account, whatever server shows it.
+      if (isOtherAccount && stored.accountId && input.accountId) {
+        throw refuse("phrase_of_other_account");
+      }
       const signedIn = await input.store(null);
       return signedIn.ok ? describeMember(signedIn, opening.state) : signedIn;
     }
@@ -261,7 +266,10 @@ async function replaceAndJoin<S extends SignedIn, F extends SignInFailure>(
     }
   } catch {
     // Its cause changes nothing for the person: the phrase finishes it from any step.
-    const errorCode = imported === null ? "join_unfinished" : "join_unfinished_diary_taken";
+    // Only a wipe or another sign-in has made "signed in" untrue.
+    const held = await input.secretStore.readSyncSecrets().catch(() => identity);
+    const unfinished = holdsSameIdentity(held, identity) ? "join_unfinished" : "sync_not_prepared";
+    const errorCode = imported === null ? unfinished : "join_unfinished_diary_taken";
     const preferences = imported?.preferences ?? signedIn.preferences;
     return { ok: false, errorCode, signedIn: { ...signedIn, preferences } };
   }

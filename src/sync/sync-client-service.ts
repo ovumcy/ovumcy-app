@@ -2004,7 +2004,7 @@ async function completeManagedRecovery(
       { ...signIn, managedClient, accountId: managedAuth.accountID },
       normalizedRecoveryPhrase,
       join,
-      (secrets, joins) => storeManagedRecovery(signIn, secrets, joins),
+      (secrets) => storeManagedRecovery(signIn, secrets, true),
     );
     if (joined) {
       return joined;
@@ -2046,12 +2046,6 @@ async function completeManagedRecovery(
   return adoption ?? storeManagedRecovery(signIn, recoveredSecrets);
 }
 
-/** How a sign-in under protocol v2 differs: it joins the account's list. */
-type JoiningSignIn = {
-  // The device was attached before, so a refused sign-in must not remove it.
-  keepsDevice: boolean;
-};
-
 type RecoverySignIn = {
   storage: LocalAppStorage;
   secretStore: SyncSecretStore;
@@ -2081,10 +2075,7 @@ async function recoverIntoList(
   signIn: RecoverySignIn & { accountId: string | null; managedClient?: ManagedCloudAPIClient },
   recoveryPhrase: string,
   join: StateJoinOptions | undefined,
-  store: (
-    secrets: SyncSecretsRecord,
-    joins: JoiningSignIn,
-  ) => Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure>,
+  store: (secrets: SyncSecretsRecord) => Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure>,
 ): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure | null> {
   const { storage, secretStore, preferences, client, baseURL, sessionToken, accountId } = signIn;
   const held = await secretStore.readSyncSecrets();
@@ -2112,19 +2103,16 @@ async function recoverIntoList(
     store: async (identity) => {
       // Without an identity the device is in the list already, by the keys of `held`.
       const { device, masterKeyHex, wrappedKey } = identity ?? held!;
-      const stored = await store(
-        {
-          device,
-          masterKeyHex,
-          wrappedKey,
-          ...NO_SESSION_TOKEN,
-          managedAuthSessionToken: null,
-          managedAuthSessionExpiresAt: null,
-          managedRefreshToken: null,
-          managedRefreshTokenExpiresAt: null,
-        },
-        { keepsDevice: device.deviceID === held?.device.deviceID },
-      );
+      const stored = await store({
+        device,
+        masterKeyHex,
+        wrappedKey,
+        ...NO_SESSION_TOKEN,
+        managedAuthSessionToken: null,
+        managedAuthSessionExpiresAt: null,
+        managedRefreshToken: null,
+        managedRefreshTokenExpiresAt: null,
+      });
       isStored = stored.ok;
       return stored;
     },
@@ -2138,7 +2126,12 @@ async function recoverIntoList(
 }
 
 async function storeManagedRecovery(
-  {
+  signIn: ManagedRecoverySignIn,
+  recoveredSecrets: SyncSecretsRecord,
+  // Under protocol v2: the sign-in joins the account's list.
+  joins = false,
+): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure> {
+  const {
     storage,
     secretStore,
     preferences,
@@ -2148,10 +2141,7 @@ async function storeManagedRecovery(
     sessionToken,
     now,
     start,
-  }: ManagedRecoverySignIn,
-  recoveredSecrets: SyncSecretsRecord,
-  joins?: JoiningSignIn,
-): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure> {
+  } = signIn;
   const { wipeEpoch } = start;
   const refusedBeforeAttach = await readSyncSecretsRefusal(secretStore, start);
   if (refusedBeforeAttach) {
@@ -2186,7 +2176,7 @@ async function storeManagedRecovery(
   // previous session's billing cache before the recovered session is stored.
   const refusedEarly = await readSyncSecretsRefusal(secretStore, start);
   if (refusedEarly) {
-    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
+    await releaseRecoveredDevice(signIn, recoveredSecrets, joins, refusedEarly);
     return { ok: false, errorCode: supersededCode(refusedEarly) };
   }
   await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
@@ -2204,7 +2194,7 @@ async function storeManagedRecovery(
     writeNewManagedSession,
   );
   if (refusal) {
-    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
+    await releaseRecoveredDevice(signIn, recoveredSecrets, joins, refusal);
     return { ok: false, errorCode: supersededCode(refusal) };
   }
   await settleRecoveredDevice(storage, joins);
@@ -2235,7 +2225,7 @@ async function storeManagedRecovery(
     wipeEpoch,
   );
   if (!nextPreferences) {
-    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
+    await releaseRecoveredDevice(signIn, recoveredSecrets, joins, "wiped");
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   await discardPreviousSessionBillingCache(storage);
@@ -2248,12 +2238,15 @@ async function storeManagedRecovery(
 }
 
 async function releaseRecoveredDevice(
-  client: SyncAPIClient,
-  sessionToken: string,
+  { client, sessionToken, secretStore, baseURL }: RecoverySignIn,
   secrets: SyncSecretsRecord,
-  joins: JoiningSignIn | undefined,
+  joins: boolean,
+  refusal: SyncSecretsRefusal,
 ): Promise<void> {
-  if (!joins?.keepsDevice) {
+  if (joins) {
+    // It can have been attached before, and another sign-in can still use it.
+    await releaseRefusedDevice(client, sessionToken, secretStore, secrets, baseURL, refusal);
+  } else {
     await releaseAttachedDevice(client, sessionToken, secrets);
   }
 }
@@ -2261,7 +2254,7 @@ async function releaseRecoveredDevice(
 // A join gives up the earlier list itself, and may go on in it.
 async function settleRecoveredDevice(
   storage: LocalAppStorage,
-  joins: JoiningSignIn | undefined,
+  joins: boolean,
 ): Promise<void> {
   if (joins) {
     dropConfirmedPhraseKeys();
@@ -2438,7 +2431,7 @@ async function completeCommunityRecovery(
       { ...signIn, accountId: accountID ?? null },
       normalizedRecoveryPhrase,
       join,
-      (secrets, joins) => storeCommunityRecovery(signIn, secrets, joins),
+      (secrets) => storeCommunityRecovery(signIn, secrets, true),
     );
     if (joined) {
       return joined;
@@ -2484,7 +2477,12 @@ type CommunityRecoverySignIn = RecoverySignIn & {
 };
 
 async function storeCommunityRecovery(
-  {
+  signIn: CommunityRecoverySignIn,
+  recoveredSecrets: SyncSecretsRecord,
+  // Under protocol v2: the sign-in joins the account's list.
+  joins = false,
+): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure> {
+  const {
     storage,
     secretStore,
     preferences,
@@ -2495,10 +2493,7 @@ async function storeCommunityRecovery(
     capabilities,
     now,
     start,
-  }: CommunityRecoverySignIn,
-  recoveredSecrets: SyncSecretsRecord,
-  joins?: JoiningSignIn,
-): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure> {
+  } = signIn;
   const { wipeEpoch } = start;
   const refusedBeforeAttach = await readSyncSecretsRefusal(secretStore, start);
   if (refusedBeforeAttach) {
@@ -2523,7 +2518,7 @@ async function storeCommunityRecovery(
     writeNewSelfHostedSession,
   );
   if (refusal) {
-    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
+    await releaseRecoveredDevice(signIn, recoveredSecrets, joins, refusal);
     return { ok: false, errorCode: supersededCode(refusal) };
   }
   await settleRecoveredDevice(storage, joins);
@@ -2553,7 +2548,7 @@ async function storeCommunityRecovery(
     wipeEpoch,
   );
   if (!nextPreferences) {
-    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
+    await releaseRecoveredDevice(signIn, recoveredSecrets, joins, "wiped");
     return { ok: false, errorCode: "sync_not_prepared" };
   }
 

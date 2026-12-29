@@ -322,7 +322,7 @@ export async function openRun(
 }
 
 /** The same device under the same phrase: a phrase change can keep the sync key. */
-function holdsSameIdentity(held: SyncSecretsRecord | null, own: OwnIdentity | null): boolean {
+export function holdsSameIdentity(held: OwnIdentity | null, own: OwnIdentity | null): boolean {
   return (
     held?.device.deviceID === own?.device.deviceID &&
     held?.wrappedKey.wrappedMasterKeyHex === own?.wrappedKey.wrappedMasterKeyHex

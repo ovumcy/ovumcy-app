@@ -77,10 +77,14 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
     };
     const join = { askToJoin: async () => null };
     const imported = { ...createDefaultProfileRecord(), cycleLength: 35 };
+    const secrets = createSyncSecretStoreMock();
     const recover = () =>
       recoverBackupSyncAccess(
-        createLocalAppStorageMock({ readProfileRecord: jest.fn().mockResolvedValue(imported) }),
-        createSyncSecretStoreMock(),
+        createLocalAppStorageMock({
+          readProfileRecord: jest.fn().mockResolvedValue(imported),
+          readSyncPreferencesRecord: jest.fn().mockResolvedValue(signedIn.preferences),
+        }),
+        secrets,
         createLoadedSettingsStateFixture({ savedSyncPreferences: selfHosted }),
         { login: "alice@example.com", password: "correct horse battery staple" },
         PHRASE,
@@ -114,7 +118,13 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       const shown = await recover();
       expect(shown).toMatchObject({
         ...failure,
-        state: { profile: imported, savedSyncPreferences: { setupStatus: "connected" } },
+        // Signed out meanwhile: the state is what the device holds now.
+        state: {
+          profile: imported,
+          savedSyncPreferences: { setupStatus: "connected" },
+          hasStoredSyncSecrets: false,
+          hasSyncSession: false,
+        },
       });
       expect(shown).not.toHaveProperty("signedIn");
       expect(await recover()).toEqual(failure);
