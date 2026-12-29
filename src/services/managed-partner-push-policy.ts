@@ -47,14 +47,6 @@ export function isPartnerPushDue(
   const elapsedMs = clockMs - Date.parse(state.checkedAtISO);
   // A clock that went back must not hold pushes until it catches up.
   const ageMs = elapsedMs >= 0 ? elapsedMs : Number.POSITIVE_INFINITY;
-  // The server answered no: asking again on every opening would only show it
-  // the openings.
-  if (state.refused) {
-    return (
-      (trigger.entryRemoved === true && changed) ||
-      (trigger.appOpened === true && ageMs >= PUSH_INTERVAL_MS)
-    );
-  }
   const mustNotWait =
     trigger.entryRemoved === true ||
     state.pushNow === true ||
@@ -65,7 +57,7 @@ export function isPartnerPushDue(
   }
   return (
     trigger.appOpened === true &&
-    ageMs >= (changed ? PUSH_INTERVAL_MS : REFRESH_INTERVAL_MS)
+    ageMs >= (changed || state.refused === true ? PUSH_INTERVAL_MS : REFRESH_INTERVAL_MS)
   );
 }
 
@@ -122,15 +114,14 @@ export async function recordPartnerPushOutcome(
         if (record.grantKeysByGrantID[grantID]?.keyHex !== keyHex) {
           continue;
         }
-        const previous = record.ownerPushStateByGrantID[grantID];
+        // After a refusal the days and the hold are those just refused: asking
+        // again for the same ones would only show the server each opening,
+        // while a later deletion or pregnancy change still goes at once.
+        const contentHex = record.ownerPushStateByGrantID[grantID]?.contentHex ?? "";
         record.ownerPushStateByGrantID[grantID] =
           outcome === "sent"
             ? { ...content, checkedAtISO }
-            : {
-                ...(previous ?? { ...content, contentHex: "" }),
-                checkedAtISO,
-                refused: true,
-              };
+            : { ...content, contentHex, checkedAtISO, refused: true };
       }
     },
     { clearEpoch },
