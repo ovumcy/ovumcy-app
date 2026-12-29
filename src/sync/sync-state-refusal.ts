@@ -118,9 +118,9 @@ function refusalOfUnlisted({ registry, device }: ReadyState): StateRunError {
   return refuse(wasListed ? "device_removed" : "device_not_joined");
 }
 
-/** Only the device that signed a wrong key is at fault, and it is named where it can be. */
+/** Only the device that signed the delivery is at fault, and it is named where it can be. */
 function refusalOfKey({ registry, trust, keyRefusal }: ReadyState): StateRunError {
-  if (keyRefusal?.reason !== "wrong_key") {
+  if (keyRefusal === null || !("senderID" in keyRefusal)) {
     return refuse("device_key_missing");
   }
   const deviceName = findTellingName(registry, trust.epochKey, keyRefusal.senderID);

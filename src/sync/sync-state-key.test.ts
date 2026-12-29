@@ -145,6 +145,23 @@ it("names the sender of a wrong key, keeps the earlier one, and uploads nothing"
   });
 });
 
+it("names the sender of a delivery that does not open", async () => {
+  const { server, phone, signer, epochKey } = await setUp();
+  await startEpoch(server, signer, epochKey, "second");
+  // Sealed for the tablet, and signed as the delivery of the phone.
+  change(server, (one) => sealWrongKey(one, signer.keys, signer));
+  const state = await read(phone);
+  expect(state).toMatchObject({
+    keyRefusal: { reason: "not_opened", senderID: signer.deviceID },
+    trust: { epochKey },
+  });
+  expect(asked(server)).toBe(2);
+  expect(refusalOf(state).failure).toMatchObject({
+    errorCode: "device_key_wrong_named",
+    deviceName: "Second",
+  });
+});
+
 it("does not blame anyone when the second look finds the right key", async () => {
   const { server, phone, signer, epochKey } = await setUp();
   const { epochKey: next } = await startEpoch(server, signer, epochKey, "second");

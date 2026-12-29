@@ -69,6 +69,7 @@ describe("shownDeviceName", () => {
     ["\u202eabc\u2066\u200f\u061c", "abc"],
     ["a\u200bb\u2060c\u{e0041}", "abc"],
     ["x” is fine. «Wrong» \"phrase\" „y“", "x is fine. Wrong phrase y"],
+    ["x\u2033 is fine.\u275e \u201fy\uff02", "x is fine. y"],
   ])("shows %j as %j", (name, shown) => {
     expect(shownDeviceName(name)).toBe(shown);
   });
