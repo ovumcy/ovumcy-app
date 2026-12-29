@@ -27,6 +27,8 @@ describe("stretching the OPRF output", () => {
       const output = await stretchOprfOutput(1, hexToBytes(oprfOutputHex));
       expect(bytesToHex(output)).toBe(outputHex);
     },
+    // Several seconds each: 32 MiB in JavaScript, slower still under Jest.
+    60_000,
   );
 
   it("has the profiles of the vector file and no others", () => {
