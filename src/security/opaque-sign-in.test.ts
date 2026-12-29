@@ -4,6 +4,7 @@ import { getRandomBytes } from "expo-crypto";
 
 import vectors from "../../docs/security/test-vectors/opaque-vectors.v1.json";
 import { answerRandomBytes, randomForBlind } from "../test/opaque-random";
+import { findNewPasswordProblem } from "./opaque-password-rules";
 import { prepareSignIn, startNewRecord, startProof } from "./opaque-sign-in";
 import { scryptBytes } from "./platform-scrypt";
 import { ScryptError } from "./scrypt-error";
@@ -13,6 +14,30 @@ import { ScryptError } from "./scrypt-error";
 
 jest.mock("expo-crypto", () => ({ getRandomBytes: jest.fn() }));
 jest.mock("./platform-scrypt", () => ({ scryptBytes: jest.fn() }));
+
+// The byte arrays made from a text, and everything of the length of a record.
+type Made = { text?: string; bytes: Uint8Array };
+jest.mock("@noble/hashes/utils.js", () => {
+  const actual = jest.requireActual<typeof import("@noble/hashes/utils.js")>(
+    "@noble/hashes/utils.js",
+  );
+  const made: Made[] = [];
+  return {
+    ...actual,
+    made,
+    utf8ToBytes(text: string) {
+      const bytes = actual.utf8ToBytes(text);
+      made.push({ text, bytes });
+      return bytes;
+    },
+    concatBytes(...parts: Uint8Array[]) {
+      const bytes = actual.concatBytes(...parts);
+      if (bytes.length === 129) made.push({ bytes });
+      return bytes;
+    },
+  };
+});
+const { made } = jest.requireMock<{ made: Made[] }>("@noble/hashes/utils.js");
 
 const random = getRandomBytes as jest.Mock;
 const scrypt = scryptBytes as jest.Mock;
@@ -194,6 +219,29 @@ describe("the steps of a proof", () => {
     await expect(
       newRecord.finish({ registrationResponse: base64(registration.responseHex), ksfProfile: 1 }),
     ).rejects.toMatchObject({ code: "already-used" });
+  });
+
+  it("deletes the bytes of the passwords and of the record", async () => {
+    watchRandomBytes();
+    made.length = 0;
+    const typed = "eight quiet lanterns";
+    expect(
+      findNewPasswordProblem(typed, { signInName: "anna", commonPasswords: new Set() }),
+    ).toBeNull();
+    await begin({ purpose: "change-password", newPassword: typed });
+    const newRecord = await startNewRecord(typed);
+    const record = await newRecord.finish({
+      registrationResponse: base64(registration.responseHex),
+      ksfProfile: 1,
+    });
+    expect(record).toHaveLength(172);
+    const present = signIn.typedPassphrase.normalize("NFC");
+    // The new password in the rules, the change and the new record, and the record.
+    for (const [text, count] of [[typed, 3], [present, 1], [undefined, 1]] as const) {
+      const copies = made.filter((entry) => entry.text === text);
+      expect(copies).toHaveLength(count);
+      expect(copies.filter(({ bytes }) => !isZero(bytes))).toEqual([]);
+    }
   });
 
   it("deletes the secrets when the answer is refused at once", async () => {
