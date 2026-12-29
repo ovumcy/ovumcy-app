@@ -37,21 +37,46 @@ import { scryptBytes } from "./platform-scrypt";
 jest.mock("expo-crypto", () => ({ getRandomBytes: jest.fn() }));
 jest.mock("./platform-scrypt", () => ({ scryptBytes: jest.fn() }));
 
-// Every output of HKDF while the client half runs, to see what it leaves behind.
-const mockDerived: Uint8Array[] = [];
+// Every secret value that the client half makes on its way, to see what it leaves
+// behind: from HKDF, HMAC, the key pairs, the key exchanges and the unmasking, and
+// the two joined inputs of the key derivation, which their lengths tell apart.
+const mockSecrets: Uint8Array[] = [];
+// Functions, because the modules below already join bytes while they load.
+function mockRecord(output: Uint8Array): Uint8Array {
+  mockSecrets.push(output);
+  return output;
+}
+function mockIsJoined({ length }: Uint8Array): boolean {
+  return length === 32 + 32 || length === 3 * 33;
+}
 jest.mock("@noble/hashes/hkdf.js", () => {
   const actual = jest.requireActual<typeof import("@noble/hashes/hkdf.js")>(
     "@noble/hashes/hkdf.js",
   );
-  const record = (output: Uint8Array) => {
-    mockDerived.push(output);
-    return output;
-  };
   return {
     ...actual,
-    extract: (...input: Parameters<typeof actual.extract>) => record(actual.extract(...input)),
-    expand: (...input: Parameters<typeof actual.expand>) => record(actual.expand(...input)),
+    extract: (...input: Parameters<typeof actual.extract>) => mockRecord(actual.extract(...input)),
+    expand: (...input: Parameters<typeof actual.expand>) => mockRecord(actual.expand(...input)),
   };
+});
+jest.mock("@noble/hashes/hmac.js", () => {
+  const { hmac } = jest.requireActual<typeof import("@noble/hashes/hmac.js")>(
+    "@noble/hashes/hmac.js",
+  );
+  const recorded = (...input: Parameters<typeof hmac>) => mockRecord(hmac(...input));
+  return { hmac: Object.assign(recorded, { create: hmac.create }) };
+});
+jest.mock("@noble/hashes/utils.js", () => {
+  const actual = jest.requireActual<typeof import("@noble/hashes/utils.js")>(
+    "@noble/hashes/utils.js",
+  );
+  const concatBytes = (...parts: Uint8Array[]) => {
+    const joined = actual.concatBytes(...parts);
+    // The library joins bytes of its own to the same lengths.
+    const isOurs = mockIsJoined(joined) && parts.every((part) => mockSecrets.includes(part));
+    return isOurs ? mockRecord(joined) : joined;
+  };
+  return { ...actual, concatBytes };
 });
 
 // Counts the key exchanges and can give one of them the identity as its result,
@@ -68,13 +93,20 @@ jest.mock("@noble/curves/nist.js", () => {
       assertValidity: () => point.assertValidity(),
       multiply(scalar: bigint) {
         const isIdentity = mockExchanges.count++ === mockExchanges.identityAt;
-        return isIdentity ? Point.ZERO : point.multiply(scalar);
+        const shared = isIdentity ? Point.ZERO : point.multiply(scalar);
+        return { is0: () => shared.is0(), toBytes: () => mockRecord(shared.toBytes()) };
       },
     };
   };
+  const { oprf } = actual.p256_oprf;
+  const deriveKeyPair = (...input: Parameters<typeof oprf.deriveKeyPair>) => {
+    const pair = oprf.deriveKeyPair(...input);
+    mockRecord(pair.secretKey);
+    return pair;
+  };
   return {
     p256: { Point: Object.create(Point, { fromBytes: { value: fromBytes } }) },
-    p256_oprf: actual.p256_oprf,
+    p256_oprf: { ...actual.p256_oprf, oprf: { ...oprf, deriveKeyPair } },
   };
 });
 
@@ -275,7 +307,7 @@ function runProtocol(client: Client, password: string) {
   const config = configFor("sign-in");
   const step = client.startSignIn(utf8ToBytes(password));
   const { ke2 } = answerProof(bytesToHex(step.ke1));
-  mockDerived.length = 0;
+  mockSecrets.length = 0;
   let open = () => {};
   const opened = new Promise<void>((resolve) => (open = resolve));
   const result = client.finishSignIn(
@@ -284,7 +316,7 @@ function runProtocol(client: Client, password: string) {
       stretch: async (oprfOutput) => {
         await opened;
         const output = config.stretch(oprfOutput);
-        stretched.push(oprfOutput, output);
+        stretched.push(mockRecord(oprfOutput), mockRecord(output));
         return output;
       },
     },
@@ -488,14 +520,69 @@ const CHECKS: Record<string, (client: Client) => Promise<void>> = {
   },
 
   "nothing is left after a sign-in, right or wrong": async (client) => {
-    for (const password of ["seven quiet lantern", PASSWORD]) {
-      const { step, stretched, finish } = runProtocol(client, password);
-      const session = await finish().then(({ sessionKey }) => sessionKey).catch(() => undefined);
-      expect(session !== undefined).toBe(password === PASSWORD);
-      expect(stretched).toHaveLength(2);
-      expect(mockDerived.length).toBeGreaterThan(4);
-      const secrets = [...stretched, ...mockDerived, step.password, step.blind, step.privateKey];
-      expect(secrets.filter((secret) => secret !== session && !isZero(secret))).toEqual([]);
+    const unmask = jest.spyOn(Uint8Array.prototype, "map");
+    try {
+      for (const password of ["seven quiet lantern", PASSWORD]) {
+        randomBytes.mockClear();
+        unmask.mockClear();
+        const { step, stretched, finish } = runProtocol(client, password);
+        const results: Bytes[] = await finish().then(Object.values, () => []);
+        expect(results).toHaveLength(password === PASSWORD ? 2 : 0);
+        expect(stretched).toHaveLength(2);
+        // Without the first value, which is the nonce and public.
+        const random = randomBytes.mock.results.slice(1).map(({ value }) => value as Bytes);
+        expect(random.map(({ length }) => length)).toEqual([32, 48]);
+        const unmasked = unmask.mock.results.map(({ value }) => value as Bytes);
+        expect(unmasked.map(({ length }) => length)).toEqual([97]);
+        const joined = mockSecrets.filter(mockIsJoined);
+        expect(joined).toHaveLength(password === PASSWORD ? 2 : 1);
+        const secrets = [
+          ...random,
+          ...unmasked,
+          ...mockSecrets,
+          step.password,
+          step.blind,
+          step.privateKey,
+        ];
+        expect(secrets.filter((secret) => !results.includes(secret) && !isZero(secret))).toEqual(
+          [],
+        );
+      }
+    } finally {
+      unmask.mockRestore();
+    }
+  },
+
+  "a proof that is given up while it runs is not made": async (client) => {
+    for (const purpose of ["sign-in", "change-password"] as const) {
+      const pending = await client.startProof({
+        server: "sync",
+        purpose,
+        password: PASSWORD,
+        ...(purpose === "sign-in" ? {} : { newPassword: NEW_PASSWORD }),
+      });
+      const { ke2, sessionKey } = answerProof(bytesToHex(decode(pending.ke1)), purpose);
+      const request = decode(pending.registrationRequest ?? "");
+      const response = purpose === "sign-in" ? request : answerNewRecord(bytesToHex(request));
+      const mac = authenticateNewRecordAnswer(sessionKey, { profile: PROFILE, request, response });
+      // In the last stretching, after which nothing else would notice.
+      const last = scrypt.mock.calls.length + (purpose === "sign-in" ? 1 : 2);
+      scrypt.mockImplementation(async (input: Bytes) => {
+        const output = stretchFast(input);
+        await Promise.resolve();
+        if (scrypt.mock.calls.length === last) pending.discard();
+        return output;
+      });
+      mockSecrets.length = 0;
+      const finished = pending.finish({
+        ke2: fromByteArray(ke2),
+        ksfProfile: PROFILE,
+        registrationResponse: fromByteArray(response),
+        registrationMac: fromByteArray(mac),
+      });
+      await expect(finished).rejects.toEqual(refusedAs("already-used"));
+      const left = mockSecrets.filter((secret) => bytesToHex(secret) === bytesToHex(sessionKey));
+      expect(left).toEqual([]);
     }
   },
 
@@ -766,11 +853,17 @@ const REMOVED: Record<string, Removed> = {
     edits: [
       ['if (!equalBytes(change.mac, expectedMac)) throw new OpaqueError("server-not-proven");', ""],
       [
-        "return createProof(purpose, session, record);",
-        'if (!equalBytes(change.mac, expectedMac)) throw new OpaqueError("server-not-proven");\n' +
-          "return createProof(purpose, session, record);",
+        "record = await makeRecord(change.step, ksfProfile, change.response);",
+        "record = await makeRecord(change.step, ksfProfile, change.response);\n" +
+          'if (!equalBytes(change.mac, expectedMac)) throw new OpaqueError("server-not-proven");',
       ],
     ],
+  },
+  "end of a proof that is given up": {
+    row: "own",
+    noticedBy: "a proof that is given up while it runs is not made",
+    file: "opaque-sign-in",
+    edits: [['if (discarded) throw new OpaqueError("already-used");', ""]],
   },
   "one use of a step": {
     row: "own",
@@ -810,6 +903,31 @@ describe("checks of the client half on received values", () => {
 });
 
 describe("a test notices when a check is removed", () => {
+  // Otherwise a removal could be noticed for the way it is loaded.
+  it.each(Object.keys(CHECKS))("and only then: %s", async (name) => {
+    await CHECKS[name]!(loadEdited("opaque-protocol", []));
+  });
+
+  it("notices every single value that is no longer overwritten", async () => {
+    const places = [...sources["opaque-protocol"].matchAll(/(?:secrets\.)?keep\((?!secret:)/g)];
+    expect(places.length).toBeGreaterThan(20);
+    const unnoticed: string[] = [];
+    for (const { 0: call, index } of places) {
+      const source = sources["opaque-protocol"];
+      const line = source.slice(0, index).split("\n").length;
+      const client = loadEdited("opaque-protocol", [
+        // Object() gives an object back as it is.
+        [source, `${source.slice(0, index)}Object(${source.slice(index + call.length)}`],
+      ]);
+      reset();
+      await CHECKS["nothing is left after a sign-in, right or wrong"]!(client).then(
+        () => unnoticed.push(`line ${line}`),
+        () => undefined,
+      );
+    }
+    expect(unnoticed).toEqual([]);
+  });
+
   it.each(Object.entries(REMOVED).map(([name, removed]) => ({ name, ...removed })))(
     "$name ($row)",
     async ({ noticedBy, file, edits }) => {

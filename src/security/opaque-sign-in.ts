@@ -58,6 +58,12 @@ function decodeMessage(text: unknown): Bytes {
   return bytes;
 }
 
+/** An answer is parsed JSON, so it can be anything. */
+function requireObject<Answer>(answer: Answer): Answer {
+  if (typeof answer !== "object" || answer === null) throw new OpaqueError("invalid-answer");
+  return answer;
+}
+
 function u32Prefixed(text: string): Bytes {
   const value = utf8ToBytes(text);
   const length = new Uint8Array(4);
@@ -148,8 +154,9 @@ export async function startNewRecord(password: string): Promise<PendingNewRecord
   const discard = () => discardStep(step);
   return {
     registrationRequest: fromByteArray(step.request),
-    async finish({ registrationResponse, ksfProfile }) {
+    async finish(answer) {
       try {
+        const { registrationResponse, ksfProfile } = requireObject(answer);
         selectStretchProfile(ksfProfile);
         return await makeRecord(step, ksfProfile, decodeMessage(registrationResponse));
       } finally {
@@ -175,7 +182,7 @@ export type PendingProof = {
   readonly registrationRequest?: string;
   /** Checks the answer. Works once. */
   finish(answer: ProofAnswer): Promise<Proof>;
-  /** Overwrites the secrets when no answer comes. */
+  /** Overwrites the secrets when no answer comes. A running `finish` then gives no proof. */
   discard(): void;
 };
 
@@ -265,7 +272,8 @@ export async function startProof<Server extends OpaqueServer>(
     throw error;
   }
 
-  const discard = () => {
+  let discarded = false;
+  const wipe = () => {
     discardStep(signIn);
     if (newRecord) discardStep(newRecord);
   };
@@ -273,9 +281,9 @@ export async function startProof<Server extends OpaqueServer>(
     ke1: fromByteArray(signIn.ke1),
     ...(newRecord ? { registrationRequest: fromByteArray(newRecord.request) } : {}),
     async finish(answer) {
-      const { ksfProfile } = answer;
       let session: Awaited<ReturnType<typeof finishSignIn>> | undefined;
       try {
+        const { ksfProfile } = requireObject(answer);
         selectStretchProfile(ksfProfile);
         const ke2 = decodeMessage(answer.ke2);
         const change = newRecord && {
@@ -291,28 +299,34 @@ export async function startProof<Server extends OpaqueServer>(
           signIn,
           ke2,
         );
-        if (!change) return createProof(purpose, session, undefined);
-
-        const expectedMac = hmac(
-          sha256,
-          session.sessionKey,
-          concatBytes(
-            utf8ToBytes("ovumcy/v2/opaque-new-record"),
-            Uint8Array.of(ksfProfile),
-            change.step.request,
-            change.response,
-          ),
-        );
-        if (!equalBytes(change.mac, expectedMac)) throw new OpaqueError("server-not-proven");
-        const record = await makeRecord(change.step, ksfProfile, change.response);
+        let record: string | undefined;
+        if (change) {
+          const expectedMac = hmac(
+            sha256,
+            session.sessionKey,
+            concatBytes(
+              utf8ToBytes("ovumcy/v2/opaque-new-record"),
+              Uint8Array.of(ksfProfile),
+              change.step.request,
+              change.response,
+            ),
+          );
+          if (!equalBytes(change.mac, expectedMac)) throw new OpaqueError("server-not-proven");
+          record = await makeRecord(change.step, ksfProfile, change.response);
+        }
+        // Nobody would overwrite the session key of a proof that nobody waits for.
+        if (discarded) throw new OpaqueError("already-used");
         return createProof(purpose, session, record);
       } catch (error) {
         session?.sessionKey.fill(0);
         throw error;
       } finally {
-        discard();
+        wipe();
       }
     },
-    discard,
+    discard() {
+      discarded = true;
+      wipe();
+    },
   };
 }

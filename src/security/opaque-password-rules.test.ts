@@ -4,7 +4,7 @@ import vectors from "../../docs/security/test-vectors/opaque-vectors.v1.json";
 import { encodePassword, findNewPasswordProblem } from "./opaque-password-rules";
 
 const rules = {
-  normalizedName: "anna@example.org",
+  signInName: "anna@example.org",
   commonPasswords: new Set(["correct horse battery", "straße der pfade"]),
 };
 const problem = (typed: string, change: Partial<typeof rules & { currentPassword: string }> = {}) =>
@@ -39,18 +39,22 @@ describe("rules for a new password", () => {
   });
 
   it("looks for a sign-in name of four code points and not for a shorter one", () => {
-    expect(problem("quiet lena lanterns", { normalizedName: "lena" })).toBe(
+    expect(problem("quiet lena lanterns", { signInName: "lena" })).toBe(
       "contains-sign-in-name",
     );
-    expect(problem("quiet eva lanterns", { normalizedName: "eva" })).toBeNull();
-    expect(problem("quiet 🌕🌕🌕 lanterns", { normalizedName: "🌕🌕🌕" })).toBeNull();
+    expect(problem("quiet eva lanterns", { signInName: "eva" })).toBeNull();
+    expect(problem("quiet 🌕🌕🌕 lanterns", { signInName: "🌕🌕🌕" })).toBeNull();
+  });
+
+  it("finds a sign-in name that is passed as it was typed", () => {
+    expect(problem("quiet lena lanterns", { signInName: " Lena " })).toBe("contains-sign-in-name");
   });
 
   it("finds a sign-in name that is written with a combining mark", () => {
-    expect(problem("quiet ka\u0308the lanterns", { normalizedName: "käthe" })).toBe(
+    expect(problem("quiet ka\u0308the lanterns", { signInName: "käthe" })).toBe(
       "contains-sign-in-name",
     );
-    expect(problem("quiet käthe lanterns", { normalizedName: "ka\u0308the" })).toBe(
+    expect(problem("quiet käthe lanterns", { signInName: "ka\u0308the" })).toBe(
       "contains-sign-in-name",
     );
   });

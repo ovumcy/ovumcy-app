@@ -75,6 +75,7 @@ export function discardStep(step: Step): void {
   step.secrets.wipe();
 }
 
+/** The parts are views, so that overwriting a message overwrites them too. */
 export function splitMessage<Sizes extends number[]>(
   message: Bytes,
   ...sizes: Sizes
@@ -83,7 +84,7 @@ export function splitMessage<Sizes extends number[]>(
     throw new OpaqueError("invalid-answer");
   }
   let offset = 0;
-  return sizes.map((size) => message.slice(offset, (offset += size))) as {
+  return sizes.map((size) => message.subarray(offset, (offset += size))) as {
     [Index in keyof Sizes]: Bytes;
   };
 }
@@ -156,10 +157,12 @@ function sealEnvelope(
   const { privateKey, publicKey } = deriveKeyPair(derive("PrivateKey"), secrets);
   const serverIdentity = lengthPrefixed(config.serverIdentity ?? serverPublicKey);
   const clientIdentity = lengthPrefixed(config.clientIdentity ?? publicKey);
-  const tag = hmac(
-    sha256,
-    derive("AuthKey"),
-    concatBytes(nonce, serverPublicKey, serverIdentity, clientIdentity),
+  const tag = secrets.keep(
+    hmac(
+      sha256,
+      derive("AuthKey"),
+      concatBytes(nonce, serverPublicKey, serverIdentity, clientIdentity),
+    ),
   );
   return { tag, privateKey, publicKey, serverIdentity, clientIdentity };
 }
@@ -307,10 +310,8 @@ export async function finishSignIn(
     const transcript = sha256(preamble);
     const pseudorandomKey = keep(extract(sha256, sharedSecrets, EMPTY));
     const handshake = keep(expandLabel(pseudorandomKey, "HandshakeSecret", transcript));
-    const expectedMac = hmac(
-      sha256,
-      keep(expandLabel(handshake, "ServerMAC", EMPTY)),
-      transcript,
+    const expectedMac = keep(
+      hmac(sha256, keep(expandLabel(handshake, "ServerMAC", EMPTY)), transcript),
     );
     if (!equalBytes(serverMac, expectedMac)) throw new OpaqueError("server-not-proven");
     return {

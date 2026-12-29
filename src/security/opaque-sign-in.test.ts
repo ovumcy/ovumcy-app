@@ -197,12 +197,21 @@ describe("the steps of a proof", () => {
   });
 
   it("deletes the secrets when the answer is refused at once", async () => {
-    const handedOut = watchRandomBytes();
-    const pending = await begin();
-    const [, ...secrets] = handedOut;
-    await expect(pending.finish({ ...answer, ksfProfile: 7 })).rejects.toMatchObject({
-      code: "unsupported-profile",
-    });
-    expect(secrets.every(isZero)).toBe(true);
+    for (const [refused, code] of [
+      [{ ...answer, ksfProfile: 7 }, "unsupported-profile"],
+      // JSON that is not an object.
+      [null, "invalid-answer"],
+      [undefined, "invalid-answer"],
+      ["", "invalid-answer"],
+    ] as const) {
+      const handedOut = watchRandomBytes();
+      const pending = await begin();
+      const newRecord = await startNewRecord("eight quiet lanterns");
+      const [, ...secrets] = handedOut;
+      expect(secrets).toHaveLength(3);
+      await expect(pending.finish(refused as typeof answer)).rejects.toMatchObject({ code });
+      await expect(newRecord.finish(refused as never)).rejects.toMatchObject({ code });
+      expect(secrets.every(isZero)).toBe(true);
+    }
   });
 });
