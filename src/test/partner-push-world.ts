@@ -1,8 +1,5 @@
 import type { PartnerShareAccessLevel } from "../models/partner-share";
-import {
-  deriveGrantSubkeyHex,
-  derivePartnerShareKeyHex,
-} from "../security/partner-share-crypto";
+import { derivePartnerShareKeyHex } from "../security/partner-share-crypto";
 import { createPartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { recordDataSharingConsent } from "../services/data-sharing-consent-service";
 import {
@@ -53,8 +50,6 @@ export async function createPartnerPushWorld(levels: readonly PartnerShareAccess
     revokedAt: null,
   }));
   const projections = new Map<string, StoredProjection>();
-  // Answers the next projection uploads instead of storing them.
-  const refusals: Response[] = [];
 
   const upstream = async (url: string, init?: RequestInit): Promise<Response> => {
     const path = new URL(url).pathname;
@@ -83,31 +78,27 @@ export async function createPartnerPushWorld(levels: readonly PartnerShareAccess
         shared_with_me: [],
       });
     }
-    const projection = /^\/account\/partner\/grants\/([^/]+)\/projection$/.exec(path);
-    const grant = grants.find((candidate) => candidate.id === projection?.[1]);
-    if (grant && init?.method === "PUT") {
-      const refusal = refusals.shift();
-      if (refusal) {
-        return refusal;
-      }
-      const body = JSON.parse(String(init.body)) as Pick<
-        StoredProjection,
-        "schema_version" | "checksum_sha256" | "ciphertext_base64" | "ciphertext_size"
-      >;
-      const stored: StoredProjection = {
-        grant_id: grant.id,
-        access_level: grant.accessLevel,
-        schema_version: body.schema_version,
-        checksum_sha256: body.checksum_sha256,
-        ciphertext_base64: body.ciphertext_base64,
-        ciphertext_size: body.ciphertext_size,
-        created_at: STAMP,
-        updated_at: STAMP,
-      };
-      projections.set(grant.id, stored);
-      return jsonResponse(200, stored);
-    }
-    return jsonResponse(404, { error: "not_found" });
+    // The only other request a push makes is the projection PUT; for any other
+    // path the lookup finds no grant and throws.
+    const grant = grants.find(
+      (candidate) => path === `/account/partner/grants/${candidate.id}/projection`,
+    )!;
+    const body = JSON.parse(String(init!.body)) as Pick<
+      StoredProjection,
+      "schema_version" | "checksum_sha256" | "ciphertext_base64" | "ciphertext_size"
+    >;
+    const stored: StoredProjection = {
+      grant_id: grant.id,
+      access_level: grant.accessLevel,
+      schema_version: body.schema_version,
+      checksum_sha256: body.checksum_sha256,
+      ciphertext_base64: body.ciphertext_base64,
+      ciphertext_size: body.ciphertext_size,
+      created_at: STAMP,
+      updated_at: STAMP,
+    };
+    projections.set(grant.id, stored);
+    return jsonResponse(200, stored);
   };
 
   const harness = createTrafficHarness({
@@ -142,20 +133,12 @@ export async function createPartnerPushWorld(levels: readonly PartnerShareAccess
     managedRefreshTokenExpiresAt: null,
   } as SyncSecretsRecord);
 
-  let partnerSecretsItem: string | null = null;
-  const openPartnerShareSecretStore = () =>
-    createPartnerShareSecretStore({
-      deleteItem: async (key) => {
-        if (key.endsWith("-v2")) {
-          partnerSecretsItem = null;
-        }
-      },
-      getItem: async () => partnerSecretsItem,
-      setItem: async (_key, value) => {
-        partnerSecretsItem = value;
-      },
-    });
-  const partnerShareSecretStore = openPartnerShareSecretStore();
+  const secureItems = new Map<string, string>();
+  const partnerShareSecretStore = createPartnerShareSecretStore({
+    deleteItem: async (key) => void secureItems.delete(key),
+    getItem: async (key) => secureItems.get(key) ?? null,
+    setItem: async (key, value) => void secureItems.set(key, value),
+  });
 
   const inviteKeyHex = (inviteID: string) =>
     derivePartnerShareKeyHex(`${inviteID}-token-with-fixture-padding`, "ab".repeat(32));
@@ -170,22 +153,7 @@ export async function createPartnerPushWorld(levels: readonly PartnerShareAccess
     storage: database.storage,
     syncSecretStore,
     partnerShareSecretStore,
-    // The same stored entry read by a restarted app.
-    openPartnerShareSecretStore,
-    partnerSecretsItem: () => partnerSecretsItem,
-    grants,
     projections,
-    grantKeyHex: (grantID: string) => {
-      const grant = grants.find((candidate) => candidate.id === grantID)!;
-      return deriveGrantSubkeyHex(inviteKeyHex(grant.sourceInviteID), {
-        grantID,
-        ownerAccountID: OWNER,
-        sourceInviteID: grant.sourceInviteID,
-      });
-    },
-    refuseNextUpload(response: Response) {
-      refusals.push(response);
-    },
     // Every request the action made, then forgotten.
     async requestsDuring(action: () => Promise<unknown>): Promise<CapturedExchange[]> {
       harness.exchanges.length = 0;
