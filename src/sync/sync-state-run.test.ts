@@ -18,7 +18,7 @@ import {
 } from "../test/sync-state-server";
 import { loadDeviceRegistry } from "./device-registry-state";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
-import type { SyncAPIClient } from "./sync-api-client";
+import type { SyncAPIClient, SyncStateWrite } from "./sync-api-client";
 import {
   connectSyncAccount,
   runSyncRestore,
@@ -254,6 +254,26 @@ describe("the first backup", () => {
 
     expect(await phone.upload()).toMatchObject({ ok: true });
     expect(phone.server.state.entries).toHaveLength(1);
+  });
+
+  it("does not take the backup of an earlier attempt that arrived late for its own", async () => {
+    const phone = await signUp();
+    await phone.confirmPhrase();
+    const lostRequest = async () => ({ ok: false, errorCode: "network_failed" });
+    phone.server.intercept("writeState", lostRequest);
+    phone.server.intercept("writeState", lostRequest);
+    expect(await phone.upload()).toEqual(refusal("network_failed"));
+    const [late] = writes(phone);
+    await phone.keep("2026-03-02");
+    phone.server.intercept("writeState", async (send) => {
+      await phone.server.api.writeState("session", late!.input as SyncStateWrite);
+      return send();
+    });
+
+    const guard = jest.fn(async () => true);
+    expect(await phone.upload(guard)).toMatchObject({ ok: true });
+    expect(guard).toHaveBeenCalledTimes(1);
+    expect(phone.server.state.blob).toMatchObject({ generation: 2 });
   });
 
   it("shows a new session to the cloud afterwards, and stands without it", async () => {
