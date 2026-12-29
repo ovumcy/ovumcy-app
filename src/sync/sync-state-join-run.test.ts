@@ -47,6 +47,7 @@ import { createDefaultSyncPreferencesRecord, type SyncMode } from "./sync-contra
 import * as snapshotService from "./sync-snapshot-service";
 import { buildSyncSnapshot, encodeSyncSnapshot } from "./sync-snapshot-service";
 import * as ownCode from "./sync-state-code";
+import * as joinEngine from "./sync-state-join";
 import type { AskToJoin, JoinQuestion } from "./sync-state-join-run";
 import { readPresentState, type ReadyState } from "./sync-state-read";
 import { createFirstState, saveNextBackup } from "./sync-state-write";
@@ -1031,6 +1032,18 @@ describe("a stop after the answer", () => {
     expect(await phone.days()).toEqual([OWN_DAY]);
   });
 
+  it("does not say that the diary stayed when the key is missing after the import", async () => {
+    const { server, owner } = await createAccount();
+    const phone = await createOwnPhone(server);
+    const state = (await readPresentState(owner.context)) as ReadyState;
+    jest
+      .spyOn(joinEngine, "joinAccount")
+      .mockResolvedValue({ status: "joined", state: { ...state, epochKey: null }, stillListed: [] });
+
+    expect(await phone.recover()).toMatchObject(refusal("join_unfinished_diary_taken"));
+    expect(await phone.days()).toEqual([BACKUP_DAY]);
+  });
+
   it("finds its entry when only the answer was lost", async () => {
     const { server } = await createAccount();
     const phone = await createOwnPhone(server);
@@ -1303,6 +1316,37 @@ describe("the code that this phone shows for the next one", () => {
     expect(await phone.recover()).toMatchObject({ ok: true });
     jest.spyOn(ownCode, "readOwnDeviceCode").mockResolvedValue({ status: "change_waiting" });
     expect(await show(phone)).toEqual(refusal("device_change_waiting"));
+  });
+
+  it.each([
+    ["the account is empty", { leftBehind: null }, "device_not_listed"],
+    ["the server lost the list", { leftBehind: {} }, "device_list_shortened"],
+    ["the list is refused", { status: "list_refused", reason: "broken" }, "device_list_refused"],
+  ])("is none when %s", async (_name, found, errorCode) => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    expect(await phone.recover()).toMatchObject({ ok: true });
+    jest.spyOn(ownCode, "readOwnDeviceCode").mockResolvedValue({
+      status: "no_list",
+      own: null,
+      isEarlierVersion: false,
+      ...found,
+    } as never);
+    expect(await show(phone)).toEqual(refusal(errorCode));
+  });
+
+  it("is none before a sign-in, and no server is asked", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    const asked = server.requests.length;
+    const result = await readSyncDeviceCode(
+      phone.storage,
+      phone.secretStore,
+      await phone.storage.readSyncPreferencesRecord(),
+      { deviceKeyStore: phone.keyStore, isScreenOpen: () => true },
+    );
+    expect(result).toMatchObject({ ok: false });
+    expect(server.requests).toHaveLength(asked);
   });
 
   it("is not read for a screen that was closed", async () => {

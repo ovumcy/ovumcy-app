@@ -54,7 +54,7 @@ export function readOwnDeviceCode(context: SyncStateContext): Promise<OwnDeviceC
  */
 export async function readKnownDeviceCode(
   stores: DeviceRegistryStores,
-  deviceID: string,
+  deviceID: string | undefined,
 ): Promise<OwnDeviceCode | null> {
   const own = await readLocally(loadDeviceRegistry(stores));
   return own.status === "ready" && own.anchor.registry !== null && own.device.deviceID === deviceID

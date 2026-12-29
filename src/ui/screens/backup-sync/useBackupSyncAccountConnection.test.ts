@@ -1076,6 +1076,37 @@ describe("useBackupSyncAccountConnection", () => {
         expect(result.current.isRecoveringSync).toBe(false);
       });
 
+      it("keeps nothing typed when a confirmed join throws, with the password or the code", async () => {
+        // What the run of the join makes of it.
+        const thrown = {
+          ok: false,
+          errorCode: "device_state_unavailable",
+          isConfirmed: true,
+        } as never;
+        const { core, result } = await recoverIntoChallenge();
+        mockCompleteBackupSyncRecoveryTOTPChallenge.mockResolvedValue(thrown);
+        await act(async () => {
+          result.current.setTotpChallengeCode("123456");
+        });
+        await act(() => result.current.handleSubmitTOTPChallenge());
+        expect(result.current.pendingTOTPChallenge).toBeNull();
+        expect(result.current.totpChallengeCode).toBe("");
+        expect(core.setRecoveryPhraseInputValue).toHaveBeenLastCalledWith("");
+
+        jest.mocked(core.setRecoveryPhraseInputValue).mockClear();
+        mockRecoverBackupSyncAccess.mockResolvedValue(thrown);
+        await act(async () => {
+          result.current.setAccountPasswordValue("hunter2-hunter2");
+        });
+        await act(() => result.current.handleRecoverSync());
+        expect(result.current.accountPasswordValue).toBe("");
+        expect(core.setRecoveryPhraseInputValue).toHaveBeenLastCalledWith("");
+        expect(core.setErrorState).toHaveBeenLastCalledWith(
+          expect.objectContaining({ code: "device_state_unavailable", scope: "account" }),
+        );
+        expect(result.current.isRecoveringSync).toBe(false);
+      });
+
       it("shows the diary and the sign-in that a join stopped after the code has left", async () => {
         const base = createLoadedSettingsStateFixture();
         const left = { ...base, profile: { ...base.profile, cycleLength: 35 } };

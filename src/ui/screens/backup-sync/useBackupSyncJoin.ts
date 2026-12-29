@@ -27,6 +27,7 @@ type JoinAnswer = Awaited<ReturnType<AskToJoin>>;
 export type UnreadableJoin = {
   ok: false;
   errorCode: "device_state_unavailable";
+  isConfirmed: true;
   retryAfterSeconds?: undefined;
   deviceName?: undefined;
   state?: undefined;
@@ -135,7 +136,7 @@ export function useBackupSyncJoin(core: BackupSyncSessionCore) {
       if (!isConfirmed) {
         throw error;
       }
-      return { ok: false, errorCode: "device_state_unavailable" };
+      return { ok: false, errorCode: "device_state_unavailable", isConfirmed: true };
     } finally {
       answer(null);
       setQuestion(null);

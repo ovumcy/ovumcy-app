@@ -251,10 +251,15 @@ async function replaceAndJoin<S extends SignedIn, F extends SignInFailure>(
       if (result.status === "joined") {
         await showToCloud(run);
         const preferences = imported?.preferences ?? signedIn.preferences;
-        return describeMember({ ...signedIn, preferences }, result.state, {
+        const member = describeMember({ ...signedIn, preferences }, result.state, {
           stillListed: listDevices(result.state, result.stillListed),
           entriesLeftOut: imported?.entriesLeftOut ?? 0,
         });
+        // The messages of a missing key say that the diary here was not changed.
+        if (!member.ok && imported !== null) {
+          throw refuse("join_unfinished");
+        }
+        return member;
       }
       if (result.status !== "list_changed" && result.status !== "other_choice_waiting") {
         throw refuse("join_unfinished");

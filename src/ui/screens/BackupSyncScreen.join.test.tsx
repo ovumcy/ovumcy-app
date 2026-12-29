@@ -210,6 +210,37 @@ describe("the question on the phone of a signed-in account", () => {
     expect(textOf("join-account-continue")).toBeEnabled();
   });
 
+  it("says why it asks again, and what a device check that failed has left", async () => {
+    adoptAsks(() => ({ ok: true }), {
+      ...QUESTION,
+      devices: [PHONE],
+      diary: "kept",
+      problem: "list_changed",
+      waitingLeavesOut: [],
+    });
+    await open();
+    await enterPhrase();
+    jest.mocked(requestSensitiveActionChallenge).mockResolvedValue({ ok: false, reason: "failed" });
+    expect(await screen.findByText(copy.problems.list_changed)).toBeOnTheScreen();
+    expect(screen.getByText(copy.title)).toBeOnTheScreen();
+    expect(textOf("join-account-diary")).toHaveTextContent(copy.diary.kept);
+    expect(textOf("join-account-waiting")).toHaveTextContent(copy.waitingLeavesOutNobody);
+    await fireEvent.changeText(textOf("join-account-code-0"), "phone-code");
+    await press("join-account-continue");
+    expect(await screen.findByText(account.errors.deviceAuthFailed)).toBeOnTheScreen();
+    expect(textOf("join-account-code-0")).toHaveProp("value", "phone-code");
+  });
+
+  it("says how many entries did not come along, and nothing else", async () => {
+    adoptAsks((state) => ({ ok: true, state, ...joinedWith({ entriesLeftOut: 3 }) }) as never);
+    await open();
+    await enterPhrase();
+    await press("join-account-continue");
+    expect(await screen.findByTestId("join-result-left-out")).toHaveTextContent(/3/);
+    expect(screen.queryByTestId("join-result-still-listed")).toBeNull();
+    expect(screen.queryByTestId("join-result-other-backup")).toBeNull();
+  });
+
   it("offers the phrase again after a join that stopped, and shows the new state", async () => {
     adoptAsks((state) => ({ ok: false, errorCode: "join_unfinished_diary_taken", state }) as never);
     await open();

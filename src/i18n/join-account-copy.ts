@@ -77,16 +77,16 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     diary: {
       replaced:
         "The diary on this device will be lost. The one from the account's backup takes its place. Records that are only on this device, and changes made since its last upload, cannot be recovered.",
-      kept: "The diary on this device stays. It is based on the account's backup.",
+      kept: "The diary on this device stays.",
       uploaded:
         "The diary on this device stays. The account has no backup yet, so this diary becomes the first one, now or with your next upload.",
     },
     leavesOut:
-      "A device you leave out can no longer open the account's backup. Every device whose code you do not enter is left out. The diary on it stays, and the recovery phrase can add it again.",
+      "A device you leave out can no longer open the account's backup. Every device whose code you do not enter is left out. The diary on it stays, and the recovery phrase can add the device again.",
     leavesOldPlace:
       "This device gives up the place it had in an account's list of devices. If that was another account, only that account's recovery phrase opens its backup here again.",
     waitingLeavesOut:
-      "An earlier attempt to add this device can still reach the server, so only the same choice can go on. It leaves out the devices named here. Enter the codes of all other devices again:",
+      "An earlier attempt to add this device can still reach the server, so only the same choice can go on. Enter the codes of all devices again except these, which it leaves out:",
     waitingLeavesOutNobody:
       "An earlier attempt to add this device can still reach the server, so only the same choice can go on. It leaves out no device. Enter the codes of all devices in the list again.",
     devicesTitle: "Devices in this account",
@@ -171,16 +171,16 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     diary: {
       replaced:
         "Дневник на этом устройстве пропадёт. Его место займёт дневник из резервной копии аккаунта. Записи, которые есть только здесь, и изменения после последней отправки вернуть нельзя.",
-      kept: "Дневник на этом устройстве остаётся. Он основан на резервной копии аккаунта.",
+      kept: "Дневник на этом устройстве остаётся.",
       uploaded:
         "Дневник на этом устройстве остаётся. Резервной копии у аккаунта ещё нет, поэтому первой станет этот дневник: сейчас или при следующей отправке.",
     },
     leavesOut:
-      "Устройство, которое вы не оставите, больше не сможет открыть резервную копию аккаунта. Не остаётся каждое устройство, код которого вы не ввели. Дневник на нём сохранится, и его можно снова добавить фразой восстановления.",
+      "Устройство, которое вы не оставите, больше не сможет открыть резервную копию аккаунта. Не остаётся каждое устройство, код которого вы не ввели. Дневник на нём сохранится, а само устройство можно снова добавить фразой восстановления.",
     leavesOldPlace:
       "Это устройство отдаёт место, которое занимало в списке устройств аккаунта. Если это был другой аккаунт, его резервную копию здесь снова откроет только фраза восстановления того аккаунта.",
     waitingLeavesOut:
-      "Более ранняя попытка добавить это устройство ещё может дойти до сервера, поэтому продолжить можно только с тем же выбором. В нём не остаются устройства, названные здесь. Введите ещё раз коды всех остальных:",
+      "Более ранняя попытка добавить это устройство ещё может дойти до сервера, поэтому продолжить можно только с тем же выбором. Введите ещё раз коды всех устройств, кроме этих, которые в нём не остаются:",
     waitingLeavesOutNobody:
       "Более ранняя попытка добавить это устройство ещё может дойти до сервера, поэтому продолжить можно только с тем же выбором. В нём остаются все устройства. Введите ещё раз коды всех устройств из списка.",
     devicesTitle: "Устройства этого аккаунта",
@@ -264,16 +264,16 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     diary: {
       replaced:
         "El diario de este dispositivo se perderá. Ocupará su lugar el de la copia de la cuenta. Los registros que solo están en este dispositivo y los cambios hechos desde su última subida no se pueden recuperar.",
-      kept: "El diario de este dispositivo se conserva. Se basa en la copia de la cuenta.",
+      kept: "El diario de este dispositivo se conserva.",
       uploaded:
         "El diario de este dispositivo se conserva. La cuenta aún no tiene ninguna copia, así que este diario será la primera, ahora o con tu próxima subida.",
     },
     leavesOut:
-      "Un dispositivo que dejes fuera ya no podrá abrir la copia de la cuenta. Queda fuera todo dispositivo cuyo código no introduzcas. Su diario se conserva en él, y la frase de recuperación puede volver a añadirlo.",
+      "Un dispositivo que dejes fuera ya no podrá abrir la copia de la cuenta. Queda fuera todo dispositivo cuyo código no introduzcas. Su diario se conserva en él, y la frase de recuperación puede volver a añadir el dispositivo.",
     leavesOldPlace:
       "Este dispositivo deja el lugar que tenía en la lista de dispositivos de una cuenta. Si era otra cuenta, aquí solo la frase de recuperación de esa cuenta volverá a abrir su copia.",
     waitingLeavesOut:
-      "Un intento anterior de añadir este dispositivo aún puede llegar al servidor, así que solo se puede seguir con la misma elección. Deja fuera los dispositivos que se nombran aquí. Vuelve a introducir los códigos de todos los demás:",
+      "Un intento anterior de añadir este dispositivo aún puede llegar al servidor, así que solo se puede seguir con la misma elección. Vuelve a introducir los códigos de todos los dispositivos menos estos, que deja fuera:",
     waitingLeavesOutNobody:
       "Un intento anterior de añadir este dispositivo aún puede llegar al servidor, así que solo se puede seguir con la misma elección. No deja fuera ningún dispositivo. Vuelve a introducir los códigos de todos los dispositivos de la lista.",
     devicesTitle: "Dispositivos de esta cuenta",
@@ -358,16 +358,16 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     diary: {
       replaced:
         "Das Tagebuch auf diesem Gerät geht verloren. An seine Stelle tritt das Tagebuch aus der Sicherung des Kontos. Einträge, die es nur auf diesem Gerät gibt, und Änderungen seit dem letzten Hochladen lassen sich nicht wiederherstellen.",
-      kept: "Das Tagebuch auf diesem Gerät bleibt erhalten. Es beruht auf der Sicherung des Kontos.",
+      kept: "Das Tagebuch auf diesem Gerät bleibt erhalten.",
       uploaded:
         "Das Tagebuch auf diesem Gerät bleibt erhalten. Das Konto hat noch keine Sicherung, daher wird dieses Tagebuch die erste: jetzt oder mit Ihrem nächsten Hochladen.",
     },
     leavesOut:
-      "Ein Gerät, das Sie nicht behalten, kann die Sicherung des Kontos nicht mehr öffnen. Das gilt für jedes Gerät, dessen Code Sie nicht eingeben. Das Tagebuch darauf bleibt erhalten, und mit der Wiederherstellungsphrase lässt es sich wieder hinzufügen.",
+      "Ein Gerät, das Sie nicht behalten, kann die Sicherung des Kontos nicht mehr öffnen. Das gilt für jedes Gerät, dessen Code Sie nicht eingeben. Das Tagebuch darauf bleibt erhalten, und mit der Wiederherstellungsphrase lässt sich das Gerät wieder hinzufügen.",
     leavesOldPlace:
       "Dieses Gerät gibt den Platz auf, den es in der Geräteliste eines Kontos hatte. War das ein anderes Konto, öffnet hier nur dessen Wiederherstellungsphrase wieder seine Sicherung.",
     waitingLeavesOut:
-      "Ein früherer Versuch, dieses Gerät hinzuzufügen, kann den Server noch erreichen. Daher geht es nur mit derselben Auswahl weiter. Sie behält die hier genannten Geräte nicht. Geben Sie die Codes aller anderen Geräte noch einmal ein:",
+      "Ein früherer Versuch, dieses Gerät hinzuzufügen, kann den Server noch erreichen. Daher geht es nur mit derselben Auswahl weiter. Geben Sie die Codes aller Geräte noch einmal ein, außer von diesen, die sie nicht behält:",
     waitingLeavesOutNobody:
       "Ein früherer Versuch, dieses Gerät hinzuzufügen, kann den Server noch erreichen. Daher geht es nur mit derselben Auswahl weiter. Sie behält alle Geräte. Geben Sie die Codes aller Geräte der Liste noch einmal ein.",
     devicesTitle: "Geräte dieses Kontos",
@@ -455,16 +455,16 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     diary: {
       replaced:
         "Le journal de cet appareil sera perdu. Celui de la sauvegarde du compte prendra sa place. Les entrées qui ne sont que sur cet appareil et les changements faits depuis son dernier envoi ne pourront pas être récupérés.",
-      kept: "Le journal de cet appareil est conservé. Il est basé sur la sauvegarde du compte.",
+      kept: "Le journal de cet appareil est conservé.",
       uploaded:
         "Le journal de cet appareil est conservé. Le compte n'a pas encore de sauvegarde, ce journal devient donc la première, maintenant ou lors de votre prochain envoi.",
     },
     leavesOut:
-      "Un appareil que vous ne gardez pas ne pourra plus ouvrir la sauvegarde du compte. C'est le cas de chaque appareil dont vous ne saisissez pas le code. Son journal y est conservé, et la phrase de récupération peut l'ajouter de nouveau.",
+      "Un appareil que vous ne gardez pas ne pourra plus ouvrir la sauvegarde du compte. C'est le cas de chaque appareil dont vous ne saisissez pas le code. Son journal y est conservé, et la phrase de récupération peut ajouter l'appareil de nouveau.",
     leavesOldPlace:
       "Cet appareil abandonne la place qu'il avait dans la liste des appareils d'un compte. S'il s'agissait d'un autre compte, seule la phrase de récupération de ce compte rouvrira sa sauvegarde ici.",
     waitingLeavesOut:
-      "Une tentative précédente d'ajouter cet appareil peut encore atteindre le serveur, seul le même choix peut donc se poursuivre. Il ne garde pas les appareils nommés ici. Saisissez de nouveau les codes de tous les autres :",
+      "Une tentative précédente d'ajouter cet appareil peut encore atteindre le serveur, seul le même choix peut donc se poursuivre. Saisissez de nouveau les codes de tous les appareils sauf ceux-ci, qu'il ne garde pas :",
     waitingLeavesOutNobody:
       "Une tentative précédente d'ajouter cet appareil peut encore atteindre le serveur, seul le même choix peut donc se poursuivre. Il garde tous les appareils. Saisissez de nouveau les codes de tous les appareils de la liste.",
     devicesTitle: "Appareils de ce compte",
@@ -549,16 +549,16 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     diary: {
       replaced:
         "Il diario su questo dispositivo andrà perso. Al suo posto ci sarà quello del backup dell'account. Le voci presenti solo su questo dispositivo e le modifiche fatte dopo l'ultimo caricamento non si possono recuperare.",
-      kept: "Il diario su questo dispositivo resta. Si basa sul backup dell'account.",
+      kept: "Il diario su questo dispositivo resta.",
       uploaded:
         "Il diario su questo dispositivo resta. L'account non ha ancora un backup, quindi questo diario diventa il primo, ora o con il prossimo caricamento.",
     },
     leavesOut:
-      "Un dispositivo che escludi non può più aprire il backup dell'account. Viene escluso ogni dispositivo di cui non inserisci il codice. Il suo diario resta lì, e la frase di recupero può aggiungerlo di nuovo.",
+      "Un dispositivo che escludi non può più aprire il backup dell'account. Viene escluso ogni dispositivo di cui non inserisci il codice. Il suo diario resta lì, e la frase di recupero può aggiungere di nuovo il dispositivo.",
     leavesOldPlace:
       "Questo dispositivo lascia il posto che aveva nell'elenco dei dispositivi di un account. Se era un altro account, qui solo la frase di recupero di quell'account riaprirà il suo backup.",
     waitingLeavesOut:
-      "Un tentativo precedente di aggiungere questo dispositivo può ancora arrivare al server, quindi si può continuare solo con la stessa scelta. Esclude i dispositivi indicati qui. Inserisci di nuovo i codici di tutti gli altri:",
+      "Un tentativo precedente di aggiungere questo dispositivo può ancora arrivare al server, quindi si può continuare solo con la stessa scelta. Inserisci di nuovo i codici di tutti i dispositivi tranne questi, che esclude:",
     waitingLeavesOutNobody:
       "Un tentativo precedente di aggiungere questo dispositivo può ancora arrivare al server, quindi si può continuare solo con la stessa scelta. Non esclude nessun dispositivo. Inserisci di nuovo i codici di tutti i dispositivi dell'elenco.",
     devicesTitle: "Dispositivi di questo account",
@@ -643,16 +643,16 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     diary: {
       replaced:
         "Dagbogen på denne enhed går tabt. Dagbogen fra kontoens backup træder i stedet. Registreringer, som kun findes på denne enhed, og ændringer siden sidste upload kan ikke gendannes.",
-      kept: "Dagbogen på denne enhed bevares. Den bygger på kontoens backup.",
+      kept: "Dagbogen på denne enhed bevares.",
       uploaded:
         "Dagbogen på denne enhed bevares. Kontoen har endnu ingen backup, så denne dagbog bliver den første, nu eller ved din næste upload.",
     },
     leavesOut:
-      "En enhed, du ikke beholder, kan ikke længere åbne kontoens backup. Det gælder hver enhed, hvis kode du ikke indtaster. Dagbogen på den bevares, og gendannelsesfrasen kan tilføje den igen.",
+      "En enhed, du ikke beholder, kan ikke længere åbne kontoens backup. Det gælder hver enhed, hvis kode du ikke indtaster. Dagbogen på den bevares, og gendannelsesfrasen kan tilføje enheden igen.",
     leavesOldPlace:
       "Denne enhed opgiver den plads, den havde på listen over en kontos enheder. Var det en anden konto, er det her kun den kontos gendannelsesfrase, der åbner dens backup igen.",
     waitingLeavesOut:
-      "Et tidligere forsøg på at tilføje denne enhed kan stadig nå serveren, så kun det samme valg kan fortsætte. Det beholder ikke de enheder, der er nævnt her. Indtast koderne til alle de andre igen:",
+      "Et tidligere forsøg på at tilføje denne enhed kan stadig nå serveren, så kun det samme valg kan fortsætte. Indtast koderne til alle enheder igen undtagen disse, som det ikke beholder:",
     waitingLeavesOutNobody:
       "Et tidligere forsøg på at tilføje denne enhed kan stadig nå serveren, så kun det samme valg kan fortsætte. Det beholder alle enheder. Indtast koderne til alle enheder på listen igen.",
     devicesTitle: "Enheder på denne konto",
@@ -737,16 +737,16 @@ const STRINGS: Record<InterfaceLanguage, JoinAccountCopy> = {
     diary: {
       replaced:
         "Diari pada peranti ini akan hilang. Diari daripada sandaran akaun mengambil tempatnya. Catatan yang hanya ada pada peranti ini dan perubahan selepas muat naik terakhirnya tidak dapat dipulihkan.",
-      kept: "Diari pada peranti ini kekal. Ia berdasarkan sandaran akaun.",
+      kept: "Diari pada peranti ini kekal.",
       uploaded:
         "Diari pada peranti ini kekal. Akaun belum mempunyai sandaran, jadi diari ini menjadi yang pertama, sekarang atau semasa muat naik anda yang seterusnya.",
     },
     leavesOut:
-      "Peranti yang tidak anda kekalkan tidak lagi dapat membuka sandaran akaun. Ini termasuk setiap peranti yang kodnya tidak anda masukkan. Diari padanya kekal, dan frasa pemulihan boleh menambahkannya semula.",
+      "Peranti yang tidak anda kekalkan tidak lagi dapat membuka sandaran akaun. Ini termasuk setiap peranti yang kodnya tidak anda masukkan. Diari padanya kekal, dan frasa pemulihan boleh menambah peranti itu semula.",
     leavesOldPlace:
       "Peranti ini melepaskan tempatnya dalam senarai peranti sebuah akaun. Jika itu akaun lain, hanya frasa pemulihan akaun itu dapat membuka sandarannya semula di sini.",
     waitingLeavesOut:
-      "Percubaan terdahulu untuk menambah peranti ini masih boleh sampai ke pelayan, jadi hanya pilihan yang sama boleh diteruskan. Pilihan itu tidak mengekalkan peranti yang dinamakan di sini. Masukkan semula kod semua peranti lain:",
+      "Percubaan terdahulu untuk menambah peranti ini masih boleh sampai ke pelayan, jadi hanya pilihan yang sama boleh diteruskan. Masukkan semula kod semua peranti kecuali yang berikut, yang tidak dikekalkan oleh pilihan itu:",
     waitingLeavesOutNobody:
       "Percubaan terdahulu untuk menambah peranti ini masih boleh sampai ke pelayan, jadi hanya pilihan yang sama boleh diteruskan. Pilihan itu mengekalkan semua peranti. Masukkan semula kod semua peranti dalam senarai.",
     devicesTitle: "Peranti dalam akaun ini",

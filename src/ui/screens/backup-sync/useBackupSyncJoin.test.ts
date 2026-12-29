@@ -208,6 +208,19 @@ describe("a no", () => {
     expect(result.current.question).not.toBeNull();
   });
 
+  it("stands when the screen was closed behind the confirm", async () => {
+    let accept: (given: boolean) => void = () => {};
+    mockConfirm.mockImplementation(() => new Promise((resolve) => (accept = resolve)));
+    const { answers, result } = await open();
+    await act(async () => {
+      void result.current.handleContinue();
+    });
+    await act(async () => mockFocus.leave!());
+    await act(async () => accept(true));
+    expect(answers).toEqual([null]);
+    expect(mockChallenge).not.toHaveBeenCalled();
+  });
+
   it("stands when the screen was closed behind the device check", async () => {
     let pass: () => void = () => {};
     mockChallenge.mockImplementation(
@@ -266,7 +279,11 @@ describe("the end of a run", () => {
       });
     });
     await press();
-    await expect(ended).resolves.toEqual({ ok: false, errorCode: "device_state_unavailable" });
+    await expect(ended).resolves.toEqual({
+      ok: false,
+      errorCode: "device_state_unavailable",
+      isConfirmed: true,
+    });
 
     await act(async () => {
       await expect(
