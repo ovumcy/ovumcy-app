@@ -9,6 +9,7 @@ import {
   BUNDLE_DEPENDENCY_REPORT,
   DEPENDENCY_METADATA_BLOCK_ID,
   LOCAL_NATIVE_MODULES,
+  TEST_ONLY_TEXT,
   checkReleaseArtifacts,
   signingBlockPairIds,
 } from "./check-release-artifacts.mjs";
@@ -111,6 +112,21 @@ test("fails bundles built without the production entitlement keys", () => {
     EAS,
   );
   assert.deepEqual(failures, [`APK: bundle lacks production entitlement kid ${KID}`, `AAB: bundle lacks production entitlement kid ${KID}`]);
+});
+
+test("fails bundles that carry the test-only half of the sign-in", () => {
+  const reference = readFileSync(new URL("../../src/test/opaque-reference.ts", import.meta.url), "utf8");
+  assert.ok(reference.includes(`"${TEST_ONLY_TEXT}"`));
+  const carrying = `${bundle}var name="${TEST_ONLY_TEXT}";`;
+  const { failures } = checkReleaseArtifacts(
+    apk([APK_SIGNATURE_V2_BLOCK_ID], { "assets/index.android.bundle": carrying }),
+    aab({ "base/assets/index.android.bundle": carrying }),
+    EAS,
+  );
+  assert.deepEqual(
+    failures,
+    ["APK", "AAB"].map((label) => `${label}: bundle carries test-only code (${TEST_ONLY_TEXT})`),
+  );
 });
 
 test("fails an APK and an AAB built without the local native module", () => {

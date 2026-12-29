@@ -96,7 +96,9 @@ The workflow's build carries the `production` profile's environment (`eas.json`,
 (`verify-entitlement-pubkeys`, `verify-base-urls`) before `npm ci`. After the build,
 `check-release-artifacts.mjs` fails the run unless both JS bundles embed every production
 entitlement key id and the AAB carries the dependency report Play reads. A release build without
-that key map would trust no entitlement key, and managed premium would fail closed.
+that key map would trust no entitlement key, and managed premium would fail closed. It also fails
+when a bundle carries `src/test/opaque-reference.ts`, the test-only code with the server's half of
+the coming sign-in.
 
 The workflow's AAB carries a JAR signature from the Expo template's public debug keystore. Play
 needs the upload key's signature instead, so the debug signature files are removed first:
