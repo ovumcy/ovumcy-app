@@ -1,8 +1,6 @@
-import { hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
-import { fromByteArray, toByteArray } from "base64-js";
+import { utf8ToBytes } from "@noble/hashes/utils.js";
 
 import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
-import { sealEpochKey } from "../security/protocol-v2-epoch-seal";
 import * as backupEnvelope from "../security/protocol-v2-backup-envelope";
 import * as keyDelivery from "../security/protocol-v2-key-delivery";
 import {
@@ -13,12 +11,7 @@ import {
   removeDevices,
   renameDevice,
 } from "../security/protocol-v2-registry-builder";
-import { signEpochDelivery } from "../security/protocol-v2-signature";
-import {
-  decodeEpochDeliveryBody,
-  encodeEpochDeliveryBody,
-} from "../security/protocol-v2-signed-json";
-import { type SignedObject, writeSignedObject } from "../security/protocol-v2-signed-object";
+import type { SignedObject } from "../security/protocol-v2-signed-object";
 import {
   built,
   deviceNamed,
@@ -38,6 +31,7 @@ import {
   type Phone,
   registryOf,
   sealedBlob,
+  sealWrongKey,
   type SyncStateServer,
   writeEntry,
 } from "../test/sync-state-server";
@@ -248,7 +242,11 @@ describe("opening an account with the phrase", () => {
 
   it("names the sender of a wrong key, after a second look, and never the phrase", async () => {
     const { server, phone } = await setUp();
-    const recoveryPackage = sealWrongKey(server.state.recoveryPackage!, await keysOf(phone));
+    const recoveryPackage = sealWrongKey(
+      server.state.recoveryPackage!,
+      phrase,
+      await keysOf(phone),
+    );
     server.state = { ...server.state, recoveryPackage };
     const tablet = createPhone(server, "tablet");
 
@@ -577,6 +575,30 @@ describe("a stop on the way", () => {
     expect(await send(tablet, account)).toMatchObject({
       status: "joined",
       stillListed: [deviceNamed("stranger").deviceID],
+    });
+  });
+
+  it("has the current key when another device changed it before the answer came", async () => {
+    const { server, phone } = await setUp();
+    await addTablet(server, phone);
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    server.intercept("writeState", async (sendRequest) => {
+      await sendRequest();
+      await change(server, phone, ({ registry, signer, epochKey }) =>
+        removeDevices({
+          registry,
+          signer,
+          epochKey,
+          deviceIDs: [deviceNamed("stranger").deviceID],
+        }),
+      );
+      return LOST;
+    });
+    expect(await send(tablet, account)).toMatchObject({
+      status: "joined",
+      state: { epochKey: { epoch: 2 }, keyRefusal: null, backup: { status: "newest" } },
     });
   });
 
@@ -1125,20 +1147,3 @@ describe("a change by a device of the list", () => {
     expect(await change()).toMatchObject({ status: "changed" });
   });
 });
-
-/** The package as `sender` signs it, with another key in it than the list commits to. */
-function sealWrongKey(honest: SignedObject, sender: StoredDeviceKeys): SignedObject {
-  const body = decodeEpochDeliveryBody(toByteArray(honest.body));
-  const { enc, ct } = sealEpochKey(phrase.kemPublicKey, new Uint8Array(32).fill(7), {
-    scopeId: hexToBytes(body.scope_id),
-    epoch: body.epoch,
-    registryHash: hexToBytes(body.registry_hash),
-    recipient: "recovery",
-  });
-  const bytes = encodeEpochDeliveryBody({
-    ...body,
-    enc: fromByteArray(enc),
-    ct: fromByteArray(ct),
-  });
-  return writeSignedObject(bytes, signEpochDelivery(sender.keys.signingSeed, bytes));
-}

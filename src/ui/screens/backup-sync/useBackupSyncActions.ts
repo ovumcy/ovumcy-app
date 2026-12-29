@@ -420,6 +420,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         code: result.errorCode,
         scope: "sync",
         retryAfterSeconds: result.retryAfterSeconds,
+        deviceName: result.deviceName,
       });
       setIsSyncingNow(false);
       return;
@@ -555,6 +556,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
             : result.errorCode,
         scope: "sync",
         retryAfterSeconds: result.retryAfterSeconds,
+        deviceName: result.deviceName,
       });
       setIsRestoringSync(false);
       return;

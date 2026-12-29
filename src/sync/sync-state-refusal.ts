@@ -1,3 +1,5 @@
+import { readDeviceNames, shownDeviceName } from "../security/protocol-v2-device-names";
+import { findListedDevice } from "../security/protocol-v2-registry";
 import type { SyncRunErrorCode } from "./sync-client-service";
 import { SyncRestoreSupersededError } from "./sync-snapshot-service";
 import {
@@ -14,6 +16,8 @@ export type StateRunFailure = {
   ok: false;
   errorCode: SyncRunErrorCode;
   retryAfterSeconds?: number;
+  /** With `device_key_wrong_named`: what that device calls itself. */
+  deviceName?: string;
 };
 
 /** Ends a run from any depth with what the screen shows. */
@@ -54,8 +58,6 @@ export type Refused = Exclude<
 const PLAIN_REFUSALS = {
   stopped: "sync_not_prepared",
   not_member: "device_not_joined",
-  key_missing: "device_not_joined",
-  not_listed: "device_removed",
   list_shortened: "device_list_shortened",
   phrase_needed: "recovery_phrase_needed",
   other_phrase_stored: "other_recovery_phrase_valid",
@@ -99,19 +101,42 @@ export function refusalOf(result: Refused): StateRunError {
       return refusalOf(result.state);
     case "backup_refused":
       return refusalOfBackup(result.state);
+    case "not_listed":
+      return refusalOfUnlisted(result.state);
+    case "key_missing":
+      return refusalOfKey(result.state);
     case "ready":
-      return result.isListed ? refusalOfBackup(result) : refuse("device_removed");
+      return result.isListed ? refusalOfBackup(result) : refusalOfUnlisted(result);
     default:
       return refuse(PLAIN_REFUSALS[result.status]);
   }
 }
 
-export function refusalOfBackup({ backup }: Pick<ReadyState, "backup">): StateRunError {
+/** A device follows the list before it joins, and nothing has removed it then. */
+function refusalOfUnlisted({ registry, device }: ReadyState): StateRunError {
+  const wasListed = registry.entries.some(({ body }) => findListedDevice(body, device.deviceID));
+  return refuse(wasListed ? "device_removed" : "device_not_joined");
+}
+
+/** Only the device that signed a wrong key is at fault, and it is named where it can be. */
+function refusalOfKey({ registry, trust, keyRefusal }: ReadyState): StateRunError {
+  if (keyRefusal?.reason !== "wrong_key") {
+    return refuse("device_key_missing");
+  }
+  const nameOf = readDeviceNames(registry, trust.epochKey);
+  const deviceName = shownDeviceName(nameOf(keyRefusal.senderID));
+  return deviceName === null
+    ? refuse("device_key_wrong")
+    : new StateRunError({ ok: false, errorCode: "device_key_wrong_named", deviceName });
+}
+
+export function refusalOfBackup(state: ReadyState): StateRunError {
+  const { backup } = state;
   switch (backup.status) {
     case "earlier_version":
       return refuse("backup_from_earlier_version");
     case "key_missing":
-      return refuse("device_not_joined");
+      return refusalOfKey(state);
     case "refused":
       return refuse(backup.reason === "unsupported" ? "backup_from_newer_app" : "backup_refused");
     default:

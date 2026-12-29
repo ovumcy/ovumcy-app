@@ -320,6 +320,34 @@ describe("useBackupSyncActions", () => {
       },
     );
 
+    it.each(["upload", "restore"] as const)(
+      "keeps the name of the device that sent a wrong key, on %s",
+      async (action) => {
+        mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
+        mockOpenConfirmation.mockResolvedValue(true);
+        const core = createBackupSyncSessionCoreMock();
+        const failed = {
+          ok: false,
+          errorCode: "device_key_wrong_named",
+          deviceName: "Tablet",
+        } as const;
+        mockUploadBackupSyncSnapshot.mockResolvedValue(failed);
+        mockRestoreBackupSyncSnapshot.mockResolvedValue(failed);
+        const { result } = await renderHook(() => useBackupSyncActions(core));
+
+        await act(() =>
+          action === "upload" ? result.current.handleSyncNow() : result.current.handleRestoreSync(),
+        );
+
+        expect(core.setErrorState).toHaveBeenLastCalledWith({
+          code: "device_key_wrong_named",
+          scope: "sync",
+          retryAfterSeconds: undefined,
+          deviceName: "Tablet",
+        });
+      },
+    );
+
     it("keeps the server's wait with a busy upload error", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockUploadBackupSyncSnapshot.mockResolvedValue({

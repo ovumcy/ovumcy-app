@@ -1,10 +1,6 @@
 import type { DeviceKeyStore } from "../security/device-key-store";
 import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
-import {
-  type DeliveryRefusal,
-  openRecoveryPackage,
-  type WrongKeyDelivery,
-} from "../security/protocol-v2-key-delivery";
+import { openRecoveryPackage } from "../security/protocol-v2-key-delivery";
 import type { ProtocolV2Keys } from "../security/protocol-v2-keys";
 import { findListedDevice, type VerifiedRegistry } from "../security/protocol-v2-registry";
 import {
@@ -34,6 +30,7 @@ import {
 import { type OpenedBackup, sendStateChange, type StateChangeResult } from "./sync-state-change";
 import {
   judgeBackup,
+  type KeyRefusal,
   openServerBackup,
   type PresentState,
   readLocally,
@@ -101,21 +98,16 @@ export type OpenedAccount = {
   waitingAtRead: RegistryTrust["pending"];
 };
 
-type KeyRefusal =
-  | { status: "key_refused"; reason: "missing" | DeliveryRefusal["reason"] }
-  /** Someone sealed another key than the list commits to. Never a wrong phrase. */
-  | ({ status: "key_refused" } & Omit<WrongKeyDelivery, "ok">);
-
 export type OpenAccountResult =
   | { status: "opened"; account: OpenedAccount }
-  /** The device is in the list. No phrase is needed. */
+  /** The device is in the list. No phrase is needed, also where `state` lacks the key. */
   | { status: "member"; state: ReadyState }
   /**
    * With `isOtherList` the server shows another list than the one this device
    * follows or has begun, so the phrase may well be right: say that first.
    */
   | { status: "phrase_refused"; reason: RegistryPhraseRefusal["reason"]; isOtherList: boolean }
-  | KeyRefusal
+  | ({ status: "key_refused" } & KeyRefusal)
   /** The list and the phrase are right, and the backup beside them does not open. */
   | { status: "copy_refused"; backup: Exclude<ServerBackup, { status: "none" | "newest" }> }
   | Exclude<PresentState, ReadyState | { status: "not_member" }>;

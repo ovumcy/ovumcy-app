@@ -3,7 +3,8 @@ import { fromByteArray } from "base64-js";
 import { getRandomBytes } from "expo-crypto";
 
 import type { StoredDeviceKeys } from "./device-keys";
-import { openDeviceLabel, sealDeviceLabel } from "./protocol-v2-device-label";
+import { sealDeviceLabel } from "./protocol-v2-device-label";
+import { readDeviceNames } from "./protocol-v2-device-names";
 import {
   commitToEpochKey,
   EPOCH_KEY_BYTES,
@@ -337,27 +338,20 @@ function withLabel(
 }
 
 /**
- * Takes the names from the newest entry of the epoch of `nameKey`. An id keeps
- * its keys along a chain, so it names the same device there. A name that does
- * not open cannot be carried over: the device goes on without one.
+ * Takes the names that `nameKey` opens. One that does not open cannot be carried
+ * over: the device goes on without one.
  */
 function sealNamesAgain(
   devices: readonly RegistryDevice[],
-  { entries, newest }: VerifiedRegistry,
+  registry: VerifiedRegistry,
   nameKey: StoredEpochKey | null,
   next: StoredEpochKey,
 ): RegistryDevice[] {
-  const { scope_id: scopeID } = newest.body;
-  const named =
-    nameKey && [...entries].reverse().find(({ body }) => isKeyOfEntry(nameKey, body));
-  return devices.map((device) => {
-    const { device_id: deviceID } = device;
-    const source = named && findListedDevice(named.body, deviceID);
-    const label =
-      source &&
-      openDeviceLabel(source.label_ct, { epochKey: nameKey.key, scopeID, deviceID });
-    return withLabel(device, label ?? "", scopeID, next);
-  });
+  const nameOf = readDeviceNames(registry, nameKey);
+  const { scope_id: scopeID } = registry.newest.body;
+  return devices.map((device) =>
+    withLabel(device, nameOf(device.device_id) ?? "", scopeID, next),
+  );
 }
 
 function invalidEntry(): Error {

@@ -34,6 +34,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "This device has not been added to this account's backup, so it cannot open or replace it. Nothing was changed. The diary on this device stays.",
       device_removed:
         "Another device removed this one from the account's backup, so it can no longer open or replace it. The diary on this device stays.",
+      device_key_missing:
+        "This device did not receive a key that opens the account's newest backup. Nothing was changed. The diary on this device stays. Please try again later.",
+      device_key_wrong:
+        "Another device of this account sent this one a wrong key for the newest backup, so it cannot be opened or replaced here. Nothing was changed. The diary on this device stays.",
+      device_key_wrong_named:
+        "The device named “%s” sent this one a wrong key for the newest backup, so it cannot be opened or replaced here. Nothing was changed. The diary on this device stays.",
       device_list_shortened:
         "The server showed an older state of this account than this device already knows, or none at all, so nothing was changed. Try again later. If it happens again, contact whoever runs the server.",
       device_list_refused:
@@ -76,6 +82,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Это устройство не добавлено к резервной копии аккаунта, поэтому не может её ни открыть, ни заменить. Ничего не изменено. Дневник на этом устройстве остаётся.",
       device_removed:
         "Другое устройство убрало это из резервной копии аккаунта, поэтому оно больше не может её ни открыть, ни заменить. Дневник на этом устройстве остаётся.",
+      device_key_missing:
+        "Это устройство не получило ключ, который открывает новейшую резервную копию аккаунта. Ничего не изменено. Дневник на этом устройстве остаётся. Попробуйте позже.",
+      device_key_wrong:
+        "Другое устройство аккаунта передало этому неверный ключ к новейшей резервной копии, поэтому здесь её нельзя ни открыть, ни заменить. Ничего не изменено. Дневник на этом устройстве остаётся.",
+      device_key_wrong_named:
+        "Устройство с именем «%s» передало этому неверный ключ к новейшей резервной копии, поэтому здесь её нельзя ни открыть, ни заменить. Ничего не изменено. Дневник на этом устройстве остаётся.",
       device_list_shortened:
         "Сервер показал более старое состояние аккаунта, чем уже известно этому устройству, или вообще никакого, поэтому ничего не изменено. Попробуйте позже. Если это повторится, обратитесь к тому, кто ведёт сервер.",
       device_list_refused:
@@ -118,6 +130,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Este dispositivo no se ha añadido a la copia de esta cuenta, así que no puede abrirla ni sustituirla. No se ha cambiado nada. El diario de este dispositivo se conserva.",
       device_removed:
         "Otro dispositivo quitó este de la copia de la cuenta, así que ya no puede abrirla ni sustituirla. El diario de este dispositivo se conserva.",
+      device_key_missing:
+        "Este dispositivo no ha recibido una clave que abra la copia más reciente de la cuenta. No se ha cambiado nada. El diario de este dispositivo se conserva. Inténtalo más tarde.",
+      device_key_wrong:
+        "Otro dispositivo de esta cuenta envió a este una clave incorrecta para la copia más reciente, así que aquí no se puede abrir ni sustituir. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+      device_key_wrong_named:
+        "El dispositivo llamado «%s» envió a este una clave incorrecta para la copia más reciente, así que aquí no se puede abrir ni sustituir. No se ha cambiado nada. El diario de este dispositivo se conserva.",
       device_list_shortened:
         "El servidor mostró un estado de esta cuenta más antiguo que el que este dispositivo ya conoce, o ninguno, así que no se ha cambiado nada. Inténtalo más tarde. Si se repite, contacta con quien administra el servidor.",
       device_list_refused:
@@ -160,6 +178,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Dieses Gerät wurde nicht zur Sicherung dieses Kontos hinzugefügt und kann sie daher weder öffnen noch ersetzen. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
       device_removed:
         "Ein anderes Gerät hat dieses Gerät aus der Sicherung des Kontos entfernt. Es kann sie daher nicht mehr öffnen oder ersetzen. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+      device_key_missing:
+        "Dieses Gerät hat keinen Schlüssel erhalten, der die neueste Sicherung des Kontos öffnet. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Bitte versuchen Sie es später erneut.",
+      device_key_wrong:
+        "Ein anderes Gerät dieses Kontos hat diesem Gerät einen falschen Schlüssel für die neueste Sicherung geschickt. Sie kann hier daher weder geöffnet noch ersetzt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+      device_key_wrong_named:
+        "Das Gerät mit dem Namen „%s“ hat diesem Gerät einen falschen Schlüssel für die neueste Sicherung geschickt. Sie kann hier daher weder geöffnet noch ersetzt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
       device_list_shortened:
         "Der Server zeigte einen älteren Stand dieses Kontos, als dieses Gerät schon kennt, oder gar keinen. Daher wurde nichts geändert. Versuchen Sie es später erneut. Wenn es wieder vorkommt, wenden Sie sich an die Person, die den Server betreibt.",
       device_list_refused:
@@ -202,6 +226,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Cet appareil n'a pas été ajouté à la sauvegarde de ce compte, il ne peut donc ni l'ouvrir ni la remplacer. Rien n'a été modifié. Le journal de cet appareil est conservé.",
       device_removed:
         "Un autre appareil a retiré celui-ci de la sauvegarde du compte, il ne peut donc plus l'ouvrir ni la remplacer. Le journal de cet appareil est conservé.",
+      device_key_missing:
+        "Cet appareil n'a pas reçu de clé qui ouvre la sauvegarde la plus récente du compte. Rien n'a été modifié. Le journal de cet appareil est conservé. Réessayez plus tard.",
+      device_key_wrong:
+        "Un autre appareil de ce compte a envoyé à celui-ci une mauvaise clé pour la sauvegarde la plus récente, elle ne peut donc être ni ouverte ni remplacée ici. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+      device_key_wrong_named:
+        "L'appareil nommé « %s » a envoyé à celui-ci une mauvaise clé pour la sauvegarde la plus récente, elle ne peut donc être ni ouverte ni remplacée ici. Rien n'a été modifié. Le journal de cet appareil est conservé.",
       device_list_shortened:
         "Le serveur a présenté un état de ce compte plus ancien que celui que cet appareil connaît déjà, ou aucun, donc rien n'a été modifié. Réessayez plus tard. Si cela se reproduit, contactez la personne qui gère le serveur.",
       device_list_refused:
@@ -244,6 +274,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Questo dispositivo non è stato aggiunto al backup di questo account, quindi non può aprirlo né sostituirlo. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
       device_removed:
         "Un altro dispositivo ha rimosso questo dal backup dell'account, quindi non può più aprirlo né sostituirlo. Il diario su questo dispositivo resta.",
+      device_key_missing:
+        "Questo dispositivo non ha ricevuto una chiave che apra il backup più recente dell'account. Non è stato cambiato nulla. Il diario su questo dispositivo resta. Riprova più tardi.",
+      device_key_wrong:
+        "Un altro dispositivo di questo account ha inviato a questo una chiave sbagliata per il backup più recente, quindi qui non è possibile aprirlo né sostituirlo. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+      device_key_wrong_named:
+        "Il dispositivo chiamato «%s» ha inviato a questo una chiave sbagliata per il backup più recente, quindi qui non è possibile aprirlo né sostituirlo. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
       device_list_shortened:
         "Il server ha mostrato uno stato di questo account più vecchio di quello che questo dispositivo già conosce, oppure nessuno, quindi non è stato cambiato nulla. Riprova più tardi. Se succede di nuovo, contatta chi gestisce il server.",
       device_list_refused:
@@ -286,6 +322,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Denne enhed er ikke føjet til kontoens backup, så den kan hverken åbne eller erstatte den. Intet blev ændret. Dagbogen på denne enhed bevares.",
       device_removed:
         "En anden enhed har fjernet denne fra kontoens backup, så den kan ikke længere åbne eller erstatte den. Dagbogen på denne enhed bevares.",
+      device_key_missing:
+        "Denne enhed har ikke modtaget en nøgle, der åbner kontoens nyeste backup. Intet blev ændret. Dagbogen på denne enhed bevares. Prøv igen senere.",
+      device_key_wrong:
+        "En anden enhed på denne konto har sendt denne enhed en forkert nøgle til den nyeste backup, så den kan hverken åbnes eller erstattes her. Intet blev ændret. Dagbogen på denne enhed bevares.",
+      device_key_wrong_named:
+        "Enheden med navnet “%s” har sendt denne enhed en forkert nøgle til den nyeste backup, så den kan hverken åbnes eller erstattes her. Intet blev ændret. Dagbogen på denne enhed bevares.",
       device_list_shortened:
         "Serveren viste en ældre tilstand for kontoen, end denne enhed allerede kender, eller slet ingen, så intet blev ændret. Prøv igen senere. Hvis det sker igen, så kontakt den, der driver serveren.",
       device_list_refused:
@@ -328,6 +370,12 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Peranti ini belum ditambahkan pada sandaran akaun ini, jadi ia tidak boleh membuka atau menggantikannya. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
       device_removed:
         "Peranti lain telah membuang peranti ini daripada sandaran akaun, jadi ia tidak lagi boleh membuka atau menggantikannya. Diari pada peranti ini kekal.",
+      device_key_missing:
+        "Peranti ini tidak menerima kunci yang membuka sandaran terbaharu akaun ini. Tiada apa-apa diubah. Diari pada peranti ini kekal. Sila cuba lagi kemudian.",
+      device_key_wrong:
+        "Peranti lain dalam akaun ini telah menghantar kunci yang salah untuk sandaran terbaharu kepada peranti ini, jadi sandaran itu tidak dapat dibuka atau digantikan di sini. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+      device_key_wrong_named:
+        "Peranti bernama “%s” telah menghantar kunci yang salah untuk sandaran terbaharu kepada peranti ini, jadi sandaran itu tidak dapat dibuka atau digantikan di sini. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
       device_list_shortened:
         "Pelayan menunjukkan keadaan akaun ini yang lebih lama daripada yang sudah diketahui oleh peranti ini, atau tiada langsung, jadi tiada apa-apa diubah. Cuba lagi kemudian. Jika ia berulang, hubungi pihak yang mengendalikan pelayan.",
       device_list_refused:

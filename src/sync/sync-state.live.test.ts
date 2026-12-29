@@ -200,12 +200,21 @@ describeIfLive("protocol v2 on a real server", () => {
       ok: true,
       delivery: expect.anything(),
     });
-    await join("laptop", []);
+    await join("laptop", [tablet.deviceID]);
+    // The one that stays takes the key of the new epoch from its own delivery.
+    expect(await readPresentState(tablet)).toMatchObject({
+      status: "ready",
+      isListed: true,
+      epochKey: { epoch: 2 },
+      keyRefusal: null,
+      backup: { status: "newest" },
+    });
     expect(await readPresentState(phone.context)).toMatchObject({
       status: "ready",
       isListed: false,
     });
-    expect(await client.getEpochDelivery(session, { deviceID: tablet.deviceID })).toEqual({
+    const { deviceID } = phone.context;
+    expect(await client.getEpochDelivery(session, { deviceID })).toEqual({
       ok: false,
       errorCode: "delivery_not_found",
     });

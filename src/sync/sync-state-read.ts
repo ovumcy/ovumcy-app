@@ -13,6 +13,12 @@ import {
   parseBackupEnvelope,
 } from "../security/protocol-v2-backup-envelope";
 import {
+  type DeliveryRefusal,
+  type DeliveryResult,
+  openEpochDelivery,
+  type WrongKeyDelivery,
+} from "../security/protocol-v2-key-delivery";
+import {
   findListedDevice,
   isListedWithKeys,
   MAX_REGISTRY_ENTRIES,
@@ -44,6 +50,7 @@ import {
   isSameHead,
   loadDeviceRegistry,
   saveDeviceRegistry,
+  saveEpochKey,
   saveVerifiedBackup,
 } from "./device-registry-state";
 import type {
@@ -157,6 +164,13 @@ export type ServerBackup =
       replaceable: { counter: number; head: Uint8Array } | null;
     };
 
+/** Why the current epoch key could not be taken from what was sealed to its reader. */
+export type KeyRefusal =
+  /** The server holds nothing for this reader, or something that cannot be used. */
+  | { reason: "missing" | DeliveryRefusal["reason"] }
+  /** Someone sealed another key than the list commits to. Never a wrong phrase. */
+  | Omit<WrongKeyDelivery, "ok">;
+
 /** The list is this device's own and is stored. */
 export type ReadyState = {
   status: "ready";
@@ -165,7 +179,9 @@ export type ReadyState = {
   trust: RegistryTrust;
   /** The key of the current epoch; null while only an earlier one is held. */
   epochKey: StoredEpochKey | null;
-  /** False once another device has removed this one. */
+  /** Why a listed device has no current key, after a second look at the list. */
+  keyRefusal: KeyRefusal | null;
+  /** False once another device has removed this one, and until it has joined. */
   isListed: boolean;
   backup: ServerBackup;
 };
@@ -324,18 +340,25 @@ const MAX_ATTEMPTS = 3;
 const AGAIN = "again";
 /** The backup names a later entry than the list ended with. */
 const LIST_BEHIND = "list_behind";
+/** The own delivery gave no key that fits the list. */
+const KEY_REFUSED = "key_refused";
+
+/** What has sent the reader back to the list. Each does it once. */
+type SecondLooks = { atBackup: boolean; atKey: boolean };
 
 /** `waitingAtRead` is the entry that waited before anything was asked of the server. */
 async function readState(
   context: SyncStateContext,
   order: Required<ChainReadOrder> | null,
 ): Promise<{ state: PresentState; waitingAtRead: PendingEntry | null }> {
-  let isListReadAgain = false;
+  const looks: SecondLooks = { atBackup: false, atKey: false };
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const own = await readLocally(loadDeviceRegistry(context.stores));
-    const state = await tryReadState(context, own, order, isListReadAgain);
+    const state = await tryReadState(context, own, order, looks);
     if (state === LIST_BEHIND) {
-      isListReadAgain = true;
+      looks.atBackup = true;
+    } else if (state === KEY_REFUSED) {
+      looks.atKey = true;
     } else if (state !== AGAIN) {
       return { state, waitingAtRead: "anchor" in own ? own.anchor.trust.pending : null };
     }
@@ -347,8 +370,8 @@ async function tryReadState(
   context: SyncStateContext,
   own: DeviceRegistryState,
   order: Required<ChainReadOrder> | null,
-  isListReadAgain: boolean,
-): Promise<PresentState | typeof AGAIN | typeof LIST_BEHIND> {
+  looks: SecondLooks,
+): Promise<PresentState | typeof AGAIN | typeof LIST_BEHIND | typeof KEY_REFUSED> {
   const { stores, wipeEpoch } = context;
   if (!("anchor" in own) && own.status !== "absent") {
     return { status: "no_keys", reason: own.status };
@@ -388,7 +411,24 @@ async function tryReadState(
   if (saved.status === "outdated") {
     return AGAIN;
   }
-  const trust = requireSaved(saved);
+  let trust = requireSaved(saved);
+  const isListed = isListedWithKeys(registry.newest.body, device.deviceID, device.keys);
+  let keyRefusal: KeyRefusal | null = null;
+  if (isListed && currentEpochKey(trust, registry) === null) {
+    const received = await receiveEpochKey(context, registry, device);
+    if (received.ok) {
+      const kept = await saveEpochKey(stores, writer, registry, received.epochKey);
+      if (kept.status === "outdated") {
+        return AGAIN;
+      }
+      trust = requireSaved(kept);
+    } else if (looks.atKey) {
+      const { ok: _, ...refusal } = received;
+      keyRefusal = refusal;
+    } else {
+      return KEY_REFUSED;
+    }
+  }
   const epochKey = currentEpochKey(trust, registry);
   const state = {
     status: "ready" as const,
@@ -396,7 +436,8 @@ async function tryReadState(
     registry,
     trust,
     epochKey,
-    isListed: isListedWithKeys(registry.newest.body, device.deviceID, device.keys),
+    keyRefusal,
+    isListed,
   };
 
   const blob = await readServerBlob(context);
@@ -406,7 +447,7 @@ async function tryReadState(
   const backup = judgeBackup(blob, registry, trust, epochKey);
   if (backup.status === "refused" && backup.reason === "registry_behind") {
     // Once: a second time the refusal of this backup is final.
-    return isListReadAgain ? { ...state, backup } : LIST_BEHIND;
+    return looks.atBackup ?{ ...state, backup } : LIST_BEHIND;
   }
   if (backup.status !== "newest") {
     return { ...state, backup };
@@ -418,6 +459,28 @@ async function tryReadState(
   const settled = requireSaved(stored);
   const isDiary = isSameHead(settled.diaryHead, backup.envelope.head);
   return { ...state, trust: settled, backup: { ...backup, isDiary } };
+}
+
+/**
+ * The current key from the delivery made for this device. A device that was offline
+ * through several changes needs no other: the backup is under the newest key.
+ */
+async function receiveEpochKey(
+  context: SyncStateContext,
+  registry: VerifiedRegistry,
+  device: StoredDeviceKeys,
+): Promise<DeliveryResult | { ok: false; reason: "missing" }> {
+  const { deviceID } = device;
+  const answer = await requestSync(context, (token) =>
+    context.api.getEpochDelivery(token, { deviceID }),
+  );
+  if (answer.ok) {
+    return openEpochDelivery(answer.delivery, registry, device);
+  }
+  if (answer.errorCode === "delivery_not_found") {
+    return { ok: false, reason: "missing" };
+  }
+  throw stopAtFailure(answer);
 }
 
 async function readWithoutList(

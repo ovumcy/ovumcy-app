@@ -853,6 +853,7 @@ export async function uploadBackupSyncSnapshot(
       ok: false;
       errorCode: SyncRunScreenErrorCode;
       retryAfterSeconds?: number;
+      deviceName?: string;
     }
 > {
   // SF-0031: the service refuses to start an upload without a current
@@ -920,6 +921,7 @@ export async function restoreBackupSyncSnapshot(
       ok: false;
       errorCode: SyncRunScreenErrorCode;
       retryAfterSeconds?: number;
+      deviceName?: string;
     }
 > {
   const result = await runSyncRestore(
