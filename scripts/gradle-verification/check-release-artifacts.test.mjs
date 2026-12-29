@@ -70,7 +70,7 @@ const EAS = {
   build: { production: { env: { EXPO_PUBLIC_ENTITLEMENT_PUBKEYS: JSON.stringify({ [KID]: "public-key" }) } } },
 };
 const bundle = `var keys='{"${KID}":"public-key"}';`;
-const dex = "dex\n039 Lapp/ovumcy/scrypt/OvumcyScryptModule; ";
+const dex = "dex\n039\0\x04LA1;\0\x0cOvumcyScrypt\0";
 const apk = (ids, files = {}) =>
   zip({ "assets/index.android.bundle": bundle, "classes2.dex": dex, ...files }, { block: signingBlock(ids) });
 const aab = (files = {}) =>
@@ -114,8 +114,8 @@ test("fails bundles built without the production entitlement keys", () => {
 });
 
 test("fails an APK and an AAB built without the local native module", () => {
-  const name = "app.ovumcy.scrypt.OvumcyScryptModule";
-  const other = "Lapp/ovumcy/mobile/MainActivity;";
+  const name = "OvumcyScrypt";
+  const other = "dex\n039\0\x1fLapp/ovumcy/mobile/MainActivity;\0\x0dOvumcyScrypt2\0";
   const { failures } = checkReleaseArtifacts(
     // The name outside the code does not count.
     apk([APK_SIGNATURE_V2_BLOCK_ID], { "classes2.dex": other, "assets/notes.txt": dex }),
@@ -125,11 +125,15 @@ test("fails an APK and an AAB built without the local native module", () => {
   assert.deepEqual(failures, [`APK: no local native module ${name}`, `AAB: no local native module ${name}`]);
 });
 
-test("names every module that modules/ declares for Android", () => {
+test("lists the name of every module that modules/ declares for Android", () => {
   const root = new URL("../../modules/", import.meta.url);
-  const declared = readdirSync(root).flatMap(
-    (folder) => JSON.parse(readFileSync(new URL(`${folder}/expo-module.config.json`, root), "utf8")).android?.modules ?? [],
-  );
+  const declared = readdirSync(root).flatMap((folder) => {
+    const config = JSON.parse(readFileSync(new URL(`${folder}/expo-module.config.json`, root), "utf8"));
+    return (config.android?.modules ?? []).map((name) => {
+      const source = new URL(`${folder}/android/src/main/java/${name.replaceAll(".", "/")}.kt`, root);
+      return /^\s*Name\("(\w+)"\)/m.exec(readFileSync(source, "utf8"))?.[1];
+    });
+  });
   assert.deepEqual(LOCAL_NATIVE_MODULES, declared);
 });
 

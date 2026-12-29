@@ -6,8 +6,8 @@
 //   encrypts with a fresh key per build and which would make the APK differ
 //   between two builds of one commit;
 // - the AAB carries the plain dependency report Play reads;
-// - both carry the Kotlin class of every local native module (modules/): a build
-//   without one passes, and the app fails only when it calls the module.
+// - the code of both carries the name of every local native module (modules/): a
+//   build without one passes, and the app fails only when it calls the module.
 // Usage: check-release-artifacts.mjs <apk> <aab> <eas.json>
 // Exit 0: all hold. Exit 1: one fails. Exit 2: usage or a broken archive.
 // docs/security/reproducible-builds.md.
@@ -19,7 +19,8 @@ import { findEndOfCentralDirectory, zipEntries } from "./compare-android-archive
 export const DEPENDENCY_METADATA_BLOCK_ID = 0x504b4453;
 export const APK_SIGNATURE_V2_BLOCK_ID = 0x7109871a;
 export const BUNDLE_DEPENDENCY_REPORT = "BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb";
-export const LOCAL_NATIVE_MODULES = ["app.ovumcy.scrypt.OvumcyScryptModule"];
+// The names by which JavaScript asks for them. R8 renames the classes.
+export const LOCAL_NATIVE_MODULES = ["OvumcyScrypt"];
 const SIGNING_BLOCK_MAGIC = "APK Sig Block 42";
 
 export function signingBlockPairIds(apk) {
@@ -75,8 +76,9 @@ export function checkReleaseArtifacts(apk, aab, easJson) {
   ]) {
     const dex = dexFiles(archive, folder);
     for (const name of LOCAL_NATIVE_MODULES) {
-      const descriptor = `L${name.replaceAll(".", "/")};`;
-      if (!dex.some((data) => data.includes(descriptor))) failures.push(`${label}: no local native module ${name}`);
+      // A dex string: its length, the text, a zero byte.
+      const string = `${String.fromCharCode(name.length)}${name}\0`;
+      if (!dex.some((data) => data.includes(string))) failures.push(`${label}: no local native module ${name}`);
     }
   }
   const ids = signingBlockPairIds(apk);

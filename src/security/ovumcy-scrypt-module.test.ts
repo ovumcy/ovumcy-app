@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 import { CONSCRYPT_VERSION } from "../../plugins/withAndroidConscryptProvider";
@@ -9,7 +10,7 @@ const MODULE = "modules/ovumcy-scrypt";
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
 
 // A checkout without the module still builds, and the app fails only when it
-// signs in. check-release-artifacts.mjs looks for the class in the built files.
+// signs in. check-release-artifacts.mjs looks for the module in the built files.
 describe("local scrypt module", () => {
   it("is found by the autolinking that an Android build uses", () => {
     const bin = path.join(
@@ -28,21 +29,31 @@ describe("local scrypt module", () => {
     expect(JSON.stringify(found)).toContain("app.ovumcy.scrypt.OvumcyScryptModule");
   });
 
-  it("keeps its sources out of the ignore list", () => {
+  // An EAS build uploads by .easignore alone, every other build by .gitignore.
+  it.each([".gitignore", ".easignore"])("keeps its sources out of %s", (list) => {
     const source = `${MODULE}/android/src/main/java/app/ovumcy/scrypt/OvumcyScryptModule.kt`;
     expect(read(source)).toContain('Name("OvumcyScrypt")');
-    const ignored = (file: string) => {
-      try {
-        execFileSync("git", ["check-ignore", "--no-index", "-q", file], { cwd: ROOT });
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    expect(ignored(source)).toBe(false);
-    expect(ignored(`${MODULE}/android/build.gradle`)).toBe(false);
-    expect(ignored(`${MODULE}/android/build/classes.jar`)).toBe(true);
-    expect(ignored("android/app/build.gradle")).toBe(true);
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "ignore-list-"));
+    try {
+      execFileSync("git", ["init", "-q"], { cwd: folder });
+      fs.writeFileSync(path.join(folder, ".gitignore"), read(list));
+      const files = [
+        source,
+        `${MODULE}/android/build.gradle`,
+        `${MODULE}/expo-module.config.json`,
+        `${MODULE}/android/build/classes.jar`,
+        "android/app/build.gradle",
+        "ios/Podfile",
+      ];
+      const ignored = execFileSync("git", ["check-ignore", "--stdin"], {
+        cwd: folder,
+        encoding: "utf8",
+        input: files.join("\n"),
+      });
+      expect(ignored.trim().split(/\r?\n/)).toEqual(files.slice(3));
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("compiles against the Conscrypt version that the app bundles", () => {

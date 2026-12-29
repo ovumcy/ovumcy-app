@@ -20,11 +20,12 @@ test-results/
 *.p12
 *.key
 *.mobileprovision
-android/
-ios/
-# Sources of the local native modules. Ignored, they would be missing from a
-# build that still passes, and the app would fail at run time.
-!/modules/*/android/
+# Only the generated projects. In modules/ these folders hold sources: ignored,
+# they would be missing from a build that still passes, and the app would fail
+# at run time.
+/android/
+/ios/
+/e2e/*/android/
 /modules/*/android/build/
 
 # Metro
