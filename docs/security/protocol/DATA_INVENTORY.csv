@@ -1,7 +1,7 @@
 id,location,object,field,content,form,sent_by_app,operator_can_read,also_readable_by,target_stage
 I-01,app,local store,encrypted_payload,every health record,ciphertext (local-data key),no,no,none,
 I-02,app,local store,day_logs/symptoms primary key,opaque lookup key of a date or id,unkeyed SHA-256 with key in preimage,no,no,none,H
-I-03,app,secure storage,local-data key / master key / device keys / epoch key and trusted registry entry (stored by no flow yet),keys,plaintext in OS secure storage,no,no,none,
+I-03,app,secure storage,local-data key / master key / device keys / epoch key and trusted registry entry (stored only by the switched-off next sync protocol),keys,plaintext in OS secure storage,no,no,none,
 I-04,app,secure storage,deviceSecretHex,unused random secret; no longer created and dropped from an older record at its next write,plaintext in OS secure storage,no,no,none,D (removed)
 I-05,sync,accounts,id,random account id; on Ovumcy Cloud equals the account-service id,plaintext,yes,yes,account service,U
 I-06,sync,accounts,login,self-hosted: user-chosen login; Ovumcy Cloud: derived from the account id,plaintext,yes,yes,none,
@@ -47,4 +47,4 @@ I-45,invite link,URL fragment,k,invite secret S,plaintext; never sent to a serve
 I-46,app,entitlement token,sub / entitlements / exp,account id and premium features,signed (not encrypted),received,yes (issuer),device,U
 I-47,all servers,network,source address / timing / request sizes,transport metadata,plaintext to the TLS terminator,implicit,yes,TLS terminator,
 I-48,app store,purchase,purchaser identity and payment instrument,purchase,store-held,n/a,no,app store,
-I-49,app,local store,device_registry_entries,signed device list of the sync account: device ids / public keys / sealed names (written by no flow yet),ciphertext (local-data key),no,no,none,
+I-49,app,local store,device_registry_entries,signed device list of the sync account: device ids / public keys / sealed names (written only by the switched-off next sync protocol),ciphertext (local-data key),no,no,none,
