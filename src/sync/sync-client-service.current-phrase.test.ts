@@ -822,3 +822,18 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
     expect(await w.held()).toEqual(w.initial);
   });
 });
+
+it("asks the cloud for no sync session once the screen was closed", async () => {
+  const w = world("managed", { anotherKey: true });
+  let open = true;
+  w.while("session", async () => {
+    open = false;
+  });
+
+  expect(await w.adopt(undefined, undefined, () => open)).toEqual({
+    ok: false,
+    errorCode: "sync_not_prepared",
+  });
+  expect(w.calls).toEqual(["session"]);
+  expect(await w.held()).toEqual(w.initial);
+});

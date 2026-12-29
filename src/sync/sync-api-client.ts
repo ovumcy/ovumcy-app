@@ -116,7 +116,7 @@ export type SyncStateErrorCode =
   | "registry_entry_unsupported"
   // 400 and 413. The request itself was refused; it does not succeed unchanged.
   // A missing or malformed checksum of the replaced backup is `invalid_state_write`
-  // here and `invalid_blob` for a backup alone.
+  // here, and `invalid_blob` for a backup alone in an account with a list.
   | "invalid_state_write"
   | "invalid_registry_entry"
   | "invalid_delivery"
@@ -426,6 +426,7 @@ type RawSyncCapabilityDocument = {
   max_blob_bytes: number;
   atomic_rekey?: boolean;
   blob_create_if_absent?: boolean;
+  protocol_versions?: unknown;
 };
 
 type RawRekeyResult = {
@@ -1648,6 +1649,10 @@ function mapSyncCapabilities(
     maxBlobBytes: raw.max_blob_bytes,
     ...(raw.atomic_rekey === true ? { atomicRekey: true } : {}),
     ...(raw.blob_create_if_absent === true ? { blobCreateIfAbsent: true } : {}),
+    // An unusable list counts as none, so it never fails a run of protocol v1.
+    ...(Array.isArray(raw.protocol_versions) && raw.protocol_versions.every(Number.isSafeInteger)
+      ? { protocolVersions: raw.protocol_versions as number[] }
+      : {}),
   };
 }
 

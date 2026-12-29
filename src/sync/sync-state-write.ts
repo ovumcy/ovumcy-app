@@ -64,7 +64,7 @@ import {
  * Writes the state of an account under protocol v2: the first list with its first
  * backup, and every backup after it
  * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5, "State
- * write"). No screen or service uses it yet.
+ * write"). The app reaches it through `sync-state-run.ts`, while the switch is on.
  *
  * What a request leads to is stored before the request is sent. An answer that
  * did not arrive says nothing: the state is read again, and the own write is

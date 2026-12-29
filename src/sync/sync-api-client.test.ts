@@ -1549,6 +1549,30 @@ describe("sync-api-client", () => {
     expect(malformed).toEqual({ ok: false, errorCode: "invalid_response" });
   });
 
+  it.each([
+    ["a list", { protocol_versions: [1, 2] }, [1, 2]],
+    ["none, as an older server", {}, undefined],
+    ["an unusable list", { protocol_versions: [1, "2"] }, undefined],
+    ["no list at all", { protocol_versions: 2 }, undefined],
+  ])("reads the protocols of a server that names %s", async (_, named, protocolVersions) => {
+    const body = {
+      mode: "self_hosted",
+      sync_enabled: true,
+      recovery_supported: true,
+      push_supported: false,
+      portal_supported: false,
+      advanced_cloud_insights: false,
+      max_devices: 5,
+      max_blob_bytes: 1024,
+      ...named,
+    };
+    const answer = new Response(JSON.stringify(body), { status: 200 });
+    const client = createSyncAPIClient("http://127.0.0.1:8080", async () => answer);
+
+    const result = await client.getCapabilities("session-1");
+    expect(result.ok && result.capabilities.protocolVersions).toEqual(protocolVersions);
+  });
+
   describe("response size bound", () => {
     const CAP = 64 << 20;
     const capabilitiesBody = JSON.stringify({

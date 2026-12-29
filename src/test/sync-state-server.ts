@@ -305,6 +305,7 @@ export function createPhone(
 export async function joinWithPhrase(
   { context }: Phone,
   server: SyncStateServer,
+  recovery = phrase,
 ): Promise<BuiltEntry> {
   const { deviceID, stores, wipeEpoch } = context;
   const keys = (await ensureDeviceKeys(
@@ -312,15 +313,15 @@ export async function joinWithPhrase(
     deviceID,
     wipeEpoch,
   )) as unknown as StoredDeviceKeys;
-  const accepted = acceptRegistryWithPhrase(server.state.entries, phrase);
+  const accepted = acceptRegistryWithPhrase(server.state.entries, recovery);
   const { registry } = accepted as Extract<typeof accepted, { ok: true }>;
-  const opened = openRecoveryPackage(server.state.recoveryPackage, registry, phrase);
+  const opened = openRecoveryPackage(server.state.recoveryPackage, registry, recovery);
   const joined = built(
     joinRegistry({
       registry,
       device: keys,
       label: "Second",
-      recovery: phrase,
+      recovery,
       removeDeviceIDs: [],
       epochKey: (opened as Extract<typeof opened, { ok: true }>).epochKey,
     }),

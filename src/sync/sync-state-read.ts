@@ -57,8 +57,8 @@ import type { SyncBlobRecord } from "./sync-contract";
 /**
  * Reads what the sync server holds for an account under protocol v2, and stores
  * what this device may believe of it
- * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5). No
- * screen or service uses it yet.
+ * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5). The app
+ * reaches it through `sync-state-run.ts`, while the switch is on.
  *
  * The order is part of the protocol: the own state is loaded, then the list is
  * read and judged by that load, and the backup comes after the list. In another
@@ -115,8 +115,10 @@ export type SyncStateStop =
     };
 
 /**
- * `stored` of `earlier_version`, and of `refused` as `malformed`, is only what the
- * server says it holds: the bytes were not compared with it, or did not fit. A
+ * `stored` is what the server says it holds. Only for `newest` and `key_missing`,
+ * and for a refusal that comes after the signature, do the bytes bear it out: with
+ * `earlier_version` they were not looked at, with `malformed` the checksum or the
+ * generation did not fit, and with `unsupported` the generation is unread. A
  * start-over may name it in its request, and in its question to the person as what
  * the server claims, never as a backup that this device has read.
  */

@@ -401,6 +401,9 @@ export type SyncCapabilityDocument = {
   // PUT /sync/blob takes `expected_generation: 0` as "only while no blob is
   // stored"; servers that predate it refuse 0 with invalid_blob.
   blobCreateIfAbsent?: boolean;
+  // The sync protocols the server takes for this account; absent on servers that
+  // know only the first one. Protocol v2 sends nothing without a 2 in it.
+  protocolVersions?: readonly number[];
 };
 
 export type SyncDeviceRecord = {
