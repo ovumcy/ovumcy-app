@@ -33,6 +33,8 @@ const RULES = {
   uniqueItems: (v, on, at) =>
     on && isArray(v) && new Set(v.map((x) => JSON.stringify(x))).size !== v.length ? [`${at}: repeats an item`] : [],
   items: (v, sub, at, { root }) => (isArray(v) ? v.flatMap((x, i) => validate(x, sub, root, `${at}[${i}]`)) : []),
+  contains: (v, sub, at, { root }) =>
+    !isArray(v) || v.some((x) => validate(x, sub, root, at).length === 0) ? [] : [`${at}: lacks an item of the needed kind`],
   required: (v, names, at) =>
     isObject(v) ? names.filter((n) => !Object.hasOwn(v, n)).map((n) => `${at}.${n}: required`) : [],
   properties: (v, props, at, { root }) =>
