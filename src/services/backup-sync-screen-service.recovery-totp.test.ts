@@ -8,6 +8,7 @@ import * as syncTOTPService from "../sync/sync-totp-service";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createLoadedSettingsStateFixture } from "../test/create-backup-sync-session-core-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { createDefaultProfileRecord } from "../models/profile";
 import {
   completeBackupSyncRecoveryTOTPChallenge,
   recoverBackupSyncAccess,
@@ -75,9 +76,10 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       preferences: { ...selfHosted, setupStatus: "connected" as const },
     };
     const join = { askToJoin: async () => null };
+    const imported = { ...createDefaultProfileRecord(), cycleLength: 35 };
     const recover = () =>
       recoverBackupSyncAccess(
-        createLocalAppStorageMock(),
+        createLocalAppStorageMock({ readProfileRecord: jest.fn().mockResolvedValue(imported) }),
         createSyncSecretStoreMock(),
         createLoadedSettingsStateFixture({ savedSyncPreferences: selfHosted }),
         { login: "alice@example.com", password: "correct horse battery staple" },
@@ -96,7 +98,8 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       expect(await recover()).toMatchObject({
         ok: true,
         joinedAccount,
-        state: { savedSyncPreferences: { setupStatus: "connected" } },
+        // The join can have replaced the profile that the screen knew.
+        state: { profile: imported, savedSyncPreferences: { setupStatus: "connected" } },
       });
       expect(spy.mock.calls[0]!.at(-1)).toBe(join);
     });
@@ -111,7 +114,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
       const shown = await recover();
       expect(shown).toMatchObject({
         ...failure,
-        state: { savedSyncPreferences: { setupStatus: "connected" } },
+        state: { profile: imported, savedSyncPreferences: { setupStatus: "connected" } },
       });
       expect(shown).not.toHaveProperty("signedIn");
       expect(await recover()).toEqual(failure);

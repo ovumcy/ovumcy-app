@@ -9,6 +9,8 @@ import {
   confirmBackupSyncRecoveryPhrase,
 } from "./backup-sync-screen-service";
 import * as consent from "./data-sharing-consent-service";
+import { createDefaultProfileRecord } from "../models/profile";
+import { createDefaultSyncPreferencesRecord } from "../sync/sync-contract";
 
 const mockSwitch = { PROTOCOL_V2_ENABLED: true };
 jest.mock("../sync/protocol-v2-switch", () => ({
@@ -54,13 +56,16 @@ it("reads and keeps nothing while protocol v2 is off", async () => {
 });
 
 describe("the account's current phrase", () => {
+  const imported = { ...createDefaultProfileRecord(), cycleLength: 35 };
+  const preferences = createDefaultSyncPreferencesRecord();
+
   async function adopt(result: Awaited<ReturnType<typeof syncClientService.adoptCurrentRecoveryPhrase>>) {
     jest.spyOn(consent, "isDataSharingConsentCurrent").mockReturnValue(true);
     jest.spyOn(syncClientService, "adoptCurrentRecoveryPhrase").mockResolvedValue(result);
     const store = createSyncSecretStoreMock(record);
     const run = () =>
       adoptBackupSyncRecoveryPhrase(
-        createLocalAppStorageMock(),
+        createLocalAppStorageMock({ readProfileRecord: jest.fn().mockResolvedValue(imported) }),
         store,
         createLoadedSettingsStateFixture(),
         recoveryPhrase,
@@ -86,11 +91,18 @@ describe("the account's current phrase", () => {
   it("keeps no keys after a join, whose account has its first backup", async () => {
     const joined = {
       ok: true as const,
+      preferences,
       joinedAccount: { stillListed: [], entriesLeftOut: 0, hasOtherBackup: false },
     };
     const { run } = await adopt(joined);
-    expect(await run()).toEqual(joined);
+    expect(await run()).toMatchObject({ ...joined, state: { profile: imported } });
     expect(readConfirmedPhraseKeys(record)).toBeNull();
+  });
+
+  it("shows the diary that an unfinished join has taken", async () => {
+    const failure = { ok: false, errorCode: "join_unfinished_diary_taken" } as const;
+    const { run } = await adopt({ ...failure, signedIn: { preferences } });
+    expect(await run()).toMatchObject({ ...failure, state: { profile: imported } });
   });
 
   it("is not kept when it was refused", async () => {

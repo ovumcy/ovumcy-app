@@ -1078,6 +1078,16 @@ describe("the current recovery phrase after a refused upload", () => {
     });
   });
 
+  it("shows what a join has put on this device", async () => {
+    const base = createLoadedSettingsStateFixture();
+    const state = { ...base, profile: { ...base.profile, cycleLength: 35 } };
+    const { core } = await submit({ ok: true, state });
+    const [update] = jest.mocked(core.setState).mock.calls.at(-1)!;
+    expect((update as (current: typeof base) => unknown)(base)).toMatchObject({
+      profile: state.profile,
+    });
+  });
+
   it("is not taken without a refusal that asks for it", async () => {
     const { result } = await submit({ ok: true }, { errorState: null });
     expect(result.current.offersCurrentPhrase).toBe(false);
