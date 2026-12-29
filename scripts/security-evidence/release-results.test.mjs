@@ -53,8 +53,11 @@ const fakeGit = {
   isAncestor: (older, newer) => newer === RELEASE && older !== FOREIGN_CODE,
   changedPaths: (from) => (from === SAME_CODE ? ["CHANGELOG.md", "docs/self-hosted.md"] : ["CHANGELOG.md", "main.go"]),
   read: (id, path) => {
-    assert.equal(id, RELEASE);
-    const documents = { "docs/limits.md": "# Limits\n\n## Your part (as operator)\n", "docs/model.md": "# Model\n" };
+    const documents = {
+      "docs/limits.md": id === SAME_CODE ? "# Limits\n" : "# Limits\n\n## Your part (as operator)\n",
+      ...(id === RELEASE && { "docs/model.md": "# Model\n" }),
+      ...(id !== RELEASE && { "docs/removed.md": "# Removed\n" }),
+    };
     return Object.hasOwn(documents, path) ? Buffer.from(documents[path]) : null;
   },
 };
@@ -319,6 +322,15 @@ test("a document has to exist at the release commit, with the heading named", ()
   refused((input) => (input.table.requirements[1].reason_ref = "docs/limits.md#none"), /reason_ref: document has no such heading/);
   refused((input) => (input.table.requirements[1].evidence[1].ref = "docs/none.md"), /docs\/none\.md: document does not exist/);
   refused((input) => (input.pipeline.documents[0].path = "docs/none.md"), /document docs\/none\.md: does not exist/);
+});
+
+test("a document used as evidence has to exist at the assessed commit too", () => {
+  const evidence = (ref) => (input) => (input.table.requirements[1].evidence[1].ref = ref);
+  refused(evidence("docs/removed.md"), /docs\/removed\.md: document does not exist at the release commit/);
+  refused(evidence("docs/model.md"), /docs\/model\.md: document does not exist at the assessed commit/);
+  refused((input) => (input.table.requirements[1].assessed.commit = SAME_CODE), /no such heading at the assessed commit/);
+  // The reason points a reader of this release to a document, so only the release counts.
+  built((input) => (input.table.requirements[1].reason_ref = "docs/model.md"));
 });
 
 test("a requirement outside the scope, or listed twice, is refused", () => {

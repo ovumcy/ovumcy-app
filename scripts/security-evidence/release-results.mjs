@@ -209,13 +209,16 @@ function buildRequirements({ config, catalog, table, evidence, git, release, tod
     if (day > today) return "date is in the future";
     return null;
   };
-  const document = memo((ref) => {
-    const [path, anchor] = ref.split("#");
-    const content = git.read(release.commit, path);
-    if (content === null) return "document does not exist at the release commit";
-    if (anchor && !anchorsOf(content.toString("utf8")).has(anchor)) return "document has no such heading";
-    return null;
-  });
+  const documentAt = (id, name) =>
+    memo((ref) => {
+      const [path, anchor] = ref.split("#");
+      const content = git.read(id, path);
+      if (content === null) return `document does not exist at the ${name} commit`;
+      if (anchor && !anchorsOf(content.toString("utf8")).has(anchor)) return `document has no such heading at the ${name} commit`;
+      return null;
+    });
+  const released = documentAt(release.commit, "release");
+  const assessedAt = memo((id) => documentAt(id, "assessed"));
   const isOld = (id, day) => day < yearBefore(today) || commit(id).earlierMajor;
 
   const requirements = [];
@@ -279,7 +282,8 @@ function buildRequirements({ config, catalog, table, evidence, git, release, tod
           visibility: run.output.visibility,
         });
       } else {
-        const problem = document(ref);
+        // The item names the assessed commit, so the document has to be there as well.
+        const problem = released(ref) ?? (assessed ? assessedAt(assessed.commit)(ref) : null);
         if (problem) fail(`${ref}: ${problem}`);
         else if (!assessed) fail(`${ref}: a document is evidence only of an assessment`);
         else {
@@ -295,7 +299,7 @@ function buildRequirements({ config, catalog, table, evidence, git, release, tod
       }
     }
     if (row.reason_ref) {
-      const problem = document(row.reason_ref);
+      const problem = released(row.reason_ref);
       if (problem) fail(`reason_ref: ${problem}`);
     }
 
