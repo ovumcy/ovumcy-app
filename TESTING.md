@@ -15,6 +15,7 @@ honest. Every claim here is backed by code in the repository and by CI.
 | **Crypto property** | AEAD invariants (round-trip, key/AAD binding) over thousands of generated inputs | `src/security/*.property.test.ts` (`fast-check`) |
 | **Storage** | SQLite / AsyncStorage / web adapters behind the storage contract | `src/storage/local/*.test.ts` |
 | **End-to-end (web)** | Real onboarding → log → stats → export → clear-data flows in a browser | `e2e/web-smoke.spec.ts` (Playwright) |
+| **Native scrypt on emulators** | The Kotlin module in `modules/ovumcy-scrypt` against fixed vectors, on Android 7 and 14 | `e2e/android-scrypt/`, `.github/workflows/scrypt-device.yml` (when something it covers changes) |
 | **Live smoke (opt-in)** | Encrypted upload/restore against a real sync/managed server | `src/sync/*.live.test.ts` (env-gated) |
 | **PDF sample harness (opt-in)** | Doctor-PDF rendered to disk per locale for visual inspection | `src/services/export-pdf-service.sample.test.ts` (env-gated) |
 

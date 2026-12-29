@@ -24,6 +24,7 @@ this artifact. Those are separate claims with their own limits:
 | Build environment | `SOURCE_DATE_EPOCH` = commit time, `TZ=UTC`, `C.UTF-8`, fixed path `/w`, umask 022, no build cache |
 | Build-time config | the `production` profile's `env` from `eas.json`, `EAS_BUILD_PROFILE=production`, both release guards before `npm ci`; after the build `check-release-artifacts.mjs` requires every production entitlement key id in both JS bundles |
 | Dependency report | `plugins/withAndroidDependenciesInfo.js`: in the AAB only (`BUNDLE-METADATA/`), not in the APK Signing Block; checked by `check-release-artifacts.mjs` |
+| Local native modules | sources in `modules/`, part of the commit; `check-release-artifacts.mjs` requires the class of each in the code of both files, because a build without one passes |
 
 The release signing config is the Expo template's: the release variant is signed with the
 template's public debug keystore. That signature proves nothing about origin; it only makes the
@@ -46,8 +47,9 @@ Exit 0 means the contents match.
 ## CI
 
 `reproducible-build.yml` builds the same commit on two runners and compares: weekly, on demand,
-and on pull requests that touch the image, the build scripts, the config plugins, `app.json` or `eas.json`. Advisory, not a
-required check. The job summary holds both `SHA256SUMS` and the comparison; a run with a
+and on pull requests that touch the image, the build scripts, the config plugins, the
+local native modules, `app.json` or `eas.json`. Advisory, not a required check. The job summary holds
+both `SHA256SUMS`, the sizes and the comparison; a run with a
 difference in an entry, or with APKs or AABs that are not byte-identical files, fails.
 
 ## Results

@@ -12,6 +12,7 @@ on:
     paths:
       - "scripts/gradle-verification/**"
       - "plugins/**"
+      - "modules/**"
       - "app.json"
       - "eas.json"
       - ".github/workflows/reproducible-build.yml"
@@ -76,6 +77,7 @@ jobs:
           report="$RUNNER_TEMP/report.txt"
           cat "$BUILDS/android-release-a/SHA256SUMS" "$BUILDS/android-release-b/SHA256SUMS" > "$report"
           for f in app-release.apk app-release.aab; do
+            echo "$f: $(stat -c %s "$BUILDS/android-release-a/$f") bytes" >> "$report"
             node scripts/gradle-verification/compare-android-archives.mjs \
               "$BUILDS/android-release-a/$f" "$BUILDS/android-release-b/$f" >> "$report" 2>&1 || status=1
             if cmp -s "$BUILDS/android-release-a/$f" "$BUILDS/android-release-b/$f"; then

@@ -5,7 +5,9 @@
 // - the APK Signing Block carries no AGP dependency-metadata pair, which AGP
 //   encrypts with a fresh key per build and which would make the APK differ
 //   between two builds of one commit;
-// - the AAB carries the plain dependency report Play reads.
+// - the AAB carries the plain dependency report Play reads;
+// - both carry the Kotlin class of every local native module (modules/): a build
+//   without one passes, and the app fails only when it calls the module.
 // Usage: check-release-artifacts.mjs <apk> <aab> <eas.json>
 // Exit 0: all hold. Exit 1: one fails. Exit 2: usage or a broken archive.
 // docs/security/reproducible-builds.md.
@@ -17,6 +19,7 @@ import { findEndOfCentralDirectory, zipEntries } from "./compare-android-archive
 export const DEPENDENCY_METADATA_BLOCK_ID = 0x504b4453;
 export const APK_SIGNATURE_V2_BLOCK_ID = 0x7109871a;
 export const BUNDLE_DEPENDENCY_REPORT = "BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb";
+export const LOCAL_NATIVE_MODULES = ["app.ovumcy.scrypt.OvumcyScryptModule"];
 const SIGNING_BLOCK_MAGIC = "APK Sig Block 42";
 
 export function signingBlockPairIds(apk) {
@@ -49,6 +52,12 @@ function entry(archive, name) {
   return undefined;
 }
 
+function dexFiles(archive, folder) {
+  return [...zipEntries(archive)]
+    .filter(({ name }) => name.startsWith(folder) && /^classes\d*\.dex$/.test(name.slice(folder.length)))
+    .map(({ data }) => data);
+}
+
 export function checkReleaseArtifacts(apk, aab, easJson) {
   const failures = [];
   const kids = productionEntitlementKids(easJson);
@@ -59,6 +68,16 @@ export function checkReleaseArtifacts(apk, aab, easJson) {
     const bundle = entry(archive, name);
     if (!bundle) failures.push(`${label}: no ${name}`);
     else for (const kid of kids) if (!bundle.includes(kid)) failures.push(`${label}: bundle lacks production entitlement kid ${kid}`);
+  }
+  for (const [label, archive, folder] of [
+    ["APK", apk, ""],
+    ["AAB", aab, "base/dex/"],
+  ]) {
+    const dex = dexFiles(archive, folder);
+    for (const name of LOCAL_NATIVE_MODULES) {
+      const descriptor = `L${name.replaceAll(".", "/")};`;
+      if (!dex.some((data) => data.includes(descriptor))) failures.push(`${label}: no local native module ${name}`);
+    }
   }
   const ids = signingBlockPairIds(apk);
   if (!ids.includes(APK_SIGNATURE_V2_BLOCK_ID)) failures.push("APK: no v2 signature in the APK Signing Block");
@@ -82,7 +101,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   for (const failure of result.failures) console.error(`check-release-artifacts: ${failure}`);
   if (result.failures.length === 0) {
-    console.log(`check-release-artifacts: ${result.kids} production entitlement kid(s) in both bundles; APK without dependency metadata; AAB with it`);
+    console.log(`check-release-artifacts: ${result.kids} production entitlement kid(s) in both bundles; APK without dependency metadata; AAB with it; ${LOCAL_NATIVE_MODULES.length} local native module(s) in both`);
   }
   process.exit(result.failures.length === 0 ? 0 : 1);
 }
