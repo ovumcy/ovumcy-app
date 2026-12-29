@@ -40,6 +40,20 @@ CONSTANTS
   NamesBackup,       \* TRUE: a request also names the backup it replaces
   SendCurrentGen     \* TRUE: a request may carry a lower generation than the record
 
+(* Switches with a usual value. A configuration replaces them with `<-` and one of
+   the names below. *)
+Yes == TRUE
+AllRequests == "all"
+AnyState == "any"
+
+KeepsExpected == "last"  \* the expected list a record holds: that of its last request,
+                         \* or those of AllRequests
+Silent == "empty"        \* a waiting start-over goes out again without a new answer:
+                         \* over a server that stores nothing, or over AnyState
+Urgent == FALSE          \* Yes: a phone that has begun to store something goes on at once
+OnlyReplaced == FALSE    \* Yes: "settle" starts only after the server took an entry that
+                         \* another one had replaced on the phone
+
 Phones == {A, B}
 Other(p) == IF p = A THEN B ELSE A
 
@@ -131,18 +145,19 @@ IsSettledBy(p, c) == sec[p].pend # None /\ IsPrefix(sec[p].pend.hash, c)
 IsEndedBy(p, c) ==
   /\ sec[p].pend # None
   /\ ~IsPrefix(sec[p].pend.hash, c)
-  /\ sec[p].pend.exp # <<>>
-  /\ \/ /\ IsStrictPrefix(sec[p].pend.exp, c)
-        /\ EndNeedsRead =>
+  /\ \A exp \in {sec[p].pend.exp} \cup sec[p].pend.was :
+       /\ exp # <<>>
+       /\ \/ /\ IsStrictPrefix(exp, c)
+             /\ EndNeedsRead =>
+                  /\ vol[p].seen # None
+                  /\ vol[p].seen.chain = c
+                  /\ vol[p].seen.afterRec
+          \/ /\ c = exp
+             /\ Ctr(Nb(p, c)) > sec[p].pend.gen
              /\ vol[p].seen # None
+             /\ vol[p].seen.afterBlob
              /\ vol[p].seen.chain = c
-             /\ vol[p].seen.afterRec
-     \/ /\ c = sec[p].pend.exp
-        /\ Ctr(Nb(p, c)) > sec[p].pend.gen
-        /\ vol[p].seen # None
-        /\ vol[p].seen.afterBlob
-        /\ vol[p].seen.chain = c
-        /\ EndNeedsRead => vol[p].seen.afterRec /\ vol[p].chk
+             /\ EndNeedsRead => vol[p].seen.afterRec /\ vol[p].chk
 
 (* Whether another entry may take the pending place, by the list in memory. *)
 SlotFree(p, starts) ==
@@ -153,7 +168,8 @@ SlotFree(p, starts) ==
           /\ ~IsPrefix(pend.hash, seen.chain)
           /\ SlotRule = "now" => seen.afterRec
           /\ \/ EntryLost(p)
-             \/ seen.chain # pend.exp /\ (starts \/ SlotRule = "now")
+             \/ /\ seen.chain \notin {pend.exp} \cup pend.was
+                /\ starts \/ SlotRule = "now"
 
 -----------------------------------------------------------------------------
 (* Reading *)
@@ -275,9 +291,12 @@ CheckAgain(p) ==
 
 Record(hash, key, exp, blob) ==
   [hash |-> hash, key |-> key, exp |-> exp,
+   was |-> {},           \* lists that earlier requests expected, if they are kept
    gen |-> Ctr(blob),    \* stored expected_generation, never lowered
    cur |-> Ctr(blob),    \* generation the next request carries
-   told |-> Bid(blob)]   \* backup the person was told a start-over replaces
+   told |-> Bid(blob),   \* backup that the next request of a start-over names
+   \* what the person was told that a start-over replaces; not stored by the app
+   agreed |-> IF Len(hash) = 1 THEN [chain |-> exp, id |-> Bid(blob)] ELSE None]
 
 (* A member in step with the list and the backup that it has read. *)
 MayChange(p) ==
@@ -412,7 +431,7 @@ RequestOf(p, id) ==
   IN [op |-> IF IsStart(rec) /\ rec.exp # <<>> THEN "start_over" ELSE "append",
       chain |-> rec.hash, exp |-> rec.exp, gen |-> rec.cur,
       old |-> IF IsStart(rec) THEN rec.told ELSE Bid(db[p].nb),
-      phone |-> p,
+      phone |-> p, agreed |-> rec.agreed,
       blob |-> IF ~NeedsBlob(rec) THEN None
                ELSE IF IsStart(rec) THEN Blob(id, rec.hash, 1, 0, Dev(p))
                ELSE Blob(id, rec.hash, rec.cur + 1, db[p].nb.id, Dev(p))]
@@ -424,8 +443,11 @@ Send(p) ==
   /\ UNCHANGED <<srv, snap, db, sec, vol, unsaid>>
 
 (* The same entry for the state that the server shows now: another generation,
-   or, for a start-over, another newest entry (first exception). The person is
-   asked again for a start-over. *)
+   or, for a start-over, another newest entry (first exception), or one that an
+   earlier request expected. The person is asked again for a start-over, except
+   where `Silent` says otherwise. *)
+AsksAgain(blob, chain) == Silent = "empty" /\ (chain # <<>> \/ blob # None)
+
 CanRearm(p) ==
   LET rec == sec[p].pend
       seen == vol[p].seen
@@ -439,7 +461,9 @@ CanRearm(p) ==
            /\ \/ g # rec.cur
               \/ Bid(seen.blob) # (IF IsStart(rec) THEN rec.told ELSE Bid(db[p].nb))
            /\ IsStart(rec) \/ sec[p].trust = None \/ db[p].nb = seen.blob
-        \/ IsStart(rec) /\ seen.chain # rec.exp /\ SlotFree(p, TRUE)
+        \/ /\ IsStart(rec)
+           /\ seen.chain # rec.exp
+           /\ SlotFree(p, TRUE) \/ (seen.chain \in rec.was /\ seen.afterRec)
 
 Rearm(p) ==
   LET rec == sec[p].pend
@@ -449,7 +473,12 @@ Rearm(p) ==
      /\ sec' = [sec EXCEPT ![p].pend =
           [rec EXCEPT !.exp = seen.chain, !.gen = top,
                       !.cur = IF SendCurrentGen THEN Ctr(seen.blob) ELSE top,
-                      !.told = Bid(seen.blob)]]
+                      !.told = Bid(seen.blob),
+                      !.was = IF KeepsExpected = "all" /\ seen.chain # rec.exp
+                              THEN @ \cup {rec.exp} ELSE @,
+                      !.agreed = IF IsStart(rec) /\ AsksAgain(seen.blob, seen.chain)
+                                 THEN [chain |-> seen.chain, id |-> Bid(seen.blob)]
+                                 ELSE @]]
      /\ db' = IF IsStart(rec) THEN db ELSE [db EXCEPT ![p].nb = seen.blob]
      /\ vol' = [vol EXCEPT ![p].seen = NotAfterRec(@), ![p].slow = NotAfterRec(@),
                            ![p].chk = FALSE]
@@ -457,7 +486,7 @@ Rearm(p) ==
 
 PutOf(p, id, ctr, prev, old) ==
   [op |-> "put", chain |-> <<>>, exp |-> <<>>, gen |-> Ctr(old), old |-> Bid(old),
-   phone |-> p, blob |-> Blob(id, sec[p].trust, ctr, prev, Dev(p))]
+   phone |-> p, agreed |-> None, blob |-> Blob(id, sec[p].trust, ctr, prev, Dev(p))]
 
 (* An ordinary upload. *)
 CanUpload(p) ==
@@ -500,7 +529,7 @@ SendMissing(p) ==
   IN /\ CanSendMissing(p)
      /\ net' = net \cup
           {[op |-> "append", chain |-> c, exp |-> vol[p].seen.chain, gen |-> Ctr(old),
-            old |-> Bid(old), phone |-> p,
+            old |-> Bid(old), phone |-> p, agreed |-> None,
             blob |-> Blob(cnt.blob + 1, c, ctr, PrevOf(nb, old), Dev(p))]}
      /\ cnt' = [cnt EXCEPT !.blob = @ + 1]
      /\ UNCHANGED <<srv, snap, db, sec, vol, unsaid>>
@@ -509,6 +538,12 @@ SendMissing(p) ==
 (* The server *)
 
 FitsBackup(r) == r.blob # None => Bid(srv.blob) = r.old
+
+(* A start-over replaces nothing, or exactly what the person was told. *)
+FitsAnswer(r) ==
+  \/ r.agreed = None
+  \/ srv = NothingStored
+  \/ srv.chain = r.agreed.chain /\ Bid(srv.blob) = r.agreed.id
 
 AdmitsWithoutName(r) ==
   /\ Ctr(srv.blob) = r.gen
@@ -521,6 +556,13 @@ AdmitsWithoutName(r) ==
 
 Admits(r) == AdmitsWithoutName(r) /\ (NamesBackup => FitsBackup(r))
 
+(* The sender has another entry in the place of this one, and would refuse a list
+   with it. *)
+IsReplaced(r) ==
+  /\ r.op # "put"
+  /\ sec[r.phone].pend = None \/ sec[r.phone].pend.hash # r.chain
+  /\ sec[r.phone].trust = None \/ ~IsPrefix(sec[r.phone].trust, r.chain)
+
 (* `answered` is FALSE when the reply is lost. A refusal tells the phone only
    to read again, which it can do at any moment. *)
 Arrive(r, answered) ==
@@ -530,7 +572,9 @@ Arrive(r, answered) ==
   IN /\ net' = net \ {r}
      /\ IF Admits(r)
         THEN /\ srv' = next
-             /\ unsaid' = IF FitsBackup(r) THEN unsaid ELSE unsaid \cup {r.op}
+             /\ unsaid' = unsaid
+                  \cup (IF FitsBackup(r) /\ FitsAnswer(r) THEN {} ELSE {r.op})
+                  \cup (IF IsReplaced(r) THEN {"replaced"} ELSE {})
              /\ vol' = IF answered THEN [vol EXCEPT ![p].seen = Snapshot(next)] ELSE vol
              /\ db' = IF answered /\ r.op = "put" /\ HasKey(p) /\ r.blob.author = Dev(p)
                       THEN [db EXCEPT ![p].nb = r.blob] ELSE db
@@ -558,12 +602,14 @@ CopyServer ==
   /\ snap' = srv
   /\ UNCHANGED <<srv, db, sec, vol, net, cnt, unsaid>>
 
+(* Back to the copy, or to nothing. The copy can be used more than once; after
+   the last restore it is forgotten, so that equal points are one state. *)
 RestoreServer ==
   /\ cnt.restore < MaxRestore
-  /\ snap # srv
-  /\ srv' = snap
+  /\ \E old \in {snap, NothingStored} : old # srv /\ srv' = old
   /\ cnt' = [cnt EXCEPT !.restore = @ + 1]
-  /\ UNCHANGED <<snap, db, sec, vol, net, unsaid>>
+  /\ snap' = IF cnt.restore + 1 = MaxRestore THEN NothingStored ELSE snap
+  /\ UNCHANGED <<db, sec, vol, net, unsaid>>
 
 -----------------------------------------------------------------------------
 (* Phase "run" *)
@@ -598,12 +644,21 @@ RunPhone(p) ==
   \/ Crash(p)
   \/ LoseDatabase(p)
 
+(* A phone that has begun to store something. With `Urgent` nothing happens
+   between its steps, not even a stop of the app: fewer states, and only for
+   runs whose stops other runs cover. *)
+IsStoring(p) == CanWriteChain(p) \/ CanSettleRecord(p) \/ vol[p].todo # None
+
+Store(p) == WriteChain(p) \/ SettleRecord(p) \/ WriteRecord(p)
+
 Run ==
   /\ ctl.phase = "run"
-  /\ \/ \E p \in Phones : RunPhone(p)
-     \/ \E r \in net, answered \in BOOLEAN : Arrive(r, answered)
-     \/ CopyServer
-     \/ RestoreServer
+  /\ IF Urgent /\ \E p \in Phones : IsStoring(p)
+     THEN Store(CHOOSE p \in Phones : IsStoring(p))
+     ELSE \/ \E p \in Phones : RunPhone(p)
+          \/ \E r \in net, answered \in BOOLEAN : Arrive(r, answered)
+          \/ CopyServer
+          \/ RestoreServer
   /\ UNCHANGED ctl
 
 -----------------------------------------------------------------------------
@@ -611,6 +666,8 @@ Run ==
 
 BeginSettle ==
   /\ ctl.phase = "run"
+  /\ ~(Urgent /\ \E p \in Phones : IsStoring(p))
+  /\ OnlyReplaced => "replaced" \in unsaid
   /\ \E p \in Phones :
        ctl' = [phase |-> "settle", turn |-> p, quiet |-> 0]
   /\ net' = {}
@@ -770,6 +827,20 @@ NoUploadUnseen == "put" \notin unsaid
    refuse a request only because it names another backup? It has to fail. *)
 NameNeverDecides ==
   \A r \in net : AdmitsWithoutName(r) => FitsBackup(r)
+
+(* Another entry takes the place of a waiting one only over a list that no
+   request of the waiting one, still on its way, expects. *)
+PlaceNotFreedEarly ==
+  [][\A p \in Phones :
+       /\ sec[p].pend # None
+       /\ sec'[p].pend # None
+       /\ sec'[p].pend.hash # sec[p].pend.hash
+       => \A r \in net :
+            r.phone = p /\ r.chain = sec[p].pend.hash => r.exp # sec'[p].pend.exp]_vars
+
+(* Not promised either: the server never takes an entry that another one has
+   replaced on the phone. *)
+ReplacedNeverCommits == "replaced" \notin unsaid
 
 (* A smaller space for four backups: at most two are made before the restore. *)
 FewBeforeRestore ==
