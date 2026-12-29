@@ -1,8 +1,13 @@
-import { utf8ToBytes } from "@noble/hashes/utils.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { fromByteArray } from "base64-js";
 
+import type { DeviceKeysWithheld } from "../security/device-key-store";
 import * as backupEnvelope from "../security/protocol-v2-backup-envelope";
 import { MAX_REGISTRY_ENTRIES } from "../security/protocol-v2-registry";
 import { type BuiltEntry, renameDevice } from "../security/protocol-v2-registry-builder";
+import * as registryTrust from "../security/protocol-v2-registry-trust";
+import { MAX_ENTRY_BODY_BYTES, type SignedObject } from "../security/protocol-v2-signed-object";
 import { built, otherPhrase, phrase } from "../test/registry-fixture";
 import {
   createPhone,
@@ -17,26 +22,28 @@ import {
 } from "../test/sync-state-server";
 import { loadDeviceRegistry, savePendingEntry } from "./device-registry-state";
 import type { SyncStateErrorCode } from "./sync-api-client";
+import type { SyncBlobRecord } from "./sync-contract";
 import {
   openServerBackup,
   readPresentState,
   type ReadyState,
+  settlePendingEntry,
   type SyncStateContext,
 } from "./sync-state-read";
 import { createFirstState, saveNextBackup, type ShownBackup } from "./sync-state-write";
 
 const diary = (text: string) => utf8ToBytes(text);
 
+const createFirst = ({ context }: Phone, recovery = phrase) =>
+  createFirstState(context, {
+    label: "Phone",
+    recovery,
+    snapshot: diary("first"),
+    maxBlobBytes: 1 << 20,
+  });
+
 async function create(phone: Phone, recovery = phrase) {
-  expect(
-    await createFirstState(phone.context, {
-      deviceID: phone.deviceID,
-      label: "Phone",
-      recovery,
-      snapshot: diary("first"),
-      maxBlobBytes: 1 << 20,
-    }),
-  ).toMatchObject({ status: "created" });
+  expect(await createFirst(phone, recovery)).toMatchObject({ status: "created" });
 }
 
 const trySave = ({ context }: Phone, text: string, agreed?: ShownBackup) =>
@@ -174,18 +181,24 @@ describe("a server that shows another backup", () => {
     });
   });
 
-  it.each([
-    ["cut", (text: string) => text.slice(0, 200), "malformed"],
-    ["no base64", () => "%%%%", "malformed"],
-    ["empty", () => "", "malformed"],
-  ])("does not count what is %s", async (_, change, reason) => {
+  const withText = (blob: SyncBlobRecord, ciphertextBase64: string) => ({
+    ...blob,
+    ciphertextBase64,
+    checksumSHA256: bytesToHex(sha256(Buffer.from(ciphertextBase64, "base64"))),
+  });
+
+  it.each<[string, (blob: SyncBlobRecord) => SyncBlobRecord]>([
+    ["cut", (blob) => withText(blob, blob.ciphertextBase64.slice(0, 200))],
+    ["no base64", (blob) => withText(blob, "%%%")],
+    ["empty", (blob) => withText(blob, "")],
+    // A person's yes names the backup by this sum, so it has to be the right one.
+    ["stored under another checksum", (blob) => ({ ...blob, checksumSHA256: "00".repeat(32) })],
+  ])("does not count what is %s", async (_, change) => {
     const { server, phone } = await setUp();
-    const blob = server.state.blob!;
-    server.state = {
-      ...server.state,
-      blob: { ...blob, ciphertextBase64: change(blob.ciphertextBase64) },
-    };
-    await expectRefused(phone, { backup: { status: "refused", reason, replaceable: null } });
+    server.state = { ...server.state, blob: change(server.state.blob!) };
+    await expectRefused(phone, {
+      backup: { status: "refused", reason: "malformed", replaceable: null },
+    });
   });
 
   it("cannot give it another counter", async () => {
@@ -323,6 +336,131 @@ describe("an entry that waits for its answer", () => {
       state: { trust: { pending: null } },
     });
   });
+
+  it("stays when it was stored after the backup it is measured by was read", async () => {
+    const { server, phone } = await setUp();
+    await save(phone, "second");
+    const { registry, device, trust } = (await read(phone)) as ReadyState;
+    const waiting = built(
+      renameDevice({
+        registry,
+        signer: device,
+        deviceID: device.deviceID,
+        label: "Waiting",
+        epochKey: trust.epochKey!,
+      }),
+    );
+    // The server is restored to the first backup, and another run sends for that one.
+    server.intercept("getBlob", async (send) => {
+      const answer = await send();
+      await savePendingEntry(
+        phone.context.stores,
+        { device, wipeEpoch: phone.context.wipeEpoch },
+        waiting,
+        { expectedEntry: registry.newest.hash, expectedGeneration: 1 },
+      );
+      return answer;
+    });
+    const { length } = server.sent("getRegistry");
+    expect(await settlePendingEntry(phone.context)).toMatchObject({
+      status: "ready",
+      trust: { pending: { hash: waiting.registry.newest.hash } },
+    });
+    expect(server.sent("getRegistry")).toHaveLength(length + 1);
+  });
+});
+
+describe("the keys on this phone", () => {
+  it("are not used for another device id, and nothing is asked with them", async () => {
+    const { server, phone } = await setUp();
+    const context = { ...phone.context, deviceID: "ab".repeat(16) };
+    const before = await kept(phone);
+    const { length } = server.requests;
+
+    expect(await readPresentState(context)).toEqual({ status: "other_device_keys" });
+    expect(await trySave({ context }, "second")).toEqual({ status: "other_device_keys" });
+    expect(await createFirst({ context })).toEqual({ status: "other_device_keys" });
+    expect(server.requests).toHaveLength(length);
+    expect(await kept(phone)).toEqual(before);
+  });
+
+  it.each(["unreadable", "damaged", "unsupported"] as const)(
+    "stop the read when they are %s",
+    async (reason) => {
+      const { server, phone } = await setUp();
+      const { stores } = phone.context;
+      const keyStore = {
+        ...stores.keyStore,
+        readDeviceKeySeeds: async () => ({ status: reason }) as DeviceKeysWithheld,
+      };
+      const { length } = server.requests;
+      expect(
+        await readPresentState({ ...phone.context, stores: { ...stores, keyStore } }),
+      ).toEqual({ status: "no_keys", reason });
+      expect(server.requests).toHaveLength(length);
+    },
+  );
+});
+
+describe("another run on the same phone", () => {
+  /** It accepts a newer list while the answers to `method` are on their way. */
+  function overtaken(
+    server: SyncStateServer,
+    phone: Phone,
+    method: "getBlob" | "getRegistry",
+    times: number,
+  ): SyncStateContext {
+    let count = 0;
+    const slow =
+      <I extends unknown[], R>(send: (...input: I) => Promise<R>) =>
+      async (...input: I): Promise<R> => {
+        const answer = await send(...input);
+        if (count < times) {
+          count += 1;
+          await rename(server, phone, `Name ${count}`);
+          await read(phone);
+        }
+        return answer;
+      };
+    const { api } = phone.context;
+    const changed =
+      method === "getBlob"
+        ? { getBlob: slow(api.getBlob) }
+        : { getRegistry: slow(api.getRegistry) };
+    return { ...phone.context, api: { ...api, ...changed } };
+  }
+
+  it.each(["getRegistry", "getBlob"] as const)(
+    "has the state read again when it was faster than the answer to %s",
+    async (method) => {
+      const { server, phone } = await setUp();
+      expect(await readPresentState(overtaken(server, phone, method, 1))).toMatchObject({
+        status: "ready",
+        registry: { newest: { body: { seq: 1 } } },
+      });
+    },
+  );
+
+  it("ends a read that it overtakes every time", async () => {
+    const { server, phone } = await setUp();
+    expect(await readPresentState(overtaken(server, phone, "getRegistry", 3))).toEqual({
+      status: "failed",
+      errorCode: "changed_meanwhile",
+    });
+    expect(await read(phone)).toMatchObject({ registry: { newest: { body: { seq: 3 } } } });
+  });
+});
+
+describe("the snapshot of the newest backup", () => {
+  it("is there only with the backup and its key", async () => {
+    const { phone } = await setUp();
+    const { backup, epochKey } = (await read(phone)) as ReadyState;
+    expect(openServerBackup({ backup, epochKey })).toEqual(diary("first"));
+    expect(openServerBackup({ backup: { status: "none" }, epochKey })).toBeNull();
+    expect(openServerBackup({ backup, epochKey: null })).toBeNull();
+    const otherKey = { epoch: 1, key: new Uint8Array(32).fill(7) };
+    expect(openServerBackup({ backup, epochKey: otherKey })).toBeNull();
+  });
 });
 
 describe("the pages of the list", () => {
@@ -368,6 +506,29 @@ describe("the pages of the list", () => {
     })) as ReadyState;
 
     expect(await read(phone)).toMatchObject({ registry: { newest: { body: { seq: 2 } } } });
+  });
+
+  it("keep nothing of an entry but what its check reads", async () => {
+    const { server, phone } = await setUp();
+    const [entry] = server.state.entries as [SignedObject];
+    const later = fromByteArray(diary('{"format":2,'));
+    const page = [
+      { ...entry, extra: "x" },
+      { body: later, sig: "of another form", extra: "x" },
+      { body: "A".repeat(4 * MAX_ENTRY_BODY_BYTES), sig: entry.sig },
+      "no entry",
+    ];
+    server.intercept("getRegistry", async () => ({
+      ok: true,
+      newest: { seq: 3, entryHash: "00".repeat(32) },
+      entries: page,
+    }));
+    const accept = jest.spyOn(registryTrust, "acceptRegistry");
+    // What this version cannot read is told from damage.
+    await expectRefused(phone, { status: "list_refused", reason: "unsupported" });
+    const [chain] = accept.mock.calls[0]!;
+    accept.mockRestore();
+    expect(chain).toEqual([entry, { body: later }, null, null]);
   });
 
   it("end the read when they bring nothing", async () => {
@@ -495,6 +656,17 @@ describe("a read that fails", () => {
     expect(await read(tablet)).toEqual({ status: "failed", errorCode: "out_of_memory" });
     open.mockRestore();
     expect(await kept(tablet)).toEqual(before);
+
+    const tooLong = {
+      get length(): number {
+        throw new RangeError("Invalid string length");
+      },
+    };
+    server.intercept("getBlob", async () => ({
+      ok: true,
+      blob: { ...server.state.blob, ciphertextBase64: tooLong },
+    }));
+    expect(await read(tablet)).toEqual({ status: "failed", errorCode: "out_of_memory" });
     expect(await read(tablet)).toMatchObject({ backup: { status: "newest" } });
   });
 

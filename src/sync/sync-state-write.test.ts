@@ -1,7 +1,7 @@
 import { utf8ToBytes } from "@noble/hashes/utils.js";
 
 import { ensureDeviceKeys } from "../security/device-keys";
-import { parseBackupEnvelope } from "../security/protocol-v2-backup-envelope";
+import * as backupEnvelope from "../security/protocol-v2-backup-envelope";
 import { removeDevices, renameDevice } from "../security/protocol-v2-registry-builder";
 import { built, otherPhrase, phrase } from "../test/registry-fixture";
 import {
@@ -44,7 +44,6 @@ const diary = (text: string) => utf8ToBytes(JSON.stringify({ text }));
 
 const create = (phone: Phone, text = "first", recovery: typeof phrase | null = phrase) =>
   createFirstState(phone.context, {
-    deviceID: phone.deviceID,
     label: "Phone",
     recovery,
     snapshot: diary(text),
@@ -221,8 +220,62 @@ describe("the first state of an account", () => {
   it("does nothing for an account that has its list", async () => {
     const { server, phone } = await setUp();
     expect(await create(phone)).toMatchObject({ status: "exists" });
+    expect(await create(phone, "first", null)).toMatchObject({ status: "exists" });
+    expect(await create(phone, "first", otherPhrase)).toMatchObject({
+      status: "other_phrase_stored",
+    });
     expect(writes(server)).toHaveLength(1);
   });
+
+  it("is created also when another run read a longer list before the answer", async () => {
+    const server = createSyncStateServer();
+    const phone = createPhone(server, "phone");
+    server.intercept("writeState", async (send) => {
+      const answer = await send();
+      await joinWithPhrase(createPhone(server, "tablet"), server);
+      await readReady(phone);
+      return answer;
+    });
+    expect(await create(phone)).toMatchObject({
+      status: "created",
+      state: { registry: { newest: { body: { seq: 1 } } }, backup: { isDiary: true } },
+    });
+    expect(server.state.entries).toHaveLength(2);
+  });
+
+  it.each([
+    ["wiped", { status: "stopped" }],
+    ["write_failed", { status: "not_stored", reason: "write_failed" }],
+    ["damaged", { status: "no_keys", reason: "damaged" }],
+  ])("sends nothing when new keys are not stored: %s", async (status, expected) => {
+    const server = createSyncStateServer();
+    const phone = createPhone(server, "phone");
+    const { stores } = phone.context;
+    const addDeviceKeySeeds = async () =>
+      (status === "damaged" ? { status: "kept", found: { status } } : { status }) as Awaited<
+        ReturnType<typeof stores.keyStore.addDeviceKeySeeds>
+      >;
+    const keyStore = { ...stores.keyStore, addDeviceKeySeeds };
+    const context = { ...phone.context, stores: { ...stores, keyStore } };
+    expect(await create({ context })).toEqual(expected);
+    expect(writes(server)).toHaveLength(0);
+  });
+
+  it.each(["parseBackupEnvelope", "checkBackupEnvelope", "openBackupEnvelope"] as const)(
+    "is not sent when %s refuses what was sealed",
+    async (step) => {
+      const server = createSyncStateServer();
+      const phone = createPhone(server, "phone");
+      const refusal = jest
+        .spyOn(backupEnvelope, step)
+        .mockReturnValue({ ok: false, reason: "malformed" } as never);
+      const result = await create(phone);
+      refusal.mockRestore();
+      expect(result).toEqual({ status: "seal_failed" });
+      expect(writes(server)).toHaveLength(0);
+      expect(await kept(phone)).toMatchObject({ anchor: { trust: { pending: null } } });
+    },
+  );
 
   it("asks a phone without a place in the list for the phrase, and stores nothing", async () => {
     const { server } = await setUp();
@@ -318,7 +371,6 @@ describe("the first state of an account", () => {
     const server = createSyncStateServer();
     const phone = createPhone(server, "phone");
     const result = await createFirstState(phone.context, {
-      deviceID: phone.deviceID,
       label: "Phone",
       recovery: phrase,
       snapshot: new Uint8Array(4096),
@@ -332,7 +384,12 @@ describe("the first state of an account", () => {
   it("does not use keys that were made for another device id", async () => {
     const server = createSyncStateServer();
     const phone = createPhone(server, "phone");
-    await ensureDeviceKeys(phone.context.stores.keyStore, "ab".repeat(16), readSyncWipeEpoch());
+    // Another run stores them after this one has found none.
+    server.intercept("getBlob", async (send) => {
+      const { keyStore } = phone.context.stores;
+      await ensureDeviceKeys(keyStore, "ab".repeat(16), readSyncWipeEpoch());
+      return send();
+    });
     expect(await create(phone)).toEqual({ status: "other_device_keys" });
     expect(writes(server)).toHaveLength(0);
   });
@@ -565,7 +622,7 @@ describe("the next backup", () => {
       removeDevices({
         registry,
         signer: device,
-        deviceIDs: [tablet.deviceID],
+        deviceIDs: [tablet.context.deviceID],
         epochKey: trust.epochKey!,
       }),
     );
@@ -677,10 +734,78 @@ describe("the next backup", () => {
     expect(uploads(server)).toHaveLength(0);
   });
 
-  it("does not take an answer about another backup", async () => {
-    const { phone, server } = await setUp();
+  it("is the first one of a list that has none", async () => {
+    const { server } = await setUp();
+    server.state = { ...server.state, blob: null };
+    const tablet = createPhone(server, "tablet");
+    await joinWithPhrase(tablet, server);
+    expect(await save(tablet, "tablet")).toMatchObject({
+      status: "saved",
+      state: { trust: { backup: { counter: 1 } } },
+    });
+    expect(uploads(server)).toMatchObject([{ replaced: null }]);
+  });
+
+  it("asks a phone that has saved nothing before it goes above a refused backup", async () => {
+    const { server } = await setUp();
     const { blob } = server.state;
-    const forged = async () => ({ ok: true, blob });
+    server.state = { ...server.state, blob: null };
+    const tablet = createPhone(server, "tablet");
+    await joinWithPhrase(tablet, server);
+    server.state = { ...server.state, blob };
+    expect(await save(tablet, "tablet")).toMatchObject({ status: "ask_first" });
+    expect(uploads(server)).toHaveLength(0);
+  });
+
+  it("ends with the last counter there is", async () => {
+    const { phone, server } = await setUp();
+    const { registry, device, epochKey, trust } = await readReady(phone);
+    const blob = sealedBlob({
+      registry,
+      author: device,
+      epochKey: epochKey!,
+      counter: Number.MAX_SAFE_INTEGER,
+      snapshot: diary("last"),
+      prevHead: trust.backup!.head,
+    });
+    server.state = { ...server.state, blob };
+    const { shown } = (await save(phone, "next")) as { shown: ShownBackup };
+    expect(await save(phone, "next", shown)).toMatchObject({ status: "counter_used_up" });
+    expect(uploads(server)).toHaveLength(0);
+  });
+
+  it("is not sent when what was sealed does not open again", async () => {
+    const { phone, server } = await setUp();
+    const open = jest
+      .spyOn(backupEnvelope, "openBackupEnvelope")
+      .mockReturnValue({ ok: false, reason: "wrong_key" } as never);
+    const result = await save(phone, "second");
+    open.mockRestore();
+    expect(result).toEqual({ status: "seal_failed" });
+    expect(uploads(server)).toHaveLength(0);
+  });
+
+  it("ends at a refusal that a second request would only repeat", async () => {
+    const { phone, server } = await setUp();
+    server.intercept("putBackup", async () => ({
+      ok: false,
+      errorCode: "rate_limited",
+      retryAfterSeconds: 30,
+    }));
+    expect(await save(phone, "second")).toEqual({
+      status: "failed",
+      errorCode: "rate_limited",
+      retryAfterSeconds: 30,
+    });
+    expect(uploads(server)).toHaveLength(1);
+  });
+
+  it.each([
+    ["counter", { generation: 9 }],
+    ["checksum", { checksumSHA256: "00".repeat(32) }],
+  ])("does not take an answer with another %s", async (_, change) => {
+    const { phone, server } = await setUp();
+    const forged = async () => ({ ok: true, blob: { ...uploads(server).at(-1)!.blob, ...change } });
     server.intercept("putBackup", forged);
     server.intercept("putBackup", forged);
     expect(await save(phone, "second")).toEqual({
@@ -693,7 +818,7 @@ describe("the next backup", () => {
   it("sends an envelope that names this device and the newest entry", async () => {
     const { phone, tablet, server } = await setUpTwo();
     await save(phone, "second");
-    const parsed = parseBackupEnvelope(
+    const parsed = backupEnvelope.parseBackupEnvelope(
       Uint8Array.from(Buffer.from(uploads(server)[0]!.blob.ciphertextBase64, "base64")),
     );
     expect(parsed).toMatchObject({ ok: true, envelope: { registrySeq: 1, counter: 2 } });

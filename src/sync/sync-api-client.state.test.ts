@@ -84,7 +84,7 @@ describe("the registry read", () => {
   });
 
   it("stops at a page above the bound", async () => {
-    const oversized = new Response("{}", {
+    const oversized = new Response(JSON.stringify({ newest: null, entries: [] }), {
       headers: { "Content-Length": String(MAX_REGISTRY_PAGE_BYTES + 1) },
     });
     const { client } = clientFor(oversized);

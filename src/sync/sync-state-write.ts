@@ -54,7 +54,6 @@ import {
   stopAtFailure,
   type SyncStateContext,
   type SyncStateStop,
-  waitingEntryOf,
 } from "./sync-state-read";
 
 /**
@@ -119,6 +118,8 @@ export type CreateFirstStateResult =
   | { status: "created"; state: ReadyState }
   /** This device had set the account up before; its next backup goes on from there. */
   | { status: "exists"; state: ReadyState }
+  /** The same, but the account's phrase is another one: the one given opens nothing. */
+  | { status: "other_phrase_stored"; state: ReadyState }
   /** Something is stored there without a list: only a start-over replaces it. */
   | { status: "occupied"; state: NoListState }
   /**
@@ -128,8 +129,6 @@ export type CreateFirstStateResult =
   | { status: "other_phrase_waiting" }
   /** There is no attempt to go on with: a new one takes the phrase. */
   | { status: "phrase_needed" }
-  /** The keys on this device were made for another device id: clear them first. */
-  | { status: "other_device_keys" }
   | { status: "backup_too_large" }
   | UnsureWrite
   | Exclude<PresentState, ReadyState | NoListState>;
@@ -142,7 +141,6 @@ export type CreateFirstStateResult =
 export function createFirstState(
   context: WriteContext,
   input: {
-    deviceID: string;
     label: string;
     /** From the phrase the person has confirmed; null to go on with an attempt. */
     recovery: ProtocolV2Keys | null;
@@ -150,14 +148,17 @@ export function createFirstState(
     maxBlobBytes: number;
   },
 ): Promise<CreateFirstStateResult> {
-  const { deviceID, recovery, snapshot, maxBlobBytes } = input;
+  const { recovery, snapshot, maxBlobBytes } = input;
   return runSyncState(async (): Promise<CreateFirstStateResult> => {
     if (exceedsBlobUploadLimit(backupEnvelopeLength(snapshot.length), maxBlobBytes)) {
       return { status: "backup_too_large" };
     }
     const state = await settlePendingEntry(context);
     if (state.status === "ready") {
-      return { status: "exists", state };
+      const entries = state.registry.entries.map(({ signed }) => signed);
+      return recovery === null || isListOfPhrase(entries, recovery)
+        ? { status: "exists", state }
+        : { status: "other_phrase_stored", state };
     }
     if (state.status !== "no_list") {
       return state;
@@ -167,18 +168,20 @@ export function createFirstState(
     }
 
     const waiting = state.own?.pendingEntry ?? null;
-    const pending = waitingEntryOf(state);
+    const pending = state.own?.anchor.trust.pending ?? null;
     const resumed = pending && waiting && resumePendingEntry(null, pending, waiting);
     if (resumed === null && recovery === null) {
       return { status: "phrase_needed" };
     }
-    if (resumed && recovery && !isListOfPhrase(resumed, recovery)) {
+    if (resumed && recovery && !isListOfPhrase([resumed.entry], recovery)) {
       return { status: "other_phrase_waiting" };
     }
-    const keys = await ensureDeviceKeys(context.stores.keyStore, deviceID, context.wipeEpoch);
+    const { deviceID, stores, wipeEpoch } = context;
+    const keys = await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch);
     if (keys.status !== "present") {
       return keysStopped(keys.status);
     }
+    // Another run can have stored them since the read.
     if (keys.deviceID !== deviceID) {
       return { status: "other_device_keys" };
     }
@@ -487,8 +490,8 @@ function opensTo(
   return opened.ok && isSameBytes(opened.epochKey.key, key);
 }
 
-function isListOfPhrase({ entry }: BuiltEntry, recovery: ProtocolV2Keys): boolean {
-  return acceptRegistryWithPhrase([entry], recovery).ok;
+function isListOfPhrase(entries: SignedObject[], recovery: ProtocolV2Keys): boolean {
+  return acceptRegistryWithPhrase(entries, recovery).ok;
 }
 
 /**

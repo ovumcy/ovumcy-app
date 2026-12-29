@@ -40,7 +40,8 @@ import { createInMemorySecureStoreBackend } from "./secure-store-inventory";
 /**
  * One account of a sync server under protocol v2, in memory. It judges a write
  * in the order of the real one (ovumcy-sync-community, `WriteState`), and shows
- * whatever a test puts into `state`, as a hostile server would.
+ * whatever a test puts into `state`, as a hostile server would. It knows no
+ * start-over.
  */
 
 type Method = keyof SyncStateContext["api"];
@@ -121,14 +122,13 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     if ((before?.newest.hash ?? null) !== input.expectedEntry) {
       return refuse("registry_conflict");
     }
-    const isStartOver = input.operation === "start_over";
-    if (!isStartOver && before === null && state.blob !== null) {
+    if (before === null && state.blob !== null) {
       return refuse("start_over_required");
     }
     if ((state.blob?.generation ?? 0) !== (input.replaced?.generation ?? 0)) {
       return refuse("stale_generation");
     }
-    const entries = [...(isStartOver ? [] : state.entries), ...input.entries];
+    const entries = [...state.entries, ...input.entries];
     const checked = verifyRegistryChain(entries);
     if (!checked.ok) {
       return refuse("invalid_registry_entry");
@@ -141,7 +141,7 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
       entries,
       deliveries: input.deliveries,
       recoveryPackage: input.recoveryPackage ?? state.recoveryPackage,
-      blob: input.blob ? recordOf(input.blob) : isStartOver ? null : state.blob,
+      blob: input.blob ? recordOf(input.blob) : state.blob,
     };
     const { newest } = checked.registry;
     return {
@@ -252,7 +252,7 @@ export const earlierBlob: SyncBlobRecord = recordOf({
 });
 
 /** All of it is in its storage: a further call is what a restarted app does. */
-export type Phone = { deviceID: string; context: WriteContext };
+export type Phone = { context: WriteContext };
 
 /** A phone with its own storage and no keys yet. */
 export function createPhone(
@@ -260,8 +260,8 @@ export function createPhone(
   name: string,
   changes: Partial<WriteContext> = {},
 ): Phone {
-  const deviceID = bytesToHex(sha256(new TextEncoder().encode(name))).slice(0, 32);
   const context = {
+    deviceID: bytesToHex(sha256(new TextEncoder().encode(name))).slice(0, 32),
     api: server.api,
     callSync: <R>(call: (sessionToken: string) => Promise<R>) => call("session"),
     stores: {
@@ -272,26 +272,23 @@ export function createPhone(
     isCurrent: () => true,
     ...changes,
   };
-  return { deviceID, context };
+  return { context };
 }
 
 /** Joins the list with the phrase, as unit tests of the state need it. */
 export async function joinWithPhrase(
-  phone: Phone,
+  { context }: Phone,
   server: SyncStateServer,
 ): Promise<BuiltEntry> {
-  const { context, deviceID } = phone;
-  const { stores, wipeEpoch } = context;
-  const keys = await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch);
+  const { deviceID, stores, wipeEpoch } = context;
+  const keys = (await ensureDeviceKeys(
+    stores.keyStore,
+    deviceID,
+    wipeEpoch,
+  )) as unknown as StoredDeviceKeys;
   const accepted = acceptRegistryWithPhrase(server.state.entries, phrase);
-  if (keys.status !== "present" || !accepted.ok) {
-    throw new Error("cannot_join");
-  }
-  const { registry } = accepted;
+  const { registry } = accepted as Extract<typeof accepted, { ok: true }>;
   const opened = openRecoveryPackage(server.state.recoveryPackage, registry, phrase);
-  if (!opened.ok) {
-    throw new Error("cannot_join");
-  }
   const joined = built(
     joinRegistry({
       registry,
@@ -299,7 +296,7 @@ export async function joinWithPhrase(
       label: "Second",
       recovery: phrase,
       removeDeviceIDs: [],
-      epochKey: opened.epochKey,
+      epochKey: (opened as Extract<typeof opened, { ok: true }>).epochKey,
     }),
   );
   const replaced = server.state.blob;
@@ -330,7 +327,5 @@ export async function writeEntry(
     expectedEntry: registry.newest.body.prev,
     replaced: server.state.blob,
   });
-  if (!result.ok) {
-    throw new Error(result.errorCode);
-  }
+  expect(result).toMatchObject({ ok: true });
 }
