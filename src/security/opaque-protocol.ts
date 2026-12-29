@@ -15,7 +15,8 @@ import { OpaqueError } from "./opaque-error";
  * every check on a received value out once and expects a test to notice.
  *
  * JavaScript promises no constant time and cannot overwrite strings and big
- * integers. What is overwritten here are the byte arrays.
+ * integers. What is overwritten here are the byte arrays that this file holds, not
+ * the copies that the curve library makes for itself.
  */
 
 type Bytes = Uint8Array;
