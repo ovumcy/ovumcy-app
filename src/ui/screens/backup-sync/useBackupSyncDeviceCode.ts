@@ -75,16 +75,14 @@ export function useBackupSyncDeviceCode(core: BackupSyncSessionCore) {
       case "generic":
         return copy.failed;
       default:
-        return (
-          resolveBackupSyncErrorPresentation(
-            refusal.errorCode,
-            "sync",
-            viewData.account,
-            refusal.retryAfterSeconds,
-            state?.managedPremiumAccess.planStatus,
-            refusal.deviceName,
-          ).syncMessage || copy.failed
-        );
+        return resolveBackupSyncErrorPresentation(
+          refusal.errorCode,
+          "sync",
+          viewData.account,
+          refusal.retryAfterSeconds,
+          state?.managedPremiumAccess.planStatus,
+          refusal.deviceName,
+        ).syncMessage;
     }
   }
 
