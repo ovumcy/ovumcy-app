@@ -85,7 +85,13 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | T: blob replaced or rolled back | T-OP, T-AC | Partial | AEAD integrity, strictly-greater generation, optional compare-and-swap | INV-4 / C |
 | T: recovery package replaced | T-OP, T-AC | Partial | step-up on the self-hosted route, compare-and-swap on the hosted route; no device signature | INV-8 / R, A |
 | R: server-side changes leave no verifiable trace | T-OP | Open | none | INV-4, INV-5 / C, F |
-| I: password seen at sign-in | T-OP | Open | TLS only | INV-8 / A |
+| I: password seen at sign-in | T-OP, T-NET | Open | TLS only. In v2 the password stays on the phone (OPAQUE, specification 2.6.1) | INV-8 / A |
+| I: the sign-in shows which names have an account | T-AC | Partial | one answer and equal work for a wrong password and an unknown name. In v2 one stored record answers for every unknown name; registration still shows a taken name | INV-8 / A |
+| T: a proof of the password is moved to another action, or a new record is swapped on the way | T-NET | Open | TLS only. In v2 `confirm` covers the purpose and the exact body, a ticket works once, and `registration_mac` covers the server's half of a password change | INV-8 / A |
+| T: a server or a party inside TLS sends a crafted point, message or profile | T-OP, T-NET | Open | no such messages yet; in v2 the list of checks in specification 2.6.1, each with a test that removes it | INV-8, INV-10 / A |
+| I: a password is guessed through a route that the sign-in limits do not count | T-AC | Open | no such route yet; in v2 every evaluation under the key of a name counts, the one for a registration included (specification 2.6.1, "Guessing") | INV-8 / A |
+| S: a stolen session is used with the proof of another account | T-AC | Open | no such proof yet; in v2 the account of the ticket has to be the account of the session | INV-8 / A |
+| D: the server loses the keys of the sign-in | n/a | Open | no such keys yet; in v2 the server does not start and names the missing variable, and after new keys each person resets with the recovery code | A |
 | I: metadata (device labels, sizes, timing) | T-OP | Partial | no IP or User-Agent stored; no access log | INV-6 / M |
 | D: data withheld or deleted | T-OP | Accepted | local-first app keeps working; local export | non-goal |
 | E: a server account takeover authorizes a device | T-OP, T-AC | Open | none | INV-2, INV-8 / D, A |
@@ -97,7 +103,7 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 
 | Threat | Actor | Status | Control at baseline | Invariant / stage |
 | --- | --- | --- | --- | --- |
-| I: database or backup disclosed | T-OP, T-CO | Partial | health data is client ciphertext; credentials hashed; TOTP secret encrypted under an operator key | INV-1 / A (TOTP custody) |
+| I: database or backup disclosed | T-OP, T-CO | Partial | health data is client ciphertext; credentials hashed; TOTP secret encrypted under an operator key. In v2 the record of a password can be guessed against only with the server keys, which are encrypted under the same kind of key | INV-1, INV-8 / A (also TOTP custody) |
 | T: rows edited directly | T-OP | Partial | client AEAD detects ciphertext edits; device rows and generations are not signed | INV-2, INV-4 / D, C |
 
 ### C-ACC
@@ -105,7 +111,7 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | Threat | Actor | Status | Control at baseline | Invariant / stage |
 | --- | --- | --- | --- | --- |
 | S: stolen password, recovery code or session | T-AC | Partial | bcrypt, TOTP, rotating refresh tokens, rate limits | INV-8 / A |
-| I: password seen at sign-in | T-OP | Open | TLS only | INV-8 / A |
+| I: password seen at sign-in; the other sign-in rows of C-SYNC | T-OP, T-NET | Open | as for C-SYNC | INV-8 / A |
 | I: second-factor secrets readable | T-OP | Open | encrypted under an operator-held key (protects database-only exposure) | A |
 | I: payment, identity, partner graph and sync timing joinable | T-OP | Open | email removed; store purchase bound by a random reference, not the account id | INV-9 / U, M |
 | T: entitlement forged | T-AC | Mitigated | composite post-quantum signature; release builds trust only build-time keys | n/a |
@@ -147,7 +153,8 @@ Status values: **Mitigated** (a control exists at baseline), **Partial** (a cont
 | --- | --- | --- | --- | --- |
 | T: tampered server image | T-SC | Partial | signed images with provenance and SBOM for the sync server; hosted service unverifiable by users | B |
 | T: tampered app build | T-SC | Partial | store signing, dependency verification; build not reproducible | B |
-| T: a malicious server build captures passwords | T-SC, T-OP | Open | none beyond release signing | INV-8 / A, B |
+| T: a malicious server build captures passwords | T-SC, T-OP | Open | none beyond release signing. In v2 a server has no password to capture; a web build that it serves itself still could | INV-8 / A, B |
+| T: an error in the project's own sign-in code | T-OP, T-NET, T-AC | Open | not in use yet; in v2 fixed vectors, 300 cases judged by a third implementation, removed checks, a second look by a session that wrote none of it. No independent review | INV-8 / A |
 
 ## LINDDUN per data flow
 
@@ -183,7 +190,7 @@ Every hardening stage starts from this table: the stage's threat model is the ro
 | INV-5 | split view | serve two devices diverging chains, then relay one checkpoint |
 | INV-6 | size and timing leakage | measure ciphertext length distribution before and after; check no client clock value on the wire |
 | INV-7 | unkeyed or reused hash inputs; unused secrets | inventory test over labels; secrets-record shape test |
-| INV-8 | password capture; takeover authority | capture the server's view of a sign-in; perform a takeover and attempt each data-affecting change |
+| INV-8 | password capture; takeover authority | capture the server's view of a sign-in and of every action with a password, and find no field for one; swap the body, the purpose, the new record and the server's half of a password change behind a proxy; remove each check of specification 2.6.1 alone; compare an unknown name with a wrong password in answer and time; perform a takeover and attempt each data-affecting change |
 | INV-9 | payment–storage linkage | join the two services' data sets on every shared field and show no per-user key joins them |
 | INV-10 | downgrade | strip capability flags and reject fields; serve legacy formats to a v2 client; report no registry for an account that has one |
 
@@ -200,4 +207,9 @@ Every hardening stage starts from this table: the stage's threat model is the ro
 - Device keys are software keys, encrypted at rest by the platform and not bound to a hardware chip. Device signatures are classical.
 - A backup made in v1 cannot be opened by a v2 client. The project accepts this because the app has no release (specification, DEC-8).
 - The TOTP factor protects against outsiders, not against the operator.
+- The operator holds both the database and its key and can guess passwords offline. The key stretching makes each guess cost one run of scrypt; a long password is what protects.
+- Registration and reset trust the server that TLS leads to. A party inside the TLS connection can also take the session token that follows a sign-in.
+- The protocol code of the sign-in is the project's own and has no independent review (specification, DEC-20).
+- The password rules are checked in the app only, so a changed app can set a weak password for its own account.
+- A self-hosted server without `FIELD_ENCRYPTION_KEY` keeps the keys of the sign-in unencrypted. Its database alone is then enough to guess offline.
 - A compromised, unlocked device is outside the boundary.

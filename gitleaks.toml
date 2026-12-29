@@ -83,4 +83,15 @@ useDefault = true
     '''^764f51f230c60d8e09c767dc19f2347a47f47ed7ef154037098b8186eac7435e$''',
     # The public epoch_key_commit of the first entry, found inside a base64 body.
     '''^6dbbe23903fd49bf7c50e24cdb04f1a15fc32552290c527206578884e1b035b2$''',
+    # Published test keys of RFC 9807, appendix C, in
+    # docs/security/test-vectors/opaque-published.json.
+    '''^633b875d74d1556d2a2789309972b06db21dfcc4f5ad51d7e74d783b7cfab8dc$''',
+    '''^c3c9a1b0e33ac84dd83d0b7e8af6794e17e7a3caadff289fbd9dc769a853c64b$''',
+    '''^05a4f54206eef1ba2f615bc0aa285cb22f26d1153b5b40a1e85ff80da12f982f$''',
+    '''^c36139381df63bfc91c850db0b9cfbec7a62e86d80040a41aa7725bf0e79d5e5$''',
+    '''^484ad345715ccce138ca49e4ea362c6183f0949aaaa1125dc3bc3f80876e7cd1$''',
+    '''^27766fabd8dd88ff37fbd0ef1a491e601d10d9f016c2b28c4bd1b0fb7511a3c3$''',
+    '''^caecc6ccb4cae27cb54d8f3a1af1bac52a3d53107ce08497cdd362b1992e4e5e$''',
+    '''^360b0937f47d45f6123a4d8f0d0c0814b6120d840ebb8bc5b4f6b62df07f78c2$''',
+    '''^34fbe7e830be1fe8d2187c97414e3826040cbe49b893b64229bab5e85a5888c7$''',
   ]

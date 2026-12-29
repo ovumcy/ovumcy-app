@@ -155,7 +155,7 @@ The v2 protocol keeps every v1 confidentiality property and adds integrity and a
 | INV-5 | Two devices that exchange checkpoints detect any divergence of the history they were shown. | F |
 | INV-6 | Ciphertext length reveals the snapshot size only to within the padding bucket; no server-visible field carries wall-clock time chosen by the client or a user-entered label. | M |
 | INV-7 | Every hash or KDF input is domain-separated and keyed where it covers secret or low-entropy data; the one exception is `recovery_key_id` (section 2.5), an unkeyed tag that is safe only because the phrase has 128 bits of entropy. No unused secret is generated or stored. | H |
-| INV-8 | The password never reaches the server, and a server-side account compromise cannot authorize a device, rotate an epoch or replace a recovery package. | A (with D, R) |
+| INV-8 | The password never reaches the server; whoever holds the server's database and its key can only guess it, one run of the key stretching a guess. A server-side account compromise cannot authorize a device, rotate an epoch or replace a recovery package. | A (with D, R) |
 | INV-9 | The party that sees the payment cannot link it to the storage account, and the storage server cannot learn the payment identity. | U |
 | INV-10 | A client never silently downgrades: a protocol version or security feature it has seen in use for an account is required from then on. | all |
 
@@ -169,7 +169,7 @@ Non-goals: preventing the operator from withholding or deleting data (availabili
 | KDF, MAC | HKDF-SHA256, HMAC-SHA256 | in use |
 | Device and recovery signatures | Ed25519 (RFC 8032), strict verification: a non-canonical encoding of a key or signature and a public key of small order are refused; the app checks the cofactored equation, so a verifier without the cofactor (Go's `crypto/ed25519`) refuses some signatures that only a dishonest signer can make | implemented, not used yet (EV-0013, EV-0014) |
 | Key delivery to devices and to the recovery key (`kem_suite` 1) | HPKE (RFC 9180) base mode with the X-Wing KEM (ML-KEM-768 combined with X25519; an Internet-Draft, not an RFC, pinned to draft-connolly-cfrg-xwing-kem-11), `HKDF-SHA256`, `ChaCha20Poly1305`; HPKE ids `0x647a`, `0x0001`, `0x0003`; each delivery is also signed by the sending device | implemented, not used yet; the X-Wing library has no independent audit (EV-0013, EV-0014) |
-| Password authentication | OPAQUE (RFC 9807), ristretto255 + SHA-512, Argon2id as the key-stretching function | candidate, client and both servers |
+| Password authentication | OPAQUE-3DH (RFC 9807) with P256-SHA256 (RFC 9497), HKDF-SHA-256, HMAC-SHA-256 and SHA-256; key stretching by scrypt (RFC 7914), profile 1 of section 2.6.1 | specified, not implemented; protocol code written by the project, no independent review |
 | Unlinkable entitlement | Privacy Pass (RFC 9576, 9577, 9578), publicly verifiable token type `0x0002` (blind RSA, RFC 9474) | candidate; Ovumcy Cloud issues, sync server verifies |
 | Padding | Padmé (section 2.5) | implemented, not used yet |
 | Signed JSON | the signature covers the exact bytes that are sent and stored (section 2.5) | new |
@@ -227,7 +227,7 @@ Every label is ASCII, prefixed `ovumcy/v2/`, and used for exactly one purpose. A
 | `ovumcy/v2/label-aad` | AEAD AAD prefix | encrypted device label, bound to `scope_id ‖ device_id` |
 | `ovumcy/v2/partner-grant` | HKDF salt | partner grant key (replaces `ovumcy-partner-share-grant-v1` at the next partner format) |
 
-Integers are big-endian at the stated width. A variable-length byte string inside a hash or signature input is prefixed with its 4-byte length; a hash of one whole byte string, such as `SHA-256(body)`, is not. Outside JSON, identifiers, keys and hashes are raw bytes, `epoch` is a u32 and a device's `recipient_id` is its 16-byte id.
+Integers are big-endian at the stated width. A variable-length byte string inside a hash or signature input is prefixed with its 4-byte length; a hash of one whole byte string, such as `SHA-256(body)`, is not. Outside JSON, identifiers, keys and hashes are raw bytes, `epoch` is a u32 and a device's `recipient_id` is its 16-byte id. The labels of the sign-in are in section 2.6.1.
 
 ### 2.5 Objects (v2)
 
@@ -447,14 +447,138 @@ Each device posts its latest checkpoint after every verified upload or restore, 
 
 ### 2.6 Authentication (v2)
 
-- **OPAQUE** replaces the password field on registration, sign-in, step-up and password change on both servers. The server stores the OPAQUE registration record and never sees the password or a password-equivalent hash. The OPAQUE export key derives no data key: health-data keys stay independent of the password.
+- **OPAQUE** (RFC 9807) replaces every password field on both servers: registration, sign-in, password change, reset, and each action that asks for the password again. The server stores a registration record and never receives the password. The export key of OPAQUE is not used and is deleted: health-data keys stay independent of the password. Section 2.6.1 has the details.
 - **Data-affecting changes need device signatures.** Attaching a device, advancing the epoch and replacing the recovery package take effect on other devices only when signed as in 2.5. A server-side account takeover (stolen password, leaked recovery code, operator) can still delete or withhold data, but cannot make a device trust a new member or a new key.
-- **Phrase change and start-over need fresh account credentials**, so that a stolen session alone cannot start either. A self-hosted server checks the password, and the TOTP code when enrolled, in the request itself. For a hosted account the account service checks them and gives the sync server a permission over the bridge: one use, short-lived, bound to the account, the operation and the new `recovery_key_id`. The device then sends the state write itself, directly to the sync server; the account service never carries a registry entry, delivery or blob. The permission decides only whether the server accepts the write. Other devices still require the signatures.
+- **Phrase change and start-over need fresh account credentials**, so that a stolen session alone cannot start either. A self-hosted server checks the proof of the password (2.6.1), and the TOTP code when enrolled, in the request itself. For a hosted account the account service checks them and gives the sync server a permission over the bridge: one use, short-lived, bound to the account, the operation and the new `recovery_key_id`. The device then sends the state write itself, directly to the sync server; the account service never carries a registry entry, delivery or blob. The permission decides only whether the server accepts the write. Other devices still require the signatures.
 - **Adding or removing a device** needs a valid signature and a session, and no password. A removal that also changes the phrase (2.5, "The phrase of a removed device") is a phrase change and needs the fresh credentials above. A device whose lock the person can open can therefore remove the others; the phrase survives a removal that does not change it, so its holder can come back and remove that device in turn.
 - **Server device rows** serve sessions only. The app shows the signed registry and nothing else as the list of devices, and the row limit never blocks a recovery.
 - **TOTP** stays a second factor against outside attackers. It is not an operator bound and is not described as one. Stage A decides how its secret is held apart from the database environment.
-- **Certificate pinning** covers the hosted hosts on both platforms with a fail-safe expiry policy, and the trust-on-first-use pin for self-hosted endpoints is enforced.
+- **Certificate pinning** covers the hosted hosts on both platforms with a fail-safe expiry policy. For a self-hosted endpoint the app trusts the certificates the phone trusts and keeps no pin of its own (DEC-26).
 - **Entitlement tokens** are verified with production keys and `sub` bound to the active account until stage U replaces `sub` with an unlinkable token.
+
+#### 2.6.1 Sign-in with a password
+
+No build uses this yet. The protocol code is written by the project on existing curve and hash libraries. Nobody outside the project has reviewed it, and it is not switched on before the conditions in the [roadmap](REMEDIATION_ROADMAP.md) are met.
+
+**Suite.** OPAQUE-3DH with P256-SHA256 (RFC 9497, base mode), HKDF-SHA-256, HMAC-SHA-256, SHA-256 and P-256. This is a configuration that RFC 9807, section 7, recommends, with one change: scrypt runs with `p = 3` in place of 1. Client and server identity are left empty, so the public keys stand in their place.
+
+**Key stretching** runs on the phone. The server names a profile by number. The app knows the numbers below, refuses any other and never accepts a weaker one than profile 1.
+
+| Profile | Function |
+| --- | --- |
+| 1 | scrypt (RFC 7914) with N = 2^15, r = 8, p = 3, a salt of 16 zero bytes, 32 bytes of output. Its input is the OPRF output as 64 characters of lowercase hex, because the library on Android takes text |
+
+One run takes 32 MiB. A phone that cannot give it says so, and never says "wrong password". Before a second profile exists, it has to be settled which profile a name without an account answers with.
+
+**Names and labels.** All are ASCII but for the name inside the first one.
+
+| Value | Content |
+| --- | --- |
+| `credential_identifier` | `ovumcy/v2/opaque-name/<name>`: the sign-in name after the server's normalisation, in UTF-8; for a hosted account its Account ID |
+| context | `ovumcy/v2/opaque-context/<server>/<profile>/<purpose>` |
+| `confirm` | `HMAC-SHA256(session_key, "ovumcy/v2/opaque-confirm" ‖ u32 length ‖ purpose ‖ u32 length ‖ target ‖ SHA-256(body))` |
+| `registration_mac` | `HMAC-SHA256(session_key, "ovumcy/v2/opaque-new-record" ‖ u8 profile ‖ registration_request ‖ registration_response)` |
+| AAD of a ticket | `ovumcy/v2/opaque-ticket/<server>/<purpose>` |
+| AAD of the stored server keys | `ovumcy/v2/opaque-server-key/<key id>` |
+
+`<server>` is `sync` or `account`. The purposes of a proof:
+
+- both: `sign-in`, `change-password`, `recovery-code`, `totp-enroll`, `totp-disable`, `delete-account`, and `recovery-key` for the v1 package;
+- `sync` only: `remove-device`, `state-write`, and `rekey` of v1;
+- `account` only: `cancel-reset`, `state-permission`.
+
+The two v1 purposes go away with their routes. A ticket for a new record has the purpose `register` or `reset`, on the account service also `upgrade` (a guest account that gets a password).
+
+**Messages** are the byte strings of RFC 9807, sent as standard base64 with padding: registration request 33 bytes, registration response 66, record 129, KE1 98, KE2 259, KE3 32.
+
+**Requests.**
+
+| Step | Request | Answer |
+| --- | --- | --- |
+| New record | `POST /auth/opaque/register`: the name (self-hosted), the reset token or the session, and `registration_request` | `registration_response`, `ksf_profile`, `ticket`; at a hosted registration the new Account ID, which is stored only with the account |
+| | the registration, upgrade or reset of today with `ticket` and `registration_record` in place of the password | as today |
+| Proof | `POST /auth/opaque/start`: the name or the session, `purpose`, `ke1`, the device id where the limits use it, and `registration_request` for a password change | `ke2`, `ksf_profile`, `ticket`; for a password change also `registration_response` and `registration_mac` |
+| | the action of today without its password field and with the header below; a password change carries `registration_record` | as today, second factor included |
+
+A name that is taken is reported by the registration itself, as today, and never by `POST /auth/opaque/register`.
+
+```
+Ovumcy-Proof: <ticket>.<KE3>.<confirm>
+```
+
+The proof is a header, so that `confirm` can cover the exact bytes of the body; a state write is large, and only its hash is needed. `target` is the identifier in the path where the path names one (the device id of `remove-device`), otherwise empty. The path itself is left out because a proxy in front of a self-hosted server may change it. A request with this header has no `Content-Encoding`. The header is a credential: it is never logged, and browsers get it allowed in the servers' CORS answer.
+
+**Ticket.** The server keeps nothing between the two requests. It seals its state with AES-256-GCM under a random key that lives as long as the process: a random ticket id, the expected KE3, the session key, a digest of the stored credential, the account or a random value of the same length, purpose, the key id of the stored record, the key id for a new record, profile and expiry. A ticket has one length for every name, and the app treats it as opaque text.
+
+- It is valid for two minutes and for its purpose. A request that proves nothing writes nothing to the database.
+- A valid proof uses the ticket up, whatever comes of the action. The ticket id is stored in the same transaction as the action; when the action is refused or rolled back, it is stored by itself.
+- A request with a session carries a ticket of the same account. Otherwise a stolen session could be used with the password of another account.
+- A ticket for a new record holds the name, the reset token or the session that asked for it, the key id and the profile. It works only in a request with the same one. It needs no proof.
+- The server checks the ticket and KE3 before it reads the body, so a made-up proof costs it no more than a header.
+- The stored credential has to be the one that `start` used. When a reset or another change came in between, the ticket has expired, or the server was restarted, the answer is one fixed code, and the app starts again by itself once.
+
+**Two additions to the RFC.** `confirm` ties the proof to one action, so whoever sits inside the TLS connection cannot put another record or another body beside a genuine KE3. `registration_mac` does the same for the server's half of a password change: without it such a party could answer the request for the new password with an element of its own and use the record to guess that password offline. The app checks `registration_mac` after the server has proved itself and before it makes the new record. Both are one HMAC under the session key, which OPAQUE hands out for such a use.
+
+**Checks on received values.** This list is the contract for both halves. A test removes each check alone and has to notice. P-256 points travel compressed: 33 bytes, prefix `02` or `03`, coordinate below the field prime, on the curve, not the identity. "Point check" below means all of it.
+
+| Side | Received | Check | Source |
+| --- | --- | --- | --- |
+| both | every message | exact length; base64 that encodes back to the same text | RFC 9807, 9.3 |
+| both | context, identities, name, password | not longer than the length field, for the OPRF input below 2^16 − 1 bytes | RFC 9807, 6.4.2.1; RFC 9497, 5.1 |
+| app | profile | known, and not below the floor | this section |
+| app | evaluated element | point check, before the stretching | RFC 9497, 3.3.1 and 4.3 |
+| app | server key at registration | point check | RFC 9807, 10.7 |
+| app | server key share in KE2 | point check, before the stretching, so that a bad answer costs no time | RFC 9807, 10.7 |
+| app | envelope | tag compared before any key exchange; after a wrong one every intermediate value is deleted | RFC 9807, 4.1.3 and 9.1 |
+| app | server key in KE2 | point check, after the envelope tag | RFC 9807, 10.7 |
+| app | the three shared secrets | not the identity | RFC 9807, 10.7 |
+| app | server MAC | compared before KE3, the session key or anything made of them leaves the function | RFC 9807, 6.4.3 |
+| app | `registration_mac` | compared before the new record is made | this section |
+| server | blinded element, client key share, client key in a record | point check at registration, and again at sign-in | RFC 9497, 3.3.1; RFC 9807, 10.7 |
+| server | the three shared secrets | not the identity | RFC 9807, 10.7 |
+| server | ticket of a proof | opens under the purpose of the route, not expired, not used, credential unchanged; its account is the account of the session, where the request has one | this section |
+| server | ticket for a new record | opens under the purpose of the route, not expired; same name, reset token or session as in the request | this section |
+| server | KE3 | length and constant-time comparison, before the body is read; no session key is used before it | RFC 9807, 6.4.4 |
+| server | `confirm` | constant-time comparison over the bytes that arrived, before the action reads them | this section |
+
+A curve library may accept more than one form of a point, so the length of 33 bytes is a check of its own. The server reduces a hash to a scalar in constant time (RFC 9497, 7.4).
+
+**Guessing.** The app learns whether the password was right before the server does. Every `start` therefore counts as a failed attempt in the limits that the action has today, for names without an account too, and a valid proof gives the attempt back (RFC 9807, 9.2).
+
+What has to be counted is every evaluation of an element under the key of a name. With one KE2 in hand, each further evaluation tests one more guess, whichever route gives it. So `POST /auth/opaque/register` counts in the sign-in limits of the name as well, whether the name is taken or not and also with a reset token, and gives the attempt back only when the new record is stored. A `start` for a password change evaluates two elements and counts twice.
+
+**Names without an account.** The server makes one record at its first start and keeps it: a random client public key, a random masking key and an envelope of zeros (RFC 9807, 6.3.2.2). It answers for every unknown name on the same path, with the same lengths and the same limits. An account that has only a bcrypt hash answers at sign-in like an unknown name. With a session of such an account, `start` answers with a fixed code that asks for a reset with the recovery code.
+
+**What is stored.** The text `opaque1$<key id>$<profile>$<base64 of the record>` takes the place of the bcrypt hash in the same column, also for a held reset. A server that does not know it refuses the sign-in. New are a table for the server's keys and one for used tickets.
+
+**Server keys.** The OPRF seed and the private key, 32 bytes each, are made at the first start and stored encrypted under `FIELD_ENCRYPTION_KEY`. A database without that key gives nothing to guess against.
+
+- A self-hosted server without the variable stores them unencrypted, says so at every start, and encrypts them once it is set.
+- A server that cannot open its keys does not start, names the variable and makes no new keys by itself. A separate command makes them. Nobody can then sign in with the old password; each person resets it with the recovery code. Open sessions and the diary are not affected.
+- A backup consists of the database and the key together.
+- The keys are not changed on a schedule. Each record names its key id. After a change, unknown names answer with the newest key, so an account that still has a record under an older one can be told apart from them.
+
+**Password rules** are checked in the app when a password is set, since the server cannot see it. They are the rules of the servers today, one set for both, applied after NFC:
+
+- at least 12 code points, not counting white space at both ends, and at most 1,024 bytes of UTF-8 in all;
+- trimmed and in lower case not on the servers' list of common passwords;
+- in lower case not containing `ovumcy` or the normalised sign-in name, neither as typed nor with white space, `-` and `_` removed. A sign-in name shorter than four code points is not looked for;
+- no unpaired surrogates;
+- the new password of a change differs from the present one. For a reset nobody can tell.
+
+The password goes into OPAQUE as typed after NFC, white space at the ends included. At sign-in only NFC and the length limit apply. A changed app can set a weak password for its own account.
+
+**Reset.** The recovery code gives a reset token as today. The new record is made when the reset is asked for. A held reset keeps it for its 48 hours and applies it in one transaction with the new recovery code.
+
+**No way back to a password field.** The app has no code that sends a password. A missing route, a page or broken JSON in place of the answer means "update your server" or "no connection".
+
+**Limits.**
+
+- Registration and reset rely on TLS (RFC 9807, 10.10): nothing earlier vouches for the server's key there.
+- Whoever holds both the database and its key can guess passwords offline, one scrypt run a guess. No scheme with a single server avoids it (RFC 9807, 10.11).
+- Whoever sits inside the TLS connection still sees the session token in the answer and can use it.
+- JavaScript promises no constant time and cannot overwrite strings or big integers. The app deletes the byte arrays that it holds.
+- In the web build the page itself comes from the server, so a dishonest server can read the password as it is typed.
 
 ### 2.7 Unlinkable subscription (v2)
 
@@ -472,6 +596,7 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 4. A server that reports no registry for an account whose chain the device has verified has lost state, or hides it. The device sends its chain again (section 2.5) and never falls back to v1.
 5. Once an account has a registry, the server refuses blob writes with `schema_version` below 6 and every v1 package for it, so the account does not depend on an old client behaving well.
 6. Unknown `format`, `suite`, `kem_suite` or `min_protocol` values are refused, never parsed best-effort. A registry entry of a later format or protocol is "not supported" and not malformed (2.5, "A later format of an entry").
+7. The app never sends a password, so no answer of a server makes it fall back to one. A server without the routes of section 2.6.1 gets the request to update of rule 1. A key-stretching profile that the app does not know is refused.
 
 ### 2.9 Limits of a fresh install and of a device with no trusted state
 
@@ -506,6 +631,15 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 | DEC-16 | An entry commits to its epoch key. | One dishonest device could otherwise give the devices different keys, or lock the phrase out, and nobody could tell which key is right. | A later `format` without the member. |
 | DEC-17 | In the last 64 places of a chain a device can only remove devices. | A device could otherwise fill the chain, and it could then not be removed any more. | Changing the number before the first release; a later `format` afterwards. |
 | DEC-18 | An entry holds no list of revoked ids and no `seq` of a device's first entry. | Both follow from the chain, and the list of ids made every later entry larger. | A later `format` with the members. |
+| DEC-19 | The sign-in uses P-256 with SHA-256 in place of ristretto255 with SHA-512. | Go's own cryptography rests on the same P-256 arithmetic, and one hash serves the whole suite. | Another suite before the switch-on; afterwards every person sets the password again. |
+| DEC-20 | The protocol code of the sign-in is the project's own, on existing curve and hash libraries, without an independent review. Two Go modules are added to the servers: `filippo.io/nistec` v0.0.4 and `filippo.io/bigmod` v0.1.0. | No maintained library covers both the app's engine and the servers. The code is small, follows fixed vectors, and is compared with a third implementation. | The conditions of the switch-on in the roadmap; the missing review is decided again six months after the switch-on or at the first finding in this code, whichever comes first. |
+| DEC-21 | The password is stretched by scrypt with 32 MiB and `p = 3` (profile 1). | It runs in the library that the Android app already contains, and a phone with 2 GB of memory can give 32 MiB. More memory would fail exactly there. | A later profile; the record names its own. |
+| DEC-22 | An account from before sets its password once more with the recovery code. There is no change at the next sign-in. | A bcrypt hash cannot become a record. Sending the password a last time would leave code in the app that a dishonest server could ask for. | Before the switch-on only. |
+| DEC-23 | The server's state between the two requests travels as a sealed ticket. | An unproven request then writes nothing, and a flood of them fills no table. | A table with short-lived rows; the app does not look inside the ticket. |
+| DEC-24 | The proof is a header and covers the exact body; a new record of a password change is authenticated in both directions. | Inside the body the proof could not cover the body's bytes. Without the second part somebody inside the TLS connection could guess the new password offline. | Before the servers ship the routes. |
+| DEC-25 | Client and server identity stay empty, and the name goes into the OPRF key and not into the OPRF input, where RFC 9807, 9.1, would like to see it as well. | A self-hosted server can move to another address without new passwords. Each name and each server has an OPRF key of its own, which keeps them apart. | Another context label with new records. |
+| DEC-26 | No trust-on-first-use pin for self-hosted servers. | A certificate that renews every few weeks would raise an alarm each time, and people would learn to dismiss it. | Adding a pin that the person enters. |
+| DEC-27 | Android first; the iPhone gets the native key stretching before its first release. | No iPhone build is planned for the first release. | Doing that unit earlier. |
 
 ## Part 3: Migration plan
 
@@ -517,7 +651,7 @@ v1 accounts are not moved (DEC-8). No step touches the diary on a device, and a 
 | MIG-1 | Account service: stores `recovery_key_id` and the newest entry, issues the permission for a phrase change and a start-over. | New columns, empty until an account uses v2. | Revert; the columns are ignored. |
 | MIG-2 | Client switched on: the first v2 sync creates the device keys in their own entry, setup and start-over write v2 only, the v1 writer and reader are deleted. `deviceSecretHex` is already gone (section 1.8). | v1 key material on a device counts as "backup not set up". Setting it up creates new keys and a new phrase. | A build without the switch, for accounts still without v2 state. An account that has v2 state cannot go back. |
 | MIG-3, MIG-4, MIG-5 | Withdrawn. They admitted devices to a moved account, converted the v1 rollback floor and deleted the v1 package. | None: v2 counters start at 1 in a new scope. | n/a |
-| MIG-6 | OPAQUE registration at the next sign-in; the server keeps the bcrypt hash until the OPAQUE record exists, then deletes it. | Accounts that never sign in again keep the bcrypt hash. | Before deletion, fall back to the hash; after, OPAQUE only. |
+| MIG-6 | Sign-in without sending the password (section 2.6.1). The servers offer the new routes beside the password fields. An account from before resets its password once with the recovery code, and the record takes the place of the bcrypt hash. Later the servers refuse every password field with one fixed answer. | The password may stay the same. The reset ends all sessions and gives a new recovery code; with a second factor and no current code it waits 48 hours. An account that never resets keeps its bcrypt hash and cannot sign in from the new build. | None for an account that has a record: a build or a server from before cannot sign it in. A server goes back only together with its database backup. |
 | MIG-7 | Storage accounts redeemed with Privacy Pass tokens; existing hosted accounts are offered a move that creates a storage account and re-uploads under it. | The old storage account is purged only after the new one holds a verified blob. | Keep the bridge-minted account until the user confirms. |
 
 A device with unsynced local changes always keeps them: every step that replaces remote state first checks that the local database is the newest known state, or asks the user, as the v1 upload-over-backup confirmation does.
@@ -529,8 +663,9 @@ The v2 build does not open a v1 backup, and uninstalling the app deletes the dia
 1. If the diary exists only as a server backup, restore it with the early build first.
 2. Export a JSON file with the range set to all records, and keep it off the device. The export covers only the chosen range.
 3. Check the file in the import preview.
-4. Install the new build over the old one. A build signed with another key cannot be installed that way; the old app then has to be removed, and the file is the only way to carry the diary over.
-5. Start the backup over from the device with the fullest diary. A device that joins later receives that backup in place of its own diary.
+4. Have the recovery code of the account at hand, or make a new one in the early build. The new build signs in only after a password reset with that code (MIG-6). Without the code a new account is needed; the diary stays on the phone.
+5. Install the new build over the old one. A build signed with another key cannot be installed that way; the old app then has to be removed, and the file is the only way to carry the diary over.
+6. Start the backup over from the device with the fullest diary. A device that joins later receives that backup in place of its own diary.
 
 An import adds day records, symptoms and pregnancy records. On a device that has been through onboarding it does not restore cycle settings, reminders and preferences.
 

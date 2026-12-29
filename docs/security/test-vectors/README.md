@@ -69,6 +69,40 @@ Every reader refuses each case in `negative`:
 the X-Wing draft and draft-ietf-hpke-pq, stored with their sources in
 `src/security/__fixtures__/protocol-v2-published-vectors.json`.
 
+## Sign-in without sending the password
+
+Three files cover section 2.6.1 of the specification. The app and the servers do not use it yet. A
+server copies the files unchanged and runs its half against them.
+
+| File | Content |
+|---|---|
+| `opaque-published.json` | RFC 9807, C.1.5 and C.1.6 (P-256 with SHA-256) and C.2.3 (a name without an account); three scrypt vectors of RFC 7914. `sources` names the origin |
+| `opaque-vectors.v1.json` | the products' own values with key-stretching profile 1 |
+| `opaque-cases.v1.json` | 300 cases with inputs of many lengths, also ones that the products do not use |
+
+In `opaque-vectors.v1.json`:
+
+| Member | What a reader checks |
+|---|---|
+| `stretch` | profile 1: `scryptInputUtf8` is the lowercase hex of the OPRF output and goes in as text |
+| `registrations` | the request, response and record from the listed random values; `typedPassphrase` becomes `passphraseBytesHex` by NFC (one is typed with a combining mark); `storedValue` is the text in the server's database, with `1` as the key id |
+| `signIns` | KE1, KE2, KE3 and the session key; `confirmHex` over `purpose`, `target` and the bytes of `bodyUtf8`. With `result` `name_or_password_wrong` the app stops at the envelope and sends no KE3; `unknown-name` is answered from a record that belongs to nobody |
+| `newRecordAnswers` | `registration_mac` of a password change: the session key of `signIn` over the request and response of `registration` |
+| `contexts`, `recordTickets` | the label of every purpose |
+| `points` | one valid point, and nine encodings that both halves refuse |
+
+A row of `opaque-cases.v1.json` holds the values named by `columns`, in hex apart from the first two.
+An empty identity means that the public key stands in its place. `record` differs from `upload` only
+for `unknown_name`. `stretch` is `none` (the OPRF output itself) or `scrypt_4096_8_3_raw` (its raw
+bytes, a salt of 16 zero bytes, 32 bytes). `export` is empty where the sign-in fails.
+
+`src/security/opaque-vectors.test.ts` makes the two generated files with the test-only code in
+`src/test/opaque-reference.ts` and checks all three on every run; of the 300 cases it takes every
+tenth, because one takes about 0.4 s. The implementation of the app will have to run all of them.
+On 2026-12-29 `github.com/bytemare/opaque`, a third implementation in Go, recomputed the 300 cases, a
+separate Go program recomputed the server's half of both files, and OpenSSL's scrypt gave the same
+profile 1 and RFC 7914 values. None of this is a review by somebody outside the project.
+
 ## Checks
 
 `src/security/crypto-test-vectors.test.ts` (part of `npm test`, so every pull request) rebuilds

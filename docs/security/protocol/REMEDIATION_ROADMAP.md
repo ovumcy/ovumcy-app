@@ -11,15 +11,15 @@ Repositories: **app** (`ovumcy-app`), **sync** (`ovumcy-sync-community`), **clou
 ```
 S0 (this specification)
  ├─ V  verification harness
- ├─ foundation: D, R, P and C1 (one blob format, with padding) ── first release of the app
+ ├─ foundation: D, R, P and C1 (one blob format, with padding), and O of stage A ── first release of the app
  │    ├─> C2, C3  header log ──> F  fork consistency
  │    └─> M, H  metadata, hash and legacy cleanup
- ├─ A  authentication ──> U  unlinkable subscription
+ ├─ A  rest of authentication ──> U  unlinkable subscription
  └─ B  verifiable builds (independent)
 all stages ──> reassessment ──> published per-release evidence
 ```
 
-The foundation comes before the first release: the phrase-derived keys, the signed genesis and the blob format are cheap while nobody holds a backup, and each would later need every person to act with the phrase in hand. The other stages change neither keys nor backups and can follow the release.
+The foundation comes before the first release: the phrase-derived keys, the signed genesis and the blob format are cheap while nobody holds a backup, and each would later need every person to act with the phrase in hand. The sign-in without sending the password (units O0 to O9 of stage A) belongs to it for the same reason: later every person would have to reset the password, and the app would need code that still sends it. The other stages change neither keys nor backups and can follow the release.
 
 C1 comes before D3 is used and before R4: a device checks the author of a blob and re-encrypts under a new epoch only in the v5 format. Otherwise the blob format would change twice.
 
@@ -47,7 +47,17 @@ One pull request each. The app part stays behind a build switch that is off unti
 | 16 | app | P3 | Lost server state, start-over, request to update the server. | 4, 8, 13 |
 | 17 | app | P4 | Device list screen, texts, trust model, privacy text. | 14, 15, 16 |
 | 18 | app | P5 | Adversarial and two-device runs. | 17 |
-| 19 | app | P6 | Switch on; v1 writer and reader deleted. | 18, both servers deployed |
+| 19 | app | P6 | Switch on; v1 writer and reader deleted. | 18, O0 to O6, OR and O9 of stage A, both servers deployed, the five conditions below |
+
+The units of stage A run beside these steps; O6 goes in after steps 15 and 16, whose requests also prove the password. It deletes the old way to sign in, so no build is released from the merge of O6 until step 19.
+
+**Conditions of the switch-on.** The protocol code of the sign-in is the project's own and has no independent review. It is switched on only with all five:
+
+1. The 300 cases that a third implementation has judged, and the tests that remove each check, run in the CI of all three repositories.
+2. A session that wrote none of the code has attacked the protocol part (unit OR), and its findings are settled. This is the project's own second look and is never called independent.
+3. The specification, the evidence register and `SECURITY.md` say that the code is written by the project without an independent review, and ask for reports.
+4. The package for reviewers (unit O9) is public: the code, the vectors, the 300 cases and the list of checks. The authors of RFC 9807 and of the curve library are asked for an opinion; the release does not wait for an answer.
+5. A date is set on which the missing review is decided again: six months after the switch-on, or the first finding in this code, whichever comes first.
 
 ## Units
 
@@ -127,11 +137,28 @@ One pull request each. The app part stays behind a build switch that is off unti
 
 | # | Repo | Unit |
 | --- | --- | --- |
-| A1 | sync | OPAQUE registration and login for self-hosted accounts, alongside bcrypt during migration. |
-| A2 | cloud | OPAQUE for Ovumcy Cloud accounts; entitlement tokens issued with production keys. |
-| A3 | app | OPAQUE client; entitlement verification live with `sub` bound to the active account. |
+| A2 | cloud | Entitlement tokens issued with production keys. |
+| A3 | app | Entitlement verification live with `sub` bound to the active account. |
 | A4 | sync, cloud | Second-factor secret custody apart from the database environment; bridge authorization scoped per operation. |
-| A5 | app | Certificate pinning completed: fail-safe expiry handling and the self-hosted trust-on-first-use pin enforced. |
+| A5 | app | Certificate pinning of the hosted hosts completed with fail-safe expiry handling. |
+
+A1 and the sign-in parts of A2 and A3 are replaced by the units below: sign-in without sending the password (specification, section 2.6.1).
+
+| # | Repo | Unit | After |
+| --- | --- | --- | --- |
+| O0 | app | The specification, the fixed vectors, and a measurement on the weakest supported phone. The whole sign-in has to stay within 3 seconds; otherwise ristretto255 is tried first, then `p = 2`. | |
+| O1 | app | Native scrypt on Android behind one interface, `@noble/hashes` on web; a CI job that runs the scrypt vectors on an Android emulator. | O0 |
+| O2 | app | The client half and the password rules, called by nothing yet: published and own vectors, the 300 cases, each check removed once. | O0 |
+| O3 | sync | The server half, the tables for keys and used tickets, the record for unknown names: the same vectors and cases, fuzzing, restore on a clean server, a lost key. | O0 |
+| O4 | sync | The two routes, the proof on every action that takes a password, the held reset. The password fields stay beside them. | O3 |
+| O5 | cloud | O3 and O4 for the account service. The shared package is compared by hash. | O4 |
+| OR | all | A session that wrote none of the code attacks the protocol part in the app and in the servers. | O2, O3, O4 |
+| O6 | app | Both API clients use the proof; every line that sends a password is deleted; a check that no request type has a password field. | O1, O2, O4, O5, OR, steps 15 and 16 |
+| O7 | app | Native scrypt on iOS, before the first iPhone release. | O1 |
+| O8 | sync, cloud | Password fields refused for everyone with one answer. | O6, the project's own accounts moved |
+| O9 | all | The package for reviewers made public; the evidence register says "no independent review". | O6, before step 19 |
+
+O1, O2 and O3 run side by side. O3 and O4 ship in the sync server release that brings protocol 2, so a self-hosted server is updated once. O3, O4, O5, O6 and O8 change authentication, schema or a public interface.
 
 ### U: Unlinkable subscription
 
