@@ -652,7 +652,7 @@ export async function recoverBackupSyncAccess(
   );
   return "totpChallengeRequired" in result
     ? result
-    : showRecovery(storage, secretStore, currentState, result);
+    : showRecovery(storage, secretStore, currentState, result, now);
 }
 
 type RecoveredScreen = {
@@ -679,17 +679,38 @@ async function showRecovery(
     Awaited<ReturnType<typeof recoverSyncAccess>>,
     { totpChallengeRequired: true }
   >,
+  now: Date,
 ): Promise<RecoveredScreen | UnrecoveredScreen> {
-  const show = async (signedIn: Extract<typeof result, { ok: true }>) => {
-    await handOffOwedPurchasesAfterSignIn(storage, secretStore, signedIn.preferences);
-    return buildRecoveredSettingsState(currentState, signedIn);
-  };
+  const stored = result.ok ? result : result.signedIn;
+  if (stored) {
+    await handOffOwedPurchasesAfterSignIn(storage, secretStore, stored.preferences);
+  }
   if (!result.ok) {
     const { signedIn, ...failure } = result;
-    return signedIn ? { ...failure, state: await show(signedIn) } : failure;
+    return signedIn
+      ? { ...failure, state: await readStateAfterJoin(storage, currentState, signedIn, now) }
+      : failure;
   }
   const { joinedAccount } = result;
-  return { ok: true, state: await show(result), ...(joinedAccount && { joinedAccount }) };
+  return joinedAccount
+    ? { ok: true, state: await readStateAfterJoin(storage, currentState, result, now), joinedAccount }
+    : { ok: true, state: buildRecoveredSettingsState(currentState, result) };
+}
+
+/** A join can have replaced the diary, and the profile with it, as a restore does. */
+async function readStateAfterJoin(
+  storage: LocalAppStorage,
+  currentState: LoadedSettingsState,
+  signedIn: { preferences: SyncPreferencesRecord; capabilities: SyncCapabilityDocument | null },
+  now: Date,
+): Promise<LoadedSettingsState> {
+  const profile = await storage.readProfileRecord();
+  const symptomRecords = await storage.listSymptomRecords();
+  const { state: exportState } = await loadLocalExportState(storage, now);
+  return buildRecoveredSettingsState(
+    { ...currentState, profile, symptomRecords, exportState },
+    signedIn,
+  );
 }
 
 /**
@@ -753,7 +774,7 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
     accountKeyReplacementGuard,
     join,
   );
-  const shown = await showRecovery(storage, secretStore, currentState, result);
+  const shown = await showRecovery(storage, secretStore, currentState, result, now);
   return shown.ok ? shown : { ...shown, challengeSpent: true };
 }
 
@@ -783,8 +804,9 @@ export async function adoptBackupSyncRecoveryPhrase(
   accountKeyReplacementGuard: AccountKeyReplacementGuard,
   join?: StateJoinOptions,
 ): Promise<
-  | AdoptCurrentRecoveryPhraseResult
-  | { ok: false; errorCode: "consent_required"; retryAfterSeconds?: undefined }
+  // With `state` the device joined the account's list, or is signed in to it all the same.
+  | (AdoptCurrentRecoveryPhraseResult & { state?: LoadedSettingsState })
+  | { ok: false; errorCode: "consent_required"; retryAfterSeconds?: undefined; state?: undefined }
 > {
   if (
     !isDataSharingConsentCurrent(
@@ -810,7 +832,15 @@ export async function adoptBackupSyncRecoveryPhrase(
     // Without it the first backup under protocol v2 asks for the phrase.
     await confirmBackupSyncRecoveryPhrase(secretStore, recoveryPhrase).catch(() => undefined);
   }
-  return result;
+  const preferences = result.ok ? result.preferences : result.signedIn?.preferences;
+  if (!preferences) {
+    return result;
+  }
+  const signedIn = { preferences, capabilities: currentState.syncCapabilities };
+  return {
+    ...result,
+    state: await readStateAfterJoin(storage, currentState, signedIn, new Date()),
+  };
 }
 
 /**
@@ -833,7 +863,7 @@ function buildRecoveredSettingsState(
   currentState: LoadedSettingsState,
   result: {
     preferences: SyncPreferencesRecord;
-    capabilities: SyncCapabilityDocument;
+    capabilities: SyncCapabilityDocument | null;
   },
 ): LoadedSettingsState {
   return createLoadedSettingsState(

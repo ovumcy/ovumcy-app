@@ -248,7 +248,8 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       // new state object retires the cards opened for the old one.
       setGeneratedRecoveryPhrase("");
       setAccountChangeRecoveryPhrase("none");
-      setState((current) => (current ? { ...current } : current));
+      const { state: joined } = result;
+      setState((current) => (current ? { ...current, ...joined } : current));
       setAccountStatusMessage(copy.acceptedStatus);
       return;
     }

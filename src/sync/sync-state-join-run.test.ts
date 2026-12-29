@@ -379,6 +379,19 @@ describe("a phone that recovers with the password", () => {
     await expectJoined(phone);
   });
 
+  it("keeps its place in the list when it signs in again", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    const clearKeys = jest.spyOn(mockDeviceKeys, "clearDeviceKeys");
+    await phone.recover();
+    const deviceID = await phone.ownID();
+
+    expect(await phone.recover()).toMatchObject({ ok: true });
+    expect(await phone.ownID()).toBe(deviceID);
+    expect(clearKeys).not.toHaveBeenCalled();
+    await expectJoined(phone);
+  });
+
   it("leaves out the devices whose codes were not entered", async () => {
     const { server } = await createAccount();
     const tablet = createPhone(server, "tablet");
@@ -1093,6 +1106,23 @@ describe("a phone that belongs to another account", () => {
     expect(after.device.deviceID).not.toBe(before.device.deviceID);
     expect(after.masterKeyHex).not.toBe(before.masterKeyHex);
     expect(await phone.days()).toEqual(["2026-04-04"]);
+    await expectJoined(phone);
+  });
+
+  it("takes a new id and a new key also where it was in no list", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    await phone.signIn();
+    const before = (await phone.secretStore.readSyncSecrets())!;
+    phone.client.login.mockResolvedValue({
+      ok: true,
+      auth: { accountID: "account-2", sessionToken: "session-2" },
+    } as never);
+
+    expect(await phone.recover()).toMatchObject({ ok: true });
+    const after = (await phone.secretStore.readSyncSecrets())!;
+    expect(after.device.deviceID).not.toBe(before.device.deviceID);
+    expect(after.masterKeyHex).not.toBe(before.masterKeyHex);
     await expectJoined(phone);
   });
 
