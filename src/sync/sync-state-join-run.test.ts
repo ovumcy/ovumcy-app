@@ -800,11 +800,40 @@ describe("what leaves the key and the diary alone", () => {
       expect(await phone.secretStore.readSyncSecrets()).toMatchObject({ device: others.device });
       expect(await phone.days()).toEqual([OWN_DAY]);
       expect(phone.client.attachDevice).toHaveBeenCalledTimes(moment === "asking" ? 0 : 1);
-      // A device that was attached before this attempt stays so.
-      const isReleased = moment === "attaching" && !isSignedIn;
-      expect(phone.client.removeDevice).toHaveBeenCalledTimes(isReleased ? 1 : 0);
+      // Nothing on this phone uses the device that was attached for this attempt.
+      expect(phone.client.removeDevice).toHaveBeenCalledTimes(moment === "attaching" ? 1 : 0);
     },
   );
+
+  it("another sign-in of the same device meanwhile, which stays attached", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    await phone.signIn();
+    const own = (await phone.secretStore.readSyncSecrets())!;
+    const again = { ...own, masterKeyHex: "ab".repeat(32) };
+    phone.client.removeDevice.mockClear();
+    phone.client.attachDevice.mockImplementationOnce(async () => {
+      await phone.secretStore.writeSyncSecrets(again);
+      return { ok: true } as never;
+    });
+
+    expect(await phone.recover()).toEqual(refusal("sign_in_superseded"));
+    expect(phone.client.removeDevice).not.toHaveBeenCalled();
+  });
+
+  it("a server that shows this phone's own list under another account", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    await phone.recover();
+    const before = await phone.state();
+    phone.client.login.mockResolvedValue({
+      ok: true,
+      auth: { accountID: "account-2", sessionToken: "session-2" },
+    } as never);
+
+    expect(await phone.recover()).toEqual(refusal("phrase_of_other_account"));
+    expect(await phone.state()).toEqual(before);
+  });
 
   it("a server that does not attach a phone that is in the list", async () => {
     const { server } = await createAccount();
@@ -982,6 +1011,21 @@ describe("a stop after the answer", () => {
     expect(await phone.recover()).toMatchObject(refusal(code));
     expect(await phone.days()).toEqual([day]);
     expect(phone.client.writeState).not.toHaveBeenCalled();
+  });
+
+  it("does not call a phone signed in that another sign-in took over", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    const others = createSyncSecretsRecordFor(OTHER_PHRASE, NAME, NOW);
+    const { addDeviceKeySeeds } = phone.keyStore;
+    jest.spyOn(phone.keyStore, "addDeviceKeySeeds").mockImplementation(async (...args) => {
+      await phone.secretStore.writeSyncSecrets(others);
+      return addDeviceKeySeeds(...args);
+    });
+
+    expect(await phone.recover()).toMatchObject(refusal("sync_not_prepared"));
+    expect(await phone.secretStore.readSyncSecrets()).toMatchObject({ device: others.device });
+    expect(await phone.days()).toEqual([OWN_DAY]);
   });
 
   it("finds its entry when only the answer was lost", async () => {

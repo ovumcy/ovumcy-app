@@ -39,6 +39,7 @@ import type {
   ManagedCloudAPIErrorCode,
   ManagedCloudPartnerAccessGrant,
 } from "../sync/managed-cloud-api-client";
+import { holdsSessionFor } from "../sync/sync-session-token";
 import {
   completeTOTPChallenge,
   type CompleteTOTPChallengeErrorCode,
@@ -688,28 +689,48 @@ async function showRecovery(
   if (!result.ok) {
     const { signedIn, ...failure } = result;
     return signedIn
-      ? { ...failure, state: await readStateAfterJoin(storage, currentState, signedIn, now) }
+      ? {
+          ...failure,
+          state: await readStateAfterJoin(storage, secretStore, currentState, signedIn.capabilities, now),
+        }
       : failure;
   }
   const { joinedAccount } = result;
   return joinedAccount
-    ? { ok: true, state: await readStateAfterJoin(storage, currentState, result, now), joinedAccount }
+    ? {
+        ok: true,
+        state: await readStateAfterJoin(storage, secretStore, currentState, result.capabilities, now),
+        joinedAccount,
+      }
     : { ok: true, state: buildRecoveredSettingsState(currentState, result) };
 }
 
-/** A join can have replaced the diary, and the profile with it, as a restore does. */
+/**
+ * A join can have replaced the diary, and the profile with it, as a restore does. One
+ * that stopped can have done so because of a sign-out, so all of it is read again.
+ */
 async function readStateAfterJoin(
   storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
   currentState: LoadedSettingsState,
-  signedIn: { preferences: SyncPreferencesRecord; capabilities: SyncCapabilityDocument | null },
+  capabilities: SyncCapabilityDocument | null,
   now: Date,
 ): Promise<LoadedSettingsState> {
   const profile = await storage.readProfileRecord();
   const symptomRecords = await storage.listSymptomRecords();
   const { state: exportState } = await loadLocalExportState(storage, now);
-  return buildRecoveredSettingsState(
-    { ...currentState, profile, symptomRecords, exportState },
-    signedIn,
+  const preferences = await storage.readSyncPreferencesRecord();
+  const secrets = await secretStore.readSyncSecrets();
+  return createLoadedSettingsState(
+    profile,
+    preferences,
+    secrets !== null,
+    holdsSessionFor(secrets, preferences),
+    symptomRecords,
+    exportState,
+    preferences,
+    capabilities,
+    currentState.managedPremiumAccess,
   );
 }
 
@@ -832,14 +853,13 @@ export async function adoptBackupSyncRecoveryPhrase(
     // Without it the first backup under protocol v2 asks for the phrase.
     await confirmBackupSyncRecoveryPhrase(secretStore, recoveryPhrase).catch(() => undefined);
   }
-  const preferences = result.ok ? result.preferences : result.signedIn?.preferences;
-  if (!preferences) {
+  if (result.ok ? !result.joinedAccount : !result.signedIn) {
     return result;
   }
-  const signedIn = { preferences, capabilities: currentState.syncCapabilities };
+  const { syncCapabilities } = currentState;
   return {
     ...result,
-    state: await readStateAfterJoin(storage, currentState, signedIn, new Date()),
+    state: await readStateAfterJoin(storage, secretStore, currentState, syncCapabilities, new Date()),
   };
 }
 
@@ -863,7 +883,7 @@ function buildRecoveredSettingsState(
   currentState: LoadedSettingsState,
   result: {
     preferences: SyncPreferencesRecord;
-    capabilities: SyncCapabilityDocument | null;
+    capabilities: SyncCapabilityDocument;
   },
 ): LoadedSettingsState {
   return createLoadedSettingsState(
