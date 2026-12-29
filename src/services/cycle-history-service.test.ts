@@ -1152,10 +1152,9 @@ describe("cycle-history-service", () => {
       ).toBe(6);
     });
 
-    it("includes the current in-progress cycle's logged period (web buildCycles spans every observed start)", () => {
-      // One completed 5-day cycle + a current cycle with 3 logged period days ->
-      // average(5, 3) = 4. Excluding the current cycle would give 5, so this pins
-      // the web-exact inclusion of the in-progress cycle.
+    it("averages the running period from the day its configured length has passed (web runningPeriodHasEnded)", () => {
+      // One completed 5-day period + a running one with 3 logged days, 5
+      // configured: 5 alone through 2026-03-05, average(5, 3) = 4 from 03-06.
       const profile = createProfileRecord({ lastPeriodStart: "2026-03-01" });
       const records = [
         ...cyclesWithPeriodLengths(new Date(2026, 1, 1), [5]).records, // 2026-02-01..05
@@ -1163,13 +1162,61 @@ describe("cycle-history-service", () => {
         { ...createEmptyDayLogRecord("2026-03-02"), isPeriod: true },
         { ...createEmptyDayLogRecord("2026-03-03"), isPeriod: true },
       ];
-      const now = new Date(2026, 2, 4); // current cycle day 4 (04th unlogged)
+      for (const [day, expected] of [[4, 5], [5, 5], [6, 4]] as const) {
+        const now = new Date(2026, 2, day);
+        const history = buildCycleHistorySummary(profile, records, now);
+
+        expect(history.completedCycleCount).toBe(1);
+        expect(
+          resolveProjectedPeriodLength(profile, history, records, isoDate(now)),
+        ).toBe(expected);
+      }
+    });
+
+    // Web running_period_average_test.go, configured length 6; its averages are
+    // 5, 11/3 and 2.5 before the rounding.
+    it.each([
+      ["day one marked today stays out", [4, 6, 1], null, "2026-02-26", 5],
+      ["a run stopped at today stays out on its last configured day", [4, 6, 2], null, "2026-03-03", 5],
+      ["the day after the configured length counts it", [4, 6, 1], null, "2026-03-04", 4],
+      ["a day logged without a period does not end it", [4, 6, 1], "2026-02-27", "2026-02-28", 5],
+      ["a short completed period is still averaged", [4, 1, 1], null, "2026-02-26", 3],
+    ])("running period: %s", (_name, lengths, otherDay, today, expected) => {
+      const { records } = cyclesWithPeriodLengths(new Date(2026, 0, 1), lengths);
+      if (otherDay) {
+        records.push({ ...createEmptyDayLogRecord(otherDay), mood: 3 });
+      }
+      const profile = createProfileRecord({ lastPeriodStart: "2026-02-26", periodLength: 6 });
+      const history = buildCycleHistorySummary(profile, records, new Date(`${today}T12:00:00`));
+
+      expect(resolveProjectedPeriodLength(profile, history, records, today)).toBe(expected);
+    });
+
+    it("drops the running period before taking the last six (web buildCycleStats)", () => {
+      // Six completed periods, 11 then five of 5: 36 / 6 = 6. Taking six first
+      // and dropping the running one after would leave five of 5 = 5.
+      const { records, lastStart } = cyclesWithPeriodLengths(
+        new Date(2025, 0, 1),
+        [11, 5, 5, 5, 5, 5, 1],
+      );
+      const today = isoDate(lastStart);
+      const profile = createProfileRecord({ lastPeriodStart: today });
+      const history = buildCycleHistorySummary(profile, records, lastStart);
+
+      expect(resolveProjectedPeriodLength(profile, history, records, today)).toBe(6);
+    });
+
+    it("falls back to the configured length after a cycle without a logged period", () => {
+      // The completed cycle is bounded by the stored start alone.
+      const profile = createProfileRecord({ lastPeriodStart: "2026-01-29", periodLength: 6 });
+      const records = [
+        { ...createEmptyDayLogRecord("2026-02-26"), isPeriod: true, cycleStart: true },
+      ];
+      const now = new Date(2026, 1, 27);
       const history = buildCycleHistorySummary(profile, records, now);
 
       expect(history.completedCycleCount).toBe(1);
-      expect(
-        resolveProjectedPeriodLength(profile, history, records, isoDate(now)),
-      ).toBe(4);
+      expect(resolveProjectedPeriodLength(profile, history, records, isoDate(now))).toBe(6);
     });
 
     it("excludes an anchor with no logged period days (web recentPositivePeriodLengths drops PeriodLength 0)", () => {

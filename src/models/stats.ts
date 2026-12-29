@@ -158,8 +158,8 @@ export type StatsCycleProjection = {
   irregularFertilityRange?: { maxCycleLength: number; minCycleLength: number } | null;
   predictionCycleLength: number;
   // Web parity: predictedPeriodLength(stats.AveragePeriodLength) — the rolling
-  // average of the last six observed period lengths (INCLUDING the current
-  // in-progress cycle), with the configured value only as a bootstrap fallback.
+  // average of the last six observed period lengths, the running one only once
+  // the configured length has passed (resolveProjectedPeriodLength).
   // The projected-period-as-menstrual boundary (cycles.go resolveCyclePhase), the
   // calendar predicted-period painting (calendar_days.go), and the dashboard hero
   // menstrual phase card (dashboard_cycle_hero.go) all read this single value.
