@@ -5,6 +5,7 @@ import { selectAccountSecurityCopy } from "../i18n/account-security-copy";
 import { APP_LANGUAGE_LABELS, resolveCopyLanguage } from "../i18n/runtime";
 import { getPregnancyEndCopy } from "../i18n/pregnancy-end-copy";
 import { getSettingsCopy } from "../i18n/settings-copy";
+import { getSyncStateRunCopy, type SyncStateRunCopy } from "../i18n/sync-state-run-copy";
 import type {
   ManagedCloudActiveSubscription,
   ManagedCloudBillingOffer,
@@ -325,6 +326,7 @@ export type SettingsViewData = {
     restoreOlderBackupAccept: string;
     uploadOverBackupPrompt: string;
     uploadOverBackupAccept: string;
+    stateRun: SyncStateRunCopy;
     withdrawalTitle: string;
     withdrawalBody: string;
     offerDismissLabel: string;
@@ -1098,6 +1100,7 @@ export function buildSettingsViewData(
         serverBusy: settingsCopy.account.errors.serverBusy,
         retryInSeconds: settingsCopy.account.errors.retryInSeconds,
       },
+      stateRun: getSyncStateRunCopy(resolveCopyLanguage(locale)),
     },
     symptoms: {
       title: settingsCopy.symptoms.title,

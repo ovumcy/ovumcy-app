@@ -139,6 +139,28 @@ describe("useBackupSyncActions", () => {
       );
     });
 
+    it("says that records of another device can be lost, and stops with the screen", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      mockUploadBackupSyncSnapshot.mockImplementation(async (...args) => {
+        await args[4]?.confirmUploadOverExistingBackup("entry:checksum", "other_phone");
+        return { ok: true, state: core.state! };
+      });
+      mockOpenConfirmation.mockResolvedValue(true);
+      const { result, unmount } = await renderHook(() => useBackupSyncActions(core));
+
+      await act(() => result.current.handleSyncNow());
+
+      expect(mockOpenConfirmation).toHaveBeenCalledWith(
+        core.viewData.account.stateRun.otherPhonePrompt,
+        core.viewData.account.uploadOverBackupAccept,
+        core.viewData.common.cancelAction,
+      );
+      const isScreenOpen = mockUploadBackupSyncSnapshot.mock.calls[0]![6]!;
+      expect(isScreenOpen()).toBe(true);
+      await unmount();
+      expect(isScreenOpen()).toBe(false);
+    });
+
     it("quietly stops when the owner declines the overwrite confirm", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockUploadBackupSyncSnapshot.mockResolvedValue({
@@ -976,6 +998,37 @@ describe("the current recovery phrase after a refused upload", () => {
     expect(result.current.isAdoptingPhrase).toBe(false);
     return { core, result, errors: core.viewData.account.errors };
   }
+
+  describe("asked for by the first backup", () => {
+    const mockConfirm = jest.mocked(backupSyncScreenService.confirmBackupSyncRecoveryPhrase);
+    const needed = { errorState: { code: "recovery_phrase_needed", scope: "sync" as const } };
+
+    it("is confirmed on this device and replaces no key", async () => {
+      mockConfirm.mockResolvedValue("confirmed");
+      const { core } = await submit({ ok: true }, needed);
+      expect(mockConfirm).toHaveBeenCalledWith(core.syncSecretStore, phrase);
+      expect(mockAdopt).not.toHaveBeenCalled();
+      expect(core.setErrorState).toHaveBeenCalledWith(null);
+      expect(core.setAccountStatusMessage).toHaveBeenCalledWith(
+        core.viewData.account.stateRun.phraseAccepted,
+      );
+    });
+
+    it.each([
+      ["wrong_phrase", copy.errors.wrongPhrase],
+      ["not_prepared", copy.errors.superseded],
+      ["a throw", copy.errors.failed],
+    ] as const)("keeps the refusal and explains %s", async (outcome, message) => {
+      if (outcome === "a throw") {
+        mockConfirm.mockRejectedValue(new Error("keychain"));
+      } else {
+        mockConfirm.mockResolvedValue(outcome);
+      }
+      const { core, result } = await submit({ ok: true }, needed);
+      expect(result.current.currentPhraseErrorMessage).toBe(message);
+      expect(core.setErrorState).not.toHaveBeenCalled();
+    });
+  });
 
   it("is not taken without a refusal that asks for it", async () => {
     const { result } = await submit({ ok: true }, { errorState: null });

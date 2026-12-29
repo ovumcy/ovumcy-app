@@ -583,8 +583,9 @@ export function formatBackupSyncLastSeen(
 
 /**
  * The refusals of a device that does not hold the key its account's current
- * recovery phrase opens. Their messages point at the phrase field shown below
- * them; signing in again does not help while the device holds keys.
+ * recovery phrase opens, and of one whose first backup has to name its own phrase.
+ * Their messages point at the phrase field shown below them; signing in again does
+ * not help while the device holds keys.
  */
 export function needsCurrentRecoveryPhrase(errorCode: string | undefined): boolean {
   switch (errorCode) {
@@ -592,6 +593,7 @@ export function needsCurrentRecoveryPhrase(errorCode: string | undefined): boole
     case "managed_recovery_key_conflict":
     case "recovery_key_changed_elsewhere":
     case "rekey_server_unsupported":
+    case "recovery_phrase_needed":
     // A refused restore: this device made its own phrase before it found the
     // backup.
     case "backup_from_other_phrase":
@@ -729,7 +731,10 @@ export function resolveBackupSyncErrorMessage(
     case "server_erased_local_incomplete":
       return viewData.errors.deleteAccountServerErased;
     default:
-      return viewData.errors.saveFailed;
+      return (
+        (viewData.stateRun.errors as Partial<Record<string, string>>)[errorCode] ??
+        viewData.errors.saveFailed
+      );
   }
 }
 

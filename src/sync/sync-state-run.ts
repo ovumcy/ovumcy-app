@@ -125,7 +125,8 @@ export function runStateUpload(
       isRunOf(run, latest)
         ? {
             record: { ...latest, setupStatus: "connected", lastSyncedAt: now.toISOString() },
-            options: { probeBeforeUpload: false },
+            // Settled only by the question this run asked, not when set meanwhile.
+            options: run.stored.probeBeforeUpload === true ? { probeBeforeUpload: false } : {},
           }
         : null,
     );
@@ -333,6 +334,7 @@ async function createList(run: Run, snapshot: Uint8Array): Promise<boolean> {
   const { secrets, managedPhraseFingerprintHex: named } = connection;
   // MNG-70: this phone was rotated past, and its list would name the replaced phrase.
   if (named && named !== secrets.wrappedKey.phraseFingerprintHex.trim().toLowerCase()) {
+    dropConfirmedPhraseKeys();
     throw refuse("managed_recovery_key_overwrite");
   }
   const created = await withOwnKeys(run, () =>
@@ -349,7 +351,10 @@ async function createList(run: Run, snapshot: Uint8Array): Promise<boolean> {
       if (stored.mode === "managed") {
         // Only a new session shows the cloud the entry, which it names from then on.
         // The backup is stored either way.
-        await run.connect(stored.accountId).catch(() => undefined);
+        // Without the check it could end the session of a sign-in that came between.
+        await requireCurrent(context)
+          .then(() => run.connect(stored.accountId))
+          .catch(() => undefined);
       }
       const { backup } = created.state;
       return backup.status === "newest" && backup.isDiary;

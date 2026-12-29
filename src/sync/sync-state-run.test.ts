@@ -329,16 +329,14 @@ describe("the confirmed phrase", () => {
     expect(await phone.confirmPhrase()).toBe("not_prepared");
   });
 
-  it("does not outlive a wipe or another identity", async () => {
+  it("serves no other identity, which cannot drop it either, and no wipe leaves it", async () => {
     const phone = await signUp();
     const secrets = (await phone.secretStore.readSyncSecrets())!;
     await phone.confirmPhrase();
-    expect(readConfirmedPhraseKeys(secrets)).not.toBeNull();
     const device = { ...secrets.device, deviceID: "cd".repeat(16) };
     expect(readConfirmedPhraseKeys({ ...secrets, device })).toBeNull();
-    expect(readConfirmedPhraseKeys(secrets)).toBeNull();
+    expect(readConfirmedPhraseKeys(secrets)).not.toBeNull();
 
-    await phone.confirmPhrase();
     await runSyncWipe(async () => undefined);
     expect(readConfirmedPhraseKeys(secrets)).toBeNull();
   });
@@ -479,6 +477,31 @@ describe("a run that something else crosses", () => {
 
     expect(await phone.upload()).toEqual(refusal("sync_not_prepared"));
     expect(phone.cloud.createSyncSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for no new session after the first list when a sign-in came between", async () => {
+    const phone = await signUp("managed");
+    await phone.confirmPhrase();
+    const { writeDeviceRegistryEntries: write } = phone.storage;
+    jest.spyOn(phone.storage, "writeDeviceRegistryEntries").mockImplementation(async (...args) => {
+      await changePhrase(phone);
+      return write(...args);
+    });
+
+    expect(await phone.upload()).toMatchObject({ ok: true });
+    expect(phone.cloud.createSyncSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a mark to ask first that something else set meanwhile", async () => {
+    const phone = await backUp();
+    phone.server.intercept("putBackup", async (send) => {
+      const stored = await phone.storage.readSyncPreferencesRecord();
+      await phone.storage.writeSyncPreferencesRecord(stored, { probeBeforeUpload: true });
+      return send();
+    });
+
+    expect(await phone.upload()).toMatchObject({ ok: true });
+    expect((await phone.storage.readSyncPreferencesRecord()).probeBeforeUpload).toBe(true);
   });
 
   it("makes no list when a renewal shows that the phrase of the account changed", async () => {

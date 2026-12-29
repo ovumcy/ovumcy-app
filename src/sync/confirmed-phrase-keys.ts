@@ -5,7 +5,8 @@ import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 /**
  * The keys of the recovery phrase between the moment the person confirmed it and
  * the first backup under protocol v2, which names the phrase in the list of
- * devices. In process memory only, never stored or logged; a wipe drops them.
+ * devices. In process memory only, never stored or logged; a wipe, the end of the
+ * session and a replaced phrase or key drop them.
  * They serve the device and the recovery package they were confirmed on: another
  * identity, another phrase for the same key, or a wipe makes them unreadable.
  * After a restart the person enters the phrase again.
@@ -30,10 +31,9 @@ export function holdConfirmedPhraseKeys(
 }
 
 export function readConfirmedPhraseKeys(holder: PhraseHolder): ProtocolV2Keys | null {
-  if (confirmed?.place !== placeOf(holder, readSyncWipeEpoch())) {
-    confirmed = null;
-  }
-  return confirmed?.keys ?? null;
+  // Kept when it does not fit: a run that was replaced must not drop the keys
+  // confirmed for the identity that replaced it.
+  return confirmed?.place === placeOf(holder, readSyncWipeEpoch()) ? confirmed.keys : null;
 }
 
 export function dropConfirmedPhraseKeys(): void {

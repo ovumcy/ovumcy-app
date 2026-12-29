@@ -11,6 +11,7 @@ import { createSyncSecretsRecord } from "../security/sync-crypto";
 // already imports a pure services-layer helper the same way.
 import { isGuestPartnerAccount } from "../services/backup-sync-view-service";
 import { clearAccountChangeRecoveryPhrase } from "./account-change-recovery-phrase";
+import { dropConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import { clearDeviceRegistry } from "./device-registry-clear";
 import {
   deviceKeyStore as defaultDeviceKeyStore,
@@ -384,6 +385,7 @@ export async function saveSyncPreferencesDraft(
   try {
     if (shouldResetPreparedState) {
       clearAccountChangeRecoveryPhrase();
+      dropConfirmedPhraseKeys();
       // The reset ends any managed session with the keys: a refresh in flight
       // must not revive it, and its entitlement token must not outlive it.
       endManagedSessionRefresh();

@@ -24,6 +24,8 @@ import {
   type UploadOverBackupGuard,
 } from "../sync/sync-client-service";
 import type { SyncRecoveryKeyStepUp } from "../sync/sync-api-client";
+import { PROTOCOL_V2_ENABLED } from "../sync/protocol-v2-switch";
+import { loadStatePhrase } from "../sync/sync-state-load";
 import type { SyncSecretsStart } from "../sync/sync-secrets-start";
 import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import type {
@@ -779,7 +781,7 @@ export async function adoptBackupSyncRecoveryPhrase(
   ) {
     return { ok: false, errorCode: "consent_required" };
   }
-  return adoptCurrentRecoveryPhrase(
+  const result = await adoptCurrentRecoveryPhrase(
     storage,
     secretStore,
     currentState.savedSyncPreferences,
@@ -787,6 +789,26 @@ export async function adoptBackupSyncRecoveryPhrase(
     isStillWanted,
     accountKeyReplacementGuard,
   );
+  if (result.ok) {
+    // Without it the first backup under protocol v2 asks for the phrase.
+    await confirmBackupSyncRecoveryPhrase(secretStore, recoveryPhrase).catch(() => undefined);
+  }
+  return result;
+}
+
+/**
+ * Keeps the keys of a phrase the person wrote down or entered for the first backup
+ * under protocol v2. With the switch off nothing is read or kept.
+ */
+export async function confirmBackupSyncRecoveryPhrase(
+  secretStore: SyncSecretStore,
+  recoveryPhrase: string,
+): Promise<"confirmed" | "wrong_phrase" | "not_prepared"> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return "not_prepared";
+  }
+  const { confirmRecoveryPhrase } = await loadStatePhrase();
+  return confirmRecoveryPhrase(secretStore, recoveryPhrase);
 }
 
 function buildRecoveredSettingsState(
@@ -819,6 +841,7 @@ export async function uploadBackupSyncSnapshot(
   // existing remote backup). Absent guard = fail closed (never overwrite).
   uploadOverBackupGuard?: UploadOverBackupGuard,
   recoveryKeyStepUp?: SyncRecoveryKeyStepUp,
+  isScreenOpen?: () => boolean,
 ): Promise<
   | {
       ok: true;
@@ -850,6 +873,7 @@ export async function uploadBackupSyncSnapshot(
     undefined,
     uploadOverBackupGuard,
     recoveryKeyStepUp,
+    { isScreenOpen },
   );
   if (!result.ok) {
     if (
@@ -883,6 +907,7 @@ export async function restoreBackupSyncSnapshot(
   currentState: LoadedSettingsState,
   now: Date,
   restoreOlderBackupGuard?: RestoreOlderBackupGuard,
+  isScreenOpen?: () => boolean,
 ): Promise<
   | {
       ok: true;
@@ -903,6 +928,7 @@ export async function restoreBackupSyncSnapshot(
     undefined,
     undefined,
     restoreOlderBackupGuard,
+    { isScreenOpen },
   );
   if (!result.ok) {
     return result;

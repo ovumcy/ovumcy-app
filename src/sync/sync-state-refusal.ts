@@ -79,7 +79,7 @@ export function refusalOf(result: Refused): StateRunError {
       return refuse(runCodeOf(result.errorCode));
     case "no_keys":
       return refuse(
-        result.reason === "unsupported" ? "app_update_required" : "device_state_unavailable",
+        result.reason === "unsupported" ? "sync_data_from_newer_app" : "device_state_unavailable",
       );
     case "not_stored":
       return refuse(
@@ -89,7 +89,7 @@ export function refusalOf(result: Refused): StateRunError {
       );
     case "list_refused":
       return refuse(
-        result.reason === "unsupported" ? "app_update_required" : "device_list_refused",
+        result.reason === "unsupported" ? "sync_data_from_newer_app" : "device_list_refused",
       );
     case "no_list":
       return refuse(
