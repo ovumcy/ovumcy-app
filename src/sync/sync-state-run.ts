@@ -2,13 +2,11 @@ import type { DeviceKeyStore } from "../security/device-key-store";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import type { LocalReminderScheduler } from "../services/local-reminder-scheduler-contract";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
+import { dropConfirmedPhraseKeys, readConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import { clearDeviceRegistry } from "./device-registry-clear";
 import { saveVerifiedBackup } from "./device-registry-state";
 import type { SyncAPIClient } from "./sync-api-client";
-import type {
-  SyncRunErrorCode,
-  UploadOverBackupGuard,
-} from "./sync-client-service";
+import type { UploadOverBackupGuard } from "./sync-client-service";
 import type { SyncPreferencesRecord, SyncSecretsRecord } from "./sync-contract";
 import { settleRestoreWithoutBackup } from "./sync-missing-backup";
 import { readSyncSecretsRefusal, readSyncSecretsStart } from "./sync-secrets-start";
@@ -19,25 +17,26 @@ import {
   encodeSyncSnapshot,
   restoreSyncSnapshot,
   snapshotNeedsNewerApp,
-  SyncRestoreSupersededError,
   SyncSnapshotFromNewerAppError,
 } from "./sync-snapshot-service";
-import { dropConfirmedPhraseKeys, readConfirmedPhraseKeys } from "./sync-state-phrase";
 import {
   openServerBackup,
   type PresentState,
   readLocally,
-  type ReadyState,
   requestSync,
   requireCurrent,
   settlePendingEntry,
-  type SyncStateStop,
-  SyncStateStopError,
 } from "./sync-state-read";
 import {
+  failureOf,
+  refusalOf,
+  refusalOfBackup,
+  refuse,
+  StateRunError,
+  type StateRunFailure,
+} from "./sync-state-refusal";
+import {
   createFirstState,
-  type CreateFirstStateResult,
-  type SaveBackupResult,
   saveNextBackup,
   type ShownBackup,
   type WriteContext,
@@ -72,32 +71,22 @@ export type StateRunInput = {
 };
 
 type SyncConnection =
-  | { ok: true; baseURL: string; sessionToken: string; secrets: SyncSecretsRecord }
+  | {
+      ok: true;
+      baseURL: string;
+      sessionToken: string;
+      secrets: SyncSecretsRecord;
+      /** The account's current phrase, where the cloud names it. */
+      managedPhraseFingerprintHex?: string | null;
+    }
   | StateRunFailure;
-
-export type StateRunFailure = {
-  ok: false;
-  errorCode: SyncRunErrorCode;
-  retryAfterSeconds?: number;
-};
 
 type Run = StateRunInput & {
   stored: SyncPreferencesRecord;
-  secrets: SyncSecretsRecord;
+  connection: Extract<SyncConnection, { ok: true }>;
   context: WriteContext;
   maxBlobBytes: number;
 };
-
-/** Ends a run from any depth with what the screen shows. */
-class StateRunError extends Error {
-  constructor(readonly failure: StateRunFailure) {
-    super("sync_state_run");
-  }
-}
-
-function refuse(errorCode: SyncRunErrorCode): StateRunError {
-  return new StateRunError({ ok: false, errorCode });
-}
 
 export function runStateUpload(
   input: StateRunInput & {
@@ -118,8 +107,7 @@ export function runStateUpload(
       }
     };
     // A restore found no backup where one had been: it may only be out of sight.
-    const isProbing = run.stored.probeBeforeUpload === true;
-    if (isProbing) {
+    if (run.stored.probeBeforeUpload === true) {
       await requireAnswer(uploadOverBackupGuard?.confirmUploadOverExistingBackup("none"));
     }
     await uploadDiary(run, {
@@ -127,7 +115,7 @@ export function runStateUpload(
       confirm: ({ entryHash, checksum }) =>
         requireAnswer(
           uploadOverBackupGuard?.confirmUploadOverExistingBackup(
-            `${entryHash}:${checksum ?? "none"}`,
+            `${entryHash}:${checksum}`,
             "other_phone",
           ),
         ),
@@ -137,7 +125,7 @@ export function runStateUpload(
       isRunOf(run, latest)
         ? {
             record: { ...latest, setupStatus: "connected", lastSyncedAt: now.toISOString() },
-            ...(isProbing ? { options: { probeBeforeUpload: false } } : {}),
+            options: { probeBeforeUpload: false },
           }
         : null,
     );
@@ -173,14 +161,14 @@ export function runStateRestore(
     }
     const { device, registry, trust } = state;
     const bytes = openServerBackup(state);
-    if (bytes === null || trust.backup === null) {
+    if (bytes === null) {
       throw refusalOfBackup(state);
     }
     const snapshot = readSnapshotOf(bytes);
 
     await requireCurrent(context);
-    const latest = await storage.readSyncPreferencesRecord().catch(() => null);
-    if (!latest || !isRunOf(run, latest)) {
+    const latest = await readLocally(storage.readSyncPreferencesRecord());
+    if (!isRunOf(run, latest)) {
       throw refuse("sync_not_prepared");
     }
     const preferences: SyncPreferencesRecord = {
@@ -192,9 +180,9 @@ export function runStateRestore(
     const entriesLeftOut = await runSyncRestoreWrite(() =>
       restoreSyncSnapshot(storage, snapshot, preferences, reminderScheduler, latest, wipeEpoch),
     );
-    // Only now is the diary based on this backup. Where that is not kept, the next
-    // upload asks before it replaces the backup.
-    await saveVerifiedBackup(stores, { device, wipeEpoch }, registry, trust.backup, true).catch(
+    // Only now is the diary based on this backup, which the read above has stored as
+    // the newest. Where that is not kept, the next upload asks before it replaces it.
+    await saveVerifiedBackup(stores, { device, wipeEpoch }, registry, trust.backup!, true).catch(
       () => undefined,
     );
     return { ok: true, preferences, entriesLeftOut };
@@ -207,27 +195,8 @@ let lastRun: Promise<unknown> = Promise.resolve();
  * One run at a time: an upload that ended between the reading and the writing of a
  * restore would make the older diary count as based on the newer backup.
  */
-function oneAtATime<R>(run: () => Promise<R | StateRunFailure>): Promise<R | StateRunFailure> {
-  const next = lastRun.then(async () => {
-    try {
-      return await run();
-    } catch (error) {
-      if (error instanceof StateRunError) {
-        return error.failure;
-      }
-      if (error instanceof SyncStateStopError) {
-        return refusalOf(error.stop).failure;
-      }
-      if (error instanceof SyncRestoreSupersededError) {
-        return refuse("sync_not_prepared").failure;
-      }
-      // A failed allocation, as in `runSyncState`.
-      if (error instanceof RangeError) {
-        return refuse("out_of_memory").failure;
-      }
-      throw error;
-    }
-  });
+function oneAtATime<R>(run: () => Promise<R>): Promise<R | StateRunFailure> {
+  const next = lastRun.then(run).catch(failureOf);
   lastRun = next.catch(() => undefined);
   return next;
 }
@@ -247,10 +216,6 @@ async function openRun(
   if (!namesSameConnection(stored, preferences)) {
     throw refuse("connection_replaced");
   }
-  const isCurrent = async () =>
-    isScreenOpen() &&
-    isUndisturbed() &&
-    (await readSyncSecretsRefusal(secretStore, start).catch(() => "unreadable")) === null;
   const openConnection = async () => {
     const connection = await connect(stored.accountId);
     if (!connection.ok) {
@@ -260,11 +225,23 @@ async function openRun(
   };
 
   const connection = await openConnection();
-  const { secrets, baseURL } = connection;
   let { sessionToken } = connection;
-  const client = input.createClient(baseURL);
+  const isCurrent = async () => {
+    if (!isScreenOpen() || !isUndisturbed()) {
+      return false;
+    }
+    try {
+      return (
+        holdsSameIdentity(await secretStore.readSyncSecrets(), connection.secrets) &&
+        (await readSyncSecretsRefusal(secretStore, start)) === null
+      );
+    } catch {
+      return false;
+    }
+  };
+  const client = input.createClient(connection.baseURL);
   const context: WriteContext = {
-    deviceID: secrets.device.deviceID,
+    deviceID: connection.secrets.device.deviceID,
     api: client,
     callSync: async <R>(call: (token: string) => Promise<R>) => {
       const answer = await call(sessionToken);
@@ -276,6 +253,8 @@ async function openRun(
         // An own server's session cannot be renewed without the password.
         return answer;
       }
+      // The new session can be that of a sign-in which replaced this identity.
+      await requireCurrent(context);
       ({ sessionToken } = renewed);
       return call(sessionToken);
     },
@@ -294,7 +273,15 @@ async function openRun(
       preferences.mode === "managed" ? "sync_not_available_yet" : "sync_server_update_required",
     );
   }
-  return { ...input, stored, secrets, context, maxBlobBytes };
+  return { ...input, stored, connection, context, maxBlobBytes };
+}
+
+/** The same device under the same phrase: a phrase change can keep the sync key. */
+function holdsSameIdentity(held: SyncSecretsRecord | null, own: SyncSecretsRecord): boolean {
+  return (
+    held?.device.deviceID === own.device.deviceID &&
+    held.wrappedKey.wrappedMasterKeyHex === own.wrappedKey.wrappedMasterKeyHex
+  );
 }
 
 async function uploadDiary(
@@ -336,12 +323,16 @@ async function uploadDiary(
  * came with the backup of an earlier attempt: the diary goes up as the next one.
  */
 async function createList(run: Run, snapshot: Uint8Array): Promise<boolean> {
-  const { context, secrets, stored, maxBlobBytes } = run;
-  const { deviceID, deviceLabel } = secrets.device;
+  const { context, connection, stored, maxBlobBytes } = run;
+  const { secrets, managedPhraseFingerprintHex: named } = connection;
+  // MNG-70: this phone was rotated past, and its list would name the replaced phrase.
+  if (named && named !== secrets.wrappedKey.phraseFingerprintHex.trim().toLowerCase()) {
+    throw refuse("managed_recovery_key_overwrite");
+  }
   const created = await withOwnKeys(run, () =>
     createFirstState(context, {
-      label: deviceLabel,
-      recovery: readConfirmedPhraseKeys(deviceID),
+      label: secrets.device.deviceLabel,
+      recovery: readConfirmedPhraseKeys(secrets),
       snapshot,
       maxBlobBytes,
     }),
@@ -400,7 +391,7 @@ function isRunOf({ stored, context }: Run, latest: SyncPreferencesRecord): boole
 }
 
 function isSessionEnded(answer: unknown): boolean {
-  return (answer as { errorCode?: unknown } | null)?.errorCode === "unauthorized";
+  return (answer as { errorCode?: unknown }).errorCode === "unauthorized";
 }
 
 function hasNoBackup(state: PresentState): boolean {
@@ -410,9 +401,16 @@ function hasNoBackup(state: PresentState): boolean {
 }
 
 function readSnapshotOf(bytes: Uint8Array) {
-  let snapshot: ReturnType<typeof decodeSyncSnapshot>;
+  const snapshot = decodeBackup(bytes);
+  if (snapshotNeedsNewerApp(snapshot)) {
+    throw refuse("backup_from_newer_app");
+  }
+  return snapshot;
+}
+
+function decodeBackup(bytes: Uint8Array) {
   try {
-    snapshot = decodeSyncSnapshot(bytes);
+    return decodeSyncSnapshot(bytes);
   } catch (error) {
     if (error instanceof RangeError) {
       throw error;
@@ -420,127 +418,5 @@ function readSnapshotOf(bytes: Uint8Array) {
     throw refuse(
       error instanceof SyncSnapshotFromNewerAppError ? "backup_from_newer_app" : "invalid_payload",
     );
-  }
-  if (snapshotNeedsNewerApp(snapshot)) {
-    throw refuse("backup_from_newer_app");
-  }
-  return snapshot;
-}
-
-type Refused = Exclude<
-  PresentState | SaveBackupResult | CreateFirstStateResult | SyncStateStop,
-  { status: "saved" | "created" }
->;
-
-/** What the screen says about a result that is not the one asked for. */
-function refusalOf(result: Refused): StateRunError {
-  switch (result.status) {
-    case "failed": {
-      const { errorCode, retryAfterSeconds } = result;
-      return new StateRunError({
-        ok: false,
-        errorCode: runCodeOf(errorCode),
-        ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
-      });
-    }
-    case "unconfirmed":
-      return refuse(runCodeOf(result.errorCode));
-    case "stopped":
-      return refuse("sync_not_prepared");
-    case "no_keys":
-      return refuse(
-        result.reason === "unsupported" ? "app_update_required" : "device_state_unavailable",
-      );
-    case "not_stored":
-      return refuse(
-        result.reason === "unsettled" || result.reason === "outdated"
-          ? "sync_state_changed"
-          : "device_state_unavailable",
-      );
-    case "not_member":
-    case "key_missing":
-      return refuse("device_not_joined");
-    case "not_listed":
-      return refuse("device_removed");
-    case "list_shortened":
-      return refuse("device_list_shortened");
-    case "list_refused":
-      return refuse(
-        result.reason === "unsupported" ? "app_update_required" : "device_list_refused",
-      );
-    case "no_list":
-      return refuse(
-        result.isEarlierVersion ? "backup_from_earlier_version" : "device_list_shortened",
-      );
-    case "occupied":
-      return refusalOf(result.state);
-    case "backup_refused":
-      return refusalOfBackup(result.state);
-    case "ready":
-      return result.isListed ? refusalOfBackup(result) : refuse("device_removed");
-    case "phrase_needed":
-      return refuse("recovery_phrase_needed");
-    case "other_phrase_stored":
-    case "other_phrase_waiting":
-      return refuse("other_recovery_phrase_valid");
-    case "change_waiting":
-      return refuse("sync_state_changed");
-    case "backup_too_large":
-      return refuse("backup_too_large");
-    case "other_device_keys":
-    case "ask_first":
-    case "exists":
-    case "seal_failed":
-    case "counter_used_up":
-      return refuse("generic");
-  }
-}
-
-function refusalOfBackup({ backup }: ReadyState): StateRunError {
-  switch (backup.status) {
-    case "earlier_version":
-      return refuse("backup_from_earlier_version");
-    case "key_missing":
-      return refuse("device_not_joined");
-    case "refused":
-      return refuse(backup.reason === "unsupported" ? "backup_from_newer_app" : "backup_refused");
-    default:
-      return refuse("backup_refused");
-  }
-}
-
-function runCodeOf(
-  errorCode: Extract<SyncStateStop, { status: "failed" }>["errorCode"],
-): SyncRunErrorCode {
-  switch (errorCode) {
-    case "app_update_required":
-    case "unauthorized":
-    case "rate_limited":
-    case "server_busy":
-    case "network_failed":
-    case "out_of_memory":
-      return errorCode;
-    case "sync_disabled":
-      return "sync_not_allowed";
-    case "changed_meanwhile":
-    case "registry_conflict":
-    case "blob_registry_mismatch":
-    case "stale_generation":
-      return "sync_state_changed";
-    case "start_over_required":
-      return "backup_from_earlier_version";
-    case "named_entry_missing":
-      return "device_list_shortened";
-    case "managed_account_step_up":
-    case "state_permission_required":
-      return "sync_not_available_yet";
-    case "registry_entry_unsupported":
-      return "sync_server_update_required";
-    case "payload_too_large":
-      return "backup_too_large";
-    case "local_read_failed":
-      return "device_state_unavailable";
-    default:
-      return "generic";
   }
 }

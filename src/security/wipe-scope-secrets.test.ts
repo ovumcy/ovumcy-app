@@ -2,6 +2,7 @@ import {
   holdAccountChangeRecoveryPhrase,
   readPendingAccountChangeRecoveryPhrase,
 } from "../sync/account-change-recovery-phrase";
+import * as confirmedPhraseKeys from "../sync/confirmed-phrase-keys";
 import * as guestAcceptRetryKey from "../sync/guest-accept-retry-key";
 import { readSyncWipeEpoch } from "../sync/sync-wipe-epoch";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
@@ -31,8 +32,17 @@ describe("clearWipeScopeSecrets", () => {
     await expect(readPendingAccountChangeRecoveryPhrase(secretStore)).resolves.toBeNull();
   });
 
-  it("forgets the kept guest-accept retry key", async () => {
-    const spy = jest.spyOn(guestAcceptRetryKey, "clearGuestAcceptRetryKey");
+  it.each([
+    [
+      "the kept guest-accept retry key",
+      () => jest.spyOn(guestAcceptRetryKey, "clearGuestAcceptRetryKey"),
+    ],
+    [
+      "the keys of a confirmed phrase",
+      () => jest.spyOn(confirmedPhraseKeys, "dropConfirmedPhraseKeys"),
+    ],
+  ])("forgets %s", async (_, watch) => {
+    const spy = watch();
 
     await clearWipeScopeSecrets(
       { clearSyncSecrets: jest.fn().mockResolvedValue(undefined) },
