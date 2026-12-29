@@ -81,8 +81,9 @@ import { dropConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import { clearDeviceRegistry } from "./device-registry-clear";
 import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import { settleRestoreWithoutBackup } from "./sync-missing-backup";
+import type { DeviceCodeResult } from "./sync-state-code-run";
 import type { AskToJoin, JoinedAccount } from "./sync-state-join-run";
-import { loadStateJoinRun, loadStateRun } from "./sync-state-load";
+import { loadStateCodeRun, loadStateJoinRun, loadStateRun } from "./sync-state-load";
 import type { StateRunInput } from "./sync-state-run";
 import { wireDeviceLabel } from "./sync-wire-device-label";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
@@ -3034,6 +3035,28 @@ function stateRunInput(
     createClient: apiClientFactory,
     isScreenOpen,
   };
+}
+
+/** The code by which another device keeps this one. Only for a build with protocol v2. */
+export async function readSyncDeviceCode(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  preferences: SyncPreferencesRecord,
+  stateRun?: StateRunOptions,
+  apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
+  managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
+): Promise<DeviceCodeResult> {
+  const { runOwnDeviceCode } = await loadStateCodeRun();
+  return runOwnDeviceCode(
+    stateRunInput(
+      storage,
+      secretStore,
+      preferences,
+      apiClientFactory,
+      managedClientFactory,
+      stateRun,
+    ),
+  );
 }
 
 export async function runSyncUpload(
