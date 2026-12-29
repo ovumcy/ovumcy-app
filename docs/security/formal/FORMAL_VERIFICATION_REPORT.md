@@ -4,7 +4,7 @@ What the models in this folder check, and what they do not. A result here means 
 
 ## State write
 
-Model: `StateWrite.tla`. Source: section 2.5 of the [specification](../protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md), "State write" and the rules it refers to. The `now-*` runs follow the text in the same change as this report, on top of commit `652d7c8a`. The `old-*` runs put one earlier rule back, or one reading that the text at commit `e76a0bea` allowed.
+Model: `StateWrite.tla`. Source: section 2.5 of the [specification](../protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md), "State write" and the rules it refers to. The `now-*` runs follow the text in the same change as this report. The `old-*` runs put one earlier rule back, or one reading that the text at commit `e76a0bea` allowed. The `weak-*` run weakens one rule of the present text.
 
 ### What is modelled
 
@@ -14,7 +14,7 @@ One account, two honest phones, one server. Both phones begin as members of one 
 - A phone has two stores: the local database (list, signed pending entry, newest verified backup) and the secure store (trusted entry, epoch key, pending record). What it has read is in memory and is lost when the app stops.
 - The app can stop between any two steps of the model. A request can arrive late or never, its answer can be lost, and in some runs an answer to a read can arrive after newer ones.
 - The person can remove the other phone, change the phrase, start over, and join again with the phrase.
-- The server can go back to an older copy, also to an empty one. A phone can lose its local database.
+- The server can go back to an older copy, or lose everything; in some runs twice, so that it can lose everything and then be restored. A phone can lose its local database.
 
 ### Properties
 
@@ -32,7 +32,7 @@ One account, two honest phones, one server. Both phones begin as members of one 
 - The model says that it has ended only when both phones are on one list. So 4 follows from the steps coming to an end, and `OneHistory` alone shows nothing more. `now-settle-ends` checks that they do, in one small space. The other runs that check 3 find a phone without a next step, and an exchange that makes more than eight new keys or eight new backups, but not a loop that sends nothing.
 - After the faults the app does not read a backup again that it knows already. Where the text would end a waiting record by such a backup, the model sends the entry again.
 - In the `now-*` runs 5 is a rule of the server and not a result: it refuses a request that names another backup. The runs show that within their bounds this rule leaves no dead end. The `old-unseen-*` runs show what happens without it.
-- 1 is checked only without a restore and without a lost database. After a lost database, or when the server went back and another change followed, the text accepts the phrase as the way back. After a restore to a first part of the list it promises that no phrase is needed. No run checks that promise: the other properties allow a new join with the phrase.
+- 1 is checked only without a restore and without a lost database. After a lost database, when the server went back and another change followed, or when it took a replaced entry after all, the text accepts the phrase as the way back. After a restore to a first part of the list it promises that no phrase is needed. No run checks that promise: the other properties allow a new join with the phrase.
 
 ### Assumptions
 
@@ -51,18 +51,22 @@ The checker finds each of these. Every run stops at the first violation. With tw
 
 | Run | Property that fails | What happens | States |
 | --- | --- | --- | --- |
-| `old-prev-head` | `NoDeadEnd` | After a restore two phones refuse each other's backups without end | 18,823 |
-| `old-slot-none` | `NoKeyLoss` | A new change replaces the waiting one. The first is committed, and the phone takes its own list for a foreign one | 3,403 |
-| `old-slot-any-read` | `NoKeyLoss` | The same, because a read that began before the record was stored freed the place | 116,359 |
-| `old-unseen-start-over` | `NoStartOverUnseen` | After a restore two backups share a number. A start-over agreed to for one replaces the other | 317,406 |
-| `old-unseen-change` | `NoChangeUnseen` | The same with a removal or a phrase change | 296,240 |
-| `old-unseen-upload` | `NoUploadUnseen` | The same with an ordinary upload | 49,765 |
-| `old-trust-kept` | `OwnEntryNotForeign` | A join is pending beside the old trusted entry. When the answer is lost, the phone takes its own join for a foreign list | 9,119 |
-| `old-late-foreign-list` | `NoKeyLoss` | A late answer brings the old list after a start-over. The app calls it foreign, and the person can leave the own new list | 25,832 |
-| `old-stored-list-ends-record` | `NoDeadEnd` | A removed phone starts over on a shortened list. Its own stored list ends the record each time, so nothing is sent | 1,075,246 |
-| `old-highest-generation` | `NoDeadEnd` | After a restore a waiting start-over is refused every time, because it carries a generation the server no longer has | 29,709 |
+| `old-prev-head` | `NoDeadEnd` | After a restore two phones refuse each other's backups without end | 18,023 |
+| `old-slot-none` | `NoKeyLoss` | A new change replaces the waiting one. The first is committed, and the phone takes its own list for a foreign one | 3,372 |
+| `old-slot-any-read` | `NoKeyLoss` | The same, because a read that began before the record was stored freed the place | 113,754 |
+| `old-unseen-start-over` | `NoStartOverUnseen` | After a restore two backups share a number. A start-over agreed to for one replaces the other | 297,435 |
+| `old-unseen-change` | `NoChangeUnseen` | The same with a removal or a phrase change | 298,709 |
+| `old-unseen-upload` | `NoUploadUnseen` | The same with an ordinary upload | 49,936 |
+| `old-trust-kept` | `OwnEntryNotForeign` | A join is pending beside the old trusted entry. When the answer is lost, the phone takes its own join for a foreign list | 10,560 |
+| `old-late-foreign-list` | `NoKeyLoss` | A late answer brings the old list after a start-over. The app calls it foreign, and the person can leave the own new list | 25,875 |
+| `old-stored-list-ends-record` | `NoDeadEnd` | A removed phone starts over on a shortened list. Its own stored list ends the record each time, so nothing is sent | 1,037,893 |
+| `old-highest-generation` | `NoDeadEnd` | After a restore a waiting start-over is refused every time, because it carries a generation the server no longer has | 30,185 |
 
 The first three are rules that had been corrected before the model was written. They show that the model can fail. The other seven were found while the model was written or run. In the last four the text at `e76a0bea` left the point open, and the run shows the reading that goes wrong.
+
+### A start-over that is sent again without a new answer
+
+While the server stores neither a list nor a backup, a waiting start-over goes out again, with nothing expected, and the person is not asked a second time. In the runs with a restore the server can lose everything, so they cover this rule: no backup is replaced unseen, because the server commits such a request only while it is still empty. `weak-silent-start-over` drops the condition that nothing is stored. `NoStartOverUnseen` then fails after 16,792 states.
 
 ### Results for the present text
 
@@ -74,25 +78,27 @@ Bounds of every run: two phones and one request on its way. "Changes" are the ch
 | `now-no-key-loss-three-changes` | 1, 2 | as before | 3 | 2 | 3 | 2,814,630 |
 | `now-no-fault` | all but `SettleEnds` | as before | 1 | 3 | 3 | 93,796 |
 | `now-two-changes` | 1 to 4, 6 | stops, lost and late requests | 2 | 3 | 3 | 126,190 |
-| `now-lost-database` | 2 to 6 | as before, one lost database | 2 | 3 | 3 | 782,492 |
-| `now-restore` | 2 to 6 | stops, lost and late requests, one restore | 1 | 3 | 3 | 1,076,856 |
-| `now-restore-four-backups` | 2 to 6 | as before | 1 | 3 | 4 | 3,018,040 |
+| `now-lost-database` | 2 to 6 | as before, one lost database | 2 | 3 | 3 | 784,850 |
+| `now-restore` | 2 to 6 | stops, lost and late requests, one restore | 1 | 3 | 3 | 1,039,062 |
+| `now-restore-four-backups` | 2 to 6 | as before | 1 | 3 | 4 | 2,560,760 |
 | `now-settle-ends` | only `SettleEnds` | as before | 1 | 3 | 2 | 53,166 |
+| `now-restore-two-changes` | 2 to 6 | stops outside a write to the stores, lost and late requests, one restore | 2 | 3 | 3 | 1,081,155 |
+| `now-two-restores` | 2 to 6 | as before, two restores | 1 | 3 | 3 | 3,258,473 |
 
 - `now-no-key-loss` has the bounds in which `old-slot-none`, `old-trust-kept` and `old-late-foreign-list` fail, and `now-no-key-loss-three-changes` those of `old-slot-any-read`. A run with only one change can meet only the third of these four faults.
 - `now-no-key-loss-three-changes` never makes the first list longer. In it only start-overs happen, and phrase changes after them; no phone is removed or joins.
-- With a restore only one change begins while faults happen. Two changes that compete around a restore are not checked.
-- Ordinary uploads happen only in the runs with a restore. In the others a new backup comes only with a change of the list.
-- Each phone can leave its list once to join as a new device while faults happen, except in `now-no-key-loss-three-changes` and `now-restore-four-backups`.
+- In `now-restore-two-changes` and `now-two-restores` a phone that has begun to store something finishes it before anything else happens. `now-restore` covers a stop between two writes, with one restore and one change.
+- Ordinary uploads happen only in `now-restore`, `now-restore-four-backups`, `now-settle-ends` and `now-two-restores`. In the others a new backup comes only with a change of the list.
+- Each phone can leave its list once to join as a new device while faults happen, except in `now-no-key-loss-three-changes`, `now-restore-four-backups` and `now-restore-two-changes`.
 - `now-restore-four-backups` is the run that says something about the name of the replaced backup. With three backups the server never refuses a write only for that name (`now-name-three-backups`, every state visited); `now-name-decides` shows that with four it does. In that run only one backup besides the first is made before the restore.
 - Two wider runs with earlier versions of the model were stopped, and neither is a result. Four backups without the two limits above: 28 minutes, 5.5 million states, 1.2 million waiting. Three changes with lists of three entries: 25 minutes, 13 million states, 3.4 million waiting. Neither had met a violation.
 
 ### Not covered
 
-- A dishonest phone that is listed, a dishonest server, also one that shows earlier genuine states, and a stolen session.
+- A dishonest phone and a dishonest server; the other model has them, without lost requests and restores. A stolen session is in neither.
 - What the diaries contain. When a person puts the own diary in the place of a refused backup, records of the other phone can be lost, and the app has to say so. The rule that a later upload asks for a restore first is not modelled, and neither is an empty diary after a lost database.
 - A removal that puts the own diary in the place of a backup that cannot be used.
-- More than one restore, a restore together with a lost database, and late answers to reads together with either.
+- More than two restores, a restore together with a lost database, and late answers to reads together with either.
 - A request that arrives after the faults have stopped.
 - More than two phones or one request on its way, the size and length limits of a list, the 64 places kept for removals, later formats, v1 backups, hosted accounts and their permissions, checkpoints and the header list.
 - A read of a store that fails for a moment. The app then does nothing, which the model does not show as a step.
@@ -100,4 +106,110 @@ Bounds of every run: two phones and one request on its way. "Changes" are the ch
 
 ### Distance between model and code
 
-The model was written from the text, and no tool connects it to the code. The rules of the pending record are in `src/sync/device-registry-state.ts`, and reading and writing in `src/sync/sync-state-read.ts` and `src/sync/sync-state-write.ts`; tests check them, not this model. At `652d7c8a` the code does not follow all corrections yet: a request does not name the backup it replaces, and the pending record holds one generation instead of two. No screen of the app uses these files yet.
+The model was written from the text, and no tool connects it to the code. The rules of the pending record are in `src/sync/device-registry-state.ts`, and reading and writing in `src/sync/sync-state-read.ts` and `src/sync/sync-state-write.ts`; tests check them, not this model. Since `416affa0` a request names the backup it replaces, and the pending record holds that name and two generations. No screen of the app uses these files yet.
+
+## A hostile phone, alone and with the server
+
+Model: `HostilePhone.tla`. Source: rules 4 to 10 of the device registry, the commitment to the epoch key, "Removing a device", "When the stored backup cannot be used", the rules for reading a backup and section 2.9 of the [specification](../protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md). The `phone-now-*` runs follow the text in the same change as this report. The `phone-old-*` runs follow the text at commit `682327f5`. The `phone-weak-*` runs weaken a rule that the text has had all along.
+
+### What is modelled
+
+One account, two honest phones A and B of one person, and a hostile phone M. All three begin on one list, with one backup.
+
+- **With an honest server** M signs entries that let in a further device of its own, remove others, set a phrase of its own, or only change the key. It seals useless keys for chosen devices or for the recovery key. Its backups are empty or do not open, carry a counter far ahead, name an entry beyond the list, or name a wrong predecessor.
+- **With a lying server** every signed object that ever existed can be shown to any phone at any time, in any combination, and to each phone another one. M can continue every list that names it, also one from before its removal. The server commits what it likes and does not ask for credentials.
+- The honest phones read, remove M, change the phrase, write records, upload, restore a backup, and join again with the phrase after they were removed.
+
+### Properties
+
+| No. | Name in the model | Meaning |
+| --- | --- | --- |
+| H1 | `LaterKeysStaySecret` | M does not get a key that an honest phone draws after that phone has removed M or seen the removal |
+| H2 | `NothingLostUnasked` | No diary is replaced without a question, and no backup with records that the own diary lacks |
+| H3 | `WayOn`, `ListedNeverStartsOver`, `SettleEnds` | From every reached state the person has a next step on each phone, a phone that is still listed never has to start over, and the steps end with both phones on one list without M |
+| H4 | `BlameIsRight`, `BlamedCanBeRemoved` | A wrong key is blamed on M, never on an honest phone or on the phrase, and the device that is named is still listed, so it can be removed |
+| H5 | `NeverGoesBack` | A phone never goes back behind the newest list and backup it has verified, unless the person joins or starts over with the phrase |
+| H6 | `HonestBackupsPass` | With an honest server no backup of an honest phone is refused |
+
+For H3 M stops at an arbitrary moment, and the person sets things right on both phones in turn.
+
+### Assumptions
+
+- Cryptography is ideal, as above. M does not know the phrase of the person.
+- The person holds A and B, knows which devices are their own when the app asks about a named one, and scans codes only of phones that they hold.
+- The person passes the check of the account credentials when a phrase change or a start-over needs it.
+- An honest phone reads or writes in one step, and its writes are answered. The pending record, lost requests and restores belong to `StateWrite.tla`; no run combines them with M.
+- A new phrase of the person and the old one are one value, so an old paper copy opens more here than it would. The model errs on the strict side.
+
+### Faults in earlier text
+
+| Run | Property that fails | What happens | States |
+| --- | --- | --- | --- |
+| `phone-old-added-device` | `LaterKeysStaySecret` | M lets in a second device before it is removed. The app does not say who let it in, and the removal seals the new key for it | 299 |
+| `phone-old-thief-phrase` | `LaterKeysStaySecret` | M sets a phrase of its own. The removal leaves it in force and seals the new key for it. An honest server asks M for the account credentials first, a dishonest one does not | 250 |
+
+### Weakened rules
+
+Each of these runs has to fail; it shows that the property can.
+
+| Run | Without this rule | Property that fails | States |
+| --- | --- | --- | --- |
+| `phone-weak-signer-only` | A phrase that M set counts as letting in | `LaterKeysStaySecret` | 1,604 |
+| `phone-weak-restore-unasked` | A question before the diary is replaced | `NothingLostUnasked` | 101 |
+| `phone-weak-one-value` | Two values: newest backup, and backup the diary is based on | `NothingLostUnasked` | 1,272 |
+| `phone-weak-no-seq-bound` | `registry_seq` not beyond the list | `HonestBackupsPass` | 1,347 |
+| `phone-weak-no-counter-bound` | The server's limit for a jump of the counter | `ListedNeverStartsOver` | 426 |
+| `phone-weak-no-kept-places` | The last places of a list kept for removals | `ListedNeverStartsOver` | 14,385 |
+| `phone-weak-no-commitment` | The comparison of a key with the entry | `BlameIsRight` | 148 |
+| `phone-weak-blame-epoch` | Blame for the sender, not for the signer of the epoch | `BlameIsRight` | 425 |
+| `phone-weak-any-valid-list` | A list has to contain the trusted entry | `LaterKeysStaySecret` | 1,304 |
+| `phone-weak-keep-by-name` | Devices are kept by code | `LaterKeysStaySecret` | 50 |
+
+### Results for the present text
+
+"Moves" are those of M, "changes" those of the honest phones before the person sets things right; reading is not counted. M can have two devices, in `phone-now-removal` three. All runs ended with every state visited and no violation.
+
+| Run | Checks | Server | Tricks of M | Moves | Changes | States |
+| --- | --- | --- | --- | --- | --- | --- |
+| `phone-now-one-move` | H1 to H6 | honest | all | 1 | 2 | 163,038 |
+| `phone-now-two-moves` | H1 to H6 | honest | keys, backups that are empty or do not open, further devices, removals | 2 | 1 | 344,441 |
+| `phone-now-removal` | H1 to H6 | honest | further devices, removals, own phrase | 2 | 2 | 521,114 |
+| `phone-now-full-list` | H1, H3, H4 | honest | further devices, removals; room for 4 more entries, 3 of them kept | 4 | 1 | 75,599 |
+| `phone-now-settle-ends` | only `SettleEnds` | honest | keys, backups, further devices, removals, own phrase | 1 | 1 | 20,155 |
+| `phone-now-lying-server` | H1, H4, H5 | lying | false keys, further devices, removals, own phrase | 1 | 1 | 12,972 |
+| `phone-now-lying-two-changes` | H1, H4, H5 | lying | the same without false keys | 1 | 2 | 320,405 |
+| `phone-now-lying-two-moves` | H1, H4, H5 | lying | further devices, own phrase | 2 | 1 | 104,084 |
+
+`SettleEnds` is checked only in its own run; the other runs with H3 find a phone without a next step or one that needs more than eight.
+
+### What a lying server can do, and what the text claims
+
+| Claim of the text | Here |
+| --- | --- |
+| A device that has verified the removal refuses a list without it (2.9) | checked: H1 and H5; fails in `phone-weak-any-valid-list` |
+| Who joins with the phrase keeps a device by its code, because the shown list can be an old one (2.5) | checked: H1; fails in `phone-weak-keep-by-name` |
+| A wrong key is the fault of its sender (2.5) | checked: H4; fails in `phone-weak-blame-epoch` |
+| A device that has not seen the removal follows an older list that M continues. M can read what it uploads (2.9) | **accepted limit.** The model reaches it, and H1 leaves it out |
+| Two phones can be kept on two lists until they compare checkpoints (INV-5, stage F) | **accepted limit.** `phone-now-fork` shows it; checkpoints are not modelled |
+| Who has only the phrase cannot see that the list and the backup are old (2.9) | **accepted limit.** The model allows such a join |
+| The server can withhold or delete everything (non-goal in 2.1) | not checked; H3 is claimed only for an honest server |
+
+### Not covered
+
+- M that goes on for ever: with an honest server it can win every race for the next entry until the list is nearly full. The runs stop it after a few moves.
+- M that knows the phrase of the person, or two hostile phones that do not work together.
+- Diaries and refused backups together with a lying server, and restores, lost requests or a pending record together with M.
+- Backups of another epoch beside a list: the model leaves them out, because a phone refuses them by their epoch.
+- An entry of M that does several things at once, apart from a removal together with a phrase.
+- Checkpoints, the header list, the account service with its memory of the newest entry, partner shares, sizes, and later formats.
+
+### For the code that joins and removes a device
+
+Nothing of this is in the app yet. The model relies on it:
+
+1. The list of devices comes from the chain, and says for each device who let it in, directly or by a phrase that this device had set.
+2. A removal is built on the list that is shown. When the list has changed, the devices are shown and asked about again.
+3. A phrase that the removed device had set, or one that is no longer listed, is not left in force.
+4. A device that joins keeps others by their codes only.
+5. A key is compared with the entry before it is stored and before it is sealed for anyone. A wrong one names the sender of the delivery.
+6. A removal that cannot use the backup asks before the own diary takes its place, and moves both values: newest backup, and backup the diary is based on. Any other removal moves only the first one, unless the diary was based on that backup.
