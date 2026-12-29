@@ -619,6 +619,12 @@ NeedsRead(p) ==
   \/ ~vol[p].seen.afterTrust
   \/ sec[p].pend # None /\ ~(vol[p].seen.afterBlob /\ vol[p].seen.afterRec)
 
+(* The only two cases in which "settle" starts over: the server stores no list,
+   or only the first part of the one the phone trusts. *)
+ListIsShort(p) ==
+  \/ vol[p].seen.chain = <<>>
+  \/ sec[p].trust # None /\ IsStrictPrefix(vol[p].seen.chain, sec[p].trust)
+
 (* What the app does, or offers, next; "stuck" when the text leaves nothing. A
    phone that cannot send a shortened list again, because it was removed or has
    no key, waits for the other phone once and then starts over. *)
@@ -639,7 +645,7 @@ NextStep(p) ==
   ELSE IF CanSendMissing(p) THEN "missing"
   ELSE IF MayJoin(p) THEN IF NeedsNewKeys(p) THEN "leave" ELSE "join"
   ELSE IF ctl.quiet = 0 /\ sec[p].trust # None THEN "pass"
-  ELSE IF CanBuildStart(p) THEN "start"
+  ELSE IF CanBuildStart(p) /\ ListIsShort(p) THEN "start"
   ELSE "stuck"
 
 Pass(p) ==
