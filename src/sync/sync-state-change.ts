@@ -47,6 +47,8 @@ export type StateChange = {
   device: StoredDeviceKeys;
   /** What this device keeps of the list, once that one is stored as `before`. */
   trust: RegistryTrust;
+  /** `trust.pending` of a load from before `before` was read: see `savePendingEntry`. */
+  waitingAtRead: RegistryTrust["pending"];
   /** The list as the server shows it, without the change. */
   before: VerifiedRegistry;
   built: BuiltEntry;
@@ -126,7 +128,7 @@ export async function sendStateChange(
     expectedGeneration: replaced?.generation ?? 0,
     expectedChecksum: upload === null ? undefined : (replaced?.checksumSHA256 ?? null),
   };
-  const order = { waitingAtRead: trust.pending };
+  const order = { waitingAtRead: change.waitingAtRead };
   requireSaved(await readLocally(savePendingEntry(stores, writer, built, expected, order)));
   // Under the new key it is still the backup of whoever made it. The diary here
   // counts as based on it only when it was based on the one before.

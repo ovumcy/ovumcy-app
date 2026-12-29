@@ -24,7 +24,6 @@ import {
 } from "../security/registry-trust-record";
 import {
   type DeviceRegistryState,
-  type DeviceRegistryStores,
   isSameHead,
   leaveDeviceRegistry,
   loadDeviceRegistry,
@@ -42,6 +41,7 @@ import {
   readServerChain,
   type ReadyState,
   requestSync,
+  requireCurrent,
   requireSaved,
   runSyncState,
   type ServerBackup,
@@ -72,7 +72,11 @@ export type JoinContext = Omit<WriteContext, "stores"> & {
   stores: WriteContext["stores"] & { keyStore: Pick<DeviceKeyStore, "clearDeviceKeys"> };
 };
 
-/** What the phrase opened. Nothing of it is stored yet. */
+/**
+ * What the phrase opened. Nothing of it is stored yet. It holds the keys of the
+ * phrase and the diary itself, also inside a `JoinResult`: keep it in memory for the
+ * length of the flow, and never log it, store it or put it into a route.
+ */
 export type OpenedAccount = {
   recovery: ProtocolV2Keys;
   registry: VerifiedRegistry;
@@ -106,7 +110,11 @@ export type OpenAccountResult =
   | { status: "opened"; account: OpenedAccount }
   /** The device is in the list. No phrase is needed. */
   | { status: "member"; state: ReadyState }
-  | { status: "phrase_refused"; reason: RegistryPhraseRefusal["reason"] }
+  /**
+   * With `isOtherList` the server shows another list than the one this device
+   * follows, so the phrase may well be right: say that first.
+   */
+  | { status: "phrase_refused"; reason: RegistryPhraseRefusal["reason"]; isOtherList: boolean }
   | KeyRefusal
   /** The list and the phrase are right, and the backup beside them does not open. */
   | { status: "copy_refused"; backup: Exclude<ServerBackup, { status: "none" | "newest" }> }
@@ -165,15 +173,17 @@ async function tryOpen(
 ): Promise<Exclude<OpenAccountResult, { status: "member" }>> {
   const own = await readLocally(loadDeviceRegistry(context.stores));
   const chain = await readServerChain(context);
+  // Before the phrase: a list that is cut short must not read as a wrong phrase.
+  const isOtherList = isNotFollowed(own, chain);
   const accepted = acceptRegistryWithPhrase(chain, recovery);
   if (!accepted.ok) {
     const { reason } = accepted;
     return reason === "phrase_unknown" || reason === "phrase_replaced"
-      ? { status: "phrase_refused", reason }
+      ? { status: "phrase_refused", reason, isOtherList }
       : { status: "list_refused", reason: requireNotEmpty(reason) };
   }
   const { registry } = accepted;
-  const place = findOwnPlace(context, own, chain, registry);
+  const place = findOwnPlace(context, own, isOtherList, registry);
 
   const answer = await requestSync(context, (token) => context.api.getRecoveryPackage(token));
   if (!answer.ok) {
@@ -231,10 +241,23 @@ type OwnPlace = Pick<
   trust: RegistryTrust | null;
 };
 
+/** Whether this device follows a list and the server shows another one. */
+function isNotFollowed(own: DeviceRegistryState, chain: readonly unknown[]): boolean {
+  if (!("anchor" in own) || own.anchor.trust.trusted === null) {
+    return false;
+  }
+  const continued = acceptRegistry(chain, own.anchor);
+  if (!continued.ok && ["shorter", "unplaced"].includes(continued.reason)) {
+    // The read before this one saw a list that fits: it moved, or it is hidden now.
+    throw new SyncStateStopError({ status: "failed", errorCode: "changed_meanwhile" });
+  }
+  return !continued.ok;
+}
+
 function findOwnPlace(
   { deviceID }: SyncStateContext,
   own: DeviceRegistryState,
-  chain: readonly unknown[],
+  isOtherList: boolean,
   registry: VerifiedRegistry,
 ): OwnPlace {
   // Also without keys: the secure storage can have lost them while the id stayed.
@@ -245,15 +268,6 @@ function findOwnPlace(
   const { device, anchor, pendingEntry } = own;
   const { trust } = anchor;
   const { pending } = trust;
-  let isOtherList = false;
-  if (trust.trusted !== null) {
-    const continued = acceptRegistry(chain, anchor);
-    if (!continued.ok && continued.reason !== "foreign") {
-      // The read before this one saw a list that fits: it moved, or it is hidden now.
-      throw new SyncStateStopError({ status: "failed", errorCode: "changed_meanwhile" });
-    }
-    isOtherList = !continued.ok;
-  }
   const leaves = isOtherList || needsNewIdentity ? { device, trust } : null;
   const built =
     leaves === null &&
@@ -296,13 +310,16 @@ function requireNotEmpty<R extends string>(reason: R): Exclude<R, "empty"> {
  * for the phrase again.
  */
 export function leaveOldPlace(
-  { stores, wipeEpoch }: JoinContext,
+  context: JoinContext,
   { leaves, registry }: OpenedAccount,
 ): Promise<{ status: "left" } | SyncStateStop> {
   return runSyncState(async () => {
+    // The person took their time to answer: the screen or the sign-in can be gone.
+    await requireCurrent(context);
     if (leaves === null) {
       return { status: "left" as const };
     }
+    const { stores, wipeEpoch } = context;
     const { device, trust } = leaves;
     const left = await readLocally(
       leaveDeviceRegistry(stores, { device, wipeEpoch }, registry, trust),
@@ -325,6 +342,7 @@ export function trustAccount(
   account: OpenedAccount,
 ): Promise<TrustedAccount | { status: "other_device_keys" } | SyncStateStop> {
   return runSyncState(async () => {
+    await requireCurrent(context);
     const { deviceID, stores, wipeEpoch } = context;
     const keys = await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch);
     if (keys.status !== "present") {
@@ -347,12 +365,14 @@ export function trustAccount(
  * again. Without an import too where `isDiary` was true: `leaveOldPlace` forgets it.
  */
 export function keepAsDiary(
-  { stores, wipeEpoch }: { stores: DeviceRegistryStores; wipeEpoch: number },
+  context: SyncStateContext,
   { device }: TrustedAccount,
   { registry, backup }: OpenedAccount,
 ): Promise<{ status: "kept" } | SyncStateStop> {
   return runSyncState(async () => {
+    await requireCurrent(context);
     if (backup !== null) {
+      const { stores, wipeEpoch } = context;
       const writer = { device, wipeEpoch };
       requireSaved(await saveVerifiedBackup(stores, writer, registry, backup.state, true));
     }
@@ -361,26 +381,30 @@ export function keepAsDiary(
 }
 
 /**
- * Sends the one entry that adds this device and leaves out the devices the person
- * did not keep. `account` is the one the person was shown: over another list
- * nothing is sent.
+ * Sends the one entry that adds this device and leaves out every device that
+ * `keepDeviceIDs` does not name. A name in the list is no reason to keep a device:
+ * the ids come from the codes the person has taken from those devices. `account` is
+ * the one the person was shown: over another list nothing is sent.
  */
 export function joinAccount(
   context: JoinContext,
   input: {
     account: OpenedAccount;
     label: string;
-    leaveOutDeviceIDs: readonly string[];
+    keepDeviceIDs: readonly string[];
     /** The local diary, only for an account without a backup. */
     readSnapshot: () => Promise<Uint8Array>;
     maxBlobBytes: number;
   },
 ): Promise<JoinResult | { status: "other_device_keys" }> {
-  const { account, label, leaveOutDeviceIDs, readSnapshot, maxBlobBytes } = input;
+  const { account, label, keepDeviceIDs, readSnapshot, maxBlobBytes } = input;
   const { recovery } = account;
+  const removeDeviceIDs = account.registry.newest.body.devices
+    .map(({ device_id: deviceID }) => deviceID)
+    .filter((deviceID) => !keepDeviceIDs.includes(deviceID));
   const joined = (state: ReadyState) => {
     const { body } = state.registry.newest;
-    const stillListed = leaveOutDeviceIDs.filter((id) => findListedDevice(body, id));
+    const stillListed = removeDeviceIDs.filter((id) => findListedDevice(body, id));
     return { status: "joined" as const, state, stillListed };
   };
   return runSyncState(async () => {
@@ -398,7 +422,7 @@ export function joinAccount(
       if (registry.newest.hash !== account.registry.newest.hash) {
         return { status: "list_changed" as const, account: found };
       }
-      if (waiting && !isSameChoice(waiting.leavesOut, leaveOutDeviceIDs)) {
+      if (waiting && !isSameChoice(waiting.leavesOut, removeDeviceIDs)) {
         return { status: "other_choice_waiting" as const, account: found };
       }
       const trusted = await trustAccount(context, found);
@@ -413,13 +437,14 @@ export function joinAccount(
           device,
           label,
           recovery,
-          removeDeviceIDs: leaveOutDeviceIDs,
+          removeDeviceIDs,
           epochKey,
         });
       if (!built.ok) {
         return { status: "not_built" as const, reason: built.reason };
       }
-      const change = { device, trust, before: registry, built, backup, recovery };
+      const { waitingAtRead } = found;
+      const change = { device, trust, waitingAtRead, before: registry, built, backup, recovery };
       const result = await sendStateChange(context, { ...change, readSnapshot, maxBlobBytes });
       if (result.status === "changed") {
         return joined(result.state);

@@ -172,7 +172,7 @@ describeIfLive("protocol v2 on a real server", () => {
     const { session, phone, create, save } = await setUp();
     await create();
     await save("second");
-    const join = async (name: string, leaveOutDeviceIDs: string[]) => {
+    const join = async (name: string, keepDeviceIDs: string[]) => {
       const { context } = createPhone({ api: client }, name, { callSync: (call) => call(session) });
       const joining = context as JoinContext;
       const opening = await openAccount(joining, phrase);
@@ -184,7 +184,7 @@ describeIfLive("protocol v2 on a real server", () => {
       const joined = await joinAccount(joining, {
         account,
         label: name,
-        leaveOutDeviceIDs,
+        keepDeviceIDs,
         readSnapshot: async () => utf8ToBytes("own"),
         maxBlobBytes: MAX_BLOB_BYTES,
       });
@@ -195,12 +195,12 @@ describeIfLive("protocol v2 on a real server", () => {
       return joining;
     };
 
-    const tablet = await join("tablet", []);
+    const tablet = await join("tablet", [phone.context.deviceID]);
     expect(await client.getEpochDelivery(session, { deviceID: phone.context.deviceID })).toEqual({
       ok: true,
       delivery: expect.anything(),
     });
-    await join("laptop", [phone.context.deviceID, tablet.deviceID]);
+    await join("laptop", []);
     expect(await readPresentState(phone.context)).toMatchObject({
       status: "ready",
       isListed: false,
