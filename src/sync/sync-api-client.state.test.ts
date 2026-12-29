@@ -113,24 +113,33 @@ describe("the state write", () => {
         blob: rawBlob,
         expected_registry_hash: "cd",
         expected_generation: 2,
+        expected_checksum_sha256: "ef",
       },
     });
   });
 
   it("says that it expects nothing there", async () => {
-    const { client, request } = clientFor(jsonResponse({ newest: head, generation: 0 }));
-    await client.writeState("session", {
-      ...write,
-      blob: null,
-      recoveryPackage: null,
-      expectedEntry: null,
-      replaced: null,
-    });
+    const { client, request } = clientFor(jsonResponse({ newest: head, generation: 3 }));
+    await client.writeState("session", { ...write, expectedEntry: null, replaced: null });
     expect(request().body).toMatchObject({
-      blob: null,
-      recovery_package: null,
+      blob: rawBlob,
       expected_registry_hash: null,
       expected_generation: 0,
+      expected_checksum_sha256: null,
+    });
+  });
+
+  it("names no backup when it brings none", async () => {
+    const { client, request } = clientFor(jsonResponse({ newest: head, generation: 2 }));
+    await client.writeState("session", { ...write, blob: null, recoveryPackage: null });
+    expect(request().body).toEqual({
+      operation: "append",
+      entries: [entry],
+      deliveries: [entry],
+      recovery_package: null,
+      blob: null,
+      expected_registry_hash: "cd",
+      expected_generation: 2,
     });
   });
 
@@ -146,10 +155,12 @@ describe("the state write", () => {
   );
 });
 
-it("sends a backup with the generation it replaces", async () => {
+it.each([
+  [{ generation: 2, checksumSHA256: "ef" }, 2, "ef"],
+  [null, 0, null],
+])("sends a backup that replaces %j", async (replaced, generation, checksum) => {
   const stored = { ...rawBlob, ciphertext_size: 3, updated_at: "2026-01-01T00:00:00Z" };
   const { client, request } = clientFor(jsonResponse(stored));
-  const replaced = { generation: 2, checksumSHA256: "ef" };
   await expect(client.putBackup("session", { blob, replaced })).resolves.toMatchObject({
     ok: true,
     blob,
@@ -157,7 +168,11 @@ it("sends a backup with the generation it replaces", async () => {
   expect(request()).toEqual({
     url: "https://sync.example/sync/blob",
     method: "PUT",
-    body: { ...rawBlob, expected_generation: 2 },
+    body: {
+      ...rawBlob,
+      expected_generation: generation,
+      expected_checksum_sha256: checksum,
+    },
   });
 });
 

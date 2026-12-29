@@ -950,6 +950,7 @@ export function createSyncAPIClient(
             checksum_sha256: blob.checksumSHA256,
             ciphertext_base64: blob.ciphertextBase64,
             expected_generation: replaced?.generation ?? 0,
+            expected_checksum_sha256: replaced?.checksumSHA256 ?? null,
           },
           timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
         },
@@ -982,6 +983,8 @@ export function createSyncAPIClient(
             },
             expected_registry_hash: input.expectedEntry,
             expected_generation: replaced?.generation ?? 0,
+            // The server refuses the field on a write that brings no backup.
+            ...(blob && { expected_checksum_sha256: replaced?.checksumSHA256 ?? null }),
           },
           timeoutMs: SYNC_BLOB_TRANSFER_TIMEOUT_MS,
         },
