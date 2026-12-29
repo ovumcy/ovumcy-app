@@ -165,24 +165,24 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
 
   // The phrase of the key this device already holds: nothing is sent or replaced.
   async function confirmPhrase(phrase: string) {
-    const { errors } = currentPhraseCopy;
+    const { phraseAccepted, phraseWrong, phraseSuperseded } = viewData.account.stateRun;
     setCurrentPhraseError(null);
     const result = await confirmBackupSyncRecoveryPhrase(syncSecretStore, phrase).catch(
       () => "failed" as const,
     );
     if (result === "confirmed") {
       setErrorState(null);
-      setAccountStatusMessage(viewData.account.stateRun.phraseAccepted);
+      setAccountStatusMessage(phraseAccepted);
       return;
     }
     setCurrentPhraseError({
       forRefusal: errorState,
       message:
         result === "wrong_phrase"
-          ? errors.wrongPhrase
+          ? phraseWrong
           : result === "not_prepared"
-            ? errors.superseded
-            : errors.failed,
+            ? phraseSuperseded
+            : currentPhraseCopy.errors.failed,
     });
   }
 

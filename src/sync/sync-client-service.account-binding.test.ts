@@ -9,6 +9,7 @@ import {
   loadAccountChangeRecoveryPhraseState,
   readPendingAccountChangeRecoveryPhrase,
 } from "./account-change-recovery-phrase";
+import { countConfirmedPhraseDrops } from "./confirmed-phrase-keys";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { SyncAPIClient } from "./sync-api-client";
 import { advanceSyncWipeEpoch } from "./sync-wipe-epoch";
@@ -347,6 +348,7 @@ describe("a sign-in to another account replaces the sync key", () => {
       const previous = createSyncSecretsRecord("Pixel 7", NOW).record;
       const secretStore = storeFor(previous);
       const community = communityClient("account-b");
+      const dropsBefore = countConfirmedPhraseDrops();
 
       const result = await connectSyncAccount(
         createLocalAppStorageMock(),
@@ -361,6 +363,7 @@ describe("a sign-in to another account replaces the sync key", () => {
       );
 
       expect(result).toMatchObject({ ok: true, accountKeyReset: true });
+      expect(countConfirmedPhraseDrops()).toBe(dropsBefore + 1);
       const replaced = await expectReplacedKey(secretStore, previous);
       expect(JSON.stringify(result)).not.toContain(replaced?.phrase);
       if (mode === "self_hosted") {

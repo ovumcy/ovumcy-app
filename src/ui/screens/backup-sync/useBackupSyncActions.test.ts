@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
+import { getSyncStateRunCopy } from "../../../i18n/sync-state-run-copy";
 import {
   clearManagedPartnerInviteToken,
   readManagedPartnerInviteToken,
@@ -1015,8 +1016,8 @@ describe("the current recovery phrase after a refused upload", () => {
     });
 
     it.each([
-      ["wrong_phrase", copy.errors.wrongPhrase],
-      ["not_prepared", copy.errors.superseded],
+      ["wrong_phrase", getSyncStateRunCopy("en").phraseWrong],
+      ["not_prepared", getSyncStateRunCopy("en").phraseSuperseded],
       ["a throw", copy.errors.failed],
     ] as const)("keeps the refusal and explains %s", async (outcome, message) => {
       if (outcome === "a throw") {

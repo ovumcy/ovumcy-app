@@ -572,6 +572,7 @@ async function settleNewAccountKey(
 // one are of no use. The sign-in stands without it: a run of protocol v2 finds
 // keys of another id and removes them before it makes new ones.
 async function forgetReplacedDevice(storage: LocalAppStorage): Promise<void> {
+  dropConfirmedPhraseKeys();
   if (PROTOCOL_V2_ENABLED) {
     await clearDeviceRegistry(defaultDeviceKeyStore, storage, "identity_gone").catch(
       () => undefined,

@@ -17,7 +17,11 @@ import {
   type Phone,
   writeEntry,
 } from "../test/sync-state-server";
-import { dropConfirmedPhraseKeys, readConfirmedPhraseKeys } from "./confirmed-phrase-keys";
+import {
+  countConfirmedPhraseDrops,
+  dropConfirmedPhraseKeys,
+  readConfirmedPhraseKeys,
+} from "./confirmed-phrase-keys";
 import * as registryState from "./device-registry-state";
 import { loadDeviceRegistry } from "./device-registry-state";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
@@ -339,6 +343,17 @@ describe("the confirmed phrase", () => {
 
     await runSyncWipe(async () => undefined);
     expect(readConfirmedPhraseKeys(secrets)).toBeNull();
+  });
+
+  it("goes when new keys are made on the device", async () => {
+    const phone = await signUp();
+    await phone.confirmPhrase();
+    const before = countConfirmedPhraseDrops();
+    const stored = await phone.storage.readSyncPreferencesRecord();
+    expect(
+      await prepareSyncSetup(phone.storage, phone.secretStore, stored, NOW, true, mockDeviceKeys),
+    ).toMatchObject({ ok: true });
+    expect(countConfirmedPhraseDrops()).toBe(before + 1);
   });
 
   it("does not outlive a change of the phrase that keeps the key", async () => {
