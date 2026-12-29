@@ -1,0 +1,106 @@
+{
+  "measurement": "partner summary uploads: size by access level, number by trigger",
+  "synthetic": true,
+  "sizeByAccessLevel": {
+    "summary": [
+      {
+        "days": 0,
+        "storedBytes": 1552,
+        "requestBodyBytes": 2253
+      },
+      {
+        "days": 1,
+        "storedBytes": 1562,
+        "requestBodyBytes": 2265
+      },
+      {
+        "days": 7,
+        "storedBytes": 1562,
+        "requestBodyBytes": 2265
+      },
+      {
+        "days": 30,
+        "storedBytes": 1566,
+        "requestBodyBytes": 2269
+      },
+      {
+        "days": 90,
+        "storedBytes": 1568,
+        "requestBodyBytes": 2273
+      },
+      {
+        "days": 365,
+        "storedBytes": 1568,
+        "requestBodyBytes": 2273
+      },
+      {
+        "days": 1000,
+        "storedBytes": 1572,
+        "requestBodyBytes": 2277
+      }
+    ],
+    "full": [
+      {
+        "days": 0,
+        "storedBytes": 972,
+        "requestBodyBytes": 1476
+      },
+      {
+        "days": 1,
+        "storedBytes": 1446,
+        "requestBodyBytes": 2109
+      },
+      {
+        "days": 7,
+        "storedBytes": 4318,
+        "requestBodyBytes": 5941
+      },
+      {
+        "days": 30,
+        "storedBytes": 15352,
+        "requestBodyBytes": 20654
+      },
+      {
+        "days": 90,
+        "storedBytes": 44122,
+        "requestBodyBytes": 59014
+      },
+      {
+        "days": 365,
+        "storedBytes": 176010,
+        "requestBodyBytes": 234863
+      },
+      {
+        "days": 1000,
+        "storedBytes": 480538,
+        "requestBodyBytes": 640903
+      }
+    ]
+  },
+  "fullBytesPerMinimalDayLog": 479.566,
+  "fullThirtyDaysWith100CharNotes": {
+    "days": 30,
+    "storedBytes": 21352,
+    "requestBodyBytes": 28654
+  },
+  "storedBytesMeans": "ciphertext_size: the UTF-8 JSON envelope the cloud stores (hex ciphertext); requestBodyBytes is the whole PUT body",
+  "requestsPerTrigger": {
+    "appStartOrReturnToForeground": {
+      "billing": 1,
+      "partnerListing": 1,
+      "uploadsPerLiveGrant": 1
+    },
+    "savedDay": {
+      "billing": 1,
+      "partnerListing": 1,
+      "uploadsPerLiveGrant": 1
+    },
+    "whenNothingChanged": "the same: every trigger uploads"
+  },
+  "triggersReadInCodeNotDriven": "Today and Calendar (each stored autosave, day deletion, manual cycle start), Settings (cycle, tracking, import), pregnancy screens, Backup & sync on load",
+  "padding": "none",
+  "notMeasured": {
+    "requestTimingOnADevice": "NOT TESTED: needs the emulator capture",
+    "batteryAndCpu": "BLOCKED: no Android device or emulator on the verification host"
+  }
+}
