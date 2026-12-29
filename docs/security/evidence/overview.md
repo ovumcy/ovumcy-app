@@ -2,7 +2,8 @@
 
 This directory is where the security and privacy program (APP-124) records what was verified, how,
 and with what result, for ovumcy-app (Android, iOS), ovumcy-sync-community and ovumcy-managed.
-ovumcy-web is a separate product with its own threat model and is not covered here.
+ovumcy-web is a separate product with its own threat model and is not covered here; only the format
+of the results file per release ([release-results.md](release-results.md)) is shared with it.
 
 Nothing here is an independent professional audit or an OWASP certification. The files record
 self-assessment results that a third party can re-run.
@@ -19,6 +20,7 @@ self-assessment results that a third party can re-run.
 | `sources.json` | The upstream standards, pinned by version and sha256 (or commit) |
 | `catalog.json` | Identifiers extracted from the pinned sources (generated) |
 | `PUBLICATION_POLICY.md` | What may be published here and what stays in the private report store |
+| `release-results.md`, `release-results.v1.schema.json`, `release-products.json`, `samples/` | Format of the results file per release, the products it covers, and a sample with invented values |
 | `reports/` | Report skeletons, each owned by one issue |
 
 ## Standards and components

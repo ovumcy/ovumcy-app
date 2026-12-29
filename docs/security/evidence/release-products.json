@@ -1,0 +1,53 @@
+{
+ "web": {
+  "repository": "ovumcy/ovumcy-web",
+  "register": "ovumcy/ovumcy-web",
+  "public": true,
+  "components": {
+   "web-server": { "standards": { "ASVS": "L1-L2" } }
+  },
+  "not_mapped": ["WSTG"]
+ },
+ "sync-community": {
+  "repository": "ovumcy/ovumcy-sync-community",
+  "register": "ovumcy/ovumcy-app",
+  "public": true,
+  "components": {
+   "sync-server": { "standards": { "ASVS": "all", "API-TOP10": "all" } },
+   "sync-build": { "standards": { "SCVS": "all", "SLSA": "all" } },
+   "sync-deploy": { "standards": { "CIS-DOCKER": "all" } }
+  },
+  "not_mapped": []
+ },
+ "app-android": {
+  "repository": "ovumcy/ovumcy-app",
+  "register": "ovumcy/ovumcy-app",
+  "public": true,
+  "components": {
+   "app-android": { "platform": "android", "standards": { "MASVS": "all", "MASWE": "all" } },
+   "app-build": { "standards": { "SCVS": "all", "SLSA": "all" } }
+  },
+  "not_mapped": []
+ },
+ "app-ios": {
+  "repository": "ovumcy/ovumcy-app",
+  "register": "ovumcy/ovumcy-app",
+  "public": true,
+  "components": {
+   "app-ios": { "platform": "ios", "standards": { "MASVS": "all", "MASWE": "all" } },
+   "app-build": { "standards": { "SCVS": "all", "SLSA": "all" } }
+  },
+  "not_mapped": []
+ },
+ "managed": {
+  "repository": "ovumcy/ovumcy-managed",
+  "register": "ovumcy/ovumcy-app",
+  "public": false,
+  "components": {
+   "managed-server": { "standards": { "ASVS": "all", "API-TOP10": "all" } },
+   "managed-build": { "standards": { "SCVS": "all", "SLSA": "all" } },
+   "managed-deploy": { "standards": { "CIS-DOCKER": "all" } }
+  },
+  "not_mapped": []
+ }
+}

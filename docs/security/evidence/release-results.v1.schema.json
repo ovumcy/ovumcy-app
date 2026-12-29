@@ -1,0 +1,355 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/ovumcy/ovumcy-app/docs/security/evidence/release-results.v1.schema.json",
+ "title": "Results of the security checks of one product at one release",
+ "description": "Strict: no unknown field, and no field that takes free text. See release-results.md.",
+ "type": "object",
+ "required": ["schema_version", "notice", "product", "release", "generated", "artifacts", "components", "pipeline_checks", "standards", "requirements", "summary", "findings", "documents", "gaps"],
+ "additionalProperties": false,
+ "properties": {
+  "schema_version": { "const": "1.0" },
+  "notice": { "const": "Self-assessment by the developer. No outside party has checked these results." },
+  "product": {
+   "type": "object",
+   "required": ["id", "repository"],
+   "additionalProperties": false,
+   "properties": {
+    "id": { "$ref": "#/$defs/product_id" },
+    "repository": { "$ref": "#/$defs/repository" }
+   }
+  },
+  "release": { "$ref": "#/$defs/release" },
+  "generated": {
+   "type": "object",
+   "required": ["at", "kind", "supersedes", "workflow", "run_url", "generator", "register"],
+   "additionalProperties": false,
+   "properties": {
+    "at": { "$ref": "#/$defs/date_time" },
+    "kind": { "$ref": "#/$defs/kind" },
+    "supersedes": { "$ref": "#/$defs/supersedes" },
+    "workflow": { "$ref": "#/$defs/workflow" },
+    "run_url": { "$ref": "#/$defs/run_url" },
+    "generator": { "$ref": "#/$defs/source" },
+    "register": { "$ref": "#/$defs/source" }
+   },
+   "if": { "properties": { "kind": { "const": "correction" } } },
+   "then": { "properties": { "supersedes": { "type": "string" } } },
+   "else": { "properties": { "supersedes": { "type": "null" } } }
+  },
+  "artifacts": {
+   "type": "array",
+   "minItems": 1,
+   "uniqueItems": true,
+   "items": {
+    "type": "object",
+    "required": ["name", "type", "digest"],
+    "additionalProperties": false,
+    "properties": {
+     "name": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$" },
+     "type": { "enum": ["oci-image", "file"] },
+     "digest": { "$ref": "#/$defs/digest" }
+    }
+   }
+  },
+  "components": {
+   "description": "Component lists (SBOM) of the artifacts",
+   "type": "array",
+   "uniqueItems": true,
+   "items": {
+    "type": "object",
+    "required": ["format", "subject", "sha256", "packages"],
+    "additionalProperties": false,
+    "properties": {
+     "format": { "enum": ["SPDX", "CycloneDX"] },
+     "subject": { "$ref": "#/$defs/digest" },
+     "sha256": { "$ref": "#/$defs/sha256" },
+     "packages": { "type": "integer", "minimum": 0 }
+    }
+   }
+  },
+  "pipeline_checks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["id", "result", "commit", "run_url", "finished_at"],
+    "additionalProperties": false,
+    "properties": {
+     "id": { "type": "string", "maxLength": 100, "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*( \\([A-Za-z0-9._/-]+\\))?$" },
+     "result": { "enum": ["pass", "fail", "not_run"] },
+     "commit": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/commit" }] },
+     "run_url": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/run_url" }] },
+     "finished_at": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/date_time" }] }
+    },
+    "if": { "properties": { "result": { "const": "not_run" } } },
+    "then": {
+     "properties": { "commit": { "type": "null" }, "run_url": { "type": "null" }, "finished_at": { "type": "null" } }
+    },
+    "else": {
+     "properties": { "commit": { "type": "string" }, "run_url": { "type": "string" }, "finished_at": { "type": "string" } }
+    }
+   }
+  },
+  "standards": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["id", "version", "source_sha256", "source_commit", "scope"],
+    "additionalProperties": false,
+    "properties": {
+     "id": { "$ref": "#/$defs/standard" },
+     "version": { "type": "string", "maxLength": 20, "pattern": "^v?[0-9]+(\\.[0-9]+)*$" },
+     "source_sha256": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/sha256" }] },
+     "source_commit": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/commit" }] },
+     "scope": { "enum": ["all", "L1", "L1-L2"] }
+    }
+   }
+  },
+  "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+  "summary": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["standard", "level", "rechecked", "counts"],
+    "additionalProperties": false,
+    "properties": {
+     "standard": { "$ref": "#/$defs/standard" },
+     "level": { "$ref": "#/$defs/level" },
+     "rechecked": { "$ref": "#/$defs/rechecked" },
+     "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "PASS": { "type": "integer", "minimum": 1 },
+       "FAIL": { "type": "integer", "minimum": 1 },
+       "PARTIAL": { "type": "integer", "minimum": 1 },
+       "NOT TESTED": { "type": "integer", "minimum": 1 },
+       "BLOCKED": { "type": "integer", "minimum": 1 },
+       "NOT APPLICABLE": { "type": "integer", "minimum": 1 }
+      }
+     }
+    }
+   }
+  },
+  "findings": {
+   "type": "object",
+   "required": ["basis", "as_of", "open"],
+   "additionalProperties": false,
+   "properties": {
+    "basis": { "const": "declared" },
+    "as_of": { "$ref": "#/$defs/date" },
+    "open": { "$ref": "#/$defs/open_findings" }
+   }
+  },
+  "documents": {
+   "type": "array",
+   "uniqueItems": true,
+   "items": {
+    "type": "object",
+    "required": ["topic", "path", "sha256"],
+    "additionalProperties": false,
+    "properties": {
+     "topic": { "$ref": "#/$defs/topic" },
+     "path": { "$ref": "#/$defs/document_path" },
+     "sha256": { "$ref": "#/$defs/sha256" }
+    }
+   }
+  },
+  "gaps": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["code", "subject"],
+    "additionalProperties": false,
+    "properties": {
+     "code": { "enum": ["standard_not_mapped", "requirement_not_listed", "check_not_run", "component_list_missing", "document_missing"] },
+     "subject": {
+      "description": "A standard, a standard|requirement|component key, a check id, a product id or a document topic",
+      "type": "string",
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/:-]*( \\([A-Za-z0-9._/-]+\\))?$|^[A-Z0-9-]+\\|(Build )?[A-Za-z0-9.:-]+\\|[a-z-]+$"
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "date": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+  "date_time": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$" },
+  "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+  "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+  "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+  "product_id": { "enum": ["web", "sync-community", "app-android", "app-ios", "managed"] },
+  "repository": { "type": "string", "maxLength": 60, "pattern": "^ovumcy/ovumcy-[a-z]+(-[a-z]+)*$" },
+  "source": {
+   "type": "object",
+   "required": ["repository", "commit"],
+   "additionalProperties": false,
+   "properties": {
+    "repository": { "$ref": "#/$defs/repository" },
+    "commit": { "$ref": "#/$defs/commit" }
+   }
+  },
+  "release": {
+   "type": "object",
+   "required": ["tag", "commit", "prerelease"],
+   "additionalProperties": false,
+   "properties": {
+    "tag": { "type": "string", "maxLength": 50, "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$" },
+    "commit": { "$ref": "#/$defs/commit" },
+    "prerelease": { "type": "boolean" }
+   }
+  },
+  "kind": { "enum": ["release", "late", "correction"] },
+  "supersedes": {
+   "description": "sha256 of the file this one corrects",
+   "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/sha256" }]
+  },
+  "workflow": { "type": "string", "maxLength": 250, "pattern": "^ovumcy/ovumcy-[a-z-]+/\\.github/workflows/[A-Za-z0-9_-]+\\.ya?ml@refs/(heads/main|tags/v[0-9A-Za-z.-]+)$" },
+  "run_url": { "type": "string", "maxLength": 200, "pattern": "^https://github\\.com/ovumcy/ovumcy-[a-z-]+/actions/runs/[0-9]+$" },
+  "standard": { "enum": ["MASVS", "MASWE", "ASVS", "API-TOP10", "SCVS", "SLSA", "CIS-DOCKER"] },
+  "requirement_id": {
+   "description": "The exact upstream identifier. The text of the requirement stays upstream",
+   "type": "string",
+   "maxLength": 40,
+   "pattern": "^(MASVS-[A-Z]+-[0-9]+|MASWE-[0-9]{4}|V[0-9]+\\.[0-9]+\\.[0-9]+|API[0-9]+:[0-9]{4}|Build L[0-9]|[0-9]+(\\.[0-9]+)+)$"
+  },
+  "component": { "type": "string", "maxLength": 40, "pattern": "^[a-z]+(-[a-z]+)*$" },
+  "level": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^(L[123]|R|P)(;(L[123]|R|P))*$" }] },
+  "status": { "enum": ["PASS", "FAIL", "PARTIAL", "NOT TESTED", "BLOCKED", "NOT APPLICABLE"] },
+  "rechecked": { "enum": ["yes", "partly", "no"] },
+  "reason": { "enum": ["operator_duty", "known_limit", "withheld_until_fixed", "no_environment", "not_run", "expired", "out_of_scope"] },
+  "topic": { "enum": ["threat-model", "known-limits", "residual-risks", "audit-history", "disclosure"] },
+  "document_path": { "type": "string", "maxLength": 200, "pattern": "^([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.md$" },
+  "document_ref": {
+   "description": "Path of a Markdown document at the release commit, with an optional heading anchor",
+   "type": "string",
+   "maxLength": 250,
+   "pattern": "^([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.md(#[a-z0-9_-]+)?$"
+  },
+  "test_ref": {
+   "description": "Name of a test or a test file, as the pipeline runs it",
+   "type": "string",
+   "maxLength": 200,
+   "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./:#-]*$"
+  },
+  "run_ref": { "type": "string", "maxLength": 12, "pattern": "^EV-[0-9]{4,}$" },
+  "visibility": { "enum": ["public", "private"] },
+  "open_findings": {
+   "type": "object",
+   "required": ["critical", "high", "medium", "low", "info"],
+   "additionalProperties": false,
+   "properties": {
+    "critical": { "type": "integer", "minimum": 0 },
+    "high": { "type": "integer", "minimum": 0 },
+    "medium": { "type": "integer", "minimum": 0 },
+    "low": { "type": "integer", "minimum": 0 },
+    "info": { "type": "integer", "minimum": 0 }
+   }
+  },
+  "assessed": {
+   "description": "Who judged the status, and on what code",
+   "type": "object",
+   "required": ["commit", "date", "method"],
+   "additionalProperties": false,
+   "properties": {
+    "commit": { "$ref": "#/$defs/commit" },
+    "date": { "$ref": "#/$defs/date" },
+    "method": { "enum": ["internal-ai-assisted", "internal", "external"] }
+   }
+  },
+  "evidence": {
+   "type": "object",
+   "required": ["kind", "ref", "result", "commit", "date", "visibility"],
+   "additionalProperties": false,
+   "properties": {
+    "kind": { "enum": ["ci_test", "recorded_run", "document"] },
+    "ref": { "type": "string" },
+    "result": { "enum": ["pass", "fail", "partial", "blocked", "error", null] },
+    "commit": { "$ref": "#/$defs/commit" },
+    "date": { "$ref": "#/$defs/date" },
+    "visibility": { "$ref": "#/$defs/visibility" }
+   },
+   "oneOf": [
+    { "properties": { "kind": { "const": "ci_test" }, "ref": { "$ref": "#/$defs/test_ref" }, "result": { "const": "pass" } } },
+    { "properties": { "kind": { "const": "recorded_run" }, "ref": { "$ref": "#/$defs/run_ref" }, "result": { "type": "string" } } },
+    { "properties": { "kind": { "const": "document" }, "ref": { "$ref": "#/$defs/document_ref" }, "result": { "type": "null" } } }
+   ]
+  },
+  "requirement": {
+   "type": "object",
+   "required": ["standard", "id", "component", "level", "status", "assessed", "evidence", "rechecked", "reason", "reason_ref"],
+   "additionalProperties": false,
+   "properties": {
+    "standard": { "$ref": "#/$defs/standard" },
+    "id": { "$ref": "#/$defs/requirement_id" },
+    "component": { "$ref": "#/$defs/component" },
+    "level": { "$ref": "#/$defs/level" },
+    "status": { "$ref": "#/$defs/status" },
+    "assessed": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/assessed" }] },
+    "evidence": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/evidence" } },
+    "rechecked": { "$ref": "#/$defs/rechecked" },
+    "reason": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/reason" }] },
+    "reason_ref": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/document_ref" }] }
+   },
+   "allOf": [
+    {
+     "if": { "properties": { "status": { "const": "PASS" } } },
+     "then": {
+      "properties": {
+       "evidence": { "minItems": 1, "items": { "properties": { "result": { "enum": ["pass", null] } } } },
+       "reason": { "type": "null" },
+       "reason_ref": { "type": "null" }
+      }
+     }
+    },
+    {
+     "if": { "properties": { "status": { "enum": ["FAIL", "PARTIAL"] } } },
+     "then": { "properties": { "evidence": { "minItems": 1 } } }
+    },
+    {
+     "if": { "properties": { "status": { "const": "FAIL" } } },
+     "then": { "properties": { "reason": { "enum": ["operator_duty", "known_limit", "withheld_until_fixed"] } } }
+    },
+    {
+     "if": { "properties": { "status": { "const": "PARTIAL" } } },
+     "then": { "properties": { "reason": { "enum": ["operator_duty", "known_limit", "withheld_until_fixed", "no_environment", "not_run"] } } }
+    },
+    {
+     "if": { "properties": { "status": { "const": "BLOCKED" } } },
+     "then": { "properties": { "reason": { "const": "no_environment" } } }
+    },
+    {
+     "if": { "properties": { "status": { "const": "NOT APPLICABLE" } } },
+     "then": { "properties": { "reason": { "const": "out_of_scope" } } }
+    },
+    {
+     "if": { "properties": { "status": { "const": "NOT TESTED" } } },
+     "then": {
+      "properties": {
+       "evidence": { "maxItems": 0 },
+       "rechecked": { "const": "no" },
+       "reason": { "enum": ["not_run", "expired"] }
+      }
+     },
+     "else": { "properties": { "assessed": { "type": "object" } } }
+    },
+    {
+     "if": { "properties": { "reason": { "const": "expired" } } },
+     "then": { "properties": { "assessed": { "type": "object" }, "reason_ref": { "type": "null" } } }
+    },
+    {
+     "description": "A weakness that is not fixed yet: the requirement is named, nothing points to the place",
+     "if": { "properties": { "reason": { "const": "withheld_until_fixed" } } },
+     "then": {
+      "properties": {
+       "evidence": {
+        "items": { "properties": { "kind": { "const": "recorded_run" }, "visibility": { "const": "private" } } }
+       },
+       "reason_ref": { "type": "null" }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

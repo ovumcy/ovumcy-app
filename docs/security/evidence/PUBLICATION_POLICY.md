@@ -23,6 +23,27 @@ into them is public the moment it is pushed, and stays in git history after a la
   `reproduction: "withheld"` while unfixed, reviewed raw outputs under `runs/`, and the sanitized
   reports under `reports/`.
 
+## A newly found weakness
+
+It goes to the private report store first. Nothing about it is pushed to a public repository when it
+is found: not a changed row, not a note, not a test named after it. The public row changes together
+with the fix, or before a release that ships without the fix, whichever comes first. A release never
+goes out with a `PASS` that an open private finding contradicts.
+
+## A weakness that is not fixed yet, in the results file of a release
+
+The results file ([release-results.md](release-results.md)) names the requirement and gives no
+details. Its row has:
+
+- the status, `FAIL` or `PARTIAL`;
+- the reason `withheld_until_fixed`;
+- as evidence, only recorded runs whose output is private;
+- no link to a document, no test name, no finding.
+
+The reader learns which broad requirement is not met and that details follow after the fix. The
+register behind the file is public as well, so its `notes`, `command` and finding titles for such a
+row stay as silent as the file.
+
 ## When a finding is fixed
 
 Once the fix is released and its `remediation.status` is `fixed` (or the finding is withdrawn as
@@ -32,6 +53,8 @@ accepting a risk does not remove it.
 ## Enforcement
 
 `node scripts/security-evidence/check.mjs` fails when an unfixed public finding carries anything
-but `"withheld"` as its reproduction. The other rules are not machine-checkable and are checked in
+but `"withheld"` as its reproduction. The generator of the results file copies named fields only, and
+its schema takes no free text and refuses a `withheld_until_fixed` row with any other evidence or a
+link. The other rules are not machine-checkable and are checked in
 review of every change to this directory; the repository's secret scanning runs on it as on any
 other path.

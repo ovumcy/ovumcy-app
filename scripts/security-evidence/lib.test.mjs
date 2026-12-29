@@ -16,6 +16,8 @@ import {
   validateMatrix,
   validateRegister,
 } from "./lib.mjs";
+// The workflow names its test files; this one reaches it through here.
+import "./release-results.test.mjs";
 
 const components = {
   "app-android": { platform: "android", standards: { MASWE: "APP-1" } },
