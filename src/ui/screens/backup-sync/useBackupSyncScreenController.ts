@@ -118,6 +118,7 @@ export function useBackupSyncScreenController(
     viewData.account,
     errorState?.retryAfterSeconds,
     state?.managedPremiumAccess.planStatus,
+    errorState?.deviceName,
   );
   const errorPresentation =
     errorState?.code === "backup_from_other_phrase"

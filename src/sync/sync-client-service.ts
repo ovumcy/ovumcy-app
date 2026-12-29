@@ -207,10 +207,15 @@ export type SyncStateRunErrorCode =
   | "recovery_phrase_needed"
   // The account was set up, or can still be, under a phrase confirmed earlier.
   | "other_recovery_phrase_valid"
-  // The account has a list of devices without this phone, or a key it lacks.
+  // The account has a list of devices, and this phone has not joined it.
   | "device_not_joined"
   // Another device has taken this phone off the list.
   | "device_removed"
+  // The phone is listed, and what came for it holds no key to the newest backup.
+  | "device_key_missing"
+  // Another device sealed a wrong key for this phone; `_named` brings `deviceName`.
+  | "device_key_wrong"
+  | "device_key_wrong_named"
   // The server lacks entries of the list that this phone has seen, or all of it.
   | "device_list_shortened"
   // The list, or the backup, is not what this phone's list allows.
@@ -2772,6 +2777,7 @@ export async function runSyncUpload(
       ok: false;
       errorCode: SyncRunErrorCode;
       retryAfterSeconds?: number;
+      deviceName?: string;
     }
 > {
   if (PROTOCOL_V2_ENABLED) {
@@ -3190,6 +3196,7 @@ export async function runSyncRestore(
       ok: false;
       errorCode: SyncRunErrorCode;
       retryAfterSeconds?: number;
+      deviceName?: string;
     }
 > {
   if (PROTOCOL_V2_ENABLED) {

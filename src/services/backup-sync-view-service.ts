@@ -776,6 +776,7 @@ export function resolveBackupSyncErrorPresentation(
   viewData: SettingsViewData["account"],
   retryAfterSeconds?: number,
   managedPlanStatus?: ManagedPlanStatus,
+  deviceName?: string,
 ): BackupSyncErrorPresentation {
   const emptyPresentation: BackupSyncErrorPresentation = {
     accountMessage: "",
@@ -793,11 +794,14 @@ export function resolveBackupSyncErrorPresentation(
     return emptyPresentation;
   }
 
-  const baseMessage = resolveBackupSyncErrorMessage(
+  const plainMessage = resolveBackupSyncErrorMessage(
     errorCode,
     viewData,
     managedPlanStatus,
   );
+  // A function: another device wrote the name, and `$&` in it stays text.
+  const baseMessage =
+    deviceName === undefined ? plainMessage : plainMessage.replace("%s", () => deviceName);
   const message =
     retryAfterSeconds !== undefined &&
     (errorCode === "rate_limited" || errorCode === "server_busy")

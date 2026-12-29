@@ -100,9 +100,9 @@ export type SaveBackupResult =
   | { status: "ask_first"; shown: ShownBackup; state: ReadyState }
   /** The backup there cannot be used, and nothing says that it is this list's. */
   | { status: "backup_refused"; state: ReadyState }
-  /** This device was removed from the list. */
+  /** This device was removed from the list, or has not joined it yet. */
   | { status: "not_listed"; state: ReadyState }
-  /** The current key has to come from this device's delivery first. */
+  /** This device's delivery gave no current key: `state.keyRefusal` says why. */
   | { status: "key_missing"; state: ReadyState }
   /** A change of the list waits for its answer: send that one first. */
   | { status: "change_waiting"; state: ReadyState }
@@ -350,7 +350,8 @@ async function sendFirstState(
           : settled;
       if (kept.status !== "outdated") {
         const trust = requireSaved(kept);
-        const state = { status: "ready" as const, device, registry, trust, epochKey };
+        const list = { device, registry, trust, epochKey, keyRefusal: null };
+        const state = { status: "ready" as const, ...list };
         return { status: "created", state: withOwnBackup({ ...state, isListed: true }, upload) };
       }
       // Another run on this device has read a newer state: this entry is in it.

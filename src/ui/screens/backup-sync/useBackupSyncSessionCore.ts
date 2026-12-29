@@ -159,6 +159,7 @@ export function useBackupSyncSessionCore({
     code: string;
     scope: BackupSyncErrorScope;
     retryAfterSeconds?: number | undefined;
+    deviceName?: string | undefined;
   } | null>(null);
   const [accountStatusMessage, setAccountStatusMessage] = useState("");
   const [generatedRecoveryPhrase, setGeneratedRecoveryPhrase] = useState("");

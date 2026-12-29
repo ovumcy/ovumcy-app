@@ -9,11 +9,13 @@ import {
   parseBackupEnvelope,
   sealBackupEnvelope,
 } from "../security/protocol-v2-backup-envelope";
+import { sealEpochKey } from "../security/protocol-v2-epoch-seal";
 import {
   openRecoveryPackage,
   sealEpochDeliveries,
   sealRecoveryPackage,
 } from "../security/protocol-v2-key-delivery";
+import type { ProtocolV2Keys } from "../security/protocol-v2-keys";
 import {
   findListedDevice,
   type VerifiedRegistry,
@@ -21,7 +23,12 @@ import {
 } from "../security/protocol-v2-registry";
 import { type BuiltEntry, joinRegistry } from "../security/protocol-v2-registry-builder";
 import { acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
-import type { SignedObject } from "../security/protocol-v2-signed-object";
+import { signEpochDelivery } from "../security/protocol-v2-signature";
+import {
+  decodeEpochDeliveryBody,
+  encodeEpochDeliveryBody,
+} from "../security/protocol-v2-signed-json";
+import { type SignedObject, writeSignedObject } from "../security/protocol-v2-signed-object";
 import type { StoredEpochKey } from "../security/registry-trust-record";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { savePendingEntry } from "../sync/device-registry-state";
@@ -225,6 +232,25 @@ export function registryOf(entries: readonly SignedObject[]): VerifiedRegistry |
 
 function recipientOf({ body }: SignedObject): unknown {
   return JSON.parse(new TextDecoder().decode(toByteArray(body))).recipient_id;
+}
+
+/** A sealed key as `sender` signs it, holding another key than the list commits to. */
+export function sealWrongKey(
+  honest: SignedObject,
+  recipient: Pick<ProtocolV2Keys, "kemPublicKey">,
+  sender: StoredDeviceKeys,
+): SignedObject {
+  const body = decodeEpochDeliveryBody(toByteArray(honest.body));
+  const { recipient_id: recipientID } = body;
+  const { enc, ct } = sealEpochKey(recipient.kemPublicKey, new Uint8Array(32).fill(7), {
+    scopeId: hexToBytes(body.scope_id),
+    epoch: body.epoch,
+    registryHash: hexToBytes(body.registry_hash),
+    recipient: recipientID === "recovery" ? recipientID : hexToBytes(recipientID),
+  });
+  const sealed = { enc: fromByteArray(enc), ct: fromByteArray(ct) };
+  const bytes = encodeEpochDeliveryBody({ ...body, ...sealed, sender_id: sender.deviceID });
+  return writeSignedObject(bytes, signEpochDelivery(sender.keys.signingSeed, bytes));
 }
 
 /** Whether a request with a backup says in a readable form which one it replaces. */

@@ -757,8 +757,11 @@ describe("the next backup", () => {
     await writeEntry(server, removal, device, blob);
 
     expect(await save(tablet, "tablet")).toMatchObject({ status: "not_listed" });
-    // The key of the new epoch comes with a delivery, which this phone reads first.
-    expect(await save(phone, "phone")).toMatchObject({ status: "key_missing" });
+    // This phone takes the key of the new epoch from its delivery, and then asks.
+    expect(await save(phone, "phone")).toMatchObject({
+      status: "ask_first",
+      state: { epochKey: { epoch: 2 } },
+    });
     expect(uploads(server)).toHaveLength(0);
   });
 

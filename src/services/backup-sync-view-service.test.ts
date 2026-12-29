@@ -973,6 +973,23 @@ describe("backup sync view service", () => {
       }
     });
 
+    it("puts the name of the device that sent a wrong key into the text, as it is", () => {
+      for (const locale of ["en", "de", "fr", "ru", "es", "it", "da", "ms"] as const) {
+        const viewData = buildSettingsViewData(new Date(2026, 2, 22), locale).account;
+        const { device_key_wrong_named: text } = viewData.stateRun.errors;
+        const { syncMessage } = resolveBackupSyncErrorPresentation(
+          "device_key_wrong_named",
+          "sync",
+          viewData,
+          undefined,
+          undefined,
+          "Tablet $& %s",
+        );
+        const [before, after] = text.split("%s");
+        expect(syncMessage).toBe(`${before}Tablet $& %s${after}`);
+      }
+    });
+
     it("falls back to the generic delete-account failure message for any other code", () => {
       const viewData = buildSettingsViewData(new Date(2026, 2, 22), "en");
 

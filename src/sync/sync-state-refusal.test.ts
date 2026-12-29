@@ -1,9 +1,26 @@
+import { createRegistry } from "../security/protocol-v2-registry-builder";
+import { built, laptop, phone, phrase, tablet, twoDevices } from "../test/registry-fixture";
 import { SyncRestoreSupersededError } from "./sync-snapshot-service";
 import { type ReadyState, SyncStateStopError } from "./sync-state-read";
 import { failureOf, type Refused, refusalOf, refuse } from "./sync-state-refusal";
 
-const ready = (backup: unknown, isListed = true) =>
-  ({ status: "ready", isListed, backup }) as ReadyState;
+const { registry, epochKey } = twoDevices().second;
+
+const ready = (backup: unknown, isListed = true, changes: Partial<ReadyState> = {}) =>
+  ({
+    status: "ready",
+    device: phone,
+    registry,
+    trust: { epochKey },
+    keyRefusal: { reason: "missing" },
+    isListed,
+    backup,
+    ...changes,
+  }) as ReadyState;
+const wrongKeyFrom = (senderID: string) =>
+  ready({ status: "key_missing" }, true, {
+    keyRefusal: { reason: "wrong_key", senderID, epochSignerID: "recovery" },
+  });
 const noList = (isEarlierVersion: boolean) => ({ status: "no_list", isEarlierVersion });
 
 it.each([
@@ -14,8 +31,10 @@ it.each([
   [{ status: "not_stored", reason: "outdated" }, "sync_state_changed"],
   [{ status: "not_stored", reason: "write_failed" }, "device_state_unavailable"],
   [{ status: "not_member" }, "device_not_joined"],
-  [{ status: "key_missing" }, "device_not_joined"],
-  [{ status: "not_listed" }, "device_removed"],
+  [{ status: "key_missing", state: ready({ status: "none" }) }, "device_key_missing"],
+  [{ status: "not_listed", state: ready({ status: "none" }, false) }, "device_removed"],
+  // It follows the list and has never been in it.
+  [ready({ status: "none" }, false, { device: laptop }), "device_not_joined"],
   [{ status: "list_shortened" }, "device_list_shortened"],
   [{ status: "list_refused", reason: "unsupported" }, "sync_data_from_newer_app"],
   [{ status: "list_refused", reason: "foreign" }, "device_list_refused"],
@@ -25,7 +44,9 @@ it.each([
   [ready({ status: "none" }, false), "device_removed"],
   [ready({ status: "none" }), "backup_refused"],
   [ready({ status: "earlier_version" }), "backup_from_earlier_version"],
-  [ready({ status: "key_missing" }), "device_not_joined"],
+  [ready({ status: "key_missing" }), "device_key_missing"],
+  // No name of this one opens here.
+  [wrongKeyFrom(laptop.deviceID), "device_key_wrong"],
   [ready({ status: "refused", reason: "unsupported" }), "backup_from_newer_app"],
   [
     { status: "backup_refused", state: ready({ status: "refused", reason: "malformed" }) },
@@ -42,6 +63,23 @@ it.each([
   [{ status: "failed", errorCode: "invalid_response" }, "generic"],
 ])("says of %j: %s", (result, errorCode) => {
   expect(refusalOf(result as Refused).failure).toEqual({ ok: false, errorCode });
+});
+
+it("names the device that sent a wrong key", () => {
+  expect(refusalOf(wrongKeyFrom(tablet.deviceID)).failure).toEqual({
+    ok: false,
+    errorCode: "device_key_wrong_named",
+    deviceName: "Tablet",
+  });
+});
+
+it("shows no name that would turn the text around", () => {
+  const { registry: own, epochKey: key } = built(
+    createRegistry({ device: phone, label: "\u202e\n", recovery: phrase }),
+  );
+  const state = { ...wrongKeyFrom(phone.deviceID), registry: own };
+  const trust = { ...state.trust, epochKey: key };
+  expect(refusalOf({ ...state, trust }).failure).toEqual(refuse("device_key_wrong").failure);
 });
 
 it("keeps the time to wait", () => {
