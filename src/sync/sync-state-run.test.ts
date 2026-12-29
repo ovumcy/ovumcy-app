@@ -3,6 +3,7 @@ import { createDeviceKeyStore } from "../security/device-key-store";
 import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
 import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
 import { removeDevices } from "../security/protocol-v2-registry-builder";
+import { wrapMasterKeyWithRecoveryPhrase } from "../security/sync-crypto";
 import { createSyncSecretStore } from "../security/sync-secret-store";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
 import { built } from "../test/registry-fixture";
@@ -16,6 +17,8 @@ import {
   type Phone,
   writeEntry,
 } from "../test/sync-state-server";
+import { dropConfirmedPhraseKeys, readConfirmedPhraseKeys } from "./confirmed-phrase-keys";
+import * as registryState from "./device-registry-state";
 import { loadDeviceRegistry } from "./device-registry-state";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import type { SyncAPIClient, SyncStateWrite } from "./sync-api-client";
@@ -31,14 +34,11 @@ import {
   type SyncPreferencesRecord,
 } from "./sync-contract";
 import { prepareSyncSetup } from "./sync-setup-service";
+import * as snapshotService from "./sync-snapshot-service";
 import { buildSyncSnapshot, encodeSyncSnapshot } from "./sync-snapshot-service";
-import {
-  confirmRecoveryPhrase,
-  dropConfirmedPhraseKeys,
-  readConfirmedPhraseKeys,
-} from "./sync-state-phrase";
+import { confirmRecoveryPhrase } from "./sync-state-phrase";
 import { saveNextBackup } from "./sync-state-write";
-import { runSyncRestoreWrite, runSyncWipe } from "./sync-wipe-epoch";
+import { readSyncWipeEpoch, runSyncRestoreWrite, runSyncWipe } from "./sync-wipe-epoch";
 
 jest.mock("./protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: true }));
 jest.mock("./sync-state-load", () => ({
@@ -182,13 +182,33 @@ async function backUp(mode?: SyncMode, changes?: Changes): Promise<SignedUp> {
   return phone;
 }
 
+const OTHER_PHRASE =
+  "legal winner thank year wave sausage worth useful legal winner thank yellow";
+const lostRequest = async () => ({ ok: false, errorCode: "network_failed" });
+
+/** Another phrase for the same key, as after a rotation. */
+async function changePhrase({ secretStore }: SignedUp): Promise<void> {
+  const secrets = (await secretStore.readSyncSecrets())!;
+  const wrappedKey = wrapMasterKeyWithRecoveryPhrase(OTHER_PHRASE, secrets.masterKeyHex);
+  await secretStore.writeSyncSecrets({ ...secrets, wrappedKey });
+}
+
+/** The phone is bound to another account, by a flow that the run does not see. */
+async function changeAccount({ storage }: SignedUp): Promise<void> {
+  const stored = await storage.readSyncPreferencesRecord();
+  await storage.writeSyncPreferencesRecord({ ...stored, accountId: "account-9" });
+}
+
 /** A second phone on the list, with a newer backup of its own. */
-async function backUpElsewhere({ server, recoveryPhrase }: SignedUp): Promise<Phone> {
+async function backUpElsewhere(
+  { server, recoveryPhrase }: SignedUp,
+  change: (snapshot: Awaited<ReturnType<typeof buildSyncSnapshot>>) => unknown = (own) => own,
+): Promise<Phone> {
   const tablet = createPhone(server, "tablet");
   await joinWithPhrase(tablet, server, deriveRecoveryKeys(recoveryPhrase));
   const storage = createVolatileWebAppStorage();
   await storage.writeDayLogRecord({ ...createEmptyDayLogRecord("2026-03-09"), isPeriod: true });
-  const snapshot = encodeSyncSnapshot(await buildSyncSnapshot(storage, NOW));
+  const snapshot = encodeSyncSnapshot(change(await buildSyncSnapshot(storage, NOW)) as never);
   const input = { readSnapshot: async () => snapshot, maxBlobBytes: 1 << 20 };
   const asked = await saveNextBackup(tablet.context, input);
   const { shown } = asked as Extract<typeof asked, { status: "ask_first" }>;
@@ -223,8 +243,7 @@ describe("the first backup", () => {
       expect(call).not.toHaveBeenCalled();
     }
     // The keys of the phrase have served.
-    const { device } = (await phone.secretStore.readSyncSecrets())!;
-    expect(readConfirmedPhraseKeys(device.deviceID)).toBeNull();
+    expect(readConfirmedPhraseKeys((await phone.secretStore.readSyncSecrets())!)).toBeNull();
     expect(await phone.storage.readSyncPreferencesRecord()).toMatchObject({
       lastRemoteGeneration: null,
     });
@@ -237,7 +256,6 @@ describe("the first backup", () => {
   it("goes on after a restart without the phrase, once the first request was sent", async () => {
     const phone = await signUp();
     await phone.confirmPhrase();
-    const lostRequest = async () => ({ ok: false, errorCode: "network_failed" });
     phone.server.intercept("writeState", lostRequest);
     phone.server.intercept("writeState", lostRequest);
     expect(await phone.upload()).toEqual(refusal("network_failed"));
@@ -259,7 +277,6 @@ describe("the first backup", () => {
   it("does not take the backup of an earlier attempt that arrived late for its own", async () => {
     const phone = await signUp();
     await phone.confirmPhrase();
-    const lostRequest = async () => ({ ok: false, errorCode: "network_failed" });
     phone.server.intercept("writeState", lostRequest);
     phone.server.intercept("writeState", lostRequest);
     expect(await phone.upload()).toEqual(refusal("network_failed"));
@@ -289,7 +306,7 @@ describe("the first backup", () => {
 
   it("clears the keys of an earlier identity first", async () => {
     const phone = await signUp();
-    await ensureDeviceKeys(mockDeviceKeys, "ab".repeat(16), 0);
+    await ensureDeviceKeys(mockDeviceKeys, "ab".repeat(16), readSyncWipeEpoch());
     await phone.confirmPhrase();
 
     expect(await phone.upload()).toMatchObject({ ok: true });
@@ -303,23 +320,203 @@ describe("the first backup", () => {
 describe("the confirmed phrase", () => {
   it("is taken only when it is the one of this phone's key", async () => {
     const phone = await signUp();
-    const other = "legal winner thank year wave sausage worth useful legal winner thank yellow";
-    expect(await confirmRecoveryPhrase(phone.secretStore, other)).toBe("wrong_phrase");
-    expect(await confirmRecoveryPhrase(phone.secretStore, "not a phrase")).toBe("wrong_phrase");
+    const { secretStore } = phone;
+    expect(await confirmRecoveryPhrase(secretStore, OTHER_PHRASE)).toBe("wrong_phrase");
+    expect(await confirmRecoveryPhrase(secretStore, "not a phrase")).toBe("wrong_phrase");
     expect(await phone.upload()).toEqual(refusal("recovery_phrase_needed"));
+
+    await secretStore.clearSyncSecrets();
+    expect(await phone.confirmPhrase()).toBe("not_prepared");
   });
 
   it("does not outlive a wipe or another identity", async () => {
     const phone = await signUp();
-    const { device } = (await phone.secretStore.readSyncSecrets())!;
+    const secrets = (await phone.secretStore.readSyncSecrets())!;
     await phone.confirmPhrase();
-    expect(readConfirmedPhraseKeys(device.deviceID)).not.toBeNull();
-    expect(readConfirmedPhraseKeys("cd".repeat(16))).toBeNull();
-    expect(readConfirmedPhraseKeys(device.deviceID)).toBeNull();
+    expect(readConfirmedPhraseKeys(secrets)).not.toBeNull();
+    const device = { ...secrets.device, deviceID: "cd".repeat(16) };
+    expect(readConfirmedPhraseKeys({ ...secrets, device })).toBeNull();
+    expect(readConfirmedPhraseKeys(secrets)).toBeNull();
 
     await phone.confirmPhrase();
     await runSyncWipe(async () => undefined);
-    expect(readConfirmedPhraseKeys(device.deviceID)).toBeNull();
+    expect(readConfirmedPhraseKeys(secrets)).toBeNull();
+  });
+
+  it("does not outlive a change of the phrase that keeps the key", async () => {
+    const phone = await signUp();
+    await phone.confirmPhrase();
+    await changePhrase(phone);
+
+    expect(await phone.upload()).toEqual(refusal("recovery_phrase_needed"));
+    expect(writes(phone)).toEqual([]);
+  });
+
+  it("does not replace the one that an earlier attempt can still set", async () => {
+    const phone = await signUp();
+    await phone.confirmPhrase();
+    phone.server.intercept("writeState", lostRequest);
+    phone.server.intercept("writeState", lostRequest);
+    await phone.upload();
+    await changePhrase(phone);
+    await confirmRecoveryPhrase(phone.secretStore, OTHER_PHRASE);
+
+    expect(await phone.upload()).toEqual(refusal("other_recovery_phrase_valid"));
+    expect(await phone.upload()).toMatchObject({ ok: true });
+  });
+
+  it("makes no list when the cloud names another phrase of the account", async () => {
+    const phone = await signUp("managed");
+    await phone.confirmPhrase();
+    const minted = await phone.cloud.createSyncSession("cloud-1");
+    phone.cloud.createSyncSession.mockResolvedValue({
+      ...minted,
+      recoveryPhraseFingerprintHex: "ab".repeat(32),
+    } as typeof minted);
+
+    expect(await phone.upload()).toEqual(refusal("managed_recovery_key_overwrite"));
+    expect(writes(phone)).toEqual([]);
+  });
+});
+
+describe("a run that something else crosses", () => {
+  /** The next run finds no list, and the first one arrives before it sends its own. */
+  const arriveLate = async (phone: SignedUp) => {
+    await phone.confirmPhrase();
+    phone.server.intercept("writeState", lostRequest);
+    phone.server.intercept("writeState", lostRequest);
+    await phone.upload();
+    const [late] = writes(phone);
+    phone.server.intercept("getRegistry", (send) => send());
+    phone.server.intercept("getRegistry", async (send) => {
+      await phone.server.api.writeState("session", late!.input as SyncStateWrite);
+      return send();
+    });
+  };
+
+  it("goes on when an earlier first list arrives before its own", async () => {
+    const phone = await signUp();
+    await arriveLate(phone);
+
+    expect(await phone.upload(async () => true)).toMatchObject({ ok: true });
+    expect(phone.server.state.entries).toHaveLength(1);
+    expect(phone.server.state.blob).toMatchObject({ generation: 2 });
+  });
+
+  it("says so when that list names the phrase from before a change", async () => {
+    const phone = await signUp();
+    await arriveLate(phone);
+    await changePhrase(phone);
+    await confirmRecoveryPhrase(phone.secretStore, OTHER_PHRASE);
+
+    expect(await phone.upload(async () => true)).toEqual(refusal("other_recovery_phrase_valid"));
+    expect(phone.server.state.blob).toMatchObject({ generation: 1 });
+  });
+
+  it("refuses when the screen shows another connection than is stored", async () => {
+    const phone = await backUp();
+    const stored = await phone.storage.readSyncPreferencesRecord();
+    const other = "https://other.example.test";
+    await phone.storage.writeSyncPreferencesRecord({
+      ...stored,
+      endpointInput: other,
+      normalizedEndpoint: other,
+    });
+    expect(await phone.upload()).toEqual(refusal("connection_replaced"));
+  });
+
+  it("keeps nothing for an account that was bound meanwhile", async () => {
+    const phone = await backUp();
+    phone.server.intercept("putBackup", async (send) => {
+      await changeAccount(phone);
+      return send();
+    });
+    expect(await phone.upload()).toEqual(refusal("sync_not_prepared"));
+
+    const other = await backUp();
+    await other.keep("2026-03-02");
+    other.server.intercept("getBlob", async (send) => {
+      await changeAccount(other);
+      return send();
+    });
+    expect(await other.restore()).toEqual(refusal("sync_not_prepared"));
+    expect(await other.hasDay("2026-03-02")).toBe(true);
+  });
+
+  it("stops when the secrets can no longer be read", async () => {
+    const phone = await backUp();
+    phone.server.intercept("getRegistry", async (send) => {
+      jest.spyOn(phone.secretStore, "readSyncSecrets").mockRejectedValueOnce(new Error("locked"));
+      return send();
+    });
+    expect(await phone.upload()).toEqual(refusal("sync_not_prepared"));
+  });
+
+  it("sends nothing under the session of a sign-in that replaced it", async () => {
+    const phone = await backUp("managed");
+    const sent = phone.server.requests.length;
+    phone.server.intercept("getRegistry", async () => ENDED);
+    const minted = await phone.cloud.createSyncSession("cloud-1");
+    phone.cloud.createSyncSession.mockResolvedValueOnce(minted).mockImplementationOnce(async () => {
+      await changePhrase(phone);
+      return {
+        ok: true,
+        auth: { accountID: "account-1", sessionToken: "session-2", sessionExpiresAt: "" },
+      } as typeof minted;
+    });
+
+    expect(await phone.upload()).toEqual(refusal("sync_not_prepared"));
+    expect(phone.server.requests).toHaveLength(sent + 1);
+  });
+
+  it("says that the keys of an earlier identity could not be removed", async () => {
+    const phone = await signUp();
+    await ensureDeviceKeys(mockDeviceKeys, "ab".repeat(16), readSyncWipeEpoch());
+    await phone.confirmPhrase();
+    jest.spyOn(mockDeviceKeys, "clearDeviceKeys").mockRejectedValueOnce(new Error("locked"));
+
+    expect(await phone.upload()).toEqual(refusal("device_state_unavailable"));
+    expect(writes(phone)).toEqual([]);
+  });
+
+  it("passes on what the server says instead of its capabilities", async () => {
+    const answer = {
+      ok: false as const,
+      errorCode: "rate_limited" as const,
+      retryAfterSeconds: 30,
+    };
+    const phone = await signUp();
+    phone.client.getCapabilities.mockResolvedValueOnce(answer);
+    expect(await phone.upload()).toEqual(answer);
+  });
+});
+
+describe("a backup that this app cannot restore", () => {
+  it.each([
+    ["a later format", () => ({ schemaVersion: 99 }), "backup_from_newer_app"],
+    [
+      "content of a later app",
+      <S extends { dayLogs: object[] }>(own: S) => ({
+        ...own,
+        dayLogs: own.dayLogs.map((day) => ({ ...day, laterField: 1 })),
+      }),
+      "backup_from_newer_app",
+    ],
+    ["another shape", () => ({ schemaVersion: 1 }), "invalid_payload"],
+  ])("leaves the diary alone: %s", async (_, change, errorCode) => {
+    const phone = await backUp();
+    await backUpElsewhere(phone, change);
+
+    expect(await phone.restore()).toEqual(refusal(errorCode));
+    expect(await phone.hasDay("2026-03-01")).toBe(true);
+  });
+
+  it("says that the memory did not suffice", async () => {
+    const phone = await backUp();
+    jest.spyOn(snapshotService, "decodeSyncSnapshot").mockImplementationOnce(() => {
+      throw new RangeError("Array buffer allocation failed");
+    });
+    expect(await phone.restore()).toEqual(refusal("out_of_memory"));
   });
 });
 
@@ -364,6 +561,29 @@ describe("a restore", () => {
     guard.mockResolvedValue(true);
     expect(await phone.upload(guard)).toMatchObject({ ok: true });
     expect((await phone.storage.readSyncPreferencesRecord()).probeBeforeUpload).not.toBe(true);
+  });
+
+  it("reports a missing backup that it could not write down", async () => {
+    const phone = await signUp();
+    jest
+      .spyOn(phone.storage, "updateSyncPreferencesRecord")
+      .mockRejectedValueOnce(new Error("disk"));
+    expect(await phone.restore()).toEqual(refusal("sync_not_prepared"));
+  });
+
+  it("stands when the basis is not kept, and has the next upload ask", async () => {
+    const phone = await backUp();
+    await backUpElsewhere(phone);
+    const save = registryState.saveVerifiedBackup;
+    const spy = jest.spyOn(registryState, "saveVerifiedBackup");
+    spy.mockImplementation((...input) =>
+      input[4] ? Promise.reject(new Error("disk")) : save(...input),
+    );
+
+    expect(await phone.restore()).toMatchObject({ ok: true });
+    spy.mockRestore();
+    expect(await phone.hasDay("2026-03-09")).toBe(true);
+    expect(await phone.upload(async () => false)).toEqual(refusal("upload_over_backup_declined"));
   });
 
   it("keeps the diary when the backup was altered", async () => {
@@ -577,5 +797,17 @@ describe("a sign-in to another account", () => {
     await phone.signIn(phone.preferences, "login");
     expect(await loadDeviceRegistry(stores)).toEqual({ status: "absent" });
     expect(await phone.storage.readDeviceRegistryEntries()).toEqual([]);
+  });
+
+  it("stands when they cannot be removed", async () => {
+    const phone = await backUp();
+    jest.spyOn(mockDeviceKeys, "clearDeviceKeys").mockRejectedValueOnce(new Error("locked"));
+
+    const preferences = await phone.signIn(phone.preferences, "login");
+    expect(preferences.accountId).toBe("account-2");
+    const { storage, secretStore, client, cloud } = phone;
+    expect(
+      await runSyncUpload(storage, secretStore, preferences, NOW, () => client, () => cloud),
+    ).toEqual(refusal("device_not_joined"));
   });
 });
