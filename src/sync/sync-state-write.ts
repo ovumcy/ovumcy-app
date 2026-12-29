@@ -291,7 +291,11 @@ async function sendFirstState(
   const { stores, wipeEpoch } = context;
   const writer: DeviceRegistryWriter = { device, wipeEpoch };
   const expected = { expectedEntry: null, expectedGeneration: 0, expectedChecksum: null };
-  requireSaved(await readLocally(savePendingEntry(stores, writer, built, expected)));
+  // The server was just seen to hold nothing. An earlier request with this entry can
+  // have expected a backup there: without it there is nothing left to ask about.
+  requireSaved(
+    await readLocally(savePendingEntry(stores, writer, built, expected, { agreed: expected })),
+  );
   requireSaved(await saveUpload(stores, writer, upload.state));
 
   let errorCode: SyncStateErrorCode = "generic";
