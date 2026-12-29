@@ -220,11 +220,31 @@ function constantTimeEqualsHex(left: string, right: string): boolean {
   return difference === 0;
 }
 
+const KIB = 1024;
+// Plaintext sizes a projection is padded to: the server sees which step a diary
+// falls in, not its length. The last step is the largest one whose upload stays
+// under the 2 MiB body limit (hex and base64 make it ~8/3 as large); a payload
+// above it keeps its own length, since padding must never cost an upload.
+const PARTNER_SHARE_PADDED_SIZES = [4, 8, 16, 32, 64, 128, 256, 512, 760].map(
+  (size) => size * KIB,
+);
+
+// Trailing spaces, which JSON allows: a reader needs no change to open them.
+function padPartnerSharePayload(encodedPayload: Uint8Array): Uint8Array {
+  const paddedSize = PARTNER_SHARE_PADDED_SIZES.find((size) => size >= encodedPayload.length);
+  if (paddedSize === undefined) {
+    return encodedPayload;
+  }
+  const padded = new Uint8Array(paddedSize).fill(0x20);
+  padded.set(encodedPayload);
+  return padded;
+}
+
 export function encryptPartnerSharedProjection(
   keyHex: string,
   payload: PartnerSharedProjectionPayload,
 ): PartnerSharedProjectionEnvelope {
-  const encodedPayload = utf8ToBytes(JSON.stringify(payload));
+  const encodedPayload = padPartnerSharePayload(utf8ToBytes(JSON.stringify(payload)));
   const checksumSHA256 = computePartnerSharePayloadDigestHex(keyHex, encodedPayload);
   const aad = buildPartnerShareAad(
     payload.grantID,
@@ -263,16 +283,8 @@ export function decryptPartnerSharedProjection(
     envelope.schemaVersion,
   );
   const encodedPayload = decryptPayload(keyHex, encryptedEnvelope, aad);
-  // Rollout: an envelope written before the keyed digest carries the plain
-  // SHA-256 of the payload. The AEAD tag above already authenticated the
-  // plaintext, so accepting the legacy form leaks and weakens nothing; it is
-  // dropped once no owner build older than the keyed digest can still be
-  // served (docs/sync-trust-model.md, "Payload digest rollout").
   const keyedDigest = computePartnerSharePayloadDigestHex(keyHex, encodedPayload);
-  const legacyDigest = bytesToHex(sha256(encodedPayload));
-  const keyedMatches = constantTimeEqualsHex(keyedDigest, envelope.checksumSHA256);
-  const legacyMatches = constantTimeEqualsHex(legacyDigest, envelope.checksumSHA256);
-  if (!keyedMatches && !legacyMatches) {
+  if (!constantTimeEqualsHex(keyedDigest, envelope.checksumSHA256)) {
     throw new Error("invalid_partner_projection");
   }
 
