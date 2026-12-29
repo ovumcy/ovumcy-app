@@ -22,26 +22,54 @@ export function readDeviceNames(
 }
 
 /**
- * A name for a sentence on the screen. The device wrote it itself, so nothing in it
- * may break the line or turn the direction of the text around it. Null when nothing
- * is left.
+ * The name of a listed device for a sentence that says something about it. Any device
+ * of the list may write any name in it, so a name that two of them share points at
+ * neither: null then, and when nothing of the name can be shown.
  */
+export function findTellingName(
+  registry: VerifiedRegistry,
+  nameKey: StoredEpochKey | null,
+  deviceID: string,
+): string | null {
+  const nameOf = readDeviceNames(registry, nameKey);
+  const name = shownDeviceName(nameOf(deviceID));
+  const isShared = registry.newest.body.devices.some(
+    ({ device_id: other }) => other !== deviceID && shownDeviceName(nameOf(other)) === name,
+  );
+  return isShared ? null : name;
+}
+
+/** Without what is invisible, breaks the line, turns the text around or ends a quote. */
 export function shownDeviceName(name: string | null): string | null {
   const shown = [...(name ?? "")]
-    .filter((character) => !breaksText(character.codePointAt(0)!))
+    .filter((character) => !isHidden(character.codePointAt(0)!) && !'"“”„«»'.includes(character))
     .join("")
     .trim();
   return shown === "" ? null : shown;
 }
 
-function breaksText(code: number): boolean {
-  return (
-    code < 0x20 ||
-    (code >= 0x7f && code <= 0x9f) ||
-    code === 0x061c ||
-    code === 0x200e ||
-    code === 0x200f ||
-    (code >= 0x2028 && code <= 0x202e) ||
-    (code >= 0x2066 && code <= 0x2069)
-  );
+/** Controls, marks of direction, and what Unicode shows as nothing. First and last code point. */
+const HIDDEN: readonly (readonly [number, number])[] = [
+  [0x00, 0x1f],
+  [0x7f, 0x9f],
+  [0xad, 0xad],
+  [0x034f, 0x034f],
+  [0x061c, 0x061c],
+  [0x115f, 0x1160],
+  [0x17b4, 0x17b5],
+  [0x180b, 0x180f],
+  [0x200b, 0x200f],
+  [0x2028, 0x202e],
+  [0x2060, 0x206f],
+  [0x2800, 0x2800],
+  [0x3164, 0x3164],
+  [0xfe00, 0xfe0f],
+  [0xfeff, 0xfeff],
+  [0xffa0, 0xffa0],
+  [0xfff0, 0xfffb],
+  [0xe0000, 0xe0fff],
+];
+
+function isHidden(code: number): boolean {
+  return HIDDEN.some(([first, last]) => code >= first && code <= last);
 }
