@@ -375,6 +375,45 @@ describe("when a partner summary leaves the phone", () => {
     expect(partnerDates()).toEqual([FIRST_DAY.date, "2026-12-19"]);
   });
 
+  it("sends an offline deletion and a pregnancy at the next chance after a refusal", async () => {
+    await shareWith("full");
+    await open();
+    at(7 * HOUR);
+    await save(day("2026-12-19"));
+    world.cloud.answer = onProjection(400, "invalid_partner_projection");
+    await open();
+    at(8 * HOUR);
+    world.cloud.answer = noConnection;
+    await removeDay(SECOND_DAY.date);
+    world.cloud.answer = connected;
+    expect(uploadCount(await open())).toBe(1);
+    expect(partnerDates()).toEqual([FIRST_DAY.date, "2026-12-19"]);
+
+    at(15 * HOUR);
+    await save(day("2026-12-18"));
+    world.cloud.answer = onProjection(400, "invalid_partner_projection");
+    await open();
+    world.cloud.answer = connected;
+    at(16 * HOUR);
+    await world.storage.writePregnancyRecord(
+      createPregnancyRecord({ edd: "2027-09-16", eddBasis: "lmp", startedAt: "2026-12-19" }),
+    );
+    expect(uploadCount(await push())).toBe(1);
+    expect(partnerReads().profile.unpredictableCycle).toBe(true);
+  });
+
+  it("asks once for a deletion that the server refuses", async () => {
+    await shareWith("full");
+    await open();
+    world.cloud.answer = onProjection(400, "invalid_partner_projection");
+    at(HOUR);
+    expect(uploadCount(await removeDay(SECOND_DAY.date))).toBe(1);
+    at(2 * HOUR);
+    expect(await open()).toEqual([]);
+    at(7 * HOUR);
+    expect(uploadCount(await open())).toBe(1);
+  });
+
   it("keeps sending when the clock went back", async () => {
     await shareWith("full");
     await open();

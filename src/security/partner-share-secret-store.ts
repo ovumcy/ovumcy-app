@@ -84,13 +84,14 @@ export type PartnerShareOwnerPushState = {
   contentHex: string;
   // When the server last answered a push of this grant.
   checkedAtISO: string;
-  // Days with an entry the partner sees. Fewer now means one was removed.
+  // In the content of the last answered push, refused or not: the days with an
+  // entry the partner sees (fewer now means one was removed), and whether a
+  // pregnancy kept predictions out of it.
   sharedDays: number;
-  // Whether a pregnancy kept predictions out of the pushed content.
   predictionsHeld: boolean;
   // A deletion not yet pushed: it does not wait like an ordinary change.
   pushNow?: true;
-  // The last answer was a refusal, so the content above is older than it.
+  // The last answer was a refusal, so `contentHex` is of an older push.
   refused?: true;
 };
 

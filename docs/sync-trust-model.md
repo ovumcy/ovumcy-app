@@ -631,7 +631,7 @@ Decision (2026-07-23): a revoke is permanent for the issued handshake — a repe
 - At once: a grant with a new or renewed key, a deleted or emptied day, and predictions becoming held back or shown again because of a pregnancy, a positive test or a birth. A deletion that could not be sent is remembered across restarts and goes out at the next trigger.
 - Any other change: at the first opening of the app at least six hours after the last push. A save never sends it, since that would show the server the time of the entry.
 - No change: again at an opening three days after the last push, well inside the 14-day staleness rule.
-- A failed push is not remembered as sent and is tried at the next trigger. A refusal by the server (no partner access, a rejected body, a revoked or re-keyed grant) is asked again after six hours, except for a deletion. A clock that went back counts as an interval that has passed.
+- A failed push is not remembered as sent and is tried at the next trigger. A refusal by the server (no partner access, a rejected body, a revoked or re-keyed grant) is asked again after six hours; a deletion or a pregnancy change made since then still goes at once. A clock that went back counts as an interval that has passed.
 
 What stays visible: the time of each push, an opening while an invite is open (only the listing tells whether it was accepted), and the requests other managed screens make themselves.
 
