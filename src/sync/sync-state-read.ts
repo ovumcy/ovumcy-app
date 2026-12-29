@@ -168,7 +168,7 @@ export type ServerBackup =
 export type KeyRefusal =
   /** The server holds nothing for this reader, or something that cannot be used. */
   | { reason: "missing" | DeliveryRefusal["reason"] }
-  /** Someone sealed another key than the list commits to. Never a wrong phrase. */
+  /** `senderID` sealed no key that the list commits to. Never a wrong phrase. */
   | Omit<WrongKeyDelivery, "ok">;
 
 /** The list is this device's own and is stored. */

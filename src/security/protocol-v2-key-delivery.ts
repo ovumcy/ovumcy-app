@@ -60,19 +60,17 @@ export type DeliveryRefusal = {
     | "unknown_sender"
     | "bad_signature"
     /** Holds the key of an epoch that is over. */
-    | "superseded"
-    /** The sender signed something that does not open. */
-    | "not_opened";
+    | "superseded";
 };
 
 /**
- * It opened, and holds another key than the one the list commits to. Not a bad
- * backup and not a wrong phrase. Read the list and the delivery again, once,
- * before it counts.
+ * Validly signed for this reader, and without the key the list commits to: it holds
+ * another one, or does not open at all. Not a bad backup and not a wrong phrase.
+ * Read the list and the delivery again, once, before it counts.
  */
 export type WrongKeyDelivery = {
   ok: false;
-  reason: "wrong_key";
+  reason: "wrong_key" | "not_opened";
   /** The device that signed the delivery: the only one this shows to be at fault. */
   senderID: string;
   /** Who signed the entry that began the epoch: a device id or `"recovery"`. */
@@ -181,6 +179,10 @@ function open(
   if (reason !== null) {
     return { ok: false, reason };
   }
+  // A delivery for an epoch that is over was refused, so the newest entry
+  // commits to the key of the named one.
+  const { signer } = registry.entries.find((entry) => entry.body.epoch === body.epoch)!.body;
+  const fault = { ok: false as const, senderID: body.sender_id, epochSignerID: signer };
   let key: Uint8Array;
   try {
     key = openEpochKey(
@@ -194,16 +196,12 @@ function open(
       },
     );
   } catch {
-    return { ok: false, reason: "not_opened" };
+    return { ...fault, reason: "not_opened" };
   }
-  // A delivery for an epoch that is over was refused, so the newest entry
-  // commits to the key of the named one.
   const epochKey = { epoch: body.epoch, key };
-  if (isKeyOfEntry(epochKey, registry.newest.body)) {
-    return { ok: true, epochKey };
-  }
-  const { signer } = registry.entries.find((entry) => entry.body.epoch === body.epoch)!.body;
-  return { ok: false, reason: "wrong_key", senderID: body.sender_id, epochSignerID: signer };
+  return isKeyOfEntry(epochKey, registry.newest.body)
+    ? { ok: true, epochKey }
+    : { ...fault, reason: "wrong_key" };
 }
 
 type ReadDelivery = { bytes: Uint8Array; sig: Uint8Array; body: EpochDeliveryBody };

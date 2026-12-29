@@ -42,11 +42,15 @@ export function findTellingName(
 /** Without what is invisible, breaks the line, turns the text around or ends a quote. */
 export function shownDeviceName(name: string | null): string | null {
   const shown = [...(name ?? "")]
-    .filter((character) => !isHidden(character.codePointAt(0)!) && !'"“”„«»'.includes(character))
+    .filter((character) => !isHidden(character.codePointAt(0)!) && !QUOTES.includes(character))
     .join("")
     .trim();
   return shown === "" ? null : shown;
 }
+
+/** Double quotation marks, and the signs that look like one. */
+const QUOTES =
+  '"“”„«»\u201f\u2033\u2036\u02ba\u02dd\u02ee\u05f4\u226a\u226b\u275d\u275e\u2760\u300a\u300b\u301d\u301e\u301f\u3003\uff02';
 
 /** Controls, marks of direction, and what Unicode shows as nothing. First and last code point. */
 const HIDDEN: readonly (readonly [number, number])[] = [

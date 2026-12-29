@@ -161,9 +161,11 @@ describe("epoch key deliveries", () => {
     const { ct } = decodeEpochDeliveryBody(
       toByteArray(sealEpochDelivery(source, phone.deviceID).body),
     );
-    expect(openEpochDelivery(changed(toTablet, { ct }), registry, tablet)).toEqual(
-      refused("not_opened"),
-    );
+    expect(openEpochDelivery(changed(toTablet, { ct }), registry, tablet)).toEqual({
+      ...refused("not_opened"),
+      senderID: phone.deviceID,
+      epochSignerID: "recovery",
+    });
   });
 
   it("name their sender when they hold another key, apart from who began the epoch", () => {
