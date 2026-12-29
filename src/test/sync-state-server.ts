@@ -177,7 +177,7 @@ export function registryOf(entries: readonly SignedObject[]): VerifiedRegistry |
     return null;
   }
   const checked = verifyRegistryChain(entries);
-  return checked.ok ? checked.registry : null;
+  return (checked as Extract<typeof checked, { ok: true }>).registry;
 }
 
 function judgeBlob(
@@ -218,7 +218,7 @@ export function sealedBlob(input: {
   epochKey: StoredEpochKey;
   counter: number;
   snapshot: Uint8Array;
-  prevHead?: Uint8Array;
+  prevHead: Uint8Array;
 }): SyncBlobRecord {
   const { registry, author, epochKey, counter, snapshot } = input;
   const { body } = registry.newest;
@@ -228,7 +228,7 @@ export function sealedBlob(input: {
       epoch: epochKey.epoch,
       counter,
       registrySeq: body.seq,
-      prevHead: input.prevHead ?? new Uint8Array(32),
+      prevHead: input.prevHead,
       authorId: hexToBytes(author.deviceID),
     },
     snapshot,
