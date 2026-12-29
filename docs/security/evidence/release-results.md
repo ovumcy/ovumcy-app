@@ -105,7 +105,8 @@ No file is written when one of these holds:
   branch;
 - a date in the future;
 - a mapped test that failed, did not run, or ran on another commit;
-- a document or a heading that does not exist at the release commit;
+- a document or a heading that does not exist at the release commit or, for a document used as
+  evidence, at the assessed commit;
 - a tag that does not point to the release commit, or a check that ran on another commit.
 
 A known `FAIL`, `PARTIAL`, `BLOCKED` or `NOT TESTED`, and a pipeline check with the result `fail`, do
