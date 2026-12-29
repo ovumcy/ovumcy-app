@@ -25,7 +25,7 @@ the mapped tests and the list of documents.
 (`EVIDENCE_REGISTER.json`, same schema as here) and the requirement table below. A register that
 carries a pipeline field or a computed one is refused.
 
-**The generator** computes the rest: `level`, `rechecked`, `summary`, `gaps`, expiry, document
+**The generator** computes the rest: `level`, `rechecked`, `outdated`, `summary`, `gaps`, document
 hashes, and the commits of the generator and of the register.
 
 ### Requirement table
@@ -85,9 +85,12 @@ in `docs/security/evidence/`. Their changes are taken as harmless, which is wron
 about a document itself: a recorded run that read the document would count although the document has
 changed since. Such a row needs a mapped test as its evidence.
 
-A row becomes `NOT TESTED` with the reason `expired` when its assessment, or a recorded run it rests
-on, is older than twelve months or was made on a commit that a release of an earlier major version
-already contains. Its evidence is dropped and `assessed` stays, so the date of the last check is visible.
+`outdated` is true when the assessment, or a recorded run the row rests on, is older than twelve
+months or was made on a commit that a release of an earlier major version already contains. An
+outdated `PASS` or `NOT APPLICABLE` becomes `NOT TESTED` with the reason `expired`; its evidence is
+dropped and `assessed` stays, so the date of the last check is visible. A `FAIL`, `PARTIAL` or
+`BLOCKED` keeps its status, reason and evidence whatever its age, because a known weakness must not
+turn into "not checked".
 
 `gaps` names what is missing: a standard without rows, a requirement in scope without a row, a check
 that did not run, a component list, a document topic.
@@ -164,6 +167,22 @@ expire. The register is read from its commit, not from the working tree.
 ```
 
 A test result is `pass`, `fail` or `not_run`. A skipped test is `not_run`.
+
+### Preview before the approval
+
+With `generated.kind` set to `preview` and no artifacts, the same command builds a preview for the
+person who approves the release. All other rules hold. The preview says in its `notice` that it is not
+a results file, and it does not fit the published schema.
+
+### Before signing
+
+```bash
+node results-generator/scripts/security-evidence/release-results.mjs verify \
+  --file "ovumcy-web_${TAG}_results.json" --tag "$TAG" --commit "$COMMIT"
+```
+
+Sign only a file that passes. The command refuses a preview, a file that does not fit the schema, and
+a file about another tag or commit.
 
 ## Changing the format
 

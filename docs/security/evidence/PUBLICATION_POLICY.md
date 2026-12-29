@@ -40,7 +40,8 @@ details. Its row has:
 - as evidence, only recorded runs whose output is private;
 - no link to a document, no test name, no finding.
 
-The reader learns which broad requirement is not met and that details follow after the fix. The
+The row stays until the weakness is fixed: its age never turns it into "not checked". The reader
+learns which broad requirement is not met and that details follow after the fix. The
 register behind the file is public as well, so its `notes`, `command` and finding titles for such a
 row stay as silent as the file.
 

@@ -22,6 +22,7 @@ import {
   SCHEMA,
   serialize,
   TABLE_SCHEMA,
+  verifyFile,
 } from "./release-results.mjs";
 
 const SAMPLE = "samples/INVENTED-VALUES.release-results.v1.json";
@@ -374,6 +375,7 @@ test("a result older than twelve months expires", () => {
     assessed: assessed({ date: "2029-01-01" }),
     evidence: [],
     rechecked: "no",
+    outdated: true,
     reason: "expired",
     reason_ref: null,
   });
@@ -386,7 +388,70 @@ test("a result from an earlier major version expires", () => {
     input.table.requirements[0].assessed.commit = LAST_MAJOR;
     input.evidence.entries[0].source.commit = LAST_MAJOR;
   });
-  for (const id of ["V0.0.1", "V0.0.2", "V0.0.5"]) assert.equal(byId(file, id).reason, "expired", id);
+  for (const id of ["V0.0.1", "V0.0.5"]) assert.equal(byId(file, id).reason, "expired", id);
+  assert.equal(byId(file, "V0.0.2").status, "PARTIAL");
+  assert.equal(byId(file, "V0.0.2").outdated, true);
+});
+
+test("a known weakness stays visible whatever its age", () => {
+  const old = { date: "2025-01-01", commit: LAST_MAJOR };
+  const fresh = built();
+  const withheld = built((input) => (input.table.requirements[2].assessed = assessed(old)));
+  assert.deepEqual(byId(withheld, "V0.0.3"), { ...byId(fresh, "V0.0.3"), assessed: assessed(old), outdated: true });
+
+  const known = [
+    { status: "FAIL", reason: "known_limit" },
+    { status: "PARTIAL", reason: "operator_duty" },
+    { status: "BLOCKED", reason: "no_environment" },
+  ];
+  for (const over of known) {
+    const row = byId(built((input) => Object.assign(input.table.requirements[0], over, { assessed: assessed(old) })), "V0.0.1");
+    assert.deepEqual([row.status, row.reason, row.outdated, row.evidence.length], [over.status, over.reason, true, 1]);
+  }
+
+  const good = built((input) =>
+    Object.assign(input.table.requirements[0], { status: "NOT APPLICABLE", reason: "out_of_scope", assessed: assessed(old) }),
+  );
+  assert.equal(byId(good, "V0.0.1").reason, "expired");
+});
+
+test("the schema refuses an outdated PASS or NOT APPLICABLE", () => {
+  const file = built();
+  file.requirements[0].outdated = true;
+  assert.match(validate(file, SCHEMA).join(), /requirements\[0\]\.outdated: must be false/);
+  Object.assign(file.requirements[0], { status: "NOT APPLICABLE", reason: "out_of_scope" });
+  assert.match(validate(file, SCHEMA).join(), /requirements\[0\]\.outdated: must be false/);
+  file.requirements[3].outdated = false;
+  assert.match(validate(file, SCHEMA).join(), /requirements\[3\]\.outdated: must be true/);
+});
+
+// --- Preview and the check before signing ---
+
+test("a preview has no artifact, says what it is, and cannot be signed", () => {
+  const release = { tag: "v9.9.0", commit: RELEASE };
+  const preview = (input) => {
+    input.pipeline.generated.kind = "preview";
+    input.pipeline.artifacts = [];
+    input.pipeline.components = [];
+  };
+  const file = built(preview);
+  assert.match(file.notice, /^Preview .* Not a results file\.$/);
+  assert.equal(file.generated.kind, "preview");
+  assert.deepEqual(file.requirements, built().requirements);
+  assert.deepEqual(verifyFile(file, release).map((e) => e.split(":")[0]).sort(), ["$.artifacts", "$.generated.kind", "$.notice"]);
+
+  const { artifacts } = inputs().pipeline;
+  refused((input) => (preview(input), (input.pipeline.artifacts = artifacts)), /artifacts: takes at most 0/);
+  refused((input) => (preview(input), (input.registerCommit = SAME_CODE)), /register: must be the one committed/);
+  refused((input) => (preview(input), (input.pipeline.generated.supersedes = "f".repeat(64))), /supersedes/);
+});
+
+test("only a sound file about the given tag and commit can be signed", () => {
+  const release = { tag: "v9.9.0", commit: RELEASE };
+  assert.deepEqual(verifyFile(built(), release), []);
+  assert.match(verifyFile(built(), { ...release, tag: "v9.9.1" }).join(), /another release/);
+  assert.match(verifyFile(built(), { ...release, commit: SAME_CODE }).join(), /another commit/);
+  assert.match(verifyFile({ ...built(), comment: "x" }, release).join(), /unknown field/);
 });
 
 test("`expired` cannot be typed", () => {

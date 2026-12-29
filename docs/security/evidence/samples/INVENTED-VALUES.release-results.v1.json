@@ -65,6 +65,7 @@
     }
    ],
    "rechecked": "yes",
+   "outdated": false,
    "reason": null,
    "reason_ref": null
   },
@@ -94,6 +95,7 @@
     }
    ],
    "rechecked": "no",
+   "outdated": false,
    "reason": "operator_duty",
    "reason_ref": "docs/limits.md#your-part-as-operator"
   },
@@ -115,6 +117,7 @@
     }
    ],
    "rechecked": "yes",
+   "outdated": false,
    "reason": "withheld_until_fixed",
    "reason_ref": null
   },
@@ -127,6 +130,7 @@
    "assessed": { "commit": "7777777777777777777777777777777777777777", "date": "2028-11-30", "method": "internal-ai-assisted" },
    "evidence": [],
    "rechecked": "no",
+   "outdated": true,
    "reason": "expired",
    "reason_ref": null
   },
@@ -156,6 +160,7 @@
     }
    ],
    "rechecked": "partly",
+   "outdated": false,
    "reason": null,
    "reason_ref": null
   }

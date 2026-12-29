@@ -277,7 +277,7 @@
   },
   "requirement": {
    "type": "object",
-   "required": ["standard", "id", "component", "level", "status", "assessed", "evidence", "rechecked", "reason", "reason_ref"],
+   "required": ["standard", "id", "component", "level", "status", "assessed", "evidence", "rechecked", "outdated", "reason", "reason_ref"],
    "additionalProperties": false,
    "properties": {
     "standard": { "$ref": "#/$defs/standard" },
@@ -288,6 +288,10 @@
     "assessed": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/assessed" }] },
     "evidence": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/evidence" } },
     "rechecked": { "$ref": "#/$defs/rechecked" },
+    "outdated": {
+     "description": "The assessment or a recorded run is older than twelve months or from an earlier major version",
+     "type": "boolean"
+    },
     "reason": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/reason" }] },
     "reason_ref": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/document_ref" }] }
    },
@@ -300,6 +304,7 @@
         "contains": { "properties": { "result": { "const": "pass" } } },
         "items": { "properties": { "result": { "enum": ["pass", null] } } }
        },
+       "outdated": { "const": false },
        "reason": { "type": "null" },
        "reason_ref": { "type": "null" }
       }
@@ -323,7 +328,7 @@
     },
     {
      "if": { "properties": { "status": { "const": "NOT APPLICABLE" } } },
-     "then": { "properties": { "reason": { "const": "out_of_scope" } } }
+     "then": { "properties": { "outdated": { "const": false }, "reason": { "const": "out_of_scope" } } }
     },
     {
      "if": { "properties": { "status": { "const": "NOT TESTED" } } },
@@ -338,7 +343,7 @@
     },
     {
      "if": { "properties": { "reason": { "const": "expired" } } },
-     "then": { "properties": { "assessed": { "type": "object" }, "reason_ref": { "type": "null" } } }
+     "then": { "properties": { "assessed": { "type": "object" }, "outdated": { "const": true }, "reason_ref": { "type": "null" } } }
     },
     {
      "description": "A weakness that is not fixed yet: the requirement is named, nothing points to the place",
