@@ -71,7 +71,15 @@ export const BACKUP_SCHEMA_VERSION = 6;
 export type SyncStateContext = {
   /** This device in the account. Keys that were made for another id are not used. */
   deviceID: string;
-  api: Pick<SyncAPIClient, "getBlob" | "getRegistry" | "putBackup" | "writeState">;
+  api: Pick<
+    SyncAPIClient,
+    | "getBlob"
+    | "getEpochDelivery"
+    | "getRecoveryPackage"
+    | "getRegistry"
+    | "putBackup"
+    | "writeState"
+  >;
   /**
    * Runs one request with the session of this account. A session the server has
    * ended is renewed here and the request sent once more; only a session that
@@ -426,7 +434,7 @@ async function readWithoutList(
 }
 
 /** The whole list as the server shows it, with nothing in it checked. */
-async function readServerChain(context: SyncStateContext): Promise<SignedObject[]> {
+export async function readServerChain(context: SyncStateContext): Promise<SignedObject[]> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const entries: unknown[] = [];
     let newestHash: string | undefined;
@@ -475,7 +483,7 @@ function entryOf(value: unknown): unknown {
     : { body: (value as SignedObject).body };
 }
 
-async function readServerBlob(context: SyncStateContext): Promise<SyncBlobRecord | null> {
+export async function readServerBlob(context: SyncStateContext): Promise<SyncBlobRecord | null> {
   const result = await requestSync(context, (token) => context.api.getBlob(token));
   if (result.ok) {
     return result.blob;
@@ -491,7 +499,7 @@ function storedOf({ generation, checksumSHA256 }: SyncBlobRecord): SyncStoredBac
 }
 
 /** Decides about the backup by the list, and changes nothing. */
-function judgeBackup(
+export function judgeBackup(
   blob: SyncBlobRecord,
   registry: VerifiedRegistry,
   trust: RegistryTrust,
@@ -587,7 +595,7 @@ function decodeBlob({ ciphertextBase64, checksumSHA256 }: SyncBlobRecord): Uint8
   return bytesToHex(sha256(bytes)) === checksumSHA256 ? bytes : null;
 }
 
-function stateOf({
+export function stateOf({
   envelope,
   stored,
 }: Extract<ServerBackup, { status: "newest" }>): StoredBackupState {

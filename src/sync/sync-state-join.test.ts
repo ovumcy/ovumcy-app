@@ -1,0 +1,746 @@
+import { hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { fromByteArray, toByteArray } from "base64-js";
+
+import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
+import { sealEpochKey } from "../security/protocol-v2-epoch-seal";
+import * as keyDelivery from "../security/protocol-v2-key-delivery";
+import { findListedDevice } from "../security/protocol-v2-registry";
+import {
+  type BuiltEntry,
+  changePhrase,
+  createRegistry,
+  joinRegistry,
+  removeDevices,
+} from "../security/protocol-v2-registry-builder";
+import { signEpochDelivery } from "../security/protocol-v2-signature";
+import {
+  decodeEpochDeliveryBody,
+  encodeEpochDeliveryBody,
+} from "../security/protocol-v2-signed-json";
+import { type SignedObject, writeSignedObject } from "../security/protocol-v2-signed-object";
+import {
+  built,
+  deviceNamed,
+  keysNamed,
+  otherPhrase,
+  phrase,
+  PHRASE_FINGERPRINT,
+  signedEntries,
+} from "../test/registry-fixture";
+import {
+  createPhone as createServerPhone,
+  createSyncStateServer,
+  earlierBlob,
+  LOST,
+  lostAnswer,
+  lostRequest,
+  type Phone,
+  registryOf,
+  sealedBlob,
+  type SyncStateServer,
+  writeEntry,
+} from "../test/sync-state-server";
+import { loadDeviceRegistry } from "./device-registry-state";
+import type { SyncStateWrite } from "./sync-api-client";
+import {
+  joinAccount,
+  type JoinContext,
+  keepAsDiary,
+  leaveOldPlace,
+  openAccount,
+  type OpenedAccount,
+  trustAccount,
+} from "./sync-state-join";
+import { openServerBackup, readPresentState, type ReadyState } from "./sync-state-read";
+import { createFirstState, saveNextBackup } from "./sync-state-write";
+
+const MAX_BLOB_BYTES = 1 << 20;
+const diary = (text: string) => utf8ToBytes(JSON.stringify({ text }));
+
+type JoiningPhone = Phone & { context: JoinContext };
+const createPhone = (server: Pick<SyncStateServer, "api">, name: string, changes = {}) =>
+  createServerPhone(server, name, changes) as JoiningPhone;
+
+const save = (phone: Phone, text: string) =>
+  saveNextBackup(phone.context, {
+    readSnapshot: async () => diary(text),
+    maxBlobBytes: MAX_BLOB_BYTES,
+  });
+
+async function setUp() {
+  const server = createSyncStateServer();
+  const phone = createPhone(server, "phone");
+  expect(
+    await createFirstState(phone.context, {
+      label: "Phone",
+      recovery: phrase,
+      phraseFingerprint: PHRASE_FINGERPRINT,
+      snapshot: diary("first"),
+      maxBlobBytes: MAX_BLOB_BYTES,
+    }),
+  ).toMatchObject({ status: "created" });
+  return { server, phone };
+}
+
+async function open(phone: JoiningPhone, recovery = phrase): Promise<OpenedAccount> {
+  const opening = await openAccount(phone.context, recovery);
+  expect(opening).toMatchObject({ status: "opened" });
+  return (opening as Extract<typeof opening, { status: "opened" }>).account;
+}
+
+/** What the app does once the person has agreed. */
+async function takeDiary(phone: JoiningPhone, account: OpenedAccount) {
+  expect(await leaveOldPlace(phone.context, account)).toEqual({ status: "left" });
+  const trusted = await trustAccount(phone.context, account);
+  expect(trusted).toMatchObject({ status: "trusted" });
+  const kept = trusted as Extract<typeof trusted, { status: "trusted" }>;
+  expect(await keepAsDiary(phone.context, kept, account)).toEqual({ status: "kept" });
+}
+
+const send = (phone: JoiningPhone, account: OpenedAccount, leaveOutDeviceIDs: string[] = []) =>
+  joinAccount(phone.context, {
+    account,
+    label: "New phone",
+    leaveOutDeviceIDs,
+    readSnapshot: async () => diary("own"),
+    maxBlobBytes: MAX_BLOB_BYTES,
+  });
+
+async function join(phone: JoiningPhone, leaveOut: string[] = []): Promise<ReadyState> {
+  const account = await open(phone);
+  await takeDiary(phone, account);
+  const joined = await send(phone, account, leaveOut);
+  expect(joined).toMatchObject({ status: "joined" });
+  return (joined as Extract<typeof joined, { status: "joined" }>).state;
+}
+
+const kept = ({ context }: Phone) => loadDeviceRegistry(context.stores);
+const writes = (server: SyncStateServer) => server.sent("writeState") as SyncStateWrite[];
+const idsOf = (server: SyncStateServer) =>
+  registryOf(server.state.entries)!.newest.body.devices.map(({ device_id }) => device_id);
+
+const keysOf = async ({ context }: Phone) => {
+  const { stores, deviceID, wipeEpoch } = context;
+  return (await ensureDeviceKeys(
+    stores.keyStore,
+    deviceID,
+    wipeEpoch,
+  )) as unknown as StoredDeviceKeys;
+};
+
+async function epochKeyOf(phone: Phone) {
+  const state = (await readPresentState(phone.context)) as ReadyState;
+  return state.epochKey!;
+}
+
+/** Changes the list as another device does it. */
+async function change(
+  server: SyncStateServer,
+  by: Phone,
+  make: (input: {
+    registry: NonNullable<ReturnType<typeof registryOf>>;
+    signer: StoredDeviceKeys;
+    epochKey: Awaited<ReturnType<typeof epochKeyOf>>;
+  }) => ReturnType<typeof removeDevices>,
+): Promise<BuiltEntry> {
+  const signer = await keysOf(by);
+  const registry = registryOf(server.state.entries)!;
+  const entry = built(make({ registry, signer, epochKey: await epochKeyOf(by) }));
+  await writeEntry(server, entry, signer);
+  return entry;
+}
+
+const addTablet = (server: SyncStateServer, by: Phone, name = "stranger") =>
+  change(server, by, ({ registry, epochKey }) =>
+    joinRegistry({
+      registry,
+      device: deviceNamed(name),
+      label: name,
+      recovery: phrase,
+      removeDeviceIDs: [],
+      epochKey,
+    }),
+  );
+
+describe("opening an account with the phrase", () => {
+  it("opens the list, the key and the backup, and stores nothing", async () => {
+    const { server, phone } = await setUp();
+    await save(phone, "second");
+    const tablet = createPhone(server, "tablet");
+
+    const account = await open(tablet);
+    expect(account).toMatchObject({
+      isDiary: false,
+      needsNewIdentity: false,
+      leaves: null,
+      waiting: null,
+      backup: { state: { counter: 2 }, snapshot: diary("second") },
+    });
+    expect(await kept(tablet)).toEqual({ status: "absent" });
+    expect(writes(server)).toHaveLength(1);
+  });
+
+  it("says that a member needs no phrase", async () => {
+    const { phone, server } = await setUp();
+    expect(await openAccount(phone.context, otherPhrase)).toMatchObject({ status: "member" });
+    expect(server.sent("getRecoveryPackage")).toEqual([]);
+  });
+
+  it("tells a phrase that was replaced from one of another account", async () => {
+    const { server, phone } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    expect(await openAccount(tablet.context, otherPhrase)).toEqual({
+      status: "phrase_refused",
+      reason: "phrase_unknown",
+    });
+    await change(server, phone, ({ registry, signer, epochKey }) =>
+      changePhrase({ registry, signer, epochKey, newPhrase: keysNamed("next phrase") }),
+    );
+    expect(await openAccount(tablet.context, phrase)).toEqual({
+      status: "phrase_refused",
+      reason: "phrase_replaced",
+    });
+  });
+
+  it.each([
+    ["the right", phrase],
+    ["a wrong", otherPhrase],
+  ])("says that the backup is of protocol 1, with %s phrase", async (_, recovery) => {
+    const server = createSyncStateServer();
+    server.state = { ...server.state, blob: earlierBlob };
+    const phone = createPhone(server, "phone");
+    expect(await openAccount(phone.context, recovery)).toMatchObject({
+      status: "no_list",
+      isEarlierVersion: true,
+    });
+    expect(await kept(phone)).toEqual({ status: "absent" });
+    expect(server.state.blob).toBe(earlierBlob);
+  });
+
+  it("names the sender of a wrong key, after a second look, and never the phrase", async () => {
+    const { server, phone } = await setUp();
+    const recoveryPackage = sealWrongKey(server.state.recoveryPackage!, await keysOf(phone));
+    server.state = { ...server.state, recoveryPackage };
+    const tablet = createPhone(server, "tablet");
+
+    expect(await openAccount(tablet.context, phrase)).toEqual({
+      status: "key_refused",
+      reason: "wrong_key",
+      senderID: phone.context.deviceID,
+      epochSignerID: "recovery",
+    });
+    expect(server.sent("getRecoveryPackage")).toHaveLength(2);
+  });
+
+  it("goes on when the second look finds the right key", async () => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    server.intercept("getRecoveryPackage", async () => ({
+      ok: false,
+      errorCode: "recovery_package_not_found",
+    }));
+    expect(await openAccount(tablet.context, phrase)).toMatchObject({ status: "opened" });
+  });
+
+  it("says that the phrase is right and the backup does not open", async () => {
+    const { server, phone } = await setUp();
+    const signer = await keysOf(phone);
+    server.state = {
+      ...server.state,
+      blob: sealedBlob({
+        registry: registryOf(server.state.entries)!,
+        author: signer,
+        epochKey: { epoch: 1, key: new Uint8Array(32).fill(7) },
+        counter: 2,
+        snapshot: diary("lost"),
+        prevHead: new Uint8Array(32).fill(1),
+      }),
+    };
+    const tablet = createPhone(server, "tablet");
+    expect(await openAccount(tablet.context, phrase)).toMatchObject({
+      status: "copy_refused",
+      backup: { reason: "not_opened" },
+    });
+    expect(await kept(tablet)).toEqual({ status: "absent" });
+  });
+
+  it.each([
+    ["getRegistry"],
+    ["getRecoveryPackage"],
+    ["getBlob"],
+  ] as const)("changes nothing when %s gets no answer", async (method) => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    server.intercept(method, async () => LOST);
+    expect(await openAccount(tablet.context, phrase)).toEqual({
+      status: "failed",
+      errorCode: "network_failed",
+    });
+    expect(await kept(tablet)).toEqual({ status: "absent" });
+  });
+});
+
+describe("joining", () => {
+  it("adds the device alone, in the same epoch and beside the same backup", async () => {
+    const { server, phone } = await setUp();
+    const { blob } = server.state;
+    const tablet = createPhone(server, "tablet");
+
+    const state = await join(tablet);
+    expect(state).toMatchObject({ isListed: true, backup: { status: "newest", isDiary: true } });
+    expect(openServerBackup(state)).toEqual(diary("first"));
+    expect(idsOf(server)).toEqual([phone.context.deviceID, tablet.context.deviceID]);
+    expect(server.state.blob).toBe(blob);
+    expect(writes(server).at(-1)).toMatchObject({ blob: null, recoveryPackage: null });
+    expect(writes(server).at(-1)!.deliveries).toHaveLength(1);
+
+    expect(await save(tablet, "from the tablet")).toMatchObject({ status: "saved" });
+    // The other phone's own delivery is still there, and its diary asks before it replaces.
+    expect(server.state.deliveries).toHaveLength(2);
+    expect(await save(phone, "older")).toMatchObject({ status: "ask_first" });
+  });
+
+  it("leaves devices out, advances the epoch and seals the server's backup again", async () => {
+    const { server, phone } = await setUp();
+    await addTablet(server, phone);
+    await save(phone, "second");
+    const tablet = createPhone(server, "tablet");
+    const stranger = deviceNamed("stranger").deviceID;
+
+    const state = await join(tablet, [stranger]);
+    expect(idsOf(server)).toEqual([phone.context.deviceID, tablet.context.deviceID]);
+    expect(state.registry.newest.body).toMatchObject({ epoch: 2, signer: "recovery" });
+    expect(state).toMatchObject({ backup: { status: "newest", isDiary: true } });
+    expect(openServerBackup(state)).toEqual(diary("second"));
+    expect(writes(server).at(-1)!.deliveries).toHaveLength(2);
+    // A further phone still comes in with the phrase.
+    expect(await open(createPhone(server, "laptop"))).toMatchObject({
+      backup: { snapshot: diary("second") },
+    });
+  });
+
+  it("seals the backup that is there now, not the diary that was imported", async () => {
+    const { server, phone } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    await save(phone, "newer");
+
+    expect(await send(tablet, account, [phone.context.deviceID])).toMatchObject({
+      status: "joined",
+      state: { backup: { isDiary: false } },
+    });
+    const state = (await readPresentState(tablet.context)) as ReadyState;
+    expect(openServerBackup(state)).toEqual(diary("newer"));
+    expect(await save(tablet, "older")).toMatchObject({ status: "ask_first" });
+  });
+
+  it("sends the own diary where the server holds no backup", async () => {
+    const { server, phone } = await setUp();
+    server.state = { ...server.state, blob: null };
+    const tablet = createPhone(server, "tablet");
+    const state = await join(tablet, [phone.context.deviceID]);
+    expect(openServerBackup(state)).toEqual(diary("own"));
+    expect(state).toMatchObject({ backup: { isDiary: true } });
+  });
+
+  it("sends nothing over another list than the one that was shown", async () => {
+    const { server, phone } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    await addTablet(server, phone);
+    const { length } = writes(server);
+
+    const answer = await send(tablet, account);
+    expect(answer).toMatchObject({ status: "list_changed" });
+    expect(writes(server)).toHaveLength(length);
+    const { account: shown } = answer as Extract<typeof answer, { status: "list_changed" }>;
+    expect(await send(tablet, shown)).toMatchObject({ status: "joined" });
+  });
+
+  it.each([
+    ["sealEpochDeliveries", keyDelivery.sealEpochDeliveries],
+    ["sealRecoveryPackage", keyDelivery.sealRecoveryPackage],
+  ] as const)(
+    "sends nothing when what %s made does not open",
+    async (seal, sealed) => {
+      const { server, phone } = await setUp();
+      const tablet = createPhone(server, "tablet");
+      const account = await open(tablet);
+      await takeDiary(tablet, account);
+      const { length } = writes(server);
+      const damaged = (source: Parameters<typeof keyDelivery.sealRecoveryPackage>[0]) => {
+        const honest = sealed(source);
+        const spoil = (one: SignedObject) => ({ ...one, sig: "00".repeat(64) });
+        return Array.isArray(honest) ? honest.map(spoil) : spoil(honest);
+      };
+      const spy = jest.spyOn(keyDelivery, seal).mockImplementation(damaged as never);
+      const result = await send(tablet, account, [phone.context.deviceID]);
+      spy.mockRestore();
+      expect(result).toEqual({ status: "seal_failed" });
+      expect(writes(server)).toHaveLength(length);
+      expect(await kept(tablet)).toMatchObject({ anchor: { trust: { pending: null } } });
+    },
+  );
+
+  it("says that the server takes no backup of this size, and sends nothing", async () => {
+    const { server, phone } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    const { length } = writes(server);
+    expect(
+      await joinAccount(tablet.context, {
+        account,
+        label: "New phone",
+        leaveOutDeviceIDs: [phone.context.deviceID],
+        readSnapshot: async () => diary("own"),
+        maxBlobBytes: 16,
+      }),
+    ).toEqual({ status: "backup_too_large" });
+    expect(writes(server)).toHaveLength(length);
+  });
+
+  it("passes on a refusal of the server, and does not try again", async () => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    const { length } = writes(server);
+    server.intercept("writeState", async () => ({ ok: false, errorCode: "registry_full" }));
+    expect(await send(tablet, account)).toEqual({ status: "failed", errorCode: "registry_full" });
+    expect(writes(server)).toHaveLength(length + 1);
+  });
+
+  it("goes in with the phrase when the list has no room, by leaving others out", async () => {
+    const { server, phone } = await setUp();
+    const epochKey = await epochKeyOf(phone);
+    const names: string[] = [];
+    let registry = registryOf(server.state.entries)!;
+    for (;;) {
+      const name = `device ${names.length}`;
+      const device = deviceNamed(name);
+      const next = joinRegistry({
+        registry,
+        device,
+        label: name,
+        recovery: phrase,
+        removeDeviceIDs: [],
+        epochKey,
+      });
+      if (!next.ok) {
+        break;
+      }
+      names.push(name);
+      ({ registry } = next);
+    }
+    server.state = { ...server.state, entries: signedEntries(registry) };
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+
+    expect(await send(tablet, account)).toEqual({ status: "not_built", reason: "entry_too_large" });
+    expect(await send(tablet, account, [deviceNamed(names[0]!).deviceID])).toMatchObject({
+      status: "joined",
+    });
+  });
+});
+
+describe("a stop on the way", () => {
+  it.each([
+    ["the request", lostRequest],
+    ["the answer", lostAnswer],
+  ])("sends one entry when %s is lost once", async (_, lose) => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    server.intercept("writeState", lose);
+    await join(tablet);
+    expect(server.state.entries).toHaveLength(2);
+    const sent = writes(server).slice(1);
+    expect(new Set(sent.map(({ entries }) => JSON.stringify(entries))).size).toBe(1);
+  });
+
+  it("needs no phrase after a lost answer, once the list contains the entry", async () => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    server.intercept("writeState", async (sendRequest) => {
+      await sendRequest();
+      server.intercept("getRegistry", async () => LOST);
+      server.intercept("getRegistry", async () => LOST);
+      return LOST;
+    });
+    expect(await send(tablet, account)).toEqual({ status: "failed", errorCode: "network_failed" });
+    expect(await openAccount(tablet.context, otherPhrase)).toMatchObject({
+      status: "member",
+      state: { isListed: true, backup: { isDiary: true } },
+    });
+  });
+
+  it("sends the waiting entry again as it is, with the devices kept then", async () => {
+    const { server, phone } = await setUp();
+    await addTablet(server, phone);
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    server.intercept("writeState", lostRequest);
+    server.intercept("writeState", lostRequest);
+    const stranger = deviceNamed("stranger").deviceID;
+    expect(await send(tablet, account, [stranger])).toMatchObject({ status: "unconfirmed" });
+
+    const again = await open(tablet);
+    expect(again).toMatchObject({ isDiary: true, waiting: { ok: true } });
+    expect(findListedDevice(again.waiting!.registry.newest.body, stranger)).toBeUndefined();
+    expect(await send(tablet, again)).toMatchObject({
+      status: "joined",
+      state: { backup: { isDiary: true } },
+    });
+    expect(idsOf(server)).not.toContain(stranger);
+  });
+
+  it("builds a new entry when another change took the place of the waiting one", async () => {
+    const { server, phone } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    server.intercept("writeState", lostRequest);
+    server.intercept("writeState", lostRequest);
+    expect(await send(tablet, account)).toMatchObject({ status: "unconfirmed" });
+    await addTablet(server, phone);
+
+    const again = await open(tablet);
+    expect(again.waiting).toBeNull();
+    expect(await send(tablet, again)).toMatchObject({ status: "joined" });
+    expect(idsOf(server)).toHaveLength(3);
+  });
+
+  it("knows the diary after a stop between the import and the entry", async () => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    await takeDiary(tablet, await open(tablet));
+
+    const again = await open(tablet);
+    expect(again.isDiary).toBe(true);
+    // It follows the list and is no member: it uploads nothing.
+    expect(await save(tablet, "own")).toMatchObject({ status: "not_listed" });
+    expect(await send(tablet, again)).toMatchObject({ status: "joined" });
+  });
+
+  it("keeps both phones in agreement through generated failures", async () => {
+    // A small generator of its own: the same cases in every run.
+    let seed = 13;
+    const next = (below: number) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % below;
+    };
+    for (let round = 0; round < 12; round += 1) {
+      const { server, phone } = await setUp();
+      const tablet = createPhone(server, "tablet");
+      let text = "first";
+      let isJoined = false;
+      for (let step = 0; step < 8 && !isJoined; step += 1) {
+        const failure = [lostRequest, lostAnswer, null][next(3)];
+        if (failure) {
+          server.intercept("writeState", failure);
+        }
+        if (next(3) === 0) {
+          text = `second ${step}`;
+          expect(await save(phone, text)).toMatchObject({ status: "saved" });
+        }
+        const opening = await openAccount(tablet.context, phrase);
+        if (opening.status === "opened") {
+          const { account } = opening;
+          if (!account.isDiary) {
+            await takeDiary(tablet, account);
+          }
+          await send(tablet, account, next(2) === 0 ? [phone.context.deviceID] : []);
+        }
+        isJoined = (await openAccount(tablet.context, phrase)).status === "member";
+      }
+      expect(isJoined).toBe(true);
+      const state = (await readPresentState(tablet.context)) as ReadyState;
+      expect(openServerBackup(state)).toEqual(diary(text));
+      expect(idsOf(server).filter((id) => id === tablet.context.deviceID)).toHaveLength(1);
+      expect(server.state.entries).toHaveLength(2);
+    }
+  });
+
+  it("reaches the same end after a stop before every single write", async () => {
+    let stopAt = 0;
+    for (let isDone = false; !isDone; stopAt += 1) {
+      const { server, phone } = await setUp();
+      await addTablet(server, phone);
+      const leaveOut = [deviceNamed("stranger").deviceID];
+      const tablet = createPhone(server, "tablet");
+      const { stores } = tablet.context;
+      let count = 0;
+      const stopping = <F extends (...args: never[]) => Promise<unknown>>(write: F) =>
+        (async (...args: Parameters<F>) => {
+          count += 1;
+          if (count > stopAt) {
+            throw new Error("stopped");
+          }
+          return write(...args);
+        }) as F;
+      const context: JoinContext = {
+        ...tablet.context,
+        api: { ...tablet.context.api, writeState: stopping(tablet.context.api.writeState) },
+        stores: {
+          keyStore: {
+            ...stores.keyStore,
+            addDeviceKeySeeds: stopping(stores.keyStore.addDeviceKeySeeds),
+            updateRegistryTrust: stopping(stores.keyStore.updateRegistryTrust),
+          },
+          storage: {
+            ...stores.storage,
+            writeDeviceRegistryEntries: stopping(stores.storage.writeDeviceRegistryEntries),
+            writePendingRegistryEntry: stopping(stores.storage.writePendingRegistryEntry),
+          },
+        },
+      };
+      const attempt = async (on: JoiningPhone) => {
+        const opening = await openAccount(on.context, phrase);
+        if (opening.status !== "opened") {
+          return opening;
+        }
+        const { account } = opening;
+        const trusted = await trustAccount(on.context, account);
+        if (trusted.status !== "trusted") {
+          return trusted;
+        }
+        if (!account.isDiary) {
+          await keepAsDiary(on.context, trusted, account);
+        }
+        return send(on, account, leaveOut);
+      };
+
+      const first = await attempt({ context }).catch(() => ({ status: "threw" }));
+      isDone = first.status === "joined";
+      const last = await attempt(tablet);
+      expect(["joined", "member"]).toContain(last.status);
+      const state = (await readPresentState(tablet.context)) as ReadyState;
+      expect(state).toMatchObject({ isListed: true, backup: { status: "newest", isDiary: true } });
+      expect(openServerBackup(state)).toEqual(diary("first"));
+      expect(idsOf(server)).toEqual([phone.context.deviceID, tablet.context.deviceID]);
+      expect(server.state.entries).toHaveLength(3);
+    }
+    expect(stopAt).toBeGreaterThan(5);
+  });
+});
+
+describe("a device that was in a list before", () => {
+  it("joins under a new id after it was removed", async () => {
+    const { server, phone } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    await join(tablet);
+    await change(server, phone, ({ registry, signer, epochKey }) =>
+      removeDevices({ registry, signer, epochKey, deviceIDs: [tablet.context.deviceID] }),
+    );
+
+    const account = await open(tablet);
+    expect(account).toMatchObject({
+      needsNewIdentity: true,
+      leaves: { device: { deviceID: tablet.context.deviceID } },
+    });
+    expect(await leaveOldPlace(tablet.context, account)).toEqual({ status: "left" });
+    expect(await kept(tablet)).toEqual({ status: "absent" });
+    const renewed = createPhone(server, "tablet again");
+    const context = { ...renewed.context, stores: tablet.context.stores };
+    expect(await join({ context })).toMatchObject({ isListed: true });
+  });
+
+  it("joins under a new id after the secure storage lost its keys", async () => {
+    const { server, phone } = await setUp();
+    await phone.context.stores.keyStore.clearDeviceKeys();
+    expect(await open(phone)).toMatchObject({ needsNewIdentity: true, leaves: null });
+    expect(await trustAccount(phone.context, await open(phone))).toMatchObject({
+      status: "trusted",
+    });
+    expect(await send(phone, await open(phone))).toEqual({
+      status: "not_built",
+      reason: "device_known",
+    });
+    expect(server.state.entries).toHaveLength(1);
+  });
+
+  it("goes on by itself after the database lost the list", async () => {
+    const { phone } = await setUp();
+    await phone.context.stores.storage.writeDeviceRegistryEntries([], () => true);
+    expect(await openAccount(phone.context, otherPhrase)).toMatchObject({ status: "member" });
+  });
+
+  it("leaves its own list for another one of the same phrase only when that is asked", async () => {
+    const { server, phone } = await setUp();
+    const before = await kept(phone);
+    const other = await setUp();
+    server.state = other.server.state;
+
+    const account = await open(phone);
+    expect(account).toMatchObject({ isDiary: false, leaves: { trust: { trusted: { seq: 0 } } } });
+    expect(await kept(phone)).toEqual(before);
+    expect(await leaveOldPlace(phone.context, account)).toEqual({ status: "left" });
+    expect(await kept(phone)).toEqual({ status: "absent" });
+  });
+});
+
+describe("a hostile server", () => {
+  it("cannot show an older list to a phone that has followed a newer one", async () => {
+    const { server, phone } = await setUp();
+    const older = server.state;
+    await addTablet(server, phone);
+    const tablet = createPhone(server, "tablet");
+    await takeDiary(tablet, await open(tablet));
+
+    server.state = older;
+    expect(await openAccount(tablet.context, phrase)).toEqual({ status: "list_shortened" });
+  });
+
+  it("cannot pass a list of another phrase off as a wrong phrase of the person", async () => {
+    const { server } = await setUp();
+    const stranger = deviceNamed("stranger");
+    const { entry } = createRegistry({ device: stranger, label: "x", recovery: otherPhrase });
+    const phone = createPhone(server, "tablet");
+    await join(phone);
+    server.state = { ...server.state, entries: [entry] };
+    // The phone follows a list already: the phrase settles nothing for another one.
+    expect(await openAccount(phone.context, phrase)).toEqual({
+      status: "phrase_refused",
+      reason: "phrase_unknown",
+    });
+    expect(await readPresentState(phone.context)).toEqual({
+      status: "list_refused",
+      reason: "foreign",
+    });
+  });
+
+  it("cannot make up a chain that the phrase accepts", async () => {
+    const { server } = await setUp();
+    const forged = { ...server.state.entries[0]!, sig: "00".repeat(64) };
+    const getRegistry = async () => ({
+      ok: true as const,
+      newest: { seq: 0, entryHash: "ab".repeat(32) },
+      entries: [forged],
+    });
+    const tablet = createPhone({ api: { ...server.api, getRegistry } }, "tablet");
+    expect(await openAccount(tablet.context, phrase)).toMatchObject({ status: "list_refused" });
+  });
+});
+
+/** The package as `sender` signs it, with another key in it than the list commits to. */
+function sealWrongKey(honest: SignedObject, sender: StoredDeviceKeys): SignedObject {
+  const body = decodeEpochDeliveryBody(toByteArray(honest.body));
+  const { enc, ct } = sealEpochKey(phrase.kemPublicKey, new Uint8Array(32).fill(7), {
+    scopeId: hexToBytes(body.scope_id),
+    epoch: body.epoch,
+    registryHash: hexToBytes(body.registry_hash),
+    recipient: "recovery",
+  });
+  const bytes = encodeEpochDeliveryBody({
+    ...body,
+    enc: fromByteArray(enc),
+    ct: fromByteArray(ct),
+  });
+  return writeSignedObject(bytes, signEpochDelivery(sender.keys.signingSeed, bytes));
+}

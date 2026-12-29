@@ -21,6 +21,8 @@ function clientFor(response: Response) {
   return { client: createSyncAPIClient("https://sync.example", fetchImpl), request };
 }
 
+type Client = ReturnType<typeof createSyncAPIClient>;
+
 const entry = { body: "AA==", sig: "00" };
 const blob = {
   schemaVersion: 6,
@@ -91,6 +93,53 @@ describe("the registry read", () => {
     await expect(client.getRegistry("session", { fromSeq: 0 })).resolves.toMatchObject({
       ok: false,
     });
+  });
+});
+
+describe("the sealed epoch keys", () => {
+  it("asks for the delivery of one device", async () => {
+    const { client, request } = clientFor(jsonResponse(entry));
+    await expect(client.getEpochDelivery("session", { deviceID: "ab12" })).resolves.toEqual({
+      ok: true,
+      delivery: entry,
+    });
+    expect(request()).toMatchObject({
+      url: "https://sync.example/sync/registry/delivery?device_id=ab12",
+      method: "GET",
+    });
+  });
+
+  it("asks for the package of the recovery phrase", async () => {
+    const { client, request } = clientFor(
+      jsonResponse({ recovery_key_id: "ef", package: entry }),
+    );
+    await expect(client.getRecoveryPackage("session")).resolves.toEqual({
+      ok: true,
+      recoveryPackage: entry,
+    });
+    expect(request()).toMatchObject({
+      url: "https://sync.example/sync/recovery-package",
+      method: "GET",
+    });
+  });
+
+  it.each([[{ recovery_key_id: "ef" }], [{ package: null }], [null]])(
+    "takes no answer without a package: %j",
+    async (answer) => {
+      const { client } = clientFor(jsonResponse(answer));
+      await expect(client.getRecoveryPackage("session")).resolves.toEqual({
+        ok: false,
+        errorCode: "invalid_response",
+      });
+    },
+  );
+
+  it.each([
+    ["delivery_not_found", (c: Client) => c.getEpochDelivery("session", { deviceID: "ab12" })],
+    ["recovery_package_not_found", (c: Client) => c.getRecoveryPackage("session")],
+  ])("says %s apart from every other failure", async (error, ask) => {
+    const { client } = clientFor(jsonResponse({ error }, 404));
+    await expect(ask(client)).resolves.toEqual({ ok: false, errorCode: error });
   });
 });
 
@@ -178,6 +227,7 @@ it.each([
 
 describe("mapStateErrorKey", () => {
   it.each([
+    ["delivery_not_found", 404],
     ["registry_conflict", 409],
     ["blob_registry_mismatch", 409],
     ["start_over_required", 409],

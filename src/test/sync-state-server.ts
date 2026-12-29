@@ -102,6 +102,19 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
           ? { ok: true as const, blob: state.blob }
           : { ok: false as const, errorCode: "blob_not_found" as const },
       ),
+    getEpochDelivery: (_, { deviceID }) =>
+      handle("getEpochDelivery", { deviceID }, () => {
+        const delivery = state.deliveries.find((one) => recipientOf(one) === deviceID);
+        return delivery
+          ? { ok: true as const, delivery }
+          : { ok: false as const, errorCode: "delivery_not_found" as const };
+      }),
+    getRecoveryPackage: () =>
+      handle("getRecoveryPackage", null, () =>
+        state.recoveryPackage
+          ? { ok: true as const, recoveryPackage: state.recoveryPackage }
+          : { ok: false as const, errorCode: "recovery_package_not_found" as const },
+      ),
     putBackup: (_, input) =>
       handle("putBackup", input, () => {
         const refusal = isNamed(input.replaced)
@@ -148,6 +161,14 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     if (!checked.ok) {
       return refuse("invalid_registry_entry");
     }
+    const { epoch, devices } = checked.registry.newest.body;
+    const startsEpoch = epoch !== before?.newest.body.epoch;
+    if (
+      startsEpoch &&
+      (!input.blob || !input.recoveryPackage || input.deliveries.length !== devices.length)
+    ) {
+      return refuse("invalid_state_write");
+    }
     const refusal = input.blob && judgeBlob(checked.registry, input.blob);
     if (refusal) {
       return refuse(refusal);
@@ -155,9 +176,13 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     if (input.blob && !isStoredChecksum(input.replaced)) {
       return refuse("stale_generation");
     }
+    const replacedRecipients = input.deliveries.map(recipientOf);
+    const kept = startsEpoch
+      ? []
+      : state.deliveries.filter((one) => !replacedRecipients.includes(recipientOf(one)));
     state = {
       entries,
-      deliveries: input.deliveries,
+      deliveries: [...kept, ...input.deliveries],
       recoveryPackage: input.recoveryPackage ?? state.recoveryPackage,
       blob: input.blob ? recordOf(input.blob) : state.blob,
     };
@@ -196,6 +221,10 @@ export function registryOf(entries: readonly SignedObject[]): VerifiedRegistry |
   }
   const checked = verifyRegistryChain(entries);
   return (checked as Extract<typeof checked, { ok: true }>).registry;
+}
+
+function recipientOf({ body }: SignedObject): unknown {
+  return JSON.parse(new TextDecoder().decode(toByteArray(body))).recipient_id;
 }
 
 /** Whether a request with a backup says in a readable form which one it replaces. */
@@ -338,7 +367,10 @@ export async function joinWithPhrase(
   return joined;
 }
 
-/** Puts an entry there, with the objects a phone sends beside it. */
+/**
+ * Puts an entry there, with the objects a phone sends beside it. An entry that
+ * starts an epoch brings a backup; without `blob` it is one nobody reads.
+ */
 export async function writeEntry(
   server: SyncStateServer,
   { entry, registry, epochKey }: BuiltEntry,
@@ -346,12 +378,27 @@ export async function writeEntry(
   blob: SyncBackupUpload | null = null,
 ): Promise<void> {
   const source = { registry, sender, epochKey };
+  const startsEpoch =
+    registry.newest.body.epoch !== registryOf(server.state.entries)?.newest.body.epoch;
+  const stored = server.state.blob;
+  const replaced = stored && parseBackupEnvelope(toByteArray(stored.ciphertextBase64));
   const result = await server.api.writeState("session", {
     operation: "append",
     entries: [entry],
     deliveries: sealEpochDeliveries(source),
     recoveryPackage: sealRecoveryPackage(source),
-    blob,
+    blob:
+      blob ??
+      (startsEpoch
+        ? sealedBlob({
+            registry,
+            author: sender,
+            epochKey,
+            counter: (stored?.generation ?? 0) + 1,
+            snapshot: new Uint8Array(1),
+            prevHead: replaced?.ok ? replaced.envelope.head : new Uint8Array(32),
+          })
+        : null),
     expectedEntry: registry.newest.body.prev,
     replaced: server.state.blob,
   });
