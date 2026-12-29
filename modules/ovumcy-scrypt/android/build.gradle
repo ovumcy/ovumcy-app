@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.ovumcy'
+version = '1.0.0'
+
+android {
+  namespace "app.ovumcy.scrypt"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // The app's own copy: the version is CONSCRYPT_VERSION of plugins/withAndroidConscryptProvider.js,
+  // and src/security/ovumcy-scrypt-module.test.ts fails when the two differ.
+  implementation 'org.conscrypt:conscrypt-android:2.10.0'
+}

@@ -103,6 +103,13 @@ On 2026-12-29 `github.com/bytemare/opaque`, a third implementation in Go, recomp
 separate Go program recomputed the server's half of both files, and OpenSSL's scrypt gave the same
 profile 1 and RFC 7914 values. None of this is a review by somebody outside the project.
 
+`stretch` and the RFC 7914 vectors also run through the code of the app. The unit tests use the web
+engine (`src/security/opaque-key-stretching.test.ts`, `src/security/platform-scrypt.test.ts`).
+`.github/workflows/scrypt-device.yml` uses the native one: it builds the small app in
+`e2e/android-scrypt` and runs it on emulators with Android 7 and 14, whenever the module, the version
+of Conscrypt or one of the two vector files changes. That takes about a quarter of an hour, so it is
+not a required check.
+
 ## Checks
 
 `src/security/crypto-test-vectors.test.ts` (part of `npm test`, so every pull request) rebuilds

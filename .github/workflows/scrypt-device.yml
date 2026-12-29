@@ -1,0 +1,88 @@
+name: scrypt on Android
+
+# Runs the scrypt vectors (RFC 7914 and key-stretching profile 1) through the
+# app's own interface and modules/ovumcy-scrypt, in a release build on Android
+# emulators: the oldest version the app supports and a current one. Jest cannot
+# see any of this, because the module is Kotlin and the bundled Conscrypt.
+#
+# About a quarter of an hour, so it runs only when something it covers changes,
+# and is not a required check: a path-filtered check that does not run would
+# hold the merge queue forever. The push run repeats it on what the queue merged.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &covered
+      - "modules/**"
+      - "plugins/withAndroidConscryptProvider.js"
+      - "src/security/opaque-key-stretching.ts"
+      - "src/security/platform-scrypt.native.ts"
+      - "src/security/scrypt-error.ts"
+      - "docs/security/test-vectors/opaque-published.json"
+      - "docs/security/test-vectors/opaque-vectors.v1.json"
+      - "e2e/android-scrypt/**"
+      - "package-lock.json"
+      - ".github/workflows/scrypt-device.yml"
+  push:
+    branches:
+      - main
+    paths: *covered
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scrypt-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Java (Temurin 17)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the test app
+        working-directory: e2e/android-scrypt
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=x86_64
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/scrypt-test.apk"
+
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on Android 14
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: bash e2e/android-scrypt/run-on-emulator.sh "$RUNNER_TEMP/scrypt-test.apk"
+
+      - name: Run on Android 7, the oldest supported
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 24
+          arch: x86_64
+          script: bash e2e/android-scrypt/run-on-emulator.sh "$RUNNER_TEMP/scrypt-test.apk"

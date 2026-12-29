@@ -2,11 +2,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Buffer } from "node:buffer";
+import { readFileSync, readdirSync } from "node:fs";
 
 import {
   APK_SIGNATURE_V2_BLOCK_ID,
   BUNDLE_DEPENDENCY_REPORT,
   DEPENDENCY_METADATA_BLOCK_ID,
+  LOCAL_NATIVE_MODULES,
   checkReleaseArtifacts,
   signingBlockPairIds,
 } from "./check-release-artifacts.mjs";
@@ -68,9 +70,16 @@ const EAS = {
   build: { production: { env: { EXPO_PUBLIC_ENTITLEMENT_PUBKEYS: JSON.stringify({ [KID]: "public-key" }) } } },
 };
 const bundle = `var keys='{"${KID}":"public-key"}';`;
-const apk = (ids) => zip({ "assets/index.android.bundle": bundle }, { block: signingBlock(ids) });
+const dex = "dex\n039 Lapp/ovumcy/scrypt/OvumcyScryptModule; ";
+const apk = (ids, files = {}) =>
+  zip({ "assets/index.android.bundle": bundle, "classes2.dex": dex, ...files }, { block: signingBlock(ids) });
 const aab = (files = {}) =>
-  zip({ "base/assets/index.android.bundle": bundle, [BUNDLE_DEPENDENCY_REPORT]: "deps", ...files });
+  zip({
+    "base/assets/index.android.bundle": bundle,
+    "base/dex/classes.dex": dex,
+    [BUNDLE_DEPENDENCY_REPORT]: "deps",
+    ...files,
+  });
 
 test("reads the pair ids of the APK Signing Block", () => {
   assert.deepEqual(signingBlockPairIds(apk([APK_SIGNATURE_V2_BLOCK_ID, DEPENDENCY_METADATA_BLOCK_ID])), [
@@ -89,7 +98,7 @@ test("fails an APK whose Signing Block carries the encrypted dependency metadata
 });
 
 test("fails an AAB without the dependency report and an unsigned APK", () => {
-  const withoutReport = zip({ "base/assets/index.android.bundle": bundle });
+  const withoutReport = zip({ "base/assets/index.android.bundle": bundle, "base/dex/classes.dex": dex });
   const { failures } = checkReleaseArtifacts(apk([]), withoutReport, EAS);
   assert.deepEqual(failures, ["APK: no v2 signature in the APK Signing Block", `AAB: no ${BUNDLE_DEPENDENCY_REPORT}`]);
 });
@@ -97,11 +106,31 @@ test("fails an AAB without the dependency report and an unsigned APK", () => {
 test("fails bundles built without the production entitlement keys", () => {
   const plain = "var keys='{}';";
   const { failures } = checkReleaseArtifacts(
-    zip({ "assets/index.android.bundle": plain }, { block: signingBlock([APK_SIGNATURE_V2_BLOCK_ID]) }),
-    zip({ "base/assets/index.android.bundle": plain, [BUNDLE_DEPENDENCY_REPORT]: "deps" }),
+    apk([APK_SIGNATURE_V2_BLOCK_ID], { "assets/index.android.bundle": plain }),
+    aab({ "base/assets/index.android.bundle": plain }),
     EAS,
   );
   assert.deepEqual(failures, [`APK: bundle lacks production entitlement kid ${KID}`, `AAB: bundle lacks production entitlement kid ${KID}`]);
+});
+
+test("fails an APK and an AAB built without the local native module", () => {
+  const name = "app.ovumcy.scrypt.OvumcyScryptModule";
+  const other = "Lapp/ovumcy/mobile/MainActivity;";
+  const { failures } = checkReleaseArtifacts(
+    // The name outside the code does not count.
+    apk([APK_SIGNATURE_V2_BLOCK_ID], { "classes2.dex": other, "assets/notes.txt": dex }),
+    aab({ "base/dex/classes.dex": other }),
+    EAS,
+  );
+  assert.deepEqual(failures, [`APK: no local native module ${name}`, `AAB: no local native module ${name}`]);
+});
+
+test("names every module that modules/ declares for Android", () => {
+  const root = new URL("../../modules/", import.meta.url);
+  const declared = readdirSync(root).flatMap(
+    (folder) => JSON.parse(readFileSync(new URL(`${folder}/expo-module.config.json`, root), "utf8")).android?.modules ?? [],
+  );
+  assert.deepEqual(LOCAL_NATIVE_MODULES, declared);
 });
 
 test("refuses a production profile with no entitlement keys and an APK with no Signing Block", () => {

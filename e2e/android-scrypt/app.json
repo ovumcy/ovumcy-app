@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Ovumcy scrypt test",
+    "slug": "ovumcy-scrypt-test",
+    "version": "1.0.0",
+    "platforms": ["android"],
+    "android": {
+      "package": "app.ovumcy.test.scrypt",
+      "allowBackup": false,
+      "permissions": []
+    },
+    "plugins": [
+      ["expo-build-properties", { "android": { "minSdkVersion": 24 } }],
+      "../../plugins/withAndroidConscryptProvider"
+    ]
+  }
+}
