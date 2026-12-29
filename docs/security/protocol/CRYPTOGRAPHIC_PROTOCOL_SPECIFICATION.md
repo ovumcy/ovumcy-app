@@ -554,7 +554,7 @@ What has to be counted is every evaluation of an element under the key of a name
 **Server keys.** The OPRF seed and the private key, 32 bytes each, are made at the first start and stored encrypted under `FIELD_ENCRYPTION_KEY`. A database without that key gives nothing to guess against.
 
 - A self-hosted server without the variable stores them unencrypted, says so at every start, and encrypts them once it is set.
-- A server that cannot open its keys does not start, names the variable and makes no new keys by itself. A separate command makes them. Nobody can then sign in with the old password; each person resets it with the recovery code. Open sessions and the diary are not affected.
+- A server that cannot open its keys does not start, names the variable and makes no new keys by itself. A separate command makes them. Nobody can then sign in with the old password; each person resets it with the recovery code. A record whose key id no longer exists answers at sign-in like an unknown name, and with a session like an account that has only a bcrypt hash. Open sessions and the diary are not affected.
 - A backup consists of the database and the key together.
 - The keys are not changed on a schedule. Each record names its key id. After a change, unknown names answer with the newest key, so an account that still has a record under an older one can be told apart from them.
 
