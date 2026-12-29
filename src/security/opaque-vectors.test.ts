@@ -709,6 +709,42 @@ describe("our own vectors for the sign-in", () => {
     }
   });
 
+  it("a message of another length and a context that is too long are refused", () => {
+    const password = utf8ToBytes("lengths");
+    const identifier = utf8ToBytes("lengths");
+    const config = (contextBytes: number): OpaqueConfig => ({
+      context: new Uint8Array(contextBytes),
+      stretch: unusedStretch,
+    });
+    const { blind, request } = startRegistration(password);
+    const response = answerRegistration(selfHosted, identifier, request);
+    for (const changed of [response.slice(1), concatBytes(response, Uint8Array.of(0))]) {
+      expect(() =>
+        finishRegistration(config(0), password, blind, changed, fixed("lengths-envelope")),
+      ).toThrow("message length");
+    }
+    const { record } = finishRegistration(
+      config(0),
+      password,
+      blind,
+      response,
+      fixed("lengths-envelope"),
+    );
+    const { ke1 } = startSignIn(password, {
+      blind: fixedBlind("lengths-blind"),
+      nonce: fixed("lengths-client-nonce"),
+      seed: fixed("lengths-client-seed"),
+    });
+    const answer = (contextBytes: number) =>
+      answerSignIn(config(contextBytes), selfHosted, identifier, record, ke1, {
+        maskingNonce: fixed("lengths-masking"),
+        nonce: fixed("lengths-server-nonce"),
+        seed: fixed("lengths-server-seed"),
+      });
+    expect(() => answer(0xffff)).not.toThrow();
+    expect(() => answer(0x10000)).toThrow("too long");
+  });
+
   it("a changed answer never signs in", () => {
     const config: OpaqueConfig = {
       context: utf8ToBytes(signIn.contextUtf8),

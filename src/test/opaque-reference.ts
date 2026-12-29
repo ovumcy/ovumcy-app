@@ -1,4 +1,5 @@
 import { p256, p256_oprf } from "@noble/curves/nist.js";
+import { equalBytes } from "@noble/curves/utils.js";
 import { expand, extract } from "@noble/hashes/hkdf.js";
 import { hmac } from "@noble/hashes/hmac.js";
 import { scrypt } from "@noble/hashes/scrypt.js";
@@ -48,22 +49,16 @@ function split<Sizes extends number[]>(
 
 export function checkPoint(encoded: Bytes): void {
   if (encoded.length !== POINT_BYTES) throw new OpaqueReferenceError("message length");
-  let isIdentity = true;
   try {
-    isIdentity = p256.Point.fromBytes(encoded).equals(p256.Point.ZERO);
+    // Refuses the identity as well.
+    p256.Point.fromBytes(encoded).assertValidity();
   } catch {
     throw new OpaqueReferenceError("not a point");
   }
-  if (isIdentity) throw new OpaqueReferenceError("not a point");
-}
-
-function equalBytes(left: Bytes, right: Bytes): boolean {
-  if (left.length !== right.length) return false;
-  return xor(left, right).reduce((difference, byte) => difference | byte, 0) === 0;
 }
 
 const xor = (left: Bytes, right: Bytes): Bytes =>
-  left.map((byte, index) => byte ^ (right[index] ?? 0));
+  left.map((byte, index) => byte ^ right[index]!);
 
 function prefixed(value: Bytes): Bytes {
   if (value.length > 0xffff) throw new OpaqueReferenceError("too long");
