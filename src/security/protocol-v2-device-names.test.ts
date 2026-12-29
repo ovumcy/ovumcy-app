@@ -1,6 +1,11 @@
 import { built, laptop, phone, phrase, tablet } from "../test/registry-fixture";
-import { readDeviceNames, shownDeviceName } from "./protocol-v2-device-names";
-import { createRegistry, joinRegistry, removeDevices } from "./protocol-v2-registry-builder";
+import { findTellingName, readDeviceNames, shownDeviceName } from "./protocol-v2-device-names";
+import {
+  createRegistry,
+  joinRegistry,
+  removeDevices,
+  renameDevice,
+} from "./protocol-v2-registry-builder";
 
 const first = built(createRegistry({ device: phone, label: "Phone", recovery: phrase }));
 const second = built(
@@ -62,11 +67,43 @@ describe("shownDeviceName", () => {
     ["  Телефон  ", "Телефон"],
     ["one\ntwo\u0000\u007f\u0085\u2028", "onetwo"],
     ["\u202eabc\u2066\u200f\u061c", "abc"],
+    ["a\u200bb\u2060c\u{e0041}", "abc"],
+    ["x” is fine. «Wrong» \"phrase\" „y“", "x is fine. Wrong phrase y"],
   ])("shows %j as %j", (name, shown) => {
     expect(shownDeviceName(name)).toBe(shown);
   });
 
-  it.each([[null], [""], [" \n\u202e "]])("shows nothing of %j", (name) => {
-    expect(shownDeviceName(name)).toBeNull();
+  it.each([[null], [""], [" \n\u202e "], ["\u200b\u3164\u2800\ufe0f"]])(
+    "shows nothing of %j",
+    (name) => {
+      expect(shownDeviceName(name)).toBeNull();
+    },
+  );
+});
+
+describe("findTellingName", () => {
+  const nameOf = (label: string, deviceID: string) => {
+    const renamed = built(
+      renameDevice({
+        registry: second.registry,
+        signer: tablet,
+        deviceID: tablet.deviceID,
+        label,
+        epochKey: second.epochKey,
+      }),
+    );
+    return findTellingName(renamed.registry, renamed.epochKey, deviceID);
+  };
+
+  it("names a device that no other one is called like", () => {
+    expect(nameOf("Tablet", tablet.deviceID)).toBe("Tablet");
+    expect(nameOf("Tablet", laptop.deviceID)).toBeNull();
+  });
+
+  it("points at nobody with a name that two devices share, or seem to", () => {
+    for (const label of ["Phone", "Pho\u200bne "]) {
+      expect(nameOf(label, tablet.deviceID)).toBeNull();
+      expect(nameOf(label, phone.deviceID)).toBeNull();
+    }
   });
 });

@@ -986,7 +986,7 @@ describe("backup sync view service", () => {
           "Tablet $& %s",
         );
         const [before, after] = text.split("%s");
-        expect(syncMessage).toBe(`${before}Tablet $& %s${after}`);
+        expect(syncMessage).toBe(`${before}\u2068Tablet $& %s\u2069${after}`);
       }
     });
 

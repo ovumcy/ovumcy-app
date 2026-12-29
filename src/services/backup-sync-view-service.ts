@@ -799,9 +799,12 @@ export function resolveBackupSyncErrorPresentation(
     viewData,
     managedPlanStatus,
   );
-  // A function: another device wrote the name, and `$&` in it stays text.
+  // Another device wrote the name. As a function `$&` in it stays text, and between
+  // U+2068 and U+2069 its direction does not move the sentence around it.
   const baseMessage =
-    deviceName === undefined ? plainMessage : plainMessage.replace("%s", () => deviceName);
+    deviceName === undefined
+      ? plainMessage
+      : plainMessage.replace("%s", () => `\u2068${deviceName}\u2069`);
   const message =
     retryAfterSeconds !== undefined &&
     (errorCode === "rate_limited" || errorCode === "server_busy")

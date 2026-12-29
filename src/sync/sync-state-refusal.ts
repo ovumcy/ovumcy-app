@@ -1,4 +1,4 @@
-import { readDeviceNames, shownDeviceName } from "../security/protocol-v2-device-names";
+import { findTellingName } from "../security/protocol-v2-device-names";
 import { findListedDevice } from "../security/protocol-v2-registry";
 import type { SyncRunErrorCode } from "./sync-client-service";
 import { SyncRestoreSupersededError } from "./sync-snapshot-service";
@@ -16,7 +16,7 @@ export type StateRunFailure = {
   ok: false;
   errorCode: SyncRunErrorCode;
   retryAfterSeconds?: number;
-  /** With `device_key_wrong_named`: what that device calls itself. */
+  /** With `device_key_wrong_named`: what the list calls that device. */
   deviceName?: string;
 };
 
@@ -123,8 +123,7 @@ function refusalOfKey({ registry, trust, keyRefusal }: ReadyState): StateRunErro
   if (keyRefusal?.reason !== "wrong_key") {
     return refuse("device_key_missing");
   }
-  const nameOf = readDeviceNames(registry, trust.epochKey);
-  const deviceName = shownDeviceName(nameOf(keyRefusal.senderID));
+  const deviceName = findTellingName(registry, trust.epochKey, keyRefusal.senderID);
   return deviceName === null
     ? refuse("device_key_wrong")
     : new StateRunError({ ok: false, errorCode: "device_key_wrong_named", deviceName });
