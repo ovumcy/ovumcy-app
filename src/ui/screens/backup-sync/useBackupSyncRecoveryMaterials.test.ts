@@ -75,6 +75,9 @@ describe("useBackupSyncRecoveryMaterials", () => {
     jest
       .mocked(accountChangeRecoveryPhrase.acknowledgeAccountChangeRecoveryPhrase)
       .mockResolvedValue(undefined);
+    jest
+      .mocked(backupSyncScreenService.confirmBackupSyncRecoveryPhrase)
+      .mockResolvedValue("confirmed");
     mockPrepareRotationCandidate.mockResolvedValue(CANDIDATE);
   });
 
@@ -894,6 +897,22 @@ describe("useBackupSyncRecoveryMaterials", () => {
       expect(
         managedRecoveryRotationService.acknowledgeManagedRecoveryPhrase,
       ).toHaveBeenCalledTimes(1);
+    });
+
+    it("confirms the shown phrase for the first backup, and goes on when that fails", async () => {
+      const mockConfirm = jest.mocked(backupSyncScreenService.confirmBackupSyncRecoveryPhrase);
+      mockConfirm.mockRejectedValue(new Error("keychain"));
+      const core = createBackupSyncSessionCoreMock({
+        generatedRecoveryPhrase: "alpha beta gamma",
+      });
+      const { result } = await renderHook(() => useBackupSyncRecoveryMaterials(core));
+
+      await act(() => {
+        result.current.handleAcknowledgeRecoveryPhrase();
+      });
+
+      expect(mockConfirm).toHaveBeenCalledWith(core.syncSecretStore, "alpha beta gamma");
+      expect(core.setErrorState).not.toHaveBeenCalled();
     });
 
     it("settles an account-change phrase, so neither the offer nor the phrase comes back", async () => {

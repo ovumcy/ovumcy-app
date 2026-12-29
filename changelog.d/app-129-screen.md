@@ -1,0 +1,3 @@
+### Internal
+
+- **The sync screen speaks for protocol v2.** Every refusal of a backup or restore under it has a message in the eight languages, among them a backup of an earlier app version, a server that needs an update and an account the cloud does not serve yet. An upload over a backup that another device made says that its records can be lost. The first backup asks for the recovery phrase in the field the screen already has, unless the person confirmed it since the app started. The keys of a confirmed phrase are dropped when a session ends and when the phrase or the key is replaced. `docs/privacy.md` no longer says that a sync-mode switch keeps the entitlement token. The build switch is off, so the screen is unchanged.

@@ -77,6 +77,7 @@ import {
   entitlementTokenStore as defaultEntitlementTokenStore,
 } from "./app-wipe-scope-secret-stores";
 import type { DeviceKeyStore } from "../security/device-key-store";
+import { dropConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import { clearDeviceRegistry } from "./device-registry-clear";
 import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import { settleRestoreWithoutBackup } from "./sync-missing-backup";
@@ -217,6 +218,8 @@ export type SyncStateRunErrorCode =
   | "backup_refused"
   // The list or the backup changed during the run: try again.
   | "sync_state_changed"
+  // The list, or the keys on this phone, are of a version this build cannot read.
+  | "sync_data_from_newer_app"
   // The keys or the list on this phone cannot be read or stored.
   | "device_state_unavailable"
   | "out_of_memory";
@@ -2693,6 +2696,7 @@ export async function adoptCurrentRecoveryPhrase(
   // Phrases still waiting to be shown or sent belong to the replaced package.
   clearAccountChangeRecoveryPhrase();
   clearPendingManagedRecoveryRotation();
+  dropConfirmedPhraseKeys();
   return { ok: true };
 }
 
@@ -2714,7 +2718,7 @@ function mapPreparedContextToConnectError(
 /** What only a run of protocol v2 takes from its caller. */
 export type StateRunOptions = {
   // A run whose screen was closed sends nothing more.
-  isScreenOpen?: () => boolean;
+  isScreenOpen?: (() => boolean) | undefined;
   deviceKeyStore?: DeviceKeyStore;
 };
 
@@ -3866,6 +3870,7 @@ async function clearLocalSyncSessionUnlessSuperseded(
     return { preferences: preferencesAtStart, cleared: false };
   }
   clearPendingManagedRecoveryRotation();
+  dropConfirmedPhraseKeys();
   clearGuestAcceptRetryKey();
   if (preferences.mode === "managed") {
     // The cached entitlement token belongs to the managed session that ends

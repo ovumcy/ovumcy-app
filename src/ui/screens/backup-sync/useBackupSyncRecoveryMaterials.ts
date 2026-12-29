@@ -2,7 +2,10 @@ import { useMemo, useRef, useState } from "react";
 
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
 import { selectManagedRecoveryRotationCopy } from "../../../i18n/managed-recovery-rotation-copy";
-import { prepareBackupSyncSetup } from "../../../services/backup-sync-screen-service";
+import {
+  confirmBackupSyncRecoveryPhrase,
+  prepareBackupSyncSetup,
+} from "../../../services/backup-sync-screen-service";
 import {
   shouldBlockManagedRecoveryAction,
   shouldRotateManagedRecoveryPhrase,
@@ -362,6 +365,10 @@ export function useBackupSyncRecoveryMaterials(core: BackupSyncSessionCore) {
   }
 
   function handleAcknowledgeRecoveryPhrase() {
+    // Without it the first backup under protocol v2 asks for the phrase.
+    void confirmBackupSyncRecoveryPhrase(syncSecretStore, generatedRecoveryPhrase).catch(
+      () => undefined,
+    );
     setGeneratedRecoveryPhrase("");
     acknowledgeManagedRecoveryPhrase();
     setAccountChangeRecoveryPhrase("none");

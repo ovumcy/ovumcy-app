@@ -8,6 +8,7 @@ import {
   writeNewManagedSession,
   writeNewSelfHostedSession,
 } from "./managed-session-refresh-service";
+import * as confirmedPhraseKeys from "./confirmed-phrase-keys";
 import { clearGuestAcceptRetryKey, guestAcceptRetryKeyFor } from "./guest-accept-retry-key";
 import { clearLocalSyncSessionSince } from "./sync-client-service";
 import {
@@ -77,6 +78,7 @@ describe("clearLocalSyncSessionSince", () => {
     const storage = storageHolding(connected);
     const store = createSyncSecretStoreMock(managedSecrets("access-1"));
     const kept = guestAcceptRetryKeyFor("invite-a");
+    const drop = jest.spyOn(confirmedPhraseKeys, "dropConfirmedPhraseKeys");
 
     await clearLocalSyncSessionSince(
       storage,
@@ -86,6 +88,8 @@ describe("clearLocalSyncSessionSince", () => {
       entitlementStore(),
     );
 
+    // The keys of a confirmed recovery phrase go with it.
+    expect(drop).toHaveBeenCalledTimes(1);
     expect(guestAcceptRetryKeyFor("invite-a")).not.toBe(kept);
     clearGuestAcceptRetryKey();
   });

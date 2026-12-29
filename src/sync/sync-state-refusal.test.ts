@@ -8,7 +8,7 @@ const noList = (isEarlierVersion: boolean) => ({ status: "no_list", isEarlierVer
 
 it.each([
   [{ status: "stopped" }, "sync_not_prepared"],
-  [{ status: "no_keys", reason: "unsupported" }, "app_update_required"],
+  [{ status: "no_keys", reason: "unsupported" }, "sync_data_from_newer_app"],
   [{ status: "no_keys", reason: "damaged" }, "device_state_unavailable"],
   [{ status: "not_stored", reason: "unsettled" }, "sync_state_changed"],
   [{ status: "not_stored", reason: "outdated" }, "sync_state_changed"],
@@ -17,7 +17,7 @@ it.each([
   [{ status: "key_missing" }, "device_not_joined"],
   [{ status: "not_listed" }, "device_removed"],
   [{ status: "list_shortened" }, "device_list_shortened"],
-  [{ status: "list_refused", reason: "unsupported" }, "app_update_required"],
+  [{ status: "list_refused", reason: "unsupported" }, "sync_data_from_newer_app"],
   [{ status: "list_refused", reason: "foreign" }, "device_list_refused"],
   [noList(true), "backup_from_earlier_version"],
   [noList(false), "device_list_shortened"],

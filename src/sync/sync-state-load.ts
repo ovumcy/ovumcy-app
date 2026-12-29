@@ -4,3 +4,4 @@
  * runner has no dynamic import.
  */
 export const loadStateRun = () => import("./sync-state-run");
+export const loadStatePhrase = () => import("./sync-state-phrase");

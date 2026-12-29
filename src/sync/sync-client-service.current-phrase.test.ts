@@ -19,6 +19,7 @@ import {
   loadAccountChangeRecoveryPhraseState,
   readPendingAccountChangeRecoveryPhrase,
 } from "./account-change-recovery-phrase";
+import * as confirmedPhraseKeys from "./confirmed-phrase-keys";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import { prepareManagedRecoveryRotationCandidate } from "./managed-recovery-rotation-service";
 import { writeNewManagedSession, writeNewSelfHostedSession } from "./managed-session-refresh-service";
@@ -821,6 +822,13 @@ describe.each(MODES)("%s: the backup is opened before the key is replaced", (mod
     ).toEqual(failure("backup_changed_meanwhile"));
     expect(await w.held()).toEqual(w.initial);
   });
+});
+
+it("drops the confirmed keys of the phrase it replaces", async () => {
+  const w = world("self_hosted");
+  const drop = jest.spyOn(confirmedPhraseKeys, "dropConfirmedPhraseKeys");
+  expect(await w.adopt()).toEqual({ ok: true });
+  expect(drop).toHaveBeenCalledTimes(1);
 });
 
 it("asks the cloud for no sync session once the screen was closed", async () => {

@@ -1,5 +1,6 @@
 import { createDeviceKeyStore } from "../security/device-key-store";
 import { createSyncSecretsRecord } from "../security/sync-crypto";
+import * as confirmedPhraseKeys from "./confirmed-phrase-keys";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
 import { readManagedSessionEpoch } from "./managed-session-refresh-service";
 import { advanceSyncWipeEpoch, readSyncWipeEpoch } from "./sync-wipe-epoch";
@@ -420,6 +421,7 @@ describe("sync-setup-service", () => {
 
     const entitlementTokenStore = { clearEntitlementToken: jest.fn().mockResolvedValue(undefined) };
     const epochBefore = readManagedSessionEpoch();
+    const drop = jest.spyOn(confirmedPhraseKeys, "dropConfirmedPhraseKeys");
 
     const result = await saveSyncPreferencesDraft(
       storage,
@@ -433,6 +435,7 @@ describe("sync-setup-service", () => {
       true,
       { allowStoredSecretReset: true, entitlementTokenStore },
     );
+    expect(drop).toHaveBeenCalledTimes(1);
 
     expect(result).toEqual({
       ok: true,

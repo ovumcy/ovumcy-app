@@ -2086,6 +2086,7 @@ describe("restoreBackupSyncSnapshot", () => {
       new Date(2026, 3, 5),
     );
     const guard = { confirmRestoreOlderBackup: jest.fn().mockResolvedValue(false) };
+    const isScreenOpen = () => true;
     const restoreSpy = jest
       .spyOn(syncClientService, "runSyncRestore")
       .mockResolvedValue({ ok: false, errorCode: "restore_older_backup_declined" });
@@ -2097,6 +2098,7 @@ describe("restoreBackupSyncSnapshot", () => {
         state,
         new Date(2026, 3, 5),
         guard,
+        isScreenOpen,
       );
 
       expect(result).toEqual({ ok: false, errorCode: "restore_older_backup_declined" });
@@ -2108,6 +2110,7 @@ describe("restoreBackupSyncSnapshot", () => {
         undefined,
         undefined,
         guard,
+        { isScreenOpen },
       );
     } finally {
       restoreSpy.mockRestore();

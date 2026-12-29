@@ -4,6 +4,7 @@ import { getCurrentPhraseCopy, getRestorePhraseCopy } from "../../../i18n/curren
 import {
   adoptBackupSyncRecoveryPhrase,
   clearUnauthorizedBackupSyncSession,
+  confirmBackupSyncRecoveryPhrase,
   readBackupSyncSessionEpoch,
   restoreBackupSyncSnapshot,
   uploadBackupSyncSnapshot,
@@ -111,6 +112,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       isScreenOpenRef.current = false;
     };
   }, []);
+  const isScreenOpen = () => isScreenOpenRef.current;
 
   // Ends the session the server refused. True when another one was established
   // since the call: the refusal was the old one's, so the screen shows the new
@@ -150,11 +152,38 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     adoptInFlightRef.current = true;
     setIsAdoptingPhrase(true);
     try {
-      await adoptPhrase(state, phrase);
+      if (errorState?.code === "recovery_phrase_needed") {
+        await confirmPhrase(phrase);
+      } else {
+        await adoptPhrase(state, phrase);
+      }
     } finally {
       adoptInFlightRef.current = false;
       setIsAdoptingPhrase(false);
     }
+  }
+
+  // The phrase of the key this device already holds: nothing is sent or replaced.
+  async function confirmPhrase(phrase: string) {
+    const { errors } = currentPhraseCopy;
+    setCurrentPhraseError(null);
+    const result = await confirmBackupSyncRecoveryPhrase(syncSecretStore, phrase).catch(
+      () => "failed" as const,
+    );
+    if (result === "confirmed") {
+      setErrorState(null);
+      setAccountStatusMessage(viewData.account.stateRun.phraseAccepted);
+      return;
+    }
+    setCurrentPhraseError({
+      forRefusal: errorState,
+      message:
+        result === "wrong_phrase"
+          ? errors.wrongPhrase
+          : result === "not_prepared"
+            ? errors.superseded
+            : errors.failed,
+    });
   }
 
   async function adoptPhrase(forState: NonNullable<typeof state>, phrase: string) {
@@ -178,7 +207,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         syncSecretStore,
         forState,
         phrase,
-        () => isScreenOpenRef.current,
+        isScreenOpen,
         {
           confirmAccountKeyReplacement: async () => {
             if (
@@ -335,13 +364,15 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
       {
         // Destructive gate: fresh install about to overwrite an existing
         // server backup. Dialog dismissal resolves false = do NOT upload.
-        confirmUploadOverExistingBackup: async (probe) => {
+        confirmUploadOverExistingBackup: async (probe, reason) => {
           const probeKey = probe ?? "";
           if (confirmedProbe === probeKey) {
             return true;
           }
           const accepted = await openConfirmation(
-            viewData.account.uploadOverBackupPrompt,
+            reason === "other_phone"
+              ? viewData.account.stateRun.otherPhonePrompt
+              : viewData.account.uploadOverBackupPrompt,
             viewData.account.uploadOverBackupAccept,
             viewData.common.cancelAction,
           );
@@ -350,6 +381,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         },
       },
       stepUp,
+      isScreenOpen,
     );
     if (!result.ok) {
       if (result.errorCode === "upload_over_backup_declined") {
@@ -485,6 +517,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
               viewData.common.cancelAction,
             ),
         },
+        isScreenOpen,
       );
     } catch {
       // A throw must not leave the screen busy.
