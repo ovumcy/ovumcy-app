@@ -42,6 +42,7 @@ import { loadDeviceRegistry, savePendingEntry } from "./device-registry-state";
 import type { SyncStateWrite } from "./sync-api-client";
 import { sendStateChange, type StateChange } from "./sync-state-change";
 import {
+  findChoiceRefusal,
   joinAccount,
   type JoinContext,
   keepAsDiary,
@@ -441,6 +442,31 @@ describe("joining", () => {
       readSnapshot: async () => diary("own"),
       maxBlobBytes: MAX_BLOB_BYTES,
     });
+
+  it("knows before anything is given up which choice it would refuse", async () => {
+    const { server, phone } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    const { length } = server.requests;
+    const choice = (keepCodes: string[], shown = account) =>
+      findChoiceRefusal(shown, { label: "New phone", keepCodes });
+    const all = codesOf(account, [phone.context.deviceID]);
+
+    expect(choice(all)).toBeNull();
+    expect(choice([])).toBeNull();
+    expect(choice([...all, "1"])).toEqual({ status: "code_refused", reason: "mistyped" });
+    const { registry } = account;
+    const entries = Array(512).fill(registry.newest) as typeof registry.entries;
+    expect(choice([], { ...account, registry: { ...registry, entries } })).toEqual({
+      status: "not_built",
+      reason: "chain_full",
+    });
+    const waiting = { built: {} as BuiltEntry, leavesOut: [phone.context.deviceID] };
+    expect(choice([], { ...account, waiting })).toBeNull();
+    expect(choice(all, { ...account, waiting })).toEqual({ status: "other_choice_waiting" });
+    expect(server.requests).toHaveLength(length);
+    expect(await kept(tablet)).toEqual({ status: "absent" });
+  });
 
   it("keeps no device whose code was not entered, and takes no id in its place", async () => {
     const { server, phone } = await setUp();

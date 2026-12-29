@@ -52,6 +52,22 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "The sync data on this device could not be read or saved. Unlock the device, restart the app, then try again.",
       out_of_memory:
         "This device does not have enough free memory for the backup. Close other apps, then try again.",
+      phrase_of_other_account:
+        "This recovery phrase does not open this account's backup. Check all 12 words, and that it is the phrase of this account. Nothing was changed. The diary on this device stays.",
+      phrase_replaced:
+        "This recovery phrase was replaced by a newer one, so it no longer opens the backup. Enter the newest phrase of this account. Nothing was changed. The diary on this device stays.",
+      other_list_shown:
+        "The server showed other devices for this account than this device knows, and your phrase does not open what it showed. The phrase may still be right. Nothing was changed. Try again later. If it happens again, contact whoever runs the server.",
+      recovery_key_refused:
+        "The phrase is right, but the server holds no key that opens the backup with it. Nothing was changed. The diary on this device stays.",
+      device_list_full:
+        "The list of this account's devices is full, so no device can be added any more. Nothing was changed. The diary on this device stays.",
+      join_declined:
+        "This device was not added to the account. Nothing was changed. The diary on this device stays.",
+      join_unfinished:
+        "This device is signed in, but it is not yet in the account's list of devices. The diary here is still the earlier one. Enter the recovery phrase again to finish.",
+      join_unfinished_diary_taken:
+        "The diary from the backup is on this device now, but the device is not yet in the account's list of devices. Enter the recovery phrase again to finish.",
     },
     otherPhonePrompt:
       "The backup on the server may hold records that another device saved and this device does not have. Uploading now replaces that backup, and those records are lost. Replace it?",
@@ -100,6 +116,22 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Данные синхронизации на этом устройстве не удалось прочитать или сохранить. Разблокируйте устройство, перезапустите приложение и попробуйте снова.",
       out_of_memory:
         "На устройстве не хватает свободной памяти для резервной копии. Закройте другие приложения и попробуйте снова.",
+      phrase_of_other_account:
+        "Эта фраза восстановления не открывает резервную копию этого аккаунта. Проверьте все 12 слов и то, что фраза именно от этого аккаунта. Ничего не изменено. Дневник на этом устройстве остаётся.",
+      phrase_replaced:
+        "Эту фразу восстановления заменили более новой, поэтому копию она больше не открывает. Введите новейшую фразу этого аккаунта. Ничего не изменено. Дневник на этом устройстве остаётся.",
+      other_list_shown:
+        "Сервер показал для этого аккаунта не те устройства, которые известны этому, и ваша фраза не открывает показанное. Сама фраза может быть верной. Ничего не изменено. Попробуйте позже. Если это повторится, обратитесь к тому, кто ведёт сервер.",
+      recovery_key_refused:
+        "Фраза верна, но на сервере нет ключа, который открыл бы ею резервную копию. Ничего не изменено. Дневник на этом устройстве остаётся.",
+      device_list_full:
+        "Список устройств этого аккаунта заполнен, поэтому добавить ещё одно уже нельзя. Ничего не изменено. Дневник на этом устройстве остаётся.",
+      join_declined:
+        "Это устройство не добавлено к аккаунту. Ничего не изменено. Дневник на этом устройстве остаётся.",
+      join_unfinished:
+        "Вход на этом устройстве выполнен, но в списке устройств аккаунта его ещё нет. Дневник здесь пока прежний. Чтобы закончить, введите фразу восстановления ещё раз.",
+      join_unfinished_diary_taken:
+        "Дневник из резервной копии уже на этом устройстве, но в списке устройств аккаунта его ещё нет. Чтобы закончить, введите фразу восстановления ещё раз.",
     },
     otherPhonePrompt:
       "В резервной копии на сервере могут быть записи, которые сохранило другое устройство и которых нет на этом. Если отправить копию сейчас, она заменит ту, и эти записи пропадут. Заменить?",
@@ -148,6 +180,22 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "No se pudieron leer o guardar los datos de sincronización de este dispositivo. Desbloquea el dispositivo, reinicia la aplicación e inténtalo de nuevo.",
       out_of_memory:
         "Este dispositivo no tiene suficiente memoria libre para la copia. Cierra otras aplicaciones e inténtalo de nuevo.",
+      phrase_of_other_account:
+        "Esta frase de recuperación no abre la copia de esta cuenta. Comprueba las 12 palabras y que la frase sea la de esta cuenta. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+      phrase_replaced:
+        "Esta frase de recuperación se sustituyó por otra más reciente, así que ya no abre la copia. Introduce la frase más reciente de esta cuenta. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+      other_list_shown:
+        "El servidor mostró para esta cuenta otros dispositivos que los que este conoce, y tu frase no abre lo que mostró. Aun así, la frase puede ser correcta. No se ha cambiado nada. Inténtalo más tarde. Si se repite, contacta con quien administra el servidor.",
+      recovery_key_refused:
+        "La frase es correcta, pero el servidor no tiene ninguna clave que abra la copia con ella. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+      device_list_full:
+        "La lista de dispositivos de esta cuenta está llena, así que ya no se puede añadir ninguno. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+      join_declined:
+        "Este dispositivo no se ha añadido a la cuenta. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+      join_unfinished:
+        "La sesión está iniciada en este dispositivo, pero todavía no está en la lista de dispositivos de la cuenta. El diario que hay aquí sigue siendo el anterior. Vuelve a introducir la frase de recuperación para terminar.",
+      join_unfinished_diary_taken:
+        "El diario de la copia ya está en este dispositivo, pero el dispositivo todavía no está en la lista de dispositivos de la cuenta. Vuelve a introducir la frase de recuperación para terminar.",
     },
     otherPhonePrompt:
       "La copia del servidor puede contener registros que guardó otro dispositivo y que este no tiene. Si subes ahora, se sustituye esa copia y esos registros se pierden. ¿Sustituirla?",
@@ -196,6 +244,22 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Die Sync-Daten auf diesem Gerät konnten nicht gelesen oder gespeichert werden. Entsperren Sie das Gerät, starten Sie die App neu und versuchen Sie es dann erneut.",
       out_of_memory:
         "Dieses Gerät hat nicht genug freien Arbeitsspeicher für die Sicherung. Schließen Sie andere Apps und versuchen Sie es dann erneut.",
+      phrase_of_other_account:
+        "Diese Wiederherstellungsphrase öffnet die Sicherung dieses Kontos nicht. Prüfen Sie alle 12 Wörter und ob es die Phrase dieses Kontos ist. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+      phrase_replaced:
+        "Diese Wiederherstellungsphrase wurde durch eine neuere ersetzt und öffnet die Sicherung nicht mehr. Geben Sie die neueste Phrase dieses Kontos ein. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+      other_list_shown:
+        "Der Server zeigte für dieses Konto andere Geräte, als dieses Gerät kennt, und Ihre Phrase öffnet das Gezeigte nicht. Die Phrase kann trotzdem richtig sein. Es wurde nichts geändert. Versuchen Sie es später erneut. Wenn es wieder vorkommt, wenden Sie sich an die Person, die den Server betreibt.",
+      recovery_key_refused:
+        "Die Phrase ist richtig, aber auf dem Server liegt kein Schlüssel, der die Sicherung mit ihr öffnet. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+      device_list_full:
+        "Die Geräteliste dieses Kontos ist voll, daher kann kein Gerät mehr hinzugefügt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+      join_declined:
+        "Dieses Gerät wurde nicht zum Konto hinzugefügt. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+      join_unfinished:
+        "Dieses Gerät ist angemeldet, steht aber noch nicht in der Geräteliste des Kontos. Das Tagebuch hier ist noch das bisherige. Geben Sie die Wiederherstellungsphrase noch einmal ein, um den Vorgang abzuschließen.",
+      join_unfinished_diary_taken:
+        "Das Tagebuch aus der Sicherung ist jetzt auf diesem Gerät, das Gerät steht aber noch nicht in der Geräteliste des Kontos. Geben Sie die Wiederherstellungsphrase noch einmal ein, um den Vorgang abzuschließen.",
     },
     otherPhonePrompt:
       "Die Sicherung auf dem Server kann Einträge enthalten, die ein anderes Gerät gespeichert hat und die auf diesem Gerät fehlen. Wenn Sie jetzt hochladen, wird sie ersetzt, und diese Einträge gehen verloren. Ersetzen?",
@@ -244,6 +308,22 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Les données de synchronisation de cet appareil n'ont pas pu être lues ou enregistrées. Déverrouillez l'appareil, redémarrez l'application, puis réessayez.",
       out_of_memory:
         "Cet appareil n'a pas assez de mémoire libre pour la sauvegarde. Fermez d'autres applications, puis réessayez.",
+      phrase_of_other_account:
+        "Cette phrase de récupération n'ouvre pas la sauvegarde de ce compte. Vérifiez les 12 mots et assurez-vous que c'est bien la phrase de ce compte. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+      phrase_replaced:
+        "Cette phrase de récupération a été remplacée par une plus récente, elle n'ouvre donc plus la sauvegarde. Saisissez la phrase la plus récente de ce compte. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+      other_list_shown:
+        "Le serveur a présenté pour ce compte d'autres appareils que ceux que celui-ci connaît, et votre phrase n'ouvre pas ce qu'il a présenté. La phrase peut malgré tout être correcte. Rien n'a été modifié. Réessayez plus tard. Si cela se reproduit, contactez la personne qui gère le serveur.",
+      recovery_key_refused:
+        "La phrase est correcte, mais le serveur n'a aucune clé qui ouvre la sauvegarde avec elle. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+      device_list_full:
+        "La liste des appareils de ce compte est pleine, aucun appareil ne peut donc plus y être ajouté. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+      join_declined:
+        "Cet appareil n'a pas été ajouté au compte. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+      join_unfinished:
+        "Cet appareil est connecté, mais il n'est pas encore dans la liste des appareils du compte. Le journal présent ici est toujours le précédent. Saisissez de nouveau la phrase de récupération pour terminer.",
+      join_unfinished_diary_taken:
+        "Le journal de la sauvegarde est maintenant sur cet appareil, mais l'appareil n'est pas encore dans la liste des appareils du compte. Saisissez de nouveau la phrase de récupération pour terminer.",
     },
     otherPhonePrompt:
       "La sauvegarde du serveur peut contenir des entrées enregistrées par un autre appareil et absentes de celui-ci. Un envoi maintenant la remplace, et ces entrées sont perdues. La remplacer ?",
@@ -292,6 +372,22 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Non è stato possibile leggere o salvare i dati di sincronizzazione su questo dispositivo. Sblocca il dispositivo, riavvia l'app, poi riprova.",
       out_of_memory:
         "Questo dispositivo non ha abbastanza memoria libera per il backup. Chiudi altre app, poi riprova.",
+      phrase_of_other_account:
+        "Questa frase di recupero non apre il backup di questo account. Controlla tutte le 12 parole e che la frase sia quella di questo account. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+      phrase_replaced:
+        "Questa frase di recupero è stata sostituita da una più recente, quindi non apre più il backup. Inserisci la frase più recente di questo account. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+      other_list_shown:
+        "Il server ha mostrato per questo account dispositivi diversi da quelli che questo conosce, e la tua frase non apre ciò che ha mostrato. La frase può comunque essere giusta. Non è stato cambiato nulla. Riprova più tardi. Se succede di nuovo, contatta chi gestisce il server.",
+      recovery_key_refused:
+        "La frase è giusta, ma sul server non c'è una chiave che apra il backup con quella frase. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+      device_list_full:
+        "L'elenco dei dispositivi di questo account è pieno, quindi non se ne possono più aggiungere. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+      join_declined:
+        "Questo dispositivo non è stato aggiunto all'account. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+      join_unfinished:
+        "Su questo dispositivo l'accesso è stato eseguito, ma il dispositivo non è ancora nell'elenco dei dispositivi dell'account. Il diario qui è ancora quello di prima. Inserisci di nuovo la frase di recupero per finire.",
+      join_unfinished_diary_taken:
+        "Il diario del backup è ora su questo dispositivo, ma il dispositivo non è ancora nell'elenco dei dispositivi dell'account. Inserisci di nuovo la frase di recupero per finire.",
     },
     otherPhonePrompt:
       "Il backup sul server può contenere voci salvate da un altro dispositivo che questo non ha. Se carichi ora, quel backup viene sostituito e quelle voci vanno perse. Sostituirlo?",
@@ -340,6 +436,22 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Synkroniseringsdata på denne enhed kunne ikke læses eller gemmes. Lås enheden op, genstart appen, og prøv igen.",
       out_of_memory:
         "Enheden har ikke nok ledig hukommelse til backuppen. Luk andre apps, og prøv igen.",
+      phrase_of_other_account:
+        "Denne gendannelsesfrase åbner ikke kontoens backup. Kontrollér alle 12 ord, og at frasen hører til denne konto. Intet blev ændret. Dagbogen på denne enhed bevares.",
+      phrase_replaced:
+        "Denne gendannelsesfrase er erstattet af en nyere, så den åbner ikke længere backuppen. Indtast kontoens nyeste frase. Intet blev ændret. Dagbogen på denne enhed bevares.",
+      other_list_shown:
+        "Serveren viste andre enheder for kontoen, end denne enhed kender, og din frase åbner ikke det, den viste. Frasen kan alligevel være rigtig. Intet blev ændret. Prøv igen senere. Hvis det sker igen, så kontakt den, der driver serveren.",
+      recovery_key_refused:
+        "Frasen er rigtig, men serveren har ingen nøgle, der åbner backuppen med den. Intet blev ændret. Dagbogen på denne enhed bevares.",
+      device_list_full:
+        "Listen over kontoens enheder er fuld, så der kan ikke tilføjes flere. Intet blev ændret. Dagbogen på denne enhed bevares.",
+      join_declined:
+        "Denne enhed blev ikke føjet til kontoen. Intet blev ændret. Dagbogen på denne enhed bevares.",
+      join_unfinished:
+        "Enheden er logget ind, men står endnu ikke på listen over kontoens enheder. Dagbogen her er stadig den tidligere. Indtast gendannelsesfrasen igen for at blive færdig.",
+      join_unfinished_diary_taken:
+        "Dagbogen fra backuppen er nu på denne enhed, men enheden står endnu ikke på listen over kontoens enheder. Indtast gendannelsesfrasen igen for at blive færdig.",
     },
     otherPhonePrompt:
       "Backuppen på serveren kan indeholde registreringer, som en anden enhed har gemt, og som denne enhed ikke har. Hvis du uploader nu, erstattes den, og de registreringer går tabt. Vil du erstatte den?",
@@ -388,6 +500,22 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
         "Data segerak pada peranti ini tidak dapat dibaca atau disimpan. Buka kunci peranti, mulakan semula aplikasi, kemudian cuba lagi.",
       out_of_memory:
         "Peranti ini tidak mempunyai memori kosong yang mencukupi untuk sandaran. Tutup aplikasi lain, kemudian cuba lagi.",
+      phrase_of_other_account:
+        "Frasa pemulihan ini tidak membuka sandaran akaun ini. Semak kesemua 12 perkataan dan pastikan ia frasa akaun ini. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+      phrase_replaced:
+        "Frasa pemulihan ini telah digantikan dengan yang lebih baharu, jadi ia tidak lagi membuka sandaran. Masukkan frasa terbaharu akaun ini. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+      other_list_shown:
+        "Pelayan menunjukkan peranti lain untuk akaun ini daripada yang diketahui oleh peranti ini, dan frasa anda tidak membuka apa yang ditunjukkannya. Frasa itu mungkin masih betul. Tiada apa-apa diubah. Cuba lagi kemudian. Jika ia berulang, hubungi pihak yang mengendalikan pelayan.",
+      recovery_key_refused:
+        "Frasa itu betul, tetapi pelayan tidak mempunyai kunci yang membuka sandaran dengannya. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+      device_list_full:
+        "Senarai peranti akaun ini sudah penuh, jadi tiada peranti lagi boleh ditambahkan. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+      join_declined:
+        "Peranti ini tidak ditambahkan pada akaun. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+      join_unfinished:
+        "Peranti ini sudah dilog masuk, tetapi belum berada dalam senarai peranti akaun. Diari di sini masih yang terdahulu. Masukkan frasa pemulihan sekali lagi untuk menyelesaikannya.",
+      join_unfinished_diary_taken:
+        "Diari daripada sandaran kini ada pada peranti ini, tetapi peranti ini belum berada dalam senarai peranti akaun. Masukkan frasa pemulihan sekali lagi untuk menyelesaikannya.",
     },
     otherPhonePrompt:
       "Sandaran pada pelayan mungkin mengandungi rekod yang disimpan oleh peranti lain dan tiada pada peranti ini. Memuat naik sekarang akan menggantikan sandaran itu, dan rekod tersebut akan hilang. Gantikan?",

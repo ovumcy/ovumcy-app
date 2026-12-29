@@ -83,6 +83,16 @@ describe("the account's current phrase", () => {
     expect(readConfirmedPhraseKeys(record)).toBeNull();
   });
 
+  it("keeps no keys after a join, whose account has its first backup", async () => {
+    const joined = {
+      ok: true as const,
+      joinedAccount: { stillListed: [], entriesLeftOut: 0, hasOtherBackup: false },
+    };
+    const { run } = await adopt(joined);
+    expect(await run()).toEqual(joined);
+    expect(readConfirmedPhraseKeys(record)).toBeNull();
+  });
+
   it("is not kept when it was refused", async () => {
     const refused = { ok: false, errorCode: "invalid_recovery_phrase" } as const;
     const { run } = await adopt(refused);

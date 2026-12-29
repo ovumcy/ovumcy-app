@@ -14,8 +14,9 @@ import {
   runSyncUpload,
   upgradeGuestPartnerAccount,
   type AccountKeyReplacementGuard,
-  type AdoptCurrentRecoveryPhraseErrorCode,
+  type AdoptCurrentRecoveryPhraseResult,
   type RestoreOlderBackupGuard,
+  type StateJoinOptions,
   type SyncConnectErrorCode,
   type SyncRecoverErrorCode,
   type SyncRemoteSignOut,
@@ -23,6 +24,7 @@ import {
   type UpgradeGuestPartnerAccountErrorCode,
   type UploadOverBackupGuard,
 } from "../sync/sync-client-service";
+import type { JoinedAccount } from "../sync/sync-state-join-run";
 import type { SyncRecoveryKeyStepUp } from "../sync/sync-api-client";
 import { countConfirmedPhraseDrops } from "../sync/confirmed-phrase-keys";
 import { PROTOCOL_V2_ENABLED } from "../sync/protocol-v2-switch";
@@ -624,11 +626,9 @@ export async function recoverBackupSyncAccess(
   recoveryPhrase: string,
   now: Date,
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,
+  join?: StateJoinOptions,
 ): Promise<
-  | {
-      ok: true;
-      state: LoadedSettingsState;
-    }
+  | RecoveredScreen
   | {
       ok: true;
       totpChallengeRequired: true;
@@ -636,11 +636,7 @@ export async function recoverBackupSyncAccess(
       challengeExpiresAt: string;
       start: SyncSecretsStart;
     }
-  | {
-      ok: false;
-      errorCode: SyncRecoverScreenErrorCode;
-      retryAfterSeconds?: number;
-    }
+  | UnrecoveredScreen
 > {
   const result = await recoverSyncAccess(
     storage,
@@ -652,19 +648,48 @@ export async function recoverBackupSyncAccess(
     undefined,
     undefined,
     accountKeyReplacementGuard,
+    join,
   );
-  if (!result.ok) {
-    return result;
-  }
-  if ("totpChallengeRequired" in result) {
-    return result;
-  }
+  return "totpChallengeRequired" in result
+    ? result
+    : showRecovery(storage, secretStore, currentState, result);
+}
 
-  await handOffOwedPurchasesAfterSignIn(storage, secretStore, result.preferences);
-  return {
-    ok: true,
-    state: buildRecoveredSettingsState(currentState, result),
+type RecoveredScreen = {
+  ok: true;
+  state: LoadedSettingsState;
+  // Set by a join under protocol v2, for the screen to say how it ended.
+  joinedAccount?: JoinedAccount;
+};
+
+type UnrecoveredScreen = {
+  ok: false;
+  errorCode: SyncRecoverScreenErrorCode;
+  retryAfterSeconds?: number;
+  deviceName?: string;
+  // The device is signed in all the same: show this state beside the error.
+  state?: LoadedSettingsState;
+};
+
+async function showRecovery(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  currentState: LoadedSettingsState,
+  result: Exclude<
+    Awaited<ReturnType<typeof recoverSyncAccess>>,
+    { totpChallengeRequired: true }
+  >,
+): Promise<RecoveredScreen | UnrecoveredScreen> {
+  const show = async (signedIn: Extract<typeof result, { ok: true }>) => {
+    await handOffOwedPurchasesAfterSignIn(storage, secretStore, signedIn.preferences);
+    return buildRecoveredSettingsState(currentState, signedIn);
   };
+  if (!result.ok) {
+    const { signedIn, ...failure } = result;
+    return signedIn ? { ...failure, state: await show(signedIn) } : failure;
+  }
+  const { joinedAccount } = result;
+  return { ok: true, state: await show(result), ...(joinedAccount && { joinedAccount }) };
 }
 
 /**
@@ -689,17 +714,13 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
   },
   now: Date,
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,
+  join?: StateJoinOptions,
 ): Promise<
-  | {
-      ok: true;
-      state: LoadedSettingsState;
-    }
-  | {
-      ok: false;
+  | RecoveredScreen
+  | (Omit<UnrecoveredScreen, "errorCode"> & {
       errorCode: CompleteTOTPChallengeErrorCode | SyncRecoverScreenErrorCode;
       challengeSpent?: true;
-      retryAfterSeconds?: number;
-    }
+    })
 > {
   const challengeResult = await completeTOTPChallenge(preferences, {
     challengeID: input.challengeID,
@@ -730,16 +751,10 @@ export async function completeBackupSyncRecoveryTOTPChallenge(
     undefined,
     undefined,
     accountKeyReplacementGuard,
+    join,
   );
-  if (!result.ok) {
-    return { ...result, challengeSpent: true };
-  }
-
-  await handOffOwedPurchasesAfterSignIn(storage, secretStore, result.preferences);
-  return {
-    ok: true,
-    state: buildRecoveredSettingsState(currentState, result),
-  };
+  const shown = await showRecovery(storage, secretStore, currentState, result);
+  return shown.ok ? shown : { ...shown, challengeSpent: true };
 }
 
 // A managed sign-in (connect or recovery) hands over any store purchase still
@@ -766,13 +781,10 @@ export async function adoptBackupSyncRecoveryPhrase(
   recoveryPhrase: string,
   isStillWanted: () => boolean,
   accountKeyReplacementGuard: AccountKeyReplacementGuard,
+  join?: StateJoinOptions,
 ): Promise<
-  | { ok: true }
-  | {
-      ok: false;
-      errorCode: AdoptCurrentRecoveryPhraseErrorCode | "consent_required";
-      retryAfterSeconds?: number;
-    }
+  | AdoptCurrentRecoveryPhraseResult
+  | { ok: false; errorCode: "consent_required"; retryAfterSeconds?: undefined }
 > {
   if (
     !isDataSharingConsentCurrent(
@@ -789,8 +801,12 @@ export async function adoptBackupSyncRecoveryPhrase(
     recoveryPhrase,
     isStillWanted,
     accountKeyReplacementGuard,
+    undefined,
+    undefined,
+    join,
   );
-  if (result.ok) {
+  // A joined account has its first backup, which is all that the keys would serve.
+  if (result.ok && !result.joinedAccount) {
     // Without it the first backup under protocol v2 asks for the phrase.
     await confirmBackupSyncRecoveryPhrase(secretStore, recoveryPhrase).catch(() => undefined);
   }

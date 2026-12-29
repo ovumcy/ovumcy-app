@@ -119,7 +119,7 @@ function refusalOfUnlisted({ registry, device }: ReadyState): StateRunError {
 }
 
 /** Only the device that signed the delivery is at fault, and it is named where it can be. */
-function refusalOfKey({ registry, trust, keyRefusal }: ReadyState): StateRunError {
+export function refusalOfKey({ registry, trust, keyRefusal }: ReadyState): StateRunError {
   if (keyRefusal === null || !("senderID" in keyRefusal)) {
     return refuse("device_key_missing");
   }

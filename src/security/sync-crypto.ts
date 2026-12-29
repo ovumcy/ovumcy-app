@@ -109,24 +109,29 @@ export function createSyncSecretsRecord(
   record: SyncSecretsRecord;
 } {
   const recoveryPhrase = createRecoveryPhrase();
-  const masterKey = getRandomBytes(MASTER_KEY_BYTE_LENGTH);
-  const wrappedKey = wrapMasterKeyWithRecoveryPhrase(
-    recoveryPhrase,
-    bytesToHex(masterKey),
-  );
-
   return {
     recoveryPhrase,
-    record: {
-      device: createDeviceIdentity(deviceLabel, now),
-      masterKeyHex: bytesToHex(masterKey),
-      wrappedKey,
-      ...NO_SESSION_TOKEN,
-      managedAuthSessionToken: null,
-      managedAuthSessionExpiresAt: null,
-      managedRefreshToken: null,
-      managedRefreshTokenExpiresAt: null,
-    },
+    record: createSyncSecretsRecordFor(recoveryPhrase, deviceLabel, now),
+  };
+}
+
+/** A new device with a new key, under a phrase that is there already. */
+export function createSyncSecretsRecordFor(
+  recoveryPhrase: string,
+  deviceLabel: string,
+  now: Date,
+): SyncSecretsRecord {
+  const masterKeyHex = bytesToHex(getRandomBytes(MASTER_KEY_BYTE_LENGTH));
+  const wrappedKey = wrapMasterKeyWithRecoveryPhrase(recoveryPhrase, masterKeyHex);
+  return {
+    device: createDeviceIdentity(deviceLabel, now),
+    masterKeyHex,
+    wrappedKey,
+    ...NO_SESSION_TOKEN,
+    managedAuthSessionToken: null,
+    managedAuthSessionExpiresAt: null,
+    managedRefreshToken: null,
+    managedRefreshTokenExpiresAt: null,
   };
 }
 

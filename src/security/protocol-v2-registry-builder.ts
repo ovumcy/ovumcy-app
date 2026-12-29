@@ -7,6 +7,7 @@ import { sealDeviceLabel } from "./protocol-v2-device-label";
 import { readDeviceNames } from "./protocol-v2-device-names";
 import {
   commitToEpochKey,
+  createDeviceKeys,
   EPOCH_KEY_BYTES,
   type ProtocolV2Keys,
   SCOPE_ID_BYTES,
@@ -152,6 +153,19 @@ export function joinRegistry(input: {
       listDevice(device, label, { scopeID, epochKey }),
     ],
   });
+}
+
+/**
+ * What `joinRegistry` would refuse, for a device that has no keys yet: the entry is
+ * built for keys drawn here, which are as long as any others, and goes nowhere.
+ */
+export function findJoinRefusal(
+  input: Omit<Parameters<typeof joinRegistry>[0], "device">,
+): BuildRefusal["reason"] | null {
+  const deviceID = bytesToHex(getRandomBytes(16));
+  const device = { deviceID, keys: createDeviceKeys() } as StoredDeviceKeys;
+  const built = joinRegistry({ ...input, device });
+  return built.ok ? null : built.reason;
 }
 
 export function removeDevices(input: {
