@@ -22,6 +22,9 @@ import {
   randomizePassword,
   startRegistration as referenceStartRegistration,
 } from "../test/opaque-reference";
+import { selectStretchProfile } from "./opaque-key-stretching";
+import * as protocol from "./opaque-protocol";
+import * as signIn from "./opaque-sign-in";
 import { scryptBytes } from "./platform-scrypt";
 
 /**
@@ -80,7 +83,7 @@ type Client = typeof import("./opaque-protocol") &
   typeof import("./opaque-sign-in") &
   Pick<typeof import("./opaque-key-stretching"), "selectStretchProfile">;
 
-// The client half, as it is or with one edit in its source.
+// The client half with one check taken out of its source.
 
 const FILES = ["opaque-protocol", "opaque-sign-in", "opaque-key-stretching"] as const;
 type File = (typeof FILES)[number];
@@ -100,7 +103,7 @@ function applyEdits(source: string, edits: readonly Edit[]): string {
   }, source);
 }
 
-function loadClient(changed?: File, edits: readonly Edit[] = []): Client {
+function loadEdited(changed: File, edits: readonly Edit[]): Client {
   const loaded = new Map<string, object>();
   const load = (id: string): object => {
     const file = FILES.find((name) => id === `./${name}`);
@@ -781,7 +784,7 @@ beforeEach(reset);
 const HONEST = "an honest exchange works";
 
 describe("checks of the client half on received values", () => {
-  const client = loadClient();
+  const client: Client = { ...protocol, ...signIn, selectStretchProfile };
 
   it.each(Object.keys(CHECKS))("%s", async (name) => {
     await CHECKS[name]!(client);
@@ -792,7 +795,7 @@ describe("a test notices when a check is removed", () => {
   it.each(Object.entries(REMOVED).map(([name, removed]) => ({ name, ...removed })))(
     "$name ($row)",
     async ({ noticedBy, file, edits }) => {
-      const client = loadClient(file, edits);
+      const client = loadEdited(file, edits);
       // The change breaks the check alone, not the exchange.
       await CHECKS[HONEST]!(client);
       reset();
