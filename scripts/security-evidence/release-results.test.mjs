@@ -32,7 +32,7 @@ const GENERATOR = "2".repeat(40);
 const SAME_CODE = "6".repeat(40); // only documents changed since
 const OTHER_CODE = "7".repeat(40);
 const LAST_MAJOR = "8".repeat(40); // shipped in v8.4.0
-const NEWER_CODE = "9".repeat(40); // committed after the release
+const FOREIGN_CODE = "9".repeat(40); // newer than the release, or on a branch it does not contain
 const UNKNOWN = "a".repeat(40);
 
 const sources = { ASVS: { version: "5.0.0", sha256: "b".repeat(64), entries: 7 } };
@@ -47,10 +47,10 @@ const catalog = {
 };
 
 const fakeGit = {
-  commitExists: (id) => [RELEASE, SAME_CODE, OTHER_CODE, LAST_MAJOR, NEWER_CODE].includes(id),
+  commitExists: (id) => [RELEASE, SAME_CODE, OTHER_CODE, LAST_MAJOR, FOREIGN_CODE].includes(id),
   tagCommit: (tag) => ({ "v9.9.0": RELEASE, "v8.4.0": LAST_MAJOR })[tag] ?? null,
   tagsContaining: (id) => (id === LAST_MAJOR ? ["v8.4.0", "v9.9.0"] : ["v9.9.0"]),
-  isAncestor: (older, newer) => older === RELEASE && newer === NEWER_CODE,
+  isAncestor: (older, newer) => newer === RELEASE && older !== FOREIGN_CODE,
   changedPaths: (from) => (from === SAME_CODE ? ["CHANGELOG.md", "docs/self-hosted.md"] : ["CHANGELOG.md", "main.go"]),
   read: (id, path) => {
     assert.equal(id, RELEASE);
@@ -274,7 +274,11 @@ test("no field of the file takes free text", () => {
 // --- A result needs its proof ---
 
 test("PASS needs evidence, and evidence that passed", () => {
-  refused((input) => (input.table.requirements[0].evidence = []), /V0\.0\.1.*evidence: needs at least 1/);
+  refused((input) => (input.table.requirements[0].evidence = []), /V0\.0\.1.*evidence: lacks an item/);
+  refused(
+    (input) => (input.table.requirements[0].evidence = [{ kind: "document", ref: "docs/limits.md" }]),
+    /V0\.0\.1.*evidence: lacks an item/,
+  );
   refused((input) => (input.evidence.entries[0].result = "fail"), /V0\.0\.5.*evidence\[1\]\.result/);
 });
 
@@ -287,9 +291,9 @@ test("an unknown commit is refused", () => {
   refused((input) => (input.evidence.entries[0].source.commit = UNKNOWN), /EV-0001 commit is not in/);
 });
 
-test("a result from code newer than the release is refused", () => {
-  refused((input) => (input.table.requirements[0].assessed.commit = NEWER_CODE), /assessed commit is newer code/);
-  refused((input) => (input.evidence.entries[0].source.commit = NEWER_CODE), /EV-0001 commit is newer code/);
+test("a result from code that is not in the release is refused", () => {
+  refused((input) => (input.table.requirements[0].assessed.commit = FOREIGN_CODE), /assessed commit holds code that is not/);
+  refused((input) => (input.evidence.entries[0].source.commit = FOREIGN_CODE), /EV-0001 commit holds code that is not/);
 });
 
 test("a run on another repository is refused", () => {
@@ -331,6 +335,10 @@ test("rechecked says how much of the evidence is about this release", () => {
   assert.equal(byId(file, "V0.0.2").rechecked, "no", "a run on other code and a document do not count");
   assert.equal(byId(file, "V0.0.3").rechecked, "yes", "only documents changed since the run");
   assert.equal(byId(file, "V0.0.5").rechecked, "partly");
+  for (const result of ["blocked", "error"]) {
+    const nothingChecked = built((input) => (input.evidence.entries[1].result = result));
+    assert.equal(byId(nothingChecked, "V0.0.3").rechecked, "no", result);
+  }
 });
 
 test("only documents leave an earlier run valid", () => {
@@ -513,7 +521,7 @@ test("the check of a register alone needs no release", () => {
     return checkRegister(input);
   };
   assert.deepEqual(check(), []);
-  assert.match(check((input) => (input.table.requirements[0].evidence = [])).join(), /needs at least 1/);
+  assert.match(check((input) => (input.table.requirements[0].evidence = [])).join(), /lacks an item/);
 });
 
 test("git answers and the command line refuses a cut history", (t) => {

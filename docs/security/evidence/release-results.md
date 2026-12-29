@@ -64,7 +64,7 @@ hashes, and the commits of the generator and of the register.
 
 | Status | Reason | Evidence |
 |---|---|---|
-| `PASS` | `null` | at least one item, none with a result other than pass |
+| `PASS` | `null` | at least one test or run that passed, none with another result; a document alone is not enough |
 | `FAIL` | `operator_duty`, `known_limit`, `withheld_until_fixed` | at least one item |
 | `PARTIAL` | the three above, `no_environment`, `not_run` | at least one item |
 | `BLOCKED` | `no_environment` | optional |
@@ -78,10 +78,12 @@ hashes, and the commits of the generator and of the register.
 - `yes`: every item is a mapped test that passed on the release commit, or a recorded run on a commit
   that differs from the release only in documents;
 - `partly`: some items are;
-- `no`: none is. A `document` never counts.
+- `no`: none is. A `document` never counts, nor does a run that ended as `blocked` or `error`.
 
 Documents are Markdown files at the top level, under `docs/` and under `changelog.d/`, and everything
-in `docs/security/evidence/`.
+in `docs/security/evidence/`. Their changes are taken as harmless, which is wrong for a requirement
+about a document itself: a recorded run that read the document would count although the document has
+changed since. Such a row needs a mapped test as its evidence.
 
 A row becomes `NOT TESTED` with the reason `expired` when its assessment, or a recorded run it rests
 on, is older than twelve months or was made on a commit that a release of an earlier major version
@@ -96,8 +98,11 @@ No file is written when one of these holds:
 
 - an unknown field, a pipeline field in the register, a value of the wrong form;
 - a requirement outside the product's scope, or listed twice;
-- PASS without evidence, evidence that is not in the register, a run on another repository;
-- a commit the product's repository does not know, or one with newer code than the release;
+- PASS without a test or run that passed, evidence that is not in the register, a run on another
+  repository;
+- a commit the product's repository does not know, or one with code that is not in the release. A
+  rebase merge gives commits new identifiers, so record the commit on `main`, not the one of the
+  branch;
 - a date in the future;
 - a mapped test that failed, did not run, or ran on another commit;
 - a document or a heading that does not exist at the release commit;

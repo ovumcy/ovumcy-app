@@ -196,7 +196,7 @@ function buildRequirements({ config, catalog, table, evidence, git, release, tod
     const sameCode = id === release.commit || git.changedPaths(id, release.commit).every(isDocument);
     return {
       sameCode,
-      newer: !sameCode && git.isAncestor(release.commit, id),
+      foreign: !sameCode && !git.isAncestor(id, release.commit),
       earlierMajor:
         release.major !== null &&
         git.tagsContaining(id).some((tag) => major(tag) !== null && major(tag) < release.major),
@@ -205,7 +205,7 @@ function buildRequirements({ config, catalog, table, evidence, git, release, tod
   const problemWith = (id, day) => {
     const known = commit(id);
     if (known.unknown) return "commit is not in the product's repository";
-    if (known.newer) return "commit is newer code than the release";
+    if (known.foreign) return "commit holds code that is not in the release";
     if (day > today) return "date is in the future";
     return null;
   };
@@ -268,7 +268,8 @@ function buildRequirements({ config, catalog, table, evidence, git, release, tod
           continue;
         }
         if (isOld(run.source.commit, run.date)) old = true;
-        if (commit(run.source.commit).sameCode) current += 1;
+        // A run that ended as blocked or error checked nothing.
+        if (commit(run.source.commit).sameCode && ["pass", "fail", "partial"].includes(run.result)) current += 1;
         items.push({
           kind,
           ref,

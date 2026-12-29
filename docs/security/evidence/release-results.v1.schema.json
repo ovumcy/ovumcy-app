@@ -296,7 +296,10 @@
      "if": { "properties": { "status": { "const": "PASS" } } },
      "then": {
       "properties": {
-       "evidence": { "minItems": 1, "items": { "properties": { "result": { "enum": ["pass", null] } } } },
+       "evidence": {
+        "contains": { "properties": { "result": { "const": "pass" } } },
+        "items": { "properties": { "result": { "enum": ["pass", null] } } }
+       },
        "reason": { "type": "null" },
        "reason_ref": { "type": "null" }
       }
