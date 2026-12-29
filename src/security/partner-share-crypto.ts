@@ -43,6 +43,11 @@ const PARTNER_SHARE_GRANT_SALT = utf8ToBytes("ovumcy-partner-share-grant-v1");
 const PARTNER_SHARE_DIGEST_SALT = utf8ToBytes("ovumcy-partner-share-digest-v1");
 const PARTNER_SHARE_DIGEST_INFO = utf8ToBytes("ovumcy-partner-share-payload-digest-v1");
 
+const PARTNER_SHARE_FINGERPRINT_SALT = utf8ToBytes("ovumcy-partner-share-fingerprint-v1");
+const PARTNER_SHARE_FINGERPRINT_INFO = utf8ToBytes(
+  "ovumcy-partner-share-content-fingerprint-v1",
+);
+
 // Minimum length floor on the invite token. Confidentiality rests on the
 // client-only invite secret, but the token is still the redemption
 // credential bound into the key; 22 chars ≈ 128 bits of base64 entropy,
@@ -163,6 +168,27 @@ type DecryptablePartnerSharedEnvelope = Pick<
   PartnerSharedProjectionEnvelope,
   "grantID" | "accessLevel" | "schemaVersion" | "checksumSHA256" | "ciphertextBase64"
 >;
+
+/**
+ * Fingerprint of what a grant's partner may see, by which this phone tells
+ * whether anything changed since the last push. It never leaves the phone.
+ * Keyed, so the stored value alone confirms no guess about the diary, and under
+ * the grant key, so a renewed grant never matches the fingerprint of its
+ * predecessor. 128 bits keep the secure-store entry small.
+ */
+export function computePartnerShareContentFingerprintHex(
+  keyHex: string,
+  content: string,
+): string {
+  const fingerprintKey = hkdf(
+    sha256,
+    hexToBytes(keyHex),
+    PARTNER_SHARE_FINGERPRINT_SALT,
+    PARTNER_SHARE_FINGERPRINT_INFO,
+    32,
+  );
+  return bytesToHex(hmac(sha256, fingerprintKey, utf8ToBytes(content)).subarray(0, 16));
+}
 
 /**
  * Keyed digest of the plaintext payload: HMAC-SHA256 under a subkey derived

@@ -1,5 +1,5 @@
 import type { PartnerShareAccessLevel } from "../models/partner-share";
-import { derivePartnerShareKeyHex } from "../security/partner-share-crypto";
+import { deriveGrantSubkeyHex, derivePartnerShareKeyHex } from "../security/partner-share-crypto";
 import { createPartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { recordDataSharingConsent } from "../services/data-sharing-consent-service";
 import {
@@ -22,7 +22,7 @@ import {
 const OWNER = "owner-1";
 const STAMP = "2026-12-01T08:00:00.000Z";
 
-type ServerGrant = {
+export type ServerGrant = {
   id: string;
   accessLevel: PartnerShareAccessLevel;
   sourceInviteID: string;
@@ -49,10 +49,18 @@ export async function createPartnerPushWorld(levels: readonly PartnerShareAccess
     sourceInviteID: `invite-${index + 1}`,
     revokedAt: null,
   }));
+  // Invites the cloud lists as issued and not accepted.
+  const openInvites: Pick<ServerGrant, "accessLevel" | "sourceInviteID">[] = [];
   const projections = new Map<string, StoredProjection>();
+  // What the cloud does instead of its normal answer; a throw is no connection.
+  const cloud: { answer: (path: string) => Response | null } = { answer: () => null };
 
   const upstream = async (url: string, init?: RequestInit): Promise<Response> => {
     const path = new URL(url).pathname;
+    const scripted = cloud.answer(path);
+    if (scripted) {
+      return scripted;
+    }
     if (path === "/account/billing") {
       return jsonResponse(200, {
         has_active_plan: true,
@@ -62,7 +70,18 @@ export async function createPartnerPushWorld(levels: readonly PartnerShareAccess
     if (path === "/account/partner/access") {
       return jsonResponse(200, {
         owned: {
-          invites: [],
+          invites: openInvites.map((invite) => ({
+            id: invite.sourceInviteID,
+            owner_account_id: OWNER,
+            access_level: invite.accessLevel,
+            status: "pending",
+            expires_at: STAMP,
+            accepted_at: null,
+            revoked_at: null,
+            created_by: OWNER,
+            created_at: STAMP,
+            updated_at: STAMP,
+          })),
           grants: grants.map((grant) => ({
             id: grant.id,
             owner_account_id: OWNER,
@@ -134,26 +153,45 @@ export async function createPartnerPushWorld(levels: readonly PartnerShareAccess
   } as SyncSecretsRecord);
 
   const secureItems = new Map<string, string>();
-  const partnerShareSecretStore = createPartnerShareSecretStore({
-    deleteItem: async (key) => void secureItems.delete(key),
-    getItem: async (key) => secureItems.get(key) ?? null,
-    setItem: async (key, value) => void secureItems.set(key, value),
-  });
+  const openPartnerShareSecretStore = () =>
+    createPartnerShareSecretStore({
+      deleteItem: async (key) => void secureItems.delete(key),
+      getItem: async (key) => secureItems.get(key) ?? null,
+      setItem: async (key, value) => void secureItems.set(key, value),
+    });
+  const partnerShareSecretStore = openPartnerShareSecretStore();
 
   const inviteKeyHex = (inviteID: string) =>
     derivePartnerShareKeyHex(`${inviteID}-token-with-fixture-padding`, "ab".repeat(32));
-  await partnerShareSecretStore.mutatePartnerShareSecrets((record) => {
-    for (const grant of grants) {
-      record.pendingInviteKeysByInviteID[grant.sourceInviteID] = inviteKeyHex(grant.sourceInviteID);
-      record.pendingInviteAccessLevelsByInviteID[grant.sourceInviteID] = grant.accessLevel;
-    }
-  });
+  const holdInvite = (invite: Pick<ServerGrant, "accessLevel" | "sourceInviteID">) =>
+    partnerShareSecretStore.mutatePartnerShareSecrets((record) => {
+      record.pendingInviteKeysByInviteID[invite.sourceInviteID] = inviteKeyHex(
+        invite.sourceInviteID,
+      );
+      record.pendingInviteAccessLevelsByInviteID[invite.sourceInviteID] = invite.accessLevel;
+    });
+  for (const grant of grants) {
+    await holdInvite(grant);
+  }
 
   return {
     storage: database.storage,
     syncSecretStore,
     partnerShareSecretStore,
+    // The same stored entry read by a restarted app.
+    openPartnerShareSecretStore,
+    // Stores the key of an invite issued on this phone.
+    holdInvite,
+    cloud,
+    grants,
+    openInvites,
     projections,
+    grantKeyHex: (grant: ServerGrant) =>
+      deriveGrantSubkeyHex(inviteKeyHex(grant.sourceInviteID), {
+        grantID: grant.id,
+        ownerAccountID: OWNER,
+        sourceInviteID: grant.sourceInviteID,
+      }),
     // Every request the action made, then forgotten.
     async requestsDuring(action: () => Promise<unknown>): Promise<CapturedExchange[]> {
       harness.exchanges.length = 0;

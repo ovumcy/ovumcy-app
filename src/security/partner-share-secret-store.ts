@@ -73,6 +73,25 @@ export type PartnerShareSecretsRecord = {
   // floor without an entry here (written before the field existed) applies
   // as before until the grant's key is replaced.
   partnerLastSeenInviteIDByGrantID: Record<string, string>;
+  // Owner side: what the last answered push of each grant held. A missing or
+  // damaged entry only means that the grant is pushed again.
+  ownerPushStateByGrantID: Record<string, PartnerShareOwnerPushState>;
+};
+
+export type PartnerShareOwnerPushState = {
+  // `computePartnerShareContentFingerprintHex` of the shared content the server
+  // holds; empty when it holds none.
+  contentHex: string;
+  // When the server last answered a push of this grant.
+  checkedAtISO: string;
+  // Days with an entry the partner sees. Fewer now means one was removed.
+  sharedDays: number;
+  // Whether a pregnancy kept predictions out of the pushed content.
+  predictionsHeld: boolean;
+  // A deletion not yet pushed: it does not wait like an ordinary change.
+  pushNow?: true;
+  // The last answer was a refusal, so the content above is older than it.
+  refused?: true;
 };
 
 const PARTNER_SHARE_SECRET_STORE_KEY = "ovumcy.partner-share-secrets-v2";
@@ -146,6 +165,7 @@ export function createEmptyPartnerShareSecretsRecord(): PartnerShareSecretsRecor
     ownerGenerationByGrantID: createPartnerShareIDMap(),
     partnerLastSeenGenerationByGrantID: createPartnerShareIDMap(),
     partnerLastSeenInviteIDByGrantID: createPartnerShareIDMap(),
+    ownerPushStateByGrantID: createPartnerShareIDMap(),
   };
 }
 
@@ -212,6 +232,7 @@ export function createPartnerShareSecretStore(
         ownerGenerationByGrantID: unknown;
         partnerLastSeenGenerationByGrantID: unknown;
         partnerLastSeenInviteIDByGrantID: unknown;
+        ownerPushStateByGrantID: unknown;
       }>;
       return {
         grantKeysByGrantID: normalizeGrantKeysMap(parsed.grantKeysByGrantID),
@@ -234,6 +255,7 @@ export function createPartnerShareSecretStore(
         partnerLastSeenInviteIDByGrantID: normalizeSecretsMap(
           parsed.partnerLastSeenInviteIDByGrantID,
         ),
+        ownerPushStateByGrantID: normalizePushStatesMap(parsed.ownerPushStateByGrantID),
       };
     } catch {
       return createEmptyPartnerShareSecretsRecord();
@@ -266,6 +288,7 @@ export function createPartnerShareSecretStore(
         partnerLastSeenInviteIDByGrantID: normalizeSecretsMap(
           record.partnerLastSeenInviteIDByGrantID,
         ),
+        ownerPushStateByGrantID: normalizePushStatesMap(record.ownerPushStateByGrantID),
       }),
     );
   }
@@ -356,6 +379,41 @@ function normalizeGenerationsMap(value: unknown): Record<string, number> {
     ) {
       out[key] = item;
     }
+  }
+  return out;
+}
+
+function normalizePushStatesMap(
+  value: unknown,
+): Record<string, PartnerShareOwnerPushState> {
+  const out = createPartnerShareIDMap<PartnerShareOwnerPushState>();
+  if (!value || typeof value !== "object") {
+    return out;
+  }
+
+  for (const [rawKey, rawItem] of Object.entries(value)) {
+    const key = rawKey.trim();
+    if (key.length === 0 || !rawItem || typeof rawItem !== "object") {
+      continue;
+    }
+    const state = rawItem as Partial<PartnerShareOwnerPushState>;
+    if (
+      typeof state.contentHex !== "string" ||
+      typeof state.checkedAtISO !== "string" ||
+      Number.isNaN(Date.parse(state.checkedAtISO)) ||
+      typeof state.sharedDays !== "number" ||
+      typeof state.predictionsHeld !== "boolean"
+    ) {
+      continue;
+    }
+    out[key] = {
+      contentHex: state.contentHex,
+      checkedAtISO: state.checkedAtISO,
+      sharedDays: state.sharedDays,
+      predictionsHeld: state.predictionsHeld,
+      ...(state.pushNow === true ? { pushNow: true } : {}),
+      ...(state.refused === true ? { refused: true } : {}),
+    };
   }
   return out;
 }

@@ -1528,6 +1528,35 @@ describe("managed-partner-share-service", () => {
       expect(secrets.grantKeysByGrantID["grant-1"]?.sourceInviteID).toBe("invite-2");
     });
 
+    it.each([
+      ["drops", "invite-1", undefined],
+      ["keeps", "invite-0", "owner"],
+      ["keeps", null, "owner"],
+    ])(
+      "%s the owner key of a listed revoked grant of %s",
+      async (_verb, sourceInviteID, role) => {
+        const store = createPartnerShareSecretStoreMock();
+        await storeOwnerGrantKeyFixture(store);
+
+        await reconcileManagedPartnerShareKeys(
+          store,
+          {
+            owned: {
+              invites: [],
+              grants: [
+                buildGrantFixture({ sourceInviteID, revokedAt: "2026-04-06T00:00:00.000Z" }),
+              ],
+            },
+            sharedWithMe: [],
+          },
+          NOW,
+        );
+
+        const secrets = await store.readPartnerShareSecrets();
+        expect(secrets.grantKeysByGrantID["grant-1"]?.role).toBe(role);
+      },
+    );
+
     it("keeps an owner key even if the listing shows the grant revoked as received", async () => {
       const store = createPartnerShareSecretStoreMock();
       await storeOwnerGrantKeyFixture(store);

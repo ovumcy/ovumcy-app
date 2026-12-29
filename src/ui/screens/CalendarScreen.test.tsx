@@ -12,6 +12,7 @@ import { getDashboardCopy } from "../../i18n/dashboard-copy";
 import { createEmptyDayLogRecord, type DayLogRecord } from "../../models/day-log";
 import { createPregnancyRecord } from "../../models/pregnancy";
 import { createDefaultSymptomRecords } from "../../models/symptom";
+import * as managedPartnerShareSyncService from "../../services/managed-partner-share-sync-service";
 import { loadManagedPremiumFeaturesForCurrentSession } from "../../services/managed-premium-features-service";
 import { createLocalAppStorageMock } from "../../test/create-local-app-storage-mock";
 import { createVolatileWebAppStorage } from "../../storage/local/volatile-web-app-storage";
@@ -746,6 +747,36 @@ describe("CalendarScreen", () => {
     await firstMount.unmount();
     await render(<CalendarScreen now={new Date(2026, 2, 17)} storage={storage} />);
     await screen.findByTestId("calendar-prediction-mode-banner");
+  });
+
+  it("tells the partner push whether a saved or cleared day was removed", async () => {
+    const pushSpy = jest
+      .spyOn(managedPartnerShareSyncService, "syncManagedPartnerSharedProjections")
+      .mockResolvedValue({ skipped: true, syncedCount: 0, reshareRequiredGrantIDs: [] });
+    const triggers = () => pushSpy.mock.calls.map((call) => call[4]);
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...(await storage.readProfileRecord()),
+      autoPeriodFill: false,
+      languageOverride: "en",
+    });
+
+    await render(
+      <CalendarScreen autosaveDebounceMs={1} now={new Date(2026, 2, 17)} storage={storage} />,
+    );
+    await waitForCalendarReady();
+    await fireEvent.press(screen.getByTestId("calendar-day-2026-03-13"));
+    await fireEvent.press(await screen.findByTestId("day-log-period-toggle"));
+    await waitFor(() => expect(triggers()).toEqual([{ entryRemoved: false }]));
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await waitFor(() => expect(triggers().at(-1)).toEqual({ entryRemoved: true }));
+
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await waitFor(() => expect(triggers().at(-1)).toEqual({ entryRemoved: false }));
+    mockOpenConfirmation.mockResolvedValueOnce(true);
+    await fireEvent.press(await screen.findByTestId("day-log-delete-button"));
+    await waitFor(() => expect(triggers().at(-1)).toEqual({ entryRemoved: true }));
+    pushSpy.mockRestore();
   });
 
   it("autosaves a new period entry and keeps the editor open", async () => {

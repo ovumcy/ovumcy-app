@@ -1,6 +1,3 @@
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { createEmptyDayLogRecord, type DayLogRecord } from "../../models/day-log";
 import type { PartnerShareAccessLevel } from "../../models/partner-share";
 import { refreshManagedPartnerSharedProjectionsOnAppActive } from "../../services/managed-partner-share-refresh-service";
@@ -11,16 +8,12 @@ import {
   type PartnerPushWorld,
 } from "../partner-push-world";
 
-// BEFORE measurement for the metadata stage (M) of the security program: what
-// the partner summaries a phone uploads tell the managed cloud by their size and
-// their number. The app's own code runs down to the fetch boundary. The
-// assertions pin today's leak, so sending less has to change them on purpose.
-// OVUMCY_WRITE_METADATA_BASELINE=1 writes the numbers to the evidence file.
+// What the partner summaries a phone uploads tell the managed cloud by their
+// size and their number, measured from the app's own code down to the fetch
+// boundary. Evidence EV-0015 holds the numbers from before the metadata stage
+// (M) of the security program; the assertions pin what is still left of them,
+// so sending less has to change them on purpose.
 
-const REPORT_PATH = join(
-  __dirname,
-  "../../../docs/security/evidence/runs/EV-0015-partner-push-before.json",
-);
 const NOW = new Date("2026-12-19T08:00:00.000Z");
 const DAY_COUNTS = [0, 1, 7, 30, 90, 365, 1000];
 
@@ -82,7 +75,7 @@ async function measureSize(level: PartnerShareAccessLevel, days: number, notesLe
 
 type Size = Awaited<ReturnType<typeof measureSize>>;
 
-describe("partner push baseline (BEFORE the M stage)", () => {
+describe("partner push baseline", () => {
   const sizes: Record<PartnerShareAccessLevel, Size[]> = { summary: [], full: [] };
   let withNotes: Size;
 
@@ -110,65 +103,20 @@ describe("partner push baseline (BEFORE the M stage)", () => {
     expect(new Set(stored).size).toBeGreaterThan(1);
   });
 
-  it("every opening uploads every grant again, unchanged or not", async () => {
-    const world = await worldWith(["summary", "full"], dayLogs(30));
-    for (let opening = 0; opening < 3; opening += 1) {
-      const exchanges = await open(world);
-      expect(exchanges.map((exchange) => `${exchange.method} ${exchange.path}`)).toEqual([
-        "GET /account/billing",
-        "GET /account/partner/access",
-        "PUT /account/partner/grants/grant-1/projection",
-        "PUT /account/partner/grants/grant-2/projection",
-      ]);
-    }
-    world.close();
-  });
-
-  it("every saved day uploads every grant, also when the save changed nothing", async () => {
+  // Before, each of these openings and saves made four requests.
+  it("three openings upload each grant once, and a saved day uploads nothing", async () => {
     const logs = dayLogs(30);
     const world = await worldWith(["summary", "full"], logs);
-    const last = logs.at(-1)!;
-    expect(projectionUploads(await save(world, { ...last, mood: 5 }))).toHaveLength(2);
-    expect(projectionUploads(await save(world, { ...last, mood: 5 }))).toHaveLength(2);
+    const first = await open(world);
+    expect(first.map((exchange) => `${exchange.method} ${exchange.path}`)).toEqual([
+      "GET /account/billing",
+      "GET /account/partner/access",
+      "PUT /account/partner/grants/grant-1/projection",
+      "PUT /account/partner/grants/grant-2/projection",
+    ]);
+    expect(await open(world)).toEqual([]);
+    expect(await save(world, { ...logs.at(-1)!, mood: 5 })).toEqual([]);
+    expect(await open(world)).toEqual([]);
     world.close();
   });
-
-  if (process.env.OVUMCY_WRITE_METADATA_BASELINE === "1") {
-    it("writes the BEFORE numbers", () => {
-      const perDay =
-        (sizes.full.at(-1)!.storedBytes - sizes.full[0]!.storedBytes) / DAY_COUNTS.at(-1)!;
-      writeFileSync(
-        REPORT_PATH,
-        `${JSON.stringify(
-          {
-            measurement: "partner summary uploads: size by access level, number by trigger",
-            synthetic: true,
-            sizeByAccessLevel: sizes,
-            fullBytesPerMinimalDayLog: perDay,
-            fullThirtyDaysWith100CharNotes: withNotes,
-            storedBytesMeans:
-              "ciphertext_size: the UTF-8 JSON envelope the cloud stores (hex ciphertext); requestBodyBytes is the whole PUT body",
-            requestsPerTrigger: {
-              appStartOrReturnToForeground: {
-                billing: 1,
-                partnerListing: 1,
-                uploadsPerLiveGrant: 1,
-              },
-              savedDay: { billing: 1, partnerListing: 1, uploadsPerLiveGrant: 1 },
-              whenNothingChanged: "the same: every trigger uploads",
-            },
-            triggersReadInCodeNotDriven:
-              "Today and Calendar (each stored autosave, day deletion, manual cycle start), Settings (cycle, tracking, import), pregnancy screens, Backup & sync on load",
-            padding: "none",
-            notMeasured: {
-              requestTimingOnADevice: "NOT TESTED: needs the emulator capture",
-              batteryAndCpu: "BLOCKED: no Android device or emulator on the verification host",
-            },
-          },
-          null,
-          2,
-        )}\n`,
-      );
-    });
-  }
 });

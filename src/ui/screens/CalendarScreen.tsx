@@ -233,13 +233,15 @@ export function CalendarScreen({
         }
       : null,
     onPersist: (edit) => saveDayLogEdit(storage, edit, effectiveNow),
-    onSaved: async () => {
+    onSaved: async (record) => {
       await refreshForActiveSelection({ syncReminders: true });
       await syncManagedPartnerSharedProjections(
         storage,
         syncSecretStore,
         partnerShareSecretStore,
         effectiveNow,
+        // A day emptied in the editor is a removal too.
+        { entryRemoved: !hasDayLogData(record) },
       );
     },
     ...(autosaveDebounceMs !== undefined ? { debounceMs: autosaveDebounceMs } : {}),
@@ -384,6 +386,7 @@ export function CalendarScreen({
       syncSecretStore,
       partnerShareSecretStore,
       effectiveNow,
+      { entryRemoved: true },
     );
     setEditorMode("view");
     setStatus({

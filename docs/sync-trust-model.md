@@ -606,7 +606,7 @@ Once `K_grant` has been derived for an `inviteID → grantID` pair, the owner re
 
 ### Revoke semantics and limits
 
-When the owner revokes a grant, the managed cloud stops accepting uploads and serving ciphertext, and the owner client drops `K_grant` plus `ownerGenerationByGrantID[grantID]` from local storage. Future uploads cannot re-encrypt under a stale key: the next upload sees no key and bails with `share_key_unavailable`.
+When the owner revokes a grant, the managed cloud stops accepting uploads and serving ciphertext, and the owner client drops `K_grant` plus `ownerGenerationByGrantID[grantID]` and the push fingerprint from local storage; another owner device does the same when its listing shows the grant revoked. Future uploads cannot re-encrypt under a stale key: the next upload sees no key and bails with `share_key_unavailable`.
 
 What revoke cannot do: symmetric AEAD does not support post-hoc key revocation for ciphertext the partner has already downloaded. If the partner cached a projection before revoke, that ciphertext stays decryptable on the partner device — there is no cryptographic way to retract it without rolling out a new key the partner does not have. This is documented as a trust-boundary limit, not a bug; the UI surfaces the revoke as "no new updates will be visible," not as "all data deleted from the partner device."
 
@@ -616,7 +616,7 @@ Decision (2026-07-23): a revoke is permanent for the issued handshake — a repe
 
 **Keyed digest.** The `checksumSHA256` field next to a projection's ciphertext is visible to the managed cloud. A plain SHA-256 of the plaintext would let the server confirm a guess against a low-entropy payload, so the owner emits an HMAC-SHA256 under a subkey derived from `K_grant` with its own HKDF domain label (never the AEAD key). The field name and 64-hex shape are unchanged, so the server stays unaware and treats it as opaque. The AEAD associated data (`grantID`, `accessLevel`, `schemaVersion`) is built identically at encrypt and decrypt.
 
-*Rollout.* Partner acceptance of both digests and owner emission of the keyed one ship in the same build; the app has no public release yet, so no deployed owner build emits the legacy form. Decrypt still accepts the legacy plaintext digest because the AEAD tag already authenticates the plaintext, so accepting it leaks nothing. The legacy acceptance can be removed once the first public release has shipped and every projection stored by a pre-release build has been superseded (a projection is a full snapshot re-uploaded on every sync, so one release cycle after the first public release is enough).
+*Rollout.* Partner acceptance of both digests and owner emission of the keyed one ship in the same build; the app has no public release yet, so no deployed owner build emits the legacy form. Decrypt still accepts the legacy plaintext digest because the AEAD tag already authenticates the plaintext, so accepting it leaks nothing. The legacy acceptance can be removed once the first public release has shipped and every projection stored by a pre-release build has been superseded (a projection is a full snapshot uploaded again within three days of use, so one release cycle after the first public release is enough).
 
 **Summary snapshot.** For a summary-level grant the owner device computes what the partner's summary view renders (cycle day, next-period date and window, a prediction-hint kind, last/average cycle length, average period length, logged-day count) and ships it as the optional `summarySnapshot` field inside the AEAD payload. A summary payload carries `dayLogs: []`, `symptomRecords: []` and no date-valued profile field, so no per-day date reaches the partner. `PARTNER_SHARE_SCHEMA_VERSION` stays 1 (the field is additive); a partner reading a payload without it, or with a malformed one, recomputes from `profile` and `dayLogs` as before. Full level is unchanged. `usageGoal` is not shared at either level, and symptom records carry only `id`, `label` and `isDefault`.
 
@@ -625,6 +625,15 @@ Decision (2026-07-23): a revoke is permanent for the issued handshake — a repe
 *Medical safety.* While an active pregnancy record exists, or the owner is pregnancy-paused, the snapshot carries no prediction value (cycle day, dates all null, state and hint `facts_only`); the wording is the neutral facts-only one, never pregnancy-specific.
 
 **Upload size.** The managed API refuses a projection ciphertext over 2 MiB (`413 payload_too_large`, also read from a bare 413). The client refuses a larger ciphertext locally without sending a request, and a `payload_too_large` result backs off later pushes like a rate limit does; so does `invalid_partner_projection` or an unrecognized 4xx such as `400 invalid_json`. Pushes run one pass at a time, so an overlapping trigger never lands an older snapshot after a newer one.
+
+**When a projection is uploaded.** Each request to the managed cloud shows a moment at which the diary was in use, so the owner device decides on its own, before any request (billing and the grant listing included), whether a push is due. It compares a fingerprint of the shared content with the one it kept from the last accepted push of the grant: HMAC-SHA256 under its own HKDF subkey of `K_grant`, truncated to 128 bits, stored with the grant keys and never sent. The fingerprint leaves out the time, the generation and the elapsed day count, which the partner device advances itself.
+
+- At once: a grant with a new or renewed key, a deleted or emptied day, and predictions becoming held back or shown again because of a pregnancy, a positive test or a birth. A deletion that could not be sent is remembered across restarts and goes out at the next trigger.
+- Any other change: at the first opening of the app at least six hours after the last push. A save never sends it, since that would show the server the time of the entry.
+- No change: again at an opening three days after the last push, well inside the 14-day staleness rule.
+- A failed push is not remembered as sent and is tried at the next trigger. A refusal by the server (no partner access, a rejected body, a revoked or re-keyed grant) is asked again after six hours, except for a deletion. A clock that went back counts as an interval that has passed.
+
+What stays visible: the time of each push, an opening while an invite is open (only the listing tells whether it was accepted), and the requests other managed screens make themselves.
 
 ## Managed Session Renewal
 

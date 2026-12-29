@@ -1089,6 +1089,29 @@ describe("DashboardScreen", () => {
     expect((await storage.readDayLogRecord("2026-03-18")).isPeriod).toBe(false);
   });
 
+  it("tells the partner push whether a saved or cleared day was removed", async () => {
+    mockSyncPartnerProjections.mockClear();
+    const triggers = () => mockSyncPartnerProjections.mock.calls.map((call) => call[4]);
+    const storage = createVolatileWebAppStorage();
+    await storage.writeProfileRecord({
+      ...createDefaultProfileRecord(),
+      autoPeriodFill: false,
+      languageOverride: "en",
+    });
+
+    await renderDashboard(storage, new Date(2026, 2, 17), "en", 1);
+    await fireEvent.press(await screen.findByTestId("day-log-period-toggle"));
+    await waitFor(() => expect(triggers()).toEqual([{ entryRemoved: false }]));
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await waitFor(() => expect(triggers().at(-1)).toEqual({ entryRemoved: true }));
+
+    await fireEvent.press(screen.getByTestId("day-log-period-toggle"));
+    await waitFor(() => expect(triggers().at(-1)).toEqual({ entryRemoved: false }));
+    mockOpenConfirmation.mockResolvedValueOnce(true);
+    await fireEvent.press(await screen.findByTestId("day-log-delete-button"));
+    await waitFor(() => expect(triggers().at(-1)).toEqual({ entryRemoved: true }));
+  });
+
   it("autosaves day-log edits after the debounce window", async () => {
     const storage = createVolatileWebAppStorage();
     await storage.writeProfileRecord({

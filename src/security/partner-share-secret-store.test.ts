@@ -140,11 +140,50 @@ describe("partner-share-secret-store", () => {
         ownerGenerationByGrantID: { grant_1: 3 },
         partnerLastSeenGenerationByGrantID: { grant_1: 2 },
         partnerLastSeenInviteIDByGrantID: { grant_1: "invite_1" },
+        ownerPushStateByGrantID: {
+          grant_1: {
+            contentHex: "cc".repeat(16),
+            checkedAtISO: "2026-05-01T00:00:00.000Z",
+            sharedDays: 12,
+            predictionsHeld: false,
+            pushNow: true,
+            refused: true,
+          },
+        },
       };
 
       await store.writePartnerShareSecrets(record);
 
       await expect(store.readPartnerShareSecrets()).resolves.toEqual(record);
+    });
+
+    it("drops a damaged push state, so that grant is pushed again", async () => {
+      const whole = {
+        contentHex: "cc",
+        checkedAtISO: "2026-05-01T00:00:00.000Z",
+        sharedDays: 1,
+        predictionsHeld: true,
+      };
+      const backend = createBackendMock();
+      backend.state.set(
+        STORE_KEY,
+        JSON.stringify({
+          ownerPushStateByGrantID: {
+            whole: { ...whole, pushNow: "yes", refused: 1 },
+            no_content: { ...whole, contentHex: null },
+            no_time: { ...whole, checkedAtISO: 5 },
+            bad_time: { ...whole, checkedAtISO: "soon" },
+            no_days: { ...whole, sharedDays: "1" },
+            no_flag: { ...whole, predictionsHeld: undefined },
+            not_an_object: "oops",
+            " ": whole,
+          },
+        }),
+      );
+
+      const result = await createPartnerShareSecretStore(backend).readPartnerShareSecrets();
+
+      expect(result.ownerPushStateByGrantID).toEqual({ whole });
     });
 
     it("drops a grant-key entry with a non-string key value", async () => {

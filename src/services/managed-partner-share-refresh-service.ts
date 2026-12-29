@@ -28,5 +28,6 @@ export async function refreshManagedPartnerSharedProjectionsOnAppActive(
     syncSecretStore,
     partnerShareSecretStore,
     now,
+    { appOpened: true },
   );
 }

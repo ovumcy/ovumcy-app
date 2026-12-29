@@ -4,6 +4,7 @@ import { createPostpartumRecord, type PostpartumRecord } from "../models/postpar
 import type { PregnancyRecord } from "../models/pregnancy";
 import { endedPostpartum, endedPregnancy } from "../test/birth-records";
 import {
+  createPartnerShareSecretStore,
   PartnerShareStoreClearedError,
   type PartnerShareSecretStore,
 } from "../security/partner-share-secret-store";
@@ -24,8 +25,33 @@ import { DATA_SHARING_CONSENT_REVISION } from "./data-sharing-consent-service";
 
 const FIXED_NOW = new Date("2026-03-20T08:00:00.000Z");
 
+const GRANT_KEY_HEX = "ab".repeat(32);
+
+// An owner's store as it is before the first push: two shares, nothing sent yet.
 function createStoreStub(): PartnerShareSecretStore {
-  return { readPartnerShareClearEpoch: () => 0 } as unknown as PartnerShareSecretStore;
+  const ownerKey = (sourceInviteID: string) => ({
+    keyHex: GRANT_KEY_HEX,
+    rotatedAtISO: FIXED_NOW.toISOString(),
+    sourceInviteID,
+    role: "owner",
+    accountID: "owner-1",
+  });
+  let item: string | null = JSON.stringify({
+    grantKeysByGrantID: { "grant-1": ownerKey("invite-1"), "grant-2": ownerKey("invite-2") },
+  });
+  return createPartnerShareSecretStore({
+    deleteItem: async () => undefined,
+    getItem: async () => item,
+    setItem: async (_key, value) => {
+      item = value;
+    },
+  });
+}
+
+function mockLiveBilling(partnerAccess: boolean) {
+  return jest
+    .spyOn(managedPremiumFeaturesService, "loadManagedBillingSnapshot")
+    .mockResolvedValue({ premiumFeatures: { partnerAccess } } as never);
 }
 
 function consentedManagedPreferences() {
@@ -55,7 +81,7 @@ describe("syncManagedPartnerSharedProjections", () => {
       hasAuthSession: true,
       preferences: { ...consentedManagedPreferences(), dataSharingConsent },
     } as Awaited<ReturnType<typeof syncSetupService.loadSyncSetupState>>);
-    const premiumSpy = jest.spyOn(managedPremiumFeaturesService, "loadManagedPremiumFeatures");
+    const premiumSpy = jest.spyOn(managedPremiumFeaturesService, "loadManagedBillingSnapshot");
     const accessSpy = jest.spyOn(managedPartnerAccessService, "loadManagedPartnerAccess");
     const uploadSpy = jest.spyOn(managedPartnerShareService, "uploadManagedPartnerProjection");
 
@@ -78,16 +104,7 @@ describe("syncManagedPartnerSharedProjections", () => {
       hasAuthSession: true,
       preferences: consentedManagedPreferences(),
     } as Awaited<ReturnType<typeof syncSetupService.loadSyncSetupState>>);
-    const premiumSpy = jest
-      .spyOn(managedPremiumFeaturesService, "loadManagedPremiumFeatures")
-      .mockResolvedValue({
-        advancedFertility: false,
-        advancedInsights: false,
-        doctorPDF: false,
-        extendedReports: false,
-        partnerAccess: false,
-        reminders: false,
-      });
+    const premiumSpy = mockLiveBilling(false);
     const accessSpy = jest.spyOn(
       managedPartnerAccessService,
       "loadManagedPartnerAccess",
@@ -129,16 +146,7 @@ describe("syncManagedPartnerSharedProjections", () => {
         hasAuthSession: true,
         preferences: consentedManagedPreferences(),
       } as Awaited<ReturnType<typeof syncSetupService.loadSyncSetupState>>);
-      jest
-        .spyOn(managedPremiumFeaturesService, "loadManagedPremiumFeatures")
-        .mockResolvedValue({
-          advancedFertility: false,
-          advancedInsights: false,
-          doctorPDF: false,
-          extendedReports: false,
-          partnerAccess: true,
-          reminders: false,
-        });
+      mockLiveBilling(true);
       jest.spyOn(managedPartnerAccessService, "loadManagedPartnerAccess").mockResolvedValue({
         ok: true,
         value: {
@@ -159,7 +167,9 @@ describe("syncManagedPartnerSharedProjections", () => {
       });
       jest
         .spyOn(managedPartnerShareService, "reconcileManagedPartnerShareKeys")
-        .mockResolvedValue({ grantKeysByGrantID: { "grant-1": grantKey } } as never);
+        .mockResolvedValue({
+          grantKeysByGrantID: { "grant-1": { keyHex: GRANT_KEY_HEX, ...grantKey } },
+        } as never);
       jest
         .spyOn(managedPartnerShareService, "reserveNextManagedPartnerProjectionGeneration")
         .mockResolvedValue(1);
@@ -332,16 +342,7 @@ describe("syncManagedPartnerSharedProjections", () => {
           hasAuthSession: true,
           preferences: consentedManagedPreferences(),
         } as Awaited<ReturnType<typeof syncSetupService.loadSyncSetupState>>);
-      jest
-        .spyOn(managedPremiumFeaturesService, "loadManagedPremiumFeatures")
-        .mockResolvedValue({
-          advancedFertility: false,
-          advancedInsights: false,
-          doctorPDF: false,
-          extendedReports: false,
-          partnerAccess: true,
-          reminders: false,
-        });
+      mockLiveBilling(true);
       const grant = ({ id, sourceInviteID }: { id: string; sourceInviteID: string | null }) =>
         ({
           id,
@@ -359,7 +360,11 @@ describe("syncManagedPartnerSharedProjections", () => {
       });
       jest
         .spyOn(managedPartnerShareService, "reconcileManagedPartnerShareKeys")
-        .mockResolvedValue({ grantKeysByGrantID: grantKeys } as never);
+        .mockResolvedValue({
+          grantKeysByGrantID: Object.fromEntries(
+            Object.entries(grantKeys).map(([id, key]) => [id, { keyHex: GRANT_KEY_HEX, ...key }]),
+          ),
+        } as never);
       jest
         .spyOn(managedPartnerShareService, "reserveNextManagedPartnerProjectionGeneration")
         .mockResolvedValue(1);
@@ -774,16 +779,7 @@ describe("syncManagedPartnerSharedProjections across a partner-share clear", () 
       hasAuthSession: true,
       preferences: consentedManagedPreferences(),
     } as Awaited<ReturnType<typeof syncSetupService.loadSyncSetupState>>);
-    jest
-      .spyOn(managedPremiumFeaturesService, "loadManagedPremiumFeatures")
-      .mockResolvedValue({
-        advancedFertility: false,
-        advancedInsights: false,
-        doctorPDF: false,
-        extendedReports: false,
-        partnerAccess: true,
-        reminders: false,
-      });
+    mockLiveBilling(true);
     jest.spyOn(managedPartnerAccessService, "loadManagedPartnerAccess").mockResolvedValue({
       ok: true,
       value: { owned: { invites: [], grants: [] }, sharedWithMe: [] },
@@ -799,9 +795,7 @@ describe("syncManagedPartnerSharedProjections across a partner-share clear", () 
     const { reconcileSpy, uploadSpy } = mockPassUpToReconcile(
       new PartnerShareStoreClearedError(),
     );
-    const store = {
-      readPartnerShareClearEpoch: () => 3,
-    } as unknown as PartnerShareSecretStore;
+    const store = { ...createStoreStub(), readPartnerShareClearEpoch: () => 3 };
 
     await expect(
       syncManagedPartnerSharedProjections(

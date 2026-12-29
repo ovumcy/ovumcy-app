@@ -66,6 +66,7 @@ describe("managed-partner-share-refresh-service", () => {
       ownerGenerationByGrantID: {},
       partnerLastSeenGenerationByGrantID: {},
       partnerLastSeenInviteIDByGrantID: {},
+      ownerPushStateByGrantID: {},
     });
 
     await expect(
@@ -86,6 +87,7 @@ describe("managed-partner-share-refresh-service", () => {
       syncSecretStore,
       partnerShareSecretStore,
       new Date("2026-04-06T10:00:00.000Z"),
+      { appOpened: true },
     );
   });
 
@@ -114,6 +116,7 @@ describe("managed-partner-share-refresh-service", () => {
       ownerGenerationByGrantID: {},
       partnerLastSeenGenerationByGrantID: {},
       partnerLastSeenInviteIDByGrantID: {},
+      ownerPushStateByGrantID: {},
     });
 
     await expect(

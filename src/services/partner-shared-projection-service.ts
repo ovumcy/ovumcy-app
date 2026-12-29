@@ -20,6 +20,7 @@ import {
   type PregnancySpan,
   buildCurrentCycleProjection,
   resolveDisplayCycleDay,
+  resolvePregnancyPause,
 } from "./cycle-history-service";
 import {
   buildPredictionExplanation,
@@ -29,6 +30,7 @@ import {
 import { isAwaitingFirstCycleAfterBirth } from "./cycle-postpartum-gate";
 import { buildExportCSVRows } from "./export-service";
 import {
+  addDays,
   atLocalDay,
   diffLocalDays,
   formatLocalDate,
@@ -209,6 +211,60 @@ export function buildPartnerSharedProjectionPayload(
     suppressPredictions,
   );
   return payload;
+}
+
+type ProjectionInput = Parameters<typeof buildPartnerSharedProjectionPayload>[0];
+
+/**
+ * What a projection of this diary tells the partner, without what differs
+ * between two projections of an unchanged diary: the time, the counter and the
+ * count of days elapsed, which the partner's phone advances by itself. Compared
+ * on this phone only and never sent, so the payload is taken whole: a field the
+ * projection gains later counts as content without a line here.
+ */
+export function describePartnerSharedContent(
+  input: Pick<ProjectionInput, "accessLevel" | "dayLogs" | "profile" | "symptomRecords">,
+  now: Date,
+  options: NonNullable<Parameters<typeof buildPartnerSharedProjectionPayload>[1]>,
+): { serialized: string; sharedDays: number; predictionsHeld: boolean } {
+  const { summarySnapshot, ...payload } = buildPartnerSharedProjectionPayload(
+    {
+      ...input,
+      generatedAt: now.toISOString(),
+      generation: 0,
+      grantID: "",
+      ownerAccountID: "",
+    },
+    options,
+  );
+  let summary: unknown = null;
+  if (summarySnapshot) {
+    const { asOfDate, cycleStatus, metrics } = summarySnapshot;
+    const { currentCycleDay, ...status } = cycleStatus;
+    const asOf = parseLocalDate(asOfDate);
+    summary = {
+      metrics,
+      status,
+      cycleDayOne:
+        currentCycleDay === null || asOf === null
+          ? null
+          : formatLocalDate(addDays(asOf, 1 - currentCycleDay)),
+    };
+  }
+  const today = formatLocalDate(atLocalDay(now));
+  return {
+    serialized: JSON.stringify({ ...payload, generatedAt: "", summary }),
+    sharedDays: summarySnapshot?.metrics.totalLoggedDays ?? payload.dayLogs.length,
+    predictionsHeld:
+      options.suppressPredictions === true ||
+      resolvePregnancyPause(input.profile, input.dayLogs, today) !== null ||
+      isAwaitingFirstCycleAfterBirth(
+        input.profile,
+        input.dayLogs,
+        today,
+        options.latestBirthDate,
+      ),
+  };
 }
 
 function buildSummarySnapshot(
