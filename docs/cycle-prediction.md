@@ -159,16 +159,21 @@ How many days that period is shown for comes from the recorded ones. The length 
 a recorded period is the unbroken run of period days from the cycle's start, up to
 **14** days, the longest period length the settings accept: a longer run counts as
 14, and a day without a period entry ends the count. The predicted length is the
-rounded average over the last six cycles, the current one included; before the
-first completed cycle it is the configured value itself. The limit is an
+rounded average over the last six cycles. The current period joins that average
+once the configured period length has passed since its start: until then it is only
+as long as it has been logged so far, and the six are taken from the cycles before
+it. Before the first completed cycle, and when no recorded length is left to
+average, the predicted length is the configured value itself. The limit of 14 is an
 engineering choice, not a clinical boundary, and no stored day changes because of
 it.
 
-In a cycle of ordinary length, a period of 12 to 14 days can reach the predicted
-ovulation day. For the running cycle, the predicted period then ends the day before
-the ovulation, in the calendar and on the dashboard's cycle ring and ribbon; a
-logged day stays logged. While fertility details are withheld the period is shown
-whole, since a cut would point at the withheld day.
+A period can reach the predicted ovulation day: one of 12 to 14 days in a cycle of
+ordinary length, a shorter one in a short cycle. For the running cycle, the
+predicted period then ends the day before the ovulation, in the calendar and on the
+dashboard's cycle ring and ribbon. A day logged as a period stays a period: the
+calendar and the named phase say so even where the ring counts that day past the
+period. While fertility details are withheld the period is shown whole, since a cut
+would point at the withheld day.
 
 ### A note on dates and time zones
 

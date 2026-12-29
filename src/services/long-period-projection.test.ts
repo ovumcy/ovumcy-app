@@ -154,20 +154,70 @@ describe("a long period beside the predicted ovulation", () => {
     ]);
   });
 
+  // The ovulation is cycle length - 14, but never before day 5 (web CalcOvulationDay).
   it.each([
-    [13, 0, "menstrual"],
-    [14, 0, "ovulation"],
-    [14, 14, "menstrual"],
-  ])("names cycle day %i with %i days logged as %s", (day, loggedDays, phase) => {
-    const logged = Array.from({ length: loggedDays }, (_, index) => index + 1);
-    expect(setup(14, 28, day, { logged }).projection.currentPhase).toBe(phase);
+    [11, 24, [["period", 1, 9], ["ovulation", 10, 10], ["luteal", 11, 24]]],
+    [7, 20, [["period", 1, 5], ["ovulation", 6, 6], ["luteal", 7, 20]]],
+    [5, 20, [["period", 1, 5], ["ovulation", 6, 6], ["luteal", 7, 20]]],
+    [4, 20, [["period", 1, 4], ["follicular", 5, 5], ["ovulation", 6, 6], ["luteal", 7, 20]]],
+    [7, 15, [["period", 1, 4], ["ovulation", 5, 5], ["luteal", 6, 15]]],
+  ])("keeps the cards of period %i in a %i-day cycle apart and never empty", (period, cycle, cards) => {
+    const { profile, records, history, now, projection } = setup(period, cycle, 2);
+    const { cycleHero } = buildDashboardViewData(profile, records, history, now, "en", { projection });
+
+    expect(
+      cycleHero.phaseSegments.map(({ key, startPercent, endPercent }) => [
+        key,
+        Math.round(startPercent * cycle) + 1,
+        Math.round(endPercent * cycle),
+      ]),
+    ).toEqual(cards);
   });
 
-  it("names the days between a short cycle's ovulation and the period's end luteal", () => {
-    expect(setup(14, 26, 13).projection.currentPhase).toBe("luteal");
-    // Up to 11 days the projected period keeps every one of its days.
-    expect(setup(11, 24, 11).projection.currentPhase).toBe("menstrual");
-  });
+  it.each([
+    [14, 28, 13, false, "menstrual", "period"],
+    [14, 28, 14, false, "ovulation", "ovulation"],
+    [14, 28, 14, true, "menstrual", "period"],
+    [14, 26, 13, false, "luteal", "luteal"],
+    [11, 24, 9, false, "menstrual", "period"],
+    [11, 24, 10, false, "ovulation", "ovulation"],
+    [11, 24, 11, false, "luteal", "luteal"],
+    [11, 24, 10, true, "menstrual", "period"],
+    [11, 24, 11, true, "menstrual", "period"],
+    [7, 20, 6, false, "ovulation", "ovulation"],
+    [7, 20, 7, false, "luteal", "luteal"],
+    [7, 20, 7, true, "menstrual", "period"],
+  ])(
+    "period %i, cycle %i, day %i (logged: %s) reads %s on every surface",
+    (period, cycle, day, isLogged, phase, card) => {
+      const logged = isLogged ? Array.from({ length: day }, (_, index) => index + 1) : [];
+      const { profile, records, history, now, projection, ribbon } = setup(period, cycle, day, {
+        logged,
+      });
+      const { cycleHero } = buildDashboardViewData(profile, records, history, now, "en", { projection });
+      const cell = buildCalendarViewData(
+        profile,
+        records,
+        now,
+        new Date(2026, 2, 1),
+        CURRENT_START,
+      ).days.find(({ date }) => date === dateOfCycleDay(day))!;
+
+      expect(projection.currentPhase).toBe(phase);
+      expect(cycleHero.currentTone).toBe(card);
+      expect(cycleHero.phaseCards.filter(({ active }) => active).map(({ key }) => key)).toEqual([card]);
+      expect(cell.stateKey === "period").toBe(isLogged);
+      expect(cell.stateKey === "ovulation").toBe(phase === "ovulation");
+      // The ribbon is refused in the shorter cycles, as on web.
+      expect(ribbon !== null).toBe(cycle === 28);
+      if (ribbon) {
+        expect(ribbon.accessibilityLabel).toContain(
+          `Phase: ${phase === "menstrual" ? "Menstrual" : "Ovulation (estimate)"}.`,
+        );
+        expect(ribbon.days.find((cellDay) => cellDay.day === 14)!.phase).toBe("ovulation");
+      }
+    },
+  );
 
   it("ends the running cycle's calendar band before the ovulation", () => {
     const statesOf = (period: number, cycle: number, completed: number) => {
@@ -186,8 +236,9 @@ describe("a long period beside the predicted ovulation", () => {
     expect(statesOf(14, 26, 3).slice(1)).toEqual(["ovulation", "neutral", "neutral"]);
     // Withheld fertility: the band stays whole and points at no day.
     expect(statesOf(14, 26, 2)).toEqual(["predicted", "predicted", "predicted", "predicted"]);
-    // An 11-day period past a short cycle's ovulation is drawn as before.
-    expect(statesOf(11, 24, 3).slice(0, 2)).toEqual(["predicted", "neutral"]);
+    // Day 11 follows the ovulation of day 10; the withheld band still covers it.
+    expect(statesOf(11, 24, 3).slice(0, 2)).toEqual(["neutral", "neutral"]);
+    expect(statesOf(11, 24, 2).slice(0, 2)).toEqual(["predicted", "neutral"]);
   });
 });
 
@@ -209,5 +260,25 @@ describe("a long period while fertility is withheld", () => {
     expect(projection.fertilitySuppressed).toBe(true);
     expect(projection.currentPhase).toBe(phase);
     expect(ribbon!.accessibilityLabel).toContain(spoken);
+  });
+
+  it.each([
+    [9, false],
+    [10, false],
+    [11, false],
+    [10, true],
+    [11, true],
+  ])("points at no ovulation in a short cycle on day %i (logged: %s)", (day, isLogged) => {
+    const logged = isLogged ? Array.from({ length: day }, (_, index) => index + 1) : [];
+    const { profile, records, history, now, projection, ribbon } = setup(11, 24, day, {
+      completed: 2,
+      logged,
+    });
+    const { cycleHero } = buildDashboardViewData(profile, records, history, now, "en", { projection });
+
+    expect(projection.fertilitySuppressed).toBe(true);
+    expect(projection.currentPhase).toBe("menstrual");
+    expect(cycleHero.phaseCards).toEqual([]);
+    expect(ribbon).toBeNull();
   });
 });

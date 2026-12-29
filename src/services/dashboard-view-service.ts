@@ -42,7 +42,7 @@ import {
 } from "./cycle-history-records";
 import {
   calcOvulationDay,
-  cutLongPeriodAtOvulation,
+  cutPeriodAtOvulation,
   predictFertileWindow,
 } from "./cycle-prediction-policy";
 import {
@@ -1148,10 +1148,12 @@ function buildDashboardCycleHeroCore(
   }
 
   const cyclePhases = buildDashboardCycleHeroPhases(profile, projection, history, locale);
-  const currentTone = resolveDashboardCycleHeroCurrentTone(
-    cyclePhases,
-    projection.currentCycleDay,
-  );
+  // A day logged as a period is one whatever card its number falls in (web
+  // dashboardCycleHeroCurrentPhase); the ranges keep the day numbers.
+  const currentTone =
+    projection.currentPhase === "menstrual"
+      ? "period"
+      : resolveDashboardCycleHeroCurrentTone(cyclePhases, projection.currentCycleDay);
   return {
     state: profile.irregularCycle ? "approximate" : "regular",
     title: heroTitle,
@@ -1366,7 +1368,9 @@ function buildDashboardCycleHeroPhases(
   // period length. The projection computes it once; the ?? fallback only guards
   // hand-built projection literals. The caller draws no phases while fertility is
   // withheld, so the cut names no withheld day.
-  const periodLength = cutLongPeriodAtOvulation(
+  // Web draws no hero at all where the ovulation follows the period this
+  // closely; the app keeps the cards, which are where it takes the phase name.
+  const periodLength = cutPeriodAtOvulation(
     projection.projectedPeriodLength ?? profile.periodLength,
     ovulationDay,
   );
