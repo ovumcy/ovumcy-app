@@ -293,7 +293,7 @@ function resolvePhaseBesideLongPeriod(
   if (
     currentPhase !== "menstrual" ||
     !ovulationDate ||
-    (projection.projectedPeriodLength ?? 0) <= LONGEST_UNCUT_PERIOD_DAYS ||
+    !(projection.projectedPeriodLength! > LONGEST_UNCUT_PERIOD_DAYS) ||
     todayValue < ovulationDate ||
     isPeriodLoggedOnDate(records, todayValue)
   ) {
