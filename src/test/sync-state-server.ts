@@ -378,27 +378,27 @@ export async function writeEntry(
   blob: SyncBackupUpload | null = null,
 ): Promise<void> {
   const source = { registry, sender, epochKey };
-  const startsEpoch =
-    registry.newest.body.epoch !== registryOf(server.state.entries)?.newest.body.epoch;
-  const stored = server.state.blob;
-  const replaced = stored && parseBackupEnvelope(toByteArray(stored.ciphertextBase64));
+  const before = registryOf(server.state.entries)!.newest.body;
+  const sealNext = ({ generation, ciphertextBase64 }: SyncBackupUpload) => {
+    const { envelope } = parseBackupEnvelope(toByteArray(ciphertextBase64)) as {
+      envelope: { head: Uint8Array };
+    };
+    return sealedBlob({
+      registry,
+      author: sender,
+      epochKey,
+      counter: generation + 1,
+      snapshot: new Uint8Array(1),
+      prevHead: envelope.head,
+    });
+  };
+  const startsEpoch = registry.newest.body.epoch !== before.epoch;
   const result = await server.api.writeState("session", {
     operation: "append",
     entries: [entry],
     deliveries: sealEpochDeliveries(source),
     recoveryPackage: sealRecoveryPackage(source),
-    blob:
-      blob ??
-      (startsEpoch
-        ? sealedBlob({
-            registry,
-            author: sender,
-            epochKey,
-            counter: (stored?.generation ?? 0) + 1,
-            snapshot: new Uint8Array(1),
-            prevHead: replaced?.ok ? replaced.envelope.head : new Uint8Array(32),
-          })
-        : null),
+    blob: blob === null && startsEpoch ? sealNext(server.state.blob!) : blob,
     expectedEntry: registry.newest.body.prev,
     replaced: server.state.blob,
   });

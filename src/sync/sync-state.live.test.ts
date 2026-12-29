@@ -7,6 +7,13 @@ import { createPhone, LOST } from "../test/sync-state-server";
 import { savePendingEntry } from "./device-registry-state";
 import { createSyncAPIClient, type SyncAPIClient } from "./sync-api-client";
 import {
+  joinAccount,
+  type JoinContext,
+  keepAsDiary,
+  openAccount,
+  trustAccount,
+} from "./sync-state-join";
+import {
   openServerBackup,
   readPresentState,
   type ReadyState,
@@ -159,6 +166,49 @@ describeIfLive("protocol v2 on a real server", () => {
     await create();
     const other = createPhone({ api: client }, "other", { callSync: (call) => call(session) });
     expect(await readPresentState(other.context)).toEqual({ status: "not_member" });
+  });
+
+  it("lets a phone in with the phrase, alone and in the place of the others", async () => {
+    const { session, phone, create, save } = await setUp();
+    await create();
+    await save("second");
+    const join = async (name: string, leaveOutDeviceIDs: string[]) => {
+      const { context } = createPhone({ api: client }, name, { callSync: (call) => call(session) });
+      const joining = context as JoinContext;
+      const opening = await openAccount(joining, phrase);
+      expect(opening).toMatchObject({ status: "opened", account: { isDiary: false } });
+      const { account } = opening as Extract<typeof opening, { status: "opened" }>;
+      expect(account.backup?.snapshot).toEqual(utf8ToBytes("second"));
+      const trusted = await trustAccount(joining, account);
+      await keepAsDiary(joining, trusted as Extract<typeof trusted, { trust: unknown }>, account);
+      const joined = await joinAccount(joining, {
+        account,
+        label: name,
+        leaveOutDeviceIDs,
+        readSnapshot: async () => utf8ToBytes("own"),
+        maxBlobBytes: MAX_BLOB_BYTES,
+      });
+      expect(joined).toMatchObject({
+        status: "joined",
+        state: { isListed: true, backup: { status: "newest", isDiary: true } },
+      });
+      return joining;
+    };
+
+    const tablet = await join("tablet", []);
+    expect(await client.getEpochDelivery(session, { deviceID: phone.context.deviceID })).toEqual({
+      ok: true,
+      delivery: expect.anything(),
+    });
+    await join("laptop", [phone.context.deviceID, tablet.deviceID]);
+    expect(await readPresentState(phone.context)).toMatchObject({
+      status: "ready",
+      isListed: false,
+    });
+    expect(await client.getEpochDelivery(session, { deviceID: tablet.deviceID })).toEqual({
+      ok: false,
+      errorCode: "delivery_not_found",
+    });
   });
 
   it("keeps a protocol 1 backup from being replaced", async () => {

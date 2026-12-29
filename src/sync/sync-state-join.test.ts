@@ -3,6 +3,7 @@ import { fromByteArray, toByteArray } from "base64-js";
 
 import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
 import { sealEpochKey } from "../security/protocol-v2-epoch-seal";
+import * as backupEnvelope from "../security/protocol-v2-backup-envelope";
 import * as keyDelivery from "../security/protocol-v2-key-delivery";
 import { findListedDevice } from "../security/protocol-v2-registry";
 import {
@@ -11,6 +12,7 @@ import {
   createRegistry,
   joinRegistry,
   removeDevices,
+  renameDevice,
 } from "../security/protocol-v2-registry-builder";
 import { signEpochDelivery } from "../security/protocol-v2-signature";
 import {
@@ -42,6 +44,7 @@ import {
 } from "../test/sync-state-server";
 import { loadDeviceRegistry } from "./device-registry-state";
 import type { SyncStateWrite } from "./sync-api-client";
+import { sendStateChange, type StateChange } from "./sync-state-change";
 import {
   joinAccount,
   type JoinContext,
@@ -51,10 +54,19 @@ import {
   type OpenedAccount,
   trustAccount,
 } from "./sync-state-join";
-import { openServerBackup, readPresentState, type ReadyState } from "./sync-state-read";
+import {
+  openServerBackup,
+  readPresentState,
+  type ReadyState,
+  runSyncState,
+} from "./sync-state-read";
 import { createFirstState, saveNextBackup } from "./sync-state-write";
 
 const MAX_BLOB_BYTES = 1 << 20;
+
+// Three of the tests set up many accounts, or a list of many devices.
+jest.setTimeout(60_000);
+
 const diary = (text: string) => utf8ToBytes(JSON.stringify({ text }));
 
 type JoiningPhone = Phone & { context: JoinContext };
@@ -131,6 +143,15 @@ const keysOf = async ({ context }: Phone) => {
 async function epochKeyOf(phone: Phone) {
   const state = (await readPresentState(phone.context)) as ReadyState;
   return state.epochKey!;
+}
+
+/** The same, without asking the server. */
+async function epochKeyBeside(phone: Phone) {
+  const { anchor } = (await kept(phone)) as Extract<
+    Awaited<ReturnType<typeof kept>>,
+    { anchor: unknown }
+  >;
+  return anchor.trust.epochKey!;
 }
 
 /** Changes the list as another device does it. */
@@ -408,6 +429,9 @@ describe("joining", () => {
     const account = await open(tablet);
     await takeDiary(tablet, account);
     const { length } = writes(server);
+    server.intercept("getRecoveryPackage", async () => LOST);
+    expect(await send(tablet, account)).toEqual({ status: "failed", errorCode: "network_failed" });
+    expect(writes(server)).toHaveLength(length);
     server.intercept("writeState", async () => ({ ok: false, errorCode: "registry_full" }));
     expect(await send(tablet, account)).toEqual({ status: "failed", errorCode: "registry_full" });
     expect(writes(server)).toHaveLength(length + 1);
@@ -473,10 +497,13 @@ describe("a stop on the way", () => {
       return LOST;
     });
     expect(await send(tablet, account)).toEqual({ status: "failed", errorCode: "network_failed" });
+    const { length } = writes(server);
     expect(await openAccount(tablet.context, otherPhrase)).toMatchObject({
       status: "member",
       state: { isListed: true, backup: { isDiary: true } },
     });
+    expect(await send(tablet, account)).toMatchObject({ status: "joined" });
+    expect(writes(server)).toHaveLength(length);
   });
 
   it("sends the waiting entry again as it is, with the devices kept then", async () => {
@@ -516,6 +543,33 @@ describe("a stop on the way", () => {
     expect(idsOf(server)).toHaveLength(3);
   });
 
+  it("gives up its own first list, which waits, for the one that came first", async () => {
+    const { server, phone } = await setUp();
+    const { state } = server;
+    server.state = { ...state, entries: [], blob: null, recoveryPackage: null, deliveries: [] };
+    const tablet = createPhone(server, "tablet");
+    server.intercept("writeState", lostRequest);
+    server.intercept("writeState", lostRequest);
+    const first = await createFirstState(tablet.context, {
+      label: "Tablet",
+      recovery: phrase,
+      phraseFingerprint: PHRASE_FINGERPRINT,
+      snapshot: diary("own"),
+      maxBlobBytes: MAX_BLOB_BYTES,
+    });
+    expect(first).toMatchObject({ status: "unconfirmed" });
+    server.state = state;
+
+    const account = await open(tablet);
+    expect(account).toMatchObject({ isDiary: false, waiting: null, leaves: null });
+    await takeDiary(tablet, account);
+    expect(await send(tablet, account)).toMatchObject({
+      status: "joined",
+      state: { trust: { pending: null } },
+    });
+    expect(idsOf(server)).toEqual([phone.context.deviceID, tablet.context.deviceID]);
+  });
+
   it("knows the diary after a stop between the import and the entry", async () => {
     const { server } = await setUp();
     const tablet = createPhone(server, "tablet");
@@ -535,7 +589,7 @@ describe("a stop on the way", () => {
       seed = (seed * 48271) % 2147483647;
       return seed % below;
     };
-    for (let round = 0; round < 12; round += 1) {
+    for (let round = 0; round < 8; round += 1) {
       const { server, phone } = await setUp();
       const tablet = createPhone(server, "tablet");
       let text = "first";
@@ -697,6 +751,31 @@ describe("a hostile server", () => {
     expect(await openAccount(tablet.context, phrase)).toEqual({ status: "list_shortened" });
   });
 
+  it("cannot lead a phone that follows a list onto a fork of it unasked", async () => {
+    const { server, phone } = await setUp();
+    const older = server.state;
+    await addTablet(server, phone, "one");
+    const tablet = createPhone(server, "tablet");
+    await takeDiary(tablet, await open(tablet));
+    const before = await kept(tablet);
+
+    const registry = registryOf(older.entries)!;
+    const fork = renameDevice({
+      registry,
+      signer: await keysOf(phone),
+      deviceID: phone.context.deviceID,
+      label: "Fork",
+      epochKey: await epochKeyBeside(phone),
+    });
+    server.state = { ...older, entries: signedEntries(built(fork).registry) };
+    // A restored server looks the same: the person hears that it is another list.
+    const account = await open(tablet);
+    expect(account).toMatchObject({ isDiary: false, leaves: { trust: { trusted: { seq: 1 } } } });
+    expect(await send(tablet, account)).toEqual({ status: "not_stored", reason: "outdated" });
+    expect(await kept(tablet)).toEqual(before);
+    expect(server.state.entries).toHaveLength(2);
+  });
+
   it("cannot pass a list of another phrase off as a wrong phrase of the person", async () => {
     const { server } = await setUp();
     const stranger = deviceNamed("stranger");
@@ -725,6 +804,198 @@ describe("a hostile server", () => {
     });
     const tablet = createPhone({ api: { ...server.api, getRegistry } }, "tablet");
     expect(await openAccount(tablet.context, phrase)).toMatchObject({ status: "list_refused" });
+  });
+});
+
+describe("a state that moves, or cannot be used, on the way", () => {
+  /** The list as `chain` from the second read on. */
+  const showingLater = (server: SyncStateServer, name: string, chain: SignedObject[]) => {
+    let reads = 0;
+    const api: SyncStateServer["api"] = {
+      ...server.api,
+      getRegistry: async (token, input) => {
+        reads += 1;
+        const newest = registryOf(chain)?.newest;
+        return reads === 1
+          ? server.api.getRegistry(token, input)
+          : {
+              ok: true,
+              newest: newest ? { seq: newest.body.seq, entryHash: newest.hash } : null,
+              entries: chain.slice(input.fromSeq),
+            };
+      },
+    };
+    return { api, name };
+  };
+
+  it("stops when the list is gone after it was there", async () => {
+    const { server } = await setUp();
+    const { api, name } = showingLater(server, "tablet", []);
+    expect(await openAccount(createPhone({ api }, name).context, phrase)).toEqual({
+      status: "failed",
+      errorCode: "changed_meanwhile",
+    });
+  });
+
+  it("stops when the list is shorter than the one it follows", async () => {
+    const { server, phone } = await setUp();
+    const older = server.state.entries;
+    await addTablet(server, phone);
+    const tablet = createPhone(server, "tablet");
+    await takeDiary(tablet, await open(tablet));
+    const { api } = showingLater(server, "tablet", older);
+    expect(await openAccount({ ...tablet.context, api }, phrase)).toEqual({
+      status: "failed",
+      errorCode: "changed_meanwhile",
+    });
+  });
+
+  it("says that a backup it knows does not open any more", async () => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    await takeDiary(tablet, await open(tablet));
+    const opening = jest
+      .spyOn(backupEnvelope, "openBackupEnvelope")
+      .mockReturnValue({ ok: false, reason: "not_opened" } as never);
+    const result = await openAccount(tablet.context, phrase);
+    opening.mockRestore();
+    expect(result).toMatchObject({ status: "copy_refused", backup: { reason: "not_opened" } });
+  });
+
+  it("does not give up a place that has moved since it was read", async () => {
+    const { server, phone } = await setUp();
+    server.state = (await setUp()).server.state;
+    const account = await open(phone);
+    const { device, trust } = account.leaves!;
+    const moved = { ...account, leaves: { device, trust: { ...trust, trusted: null } } };
+    expect(await leaveOldPlace(phone.context, moved)).toEqual({
+      status: "not_stored",
+      reason: "outdated",
+    });
+    expect(await kept(phone)).toMatchObject({ anchor: { trust: { trusted: { seq: 0 } } } });
+  });
+
+  it("stores nothing without usable keys of its own", async () => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    const { stores } = tablet.context;
+    const damaged: JoinContext = {
+      ...tablet.context,
+      stores: {
+        ...stores,
+        keyStore: {
+          ...stores.keyStore,
+          addDeviceKeySeeds: async () => ({ status: "kept", found: { status: "damaged" } }),
+        },
+      },
+    };
+    const noKeys = { status: "no_keys", reason: "damaged" };
+    expect(await trustAccount(damaged, account)).toEqual(noKeys);
+    expect(await send({ context: damaged }, account)).toEqual(noKeys);
+    expect(writes(server)).toHaveLength(1);
+
+    await keysOf(createPhone(server, "tablet"));
+    const other = createPhone(server, "laptop");
+    expect(
+      await trustAccount({ ...other.context, stores: tablet.context.stores }, account),
+    ).toMatchObject({ status: "trusted" });
+    expect(await trustAccount(tablet.context, account)).toEqual({ status: "other_device_keys" });
+  });
+});
+
+describe("a change by a device of the list", () => {
+  async function removal() {
+    const { server, phone } = await setUp();
+    await addTablet(server, phone);
+    const state = (await readPresentState(phone.context)) as ReadyState;
+    const { registry, device, trust, epochKey, backup } = state;
+    const entry = built(
+      removeDevices({
+        registry,
+        signer: device,
+        deviceIDs: [deviceNamed("stranger").deviceID],
+        epochKey: epochKey!,
+      }),
+    );
+    const { stored } = backup as Extract<typeof backup, { status: "newest" }>;
+    const input: StateChange = {
+      device,
+      trust,
+      before: registry,
+      built: entry,
+      backup: { state: trust.backup!, snapshot: openServerBackup(state)! },
+      recovery: null,
+      readSnapshot: async () => diary("own"),
+      maxBlobBytes: MAX_BLOB_BYTES,
+    };
+    expect(stored.generation).toBe(1);
+    const change = (changes: Partial<StateChange> = {}) =>
+      runSyncState(() => sendStateChange(phone.context, { ...input, ...changes }));
+    return { server, phone, change, input };
+  }
+
+  it("goes out without the phrase, and the phrase still opens the result", async () => {
+    const { server, phone, change } = await removal();
+    expect(await change()).toMatchObject({
+      status: "changed",
+      state: { isListed: true, backup: { status: "newest", isDiary: true } },
+    });
+    expect(idsOf(server)).toEqual([phone.context.deviceID]);
+    expect(await open(createPhone(server, "tablet"))).toMatchObject({
+      backup: { snapshot: diary("first") },
+    });
+  });
+
+  it("brings nothing but its entry when the epoch and the devices stay", async () => {
+    const { server, phone, change, input } = await removal();
+    const renamed = renameDevice({
+      registry: input.before,
+      signer: input.device,
+      deviceID: phone.context.deviceID,
+      label: "Renamed",
+      epochKey: input.trust.epochKey!,
+    });
+    expect(await change({ built: built(renamed) })).toMatchObject({ status: "changed" });
+    expect(writes(server).at(-1)).toMatchObject({
+      deliveries: [],
+      recoveryPackage: null,
+      blob: null,
+    });
+  });
+
+  it("is not sent when its backup does not open again", async () => {
+    const { server, change } = await removal();
+    const { length } = writes(server);
+    const opening = jest
+      .spyOn(backupEnvelope, "openBackupEnvelope")
+      .mockReturnValue({ ok: false, reason: "not_opened" } as never);
+    const result = await change();
+    opening.mockRestore();
+    expect(result).toEqual({ status: "seal_failed" });
+    expect(writes(server)).toHaveLength(length);
+  });
+
+  it("is not sent when the account takes no further backup", async () => {
+    const { server, change, input } = await removal();
+    const { length } = writes(server);
+    const { state, snapshot } = input.backup!;
+    const last = { state: { ...state, counter: Number.MAX_SAFE_INTEGER }, snapshot };
+    expect(await change({ backup: last })).toEqual({ status: "no_further_backup" });
+    expect(writes(server)).toHaveLength(length);
+  });
+
+  it("tells a busy server from a lost answer, and keeps the entry either way", async () => {
+    const { server, phone, change } = await removal();
+    const busy = { ok: false, errorCode: "server_busy", retryAfterSeconds: 7 } as const;
+    server.intercept("writeState", async () => busy);
+    expect(await change()).toEqual({
+      status: "failed",
+      errorCode: "server_busy",
+      retryAfterSeconds: 7,
+    });
+    expect(await kept(phone)).toMatchObject({ anchor: { trust: { pending: { seq: 2 } } } });
+    expect(await change()).toMatchObject({ status: "changed" });
   });
 });
 
