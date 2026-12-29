@@ -98,7 +98,17 @@ bytes, a salt of 16 zero bytes, 32 bytes). `export` is empty where the sign-in f
 
 `src/security/opaque-vectors.test.ts` makes the two generated files with the test-only code in
 `src/test/opaque-reference.ts` and checks all three on every run; of the 300 cases it takes every
-tenth, because one takes about 0.4 s. The implementation of the app will have to run all of them.
+tenth, because one takes about 0.4 s.
+
+The client half of the app runs against the same files in every pull request:
+
+- `src/security/opaque-client-cases.test.ts`: all 300 cases;
+- `src/security/opaque-client-vectors.test.ts`: RFC 9807, C.1.5 and C.1.6, and `opaque-vectors.v1.json`.
+  C.2.3 holds nothing that a client computes. The export key is not compared, because the app does not
+  derive it;
+- `src/security/opaque-checks.test.ts`: a test for every check that the specification asks of the app,
+  and a run without each check, which that test has to notice.
+
 On 2026-12-29 `github.com/bytemare/opaque`, a third implementation in Go, recomputed the 300 cases, a
 separate Go program recomputed the server's half of both files, and OpenSSL's scrypt gave the same
 profile 1 and RFC 7914 values. None of this is a review by somebody outside the project.

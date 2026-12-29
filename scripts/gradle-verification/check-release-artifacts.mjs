@@ -6,6 +6,7 @@
 //   encrypts with a fresh key per build and which would make the APK differ
 //   between two builds of one commit;
 // - the AAB carries the plain dependency report Play reads;
+// - neither JS bundle carries the test-only half of the sign-in (src/test/);
 // - the code of both carries the name of every local native module (modules/): a
 //   build without one passes, and the app fails only when it calls the module.
 // Usage: check-release-artifacts.mjs <apk> <aab> <eas.json>
@@ -21,6 +22,8 @@ export const APK_SIGNATURE_V2_BLOCK_ID = 0x7109871a;
 export const BUNDLE_DEPENDENCY_REPORT = "BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb";
 // The names by which JavaScript asks for them. R8 renames the classes.
 export const LOCAL_NATIVE_MODULES = ["OvumcyScrypt"];
+// A text of src/test/opaque-reference.ts that minification keeps.
+export const TEST_ONLY_TEXT = "OpaqueReferenceError";
 const SIGNING_BLOCK_MAGIC = "APK Sig Block 42";
 
 export function signingBlockPairIds(apk) {
@@ -69,6 +72,7 @@ export function checkReleaseArtifacts(apk, aab, easJson) {
     const bundle = entry(archive, name);
     if (!bundle) failures.push(`${label}: no ${name}`);
     else for (const kid of kids) if (!bundle.includes(kid)) failures.push(`${label}: bundle lacks production entitlement kid ${kid}`);
+    if (bundle?.includes(TEST_ONLY_TEXT)) failures.push(`${label}: bundle carries test-only code (${TEST_ONLY_TEXT})`);
   }
   for (const [label, archive, folder] of [
     ["APK", apk, ""],

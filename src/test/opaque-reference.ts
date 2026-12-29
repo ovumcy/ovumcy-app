@@ -24,7 +24,10 @@ const SEED_BYTES = 32;
 const MASKED_BYTES = POINT_BYTES + NONCE_BYTES + HASH_BYTES;
 const EMPTY = new Uint8Array(0);
 
-export class OpaqueReferenceError extends Error {}
+// check-release-artifacts.mjs looks for this name in the bundles of a release.
+export class OpaqueReferenceError extends Error {
+  override name = "OpaqueReferenceError";
+}
 
 export type OpaqueConfig = {
   context: Bytes;
@@ -117,7 +120,7 @@ function buildPreamble(
   );
 }
 
-function randomizePassword(
+export function randomizePassword(
   config: OpaqueConfig,
   password: Bytes,
   blind: Bytes,
@@ -127,7 +130,7 @@ function randomizePassword(
   return extract(sha256, concatBytes(output, config.stretch(output)), EMPTY);
 }
 
-function envelopeKeys(
+export function envelopeKeys(
   config: OpaqueConfig,
   randomizedPassword: Bytes,
   nonce: Bytes,
@@ -146,7 +149,7 @@ function envelopeKeys(
   return { tag, exportKey: derive("ExportKey"), keys, serverIdentity, clientIdentity };
 }
 
-const deriveMaskingKey = (randomizedPassword: Bytes): Bytes =>
+export const deriveMaskingKey = (randomizedPassword: Bytes): Bytes =>
   expand(sha256, randomizedPassword, utf8ToBytes("MaskingKey"), HASH_BYTES);
 
 const deriveResponsePad = (maskingKey: Bytes, maskingNonce: Bytes): Bytes =>
