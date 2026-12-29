@@ -431,13 +431,24 @@ describe("joining", () => {
     const tablet = createPhone(server, "tablet");
     const account = await open(tablet);
     await takeDiary(tablet, account);
-    const joined = await joinAccount(tablet.context, {
-      account,
-      label: "New phone",
-      keepDeviceIDs: ["ab".repeat(16)],
-      readSnapshot: async () => diary("own"),
-      maxBlobBytes: MAX_BLOB_BYTES,
-    });
+    const { length } = writes(server);
+    const joinKeeping = (keepDeviceIDs: string[]) =>
+      joinAccount(tablet.context, {
+        account,
+        label: "New phone",
+        keepDeviceIDs,
+        readSnapshot: async () => diary("own"),
+        maxBlobBytes: MAX_BLOB_BYTES,
+      });
+    // A device the person has named must not be left out without a word.
+    for (const unknown of ["ab".repeat(16), phone.context.deviceID.toUpperCase()]) {
+      expect(await joinKeeping([unknown])).toEqual({
+        status: "not_built",
+        reason: "device_not_listed",
+      });
+    }
+    expect(writes(server)).toHaveLength(length);
+    const joined = await joinKeeping([]);
     expect(joined).toMatchObject({ status: "joined", stillListed: [] });
     expect(idsOf(server)).toEqual([tablet.context.deviceID]);
   });
@@ -542,7 +553,7 @@ describe("a stop on the way", () => {
   });
 
   it("needs no phrase after a lost answer, once the list contains the entry", async () => {
-    const { server } = await setUp();
+    const { server, phone } = await setUp();
     const tablet = createPhone(server, "tablet");
     const account = await open(tablet);
     await takeDiary(tablet, account);
@@ -558,8 +569,15 @@ describe("a stop on the way", () => {
       status: "member",
       state: { isListed: true, backup: { isDiary: true } },
     });
-    expect(await send(tablet, account)).toMatchObject({ status: "joined" });
+    expect(await send(tablet, account)).toMatchObject({ status: "joined", stillListed: [] });
     expect(writes(server)).toHaveLength(length);
+
+    // Nobody has named the one that came in since.
+    await addTablet(server, phone);
+    expect(await send(tablet, account)).toMatchObject({
+      status: "joined",
+      stillListed: [deviceNamed("stranger").deviceID],
+    });
   });
 
   it("sends the waiting entry again as it is, with the devices kept then", async () => {
@@ -875,6 +893,30 @@ describe("a hostile server", () => {
     expect(await readPresentState(phone.context)).toEqual({
       status: "list_refused",
       reason: "foreign",
+    });
+  });
+
+  it("shows another list to a phone whose own first one still waits", async () => {
+    const server = createSyncStateServer();
+    const phone = createPhone(server, "phone");
+    for (let request = 0; request < 3; request += 1) {
+      server.intercept("writeState", lostRequest);
+    }
+    await createFirstState(phone.context, {
+      label: "Phone",
+      recovery: phrase,
+      phraseFingerprint: PHRASE_FINGERPRINT,
+      snapshot: diary("first"),
+      maxBlobBytes: MAX_BLOB_BYTES,
+    });
+    expect(await kept(phone)).toMatchObject({ anchor: { trust: { pending: { seq: 0 } } } });
+    const stranger = deviceNamed("stranger");
+    const { entry } = createRegistry({ device: stranger, label: "x", recovery: otherPhrase });
+    server.state = { ...server.state, entries: [entry] };
+    expect(await openAccount(phone.context, phrase)).toEqual({
+      status: "phrase_refused",
+      reason: "phrase_unknown",
+      isOtherList: true,
     });
   });
 
