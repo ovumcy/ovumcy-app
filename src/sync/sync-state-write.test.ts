@@ -245,6 +245,23 @@ describe("the first state of an account", () => {
       }),
     ).toMatchObject({ status: "saved" });
 
+    // The repeat names in the request what the record holds for it, not what came before.
+    const recorded: unknown[] = [];
+    const recordAndLose = async () => {
+      const { anchor: now } = (await kept(phone)) as typeof state & { anchor: typeof anchor };
+      recorded.push(now.trust.pending);
+      return LOST;
+    };
+    server.intercept("writeState", recordAndLose);
+    server.intercept("writeState", recordAndLose);
+    expect(await create(phone, "later", null)).toMatchObject({ status: "unconfirmed" });
+    const named = { expectedEntry: null, expectedGeneration: 0, expectedChecksum: null };
+    expect(recorded).toMatchObject([named, named]);
+    expect(writes(server).slice(-2)).toMatchObject([
+      { entries: [waiting.entry], expectedEntry: null, replaced: null },
+      { entries: [waiting.entry], expectedEntry: null, replaced: null },
+    ]);
+
     expect(await create(phone, "later", null)).toMatchObject({ status: "created" });
     await expectBackup(phone, "later");
     expect(await readReady(phone)).toMatchObject({ trust: { pending: null } });
@@ -768,6 +785,34 @@ describe("the next backup", () => {
     const replaced = await save(phone, "third", (asked as { shown: ShownBackup }).shown);
     expect(replaced).toMatchObject({ status: "saved", state: { trust: { backup: { counter: 3 } } } });
     await expectBackup(tablet, "third", false);
+  });
+
+  it("replaces no other backup that took the same number during the upload", async () => {
+    const { phone, tablet, server } = await setUpTwo();
+    const older = server.state.blob;
+    await save(phone, "second");
+    const second = server.state.blob;
+    server.state = { ...server.state, blob: older };
+    const { shown } = (await save(tablet, "tablet")) as { shown: ShownBackup };
+    await save(tablet, "tablet", shown);
+    const other = server.state.blob;
+    expect(other!.generation).toBe(second!.generation);
+
+    // The restore and the tablet's upload come after the phone has read its own backup.
+    server.state = { ...server.state, blob: second };
+    const answers: unknown[] = [];
+    server.intercept("putBackup", async (send) => {
+      server.state = { ...server.state, blob: other };
+      answers.push(await send());
+      return answers[0];
+    });
+    expect(await save(phone, "third")).toMatchObject({
+      status: "ask_first",
+      shown: { checksum: other!.checksumSHA256 },
+      state: { backup: { status: "refused", reason: "diverged" } },
+    });
+    expect(answers).toEqual([{ ok: false, errorCode: "stale_generation" }]);
+    expect(server.state.blob).toEqual(other);
   });
 
   it("replaces no backup that is damaged", async () => {

@@ -1,9 +1,10 @@
 import { utf8ToBytes } from "@noble/hashes/utils.js";
 
+import { renameDevice } from "../security/protocol-v2-registry-builder";
 import type { SyncBackupUpload, SyncStateWrite } from "../sync/sync-api-client";
 import { readPresentState, type ReadyState } from "../sync/sync-state-read";
 import { createFirstState } from "../sync/sync-state-write";
-import { deviceNamed, phrase, twoDevices } from "./registry-fixture";
+import { built, deviceNamed, phrase, twoDevices } from "./registry-fixture";
 import {
   createPhone,
   createSyncStateServer,
@@ -37,7 +38,7 @@ async function setUp() {
       prevHead: trust.backup!.head,
       ...changes,
     });
-  return { server, write, device, seal };
+  return { server, write, device, registry, epochKey: epochKey!, seal };
 }
 
 describe("the server of the sync state tests", () => {
@@ -89,6 +90,63 @@ describe("the server of the sync state tests", () => {
       generation: 0,
     });
     expect(server.state).toMatchObject({ blob: null, recoveryPackage: null });
+  });
+
+  it("replaces the backup that a write names by its checksum, and no other", async () => {
+    const { server, write, seal } = await setUp();
+    const stored = server.state.blob!;
+    const { entries } = server.state;
+    // The first entry again, in the place where a later one goes: judged after the form.
+    const state = { ...write, expectedEntry: null, blob: seal() };
+    const named = (checksumSHA256: string, generation = 1) => ({ generation, checksumSHA256 });
+
+    for (const [replaced, put, append] of [
+      [named("ab".repeat(32)), "stale_generation", "registry_conflict"],
+      [named(stored.checksumSHA256.toUpperCase()), "invalid_blob", "invalid_state_write"],
+      [named(""), "invalid_blob", "invalid_state_write"],
+      [named(stored.checksumSHA256, 0), "invalid_blob", "invalid_state_write"],
+    ] as const) {
+      expect(await server.api.putBackup("session", { blob: seal(), replaced })).toEqual({
+        ok: false,
+        errorCode: put,
+      });
+      expect(await server.api.writeState("session", { ...state, replaced })).toEqual({
+        ok: false,
+        errorCode: append,
+      });
+    }
+    expect(server.state).toMatchObject({ blob: stored, entries });
+  });
+
+  it("holds a state write to the checksum only when it brings a backup", async () => {
+    const { server, write, device, registry, epochKey, seal } = await setUp();
+    const renamed = built(
+      renameDevice({
+        registry,
+        signer: device,
+        deviceID: device.deviceID,
+        label: "Renamed",
+        epochKey,
+      }),
+    );
+    const next: SyncStateWrite = {
+      ...write,
+      entries: [renamed.entry],
+      deliveries: [],
+      recoveryPackage: null,
+      blob: seal({ registry: renamed.registry }),
+      expectedEntry: registry.newest.hash,
+      // As after a restore: the number that is stored, and another backup under it.
+      replaced: { generation: 1, checksumSHA256: "ab".repeat(32) },
+    };
+    expect(await server.api.writeState("session", next)).toEqual({
+      ok: false,
+      errorCode: "stale_generation",
+    });
+    expect(await server.api.writeState("session", { ...next, blob: null })).toMatchObject({
+      ok: true,
+      generation: 1,
+    });
   });
 
   it("lets a phone join a list without a backup", async () => {
