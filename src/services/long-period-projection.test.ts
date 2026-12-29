@@ -149,13 +149,12 @@ describe("a long period beside the predicted ovulation", () => {
   });
 
   it.each([
-    [13, [], "menstrual"],
-    [14, [], "ovulation"],
-    [14, [14], "menstrual"],
-  ])("names cycle day %i, logged %j, as %s", (day, logged, phase) => {
-    // The logged day belongs to the opening bleeding only as one unbroken run.
-    const run = logged.length > 0 ? Array.from({ length: 14 }, (_, index) => index + 1) : [];
-    expect(setup(14, 28, day, { logged: run }).projection.currentPhase).toBe(phase);
+    [13, 0, "menstrual"],
+    [14, 0, "ovulation"],
+    [14, 14, "menstrual"],
+  ])("names cycle day %i with %i days logged as %s", (day, loggedDays, phase) => {
+    const logged = Array.from({ length: loggedDays }, (_, index) => index + 1);
+    expect(setup(14, 28, day, { logged }).projection.currentPhase).toBe(phase);
   });
 
   it("names the days between a short cycle's ovulation and the period's end luteal", () => {
