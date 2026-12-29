@@ -178,7 +178,7 @@ Every hardening stage starts from this table: the stage's threat model is the ro
 | Invariant | Threats it closes | Adversarial test it needs |
 | --- | --- | --- |
 | INV-2 | device set or key accepted from the server; account takeover authorizes a device | malicious-server harness serves a forged registry entry and an unsigned device |
-| INV-3 | old phrase or revoked device reads later data | revoke, rotate, then attempt to open the next epoch with the old phrase and the revoked device's keys; stop the rotation at every step and show that the current phrase and each listed device still open the backup |
+| INV-3 | old phrase or revoked device reads later data; so does a device that it let in, or a phrase that it set | revoke, rotate, then attempt to open the next epoch with the old phrase and the revoked device's keys; let in a second device and set a phrase from a device before it is removed, and show that the removal asks about both; stop the rotation at every step and show that the current phrase and each listed device still open the backup |
 | INV-4 | rollback; server-chosen clock wedge; unattributed change; lost update | serve an older signed head; skip a link; reorder headers; upload from a second device during a key change |
 | INV-5 | split view | serve two devices diverging chains, then relay one checkpoint |
 | INV-6 | size and timing leakage | measure ciphertext length distribution before and after; check no client clock value on the wire |
@@ -193,7 +193,9 @@ Every hardening stage starts from this table: the stage's threat model is the ro
 - Network address and coarse timing are visible to whoever terminates TLS.
 - Data that a device or phrase holder already had before revocation stays exposed to them.
 - A single-device user gets no fork detection. Recovery from the phrase alone cannot know the newest state: the server can show an older genuine list that still names a removed device. The person sees the list and chooses; a removed device kept by mistake receives the new keys (see the specification, section 2.9).
-- Whoever can open a listed device's lock can remove the other devices. The phrase survives a removal, so its holder can come back and remove that device.
+- Whoever can open a listed device's lock can remove the other devices. The phrase survives a removal that does not change it, so its holder can come back and remove that device.
+- A removed device can have let in another device or set a phrase of its own. The removal asks about both, and the answers are the person's. When such a phrase is changed only later, its holder can read what is uploaded until then, can come back, and can fill the list so that only a start-over is left (specification, 2.5).
+- A phrase that was shown or typed on a phone in somebody else's control is known to them. The app cannot see this.
 - Removing a device does not change partner-share keys. A share known to the lost device has to be ended and started again.
 - Device keys are software keys, encrypted at rest by the platform and not bound to a hardware chip. Device signatures are classical.
 - A backup made in v1 cannot be opened by a v2 client. The project accepts this because the app has no release (specification, DEC-8).
