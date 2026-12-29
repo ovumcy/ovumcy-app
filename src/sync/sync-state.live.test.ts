@@ -6,6 +6,7 @@ import { built, phrase, PHRASE_FINGERPRINT } from "../test/registry-fixture";
 import { createPhone, LOST } from "../test/sync-state-server";
 import { savePendingEntry } from "./device-registry-state";
 import { createSyncAPIClient, type SyncAPIClient } from "./sync-api-client";
+import { readOwnDeviceCode } from "./sync-state-code";
 import {
   joinAccount,
   type JoinContext,
@@ -172,7 +173,10 @@ describeIfLive("protocol v2 on a real server", () => {
     const { session, phone, create, save } = await setUp();
     await create();
     await save("second");
-    const join = async (name: string, keepDeviceIDs: string[]) => {
+    const join = async (name: string, kept: SyncStateContext) => {
+      // Taken before the list is opened here, as from a phone in the other hand.
+      const shown = await readOwnDeviceCode(kept);
+      const { code } = shown as Extract<typeof shown, { status: "shown" }>;
       const { context } = createPhone({ api: client }, name, { callSync: (call) => call(session) });
       const joining = context as JoinContext;
       const opening = await openAccount(joining, phrase);
@@ -184,7 +188,7 @@ describeIfLive("protocol v2 on a real server", () => {
       const joined = await joinAccount(joining, {
         account,
         label: name,
-        keepDeviceIDs,
+        keepCodes: [code],
         readSnapshot: async () => utf8ToBytes("own"),
         maxBlobBytes: MAX_BLOB_BYTES,
       });
@@ -195,12 +199,12 @@ describeIfLive("protocol v2 on a real server", () => {
       return joining;
     };
 
-    const tablet = await join("tablet", [phone.context.deviceID]);
+    const tablet = await join("tablet", phone.context);
     expect(await client.getEpochDelivery(session, { deviceID: phone.context.deviceID })).toEqual({
       ok: true,
       delivery: expect.anything(),
     });
-    await join("laptop", [tablet.deviceID]);
+    await join("laptop", tablet);
     // The one that stays takes the key of the new epoch from its own delivery.
     expect(await readPresentState(tablet)).toMatchObject({
       status: "ready",

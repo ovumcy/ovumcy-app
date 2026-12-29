@@ -1,7 +1,9 @@
-import { utf8ToBytes } from "@noble/hashes/utils.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { fromByteArray } from "base64-js";
 
 import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
 import * as backupEnvelope from "../security/protocol-v2-backup-envelope";
+import { createDeviceCode } from "../security/protocol-v2-device-code";
 import * as keyDelivery from "../security/protocol-v2-key-delivery";
 import {
   type BuiltEntry,
@@ -11,6 +13,7 @@ import {
   removeDevices,
   renameDevice,
 } from "../security/protocol-v2-registry-builder";
+import type { VerifiedRegistry } from "../security/protocol-v2-registry";
 import type { SignedObject } from "../security/protocol-v2-signed-object";
 import {
   built,
@@ -102,6 +105,10 @@ async function takeDiary(phone: JoiningPhone, account: OpenedAccount) {
   expect(await keepAsDiary(phone.context, kept, account)).toEqual({ status: "kept" });
 }
 
+/** What the devices show that trust the newest entry of the shown list. */
+const codesOf = ({ registry }: OpenedAccount, deviceIDs: readonly string[]) =>
+  deviceIDs.map((deviceID) => createDeviceCode(registry.newest.hash, deviceID));
+
 const send = (
   phone: JoiningPhone,
   account: OpenedAccount,
@@ -111,9 +118,12 @@ const send = (
   joinAccount(phone.context, {
     account,
     label: "New phone",
-    keepDeviceIDs: account.registry.newest.body.devices
-      .map(({ device_id }) => device_id)
-      .filter((id) => !leaveOut.includes(id)),
+    keepCodes: codesOf(
+      account,
+      account.registry.newest.body.devices
+        .map(({ device_id }) => device_id)
+        .filter((id) => !leaveOut.includes(id)),
+    ),
     readSnapshot: async () => diary("own"),
     maxBlobBytes,
   });
@@ -423,32 +433,89 @@ describe("joining", () => {
     expect(writes(server)).toHaveLength(length);
   });
 
-  it("keeps no device that is not named", async () => {
+  const keeping = (phone: JoiningPhone, account: OpenedAccount, keepCodes: string[]) =>
+    joinAccount(phone.context, {
+      account,
+      label: "New phone",
+      keepCodes,
+      readSnapshot: async () => diary("own"),
+      maxBlobBytes: MAX_BLOB_BYTES,
+    });
+
+  it("keeps no device whose code was not entered, and takes no id in its place", async () => {
     const { server, phone } = await setUp();
     await addTablet(server, phone);
     const tablet = createPhone(server, "tablet");
     const account = await open(tablet);
     await takeDiary(tablet, account);
     const { length } = writes(server);
-    const joinKeeping = (keepDeviceIDs: string[]) =>
-      joinAccount(tablet.context, {
-        account,
-        label: "New phone",
-        keepDeviceIDs,
-        readSnapshot: async () => diary("own"),
-        maxBlobBytes: MAX_BLOB_BYTES,
-      });
+    const { deviceID } = phone.context;
+    const [code] = codesOf(account, [deviceID]);
+    const [unlisted] = codesOf(account, ["ab".repeat(16)]);
     // A device the person has named must not be left out without a word.
-    for (const unknown of ["ab".repeat(16), phone.context.deviceID.toUpperCase()]) {
-      expect(await joinKeeping([unknown])).toEqual({
-        status: "not_built",
-        reason: "device_not_listed",
+    for (const [text, reason] of [
+      [deviceID, "mistyped"],
+      [deviceID.slice(0, 28), "mistyped"],
+      [unlisted!, "not_in_list"],
+    ] as const) {
+      expect(await keeping(tablet, account, [code!, text])).toEqual({
+        status: "code_refused",
+        reason,
       });
     }
     expect(writes(server)).toHaveLength(length);
-    const joined = await joinKeeping([]);
-    expect(joined).toMatchObject({ status: "joined", stillListed: [] });
-    expect(idsOf(server)).toEqual([tablet.context.deviceID]);
+    expect(await keeping(tablet, account, [code!, code!])).toMatchObject({
+      status: "joined",
+      stillListed: [],
+    });
+    expect(idsOf(server)).toEqual([deviceID, tablet.context.deviceID]);
+    const laptop = createPhone(server, "laptop");
+    const next = await open(laptop);
+    await takeDiary(laptop, next);
+    expect(await keeping(laptop, next, [])).toMatchObject({ status: "joined", stillListed: [] });
+    expect(idsOf(server)).toEqual([laptop.context.deviceID]);
+  });
+
+  it("does not keep a stranger who took the id of the device that showed the code", async () => {
+    const { server, phone } = await setUp();
+    await addTablet(server, phone);
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    const { length } = writes(server);
+    const { deviceID } = phone.context;
+    const [code] = codesOf(account, [deviceID]);
+
+    // No valid list can hold this: rule 4 lets no id return. The code is the second lock.
+    const { newest, entries } = account.registry;
+    const { devices } = newest.body;
+    const honest = devices.find(({ device_id }) => device_id === deviceID)!;
+    const { signingPublicKey, kemPublicKey } = keysNamed("thief");
+    const stranger = {
+      ...honest,
+      sig_pk: bytesToHex(signingPublicKey),
+      kem_pk: fromByteArray(kemPublicKey),
+    };
+    const others = devices.filter((device) => device !== honest);
+    const entryWith = (listed: typeof devices, hash: string) => ({
+      ...newest,
+      hash,
+      body: { ...newest.body, devices: listed },
+    });
+    const removed = entryWith(others, "01".repeat(32));
+    const returned = entryWith([...others, stranger], "02".repeat(32));
+    const hostile = {
+      ...account,
+      registry: {
+        entries: [...entries, removed, returned],
+        newest: returned,
+      } as unknown as VerifiedRegistry,
+    };
+    expect(await keeping(tablet, hostile, [code!])).toEqual({
+      status: "code_refused",
+      reason: "not_in_list",
+    });
+    expect(writes(server)).toHaveLength(length);
   });
 
   it("does not take the place of an entry that another flow stored meanwhile", async () => {

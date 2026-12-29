@@ -1,5 +1,6 @@
 import type { DeviceKeyStore } from "../security/device-key-store";
 import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
+import { type DeviceCodeRefusal, findDeviceByCode } from "../security/protocol-v2-device-code";
 import { openRecoveryPackage } from "../security/protocol-v2-key-delivery";
 import type { ProtocolV2Keys } from "../security/protocol-v2-keys";
 import { findListedDevice, type VerifiedRegistry } from "../security/protocol-v2-registry";
@@ -126,6 +127,8 @@ export type JoinResult =
    * Nothing was sent: ask whether to go on with that choice.
    */
   | { status: "other_choice_waiting"; account: OpenedAccount }
+  /** One of the codes keeps no device of the shown list. Nothing was sent. */
+  | { status: "code_refused"; reason: DeviceCodeRefusal["reason"] }
   /** No entry can do this: see `BuildRefusal`. */
   | { status: "not_built"; reason: BuildRefusal["reason"] }
   | Exclude<StateChangeResult, { status: "changed" }>
@@ -379,40 +382,45 @@ export function keepAsDiary(
 }
 
 /**
- * Sends the one entry that adds this device and leaves out every device that
- * `keepDeviceIDs` does not name. A name in the list is no reason to keep a device:
- * the ids come from the codes the person has taken from those devices. `account` is
- * the one the person was shown: over another list nothing is sent, and neither when
- * a named device is not in it, because that one would be left out without a word.
+ * Sends the one entry that adds this device and leaves out every device whose code
+ * is not in `keepCodes`. They are the codes as the person typed them: neither a name
+ * in the list nor an id says whose keys stand there, so none is taken instead.
+ * `account` is the one the person was shown: over another list nothing is sent, and
+ * neither when a code names no device in it, because that device would be left out
+ * without a word.
  */
 export function joinAccount(
   context: JoinContext,
   input: {
     account: OpenedAccount;
     label: string;
-    keepDeviceIDs: readonly string[];
+    keepCodes: readonly string[];
     /** The local diary, only for an account without a backup. */
     readSnapshot: () => Promise<Uint8Array>;
     maxBlobBytes: number;
   },
 ): Promise<JoinResult | { status: "other_device_keys" }> {
-  const { account, label, keepDeviceIDs, readSnapshot, maxBlobBytes } = input;
+  const { account, label, keepCodes, readSnapshot, maxBlobBytes } = input;
   const { recovery } = account;
-  const { body: shown } = account.registry.newest;
-  const findNotKept = ({ devices }: typeof shown) =>
-    devices
-      .map(({ device_id: deviceID }) => deviceID)
-      .filter((deviceID) => !keepDeviceIDs.includes(deviceID));
-  const removeDeviceIDs = findNotKept(shown);
-  const joined = (state: ReadyState) => ({
-    status: "joined" as const,
-    state,
-    stillListed: findNotKept(state.registry.newest.body).filter((id) => id !== context.deviceID),
-  });
   return runSyncState(async () => {
-    if (!keepDeviceIDs.every((id) => findListedDevice(shown, id))) {
-      return { status: "not_built" as const, reason: "device_not_listed" as const };
+    const keepDeviceIDs: string[] = [];
+    for (const code of keepCodes) {
+      const kept = findDeviceByCode(account.registry, code);
+      if (!kept.ok) {
+        return { status: "code_refused" as const, reason: kept.reason };
+      }
+      keepDeviceIDs.push(kept.deviceID);
     }
+    const findNotKept = ({ newest }: VerifiedRegistry) =>
+      newest.body.devices
+        .map(({ device_id: deviceID }) => deviceID)
+        .filter((deviceID) => !keepDeviceIDs.includes(deviceID));
+    const removeDeviceIDs = findNotKept(account.registry);
+    const joined = (state: ReadyState) => ({
+      status: "joined" as const,
+      state,
+      stillListed: findNotKept(state.registry).filter((id) => id !== context.deviceID),
+    });
     let unconfirmed: StateChangeResult | null = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const opening = await openAccount(context, recovery);

@@ -38,7 +38,7 @@ One account, two honest phones, one server. Both phones begin as members of one 
 
 - Cryptography is ideal: no forged signature, no equal hashes for different entries or backups, no key read from a sealed object. This model has no attacker; every fault is an honest one.
 - A phone that reads a list which names it also gets the current epoch key. Deliveries and the recovery package are not modelled, so a missing, old or wrong one is not either.
-- The person always has the phrase that is in force, and can hold both phones at the same time to scan a code.
+- The person always has the phrase that is in force, and can hold both phones at the same time to copy a code from one to the other.
 - The newest verified backup is stored in the local database and is lost with it. The specification does not name the store.
 - Sending missing entries again needs no pending place, because it brings no new entry.
 - A read returns the list and the backup of one moment. The check of the backup is a step of its own. A phone that joins takes the backup it was shown as its newest verified one.
@@ -148,7 +148,7 @@ For H3 M stops at an arbitrary moment, and the person sets things right on both 
 ### Assumptions
 
 - Cryptography is ideal, as above. M does not know the phrase of the person.
-- The person holds A and B, knows which devices are their own when the app asks about a named one, and scans codes only of phones that they hold.
+- The person holds A and B, knows which devices are their own when the app asks about a named one, and enters codes only of phones that they hold.
 - The person passes the check of the account credentials when a phrase change or a start-over needs it.
 - An honest phone reads or writes in one step, and its writes are answered. The pending record, lost requests and restores belong to `StateWrite.tla`; no run combines them with M.
 - A new phrase of the person and the old one are one value, so an old paper copy opens more here than it would. The model errs on the strict side.

@@ -408,7 +408,7 @@ function namesOfRecovery(body: RegistryEntryBody): string[] {
   return [`sig:${body.recovery_sig_pk}`, `kem:${body.recovery_kem_pk}`];
 }
 
-function isSameDevice(left: RegistryDevice, right: RegistryDevice | undefined): boolean {
+export function isSameDevice(left: RegistryDevice, right: RegistryDevice | undefined): boolean {
   return (
     right !== undefined &&
     left.device_id === right.device_id &&
