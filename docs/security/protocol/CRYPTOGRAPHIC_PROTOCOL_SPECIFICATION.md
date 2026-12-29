@@ -425,7 +425,11 @@ Each refusal has a result of its own, and none of them is reported as a wrong ph
 
 After a rollback or a divergence the device can put its own diary in the place of the refused blob once the person confirms. The new blob takes a counter above both the refused one and the newest verified one, and its `prev_head` names the refused blob when that one's counter is at least the newest verified one, else the newest verified one. If the new blob always named the device's own newest one, two devices would refuse each other's backups for ever after an honest server was restored from an old database. The device does not go back to 1 within the scope.
 
-**State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v5 headers with their nonce, `SHA-256(ciphertext)` and signature (206 bytes each). The list starts with the first blob stored after the server gains it; links before that cannot be checked. A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference. The body of a checkpoint is
+**State head and checkpoint.** Besides the current blob, the sync server keeps the append-only list of v5 headers with their nonce, `SHA-256(ciphertext)` and signature (206 bytes each). The list starts with the first blob stored after the server gains it, keeps the newest 1,024 headers of the account and begins anew with a new scope; links before its first header cannot be checked. A device holding head `h_n` accepts a new head `h_m` only after fetching headers `n + 1` to `m` and checking every link, signature and registry reference.
+
+A database restored from an older copy leaves a gap: the list lacks headers that a device has already verified, or a header in it names a predecessor that the list does not hold. The app shows this once, as "the server was restored from an older copy", and a gap never blocks a backup. A server that cuts headers off looks the same, which is why the app says it at all. A header that contradicts a verified one with the same counter is not a gap but the divergence above.
+
+The body of a checkpoint is
 
 ```
 { "format": 1, "scope_id", "device_id", "counter", "head", "registry_seq", "registry_hash", "epoch" }
