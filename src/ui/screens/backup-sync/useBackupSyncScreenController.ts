@@ -28,6 +28,10 @@ import {
 import { useBackupSyncRecoveryMaterials } from "./useBackupSyncRecoveryMaterials";
 import { useBackupSyncAccountConnection } from "./useBackupSyncAccountConnection";
 import { useBackupSyncActions } from "./useBackupSyncActions";
+import { useBackupSyncJoin } from "./useBackupSyncJoin";
+import { useBackupSyncDeviceCode } from "./useBackupSyncDeviceCode";
+import type { JoinAccountScreenProps } from "./JoinAccountScreen";
+import type { OwnDeviceCodeScreenProps } from "./OwnDeviceCodeScreen";
 import { useBackupSyncManagedPlan } from "./useBackupSyncManagedPlan";
 import { useBackupSyncPendingReset } from "./useBackupSyncPendingReset";
 import { useBackupSyncPartnerAccess } from "./useBackupSyncPartnerAccess";
@@ -41,6 +45,9 @@ type BackupSyncScreenControllerOptions = BackupSyncSessionCoreOptions;
 type BackupSyncScreenControllerResult = {
   accentColor: string;
   flowProps: BackupSyncFlowScreenProps | null;
+  // Each stands in place of the flow while it is there.
+  joinQuestion: JoinAccountScreenProps | null;
+  ownDeviceCode: OwnDeviceCodeScreenProps | null;
   loadingDescription: string;
   loadingTitle: string;
 };
@@ -59,8 +66,10 @@ export function useBackupSyncScreenController(
 ): BackupSyncScreenControllerResult {
   const core = useBackupSyncSessionCore(options);
   const recovery = useBackupSyncRecoveryMaterials(core);
-  const connection = useBackupSyncAccountConnection(core);
-  const actions = useBackupSyncActions(core);
+  const join = useBackupSyncJoin(core);
+  const ownCode = useBackupSyncDeviceCode(core);
+  const connection = useBackupSyncAccountConnection(core, join);
+  const actions = useBackupSyncActions(core, join);
   const managedPlan = useBackupSyncManagedPlan(core);
   const partner = useBackupSyncPartnerAccess(core);
   const deletion = useBackupSyncAccountDeletion(core);
@@ -128,17 +137,30 @@ export function useBackupSyncScreenController(
         }
       : resolvedErrorPresentation;
 
+  // The question and the code stand in place of the screen, so Back leaves them alone.
+  const isQuestionOpen = join.question !== null && !join.isWorking;
+  const isOwnCodeOpen = ownCode.view !== null;
   usePreventRemove(
-    isSyncDirty &&
-      !isSavingSyncDraft &&
-      !recovery.isPreparingSync &&
-      !recovery.isRotatingRecoveryPhrase &&
-      !connection.isAuthenticatingSync &&
-      !connection.isRecoveringSync &&
-      !connection.isDisconnectingSync &&
-      !actions.isRestoringSync &&
-      !actions.isSyncingNow,
+    isQuestionOpen ||
+      isOwnCodeOpen ||
+      (isSyncDirty &&
+        !isSavingSyncDraft &&
+        !recovery.isPreparingSync &&
+        !recovery.isRotatingRecoveryPhrase &&
+        !connection.isAuthenticatingSync &&
+        !connection.isRecoveringSync &&
+        !connection.isDisconnectingSync &&
+        !actions.isRestoringSync &&
+        !actions.isSyncingNow),
     ({ data }) => {
+      if (isQuestionOpen) {
+        join.handleCancel();
+        return;
+      }
+      if (isOwnCodeOpen) {
+        ownCode.close();
+        return;
+      }
       void (async () => {
         const outcome = await openLeaveConfirmation(
           viewData.account.unsavedPrompt,
@@ -169,9 +191,37 @@ export function useBackupSyncScreenController(
     },
   );
 
+  const joinQuestion: JoinAccountScreenProps | null =
+    join.question && join.choice
+      ? {
+          cancelLabel: viewData.common.cancelAction,
+          choice: join.choice,
+          copy: join.copy,
+          isConfirming: join.isConfirming,
+          isWorking: join.isWorking,
+          notice: join.notice,
+          onCancel: join.handleCancel,
+          onChangeCode: join.handleChangeCode,
+          onContinue: () => {
+            void join.handleContinue();
+          },
+          question: join.question,
+        }
+      : null;
+  const ownDeviceCode: OwnDeviceCodeScreenProps | null = ownCode.view && {
+    copy: ownCode.copy,
+    onClose: ownCode.close,
+    onShowAgain: () => {
+      void ownCode.show();
+    },
+    view: ownCode.view,
+  };
+
   if (isLoading || !state) {
     return {
       accentColor: colors.accent,
+      joinQuestion,
+      ownDeviceCode,
       flowProps: null,
       loadingDescription: shellCopy.loading.backupSyncDescription,
       loadingTitle: shellCopy.loading.backupSyncTitle,
@@ -243,7 +293,36 @@ export function useBackupSyncScreenController(
 
   return {
     accentColor: colors.accent,
+    joinQuestion,
+    ownDeviceCode,
     flowProps: {
+      joinResult: join.joinedAccount && {
+        account: join.joinedAccount,
+        copy: join.copy,
+        leftOutMessage:
+          join.joinedAccount.entriesLeftOut > 0
+            ? viewData.account.status.restoredLeftOutTemplate.replace(
+                /%[sd]/,
+                String(join.joinedAccount.entriesLeftOut),
+              )
+            : "",
+        isDisabled: presentation.accountActionsDisabled,
+        onDismiss: join.dismissJoinedAccount,
+        onRestore: () => {
+          void actions.handleRestoreSync();
+        },
+        restoreLabel: viewData.account.restoreLabel,
+      },
+      ownCodeEntry: ownCode.isOffered
+        ? {
+            hint: ownCode.copy.openHint,
+            isDisabled: presentation.accountActionsDisabled,
+            label: ownCode.copy.openLabel,
+            onOpen: () => {
+              void ownCode.show();
+            },
+          }
+        : null,
       pendingReset,
       authLoginValue: connection.accountLoginValue,
       authPasswordValue: connection.accountPasswordValue,

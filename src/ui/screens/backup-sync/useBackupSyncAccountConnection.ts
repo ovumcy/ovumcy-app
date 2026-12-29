@@ -19,10 +19,12 @@ import {
 import { resolveSyncModeConsentPurposes } from "../../../sync/sync-contract";
 import type { KeyReplacementReason } from "../../../sync/sync-client-service";
 import type { SyncSecretsStart } from "../../../sync/sync-secrets-start";
+import type { JoinedAccount } from "../../../sync/sync-state-join-run";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { PHRASE_KEY_CHALLENGE } from "../device-auth-gate";
+import type { BackupSyncJoin } from "./useBackupSyncJoin";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 
 /**
@@ -31,8 +33,12 @@ import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
  * and device-auth-gated disconnect. Draft is flushed through the shared core
  * before each network step, and disconnect clears the pending partner-invite
  * buffer so it cannot be redeemed under a different account after re-login.
+ * Both recoveries run with the question of `join`.
  */
-export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
+export function useBackupSyncAccountConnection(
+  core: BackupSyncSessionCore,
+  join: BackupSyncJoin,
+) {
   const {
     readCurrentTime,
     ensureDataSharingConsent,
@@ -313,21 +319,28 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
     resetFeedbackMessages();
     setIsRecoveringSync(true);
 
-    const result = await completeBackupSyncRecoveryTOTPChallenge(
-      storage,
-      syncSecretStore,
-      currentState,
-      challenge.preferences,
-      {
-        challengeID: challenge.challengeID,
-        code: totpChallengeCode,
-        recoveryPhrase: core.recoveryPhraseInputValue,
-        start: challenge.start,
-      },
-      readCurrentTime(),
-      accountKeyReplacementGuard,
+    const result = await join.run((options) =>
+      completeBackupSyncRecoveryTOTPChallenge(
+        storage,
+        syncSecretStore,
+        currentState,
+        challenge.preferences,
+        {
+          challengeID: challenge.challengeID,
+          code: totpChallengeCode,
+          recoveryPhrase: core.recoveryPhraseInputValue,
+          start: challenge.start,
+        },
+        readCurrentTime(),
+        accountKeyReplacementGuard,
+        options,
+      ),
     );
     if (!result.ok) {
+      if (result.state) {
+        await showSignedInAllTheSame(result.state, result);
+        return;
+      }
       // The spent challenge cannot be resumed; the phrase stays in its field.
       if (
         result.errorCode === "account_key_replacement_declined" ||
@@ -357,13 +370,42 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       return;
     }
 
-    setErrorState(null);
-    setState(result.state);
     setPendingTOTPChallenge(null);
     setTotpChallengeCode("");
-    await reloadPartnerAccess(result.state);
+    await showRecovered(result);
+  }
+
+  async function showRecovered({
+    state: recovered,
+    joinedAccount,
+  }: {
+    state: NonNullable<typeof state>;
+    joinedAccount?: JoinedAccount;
+  }) {
+    if (joinedAccount) {
+      await join.showJoined(recovered, joinedAccount);
+    } else {
+      setErrorState(null);
+      setState(recovered);
+      await reloadPartnerAccess(recovered);
+      setAccountStatusMessage(viewData.account.status.recovered);
+    }
+    setAccountPasswordValue("");
     setRecoveryPhraseInputValue("");
-    setAccountStatusMessage(viewData.account.status.recovered);
+    setIsRecoveringSync(false);
+  }
+
+  // The join stopped after the sign-in was stored, and can have replaced the diary. The
+  // error offers a field of its own for the phrase, so nothing typed here is needed.
+  async function showSignedInAllTheSame(
+    signedIn: NonNullable<typeof state>,
+    failure: Parameters<BackupSyncJoin["showUnfinished"]>[1],
+  ) {
+    setPendingTOTPChallenge(null);
+    setTotpChallengeCode("");
+    setAccountPasswordValue("");
+    setRecoveryPhraseInputValue("");
+    await join.showUnfinished(signedIn, failure);
     setIsRecoveringSync(false);
   }
 
@@ -397,19 +439,26 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       return;
     }
 
-    const result = await recoverBackupSyncAccess(
-      storage,
-      syncSecretStore,
-      syncReadyState,
-      {
-        login: accountLoginValue,
-        password: accountPasswordValue,
-      },
-      core.recoveryPhraseInputValue,
-      readCurrentTime(),
-      accountKeyReplacementGuard,
+    const result = await join.run((options) =>
+      recoverBackupSyncAccess(
+        storage,
+        syncSecretStore,
+        syncReadyState,
+        {
+          login: accountLoginValue,
+          password: accountPasswordValue,
+        },
+        core.recoveryPhraseInputValue,
+        readCurrentTime(),
+        accountKeyReplacementGuard,
+        options,
+      ),
     );
     if (!result.ok) {
+      if (result.state) {
+        await showSignedInAllTheSame(result.state, result);
+        return;
+      }
       // The confirm already reported a failed or unavailable device check.
       if (
         result.errorCode === "account_key_replacement_declined" ||
@@ -443,13 +492,7 @@ export function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
       return;
     }
 
-    setErrorState(null);
-    setState(result.state);
-    await reloadPartnerAccess(result.state);
-    setAccountPasswordValue("");
-    setRecoveryPhraseInputValue("");
-    setAccountStatusMessage(viewData.account.status.recovered);
-    setIsRecoveringSync(false);
+    await showRecovered(result);
   }
 
   async function handleDisconnectSync() {

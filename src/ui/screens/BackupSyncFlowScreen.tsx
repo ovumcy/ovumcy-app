@@ -39,6 +39,8 @@ import {
 } from "../components/ScreenScaffold";
 import { InlineBackButton } from "../components/InlineBackButton";
 import { useAppPreferences } from "../providers/AppPreferencesProvider";
+import { FeatureCard } from "../components/FeatureCard";
+import { JoinResultSection, type JoinResultSectionProps } from "./backup-sync/JoinResultSection";
 import { SettingsSyncSetupSection } from "./backup-sync/SettingsSyncSetupSection";
 import type { AccountChangeRecoveryOffer } from "./backup-sync/SettingsSyncSetupSection";
 import { SettingsPartnerAccessSection } from "./backup-sync/SettingsPartnerAccessSection";
@@ -59,6 +61,13 @@ import type {
 } from "../../sync/managed-cloud-api-client";
 
 export type BackupSyncFlowScreenProps = {
+  joinResult: JoinResultSectionProps | null;
+  ownCodeEntry: {
+    hint: string;
+    isDisabled: boolean;
+    label: string;
+    onOpen: () => void;
+  } | null;
   authLoginValue: string;
   authPasswordValue: string;
   billingOffers: ResolvedBillingOffer[];
@@ -194,6 +203,8 @@ export type BackupSyncFlowScreenProps = {
 };
 
 export function BackupSyncFlowScreen({
+  joinResult,
+  ownCodeEntry,
   authLoginValue,
   authPasswordValue,
   billingOffers,
@@ -422,6 +433,7 @@ export function BackupSyncFlowScreen({
           onSubmit={onSubmitTOTPChallenge}
         />
       ) : null}
+      {joinResult ? <JoinResultSection {...joinResult} /> : null}
       {partnerSectionLeads ? partnerSection : null}
       <SettingsSyncSetupSection
         existingBackupHint={getExistingBackupCopy(language).restoreInsteadHint}
@@ -511,6 +523,17 @@ export function BackupSyncFlowScreen({
         statusMessage={statusMessage}
         viewData={viewData}
       />
+      {ownCodeEntry ? (
+        <FeatureCard description={ownCodeEntry.hint}>
+          <AppButton
+            disabled={ownCodeEntry.isDisabled}
+            label={ownCodeEntry.label}
+            onPress={ownCodeEntry.onOpen}
+            testID="backup-sync-own-code-button"
+            variant="secondary"
+          />
+        </FeatureCard>
+      ) : null}
       <GuestUpgradeSection
         copy={partnerCopy}
         formErrorMessage={guestUpgradeFormErrorMessage}

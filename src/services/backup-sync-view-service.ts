@@ -599,6 +599,22 @@ export function needsCurrentRecoveryPhrase(errorCode: string | undefined): boole
     case "backup_from_other_phrase":
       return true;
     default:
+      return needsPhraseToJoin(errorCode);
+  }
+}
+
+/**
+ * The refusals under protocol v2 that the account's phrase settles by adding this
+ * device to the list, or by finishing that.
+ */
+export function needsPhraseToJoin(errorCode: string | undefined): boolean {
+  switch (errorCode) {
+    case "device_not_joined":
+    case "device_removed":
+    case "join_unfinished":
+    case "join_unfinished_diary_taken":
+      return true;
+    default:
       return false;
   }
 }
@@ -770,6 +786,14 @@ const DELETE_ACCOUNT_PASS_THROUGH_CODES: ReadonlySet<string> = new Set([
   "deviceAuthFailed",
 ]);
 
+/**
+ * Another device wrote the name. As a function `$&` in it stays text, and between
+ * U+2068 and U+2069 its direction does not move the sentence around it.
+ */
+export function withDeviceName(template: string, deviceName: string): string {
+  return template.replace("%s", () => `\u2068${deviceName}\u2069`);
+}
+
 export function resolveBackupSyncErrorPresentation(
   errorCode: string | null | undefined,
   scope: BackupSyncErrorScope | null | undefined,
@@ -799,12 +823,8 @@ export function resolveBackupSyncErrorPresentation(
     viewData,
     managedPlanStatus,
   );
-  // Another device wrote the name. As a function `$&` in it stays text, and between
-  // U+2068 and U+2069 its direction does not move the sentence around it.
   const baseMessage =
-    deviceName === undefined
-      ? plainMessage
-      : plainMessage.replace("%s", () => `\u2068${deviceName}\u2069`);
+    deviceName === undefined ? plainMessage : withDeviceName(plainMessage, deviceName);
   const message =
     retryAfterSeconds !== undefined &&
     (errorCode === "rate_limited" || errorCode === "server_busy")
