@@ -5,7 +5,6 @@ import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys
 import { sealEpochKey } from "../security/protocol-v2-epoch-seal";
 import * as backupEnvelope from "../security/protocol-v2-backup-envelope";
 import * as keyDelivery from "../security/protocol-v2-key-delivery";
-import { findListedDevice } from "../security/protocol-v2-registry";
 import {
   type BuiltEntry,
   changePhrase,
@@ -518,13 +517,41 @@ describe("a stop on the way", () => {
     expect(await send(tablet, account, [stranger])).toMatchObject({ status: "unconfirmed" });
 
     const again = await open(tablet);
-    expect(again).toMatchObject({ isDiary: true, waiting: { ok: true } });
-    expect(findListedDevice(again.waiting!.registry.newest.body, stranger)).toBeUndefined();
-    expect(await send(tablet, again)).toMatchObject({
+    expect(again).toMatchObject({ isDiary: true, waiting: { leavesOut: [stranger] } });
+    expect(await send(tablet, again, [stranger])).toMatchObject({
       status: "joined",
       state: { backup: { isDiary: true } },
+      stillListed: [],
     });
     expect(idsOf(server)).not.toContain(stranger);
+  });
+
+  it("never sends a waiting entry that keeps a device the person leaves out now", async () => {
+    const { server, phone } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    const account = await open(tablet);
+    await takeDiary(tablet, account);
+    server.intercept("writeState", lostRequest);
+    server.intercept("writeState", lostRequest);
+    expect(await send(tablet, account)).toMatchObject({ status: "unconfirmed" });
+    const [late] = writes(server).slice(-1);
+
+    const again = await open(tablet);
+    const { length } = writes(server);
+    for (const choice of [[phone.context.deviceID], [phone.context.deviceID, "ab".repeat(16)]]) {
+      expect(await send(tablet, again, choice)).toMatchObject({
+        status: "other_choice_waiting",
+        account: { waiting: { leavesOut: [] } },
+      });
+    }
+    expect(writes(server)).toHaveLength(length);
+
+    // It arrives after all: the person hears who is still there.
+    await server.api.writeState("session", late!);
+    expect(await send(tablet, again, [phone.context.deviceID])).toMatchObject({
+      status: "joined",
+      stillListed: [phone.context.deviceID],
+    });
   });
 
   it("builds a new entry when another change took the place of the waiting one", async () => {

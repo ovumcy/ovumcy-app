@@ -89,10 +89,10 @@ export type OpenedAccount = {
   /** The place in another list, or the lost one in this list, that has to go first. */
   leaves: { device: StoredDeviceKeys; trust: RegistryTrust } | null;
   /**
-   * An entry of an earlier attempt that the server can still take. It goes out
-   * again as it is, with the devices the person kept then.
+   * An entry of an earlier attempt that the server can still take. No other one can
+   * go out before it, so show the person whom it leaves out.
    */
-  waiting: BuiltEntry | null;
+  waiting: { built: BuiltEntry; leavesOut: readonly string[] } | null;
   /** The pending entry of a load from before the list was read. */
   waitingAtRead: RegistryTrust["pending"];
 };
@@ -113,9 +113,18 @@ export type OpenAccountResult =
   | Exclude<PresentState, ReadyState | { status: "not_member" }>;
 
 export type JoinResult =
-  | { status: "joined"; state: ReadyState }
+  /**
+   * `stillListed` names devices the person has left out and an earlier attempt had
+   * kept, when that one arrived first: they can be removed now.
+   */
+  | { status: "joined"; state: ReadyState; stillListed: readonly string[] }
   /** The list is another one than the person was shown: show it, and ask again. */
   | { status: "list_changed"; account: OpenedAccount }
+  /**
+   * `account.waiting` leaves out other devices than the person has chosen now.
+   * Nothing was sent: ask whether to go on with that choice.
+   */
+  | { status: "other_choice_waiting"; account: OpenedAccount }
   /** No entry can do this: see `BuildRefusal`. */
   | { status: "not_built"; reason: BuildRefusal["reason"] }
   | Exclude<StateChangeResult, { status: "changed" }>
@@ -246,7 +255,7 @@ function findOwnPlace(
     isOtherList = !continued.ok;
   }
   const leaves = isOtherList || needsNewIdentity ? { device, trust } : null;
-  const waiting =
+  const built =
     leaves === null &&
     pending !== null &&
     pendingEntry !== null &&
@@ -258,9 +267,19 @@ function findOwnPlace(
     trust: isOtherList ? null : trust,
     needsNewIdentity,
     leaves,
-    waiting,
+    waiting: built && { built, leavesOut: findLeftOut(registry, built) },
     waitingAtRead: pending,
   };
+}
+
+function findLeftOut({ newest }: VerifiedRegistry, { registry: next }: BuiltEntry): string[] {
+  return newest.body.devices
+    .map(({ device_id: deviceID }) => deviceID)
+    .filter((deviceID) => !findListedDevice(next.newest.body, deviceID));
+}
+
+function isSameChoice(left: readonly string[], right: readonly string[]): boolean {
+  return left.every((id) => right.includes(id)) && right.every((id) => left.includes(id));
 }
 
 function requireNotEmpty<R extends string>(reason: R): Exclude<R, "empty"> {
@@ -359,12 +378,17 @@ export function joinAccount(
 ): Promise<JoinResult | { status: "other_device_keys" }> {
   const { account, label, leaveOutDeviceIDs, readSnapshot, maxBlobBytes } = input;
   const { recovery } = account;
+  const joined = (state: ReadyState) => {
+    const { body } = state.registry.newest;
+    const stillListed = leaveOutDeviceIDs.filter((id) => findListedDevice(body, id));
+    return { status: "joined" as const, state, stillListed };
+  };
   return runSyncState(async () => {
     let unconfirmed: StateChangeResult | null = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const opening = await openAccount(context, recovery);
       if (opening.status === "member") {
-        return { status: "joined" as const, state: opening.state };
+        return joined(opening.state);
       }
       if (opening.status !== "opened") {
         return opening;
@@ -374,13 +398,16 @@ export function joinAccount(
       if (registry.newest.hash !== account.registry.newest.hash) {
         return { status: "list_changed" as const, account: found };
       }
+      if (waiting && !isSameChoice(waiting.leavesOut, leaveOutDeviceIDs)) {
+        return { status: "other_choice_waiting" as const, account: found };
+      }
       const trusted = await trustAccount(context, found);
       if (trusted.status !== "trusted") {
         return trusted;
       }
       const { device, trust } = trusted;
       const built =
-        waiting ??
+        waiting?.built ??
         joinRegistry({
           registry,
           device,
@@ -395,7 +422,7 @@ export function joinAccount(
       const change = { device, trust, before: registry, built, backup, recovery };
       const result = await sendStateChange(context, { ...change, readSnapshot, maxBlobBytes });
       if (result.status === "changed") {
-        return { status: "joined" as const, state: result.state };
+        return joined(result.state);
       }
       if (result.status !== "unconfirmed") {
         return result;
