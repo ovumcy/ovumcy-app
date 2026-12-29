@@ -25,8 +25,11 @@ test-results/
 *.p12
 *.key
 *.mobileprovision
-android/
-ios/
+# Only the generated projects; modules/ holds sources, as .gitignore says.
+/android/
+/ios/
+/e2e/*/android/
+/modules/*/android/build/
 
 # Metro
 .metro-health-check*

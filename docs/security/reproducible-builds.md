@@ -24,7 +24,7 @@ this artifact. Those are separate claims with their own limits:
 | Build environment | `SOURCE_DATE_EPOCH` = commit time, `TZ=UTC`, `C.UTF-8`, fixed path `/w`, umask 022, no build cache |
 | Build-time config | the `production` profile's `env` from `eas.json`, `EAS_BUILD_PROFILE=production`, both release guards before `npm ci`; after the build `check-release-artifacts.mjs` requires every production entitlement key id in both JS bundles |
 | Dependency report | `plugins/withAndroidDependenciesInfo.js`: in the AAB only (`BUNDLE-METADATA/`), not in the APK Signing Block; checked by `check-release-artifacts.mjs` |
-| Local native modules | sources in `modules/`, part of the commit; `check-release-artifacts.mjs` requires the class of each in the code of both files, because a build without one passes |
+| Local native modules | sources in `modules/`, part of the commit; `check-release-artifacts.mjs` requires the name of each in the code of both files, because a build without one passes |
 
 The release signing config is the Expo template's: the release variant is signed with the
 template's public debug keystore. That signature proves nothing about origin; it only makes the
