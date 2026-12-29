@@ -48,7 +48,8 @@ export type StoredEpochKey = { epoch: number; key: Uint8Array };
 
 /**
  * What the request that sends an entry expects the server to hold. The server
- * commits it while all of it is true, and never otherwise.
+ * commits it only while the entry and the generation are true. The requests do not
+ * carry the checksum yet: only this device compares it.
  */
 export type ExpectedServerState = {
   /** Hash of the newest entry stored there; null when it holds no registry. */
