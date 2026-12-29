@@ -1,4 +1,4 @@
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { appStorage } from "../../services/app-bootstrap-service";
 import {
@@ -8,7 +8,10 @@ import {
 import type { SyncSecretStore } from "../../security/sync-secret-store";
 import type { LocalAppStorage } from "../../storage/local/storage-contract";
 import { syncSecretStore as defaultSyncSecretStore } from "../../sync/app-sync-service";
+import { PROTOCOL_V2_ENABLED } from "../../sync/protocol-v2-switch";
 import { ScreenScaffold } from "../components/ScreenScaffold";
+import { JoinAccountScreen } from "./backup-sync/JoinAccountScreen";
+import { OwnDeviceCodeScreen } from "./backup-sync/OwnDeviceCodeScreen";
 import { useBackupSyncScreenController } from "./backup-sync/useBackupSyncScreenController";
 import { BackupSyncFlowScreen } from "./BackupSyncFlowScreen";
 
@@ -25,13 +28,19 @@ export function BackupSyncScreen({
   syncSecretStore = defaultSyncSecretStore,
   now,
 }: BackupSyncScreenProps) {
-  const { accentColor, flowProps, loadingDescription, loadingTitle } =
-    useBackupSyncScreenController({
-      exportDeliveryClient,
-      now,
-      storage,
-      syncSecretStore,
-    });
+  const {
+    accentColor,
+    flowProps,
+    joinQuestion,
+    loadingDescription,
+    loadingTitle,
+    ownDeviceCode,
+  } = useBackupSyncScreenController({
+    exportDeliveryClient,
+    now,
+    storage,
+    syncSecretStore,
+  });
 
   if (!flowProps) {
     return (
@@ -48,5 +57,29 @@ export function BackupSyncScreen({
     );
   }
 
-  return <BackupSyncFlowScreen {...flowProps} />;
+  const flow = <BackupSyncFlowScreen {...flowProps} />;
+  if (!PROTOCOL_V2_ENABLED) {
+    return flow;
+  }
+  const inPlace = joinQuestion ? (
+    <JoinAccountScreen {...joinQuestion} />
+  ) : ownDeviceCode ? (
+    <OwnDeviceCodeScreen {...ownDeviceCode} />
+  ) : null;
+  // The flow stays mounted: the typed phrase lives in it, and is still there after a no.
+  return (
+    <>
+      <View style={inPlace ? styles.hidden : styles.shown}>{flow}</View>
+      {inPlace}
+    </>
+  );
 }
+
+const styles = StyleSheet.create({
+  hidden: {
+    display: "none",
+  },
+  shown: {
+    flex: 1,
+  },
+});

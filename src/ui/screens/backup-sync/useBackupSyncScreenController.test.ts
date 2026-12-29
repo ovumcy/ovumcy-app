@@ -15,6 +15,9 @@ import { useBackupSyncSessionCore } from "./useBackupSyncSessionCore";
 import { useBackupSyncRecoveryMaterials } from "./useBackupSyncRecoveryMaterials";
 import { useBackupSyncAccountConnection } from "./useBackupSyncAccountConnection";
 import { useBackupSyncActions } from "./useBackupSyncActions";
+import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
+import { type BackupSyncJoin, useBackupSyncJoin } from "./useBackupSyncJoin";
+import { useBackupSyncDeviceCode } from "./useBackupSyncDeviceCode";
 import { useBackupSyncManagedPlan } from "./useBackupSyncManagedPlan";
 import { useBackupSyncPartnerAccess } from "./useBackupSyncPartnerAccess";
 import { useBackupSyncAccountDeletion } from "./useBackupSyncAccountDeletion";
@@ -59,6 +62,8 @@ jest.mock("./useBackupSyncSessionCore", () => ({
 jest.mock("./useBackupSyncRecoveryMaterials");
 jest.mock("./useBackupSyncAccountConnection");
 jest.mock("./useBackupSyncActions");
+jest.mock("./useBackupSyncJoin", () => ({ useBackupSyncJoin: jest.fn() }));
+jest.mock("./useBackupSyncDeviceCode", () => ({ useBackupSyncDeviceCode: jest.fn() }));
 jest.mock("./useBackupSyncManagedPlan");
 jest.mock("./useBackupSyncPartnerAccess");
 jest.mock("./useBackupSyncAccountDeletion");
@@ -76,6 +81,8 @@ const mockUseBackupSyncAccountConnection = jest.mocked(
   useBackupSyncAccountConnection,
 );
 const mockUseBackupSyncActions = jest.mocked(useBackupSyncActions);
+const mockUseBackupSyncJoin = jest.mocked(useBackupSyncJoin);
+const mockUseBackupSyncDeviceCode = jest.mocked(useBackupSyncDeviceCode);
 const mockUseBackupSyncManagedPlan = jest.mocked(useBackupSyncManagedPlan);
 const mockUseBackupSyncPartnerAccess = jest.mocked(useBackupSyncPartnerAccess);
 const mockUseBackupSyncAccountDeletion = jest.mocked(
@@ -154,6 +161,62 @@ function createActionsFixture(
     ...overrides,
   };
 }
+
+const joinCopy = getJoinAccountCopy("en");
+
+function createJoinFixture(overrides: Partial<BackupSyncJoin> = {}): BackupSyncJoin {
+  return {
+    copy: joinCopy,
+    question: null,
+    choice: null,
+    notice: "",
+    isConfirming: false,
+    isWorking: false,
+    joinedAccount: null,
+    run: jest.fn(),
+    isScreenOpen: jest.fn(() => true),
+    showJoined: jest.fn(),
+    showUnfinished: jest.fn(),
+    settleOtherBackup: jest.fn(),
+    dismissJoinedAccount: jest.fn(),
+    handleChangeCode: jest.fn(),
+    handleContinue: jest.fn(),
+    handleCancel: jest.fn(),
+    ...overrides,
+  };
+}
+
+function createDeviceCodeFixture(
+  overrides: Partial<ReturnType<typeof useBackupSyncDeviceCode>> = {},
+): ReturnType<typeof useBackupSyncDeviceCode> {
+  return {
+    copy: joinCopy.ownCode,
+    isOffered: false,
+    view: null,
+    show: jest.fn(),
+    close: jest.fn(),
+    ...overrides,
+  };
+}
+
+const QUESTION: Pick<BackupSyncJoin, "question" | "choice"> = {
+  question: {
+    devices: [],
+    diary: "replaced",
+    leavesOldPlace: false,
+    waitingLeavesOut: null,
+    readCode: () => ({ ok: false, reason: "mistyped" }),
+    problem: null,
+  },
+  choice: {
+    fields: [],
+    devices: [],
+    keepCodes: [],
+    hasRefusedCode: false,
+    differsFromWaiting: false,
+    canContinue: true,
+  },
+};
 
 function createManagedPlanFixture(
   overrides: Partial<ReturnType<typeof useBackupSyncManagedPlan>> = {},
@@ -253,6 +316,8 @@ function setUpLoadedController(
     createAccountConnectionFixture(),
   );
   mockUseBackupSyncActions.mockReturnValue(createActionsFixture());
+  mockUseBackupSyncJoin.mockReturnValue(createJoinFixture());
+  mockUseBackupSyncDeviceCode.mockReturnValue(createDeviceCodeFixture());
   mockUseBackupSyncManagedPlan.mockReturnValue(createManagedPlanFixture());
   mockUseBackupSyncPartnerAccess.mockReturnValue(createPartnerAccessFixture());
   mockUseBackupSyncAccountDeletion.mockReturnValue(
@@ -383,6 +448,65 @@ describe("useBackupSyncScreenController", () => {
 
       expect(core.saveSyncDraftIfNeeded).toHaveBeenCalledWith("local");
       expect(core.navigation.dispatch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the screens that stand in place of the flow", () => {
+    const goBack = () =>
+      act(async () => mockPreventRemoveCallback!({ data: { action: { type: "GO_BACK" } } }));
+
+    it("answers the open question with no when the owner goes back, and stays on the screen", async () => {
+      // The draft is dirty too: its own dialog waits until the question is gone.
+      const core = setUpLoadedController({ isSyncDirty: true });
+      const join = createJoinFixture(QUESTION);
+      mockUseBackupSyncJoin.mockReturnValue(join);
+      const { result } = await renderHook(() => useBackupSyncScreenController({}));
+      expect(result.current.joinQuestion).toMatchObject(QUESTION);
+      await goBack();
+      expect(join.handleCancel).toHaveBeenCalledTimes(1);
+      expect(mockOpenLeaveConfirmation).not.toHaveBeenCalled();
+      expect(core.navigation.dispatch).not.toHaveBeenCalled();
+    });
+
+    it("holds nobody on the screen while the join runs", async () => {
+      setUpLoadedController();
+      mockUseBackupSyncJoin.mockReturnValue(createJoinFixture({ ...QUESTION, isWorking: true }));
+      await renderHook(() => useBackupSyncScreenController({}));
+      expect(mockPreventRemoveCallback).toBeNull();
+    });
+
+    it("closes the code of this device when the owner goes back", async () => {
+      const core = setUpLoadedController();
+      const ownCode = createDeviceCodeFixture({ view: { status: "reading" } });
+      mockUseBackupSyncDeviceCode.mockReturnValue(ownCode);
+      const { result } = await renderHook(() => useBackupSyncScreenController({}));
+      expect(result.current.ownDeviceCode).toMatchObject({ view: { status: "reading" } });
+      await goBack();
+      expect(ownCode.close).toHaveBeenCalledTimes(1);
+      expect(core.navigation.dispatch).not.toHaveBeenCalled();
+    });
+
+    it("offers the code only where there is one, and the end of a join with its restore", async () => {
+      setUpLoadedController();
+      const { result, rerender } = await renderHook(() => useBackupSyncScreenController({}));
+      expect(result.current).toMatchObject({
+        joinQuestion: null,
+        ownDeviceCode: null,
+        flowProps: { ownCodeEntry: null, joinResult: null },
+      });
+
+      const joinedAccount = { stillListed: [], entriesLeftOut: 3, hasOtherBackup: true };
+      mockUseBackupSyncJoin.mockReturnValue(createJoinFixture({ joinedAccount }));
+      mockUseBackupSyncDeviceCode.mockReturnValue(createDeviceCodeFixture({ isOffered: true }));
+      await rerender(undefined);
+      const { joinResult, ownCodeEntry } = result.current.flowProps!;
+      expect(ownCodeEntry).toMatchObject({ label: joinCopy.ownCode.openLabel, isDisabled: false });
+      expect(joinResult?.leftOutMessage).toContain("3");
+      expect(joinResult?.leftOutMessage).not.toMatch(/%[sd]/);
+      await joinResult!.onRestore();
+      expect(
+        mockUseBackupSyncActions.mock.results.at(-1)!.value.handleRestoreSync,
+      ).toHaveBeenCalledTimes(1);
     });
   });
 

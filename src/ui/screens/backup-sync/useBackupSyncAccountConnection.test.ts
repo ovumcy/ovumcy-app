@@ -2,6 +2,8 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import { selectAccountChangeRecoveryCopy } from "../../../i18n/account-change-recovery-copy";
 import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
+import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
+import type { LoadedSettingsState } from "../../../services/settings-view-service";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
 import * as backupSyncScreenService from "../../../services/backup-sync-screen-service";
 import { resolveBackupSyncConnectedStatusMessage } from "../../../services/backup-sync-view-service";
@@ -11,7 +13,18 @@ import {
   createLoadedSettingsStateFixture,
 } from "../../../test/create-backup-sync-session-core-mock";
 import { openConfirmation } from "../../confirm/open-confirmation";
-import { useBackupSyncAccountConnection } from "./useBackupSyncAccountConnection";
+import { useBackupSyncAccountConnection as useConnectionBesideJoin } from "./useBackupSyncAccountConnection";
+import { useBackupSyncJoin } from "./useBackupSyncJoin";
+import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
+
+jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
+}));
+
+function useBackupSyncAccountConnection(core: BackupSyncSessionCore) {
+  return useConnectionBesideJoin(core, useBackupSyncJoin(core));
+}
 
 jest.mock("../../confirm/open-confirmation", () => ({
   openConfirmation: jest.fn(),
@@ -45,6 +58,16 @@ const mockDisconnectBackupSyncAccount = jest.mocked(
 );
 
 const START = { wipeEpoch: 0, establishCount: 0, keyTag: null };
+const JOIN_OPTIONS = {
+  askToJoin: expect.any(Function) as unknown,
+  isScreenOpen: expect.any(Function) as unknown,
+};
+
+/** What the last update of the state makes of the one the screen shows. */
+function shownBy(core: BackupSyncSessionCore, current: LoadedSettingsState) {
+  const [update] = jest.mocked(core.setState).mock.calls.at(-1)!;
+  return (update as (shown: LoadedSettingsState) => LoadedSettingsState)(current);
+}
 
 describe("useBackupSyncAccountConnection", () => {
   beforeEach(() => {
@@ -817,7 +840,53 @@ describe("useBackupSyncAccountConnection", () => {
         "alpha beta gamma delta epsilon zeta",
         core.effectiveNow,
         expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
+        JOIN_OPTIONS,
       );
+    });
+
+    it("shows how a join ended", async () => {
+      const joined = createLoadedSettingsStateFixture();
+      mockRecoverBackupSyncAccess.mockResolvedValue({
+        ok: true,
+        state: joined,
+        joinedAccount: { stillListed: [], entriesLeftOut: 0, hasOtherBackup: false },
+      });
+      const core = createBackupSyncSessionCoreMock({ recoveryPhraseInputValue: "a phrase" });
+      const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+      await act(() => result.current.handleRecoverSync());
+
+      expect(core.setErrorState).toHaveBeenLastCalledWith(null);
+      expect(core.reloadPartnerAccess).toHaveBeenCalledWith(joined);
+      expect(core.setRecoveryPhraseInputValue).toHaveBeenLastCalledWith("");
+      expect(core.setAccountStatusMessage).toHaveBeenLastCalledWith(
+        getJoinAccountCopy("en").joined.status,
+      );
+      expect(result.current.isRecoveringSync).toBe(false);
+    });
+
+    it("shows the diary and the sign-in that a stopped join has left, with its error", async () => {
+      const base = createLoadedSettingsStateFixture();
+      const left = { ...base, profile: { ...base.profile, cycleLength: 35 } };
+      mockRecoverBackupSyncAccess.mockResolvedValue({
+        ok: false,
+        errorCode: "join_unfinished_diary_taken",
+        state: left,
+      });
+      const core = createBackupSyncSessionCoreMock({ recoveryPhraseInputValue: "a phrase" });
+      const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+      await act(async () => {
+        result.current.setAccountPasswordValue("hunter2-hunter2");
+      });
+      await act(() => result.current.handleRecoverSync());
+
+      expect(shownBy(core, base).profile.cycleLength).toBe(35);
+      expect(core.setErrorState).toHaveBeenLastCalledWith(
+        expect.objectContaining({ code: "join_unfinished_diary_taken", scope: "sync" }),
+      );
+      expect(core.reloadPartnerAccess).toHaveBeenCalledWith(left);
+      expect(core.setRecoveryPhraseInputValue).toHaveBeenLastCalledWith("");
+      expect(result.current.accountPasswordValue).toBe("");
+      expect(result.current.isRecoveringSync).toBe(false);
     });
 
     it("asks about the replaced key, not another account, when the phrase brings the same account another key", async () => {
@@ -996,6 +1065,7 @@ describe("useBackupSyncAccountConnection", () => {
           { challengeID: "challenge-1", code: "123456", recoveryPhrase: PHRASE, start: START },
           core.effectiveNow,
           expect.objectContaining({ confirmAccountKeyReplacement: expect.any(Function) }),
+          JOIN_OPTIONS,
         );
         expect(core.setState).toHaveBeenCalledWith(recoveredState);
         expect(core.setRecoveryPhraseInputValue).toHaveBeenCalledWith("");
@@ -1003,6 +1073,30 @@ describe("useBackupSyncAccountConnection", () => {
           core.viewData.account.status.recovered,
         );
         expect(result.current.pendingTOTPChallenge).toBeNull();
+        expect(result.current.isRecoveringSync).toBe(false);
+      });
+
+      it("shows the diary and the sign-in that a join stopped after the code has left", async () => {
+        const base = createLoadedSettingsStateFixture();
+        const left = { ...base, profile: { ...base.profile, cycleLength: 35 } };
+        mockCompleteBackupSyncRecoveryTOTPChallenge.mockResolvedValue({
+          ok: false,
+          errorCode: "join_unfinished_diary_taken",
+          challengeSpent: true,
+          state: left,
+        });
+        const { core, result } = await recoverIntoChallenge();
+        await act(async () => {
+          result.current.setTotpChallengeCode("123456");
+        });
+        await act(() => result.current.handleSubmitTOTPChallenge());
+
+        expect(shownBy(core, base).profile.cycleLength).toBe(35);
+        expect(core.setErrorState).toHaveBeenLastCalledWith(
+          expect.objectContaining({ code: "join_unfinished_diary_taken", scope: "sync" }),
+        );
+        expect(result.current.pendingTOTPChallenge).toBeNull();
+        expect(result.current.totpChallengeCode).toBe("");
         expect(result.current.isRecoveringSync).toBe(false);
       });
 

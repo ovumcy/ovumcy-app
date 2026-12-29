@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import { getCurrentPhraseCopy } from "../../../i18n/current-phrase-copy";
+import { getJoinAccountCopy } from "../../../i18n/join-account-copy";
 import { getSyncStateRunCopy } from "../../../i18n/sync-state-run-copy";
 import {
   clearManagedPartnerInviteToken,
@@ -14,10 +15,20 @@ import {
 } from "../../../test/create-backup-sync-session-core-mock";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
-import { useBackupSyncActions } from "./useBackupSyncActions";
+import { useBackupSyncActions as useActionsBesideJoin } from "./useBackupSyncActions";
+import { useBackupSyncJoin } from "./useBackupSyncJoin";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 
 const mockDescribeTwoFactor = jest.mocked(describeSyncAccountTwoFactor);
+
+jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
+}));
+
+function useBackupSyncActions(core: BackupSyncSessionCore) {
+  return useActionsBesideJoin(core, useBackupSyncJoin(core));
+}
 
 jest.mock("../../confirm/open-confirmation", () => ({
   openConfirmation: jest.fn(),
@@ -1081,11 +1092,56 @@ describe("the current recovery phrase after a refused upload", () => {
   it("shows what a join has put on this device", async () => {
     const base = createLoadedSettingsStateFixture();
     const state = { ...base, profile: { ...base.profile, cycleLength: 35 } };
-    const { core } = await submit({ ok: true, state });
+    const joinedAccount = { stillListed: [], entriesLeftOut: 0, hasOtherBackup: false };
+    const { core } = await submit({ ok: true, state, joinedAccount });
     const [update] = jest.mocked(core.setState).mock.calls.at(-1)!;
     expect((update as (current: typeof base) => unknown)(base)).toMatchObject({
       profile: state.profile,
     });
+    expect(core.setErrorState).toHaveBeenCalledWith(null);
+    expect(core.reloadPartnerAccess).toHaveBeenCalledWith(state);
+    expect(core.setAccountStatusMessage).toHaveBeenLastCalledWith(
+      getJoinAccountCopy("en").joined.status,
+    );
+  });
+
+  it("shows what a join that stopped has left on this device, under its error", async () => {
+    const base = createLoadedSettingsStateFixture();
+    const state = { ...base, profile: { ...base.profile, cycleLength: 35 } };
+    const { core, result } = await submit({
+      ok: false,
+      errorCode: "join_unfinished_diary_taken",
+      state,
+    });
+    const [update] = jest.mocked(core.setState).mock.calls.at(-1)!;
+    expect((update as (current: typeof base) => unknown)(base)).toMatchObject({
+      profile: state.profile,
+    });
+    expect(core.setErrorState).toHaveBeenLastCalledWith(
+      expect.objectContaining({ code: "join_unfinished_diary_taken", scope: "sync" }),
+    );
+    expect(core.setGeneratedRecoveryPhrase).toHaveBeenCalledWith("");
+    expect(core.reloadPartnerAccess).toHaveBeenCalledWith(state);
+    expect(result.current.currentPhraseErrorMessage).toBe("");
+  });
+
+  it("names the device that a refusal is about", async () => {
+    const { result } = await submit({
+      ok: false,
+      errorCode: "device_key_wrong_named",
+      deviceName: "Old $& phone",
+    });
+    expect(result.current.currentPhraseErrorMessage).toContain("\u2068Old $& phone\u2069");
+    expect(result.current.currentPhraseErrorMessage).not.toContain("%s");
+  });
+
+  it("explains the phrase of a join before it is entered", async () => {
+    const core = createBackupSyncSessionCoreMock({
+      errorState: { code: "device_not_joined", scope: "sync" },
+    });
+    const { result } = await renderHook(() => useBackupSyncActions(core));
+    expect(result.current.offersCurrentPhrase).toBe(true);
+    expect(result.current.currentPhraseCopy.hint).toBe(getJoinAccountCopy("en").phraseHint);
   });
 
   it("is not taken without a refusal that asks for it", async () => {

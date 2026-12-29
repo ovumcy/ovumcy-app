@@ -9,6 +9,7 @@ import {
   finalizeSyncRecoveryAfterTOTP,
   finalizeSyncSessionAfterTOTP,
   persistGuestPartnerSession,
+  readSyncDeviceCode,
   recoverSyncAccess,
   runSyncRestore,
   runSyncUpload,
@@ -24,6 +25,8 @@ import {
   type UpgradeGuestPartnerAccountErrorCode,
   type UploadOverBackupGuard,
 } from "../sync/sync-client-service";
+import type { DeviceCodeResult } from "../sync/sync-state-code-run";
+import { isGuestPartnerAccount } from "./backup-sync-view-service";
 import type { JoinedAccount } from "../sync/sync-state-join-run";
 import type { SyncRecoveryKeyStepUp } from "../sync/sync-api-client";
 import { countConfirmedPhraseDrops } from "../sync/confirmed-phrase-keys";
@@ -877,6 +880,32 @@ export async function confirmBackupSyncRecoveryPhrase(
   const dropsAtStart = countConfirmedPhraseDrops();
   const { confirmRecoveryPhrase } = await loadStatePhrase();
   return confirmRecoveryPhrase(secretStore, recoveryPhrase, dropsAtStart);
+}
+
+/** Whether the screen offers the code of this device: only one in a list has one. */
+export function offersBackupSyncDeviceCode({
+  hasStoredSyncSecrets,
+  hasSyncSession,
+  savedSyncPreferences,
+}: LoadedSettingsState): boolean {
+  return (
+    PROTOCOL_V2_ENABLED &&
+    hasStoredSyncSecrets &&
+    hasSyncSession &&
+    !isGuestPartnerAccount(savedSyncPreferences)
+  );
+}
+
+/** The code by which a device that joins the account keeps this one. A new one each time. */
+export async function readBackupSyncDeviceCode(
+  storage: LocalAppStorage,
+  secretStore: SyncSecretStore,
+  currentState: LoadedSettingsState,
+  isScreenOpen: () => boolean,
+): Promise<DeviceCodeResult> {
+  return PROTOCOL_V2_ENABLED
+    ? readSyncDeviceCode(storage, secretStore, currentState.savedSyncPreferences, { isScreenOpen })
+    : { ok: false, errorCode: "sync_not_available_yet" };
 }
 
 function buildRecoveredSettingsState(

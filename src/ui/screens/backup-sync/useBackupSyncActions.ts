@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { getCurrentPhraseCopy, getRestorePhraseCopy } from "../../../i18n/current-phrase-copy";
 import {
@@ -11,7 +11,9 @@ import {
 } from "../../../services/backup-sync-screen-service";
 import {
   needsCurrentRecoveryPhrase,
+  needsPhraseToJoin,
   resolveBackupSyncErrorMessage,
+  withDeviceName,
 } from "../../../services/backup-sync-view-service";
 import { resolveSyncConsentPurpose } from "../../../services/data-sharing-consent-service";
 import { formatRestoredStatus } from "../../../services/settings-view-service";
@@ -19,6 +21,7 @@ import { requestSensitiveActionChallenge } from "../../../security/sensitive-act
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
 import { openConfirmation } from "../../confirm/open-confirmation";
 import { PHRASE_KEY_CHALLENGE } from "../device-auth-gate";
+import type { BackupSyncJoin, UnreadableJoin } from "./useBackupSyncJoin";
 import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 import type { SyncRecoveryKeyStepUp } from "../../../sync/sync-api-client";
 import { describeSyncAccountTwoFactor } from "../../../sync/sync-account-session-service";
@@ -53,9 +56,9 @@ export type RecoveryKeyStepUpPrompt = {
  * an `unauthorized` result, tears down the stale session through the shared core
  * and drops the pending partner-invite buffer. A refusal because the account's
  * phrase changed elsewhere, or because the backup was made with another one,
- * offers a field for that phrase.
+ * offers a field for that phrase, which runs with the question of `join`.
  */
-export function useBackupSyncActions(core: BackupSyncSessionCore) {
+export function useBackupSyncActions(core: BackupSyncSessionCore, join: BackupSyncJoin) {
   const {
     errorState,
     language,
@@ -100,19 +103,14 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
   const currentPhraseCopy =
     errorState?.code === "backup_from_other_phrase"
       ? getRestorePhraseCopy(language)
-      : getCurrentPhraseCopy(language);
+      : needsPhraseToJoin(errorState?.code)
+        ? { ...getCurrentPhraseCopy(language), hint: join.copy.phraseHint }
+        : getCurrentPhraseCopy(language);
   const currentPhraseErrorMessage =
     currentPhraseError && currentPhraseError.forRefusal === errorState
       ? currentPhraseError.message
       : "";
-  const isScreenOpenRef = useRef(true);
-  useEffect(() => {
-    isScreenOpenRef.current = true;
-    return () => {
-      isScreenOpenRef.current = false;
-    };
-  }, []);
-  const isScreenOpen = () => isScreenOpenRef.current;
+  const { isScreenOpen } = join;
 
   // Ends the session the server refused. True when another one was established
   // since the call: the refusal was the old one's, so the screen shows the new
@@ -200,56 +198,68 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     }
 
     const sessionEpoch = readBackupSyncSessionEpoch();
-    let result: Awaited<ReturnType<typeof adoptBackupSyncRecoveryPhrase>>;
+    let result: Awaited<ReturnType<typeof adoptBackupSyncRecoveryPhrase>> | UnreadableJoin;
     try {
-      result = await adoptBackupSyncRecoveryPhrase(
-        storage,
-        syncSecretStore,
-        forState,
-        phrase,
-        isScreenOpen,
-        {
-          confirmAccountKeyReplacement: async () => {
-            if (
-              !(await openConfirmation(
-                copy.replaceKeyPrompt,
-                copy.replaceKeyAccept,
-                viewData.common.cancelAction,
-              ))
-            ) {
-              return false;
-            }
-            const challenge = await requestSensitiveActionChallenge(
-              copy.replaceKeyDeviceAuthPrompt,
-              PHRASE_KEY_CHALLENGE,
-            );
-            if (!challenge.ok && challenge.reason !== "cancelled") {
-              refuse(
-                resolveBackupSyncErrorMessage(
-                  challenge.reason === "unavailable"
-                    ? "deviceAuthUnavailable"
-                    : "deviceAuthFailed",
-                  viewData.account,
-                ),
+      result = await join.run((options) =>
+        adoptBackupSyncRecoveryPhrase(
+          storage,
+          syncSecretStore,
+          forState,
+          phrase,
+          isScreenOpen,
+          {
+            confirmAccountKeyReplacement: async () => {
+              if (
+                !(await openConfirmation(
+                  copy.replaceKeyPrompt,
+                  copy.replaceKeyAccept,
+                  viewData.common.cancelAction,
+                ))
+              ) {
+                return false;
+              }
+              const challenge = await requestSensitiveActionChallenge(
+                copy.replaceKeyDeviceAuthPrompt,
+                PHRASE_KEY_CHALLENGE,
               );
-            }
-            return challenge.ok;
+              if (!challenge.ok && challenge.reason !== "cancelled") {
+                refuse(
+                  resolveBackupSyncErrorMessage(
+                    challenge.reason === "unavailable"
+                      ? "deviceAuthUnavailable"
+                      : "deviceAuthFailed",
+                    viewData.account,
+                  ),
+                );
+              }
+              return challenge.ok;
+            },
           },
-        },
+          options,
+        ),
       );
     } catch {
       refuse(copy.errors.failed);
       return;
     }
 
+    if (result.ok && result.joinedAccount && result.state) {
+      await join.showJoined(result.state, result.joinedAccount);
+      return;
+    }
+    if (!result.ok && result.state) {
+      // The join stopped with this device's keys, and maybe its diary, replaced.
+      await join.showUnfinished(result.state, result);
+      return;
+    }
     if (result.ok) {
       setErrorState(null);
       // Any phrase or card still on screen belongs to the replaced package; a
       // new state object retires the cards opened for the old one.
       setGeneratedRecoveryPhrase("");
       setAccountChangeRecoveryPhrase("none");
-      const { state: joined } = result;
-      setState((current) => (current ? { ...current, ...joined } : current));
+      // A new object retires the prompts that were opened for the replaced package.
+      setState((current) => (current ? { ...current } : current));
       setAccountStatusMessage(copy.acceptedStatus);
       return;
     }
@@ -290,11 +300,15 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         refuse(copy.errors.failed);
         return;
       default: {
-        const message = resolveBackupSyncErrorMessage(
+        const template = resolveBackupSyncErrorMessage(
           result.errorCode,
           viewData.account,
           forState.managedPremiumAccess.planStatus,
         );
+        const message =
+          "deviceName" in result && result.deviceName !== undefined
+            ? withDeviceName(template, result.deviceName)
+            : template;
         refuse(
           result.retryAfterSeconds === undefined
             ? message
@@ -430,6 +444,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
     setPendingStepUp(null);
     setErrorState(null);
     setState(result.state);
+    join.settleOtherBackup();
     await reloadPartnerAccess(result.state);
     setAccountStatusMessage(viewData.account.status.uploaded);
     setIsSyncingNow(false);
@@ -547,11 +562,12 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
         return;
       }
       setErrorState({
-        // The other phrase refusals belong to an upload. A server can send one
-        // here too, and its message and field would lead to an upload over the
-        // backup that was to be restored.
+        // The phrase refusals that are not about a join belong to an upload. A
+        // server can send one here too, and its message and field would lead to an
+        // upload over the backup that was to be restored.
         code:
           result.errorCode !== "backup_from_other_phrase" &&
+          !needsPhraseToJoin(result.errorCode) &&
           needsCurrentRecoveryPhrase(result.errorCode)
             ? "restore_failed"
             : result.errorCode,
@@ -565,6 +581,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
 
     setErrorState(null);
     setState(result.state);
+    join.settleOtherBackup();
     await reloadPartnerAccess(result.state);
     setAccountStatusMessage(
       formatRestoredStatus(viewData.account.status, result.entriesLeftOut),

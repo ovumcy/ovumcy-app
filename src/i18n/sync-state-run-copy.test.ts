@@ -1,6 +1,7 @@
 import { SUPPORTED_INTERFACE_LANGUAGES } from "../models/profile";
 import {
   needsCurrentRecoveryPhrase,
+  needsPhraseToJoin,
   resolveBackupSyncErrorMessage,
 } from "../services/backup-sync-view-service";
 import { buildSettingsViewData } from "../services/settings-view-service";
@@ -35,9 +36,17 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("backup under protocol v2, in %s", 
   });
 });
 
-it("offers the phrase field for the first backup only", () => {
+it("offers the phrase field for the first backup and for a device to add", () => {
   const { errors } = getSyncStateRunCopy("en");
+  const joinCodes = [
+    "device_not_joined",
+    "device_removed",
+    "join_unfinished",
+    "join_unfinished_diary_taken",
+  ];
+  expect(Object.keys(errors).filter(needsPhraseToJoin)).toEqual(joinCodes);
   expect(Object.keys(errors).filter(needsCurrentRecoveryPhrase)).toEqual([
     "recovery_phrase_needed",
+    ...joinCodes,
   ]);
 });
