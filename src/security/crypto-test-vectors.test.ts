@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { hkdf } from "@noble/hashes/hkdf.js";
+import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
@@ -68,6 +70,42 @@ const RECOVERY_PHRASE =
 const SNAPSHOT_SCHEMA_VERSION = 4;
 const GENERATION = 1_766_102_400_000;
 const LEGACY_DEVICE_ID = fixedHex("legacy-device-id", 16);
+
+// The projection envelope from before padding, which every reader still opens.
+// The app now adds trailing spaces to the payload and changes nothing else.
+function sealUnpaddedProjection(
+  grantKeyHex: string,
+  payload: PartnerSharedProjectionPayload,
+): ReturnType<typeof encryptPartnerSharedProjection> {
+  const encodedPayload = utf8ToBytes(JSON.stringify(payload));
+  const digestKey = hkdf(
+    sha256,
+    hexToBytes(grantKeyHex),
+    utf8ToBytes("ovumcy-partner-share-digest-v1"),
+    utf8ToBytes("ovumcy-partner-share-payload-digest-v1"),
+    32,
+  );
+  const sealed = utf8ToBytes(
+    JSON.stringify(
+      encryptPayload(
+        grantKeyHex,
+        encodedPayload,
+        utf8ToBytes(
+          `ovumcy-partner-share-v1|${payload.grantID}|${payload.accessLevel}|${payload.schemaVersion}`,
+        ),
+      ),
+    ),
+  );
+  return {
+    accessLevel: payload.accessLevel,
+    grantID: payload.grantID,
+    generatedAt: payload.generatedAt,
+    schemaVersion: payload.schemaVersion,
+    checksumSHA256: bytesToHex(hmac(sha256, digestKey, encodedPayload)),
+    ciphertextBase64: fromByteArray(sealed),
+    ciphertextSize: sealed.byteLength,
+  };
+}
 
 function blobOf(envelope: object): { ciphertextBase64: string; checksumSHA256: string } {
   const bytes = utf8ToBytes(JSON.stringify(envelope));
@@ -196,9 +234,7 @@ function buildVectors() {
       grantContext,
       grantKeyHex: grantKey,
       payload: partnerPayload(),
-      envelope: withNonce(partnerNonce, () =>
-        encryptPartnerSharedProjection(grantKey, partnerPayload()),
-      ),
+      envelope: withNonce(partnerNonce, () => sealUnpaddedProjection(grantKey, partnerPayload())),
     },
   ];
 
@@ -295,6 +331,25 @@ describe("shared cryptographic test vectors", () => {
 
   it("the app's encrypt paths reproduce every vector byte for byte", () => {
     expect(buildVectors()).toEqual(file);
+  });
+
+  it("a projection sealed now differs from its vector by trailing spaces only", () => {
+    const vector = byId(file, "partner-share", "partner_share");
+    const sealed = withNonce("00".repeat(24), () =>
+      encryptPartnerSharedProjection(vector.grantKeyHex, vector.payload),
+    );
+    const aad = utf8ToBytes("ovumcy-partner-share-v1|vector-grant|summary|1");
+    const plaintextOf = (ciphertextBase64: string) =>
+      decoder.decode(
+        decryptPayload(
+          vector.grantKeyHex,
+          JSON.parse(decoder.decode(toByteArray(ciphertextBase64))),
+          aad,
+        ),
+      );
+    expect(plaintextOf(sealed.ciphertextBase64)).toBe(
+      plaintextOf(vector.envelope.ciphertextBase64).padEnd(4096, " "),
+    );
   });
 
   it("the app's decrypt paths open every vector", () => {

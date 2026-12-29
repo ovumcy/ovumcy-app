@@ -74,10 +74,10 @@ note length, and carries no padding. The numbers are evidence EV-0009
 padding has to change them on purpose.
 
 `src/test/verification/partner-push-baseline.test.ts` does the same for the partner summaries sent
-to the managed cloud: a full-level one grows by about 480 bytes per logged day. Evidence EV-0015
-(`docs/security/evidence/runs/EV-0015-partner-push-before.json`) holds the numbers from before pushes
-were tied to a change, when every app start, return to the foreground and saved day uploaded one per
-live grant; the run is repeatable at the commit named in the register.
+to the managed cloud: they are padded, so a size shows only the step a diary falls in. Evidence
+EV-0015 (`docs/security/evidence/runs/EV-0015-partner-push-before.json`) holds the numbers from
+before that: a full-level one grew by about 480 bytes per logged day, and every app start, return to
+the foreground and saved day uploaded one per live grant.
 `src/services/managed-partner-push-cadence.test.ts` counts the requests of the present rule.
 
 Request timing on a device is not measured yet; battery and CPU are BLOCKED (no device or emulator).

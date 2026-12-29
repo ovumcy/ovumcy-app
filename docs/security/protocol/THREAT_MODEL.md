@@ -167,7 +167,7 @@ Categories: **L**inking, **I**dentifying, **N**on-repudiation, **D**etecting, **
 | DF-7 Entitlement token | Linking | `sub` equals the sync account id | Open | U |
 | DF-8 Partner invite and accept | Linking | Operator sees who shares with whom, access level and when the partner last read | Open | M |
 | DF-8 | Unawareness | The owner cannot cryptographically confirm which person accepted | Accepted | documented in the trust model |
-| DF-9 Partner projection | Detecting | Projection size and update times visible | Partial | M |
+| DF-9 Partner projection | Detecting | Projection size step and update times visible | Partial | M |
 | All flows | Identifying | Network address and timing visible to each server and its TLS terminator | Accepted | user's choice of network |
 | All flows | Non-compliance | Public claims must match these statuses; drift is tracked in the program | Partial | every stage updates docs |
 

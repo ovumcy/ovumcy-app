@@ -10,7 +10,7 @@ synthetic; the recovery phrase is the published BIP-39 reference vector for entr
 | `local_data` | stored row: the envelope as JSON, AAD `ovumcy-local-v1\|table\|rowKey` | on-device encrypted rows |
 | `sync_snapshot` | snapshot envelope under the v3 AAD `ovumcy-sync-v3\|schema\|generation`, and the legacy v2 and v1 AADs a restore still opens; `blob` is what the server stores (`ciphertextBase64`, `checksumSHA256`) | sync upload and restore |
 | `recovery_wrap` | master key wrapped under the recovery phrase (BIP-39 seed → HKDF-SHA256), with the phrase fingerprint | the recovery package on the server |
-| `partner_share` | invite key, per-grant key and the projection envelope with its keyed digest | partner sharing |
+| `partner_share` | invite key, per-grant key and the projection envelope with its keyed digest, in the form from before padding, which readers still open; the app now adds trailing spaces to the payload, up to a stepped size | partner sharing |
 
 `negative` lists mutations of those vectors that every reader must refuse: a flipped ciphertext
 byte, another row key, a relabelled generation, another device id for a v1 blob, another recovery

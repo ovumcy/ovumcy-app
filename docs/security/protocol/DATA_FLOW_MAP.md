@@ -34,7 +34,7 @@ flowchart LR
 | DF-6 Store purchase | app → store → account service | random store reference; purchase token; subscription state | TLS; token kept hashed, with an encrypted copy while needed | store; operator |
 | DF-7 Entitlement token | account service → app | account id, premium features, expiry, composite signature | signed, not encrypted | the device; the issuer |
 | DF-8 Partner invite and accept | owner app → account service; link → partner | invite token (URL query); invite secret (URL fragment); grant ids back | the secret never reaches a server | token: operator and link holder; secret: link holder |
-| DF-9 Partner projection | owner app → account service → partner app | projection of shared records; size; keyed digest | ciphertext under the grant key | content: owner and partner; metadata: operator |
+| DF-9 Partner projection | owner app → account service → partner app | projection of shared records; size step; keyed digest | ciphertext under the grant key | content: owner and partner; metadata: operator |
 | DF-10 Server backups | each server → operator storage | the server database | Ovumcy Cloud: encrypted; self-hosted: the operator's choice; contains only what the database holds | operator |
 | DF-11 Transport metadata | every request | source address, timing, sizes | visible to the TLS terminator | operator and its network |
 

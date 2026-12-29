@@ -88,19 +88,26 @@ describe("partner push baseline", () => {
     withNotes = await measureSize("full", 30, 100);
   }, 120_000);
 
-  it("a full summary grows with every logged day and with note length", () => {
-    const stored = sizes.full.map((size) => size.storedBytes);
-    expect([...stored].sort((left, right) => left - right)).toEqual(stored);
-    expect(new Set(stored).size).toBe(stored.length);
-    // The envelope carries the ciphertext as hex: two stored bytes per plaintext byte.
-    const thirty = sizes.full.find((size) => size.days === 30)!;
-    expect(withNotes.storedBytes - thirty.storedBytes).toBe(30 * 100 * 2);
+  // The envelope carries the ciphertext as hex: two stored bytes per plaintext
+  // byte, and under half a KiB around them.
+  const stepKiB = (size: Size) => Math.floor(size.storedBytes / 2048);
+
+  it("a full summary shows only the step its diary falls in", () => {
+    expect(sizes.full.map((size) => [size.days, stepKiB(size)])).toEqual([
+      [0, 4],
+      [1, 4],
+      [7, 4],
+      [30, 8],
+      [90, 32],
+      [365, 128],
+      [1000, 256],
+    ]);
+    expect(stepKiB(withNotes)).toBe(16);
   });
 
-  it("a reduced summary stays small but its size still differs between diaries", () => {
-    const stored = sizes.summary.map((size) => size.storedBytes);
-    expect(Math.max(...stored)).toBeLessThan(2048);
-    expect(new Set(stored).size).toBeGreaterThan(1);
+  it("a reduced summary has one size for every diary", () => {
+    const stored = [...sizes.summary, sizes.full[0]!].map((size) => size.storedBytes);
+    expect(new Set(stored).size).toBe(1);
   });
 
   // Before, each of these openings and saves made four requests.

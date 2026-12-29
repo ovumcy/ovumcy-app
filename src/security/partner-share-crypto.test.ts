@@ -1,14 +1,22 @@
+import { hkdf } from "@noble/hashes/hkdf.js";
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { toByteArray } from "base64-js";
 
 import {
   INITIAL_GENERATION,
   PARTNER_SHARE_SCHEMA_VERSION,
+  type PartnerSharedProjectionEnvelope,
   type PartnerSharedProjectionPayload,
 } from "../models/partner-share";
 
 import { buildPartnerSharedReadState } from "../services/partner-shared-projection-service";
+import {
+  MANAGED_PARTNER_PROJECTION_MAX_BODY_BYTES,
+  MANAGED_PARTNER_PROJECTION_MAX_CIPHERTEXT_BYTES,
+} from "../sync/managed-cloud-api-client";
+import { decryptPayload } from "./payload-crypto";
 import {
   decryptPartnerSharedProjection,
   deriveGrantSubkeyHex,
@@ -164,6 +172,17 @@ describe("deriveGrantSubkeyHex", () => {
 describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () => {
   const keyHex = derivePartnerShareKeyHex("a".repeat(22), INVITE_SECRET_HEX);
 
+  // The bytes under the cipher, padding included.
+  function plaintextOf(envelope: PartnerSharedProjectionEnvelope): Uint8Array {
+    return decryptPayload(
+      keyHex,
+      JSON.parse(new TextDecoder().decode(toByteArray(envelope.ciphertextBase64))),
+      utf8ToBytes(
+        `ovumcy-partner-share-v1|${envelope.grantID}|${envelope.accessLevel}|${envelope.schemaVersion}`,
+      ),
+    );
+  }
+
   function buildPayload(
     overrides: Partial<PartnerSharedProjectionPayload> = {},
   ): PartnerSharedProjectionPayload {
@@ -203,9 +222,8 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
   it("does not emit a plain SHA-256 of the payload as the digest the server stores", () => {
     const payload = buildPayload();
     const envelope = encryptPartnerSharedProjection(keyHex, payload);
-    const plainDigest = bytesToHex(sha256(utf8ToBytes(JSON.stringify(payload))));
 
-    expect(envelope.checksumSHA256).not.toBe(plainDigest);
+    expect(envelope.checksumSHA256).not.toBe(bytesToHex(sha256(plaintextOf(envelope))));
   });
 
   it("emits a digest that depends on the grant key", () => {
@@ -222,27 +240,96 @@ describe("encryptPartnerSharedProjection / decryptPartnerSharedProjection", () =
 
   it("keys the digest with a subkey separate from the AEAD key", () => {
     const payload = buildPayload();
-    const encodedPayload = utf8ToBytes(JSON.stringify(payload));
     const envelope = encryptPartnerSharedProjection(keyHex, payload);
-    const aeadKeyedDigest = bytesToHex(hmac(sha256, hexToBytes(keyHex), encodedPayload));
+    const aeadKeyedDigest = bytesToHex(
+      hmac(sha256, hexToBytes(keyHex), plaintextOf(envelope)),
+    );
 
     expect(envelope.checksumSHA256).not.toBe(aeadKeyedDigest);
   });
 
-  it("accepts an envelope carrying the legacy plaintext SHA-256 digest (rollout)", () => {
-    const payload = buildPayload();
-    const envelope = encryptPartnerSharedProjection(keyHex, payload);
-    const legacyDigest = bytesToHex(sha256(utf8ToBytes(JSON.stringify(payload))));
+  describe("padding", () => {
+    // The reader as it was before padding, kept as it stood.
+    function previousReader(envelope: PartnerSharedProjectionEnvelope): unknown {
+      const encodedPayload = plaintextOf(envelope);
+      const digestKey = hkdf(
+        sha256,
+        hexToBytes(keyHex),
+        utf8ToBytes("ovumcy-partner-share-digest-v1"),
+        utf8ToBytes("ovumcy-partner-share-payload-digest-v1"),
+        32,
+      );
+      if (bytesToHex(hmac(sha256, digestKey, encodedPayload)) !== envelope.checksumSHA256) {
+        throw new Error("invalid_partner_projection");
+      }
+      return JSON.parse(new TextDecoder().decode(encodedPayload));
+    }
 
-    const decrypted = decryptPartnerSharedProjection(keyHex, {
-      ...envelope,
-      checksumSHA256: legacyDigest,
+    // A payload whose JSON takes exactly `size` bytes.
+    function payloadOfSize(size: number): PartnerSharedProjectionPayload {
+      const bare = JSON.stringify(buildPayload({ ownerAccountID: "" })).length;
+      return buildPayload({ ownerAccountID: "o".repeat(size - bare) });
+    }
+    const paddedSizeOf = (size: number) =>
+      plaintextOf(encryptPartnerSharedProjection(keyHex, payloadOfSize(size))).length;
+
+    it("the reader from before padding opens a padded projection", () => {
+      const payload = buildPayload();
+      const envelope = encryptPartnerSharedProjection(keyHex, payload);
+
+      expect(plaintextOf(envelope).length).toBeGreaterThan(JSON.stringify(payload).length);
+      expect(previousReader(envelope)).toEqual(payload);
     });
 
-    expect(decrypted.grantID).toBe(payload.grantID);
+    it("gives every payload of one step the same size", () => {
+      const sizes = [700, 2000, 4096].map(
+        (size) => encryptPartnerSharedProjection(keyHex, payloadOfSize(size)).ciphertextSize,
+      );
+      expect(new Set(sizes).size).toBe(1);
+      expect(paddedSizeOf(4097)).toBe(8192);
+      expect(paddedSizeOf(8192)).toBe(8192);
+      expect(paddedSizeOf(512 * 1024 + 1)).toBe(760 * 1024);
+    });
+
+    it("never pads a payload over the upload limit", () => {
+      const last = 760 * 1024;
+      const envelope = encryptPartnerSharedProjection(keyHex, payloadOfSize(512 * 1024 + 1));
+      const body = JSON.stringify({
+        schema_version: envelope.schemaVersion,
+        checksum_sha256: envelope.checksumSHA256,
+        ciphertext_base64: envelope.ciphertextBase64,
+        ciphertext_size: envelope.ciphertextSize,
+        source_invite_id: "i".repeat(200),
+      });
+      expect(plaintextOf(envelope).length).toBe(last);
+      expect(body.length).toBeLessThan(MANAGED_PARTNER_PROJECTION_MAX_BODY_BYTES);
+      expect(envelope.ciphertextSize).toBeLessThan(
+        MANAGED_PARTNER_PROJECTION_MAX_CIPHERTEXT_BYTES,
+      );
+      expect(paddedSizeOf(last + 1)).toBe(last + 1);
+    });
+
+    it("measures the payload in bytes, not characters", () => {
+      const payload = buildPayload({ ownerAccountID: "ж".repeat(2000) });
+      const envelope = encryptPartnerSharedProjection(keyHex, payload);
+
+      expect(plaintextOf(envelope).length).toBe(8192);
+      expect(previousReader(envelope)).toEqual(payload);
+    });
   });
 
-  it("rejects an envelope whose digest is neither the keyed nor the legacy digest", () => {
+  it("refuses an envelope carrying a plain SHA-256 of the payload as its digest", () => {
+    const envelope = encryptPartnerSharedProjection(keyHex, buildPayload());
+
+    expect(() =>
+      decryptPartnerSharedProjection(keyHex, {
+        ...envelope,
+        checksumSHA256: bytesToHex(sha256(plaintextOf(envelope))),
+      }),
+    ).toThrow("invalid_partner_projection");
+  });
+
+  it("rejects an envelope whose digest is not the keyed one", () => {
     const envelope = encryptPartnerSharedProjection(keyHex, buildPayload());
 
     for (const checksumSHA256 of ["0".repeat(64), "", envelope.checksumSHA256.slice(1)]) {
