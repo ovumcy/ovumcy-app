@@ -50,6 +50,11 @@ ClockBound == TRUE       \* the server bounds a jump of the counter
 Removes == "family"      \* the devices that a removed one let in go with it (One: they
                          \* stay; Signed: only those whose entry it signed itself)
 PhraseToo == TRUE        \* a phrase that the removed device set goes with it
+PhraseLater == FALSE     \* Yes: without the credentials the removal may go first, and
+                         \* the change of such a phrase follows
+LaterAsks == TRUE        \* that change asks about devices let in meanwhile
+LaterFits == TRUE        \* the removal goes first only while the change has a place
+Yes == TRUE
 
 Honest == {A, B}
 Other(p) == IF p = A THEN B ELSE A
@@ -119,6 +124,11 @@ RemovalOf(c) ==
   LET t == Thieves(c)
       named == IF <<M, 1>> \in t THEN {<<M, 1>>} ELSE {CHOOSE d \in t : TRUE}
   IN IF Removes = "one" THEN named ELSE {d \in Family(named, c) : d[1] = M}
+
+(* The phrase in force was set by a device that is not listed any more, or with
+   another phrase. Every phone can read this from the list, and the app shows it
+   until the phrase is changed. *)
+Open(c) == LET by == Setter(c, Len(c)) IN by # None /\ ~Listed(by, c)
 
 (* An honest phone has removed a device of M in this list. *)
 DropsThief(c) ==
@@ -284,7 +294,8 @@ Rotate(p, drop, setsPhrase) ==
           !.key = [scope |-> Scope(c), epoch |-> Last(c).epoch, id |-> k],
           !.base = IF ~Usable(p) \/ me.base = me.nb.id \/ ~TwoValues THEN b.id ELSE @]]
      /\ thief' = [thief EXCEPT !.know = @ \cup Learns(dlv, pack)]
-     /\ hist' = [hist EXCEPT !.later = IF gone THEN @ \cup {k} ELSE @]
+     /\ hist' = [hist EXCEPT !.later =
+          IF gone /\ ~(PhraseLater /\ Open(c)) THEN @ \cup {k} ELSE @]
      /\ cnt' = [cnt EXCEPT !.key = k, !.blob = @ + 1, !.work = @ + 1]
 
 CanRemove(p) == InTouch(p) /\ Thieves(ph[p].trust) # {} /\ CanCount(p)
@@ -298,7 +309,21 @@ Remove(p) ==
   /\ CanRemove(p)
   /\ LET drop == RemovalOf(ph[p].trust) IN Rotate(p, drop, SetsPhrase(p, drop))
 
-ChangePhrase(p) == Rotate(p, {}, TRUE)
+(* The credentials are not at hand: the device goes, the phrase stays for now. The
+   change needs an entry of its own later, and not one of the kept places. *)
+RemoveFirst(p) ==
+  /\ PhraseLater
+  /\ CanRemove(p)
+  /\ LaterFits => Len(ph[p].trust) + 1 < Full - KeptPlaces
+  /\ LET drop == RemovalOf(ph[p].trust)
+     IN SetsPhrase(p, drop) /\ Rotate(p, drop, FALSE)
+
+(* A change that closes an open point also asks about the devices that the app
+   names, as a removal does. *)
+ChangePhrase(p) ==
+  LET c == ph[p].trust
+  IN Rotate(p, IF PhraseLater /\ LaterAsks /\ Open(c)
+               THEN {d \in Family({}, c) : d[1] = M} ELSE {}, TRUE)
 
 (* The own diary over the newest backup: without a question only when the diary
    is based on that backup. *)
@@ -498,6 +523,7 @@ HostilePut ==
 
 Work(p) ==
   \/ Remove(p)
+  \/ RemoveFirst(p)
   \/ ChangePhrase(p)
   \/ Put(p, FALSE)
   \/ /\ ~LyingServer
@@ -610,7 +636,8 @@ SpecRun == Init /\ [][Run]_vars
 (* Properties *)
 
 (* H1. After an honest phone has removed the lost one, or seen the removal, M does
-   not get a key that this phone draws. *)
+   not get a key that this phone draws. With PhraseLater a key drawn while the point
+   is open is left out: the app says that the phrase still opens the diary. *)
 LaterKeysStaySecret == hist.later \cap thief.know = {}
 
 (* H2. No diary and no backup is replaced without a question where it would lose
