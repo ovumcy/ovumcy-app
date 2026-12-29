@@ -48,7 +48,8 @@ VARIABLES
   snap,    \* the older copy an operator can restore
   db,      \* per phone, local database: [chain, pend, nb]
   sec,     \* per phone, secure store, one value: [n, trust, key, pend]
-  vol,     \* per phone, memory: [seen, slow, bad, todo]
+  vol,     \* per phone, memory: [seen, slow, bad, todo, chk]; chk is TRUE when
+           \* a backup was read and verified after the record was stored
   net,     \* requests on their way
   cnt,     \* [key, blob, restore, loss]
   unsaid,  \* operations that replaced a backup the sender did not know
@@ -71,7 +72,8 @@ Dev(p) == <<p, sec[p].n>>
 Listed(d, c) == c # <<>> /\ d \in Last(c).devs
 
 NothingStored == [chain |-> <<>>, blob |-> None]
-EmptyVol == [seen |-> None, slow |-> None, bad |-> None, todo |-> None]
+EmptyVol ==
+  [seen |-> None, slow |-> None, bad |-> None, todo |-> None, chk |-> FALSE]
 
 Entry(epoch, key, devs, by, kind) ==
   [epoch |-> epoch, key |-> key, devs |-> devs, by |-> by, kind |-> kind]
@@ -140,6 +142,7 @@ IsEndedBy(p, c) ==
         /\ vol[p].seen # None
         /\ vol[p].seen.afterBlob
         /\ vol[p].seen.chain = c
+        /\ EndNeedsRead => vol[p].seen.afterRec /\ vol[p].chk
 
 (* Whether another entry may take the pending place, by the list in memory. *)
 SlotFree(p, starts) ==
@@ -245,12 +248,26 @@ VerifyBlob(p) ==
   /\ \/ /\ Verdict(p) = "ok"
         /\ db' = [db EXCEPT ![p].nb = srv.blob]
         /\ vol' = [vol EXCEPT ![p].bad = None,
+                              ![p].chk = sec[p].pend # None,
                               ![p].seen = NotAfterBlob(@),
                               ![p].slow = NotAfterBlob(@)]
      \/ /\ Verdict(p) = "refused"
         /\ vol' = [vol EXCEPT ![p].bad = srv.blob]
         /\ UNCHANGED db
   /\ UNCHANGED <<srv, snap, sec, net, cnt, unsaid>>
+
+(* The backup that the phone knows already, read again for a waiting record. *)
+CheckAgain(p) ==
+  /\ sec[p].pend # None
+  /\ ~vol[p].chk
+  /\ HasKey(p)
+  /\ srv.blob # None
+  /\ srv.blob = db[p].nb
+  /\ Verdict(p) = "ok"
+  /\ vol' = [vol EXCEPT ![p].chk = TRUE,
+                        ![p].seen = NotAfterBlob(@),
+                        ![p].slow = NotAfterBlob(@)]
+  /\ UNCHANGED <<srv, snap, db, sec, net, cnt, unsaid>>
 
 -----------------------------------------------------------------------------
 (* Building a change. `todo` is what the phone holds in memory between the
@@ -367,7 +384,7 @@ WriteRecord(p) ==
      /\ sec' = [sec EXCEPT ![p] =
           [n |-> t.n, trust |-> t.trust, pend |-> t.rec, key |-> sec[p].key]]
      /\ vol' = [vol EXCEPT ![p] =
-          [seen |-> None, slow |-> NotAfterRec(@.slow), bad |-> None, todo |-> None]]
+          [EmptyVol EXCEPT !.slow = NotAfterRec(vol[p].slow)]]
      /\ UNCHANGED <<srv, snap, db, net, cnt, unsaid>>
 
 -----------------------------------------------------------------------------
@@ -434,7 +451,8 @@ Rearm(p) ==
                       !.cur = IF SendCurrentGen THEN Ctr(seen.blob) ELSE top,
                       !.told = Bid(seen.blob)]]
      /\ db' = IF IsStart(rec) THEN db ELSE [db EXCEPT ![p].nb = seen.blob]
-     /\ vol' = [vol EXCEPT ![p].seen = NotAfterRec(@), ![p].slow = NotAfterRec(@)]
+     /\ vol' = [vol EXCEPT ![p].seen = NotAfterRec(@), ![p].slow = NotAfterRec(@),
+                           ![p].chk = FALSE]
      /\ UNCHANGED <<srv, snap, net, cnt, unsaid>>
 
 PutOf(p, id, ctr, prev, old) ==
@@ -570,6 +588,7 @@ RunPhone(p) ==
   \/ WriteChain(p)
   \/ SettleRecord(p)
   \/ VerifyBlob(p)
+  \/ CheckAgain(p)
   \/ Change(p)
   \/ sec[p].n < MaxLeave + 1 /\ LeaveOldList(p)
   \/ WriteRecord(p)
