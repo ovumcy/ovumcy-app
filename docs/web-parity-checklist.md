@@ -599,13 +599,14 @@ store subscription (MNG-55). `cross-repo-manifest.json` pins refreshed 2026-12-0
   - Projected period length now matches web's rolling `AveragePeriodLength`
     instead of the profile-configured `periodLength`, closing the former allowed
     deviation. `cycle-history-service.resolveProjectedPeriodLength` averages the
-    logged period-day counts of the last six observed cycles — including the
-    current in-progress cycle, exactly as web `buildCycles(observedStarts)` spans
-    every observed start (`cycles.go` `populateObservedCycleStats` /
-    `recentPositivePeriodLengths`) — folds the mean through `predictedPeriodLength`
-    (round-half-up, default 5), and falls back to the configured period length
-    only until the first cycle completes (web `ApplyUserCycleBaseline` bootstrap,
-    `cycle_baseline.go:49-63`). The figure is computed once and carried on
+    logged period-day counts of the last six observed cycles (`cycles.go`
+    `recentPositivePeriodLengths`), the running one only once the configured
+    period length has passed since its start (web `runningPeriodHasEnded`; until
+    then it is dropped before the six are taken), and folds the mean through
+    `predictedPeriodLength` (round-half-up). The configured period length stands
+    in until the first cycle completes (web `ApplyUserCycleBaseline` bootstrap,
+    `cycle_baseline.go`) and when no positive length is left to average. The
+    figure is computed once and carried on
     `StatsCycleProjection.projectedPeriodLength`, so the `detectCurrentPhase`
     menstrual boundary (web `resolveCyclePhase`, `cycles.go:424`), the calendar
     current/predicted/historical period painting (web `calendar_days.go`), and
@@ -613,12 +614,17 @@ store subscription (MNG-55). `cross-repo-manifest.json` pins refreshed 2026-12-0
     all read one value. Consecutive period-day counting caps at 14 days
     (`MAX_PERIOD_LENGTH`), as web `buildCycles` does with
     `MaxOnboardingPeriodLength` (`countLoggedPeriodLength` in
-    `cycle-history-service.ts` vs web `cycles.go`). A projected period of 12 to 14
-    days ends the day before a published ovulation day
-    (`cutLongPeriodAtOvulation`) in the phase, the calendar band of the running
-    cycle, the hero phase cards and the ribbon. Open difference: web's phase and
-    calendar band cut a shorter period too, in cycles short enough for it to
-    reach the ovulation day; the app draws that one whole. Cycle starts read web's
+    `cycle-history-service.ts` vs web `cycles.go`). A projected period that reaches
+    a published ovulation day ends the day before it, at every length
+    (`cutPeriodAtOvulation`), in the phase, the calendar band of the running
+    cycle, the hero phase cards and the ribbon. A day logged as a period names the
+    phase on the hero and in the ribbon's summary whatever span its number falls
+    in, as web `dashboardCycleHeroCurrentPhase` does. Kept different on purpose:
+    where the ovulation comes no later than the day after the period (measured as
+    11 days at most), web draws neither ring nor ribbon; the app refuses the
+    ribbon only and keeps the ring and phase cards, because it takes the phase
+    name from the cards. Regression: `long-period-projection.test.ts`. Cycle
+    starts read web's
     `CycleBoundaries` rule (`collectCycleStartDates`; spotting never opens a
     cycle, an uncertain mark counts as no mark, an unqualified cluster opens
     none), pinned by the fixture's `cycleBoundaries` vectors;

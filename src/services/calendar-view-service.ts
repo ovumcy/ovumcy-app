@@ -25,7 +25,7 @@ import {
 } from "./cycle-history-service";
 import { isAwaitingFirstCycleAfterBirth, readLatestBirthDate } from "./cycle-postpartum-gate";
 import {
-  cutLongPeriodAtOvulation,
+  cutPeriodAtOvulation,
   predictFertileWindow,
   type IrregularFertilityRange,
 } from "./cycle-prediction-policy";
@@ -1010,25 +1010,18 @@ function buildCalendarPredictionMaps(
   if (projection.cycleAnchorDate) {
     // Web parity (calendar_days.go appendCurrentBaselinePeriod/PreFertile): the
     // logged-anchor cycle is always painted from the ORIGINAL anchor, its
-    // period narrowed off a confirmed day so a band never shades that cell. A
-    // long period also ends before the projected ovulation, which is null here
-    // while fertility is withheld.
-    let anchorPeriodLength = predictedPeriodLength;
-    if (confirmedOvulationDate) {
-      anchorPeriodLength = Math.min(
-        predictedPeriodLength,
-        diffLocalDays(projection.cycleAnchorDate, confirmedOvulationDate),
-      );
-    } else if (projection.ovulationDate) {
-      anchorPeriodLength = cutLongPeriodAtOvulation(
-        predictedPeriodLength,
-        diffLocalDays(projection.cycleAnchorDate, projection.ovulationDate) + 1,
-      );
-    }
+    // period ending before the confirmed or projected ovulation day so a band
+    // never shades that cell. Both days are null while fertility is withheld.
+    const ovulationDate = confirmedOvulationDate ?? projection.ovulationDate;
     appendPredictedPeriod(
       predictedPeriod,
       projection.cycleAnchorDate,
-      anchorPeriodLength,
+      ovulationDate
+        ? cutPeriodAtOvulation(
+            predictedPeriodLength,
+            diffLocalDays(projection.cycleAnchorDate, ovulationDate) + 1,
+          )
+        : predictedPeriodLength,
     );
     if (confirmedOvulationDate) {
       appendConfirmedWindow(

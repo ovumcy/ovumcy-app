@@ -7,7 +7,6 @@ import {
 import { DEFAULT_PERIOD_LENGTH, MAX_PERIOD_LENGTH } from "../models/profile";
 import type { LocalDateISO, ProfileRecord } from "../models/profile";
 import {
-  LONGEST_UNCUT_PERIOD_DAYS,
   MAX_OBSERVED_LUTEAL_DAYS,
   MIN_OBSERVED_LUTEAL_DAYS,
   calcLutealPhase,
@@ -283,14 +282,15 @@ function applyFertilityGate(
     fertilitySuppressed,
     currentPhase: fertilitySuppressed
       ? projection.currentPhase
-      : resolvePhaseBesideLongPeriod(projection, records, now),
+      : resolvePhaseBesidePeriod(projection, records, now),
   };
 }
 
 // Web resolveCyclePhase: the published ovulation day wins over a projected
-// period long enough to cover it; a logged period day still reads "menstrual".
-// Read after the gate, since a withheld ovulation day must not end the period.
-function resolvePhaseBesideLongPeriod(
+// period of any length that covers it; a logged period day still reads
+// "menstrual". Read after the gate, since a withheld ovulation day must not end
+// the period.
+function resolvePhaseBesidePeriod(
   projection: ProjectionWithoutFertilityGate,
   records: DayLogRecord[],
   now: Date,
@@ -300,7 +300,6 @@ function resolvePhaseBesideLongPeriod(
   if (
     currentPhase !== "menstrual" ||
     !ovulationDate ||
-    !(projection.projectedPeriodLength! > LONGEST_UNCUT_PERIOD_DAYS) ||
     todayValue < ovulationDate ||
     isPeriodLoggedOnDate(records, todayValue)
   ) {

@@ -6,9 +6,8 @@ import type {
   buildCycleHistorySummary,
 } from "./cycle-history-service";
 import {
-  LONGEST_UNCUT_PERIOD_DAYS,
   calcOvulationDay,
-  cutLongPeriodAtOvulation,
+  cutPeriodAtOvulation,
   predictFertileWindow,
 } from "./cycle-prediction-policy";
 import { addDays, diffLocalDays, formatLocalDate } from "./profile-settings-policy";
@@ -19,6 +18,10 @@ export const CYCLE_RIBBON_MAX_AXIS_DAYS = 60;
 // Below this distance from today, day 1 and the last day lose their scale
 // number so it cannot collide with today's.
 const CYCLE_RIBBON_SCALE_LABEL_GAP = 3;
+// Web dashboardCycleHeroRefusalPeriodDays: the longest period the refusal
+// (ovulation inside or right after the period) is measured with. Measured in
+// full, 12 to 14 days would cost an ordinary 27- to 29-day cycle its ribbon.
+const CYCLE_RIBBON_REFUSAL_PERIOD_DAYS = 11;
 
 export type CycleRibbonPhase =
   | "menstrual"
@@ -127,7 +130,7 @@ export function buildDashboardCycleRibbon({
   const { day: ovulationDay } = calcOvulationDay(cycleLength, projection.lutealPhase);
   if (
     ovulationDay === null ||
-    ovulationDay <= Math.min(projectedPeriodLength, LONGEST_UNCUT_PERIOD_DAYS) + 1 ||
+    ovulationDay <= Math.min(projectedPeriodLength, CYCLE_RIBBON_REFUSAL_PERIOD_DAYS) + 1 ||
     ovulationDay > cycleLength
   ) {
     return null;
@@ -136,7 +139,7 @@ export function buildDashboardCycleRibbon({
   const fertilitySuppressed = projection.fertilitySuppressed;
   const periodLength = fertilitySuppressed
     ? projectedPeriodLength
-    : cutLongPeriodAtOvulation(projectedPeriodLength, ovulationDay);
+    : cutPeriodAtOvulation(projectedPeriodLength, ovulationDay);
   const undeterminedEnd = resolveCycleUndeterminedEnd(projection, ovulationDay);
   const cycleStart = addDays(today, -(currentDay - 1));
   const cycleStartValue = formatLocalDate(cycleStart);
@@ -175,13 +178,18 @@ export function buildDashboardCycleRibbon({
     range.startDay === range.endDay
       ? copy.daySingle(range.startDay)
       : copy.daysRange(range.startDay, range.endDay);
-  const todayPhase = resolveInCyclePhase(
-    currentDay,
-    periodLength,
-    ovulationDay,
-    undeterminedEnd,
-    fertilitySuppressed,
-  );
+  // A day logged as a period is one whatever span its number falls in (web
+  // dashboardCycleHeroCurrentPhase); the cells keep the day numbers.
+  const todayPhase =
+    projection.currentPhase === "menstrual"
+      ? "menstrual"
+      : resolveInCyclePhase(
+          currentDay,
+          periodLength,
+          ovulationDay,
+          undeterminedEnd,
+          fertilitySuppressed,
+        );
 
   const summaryParts = [copy.summary(currentDay, cycleLength, phaseLabel(todayPhase))];
   if (fertileRange) {
