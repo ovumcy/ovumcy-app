@@ -25,7 +25,12 @@ import {
   currentEpochKey,
   type RegistryPlaceRefusal,
 } from "../security/protocol-v2-registry-trust";
-import type { SignedObject } from "../security/protocol-v2-signed-object";
+import {
+  MAX_ENTRY_BODY_BYTES,
+  readSignedBody,
+  readSignedObject,
+  type SignedObject,
+} from "../security/protocol-v2-signed-object";
 import type {
   PendingEntry,
   RegistryTrust,
@@ -64,7 +69,9 @@ import type { SyncBlobRecord } from "./sync-contract";
 export const BACKUP_SCHEMA_VERSION = 6;
 
 export type SyncStateContext = {
-  api: Pick<SyncAPIClient, "getBlob" | "getRegistry" | "putBackup" | "writeState">;
+  /** This device in the account. Keys that were made for another id are not used. */
+  deviceID: string;
+  api:Pick<SyncAPIClient, "getBlob" | "getRegistry" | "putBackup" | "writeState">;
   /**
    * Runs one request with the session of this account. A session the server has
    * ended is renewed here and the request sent once more; only a session that
@@ -163,6 +170,8 @@ export type PresentState =
   | NoListState
   /** A list is there, and this device is no member: joining takes the phrase. */
   | { status: "not_member" }
+  /** The stored keys are those of another account or device id: clear them first. */
+  | { status: "other_device_keys" }
   /** The server lacks entries this device has verified. Nothing is uploaded over that. */
   | { status: "list_shortened" }
   /** Not this device's list, or no valid one. Never the phrase's fault. */
@@ -199,7 +208,7 @@ export async function runSyncState<R>(run: () => Promise<R>): Promise<R | SyncSt
 
 /** One read of the list and the backup, with everything verified in it stored. */
 export function readPresentState(context: SyncStateContext): Promise<PresentState> {
-  return runSyncState(() => readState(context, null));
+  return runSyncState(async () => (await readState(context, null)).state);
 }
 
 /**
@@ -211,14 +220,14 @@ export function readPresentState(context: SyncStateContext): Promise<PresentStat
  */
 export function settlePendingEntry(context: SyncStateContext): Promise<PresentState> {
   return runSyncState(async () => {
-    const state = await readState(context, null);
-    if (state.status !== "ready" || state.backup.status !== "newest") {
+    const { state, waitingAtRead } = await readState(context, null);
+    // An entry that was stored during this read is left to the next one.
+    if (state.status !== "ready" || state.backup.status !== "newest" || !waitingAtRead) {
       return state;
     }
-    const { pending } = state.trust;
     const { counter } = state.backup.envelope;
-    return pending !== null && counter > pending.expectedGeneration
-      ? readState(context, { waitingAtRead: pending, readAfterBackup: counter })
+    return state.trust.pending !== null && counter > waitingAtRead.expectedGeneration
+      ? (await readState(context, { waitingAtRead, readAfterBackup: counter })).state
       : state;
   });
 }
@@ -297,17 +306,19 @@ const AGAIN = "again";
 /** The backup names a later entry than the list ended with. */
 const LIST_BEHIND = "list_behind";
 
+/** `waitingAtRead` is the entry that waited before anything was asked of the server. */
 async function readState(
   context: SyncStateContext,
   order: Required<ChainReadOrder> | null,
-): Promise<PresentState> {
+): Promise<{ state: PresentState; waitingAtRead: PendingEntry | null }> {
   let isListReadAgain = false;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const state = await tryReadState(context, order, isListReadAgain);
+    const own = await readLocally(loadDeviceRegistry(context.stores));
+    const state = await tryReadState(context, own, order, isListReadAgain);
     if (state === LIST_BEHIND) {
       isListReadAgain = true;
     } else if (state !== AGAIN) {
-      return state;
+      return { state, waitingAtRead: "anchor" in own ? own.anchor.trust.pending : null };
     }
   }
   throw new SyncStateStopError({ status: "failed", errorCode: "changed_meanwhile" });
@@ -315,13 +326,17 @@ async function readState(
 
 async function tryReadState(
   context: SyncStateContext,
+  own: DeviceRegistryState,
   order: Required<ChainReadOrder> | null,
   isListReadAgain: boolean,
 ): Promise<PresentState | typeof AGAIN | typeof LIST_BEHIND> {
   const { stores, wipeEpoch } = context;
-  const own = await readLocally(loadDeviceRegistry(stores));
   if (!("anchor" in own) && own.status !== "absent") {
     return { status: "no_keys", reason: own.status };
+  }
+  // The keys outlive a sign-in to another account and a recovery with the phrase.
+  if ("anchor" in own && own.device.deviceID !== context.deviceID) {
+    return { status: "other_device_keys" };
   }
   const chain = await readServerChain(context);
   if (chain.length === 0 && !("anchor" in own && own.anchor.trust.trusted)) {
@@ -424,7 +439,7 @@ async function readServerChain(context: SyncStateContext): Promise<SignedObject[
       if (length === 0 || entries.length + length > MAX_REGISTRY_ENTRIES) {
         throw stopAtFailure({ ok: false, errorCode: "invalid_response" });
       }
-      entries.push(...page.entries);
+      entries.push(...page.entries.map(entryOf));
       if (entries.length > newest.seq) {
         // Checked by the reader that accepts the chain.
         return entries as SignedObject[];
@@ -432,6 +447,21 @@ async function readServerChain(context: SyncStateContext): Promise<SignedObject[
     }
   }
   throw new SyncStateStopError({ status: "failed", errorCode: "changed_meanwhile" });
+}
+
+/**
+ * What the check of the chain reads of an entry. Whatever else a server puts
+ * there, or a body above the bound, would be held for every entry of the list.
+ */
+function entryOf(value: unknown): unknown {
+  const parts = readSignedObject(value, MAX_ENTRY_BODY_BYTES);
+  if (parts !== null) {
+    return parts.signed;
+  }
+  // The body alone still tells an entry of a later version from a damaged one.
+  return readSignedBody(value, MAX_ENTRY_BODY_BYTES) === null
+    ? null
+    : { body: (value as SignedObject).body };
 }
 
 async function readServerBlob(context: SyncStateContext): Promise<SyncBlobRecord | null> {
@@ -552,16 +582,4 @@ function stateOf({
 }: Extract<ServerBackup, { status: "newest" }>): StoredBackupState {
   const { counter, epoch, registrySeq, head } = envelope;
   return { counter, epoch, registrySeq, head, checksum: stored.checksumSHA256 };
-}
-
-/** The entry that waits for its answer, as `state` found it. */
-export function waitingEntryOf(state: PresentState): PendingEntry | null {
-  switch (state.status) {
-    case "ready":
-      return state.trust.pending;
-    case "no_list":
-      return state.own?.anchor.trust.pending ?? null;
-    default:
-      return null;
-  }
 }

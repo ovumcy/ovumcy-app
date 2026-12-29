@@ -17,13 +17,15 @@ import { createFirstState, saveNextBackup } from "./sync-state-write";
 /**
  * Protocol v2 against a running ovumcy-sync-community that knows it, named by
  * OVUMCY_SYNC_LIVE_BASE_URL. Not part of `test:live:sync`: that suite also runs
- * against the oldest supported server, which has no protocol v2.
+ * against the oldest supported server, which has no protocol v2. It registers
+ * accounts with a known password, so it runs against this machine only.
  */
 
 jest.mock("expo/fetch", () => ({ fetch: jest.requireActual("node-fetch") }));
 
 const liveBaseURL = process.env.OVUMCY_SYNC_LIVE_BASE_URL ?? "";
-const describeIfLive = liveBaseURL ? describe : describe.skip;
+const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(liveBaseURL);
+const describeIfLive = isLocal ? describe : describe.skip;
 const MAX_BLOB_BYTES = 16 << 20;
 
 jest.setTimeout(60_000);
@@ -48,7 +50,6 @@ describeIfLive("protocol v2 on a real server", () => {
     const phone = createPhone({ api }, "phone", { callSync: (call) => call(session) });
     const create = (text = "first") =>
       createFirstState(phone.context, {
-        deviceID: phone.deviceID,
         label: "Phone",
         recovery: phrase,
         snapshot: utf8ToBytes(text),
@@ -136,12 +137,19 @@ describeIfLive("protocol v2 on a real server", () => {
   });
 
   it("answers a repeated first state as a conflict that the own list explains", async () => {
+    const answers: unknown[] = [];
     const twice = async (...input: Parameters<SyncAPIClient["writeState"]>) => {
-      await client.writeState(...input);
-      return client.writeState(...input);
+      answers.push(await client.writeState(...input));
+      const repeated = await client.writeState(...input);
+      answers.push(repeated);
+      return repeated;
     };
     const { create } = await setUp({ writeState: twice });
     expect(await create()).toMatchObject({ status: "created" });
+    expect(answers).toMatchObject([
+      { ok: true },
+      { ok: false, errorCode: "registry_conflict" },
+    ]);
   });
 
   it("shows a phone without a place in the list that it is no member", async () => {
@@ -152,7 +160,16 @@ describeIfLive("protocol v2 on a real server", () => {
   });
 
   it("keeps a protocol 1 backup from being replaced", async () => {
-    const { session, create } = await setUp();
+    // Hidden from the first read, so that the server itself has to refuse the write.
+    const getBlob = jest.fn(client.getBlob);
+    getBlob.mockResolvedValueOnce({ ok: false, errorCode: "blob_not_found" });
+    const answers: unknown[] = [];
+    const writeState = async (...input: Parameters<SyncAPIClient["writeState"]>) => {
+      const answer = await client.writeState(...input);
+      answers.push(answer);
+      return answer;
+    };
+    const { session, create } = await setUp({ getBlob, writeState });
     const stored = await client.putBlob(session, {
       schemaVersion: 5,
       generation: 1,
@@ -165,5 +182,6 @@ describeIfLive("protocol v2 on a real server", () => {
       status: "occupied",
       state: { isEarlierVersion: true },
     });
+    expect(answers).toEqual([{ ok: false, errorCode: "start_over_required" }]);
   });
 });
