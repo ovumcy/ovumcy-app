@@ -290,7 +290,7 @@ async function sendFirstState(
 
   const { stores, wipeEpoch } = context;
   const writer: DeviceRegistryWriter = { device, wipeEpoch };
-  const expected = { expectedEntry: null, expectedGeneration: 0 };
+  const expected = { expectedEntry: null, expectedGeneration: 0, expectedChecksum: null };
   requireSaved(await readLocally(savePendingEntry(stores, writer, built, expected)));
   requireSaved(await saveUpload(stores, writer, upload.state));
 

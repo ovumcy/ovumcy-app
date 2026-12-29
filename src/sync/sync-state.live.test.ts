@@ -84,6 +84,7 @@ describeIfLive("protocol v2 on a real server", () => {
     await savePendingEntry(stores, { device, wipeEpoch }, renamed, {
       expectedEntry: registry.newest.hash,
       expectedGeneration: 1,
+      expectedChecksum: undefined,
     });
     expect(
       await client.writeState(session, {

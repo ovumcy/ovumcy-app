@@ -49,15 +49,21 @@ export function signedEntries({ entries }: VerifiedRegistry): SignedObject[] {
   return entries.map(({ signed }) => signed);
 }
 
-/** What the request with this entry expects at the server; a start-over names `replaced`. */
+/**
+ * What the request with this entry expects at the server; a start-over names
+ * `replaced`. `backup` tells backups under one generation apart.
+ */
 export function expectedFor(
   { registry }: BuiltEntry,
   replaced: BuiltEntry | null = null,
   expectedGeneration = 0,
+  backup = "backup",
 ): ExpectedServerState {
   const { seq, prev } = registry.newest.body;
   const expectedEntry = seq === 0 ? (replaced?.registry.newest.hash ?? null) : prev;
-  return { expectedEntry, expectedGeneration };
+  const expectedChecksum =
+    expectedGeneration === 0 ? null : bytesToHex(seed(`${backup}|${expectedGeneration}`));
+  return { expectedEntry, expectedGeneration, expectedChecksum };
 }
 
 /** Signs any body, also one that no builder makes. */

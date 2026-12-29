@@ -226,7 +226,7 @@ export function settlePendingEntry(context: SyncStateContext): Promise<PresentSt
       return state;
     }
     const { counter } = state.backup.envelope;
-    return state.trust.pending !== null && counter > waitingAtRead.expectedGeneration
+    return state.trust.pending !== null && counter > waitingAtRead.highestGeneration
       ? (await readState(context, { waitingAtRead, readAfterBackup: counter })).state
       : state;
   });

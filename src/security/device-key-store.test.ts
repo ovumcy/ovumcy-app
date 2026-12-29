@@ -43,7 +43,9 @@ const STORED_PENDING = {
   epoch: 1,
   key: "03".repeat(32),
   expected_entry: null,
-  expected_generation: 0,
+  expected_generation: 2,
+  expected_checksum: "d4".repeat(32),
+  highest_generation: 3,
 };
 const STORED_BACKUP = {
   counter: 1,
@@ -72,6 +74,8 @@ const FULL_TRUST: RegistryTrust = {
     key: new Uint8Array(32).fill(4),
     expectedEntry: "c3".repeat(32),
     expectedGeneration: Number.MAX_SAFE_INTEGER,
+    expectedChecksum: "d4".repeat(32),
+    highestGeneration: Number.MAX_SAFE_INTEGER,
   },
   backup: LONGEST_BACKUP,
   diaryHead: LONGEST_BACKUP.head,
@@ -102,7 +106,7 @@ describe("device key store", () => {
     expect(backend.keys()).toEqual([ENTRY_KEY]);
   });
 
-  it("writes at most 1320 characters, below the 1800 a secure-store value may take", async () => {
+  it("writes at most 1445 characters, below the 1800 a secure-store value may take", async () => {
     const backend = createInMemorySecureStoreBackend();
     const store = createDeviceKeyStore(backend);
     const seeds = seedsFilledWith(1);
@@ -113,7 +117,7 @@ describe("device key store", () => {
     await expect(storedBytes()).resolves.toBe(312);
 
     await store.updateRegistryTrust(seeds.deviceID, () => FULL_TRUST, readSyncWipeEpoch());
-    await expect(storedBytes()).resolves.toBe(1320);
+    await expect(storedBytes()).resolves.toBe(1445);
     expect(ENTITLEMENT_TOKEN_CHUNK_CHARS).toBe(1800);
   });
 
@@ -168,6 +172,26 @@ describe("device key store", () => {
     [
       "a pending entry without the generation it expects",
       entryWith({ pending: { ...STORED_PENDING, expected_generation: undefined } }),
+    ],
+    [
+      "a pending entry that replaces a backup without saying which",
+      entryWith({ pending: { ...STORED_PENDING, expected_checksum: null } }),
+    ],
+    [
+      "a pending entry that names a backup and expects none",
+      entryWith({ pending: { ...STORED_PENDING, expected_generation: 0 } }),
+    ],
+    [
+      "a pending entry with an upper-case checksum",
+      entryWith({ pending: { ...STORED_PENDING, expected_checksum: "D4".repeat(32) } }),
+    ],
+    [
+      "a pending entry without its highest generation",
+      entryWith({ pending: { ...STORED_PENDING, highest_generation: undefined } }),
+    ],
+    [
+      "a pending entry with a highest generation below the expected one",
+      entryWith({ pending: { ...STORED_PENDING, highest_generation: 1 } }),
     ],
     ["no backup member", entryWith({ backup: undefined })],
     ["a backup of counter 0", entryWith({ backup: { ...STORED_BACKUP, counter: 0 } })],
@@ -266,7 +290,12 @@ describe("device key store", () => {
     await expect(createDeviceKeyStore(backend).readDeviceKeySeeds()).resolves.toMatchObject({
       status: "present",
       trust: {
-        pending: { expectedEntry: null, expectedGeneration: 0 },
+        pending: {
+          expectedEntry: null,
+          expectedGeneration: 2,
+          expectedChecksum: "d4".repeat(32),
+          highestGeneration: 3,
+        },
         backup: {
           counter: 1,
           epoch: 1,

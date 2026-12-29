@@ -48,17 +48,43 @@ export type StoredEpochKey = { epoch: number; key: Uint8Array };
 
 /**
  * What the request that sends an entry expects the server to hold. The server
- * commits it while both are true, and never otherwise.
+ * commits it while all of it is true, and never otherwise.
  */
 export type ExpectedServerState = {
   /** Hash of the newest entry stored there; null when it holds no registry. */
   expectedEntry: string | null;
   /** 0 when it holds no backup. */
   expectedGeneration: number;
+  /**
+   * `StoredBackupState.checksum` of the backup that the request replaces; null
+   * when the server holds none, and undefined when the request brings no backup.
+   * After a restore of the server the generation alone does not say which it is.
+   */
+  expectedChecksum: string | null | undefined;
 };
 
 /** The epoch and the epoch key are the ones the entry leads to. */
-export type PendingEntry = TrustedEntry & StoredEpochKey & ExpectedServerState;
+export type PendingEntry = TrustedEntry &
+  StoredEpochKey &
+  /** Of the last request: the same one goes out again with these. */
+  ExpectedServerState & {
+    /**
+     * The highest generation any request with this entry expected. An earlier one
+     * can still be on its way, so this one decides when the entry is too late.
+     */
+    highestGeneration: number;
+  };
+
+export function isSameExpected(
+  left: ExpectedServerState,
+  right: ExpectedServerState,
+): boolean {
+  return (
+    left.expectedEntry === right.expectedEntry &&
+    left.expectedGeneration === right.expectedGeneration &&
+    left.expectedChecksum === right.expectedChecksum
+  );
+}
 
 export const NO_REGISTRY_TRUST: RegistryTrust = {
   trusted: null,
@@ -97,6 +123,8 @@ export function encodeRegistryTrust({
       ...encodeKey(pending),
       expected_entry: pending.expectedEntry,
       expected_generation: pending.expectedGeneration,
+      expected_checksum: pending.expectedChecksum,
+      highest_generation: pending.highestGeneration,
     },
     backup: backup && encodeBackup(backup),
     diary_head: diaryHead && bytesToHex(diaryHead),
@@ -117,7 +145,13 @@ export function decodeRegistryTrust(
     const entry = decodeEntry(value);
     const key = decodeKey(value);
     const expected = decodeExpected(value);
-    return entry && key && expected && { ...entry, ...key, ...expected };
+    const { highest_generation: highestGeneration } = value;
+    return entry &&
+      key &&
+      expected &&
+      isInteger(highestGeneration, expected.expectedGeneration, Number.MAX_SAFE_INTEGER)
+      ? { ...entry, ...key, ...expected, highestGeneration }
+      : null;
   });
   const backup = nullable(members.backup, decodeBackup);
   const diaryHead = members.diary_head;
@@ -162,11 +196,20 @@ function decodeKey({ epoch, key }: Record<string, unknown>): StoredEpochKey | nu
 function decodeExpected({
   expected_entry: expectedEntry,
   expected_generation: expectedGeneration,
+  expected_checksum: expectedChecksum,
 }: Record<string, unknown>): ExpectedServerState | null {
   return (expectedEntry === null || isHex(expectedEntry)) &&
-    isInteger(expectedGeneration, 0, Number.MAX_SAFE_INTEGER)
-    ? { expectedEntry, expectedGeneration }
+    isInteger(expectedGeneration, 0, Number.MAX_SAFE_INTEGER) &&
+    isChecksumFor(expectedGeneration, expectedChecksum)
+    ? { expectedEntry, expectedGeneration, expectedChecksum }
     : null;
+}
+
+function isChecksumFor(
+  generation: number,
+  value: unknown,
+): value is ExpectedServerState["expectedChecksum"] {
+  return value === undefined || (generation === 0 ? value === null : isHex(value));
 }
 
 function decodeBackup({
