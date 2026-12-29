@@ -1,6 +1,6 @@
 import { getStatsCopy } from "../i18n/stats-copy";
 import type { DayLogRecord } from "../models/day-log";
-import { DEFAULT_PERIOD_LENGTH } from "../models/profile";
+import { DEFAULT_PERIOD_LENGTH, MAX_PERIOD_LENGTH } from "../models/profile";
 import type { SymptomRecord } from "../models/symptom";
 import {
   MIN_CURRENT_CYCLE_BBT_POINTS,
@@ -383,7 +383,6 @@ type PhaseCycleBucket = {
 };
 
 const GAP_BASED_CYCLE_START_MIN_GAP_DAYS = 5;
-const PHASE_PERIOD_LENGTH_SCAN_DAYS = 10;
 
 function calendarDaysBetween(fromDate: string, toDate: string): number {
   const from = parseLocalDate(fromDate);
@@ -461,11 +460,7 @@ export function buildPhaseCycleBuckets(
     let periodLength = 0;
     const start = parseLocalDate(startDate);
     if (start) {
-      for (
-        let offset = 0;
-        offset <= PHASE_PERIOD_LENGTH_SCAN_DAYS;
-        offset += 1
-      ) {
+      for (let offset = 0; offset < MAX_PERIOD_LENGTH; offset += 1) {
         if (!periodDates.has(formatLocalDate(addDays(start, offset)))) {
           break;
         }

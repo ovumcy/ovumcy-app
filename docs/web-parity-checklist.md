@@ -610,10 +610,15 @@ store subscription (MNG-55). `cross-repo-manifest.json` pins refreshed 2026-12-0
     menstrual boundary (web `resolveCyclePhase`, `cycles.go:424`), the calendar
     current/predicted/historical period painting (web `calendar_days.go`), and
     the dashboard cycle-hero menstrual phase card (web `dashboard_cycle_hero.go:54`)
-    all read one value. Consecutive period-day counting now caps at 11 days,
-    matching web's inclusive `buildCycles` `start..start+10` loop
-    (`countLoggedPeriodLength` in `cycle-history-service.ts` vs web `cycles.go`),
-    closing the former 10-day divergence. Cycle starts read web's
+    all read one value. Consecutive period-day counting caps at 14 days
+    (`MAX_PERIOD_LENGTH`), as web `buildCycles` does with
+    `MaxOnboardingPeriodLength` (`countLoggedPeriodLength` in
+    `cycle-history-service.ts` vs web `cycles.go`). A projected period of 12 to 14
+    days ends the day before a published ovulation day
+    (`cutLongPeriodAtOvulation`) in the phase, the calendar band of the running
+    cycle, the hero phase cards and the ribbon. Open difference: web's phase and
+    calendar band cut a shorter period too, in cycles short enough for it to
+    reach the ovulation day; the app draws that one whole. Cycle starts read web's
     `CycleBoundaries` rule (`collectCycleStartDates`; spotting never opens a
     cycle, an uncertain mark counts as no mark, an unqualified cluster opens
     none), pinned by the fixture's `cycleBoundaries` vectors;

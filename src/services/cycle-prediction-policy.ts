@@ -73,6 +73,28 @@ export function calcOvulationDay(
 }
 
 /**
+ * The longest projected period drawn whole whatever the ovulation day, and the
+ * longest one the cycle ribbon's refusal is measured with (web
+ * dashboardCycleHeroRefusalPeriodDays). Measured in full, 12 to 14 days would
+ * cost an ordinary 27- to 29-day cycle its ribbon.
+ */
+export const LONGEST_UNCUT_PERIOD_DAYS = 11;
+
+/**
+ * A projected period of 12 to 14 days reaches the ovulation day of an ordinary
+ * cycle; it then ends the day before. Only for a published ovulation day: where
+ * fertility is withheld the cut itself would name that day.
+ */
+export function cutLongPeriodAtOvulation(
+  periodLength: number,
+  ovulationDay: number,
+): number {
+  return periodLength > LONGEST_UNCUT_PERIOD_DAYS
+    ? Math.min(periodLength, ovulationDay - 1)
+    : periodLength;
+}
+
+/**
  * Inverse of `calcOvulationDay`'s arithmetic: given a cycle length and the
  * one-based cycle day an ovulation was OBSERVED on, returns the luteal-phase
  * parameter that makes `calcOvulationDay` reproduce that same cycle day. It is

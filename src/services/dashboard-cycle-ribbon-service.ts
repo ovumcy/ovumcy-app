@@ -5,7 +5,12 @@ import type {
   buildCurrentCycleProjection,
   buildCycleHistorySummary,
 } from "./cycle-history-service";
-import { calcOvulationDay, predictFertileWindow } from "./cycle-prediction-policy";
+import {
+  LONGEST_UNCUT_PERIOD_DAYS,
+  calcOvulationDay,
+  cutLongPeriodAtOvulation,
+  predictFertileWindow,
+} from "./cycle-prediction-policy";
 import { addDays, diffLocalDays, formatLocalDate } from "./profile-settings-policy";
 
 // Web dashboard_cycle_hero.go: the axis is capped so a long start window cannot
@@ -114,17 +119,24 @@ export function buildDashboardCycleRibbon({
     return null;
   }
 
-  const periodLength = projection.projectedPeriodLength ?? profile.periodLength;
-  if (periodLength < 1 || periodLength >= cycleLength) {
+  const projectedPeriodLength = projection.projectedPeriodLength ?? profile.periodLength;
+  if (projectedPeriodLength < 1 || projectedPeriodLength >= cycleLength) {
     return null;
   }
 
   const { day: ovulationDay } = calcOvulationDay(cycleLength, projection.lutealPhase);
-  if (ovulationDay === null || ovulationDay <= periodLength + 1 || ovulationDay > cycleLength) {
+  if (
+    ovulationDay === null ||
+    ovulationDay <= Math.min(projectedPeriodLength, LONGEST_UNCUT_PERIOD_DAYS) + 1 ||
+    ovulationDay > cycleLength
+  ) {
     return null;
   }
 
   const fertilitySuppressed = projection.fertilitySuppressed;
+  const periodLength = fertilitySuppressed
+    ? projectedPeriodLength
+    : cutLongPeriodAtOvulation(projectedPeriodLength, ovulationDay);
   const undeterminedEnd = resolveCycleUndeterminedEnd(projection, ovulationDay);
   const cycleStart = addDays(today, -(currentDay - 1));
   const cycleStartValue = formatLocalDate(cycleStart);

@@ -40,7 +40,11 @@ import {
   loadPregnancySpans,
   readPregnancyRecordsAfterSpans,
 } from "./cycle-history-records";
-import { calcOvulationDay, predictFertileWindow } from "./cycle-prediction-policy";
+import {
+  calcOvulationDay,
+  cutLongPeriodAtOvulation,
+  predictFertileWindow,
+} from "./cycle-prediction-policy";
 import {
   buildDashboardCycleRibbon,
   resolveCurrentCycleFertileDays,
@@ -1360,8 +1364,12 @@ function buildDashboardCycleHeroPhases(
   // Web parity (dashboard_cycle_hero.go:54): the menstrual phase card spans the
   // rolling predictedPeriodLength(stats.AveragePeriodLength), not the configured
   // period length. The projection computes it once; the ?? fallback only guards
-  // hand-built projection literals.
-  const periodLength = projection.projectedPeriodLength ?? profile.periodLength;
+  // hand-built projection literals. The caller draws no phases while fertility is
+  // withheld, so the cut names no withheld day.
+  const periodLength = cutLongPeriodAtOvulation(
+    projection.projectedPeriodLength ?? profile.periodLength,
+    ovulationDay,
+  );
   // Same band the ribbon draws (web dashboardCycleHeroPhaseCards).
   const undeterminedEnd = resolveCycleUndeterminedEnd(projection, ovulationDay);
 
