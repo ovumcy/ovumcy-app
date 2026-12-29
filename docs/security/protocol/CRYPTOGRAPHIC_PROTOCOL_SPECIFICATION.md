@@ -70,6 +70,7 @@ The master key is used directly as the snapshot AEAD key; no subkey is derived f
 | `ovumcy-partner-share-grant-v1` | HKDF salt; info `<grantID>\|<ownerAccountID>\|<sourceInviteID>` | `K_grant` |
 | `ovumcy-partner-share-v1\|<grantID>\|<accessLevel>\|<schemaVersion>` | AAD | partner projection |
 | `ovumcy-partner-share-digest-v1` / `ovumcy-partner-share-payload-digest-v1` | HKDF salt / info | partner digest key |
+| `ovumcy-partner-share-fingerprint-v1` / `ovumcy-partner-share-content-fingerprint-v1` | HKDF salt / info | key of the on-device push fingerprint, never sent |
 | `CompositeAlgorithmSignatures2025`, `COMPSIG-MLDSA65-Ed25519-SHA512` | RFC 10073 prefix and label | entitlement token |
 | `ovumcy-managed` / `ovumcy-app` | JWT `iss` / `aud` | entitlement token |
 

@@ -5,7 +5,7 @@ import type { LocalAppStorage } from "../../../storage/local/storage-contract";
 
 // A pregnancy record's status changes what the partner projection may show
 // (an ACTIVE record suppresses its predictions), so the partner gets the new
-// projection now rather than at the next day-log save or foreground. Not
+// projection now: the push policy lets this change skip the interval. Not
 // awaited: the local write has already succeeded and navigation must not wait
 // on a network round trip; a failed push is retried by the next one.
 export function pushPartnerProjectionInBackground(

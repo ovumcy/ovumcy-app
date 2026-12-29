@@ -225,13 +225,15 @@ export function DashboardScreen({
         }
       : null,
     onPersist: (edit) => saveDayLogEdit(storage, edit, effectiveNow),
-    onSaved: async () => {
+    onSaved: async (record) => {
       await refresh({ syncReminders: true });
       await syncManagedPartnerSharedProjections(
         storage,
         syncSecretStore,
         partnerShareSecretStore,
         effectiveNow,
+        // A day emptied in the editor is a removal too.
+        { entryRemoved: !hasDayLogData(record) },
       );
     },
     ...(autosaveDebounceMs !== undefined ? { debounceMs: autosaveDebounceMs } : {}),
@@ -384,6 +386,7 @@ export function DashboardScreen({
       syncSecretStore,
       partnerShareSecretStore,
       effectiveNow,
+      { entryRemoved: true },
     );
     setStatus({
       message: state.editorViewData.actions.deletedLabel,

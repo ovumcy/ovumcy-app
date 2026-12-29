@@ -225,6 +225,8 @@ export async function reconcileManagedPartnerShareKeys(
         // Never blank: the derivation above refuses a blank owner account.
         accountID: grant.ownerAccountID.trim(),
       };
+      // Under a new key the partner can read nothing pushed before.
+      delete record.ownerPushStateByGrantID[grant.id];
       record.consumedInviteIDs[inviteID] = {
         grantID: grant.id,
         consumedAtISO: nowISO,
@@ -277,6 +279,21 @@ export async function reconcileManagedPartnerShareKeys(
       }
     }
 
+    // A grant revoked on another device: the same clean-up as a revoke made
+    // here, or its key would keep asking for a listing that has no such grant.
+    for (const grant of overview.owned.grants) {
+      const ownerKey = record.grantKeysByGrantID[grant.id];
+      if (
+        grant.revokedAt !== null &&
+        ownerKey?.role === "owner" &&
+        ownerKey.sourceInviteID === (grant.sourceInviteID?.trim() ?? "")
+      ) {
+        delete record.grantKeysByGrantID[grant.id];
+        delete record.ownerGenerationByGrantID[grant.id];
+        delete record.ownerPushStateByGrantID[grant.id];
+      }
+    }
+
     return record;
   }, { clearEpoch });
 }
@@ -305,6 +322,7 @@ export async function clearManagedPartnerGrantKey(
   await partnerShareSecretStore.mutatePartnerShareSecrets((record) => {
     delete record.grantKeysByGrantID[trimmed];
     delete record.ownerGenerationByGrantID[trimmed];
+    delete record.ownerPushStateByGrantID[trimmed];
     record.pendingInviteKeysByInviteID = {};
     record.pendingInviteAccessLevelsByInviteID = {};
     record.pendingInviteCreatedAtISOByInviteID = {};
