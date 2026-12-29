@@ -68,6 +68,16 @@ The first three are rules that had been corrected before the model was written. 
 
 While the server stores neither a list nor a backup, a waiting start-over goes out again, with nothing expected, and the person is not asked a second time. In the runs with a restore the server can lose everything, so they cover this rule: no backup is replaced unseen, because the server commits such a request only while it is still empty. `weak-silent-start-over` drops the condition that nothing is stored. `NoStartOverUnseen` then fails after 16,792 states.
 
+### A replaced entry that the server takes after all
+
+The record holds only the list that its last request expected. With two restores this frees the place too early:
+
+1. A phone sends a start-over for one list. The server loses everything, and the phone sends the same start-over again with nothing expected.
+2. The server is restored to the first list. The phone reads it, finds that its record does not name it, and stores another change in the place.
+3. The first request arrives and is committed. The phone no longer has the key of its own list.
+
+`now-place-freed` finds step 2 after 148,235 states. `now-replaced-commits` finds step 3 after 70,369 states even when the record holds the lists of all its requests, so a larger record would not prevent it. `now-replaced-entry` checks what follows: the person sets things right only from states in which step 3 has happened. No run ends without a way on, and no backup is replaced unseen. The way on can need the phrase, or one more start-over.
+
 ### Results for the present text
 
 Bounds of every run: two phones and one request on its way. "Changes" are the changes with a new epoch key that both phones together begin while faults happen. "Entries" is the longest list that such a change may build. "Backups" counts those made while faults happen, the first one included. The steps after the faults may add more of each. All runs in the table ended with every state visited and no violation.
@@ -84,12 +94,14 @@ Bounds of every run: two phones and one request on its way. "Changes" are the ch
 | `now-settle-ends` | only `SettleEnds` | as before | 1 | 3 | 2 | 53,166 |
 | `now-restore-two-changes` | 2 to 6 | stops outside a write to the stores, lost and late requests, one restore | 2 | 3 | 3 | 1,081,155 |
 | `now-two-restores` | 2 to 6 | as before, two restores | 1 | 3 | 3 | 3,258,473 |
+| `now-replaced-entry` | 2 to 6 | as before | 2 | 3 | 3 | 13,422,201 |
 
 - `now-no-key-loss` has the bounds in which `old-slot-none`, `old-trust-kept` and `old-late-foreign-list` fail, and `now-no-key-loss-three-changes` those of `old-slot-any-read`. A run with only one change can meet only the third of these four faults.
 - `now-no-key-loss-three-changes` never makes the first list longer. In it only start-overs happen, and phrase changes after them; no phone is removed or joins.
-- In `now-restore-two-changes` and `now-two-restores` a phone that has begun to store something finishes it before anything else happens. `now-restore` covers a stop between two writes, with one restore and one change.
+- `now-replaced-entry` checks 3 and 4 only from the states in which a replaced entry was committed. Two restores together with two changes are not checked for them otherwise.
+- In `now-restore-two-changes`, `now-two-restores` and `now-replaced-entry` a phone that has begun to store something finishes it before anything else happens. `now-restore` covers a stop between two writes, with one restore and one change.
 - Ordinary uploads happen only in `now-restore`, `now-restore-four-backups`, `now-settle-ends` and `now-two-restores`. In the others a new backup comes only with a change of the list.
-- Each phone can leave its list once to join as a new device while faults happen, except in `now-no-key-loss-three-changes`, `now-restore-four-backups` and `now-restore-two-changes`.
+- Each phone can leave its list once to join as a new device while faults happen, except in `now-no-key-loss-three-changes`, `now-restore-four-backups`, `now-restore-two-changes` and `now-replaced-entry`.
 - `now-restore-four-backups` is the run that says something about the name of the replaced backup. With three backups the server never refuses a write only for that name (`now-name-three-backups`, every state visited); `now-name-decides` shows that with four it does. In that run only one backup besides the first is made before the restore.
 - Two wider runs with earlier versions of the model were stopped, and neither is a result. Four backups without the two limits above: 28 minutes, 5.5 million states, 1.2 million waiting. Three changes with lists of three entries: 25 minutes, 13 million states, 3.4 million waiting. Neither had met a violation.
 
