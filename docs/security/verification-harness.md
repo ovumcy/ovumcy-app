@@ -71,8 +71,15 @@ encrypt and decrypt paths against it on every pull request. See the README there
 the operator: it grows by about 480 bytes per logged day, changes with a pregnancy record and with
 note length, and carries no padding. The numbers are evidence EV-0009
 (`docs/security/evidence/runs/EV-0009-metadata-before.json`); the assertions pin today's leak, so
-padding has to change them on purpose. Request timing and cadence are not measured yet; battery and
-CPU are BLOCKED (no device or emulator).
+padding has to change them on purpose.
+
+`src/test/verification/partner-push-baseline.test.ts` does the same for the partner summaries sent
+to the managed cloud: a full-level one grows by about 480 bytes per logged day, and every app start,
+return to the foreground and saved day uploads one per live grant, whether or not anything changed.
+The numbers are evidence EV-0015
+(`docs/security/evidence/runs/EV-0015-partner-push-before.json`).
+
+Request timing on a device is not measured yet; battery and CPU are BLOCKED (no device or emulator).
 
 ## CI gates
 

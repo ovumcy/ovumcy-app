@@ -300,6 +300,28 @@
    "notes": "Protocol v2 primitives against the published vectors of RFC 8032, RFC 9180, X-Wing draft 11 and draft-ietf-hpke-pq-05 A.5, and against the repository's own vectors with every negative case. A throwaway Go program with no shared code derived the same keys, verified the same signatures and opened the same deliveries. Run on a branch over the source commit that adds the modules, tests and documents. Node and Go on a desktop; no device or emulator run."
   },
   {
+   "id": "EV-0015",
+   "date": "2026-12-29",
+   "component": "app-android",
+   "source": {
+    "repository": "ovumcy/ovumcy-app",
+    "commit": "ce47d82bb57348007e1aa77ec07318df15dac08c"
+   },
+   "artifact": null,
+   "tool": {
+    "name": "jest",
+    "version": "30.5.2"
+   },
+   "command": "OVUMCY_WRITE_METADATA_BASELINE=1 npx jest src/test/verification/partner-push-baseline.test.ts",
+   "result": "partial",
+   "output": {
+    "location": "docs/security/evidence/runs/EV-0015-partner-push-before.json",
+    "sha256": "9a77ff2c60af50870f7e0153e85f0e3958c7940ae70697455560c1eced451562",
+    "visibility": "public"
+   },
+   "notes": "Partner summary uploads BEFORE the M stage: a full-level upload grows by about 480 stored bytes per logged day and with note length, a summary-level one stays between 1552 and 1572 bytes; every app start, return to the foreground and saved day uploads once per live grant, unchanged or not. The app's own code down to the fetch boundary, against a stand-in for the managed cloud. Run on a branch over the source commit that adds only tests and docs. Partial: timing on a device NOT TESTED (needs the emulator capture); battery and CPU BLOCKED (no Android device or emulator on the verification host)."
+  },
+  {
    "id": "EV-0100",
    "date": "2026-12-19",
    "component": "sync-server",
