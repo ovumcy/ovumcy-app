@@ -112,7 +112,7 @@ export type OpenAccountResult =
   | { status: "member"; state: ReadyState }
   /**
    * With `isOtherList` the server shows another list than the one this device
-   * follows, so the phrase may well be right: say that first.
+   * follows or has begun, so the phrase may well be right: say that first.
    */
   | { status: "phrase_refused"; reason: RegistryPhraseRefusal["reason"]; isOtherList: boolean }
   | KeyRefusal
@@ -122,8 +122,9 @@ export type OpenAccountResult =
 
 export type JoinResult =
   /**
-   * `stillListed` names devices the person has left out and an earlier attempt had
-   * kept, when that one arrived first: they can be removed now.
+   * `stillListed` names the listed devices that the person has not kept: an earlier
+   * attempt that arrived first had kept them, or they came in after the entry. They
+   * can be removed now.
    */
   | { status: "joined"; state: ReadyState; stillListed: readonly string[] }
   /** The list is another one than the person was shown: show it, and ask again. */
@@ -179,7 +180,7 @@ async function tryOpen(
   if (!accepted.ok) {
     const { reason } = accepted;
     return reason === "phrase_unknown" || reason === "phrase_replaced"
-      ? { status: "phrase_refused", reason, isOtherList }
+      ? { status: "phrase_refused", reason, isOtherList: isOtherList || hasBegunList(own) }
       : { status: "list_refused", reason: requireNotEmpty(reason) };
   }
   const { registry } = accepted;
@@ -252,6 +253,11 @@ function isNotFollowed(own: DeviceRegistryState, chain: readonly unknown[]): boo
     throw new SyncStateStopError({ status: "failed", errorCode: "changed_meanwhile" });
   }
   return !continued.ok;
+}
+
+/** Whether a first list of this device still waits, so that any shown one is another. */
+function hasBegunList(own: DeviceRegistryState): boolean {
+  return "anchor" in own && own.anchor.trust.pending?.seq === 0;
 }
 
 function findOwnPlace(
@@ -384,7 +390,8 @@ export function keepAsDiary(
  * Sends the one entry that adds this device and leaves out every device that
  * `keepDeviceIDs` does not name. A name in the list is no reason to keep a device:
  * the ids come from the codes the person has taken from those devices. `account` is
- * the one the person was shown: over another list nothing is sent.
+ * the one the person was shown: over another list nothing is sent, and neither when
+ * a named device is not in it, because that one would be left out without a word.
  */
 export function joinAccount(
   context: JoinContext,
@@ -399,15 +406,21 @@ export function joinAccount(
 ): Promise<JoinResult | { status: "other_device_keys" }> {
   const { account, label, keepDeviceIDs, readSnapshot, maxBlobBytes } = input;
   const { recovery } = account;
-  const removeDeviceIDs = account.registry.newest.body.devices
-    .map(({ device_id: deviceID }) => deviceID)
-    .filter((deviceID) => !keepDeviceIDs.includes(deviceID));
-  const joined = (state: ReadyState) => {
-    const { body } = state.registry.newest;
-    const stillListed = removeDeviceIDs.filter((id) => findListedDevice(body, id));
-    return { status: "joined" as const, state, stillListed };
-  };
+  const { body: shown } = account.registry.newest;
+  const findNotKept = ({ devices }: typeof shown) =>
+    devices
+      .map(({ device_id: deviceID }) => deviceID)
+      .filter((deviceID) => !keepDeviceIDs.includes(deviceID));
+  const removeDeviceIDs = findNotKept(shown);
+  const joined = (state: ReadyState) => ({
+    status: "joined" as const,
+    state,
+    stillListed: findNotKept(state.registry.newest.body).filter((id) => id !== context.deviceID),
+  });
   return runSyncState(async () => {
+    if (!keepDeviceIDs.every((id) => findListedDevice(shown, id))) {
+      return { status: "not_built" as const, reason: "device_not_listed" as const };
+    }
     let unconfirmed: StateChangeResult | null = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const opening = await openAccount(context, recovery);
