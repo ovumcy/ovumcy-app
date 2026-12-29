@@ -41,7 +41,14 @@ import {
   type StatsRecentCycleSummary,
   type StatsReliabilityState,
 } from "../models/stats";
-import { addDays, atLocalDay, diffCalendarDays, formatLocalDate, parseLocalDate } from "./profile-settings-policy";
+import {
+  addDays,
+  atLocalDay,
+  diffCalendarDays,
+  diffLocalDays,
+  formatLocalDate,
+  parseLocalDate,
+} from "./profile-settings-policy";
 
 // A pregnancy's calendar days, both ends inclusive (see buildPregnancySpans in
 // cycle-history-records.ts). A cycle interval overlapping one is not a cycle.
@@ -1555,10 +1562,14 @@ export function predictedPeriodLength(average: number): number {
  *   IsValidOnboardingPeriodLength range, so it is exactly the value web's
  *   resolveUserCycleLengths would resolve to.
  * - Observed: once at least one completed cycle exists, average the last six
- *   observed cycles — INCLUDING the current in-progress cycle, exactly as web's
- *   buildCycles(observedStarts) spans every observed start — each contributing
- *   its logged consecutive period-day count. Only positive lengths are averaged
- *   (web recentPositivePeriodLengths drops PeriodLength == 0), then rounded.
+ *   observed cycles, each contributing its logged consecutive period-day count.
+ *   Only positive lengths are averaged (web recentPositivePeriodLengths drops
+ *   PeriodLength == 0), then rounded.
+ * - The running cycle's period is only as long as it has been logged so far, so
+ *   it joins the average once the configured period length has passed since its
+ *   start (web runningPeriodHasEnded); a day logged without a period does not
+ *   end it. Until then that cycle is dropped BEFORE the last six are taken.
+ * - With no positive length left, the configured length stands in.
  *
  * collectCycleStartDates is the app's canonical port of web's ObservedCycleStarts
  * (the same source buildCycles consumes) and countLoggedPeriodLength counts the
@@ -1577,15 +1588,23 @@ export function resolveProjectedPeriodLength(
 
   const recordsByDate = new Map(records.map((record) => [record.date, record]));
   const starts = collectCycleStartDates(profile, records, todayValue);
+  // A completed cycle means at least two starts.
+  const runningStart = starts[starts.length - 1]!;
+  const averagedStarts =
+    diffLocalDays(runningStart, todayValue) >= profile.periodLength
+      ? starts
+      : starts.slice(0, -1);
   const periodLengths: number[] = [];
-  for (const start of starts.slice(-STATS_CYCLE_PREDICTION_WINDOW)) {
+  for (const start of averagedStarts.slice(-STATS_CYCLE_PREDICTION_WINDOW)) {
     const length = countLoggedPeriodLength(recordsByDate, start);
     if (length > 0) {
       periodLengths.push(length);
     }
   }
 
-  return predictedPeriodLength(averageInts(periodLengths));
+  return predictedPeriodLength(
+    periodLengths.length > 0 ? averageInts(periodLengths) : profile.periodLength,
+  );
 }
 
 function resolveCurrentCycleAnchorDate(
@@ -1622,8 +1641,8 @@ export function resolveLatestCycleStartAnchorBeforeOrOn(
  * ovulationTimingUndetermined), checked before the projected period as web does.
  * periodLength is the caller's resolveProjectedPeriodLength result — web parity
  * for predictedPeriodLength(stats.AveragePeriodLength): the rolling average of
- * the last six observed period lengths (including the current cycle), with the
- * configured period length only as the pre-first-completed-cycle bootstrap.
+ * the last six observed period lengths, or the configured one where that
+ * function falls back to it.
  */
 function detectCurrentPhase(
   records: DayLogRecord[],
