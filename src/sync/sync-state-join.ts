@@ -323,7 +323,10 @@ export function trustAccount(
   });
 }
 
-/** After the import: the diary here holds this backup, and no attempt imports it again. */
+/**
+ * After the import: the diary here holds this backup, and no attempt imports it
+ * again. Without an import too where `isDiary` was true: `leaveOldPlace` forgets it.
+ */
 export function keepAsDiary(
   { stores, wipeEpoch }: { stores: DeviceRegistryStores; wipeEpoch: number },
   { device }: TrustedAccount,
