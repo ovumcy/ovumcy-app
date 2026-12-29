@@ -35,6 +35,8 @@ const POINT_BYTES = 33;
 const HASH_BYTES = 32;
 const NONCE_BYTES = 32;
 const SEED_BYTES = 32;
+/** 128 bits more than the group order, so that the remainder is not biased. */
+const BLIND_RANDOM_BYTES = 48;
 const MASKED_BYTES = POINT_BYTES + NONCE_BYTES + HASH_BYTES;
 const LONGEST_FIELD = 0xffff;
 const EMPTY = new Uint8Array(0);
@@ -120,7 +122,7 @@ function diffieHellman(privateKey: Bytes, publicKey: Bytes): Bytes {
 
 function blindPassword(password: Bytes, { keep }: Secrets) {
   if (password.length >= LONGEST_FIELD) throw new OpaqueError("invalid-input");
-  const { blind, blinded } = oprf.blind(password, (length = 48) => keep(getRandomBytes(length)));
+  const { blind, blinded } = oprf.blind(password, () => keep(getRandomBytes(BLIND_RANDOM_BYTES)));
   return { password: keep(password.slice()), blind: keep(blind), blinded };
 }
 
