@@ -32,17 +32,25 @@ describe("clearWipeScopeSecrets", () => {
     await expect(readPendingAccountChangeRecoveryPhrase(secretStore)).resolves.toBeNull();
   });
 
-  it.each([
-    [
-      "the kept guest-accept retry key",
-      () => jest.spyOn(guestAcceptRetryKey, "clearGuestAcceptRetryKey"),
-    ],
-    [
-      "the keys of a confirmed phrase",
-      () => jest.spyOn(confirmedPhraseKeys, "dropConfirmedPhraseKeys"),
-    ],
-  ])("forgets %s", async (_, watch) => {
-    const spy = watch();
+  it("forgets the keys of a confirmed recovery phrase", async () => {
+    const spy = jest.spyOn(confirmedPhraseKeys, "dropConfirmedPhraseKeys");
+    const done = jest.fn().mockResolvedValue(undefined);
+
+    await clearWipeScopeSecrets(
+      { clearSyncSecrets: done },
+      {
+        certPinStore: { clearAll: done },
+        deviceKeyStore: { clearDeviceKeys: done },
+        entitlementTokenStore: { clearEntitlementToken: done },
+        partnerShareSecretStore: { clearPartnerShareSecrets: done },
+      },
+    );
+
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("forgets the kept guest-accept retry key", async () => {
+    const spy = jest.spyOn(guestAcceptRetryKey, "clearGuestAcceptRetryKey");
 
     await clearWipeScopeSecrets(
       { clearSyncSecrets: jest.fn().mockResolvedValue(undefined) },
