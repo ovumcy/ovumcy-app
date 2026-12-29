@@ -452,6 +452,24 @@ const CHECKS: Record<string, (client: Client) => Promise<void>> = {
   "a wrong envelope tag ends the sign-in": async (client) => {
     const wrongPassword = await begin(client, "seven quiet lantern");
     await expect(wrongPassword.finish()).rejects.toEqual(refusedAs("name-or-password-wrong"));
+    // The right password, answered under the key of another name.
+    const step = client.startSignIn(utf8ToBytes(PASSWORD));
+    const config = configFor("sign-in");
+    const otherName = answerSignIn(
+      config,
+      server,
+      utf8ToBytes("ovumcy/v2/opaque-name/berta"),
+      record(),
+      step.ke1,
+      serverRandom,
+    );
+    await expect(
+      client.finishSignIn(
+        { ...config, stretch: async (output) => config.stretch(output) },
+        step,
+        otherName.ke2,
+      ),
+    ).rejects.toEqual(refusedAs("name-or-password-wrong"));
     // The right password and a record that is not the person's own.
     for (const at of [33 + 32, 33 + 32 + 33, SERVER_SHARE_AT - 33]) {
       const { ke2, finish } = await begin(client);
