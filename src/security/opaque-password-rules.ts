@@ -46,7 +46,9 @@ export function findNewPasswordProblem(
   if (/[\uD800-\uDFFF]/u.test(password)) return "unpaired-surrogate";
   const trimmed = password.trim();
   if (codePoints(trimmed) < MIN_CODE_POINTS) return "too-short";
-  if (utf8ToBytes(password).length > MAX_BYTES) return "too-long";
+  const bytes = utf8ToBytes(password);
+  bytes.fill(0);
+  if (bytes.length > MAX_BYTES) return "too-long";
   if (rules.commonPasswords.has(trimmed.toLowerCase())) return "too-common";
 
   const lowered = password.toLowerCase();

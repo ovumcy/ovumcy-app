@@ -135,14 +135,17 @@ export type PendingNewRecord = {
   discard(): void;
 };
 
-const makeRecord = async (step: RegistrationStep, profile: number, response: Bytes) =>
-  fromByteArray(
-    await finishRegistration(
-      { stretch: (oprfOutput) => stretchOprfOutput(profile, oprfOutput) },
-      step,
-      response,
-    ),
+async function makeRecord(step: RegistrationStep, profile: number, response: Bytes) {
+  const record = await finishRegistration(
+    { stretch: (oprfOutput) => stretchOprfOutput(profile, oprfOutput) },
+    step,
+    response,
   );
+  const text = fromByteArray(record);
+  // It holds the masking key.
+  record.fill(0);
+  return text;
+}
 
 /**
  * The record of a new account or of a reset. The caller has checked the password

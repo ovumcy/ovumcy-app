@@ -553,6 +553,40 @@ const CHECKS: Record<string, (client: Client) => Promise<void>> = {
     }
   },
 
+  "nothing is left after a new record": async (client) => {
+    const { stretch } = configFor("unused");
+    const step = client.startRegistration(utf8ToBytes(PASSWORD));
+    const response = answerNewRecord(bytesToHex(step.request));
+    mockSecrets.length = 0;
+    await client.finishRegistration(
+      { stretch: async (oprfOutput) => mockRecord(stretch(mockRecord(oprfOutput))) },
+      step,
+      response,
+    );
+    expect(mockSecrets.filter(mockIsJoined)).toHaveLength(1);
+    const secrets = [...mockSecrets, step.password, step.blind];
+    expect(secrets.filter((secret) => !isZero(secret))).toEqual([]);
+  },
+
+  "no session key is left after a proof": async (client) => {
+    const action = { target: "", body: new Uint8Array(0) };
+    const ends: ((proof: signIn.Proof) => unknown)[] = [
+      (proof) => proof.buildHeader({ ticket: "dGlja2V0", ...action }),
+      (proof) => expect(() => proof.buildHeader({ ticket: "", ...action })).toThrow(),
+      (proof) => proof.discard(),
+    ];
+    for (const end of ends) {
+      const { finish, sessionKey } = await begin(client);
+      mockSecrets.length = 0;
+      const proof = await finish();
+      const left = () =>
+        mockSecrets.filter((secret) => bytesToHex(secret) === bytesToHex(sessionKey)).length;
+      expect(left()).toBe(1);
+      end(proof);
+      expect(left()).toBe(0);
+    }
+  },
+
   "a proof that is given up while it runs is not made": async (client) => {
     for (const purpose of ["sign-in", "change-password"] as const) {
       const pending = await client.startProof({
@@ -858,6 +892,23 @@ const REMOVED: Record<string, Removed> = {
           'if (!equalBytes(change.mac, expectedMac)) throw new OpaqueError("server-not-proven");',
       ],
     ],
+  },
+  "deletion after a new record": {
+    row: "own",
+    noticedBy: "nothing is left after a new record",
+    file: "opaque-protocol",
+    edits: [
+      [
+        "secrets), nonce, tag);\n  } finally {\n    secrets.wipe();",
+        "secrets), nonce, tag);\n  } finally {",
+      ],
+    ],
+  },
+  "deletion of the session key": {
+    row: "own",
+    noticedBy: "no session key is left after a proof",
+    file: "opaque-sign-in",
+    edits: [["used = true;\n    sessionKey.fill(0);", "used = true;"]],
   },
   "end of a proof that is given up": {
     row: "own",
