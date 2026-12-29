@@ -155,6 +155,21 @@ nextPeriodStart = cycleStartDate + cycleLength days
 A window is only returned when the ovulation date falls strictly before the next
 period start; otherwise the result is non-calculable (empty).
 
+How many days that period is shown for comes from the recorded ones. The length of
+a recorded period is the unbroken run of period days from the cycle's start, up to
+**14** days, the longest period length the settings accept: a longer run counts as
+14, and a day without a period entry ends the count. The predicted length is the
+rounded average over the last six cycles, the current one included; before the
+first completed cycle it is the configured value itself. The limit is an
+engineering choice, not a clinical boundary, and no stored day changes because of
+it.
+
+In a cycle of ordinary length, a period of 12 to 14 days can reach the predicted
+ovulation day. For the running cycle, the predicted period then ends the day before
+the ovulation, in the calendar and on the dashboard's cycle ring and ribbon; a
+logged day stays logged. While fertility details are withheld the period is shown
+whole, since a cut would point at the withheld day.
+
 ### A note on dates and time zones
 
 All date arithmetic here operates on **calendar dates** (`YYYY-MM-DD`), not

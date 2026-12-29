@@ -4,9 +4,10 @@ import {
   type DayCycleFactorKey,
   type DayLogRecord,
 } from "../models/day-log";
-import { DEFAULT_PERIOD_LENGTH } from "../models/profile";
+import { DEFAULT_PERIOD_LENGTH, MAX_PERIOD_LENGTH } from "../models/profile";
 import type { LocalDateISO, ProfileRecord } from "../models/profile";
 import {
+  LONGEST_UNCUT_PERIOD_DAYS,
   MAX_OBSERVED_LUTEAL_DAYS,
   MIN_OBSERVED_LUTEAL_DAYS,
   calcLutealPhase,
@@ -268,11 +269,37 @@ function applyFertilityGate(
     };
   }
 
+  const fertilitySuppressed = alreadyWithheld || awaitingIrregularHistory;
   return {
     ...projection,
     ...gate,
-    fertilitySuppressed: alreadyWithheld || awaitingIrregularHistory,
+    fertilitySuppressed,
+    currentPhase: fertilitySuppressed
+      ? projection.currentPhase
+      : resolvePhaseBesideLongPeriod(projection, records, now),
   };
+}
+
+// Web resolveCyclePhase: the published ovulation day wins over a projected
+// period long enough to cover it; a logged period day still reads "menstrual".
+// Read after the gate, since a withheld ovulation day must not end the period.
+function resolvePhaseBesideLongPeriod(
+  projection: ProjectionWithoutFertilityGate,
+  records: DayLogRecord[],
+  now: Date,
+): StatsCycleProjection["currentPhase"] {
+  const todayValue = formatLocalDate(atLocalDay(now));
+  const { currentPhase, ovulationDate } = projection;
+  if (
+    currentPhase !== "menstrual" ||
+    !ovulationDate ||
+    (projection.projectedPeriodLength ?? 0) <= LONGEST_UNCUT_PERIOD_DAYS ||
+    todayValue < ovulationDate ||
+    isPeriodLoggedOnDate(records, todayValue)
+  ) {
+    return currentPhase;
+  }
+  return todayValue === ovulationDate ? "ovulation" : "luteal";
 }
 
 // Web bleedingOutsideOpeningEpisode: a period day (spotting included) dated
@@ -1284,10 +1311,10 @@ function countLoggedPeriodLength(
   }
 
   let periodLength = 0;
-  // Web parity: buildCycles counts consecutive logged period days up to and
-  // including the day `start + 10` (`ovumcy-web` cycles.go buildCycles loop,
-  // `!day.After(start.AddDate(0, 0, 10))`), so the cap is 11 days, not 10.
-  for (let offset = 0; offset <= 10; offset += 1) {
+  // Web buildCycles: the unbroken run of period days from the start, up to the
+  // longest period length Settings accept. These are recorded days, so the
+  // reserve a short cycle puts on the setting does not apply.
+  for (let offset = 0; offset < MAX_PERIOD_LENGTH; offset += 1) {
     const currentDate = formatLocalDate(addDays(start, offset));
     if (recordsByDate.get(currentDate)?.isPeriod !== true) {
       break;

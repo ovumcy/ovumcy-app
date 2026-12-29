@@ -1218,11 +1218,7 @@ describe("cycle-history-service", () => {
       ).toBe(5);
     });
 
-    it("counts consecutive logged period days up to 11, matching web's inclusive +10 buildCycles cap", () => {
-      // Web buildCycles counts logged period days over start..start+10 inclusive
-      // (`cycles.go` `!day.After(start.AddDate(0, 0, 10))`), so a genuine 11-day
-      // period counts as 11. The app previously capped this at 10; this pins the
-      // aligned cap. Two 11-day cycles average to 11 (was 10 before the fix).
+    it("counts the in-progress cycle's long period in full too", () => {
       const eleven = cyclesWithPeriodLengths(new Date(2026, 0, 1), [11, 11]);
       const profileEleven = createProfileRecord({ lastPeriodStart: isoDate(eleven.lastStart) });
       const nowEleven = new Date(
@@ -1241,8 +1237,6 @@ describe("cycle-history-service", () => {
         ),
       ).toBe(11);
 
-      // A clinically over-long logged period is still capped at 11, never 12+
-      // (web parity): two 12-day cycles average to 11, not 12.
       const overlong = cyclesWithPeriodLengths(new Date(2026, 0, 1), [12, 12]);
       const profileOverlong = createProfileRecord({
         lastPeriodStart: isoDate(overlong.lastStart),
@@ -1264,7 +1258,7 @@ describe("cycle-history-service", () => {
           overlong.records,
           isoDate(nowOverlong),
         ),
-      ).toBe(11);
+      ).toBe(12);
     });
 
     it("drives the projected-period-as-menstrual boundary in detectCurrentPhase (deviation now closed)", () => {
