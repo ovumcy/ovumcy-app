@@ -71,7 +71,7 @@ export const BACKUP_SCHEMA_VERSION = 6;
 export type SyncStateContext = {
   /** This device in the account. Keys that were made for another id are not used. */
   deviceID: string;
-  api:Pick<SyncAPIClient, "getBlob" | "getRegistry" | "putBackup" | "writeState">;
+  api: Pick<SyncAPIClient, "getBlob" | "getRegistry" | "putBackup" | "writeState">;
   /**
    * Runs one request with the session of this account. A session the server has
    * ended is renewed here and the request sent once more; only a session that
