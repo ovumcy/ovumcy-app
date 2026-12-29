@@ -131,9 +131,15 @@ describe("a long period beside the predicted ovulation", () => {
     expect(daysOfPhase(ribbon, "ovulation")).toEqual([cycle - 14]);
   });
 
-  it("ends the hero's period card before the ovulation card", () => {
-    const { profile, records, history, now } = setup(14, 26, 20);
-    const { cycleHero } = buildDashboardViewData(profile, records, history, now);
+  it.each(["recorded", "configured"])("ends the hero's %s period card before the ovulation card", (source) => {
+    const { profile, records, history, now, projection } = setup(14, 26, 20, {
+      profile: { periodLength: 14 },
+    });
+    // Without a projected length of its own the card falls back to the setting.
+    const { projectedPeriodLength: _projected, ...withoutPeriodLength } = projection;
+    const { cycleHero } = buildDashboardViewData(profile, records, history, now, "en", {
+      projection: source === "recorded" ? projection : withoutPeriodLength,
+    });
 
     expect(
       cycleHero.phaseSegments.map(({ key, startPercent, endPercent }) => [
