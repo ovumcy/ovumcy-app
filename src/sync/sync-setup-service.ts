@@ -260,6 +260,7 @@ export async function prepareSyncSetup(
     if (!(await writeSyncSecretsUnlessWiped(secretStore, secrets, wipeEpoch))) {
       return { ok: false, errorCode: "generic" };
     }
+    dropConfirmedPhraseKeys();
     // The record above gave the device a new id, so its signing and sealing
     // keys go too. A failed delete does not fail the setup, which would hide
     // the only copy of the new phrase; keys left behind name the old id.

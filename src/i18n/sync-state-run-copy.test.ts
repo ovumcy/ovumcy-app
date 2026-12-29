@@ -4,11 +4,12 @@ import {
   resolveBackupSyncErrorMessage,
 } from "../services/backup-sync-view-service";
 import { buildSettingsViewData } from "../services/settings-view-service";
+import { getCurrentPhraseCopy } from "./current-phrase-copy";
 import { getSyncStateRunCopy } from "./sync-state-run-copy";
 
 describe.each(SUPPORTED_INTERFACE_LANGUAGES)("backup under protocol v2, in %s", (language) => {
   const { account } = buildSettingsViewData(new Date(2026, 11, 29), language);
-  const { errors, otherPhonePrompt, phraseAccepted } = getSyncStateRunCopy(language);
+  const { errors, otherPhonePrompt, ...phraseTexts } = getSyncStateRunCopy(language);
 
   it("names every refusal in words of its own", () => {
     const shown = Object.keys(errors).map((code) => resolveBackupSyncErrorMessage(code, account));
@@ -19,7 +20,12 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("backup under protocol v2, in %s", 
   it("asks another question where records of another device can be lost", () => {
     expect(otherPhonePrompt).toMatch(/\?$/);
     expect(otherPhonePrompt).not.toBe(account.uploadOverBackupPrompt);
-    expect(phraseAccepted).not.toBe("");
+  });
+
+  it("checks the phrase of this device, not the latest one of the account", () => {
+    const { wrongPhrase, superseded, failed } = getCurrentPhraseCopy(language).errors;
+    const texts = [...Object.values(phraseTexts), wrongPhrase, superseded, failed];
+    expect(new Set(texts).size).toBe(texts.length);
   });
 });
 

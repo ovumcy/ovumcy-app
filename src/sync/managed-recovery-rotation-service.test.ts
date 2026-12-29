@@ -5,6 +5,7 @@ import {
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
 import { wipeOnSecretsWrite } from "../test/wipe-on-secrets-write";
+import { countConfirmedPhraseDrops } from "./confirmed-phrase-keys";
 import type {
   ManagedCloudAPIClient,
   ManagedCloudAPIErrorCode,
@@ -160,6 +161,7 @@ describe("rotateManagedRecoveryPhrase", () => {
     const { phrase: oldPhrase, secrets } = createConnectedSecrets();
     const store = createSyncSecretStoreMock(secrets);
     const { factory, replaceRecoveryKey } = createClient([{ ok: true }]);
+    const dropsBefore = countConfirmedPhraseDrops();
 
     const result = await rotate(
       store,
@@ -167,6 +169,7 @@ describe("rotateManagedRecoveryPhrase", () => {
       NOW,
       factory,
     );
+    expect(countConfirmedPhraseDrops()).toBe(dropsBefore + 1);
 
     expect(result.ok).toBe(true);
     if (!result.ok) {

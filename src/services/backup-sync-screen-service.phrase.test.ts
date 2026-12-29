@@ -36,6 +36,14 @@ it("keeps the keys of the phrase the person confirmed", async () => {
   expect(readConfirmedPhraseKeys(record)).not.toBeNull();
 });
 
+it("keeps nothing when a sign-out came while the phrase was checked", async () => {
+  const store = createSyncSecretStoreMock(record);
+  const confirming = confirmBackupSyncRecoveryPhrase(store, recoveryPhrase);
+  dropConfirmedPhraseKeys();
+  expect(await confirming).toBe("not_prepared");
+  expect(readConfirmedPhraseKeys(record)).toBeNull();
+});
+
 it("reads and keeps nothing while protocol v2 is off", async () => {
   mockSwitch.PROTOCOL_V2_ENABLED = false;
   const store = createSyncSecretStoreMock(record);

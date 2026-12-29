@@ -15,6 +15,7 @@ import { readSyncWipeEpoch } from "./sync-wipe-epoch";
  * cryptography.
  */
 let confirmed: { place: string; keys: ProtocolV2Keys } | null = null;
+let drops = 0;
 
 type PhraseHolder = Pick<SyncSecretsRecord, "device" | "wrappedKey">;
 
@@ -22,12 +23,23 @@ function placeOf({ device, wrappedKey }: PhraseHolder, wipeEpoch: number): strin
   return `${device.deviceID}|${wrappedKey.wrappedMasterKeyHex}|${wipeEpoch}`;
 }
 
+/** Read before a phrase is checked, for `holdConfirmedPhraseKeys`. */
+export function countConfirmedPhraseDrops(): number {
+  return drops;
+}
+
+/** False when the keys were dropped since `dropsAtStart`: a check that outlasted it keeps nothing. */
 export function holdConfirmedPhraseKeys(
   holder: PhraseHolder,
   wipeEpoch: number,
   keys: ProtocolV2Keys,
-): void {
+  dropsAtStart: number,
+): boolean {
+  if (drops !== dropsAtStart) {
+    return false;
+  }
   confirmed = { place: placeOf(holder, wipeEpoch), keys };
+  return true;
 }
 
 export function readConfirmedPhraseKeys(holder: PhraseHolder): ProtocolV2Keys | null {
@@ -37,5 +49,6 @@ export function readConfirmedPhraseKeys(holder: PhraseHolder): ProtocolV2Keys | 
 }
 
 export function dropConfirmedPhraseKeys(): void {
+  drops += 1;
   confirmed = null;
 }

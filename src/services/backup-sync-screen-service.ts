@@ -24,6 +24,7 @@ import {
   type UploadOverBackupGuard,
 } from "../sync/sync-client-service";
 import type { SyncRecoveryKeyStepUp } from "../sync/sync-api-client";
+import { countConfirmedPhraseDrops } from "../sync/confirmed-phrase-keys";
 import { PROTOCOL_V2_ENABLED } from "../sync/protocol-v2-switch";
 import { loadStatePhrase } from "../sync/sync-state-load";
 import type { SyncSecretsStart } from "../sync/sync-secrets-start";
@@ -807,8 +808,9 @@ export async function confirmBackupSyncRecoveryPhrase(
   if (!PROTOCOL_V2_ENABLED) {
     return "not_prepared";
   }
+  const dropsAtStart = countConfirmedPhraseDrops();
   const { confirmRecoveryPhrase } = await loadStatePhrase();
-  return confirmRecoveryPhrase(secretStore, recoveryPhrase);
+  return confirmRecoveryPhrase(secretStore, recoveryPhrase, dropsAtStart);
 }
 
 function buildRecoveredSettingsState(

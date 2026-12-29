@@ -6,6 +6,7 @@ import {
   wrapMasterKeyWithRecoveryPhrase,
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
+import { dropConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import {
   createManagedCloudAPIClient,
   type ManagedCloudAPIClient,
@@ -276,6 +277,7 @@ export async function rotateManagedRecoveryPhrase(
       if (!adopted) {
         return { ok: false, errorCode: "not_connected" };
       }
+      dropConfirmedPhraseKeys();
     } else if (readSyncWipeEpoch() !== wipeEpoch) {
       return { ok: false, errorCode: "not_connected" };
     }
