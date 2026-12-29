@@ -76,7 +76,7 @@ The record holds only the list that its last request expected. With two restores
 2. The server is restored to the first list. The phone reads it, finds that its record does not name it, and stores another change in the place.
 3. The first request arrives and is committed. The phone no longer has the key of its own list.
 
-`now-place-freed` finds step 2 after 148,235 states. `now-replaced-commits` finds step 3 after 70,369 states even when the record holds the lists of all its requests, so a larger record would not prevent it. `now-replaced-entry` checks what follows: the person sets things right only from states in which step 3 has happened. No run ends without a way on, and no backup is replaced unseen. The way on can need the phrase, or one more start-over.
+`now-place-freed` finds step 2 after 148,235 states. `now-replaced-commits` finds step 3 after 70,369 states even when the record holds the lists of all its requests, so a larger record would not prevent it. `now-replaced-entry` checks what follows: the person sets things right only from states in which step 3 has happened. From each of them there is a way on, and no backup is replaced unseen. The way on can need the phrase, or one more start-over.
 
 ### Results for the present text
 
@@ -160,6 +160,11 @@ For H3 M stops at an arbitrary moment, and the person sets things right on both 
 | `phone-old-added-device` | `LaterKeysStaySecret` | M lets in a second device before it is removed. The app does not say who let it in, and the removal seals the new key for it | 299 |
 | `phone-old-thief-phrase` | `LaterKeysStaySecret` | M sets a phrase of its own. The removal leaves it in force and seals the new key for it. An honest server asks M for the account credentials first, a dishonest one does not | 250 |
 
+### A phrase that the removed phone set
+
+- **Typing it is not enough.** The model has no step in which a person types a phrase, only the entry that follows. If a correct phrase alone were enough to keep it, that entry would be the one of `phone-old-thief-phrase`: M knows the phrase that it set, whoever else does. So the text also asks whether the person set the phrase themselves. If a stranger watched or controlled the phone at that moment, the phrase stays known to them; the app cannot see this and says so.
+- **Without the account credentials.** The removal may go first and the change of the phrase later. Until then M can read what is uploaded and can come back with the phrase, as it could if the removal waited; what it loses at once is its device key. H1 leaves out the keys drawn while the app shows this, and holds from the change on. Two conditions are needed, and each has a run that fails without it: the later change asks about devices that were let in meanwhile, and the list has a place left for it.
+
 ### Weakened rules
 
 Each of these runs has to fail; it shows that the property can.
@@ -176,6 +181,8 @@ Each of these runs has to fail; it shows that the property can.
 | `phone-weak-blame-epoch` | Blame for the sender, not for the signer of the epoch | `BlameIsRight` | 425 |
 | `phone-weak-any-valid-list` | A list has to contain the trusted entry | `LaterKeysStaySecret` | 1,304 |
 | `phone-weak-keep-by-name` | Devices are kept by code | `LaterKeysStaySecret` | 50 |
+| `phone-weak-later-unasked` | The later change of the phrase asks about devices let in meanwhile | `LaterKeysStaySecret` | 30,346 |
+| `phone-weak-later-no-place` | A removal goes first only while the list has a place for that change | `ListedNeverStartsOver` | 735 |
 
 ### Results for the present text
 
@@ -215,13 +222,27 @@ Each of these runs has to fail; it shows that the property can.
 - An entry of M that does several things at once, apart from a removal together with a phrase.
 - Checkpoints, the header list, the account service with its memory of the newest entry, partner shares, sizes, and later formats.
 
-### For the code that joins and removes a device
+### Duties of the screens and their code
 
-Nothing of this is in the app yet. The model relies on it:
+The registry accepts every entry that these rules are about, so nothing but the app can keep them. None of this is in the app yet, and the model relies on it.
 
-1. The list of devices comes from the chain, and says for each device who let it in, directly or by a phrase that this device had set.
-2. A removal is built on the list that is shown. When the list has changed, the devices are shown and asked about again.
-3. A phrase that the removed device had set, or one that is no longer listed, is not left in force.
-4. A device that joins keeps others by their codes only.
-5. A key is compared with the entry before it is stored and before it is sealed for anyone. A wrong one names the sender of the delivery.
-6. A removal that cannot use the backup asks before the own diary takes its place, and moves both values: newest backup, and backup the diary is based on. Any other removal moves only the first one, unless the diary was based on that backup.
+**Joining**
+
+1. A device that joins keeps others by their codes only, never by a name.
+2. A key is compared with the entry before it is stored and before it is sealed for anyone. A wrong one names the sender of the delivery, and nobody calls it a wrong phrase.
+3. A diary or a key on the device is replaced only after the backup was opened and the person has confirmed.
+
+**Removing**
+
+4. The removal names the devices that the removed one let in, directly, through another or with a phrase, and those let in by a device that is no longer listed. No answer is chosen beforehand, and closing the question sends nothing.
+5. It is built on the list that is shown. When the server has a newer one, the devices are shown and asked about again.
+6. Before the removal the app asks for a phrase that the removed device set, or one that is no longer listed, and whether the person set it themselves. A correct phrase alone is not enough.
+7. Without the account credentials the removal goes first only while the list has a place for the change of the phrase after it. The app says that the phrase still opens the diary. The change that follows asks about devices as in 4.
+8. A removal that cannot use the backup asks before the own diary takes its place, and moves both values: newest backup, and backup the diary is based on. Any other removal moves only the first one, unless the diary was based on that backup.
+9. The screen asks to open the app on every device that stays, and says that a phrase shown or typed on a phone in foreign hands is known there.
+
+**The list of devices and its notices**
+
+10. The list comes from the chain and says for each device who let it in.
+11. While a phrase of an unlisted device is in force and the person has not settled it, every device shows this.
+12. A device that accepts a phrase change made by another device says so and names that device.

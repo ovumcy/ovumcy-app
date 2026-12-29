@@ -149,7 +149,7 @@ The v2 protocol keeps every v1 confidentiality property and adds integrity and a
 | --- | --- | --- |
 | INV-1 | The server never holds a key, phrase or plaintext that decrypts health data. | v1, kept |
 | INV-2 | A device is authorized only by a signature from an already-authorized device or from the recovery key. Server rows are not an authority. | D |
-| INV-3 | A revoked device and a holder of a superseded recovery phrase receive no key of any later epoch. | R |
+| INV-3 | A revoked device and a holder of a superseded recovery phrase receive no key of any later epoch. A device that the revoked one let in, or a phrase that it set, is a recipient of its own; the removal asks about both ("Removing a device" in 2.5). | R |
 | INV-4 | Every snapshot is signed by an authorized device, names its predecessor, and carries a strictly increasing counter. A device never accepts a state older than the newest it has verified. | C |
 | INV-5 | Two devices that exchange checkpoints detect any divergence of the history they were shown. | F |
 | INV-6 | Ciphertext length reveals the snapshot size only to within the padding bucket; no server-visible field carries wall-clock time chosen by the client or a user-entered label. | M |
@@ -303,7 +303,24 @@ For later versions: `format` and `min_protocol` never go down along a chain. A l
 
 A server can present an older genuine chain in which a device that was removed later is still listed. Together with that device it can also present entries the device signed after its removal: they follow the older entry by every rule, and the removed device chose the names, the epoch key and the backup in them. The phrase alone cannot show this. That is why the list is shown and never accepted silently, and why a device is kept by its code and not by its name, which is only what a listed device wrote: a device kept by mistake receives the current epoch key.
 
-**Removing a device** revokes it and advances the epoch in one entry. The recovery phrase stays valid, because the new epoch key is sealed to the recovery public key. The app offers a phrase change afterwards and does not require one.
+**Removing a device** revokes it and advances the epoch in one entry. The recovery phrase stays valid, because the new epoch key is sealed to the recovery public key. The app offers a phrase change afterwards and does not require one, except as described under "The phrase of a removed device" below.
+
+While a stranger held a listed phone, it can have let in another device or set a phrase of its own. Both outlast its removal, and the new key would be sealed for both. The entries are valid, so no rule of the registry refuses them; the app has to ask.
+
+*Devices that it let in.* The chain shows who let a device in: the device that signed the entry that added it. When the recovery key signed that entry, it is the device that had set the phrase in force there, which is the signer of the latest phrase change before it. A phrase change signed by the recovery key was made with the phrase before it and counts as made by a device that is not listed. The phrase of the genesis was set by no device in this sense.
+
+- The list of devices and the removal say for each device who let it in.
+- The removal names every device that the removed one let in, directly or through another, and every device let in by one that is no longer listed. It asks about each of them whether it stays. No answer is chosen beforehand, and closing the question removes nobody and sends nothing. The devices that do not stay leave in the same entry.
+- The removal follows the list that was shown. When the server has a newer one, the app shows that list and asks again.
+
+*The phrase of a removed device.* This concerns a phrase in force that was set, in the same sense, by a device that the removal takes out or by one that is no longer listed.
+
+- The app says so before the removal and asks for that phrase. Typed correctly, it shows that the person knows it, and not that nobody else does: whoever set it knows it as well. So the app also asks whether the person set it on that device themselves. It stays only when the phrase fits and the answer is yes, and only the device that was given the answer stops asking. In every other case the removal changes the phrase in the same entry, with the fresh credentials of 2.6.
+- When those credentials are not at hand, the removal can go out at once without the change. The app says plainly that the holder of that phrase can still open the backup and join again. Every device can read this from the chain and shows it until the phrase is changed. That change asks about devices in the same way as a removal, because the phrase can have let in others meanwhile.
+- The removal goes out without the change only while the list has a place for it afterwards that is not kept for removals (rule 10), so with a `seq` of at most 446. Later the change could not follow, and the removal waits for the credentials.
+- A device that accepts a phrase change made by another device says so and names that device.
+
+The app cannot see who read a phrase while it was shown or typed on a phone that somebody else controlled. The removal screen says this and gives it as the reason to change the phrase.
 
 **When the stored backup cannot be used.** The backup can be refused, or not open, or be sealed under a key this device does not hold. A listed device can cause the last case: it commits an entry to a key that it gives to nobody. A device whose delivery does not fit the commitment reads the list and the delivery again, once. If the key is still a wrong one, the device trusts the list as before, because its entries are valid. It keeps the epoch key it had, with its epoch, and uploads nothing. It names the device that sent the delivery and offers to remove it. When another device signed the entry that began the epoch, the app does not accuse that one.
 
@@ -352,7 +369,7 @@ The **recovery package v2** is the same object addressed to the recovery key (re
 - Any other entry needs no new answer for a higher generation, because the change re-encrypts the backup that the server holds now. One case differs: a removal that puts the device's own diary in the place of a copy that cannot be used. There the device reads the newer backup first, and asks again if that one cannot be used either.
 - The request carries the generation the server shows now. The record keeps two generations: the highest one it has held for the entry, which decides when the record ends, and the one the last request carried, with its checksum, which the same request uses when it goes out again. The highest one stays because an earlier request can still be on its way.
 - When a new entry takes the place, it is written to the local database before the record is replaced. After a stop between the two, the record names the first entry and still holds its key, and the database holds the new one. A list that contains the first entry still settles it. Otherwise the first counts as lost, and the new change is stored again or made anew.
-- If the server had taken a replaced entry after all, a list that contains the trusted entry goes on with the key from the device's own delivery, and any other list is joined again with the phrase.
+- If the server had taken a replaced entry after all, a list that contains the trusted entry goes on with the key from the device's own delivery, and any other list is joined again with the phrase. This can also happen to a waiting start-over that went out again for another newest entry, because the record names only the entry that its last request expects: when the server is then restored to the first one, the place counts as free although the first request can still be committed. The device then no longer has the key of its own list. The way back is the phrase of that start-over, or one more start-over.
 - The record goes only after the new chain was stored and read back. A stop between the two writes is finished at the next start. A read that fails means "unknown", never "nothing pending".
 - A new phrase is shown and confirmed before the request that makes it valid. After an interruption the registry says which phrase is current, and the app names it.
 
@@ -474,7 +491,7 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 | DEC-7 | Padmé padding. | Leaks O(log log L) bits with at most about 12 % overhead and needs no bucket table. | Power-of-two buckets in a later `suite`. |
 | DEC-8 | No v1 account is moved to v2, and the v2 client has no v1 reader. | The app has no release, and no install outside the project is known. A move would be the riskiest code in the program and would keep the old format alive. | Before the first release only: adding a one-time move with the phrase. |
 | DEC-9 | A device that joins with the phrase shows the verified list and asks which devices to keep. | It fits both a stolen phone and a second phone. Always revoking the others disconnects the first phone each time a second is added. | Revoking all others by default; the entry format allows both. |
-| DEC-10 | Removing a device changes the key and only offers a phrase change. | The phrase is not on the device, and a forced change leaves outdated paper copies. | Requiring the change in the app; no format change. |
+| DEC-10 | Removing a device changes the key and only offers a phrase change. The exception is a phrase that the removed device set, or one that is no longer listed: it stays only when the person types it and says that they set it themselves. | The phrase is not on the device, and a forced change leaves outdated paper copies. A phrase that a stranger set would open every later key. | Requiring the change in the app; no format change. |
 | DEC-11 | A server without protocol 2 is refused with a request to update. | One format to support, and no silent downgrade. | Not planned; it would need a v1 writer. |
 | DEC-12 | A start-over exists, behind fresh credentials, the device lock and a typed word. | Without it, damaged server state could be left only by deleting the account. | Removing the route; no format depends on it. |
 | DEC-13 | Keys are sealed with a combined post-quantum and classical KEM from the first v2 blob. | A backup copied today cannot be protected later. The cost is about 1.6 KB per listed device in each entry. | A later `kem_suite`; copies already taken keep the protection they had. |
