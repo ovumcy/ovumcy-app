@@ -331,7 +331,10 @@ async function uploadDiary(
   }
 }
 
-/** False when the list was there after all: the diary goes up as its next backup. */
+/**
+ * True when the list is there with this diary. False when it was there before, or
+ * came with the backup of an earlier attempt: the diary goes up as the next one.
+ */
 async function createList(run: Run, snapshot: Uint8Array): Promise<boolean> {
   const { context, secrets, stored, maxBlobBytes } = run;
   const { deviceID, deviceLabel } = secrets.device;
@@ -344,14 +347,16 @@ async function createList(run: Run, snapshot: Uint8Array): Promise<boolean> {
     }),
   );
   switch (created.status) {
-    case "created":
+    case "created": {
       dropConfirmedPhraseKeys();
       if (stored.mode === "managed") {
         // Only a new session shows the cloud the entry, which it names from then on.
         // The backup is stored either way.
         await run.connect(stored.accountId).catch(() => undefined);
       }
-      return true;
+      const { backup } = created.state;
+      return backup.status === "newest" && backup.isDiary;
+    }
     case "exists":
       dropConfirmedPhraseKeys();
       return false;
