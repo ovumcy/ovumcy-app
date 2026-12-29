@@ -51,14 +51,16 @@ describe("local scrypt module", () => {
   });
 
   it("is tested on emulators whenever the module, the Conscrypt version or the vectors change", () => {
-    const workflow = read(".github/workflows/scrypt-device.yml");
-    for (const covered of [
-      "modules/**",
-      "plugins/withAndroidConscryptProvider.js",
-      "docs/security/test-vectors/opaque-published.json",
-      "docs/security/test-vectors/opaque-vectors.v1.json",
-    ]) {
-      expect(workflow).toContain(`- "${covered}"`);
-    }
+    const workflow = read(".github/workflows/scrypt-device.yml").replaceAll("\r\n", "\n");
+    const paths = /^ {2}pull_request:\n {4}paths:.*\n((?: {6}- "[^"\n]+"\n)+)/m.exec(workflow)?.[1];
+    const covered = [...(paths ?? "").matchAll(/"([^"]+)"/g)].map(([, glob]) => glob);
+    expect(covered).toEqual(
+      expect.arrayContaining([
+        "modules/**",
+        "plugins/withAndroidConscryptProvider.js",
+        "docs/security/test-vectors/opaque-published.json",
+        "docs/security/test-vectors/opaque-vectors.v1.json",
+      ]),
+    );
   });
 });

@@ -30,8 +30,9 @@ export async function scryptBytes(
     throw new ScryptError(code === "ERR_SCRYPT_MEMORY" ? "insufficient-memory" : "unavailable");
   }
   // A short result would read as a wrong password further on.
-  if (!(output instanceof Uint8Array) || output.length !== length) {
-    throw new ScryptError("unavailable");
+  if (output instanceof Uint8Array) {
+    if (output.length === length) return output;
+    output.fill(0);
   }
-  return output;
+  throw new ScryptError("unavailable");
 }

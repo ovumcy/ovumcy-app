@@ -1,6 +1,6 @@
 // A small app that runs the scrypt vectors through the app's own interface and
 // the native module, in a release build on Hermes. docs/security/test-vectors/README.md.
-import { registerRootComponent } from "expo";
+import { registerRootComponent, requireNativeModule } from "expo";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
@@ -51,6 +51,34 @@ const checks = [
       await stretchOprfOutput(1, new Uint8Array(32));
       clearInterval(timer);
       return ticks >= 3;
+    },
+  ],
+  [
+    // Past the interface, which lets one run at a time.
+    "two native runs side by side give both results",
+    async () => {
+      const [, second, third] = published.rfc7914;
+      const outputs = await Promise.all(
+        [second, third].map(({ passphrase, salt, N, r, p }) =>
+          scryptBytes(ascii(passphrase), ascii(salt), { N, r, p, length: 64 }),
+        ),
+      );
+      return toHex(outputs[0]) === second.output && toHex(outputs[1]) === third.output;
+    },
+  ],
+  [
+    "the queue that the Expo modules share stays free",
+    async () => {
+      let finished = false;
+      const run = stretchOprfOutput(1, new Uint8Array(32)).then(() => {
+        finished = true;
+      });
+      // Lets the stretching reach the native side first.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await requireNativeModule("ExponentConstants").getWebViewUserAgentAsync();
+      const overtook = !finished;
+      await run;
+      return overtook;
     },
   ],
   [

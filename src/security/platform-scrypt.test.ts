@@ -52,6 +52,12 @@ describe("scrypt on web", () => {
     expect(error.message).not.toContain(reason.message);
     expect(error.cause).toBeUndefined();
   });
+
+  it.each([1.5, -1, 0])("does not call the parameter %p a lack of memory", async (p) => {
+    expect((await failure(webScrypt(PASSPHRASE, SALT, { ...PARAMETERS, p }))).code).toBe(
+      "unavailable",
+    );
+  });
 });
 
 describe("scrypt on a phone", () => {
@@ -93,11 +99,15 @@ describe("scrypt on a phone", () => {
     expect((await failure(nativeScrypt(PASSPHRASE, SALT, PARAMETERS))).code).toBe("unavailable");
   });
 
-  it.each([["short", new Uint8Array(31)], ["not bytes", "00".repeat(32)]])(
-    "refuses a result that is %s",
-    async (_, output) => {
-      requireModule.mockReturnValue({ scryptAsync: jest.fn().mockResolvedValue(output) });
-      expect((await failure(nativeScrypt(PASSPHRASE, SALT, PARAMETERS))).code).toBe("unavailable");
-    },
-  );
+  it("refuses a result of another length and overwrites it", async () => {
+    const output = new Uint8Array(31).fill(7);
+    requireModule.mockReturnValue({ scryptAsync: jest.fn().mockResolvedValue(output) });
+    expect((await failure(nativeScrypt(PASSPHRASE, SALT, PARAMETERS))).code).toBe("unavailable");
+    expect(output).toEqual(new Uint8Array(31));
+  });
+
+  it("refuses a result that is not bytes", async () => {
+    requireModule.mockReturnValue({ scryptAsync: jest.fn().mockResolvedValue("00".repeat(32)) });
+    expect((await failure(nativeScrypt(PASSPHRASE, SALT, PARAMETERS))).code).toBe("unavailable");
+  });
 });
