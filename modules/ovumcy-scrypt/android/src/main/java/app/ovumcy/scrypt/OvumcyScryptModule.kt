@@ -58,10 +58,11 @@ class OvumcyScryptModule : Module() {
       val factory = scryptFactory()
       try {
         return factory.generateSecret(ScryptKeySpec(text, salt, n, r, p, length * 8)).encoded
-      } catch (_: RuntimeException) {
+      } catch (error: RuntimeException) {
         // BoringSSL refuses valid parameters for one reason only, memory: over
         // Conscrypt's limit of 512 MiB, or an allocation that failed. Conscrypt
-        // turns both into a plain RuntimeException.
+        // turns both into a plain RuntimeException; a subclass of it is a defect.
+        if (error.javaClass != RuntimeException::class.java) throw ScryptUnavailableException()
         throw ScryptMemoryException()
       }
     } catch (_: OutOfMemoryError) {
