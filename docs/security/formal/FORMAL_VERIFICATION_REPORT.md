@@ -220,6 +220,7 @@ Each of these runs has to fail; it shows that the property can.
 - Diaries and refused backups together with a lying server, and restores, lost requests or a pending record together with M.
 - Backups of another epoch beside a list: the model leaves them out, because a phone refuses them by their epoch.
 - An entry of M that does several things at once, apart from a removal together with a phrase.
+- An entry of M that only rewrites a label. With a phrase of its own M can fill the list with such entries, before its removal or after it, and leave no device behind. The text names this limit; no run shows it.
 - Checkpoints, the header list, the account service with its memory of the newest entry, partner shares, sizes, and later formats.
 
 ### Duties of the screens and their code
