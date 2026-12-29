@@ -157,7 +157,7 @@ For H3 M stops at an arbitrary moment, and the person sets things right on both 
 
 | Run | Property that fails | What happens | States |
 | --- | --- | --- | --- |
-| `phone-old-added-device` | `LaterKeysStaySecret` | M lets in a second device before it is removed. The app does not say who let it in, and the removal seals the new key for it | 299 |
+| `phone-old-added-device` | `LaterKeysStaySecret` | M lets in a second device before it is removed. The app does not say who let it in, and the removal seals the new key for it | 233 |
 | `phone-old-thief-phrase` | `LaterKeysStaySecret` | M sets a phrase of its own. The removal leaves it in force and seals the new key for it. An honest server asks M for the account credentials first, a dishonest one does not | 250 |
 
 ### A phrase that the removed phone set
@@ -171,15 +171,15 @@ Each of these runs has to fail; it shows that the property can.
 
 | Run | Without this rule | Property that fails | States |
 | --- | --- | --- | --- |
-| `phone-weak-signer-only` | A phrase that M set counts as letting in | `LaterKeysStaySecret` | 1,604 |
-| `phone-weak-restore-unasked` | A question before the diary is replaced | `NothingLostUnasked` | 101 |
-| `phone-weak-one-value` | Two values: newest backup, and backup the diary is based on | `NothingLostUnasked` | 1,272 |
-| `phone-weak-no-seq-bound` | `registry_seq` not beyond the list | `HonestBackupsPass` | 1,347 |
-| `phone-weak-no-counter-bound` | The server's limit for a jump of the counter | `ListedNeverStartsOver` | 426 |
-| `phone-weak-no-kept-places` | The last places of a list kept for removals | `ListedNeverStartsOver` | 14,385 |
-| `phone-weak-no-commitment` | The comparison of a key with the entry | `BlameIsRight` | 148 |
-| `phone-weak-blame-epoch` | Blame for the sender, not for the signer of the epoch | `BlameIsRight` | 425 |
-| `phone-weak-any-valid-list` | A list has to contain the trusted entry | `LaterKeysStaySecret` | 1,304 |
+| `phone-weak-signer-only` | A phrase that M set counts as letting in | `LaterKeysStaySecret` | 1,690 |
+| `phone-weak-restore-unasked` | A question before the diary is replaced | `NothingLostUnasked` | 108 |
+| `phone-weak-one-value` | Two values: newest backup, and backup the diary is based on | `NothingLostUnasked` | 1,292 |
+| `phone-weak-no-seq-bound` | `registry_seq` not beyond the list | `HonestBackupsPass` | 1,297 |
+| `phone-weak-no-counter-bound` | The server's limit for a jump of the counter | `ListedNeverStartsOver` | 432 |
+| `phone-weak-no-kept-places` | The last places of a list kept for removals | `ListedNeverStartsOver` | 14,375 |
+| `phone-weak-no-commitment` | The comparison of a key with the entry | `BlameIsRight` | 171 |
+| `phone-weak-blame-epoch` | Blame for the sender, not for the signer of the epoch | `BlameIsRight` | 416 |
+| `phone-weak-any-valid-list` | A list has to contain the trusted entry | `LaterKeysStaySecret` | 926 |
 | `phone-weak-keep-by-name` | Devices are kept by code | `LaterKeysStaySecret` | 50 |
 | `phone-weak-later-unasked` | The later change of the phrase asks about devices let in meanwhile | `LaterKeysStaySecret` | 30,346 |
 | `phone-weak-later-no-place` | A removal goes first only while the list has a place for that change | `ListedNeverStartsOver` | 735 |
@@ -198,6 +198,11 @@ Each of these runs has to fail; it shows that the property can.
 | `phone-now-lying-server` | H1, H4, H5 | lying | false keys, further devices, removals, own phrase | 1 | 1 | 12,972 |
 | `phone-now-lying-two-changes` | H1, H4, H5 | lying | the same without false keys | 1 | 2 | 320,405 |
 | `phone-now-lying-two-moves` | H1, H4, H5 | lying | further devices, own phrase | 2 | 1 | 104,084 |
+| `phone-now-phrase-later` | H1 to H6 | honest | further devices, own phrase; a removal can go first | 2 | 3 | 711,198 |
+| `phone-now-phrase-later-drop` | H1 to H6 | honest | further devices, removals, own phrase; a removal can go first | 2 | 2 | 537,652 |
+| `phone-now-phrase-later-full` | H1, H3 | honest | own phrase; room for 4 more entries, 3 of them kept; a removal can go first | 1 | 2 | 3,408 |
+
+A wider run of "a removal can go first", with removals by M and three changes, was stopped after 15 minutes and 2.4 million states, 0.7 million waiting. It is not a result. It had not met a violation.
 
 `SettleEnds` is checked only in its own run; the other runs with H3 find a phone without a next step or one that needs more than eight.
 
