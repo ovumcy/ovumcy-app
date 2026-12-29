@@ -4,7 +4,13 @@ import { renameDevice } from "../security/protocol-v2-registry-builder";
 import type { SyncBackupUpload, SyncStateWrite } from "../sync/sync-api-client";
 import { readPresentState, type ReadyState } from "../sync/sync-state-read";
 import { createFirstState } from "../sync/sync-state-write";
-import { built, deviceNamed, phrase, twoDevices } from "./registry-fixture";
+import {
+  built,
+  deviceNamed,
+  phrase,
+  PHRASE_FINGERPRINT,
+  twoDevices,
+} from "./registry-fixture";
 import {
   createPhone,
   createSyncStateServer,
@@ -21,6 +27,7 @@ async function setUp() {
   await createFirstState(phone.context, {
     label: "Phone",
     recovery: phrase,
+    phraseFingerprint: PHRASE_FINGERPRINT,
     snapshot: utf8ToBytes("first"),
     maxBlobBytes: 1 << 20,
   });

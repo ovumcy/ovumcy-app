@@ -1,4 +1,5 @@
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { countConfirmedPhraseDrops } from "./confirmed-phrase-keys";
 import type { ManagedCloudAPIClient } from "./managed-cloud-api-client";
 import {
   applyManagedAuthResultToSecrets,
@@ -337,6 +338,7 @@ describe("ensureFreshManagedSession", () => {
       errorCode: "unauthorized" as const,
     }));
     const epochBefore = readManagedSessionEpoch();
+    const dropsBefore = countConfirmedPhraseDrops();
     jest.mocked(entitlementTokenStore.clearEntitlementToken).mockClear();
 
     const result = await ensureFreshManagedSession(
@@ -346,6 +348,8 @@ describe("ensureFreshManagedSession", () => {
     );
 
     expect(result).toEqual({ ok: false, errorCode: "session_expired" });
+    // The keys of a confirmed recovery phrase do not outlive the session.
+    expect(countConfirmedPhraseDrops()).toBe(dropsBefore + 1);
     // The server ended the session: an entitlement mint in flight must not
     // write its token back, and the cached one goes with the session.
     expect(readManagedSessionEpoch()).toBe(epochBefore + 1);

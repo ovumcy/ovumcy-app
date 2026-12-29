@@ -88,6 +88,7 @@ const pendingOf = (
   ...entry.epochKey,
   ...expectedFor(entry, replaced, expectedGeneration),
   highestGeneration: expectedGeneration,
+  phraseFingerprint: null,
 });
 /** A pending start-over replaces the trusted list. */
 const trusting = (

@@ -119,6 +119,10 @@ export function runStateUpload(
             "other_phone",
           ),
         ),
+      confirmEarlierPhrase: (entryHash) =>
+        requireAnswer(
+          uploadOverBackupGuard?.confirmUploadOverExistingBackup(entryHash, "earlier_phrase"),
+        ),
     });
 
     const preferences = await storage.updateSyncPreferencesRecord((latest) =>
@@ -254,7 +258,8 @@ async function openRun(
       await requireCurrent(context);
       const renewed = await openConnection();
       if (renewed.sessionToken === sessionToken) {
-        // An own server's session cannot be renewed without the password.
+        // An own server's session cannot be renewed without the password: it is over.
+        dropConfirmedPhraseKeys();
         return answer;
       }
       await requireCurrent(context);
@@ -291,16 +296,21 @@ function holdsSameIdentity(held: SyncSecretsRecord | null, own: SyncSecretsRecor
   );
 }
 
+/** Each question rejects unless the person says yes. */
+type UploadQuestions = {
+  /** Put the own diary in the place of this backup. */
+  confirm: (shown: ShownBackup) => Promise<void>;
+  /** Send this waiting first list, which another phrase than the current one opens. */
+  confirmEarlierPhrase: (entryHash: string) => Promise<void>;
+};
+
 async function uploadDiary(
   run: Run,
   {
     readSnapshot,
     confirm,
-  }: {
-    readSnapshot: () => Promise<Uint8Array>;
-    /** Rejects unless the person puts the own diary in the place of this backup. */
-    confirm: (shown: ShownBackup) => Promise<void>;
-  },
+    confirmEarlierPhrase,
+  }: UploadQuestions & { readSnapshot: () => Promise<Uint8Array> },
 ): Promise<void> {
   const { context, maxBlobBytes } = run;
   let agreed: ShownBackup | undefined;
@@ -316,7 +326,7 @@ async function uploadDiary(
       agreed = saved.shown;
     } else if (saved.status === "no_list" && saved.leftBehind === null && !hasTriedToCreate) {
       hasTriedToCreate = true;
-      if (await createList(run, await readLocally(readSnapshot()))) {
+      if (await createList(run, await readLocally(readSnapshot()), confirmEarlierPhrase)) {
         return;
       }
     } else {
@@ -329,22 +339,36 @@ async function uploadDiary(
  * True when the list is there with this diary. False when it was there before, or
  * came with the backup of an earlier attempt: the diary goes up as the next one.
  */
-async function createList(run: Run, snapshot: Uint8Array): Promise<boolean> {
+async function createList(
+  run: Run,
+  snapshot: Uint8Array,
+  confirmEarlierPhrase: UploadQuestions["confirmEarlierPhrase"],
+): Promise<boolean> {
   const { context, connection, stored, maxBlobBytes } = run;
   const { secrets, managedPhraseFingerprintHex: named } = connection;
+  const phraseFingerprint = secrets.wrappedKey.phraseFingerprintHex.trim().toLowerCase();
   // MNG-70: this phone was rotated past, and its list would name the replaced phrase.
-  if (named && named !== secrets.wrappedKey.phraseFingerprintHex.trim().toLowerCase()) {
+  if (named && named !== phraseFingerprint) {
     dropConfirmedPhraseKeys();
     throw refuse("managed_recovery_key_overwrite");
   }
-  const created = await withOwnKeys(run, () =>
-    createFirstState(context, {
-      label: secrets.device.deviceLabel,
-      recovery: readConfirmedPhraseKeys(secrets),
-      snapshot,
-      maxBlobBytes,
-    }),
-  );
+  const create = (agreedEntry?: string) =>
+    withOwnKeys(run, () =>
+      createFirstState(context, {
+        label: secrets.device.deviceLabel,
+        // Once agreed, the list may be there already, and those keys do not open it.
+        recovery: agreedEntry === undefined ? readConfirmedPhraseKeys(secrets) : null,
+        phraseFingerprint,
+        ...(agreedEntry === undefined ? {} : { agreedEntry }),
+        snapshot,
+        maxBlobBytes,
+      }),
+    );
+  let created = await create();
+  if (created.status === "other_phrase_waiting") {
+    await confirmEarlierPhrase(created.entryHash);
+    created = await create(created.entryHash);
+  }
   switch (created.status) {
     case "created": {
       dropConfirmedPhraseKeys();

@@ -85,6 +85,9 @@ export const tablet = deviceNamed("tablet");
 export const laptop = deviceNamed("laptop");
 export const phrase = keysNamed("phrase");
 export const otherPhrase = keysNamed("other phrase");
+/** What the sync secrets of a device call the two phrases. */
+export const PHRASE_FINGERPRINT = "a1".repeat(8);
+export const OTHER_PHRASE_FINGERPRINT = "b2".repeat(8);
 
 /** The phone starts the list, and the tablet joins it with the phrase. */
 export function twoDevices(): { first: BuiltEntry; second: BuiltEntry } {

@@ -206,6 +206,8 @@ export function saveDeviceRegistry(
  * newest entry and the same backup. Any other backup is `ask_first`, also one with
  * the same or a lower generation. Another entry needs a new answer only when it
  * puts the own diary in the place of a backup that cannot be used.
+ *
+ * `phraseFingerprint` goes with a first list: see `PendingEntry`.
  */
 export function savePendingEntry(
   { keyStore, storage }: DeviceRegistryStores,
@@ -215,7 +217,12 @@ export function savePendingEntry(
   {
     waitingAtRead = null,
     agreed = null,
-  }: { waitingAtRead?: PendingEntry | null; agreed?: ExpectedServerState | null } = {},
+    phraseFingerprint = null,
+  }: {
+    waitingAtRead?: PendingEntry | null;
+    agreed?: ExpectedServerState | null;
+    phraseFingerprint?: string | null;
+  } = {},
 ): Promise<DeviceRegistryWriteResult> {
   const { entry, registry, epochKey } = built;
   const { body, hash } = registry.newest;
@@ -250,7 +257,7 @@ export function savePendingEntry(
     ) {
       return { status: "ask_first" };
     }
-    const pending = recordOf(built, expected, waiting);
+    const pending = { ...recordOf(built, expected, waiting), phraseFingerprint };
     const stored = await writePending(storage, entry, writer.wipeEpoch);
     return stored === "stored"
       ? changeTrust(keyStore, writer, (trust) =>
@@ -446,7 +453,7 @@ function recordOf(
   { registry: { newest }, epochKey }: BuiltEntry,
   expected: ExpectedServerState,
   waiting: PendingEntry | null,
-): PendingEntry {
+): Omit<PendingEntry, "phraseFingerprint"> {
   const { hash } = newest;
   const highestGeneration = Math.max(
     waiting?.hash === hash ? waiting.highestGeneration : 0,

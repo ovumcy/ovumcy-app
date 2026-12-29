@@ -588,9 +588,11 @@ export type UploadOverBackupGuard = {
   // changed server state from the one that was confirmed.
   // `other_phone`: the diary here is not based on the stored backup, which can
   // hold records another phone saved since.
+  // `earlier_phrase`: the first backup waits since before the recovery phrase
+  // changed, and opens with the earlier phrase alone.
   confirmUploadOverExistingBackup: (
     probe?: string,
-    reason?: "other_phone",
+    reason?: "other_phone" | "earlier_phrase",
   ) => Promise<boolean>;
 };
 
@@ -4145,6 +4147,7 @@ async function clearSyncSessionToken(secretStore: SyncSecretStore): Promise<void
     holdsSessionToken(current) &&
     !holdsSessionOfOtherServer(current, CLOUD_SESSION_ADDRESS)
   ) {
+    dropConfirmedPhraseKeys();
     await writeSyncSecretsUnlessWiped(
       secretStore,
       { ...current, ...NO_SESSION_TOKEN },

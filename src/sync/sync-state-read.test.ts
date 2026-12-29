@@ -8,7 +8,7 @@ import { MAX_REGISTRY_ENTRIES } from "../security/protocol-v2-registry";
 import { type BuiltEntry, renameDevice } from "../security/protocol-v2-registry-builder";
 import * as registryTrust from "../security/protocol-v2-registry-trust";
 import { MAX_ENTRY_BODY_BYTES, type SignedObject } from "../security/protocol-v2-signed-object";
-import { built, otherPhrase, phrase } from "../test/registry-fixture";
+import { built, otherPhrase, phrase, PHRASE_FINGERPRINT } from "../test/registry-fixture";
 import {
   createPhone,
   createSyncStateServer,
@@ -38,6 +38,7 @@ const createFirst = ({ context }: Phone, recovery = phrase) =>
   createFirstState(context, {
     label: "Phone",
     recovery,
+    phraseFingerprint: PHRASE_FINGERPRINT,
     snapshot: diary("first"),
     maxBlobBytes: 1 << 20,
   });

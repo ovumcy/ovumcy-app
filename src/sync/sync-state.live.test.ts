@@ -2,7 +2,7 @@ import { bytesToHex, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import { renameDevice } from "../security/protocol-v2-registry-builder";
 import { sealEpochDeliveries } from "../security/protocol-v2-key-delivery";
-import { built, phrase } from "../test/registry-fixture";
+import { built, phrase, PHRASE_FINGERPRINT } from "../test/registry-fixture";
 import { createPhone, LOST } from "../test/sync-state-server";
 import { savePendingEntry } from "./device-registry-state";
 import { createSyncAPIClient, type SyncAPIClient } from "./sync-api-client";
@@ -52,6 +52,7 @@ describeIfLive("protocol v2 on a real server", () => {
       createFirstState(phone.context, {
         label: "Phone",
         recovery: phrase,
+        phraseFingerprint: PHRASE_FINGERPRINT,
         snapshot: utf8ToBytes(text),
         maxBlobBytes: MAX_BLOB_BYTES,
       });
