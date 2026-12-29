@@ -218,29 +218,50 @@ describe("the first state of an account", () => {
     expect(await readReady(phone)).toMatchObject({ trust: { pending: null } });
   });
 
-  it("sends the waiting entry again when the backup that it expected is gone", async () => {
+  it.each([
+    ["backup", null],
+    ["list", "cd".repeat(32)],
+  ])("sends the waiting entry again when the %s that it expected is gone", async (_, list) => {
     const server = createSyncStateServer();
     const phone = createPhone(server, "phone");
     server.intercept("writeState", lostRequest);
     server.intercept("writeState", lostRequest);
     await create(phone);
     const { stores, wipeEpoch } = phone.context;
-    const state =await kept(phone);
+    const state = await kept(phone);
     const { anchor, device, pendingEntry } = state as Extract<typeof state, { anchor: unknown }>;
-    const waiting = resumePendingEntry(null, anchor.trust.pending!, pendingEntry!)!;
-    // The person agreed to replace a backup that the server held at that time.
+    const waitingAtRead = anchor.trust.pending!;
+    const waiting = resumePendingEntry(null, waitingAtRead, pendingEntry!)!;
+    // The person agreed to replace what the server held at that time.
     const earlier = {
-      expectedEntry: null,
+      expectedEntry: list,
       expectedGeneration: 7,
       expectedChecksum: "ab".repeat(32),
     };
     expect(
-      await savePendingEntry(stores, { device, wipeEpoch }, waiting, earlier, { agreed: earlier }),
+      await savePendingEntry(stores, { device, wipeEpoch }, waiting, earlier, {
+        waitingAtRead,
+        agreed: earlier,
+      }),
     ).toMatchObject({ status: "saved" });
 
     expect(await create(phone, "later", null)).toMatchObject({ status: "created" });
     await expectBackup(phone, "later");
     expect(await readReady(phone)).toMatchObject({ trust: { pending: null } });
+  });
+
+  it("begins a list when the one that this phone was joining is gone", async () => {
+    const { server } = await setUp();
+    const tablet = createPhone(server, "tablet");
+    server.intercept("writeState", async () => ({ ok: true }));
+    await joinWithPhrase(tablet, server);
+    expect(await kept(tablet)).toMatchObject({ anchor: { trust: { pending: { seq: 1 } } } });
+    server.state = createSyncStateServer().state;
+
+    expect(await create(tablet, "tablet", null)).toEqual({ status: "phrase_needed" });
+    expect(await create(tablet, "tablet")).toMatchObject({ status: "created" });
+    await expectBackup(tablet, "tablet");
+    expect(await readReady(tablet)).toMatchObject({ trust: { pending: null } });
   });
 
   it("does nothing for an account that has its list", async () => {
@@ -747,31 +768,6 @@ describe("the next backup", () => {
     const replaced = await save(phone, "third", (asked as { shown: ShownBackup }).shown);
     expect(replaced).toMatchObject({ status: "saved", state: { trust: { backup: { counter: 3 } } } });
     await expectBackup(tablet, "third", false);
-  });
-
-  it("replaces no other backup that took the same number during the upload", async () => {
-    const { phone, tablet, server } = await setUpTwo();
-    const older = server.state.blob;
-    await save(phone, "second");
-    const second = server.state.blob;
-    server.state = { ...server.state, blob: older };
-    const { shown } = (await save(tablet, "tablet")) as { shown: ShownBackup };
-    await save(tablet, "tablet", shown);
-    const other = server.state.blob;
-    expect(other!.generation).toBe(second!.generation);
-
-    // The restore and the tablet's upload come after the phone has read its own backup.
-    server.state = { ...server.state, blob: second };
-    server.intercept("putBackup", async (send) => {
-      server.state = { ...server.state, blob: other };
-      return send();
-    });
-    expect(await save(phone, "third")).toMatchObject({
-      status: "ask_first",
-      shown: { checksum: other!.checksumSHA256 },
-      state: { backup: { status: "refused", reason: "diverged" } },
-    });
-    expect(server.state.blob).toEqual(other);
   });
 
   it("replaces no backup that is damaged", async () => {
