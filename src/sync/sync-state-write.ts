@@ -183,6 +183,7 @@ export function createFirstState(
 
     const waiting = state.own?.pendingEntry ?? null;
     const pending = state.own?.anchor.trust.pending ?? null;
+    const waitingFingerprint = pending?.phraseFingerprint ?? null;
     const resumed = pending && waiting && resumePendingEntry(null, pending, waiting);
     if (resumed === null && recovery === null) {
       return { status: "phrase_needed" };
@@ -190,7 +191,7 @@ export function createFirstState(
     const isOwnPhrase =
       resumed === null ||
       (recovery === null
-        ? phraseFingerprint !== null && pending?.phraseFingerprint === phraseFingerprint
+        ? phraseFingerprint !== null && waitingFingerprint === phraseFingerprint
         : isListOfPhrase([resumed.entry], recovery));
     if (resumed && !isOwnPhrase && agreedEntry !== resumed.registry.newest.hash) {
       return { status: "other_phrase_waiting", entryHash: resumed.registry.newest.hash };
@@ -208,7 +209,7 @@ export function createFirstState(
       resumed ?? createRegistry({ device: keys, label: input.label, recovery: recovery! });
     const phrase = isOwnPhrase
       ? { recovery, phraseFingerprint }
-      : { recovery: null, phraseFingerprint: pending?.phraseFingerprint ?? null };
+      : { recovery: null, phraseFingerprint: waitingFingerprint };
     return sendFirstState(context, keys, built, pending, phrase, snapshot);
   });
 }
