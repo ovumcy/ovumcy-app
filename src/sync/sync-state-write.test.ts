@@ -20,6 +20,7 @@ import {
 } from "../test/sync-state-server";
 import {
   loadDeviceRegistry,
+  resumePendingEntry,
   savePendingEntry,
   saveVerifiedBackup,
 } from "./device-registry-state";
@@ -214,6 +215,31 @@ describe("the first state of an account", () => {
 
     expect(await create(phone, "first", null)).toEqual({ status: "phrase_needed" });
     expect(await create(phone, "first", otherPhrase)).toMatchObject({ status: "created" });
+    expect(await readReady(phone)).toMatchObject({ trust: { pending: null } });
+  });
+
+  it("sends the waiting entry again when the backup that it expected is gone", async () => {
+    const server = createSyncStateServer();
+    const phone = createPhone(server, "phone");
+    server.intercept("writeState", lostRequest);
+    server.intercept("writeState", lostRequest);
+    await create(phone);
+    const { stores, wipeEpoch } = phone.context;
+    const state =await kept(phone);
+    const { anchor, device, pendingEntry } = state as Extract<typeof state, { anchor: unknown }>;
+    const waiting = resumePendingEntry(null, anchor.trust.pending!, pendingEntry!)!;
+    // The person agreed to replace a backup that the server held at that time.
+    const earlier = {
+      expectedEntry: null,
+      expectedGeneration: 7,
+      expectedChecksum: "ab".repeat(32),
+    };
+    expect(
+      await savePendingEntry(stores, { device, wipeEpoch }, waiting, earlier, { agreed: earlier }),
+    ).toMatchObject({ status: "saved" });
+
+    expect(await create(phone, "later", null)).toMatchObject({ status: "created" });
+    await expectBackup(phone, "later");
     expect(await readReady(phone)).toMatchObject({ trust: { pending: null } });
   });
 
