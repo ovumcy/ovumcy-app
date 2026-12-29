@@ -24,7 +24,11 @@ import type { VerifiedRegistry } from "../security/protocol-v2-registry";
 import { type BuiltEntry, createRegistry } from "../security/protocol-v2-registry-builder";
 import { acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
 import type { SignedObject } from "../security/protocol-v2-signed-object";
-import type { StoredBackupState, StoredEpochKey } from "../security/registry-trust-record";
+import type {
+  PendingEntry,
+  StoredBackupState,
+  StoredEpochKey,
+} from "../security/registry-trust-record";
 import { exceedsBlobUploadLimit } from "./bounded-response-body";
 import {
   type DeviceRegistryStores,
@@ -187,7 +191,7 @@ export function createFirstState(
     }
     const built =
       resumed ?? createRegistry({ device: keys, label: input.label, recovery: recovery! });
-    return sendFirstState(context, keys, built, recovery, snapshot);
+    return sendFirstState(context, keys, built, pending, recovery, snapshot);
   });
 }
 
@@ -270,6 +274,7 @@ async function sendFirstState(
   context: WriteContext,
   device: StoredDeviceKeys,
   built: BuiltEntry,
+  waitingAtRead: PendingEntry | null,
   recovery: ProtocolV2Keys | null,
   snapshot: Uint8Array,
 ): Promise<CreateFirstStateResult> {
@@ -291,11 +296,10 @@ async function sendFirstState(
   const { stores, wipeEpoch } = context;
   const writer: DeviceRegistryWriter = { device, wipeEpoch };
   const expected = { expectedEntry: null, expectedGeneration: 0, expectedChecksum: null };
-  // The server was just seen to hold nothing. An earlier request with this entry can
-  // have expected a backup there: without it there is nothing left to ask about.
-  requireSaved(
-    await readLocally(savePendingEntry(stores, writer, built, expected, { agreed: expected })),
-  );
+  // The server was just seen to hold nothing. An earlier request can have expected a
+  // list or a backup there: without them there is nothing left to ask about.
+  const order = { waitingAtRead, agreed: expected };
+  requireSaved(await readLocally(savePendingEntry(stores, writer, built, expected, order)));
   requireSaved(await saveUpload(stores, writer, upload.state));
 
   let errorCode: SyncStateErrorCode = "generic";

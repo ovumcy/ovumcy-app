@@ -29,7 +29,6 @@ import type {
   SyncBackupUpload,
   SyncStateErrorCode,
   SyncStateWrite,
-  SyncStoredBackup,
 } from "../sync/sync-api-client";
 import type { SyncBlobRecord } from "../sync/sync-contract";
 import { readPresentState, type SyncStateContext } from "../sync/sync-state-read";
@@ -108,7 +107,7 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
         if (refusal) {
           return refuse(refusal);
         }
-        if (!isStored(input.replaced)) {
+        if ((input.replaced?.generation ?? 0) !== (state.blob?.generation ?? 0)) {
           return refuse("stale_generation");
         }
         const blob = recordOf(input.blob);
@@ -118,14 +117,6 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     writeState: (_, input) => handle("writeState", input, () => write(input)),
   };
 
-  /** Two backups can carry one generation, so the checksum has to fit as well. */
-  function isStored(replaced: SyncStoredBackup | null): boolean {
-    return (
-      replaced?.generation === state.blob?.generation &&
-      replaced?.checksumSHA256 === state.blob?.checksumSHA256
-    );
-  }
-
   function write(input: SyncStateWrite) {
     const before = registryOf(state.entries);
     if ((before?.newest.hash ?? null) !== input.expectedEntry) {
@@ -134,10 +125,7 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     if (before === null && state.blob !== null) {
       return refuse("start_over_required");
     }
-    const isExpected = input.blob
-      ? isStored(input.replaced)
-      : (state.blob?.generation ?? 0) === (input.replaced?.generation ?? 0);
-    if (!isExpected) {
+    if ((state.blob?.generation ?? 0) !== (input.replaced?.generation ?? 0)) {
       return refuse("stale_generation");
     }
     const entries = [...state.entries, ...input.entries];
