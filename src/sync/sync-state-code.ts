@@ -2,7 +2,7 @@ import type { StoredDeviceKeys } from "../security/device-keys";
 import { createDeviceCode } from "../security/protocol-v2-device-code";
 import { isListedWithKeys, type VerifiedRegistry } from "../security/protocol-v2-registry";
 import type { RegistryTrust } from "../security/registry-trust-record";
-import { loadDeviceRegistry } from "./device-registry-state";
+import { type DeviceRegistryStores, loadDeviceRegistry } from "./device-registry-state";
 import {
   type PresentState,
   readLocally,
@@ -44,12 +44,22 @@ export function readOwnDeviceCode(context: SyncStateContext): Promise<OwnDeviceC
     if (state.status !== "failed") {
       return state;
     }
-    // Offline the entry it has is enough: the joining device compares it with the list.
-    const own = await readLocally(loadDeviceRegistry(context.stores));
-    return own.status === "ready" && own.anchor.registry !== null
-      ? codeOf(own.device, own.anchor.registry, own.anchor.trust, false)
-      : state;
+    return (await readKnownDeviceCode(context.stores, context.deviceID)) ?? state;
   });
+}
+
+/**
+ * The code without the server, or null where this device knows no list. Offline the
+ * entry it has is enough: the joining device compares it with the list.
+ */
+export async function readKnownDeviceCode(
+  stores: DeviceRegistryStores,
+  deviceID: string,
+): Promise<OwnDeviceCode | null> {
+  const own = await readLocally(loadDeviceRegistry(stores));
+  return own.status === "ready" && own.anchor.registry !== null && own.device.deviceID === deviceID
+    ? codeOf(own.device, own.anchor.registry, own.anchor.trust, false)
+    : null;
 }
 
 function codeOf(

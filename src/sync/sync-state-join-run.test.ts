@@ -5,7 +5,7 @@ import { fromByteArray, toByteArray } from "base64-js";
 import { createEmptyDayLogRecord } from "../models/day-log";
 import { createDeviceKeyStore } from "../security/device-key-store";
 import type { StoredDeviceKeys } from "../security/device-keys";
-import { createDeviceCode } from "../security/protocol-v2-device-code";
+import { createDeviceCode, findDeviceByCode } from "../security/protocol-v2-device-code";
 import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
 import * as registryRules from "../security/protocol-v2-registry";
 import {
@@ -38,6 +38,7 @@ import {
   adoptCurrentRecoveryPhrase,
   connectSyncAccount,
   finalizeSyncRecoveryAfterTOTP,
+  readSyncDeviceCode,
   recoverSyncAccess,
   runSyncUpload,
   type StateJoinOptions,
@@ -45,6 +46,7 @@ import {
 import { createDefaultSyncPreferencesRecord, type SyncMode } from "./sync-contract";
 import * as snapshotService from "./sync-snapshot-service";
 import { buildSyncSnapshot, encodeSyncSnapshot } from "./sync-snapshot-service";
+import * as ownCode from "./sync-state-code";
 import type { AskToJoin, JoinQuestion } from "./sync-state-join-run";
 import { readPresentState, type ReadyState } from "./sync-state-read";
 import { createFirstState, saveNextBackup } from "./sync-state-write";
@@ -54,6 +56,7 @@ jest.mock("./protocol-v2-switch", () => ({ PROTOCOL_V2_ENABLED: true }));
 jest.mock("./sync-state-load", () => ({
   loadStateRun: async () => jest.requireActual("./sync-state-run"),
   loadStateJoinRun: async () => jest.requireActual("./sync-state-join-run"),
+  loadStateCodeRun: async () => jest.requireActual("./sync-state-code-run"),
 }));
 
 const mockDeviceKeys = createDeviceKeyStore(createInMemorySecureStoreBackend());
@@ -1226,6 +1229,90 @@ function textsOf(value: unknown, depth = 0): string[] {
     ? Object.values(value).flatMap((part) => textsOf(part, depth))
     : [];
 }
+
+describe("the code that this phone shows for the next one", () => {
+  const show = async (phone: OwnPhone, isScreenOpen = () => true) =>
+    readSyncDeviceCode(
+      phone.storage,
+      phone.secretStore,
+      await phone.storage.readSyncPreferencesRecord(),
+      { deviceKeyStore: phone.keyStore, isScreenOpen },
+      ...phone.clients,
+    );
+  const codeOf = async (phone: OwnPhone) => {
+    const shown = await show(phone);
+    expect(shown).toMatchObject({ ok: true });
+    return shown as Extract<typeof shown, { ok: true }>;
+  };
+
+  it("keeps this phone when another one joins, and changes nothing by being shown", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    expect(await phone.recover()).toMatchObject({ ok: true });
+    const before = await phone.state();
+    const first = await codeOf(phone);
+    const { code, isCurrentList } = await codeOf(phone);
+    expect(isCurrentList).toBe(true);
+    expect(code).not.toBe(first.code);
+    expect(await phone.state()).toEqual(before);
+
+    const next = await createOwnPhone(server);
+    next.ask.mockResolvedValue({ keepCodes: [code] });
+    expect(await next.recover()).toMatchObject({ ok: true });
+    expect(idsOf(server)).toEqual(
+      expect.arrayContaining([await phone.ownID(), await next.ownID()]),
+    );
+    expect(idsOf(server)).toHaveLength(2);
+  });
+
+  it("is there without an answer of the server, and says that the list can be older", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    expect(await phone.recover()).toMatchObject({ ok: true });
+    phone.client.getCapabilities.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    const { code, isCurrentList } = await codeOf(phone);
+    expect(isCurrentList).toBe(false);
+    expect(findDeviceByCode(registryOf(server.state.entries)!, code)).toEqual({
+      ok: true,
+      deviceID: await phone.ownID(),
+    });
+  });
+
+  it("is none for a phone that has not joined, offline neither", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    await phone.signIn();
+    expect(await show(phone)).toEqual(refusal("device_not_listed"));
+    phone.client.getCapabilities.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    expect(await show(phone)).toMatchObject(refusal("network_failed"));
+  });
+
+  it("is none for a phone that another one left out", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    expect(await phone.recover()).toMatchObject({ ok: true });
+    const next = await createOwnPhone(server);
+    next.ask.mockResolvedValue({ keepCodes: [] });
+    expect(await next.recover()).toMatchObject({ ok: true });
+    expect(await show(phone)).toEqual(refusal("device_not_listed"));
+  });
+
+  it("is none while a change by this phone waits", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    expect(await phone.recover()).toMatchObject({ ok: true });
+    jest.spyOn(ownCode, "readOwnDeviceCode").mockResolvedValue({ status: "change_waiting" });
+    expect(await show(phone)).toEqual(refusal("device_change_waiting"));
+  });
+
+  it("is not read for a screen that was closed", async () => {
+    const { server } = await createAccount();
+    const phone = await createOwnPhone(server);
+    expect(await phone.recover()).toMatchObject({ ok: true });
+    phone.client.getCapabilities.mockResolvedValue({ ok: false, errorCode: "network_failed" });
+    expect(await show(phone, () => false)).toMatchObject({ ok: false });
+  });
+});
 
 describe("the name of the device", () => {
   it.each(["self_hosted", "managed"] as const)("reaches no server, %s", async (mode) => {

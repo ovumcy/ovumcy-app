@@ -232,7 +232,7 @@ export function oneAtATime<R>(run: () => Promise<R>): Promise<R | StateRunFailur
 
 export async function openRun(
   input: StateRunInput,
-  kind: "upload" | "restore" | "join",
+  kind: "upload" | "restore" | "join" | "code",
   isUndisturbed: () => boolean,
 ): Promise<Run> {
   const { storage, secretStore, keyStore, preferences, connect, isScreenOpen, signInOver } = input;
