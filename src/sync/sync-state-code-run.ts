@@ -47,17 +47,14 @@ export function runOwnDeviceCode(input: StateRunInput): Promise<DeviceCodeResult
 
 /** Offline no run opens at all, and the entry that this device trusts is enough. */
 async function readWithoutServer(
-  { keyStore, storage, secretStore, isScreenOpen }: StateRunInput,
+  { keyStore, storage, secretStore }: StateRunInput,
   error: unknown,
 ): Promise<OwnDeviceCode> {
   if (!(error instanceof StateRunError) || !UNANSWERED.includes(error.failure.errorCode)) {
     throw error;
   }
   const secrets = await secretStore.readSyncSecrets();
-  const known =
-    secrets && isScreenOpen()
-      ? await readKnownDeviceCode({ keyStore, storage }, secrets.device.deviceID)
-      : null;
+  const known = await readKnownDeviceCode({ keyStore, storage }, secrets?.device.deviceID);
   if (known === null) {
     throw error;
   }

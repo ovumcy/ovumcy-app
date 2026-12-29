@@ -138,7 +138,8 @@ export function useBackupSyncScreenController(
       : resolvedErrorPresentation;
 
   // The question and the code stand in place of the screen, so Back leaves them alone.
-  const isQuestionOpen = join.question !== null && !join.isWorking;
+  // After the yes it does nothing: a join that stops there is left half done.
+  const isQuestionOpen = join.question !== null;
   const isOwnCodeOpen = ownCode.view !== null;
   usePreventRemove(
     isQuestionOpen ||
@@ -154,7 +155,9 @@ export function useBackupSyncScreenController(
         !actions.isSyncingNow),
     ({ data }) => {
       if (isQuestionOpen) {
-        join.handleCancel();
+        if (!join.isWorking) {
+          join.handleCancel();
+        }
         return;
       }
       if (isOwnCodeOpen) {

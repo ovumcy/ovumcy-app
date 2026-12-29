@@ -341,6 +341,9 @@ export function useBackupSyncAccountConnection(
         await showSignedInAllTheSame(result.state, result);
         return;
       }
+      if ("isConfirmed" in result) {
+        dropWhatWasTyped();
+      }
       // The spent challenge cannot be resumed; the phrase stays in its field.
       if (
         result.errorCode === "account_key_replacement_declined" ||
@@ -401,12 +404,16 @@ export function useBackupSyncAccountConnection(
     signedIn: NonNullable<typeof state>,
     failure: Parameters<BackupSyncJoin["showUnfinished"]>[1],
   ) {
+    dropWhatWasTyped();
+    await join.showUnfinished(signedIn, failure);
+    setIsRecoveringSync(false);
+  }
+
+  function dropWhatWasTyped() {
     setPendingTOTPChallenge(null);
     setTotpChallengeCode("");
     setAccountPasswordValue("");
     setRecoveryPhraseInputValue("");
-    await join.showUnfinished(signedIn, failure);
-    setIsRecoveringSync(false);
   }
 
   function handleCancelTOTPChallenge() {
@@ -458,6 +465,9 @@ export function useBackupSyncAccountConnection(
       if (result.state) {
         await showSignedInAllTheSame(result.state, result);
         return;
+      }
+      if ("isConfirmed" in result) {
+        dropWhatWasTyped();
       }
       // The confirm already reported a failed or unavailable device check.
       if (

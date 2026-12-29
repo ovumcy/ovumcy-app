@@ -468,11 +468,15 @@ describe("useBackupSyncScreenController", () => {
       expect(core.navigation.dispatch).not.toHaveBeenCalled();
     });
 
-    it("holds nobody on the screen while the join runs", async () => {
-      setUpLoadedController();
-      mockUseBackupSyncJoin.mockReturnValue(createJoinFixture({ ...QUESTION, isWorking: true }));
+    it("does not let Back stop a join half way", async () => {
+      const core = setUpLoadedController({ isSyncDirty: true });
+      const join = createJoinFixture({ ...QUESTION, isWorking: true });
+      mockUseBackupSyncJoin.mockReturnValue(join);
       await renderHook(() => useBackupSyncScreenController({}));
-      expect(mockPreventRemoveCallback).toBeNull();
+      await goBack();
+      expect(join.handleCancel).not.toHaveBeenCalled();
+      expect(mockOpenLeaveConfirmation).not.toHaveBeenCalled();
+      expect(core.navigation.dispatch).not.toHaveBeenCalled();
     });
 
     it("closes the code of this device when the owner goes back", async () => {
