@@ -27,6 +27,7 @@ import {
   type BuiltEntry,
   changePhrase,
   createRegistry,
+  findJoinRefusal,
   joinRegistry,
   removeDevices,
   renameDevice,
@@ -446,6 +447,20 @@ describe("a change that cannot be made", () => {
         epochKey,
       }),
     ).toEqual({ ok: false, reason: "entry_too_large" });
+  });
+
+  it("tells a device without keys what would refuse its join", () => {
+    const input = { registry, label: "Laptop", recovery: phrase, removeDeviceIDs: [], epochKey };
+    const { entries } = registry;
+    expect(findJoinRefusal(input)).toBeNull();
+    expect(registry.entries).toBe(entries);
+    const removeDeviceIDs = [laptop.deviceID];
+    expect(findJoinRefusal({ ...input, removeDeviceIDs })).toBe("device_not_listed");
+    const full = {
+      ...registry,
+      entries: Array(MAX_REGISTRY_ENTRIES).fill(registry.newest),
+    } as VerifiedRegistry;
+    expect(findJoinRefusal({ ...input, registry: full })).toBe("chain_full");
   });
 
   it("is refused without the current key when nobody is removed", () => {

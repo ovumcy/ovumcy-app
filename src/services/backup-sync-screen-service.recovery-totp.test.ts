@@ -68,6 +68,56 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
     expect(result).toEqual(challenge);
   });
 
+  describe("under protocol v2", () => {
+    const signedIn = {
+      ok: true as const,
+      capabilities,
+      preferences: { ...selfHosted, setupStatus: "connected" as const },
+    };
+    const join = { askToJoin: async () => null };
+    const recover = () =>
+      recoverBackupSyncAccess(
+        createLocalAppStorageMock(),
+        createSyncSecretStoreMock(),
+        createLoadedSettingsStateFixture({ savedSyncPreferences: selfHosted }),
+        { login: "alice@example.com", password: "correct horse battery staple" },
+        PHRASE,
+        NOW,
+        undefined,
+        join,
+      );
+
+    it("passes the question on, and what the join found", async () => {
+      const joinedAccount = { stillListed: [], entriesLeftOut: 2, hasOtherBackup: false };
+      const spy = jest
+        .spyOn(syncClientService, "recoverSyncAccess")
+        .mockResolvedValue({ ...signedIn, joinedAccount });
+
+      expect(await recover()).toMatchObject({
+        ok: true,
+        joinedAccount,
+        state: { savedSyncPreferences: { setupStatus: "connected" } },
+      });
+      expect(spy.mock.calls[0]!.at(-1)).toBe(join);
+    });
+
+    it("shows the sign-in that stands beside an unfinished join", async () => {
+      const failure = { ok: false as const, errorCode: "join_unfinished" as const };
+      jest
+        .spyOn(syncClientService, "recoverSyncAccess")
+        .mockResolvedValueOnce({ ...failure, signedIn })
+        .mockResolvedValueOnce(failure);
+
+      const shown = await recover();
+      expect(shown).toMatchObject({
+        ...failure,
+        state: { savedSyncPreferences: { setupStatus: "connected" } },
+      });
+      expect(shown).not.toHaveProperty("signedIn");
+      expect(await recover()).toEqual(failure);
+    });
+  });
+
   it("completes the challenge, then finishes the recovery with its token and the phrase", async () => {
     const recoveredPreferences: SyncPreferencesRecord = {
       ...selfHosted,
@@ -112,6 +162,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
         accountID: "account-1",
       },
       NOW,
+      undefined,
       undefined,
       undefined,
       undefined,
@@ -216,6 +267,7 @@ describe("backup-sync screen recovery with a TOTP challenge", () => {
         refreshTokenExpiresAt: "2026-04-19T08:05:00.000Z",
       },
       NOW,
+      undefined,
       undefined,
       undefined,
       undefined,

@@ -7,6 +7,7 @@ import { findListedDevice, type VerifiedRegistry } from "../security/protocol-v2
 import {
   type BuildRefusal,
   type BuiltEntry,
+  findJoinRefusal,
   joinRegistry,
 } from "../security/protocol-v2-registry-builder";
 import {
@@ -381,6 +382,50 @@ export function keepAsDiary(
   });
 }
 
+function readChoice({ registry }: OpenedAccount, keepCodes: readonly string[]) {
+  const keepDeviceIDs: string[] = [];
+  for (const code of keepCodes) {
+    const kept = findDeviceByCode(registry, code);
+    if (!kept.ok) {
+      return { status: "code_refused" as const, reason: kept.reason };
+    }
+    keepDeviceIDs.push(kept.deviceID);
+  }
+  const findNotKept = ({ newest }: VerifiedRegistry) =>
+    newest.body.devices
+      .map(({ device_id: deviceID }) => deviceID)
+      .filter((deviceID) => !keepDeviceIDs.includes(deviceID));
+  return { status: "read" as const, findNotKept };
+}
+
+export type ChoiceRefusal =
+  | { status: "code_refused"; reason: DeviceCodeRefusal["reason"] }
+  | { status: "other_choice_waiting" }
+  | { status: "not_built"; reason: BuildRefusal["reason"] };
+
+/**
+ * What `joinAccount` would say to this choice over the shown list. Ask it before
+ * `leaveOldPlace`: with a full list or a mistyped code nothing here is given up.
+ */
+export function findChoiceRefusal(
+  account: OpenedAccount,
+  { label, keepCodes }: { label: string; keepCodes: readonly string[] },
+): ChoiceRefusal | null {
+  const choice = readChoice(account, keepCodes);
+  if (choice.status !== "read") {
+    return choice;
+  }
+  const { registry, recovery, epochKey, waiting } = account;
+  const removeDeviceIDs = choice.findNotKept(registry);
+  if (waiting !== null) {
+    return isSameChoice(waiting.leavesOut, removeDeviceIDs)
+      ? null
+      : { status: "other_choice_waiting" };
+  }
+  const reason = findJoinRefusal({ registry, label, recovery, removeDeviceIDs, epochKey });
+  return reason && { status: "not_built", reason };
+}
+
 /**
  * Sends the one entry that adds this device and leaves out every device whose code
  * is not in `keepCodes`. They are the codes as the person typed them: neither a name
@@ -403,18 +448,11 @@ export function joinAccount(
   const { account, label, keepCodes, readSnapshot, maxBlobBytes } = input;
   const { recovery } = account;
   return runSyncState(async () => {
-    const keepDeviceIDs: string[] = [];
-    for (const code of keepCodes) {
-      const kept = findDeviceByCode(account.registry, code);
-      if (!kept.ok) {
-        return { status: "code_refused" as const, reason: kept.reason };
-      }
-      keepDeviceIDs.push(kept.deviceID);
+    const choice = readChoice(account, keepCodes);
+    if (choice.status !== "read") {
+      return choice;
     }
-    const findNotKept = ({ newest }: VerifiedRegistry) =>
-      newest.body.devices
-        .map(({ device_id: deviceID }) => deviceID)
-        .filter((deviceID) => !keepDeviceIDs.includes(deviceID));
+    const { findNotKept } = choice;
     const removeDeviceIDs = findNotKept(account.registry);
     const joined = (state: ReadyState) => ({
       status: "joined" as const,

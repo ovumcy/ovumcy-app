@@ -81,8 +81,10 @@ import { dropConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import { clearDeviceRegistry } from "./device-registry-clear";
 import { PROTOCOL_V2_ENABLED } from "./protocol-v2-switch";
 import { settleRestoreWithoutBackup } from "./sync-missing-backup";
-import { loadStateRun } from "./sync-state-load";
+import type { AskToJoin, JoinedAccount } from "./sync-state-join-run";
+import { loadStateJoinRun, loadStateRun } from "./sync-state-load";
 import type { StateRunInput } from "./sync-state-run";
+import { wireDeviceLabel } from "./sync-wire-device-label";
 import type { PartnerShareSecretStore } from "../security/partner-share-secret-store";
 import { partnerShareSecretStore as defaultPartnerShareSecretStore } from "./app-partner-share-service";
 import { clearGuestAcceptRetryKey } from "./guest-accept-retry-key";
@@ -192,10 +194,29 @@ export type SyncRecoverErrorCode =
   | "sync_not_prepared"
   | "account_key_replacement_declined"
   | "sign_in_superseded"
-  | "generic";
+  // Under protocol v2 the recovery opens the backup too.
+  | SyncRunErrorCode;
 
-/** Refusals that only a run of protocol v2 gives. None of them changed a thing. */
+/**
+ * Refusals that only a run of protocol v2 gives. None of them changed a thing,
+ * apart from the two unfinished ones.
+ */
 export type SyncStateRunErrorCode =
+  // The entered phrase opens nothing here, or no longer does.
+  | "phrase_of_other_account"
+  | "phrase_replaced"
+  // The server shows another list than the one this phone follows, so the phrase
+  // may be right all the same.
+  | "other_list_shown"
+  // The phrase is right, and what was stored for it holds no key to the backup.
+  | "recovery_key_refused"
+  // The list takes no further entry at all.
+  | "device_list_full"
+  | "join_declined"
+  // The device is signed in, and asks for the phrase again to get into the list.
+  // Its diary is the earlier one, or already the one of the backup.
+  | "join_unfinished"
+  | "join_unfinished_diary_taken"
   // The server offers no protocol 2: an own server needs an update, the cloud
   // is not ready for it.
   | "sync_server_update_required"
@@ -943,7 +964,7 @@ export async function connectSyncAccount(
   }
   const attachDeviceResult = await client.attachDevice(authResult.auth.sessionToken, {
     deviceID: keyed.secrets.device.deviceID,
-    deviceLabel: keyed.secrets.device.deviceLabel,
+    deviceLabel: wireDeviceLabel(keyed.secrets.device.deviceLabel),
   });
   if (!attachDeviceResult.ok) {
     return failAfterRegister(mapConnectAPIError(attachDeviceResult.errorCode));
@@ -1219,7 +1240,7 @@ export async function finalizeSyncSessionAfterTOTP(
   }
   const attachDeviceResult = await client.attachDevice(input.sessionToken, {
     deviceID: keyed.secrets.device.deviceID,
-    deviceLabel: keyed.secrets.device.deviceLabel,
+    deviceLabel: wireDeviceLabel(keyed.secrets.device.deviceLabel),
   });
   if (!attachDeviceResult.ok) {
     return withRetryAfter(
@@ -1801,6 +1822,7 @@ export async function recoverSyncAccess(
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,
+  join?: StateJoinOptions,
 ): Promise<
   | RecoverSyncAccessSuccess
   | {
@@ -1813,11 +1835,7 @@ export async function recoverSyncAccess(
       challengeExpiresAt: string;
       start: SyncSecretsStart;
     }
-  | {
-      ok: false;
-      errorCode: SyncRecoverErrorCode;
-      retryAfterSeconds?: number;
-    }
+  | RecoverSyncAccessFailure
 > {
   let login = credentials.login.trim();
   if (login.length === 0) {
@@ -1899,6 +1917,7 @@ export async function recoverSyncAccess(
       now,
       start,
       accountKeyReplacementGuard,
+      join,
     );
   }
 
@@ -1937,6 +1956,7 @@ export async function recoverSyncAccess(
     now,
     start,
     accountKeyReplacementGuard,
+    join,
   );
 }
 
@@ -1952,14 +1972,8 @@ async function completeManagedRecovery(
   now: Date,
   start: SyncSecretsStart,
   accountKeyReplacementGuard: AccountKeyReplacementGuard | undefined,
-): Promise<
-  | RecoverSyncAccessSuccess
-  | ({
-      ok: false;
-      errorCode: SyncRecoverErrorCode;
-    } & SyncRetryAfter)
-> {
-  const { wipeEpoch } = start;
+  join: StateJoinOptions | undefined,
+): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure> {
   const syncSessionResult = await managedClient.createSyncSession(
     managedAuth.sessionToken,
   );
@@ -1974,6 +1988,28 @@ async function completeManagedRecovery(
   }
 
   const client = apiClientFactory(baseURL);
+  const signIn: ManagedRecoverySignIn = {
+    storage,
+    secretStore,
+    preferences,
+    client,
+    baseURL,
+    managedAuth,
+    sessionToken: syncSessionResult.auth.sessionToken,
+    now,
+    start,
+  };
+  if (PROTOCOL_V2_ENABLED) {
+    const joined = await recoverIntoList(
+      { ...signIn, managedClient, accountId: managedAuth.accountID },
+      normalizedRecoveryPhrase,
+      join,
+      (secrets, joins) => storeManagedRecovery(signIn, secrets, joins),
+    );
+    if (joined) {
+      return joined;
+    }
+  }
   const recoveryKeyResult = await client.getRecoveryKey(
     syncSessionResult.auth.sessionToken,
   );
@@ -2007,9 +2043,116 @@ async function completeManagedRecovery(
     start,
     recoveredSecrets.masterKeyHex,
   );
-  if (adoption) {
-    return adoption;
+  return adoption ?? storeManagedRecovery(signIn, recoveredSecrets);
+}
+
+/** How a sign-in under protocol v2 differs: it joins the account's list. */
+type JoiningSignIn = {
+  // The device was attached before, so a refused sign-in must not remove it.
+  keepsDevice: boolean;
+};
+
+type RecoverySignIn = {
+  storage: LocalAppStorage;
+  secretStore: SyncSecretStore;
+  preferences: SyncPreferencesRecord;
+  client: SyncAPIClient;
+  baseURL: string;
+  sessionToken: string;
+  now: Date;
+  start: SyncSecretsStart;
+};
+type ManagedRecoverySignIn = RecoverySignIn & { managedAuth: ManagedCloudAuthResult };
+
+type RecoverSyncAccessFailure = {
+  ok: false;
+  errorCode: SyncRecoverErrorCode;
+  // With `device_key_wrong_named`: what the list calls that device.
+  deviceName?: string;
+  // The device is signed in all the same: a join under protocol v2 stopped later.
+  signedIn?: RecoverSyncAccessSuccess;
+} & SyncRetryAfter;
+
+/**
+ * The recovery with the password under protocol v2. Null where the account has
+ * neither a list nor a backup: only a package of protocol 1 can be there then.
+ */
+async function recoverIntoList(
+  signIn: RecoverySignIn & { accountId: string | null; managedClient?: ManagedCloudAPIClient },
+  recoveryPhrase: string,
+  join: StateJoinOptions | undefined,
+  store: (
+    secrets: SyncSecretsRecord,
+    joins: JoiningSignIn,
+  ) => Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure>,
+): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure | null> {
+  const { storage, secretStore, preferences, client, baseURL, sessionToken, accountId } = signIn;
+  const held = await secretStore.readSyncSecrets();
+  const { runStateJoin } = await loadStateJoinRun();
+  const base = stateRunInput(
+    storage,
+    secretStore,
+    preferences,
+    () => client,
+    signIn.managedClient ? () => signIn.managedClient! : createManagedCloudAPIClient,
+    join,
+  );
+  let isStored = false;
+  const result = await runStateJoin<RecoverSyncAccessSuccess, RecoverSyncAccessFailure>({
+    ...base,
+    connect: async () =>
+      isStored ? base.connect(accountId) : { ok: true, baseURL, sessionToken, secrets: held },
+    signInOver: { start: signIn.start, secrets: held },
+    accountId,
+    recoveryPhrase,
+    deviceLabel: preferences.deviceLabel,
+    now: signIn.now,
+    askToJoin: join?.askToJoin,
+    reminderScheduler: join?.reminderScheduler,
+    store: async (identity) => {
+      // Without an identity the device is in the list already, by the keys of `held`.
+      const { device, masterKeyHex, wrappedKey } = identity ?? held!;
+      const stored = await store(
+        {
+          device,
+          masterKeyHex,
+          wrappedKey,
+          ...NO_SESSION_TOKEN,
+          managedAuthSessionToken: null,
+          managedAuthSessionExpiresAt: null,
+          managedRefreshToken: null,
+          managedRefreshTokenExpiresAt: null,
+        },
+        { keepsDevice: device.deviceID === held?.device.deviceID },
+      );
+      isStored = stored.ok;
+      return stored;
+    },
+  });
+  if (!result.ok) {
+    return result;
   }
+  return result.status === "no_list"
+    ? null
+    : { ...result.signedIn, joinedAccount: result.account };
+}
+
+async function storeManagedRecovery(
+  {
+    storage,
+    secretStore,
+    preferences,
+    client,
+    baseURL,
+    managedAuth,
+    sessionToken,
+    now,
+    start,
+  }: ManagedRecoverySignIn,
+  recoveredSecrets: SyncSecretsRecord,
+  joins?: JoiningSignIn,
+): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure> {
+  const { wipeEpoch } = start;
   const refusedBeforeAttach = await readSyncSecretsRefusal(secretStore, start);
   if (refusedBeforeAttach) {
     return { ok: false, errorCode: supersededCode(refusedBeforeAttach) };
@@ -2018,13 +2161,10 @@ async function completeManagedRecovery(
   const capabilities = buildManagedCapabilitiesDocument(
     managedAuth.entitlement.syncAllowed,
   );
-  const attachDeviceResult = await client.attachDevice(
-    syncSessionResult.auth.sessionToken,
-    {
-      deviceID: recoveredSecrets.device.deviceID,
-      deviceLabel: recoveredSecrets.device.deviceLabel,
-    },
-  );
+  const attachDeviceResult = await client.attachDevice(sessionToken, {
+    deviceID: recoveredSecrets.device.deviceID,
+    deviceLabel: wireDeviceLabel(recoveredSecrets.device.deviceLabel),
+  });
   if (!attachDeviceResult.ok) {
     return withRetryAfter(
       { ok: false, errorCode: mapRecoverAPIError(attachDeviceResult.errorCode) },
@@ -2032,22 +2172,21 @@ async function completeManagedRecovery(
     );
   }
 
-  await syncRecoveryKeyIfSupported(
-    client,
-    syncSessionResult.auth.sessionToken,
-    capabilities,
-    recoveredSecrets.wrappedKey,
-  );
+  // A list has a package of its own, and the server takes no other beside it.
+  if (!joins) {
+    await syncRecoveryKeyIfSupported(
+      client,
+      sessionToken,
+      capabilities,
+      recoveredSecrets.wrappedKey,
+    );
+  }
 
   // Recovery establishes a fresh managed session context as well: purge the
   // previous session's billing cache before the recovered session is stored.
   const refusedEarly = await readSyncSecretsRefusal(secretStore, start);
   if (refusedEarly) {
-    await releaseAttachedDevice(
-      client,
-      syncSessionResult.auth.sessionToken,
-      recoveredSecrets,
-    );
+    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
     return { ok: false, errorCode: supersededCode(refusedEarly) };
   }
   await storage.updateManagedBillingCacheRecord(resetManagedBillingCacheAtSessionBoundary);
@@ -2058,21 +2197,17 @@ async function completeManagedRecovery(
       applyManagedAuthResultToSecrets(
         {
           ...recoveredSecrets,
-          ...bindSessionToken(syncSessionResult.auth.sessionToken, baseURL),
+          ...bindSessionToken(sessionToken, baseURL),
         },
         managedAuth,
       ),
     writeNewManagedSession,
   );
   if (refusal) {
-    await releaseAttachedDevice(
-      client,
-      syncSessionResult.auth.sessionToken,
-      recoveredSecrets,
-    );
+    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
     return { ok: false, errorCode: supersededCode(refusal) };
   }
-  await forgetReplacedDevice(storage);
+  await settleRecoveredDevice(storage, joins);
 
   const signedInPreferences: SyncPreferencesRecord = {
     ...createDefaultSyncPreferencesRecord(),
@@ -2100,11 +2235,7 @@ async function completeManagedRecovery(
     wipeEpoch,
   );
   if (!nextPreferences) {
-    await releaseAttachedDevice(
-      client,
-      syncSessionResult.auth.sessionToken,
-      recoveredSecrets,
-    );
+    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
   await discardPreviousSessionBillingCache(storage);
@@ -2116,10 +2247,35 @@ async function completeManagedRecovery(
   };
 }
 
+async function releaseRecoveredDevice(
+  client: SyncAPIClient,
+  sessionToken: string,
+  secrets: SyncSecretsRecord,
+  joins: JoiningSignIn | undefined,
+): Promise<void> {
+  if (!joins?.keepsDevice) {
+    await releaseAttachedDevice(client, sessionToken, secrets);
+  }
+}
+
+// A join gives up the earlier list itself, and may go on in it.
+async function settleRecoveredDevice(
+  storage: LocalAppStorage,
+  joins: JoiningSignIn | undefined,
+): Promise<void> {
+  if (joins) {
+    dropConfirmedPhraseKeys();
+  } else {
+    await forgetReplacedDevice(storage);
+  }
+}
+
 type RecoverSyncAccessSuccess = {
   ok: true;
   capabilities: SyncCapabilityDocument;
   preferences: SyncPreferencesRecord;
+  // Set by a join under protocol v2, for the screen to say how it ended.
+  joinedAccount?: JoinedAccount;
 };
 
 /**
@@ -2150,13 +2306,8 @@ export async function finalizeSyncRecoveryAfterTOTP(
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,
-): Promise<
-  | RecoverSyncAccessSuccess
-  | ({
-      ok: false;
-      errorCode: SyncRecoverErrorCode;
-    } & SyncRetryAfter)
-> {
+  join?: StateJoinOptions,
+): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure> {
   if (input.sessionToken.length === 0) {
     return { ok: false, errorCode: "unauthorized" };
   }
@@ -2222,6 +2373,7 @@ export async function finalizeSyncRecoveryAfterTOTP(
       now,
       start,
       accountKeyReplacementGuard,
+      join,
     );
   }
 
@@ -2237,6 +2389,7 @@ export async function finalizeSyncRecoveryAfterTOTP(
     now,
     start,
     accountKeyReplacementGuard,
+    join,
   );
 }
 
@@ -2252,14 +2405,8 @@ async function completeCommunityRecovery(
   now: Date,
   start: SyncSecretsStart,
   accountKeyReplacementGuard: AccountKeyReplacementGuard | undefined,
-): Promise<
-  | RecoverSyncAccessSuccess
-  | {
-      ok: false;
-      errorCode: SyncRecoverErrorCode;
-    }
-> {
-  const { wipeEpoch } = start;
+  join: StateJoinOptions | undefined,
+): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure> {
   const capabilitiesResult = await client.getCapabilities(sessionToken);
   if (!capabilitiesResult.ok) {
     return withRetryAfter(
@@ -2274,6 +2421,29 @@ async function completeCommunityRecovery(
     };
   }
 
+  const signIn: CommunityRecoverySignIn = {
+    storage,
+    secretStore,
+    preferences,
+    client,
+    baseURL,
+    sessionToken,
+    accountID,
+    capabilities: capabilitiesResult.capabilities,
+    now,
+    start,
+  };
+  if (PROTOCOL_V2_ENABLED) {
+    const joined = await recoverIntoList(
+      { ...signIn, accountId: accountID ?? null },
+      normalizedRecoveryPhrase,
+      join,
+      (secrets, joins) => storeCommunityRecovery(signIn, secrets, joins),
+    );
+    if (joined) {
+      return joined;
+    }
+  }
   const recoveryKeyResult = await client.getRecoveryKey(sessionToken);
   if (!recoveryKeyResult.ok) {
     return withRetryAfter(
@@ -2305,9 +2475,31 @@ async function completeCommunityRecovery(
     start,
     recoveredSecrets.masterKeyHex,
   );
-  if (adoption) {
-    return adoption;
-  }
+  return adoption ?? storeCommunityRecovery(signIn, recoveredSecrets);
+}
+
+type CommunityRecoverySignIn = RecoverySignIn & {
+  accountID: string | undefined;
+  capabilities: SyncCapabilityDocument;
+};
+
+async function storeCommunityRecovery(
+  {
+    storage,
+    secretStore,
+    preferences,
+    client,
+    baseURL,
+    sessionToken,
+    accountID,
+    capabilities,
+    now,
+    start,
+  }: CommunityRecoverySignIn,
+  recoveredSecrets: SyncSecretsRecord,
+  joins?: JoiningSignIn,
+): Promise<RecoverSyncAccessSuccess | RecoverSyncAccessFailure> {
+  const { wipeEpoch } = start;
   const refusedBeforeAttach = await readSyncSecretsRefusal(secretStore, start);
   if (refusedBeforeAttach) {
     return { ok: false, errorCode: supersededCode(refusedBeforeAttach) };
@@ -2315,7 +2507,7 @@ async function completeCommunityRecovery(
 
   const attachDeviceResult = await client.attachDevice(sessionToken, {
     deviceID: recoveredSecrets.device.deviceID,
-    deviceLabel: recoveredSecrets.device.deviceLabel,
+    deviceLabel: wireDeviceLabel(recoveredSecrets.device.deviceLabel),
   });
   if (!attachDeviceResult.ok) {
     return withRetryAfter(
@@ -2331,10 +2523,10 @@ async function completeCommunityRecovery(
     writeNewSelfHostedSession,
   );
   if (refusal) {
-    await releaseAttachedDevice(client, sessionToken, recoveredSecrets);
+    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
     return { ok: false, errorCode: supersededCode(refusal) };
   }
-  await forgetReplacedDevice(storage);
+  await settleRecoveredDevice(storage, joins);
 
   const signedInPreferences: SyncPreferencesRecord = {
     ...createDefaultSyncPreferencesRecord(),
@@ -2361,13 +2553,13 @@ async function completeCommunityRecovery(
     wipeEpoch,
   );
   if (!nextPreferences) {
-    await releaseAttachedDevice(client, sessionToken, recoveredSecrets);
+    await releaseRecoveredDevice(client, sessionToken, recoveredSecrets, joins);
     return { ok: false, errorCode: "sync_not_prepared" };
   }
 
   return {
     ok: true,
-    capabilities: capabilitiesResult.capabilities,
+    capabilities,
     preferences: nextPreferences,
   };
 }
@@ -2525,16 +2717,27 @@ export async function adoptCurrentRecoveryPhrase(
   accountKeyReplacementGuard?: AccountKeyReplacementGuard,
   apiClientFactory: SyncAPIClientFactory = createSyncAPIClient,
   managedClientFactory: ManagedCloudAPIClientFactory = createManagedCloudAPIClient,
-): Promise<
-  | { ok: true }
-  | ({ ok: false; errorCode: AdoptCurrentRecoveryPhraseErrorCode } & SyncRetryAfter)
-> {
+  join?: StateJoinOptions,
+): Promise<AdoptCurrentRecoveryPhraseResult> {
   const phrase = recoveryPhrase.trim();
   if (phrase.length === 0) {
     return { ok: false, errorCode: "recovery_phrase_required" };
   }
   if (!isValidRecoveryPhrase(phrase)) {
     return { ok: false, errorCode: "invalid_recovery_phrase" };
+  }
+  if (PROTOCOL_V2_ENABLED) {
+    const joined = await joinSignedInAccount(
+      stateRunInput(storage, secretStore, preferences, apiClientFactory, managedClientFactory, {
+        ...join,
+        isScreenOpen: isStillWanted,
+      }),
+      phrase,
+      join,
+    );
+    if (joined) {
+      return joined;
+    }
   }
 
   const { start, secrets: held } = await readSyncSecretsStart(secretStore);
@@ -2708,6 +2911,81 @@ export async function adoptCurrentRecoveryPhrase(
   return { ok: true };
 }
 
+export type AdoptCurrentRecoveryPhraseResult =
+  | {
+      ok: true;
+      // Set by a join under protocol v2, which can have replaced the diary too.
+      preferences?: SyncPreferencesRecord;
+      joinedAccount?: JoinedAccount;
+    }
+  | ({
+      ok: false;
+      errorCode: AdoptCurrentRecoveryPhraseErrorCode;
+      deviceName?: string;
+      // The new identity is stored all the same: a join stopped later.
+      signedIn?: { preferences: SyncPreferencesRecord };
+    } & SyncRetryAfter);
+
+/**
+ * The phrase on a device that is signed in, under protocol v2: it joins the list of
+ * its account. The session goes on as it is; it stays bound to the device id it was
+ * attached with, which the list does not look at. Null as in `recoverIntoList`.
+ */
+async function joinSignedInAccount(
+  input: StateRunInput,
+  recoveryPhrase: string,
+  join: StateJoinOptions | undefined,
+): Promise<AdoptCurrentRecoveryPhraseResult | null> {
+  const { storage, secretStore } = input;
+  const { start, secrets: held } = await readSyncSecretsStart(secretStore);
+  if (!held) {
+    return { ok: false, errorCode: "sync_not_prepared" };
+  }
+  const { runStateJoin } = await loadStateJoinRun();
+  const result = await runStateJoin<
+    { ok: true; preferences: SyncPreferencesRecord },
+    { ok: false; errorCode: "sync_not_prepared" | "sign_in_superseded" }
+  >({
+    ...input,
+    recoveryPhrase,
+    deviceLabel: held.device.deviceLabel,
+    now: new Date(),
+    askToJoin: join?.askToJoin,
+    reminderScheduler: join?.reminderScheduler,
+    store: async (identity) => {
+      const refusal =
+        identity &&
+        (await changeSyncSecretsSince(secretStore, start, (current) => {
+          // A phrase change keeps the key, so only its package tells it apart.
+          if (current?.wrappedKey.wrappedMasterKeyHex !== held.wrappedKey.wrappedMasterKeyHex) {
+            return null;
+          }
+          const { recoveryPhraseUnrevealed: _settled, ...rest } = current;
+          return { ...rest, ...identity };
+        }));
+      if (refusal) {
+        return { ok: false, errorCode: supersededCode(refusal) };
+      }
+      if (identity) {
+        clearAccountChangeRecoveryPhrase();
+        clearPendingManagedRecoveryRotation();
+        dropConfirmedPhraseKeys();
+      }
+      return { ok: true, preferences: await storage.readSyncPreferencesRecord() };
+    },
+  });
+  if (!result.ok) {
+    return result;
+  }
+  return result.status === "no_list"
+    ? null
+    : {
+        ok: true,
+        preferences: result.signedIn.preferences,
+        joinedAccount: result.account,
+      };
+}
+
 function mapPreparedContextToConnectError(
   errorCode: SyncRunErrorCode,
 ): SyncConnectErrorCode {
@@ -2728,6 +3006,12 @@ export type StateRunOptions = {
   // A run whose screen was closed sends nothing more.
   isScreenOpen?: (() => boolean) | undefined;
   deviceKeyStore?: DeviceKeyStore;
+};
+
+/** What a phrase needs under protocol v2; without the question it replaces nothing. */
+export type StateJoinOptions = StateRunOptions & {
+  askToJoin?: AskToJoin;
+  reminderScheduler?: LocalReminderScheduler;
 };
 
 function stateRunInput(

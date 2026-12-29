@@ -9,7 +9,11 @@ import type { SyncAPIClient } from "./sync-api-client";
 import type { UploadOverBackupGuard } from "./sync-client-service";
 import type { SyncPreferencesRecord, SyncSecretsRecord } from "./sync-contract";
 import { settleRestoreWithoutBackup } from "./sync-missing-backup";
-import { readSyncSecretsRefusal, readSyncSecretsStart } from "./sync-secrets-start";
+import {
+  readSyncSecretsRefusal,
+  readSyncSecretsStart,
+  type SyncSecretsStart,
+} from "./sync-secrets-start";
 import { isSameSyncTarget, namesSameConnection } from "./sync-session-token";
 import {
   buildSyncSnapshot,
@@ -68,6 +72,11 @@ export type StateRunInput = {
   connect: (accountId: string | null) => Promise<SyncConnection>;
   createClient: (baseURL: string) => SyncAPIClient;
   isScreenOpen: () => boolean;
+  /**
+   * For a sign-in that is not stored yet: what this device held when it began.
+   * `preferences` then name the connection it goes to.
+   */
+  signInOver?: { start: SyncSecretsStart; secrets: SyncSecretsRecord | null };
 };
 
 type SyncConnection =
@@ -75,17 +84,22 @@ type SyncConnection =
       ok: true;
       baseURL: string;
       sessionToken: string;
-      secrets: SyncSecretsRecord;
+      /** Null only for a sign-in on a device that holds none. */
+      secrets: SyncSecretsRecord | null;
       /** The account's current phrase, where the cloud names it. */
       managedPhraseFingerprintHex?: string | null;
     }
   | StateRunFailure;
 
-type Run = StateRunInput & {
+type OwnIdentity = Pick<SyncSecretsRecord, "device" | "wrappedKey">;
+
+export type Run = StateRunInput & {
   stored: SyncPreferencesRecord;
   connection: Extract<SyncConnection, { ok: true }>;
   context: WriteContext;
   maxBlobBytes: number;
+  /** Goes on under the identity that this run itself has just stored. */
+  goOnAs: (identity: OwnIdentity) => Promise<void>;
 };
 
 export function runStateUpload(
@@ -169,29 +183,39 @@ export function runStateRestore(
     if (bytes === null) {
       throw refusalOfBackup(state);
     }
-    const snapshot = readSnapshotOf(bytes);
-
-    await requireCurrent(context);
-    const latest = await readLocally(storage.readSyncPreferencesRecord());
-    if (!isRunOf(run, latest)) {
-      throw refuse("sync_not_prepared");
-    }
-    const preferences: SyncPreferencesRecord = {
-      ...latest,
-      setupStatus: "connected",
-      lastSyncedAt: new Date().toISOString(),
-      restoreInProgress: false,
-    };
-    const entriesLeftOut = await runSyncRestoreWrite(() =>
-      restoreSyncSnapshot(storage, snapshot, preferences, reminderScheduler, latest, wipeEpoch),
-    );
+    const imported = await importSnapshot(run, readSnapshotOf(bytes), reminderScheduler);
     // Only now is the diary based on this backup, which the read above has stored as
     // the newest. Where that is not kept, the next upload asks before it replaces it.
     await saveVerifiedBackup(stores, { device, wipeEpoch }, registry, trust.backup!, true).catch(
       () => undefined,
     );
-    return { ok: true, preferences, entriesLeftOut };
+    return { ok: true, ...imported };
   });
+}
+
+/** Puts a backup in the place of the diary here, in one step. */
+export async function importSnapshot(
+  run: Run,
+  snapshot: SyncSnapshot,
+  reminderScheduler: LocalReminderScheduler | undefined,
+): Promise<{ preferences: SyncPreferencesRecord; entriesLeftOut: number }> {
+  const { storage, context } = run;
+  await requireCurrent(context);
+  const latest = await readLocally(storage.readSyncPreferencesRecord());
+  if (!isRunOf(run, latest)) {
+    throw refuse("sync_not_prepared");
+  }
+  const preferences: SyncPreferencesRecord = {
+    ...latest,
+    setupStatus: "connected",
+    lastSyncedAt: new Date().toISOString(),
+    restoreInProgress: false,
+  };
+  const { wipeEpoch } = context;
+  const entriesLeftOut = await runSyncRestoreWrite(() =>
+    restoreSyncSnapshot(storage, snapshot, preferences, reminderScheduler, latest, wipeEpoch),
+  );
+  return { preferences, entriesLeftOut };
 }
 
 let lastRun: Promise<unknown> = Promise.resolve();
@@ -200,25 +224,25 @@ let lastRun: Promise<unknown> = Promise.resolve();
  * One run at a time: an upload that ended between the reading and the writing of a
  * restore would make the older diary count as based on the newer backup.
  */
-function oneAtATime<R>(run: () => Promise<R>): Promise<R | StateRunFailure> {
+export function oneAtATime<R>(run: () => Promise<R>): Promise<R | StateRunFailure> {
   const next = lastRun.then(run).catch(failureOf);
   lastRun = next.catch(() => undefined);
   return next;
 }
 
-async function openRun(
+export async function openRun(
   input: StateRunInput,
-  kind: "upload" | "restore",
+  kind: "upload" | "restore" | "join",
   isUndisturbed: () => boolean,
 ): Promise<Run> {
-  const { storage, secretStore, keyStore, preferences, connect, isScreenOpen } = input;
-  const { start } = await readSyncSecretsStart(secretStore);
+  const { storage, secretStore, keyStore, preferences, connect, isScreenOpen, signInOver } = input;
+  const { start } = signInOver ?? (await readSyncSecretsStart(secretStore));
   const stored = await storage.readSyncPreferencesRecord();
   // A restore that stopped partway left local data incomplete.
   if (kind === "upload" && stored.restoreInProgress === true) {
     throw refuse("sync_not_prepared");
   }
-  if (!namesSameConnection(stored, preferences)) {
+  if (!signInOver && !namesSameConnection(stored, preferences)) {
     throw refuse("connection_replaced");
   }
   const openConnection = async () => {
@@ -231,22 +255,31 @@ async function openRun(
 
   const connection = await openConnection();
   let { sessionToken } = connection;
+  let own: { start: SyncSecretsStart; identity: OwnIdentity | null } = {
+    start,
+    identity: connection.secrets,
+  };
   const isCurrent = async () => {
     if (!isScreenOpen() || !isUndisturbed()) {
       return false;
     }
     try {
       return (
-        holdsSameIdentity(await secretStore.readSyncSecrets(), connection.secrets) &&
-        (await readSyncSecretsRefusal(secretStore, start)) === null
+        holdsSameIdentity(await secretStore.readSyncSecrets(), own.identity) &&
+        (await readSyncSecretsRefusal(secretStore, own.start)) === null
       );
     } catch {
       return false;
     }
   };
+  const goOnAs = async (identity: OwnIdentity) => {
+    const { start: next } = await readSyncSecretsStart(secretStore);
+    own = { start: { ...next, wipeEpoch: start.wipeEpoch }, identity };
+  };
   const client = input.createClient(connection.baseURL);
   const context: WriteContext = {
-    deviceID: connection.secrets.device.deviceID,
+    // No list holds the empty id: a device without one joins under a new id.
+    deviceID: connection.secrets?.device.deviceID ?? "",
     api: client,
     callSync: async <R>(call: (token: string) => Promise<R>) => {
       const answer = await call(sessionToken);
@@ -285,14 +318,14 @@ async function openRun(
       preferences.mode === "managed" ? "sync_not_available_yet" : "sync_server_update_required",
     );
   }
-  return { ...input, stored, connection, context, maxBlobBytes };
+  return { ...input, stored, connection, context, maxBlobBytes, goOnAs };
 }
 
 /** The same device under the same phrase: a phrase change can keep the sync key. */
-function holdsSameIdentity(held: SyncSecretsRecord | null, own: SyncSecretsRecord): boolean {
+function holdsSameIdentity(held: SyncSecretsRecord | null, own: OwnIdentity | null): boolean {
   return (
-    held?.device.deviceID === own.device.deviceID &&
-    held.wrappedKey.wrappedMasterKeyHex === own.wrappedKey.wrappedMasterKeyHex
+    held?.device.deviceID === own?.device.deviceID &&
+    held?.wrappedKey.wrappedMasterKeyHex === own?.wrappedKey.wrappedMasterKeyHex
   );
 }
 
@@ -345,7 +378,8 @@ async function createList(
   confirmEarlierPhrase: UploadQuestions["confirmEarlierPhrase"],
 ): Promise<boolean> {
   const { context, connection, stored, maxBlobBytes } = run;
-  const { secrets, managedPhraseFingerprintHex: named } = connection;
+  const { managedPhraseFingerprintHex: named } = connection;
+  const secrets = connection.secrets!;
   const phraseFingerprint = secrets.wrappedKey.phraseFingerprintHex.trim().toLowerCase();
   // MNG-70: this phone was rotated past, and its list would name the replaced phrase.
   if (named && named !== phraseFingerprint) {
@@ -400,8 +434,8 @@ async function createList(
  * Keys made for an earlier identity of this phone are removed, once: the sync
  * secrets that named it are gone.
  */
-async function withOwnKeys<R extends { status: string }>(
-  { context, keyStore, storage }: Run,
+export async function withOwnKeys<R extends { status: string }>(
+  { context, keyStore, storage }: Pick<Run, "context" | "keyStore" | "storage">,
   step: () => Promise<R>,
 ): Promise<R> {
   const result = await step();
@@ -435,7 +469,9 @@ function hasNoBackup(state: PresentState): boolean {
     : state.status === "no_list" && state.leftBehind === null;
 }
 
-function readSnapshotOf(bytes: Uint8Array) {
+export type SyncSnapshot = ReturnType<typeof decodeSyncSnapshot>;
+
+export function readSnapshotOf(bytes: Uint8Array): SyncSnapshot {
   const snapshot = decodeBackup(bytes);
   if (snapshotNeedsNewerApp(snapshot)) {
     throw refuse("backup_from_newer_app");
