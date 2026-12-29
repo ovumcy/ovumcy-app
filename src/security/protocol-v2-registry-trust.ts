@@ -15,11 +15,12 @@ import {
 } from "./protocol-v2-registry";
 import type { RegistryEntryBody } from "./protocol-v2-signed-json";
 import { isSameSignedObject, type SignedObject } from "./protocol-v2-signed-object";
-import type {
-  PendingEntry,
-  RegistryTrust,
-  StoredEpochKey,
-  TrustedEntry,
+import {
+  isSameExpected,
+  type PendingEntry,
+  type RegistryTrust,
+  type StoredEpochKey,
+  type TrustedEntry,
 } from "./registry-trust-record";
 
 /**
@@ -188,8 +189,8 @@ export function currentEpochKey(
 /**
  * Whether the server can no longer take the pending entry: in a chain read after
  * the entry was stored, the one its request expects has a successor, or a later
- * backup than it expects. A chain without the expected entry shows nothing: a
- * start-over can expect a list that this device never accepted.
+ * backup than any request with it expected. A chain without the expected entry
+ * shows nothing: a start-over can expect a list that this device never accepted.
  */
 function isTooLate(
   pending: PendingEntry,
@@ -199,20 +200,25 @@ function isTooLate(
   if (order === null || !isSameWait(pending, order.waitingAtRead)) {
     return false;
   }
-  const { expectedEntry, expectedGeneration } = pending;
+  const { expectedEntry, highestGeneration } = pending;
   return newest.hash === expectedEntry
-    ? (order.readAfterBackup ?? 0) > expectedGeneration
+    ? (order.readAfterBackup ?? 0) > highestGeneration
     : entries.some(({ hash }) => hash === expectedEntry);
 }
 
-/** Whether the waiting request was already stored when `waitingAtRead` was loaded. */
+/**
+ * Whether the waiting request was already stored when `waitingAtRead` was loaded.
+ * The same entry stored since for another backup is another request.
+ */
 export function isSameWait(
   waiting: PendingEntry,
   waitingAtRead: PendingEntry | null,
 ): boolean {
   return (
-    waitingAtRead?.hash === waiting.hash &&
-    waitingAtRead.expectedEntry === waiting.expectedEntry
+    waitingAtRead !== null &&
+    waitingAtRead.hash === waiting.hash &&
+    waitingAtRead.highestGeneration === waiting.highestGeneration &&
+    isSameExpected(waitingAtRead, waiting)
   );
 }
 

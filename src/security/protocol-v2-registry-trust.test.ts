@@ -87,6 +87,7 @@ const pendingOf = (
   ...entryOf(entry.registry),
   ...entry.epochKey,
   ...expectedFor(entry, replaced, expectedGeneration),
+  highestGeneration: expectedGeneration,
 });
 /** A pending start-over replaces the trusted list. */
 const trusting = (
@@ -398,6 +399,14 @@ describe("what the device trusts after it accepted a chain", () => {
       "the list was read while it waited for another list",
       (waiting) => ({ waitingAtRead: { ...waiting, expectedEntry: null } }),
     ],
+    [
+      "the list was read while it waited for another backup of that generation",
+      (waiting) => ({ waitingAtRead: { ...waiting, expectedChecksum: "0f".repeat(32) } }),
+    ],
+    [
+      "the list was read before a request with it expected a later backup",
+      (waiting) => ({ waitingAtRead: { ...waiting, highestGeneration: 3 } }),
+    ],
   ])("keeps a pending entry when %s", (_name, order) => {
     const pending = pendingOf(startedOver, second, 4);
     const waiting = { ...trusting(second), pending };
@@ -449,6 +458,13 @@ describe("what the device trusts after it accepted a chain", () => {
         trusting(third),
       );
     }
+    // An earlier request with it, for generation 6, can still be on its way.
+    const again = {
+      ...trusting(third),
+      pending: { ...pendingOf(startedOver, third, 4), highestGeneration: 6 },
+    };
+    expect(settleTrust(again, third.registry, readSince(again, 6))).toEqual(again);
+    expect(settleTrust(again, third.registry, readSince(again, 7))).toEqual(trusting(third));
     // The backup can be the one that came with the entry: the chain decides first.
     const waiting = { ...trusting(third), pending: pendingOf(removal, null, 4) };
     expect(settleTrust(waiting, removal.registry, readSince(waiting, 5))).toEqual(

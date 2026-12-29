@@ -659,7 +659,11 @@ describe("the next backup", () => {
       phone.context.stores,
       { device, wipeEpoch: phone.context.wipeEpoch },
       renamed,
-      { expectedEntry: registry.newest.hash, expectedGeneration: 1 },
+      {
+        expectedEntry: registry.newest.hash,
+        expectedGeneration: 1,
+        expectedChecksum: undefined,
+      },
     );
     expect(await save(phone, "second")).toMatchObject({ status: "change_waiting" });
     expect(uploads(server)).toHaveLength(0);
@@ -717,6 +721,31 @@ describe("the next backup", () => {
     const replaced = await save(phone, "third", (asked as { shown: ShownBackup }).shown);
     expect(replaced).toMatchObject({ status: "saved", state: { trust: { backup: { counter: 3 } } } });
     await expectBackup(tablet, "third", false);
+  });
+
+  it("replaces no other backup that took the same number during the upload", async () => {
+    const { phone, tablet, server } = await setUpTwo();
+    const older = server.state.blob;
+    await save(phone, "second");
+    const second = server.state.blob;
+    server.state = { ...server.state, blob: older };
+    const { shown } = (await save(tablet, "tablet")) as { shown: ShownBackup };
+    await save(tablet, "tablet", shown);
+    const other = server.state.blob;
+    expect(other!.generation).toBe(second!.generation);
+
+    // The restore and the tablet's upload come after the phone has read its own backup.
+    server.state = { ...server.state, blob: second };
+    server.intercept("putBackup", async (send) => {
+      server.state = { ...server.state, blob: other };
+      return send();
+    });
+    expect(await save(phone, "third")).toMatchObject({
+      status: "ask_first",
+      shown: { checksum: other!.checksumSHA256 },
+      state: { backup: { status: "refused", reason: "diverged" } },
+    });
+    expect(server.state.blob).toEqual(other);
   });
 
   it("replaces no backup that is damaged", async () => {

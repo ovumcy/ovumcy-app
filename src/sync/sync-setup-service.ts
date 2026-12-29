@@ -262,7 +262,7 @@ export async function prepareSyncSetup(
     // The record above gave the device a new id, so its signing and sealing
     // keys go too. A failed delete does not fail the setup, which would hide
     // the only copy of the new phrase; keys left behind name the old id.
-    await clearDeviceRegistry(deviceKeyStore, storage).catch(() => undefined);
+    await clearDeviceRegistry(deviceKeyStore, storage, "identity_gone").catch(() => undefined);
     // A new key serves the account of the session it keeps; with no session
     // left it is bound to none yet, so the next sign-in, to any account,
     // keeps it and the phrase revealed below stays the one that opens it. Only
@@ -388,7 +388,11 @@ export async function saveSyncPreferencesDraft(
       // must not revive it, and its entitlement token must not outlive it.
       endManagedSessionRefresh();
       await (options.entitlementTokenStore ?? defaultEntitlementTokenStore).clearEntitlementToken();
-      await clearDeviceRegistry(options.deviceKeyStore ?? defaultDeviceKeyStore, storage);
+      await clearDeviceRegistry(
+        options.deviceKeyStore ?? defaultDeviceKeyStore,
+        storage,
+        "identity_gone",
+      );
       await clearStoredSyncSecrets(secretStore);
       // Clearing sync secrets ends the managed session context (mode switch or
       // endpoint change): purge the billing-snapshot cache alongside, per the

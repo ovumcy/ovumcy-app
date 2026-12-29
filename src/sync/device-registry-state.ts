@@ -30,13 +30,14 @@ import {
 import {
   encodeRegistryTrust,
   type ExpectedServerState,
+  isSameExpected,
   type PendingEntry,
   type RegistryTrust,
   type StoredBackupState,
   type StoredEpochKey,
 } from "../security/registry-trust-record";
 import type { LocalAppStorage } from "../storage/local/storage-contract";
-import { serializedRegistryState } from "./device-registry-clear";
+import { clearDeviceRegistry, serializedRegistryState } from "./device-registry-clear";
 import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 
 /**
@@ -100,6 +101,12 @@ export type DeviceRegistryWriteResult =
    * that one again, or read the registry, before this one is built anew.
    */
   | { status: "unsettled" }
+  /**
+   * The start-over would replace another list or another backup than the person
+   * agreed to. Nothing changed: show what the server holds now, ask, and pass that
+   * state as `agreed`.
+   */
+  | { status: "ask_first" }
   /** The local database did not keep the chain or the entry. The trust did not move. */
   | { status: "chain_not_stored" }
   | Exclude<RegistryTrustUpdateResult, { status: "updated" | "unchanged" }>;
@@ -193,20 +200,25 @@ export function saveDeviceRegistry(
  * the new entry. The waiting one then reads as lost: it is still settled by a
  * list that contains it, and the new change can be stored again or built anew.
  *
- * The same start-over can be stored again for another newest entry or a higher
- * generation. It then replaces another list, or a newer backup, than the person
- * agreed to: show that and ask first. Any other entry needs a new answer only
- * when it puts the own diary in the place of a backup that cannot be used.
+ * A start-over replaces only what the person agreed to lose: `agreed` is the
+ * server's state as it was shown to them. Without it only a first list where
+ * nothing is stored is taken, or the request that waits already, for the same
+ * newest entry and the same backup. Any other backup is `ask_first`, also one with
+ * the same or a lower generation. Another entry needs a new answer only when it
+ * puts the own diary in the place of a backup that cannot be used.
  */
 export function savePendingEntry(
   { keyStore, storage }: DeviceRegistryStores,
   writer: DeviceRegistryWriter,
   built: BuiltEntry,
   expected: ExpectedServerState,
-  waitingAtRead: PendingEntry | null = null,
+  {
+    waitingAtRead = null,
+    agreed = null,
+  }: { waitingAtRead?: PendingEntry | null; agreed?: ExpectedServerState | null } = {},
 ): Promise<DeviceRegistryWriteResult> {
   const { entry, registry, epochKey } = built;
-  const { body } = registry.newest;
+  const { body, hash } = registry.newest;
   const follows = (trust: RegistryTrust) =>
     isKeyOfEntry(epochKey, body) && (body.seq === 0 || mayFollow(registry, trust));
   return serializedRegistryState(async (): Promise<DeviceRegistryWriteResult> => {
@@ -230,6 +242,14 @@ export function savePendingEntry(
     ) {
       return { status: "unsettled" };
     }
+    const answered = waiting?.hash === hash ? waiting : NOTHING_STORED;
+    if (
+      body.seq === 0 &&
+      !isSameExpected(answered, expected) &&
+      !(agreed && isSameExpected(agreed, expected))
+    ) {
+      return { status: "ask_first" };
+    }
     const pending = recordOf(built, expected, waiting);
     const stored = await writePending(storage, entry, writer.wipeEpoch);
     return stored === "stored"
@@ -238,6 +258,53 @@ export function savePendingEntry(
         )
       : { status: stored };
   });
+}
+
+/**
+ * Gives up this device's place in its list, to join `registry`, another list of
+ * the account, as a new device. Only after the backup of that list was opened with
+ * the phrase and the person has confirmed. Afterwards no keys are there: a stop
+ * before the join leaves a new device, which asks for the phrase again.
+ *
+ * This is the one case in which a pending entry goes although no list has settled
+ * it, so the rules for its place are asked here: `registry` was read after the
+ * entry was stored, does not contain it, and ends with another entry than its
+ * request expects, unless the database has lost it. `loaded` proves the order:
+ * `anchor.trust` of a load from before that read. For the same reason a trusted
+ * entry stored since makes the list `outdated`.
+ *
+ * Rejects when a store cannot be read, or the keys may still be there.
+ */
+export function leaveDeviceRegistry(
+  stores: DeviceRegistryStores & { keyStore: Pick<DeviceKeyStore, "clearDeviceKeys"> },
+  writer: DeviceRegistryWriter,
+  { entries, newest }: VerifiedRegistry,
+  loaded: RegistryTrust,
+): Promise<{ status: "left" } | Exclude<DeviceRegistryWriteResult, { status: "saved" }>> {
+  const { keyStore, storage } = stores;
+  const findRefusal = async () => {
+    const found = await readTrust(keyStore, writer);
+    if (found.status !== "present") {
+      return found;
+    }
+    if (readSyncWipeEpoch() !== writer.wipeEpoch) {
+      return { status: "wiped" } as const;
+    }
+    const { trusted, pending: waiting } = found.trust;
+    if (trusted?.hash !== loaded.trusted?.hash) {
+      return { status: "outdated" } as const;
+    }
+    const isFree =
+      waiting === null ||
+      (isSameWait(waiting, loaded.pending) &&
+        entries[waiting.seq]?.hash !== waiting.hash &&
+        (newest.hash !== waiting.expectedEntry ||
+          (await readPending(storage, waiting)) === null));
+    return isFree ? null : ({ status: "unsettled" } as const);
+  };
+  return clearDeviceRegistry(keyStore, storage, findRefusal).then(
+    (refusal) => refusal ?? { status: "left" },
+  );
 }
 
 /**
@@ -333,6 +400,13 @@ export function isSameHead(left: Uint8Array | null, right: Uint8Array): boolean 
   return left !== null && bytesToHex(left) === bytesToHex(right);
 }
 
+/** There is nothing to lose, so nothing to ask. */
+const NOTHING_STORED: ExpectedServerState = {
+  expectedEntry: null,
+  expectedGeneration: 0,
+  expectedChecksum: null,
+};
+
 /** A device that trusts an entry never takes a chain without it. */
 function mayFollow(registry: VerifiedRegistry, trust: RegistryTrust): boolean {
   return trust.trusted === null || containsTrusted(registry, trust);
@@ -373,16 +447,12 @@ function recordOf(
   expected: ExpectedServerState,
   waiting: PendingEntry | null,
 ): PendingEntry {
-  const record = { seq: newest.body.seq, hash: newest.hash, ...epochKey, ...expected };
-  if (waiting?.hash !== newest.hash) {
-    return record;
-  }
-  // An earlier request with this entry can still be on its way.
-  const expectedGeneration = Math.max(
-    waiting.expectedGeneration,
+  const { hash } = newest;
+  const highestGeneration = Math.max(
+    waiting?.hash === hash ? waiting.highestGeneration : 0,
     expected.expectedGeneration,
   );
-  return { ...record, expectedGeneration };
+  return { seq: newest.body.seq, hash, ...epochKey, ...expected, highestGeneration };
 }
 
 async function readTrust(

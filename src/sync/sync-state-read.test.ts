@@ -310,7 +310,11 @@ describe("an entry that waits for its answer", () => {
       phone.context.stores,
       { device, wipeEpoch: phone.context.wipeEpoch },
       waiting,
-      { expectedEntry: registry.newest.hash, expectedGeneration: 1 },
+      {
+        expectedEntry: registry.newest.hash,
+        expectedGeneration: 1,
+        expectedChecksum: undefined,
+      },
     );
     return { server, phone, tablet, waiting, device };
   }
@@ -357,7 +361,11 @@ describe("an entry that waits for its answer", () => {
         phone.context.stores,
         { device, wipeEpoch: phone.context.wipeEpoch },
         waiting,
-        { expectedEntry: registry.newest.hash, expectedGeneration: 1 },
+        {
+          expectedEntry: registry.newest.hash,
+          expectedGeneration: 1,
+          expectedChecksum: undefined,
+        },
       );
       return answer;
     });
