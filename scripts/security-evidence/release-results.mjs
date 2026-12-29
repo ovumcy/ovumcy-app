@@ -4,6 +4,7 @@
 //   node release-results.mjs check --product <id> --repo <checkout> --table <file> --evidence <file>
 //   node release-results.mjs build --product <id> --repo <checkout> --table <file> --evidence <file>
 //                                  --pipeline <file> --out <file>
+//   node release-results.mjs verify --file <file> --tag <tag> --commit <sha>
 //
 // Values come from two sides that never mix: the register (typed by people: the requirement table
 // and the evidence register) and the pipeline. The output is assembled field by field, so a
@@ -37,7 +38,15 @@ export const PIPELINE_FIELDS = [
   "summary",
   "gaps",
   "rechecked",
+  "outdated",
 ];
+
+// A preview is made before anything is published, so it has no artifact yet. Its schema differs from
+// that of a results file in three places, each of which `verify` refuses.
+const PREVIEW_SCHEMA = structuredClone(SCHEMA);
+PREVIEW_SCHEMA.properties.notice.const = "Preview made before the release was approved. Not a results file.";
+PREVIEW_SCHEMA.properties.artifacts = { type: "array", maxItems: 0 };
+PREVIEW_SCHEMA.$defs.kind = { const: "preview" };
 
 const SCOPE_LEVELS = { all: null, L1: ["L1"], "L1-L2": ["L1", "L2"] };
 const RECHECKED = ["yes", "partly", "no"];
@@ -52,7 +61,6 @@ const strict = (properties, optional = []) => ({
 });
 const def = (name) => ({ $ref: `#/$defs/${name}` });
 const orNull = (schema) => ({ oneOf: [{ type: "null" }, schema] });
-const output = (path) => path.split(".").reduce((node, name) => node.properties[name], SCHEMA);
 
 export const TABLE_SCHEMA = strict({
   product: def("product_id"),
@@ -88,7 +96,7 @@ export const TABLE_SCHEMA = strict({
   findings: strict({ as_of: def("date"), open: def("open_findings") }),
 });
 
-const PIPELINE_SCHEMA = strict({
+const pipelineSchema = (schema) => strict({
   release: def("release"),
   generated: strict({
     at: def("date_time"),
@@ -97,9 +105,9 @@ const PIPELINE_SCHEMA = strict({
     workflow: def("workflow"),
     run_url: def("run_url"),
   }),
-  artifacts: output("artifacts"),
-  components: output("components"),
-  pipeline_checks: output("pipeline_checks"),
+  artifacts: schema.properties.artifacts,
+  components: schema.properties.components,
+  pipeline_checks: schema.properties.pipeline_checks,
   documents: { type: "array", uniqueItems: true, items: strict({ topic: def("topic"), path: def("document_path") }) },
   test_results: {
     type: "array",
@@ -315,15 +323,17 @@ function buildRequirements({ config, catalog, table, evidence, git, release, tod
       assessed: assessed && { commit: assessed.commit, date: assessed.date, method: assessed.method },
       evidence: items,
       rechecked: current === 0 ? "no" : current === row.evidence.length ? "yes" : "partly",
+      outdated: false,
       reason: row.reason,
       reason_ref: row.reason_ref,
     };
     // Checked before expiry, so an old row has to be a sound one as well.
     errors.push(...validate(built, SCHEMA.$defs.requirement, SCHEMA, key));
+    // Age takes away only what looks good. A known weakness stays visible, marked as outdated.
     requirements.push(
-      old && row.status !== "NOT TESTED"
-        ? { ...built, status: "NOT TESTED", evidence: [], rechecked: "no", reason: "expired", reason_ref: null }
-        : built,
+      old && ["PASS", "NOT APPLICABLE"].includes(row.status)
+        ? { ...built, status: "NOT TESTED", evidence: [], rechecked: "no", outdated: true, reason: "expired", reason_ref: null }
+        : { ...built, outdated: old },
     );
   }
 
@@ -381,9 +391,10 @@ export function buildResults({
   registerCommit,
 }) {
   const config = readJson("release-products.json")[product];
+  const schema = pipeline?.generated?.kind === "preview" ? PREVIEW_SCHEMA : SCHEMA;
   const errors = [
     ...registerErrors({ product, config, catalog, sources, table, evidence }),
-    ...validate(pipeline, PIPELINE_SCHEMA, SCHEMA, "pipeline"),
+    ...validate(pipeline, pipelineSchema(schema), schema, "pipeline"),
   ];
   if (errors.length) return { errors, file: null };
 
@@ -396,7 +407,7 @@ export function buildResults({
   const ownRuns = `https://github.com/${config.repository}/actions/runs/`;
   if (!generated.run_url.startsWith(ownRuns)) errors.push("generated.run_url: another repository");
   if (!generated.workflow.startsWith(`${config.repository}/`)) errors.push("generated.workflow: another repository");
-  if (generated.kind === "release") {
+  if (["release", "preview"].includes(generated.kind)) {
     if (!generated.workflow.endsWith(`@refs/tags/${release.tag}`)) {
       errors.push("generated.workflow: a release file is made by the run of its tag");
     }
@@ -472,7 +483,7 @@ export function buildResults({
 
   const file = {
     schema_version: SCHEMA.properties.schema_version.const,
-    notice: SCHEMA.properties.notice.const,
+    notice: schema.properties.notice.const,
     product: { id: product, repository: config.repository },
     release,
     generated: {
@@ -496,8 +507,18 @@ export function buildResults({
     documents,
     gaps,
   };
-  if (errors.length === 0) errors.push(...validate(file, SCHEMA));
+  if (errors.length === 0) errors.push(...validate(file, schema));
   return errors.length ? { errors, file: null } : { errors, file };
+}
+
+// The check of a file before it is signed: strict form, and about this tag and commit.
+export function verifyFile(file, { tag, commit }) {
+  const errors = validate(file, SCHEMA);
+  if (errors.length) return errors;
+  return [
+    ...(file.release.tag === tag ? [] : ["release.tag: another release"]),
+    ...(file.release.commit === commit ? [] : ["release.commit: another commit"]),
+  ];
 }
 
 // --- Git ---
@@ -535,17 +556,28 @@ export function gitAt(directory) {
 
 // --- Command line ---
 
+const REGISTER_OPTIONS = ["product", "repo", "table", "evidence"];
+const OPTIONS = {
+  check: REGISTER_OPTIONS,
+  build: [...REGISTER_OPTIONS, "pipeline", "out"],
+  verify: ["file", "tag", "commit"],
+};
+
 function main() {
   const { values: options, positionals } = parseArgs({
     allowPositionals: true,
     options: Object.fromEntries(
-      ["product", "repo", "table", "evidence", "pipeline", "out"].map((name) => [name, { type: "string" }]),
+      [...new Set(Object.values(OPTIONS).flat())].map((name) => [name, { type: "string" }]),
     ),
   });
   const [mode] = positionals;
-  const needed = ["product", "repo", "table", "evidence", ...(mode === "build" ? ["pipeline", "out"] : [])];
-  if (positionals.length !== 1 || !["check", "build"].includes(mode)) throw new Error("first argument: check or build");
-  for (const name of needed) if (!options[name]) throw new Error(`--${name} is required`);
+  if (positionals.length !== 1 || !Object.hasOwn(OPTIONS, mode)) {
+    throw new Error(`first argument: ${Object.keys(OPTIONS).join(", ")}`);
+  }
+  for (const name of OPTIONS[mode]) if (!options[name]) throw new Error(`--${name} is required`);
+  if (mode === "verify") {
+    return report(verifyFile(JSON.parse(readFileSync(options.file, "utf8")), options), "results file: ready to sign");
+  }
   if (!Object.hasOwn(readJson("release-products.json"), options.product)) throw new Error("--product: unknown product");
 
   const git = gitAt(resolve(options.repo));
