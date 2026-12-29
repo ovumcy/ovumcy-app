@@ -1,0 +1,194 @@
+{
+ "schema_version": "1.0",
+ "notice": "Self-assessment by the developer. No outside party has checked these results.",
+ "product": { "id": "web", "repository": "ovumcy/ovumcy-web" },
+ "release": { "tag": "v9.9.0", "commit": "1111111111111111111111111111111111111111", "prerelease": false },
+ "generated": {
+  "at": "2030-01-02T10:00:00Z",
+  "kind": "release",
+  "supersedes": null,
+  "workflow": "ovumcy/ovumcy-web/.github/workflows/release-binaries.yml@refs/tags/v9.9.0",
+  "run_url": "https://github.com/ovumcy/ovumcy-web/actions/runs/1",
+  "generator": { "repository": "ovumcy/ovumcy-app", "commit": "2222222222222222222222222222222222222222" },
+  "register": { "repository": "ovumcy/ovumcy-web", "commit": "1111111111111111111111111111111111111111" }
+ },
+ "artifacts": [
+  {
+   "name": "ghcr.io/ovumcy/ovumcy-web",
+   "type": "oci-image",
+   "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+  }
+ ],
+ "components": [
+  {
+   "format": "SPDX",
+   "subject": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+   "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+   "packages": 42
+  }
+ ],
+ "pipeline_checks": [
+  {
+   "id": "test",
+   "result": "pass",
+   "commit": "1111111111111111111111111111111111111111",
+   "run_url": "https://github.com/ovumcy/ovumcy-web/actions/runs/2",
+   "finished_at": "2030-01-02T08:00:00Z"
+  },
+  { "id": "e2e (firefox)", "result": "not_run", "commit": null, "run_url": null, "finished_at": null }
+ ],
+ "standards": [
+  {
+   "id": "ASVS",
+   "version": "5.0.0",
+   "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "source_commit": null,
+   "scope": "L1-L2"
+  }
+ ],
+ "requirements": [
+  {
+   "standard": "ASVS",
+   "id": "V0.0.1",
+   "component": "web-server",
+   "level": "L1",
+   "status": "PASS",
+   "assessed": { "commit": "7777777777777777777777777777777777777777", "date": "2029-12-20", "method": "internal-ai-assisted" },
+   "evidence": [
+    {
+     "kind": "ci_test",
+     "ref": "internal/api.TestExample",
+     "result": "pass",
+     "commit": "1111111111111111111111111111111111111111",
+     "date": "2030-01-02",
+     "visibility": "public"
+    }
+   ],
+   "rechecked": "yes",
+   "reason": null,
+   "reason_ref": null
+  },
+  {
+   "standard": "ASVS",
+   "id": "V0.0.2",
+   "component": "web-server",
+   "level": "L2",
+   "status": "PARTIAL",
+   "assessed": { "commit": "7777777777777777777777777777777777777777", "date": "2029-12-20", "method": "internal-ai-assisted" },
+   "evidence": [
+    {
+     "kind": "recorded_run",
+     "ref": "EV-0001",
+     "result": "pass",
+     "commit": "7777777777777777777777777777777777777777",
+     "date": "2029-12-20",
+     "visibility": "public"
+    },
+    {
+     "kind": "document",
+     "ref": "docs/limits.md#your-part-as-operator",
+     "result": null,
+     "commit": "7777777777777777777777777777777777777777",
+     "date": "2029-12-20",
+     "visibility": "public"
+    }
+   ],
+   "rechecked": "no",
+   "reason": "operator_duty",
+   "reason_ref": "docs/limits.md#your-part-as-operator"
+  },
+  {
+   "standard": "ASVS",
+   "id": "V0.0.3",
+   "component": "web-server",
+   "level": "L1",
+   "status": "PARTIAL",
+   "assessed": { "commit": "7777777777777777777777777777777777777777", "date": "2029-12-20", "method": "internal-ai-assisted" },
+   "evidence": [
+    {
+     "kind": "recorded_run",
+     "ref": "EV-0002",
+     "result": "partial",
+     "commit": "6666666666666666666666666666666666666666",
+     "date": "2029-12-20",
+     "visibility": "private"
+    }
+   ],
+   "rechecked": "yes",
+   "reason": "withheld_until_fixed",
+   "reason_ref": null
+  },
+  {
+   "standard": "ASVS",
+   "id": "V0.0.4",
+   "component": "web-server",
+   "level": "L1",
+   "status": "NOT TESTED",
+   "assessed": { "commit": "7777777777777777777777777777777777777777", "date": "2028-11-30", "method": "internal-ai-assisted" },
+   "evidence": [],
+   "rechecked": "no",
+   "reason": "expired",
+   "reason_ref": null
+  },
+  {
+   "standard": "ASVS",
+   "id": "V0.0.5",
+   "component": "web-server",
+   "level": "L2",
+   "status": "PASS",
+   "assessed": { "commit": "7777777777777777777777777777777777777777", "date": "2029-12-20", "method": "internal-ai-assisted" },
+   "evidence": [
+    {
+     "kind": "ci_test",
+     "ref": "internal/api.TestExample",
+     "result": "pass",
+     "commit": "1111111111111111111111111111111111111111",
+     "date": "2030-01-02",
+     "visibility": "public"
+    },
+    {
+     "kind": "recorded_run",
+     "ref": "EV-0001",
+     "result": "pass",
+     "commit": "7777777777777777777777777777777777777777",
+     "date": "2029-12-20",
+     "visibility": "public"
+    }
+   ],
+   "rechecked": "partly",
+   "reason": null,
+   "reason_ref": null
+  }
+ ],
+ "summary": [
+  { "standard": "ASVS", "level": "L1", "rechecked": "yes", "counts": { "PASS": 1, "PARTIAL": 1 } },
+  { "standard": "ASVS", "level": "L1", "rechecked": "no", "counts": { "NOT TESTED": 1 } },
+  { "standard": "ASVS", "level": "L2", "rechecked": "partly", "counts": { "PASS": 1 } },
+  { "standard": "ASVS", "level": "L2", "rechecked": "no", "counts": { "PARTIAL": 1 } }
+ ],
+ "findings": {
+  "basis": "declared",
+  "as_of": "2030-01-01",
+  "open": { "critical": 0, "high": 0, "medium": 1, "low": 3, "info": 2 }
+ },
+ "documents": [
+  {
+   "topic": "known-limits",
+   "path": "docs/limits.md",
+   "sha256": "b4e5de68befdf685b7d8ea3b5dd722b2e5cd48133940b45c6fb6ea32008f8e1f"
+  },
+  {
+   "topic": "threat-model",
+   "path": "docs/model.md",
+   "sha256": "3a5e74f672ab6c76befef92d7c7987060e39d089dbd6564d4c8705f048e47b4c"
+  }
+ ],
+ "gaps": [
+  { "code": "standard_not_mapped", "subject": "WSTG" },
+  { "code": "requirement_not_listed", "subject": "ASVS|V0.0.6|web-server" },
+  { "code": "check_not_run", "subject": "e2e (firefox)" },
+  { "code": "document_missing", "subject": "residual-risks" },
+  { "code": "document_missing", "subject": "audit-history" },
+  { "code": "document_missing", "subject": "disclosure" }
+ ]
+}
