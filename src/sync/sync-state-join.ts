@@ -1,0 +1,404 @@
+import type { DeviceKeyStore } from "../security/device-key-store";
+import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
+import {
+  type DeliveryRefusal,
+  openRecoveryPackage,
+  type WrongKeyDelivery,
+} from "../security/protocol-v2-key-delivery";
+import type { ProtocolV2Keys } from "../security/protocol-v2-keys";
+import { findListedDevice, type VerifiedRegistry } from "../security/protocol-v2-registry";
+import {
+  type BuildRefusal,
+  type BuiltEntry,
+  joinRegistry,
+} from "../security/protocol-v2-registry-builder";
+import {
+  acceptRegistry,
+  acceptRegistryWithPhrase,
+  type RegistryPhraseRefusal,
+} from "../security/protocol-v2-registry-trust";
+import {
+  NO_REGISTRY_TRUST,
+  type RegistryTrust,
+  type StoredEpochKey,
+} from "../security/registry-trust-record";
+import {
+  type DeviceRegistryState,
+  type DeviceRegistryStores,
+  isSameHead,
+  leaveDeviceRegistry,
+  loadDeviceRegistry,
+  resumePendingEntry,
+  saveDeviceRegistry,
+  saveVerifiedBackup,
+} from "./device-registry-state";
+import { type OpenedBackup, sendStateChange, type StateChangeResult } from "./sync-state-change";
+import {
+  judgeBackup,
+  openServerBackup,
+  type PresentState,
+  readLocally,
+  readServerBlob,
+  readServerChain,
+  type ReadyState,
+  requestSync,
+  requireSaved,
+  runSyncState,
+  type ServerBackup,
+  settlePendingEntry,
+  stateOf,
+  stopAtFailure,
+  type SyncStateContext,
+  type SyncStateStop,
+  SyncStateStopError,
+} from "./sync-state-read";
+import { keysStopped, type WriteContext } from "./sync-state-write";
+
+/**
+ * How a new device comes into the list with the recovery phrase
+ * (docs/security/protocol/CRYPTOGRAPHIC_PROTOCOL_SPECIFICATION.md, 2.5, "A new
+ * device with the phrase").
+ *
+ * The steps, in this order and each on its own call, because the person answers
+ * in between: `openAccount` opens everything and replaces nothing. After the
+ * person has agreed, `leaveOldPlace` gives up an earlier membership and
+ * `trustAccount` stores the list. Then the diary is imported, `keepAsDiary` says
+ * so, and `joinAccount` sends the one entry. After a stop anywhere `openAccount`
+ * begins again: it says when the device is a member already, and when the diary
+ * here is the backup already.
+ */
+
+export type JoinContext = Omit<WriteContext, "stores"> & {
+  stores: WriteContext["stores"] & { keyStore: Pick<DeviceKeyStore, "clearDeviceKeys"> };
+};
+
+/** What the phrase opened. Nothing of it is stored yet. */
+export type OpenedAccount = {
+  recovery: ProtocolV2Keys;
+  registry: VerifiedRegistry;
+  epochKey: StoredEpochKey;
+  /** Null when the server holds none. */
+  backup: OpenedBackup | null;
+  /** Whether the local diary is based on that backup: an import would only repeat it. */
+  isDiary: boolean;
+  /**
+   * The list knows this device id. Nothing returns to a list, so the device joins
+   * under a new id with new keys.
+   */
+  needsNewIdentity: boolean;
+  /** The place in another list, or the lost one in this list, that has to go first. */
+  leaves: { device: StoredDeviceKeys; trust: RegistryTrust } | null;
+  /**
+   * An entry of an earlier attempt that the server can still take. It goes out
+   * again as it is, with the devices the person kept then.
+   */
+  waiting: BuiltEntry | null;
+  /** The pending entry of a load from before the list was read. */
+  waitingAtRead: RegistryTrust["pending"];
+};
+
+type KeyRefusal =
+  | { status: "key_refused"; reason: "missing" | DeliveryRefusal["reason"] }
+  /** Someone sealed another key than the list commits to. Never a wrong phrase. */
+  | ({ status: "key_refused" } & Omit<WrongKeyDelivery, "ok">);
+
+export type OpenAccountResult =
+  | { status: "opened"; account: OpenedAccount }
+  /** The device is in the list. No phrase is needed. */
+  | { status: "member"; state: ReadyState }
+  | { status: "phrase_refused"; reason: RegistryPhraseRefusal["reason"] }
+  | KeyRefusal
+  /** The list and the phrase are right, and the backup beside them does not open. */
+  | { status: "copy_refused"; backup: Exclude<ServerBackup, { status: "none" | "newest" }> }
+  | Exclude<PresentState, ReadyState | { status: "not_member" }>;
+
+export type JoinResult =
+  | { status: "joined"; state: ReadyState }
+  /** The list is another one than the person was shown: show it, and ask again. */
+  | { status: "list_changed"; account: OpenedAccount }
+  /** No entry can do this: see `BuildRefusal`. */
+  | { status: "not_built"; reason: BuildRefusal["reason"] }
+  | Exclude<StateChangeResult, { status: "changed" }>
+  | Exclude<OpenAccountResult, { status: "opened" | "member" }>;
+
+/**
+ * Checks the phrase against the account and opens the backup. It changes nothing
+ * that is on the device; a list that contains the own entry settles that one, as
+ * every read does.
+ */
+export function openAccount(
+  context: SyncStateContext,
+  recovery: ProtocolV2Keys,
+): Promise<OpenAccountResult> {
+  return runSyncState(async (): Promise<OpenAccountResult> => {
+    const state = await settlePendingEntry(context);
+    if (state.status === "ready") {
+      if (state.isListed) {
+        return { status: "member", state };
+      }
+    } else if (
+      state.status !== "not_member" &&
+      !(state.status === "list_refused" && state.reason === "foreign")
+    ) {
+      return state;
+    }
+    const first = await tryOpen(context, recovery);
+    // Another device can have changed the list between the requests: once more.
+    return first.status === "key_refused" || first.status === "copy_refused"
+      ? tryOpen(context, recovery)
+      : first;
+  });
+}
+
+async function tryOpen(
+  context: SyncStateContext,
+  recovery: ProtocolV2Keys,
+): Promise<Exclude<OpenAccountResult, { status: "member" }>> {
+  const own = await readLocally(loadDeviceRegistry(context.stores));
+  const chain = await readServerChain(context);
+  const accepted = acceptRegistryWithPhrase(chain, recovery);
+  if (!accepted.ok) {
+    const { reason } = accepted;
+    return reason === "phrase_unknown" || reason === "phrase_replaced"
+      ? { status: "phrase_refused", reason }
+      : { status: "list_refused", reason: requireNotEmpty(reason) };
+  }
+  const { registry } = accepted;
+  const place = findOwnPlace(context, own, chain, registry);
+
+  const answer = await requestSync(context, (token) => context.api.getRecoveryPackage(token));
+  if (!answer.ok) {
+    if (answer.errorCode === "recovery_package_not_found") {
+      return { status: "key_refused", reason: "missing" };
+    }
+    throw stopAtFailure(answer);
+  }
+  const opened = openRecoveryPackage(answer.recoveryPackage, registry, recovery);
+  if (!opened.ok) {
+    const { ok: _, ...refusal } = opened;
+    return { status: "key_refused", ...refusal };
+  }
+  const { epochKey } = opened;
+
+  const blob = await readServerBlob(context);
+  const trust = place.trust ?? NO_REGISTRY_TRUST;
+  let backup: OpenedBackup | null = null;
+  if (blob !== null) {
+    const judged = judgeBackup(blob, registry, trust, epochKey);
+    if (judged.status !== "newest") {
+      return { status: "copy_refused", backup: judged as Exclude<typeof judged, { status: "none" }> };
+    }
+    const snapshot = openServerBackup({ epochKey, backup: judged });
+    if (snapshot === null) {
+      const { stored } = judged;
+      return {
+        status: "copy_refused",
+        backup: { status: "refused", stored, reason: "not_opened", replaceable: null },
+      };
+    }
+    backup = { state: stateOf(judged), snapshot };
+  }
+  return {
+    status: "opened",
+    account: {
+      recovery,
+      registry,
+      epochKey,
+      backup,
+      isDiary: backup !== null && isSameHead(trust.diaryHead, backup.state.head),
+      needsNewIdentity: place.needsNewIdentity,
+      leaves: place.leaves,
+      waiting: place.waiting,
+      waitingAtRead: place.waitingAtRead,
+    },
+  };
+}
+
+type OwnPlace = Pick<
+  OpenedAccount,
+  "leaves" | "needsNewIdentity" | "waiting" | "waitingAtRead"
+> & {
+  /** What this device keeps of this very list; null when it keeps nothing of it. */
+  trust: RegistryTrust | null;
+};
+
+function findOwnPlace(
+  { deviceID }: SyncStateContext,
+  own: DeviceRegistryState,
+  chain: readonly unknown[],
+  registry: VerifiedRegistry,
+): OwnPlace {
+  // Also without keys: the secure storage can have lost them while the id stayed.
+  const needsNewIdentity = registry.entries.some(({ body }) => findListedDevice(body, deviceID));
+  if (!("anchor" in own)) {
+    return { trust: null, needsNewIdentity, leaves: null, waiting: null, waitingAtRead: null };
+  }
+  const { device, anchor, pendingEntry } = own;
+  const { trust } = anchor;
+  const { pending } = trust;
+  let isOtherList = false;
+  if (trust.trusted !== null) {
+    const continued = acceptRegistry(chain, anchor);
+    if (!continued.ok && continued.reason !== "foreign") {
+      // The read before this one saw a list that fits: it moved, or it is hidden now.
+      throw new SyncStateStopError({ status: "failed", errorCode: "changed_meanwhile" });
+    }
+    isOtherList = !continued.ok;
+  }
+  const leaves = isOtherList || needsNewIdentity ? { device, trust } : null;
+  const waiting =
+    leaves === null &&
+    pending !== null &&
+    pendingEntry !== null &&
+    pending.seq > 0 &&
+    pending.expectedEntry === registry.newest.hash
+      ? resumePendingEntry(registry, pending, pendingEntry)
+      : null;
+  return {
+    trust: isOtherList ? null : trust,
+    needsNewIdentity,
+    leaves,
+    waiting,
+    waitingAtRead: pending,
+  };
+}
+
+function requireNotEmpty<R extends string>(reason: R): Exclude<R, "empty"> {
+  if (reason === "empty") {
+    // There was a list a moment ago.
+    throw new SyncStateStopError({ status: "failed", errorCode: "changed_meanwhile" });
+  }
+  return reason as Exclude<R, "empty">;
+}
+
+/**
+ * Gives up the earlier membership, with its keys. Only after the person has agreed
+ * to take this account's diary. A stop after it leaves a new device, which asks
+ * for the phrase again.
+ */
+export function leaveOldPlace(
+  { stores, wipeEpoch }: JoinContext,
+  { leaves, registry }: OpenedAccount,
+): Promise<{ status: "left" } | SyncStateStop> {
+  return runSyncState(async () => {
+    if (leaves === null) {
+      return { status: "left" as const };
+    }
+    const { device, trust } = leaves;
+    const left = await readLocally(
+      leaveDeviceRegistry(stores, { device, wipeEpoch }, registry, trust),
+    );
+    if (left.status !== "left") {
+      requireSaved(left);
+    }
+    return { status: "left" as const };
+  });
+}
+
+type TrustedAccount = { status: "trusted"; device: StoredDeviceKeys; trust: RegistryTrust };
+
+/**
+ * Makes the keys of this device and stores the list, which the device follows from
+ * now on. It is no member yet, and uploads nothing.
+ */
+export function trustAccount(
+  context: JoinContext,
+  account: OpenedAccount,
+): Promise<TrustedAccount | { status: "other_device_keys" } | SyncStateStop> {
+  return runSyncState(async () => {
+    const { deviceID, stores, wipeEpoch } = context;
+    const keys = await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch);
+    if (keys.status !== "present") {
+      return keysStopped(keys.status);
+    }
+    if (keys.deviceID !== deviceID) {
+      return { status: "other_device_keys" as const };
+    }
+    const saved = await readLocally(
+      saveDeviceRegistry(stores, { device: keys, wipeEpoch }, account.registry, {
+        waitingAtRead: account.waitingAtRead,
+      }),
+    );
+    return { status: "trusted" as const, device: keys, trust: requireSaved(saved) };
+  });
+}
+
+/** After the import: the diary here holds this backup, and no attempt imports it again. */
+export function keepAsDiary(
+  { stores, wipeEpoch }: { stores: DeviceRegistryStores; wipeEpoch: number },
+  { device }: TrustedAccount,
+  { registry, backup }: OpenedAccount,
+): Promise<{ status: "kept" } | SyncStateStop> {
+  return runSyncState(async () => {
+    if (backup !== null) {
+      const writer = { device, wipeEpoch };
+      requireSaved(await saveVerifiedBackup(stores, writer, registry, backup.state, true));
+    }
+    return { status: "kept" as const };
+  });
+}
+
+/**
+ * Sends the one entry that adds this device and leaves out the devices the person
+ * did not keep. `account` is the one the person was shown: over another list
+ * nothing is sent.
+ */
+export function joinAccount(
+  context: JoinContext,
+  input: {
+    account: OpenedAccount;
+    label: string;
+    leaveOutDeviceIDs: readonly string[];
+    /** The local diary, only for an account without a backup. */
+    readSnapshot: () => Promise<Uint8Array>;
+    maxBlobBytes: number;
+  },
+): Promise<JoinResult | { status: "other_device_keys" }> {
+  const { account, label, leaveOutDeviceIDs, readSnapshot, maxBlobBytes } = input;
+  const { recovery } = account;
+  return runSyncState(async () => {
+    let unconfirmed: StateChangeResult | null = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const opening = await openAccount(context, recovery);
+      if (opening.status === "member") {
+        return { status: "joined" as const, state: opening.state };
+      }
+      if (opening.status !== "opened") {
+        return opening;
+      }
+      const { account: found } = opening;
+      const { registry, epochKey, waiting, backup } = found;
+      if (registry.newest.hash !== account.registry.newest.hash) {
+        return { status: "list_changed" as const, account: found };
+      }
+      const trusted = await trustAccount(context, found);
+      if (trusted.status !== "trusted") {
+        return trusted;
+      }
+      const { device, trust } = trusted;
+      const built =
+        waiting ??
+        joinRegistry({
+          registry,
+          device,
+          label,
+          recovery,
+          removeDeviceIDs: leaveOutDeviceIDs,
+          epochKey,
+        });
+      if (!built.ok) {
+        return { status: "not_built" as const, reason: built.reason };
+      }
+      const change = { device, trust, before: registry, built, backup, recovery };
+      const result = await sendStateChange(context, { ...change, readSnapshot, maxBlobBytes });
+      if (result.status === "changed") {
+        return { status: "joined" as const, state: result.state };
+      }
+      if (result.status !== "unconfirmed") {
+        return result;
+      }
+      unconfirmed = result;
+    }
+    return unconfirmed as Extract<StateChangeResult, { status: "unconfirmed" }>;
+  });
+}

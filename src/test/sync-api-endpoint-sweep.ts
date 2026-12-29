@@ -24,6 +24,8 @@ export const SYNC_ENDPOINTS: Record<
       ciphertextBase64: "AA==",
     }),
   getRegistry: (c) => c.getRegistry("s", { fromSeq: 0 }),
+  getEpochDelivery: (c) => c.getEpochDelivery("s", { deviceID: "d" }),
+  getRecoveryPackage: (c) => c.getRecoveryPackage("s"),
   putBackup: (c) =>
     c.putBackup("s", {
       blob: { schemaVersion: 6, generation: 1, checksumSHA256: "00", ciphertextBase64: "AA==" },

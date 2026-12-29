@@ -100,6 +100,8 @@ export type SyncAPIFailure = {
 /** Keys that only the protocol 2 routes send. */
 export type SyncStateErrorCode =
   | SyncAPIErrorCode
+  // 404. No epoch key is stored for this device.
+  | "delivery_not_found"
   // 409. The state moved, or does not fit the write: read it again.
   | "registry_conflict"
   | "blob_registry_mismatch"
@@ -249,6 +251,15 @@ export type SyncAPIClient = {
     | { ok: true; newest: SyncRegistryHead | null; entries: unknown[] }
     | SyncStateFailure
   >;
+  // Protocol 2. The epoch key sealed to one device, as it came.
+  getEpochDelivery(
+    sessionToken: string,
+    input: { deviceID: string },
+  ): Promise<{ ok: true; delivery: unknown } | SyncStateFailure>;
+  // Protocol 2. The epoch key sealed to the recovery phrase, as it came.
+  getRecoveryPackage(
+    sessionToken: string,
+  ): Promise<{ ok: true; recoveryPackage: unknown } | SyncStateFailure>;
   // Protocol 2. PUT /sync/blob with a v5 envelope, on an account with a registry.
   putBackup(
     sessionToken: string,
@@ -942,6 +953,36 @@ export function createSyncAPIClient(
       return { ok: true, newest: newest && mapRegistryHead(newest), entries };
     },
 
+    async getEpochDelivery(sessionToken, { deviceID }) {
+      const result = await requestJSON<Record<string, unknown>, SyncStateErrorCode>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/sync/registry/delivery",
+        {
+          method: "GET",
+          query: `?device_id=${encodeURIComponent(deviceID)}`,
+          sessionToken,
+        },
+        isObject,
+        "invalid_response",
+        mapStateErrorKey,
+      );
+      return result.ok ? { ok: true, delivery: result.payload } : result;
+    },
+
+    async getRecoveryPackage(sessionToken) {
+      const result = await requestJSON<{ package: unknown }, SyncStateErrorCode>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/sync/recovery-package",
+        { method: "GET", sessionToken },
+        isRawRecoveryPackage,
+        "invalid_response",
+        mapStateErrorKey,
+      );
+      return result.ok ? { ok: true, recoveryPackage: result.payload.package } : result;
+    },
+
     async putBackup(sessionToken, { blob, replaced }) {
       const result = await requestJSON<RawSyncBlobRecord, SyncStateErrorCode>(
         fetchImpl,
@@ -1400,6 +1441,7 @@ export function mapServerErrorKey(key: unknown, status: number): SyncAPIErrorCod
 // it did before protocol 2.
 export function mapStateErrorKey(key: unknown, status: number): SyncStateErrorCode {
   switch (key) {
+    case "delivery_not_found":
     case "registry_conflict":
     case "blob_registry_mismatch":
     case "start_over_required":
@@ -1440,6 +1482,11 @@ function isRawSyncRegistryPage(value: unknown): value is RawSyncRegistryPage {
     (value.newest === null || isRawSyncRegistryHead(value.newest)) &&
     Array.isArray(value.entries)
   );
+}
+
+/** Whoever opens the package checks it. */
+function isRawRecoveryPackage(value: unknown): value is { package: unknown } {
+  return isObject(value) && isObject(value.package);
 }
 
 function isRawSyncStateWritten(value: unknown): value is RawSyncStateWritten {

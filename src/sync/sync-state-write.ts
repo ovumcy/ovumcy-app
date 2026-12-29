@@ -112,7 +112,7 @@ export type SaveBackupResult =
   | UnsureWrite
   | Exclude<PresentState, ReadyState>;
 
-type UnsureWrite =
+export type UnsureWrite =
   /** What was sealed did not open again. Nothing was sent. */
   | { status: "seal_failed" }
   /** No answer came, and the state shows nothing of the write yet. Try again. */
@@ -436,7 +436,7 @@ function isReplaceable(backup: ReadyState["backup"]): boolean {
 }
 
 /** After the newest verified backup, also when the server has lost it. */
-function placeAfter(newest: StoredBackupState | null) {
+export function placeAfter(newest: StoredBackupState | null) {
   const counter = nextBackupCounter(newest?.counter ?? null);
   return counter === null ? null : { counter, prevHead: newest?.head ?? NO_HEAD };
 }
@@ -455,7 +455,7 @@ function isSamePlan(left: UploadPlan, right: UploadPlan): boolean {
 }
 
 /** Null unless the bytes that will be sent open again to the same diary. */
-function sealUpload(
+export function sealUpload(
   device: StoredDeviceKeys,
   { newest }: VerifiedRegistry,
   { counter, prevHead, epochKey }: UploadPlan,
@@ -510,11 +510,11 @@ function sealUpload(
 }
 
 /** The object as the server will read it from the request. */
-function sent(object: SignedObject): unknown {
+export function sent(object: SignedObject): unknown {
   return JSON.parse(JSON.stringify(object));
 }
 
-function opensTo(
+export function opensTo(
   opened: ReturnType<typeof openEpochDelivery>,
   { key }: StoredEpochKey,
 ): boolean {
@@ -530,7 +530,7 @@ function isListOfPhrase(entries: SignedObject[], recovery: ProtocolV2Keys): bool
  * an unusable one, or a conflict that an earlier request of the same write can
  * have caused.
  */
-function mayBeStored(errorCode: SyncStateErrorCode): boolean {
+export function mayBeStored(errorCode: SyncStateErrorCode): boolean {
   switch (errorCode) {
     case "network_failed":
     case "invalid_response":
@@ -575,7 +575,7 @@ function withOwnBackup(
   };
 }
 
-function keysStopped(
+export function keysStopped(
   status: "unreadable" | "damaged" | "unsupported" | "wiped" | "write_failed",
 ): SyncStateStop {
   switch (status) {

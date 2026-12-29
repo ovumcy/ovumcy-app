@@ -92,11 +92,31 @@ describe("the server of the sync state tests", () => {
     expect(await send({})).toEqual(refused("start_over_required"));
 
     server.state = { ...server.state, blob: null };
-    expect(await send({ blob: null, recoveryPackage: null })).toMatchObject({
+    for (const missing of [{ blob: null }, { recoveryPackage: null }, { deliveries: [] }]) {
+      expect(await send(missing)).toEqual(refused("invalid_state_write"));
+    }
+    expect(server.state.entries).toEqual([]);
+    expect(await send({})).toMatchObject({ ok: true, generation: 1 });
+  });
+
+  it("hands out the epoch key sealed to one device, and the one sealed to the phrase", async () => {
+    const { server, write, device } = await setUp();
+    const { deviceID } = device;
+    expect(await server.api.getEpochDelivery("session", { deviceID })).toEqual({
       ok: true,
-      generation: 0,
+      delivery: write.deliveries[0],
     });
-    expect(server.state).toMatchObject({ blob: null, recoveryPackage: null });
+    expect(await server.api.getRecoveryPackage("session")).toEqual({
+      ok: true,
+      recoveryPackage: write.recoveryPackage,
+    });
+    expect(
+      await server.api.getEpochDelivery("session", { deviceID: "ab".repeat(16) }),
+    ).toEqual({ ok: false, errorCode: "delivery_not_found" });
+    expect(await createSyncStateServer().api.getRecoveryPackage("session")).toEqual({
+      ok: false,
+      errorCode: "recovery_package_not_found",
+    });
   });
 
   it("replaces the backup that a write names by its checksum, and no other", async () => {
