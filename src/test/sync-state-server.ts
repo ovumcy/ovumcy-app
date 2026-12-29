@@ -29,6 +29,7 @@ import type {
   SyncBackupUpload,
   SyncStateErrorCode,
   SyncStateWrite,
+  SyncStoredBackup,
 } from "../sync/sync-api-client";
 import type { SyncBlobRecord } from "../sync/sync-contract";
 import { readPresentState, type SyncStateContext } from "../sync/sync-state-read";
@@ -103,11 +104,13 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
       ),
     putBackup: (_, input) =>
       handle("putBackup", input, () => {
-        const refusal = judgeBlob(registryOf(state.entries), input.blob);
+        const refusal = isNamed(input.replaced)
+          ? judgeBlob(registryOf(state.entries), input.blob)
+          : "invalid_blob";
         if (refusal) {
           return refuse(refusal);
         }
-        if ((input.replaced?.generation ?? 0) !== (state.blob?.generation ?? 0)) {
+        if (!isStoredGeneration(input.replaced) || !isStoredChecksum(input.replaced)) {
           return refuse("stale_generation");
         }
         const blob = recordOf(input.blob);
@@ -117,7 +120,19 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     writeState: (_, input) => handle("writeState", input, () => write(input)),
   };
 
+  function isStoredGeneration(replaced: SyncStoredBackup | null): boolean {
+    return (replaced?.generation ?? 0) === (state.blob?.generation ?? 0);
+  }
+
+  /** After a restore of the server two backups can have carried one generation. */
+  function isStoredChecksum(replaced: SyncStoredBackup | null): boolean {
+    return replaced?.checksumSHA256 === state.blob?.checksumSHA256;
+  }
+
   function write(input: SyncStateWrite) {
+    if (input.blob && !isNamed(input.replaced)) {
+      return refuse("invalid_state_write");
+    }
     const before = registryOf(state.entries);
     if ((before?.newest.hash ?? null) !== input.expectedEntry) {
       return refuse("registry_conflict");
@@ -125,7 +140,7 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     if (before === null && state.blob !== null) {
       return refuse("start_over_required");
     }
-    if ((state.blob?.generation ?? 0) !== (input.replaced?.generation ?? 0)) {
+    if (!isStoredGeneration(input.replaced)) {
       return refuse("stale_generation");
     }
     const entries = [...state.entries, ...input.entries];
@@ -136,6 +151,9 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     const refusal = input.blob && judgeBlob(checked.registry, input.blob);
     if (refusal) {
       return refuse(refusal);
+    }
+    if (input.blob && !isStoredChecksum(input.replaced)) {
+      return refuse("stale_generation");
     }
     state = {
       entries,
@@ -178,6 +196,14 @@ export function registryOf(entries: readonly SignedObject[]): VerifiedRegistry |
   }
   const checked = verifyRegistryChain(entries);
   return (checked as Extract<typeof checked, { ok: true }>).registry;
+}
+
+/** Whether a request with a backup says in a readable form which one it replaces. */
+function isNamed(replaced: SyncStoredBackup | null): boolean {
+  return (
+    replaced === null ||
+    (replaced.generation > 0 && /^[0-9a-f]{64}$/.test(replaced.checksumSHA256))
+  );
 }
 
 function judgeBlob(

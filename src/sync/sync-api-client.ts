@@ -115,6 +115,8 @@ export type SyncStateErrorCode =
   // 400. An entry of a later format than the server reads: update the server.
   | "registry_entry_unsupported"
   // 400 and 413. The request itself was refused; it does not succeed unchanged.
+  // A missing or malformed checksum of the replaced backup is `invalid_state_write`
+  // here and `invalid_blob` for a backup alone.
   | "invalid_state_write"
   | "invalid_registry_entry"
   | "invalid_delivery"
@@ -137,7 +139,10 @@ export type SyncBackupUpload = {
   ciphertextBase64: string;
 };
 
-/** The backup at the server that a write replaces, as this device last read it. */
+/**
+ * The backup at the server that a write replaces, as the server named it. The
+ * checksum is the server's word until the bytes were compared with it.
+ */
 export type SyncStoredBackup = { generation: number; checksumSHA256: string };
 
 export type SyncStateWrite = {

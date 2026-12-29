@@ -114,6 +114,12 @@ export type SyncStateStop =
       reason: Exclude<DeviceRegistryWriteResult["status"], "saved">;
     };
 
+/**
+ * `stored` of `earlier_version`, and of `refused` as `malformed`, is only what the
+ * server says it holds: the bytes were not compared with it, or did not fit. A
+ * start-over may name it in its request, and in its question to the person as what
+ * the server claims, never as a backup that this device has read.
+ */
 export type ServerBackup =
   | { status: "none" }
   /** Made with protocol 1. It is recognised, and neither opened nor replaced. */
@@ -159,7 +165,10 @@ export type NoListState = {
   status: "no_list";
   /** Null while this device has no keys. */
   own: Extract<DeviceRegistryState, { anchor: unknown }> | null;
-  /** What is there all the same; only a start-over replaces it. */
+  /**
+   * What the server says is there all the same, unread as in `ServerBackup`; only a
+   * start-over replaces it.
+   */
   leftBehind: SyncStoredBackup | null;
   /** Whether that was made with protocol 1. */
   isEarlierVersion: boolean;
