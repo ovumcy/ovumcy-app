@@ -3,6 +3,7 @@ import { createDeviceKeyStore } from "../security/device-key-store";
 import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
 import { deriveRecoveryKeys } from "../security/protocol-v2-keys";
 import { removeDevices } from "../security/protocol-v2-registry-builder";
+import { acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
 import { wrapMasterKeyWithRecoveryPhrase } from "../security/sync-crypto";
 import { createSyncSecretStore } from "../security/sync-secret-store";
 import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-storage";
@@ -75,7 +76,11 @@ const capabilities = {
 type Changes = Partial<Record<keyof SyncAPIClient, unknown>>;
 
 /** A phone whose person has made a key, seen its phrase and signed up. */
-async function signUp(mode: SyncMode = "self_hosted", changes: Changes = {}) {
+async function signUp(
+  mode: SyncMode = "self_hosted",
+  changes: Changes = {},
+  phraseIs?: "confirmed before",
+) {
   await mockDeviceKeys.clearDeviceKeys();
   dropConfirmedPhraseKeys();
   const server = createSyncStateServer();
@@ -122,6 +127,10 @@ async function signUp(mode: SyncMode = "self_hosted", changes: Changes = {}) {
   if (!prepared.ok) {
     throw new Error(prepared.errorCode);
   }
+  const confirmPhrase = () => confirmRecoveryPhrase(secretStore, prepared.recoveryPhrase);
+  if (phraseIs === "confirmed before") {
+    expect(await confirmPhrase()).toBe("confirmed");
+  }
   const signIn = async (preferences: SyncPreferencesRecord, how: "register" | "login") => {
     const connected = await connectSyncAccount(
       storage,
@@ -151,7 +160,7 @@ async function signUp(mode: SyncMode = "self_hosted", changes: Changes = {}) {
     signIn,
     isScreenOpen,
     recoveryPhrase: prepared.recoveryPhrase,
-    confirmPhrase: () => confirmRecoveryPhrase(secretStore, prepared.recoveryPhrase),
+    confirmPhrase,
     keep: (date: `${number}-${number}-${number}`) =>
       storage.writeDayLogRecord({ ...createEmptyDayLogRecord(date), isPeriod: true }),
     hasDay: async (date: `${number}-${number}-${number}`) =>
@@ -196,6 +205,9 @@ async function changePhrase({ secretStore }: SignedUp): Promise<void> {
   const wrappedKey = wrapMasterKeyWithRecoveryPhrase(OTHER_PHRASE, secrets.masterKeyHex);
   await secretStore.writeSyncSecrets({ ...secrets, wrappedKey });
 }
+
+const confirmOther = ({ secretStore }: SignedUp) =>
+  confirmRecoveryPhrase(secretStore, OTHER_PHRASE);
 
 /** The phone is bound to another account, by a flow that the run does not see. */
 async function changeAccount({ storage }: SignedUp): Promise<void> {
@@ -372,10 +384,60 @@ describe("the confirmed phrase", () => {
     phone.server.intercept("writeState", lostRequest);
     await phone.upload();
     await changePhrase(phone);
-    await confirmRecoveryPhrase(phone.secretStore, OTHER_PHRASE);
+    const { length } = writes(phone);
 
-    expect(await phone.upload()).toEqual(refusal("other_recovery_phrase_valid"));
-    expect(await phone.upload()).toMatchObject({ ok: true });
+    for (const confirm of [async () => undefined, confirmOther]) {
+      await confirm(phone);
+      expect(await phone.upload()).toEqual(refusal("upload_over_backup_declined"));
+      const no = jest.fn(async () => false);
+      expect(await phone.upload(no)).toEqual(refusal("upload_over_backup_declined"));
+      expect(no.mock.calls).toEqual([[expect.stringMatching(/^[0-9a-f]{64}$/), "earlier_phrase"]]);
+      expect(writes(phone)).toHaveLength(length);
+    }
+
+    const yes = jest.fn(async () => true);
+    expect(await phone.upload(yes)).toMatchObject({ ok: true });
+    expect(yes).toHaveBeenCalledTimes(1);
+    const own = deriveRecoveryKeys(phone.recoveryPhrase);
+    expect(acceptRegistryWithPhrase(phone.server.state.entries, own)).toMatchObject({ ok: true });
+    // The keys of the later phrase open nothing there.
+    expect(readConfirmedPhraseKeys((await phone.secretStore.readSyncSecrets())!)).toBeNull();
+  });
+
+  it("does not stop an agreed list that arrives while the question is open", async () => {
+    const phone = await signUp();
+    await phone.confirmPhrase();
+    phone.server.intercept("writeState", lostRequest);
+    phone.server.intercept("writeState", lostRequest);
+    await phone.upload();
+    const [late] = writes(phone);
+    await changePhrase(phone);
+    await confirmOther(phone);
+
+    const yes = jest.fn(async () => {
+      await phone.server.api.writeState("session", late!.input as SyncStateWrite);
+      return true;
+    });
+    expect(await phone.upload(yes)).toMatchObject({ ok: true });
+    expect(phone.server.state.entries).toHaveLength(1);
+  });
+
+  it.each(["self_hosted", "managed"] as const)(
+    "serves the first backup when it was confirmed before the sign-up, %s",
+    async (mode) => {
+      const phone = await signUp(mode, {}, "confirmed before");
+      expect(await phone.upload()).toMatchObject({ ok: true });
+      expect(phone.server.state.entries).toHaveLength(1);
+    },
+  );
+
+  it("goes when an own server has ended the session", async () => {
+    const phone = await signUp();
+    await phone.confirmPhrase();
+    phone.server.intercept("getRegistry", async () => ENDED);
+
+    expect(await phone.upload()).toEqual(refusal("unauthorized"));
+    expect(readConfirmedPhraseKeys((await phone.secretStore.readSyncSecrets())!)).toBeNull();
   });
 
   it("makes no list when the cloud names another phrase of the account", async () => {

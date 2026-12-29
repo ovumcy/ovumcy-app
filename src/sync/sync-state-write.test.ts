@@ -3,7 +3,14 @@ import { utf8ToBytes } from "@noble/hashes/utils.js";
 import { ensureDeviceKeys } from "../security/device-keys";
 import * as backupEnvelope from "../security/protocol-v2-backup-envelope";
 import { removeDevices, renameDevice } from "../security/protocol-v2-registry-builder";
-import { built, otherPhrase, phrase } from "../test/registry-fixture";
+import { acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
+import {
+  built,
+  OTHER_PHRASE_FINGERPRINT,
+  otherPhrase,
+  phrase,
+  PHRASE_FINGERPRINT,
+} from "../test/registry-fixture";
 import {
   createPhone,
   createSyncStateServer,
@@ -43,10 +50,18 @@ import { readSyncWipeEpoch, runSyncWipe } from "./sync-wipe-epoch";
 const MAX_BLOB_BYTES = 1 << 20;
 const diary = (text: string) => utf8ToBytes(JSON.stringify({ text }));
 
-const create = (phone: Phone, text = "first", recovery: typeof phrase | null = phrase) =>
+const create = (
+  phone: Phone,
+  text = "first",
+  recovery: typeof phrase | null = phrase,
+  phraseFingerprint = recovery === otherPhrase ? OTHER_PHRASE_FINGERPRINT : PHRASE_FINGERPRINT,
+  agreedEntry?: string,
+) =>
   createFirstState(phone.context, {
     label: "Phone",
     recovery,
+    phraseFingerprint,
+    ...(agreedEntry === undefined ? {} : { agreedEntry }),
     snapshot: diary(text),
     maxBlobBytes: MAX_BLOB_BYTES,
   });
@@ -189,19 +204,57 @@ describe("the first state of an account", () => {
     expect(await save(phone, "later")).toMatchObject({ status: "ask_first" });
   });
 
-  it("keeps the phrase of the attempt that can still arrive", async () => {
-    const server = createSyncStateServer();
-    const phone = createPhone(server, "phone");
-    server.intercept("writeState", lostRequest);
-    server.intercept("writeState", lostRequest);
-    await create(phone);
-    const before = await kept(phone);
+  describe("of an attempt that can still arrive", () => {
+    async function attempt(phraseFingerprint = PHRASE_FINGERPRINT) {
+      const server = createSyncStateServer();
+      const phone = createPhone(server, "phone");
+      server.intercept("writeState", lostRequest);
+      server.intercept("writeState", lostRequest);
+      await create(phone, "first", phrase, phraseFingerprint);
+      const state = await kept(phone);
+      const { hash } = (state as Extract<typeof state, { anchor: unknown }>).anchor.trust.pending!;
+      const sent = writes(server).length;
+      return { server, phone, state, sent, ask: { status: "other_phrase_waiting", entryHash: hash } };
+    }
 
-    expect(await create(phone, "first", otherPhrase)).toEqual({
-      status: "other_phrase_waiting",
+    it.each([
+      ["with the keys of the later phrase", otherPhrase],
+      ["without a phrase", null],
+    ])("asks before it goes out under an earlier phrase, %s", async (_, recovery) => {
+      const { server, phone, state, sent, ask } = await attempt();
+      const go = (agreed?: string) =>
+        create(phone, "first", recovery, OTHER_PHRASE_FINGERPRINT, agreed);
+
+      expect(await go()).toEqual(ask);
+      expect(await go("cd".repeat(32))).toEqual(ask);
+      expect(await kept(phone)).toEqual(state);
+      expect(writes(server)).toHaveLength(sent);
+
+      // Still the earlier one after an attempt that the person agreed to.
+      server.intercept("writeState", lostRequest);
+      server.intercept("writeState", lostRequest);
+      expect(await go(ask.entryHash)).toMatchObject({ status: "unconfirmed" });
+      expect(await go()).toEqual(ask);
+
+      expect(await go(ask.entryHash)).toMatchObject({ status: "created" });
+      expect(acceptRegistryWithPhrase(server.state.entries, phrase)).toMatchObject({ ok: true });
     });
-    expect(await kept(phone)).toEqual(before);
-    expect(await create(phone, "first", phrase)).toMatchObject({ status: "created" });
+
+    it("goes out unasked under the phrase that the device still has", async () => {
+      for (const recovery of [phrase, null]) {
+        const { phone } = await attempt();
+        expect(await create(phone, "first", recovery)).toMatchObject({ status: "created" });
+      }
+    });
+
+    it("asks when nothing says which phrase it was, until the phrase is entered", async () => {
+      const unreadable = "not a fingerprint";
+      const { phone, ask } = await attempt(unreadable);
+      expect(ask.entryHash).toBeDefined();
+      expect(await create(phone, "first", null, unreadable)).toEqual(ask);
+      expect(await create(phone, "first", null)).toEqual(ask);
+      expect(await create(phone, "first", phrase)).toMatchObject({ status: "created" });
+    });
   });
 
   it("builds a new entry when the database lost the waiting one", async () => {
@@ -242,6 +295,7 @@ describe("the first state of an account", () => {
       await savePendingEntry(stores, { device, wipeEpoch }, waiting, earlier, {
         waitingAtRead,
         agreed: earlier,
+        phraseFingerprint: waitingAtRead.phraseFingerprint,
       }),
     ).toMatchObject({ status: "saved" });
 
@@ -437,6 +491,7 @@ describe("the first state of an account", () => {
     const result = await createFirstState(phone.context, {
       label: "Phone",
       recovery: phrase,
+      phraseFingerprint: PHRASE_FINGERPRINT,
       snapshot: new Uint8Array(4096),
       maxBlobBytes: 4096,
     });

@@ -74,6 +74,12 @@ export type PendingEntry = TrustedEntry &
      * can still be on its way, so this one decides when the entry is too late.
      */
     highestGeneration: number;
+    /**
+     * For a first list `phraseFingerprintHex` of the phrase that opens it. The person
+     * can change the phrase while the entry waits, and the entry keeps the earlier
+     * one. Null when it is not known, and for every other entry.
+     */
+    phraseFingerprint: string | null;
   };
 
 export function isSameExpected(
@@ -97,6 +103,7 @@ export const NO_REGISTRY_TRUST: RegistryTrust = {
 };
 
 const HEX_32_BYTES = /^[0-9a-f]{64}$/;
+const PHRASE_FINGERPRINT = /^[0-9a-f]{16}$/;
 const MAX_U32 = 0xffffffff;
 
 type TrustMembers = {
@@ -126,6 +133,7 @@ export function encodeRegistryTrust({
       expected_generation: pending.expectedGeneration,
       expected_checksum: pending.expectedChecksum,
       highest_generation: pending.highestGeneration,
+      phrase_fingerprint: pending.phraseFingerprint,
     },
     backup: backup && encodeBackup(backup),
     diary_head: diaryHead && bytesToHex(diaryHead),
@@ -146,12 +154,16 @@ export function decodeRegistryTrust(
     const entry = decodeEntry(value);
     const key = decodeKey(value);
     const expected = decodeExpected(value);
-    const { highest_generation: highestGeneration } = value;
+    const {
+      highest_generation: highestGeneration,
+      phrase_fingerprint: phraseFingerprint,
+    } = value;
     return entry &&
       key &&
       expected &&
-      isInteger(highestGeneration, expected.expectedGeneration, Number.MAX_SAFE_INTEGER)
-      ? { ...entry, ...key, ...expected, highestGeneration }
+      isInteger(highestGeneration, expected.expectedGeneration, Number.MAX_SAFE_INTEGER) &&
+      (phraseFingerprint === null || isPhraseFingerprint(phraseFingerprint))
+      ? { ...entry, ...key, ...expected, highestGeneration, phraseFingerprint }
       : null;
   });
   const backup = nullable(members.backup, decodeBackup);
@@ -227,6 +239,10 @@ function decodeBackup({
     isHex(checksum)
     ? { counter, epoch, registrySeq, head: hexToBytes(head), checksum }
     : null;
+}
+
+export function isPhraseFingerprint(value: unknown): value is string {
+  return typeof value === "string" && PHRASE_FINGERPRINT.test(value);
 }
 
 /** Null stays null; undefined stands for a damaged value. */

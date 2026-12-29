@@ -369,11 +369,14 @@ export function useBackupSyncActions(core: BackupSyncSessionCore) {
           if (confirmedProbe === probeKey) {
             return true;
           }
+          const { stateRun, uploadOverBackupPrompt, uploadOverBackupAccept } = viewData.account;
           const accepted = await openConfirmation(
-            reason === "other_phone"
-              ? viewData.account.stateRun.otherPhonePrompt
-              : viewData.account.uploadOverBackupPrompt,
-            viewData.account.uploadOverBackupAccept,
+            ...(reason === "earlier_phrase"
+              ? ([stateRun.earlierPhrasePrompt, stateRun.earlierPhraseAccept] as const)
+              : ([
+                  reason === "other_phone" ? stateRun.otherPhonePrompt : uploadOverBackupPrompt,
+                  uploadOverBackupAccept,
+                ] as const)),
             viewData.common.cancelAction,
           );
           confirmedProbe = accepted ? probeKey : null;

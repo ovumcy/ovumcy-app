@@ -2,6 +2,7 @@ import { createSyncSecretsRecord } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
 import { createSyncSecretStoreMock } from "../test/create-sync-secret-store-mock";
+import { countConfirmedPhraseDrops } from "./confirmed-phrase-keys";
 import type {
   ManagedCloudAPIClient,
   ManagedCloudAPIErrorCode,
@@ -372,14 +373,17 @@ describe("sync-client-service managed session renewal", () => {
       ),
     );
 
-    const result = await loadConnectedSyncCapabilities(
-      secretStore,
-      managedPreferences,
-      jest.fn(),
-      cloud.managedClientFactory,
-    );
+    const dropsBefore = countConfirmedPhraseDrops();
 
-    expect(result.ok).toBe(true);
+    const load = () =>
+      loadConnectedSyncCapabilities(
+        secretStore,
+        managedPreferences,
+        jest.fn(),
+        cloud.managedClientFactory,
+      );
+
+    expect((await load()).ok).toBe(true);
     await expect(secretStore.readSyncSecrets()).resolves.toEqual(
       expect.objectContaining({
         authSessionToken: null,
@@ -387,5 +391,9 @@ describe("sync-client-service managed session renewal", () => {
         managedRefreshToken: "refresh-2",
       }),
     );
+    // With the session go the keys of a confirmed recovery phrase, and only then.
+    expect(countConfirmedPhraseDrops()).toBe(dropsBefore + 1);
+    await load();
+    expect(countConfirmedPhraseDrops()).toBe(dropsBefore + 1);
   });
 });

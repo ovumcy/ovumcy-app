@@ -162,6 +162,25 @@ describe("useBackupSyncActions", () => {
       expect(isScreenOpen()).toBe(false);
     });
 
+    it("says that only the earlier phrase opens a backup that waited since", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      mockUploadBackupSyncSnapshot.mockImplementation(async (...args) => {
+        await args[4]?.confirmUploadOverExistingBackup("entry", "earlier_phrase");
+        return { ok: true, state: core.state! };
+      });
+      mockOpenConfirmation.mockResolvedValue(true);
+      const { result } = await renderHook(() => useBackupSyncActions(core));
+
+      await act(() => result.current.handleSyncNow());
+
+      const { earlierPhrasePrompt, earlierPhraseAccept } = core.viewData.account.stateRun;
+      expect(mockOpenConfirmation).toHaveBeenCalledWith(
+        earlierPhrasePrompt,
+        earlierPhraseAccept,
+        core.viewData.common.cancelAction,
+      );
+    });
+
     it("quietly stops when the owner declines the overwrite confirm", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockUploadBackupSyncSnapshot.mockResolvedValue({

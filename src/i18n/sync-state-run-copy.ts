@@ -6,6 +6,9 @@ export type SyncStateRunCopy = {
   errors: Record<SyncStateRunErrorCode, string>;
   // The backup on the server is not the one the diary here is based on.
   otherPhonePrompt: string;
+  // The first backup, not confirmed yet, opens with another phrase than this device has now.
+  earlierPhrasePrompt: string;
+  earlierPhraseAccept: string;
   // The phrase is checked against the key on this device, not the account's.
   phraseAccepted: string;
   phraseWrong: string;
@@ -46,6 +49,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
     },
     otherPhonePrompt:
       "The backup on the server may hold records that another device saved and this device does not have. Uploading now replaces that backup, and those records are lost. Replace it?",
+    earlierPhrasePrompt:
+      "This backup was started with an earlier recovery phrase, before the phrase on this device changed. Only that earlier phrase will open it. The current phrase will not. If you no longer have the earlier phrase, cancel: nothing is sent. Do you have it and want to upload the backup?",
+    earlierPhraseAccept: "Upload with the earlier phrase",
     phraseAccepted: "The phrase is right. You can upload your backup now.",
     phraseWrong:
       "This phrase does not belong to the backup key on this device. Check all 12 words and use the phrase that was last shown or entered on this device.",
@@ -85,6 +91,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
     },
     otherPhonePrompt:
       "В резервной копии на сервере могут быть записи, которые сохранило другое устройство и которых нет на этом. Если отправить копию сейчас, она заменит ту, и эти записи пропадут. Заменить?",
+    earlierPhrasePrompt:
+      "Эта резервная копия начата с более ранней фразой восстановления, до того как фраза на этом устройстве изменилась. Откроет её только та, более ранняя фраза. Нынешняя фраза её не откроет. Если более ранней фразы у вас уже нет, нажмите «Отмена»: ничего не будет отправлено. Она у вас есть, и вы хотите отправить копию?",
+    earlierPhraseAccept: "Отправить с более ранней фразой",
     phraseAccepted: "Фраза верна. Теперь можно отправить резервную копию.",
     phraseWrong:
       "Эта фраза не подходит к ключу резервной копии на этом устройстве. Проверьте все 12 слов и возьмите ту фразу, которую на этом устройстве показывали или вводили последней.",
@@ -124,6 +133,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
     },
     otherPhonePrompt:
       "La copia del servidor puede contener registros que guardó otro dispositivo y que este no tiene. Si subes ahora, se sustituye esa copia y esos registros se pierden. ¿Sustituirla?",
+    earlierPhrasePrompt:
+      "Esta copia se empezó con una frase de recuperación anterior, antes de que cambiara la frase de este dispositivo. Solo esa frase anterior la abrirá. La frase actual no. Si ya no tienes la frase anterior, cancela: no se envía nada. ¿La tienes y quieres subir la copia?",
+    earlierPhraseAccept: "Subir con la frase anterior",
     phraseAccepted: "La frase es correcta. Ya puedes subir la copia.",
     phraseWrong:
       "Esta frase no corresponde a la clave de la copia de este dispositivo. Comprueba las 12 palabras y usa la última frase que se mostró o se introdujo en este dispositivo.",
@@ -163,6 +175,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
     },
     otherPhonePrompt:
       "Die Sicherung auf dem Server kann Einträge enthalten, die ein anderes Gerät gespeichert hat und die auf diesem Gerät fehlen. Wenn Sie jetzt hochladen, wird sie ersetzt, und diese Einträge gehen verloren. Ersetzen?",
+    earlierPhrasePrompt:
+      "Diese Sicherung wurde mit einer früheren Wiederherstellungsphrase begonnen, bevor sich die Phrase auf diesem Gerät geändert hat. Nur diese frühere Phrase öffnet sie. Die aktuelle Phrase öffnet sie nicht. Wenn Sie die frühere Phrase nicht mehr haben, brechen Sie ab: Es wird nichts gesendet. Haben Sie sie noch und möchten Sie die Sicherung hochladen?",
+    earlierPhraseAccept: "Mit früherer Phrase hochladen",
     phraseAccepted: "Die Phrase stimmt. Sie können Ihre Sicherung jetzt hochladen.",
     phraseWrong:
       "Diese Phrase gehört nicht zum Sicherungsschlüssel auf diesem Gerät. Prüfen Sie alle 12 Wörter und verwenden Sie die Phrase, die auf diesem Gerät zuletzt angezeigt oder eingegeben wurde.",
@@ -202,6 +217,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
     },
     otherPhonePrompt:
       "La sauvegarde du serveur peut contenir des entrées enregistrées par un autre appareil et absentes de celui-ci. Un envoi maintenant la remplace, et ces entrées sont perdues. La remplacer ?",
+    earlierPhrasePrompt:
+      "Cette sauvegarde a été commencée avec une phrase de récupération précédente, avant que la phrase de cet appareil ne change. Seule cette phrase précédente l'ouvrira. La phrase actuelle ne l'ouvrira pas. Si vous n'avez plus la phrase précédente, annulez : rien n'est envoyé. L'avez-vous et voulez-vous envoyer la sauvegarde ?",
+    earlierPhraseAccept: "Envoyer avec la phrase précédente",
     phraseAccepted: "La phrase est correcte. Vous pouvez maintenant envoyer votre sauvegarde.",
     phraseWrong:
       "Cette phrase ne correspond pas à la clé de sauvegarde de cet appareil. Vérifiez les 12 mots et utilisez la dernière phrase affichée ou saisie sur cet appareil.",
@@ -241,6 +259,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
     },
     otherPhonePrompt:
       "Il backup sul server può contenere voci salvate da un altro dispositivo che questo non ha. Se carichi ora, quel backup viene sostituito e quelle voci vanno perse. Sostituirlo?",
+    earlierPhrasePrompt:
+      "Questo backup è stato iniziato con una frase di recupero precedente, prima che la frase su questo dispositivo cambiasse. Solo quella frase precedente lo aprirà. La frase attuale no. Se non hai più la frase precedente, annulla: non viene inviato nulla. Ce l'hai e vuoi caricare il backup?",
+    earlierPhraseAccept: "Carica con la frase precedente",
     phraseAccepted: "La frase è corretta. Ora puoi caricare il backup.",
     phraseWrong:
       "Questa frase non corrisponde alla chiave di backup di questo dispositivo. Controlla tutte le 12 parole e usa l'ultima frase mostrata o inserita su questo dispositivo.",
@@ -280,6 +301,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
     },
     otherPhonePrompt:
       "Backuppen på serveren kan indeholde registreringer, som en anden enhed har gemt, og som denne enhed ikke har. Hvis du uploader nu, erstattes den, og de registreringer går tabt. Vil du erstatte den?",
+    earlierPhrasePrompt:
+      "Denne backup blev påbegyndt med en tidligere gendannelsesfrase, før frasen på denne enhed blev ændret. Kun den tidligere frase kan åbne den. Den nuværende frase kan ikke. Hvis du ikke længere har den tidligere frase, så annuller: Der sendes ikke noget. Har du den, og vil du uploade backuppen?",
+    earlierPhraseAccept: "Upload med den tidligere frase",
     phraseAccepted: "Frasen er rigtig. Du kan uploade din backup nu.",
     phraseWrong:
       "Denne frase hører ikke til backupnøglen på denne enhed. Kontrollér alle 12 ord, og brug den frase, der sidst blev vist eller indtastet på denne enhed.",
@@ -319,6 +343,9 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
     },
     otherPhonePrompt:
       "Sandaran pada pelayan mungkin mengandungi rekod yang disimpan oleh peranti lain dan tiada pada peranti ini. Memuat naik sekarang akan menggantikan sandaran itu, dan rekod tersebut akan hilang. Gantikan?",
+    earlierPhrasePrompt:
+      "Sandaran ini dimulakan dengan frasa pemulihan yang terdahulu, sebelum frasa pada peranti ini berubah. Hanya frasa terdahulu itu akan membukanya. Frasa semasa tidak akan membukanya. Jika anda tidak lagi mempunyai frasa terdahulu, batalkan: tiada apa-apa dihantar. Adakah anda mempunyainya dan mahu memuat naik sandaran?",
+    earlierPhraseAccept: "Muat naik dengan frasa terdahulu",
     phraseAccepted: "Frasa itu betul. Anda boleh memuat naik sandaran sekarang.",
     phraseWrong:
       "Frasa ini bukan milik kunci sandaran pada peranti ini. Semak kesemua 12 perkataan dan gunakan frasa yang terakhir dipaparkan atau dimasukkan pada peranti ini.",

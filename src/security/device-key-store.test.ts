@@ -46,6 +46,7 @@ const STORED_PENDING = {
   expected_generation: 2,
   expected_checksum: "d4".repeat(32),
   highest_generation: 3,
+  phrase_fingerprint: null,
 };
 const STORED_BACKUP = {
   counter: 1,
@@ -76,6 +77,7 @@ const FULL_TRUST: RegistryTrust = {
     expectedGeneration: Number.MAX_SAFE_INTEGER,
     expectedChecksum: "d4".repeat(32),
     highestGeneration: Number.MAX_SAFE_INTEGER,
+    phraseFingerprint: "e5".repeat(8),
   },
   backup: LONGEST_BACKUP,
   diaryHead: LONGEST_BACKUP.head,
@@ -106,7 +108,7 @@ describe("device key store", () => {
     expect(backend.keys()).toEqual([ENTRY_KEY]);
   });
 
-  it("writes at most 1445 characters, below the 1800 a secure-store value may take", async () => {
+  it("writes at most 1485 characters, below the 1800 a secure-store value may take", async () => {
     const backend = createInMemorySecureStoreBackend();
     const store = createDeviceKeyStore(backend);
     const seeds = seedsFilledWith(1);
@@ -117,7 +119,7 @@ describe("device key store", () => {
     await expect(storedBytes()).resolves.toBe(312);
 
     await store.updateRegistryTrust(seeds.deviceID, () => FULL_TRUST, readSyncWipeEpoch());
-    await expect(storedBytes()).resolves.toBe(1445);
+    await expect(storedBytes()).resolves.toBe(1485);
     expect(ENTITLEMENT_TOKEN_CHUNK_CHARS).toBe(1800);
   });
 
@@ -192,6 +194,14 @@ describe("device key store", () => {
     [
       "a pending entry with a highest generation below the expected one",
       entryWith({ pending: { ...STORED_PENDING, highest_generation: 1 } }),
+    ],
+    [
+      "a pending entry that does not say whether its phrase is known",
+      entryWith({ pending: { ...STORED_PENDING, phrase_fingerprint: undefined } }),
+    ],
+    [
+      "a pending entry with a longer phrase fingerprint",
+      entryWith({ pending: { ...STORED_PENDING, phrase_fingerprint: "e5".repeat(9) } }),
     ],
     ["no backup member", entryWith({ backup: undefined })],
     ["a backup of counter 0", entryWith({ backup: { ...STORED_BACKUP, counter: 0 } })],

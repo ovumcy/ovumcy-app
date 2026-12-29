@@ -5,8 +5,9 @@ import { readSyncWipeEpoch } from "./sync-wipe-epoch";
 /**
  * The keys of the recovery phrase between the moment the person confirmed it and
  * the first backup under protocol v2, which names the phrase in the list of
- * devices. In process memory only, never stored or logged; a wipe, the end of the
- * session and a replaced phrase or key drop them.
+ * devices. In process memory only, never stored or logged; a wipe, a replaced phrase
+ * or key and the end of the session drop them. A session also ends when a server
+ * refuses it for good, which an own server shows only to the next request.
  * They serve the device and the recovery package they were confirmed on: another
  * identity, another phrase for the same key, or a wipe makes them unreadable.
  * After a restart the person enters the phrase again.

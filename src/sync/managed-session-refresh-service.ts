@@ -4,6 +4,7 @@ import {
 } from "../security/sync-crypto";
 import type { SyncSecretStore } from "../security/sync-secret-store";
 import { entitlementTokenStore } from "./app-wipe-scope-secret-stores";
+import { dropConfirmedPhraseKeys } from "./confirmed-phrase-keys";
 import {
   createManagedCloudAPIClient,
   type ManagedCloudAPIClient,
@@ -197,6 +198,7 @@ async function clearExpiredManagedSession(
   wipeEpoch: number,
 ): Promise<void> {
   endManagedSessionRefresh();
+  dropConfirmedPhraseKeys();
   if (
     !(await writeSyncSecretsUnlessWiped(
       secretStore,

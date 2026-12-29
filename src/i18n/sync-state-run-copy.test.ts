@@ -9,7 +9,8 @@ import { getSyncStateRunCopy } from "./sync-state-run-copy";
 
 describe.each(SUPPORTED_INTERFACE_LANGUAGES)("backup under protocol v2, in %s", (language) => {
   const { account } = buildSettingsViewData(new Date(2026, 11, 29), language);
-  const { errors, otherPhonePrompt, ...phraseTexts } = getSyncStateRunCopy(language);
+  const { errors, otherPhonePrompt, earlierPhrasePrompt, ...phraseTexts } =
+    getSyncStateRunCopy(language);
 
   it("names every refusal in words of its own", () => {
     const shown = Object.keys(errors).map((code) => resolveBackupSyncErrorMessage(code, account));
@@ -20,6 +21,11 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("backup under protocol v2, in %s", 
   it("asks another question where records of another device can be lost", () => {
     expect(otherPhonePrompt).toMatch(/\?$/);
     expect(otherPhonePrompt).not.toBe(account.uploadOverBackupPrompt);
+  });
+
+  it("asks a question of its own where an earlier phrase opens the backup", () => {
+    expect(earlierPhrasePrompt).toMatch(/\?$/);
+    expect(phraseTexts.earlierPhraseAccept).not.toBe(account.uploadOverBackupAccept);
   });
 
   it("checks the phrase of this device, not the latest one of the account", () => {

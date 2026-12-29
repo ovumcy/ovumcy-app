@@ -24,10 +24,11 @@ import type { VerifiedRegistry } from "../security/protocol-v2-registry";
 import { type BuiltEntry, createRegistry } from "../security/protocol-v2-registry-builder";
 import { acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
 import type { SignedObject } from "../security/protocol-v2-signed-object";
-import type {
-  PendingEntry,
-  StoredBackupState,
-  StoredEpochKey,
+import {
+  isPhraseFingerprint,
+  type PendingEntry,
+  type StoredBackupState,
+  type StoredEpochKey,
 } from "../security/registry-trust-record";
 import { exceedsBlobUploadLimit } from "./bounded-response-body";
 import {
@@ -127,10 +128,11 @@ export type CreateFirstStateResult =
   /** Something is stored there without a list: only a start-over replaces it. */
   | { status: "occupied"; state: NoListState }
   /**
-   * An earlier attempt with another phrase can still arrive, so that phrase stays
-   * the valid one. Go on without a phrase.
+   * An earlier attempt can still arrive, and only another phrase than the one of
+   * this device opens it, or nothing says which one does. Nothing was sent: ask
+   * the person, and pass `entryHash` back as `agreedEntry`.
    */
-  | { status: "other_phrase_waiting" }
+  | { status: "other_phrase_waiting"; entryHash: string }
   /** There is no attempt to go on with: a new one takes the phrase. */
   | { status: "phrase_needed" }
   | { status: "backup_too_large" }
@@ -148,11 +150,19 @@ export function createFirstState(
     label: string;
     /** From the phrase the person has confirmed; null to go on with an attempt. */
     recovery: ProtocolV2Keys | null;
+    /** `phraseFingerprintHex` of the phrase this device has now. */
+    phraseFingerprint: string;
+    /** The waiting entry that the person sends under its own phrase all the same. */
+    agreedEntry?: string;
     snapshot: Uint8Array;
     maxBlobBytes: number;
   },
 ): Promise<CreateFirstStateResult> {
-  const { recovery, snapshot, maxBlobBytes } = input;
+  const { recovery, agreedEntry, snapshot, maxBlobBytes } = input;
+  // The key store refuses a record it could not read again.
+  const phraseFingerprint = isPhraseFingerprint(input.phraseFingerprint)
+    ? input.phraseFingerprint
+    : null;
   return runSyncState(async (): Promise<CreateFirstStateResult> => {
     if (exceedsBlobUploadLimit(backupEnvelopeLength(snapshot.length), maxBlobBytes)) {
       return { status: "backup_too_large" };
@@ -177,8 +187,13 @@ export function createFirstState(
     if (resumed === null && recovery === null) {
       return { status: "phrase_needed" };
     }
-    if (resumed && recovery && !isListOfPhrase([resumed.entry], recovery)) {
-      return { status: "other_phrase_waiting" };
+    const isOwnPhrase =
+      resumed === null ||
+      (recovery === null
+        ? phraseFingerprint !== null && pending?.phraseFingerprint === phraseFingerprint
+        : isListOfPhrase([resumed.entry], recovery));
+    if (resumed && !isOwnPhrase && agreedEntry !== resumed.registry.newest.hash) {
+      return { status: "other_phrase_waiting", entryHash: resumed.registry.newest.hash };
     }
     const { deviceID, stores, wipeEpoch } = context;
     const keys = await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch);
@@ -191,7 +206,10 @@ export function createFirstState(
     }
     const built =
       resumed ?? createRegistry({ device: keys, label: input.label, recovery: recovery! });
-    return sendFirstState(context, keys, built, pending, recovery, snapshot);
+    const phrase = isOwnPhrase
+      ? { recovery, phraseFingerprint }
+      : { recovery: null, phraseFingerprint: pending?.phraseFingerprint ?? null };
+    return sendFirstState(context, keys, built, pending, phrase, snapshot);
   });
 }
 
@@ -275,7 +293,11 @@ async function sendFirstState(
   device: StoredDeviceKeys,
   built: BuiltEntry,
   waitingAtRead: PendingEntry | null,
-  recovery: ProtocolV2Keys | null,
+  /** The phrase of the entry: its keys while they are at hand, and its fingerprint. */
+  {
+    recovery,
+    phraseFingerprint,
+  }: { recovery: ProtocolV2Keys | null; phraseFingerprint: string | null },
   snapshot: Uint8Array,
 ): Promise<CreateFirstStateResult> {
   const { registry, epochKey, entry } = built;
@@ -298,8 +320,8 @@ async function sendFirstState(
   const expected = { expectedEntry: null, expectedGeneration: 0, expectedChecksum: null };
   // The server was just seen to hold nothing. An earlier request can have expected a
   // list or a backup there: without them there is nothing left to ask about.
-  const order = { waitingAtRead, agreed: expected };
-  requireSaved(await readLocally(savePendingEntry(stores, writer, built, expected, order)));
+  const options = { waitingAtRead, agreed: expected, phraseFingerprint };
+  requireSaved(await readLocally(savePendingEntry(stores, writer, built, expected, options)));
   requireSaved(await saveUpload(stores, writer, upload.state));
 
   let errorCode: SyncStateErrorCode = "generic";
