@@ -3,12 +3,14 @@ import * as LocalAuthentication from "expo-local-authentication";
 import { Platform } from "react-native";
 
 import { getDeviceCopy } from "../../../i18n/device-copy";
+import { getSignedDevicesCopy } from "../../../i18n/signed-devices-copy";
 import {
   clearManagedPartnerInviteToken,
   readManagedPartnerInviteToken,
   stashManagedPartnerInviteToken,
 } from "../../../security/managed-partner-invite-token-buffer";
 import { requestSensitiveActionChallenge } from "../../../security/sensitive-action-auth";
+import * as screenService from "../../../services/backup-sync-screen-service";
 import { buildSignedOutBackupSyncState } from "../../../services/backup-sync-screen-service";
 import {
   buildBackupSyncDeviceListView,
@@ -449,6 +451,20 @@ describe("useBackupSyncDeviceManagement", () => {
         deviceCopy.removeDevicePrompt(deviceCopy.fallbackDeviceLabel),
         deviceCopy.removeConfirmAction,
         core.viewData.common.cancelAction,
+      );
+    });
+
+    it("says that the signed list stays as it is where that one is offered", async () => {
+      const offers = jest.spyOn(screenService, "offersBackupSyncDeviceCode").mockReturnValue(true);
+      const core = createBackupSyncSessionCoreMock();
+      const { result } = await renderHookWithLoadedDevices(core, [DEVICE_A, DEVICE_B], "device-a");
+      mockOpenConfirmation.mockResolvedValue(false);
+      await act(async () => {
+        await result.current.handleRemoveDevice("device-a");
+      });
+      offers.mockRestore();
+      expect(mockOpenConfirmation.mock.calls[0]![0]).toBe(
+        `${deviceCopy.removeCurrentDevicePrompt("Pixel 7")}\n\n${getSignedDevicesCopy("en").signInOnly}`,
       );
     });
 

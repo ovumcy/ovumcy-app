@@ -151,8 +151,11 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
           hasOtherBackup: backup.status === "newest" && !backup.isDiary,
         };
       };
+      // While a removal still waits, the chosen device can be the one that it takes out.
       const decline = async (): Promise<StateRemovalResult> =>
-        removed.length > 0 ? finish("kept") : { ok: false, errorCode: "removal_declined" };
+        waiting === null && removed.length > 0
+          ? finish("kept")
+          : { ok: false, errorCode: "removal_declined" };
 
       if (waiting === null && !isInList(state, deviceID)) {
         return finish(removed.includes(deviceID) ? "removed" : "already_gone");

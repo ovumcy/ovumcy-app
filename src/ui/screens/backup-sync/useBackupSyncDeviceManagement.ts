@@ -3,8 +3,12 @@ import { useRef, useState } from "react";
 import { selectDeviceAuthGateCopy } from "../../../i18n/device-auth-gate-copy";
 import { getDeviceCopy } from "../../../i18n/device-copy";
 import { selectRecoveryKeyStepUpCopy } from "../../../i18n/recovery-key-stepup-copy";
+import { getSignedDevicesCopy } from "../../../i18n/signed-devices-copy";
 import { clearManagedPartnerInviteToken } from "../../../security/managed-partner-invite-token-buffer";
-import { buildSignedOutBackupSyncState } from "../../../services/backup-sync-screen-service";
+import {
+  buildSignedOutBackupSyncState,
+  offersBackupSyncDeviceCode,
+} from "../../../services/backup-sync-screen-service";
 import {
   buildBackupSyncDeviceListView,
   resolveBackupSyncDeviceErrorMessage,
@@ -142,7 +146,9 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
         ? deviceCopy.removeSelfHostedDevicePrompt(item.label)
         : deviceCopy.removeDevicePrompt(item.label);
     const confirmed = await openConfirmation(
-      prompt,
+      offersBackupSyncDeviceCode(state)
+        ? `${prompt}\n\n${getSignedDevicesCopy(language).signInOnly}`
+        : prompt,
       deviceCopy.removeConfirmAction,
       viewData.common.cancelAction,
     );

@@ -635,6 +635,29 @@ describe("a removal that was interrupted", () => {
     },
   );
 
+  it("is not told as kept while the chosen device's own removal still waits", async () => {
+    const { setup } = await begin();
+    const { server, askAboutRemoval, askAboutCopy } = setup;
+    const laptop = createPhone(server, "laptop");
+    await joinWithPhrase(laptop, server, FIRST_PHRASE);
+    server.intercept("writeState", lostRequest);
+    server.intercept("writeState", lostRequest);
+    await setup.remove();
+    askAboutRemoval.mockImplementationOnce(async () => {
+      server.intercept("writeState", async () => {
+        damage(setup);
+        return LOST;
+      });
+      return { stays: {}, phrase: null };
+    });
+    const { deviceID } = laptop.context;
+    expect(await setup.remove(deviceID)).toEqual({ ok: false, errorCode: "removal_declined" });
+    expect(askAboutCopy).toHaveBeenCalledWith(
+      expect.objectContaining({ finishesEarlierRemoval: true }),
+    );
+    expect(await runStateDevices(setup.input)).toMatchObject({ waitingRemoval: [{ deviceID }] });
+  });
+
   it("gives way to a removal by another phone, and starts no second key", async () => {
     const { setup, before } = await begin();
     const { server, tablet, epochKey, askAboutRemoval } = setup;

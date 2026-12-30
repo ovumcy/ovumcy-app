@@ -10,6 +10,8 @@ import type { RemovalProblem } from "../sync/sync-state-removal-question";
 export type SignedDevicesCopy = {
   // Quoted by the messages in `sync-state-run-copy.ts` that lead here.
   openLabel: string;
+  // Goes with the question of the other list, the one of sign-ins.
+  signInOnly: string;
   openHint: string;
   list: {
     intro: string;
@@ -135,6 +137,8 @@ export type SignedDevicesCopy = {
 const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
   en: {
     openLabel: "Devices in this account",
+    signInOnly:
+      "This does not take the device out of “Devices in this account”. If it is listed there, it can still open the backup until you remove it there.",
     openHint: "See which devices can open the backup, and remove one you lost or no longer use.",
     list: {
       intro: "Every device in this list can open the account's backup.",
@@ -294,6 +298,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
   },
   ru: {
     openLabel: "Устройства этого аккаунта",
+    signInOnly:
+      "Из списка «Устройства этого аккаунта» устройство при этом не убирается. Если оно там есть, оно может открывать резервную копию, пока вы не уберёте его там.",
     openHint:
       "Посмотрите, какие устройства могут открыть резервную копию, и уберите то, которое потеряли или больше не используете.",
     list: {
@@ -458,6 +464,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
   },
   es: {
     openLabel: "Dispositivos de esta cuenta",
+    signInOnly:
+      "Esto no quita el dispositivo de «Dispositivos de esta cuenta». Si figura allí, puede seguir abriendo la copia hasta que lo quites allí.",
     openHint:
       "Mira qué dispositivos pueden abrir la copia y quita el que hayas perdido o ya no uses.",
     list: {
@@ -620,6 +628,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
   },
   de: {
     openLabel: "Geräte dieses Kontos",
+    signInOnly:
+      "Aus „Geräte dieses Kontos“ wird das Gerät damit nicht entfernt. Steht es dort, kann es die Sicherung weiter öffnen, bis Sie es dort entfernen.",
     openHint:
       "Sehen Sie nach, welche Geräte die Sicherung öffnen können, und entfernen Sie eines, das Sie verloren haben oder nicht mehr verwenden.",
     list: {
@@ -791,6 +801,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
   },
   fr: {
     openLabel: "Appareils de ce compte",
+    signInOnly:
+      "Cela ne retire pas l'appareil de « Appareils de ce compte ». S'il y figure, il peut encore ouvrir la sauvegarde tant que vous ne l'y avez pas retiré.",
     openHint:
       "Voyez quels appareils peuvent ouvrir la sauvegarde et retirez celui que vous avez perdu ou que vous n'utilisez plus.",
     list: {
@@ -954,6 +966,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
   },
   it: {
     openLabel: "Dispositivi di questo account",
+    signInOnly:
+      "Così il dispositivo non viene tolto da «Dispositivi di questo account». Se è in quell'elenco, può ancora aprire il backup finché non lo rimuovi lì.",
     openHint:
       "Guarda quali dispositivi possono aprire il backup e rimuovi quello che hai perso o che non usi più.",
     list: {
@@ -1118,6 +1132,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
   },
   da: {
     openLabel: "Enheder på denne konto",
+    signInOnly:
+      "Det fjerner ikke enheden fra “Enheder på denne konto”. Står den der, kan den stadig åbne backuppen, indtil du fjerner den der.",
     openHint:
       "Se, hvilke enheder der kan åbne backuppen, og fjern en, du har mistet eller ikke bruger længere.",
     list: {
@@ -1281,6 +1297,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
   },
   ms: {
     openLabel: "Peranti dalam akaun ini",
+    signInOnly:
+      "Ini tidak membuang peranti daripada “Peranti dalam akaun ini”. Jika ia tersenarai di sana, ia masih boleh membuka sandaran sehingga anda membuangnya di sana.",
     openHint:
       "Lihat peranti yang boleh membuka sandaran, dan buang peranti yang hilang atau tidak lagi anda gunakan.",
     list: {
