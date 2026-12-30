@@ -106,8 +106,12 @@ export async function setUp() {
       secrets: await secretStore.readSyncSecrets(),
     }),
     createClient: () => client as never,
-    authorizePhraseChange: async ({ stepUp }) => ({ ok: true, authorization: stepUp }),
-    isScreenOpen: () => screen.isOpen,
+    authorizePhraseChange: jest.fn(),
+    isScreenOpen: () => {
+      // Else a run that never ends would hang the test.
+      expect(server.requests.length).toBeLessThan(300);
+      return screen.isOpen;
+    },
   };
   const askAboutRemoval = jest.fn(
     async (question: RemovalQuestion): Promise<RemovalAnswer | null> => ({
@@ -253,13 +257,8 @@ export const epochOf = ({ server }: Pick<Setup, "server">) =>
 export async function saveAs({ context }: Phone, text: string): Promise<void> {
   const input = { readSnapshot: async () => utf8ToBytes(text), maxBlobBytes: MAX_BLOB_BYTES };
   const asked = await saveNextBackup(context, input);
-  if (asked.status === "ask_first") {
-    expect(await saveNextBackup(context, { ...input, agreed: asked.shown })).toMatchObject({
-      status: "saved",
-    });
-  } else {
-    expect(asked).toMatchObject({ status: "saved" });
-  }
+  const { shown: agreed } = asked as Extract<typeof asked, { status: "ask_first" }>;
+  expect(await saveNextBackup(context, { ...input, agreed })).toMatchObject({ status: "saved" });
 }
 
 /** The tablet sets another phrase, with a backup of its own under the new key. */
