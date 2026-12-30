@@ -222,6 +222,7 @@ describe("removing a device", () => {
       status: "removed",
       removed: [{ deviceID: tablet.context.deviceID, name: expect.any(String) }],
       sessions: "ended",
+      openSessions: [],
       hasOpenPhrase: false,
       usedOwnDiary: false,
       hasOtherBackup: true,
@@ -517,9 +518,71 @@ describe("a removal that was interrupted", () => {
       ok: false,
       errorCode: "invalid_current_password",
     });
-    expect(await setup.remove()).toMatchObject({ sessions: "needs_credentials" });
-    expect(await setup.remove()).toMatchObject({ status: "already_gone", sessions: "ended" });
+    expect(await setup.remove()).toMatchObject({
+      sessions: "needs_credentials",
+      openSessions: [setup.tablet.context.deviceID],
+    });
+    expect(await setup.remove()).toMatchObject({
+      status: "already_gone",
+      sessions: "ended",
+      openSessions: [],
+    });
     expect(setup.attached.has(setup.tablet.context.deviceID)).toBe(false);
+  });
+
+  it("names every session that is left when the server asks for the password half way", async () => {
+    const setup = await setUp();
+    const laptop = await letLaptopIn(setup);
+    setup.client.removeDevice
+      .mockResolvedValueOnce(LOST)
+      .mockResolvedValueOnce({ ok: false, errorCode: "invalid_current_password" });
+    expect(await setup.remove()).toMatchObject({
+      sessions: "needs_credentials",
+      openSessions: [setup.tablet.context.deviceID, laptop.context.deviceID],
+    });
+  });
+
+  describe("and needs an answer about the backup now", () => {
+    const upload = ({ input }: Setup) =>
+      runStateUpload({
+        ...input,
+        now: NOW,
+        uploadOverBackupGuard: { confirmUploadOverExistingBackup: async () => true },
+      });
+
+    async function leaveWaiting() {
+      const { setup } = await begin();
+      setup.server.intercept("writeState", lostRequest);
+      setup.server.intercept("writeState", lostRequest);
+      await setup.remove();
+      return { setup, before: writes(setup).length };
+    }
+
+    it("holds back the next backup and says so, and the list leads to it", async () => {
+      const { setup, before } = await leaveWaiting();
+      const { deviceID } = setup.tablet.context;
+      damage(setup);
+      expect(await upload(setup)).toEqual({ ok: false, errorCode: "removal_waiting" });
+      expect(writes(setup)).toHaveLength(before);
+      expect(await runStateDevices(setup.input)).toMatchObject({ waitingRemoval: [{ deviceID }] });
+
+      setup.askAboutCopy.mockResolvedValue(true);
+      expect(await setup.remove()).toMatchObject({ ok: true, status: "removed" });
+      expect(setup.askAboutRemoval).toHaveBeenCalledTimes(1);
+      expect(setup.askAboutCopy).toHaveBeenCalledWith(
+        expect.objectContaining({ finishesEarlierRemoval: true }),
+      );
+      expect(await runStateDevices(setup.input)).toMatchObject({ waitingRemoval: [] });
+      expect(await upload(setup)).toMatchObject({ ok: true });
+    });
+
+    it("says why the backup on the server can never be replaced", async () => {
+      const { setup, before } = await leaveWaiting();
+      const { blob } = setup.server.state;
+      setup.server.state = { ...setup.server.state, blob: { ...blob!, schemaVersion: 5 } };
+      expect(await upload(setup)).toEqual({ ok: false, errorCode: "backup_from_earlier_version" });
+      expect(writes(setup)).toHaveLength(before);
+    });
   });
 
   it("is finished by the next backup too", async () => {
@@ -834,10 +897,13 @@ describe("the list of devices", () => {
   it("shows the list as last read when the server does not answer", async () => {
     const setup = await setUp();
     await read(setup.phone);
-    expect(await runStateDevices(setup.input)).toMatchObject({ isCurrentList: true });
+    expect(await runStateDevices(setup.input)).toMatchObject({
+      isCurrentList: true,
+      waitingRemoval: [],
+    });
     setup.server.intercept("getRegistry", lostRequest);
     const offline = await runStateDevices(setup.input);
-    expect(offline).toMatchObject({ ok: true, isCurrentList: false });
+    expect(offline).toMatchObject({ ok: true, isCurrentList: false, waitingRemoval: [] });
     expect((offline as { devices: readonly unknown[] }).devices).toMatchObject([
       { isThisDevice: true, letIn: { by: null, how: "with_first_phrase" } },
       { isThisDevice: false, letIn: { by: null, how: "with_first_phrase" } },

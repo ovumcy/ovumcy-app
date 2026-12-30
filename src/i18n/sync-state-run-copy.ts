@@ -59,7 +59,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       other_list_shown:
         "The server showed other devices for this account than this device knows, and your phrase does not open what it showed. The phrase may still be right. Nothing was changed. Try again later. If it happens again, contact whoever runs the server.",
       recovery_key_refused:
-        "The phrase is right, but the server holds no key that opens the backup with it. Nothing was changed. The diary on this device stays.",
+        "The phrase is right, but the server holds no key that opens the backup with it. Nothing was changed. The diary on this device stays. This can help: on a device that is still in the account, open “Devices in this account” and remove a device you no longer use. That makes a new key for the phrase. Then enter the phrase here again.",
+      recovery_key_refused_named:
+        "The phrase is right, but the device named “%s” stored a wrong key for it, so the backup does not open. Nothing was changed. The diary on this device stays. On another device that is still in the account, open “Devices in this account” and remove that device. This makes a new key for the phrase. Then enter the phrase here again.",
+      recovery_key_refused_numbered:
+        "The phrase is right, but device %s in the account's list stored a wrong key for it, so the backup does not open. Nothing was changed. The diary on this device stays. On another device that is still in the account, open “Devices in this account” and remove the device with that number. This makes a new key for the phrase. Then enter the phrase here again.",
+      removal_waiting:
+        "A removal that you confirmed earlier is not finished, and no backup is uploaded before it is. Open “Devices in this account” on this screen and finish the removal there.",
       device_list_full:
         "The list of this account's devices is full, so no device can be added any more. Nothing was changed. The diary on this device stays.",
       join_declined:
@@ -123,7 +129,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       other_list_shown:
         "Сервер показал для этого аккаунта не те устройства, которые известны этому, и ваша фраза не открывает показанное. Сама фраза может быть верной. Ничего не изменено. Попробуйте позже. Если это повторится, обратитесь к тому, кто ведёт сервер.",
       recovery_key_refused:
-        "Фраза верна, но на сервере нет ключа, который открыл бы ею резервную копию. Ничего не изменено. Дневник на этом устройстве остаётся.",
+        "Фраза верна, но на сервере нет ключа, который открыл бы ею резервную копию. Ничего не изменено. Дневник на этом устройстве остаётся. Может помочь вот что: на устройстве, которое ещё есть в аккаунте, откройте «Устройства этого аккаунта» и уберите устройство, которым больше не пользуетесь. Тогда для фразы появится новый ключ. Затем введите фразу здесь ещё раз.",
+      recovery_key_refused_named:
+        "Фраза верна, но устройство с именем «%s» сохранило для неё неверный ключ, поэтому резервная копия не открывается. Ничего не изменено. Дневник на этом устройстве остаётся. На другом устройстве, которое ещё есть в аккаунте, откройте «Устройства этого аккаунта» и уберите то устройство. Тогда для фразы появится новый ключ. Затем введите фразу здесь ещё раз.",
+      recovery_key_refused_numbered:
+        "Фраза верна, но устройство %s из списка аккаунта сохранило для неё неверный ключ, поэтому резервная копия не открывается. Ничего не изменено. Дневник на этом устройстве остаётся. На другом устройстве, которое ещё есть в аккаунте, откройте «Устройства этого аккаунта» и уберите устройство с этим номером. Тогда для фразы появится новый ключ. Затем введите фразу здесь ещё раз.",
+      removal_waiting:
+        "Удаление устройства, которое вы подтвердили раньше, не закончено, и до этого резервная копия не отправляется. Откройте на этом экране «Устройства этого аккаунта» и закончите удаление там.",
       device_list_full:
         "Список устройств этого аккаунта заполнен, поэтому добавить ещё одно уже нельзя. Ничего не изменено. Дневник на этом устройстве остаётся.",
       join_declined:
@@ -187,7 +199,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       other_list_shown:
         "El servidor mostró para esta cuenta otros dispositivos que los que este conoce, y tu frase no abre lo que mostró. Aun así, la frase puede ser correcta. No se ha cambiado nada. Inténtalo más tarde. Si se repite, contacta con quien administra el servidor.",
       recovery_key_refused:
-        "La frase es correcta, pero el servidor no tiene ninguna clave que abra la copia con ella. No se ha cambiado nada. El diario de este dispositivo se conserva.",
+        "La frase es correcta, pero el servidor no tiene ninguna clave que abra la copia con ella. No se ha cambiado nada. El diario de este dispositivo se conserva. Esto puede ayudar: en un dispositivo que siga en la cuenta, abre «Dispositivos de esta cuenta» y quita un dispositivo que ya no uses. Así se crea una clave nueva para la frase. Después vuelve a introducir la frase aquí.",
+      recovery_key_refused_named:
+        "La frase es correcta, pero el dispositivo llamado «%s» guardó una clave incorrecta para ella, así que la copia no se abre. No se ha cambiado nada. El diario de este dispositivo se conserva. En otro dispositivo que siga en la cuenta, abre «Dispositivos de esta cuenta» y quita ese dispositivo. Así se crea una clave nueva para la frase. Después vuelve a introducir la frase aquí.",
+      recovery_key_refused_numbered:
+        "La frase es correcta, pero el dispositivo %s de la lista de la cuenta guardó una clave incorrecta para ella, así que la copia no se abre. No se ha cambiado nada. El diario de este dispositivo se conserva. En otro dispositivo que siga en la cuenta, abre «Dispositivos de esta cuenta» y quita el dispositivo con ese número. Así se crea una clave nueva para la frase. Después vuelve a introducir la frase aquí.",
+      removal_waiting:
+        "La retirada de un dispositivo que confirmaste antes no ha terminado, y hasta entonces no se sube ninguna copia. Abre «Dispositivos de esta cuenta» en esta pantalla y termina allí la retirada.",
       device_list_full:
         "La lista de dispositivos de esta cuenta está llena, así que ya no se puede añadir ninguno. No se ha cambiado nada. El diario de este dispositivo se conserva.",
       join_declined:
@@ -251,7 +269,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       other_list_shown:
         "Der Server zeigte für dieses Konto andere Geräte, als dieses Gerät kennt, und Ihre Phrase öffnet das Gezeigte nicht. Die Phrase kann trotzdem richtig sein. Es wurde nichts geändert. Versuchen Sie es später erneut. Wenn es wieder vorkommt, wenden Sie sich an die Person, die den Server betreibt.",
       recovery_key_refused:
-        "Die Phrase ist richtig, aber auf dem Server liegt kein Schlüssel, der die Sicherung mit ihr öffnet. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
+        "Die Phrase ist richtig, aber auf dem Server liegt kein Schlüssel, der die Sicherung mit ihr öffnet. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Das kann helfen: Öffnen Sie auf einem Gerät, das noch zum Konto gehört, „Geräte dieses Kontos“ und entfernen Sie ein Gerät, das Sie nicht mehr verwenden. Dadurch entsteht ein neuer Schlüssel für die Phrase. Geben Sie die Phrase danach hier noch einmal ein.",
+      recovery_key_refused_named:
+        "Die Phrase ist richtig, aber das Gerät mit dem Namen „%s“ hat einen falschen Schlüssel dafür gespeichert. Daher lässt sich die Sicherung nicht öffnen. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Öffnen Sie auf einem anderen Gerät, das noch zum Konto gehört, „Geräte dieses Kontos“ und entfernen Sie jenes Gerät. Dadurch entsteht ein neuer Schlüssel für die Phrase. Geben Sie die Phrase danach hier noch einmal ein.",
+      recovery_key_refused_numbered:
+        "Die Phrase ist richtig, aber Gerät %s in der Liste des Kontos hat einen falschen Schlüssel dafür gespeichert. Daher lässt sich die Sicherung nicht öffnen. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten. Öffnen Sie auf einem anderen Gerät, das noch zum Konto gehört, „Geräte dieses Kontos“ und entfernen Sie das Gerät mit dieser Nummer. Dadurch entsteht ein neuer Schlüssel für die Phrase. Geben Sie die Phrase danach hier noch einmal ein.",
+      removal_waiting:
+        "Die Entfernung eines Geräts, die Sie früher bestätigt haben, ist nicht abgeschlossen. Bis dahin wird keine Sicherung hochgeladen. Öffnen Sie auf diesem Bildschirm „Geräte dieses Kontos“ und schließen Sie die Entfernung dort ab.",
       device_list_full:
         "Die Geräteliste dieses Kontos ist voll, daher kann kein Gerät mehr hinzugefügt werden. Es wurde nichts geändert. Das Tagebuch auf diesem Gerät bleibt erhalten.",
       join_declined:
@@ -315,7 +339,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       other_list_shown:
         "Le serveur a présenté pour ce compte d'autres appareils que ceux que celui-ci connaît, et votre phrase n'ouvre pas ce qu'il a présenté. La phrase peut malgré tout être correcte. Rien n'a été modifié. Réessayez plus tard. Si cela se reproduit, contactez la personne qui gère le serveur.",
       recovery_key_refused:
-        "La phrase est correcte, mais le serveur n'a aucune clé qui ouvre la sauvegarde avec elle. Rien n'a été modifié. Le journal de cet appareil est conservé.",
+        "La phrase est correcte, mais le serveur n'a aucune clé qui ouvre la sauvegarde avec elle. Rien n'a été modifié. Le journal de cet appareil est conservé. Ceci peut aider : sur un appareil qui fait encore partie du compte, ouvrez « Appareils de ce compte » et retirez un appareil que vous n'utilisez plus. Une nouvelle clé est alors créée pour la phrase. Saisissez ensuite de nouveau la phrase ici.",
+      recovery_key_refused_named:
+        "La phrase est correcte, mais l'appareil nommé « %s » a enregistré une mauvaise clé pour elle, la sauvegarde ne s'ouvre donc pas. Rien n'a été modifié. Le journal de cet appareil est conservé. Sur un autre appareil qui fait encore partie du compte, ouvrez « Appareils de ce compte » et retirez cet appareil-là. Une nouvelle clé est alors créée pour la phrase. Saisissez ensuite de nouveau la phrase ici.",
+      recovery_key_refused_numbered:
+        "La phrase est correcte, mais l'appareil %s de la liste du compte a enregistré une mauvaise clé pour elle, la sauvegarde ne s'ouvre donc pas. Rien n'a été modifié. Le journal de cet appareil est conservé. Sur un autre appareil qui fait encore partie du compte, ouvrez « Appareils de ce compte » et retirez l'appareil qui porte ce numéro. Une nouvelle clé est alors créée pour la phrase. Saisissez ensuite de nouveau la phrase ici.",
+      removal_waiting:
+        "Le retrait d'un appareil que vous avez confirmé plus tôt n'est pas terminé, et aucune sauvegarde n'est envoyée d'ici là. Ouvrez « Appareils de ce compte » sur cet écran et terminez-y le retrait.",
       device_list_full:
         "La liste des appareils de ce compte est pleine, aucun appareil ne peut donc plus y être ajouté. Rien n'a été modifié. Le journal de cet appareil est conservé.",
       join_declined:
@@ -379,7 +409,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       other_list_shown:
         "Il server ha mostrato per questo account dispositivi diversi da quelli che questo conosce, e la tua frase non apre ciò che ha mostrato. La frase può comunque essere giusta. Non è stato cambiato nulla. Riprova più tardi. Se succede di nuovo, contatta chi gestisce il server.",
       recovery_key_refused:
-        "La frase è giusta, ma sul server non c'è una chiave che apra il backup con quella frase. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
+        "La frase è giusta, ma sul server non c'è una chiave che apra il backup con quella frase. Non è stato cambiato nulla. Il diario su questo dispositivo resta. Questo può aiutare: su un dispositivo ancora presente nell'account, apri «Dispositivi di questo account» e rimuovi un dispositivo che non usi più. Così si crea una nuova chiave per la frase. Poi inserisci di nuovo la frase qui.",
+      recovery_key_refused_named:
+        "La frase è giusta, ma il dispositivo chiamato «%s» ha salvato una chiave sbagliata per quella frase, quindi il backup non si apre. Non è stato cambiato nulla. Il diario su questo dispositivo resta. Su un altro dispositivo ancora presente nell'account, apri «Dispositivi di questo account» e rimuovi quel dispositivo. Così si crea una nuova chiave per la frase. Poi inserisci di nuovo la frase qui.",
+      recovery_key_refused_numbered:
+        "La frase è giusta, ma il dispositivo %s nell'elenco dell'account ha salvato una chiave sbagliata per quella frase, quindi il backup non si apre. Non è stato cambiato nulla. Il diario su questo dispositivo resta. Su un altro dispositivo ancora presente nell'account, apri «Dispositivi di questo account» e rimuovi il dispositivo con quel numero. Così si crea una nuova chiave per la frase. Poi inserisci di nuovo la frase qui.",
+      removal_waiting:
+        "La rimozione di un dispositivo che hai confermato prima non è finita, e fino ad allora non viene caricato alcun backup. Apri «Dispositivi di questo account» in questa schermata e finisci lì la rimozione.",
       device_list_full:
         "L'elenco dei dispositivi di questo account è pieno, quindi non se ne possono più aggiungere. Non è stato cambiato nulla. Il diario su questo dispositivo resta.",
       join_declined:
@@ -443,7 +479,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       other_list_shown:
         "Serveren viste andre enheder for kontoen, end denne enhed kender, og din frase åbner ikke det, den viste. Frasen kan alligevel være rigtig. Intet blev ændret. Prøv igen senere. Hvis det sker igen, så kontakt den, der driver serveren.",
       recovery_key_refused:
-        "Frasen er rigtig, men serveren har ingen nøgle, der åbner backuppen med den. Intet blev ændret. Dagbogen på denne enhed bevares.",
+        "Frasen er rigtig, men serveren har ingen nøgle, der åbner backuppen med den. Intet blev ændret. Dagbogen på denne enhed bevares. Dette kan hjælpe: Åbn “Enheder på denne konto” på en enhed, der stadig er på kontoen, og fjern en enhed, du ikke bruger længere. Så laves der en ny nøgle til frasen. Indtast derefter frasen her igen.",
+      recovery_key_refused_named:
+        "Frasen er rigtig, men enheden med navnet “%s” har gemt en forkert nøgle til den, så backuppen kan ikke åbnes. Intet blev ændret. Dagbogen på denne enhed bevares. Åbn “Enheder på denne konto” på en anden enhed, der stadig er på kontoen, og fjern den enhed. Så laves der en ny nøgle til frasen. Indtast derefter frasen her igen.",
+      recovery_key_refused_numbered:
+        "Frasen er rigtig, men enhed %s på kontoens liste har gemt en forkert nøgle til den, så backuppen kan ikke åbnes. Intet blev ændret. Dagbogen på denne enhed bevares. Åbn “Enheder på denne konto” på en anden enhed, der stadig er på kontoen, og fjern enheden med det nummer. Så laves der en ny nøgle til frasen. Indtast derefter frasen her igen.",
+      removal_waiting:
+        "Fjernelsen af en enhed, som du har bekræftet tidligere, er ikke færdig, og indtil da uploades ingen backup. Åbn “Enheder på denne konto” på denne skærm, og gør fjernelsen færdig der.",
       device_list_full:
         "Listen over kontoens enheder er fuld, så der kan ikke tilføjes flere. Intet blev ændret. Dagbogen på denne enhed bevares.",
       join_declined:
@@ -507,7 +549,13 @@ const STRINGS: Record<InterfaceLanguage, SyncStateRunCopy> = {
       other_list_shown:
         "Pelayan menunjukkan peranti lain untuk akaun ini daripada yang diketahui oleh peranti ini, dan frasa anda tidak membuka apa yang ditunjukkannya. Frasa itu mungkin masih betul. Tiada apa-apa diubah. Cuba lagi kemudian. Jika ia berulang, hubungi pihak yang mengendalikan pelayan.",
       recovery_key_refused:
-        "Frasa itu betul, tetapi pelayan tidak mempunyai kunci yang membuka sandaran dengannya. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
+        "Frasa itu betul, tetapi pelayan tidak mempunyai kunci yang membuka sandaran dengannya. Tiada apa-apa diubah. Diari pada peranti ini kekal. Ini mungkin membantu: pada peranti yang masih ada dalam akaun, buka “Peranti dalam akaun ini” dan buang peranti yang tidak lagi anda gunakan. Kunci baharu untuk frasa itu akan dibuat. Kemudian masukkan frasa itu di sini sekali lagi.",
+      recovery_key_refused_named:
+        "Frasa itu betul, tetapi peranti bernama “%s” menyimpan kunci yang salah untuknya, jadi sandaran tidak dapat dibuka. Tiada apa-apa diubah. Diari pada peranti ini kekal. Pada peranti lain yang masih ada dalam akaun, buka “Peranti dalam akaun ini” dan buang peranti tersebut. Kunci baharu untuk frasa itu akan dibuat. Kemudian masukkan frasa itu di sini sekali lagi.",
+      recovery_key_refused_numbered:
+        "Frasa itu betul, tetapi peranti %s dalam senarai akaun menyimpan kunci yang salah untuknya, jadi sandaran tidak dapat dibuka. Tiada apa-apa diubah. Diari pada peranti ini kekal. Pada peranti lain yang masih ada dalam akaun, buka “Peranti dalam akaun ini” dan buang peranti dengan nombor itu. Kunci baharu untuk frasa itu akan dibuat. Kemudian masukkan frasa itu di sini sekali lagi.",
+      removal_waiting:
+        "Pembuangan peranti yang anda sahkan sebelum ini belum selesai, dan sandaran tidak dimuat naik sehingga ia selesai. Buka “Peranti dalam akaun ini” pada skrin ini dan selesaikan pembuangan di sana.",
       device_list_full:
         "Senarai peranti akaun ini sudah penuh, jadi tiada peranti lagi boleh ditambahkan. Tiada apa-apa diubah. Diari pada peranti ini kekal.",
       join_declined:

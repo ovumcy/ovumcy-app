@@ -33,7 +33,7 @@ import {
   refusalOf,
   refusalOfKey,
   refuse,
-  type StateRunError,
+  StateRunError,
   type StateRunFailure,
 } from "./sync-state-refusal";
 import {
@@ -375,8 +375,21 @@ function refusalOfOpening(
       return refuse(
         opening.reason === "phrase_replaced" ? "phrase_replaced" : "phrase_of_other_account",
       );
-    case "key_refused":
-      return refuse("recovery_key_refused");
+    case "key_refused": {
+      const { sender } = opening;
+      if (sender === undefined) {
+        return refuse("recovery_key_refused");
+      }
+      return new StateRunError(
+        sender.name === null
+          ? {
+              ok: false,
+              errorCode: "recovery_key_refused_numbered",
+              deviceName: String(sender.number),
+            }
+          : { ok: false, errorCode: "recovery_key_refused_named", deviceName: sender.name },
+      );
+    }
     case "copy_refused": {
       const { backup } = opening;
       if (backup.status === "earlier_version") {

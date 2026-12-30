@@ -12,6 +12,8 @@ import { PROTOCOL_V2_ENABLED } from "../../sync/protocol-v2-switch";
 import { ScreenScaffold } from "../components/ScreenScaffold";
 import { JoinAccountScreen } from "./backup-sync/JoinAccountScreen";
 import { OwnDeviceCodeScreen } from "./backup-sync/OwnDeviceCodeScreen";
+import { RemoveDeviceScreen } from "./backup-sync/RemoveDeviceScreen";
+import { SignedDevicesScreen } from "./backup-sync/SignedDevicesScreen";
 import { useBackupSyncScreenController } from "./backup-sync/useBackupSyncScreenController";
 import { BackupSyncFlowScreen } from "./BackupSyncFlowScreen";
 
@@ -30,12 +32,14 @@ export function BackupSyncScreen({
 }: BackupSyncScreenProps) {
   const {
     accentColor,
+    deviceRemoval,
     flowProps,
     joinQuestion,
     loadingDescription,
     loadingTitle,
     ownDeviceCode,
-  } = useBackupSyncScreenController({
+    signedDevices,
+  } =useBackupSyncScreenController({
     exportDeliveryClient,
     now,
     storage,
@@ -65,6 +69,10 @@ export function BackupSyncScreen({
     <JoinAccountScreen {...joinQuestion} />
   ) : ownDeviceCode ? (
     <OwnDeviceCodeScreen {...ownDeviceCode} />
+  ) : deviceRemoval ? (
+    <RemoveDeviceScreen {...deviceRemoval} />
+  ) : signedDevices ? (
+    <SignedDevicesScreen {...signedDevices} />
   ) : null;
   // The flow stays mounted: the typed phrase lives in it, and is still there after a no.
   return (

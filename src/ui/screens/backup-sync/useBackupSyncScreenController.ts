@@ -32,6 +32,9 @@ import { useBackupSyncJoin } from "./useBackupSyncJoin";
 import { useBackupSyncDeviceCode } from "./useBackupSyncDeviceCode";
 import type { JoinAccountScreenProps } from "./JoinAccountScreen";
 import type { OwnDeviceCodeScreenProps } from "./OwnDeviceCodeScreen";
+import type { RemoveDeviceScreenProps } from "./RemoveDeviceScreen";
+import type { SignedDevicesScreenProps } from "./SignedDevicesScreen";
+import { useBackupSyncSignedDevices } from "./useBackupSyncSignedDevices";
 import { useBackupSyncManagedPlan } from "./useBackupSyncManagedPlan";
 import { useBackupSyncPendingReset } from "./useBackupSyncPendingReset";
 import { useBackupSyncPartnerAccess } from "./useBackupSyncPartnerAccess";
@@ -48,6 +51,8 @@ type BackupSyncScreenControllerResult = {
   // Each stands in place of the flow while it is there.
   joinQuestion: JoinAccountScreenProps | null;
   ownDeviceCode: OwnDeviceCodeScreenProps | null;
+  deviceRemoval: RemoveDeviceScreenProps | null;
+  signedDevices: SignedDevicesScreenProps | null;
   loadingDescription: string;
   loadingTitle: string;
 };
@@ -68,6 +73,7 @@ export function useBackupSyncScreenController(
   const recovery = useBackupSyncRecoveryMaterials(core);
   const join = useBackupSyncJoin(core);
   const ownCode = useBackupSyncDeviceCode(core);
+  const signed = useBackupSyncSignedDevices(core, join);
   const connection = useBackupSyncAccountConnection(core, join);
   const actions = useBackupSyncActions(core, join);
   const managedPlan = useBackupSyncManagedPlan(core);
@@ -137,13 +143,18 @@ export function useBackupSyncScreenController(
         }
       : resolvedErrorPresentation;
 
-  // The question and the code stand in place of the screen, so Back leaves them alone.
-  // After the yes it does nothing: a join that stops there is left half done.
+  // The questions, the list and the code stand in place of the screen, so Back leaves them
+  // alone. After the yes it does nothing: a join or a removal that stops there is left
+  // half done.
   const isQuestionOpen = join.question !== null;
   const isOwnCodeOpen = ownCode.view !== null;
+  const isRemovalOpen = signed.stage !== null;
+  const isDeviceListOpen = signed.view !== null;
   usePreventRemove(
     isQuestionOpen ||
       isOwnCodeOpen ||
+      isRemovalOpen ||
+      isDeviceListOpen ||
       (isSyncDirty &&
         !isSavingSyncDraft &&
         !recovery.isPreparingSync &&
@@ -162,6 +173,14 @@ export function useBackupSyncScreenController(
       }
       if (isOwnCodeOpen) {
         ownCode.close();
+        return;
+      }
+      if (isRemovalOpen) {
+        signed.cancelRemoval();
+        return;
+      }
+      if (isDeviceListOpen) {
+        signed.close();
         return;
       }
       void (async () => {
@@ -219,12 +238,26 @@ export function useBackupSyncScreenController(
     },
     view: ownCode.view,
   };
+  const deviceRemoval: RemoveDeviceScreenProps | null = signed.stage && {
+    cancelLabel: viewData.common.cancelAction,
+    concern: signed,
+  };
+  const signedDevices: SignedDevicesScreenProps | null = signed.view && {
+    concern: signed,
+    onRestore: () => {
+      // Its questions and messages belong to the sync screen.
+      signed.close();
+      void actions.handleRestoreSync();
+    },
+    restoreLabel: viewData.account.restoreLabel,
+    stepUpCopy: deviceManagement.deviceRemovalStepUpCopy,
+  };
+  const inPlace = { joinQuestion, ownDeviceCode, deviceRemoval, signedDevices };
 
   if (isLoading || !state) {
     return {
       accentColor: colors.accent,
-      joinQuestion,
-      ownDeviceCode,
+      ...inPlace,
       flowProps: null,
       loadingDescription: shellCopy.loading.backupSyncDescription,
       loadingTitle: shellCopy.loading.backupSyncTitle,
@@ -296,8 +329,7 @@ export function useBackupSyncScreenController(
 
   return {
     accentColor: colors.accent,
-    joinQuestion,
-    ownDeviceCode,
+    ...inPlace,
     flowProps: {
       joinResult: join.joinedAccount && {
         account: join.joinedAccount,
@@ -311,6 +343,10 @@ export function useBackupSyncScreenController(
             : "",
         isDisabled: presentation.accountActionsDisabled,
         onDismiss: join.dismissJoinedAccount,
+        onOpenList: () => {
+          void signed.open();
+        },
+        openListLabel: signed.copy.afterJoin,
         onRestore: () => {
           void actions.handleRestoreSync();
         },
@@ -323,6 +359,16 @@ export function useBackupSyncScreenController(
             label: ownCode.copy.openLabel,
             onOpen: () => {
               void ownCode.show();
+            },
+          }
+        : null,
+      signedDevicesEntry: signed.isOffered
+        ? {
+            hint: signed.copy.openHint,
+            isDisabled: presentation.accountActionsDisabled,
+            label: signed.copy.openLabel,
+            onOpen: () => {
+              void signed.open();
             },
           }
         : null,
@@ -527,7 +573,8 @@ export function useBackupSyncScreenController(
       // Device management needs a live sync session on the sync server (in
       // managed mode that additionally means an active plan), which is exactly
       // the canShowSyncActions gate.
-      showDeviceSection: presentation.canShowSyncActions,
+      // The signed list takes its place: a removal here would change no key.
+      showDeviceSection: presentation.canShowSyncActions && !signed.isOffered,
       showPartnerOwnerControls,
       showPartnerSection,
       statusMessage: accountStatusMessage,

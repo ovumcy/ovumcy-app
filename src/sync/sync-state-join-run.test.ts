@@ -261,7 +261,12 @@ async function createOwnPhone(
 
 type OwnPhone = Awaited<ReturnType<typeof createOwnPhone>>;
 
-const refusal = (errorCode: string) => ({ ok: false, errorCode });
+const refusal = (errorCode: string) => ({
+  ok: false,
+  errorCode,
+  // Only the owner of the account has sealed a key: the first device of its list.
+  ...(errorCode === "recovery_key_refused_numbered" ? { deviceName: "1" } : {}),
+});
 const questions = ({ ask }: OwnPhone) =>
   ask.mock.calls.map(([{ readCode: _, ...question }]) => question);
 
@@ -675,7 +680,7 @@ describe("what leaves the key and the diary alone", () => {
     ],
     [
       "a key for the phrase that does not fit",
-      "recovery_key_refused",
+      "recovery_key_refused_numbered",
       async ({ server }, owner) => {
         const { device } = (await readPresentState(owner.context)) as ReadyState;
         server.state = {
@@ -741,6 +746,24 @@ describe("what leaves the key and the diary alone", () => {
     expect(await phone.recover()).toEqual(refusal(code));
     expect(phone.ask).not.toHaveBeenCalled();
     expect(await phone.state()).toEqual(before);
+  });
+
+  it("a key that does not fit, whose maker this phone knows by name", async () => {
+    const { server, owner } = await createAccount();
+    const phone = await createOwnPhone(server);
+    await phone.recover();
+    const removed = await phone.ownID();
+    await change(server, owner, (own) => removeDevices({ ...own, deviceIDs: [removed] }));
+    const { device } = (await readPresentState(owner.context)) as ReadyState;
+    const recoveryPackage = sealWrongKey(server.state.recoveryPackage!, RECOVERY, device);
+    server.state = { ...server.state, recoveryPackage };
+
+    expect(await phone.adopt()).toEqual({
+      ok: false,
+      errorCode: "recovery_key_refused_named",
+      deviceName: "Owner",
+    });
+    expect(await phone.ownID()).toBe(removed);
   });
 
   it("a screen that has no question to ask", async () => {

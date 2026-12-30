@@ -1,0 +1,106 @@
+import { SUPPORTED_INTERFACE_LANGUAGES } from "../models/profile";
+import { GIVEN_UP_BACKUP_DAYS } from "../sync/device-registry-state";
+import { getPartnerCopy } from "./partner-copy";
+import { getSignedDevicesCopy } from "./signed-devices-copy";
+import { getSyncStateRunCopy } from "./sync-state-run-copy";
+
+/** The texts that say which device they mean by its number. */
+const NUMBERED = [
+  "list.addedBy",
+  "list.phraseBy",
+  "list.removeNumberedLabel",
+  "question.phraseSetBy",
+];
+
+function textsOf(value: object, path = ""): [string, string][] {
+  return Object.entries(value).flatMap(([key, text]: [string, unknown]) =>
+    typeof text === "string"
+      ? [[`${path}${key}`, text] as [string, string]]
+      : textsOf(text as object, `${path}${key}.`),
+  );
+}
+
+describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s", (language) => {
+  const copy = getSignedDevicesCopy(language);
+  const { errors } = getSyncStateRunCopy(language);
+  const texts = textsOf(copy);
+
+  it("have a place for a number where the screen puts one, and nowhere else", () => {
+    for (const [key, text] of texts) {
+      expect([key, text.match(/%[sd]/g) ?? []]).toEqual([key, NUMBERED.includes(key) ? ["%d"] : []]);
+    }
+  });
+
+  it("are all there, and none stands for two things", () => {
+    expect(texts.filter(([, text]) => text.trim() === "")).toEqual([]);
+    const { list, question, copy: copyTexts, result, failure } = copy;
+    const { sessionsEnded, sessionsNeedCredentials, sessionsUnknown } = result;
+    const meanings = [
+      ...Object.values(list),
+      ...Object.values(question.problems),
+      question.stays,
+      question.goes,
+      question.phraseOwnNow,
+      question.phraseOwnLater,
+      question.phraseNotOwn,
+      question.phraseLater,
+      question.phraseNoPlace,
+      ...Object.values(copyTexts),
+      sessionsEnded,
+      sessionsNeedCredentials,
+      sessionsUnknown,
+      ...Object.values(failure),
+    ];
+    expect(new Set(meanings).size).toBe(meanings.length);
+  });
+
+  it("are quoted by the messages that lead to them", () => {
+    for (const code of [
+      "recovery_key_refused",
+      "recovery_key_refused_named",
+      "recovery_key_refused_numbered",
+      "removal_waiting",
+    ] as const) {
+      expect(errors[code]).toContain(copy.openLabel);
+      const places = code.endsWith("ed_named") || code.endsWith("_numbered") ? ["%s"] : [];
+      expect(errors[code].match(/%[sd]/g) ?? []).toEqual(places);
+    }
+    expect(copy.question.partners).toContain(getPartnerCopy(language).title);
+  });
+
+  it("say for how long the old backup is kept", () => {
+    expect(copy.copy.kept).toContain(String(GIVEN_UP_BACKUP_DAYS));
+  });
+});
+
+// A removed device keeps its sign-in where the server does not end it.
+it.each([
+  ["en", /does not always sign it out/, /may still arrive/],
+  ["ru", /не всегда выходит из аккаунта/, /ещё может дойти/],
+  ["es", /no siempre cierra su sesión/, /todavía puede llegar/],
+  ["de", /nicht immer vom Konto abgemeldet/, /kann sie noch ankommen/],
+  ["fr", /ne le déconnecte pas toujours/, /peut encore arriver/],
+  ["it", /non sempre lo disconnette/, /può ancora arrivare/],
+  ["da", /ikke altid logget ud/, /kan den stadig nå frem/],
+  ["ms", /tidak semestinya melog keluar/, /masih boleh sampai/],
+] as const)("promise no sign-out and no end of a removal that is on its way, in %s", (language, signIn, arrival) => {
+  const { question, failure } = getSignedDevicesCopy(language);
+  expect(question.signIn).toMatch(signIn);
+  expect(failure.notConfirmed).toMatch(arrival);
+  expect(failure.changedMeanwhile).toMatch(arrival);
+});
+
+it("use no word of the protocol in English", () => {
+  const { errors } = getSyncStateRunCopy("en");
+  const { recovery_key_refused, recovery_key_refused_named, recovery_key_refused_numbered } = errors;
+  const texts = [
+    ...textsOf(getSignedDevicesCopy("en")).map(([, text]) => text),
+    recovery_key_refused,
+    recovery_key_refused_named,
+    recovery_key_refused_numbered,
+    errors.removal_waiting,
+  ];
+  for (const text of texts) {
+    expect(text).not.toMatch(/\b(epoch|registry|package|protocol|signature|session|envelope)s?\b/i);
+  }
+});

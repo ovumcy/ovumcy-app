@@ -71,6 +71,11 @@ it("asks about the phrase of a device that may go too only when it goes", () => 
   const state = stateOf(family);
   const { deviceID } = tablet;
   expect(buildRemovalQuestion(state, deviceID, null)).toMatchObject({
+    // The whole list in its own order, where the screen takes the numbers from.
+    devices: state.registry.newest.body.devices.map(({ device_id: listed }) => ({
+      deviceID: listed,
+      isThisDevice: listed === phone.deviceID,
+    })),
     letIn: [
       { deviceID: laptop.deviceID, letIn: { by: { deviceID }, how: "with_set_phrase" } },
       { deviceID: desktop.deviceID, letIn: { by: { deviceID: laptop.deviceID } } },

@@ -280,7 +280,7 @@ export function useBackupSyncDeviceManagement(core: BackupSyncSessionCore) {
 
 // The server asks for the step-up only once two-factor is on, so the card
 // always shows the code field.
-function resolveStepUpPrompt(
+export function resolveStepUpPrompt(
   errorCode: SyncDeviceManagementErrorCode,
   stepUp: SyncRecoveryKeyStepUp | undefined,
 ): RecoveryKeyStepUpPrompt | null {

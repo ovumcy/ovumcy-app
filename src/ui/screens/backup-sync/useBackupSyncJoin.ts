@@ -242,13 +242,25 @@ export function useBackupSyncJoin(core: BackupSyncSessionCore) {
 
   /** After a restore or an upload the diary here is the account's newest backup. */
   function settleOtherBackup() {
+    settle(() => ({ hasOtherBackup: false }));
+  }
+
+  /** These devices have left the list since. */
+  function settleStillListed(goneIDs: readonly string[]) {
+    settle(({ stillListed }) => ({
+      stillListed: stillListed.filter(({ deviceID }) => !goneIDs.includes(deviceID)),
+    }));
+  }
+
+  function settle(change: (account: JoinedAccount) => Partial<JoinedAccount>) {
     setJoinedAccount((current) => {
-      const settled = current && { ...current, hasOtherBackup: false };
+      const settled = current && { ...current, ...change(current) };
       return settled && hasMoreToSay(settled) ? settled : null;
     });
   }
 
   return {
+    settleStillListed,
     copy,
     question,
     choice,

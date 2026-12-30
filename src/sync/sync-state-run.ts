@@ -385,7 +385,8 @@ async function uploadDiary(
 
 /**
  * Sends a change of the list that was agreed to earlier and got no answer. Where it
- * needs a new question it goes on waiting, and the removal asks.
+ * needs a new question it goes on waiting, and the removal asks: no backup goes out
+ * before that, so the screen has to lead there.
  */
 async function finishEarlierChange(
   run: Run,
@@ -408,6 +409,10 @@ async function finishEarlierChange(
     await showToCloud(run);
   } else if (finished.status === "failed" || finished.status === "stopped") {
     throw refusalOf(finished);
+  } else if (finished.status === "ask_about_copy") {
+    throw refuse("removal_waiting");
+  } else if (finished.status === "not_replaceable") {
+    throw refusalOfBackup(opened.state);
   }
 }
 
@@ -430,33 +435,42 @@ export type EndedSessions =
 export async function endRemovedSessions(
   { context, client }: Run,
   registry: VerifiedRegistry,
-): Promise<EndedSessions> {
+): Promise<{
+  sessions: EndedSessions;
+  /** With `needs_credentials`: the devices to end with them, one after the other. */
+  openSessions: readonly string[];
+}> {
+  const plain = (sessions: EndedSessions) => ({ sessions, openSessions: [] });
   try {
     const gone = new Set(findRemovedBy(registry, context.deviceID));
     if (gone.size === 0) {
-      return "ended";
+      return plain("ended");
     }
     await requireCurrent(context);
     const attached = await context.callSync((token) => client.listDevices(token));
     if (!attached.ok) {
-      return "unknown";
+      return plain("unknown");
     }
-    let ended: EndedSessions = "ended";
-    for (const { deviceID } of attached.devices) {
-      if (gone.has(deviceID)) {
-        await requireCurrent(context);
-        const answer = await context.callSync((token) => client.removeDevice(token, { deviceID }));
-        if (!answer.ok && answer.errorCode === "invalid_current_password") {
-          return "needs_credentials";
-        }
-        if (!answer.ok && answer.errorCode !== "device_not_found") {
-          ended = "unknown";
-        }
+    const bound = attached.devices
+      .map(({ deviceID }) => deviceID)
+      .filter((deviceID) => gone.has(deviceID));
+    const notEnded: string[] = [];
+    for (const [index, deviceID] of bound.entries()) {
+      await requireCurrent(context);
+      const answer = await context.callSync((token) => client.removeDevice(token, { deviceID }));
+      if (!answer.ok && answer.errorCode === "invalid_current_password") {
+        return {
+          sessions: "needs_credentials",
+          openSessions: [...notEnded, ...bound.slice(index)],
+        };
+      }
+      if (!answer.ok && answer.errorCode !== "device_not_found") {
+        notEnded.push(deviceID);
       }
     }
-    return ended;
+    return plain(notEnded.length === 0 ? "ended" : "unknown");
   } catch {
-    return "unknown";
+    return plain("unknown");
   }
 }
 

@@ -953,6 +953,23 @@ describe("useBackupSyncAccountConnection", () => {
       expect(result.current.isRecoveringSync).toBe(false);
     });
 
+    it("carries the device that stored a wrong key for the phrase into the error", async () => {
+      const core = createBackupSyncSessionCoreMock();
+      const errorCode = "recovery_key_refused_numbered";
+      mockRecoverBackupSyncAccess.mockResolvedValue({ ok: false, errorCode, deviceName: "2" });
+      const { result } = await renderHook(() => useBackupSyncAccountConnection(core));
+
+      await act(async () => {
+        await result.current.handleRecoverSync();
+      });
+
+      expect(core.setErrorState).toHaveBeenCalledWith({
+        code: errorCode,
+        scope: "account",
+        deviceName: "2",
+      });
+    });
+
     it("carries the server's Retry-After into a rate-limited recovery error", async () => {
       const core = createBackupSyncSessionCoreMock();
       mockRecoverBackupSyncAccess.mockResolvedValue({
@@ -1158,6 +1175,22 @@ describe("useBackupSyncAccountConnection", () => {
         );
         expect(result.current.pendingTOTPChallenge).toBeNull();
         expect(result.current.isRecoveringSync).toBe(false);
+      });
+
+      it("carries the device that stored a wrong key for the phrase into the error", async () => {
+        const errorCode = "recovery_key_refused_named";
+        mockCompleteBackupSyncRecoveryTOTPChallenge.mockResolvedValue({
+          ok: false,
+          errorCode,
+          challengeSpent: true,
+          deviceName: "Tablet",
+        });
+        const { core, result } = await recoverIntoChallenge();
+        await act(() => result.current.handleSubmitTOTPChallenge());
+
+        expect(core.setErrorState).toHaveBeenLastCalledWith(
+          expect.objectContaining({ code: errorCode, deviceName: "Tablet" }),
+        );
       });
 
       it("drops the spent challenge with no error and keeps the phrase when the key replacement was declined", async () => {

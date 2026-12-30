@@ -60,14 +60,18 @@ import type {
   ManagedCloudPartnerAccessOverview,
 } from "../../sync/managed-cloud-api-client";
 
+/** A button that opens a screen in place of this one. */
+type InPlaceEntry = {
+  hint: string;
+  isDisabled: boolean;
+  label: string;
+  onOpen: () => void;
+};
+
 export type BackupSyncFlowScreenProps = {
   joinResult: JoinResultSectionProps | null;
-  ownCodeEntry: {
-    hint: string;
-    isDisabled: boolean;
-    label: string;
-    onOpen: () => void;
-  } | null;
+  ownCodeEntry: InPlaceEntry | null;
+  signedDevicesEntry: InPlaceEntry | null;
   authLoginValue: string;
   authPasswordValue: string;
   billingOffers: ResolvedBillingOffer[];
@@ -205,6 +209,7 @@ export type BackupSyncFlowScreenProps = {
 export function BackupSyncFlowScreen({
   joinResult,
   ownCodeEntry,
+  signedDevicesEntry,
   authLoginValue,
   authPasswordValue,
   billingOffers,
@@ -523,6 +528,17 @@ export function BackupSyncFlowScreen({
         statusMessage={statusMessage}
         viewData={viewData}
       />
+      {signedDevicesEntry ? (
+        <FeatureCard description={signedDevicesEntry.hint}>
+          <AppButton
+            disabled={signedDevicesEntry.isDisabled}
+            label={signedDevicesEntry.label}
+            onPress={signedDevicesEntry.onOpen}
+            testID="backup-sync-signed-devices-button"
+            variant="secondary"
+          />
+        </FeatureCard>
+      ) : null}
       {ownCodeEntry ? (
         <FeatureCard description={ownCodeEntry.hint}>
           <AppButton
