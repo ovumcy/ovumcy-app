@@ -556,7 +556,7 @@ The proof is a header, so that `confirm` can cover the exact bytes of the body; 
 | server | the three shared secrets | not the identity | RFC 9807, 10.7 |
 | server | ticket of a proof | opens under the purpose of the route, not expired, not used, credential unchanged; its account is the account of the session, where the request has one | this section |
 | server | ticket for a new record | opens under the purpose of the route, not expired; same name, reset token or session as in the request | this section |
-| server | KE3 | length and constant-time comparison, before the body is read; no session key is used before it | RFC 9807, 6.4.4 |
+| server | KE3 | length and constant-time comparison, before the body is read; no session key is used before it, with one exception: `registration_mac` in the answer to the `start` of a password change | RFC 9807, 6.4.4; the exception: this section |
 | server | `confirm` | constant-time comparison over the bytes that arrived, before the action reads them | this section |
 
 A curve library may accept more than one form of a point, so the length of 33 bytes is a check of its own. The server reduces a hash to a scalar in constant time (RFC 9497, 7.4).
