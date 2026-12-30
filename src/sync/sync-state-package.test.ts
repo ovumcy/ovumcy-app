@@ -126,9 +126,16 @@ describe("the recovery package of another device's change", () => {
   });
 
   it("is left alone by the device that made the change, and by one that joined with the phrase", async () => {
-    const { server, tablet } = await setUpTwoDevices();
+    const { server, phone, tablet } = await setUpTwoDevices();
     await read(tablet);
-    await save(tablet, "next");
+    expect(await save(phone, "next")).toMatchObject({
+      status: "saved",
+      state: { trust: { packageTrace: null } },
+    });
+    expect(await save(tablet, "own")).toMatchObject({
+      status: "ask_first",
+      state: { trust: { packageTrace: null } },
+    });
     expect(server.sent("getRecoveryPackage")).toEqual([]);
     expect(sent(server)).toEqual([]);
   });
