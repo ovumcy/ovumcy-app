@@ -36,6 +36,7 @@ import { createDefaultSyncPreferencesRecord } from "./sync-contract";
 import { decodeSyncSnapshot } from "./sync-snapshot-service";
 import { openServerBackup, readPresentState, type ReadyState } from "./sync-state-read";
 import type { RemovalAnswer, RemovalQuestion } from "./sync-state-removal-question";
+import * as engine from "./sync-state-remove";
 import {
   type CopyQuestion,
   runStateDevices,
@@ -662,6 +663,25 @@ describe("a backup that does not open", () => {
     await stores.storage.writeGivenUpBackup(null, () => true);
     expect(await keep(blob, false)).toMatchObject({ status: "saved" });
     expect(await stores.storage.readGivenUpBackup()).toEqual(blob);
+
+    // What cannot be read or written says so, and nothing is given up for it.
+    const { storage, keyStore } = stores;
+    const failure = new Error("disk full");
+    jest.spyOn(storage, "readGivenUpBackup").mockRejectedValueOnce(failure);
+    expect(await keep(another, true)).toEqual({ status: "chain_not_stored" });
+    jest.spyOn(keyStore, "updateRegistryTrust").mockResolvedValueOnce({ status: "wiped" });
+    expect(await keep(another, true)).toEqual({ status: "wiped" });
+    expect(await storage.readGivenUpBackup()).toEqual(blob);
+    jest.spyOn(storage, "writeGivenUpBackup").mockRejectedValueOnce(failure);
+    expect(await keep(another, true)).toEqual({ status: "chain_not_stored" });
+  });
+
+  it("needs no question when the server has none and the diary here is the newest", async () => {
+    const setup = await setUp();
+    setup.server.state = { ...setup.server.state, blob: null };
+    expect(await setup.remove()).toMatchObject({ ok: true, status: "removed" });
+    expect(setup.askAboutCopy).not.toHaveBeenCalled();
+    expect(await hasOwnDay(setup.phone)).toBe(true);
   });
 
   it("does not replace the one kept before with bytes that only claim to be it", async () => {
@@ -822,5 +842,111 @@ describe("the list of devices", () => {
       { isThisDevice: true, letIn: { by: null, how: "with_first_phrase" } },
       { isThisDevice: false, letIn: { by: null, how: "with_first_phrase" } },
     ]);
+  });
+
+  it("shows nothing from here when the list was lost on this device too", async () => {
+    const setup = await setUp();
+    await read(setup.phone);
+    await setup.input.storage.writeDeviceRegistryEntries([], () => true);
+    setup.server.intercept("getRegistry", lostRequest);
+    expect(await runStateDevices(setup.input)).toEqual({ ok: false, errorCode: "network_failed" });
+  });
+});
+
+describe("a phone that another one has removed", () => {
+  async function setUpRemoved() {
+    const setup = await setUp();
+    const { server, phone, tablet, epochKey } = setup;
+    const registry = registryOf(server.state.entries)!;
+    const signer = await keysOf(tablet);
+    const deviceIDs = [phone.context.deviceID];
+    await writeEntry(server, built(removeDevices({ registry, signer, deviceIDs, epochKey })), signer);
+    return setup;
+  }
+  const refused = { ok: false, errorCode: "device_removed" };
+
+  it("removes nobody and answers for no phrase", async () => {
+    const setup = await setUpRemoved();
+    expect(await setup.remove()).toEqual(refused);
+    expect(setup.askAboutRemoval).not.toHaveBeenCalled();
+    const answer = { recoveryPhrase: own.recoveryPhrase, setItMyself: true };
+    expect(await runStatePhraseAnswer({ ...setup.input, ...answer })).toEqual(refused);
+  });
+
+  it("shows no list, with a server or without", async () => {
+    const setup = await setUpRemoved();
+    expect(await runStateDevices(setup.input)).toEqual(refused);
+    setup.server.intercept("getRegistry", lostRequest);
+    expect(await runStateDevices(setup.input)).toEqual({ ok: false, errorCode: "network_failed" });
+  });
+});
+
+describe("a removal that cannot go on", () => {
+  it.each([
+    [{ status: "not_built", reason: "chain_full" }, "device_list_full"],
+    [{ status: "not_built", reason: "entry_too_large" }, "generic"],
+    [{ status: "no_further_backup" }, "generic"],
+  ] as const)("says why: %j", async (result, errorCode) => {
+    const setup = await setUp();
+    jest.spyOn(engine, "sendRemoval").mockResolvedValueOnce(result);
+    expect(await setup.remove()).toEqual({ ok: false, errorCode });
+    expect(isListed(setup, setup.tablet)).toBe(true);
+  });
+
+  it("does not know about the sessions when the server names none", async () => {
+    const setup = await setUp();
+    setup.client.listDevices.mockResolvedValueOnce(LOST as never);
+    expect(await setup.remove()).toMatchObject({ ok: true, sessions: "unknown" });
+    setup.client.listDevices.mockRejectedValueOnce(new Error("no answer"));
+    expect(await setup.remove()).toMatchObject({ ok: true, sessions: "unknown" });
+  });
+
+  describe("ends the next backup", () => {
+    async function uploadAfter(prepare: (setup: Setup) => void) {
+      const setup = await setUp();
+      setup.server.intercept("writeState", lostRequest);
+      setup.server.intercept("writeState", lostRequest);
+      await setup.remove();
+      const { blob } = setup.server.state;
+      prepare(setup);
+      const uploadOverBackupGuard = { confirmUploadOverExistingBackup: async () => true };
+      const result = await runStateUpload({ ...setup.input, now: NOW, uploadOverBackupGuard });
+      expect(setup.server.state.blob).toBe(blob);
+      return result;
+    }
+
+    it("when the list cannot be read", async () => {
+      const result = await uploadAfter(() => {
+        jest.spyOn(engine, "openRemoval").mockResolvedValueOnce({ status: "list_shortened" });
+      });
+      expect(result).toEqual({ ok: false, errorCode: "device_list_shortened" });
+    });
+
+    it("when the server refuses it", async () => {
+      const refusal = { ok: false, errorCode: "rate_limited" };
+      const result = await uploadAfter(({ server }) =>
+        server.intercept("writeState", async () => refusal),
+      );
+      expect(result).toEqual(refusal);
+    });
+
+    it("when it gets no answer once more", async () => {
+      const result = await uploadAfter(({ server }) => server.intercept("writeState", lostRequest));
+      expect(result).toMatchObject({ ok: false });
+    });
+
+    it("when its entry is not found any more", async () => {
+      const open = engine.openRemoval;
+      const result = await uploadAfter(() => {
+        jest.spyOn(engine, "openRemoval").mockImplementationOnce(async (context) => {
+          const read = (await open(context)) as Extract<
+            engine.OpenRemovalResult,
+            { status: "opened" }
+          >;
+          return { ...read, opened: { ...read.opened, waiting: null } };
+        });
+      });
+      expect(result).toMatchObject({ ok: false });
+    });
   });
 });

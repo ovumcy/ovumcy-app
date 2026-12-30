@@ -183,8 +183,6 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
             continue;
           }
           throw refusalOf(result);
-        case "no_further_backup":
-          throw refuse("generic");
         case "not_built":
           throw refuse(result.reason === "chain_full" ? "device_list_full" : "generic");
         case "failed":
@@ -195,7 +193,7 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
         case "backup_too_large":
           throw refusalOf(result);
         default:
-          // All of these were settled above for the same state.
+          // `no_further_backup`. The rest was settled above for the same state.
           throw refuse("generic");
       }
     }

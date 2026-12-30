@@ -1,4 +1,5 @@
 import { createLocalAppStorageMock } from "../test/create-local-app-storage-mock";
+import { createSyncAPIClient } from "./sync-api-client";
 import { answerForOpenPhrase, readSignedDevices, removeSignedDevice } from "./sync-client-service";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
 
@@ -80,4 +81,13 @@ it("hands each run the screen's own answers, questions and stores while it is on
   expect(mockRun.runStateDevices.mock.calls).toEqual([[place]]);
   expect(mockRun.runStateRemoval.mock.calls).toEqual([[{ ...place, ...removal }]]);
   expect(mockRun.runStatePhraseAnswer.mock.calls).toEqual([[{ ...place, ...answer }]]);
+});
+
+it("uses the clients of the app where the caller brings none", async () => {
+  mockSwitch.PROTOCOL_V2_ENABLED = true;
+  const { storage, secretStore, preferences } = setUp().source;
+  await readSignedDevices({ storage, secretStore, preferences });
+  expect(mockRun.runStateDevices.mock.calls).toEqual([
+    [expect.objectContaining({ createClient: createSyncAPIClient })],
+  ]);
 });
