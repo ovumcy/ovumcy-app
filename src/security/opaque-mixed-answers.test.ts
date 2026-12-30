@@ -50,8 +50,9 @@ function createServer(kind: OpaqueServerKind) {
       return finishRegistration(config, typed, blind, response, randomBytes(32)).record;
     },
     answer(name: string, record: Bytes, purpose: Purpose, pending: PendingProof): ProofAnswer {
+      const context = buildOpaqueContext(kind, PROFILE, purpose, pending.serverName);
       const { ke2, sessionKey } = answerSignIn(
-        { context: utf8ToBytes(buildOpaqueContext(kind, PROFILE, purpose)), stretch },
+        { context: utf8ToBytes(context), stretch },
         keys,
         identifierOf(name),
         record,
@@ -72,10 +73,15 @@ function createServer(kind: OpaqueServerKind) {
   };
 }
 
-const start = (purpose: Purpose, server: OpaqueServerKind = "sync") =>
+const start = (
+  purpose: Purpose,
+  server: OpaqueServerKind = "sync",
+  serverUrl = "https://sync.example.org",
+) =>
   startProof({
     server,
     purpose,
+    serverUrl,
     password: PASSWORD,
     ...(purpose === "change-password" ? { newPassword: "eight quiet lanterns" } : {}),
   });
@@ -108,6 +114,10 @@ async function beginOther(kind: string): Promise<ProofAnswer> {
       return sync.answer("bella", sync.register("bella", PASSWORD), "sign-in", await start("sign-in"));
     case "another purpose":
       return sync.answer("anna", anna, "delete-account", await start("delete-account"));
+    case "the same server under another address": {
+      const pending = await start("sign-in", "sync", "https://other.example.org");
+      return sync.answer("anna", anna, "sign-in", pending);
+    }
     default: {
       const record = account.register("anna", PASSWORD);
       return account.answer("anna", record, "sign-in", await start("sign-in", "account"));
@@ -121,6 +131,7 @@ describe("an answer put together from two exchanges", () => {
     "an earlier record",
     "another name with the same password",
     "another purpose",
+    "the same server under another address",
     "the other kind of server",
   ])("is refused with any one part, or all but one, of %s", async (kind) => {
     for (const [name, at, size] of PARTS) {

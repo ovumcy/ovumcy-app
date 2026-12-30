@@ -20,6 +20,8 @@ import { scryptBytes } from "./platform-scrypt";
 
 jest.mock("expo-crypto", () => ({ getRandomBytes: jest.fn() }));
 jest.mock("./platform-scrypt", () => ({ scryptBytes: jest.fn() }));
+// What a phone has in place of the browser's class.
+const { URL: PhoneURL } = jest.requireActual<{ URL: typeof URL }>("whatwg-url-minimum");
 
 const random = getRandomBytes as jest.Mock;
 const base64 = (hex: string) => fromByteArray(hexToBytes(hex));
@@ -106,6 +108,7 @@ describe("our own vectors through the client half", () => {
       const pending = await startProof({
         server: vector.server as OpaqueServer,
         purpose: vector.purpose as ProofPurposes["sync"] & ProofPurposes["account"],
+        serverUrl: `https://${vector.serverName}/`,
         password: vector.typedPassphrase,
       });
       expect(pending.ke1).toBe(base64(vector.ke1Hex));
@@ -129,6 +132,29 @@ describe("our own vectors through the client half", () => {
     60_000,
   );
 
+  it.each([["browser", URL], ["phone", PhoneURL]] as const)(
+    "names of servers, %s",
+    async (_, implementation) => {
+      const own = globalThis.URL;
+      random.mockReset().mockImplementation((length: number) => new Uint8Array(length).fill(1));
+      globalThis.URL = implementation;
+      try {
+        const nameOf = async (serverUrl: string) => {
+          const request = { server: "sync", purpose: "sign-in", password: "x", serverUrl } as const;
+          const pending = await startProof(request);
+          pending.discard();
+          return pending.serverName;
+        };
+        for (const { url, name } of vectors.serverNames) expect(await nameOf(url)).toBe(name);
+        for (const url of ["", "sync.example.org", "file:///"]) {
+          await expect(nameOf(url)).rejects.toMatchObject({ code: "invalid-input" });
+        }
+      } finally {
+        globalThis.URL = own;
+      }
+    },
+  );
+
   it("password change", async () => {
     const [answer] = vectors.newRecordAnswers;
     const vector = vectors.signIns.find(({ id }) => id === answer!.signIn)!;
@@ -143,6 +169,7 @@ describe("our own vectors through the client half", () => {
     const pending = await startProof({
       server: "account",
       purpose: "change-password",
+      serverUrl: `https://${vector.serverName}/`,
       password: vector.typedPassphrase,
       newPassword: registration.typedPassphrase,
     });

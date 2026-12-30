@@ -180,8 +180,9 @@ const server = {
   privateKey: keyPair.secretKey,
   publicKey: keyPair.publicKey,
 };
+const SERVER = { server: "sync", serverUrl: "https://sync.example.org" } as const;
 const configFor = (purpose: string): OpaqueConfig => ({
-  context: utf8ToBytes(buildOpaqueContext("sync", PROFILE, purpose)),
+  context: utf8ToBytes(buildOpaqueContext("sync", PROFILE, purpose, "sync.example.org")),
   // As opaque-key-stretching.ts hands it to scrypt: as lowercase hex.
   stretch: (oprfOutput) => stretchFast(utf8ToBytes(bytesToHex(oprfOutput))),
 });
@@ -248,7 +249,7 @@ const refusedAs = (code: string) => expect.objectContaining({ code });
 
 /** A proof up to the answer of the server; `finish` runs it with changes to that answer. */
 async function begin(client: Client, password = PASSWORD) {
-  const pending = await client.startProof({ server: "sync", purpose: "sign-in", password });
+  const pending = await client.startProof({ ...SERVER, purpose: "sign-in", password });
   const { ke2, sessionKey, expectedKe3 } = answerProof(bytesToHex(decode(pending.ke1)));
   return {
     ke2,
@@ -262,7 +263,7 @@ async function begin(client: Client, password = PASSWORD) {
 async function beginChange(client: Client) {
   const purpose = "change-password";
   const pending = await client.startProof({
-    server: "sync",
+    ...SERVER,
     purpose,
     password: PASSWORD,
     newPassword: NEW_PASSWORD,
@@ -590,7 +591,7 @@ const CHECKS: Record<string, (client: Client) => Promise<void>> = {
   "a proof that is given up while it runs is not made": async (client) => {
     for (const purpose of ["sign-in", "change-password"] as const) {
       const pending = await client.startProof({
-        server: "sync",
+        ...SERVER,
         purpose,
         password: PASSWORD,
         ...(purpose === "sign-in" ? {} : { newPassword: NEW_PASSWORD }),
@@ -676,7 +677,7 @@ const CHECKS: Record<string, (client: Client) => Promise<void>> = {
     // A genuine answer that was made for another purpose.
     const { finish } = await begin(client);
     const pending = await client.startProof({
-      server: "sync",
+      ...SERVER,
       purpose: "delete-account",
       password: PASSWORD,
     });

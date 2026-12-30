@@ -348,7 +348,8 @@ export const buildOpaqueContext = (
   server: OpaqueServerKind,
   profile: number,
   purpose: string,
-): string => `ovumcy/v2/opaque-context/${server}/${profile}/${purpose}`;
+  serverName: string,
+): string => `ovumcy/v2/opaque-context/${server}/${profile}/${purpose}/${serverName}`;
 
 export const buildTicketAad = (server: OpaqueServerKind, purpose: string): string =>
   `ovumcy/v2/opaque-ticket/${server}/${purpose}`;
