@@ -24,6 +24,7 @@ import {
   writeEntry,
 } from "../test/sync-state-server";
 import * as registryState from "./device-registry-state";
+import { openAccount } from "./sync-state-join";
 import { openServerBackup, readPresentState, type ReadyState } from "./sync-state-read";
 import { refusalOf } from "./sync-state-refusal";
 import { createFirstState, saveNextBackup } from "./sync-state-write";
@@ -109,6 +110,28 @@ it("takes the newest key after several changes, and asks for it once", async () 
   await read(phone);
   expect(asked(server)).toBe(1);
   expect(await save(phone, "own")).toMatchObject({ status: "ask_first" });
+});
+
+it("leaves the recovery package of another device's change as it is, and sends nothing", async () => {
+  const { server, phone, tablet, signer, epochKey } = await setUp();
+  const { epochKey: next } = await startEpoch(server, signer, epochKey, "second");
+  const newPhrase = keysNamed("phrase of second");
+  const wrong = sealWrongKey(server.state.recoveryPackage!, newPhrase, signer);
+  server.state = { ...server.state, recoveryPackage: wrong };
+
+  const { length } = server.requests;
+  expect(await read(phone)).toMatchObject({ epochKey: next, keyRefusal: null });
+  expect(server.state.recoveryPackage).toBe(wrong);
+  const sent = new Set(server.requests.slice(length).map(({ method }) => method));
+  expect([...sent].sort()).toEqual(["getBlob", "getEpochDelivery", "getRegistry"]);
+
+  // It shows only where the phrase is needed.
+  const laptop = createPhone(server, "laptop");
+  expect(await openAccount(laptop.context, newPhrase)).toMatchObject({
+    status: "key_refused",
+    reason: "wrong_key",
+    senderID: tablet.context.deviceID,
+  });
 });
 
 it("names the sender of a wrong key, keeps the earlier one, and uploads nothing", async () => {
