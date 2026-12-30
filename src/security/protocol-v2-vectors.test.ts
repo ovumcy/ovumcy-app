@@ -1505,6 +1505,25 @@ describe("protocol v2 vectors", () => {
     ).toThrow("invalid_package_replacement");
   });
 
+  it("refuses a replacement whose parts only together have the right length", () => {
+    const [stored, next] = [replacement.storedPackage, replacement.newPackage].map(
+      (id) => deliveries.find((vector) => vector.id === id)!,
+    );
+    const right = replacementOf(stored!, next!);
+    const shifted = {
+      ...right,
+      scopeId: right.scopeId.slice(0, 15),
+      entryHash: concatBytes(right.scopeId.slice(15), right.entryHash),
+    };
+    expect(
+      verifyPackageReplacementSignature(
+        hexToBytes(replacement.signerPublicKeyHex),
+        shifted,
+        hexToBytes(replacement.signatureHex),
+      ),
+    ).toBe(false);
+  });
+
   it.each(
     built.negative
       .filter(
