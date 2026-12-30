@@ -658,6 +658,10 @@ describe("a backup that does not open", () => {
       trust: { givenUp: { epochKey: { epoch: 2 } } },
     });
     expect(await stores.storage.readGivenUpBackup()).toEqual(another);
+    // The bytes are gone, and the record still names them.
+    await stores.storage.writeGivenUpBackup(null, () => true);
+    expect(await keep(blob, false)).toMatchObject({ status: "saved" });
+    expect(await stores.storage.readGivenUpBackup()).toEqual(blob);
   });
 
   it("does not replace the one kept before with bytes that only claim to be it", async () => {
