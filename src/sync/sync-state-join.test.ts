@@ -377,7 +377,7 @@ describe("joining", () => {
     const saveList = jest.spyOn(storage, "writeDeviceRegistryEntries");
     const saveNote = jest.spyOn(storage, "writePhraseNote");
     await takeDiary(tablet, account);
-    expect(await storage.readPhraseNote()).toEqual({ known: hash, attempt: null });
+    expect(await storage.readPhraseNote()).toEqual({ known: hash, attempt: null, follows: null });
     // After a stop between the two the list alone would tell of a change.
     expect(saveNote.mock.invocationCallOrder[0]).toBeLessThan(
       saveList.mock.invocationCallOrder.at(-1)!,

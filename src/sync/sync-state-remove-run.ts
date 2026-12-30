@@ -2,7 +2,7 @@ import { listDevices, type ListedDevice } from "../security/protocol-v2-device-n
 import { isListedWithKeys, MAX_REGISTRY_ENTRIES } from "../security/protocol-v2-registry";
 import { findRemovedBy, readPhraseOrigin } from "../security/protocol-v2-registry-origins";
 import { loadDeviceRegistry } from "./device-registry-state";
-import type { PhraseNote } from "./sync-contract";
+import type { ToldPhrase } from "./sync-contract";
 import { canSealPackage, sendOwnPackage } from "./sync-state-package";
 import {
   changesPhrase,
@@ -152,7 +152,8 @@ export type StateRemovalResult =
 export type StatePhraseChangeResult =
   /**
    * `phrase_changed` with no `newPhrase`: a change begun earlier had arrived, or was
-   * finished now, and no other one was begun. `kept`: the person said no, after an
+   * finished now, and no other one was begun. The status alone never says that a phrase
+   * shown in this run is valid: `newPhrase` does. `kept`: the person said no, after an
    * earlier removal had arrived in this run.
    */
   | ListChanged<"phrase_changed" | "kept">
@@ -577,7 +578,7 @@ async function readKnownDevices({
  */
 export function keepStatePhraseNews(
   { keyStore, storage }: Pick<StateRunInput, "keyStore" | "storage">,
-  told: PhraseNote,
+  told: ToldPhrase,
 ): Promise<boolean> {
   const wipeEpoch = readSyncWipeEpoch();
   return oneAtATime(async () => {

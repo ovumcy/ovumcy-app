@@ -114,7 +114,7 @@ describe.each([
 
   it("are apart from the note about the phrase, which stays with them", async () => {
     const storage = open();
-    const note = { known: "ab".repeat(32), attempt: null };
+    const note = { known: "ab".repeat(32), attempt: null, follows: null };
     await expect(storage.readPhraseNote()).resolves.toBeNull();
     await expect(storage.writePhraseNote(note, () => false)).resolves.toBe(false);
     await expect(storage.readPhraseNote()).resolves.toBeNull();
@@ -151,7 +151,7 @@ describe("the registry table", () => {
   it("holds the note about the phrase encrypted, in a row of its own", async () => {
     const disk = createNodeSqliteStorage();
     const known = "ab".repeat(32);
-    await disk.storage.writePhraseNote({ known, attempt: null }, always);
+    await disk.storage.writePhraseNote({ known, attempt: null, follows: null }, always);
     expect(disk.rows(TABLE).map(({ id }) => id)).toEqual([-3]);
     expect(JSON.stringify(disk.rows(TABLE))).not.toContain(known);
   });

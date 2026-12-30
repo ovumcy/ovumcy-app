@@ -65,7 +65,7 @@ export type PhraseReport = {
     | null
     /** It opens the backup, and the earlier one nothing that is written from now on. */
     | "in_force"
-    /** It opens nothing. */
+    /** It opens nothing. `phraseNews.canStillArrive` says whether that can change. */
     | "not_in_force"
     /** No answer yet: keep both. `phraseNews` says later how it ended. */
     | "unknown";

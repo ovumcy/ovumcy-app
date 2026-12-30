@@ -385,7 +385,8 @@ export function trustAccount(
     }
     // The person has just typed it. Not kept, it is told as a change by another device.
     const { entryHash } = readPhraseOrigin(account.registry);
-    await updatePhraseNote(stores, wipeEpoch, () => ({ known: entryHash, attempt: null }));
+    const note = { known: entryHash, attempt: null, follows: null };
+    await updatePhraseNote(stores, wipeEpoch, () => note);
     const saved = await readLocally(
       saveDeviceRegistry(stores, { device: keys, wipeEpoch }, account.registry, {
         waitingAtRead: account.waitingAtRead,

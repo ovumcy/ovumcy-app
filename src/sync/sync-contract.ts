@@ -432,7 +432,12 @@ export type PhraseNote = {
   known: string | null;
   /** A change begun here of which they have not been told how it ended. */
   attempt: string | null;
+  /** The entry that `attempt` follows. While it is the newest one, the place is free. */
+  follows: string | null;
 };
+
+/** What of a note the person has been told. */
+export type ToldPhrase = Pick<PhraseNote, "known" | "attempt">;
 
 export type SyncDeviceIdentity = {
   deviceID: string;
