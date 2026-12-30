@@ -270,6 +270,12 @@
     },
     {
       "server": "sync",
+      "purpose": "cancel-reset",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/cancel-reset",
+      "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/cancel-reset"
+    },
+    {
+      "server": "sync",
       "purpose": "remove-device",
       "contextUtf8": "ovumcy/v2/opaque-context/sync/1/remove-device",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/remove-device"

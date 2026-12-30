@@ -203,6 +203,7 @@ const PURPOSES: Record<OpaqueServerKind, string[]> = {
     "totp-enroll",
     "totp-disable",
     "delete-account",
+    "cancel-reset",
     "remove-device",
     "state-write",
     "recovery-key",

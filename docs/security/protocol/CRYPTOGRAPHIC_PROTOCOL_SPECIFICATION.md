@@ -501,9 +501,9 @@ One run takes 32 MiB. A phone that cannot give it says so, and never says "wrong
 
 `<server>` is `sync` or `account`. The purposes of a proof:
 
-- both: `sign-in`, `change-password`, `recovery-code`, `totp-enroll`, `totp-disable`, `delete-account`, and `recovery-key` for the v1 package;
+- both: `sign-in`, `change-password`, `recovery-code`, `totp-enroll`, `totp-disable`, `delete-account`, `cancel-reset`, and `recovery-key` for the v1 package;
 - `sync` only: `remove-device`, `state-write`, and `rekey` of v1;
-- `account` only: `cancel-reset`, `state-permission`.
+- `account` only: `state-permission`.
 
 The two v1 purposes go away with their routes. A ticket for a new record has the purpose `register` or `reset`, on the account service also `upgrade` (a guest account that gets a password).
 
@@ -529,11 +529,12 @@ The proof is a header, so that `confirm` can cover the exact bytes of the body; 
 **Ticket.** The server keeps nothing between the two requests. It seals its state with AES-256-GCM under a random key that lives as long as the process: a random ticket id, the expected KE3, the session key, a digest of the stored credential, the account or a random value of the same length, purpose, the key id of the stored record, the key id for a new record, profile and expiry. A ticket has one length for every name, and the app treats it as opaque text.
 
 - It is valid for two minutes and for its purpose. A request that proves nothing writes nothing to the database.
-- A valid proof uses the ticket up, whatever comes of the action. The ticket id is stored in the same transaction as the action; when the action is refused or rolled back, it is stored by itself.
+- A right KE3 uses the ticket up, whatever comes of the request. The server stores the ticket id by itself, before it reads the body, and goes on only when that write has succeeded: of two requests with one ticket exactly one goes on. The action's own transaction checks again that the stored credential is the one that `start` used.
 - A request with a session carries a ticket of the same account. Otherwise a stolen session could be used with the password of another account.
 - A ticket for a new record holds the name, the reset token or the session that asked for it, the key id and the profile. It works only in a request with the same one. It needs no proof.
 - The server checks the ticket and KE3 before it reads the body, so a made-up proof costs it no more than a header.
-- The stored credential has to be the one that `start` used. When a reset or another change came in between, the ticket has expired, or the server was restarted, the answer is one fixed code, and the app starts again by itself once.
+- The stored credential has to be the one that `start` used. When a reset or another change came in between, the ticket has expired, the server was restarted, or the ticket id could not be stored, the answer is one fixed code, and the app starts again by itself once.
+- A ticket that is used already has a code of its own. The first request with it may still be running or may have done its work, so the app does not start again by itself.
 
 **Two additions to the RFC.** `confirm` ties the proof to one action, so whoever sits inside the TLS connection cannot put another record or another body beside a genuine KE3. `registration_mac` does the same for the server's half of a password change: without it such a party could answer the request for the new password with an element of its own and use the record to guess that password offline. The app checks `registration_mac` after the server has proved itself and before it makes the new record. Both are one HMAC under the session key, which OPAQUE hands out for such a use.
 
@@ -561,7 +562,7 @@ The proof is a header, so that `confirm` can cover the exact bytes of the body; 
 
 A curve library may accept more than one form of a point, so the length of 33 bytes is a check of its own. The server reduces a hash to a scalar in constant time (RFC 9497, 7.4).
 
-**Guessing.** The app learns whether the password was right before the server does. Every `start` therefore counts as a failed attempt in the limits that the action has today, for names without an account too, and a valid proof gives the attempt back (RFC 9807, 9.2).
+**Guessing.** The app learns whether the password was right before the server does. Every `start` therefore counts as a failed attempt in the limits that the action has today, for names without an account too, and the first request with a valid proof gives the attempt back (RFC 9807, 9.2).
 
 What has to be counted is every evaluation of an element under the key of a name. With one KE2 in hand, each further evaluation tests one more guess, whichever route gives it. So `POST /auth/opaque/register` counts in the sign-in limits of the name as well, whether the name is taken or not and also with a reset token, and gives the attempt back only when the new record is stored. A `start` for a password change evaluates two elements and counts twice.
 
