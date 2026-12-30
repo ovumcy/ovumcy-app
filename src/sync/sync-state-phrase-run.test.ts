@@ -33,6 +33,7 @@ import {
   registryOf,
 } from "../test/sync-state-server";
 import { loadDeviceRegistry } from "./device-registry-state";
+import type { ToldPhrase } from "./sync-contract";
 import { sendOwnPackage } from "./sync-state-package";
 import * as questions from "./sync-state-removal-question";
 import * as engine from "./sync-state-remove";
@@ -88,6 +89,7 @@ describe.each(["self_hosted", "managed"] as const)("a new phrase on a %s account
       phraseNews: {
         status: "new_in_force",
         isLastShown: true,
+        canStillArrive: false,
         told: { known: newestHash(setup), attempt: newestHash(setup) },
       },
     });
@@ -414,6 +416,20 @@ describe("a phrase change that was interrupted", () => {
     expect(await openWith(setup, own.recoveryPhrase)).toBe("first");
   });
 
+  it("says that it cannot tell while the list on the phone cannot be read", async () => {
+    const setup = await setUpPhrase();
+    const { storage } = setup.phone.context.stores;
+    setup.askForCredentials.mockImplementationOnce(async () => {
+      jest.spyOn(storage, "readDeviceRegistryEntries").mockRejectedValue(new Error("disk"));
+      return setup.credentials;
+    });
+    expect(await setup.change()).toMatchObject({
+      ok: false,
+      newPhrase: "unknown",
+      phraseNews: null,
+    });
+  });
+
   it("before the entry is stored says that the earlier phrase stays, also later", async () => {
     const setup = await setUpPhrase();
     const before = writes(setup).length;
@@ -590,6 +606,25 @@ describe("a phrase change that was interrupted", () => {
       expect(await openWith(setup, setup.shown[0]!)).toBe("phrase_refused");
     });
 
+    it("and told again when a server that lies puts it into the list after all", async () => {
+      const setup = await setUpPhrase();
+      await leaveWaiting(setup);
+      const [entry] = writes(setup).at(-1)!.entries;
+      const confirm = jest.fn<Promise<boolean>, [unknown]>().mockResolvedValue(true);
+      const given = await upload(setup, confirm);
+      expect(given).toMatchObject({
+        phraseNews: { status: "not_changed", canStillArrive: true },
+      });
+      const { phraseNews } = given as { phraseNews: { told: ToldPhrase } };
+      expect(await keepStatePhraseNews(setup.input, phraseNews.told)).toBe(true);
+      expect(await devicesOf(setup)).toMatchObject({ phraseNews: null });
+
+      setup.server.state.entries.push(entry!);
+      expect(await devicesOf(setup)).toMatchObject({
+        phraseNews: { status: "new_in_force", isLastShown: true, canStillArrive: false },
+      });
+    });
+
     it("after a wrong password too: a refusal is only the word of the server", async () => {
       const setup = await setUpPhrase();
       setup.askForCredentials
@@ -705,7 +740,7 @@ describe("two devices that change the phrase at once", () => {
     });
     expect(await setup.change()).toMatchObject({
       ...LOSES,
-      phraseNews: { ...LOSES.phraseNews, voidsOwnChange: true },
+      phraseNews: { ...LOSES.phraseNews, voidsOwnChange: true, canStillArrive: false },
     });
     expect(await openWith(setup, other.recoveryPhrase)).toBe("from the tablet");
     expect(await openWith(setup, setup.shown[0]!)).toBe("phrase_refused");

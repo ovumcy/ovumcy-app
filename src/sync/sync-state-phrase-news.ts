@@ -3,7 +3,7 @@ import { readPhraseOrigin } from "../security/protocol-v2-registry-origins";
 import type { BuiltEntry } from "../security/protocol-v2-registry-builder";
 import type { DeviceRegistryStores } from "./device-registry-state";
 import { readPhraseNote, updatePhraseNote } from "./phrase-note";
-import type { PhraseNote } from "./sync-contract";
+import type { PhraseNote, ToldPhrase } from "./sync-contract";
 import type { ReadyState } from "./sync-state-read";
 import { nameActor } from "./sync-state-removal-question";
 
@@ -30,7 +30,7 @@ export type PhraseNews =
        */
       isLastShown: boolean;
     } & Told)
-  /** The change begun here did not arrive and no longer can. The earlier phrase stays. */
+  /** The change begun here did not arrive. The earlier phrase stays. */
   | ({ status: "not_changed" } & Told)
   | ({
       status: "changed_elsewhere";
@@ -40,8 +40,17 @@ export type PhraseNews =
       voidsOwnChange: boolean;
     } & Told);
 
-/** For `keepPhraseNews`, once the person has seen it. */
-type Told = { told: PhraseNote };
+type Told = {
+  /** For `keepPhraseNews`, once the person has seen it. */
+  told: ToldPhrase;
+  /**
+   * A change begun here did not arrive, and only the word of the server says that it no
+   * longer will: its place in the list is still free. A server that lies can put it there
+   * later, and the phrase shown for it is then the one in force. So the person keeps that
+   * one too, as an unused phrase. False once another entry has the place.
+   */
+  canStillArrive: boolean;
+};
 
 /** Null when there is nothing to tell. `waiting` is the entry that can still arrive. */
 export function findPhraseNews(
@@ -50,7 +59,7 @@ export function findPhraseNews(
   waiting: BuiltEntry | null,
 ): PhraseNews | null {
   const { registry, trust, device } = state;
-  const { known, attempt } = note;
+  const { known, attempt, follows } = note;
   if (
     (trust.pending !== null && trust.pending.hash === attempt) ||
     (waiting !== null && changesPhrase(waiting))
@@ -58,13 +67,16 @@ export function findPhraseNews(
     return { status: "undecided" };
   }
   const { setBy, entryHash } = readPhraseOrigin(registry);
-  const told = { known: entryHash, attempt };
+  const both = {
+    told: { known: entryHash, attempt },
+    canStillArrive: registry.newest.hash === follows,
+  };
   if (entryHash === known) {
-    return attempt === null ? null : { status: "not_changed", told };
+    return attempt === null ? null : { status: "not_changed", ...both };
   }
   if (setBy === device.deviceID) {
     const isLastShown = attempt === null || attempt === entryHash;
-    return { status: "new_in_force", isLastShown, told };
+    return { status: "new_in_force", isLastShown, ...both };
   }
   const changedBy: (ListedDevice | null)[] = [];
   for (const { body, hash } of [...registry.entries].reverse()) {
@@ -76,10 +88,10 @@ export function findPhraseNews(
     }
   }
   if (changedBy.length > 0) {
-    return { status: "changed_elsewhere", changedBy, voidsOwnChange: attempt !== null, told };
+    return { status: "changed_elsewhere", changedBy, voidsOwnChange: attempt !== null, ...both };
   }
   // The phrase that the list began with.
-  return attempt === null ? null : { status: "not_changed", told };
+  return attempt === null ? null : { status: "not_changed", ...both };
 }
 
 export async function readPhraseNews(
@@ -94,11 +106,11 @@ export async function readPhraseNews(
 export function keepPhraseNews(
   stores: Pick<DeviceRegistryStores, "storage">,
   wipeEpoch: number,
-  told: PhraseNote,
+  told: ToldPhrase,
 ): Promise<boolean> {
-  return updatePhraseNote(stores, wipeEpoch, ({ attempt }) => ({
+  return updatePhraseNote(stores, wipeEpoch, ({ attempt, follows }) => ({
     known: told.known,
-    attempt: attempt === told.attempt ? null : attempt,
+    ...(attempt === told.attempt ? { attempt: null, follows: null } : { attempt, follows }),
   }));
 }
 

@@ -172,8 +172,8 @@ export async function sendStateChange(
   const order = { waitingAtRead: change.waitingAtRead };
   if (changesPhrase(built)) {
     // First: after a restart nothing else says that a phrase shown here may be in force.
-    const attempt = registry.newest.hash;
-    if (!(await updatePhraseNote(stores, wipeEpoch, (note) => ({ ...note, attempt })))) {
+    const begun = { attempt: registry.newest.hash, follows: before.newest.hash };
+    if (!(await updatePhraseNote(stores, wipeEpoch, (note) => ({ ...note, ...begun })))) {
       throw new SyncStateStopError({ status: "not_stored", reason: "chain_not_stored" });
     }
   }

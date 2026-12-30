@@ -43,7 +43,7 @@ const remove = ({ registry, epochKey }: BuiltEntry, signer: typeof phone, device
 /** What the phone is told for this list. */
 const newsFor = (
   { registry, epochKey }: BuiltEntry,
-  note: PhraseNote,
+  note: Partial<PhraseNote>,
   waiting: BuiltEntry | null = null,
   pendingHash: string | null = null,
 ) =>
@@ -57,10 +57,10 @@ const newsFor = (
         pending: pendingHash === null ? null : ({ hash: pendingHash } as never),
       },
     },
-    note,
+    { ...nothing, ...note },
     waiting,
   );
-const nothing: PhraseNote = { known: null, attempt: null };
+const nothing: PhraseNote = { known: null, attempt: null, follows: null };
 const nameOf = ({ deviceID }: typeof phone) => ({ deviceID, name: expect.any(String) });
 
 afterEach(() => jest.restoreAllMocks());
@@ -81,6 +81,7 @@ describe("what is told about the phrase", () => {
       status: "changed_elsewhere",
       changedBy: [nameOf(tablet), nameOf(tablet)],
       voidsOwnChange: false,
+      canStillArrive: false,
       told: { known: hashOf(again), attempt: null },
     });
     expect(newsFor(again, { known: hashOf(byTablet), attempt: null })).toMatchObject({
@@ -92,6 +93,7 @@ describe("what is told about the phrase", () => {
     expect(newsFor(byPhone, nothing)).toEqual({
       status: "new_in_force",
       isLastShown: true,
+      canStillArrive: false,
       told: { known: hashOf(byPhone), attempt: null },
     });
     const after = change(byPhone, tablet, keysNamed("fourth phrase"));
@@ -118,6 +120,7 @@ describe("what is told about the phrase", () => {
     const attempt = "ab".repeat(32);
     expect(newsFor(second, { known: null, attempt })).toEqual({
       status: "not_changed",
+      canStillArrive: false,
       told: { known: hashOf(first), attempt },
     });
     expect(newsFor(byTablet, { known: hashOf(byTablet), attempt })).toMatchObject({
@@ -126,6 +129,19 @@ describe("what is told about the phrase", () => {
     expect(newsFor(byTablet, { known: null, attempt })).toMatchObject({
       status: "changed_elsewhere",
       voidsOwnChange: true,
+    });
+  });
+
+  it("rules it out only once another entry has its place", () => {
+    const attempt = "ab".repeat(32);
+    const begun = { attempt, follows: hashOf(byTablet) };
+    const free = { canStillArrive: true };
+    expect(newsFor(byTablet, { ...begun, known: hashOf(byTablet) })).toMatchObject(free);
+    expect(newsFor(byTablet, begun)).toMatchObject({ status: "changed_elsewhere", ...free });
+    const after = remove(byTablet, phone, tablet.deviceID);
+    expect(newsFor(after, { ...begun, known: hashOf(byTablet) })).toMatchObject({
+      status: "not_changed",
+      canStillArrive: false,
     });
   });
 
@@ -152,6 +168,7 @@ describe("a change made on another device", () => {
       status: "changed_elsewhere" as const,
       changedBy: [{ deviceID, name: expect.any(String) }],
       voidsOwnChange: false,
+      canStillArrive: false,
       told,
     };
     return { setup, news, told };
@@ -217,10 +234,10 @@ describe("a change made on another device", () => {
     const { setup, told } = await changeElsewhere();
     await devices(setup);
     const { stores } = setup.phone.context;
-    const attempt = "ab".repeat(32);
-    await updatePhraseNote(stores, readSyncWipeEpoch(), (note) => ({ ...note, attempt }));
+    const begun = { attempt: "ab".repeat(32), follows: "cd".repeat(32) };
+    await updatePhraseNote(stores, readSyncWipeEpoch(), (note) => ({ ...note, ...begun }));
     expect(await keepStatePhraseNews(setup.input, told)).toBe(true);
-    expect(await readPhraseNote(stores)).toEqual({ known: told.known, attempt });
+    expect(await readPhraseNote(stores)).toEqual({ known: told.known, ...begun });
     expect(await devices(setup)).toMatchObject({ status: "not_changed" });
   });
 });
@@ -231,7 +248,7 @@ describe("the note beside the list", () => {
   async function keepNote() {
     const setup = await setUpPhrase();
     const { stores } = setup.phone.context;
-    const note = { known, attempt: null };
+    const note = { ...nothing, known };
     expect(await updatePhraseNote(stores, readSyncWipeEpoch(), () => note)).toBe(true);
     expect(await readPhraseNote(stores)).toEqual(note);
     return { setup, stores };
@@ -243,11 +260,19 @@ describe("the note beside the list", () => {
     expect(await readPhraseNote(stores)).toEqual(nothing);
   });
 
+  it("does not keep the list when it cannot be cleared itself", async () => {
+    const { setup, stores } = await keepNote();
+    jest.spyOn(stores.storage, "writePhraseNote").mockRejectedValue(new Error("disk"));
+    const { keyStore, storage } = setup.input;
+    expect(await clearDeviceRegistry(keyStore, storage, "identity_gone")).toBeNull();
+    expect(await storage.readDeviceRegistryEntries()).toEqual([]);
+  });
+
   it("is not written after a wipe", async () => {
     const { stores } = await keepNote();
     const before = readSyncWipeEpoch();
     advanceSyncWipeEpoch();
     expect(await updatePhraseNote(stores, before, () => nothing)).toBe(false);
-    expect(await readPhraseNote(stores)).toEqual({ known, attempt: null });
+    expect(await readPhraseNote(stores)).toEqual({ ...nothing, known });
   });
 });

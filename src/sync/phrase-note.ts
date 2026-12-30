@@ -20,7 +20,11 @@ export async function readPhraseNote({
   storage,
 }: Pick<DeviceRegistryStores, "storage">): Promise<PhraseNote> {
   const note = await storage.readPhraseNote().catch(() => null);
-  return { known: hashOrNull(note?.known), attempt: hashOrNull(note?.attempt) };
+  return {
+    known: hashOrNull(note?.known),
+    attempt: hashOrNull(note?.attempt),
+    follows: hashOrNull(note?.follows),
+  };
 }
 
 /** Resolves to whether the note is stored. */
@@ -33,8 +37,10 @@ export function updatePhraseNote(
     const next = change(await readPhraseNote(stores));
     const stored = await writeUnlessStored(
       async () => {
-        const { known, attempt } = await readPhraseNote(stores);
-        return known === next.known && attempt === next.attempt;
+        const { known, attempt, follows } = await readPhraseNote(stores);
+        return (
+          known === next.known && attempt === next.attempt && follows === next.follows
+        );
       },
       (isCurrent) => stores.storage.writePhraseNote(next, isCurrent),
       wipeEpoch,

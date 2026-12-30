@@ -114,7 +114,6 @@ import {
 } from "./sync-input-limits";
 import type {
   EncryptedSyncEnvelope,
-  PhraseNote,
   SyncBlobRecord,
   SyncCapabilityDocument,
   SyncDeviceRecord,
@@ -122,6 +121,7 @@ import type {
   SyncPreferencesRecord,
   SyncSecretsRecord,
   SyncSetupStatus,
+  ToldPhrase,
 } from "./sync-contract";
 import {
   MANAGED_CLOUD_AUTH_BASE_URL,
@@ -650,8 +650,9 @@ export type UploadOverBackupGuard = {
     reason?: "other_phone" | "earlier_phrase",
   ) => Promise<boolean>;
   // Protocol v2 only. A change of the recovery phrase was begun here and is not
-  // finished. Only `true` gives it up: the earlier phrase then stays in force, the one
-  // shown for the change opens nothing, and the devices of `removes` stay in the list.
+  // finished. Only `true` gives it up: the earlier phrase then stays in force, and the
+  // devices of `removes` stay in the list. The one shown for the change opens nothing;
+  // `canStillArrive` of the news says whether only the server's word stands for that.
   // Without it the upload ends with "phrase_change_waiting".
   confirmGivingUpPhraseChange?: (input: {
     removes: readonly ListedDevice[];
@@ -3191,7 +3192,7 @@ export async function changeSignedRecoveryPhrase(
 /** Stores that the person has seen `PhraseNews.told`, so that it does not come again. */
 export async function keepPhraseNewsTold(
   { storage, stateRun }: Pick<DeviceRunSource, "storage" | "stateRun">,
-  told: PhraseNote,
+  told: ToldPhrase,
 ): Promise<boolean> {
   if (!PROTOCOL_V2_ENABLED) {
     return false;
