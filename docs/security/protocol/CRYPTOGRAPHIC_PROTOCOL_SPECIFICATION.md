@@ -224,6 +224,7 @@ Every label is ASCII, prefixed `ovumcy/v2/`, and used for exactly one purpose. A
 | `ovumcy/v2/epoch-delivery` | HPKE `info` prefix | device key delivery; followed by `scope_id ‖ epoch ‖ recipient_id` |
 | `ovumcy/v2/recovery-package` | HPKE `info` prefix | epoch key sealed to the recovery key; followed by `scope_id ‖ epoch` |
 | `ovumcy/v2/epoch-delivery-sig` | Ed25519 message prefix | signature over a delivery |
+| `ovumcy/v2/package-replace-sig` | Ed25519 message prefix | replacement of the recovery package without an entry; followed by `scope_id ‖ entry_hash` and the SHA-256 of the replaced and of the new package body |
 | `ovumcy/v2/label-aad` | AEAD AAD prefix | encrypted device label, bound to `scope_id ‖ device_id` |
 | `ovumcy/v2/device-code` | SHA-256 prefix | tag of a device code (2.5, "Device code") |
 | `ovumcy/v2/device-code-check` | SHA-256 prefix | check part of a device code |
@@ -368,6 +369,8 @@ The **recovery package v2** is the same object addressed to the recovery key (re
 { operation, entries, deliveries, recovery_package?, blob?, expected_registry_hash, expected_generation, expected_checksum_sha256? }
 ```
 
+One more request changes the recovery package and no entry ("Replacing the recovery package alone" below).
+
 - `operation` is `append` or `start_over`. `expected_registry_hash` is `null` when no registry is stored, and `expected_generation` is `0` when no blob is stored.
 - `expected_checksum_sha256` is the SHA-256 of the stored envelope that the write replaces, over the bytes that `ciphertext_base64` decodes to, in 64 lowercase hex characters. A request that brings a blob carries it: `null` when its `expected_generation` is 0, the checksum otherwise. A request without a blob leaves the field out, and so does its record. Every `PUT /sync/blob` on an account with a registry carries it too. A server restored from an old copy can reach the same generation again with another backup, so the number does not say which backup a write replaces.
 
@@ -392,6 +395,25 @@ The **recovery package v2** is the same object addressed to the recovery key (re
 - The record goes only after the new chain was stored and read back. A stop between the two writes is finished at the next start. A read that fails means "unknown", never "nothing pending".
 - A new phrase is shown and confirmed before the request that makes it valid. After an interruption the registry says which phrase is current, and the app names it.
 - A first list that waits for its answer names the phrase the device had when it was made, and the person can change the phrase on the device meanwhile. The record therefore keeps the device's own 16-character fingerprint of that phrase (section 1.2). When the device has another phrase now, or the record does not say which one it was, the app says that only the earlier phrase will open the backup, and asks before the entry goes out again. The answer holds for that entry alone. No answer is needed once the person has entered the phrase that the entry names.
+
+**Replacing the recovery package alone.** Only the phrase opens the recovery package, so a device cannot see whether the package that another device sealed holds the right key. It can seal the current epoch key for the recovery key once more and bring that package without an entry:
+
+```
+{ operation: "append", entries: [], deliveries: [], recovery_package, package_replacement, expected_registry_hash, expected_generation }
+
+package_replacement = { "replaces", "sig" }
+replaces = SHA-256(body of the stored recovery package)
+sig      = Ed25519(sender sig_sk, "ovumcy/v2/package-replace-sig" ‖ scope_id ‖ entry_hash ‖ replaces ‖ SHA-256(body of the new package))
+```
+
+- `scope_id` and `entry_hash` are those of the newest entry. Every part of the signed message has a fixed length. In the request `replaces` is 64 lowercase hex characters and `sig` 128.
+- It is the only request without an entry. It brings neither a delivery nor a blob, and its `expected_registry_hash` is never `null`. A request with an entry carries no `package_replacement`: there the entry names the state that the write follows. The server refuses every other combination.
+- The server checks the new package as in any state write, and `sig` under the signing key of the device that the package names as its sender. The write commits only while the newest entry, the generation and the stored package are the ones the request names, compared in the transaction of the write. When the server stores another package, or none, it answers with an error of its own, and the device reads the stored package again before it decides.
+- It needs no password, no code and no permission of a hosted account. While the server lacks an entry that the account service remembers, it refuses this write like any other that does not bring the entry.
+- **An earlier request does not work twice.** It names the package it replaced, and that one is no longer stored. A stolen session without a device key can therefore not put an earlier package back. An earlier request fits again only when both the newest entry and the stored package are the earlier ones again. One way is that a listed device signs the way back to exactly those bytes; a device that follows this text never does, because every sealing draws new random values. The other is a server that was restored from a copy of that time. The request then repeats what a listed device signed for that very state.
+- After a lost answer the device reads the stored package and compares it with the one it sent. Sending the request again has no second effect.
+- Neither the newest entry nor the generation changes, so an entry that waits for its answer, on this device or another one, is not affected.
+- **Limits.** A listed device can replace the package without leaving an entry in the list and without using one of its places. Only `sender_id` in the stored package names that device, and only until the next replacement. Before this write a listed device could bring a useless package too, together with an entry. Another device can see that the stored package is not the one it sent, and who sent it, but not whether the phrase opens it. As with every check on arrival, the signature holds against a stolen session and not against the operator of the server.
 
 **Lost or shortened server state.** The server can lose the registry without malice: a lapsed hosted account is erased, a self-hosted server can remove inactive accounts, and an operator can restore an old database. When the server holds nothing, or only the first part of a device's verified chain, the device sends the missing entries again byte for byte, seals the current epoch key again for the recovery key and each listed device, and uploads its backup with a counter above the highest it has verified. The phrase is not needed. When the server holds an older backup, or the device's diary is not based on the newest backup it has verified, it asks the person first. A chain that neither contains nor is a first part of the device's own is refused, with a message of its own and never as a wrong phrase. A device that has the trusted entry and lost its chain cannot tell the two apart while the server shows a valid chain that ends before the place of that entry. It has nothing to send again, so it claims neither and says that the list does not reach the one it knows.
 
@@ -659,6 +681,7 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 | DEC-25 | Client and server identity stay empty, and the name goes into the OPRF key and not into the OPRF input, where RFC 9807, 9.1, would like to see it as well. | A self-hosted server can move to another address without new passwords. Each name and each server has an OPRF key of its own, which keeps them apart. | Another context label with new records. |
 | DEC-26 | No trust-on-first-use pin for self-hosted servers. | A certificate that renews every few weeks would raise an alarm each time, and people would learn to dismiss it. | Adding a pin that the person enters. |
 | DEC-27 | Android first; the iPhone gets the native key stretching before its first release. | No iPhone build is planned for the first release. | Doing that unit earlier. |
+| DEC-28 | A device can replace the recovery package without an entry, with a signature that also covers the package it replaces. | A wrong package from one device would otherwise leave the phrase useless until the next change of the list, and an entry for each replacement uses up places. Without that signature a stolen session could put an earlier package back. | Removing the request before the server ships it; no stored format depends on it. |
 
 ## Part 3: Migration plan
 

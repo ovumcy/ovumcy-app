@@ -31,12 +31,15 @@ yet. Another repository copies the file unchanged; `madeBy` in it says how it wa
 | `registry_late_entry` | the same members, for four entries with `seq` 446 to 449 that follow each other. The entries before them are not in the file, so a reader takes the first one as its newest entry and checks the others against it: a device changes a name in the last ordinary place, a device revokes another one and changes the phrase in the first of the last places, and the recovery key adds a device after that |
 | `device_label` | `labelCt` opens under `K_label` of `epochKeyHex` with `aadHex` to `paddedHex`, which holds `openedUtf8`. The other two cut a name that is too long: one of two bytes a character, and one of four, where three bytes stay unused |
 | `epoch_delivery` | the signature, and opening `enc` and `ct` from the body with `recipientKemSeedHex`, `infoHex` and `aadHex`. `encapsulationRandomHex` (ML-KEM part first) repeats the sealing where a library allows it |
+| `package_replacement` | the replacement of the recovery package without an entry (section 2.5, "Replacing the recovery package alone"): `storedPackage` and `newPackage` name two `epoch_delivery` vectors, the first by device A and the second by device B. `replacesHex` is the SHA-256 of the stored one's body, and `signedMessageHex` is what device B signed |
 | `backup_envelope` | `envelopeHex` is the whole v5 envelope. Its header holds the listed values, `headHex` is its state head, `signedMessageHex` is what the author signed, and it opens to `snapshotUtf8` under `K_blob` of `epochKeyHex`; `paddedLength` counts the bytes under the cipher without the tag. The two form a chain: the first backup, and the next one by another device |
 
 Every reader refuses each case in `negative`:
 
 - `signature`: complete inputs. Two of them carry a public key of small order, which
   `crypto/ed25519` of the Go standard library accepts; `note` marks them.
+- `package_replacement_signature`: the vector named by `against` with this `signatureHex` instead. Each is
+  a genuine signature over something else, or by another listed device than the sender of the package.
 - `sealing_key`: a complete X-Wing public key. In two of them the X25519 part, the last 32 bytes, is
   a second encoding of a point: the top bit set, or a value at or above 2^255 − 19. X25519 libraries
   accept both, so a reader compares the bytes itself. To the other three nobody can seal: the X25519
