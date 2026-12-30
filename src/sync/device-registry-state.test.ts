@@ -1075,6 +1075,8 @@ describe("the call that clears the registry of this device", () => {
       clearDeviceRegistry(createDeviceKeyStore(backend), stores.storage, "identity_gone"),
     ).resolves.toBeNull();
     await expect(loadDeviceRegistry(stores)).resolves.toEqual({ status: "absent" });
+    // Nothing would find a replaced backup any more: it goes all the same.
+    expect(stores.storage.writeGivenUpBackup).toHaveBeenCalledWith(null, expect.anything());
   });
 });
 

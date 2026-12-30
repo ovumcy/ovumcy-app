@@ -254,6 +254,8 @@ export async function openRun(
   if (!signInOver && !namesSameConnection(stored, preferences)) {
     throw refuse("connection_replaced");
   }
+  // Its time ends without a server too.
+  await dropGivenUpBackup({ keyStore, storage }, start.wipeEpoch, Date.now());
   const openConnection = async () => {
     const connection = await connect(stored.accountId);
     if (!connection.ok) {
@@ -327,7 +329,6 @@ export async function openRun(
       preferences.mode === "managed" ? "sync_not_available_yet" : "sync_server_update_required",
     );
   }
-  await dropGivenUpBackup(context.stores, start.wipeEpoch, Date.now());
   return { ...input, stored, connection, context, client, maxBlobBytes, goOnAs };
 }
 

@@ -27,6 +27,7 @@ import {
   isSameShown,
   type OpenedRemoval,
   openRemoval,
+  type RemovalCopy,
   sendRemoval,
 } from "./sync-state-remove";
 import {
@@ -57,6 +58,8 @@ export type CopyQuestion = {
   isLost: boolean;
   /** This goes with a removal that was agreed to earlier and has not arrived yet. */
   finishesEarlierRemoval: boolean;
+  /** This device still keeps a backup given up earlier, and a yes deletes that one. */
+  dropsKept: boolean;
   /** The device that sealed no usable key for this one. */
   wrongKeyFrom: ListedDevice | null;
 };
@@ -123,7 +126,7 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
       }
 
       if (waiting === null && !isInList(state, deviceID)) {
-        const removed = findRemovedBy(registry,context.deviceID, firstOwn);
+        const removed = findRemovedBy(registry, context.deviceID, firstOwn);
         const sessions = await endRemovedSessions(run, registry);
         await showToCloud(run);
         const { backup } = state;
@@ -152,7 +155,7 @@ export function runStateRemoval(input: StateRemovalInput): Promise<StateRemovalR
       }
       requireWholeDiary(run, opened);
       if (copy.status === "unusable" && !isSameShown(agreed, copy.shown)) {
-        const question = describeCopy(opened, copy.isLost);
+        const question = describeCopy(opened, copy);
         if ((await input.askAboutCopy?.(question)) !== true) {
           return { ok: false, errorCode: "removal_declined" };
         }
@@ -235,10 +238,14 @@ async function askRemoval(
   }
 }
 
-function describeCopy({ state, waiting }: OpenedRemoval, isLost: boolean): CopyQuestion {
+function describeCopy(
+  { state, waiting }: OpenedRemoval,
+  { isLost, diary }: Extract<RemovalCopy, { status: "unusable" }>,
+): CopyQuestion {
   return {
     isLost,
     finishesEarlierRemoval: waiting !== null,
+    dropsKept: diary.dropsKept,
     wrongKeyFrom: findWrongKeySender(state),
   };
 }

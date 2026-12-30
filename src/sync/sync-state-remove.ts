@@ -98,7 +98,7 @@ export function openRemoval(context: SyncStateContext): Promise<OpenRemovalResul
       status: "opened",
       opened: {
         state,
-        copy: readCopy(state),
+        copy: await noteKept(context, state, readCopy(state)),
         waiting: await findWaiting(context, state),
         waitingAtRead: "anchor" in before ? before.anchor.trust.pending : null,
       },
@@ -137,10 +137,11 @@ function readCopy(state: ReadyState): RemovalCopy {
     backup.status === "earlier_version" ||
     (backup.status === "refused" && backup.reason === "unsupported") ||
     !isReadable(backup.stored) ||
-    // Nothing signs this number, and the counter has to go above it for good.
+    // Nothing signs this number, and the counter has to go above it for good. With no
+    // backup verified before there is none either that the next one could follow.
     ("signed" in backup &&
       backup.signed === null &&
-      backup.stored.generation > (newest?.counter ?? 0) + MAX_UNSIGNED_LEAD)
+      (newest === null || backup.stored.generation > newest.counter + MAX_UNSIGNED_LEAD))
   ) {
     return { status: "not_replaceable" };
   }
@@ -149,8 +150,22 @@ function readCopy(state: ReadyState): RemovalCopy {
     status: "unusable",
     isLost: replaced === null,
     shown: { entryHash: registry.newest.hash, checksum: replaced?.checksumSHA256 ?? null },
-    diary: { replaced, place: findPlace(state) },
+    diary: { replaced, place: findPlace(state), dropsKept: false },
   };
+}
+
+/** This device keeps one backup that was given up: another one takes its place. */
+async function noteKept(
+  { stores }: SyncStateContext,
+  { trust }: ReadyState,
+  copy: RemovalCopy,
+): Promise<RemovalCopy> {
+  if (copy.status !== "unusable" || copy.isLost || trust.givenUp === null) {
+    return copy;
+  }
+  const kept = await readLocally(stores.storage.readGivenUpBackup());
+  const dropsKept = kept !== null && kept.checksumSHA256 !== copy.shown.checksum;
+  return { ...copy, diary: { ...copy.diary, dropsKept } };
 }
 
 /** More backups than other devices can have made since, and few beside the whole counter. */

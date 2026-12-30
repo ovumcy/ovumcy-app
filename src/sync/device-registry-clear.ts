@@ -49,11 +49,11 @@ export function clearDeviceRegistry<Refusal = never>(
     try {
       await storage.writeDeviceRegistryEntries([], () => true);
       await storage.writePendingRegistryEntry(null, () => true);
-      // Its key went with the others.
-      await storage.writeGivenUpBackup(null, () => true);
     } catch {
       // See above.
     }
+    // Its key went with the others.
+    await storage.writeGivenUpBackup(null, () => true).catch(() => undefined);
     return null;
   });
 }
