@@ -165,8 +165,8 @@ it.each(SUPPORTED_INTERFACE_LANGUAGES)("the last confirm names who leaves, in %s
   ]);
   expect(rest).toEqual([confirm.phraseStays, confirm.question]);
   expect(message).not.toContain("Laptop");
-  expect(buildRemovalConfirmation(question(), { stays, phrase: null }, own)).not.toContain(
-    confirm.phraseStays,
+  expect(buildRemovalConfirmation(question(), { stays, phrase: null }, own)).toBe(
+    [who, confirm.question].join("\n\n"),
   );
 });
 

@@ -187,8 +187,88 @@ it.each([true, false])(
     devices.remove.mockResolvedValue({ ...REMOVED, hasOtherBackup });
     await act(() => result.current.remove("id-other"));
     expect(result.current.outcome).toMatchObject({ usedOwnDiary: !hasOtherBackup });
+    // Both results name the tablet.
+    expect(result.current.outcome?.removed).toEqual(REMOVED.removed);
+    expect(join.settleOtherBackup).toHaveBeenCalledTimes(1);
+    expect(join.settleStillListed).toHaveBeenLastCalledWith(["id-other", TABLET.deviceID]);
   },
 );
+
+it("asks for the consent once, and reads nothing again while a removal runs", async () => {
+  const removal = held<StateRemovalResult>();
+  devices.remove.mockReturnValue(removal.promise);
+  const ensureDataSharingConsent = jest.fn(async () => true);
+  const { result } = await openList({ ensureDataSharingConsent });
+  await act(() => result.current.open());
+  expect(devices.read).toHaveBeenCalledTimes(2);
+  expect(ensureDataSharingConsent).toHaveBeenCalledTimes(1);
+
+  await act(async () => void result.current.remove(TABLET.deviceID, { isAgreed: true }));
+  await act(() => result.current.open());
+  await act(async () =>
+    result.current.handleChangePhraseForm({ setItMyself: true, typedPhrase: "made-up phrase" }),
+  );
+  await act(() => result.current.handleSubmitOpenPhrase());
+  expect(devices.read).toHaveBeenCalledTimes(2);
+  expect(mockChallenge).not.toHaveBeenCalled();
+  await removal.finish(REMOVED);
+});
+
+it("goes on with no question that is not answered", async () => {
+  const asked: RemovalQuestion = { ...QUESTION, letIn: [{ ...TABLET, deviceID: "id-other" }] };
+  devices.remove.mockImplementation(async (_deviceID, _now, { askAboutRemoval }) => {
+    await askAboutRemoval(asked);
+    return REMOVED;
+  });
+  const { result } = await openList();
+  await act(async () => void result.current.remove(TABLET.deviceID));
+  await act(() => result.current.handleContinueRemoval());
+  expect(mockConfirm).not.toHaveBeenCalled();
+  await act(async () => result.current.cancelRemoval());
+});
+
+it("sends no phrase that the person did not call their own", async () => {
+  const { result } = await openList();
+  await act(async () =>
+    result.current.handleChangePhraseForm({ setItMyself: false, typedPhrase: "made-up phrase" }),
+  );
+  await act(() => result.current.handleSubmitOpenPhrase());
+  expect(mockChallenge).not.toHaveBeenCalled();
+  expect(devices.answerForPhrase).not.toHaveBeenCalled();
+});
+
+it("sends no phrase for a list that was closed behind the device check", async () => {
+  const challenge = held<{ ok: true }>();
+  mockChallenge.mockReturnValue(challenge.promise);
+  const { result } = await openList();
+  await act(async () =>
+    result.current.handleChangePhraseForm({ setItMyself: true, typedPhrase: "made-up phrase" }),
+  );
+  await act(async () => void result.current.handleSubmitOpenPhrase());
+  expect(result.current.isBusy).toBe(true);
+  await act(async () => result.current.close());
+  await challenge.finish({ ok: true });
+  expect(devices.answerForPhrase).not.toHaveBeenCalled();
+  expect(result.current.isBusy).toBe(false);
+});
+
+it("says that the phrase could not be checked when that throws", async () => {
+  devices.answerForPhrase.mockRejectedValue(new Error("disk"));
+  const { result } = await openList();
+  await act(async () =>
+    result.current.handleChangePhraseForm({ setItMyself: true, typedPhrase: "made-up phrase" }),
+  );
+  await act(() => result.current.handleSubmitOpenPhrase());
+  expect(result.current.phraseForm.message).toBe(result.current.copy.openPhrase.failed);
+});
+
+it("sends no password once its card was cancelled", async () => {
+  const { result } = await openList();
+  await act(() => result.current.remove(TABLET.deviceID));
+  await act(async () => result.current.handleCancelStepUp());
+  await act(() => result.current.handleSubmitStepUp({ currentPassword: "made-up" }));
+  expect(devices.endSession).not.toHaveBeenCalled();
+});
 
 it("answers nothing where nothing is asked", async () => {
   const { result } = await openList();
@@ -268,7 +348,9 @@ it("runs one removal for two presses, and answers it once for two more", async (
     void handleContinueRemoval();
   });
   expect(mockConfirm).toHaveBeenCalledTimes(1);
+  expect(result.current.isConfirming).toBe(true);
   await confirm.finish(true);
+  expect(result.current.isConfirming).toBe(false);
   expect(answers).toHaveLength(1);
   expect(answers[0]).not.toBeNull();
 });
