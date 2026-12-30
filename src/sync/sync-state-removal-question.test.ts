@@ -86,6 +86,18 @@ it("asks about the phrase of a device that may go too only when it goes", () => 
   expect(judge(false)).toEqual({ ok: false, problem: "phrase_unanswered" });
 });
 
+it("names the device whose signature let another one in", () => {
+  const { registry, epochKey } = second;
+  const [first, joined] = registry.entries;
+  // Without the phrase no builder of this app lets a device in; the format has it.
+  const signed = { ...joined!, body: { ...joined!.body, signer: phone.deviceID } };
+  const state = stateOf({ ...second, epochKey, registry: { ...registry, entries: [first!, signed] } });
+  expect(findLetIn(state.registry, [phone.deviceID])).toEqual([tablet.deviceID]);
+  expect(buildRemovalQuestion(state, tablet.deviceID, null).device).toMatchObject({
+    letIn: { by: { deviceID: phone.deviceID }, how: "added" },
+  });
+});
+
 it("asks nothing where neither the device nor the phrase is concerned", () => {
   expect(buildRemovalQuestion(stateOf(second), tablet.deviceID, null)).toMatchObject({
     letIn: [],

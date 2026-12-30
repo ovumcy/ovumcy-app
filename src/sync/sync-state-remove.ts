@@ -82,7 +82,7 @@ export type OpenRemovalResult =
 
 export function openRemoval(context: SyncStateContext): Promise<OpenRemovalResult> {
   return runSyncState(async (): Promise<OpenRemovalResult> => {
-    const before = await readLocally(loadDeviceRegistry(context.stores));
+    const { pending: waitingAtRead } = await readWaiting(context);
     let state = await settlePendingEntry(context);
     if (state.status === "ready" && state.isListed && readCopy(state).status !== "usable") {
       // Another device can have changed the backup or the key between the requests.
@@ -100,32 +100,36 @@ export function openRemoval(context: SyncStateContext): Promise<OpenRemovalResul
         state,
         copy: await noteKept(context, state, readCopy(state)),
         waiting: await findWaiting(context, state),
-        waitingAtRead: "anchor" in before ? before.anchor.trust.pending : null,
+        waitingAtRead,
       },
     };
   });
 }
 
+async function readWaiting({ stores }: SyncStateContext) {
+  const own = await readLocally(loadDeviceRegistry(stores));
+  return "anchor" in own
+    ? { pending: own.anchor.trust.pending, entry: own.pendingEntry }
+    : { pending: null, entry: null };
+}
+
 /** Null too when the database lost the entry: another one can then take its place. */
 async function findWaiting(
-  { stores }: SyncStateContext,
+  context: SyncStateContext,
   { registry, trust: { pending } }: ReadyState,
 ): Promise<BuiltEntry | null> {
   if (pending === null || pending.expectedEntry !== registry.newest.hash) {
     return null;
   }
-  const own = await readLocally(loadDeviceRegistry(stores));
-  const entry = "anchor" in own ? own.pendingEntry : null;
+  const { entry } = await readWaiting(context);
   return entry && resumePendingEntry(registry, pending, entry);
 }
 
 function readCopy(state: ReadyState): RemovalCopy {
   const { backup, epochKey, trust, registry } = state;
-  if (backup.status === "newest") {
-    const snapshot = openServerBackup(state);
-    if (snapshot !== null) {
-      return { status: "usable", backup: { state: stateOf(backup), snapshot } };
-    }
+  const snapshot = openServerBackup(state);
+  if (backup.status === "newest" && snapshot !== null) {
+    return { status: "usable", backup: { state: stateOf(backup), snapshot } };
   }
   const { backup: newest, diaryHead } = trust;
   if (backup.status === "none") {
@@ -182,8 +186,7 @@ function findPlace({ backup, trust: { backup: newest } }: ReadyState): OwnDiary[
   if (backup.status === "none" || backup.status === "earlier_version") {
     return placeAfter(newest);
   }
-  const signed =
-    backup.status === "newest" ? backup.envelope : "signed" in backup ? backup.signed : null;
+  const signed = backup.status === "newest" ? backup.envelope : backup.signed;
   if (signed !== null) {
     return newest === null ? placeAfter(signed) : replaceRefusedBackup(signed, newest);
   }
@@ -242,9 +245,11 @@ export function sendRemoval(
     if (!judged.ok) {
       return { status: "answer_refused", problem: judged.problem };
     }
-    const refusal = findCopyRefusal(copy, input.agreed);
-    if (refusal !== null) {
-      return refusal;
+    if (copy.status === "not_replaceable") {
+      return copy;
+    }
+    if (!isAgreed(copy, input.agreed)) {
+      return { status: "ask_about_copy" };
     }
     const built = removeDevices({
       registry,
@@ -266,36 +271,40 @@ export function sendRemoval(
 /** Sends the waiting entry once more, with new deliveries and a new backup. */
 export function finishWaitingChange(
   context: SyncStateContext,
-  { waiting, ...opened }: OpenedRemoval & { waiting: BuiltEntry },
+  { state, copy, waiting, waitingAtRead }: OpenedRemoval & { waiting: BuiltEntry },
   input: SendInput,
 ): Promise<
   StateChangeResult | { status: "ask_about_copy" | "not_replaceable" } | SyncStateStop
 > {
-  return runSyncState(
-    async () =>
-      findCopyRefusal(opened.copy, input.agreed) ?? send(context, opened, waiting, null, input),
-  );
+  return runSyncState(async () => {
+    if (copy.status === "not_replaceable") {
+      return copy;
+    }
+    return isAgreed(copy, input.agreed)
+      ? send(context, { state, copy, waitingAtRead }, waiting, null, input)
+      : { status: "ask_about_copy" as const };
+  });
 }
 
-function findCopyRefusal(copy: RemovalCopy, agreed: ShownBackup | null) {
-  if (copy.status === "not_replaceable") {
-    return { status: "not_replaceable" as const };
-  }
-  return copy.status === "unusable" && !isSameShown(agreed, copy.shown)
-    ? { status: "ask_about_copy" as const }
-    : null;
+type SendableCopy = Exclude<RemovalCopy, { status: "not_replaceable" }>;
+
+function isAgreed(copy: SendableCopy, agreed: ShownBackup | null): boolean {
+  return copy.status === "usable" || isSameShown(agreed, copy.shown);
 }
 
 function send(
   context: SyncStateContext,
-  { state, copy, waitingAtRead }: Omit<OpenedRemoval, "waiting">,
+  {
+    state,
+    copy,
+    waitingAtRead,
+  }: Pick<OpenedRemoval, "state" | "waitingAtRead"> & { copy: SendableCopy },
   built: BuiltEntry,
   recovery: ProtocolV2Keys | null,
   { readSnapshot, maxBlobBytes }: SendInput,
 ): Promise<StateChangeResult> {
   const { device, registry: before, trust } = state;
-  const backup =
-    copy.status === "usable" ? copy.backup : copy.status === "unusable" ? copy.diary : null;
+  const backup = copy.status === "usable" ? copy.backup : copy.diary;
   return sendStateChange(context, {
     device,
     trust,

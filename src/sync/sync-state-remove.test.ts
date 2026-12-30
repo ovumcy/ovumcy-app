@@ -2,6 +2,8 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
 
+import * as envelope from "../security/protocol-v2-backup-envelope";
+import * as builder from "../security/protocol-v2-registry-builder";
 import { changePhrase } from "../security/protocol-v2-registry-builder";
 import { built, otherPhrase, phrase, PHRASE_FINGERPRINT } from "../test/registry-fixture";
 import {
@@ -13,7 +15,13 @@ import {
   writeEntry,
 } from "../test/sync-state-server";
 import type { RemovalAnswer } from "./sync-state-removal-question";
-import { type OpenedRemoval, openRemoval, sendRemoval } from "./sync-state-remove";
+import {
+  answerForPhrase,
+  finishWaitingChange,
+  type OpenedRemoval,
+  openRemoval,
+  sendRemoval,
+} from "./sync-state-remove";
 import { createFirstState, type ShownBackup } from "./sync-state-write";
 
 /**
@@ -153,6 +161,66 @@ it("replaces no damaged backup when this device has verified none before", async
   const damaged = { ...server.state.blob!, ciphertextBase64: "AAAA" };
   server.state = { ...server.state, blob: damaged };
   expect((await open()).copy).toEqual({ status: "not_replaceable" });
+});
+
+it("sends no change over a backup that nothing may replace", async () => {
+  const { server, phone, tablet, open, send, sent } = await setUp();
+  server.intercept("writeState", lostRequest);
+  await send();
+  const { waiting, ...opened } = await open();
+  const input = { agreed: null, readSnapshot: async () => utf8ToBytes("own"), maxBlobBytes: 9999 };
+  const copy = { status: "not_replaceable" } as const;
+  const finish = (one: OpenedRemoval["copy"]) =>
+    finishWaitingChange(phone.context, { ...opened, waiting: waiting!, copy: one }, input);
+  expect(await finish(copy)).toEqual(copy);
+  const shown = { entryHash: "0".repeat(64), checksum: null };
+  const diary = { replaced: null, place: null, dropsKept: false };
+  expect(await finish({ status: "unusable", isLost: true, shown, diary })).toEqual({
+    status: "ask_about_copy",
+  });
+  const removal = { ...input, deviceID: tablet.context.deviceID, answer: NO_ANSWER };
+  expect(
+    await sendRemoval(phone.context, { ...opened, waiting: null, copy }, removal),
+  ).toEqual(copy);
+  expect(sent()).toBe(1);
+});
+
+it("says why no entry can be built", async () => {
+  const { send, sent } = await setUp();
+  jest.spyOn(builder, "removeDevices").mockReturnValueOnce({ ok: false, reason: "chain_full" });
+  expect(await send()).toEqual({ status: "not_built", reason: "chain_full" });
+  expect(sent()).toBe(0);
+});
+
+it("opens nothing on a phone that has not joined", async () => {
+  const { server } = await setUp();
+  const laptop = createPhone(server, "laptop");
+  expect(await openRemoval(laptop.context)).toEqual({ status: "not_member" });
+  const answer = { recoveryPhrase: "words", setItMyself: true };
+  expect(await answerForPhrase(laptop.context, answer)).toEqual({ status: "not_member" });
+});
+
+it.each([
+  ["known", true],
+  ["first", false],
+])("goes on from the %s signed backup that does not open", async (_name, isKnown) => {
+  const { server, phone, open } = await setUp();
+  const { stores, deviceID, wipeEpoch } = phone.context;
+  if (!isKnown) {
+    await stores.keyStore.updateRegistryTrust(
+      deviceID,
+      (trust) => ({ ...trust, backup: null, diaryHead: null }),
+      wipeEpoch,
+    );
+  }
+  const refusal = { ok: false, reason: "not_opened" } as const;
+  const opening = jest.spyOn(envelope, "openBackupEnvelope").mockReturnValue(refusal as never);
+  const { copy } = await open();
+  opening.mockRestore();
+  expect(copy).toMatchObject({
+    status: "unusable",
+    diary: { place: { counter: server.state.blob!.generation + 1 } },
+  });
 });
 
 it("counts on from a damaged backup whose number is above the known one", async () => {
