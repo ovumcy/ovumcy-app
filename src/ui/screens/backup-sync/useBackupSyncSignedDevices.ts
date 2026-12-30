@@ -320,7 +320,9 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
           ),
         ],
         status: before?.deviceID === deviceID ? before.status : result.status,
-        usedOwnDiary: result.usedOwnDiary || before?.usedOwnDiary === true,
+        // No longer true once another device has uploaded.
+        usedOwnDiary:
+          result.usedOwnDiary || (before?.usedOwnDiary === true && !result.hasOtherBackup),
       };
     });
     setStepUpPrompt(
