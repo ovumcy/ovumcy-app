@@ -57,6 +57,8 @@ export type OpenedBackup = { state: StoredBackupState; snapshot: Uint8Array };
 export type OwnDiary = {
   replaced: SyncStoredBackup | null;
   place: ReturnType<typeof placeAfter>;
+  /** The person was told that a backup given up earlier is not kept any longer. */
+  dropsKept: boolean;
 };
 
 export type StateChange = {
@@ -149,7 +151,13 @@ export async function sendStateChange(
     if (blob?.generation !== generation || blob.checksumSHA256 !== checksumSHA256) {
       return { status: "backup_changed" };
     }
-    requireSaved(await readLocally(saveGivenUpBackup(stores, writer, blob, Date.now())));
+    const kept = await readLocally(
+      saveGivenUpBackup(stores, writer, blob, Date.now(), ownDiary.dropsKept),
+    );
+    if (kept.status === "other_kept") {
+      return { status: "backup_changed" };
+    }
+    requireSaved(kept);
   }
   const expected = {
     expectedEntry: before.newest.hash,

@@ -1,4 +1,5 @@
-import { utf8ToBytes } from "@noble/hashes/utils.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
 
 import { changePhrase } from "../security/protocol-v2-registry-builder";
@@ -133,7 +134,24 @@ it("replaces no backup of a later version of the app", async () => {
   const bytes = toByteArray(blob.ciphertextBase64);
   // The format of the envelope.
   bytes[0]! += 1;
-  server.state = { ...server.state, blob: { ...blob, ciphertextBase64: fromByteArray(bytes) } };
+  const later = {
+    ciphertextBase64: fromByteArray(bytes),
+    checksumSHA256: bytesToHex(sha256(bytes)),
+  };
+  server.state = { ...server.state, blob: { ...blob, ...later } };
+  expect((await open()).copy).toEqual({ status: "not_replaceable" });
+});
+
+it("replaces no damaged backup when this device has verified none before", async () => {
+  const { server, phone, open } = await setUp();
+  const { stores, deviceID, wipeEpoch } = phone.context;
+  await stores.keyStore.updateRegistryTrust(
+    deviceID,
+    (trust) => ({ ...trust, backup: null, diaryHead: null }),
+    wipeEpoch,
+  );
+  const damaged = { ...server.state.blob!, ciphertextBase64: "AAAA" };
+  server.state = { ...server.state, blob: damaged };
   expect((await open()).copy).toEqual({ status: "not_replaceable" });
 });
 

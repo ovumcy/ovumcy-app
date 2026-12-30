@@ -422,26 +422,47 @@ export const GIVEN_UP_BACKUP_DAYS = 14;
 
 /**
  * Keeps a backup that cannot be used, before the own diary takes its place at the
- * server, with the key held now. The place takes one: a later one replaces it.
+ * server, with the key held now. The place takes one: `other_kept` says that another
+ * one is there, which only goes with `dropsKept`.
  */
 export function saveGivenUpBackup(
   { keyStore, storage }: DeviceRegistryStores,
   writer: DeviceRegistryWriter,
   blob: SyncBlobRecord,
   now: number,
-): Promise<DeviceRegistryWriteResult> {
+  dropsKept: boolean,
+): Promise<DeviceRegistryWriteResult | { status: "other_kept" }> {
   const until = now + GIVEN_UP_BACKUP_DAYS * 24 * 60 * 60 * 1000;
-  return serializedRegistryState(async (): Promise<DeviceRegistryWriteResult> => {
+  const isStored = async () =>
+    (await storage.readGivenUpBackup())?.ciphertextBase64 === blob.ciphertextBase64;
+  return serializedRegistryState(async () => {
+    let isSame: boolean;
+    try {
+      isSame = await isStored();
+    } catch {
+      return { status: "chain_not_stored" };
+    }
+    if (!isSame) {
+      let isOther = false;
+      // Its key goes first: after a stop it must not stand beside the new bytes.
+      const cleared = await changeTrust(keyStore, writer, (trust) => {
+        isOther = trust.givenUp !== null && !dropsKept;
+        return isOther ? null : { ...trust, givenUp: null };
+      });
+      if (cleared.status !== "saved") {
+        return isOther ? { status: "other_kept" } : cleared;
+      }
+    }
     const stored = await writeUnlessStored(
-      async () =>
-        (await storage.readGivenUpBackup())?.ciphertextBase64 === blob.ciphertextBase64,
+      isStored,
       (isCurrent) => storage.writeGivenUpBackup(blob, isCurrent),
       writer.wipeEpoch,
     );
     return stored === "stored"
       ? changeTrust(keyStore, writer, (trust) => ({
           ...trust,
-          givenUp: { epochKey: trust.epochKey, until },
+          // For the same bytes the key held then: the one held now can be of a later epoch.
+          givenUp: { epochKey: trust.givenUp?.epochKey ?? trust.epochKey, until },
         }))
       : { status: stored };
   });

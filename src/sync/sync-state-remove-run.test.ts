@@ -30,7 +30,7 @@ import {
   sealWrongKey,
   writeEntry,
 } from "../test/sync-state-server";
-import { loadDeviceRegistry } from "./device-registry-state";
+import { loadDeviceRegistry, saveGivenUpBackup } from "./device-registry-state";
 import type { SyncStateWrite } from "./sync-api-client";
 import { createDefaultSyncPreferencesRecord } from "./sync-contract";
 import { decodeSyncSnapshot } from "./sync-snapshot-service";
@@ -568,7 +568,7 @@ describe("a backup that does not open", () => {
     const { blob } = setup.server.state;
     expect(await setup.remove()).toEqual({ ok: false, errorCode: "removal_declined" });
     expect(setup.askAboutCopy.mock.calls).toEqual([
-      [{ isLost: false, finishesEarlierRemoval: false, wrongKeyFrom: null }],
+      [{ isLost: false, finishesEarlierRemoval: false, dropsKept: false, wrongKeyFrom: null }],
     ]);
     expect(writes(setup)).toHaveLength(before);
     expect(setup.server.state.blob).toBe(blob);
@@ -603,6 +603,75 @@ describe("a backup that does not open", () => {
     await runStateDevices(setup.input);
     expect(await setup.input.storage.readGivenUpBackup()).toBeNull();
     expect((await trustOf())!.givenUp).toBeNull();
+  });
+
+  it("goes after its time without a server too", async () => {
+    const setup = await setUp();
+    damage(setup);
+    setup.askAboutCopy.mockResolvedValue(true);
+    await setup.remove();
+    jest.spyOn(Date, "now").mockReturnValue(Date.now() + 15 * DAY);
+    const connect = async () => ({ ok: false, errorCode: "network_failed" }) as const;
+    await runStateDevices({ ...setup.input, connect });
+    expect(await setup.input.storage.readGivenUpBackup()).toBeNull();
+  });
+
+  it.each([true, false])("says that the one kept before goes for it (yes: %s)", async (isYes) => {
+    const setup = await setUp();
+    damage(setup);
+    const { blob: first } = setup.server.state;
+    const second = { ...first!, ciphertextBase64: "AAAA", checksumSHA256: "1".repeat(64) };
+    setup.server.intercept("writeState", async () => {
+      setup.server.state = { ...setup.server.state, blob: second };
+      return LOST;
+    });
+    setup.askAboutCopy.mockResolvedValueOnce(true).mockResolvedValueOnce(isYes);
+    expect(await setup.remove()).toMatchObject({ ok: isYes });
+    expect(setup.askAboutCopy.mock.calls.map(([{ dropsKept }]) => dropsKept)).toEqual([
+      false,
+      true,
+    ]);
+    const kept = await setup.input.storage.readGivenUpBackup();
+    expect(kept).toEqual(isYes ? second : first);
+  });
+
+  it("keeps the first one and its key, unless told that it goes", async () => {
+    const setup = await setUp();
+    damage(setup);
+    const { blob } = setup.server.state;
+    setup.askAboutCopy.mockResolvedValue(true);
+    await setup.remove();
+    const { stores, wipeEpoch } = setup.phone.context;
+    const writer = { device: await keysOf(setup.phone), wipeEpoch };
+    const keep = (one: typeof blob, dropsKept: boolean) =>
+      saveGivenUpBackup(stores, writer, one!, Date.now(), dropsKept);
+    // The same one again, under the key of the next epoch.
+    expect(await keep(blob, false)).toMatchObject({
+      status: "saved",
+      trust: { epochKey: { epoch: 2 }, givenUp: { epochKey: { epoch: 1 } } },
+    });
+    const another = { ...blob!, ciphertextBase64: "AAAA" };
+    expect(await keep(another, false)).toEqual({ status: "other_kept" });
+    expect(await stores.storage.readGivenUpBackup()).toEqual(blob);
+    expect(await keep(another, true)).toMatchObject({
+      status: "saved",
+      trust: { givenUp: { epochKey: { epoch: 2 } } },
+    });
+    expect(await stores.storage.readGivenUpBackup()).toEqual(another);
+  });
+
+  it("does not replace the one kept before with bytes that only claim to be it", async () => {
+    const setup = await setUp();
+    damage(setup);
+    const { blob } = setup.server.state;
+    setup.server.intercept("writeState", async () => {
+      const claimed = { ...blob!, ciphertextBase64: "AAAA" };
+      setup.server.state = { ...setup.server.state, blob: claimed };
+      return LOST;
+    });
+    setup.askAboutCopy.mockResolvedValue(true);
+    expect(await setup.remove()).toEqual({ ok: false, errorCode: "sync_state_changed" });
+    expect(await setup.input.storage.readGivenUpBackup()).toEqual(blob);
   });
 
   it("leaves no copy without a term when the removal stops before its record", async () => {
