@@ -57,10 +57,13 @@ import {
 } from "./protocol-v2-registry";
 import {
   hashRegistryEntry,
+  type PackageReplacement,
   signEpochDelivery,
+  signPackageReplacement,
   signRegistryEntry,
   verifyEd25519Strict,
   verifyEpochDeliverySignature,
+  verifyPackageReplacementSignature,
   verifyRegistryEntrySignature,
 } from "./protocol-v2-signature";
 import {
@@ -658,6 +661,7 @@ function deliveryVector(
   recipient: Uint8Array | "recovery",
   recipientKeys: ProtocolV2Keys,
   epochKey = secondEpochKey,
+  sender = deviceA,
 ) {
   const epoch = 2;
   const encapsulationRandom = fixed(`${id}-encapsulation`, 64);
@@ -679,7 +683,7 @@ function deliveryVector(
     kem_suite: 1,
     enc: fromByteArray(sealed.enc),
     ct: fromByteArray(sealed.ct),
-    sender_id: bytesToHex(deviceA.id),
+    sender_id: bytesToHex(sender.id),
   });
   const epochBytes = Uint8Array.of(0, 0, 0, epoch);
   return {
@@ -703,9 +707,79 @@ function deliveryVector(
     signedMessageHex: bytesToHex(
       concatBytes(utf8ToBytes("ovumcy/v2/epoch-delivery-sig"), sha256(body)),
     ),
-    signerPublicKeyHex: bytesToHex(deviceA.keys.signingPublicKey),
-    signatureHex: bytesToHex(signEpochDelivery(deviceA.keys.signingSeed, body)),
+    signerPublicKeyHex: bytesToHex(sender.keys.signingPublicKey),
+    signatureHex: bytesToHex(signEpochDelivery(sender.keys.signingSeed, body)),
   };
+}
+
+type Delivery = ReturnType<typeof deliveryVector>;
+
+function replacementOf(stored: Delivery, next: Delivery): PackageReplacement {
+  return {
+    scopeId,
+    entryHash: hexToBytes(next.aadHex),
+    storedBody: utf8ToBytes(stored.bodyUtf8),
+    newBody: utf8ToBytes(next.bodyUtf8),
+  };
+}
+
+/** Device B replaces the package of device A without an entry. */
+function packageReplacementVector(stored: Delivery, next: Delivery) {
+  const { entryHash, storedBody, newBody } = replacementOf(stored, next);
+  const replaces = sha256(storedBody);
+  return {
+    id: "package-replacement",
+    kind: "package_replacement",
+    scopeIdHex: bytesToHex(scopeId),
+    entryHashHex: bytesToHex(entryHash),
+    storedPackage: stored.id,
+    replacesHex: bytesToHex(replaces),
+    newPackage: next.id,
+    signedMessageHex: bytesToHex(
+      concatBytes(
+        utf8ToBytes("ovumcy/v2/package-replace-sig"),
+        scopeId,
+        entryHash,
+        replaces,
+        sha256(newBody),
+      ),
+    ),
+    signerPublicKeyHex: bytesToHex(deviceB.keys.signingPublicKey),
+    signatureHex: bytesToHex(
+      signPackageReplacement(deviceB.keys.signingSeed, replacementOf(stored, next)),
+    ),
+  };
+}
+
+type ReplacementNegative = {
+  id: string;
+  kind: "package_replacement_signature";
+  against: string;
+  signatureHex: string;
+};
+
+/** Signatures that are right for something else than the request they come with. */
+function replacementNegatives(stored: Delivery, next: Delivery): ReplacementNegative[] {
+  const right = replacementOf(stored, next);
+  const signed = (change: Partial<PackageReplacement>, signer = deviceB) =>
+    signPackageReplacement(signer.keys.signingSeed, { ...right, ...change });
+  const { storedBody, newBody } = right;
+  return (
+    [
+      ["for-another-stored-package", signed({ storedBody: newBody })],
+      ["for-another-new-package", signed({ newBody: storedBody })],
+      ["for-the-way-back", signed({ storedBody: newBody, newBody: storedBody })],
+      ["for-another-registry-entry", signed({ entryHash: fixed("other-registry-hash") })],
+      ["for-another-scope", signed({ scopeId: fixed("other-scope-id", 16) })],
+      ["by-another-listed-device", signed({}, deviceA)],
+      ["of-the-package-itself", hexToBytes(next.signatureHex)],
+    ] as const
+  ).map(([name, signature]) => ({
+    id: `replacement-${name}`,
+    kind: "package_replacement_signature",
+    against: "package-replacement",
+    signatureHex: bytesToHex(signature),
+  }));
 }
 
 type KeyNegative = Omit<ReturnType<typeof deliveryVector>, "kind"> & {
@@ -1163,6 +1237,7 @@ function buildFile() {
   const deliveryToA = deliveryVector("delivery-device-a", phraseChanged.entryHashHex, deviceA.id, deviceA.keys);
   const deliveryToB = deliveryVector("delivery-device-b", phraseChanged.entryHashHex, deviceB.id, deviceB.keys);
   const recoveryPackage = deliveryVector("recovery-package", phraseChanged.entryHashHex, "recovery", secondRecovery);
+  const resealedPackage = deliveryVector("recovery-package-by-device-b", phraseChanged.entryHashHex, "recovery", secondRecovery, secondEpochKey, deviceB);
 
   return {
     format: "ovumcy-crypto-test-vectors",
@@ -1191,6 +1266,8 @@ function buildFile() {
       deliveryToA,
       deliveryToB,
       recoveryPackage,
+      resealedPackage,
+      packageReplacementVector(recoveryPackage, resealedPackage),
       backupFirst,
       backupSecond,
     ],
@@ -1198,6 +1275,7 @@ function buildFile() {
       ...openNegatives(),
       ...keyNegatives(phraseChanged.entryHashHex),
       ...signatureNegatives(genesis, deliveryToB),
+      ...replacementNegatives(recoveryPackage, resealedPackage),
       ...sealingKeyNegatives(),
       ...deviceLabelNegatives(label),
       ...chainNegatives(chain, late),
@@ -1383,6 +1461,60 @@ describe("protocol v2 vectors", () => {
       expect(bytesToHex(openDelivery(vector))).toBe(vector.epochKeyHex);
     },
   );
+
+  const replacement = built.vectors.find(
+    (vector): vector is ReturnType<typeof packageReplacementVector> =>
+      vector.kind === "package_replacement",
+  )!;
+  const verifiesReplacement = (signatureHex: string) => {
+    const [stored, next] = [replacement.storedPackage, replacement.newPackage].map(
+      (id) => deliveries.find((vector) => vector.id === id)!,
+    );
+    return verifyPackageReplacementSignature(
+      hexToBytes(replacement.signerPublicKeyHex),
+      replacementOf(stored!, next!),
+      hexToBytes(signatureHex),
+    );
+  };
+
+  it("a replacement of the recovery package verifies, and names its sender's key", () => {
+    expect(verifiesReplacement(replacement.signatureHex)).toBe(true);
+    expect(
+      verifyEd25519Strict(
+        hexToBytes(replacement.signerPublicKeyHex),
+        hexToBytes(replacement.signedMessageHex),
+        hexToBytes(replacement.signatureHex),
+      ),
+    ).toBe(true);
+    const next = deliveries.find(({ id }) => id === replacement.newPackage)!;
+    const { sender_id } = decodeEpochDeliveryBody(utf8ToBytes(next.bodyUtf8));
+    const { devices } = decodeRegistryEntryBody(utf8ToBytes(entries[2]!.bodyUtf8));
+    expect(devices.find(({ device_id }) => device_id === sender_id)!.sig_pk).toBe(
+      replacement.signerPublicKeyHex,
+    );
+  });
+
+  it.each([
+    ["a scope id", { scopeId: new Uint8Array(15) }],
+    ["an entry hash", { entryHash: new Uint8Array(33) }],
+  ])("signs no replacement over %s of another length", (_name, change) => {
+    const body = new Uint8Array(1);
+    const parts = { scopeId, entryHash: new Uint8Array(32), storedBody: body, newBody: body };
+    expect(() =>
+      signPackageReplacement(deviceB.keys.signingSeed, { ...parts, ...change }),
+    ).toThrow("invalid_package_replacement");
+  });
+
+  it.each(
+    built.negative
+      .filter(
+        (item): item is ReplacementNegative => item.kind === "package_replacement_signature",
+      )
+      .map((item) => [item.id, item] as const),
+  )("%s is refused", (_id, item) => {
+    expect(item.against).toBe(replacement.id);
+    expect(verifiesReplacement(item.signatureHex)).toBe(false);
+  });
 
   it.each(backups.map((vector) => [vector.id, vector] as const))(
     "%s reads after the backup before it, and matches a second writer",

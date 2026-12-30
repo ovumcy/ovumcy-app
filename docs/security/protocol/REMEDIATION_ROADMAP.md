@@ -84,7 +84,7 @@ The units of stage A run beside these steps; O6 goes in after steps 15 and 16, w
 | # | Repo | Unit |
 | --- | --- | --- |
 | R1 | app | Recovery key derivation (`ovumcy/v2/recovery-sig`, `ovumcy/v2/recovery-kem`); signing; seal and open of deliveries with the combined KEM; the library choice recorded; known-answer tests. |
-| R2 | sync | The state write: registry entries, deliveries, recovery package v2 and blob in one transaction, with the expected newest entry and generation; signatures checked on arrival, also for later blob writes; start-over; v1 blobs and packages refused for an account with a registry. |
+| R2 | sync | The state write: registry entries, deliveries, recovery package v2 and blob in one transaction, with the expected newest entry and generation; signatures checked on arrival, also for later blob writes; the recovery package replaced without an entry, signed over the one it replaces; start-over; v1 blobs and packages refused for an account with a registry. |
 | R3 | sync, cloud | Phrase change and start-over for hosted accounts: the account service checks the password and code and issues a one-use permission over the bridge; `recovery_key_id` in columns of its own beside the v1 fingerprint. |
 | R4 | app | Epoch advance on device revocation, also from the list a new device shows; re-encryption of the server's current blob under `K_{e+1}`; resumption after an interruption at any step; a test that a revoked device cannot open the next epoch. |
 | R5 | app | Epoch advance on phrase change, self-hosted and hosted; a test that the superseded phrase cannot open the next epoch. |

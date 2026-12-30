@@ -12,6 +12,9 @@ const SIGNATURE_BYTES = 64;
 const REGISTRY_HASH_PREFIX = utf8ToBytes("ovumcy/v2/registry-hash");
 const REGISTRY_SIGNATURE_PREFIX = utf8ToBytes("ovumcy/v2/registry-sig");
 const DELIVERY_SIGNATURE_PREFIX = utf8ToBytes("ovumcy/v2/epoch-delivery-sig");
+const REPLACEMENT_SIGNATURE_PREFIX = utf8ToBytes("ovumcy/v2/package-replace-sig");
+const SCOPE_ID_BYTES = 16;
+const HASH_BYTES = 32;
 
 export function hashRegistryEntry(body: Uint8Array): Uint8Array {
   const length = new Uint8Array(4);
@@ -51,6 +54,32 @@ export function verifyEpochDeliverySignature(
   return verifyEd25519Strict(publicKey, deliveryMessage(body), signature);
 }
 
+/** What a replacement of the recovery package without an entry is bound to. */
+export type PackageReplacement = {
+  /** 16 bytes, of the newest registry entry. */
+  scopeId: Uint8Array;
+  /** 32 bytes, of the newest registry entry. */
+  entryHash: Uint8Array;
+  /** Body of the package that the server stores now. */
+  storedBody: Uint8Array;
+  newBody: Uint8Array;
+};
+
+export function signPackageReplacement(
+  signingSeed: Uint8Array,
+  replacement: PackageReplacement,
+): Uint8Array {
+  return ed25519.sign(replacementMessage(replacement), signingSeed);
+}
+
+export function verifyPackageReplacementSignature(
+  publicKey: Uint8Array,
+  replacement: PackageReplacement,
+  signature: Uint8Array,
+): boolean {
+  return verifyEd25519Strict(publicKey, replacementMessage(replacement), signature);
+}
+
 /** Never throws: a wrong length or a malformed point reads as invalid. */
 export function verifyEd25519Strict(
   publicKey: Uint8Array,
@@ -74,4 +103,20 @@ function registryMessage(body: Uint8Array): Uint8Array {
 
 function deliveryMessage(body: Uint8Array): Uint8Array {
   return concatBytes(DELIVERY_SIGNATURE_PREFIX, sha256(body));
+}
+
+function replacementMessage(replacement: PackageReplacement): Uint8Array {
+  const { scopeId, entryHash, storedBody, newBody } = replacement;
+  // The message carries no lengths, so a part of another length could make two
+  // different replacements read the same.
+  if (scopeId.length !== SCOPE_ID_BYTES || entryHash.length !== HASH_BYTES) {
+    throw new Error("invalid_package_replacement");
+  }
+  return concatBytes(
+    REPLACEMENT_SIGNATURE_PREFIX,
+    scopeId,
+    entryHash,
+    sha256(storedBody),
+    sha256(newBody),
+  );
 }

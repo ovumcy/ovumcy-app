@@ -225,6 +225,31 @@
    "signatureHex": "0258da4a05b3b6731f365ac7a2f84300d1b35e425d96b407299474433cfa02f8f074373825a0aa151954f7736acd4e5cdc6a1386741f1129ad787f2133d0bf06"
   },
   {
+   "id": "recovery-package-by-device-b",
+   "kind": "epoch_delivery",
+   "recipientKemSeedHex": "fd2a63063a7f18b3805ccca2da76d64cacfce890d0ee6d32e5bfc7b79926dfc8",
+   "encapsulationRandomHex": "50e18bad1967ea49feccb178efc67826ab8bec83d0d9c474c39bd1e1fd8fd09776507938f7cf7db48d14c5d2558fa427c9aa117501b5aff03e0c2177b8b1c0f6",
+   "infoHex": "6f76756d63792f76322f7265636f766572792d7061636b616765ae015de2161ef8be3e877edf2408a79e00000002",
+   "aadHex": "c54ffe80629b3eb6b1eb0802a3af6a28e0ce0e7c5e54df73dac4c90cf0ca638a",
+   "epochKeyHex": "402c6fc5e11e470b511fc1a173ab1211a9e62c43de2d70b897732c8228a04cc9",
+   "bodyUtf8": "{\"format\":1,\"scope_id\":\"ae015de2161ef8be3e877edf2408a79e\",\"epoch\":2,\"recipient_id\":\"recovery\",\"registry_hash\":\"c54ffe80629b3eb6b1eb0802a3af6a28e0ce0e7c5e54df73dac4c90cf0ca638a\",\"kem_suite\":1,\"enc\":\"y5dTSYI9nEe6COnjsM0ESPYfSQSJwXZt91cPeG2MSO4XjK4yiA5DXKtO+34nisLQX8JdoaP1ioQ03+iDqv+0AAZvgytzy8EiZm4TixifBNFRNNMKosBLVrbFhCMd0ikPFfE2nDlsj2wSb8A2jrWSOIK8Jr17WZMf6ZzwrJtozRX6dABmSSlnn60ik2kM5jMaAJezAUPa7a/ZEu/GbG38poqlpHgyEKgfRBvbRF+V/++iLeZI4UfCUEOxlUdBpq89EVNASrxkvyN7/ogPG1HkHflKSe/rCdlYkp4791z0xDp/zyuCuPsWXHP0c9EYA5xbfApqqi/tEd96UGPfCsnlTK/z/+Y8A5mmkDuMyhP9R2QZ26X2AabXLueCagipBU+58z+LU3cmiCqMoz94a0EDpjELfYknqZ4Q6vn52CJ8G8zrpzPq4r7psDJmL/tk//Vr/SBHKPunbUf3n//addqN6LW7ZTDBZwHy9wvZBqqIDdj+c70P41gtEJpOB8Vc08xRvdmq6md4toscB8foSWV5/tYc1My9HpXDgvr4JtF39vwOSMeTRSOndIYr8VWSsIPxKD1A+2vlppKvmvMf7+iP4hcGK0M9atNzDHptG46FIEBEFnC47tJs2VF3Y9dsevDzuKvCWARdWhdY4vhC2hZKMDjFCKIIDOKXUrnSuUkbR9C4kApIkzHMKUcb2sqfVyMxVjc8cA0j3lJ/LKdVs0o+UXOcrzaVDZSI3dexSVT3FBnViu88nerzJ7gU/Db15aCVI+JZVmTVLNByA/c0bkPG3mzk5uzA6tNLeDwNzLGZ9wJAmxLQvmZe7KKByAculTn4u+xRW3OGgcpYQGHs+sWd1dp2Dowu8BZF4daURtx955wtOj1VtbNnI4jpyGhDi+46TcQXBscQj/e8x7DUJGD+ijWVccF5nzEAiINHIYDKRikxmd7KkODdi9CeWPdd7g+ratL4Q4Y1UH5jNLP3n6+x8R3BDBELnu01NgYluSY3C2GqWw3BBkZ6Qp5aufHFAbmA4Qc04OhiGPFrMoBjturGOu7OUIsOnNXPzVV4tzWhASD4mO+yCOD+hjecoO2xUHft1wQvWx9m5ePie+gFjMlMABsYLlBSkTo46dBpdSOGSiIR4c/0tkry5dI83B1M8gmlEJyAq+IK1zWKBJGznPd/w2sjOvRRqTAosvuueKcFJe6cnhLrUuGUuJjHjndqHJwgB1LCwnUJoRr1Ti8rznFHFyPE5kBBS+C74TvJUYf8rMbsJA1rAok/1JqPpxWJYutt0irjlzJ1ymWEn+CAVAj7v7N4e4nKn6H8FeFT+WT9pmbavMQplBGjAoM1G9AchZxODha00Cpc4Ps5gL/Z5OWONq29rICrIhb8wJioAdxfmlDmJIiGZrV1eal6tG1i2tDZgSwlhIUItmTXEJlKDbWMy7FiiLk3UMjgqhWA49gAS/N0Yh1XVMoWsoXmm0LR5wsRU5xZlhSHaz3ZOfE6qQomZQ==\",\"ct\":\"P6G9P0G1j+fHTlo1inaN7eF/FaFqbXRbqtQG6hHKpE2plFb/tgxadX8DbxzbPNRj\",\"sender_id\":\"02b3aab211e51bd2627e3acdd03a335d\"}",
+   "signedMessageHex": "6f76756d63792f76322f65706f63682d64656c69766572792d7369670a0852fbb57825b0dd5d35e8a6e3ccb7ea6e91854e19afb2e05b27f84ddf61e6",
+   "signerPublicKeyHex": "9aa2c8a2ab8c15907622d6dac875f482275604d3e59ef1348e5b0b4201f12fd7",
+   "signatureHex": "1c3603428a68845a89f7f30c56f9d000950f9dfcc06f22f962a02d855c6cb23ee49e75aa78f4afdabf5329951f610977f86764ab51cb5514b11a3c073d0ea403"
+  },
+  {
+   "id": "package-replacement",
+   "kind": "package_replacement",
+   "scopeIdHex": "ae015de2161ef8be3e877edf2408a79e",
+   "entryHashHex": "c54ffe80629b3eb6b1eb0802a3af6a28e0ce0e7c5e54df73dac4c90cf0ca638a",
+   "storedPackage": "recovery-package",
+   "replacesHex": "bdb04af8abf51c2a1cf3b2fd4cc1b8ce86516bd6397b5e35801a669b66092938",
+   "newPackage": "recovery-package-by-device-b",
+   "signedMessageHex": "6f76756d63792f76322f7061636b6167652d7265706c6163652d736967ae015de2161ef8be3e877edf2408a79ec54ffe80629b3eb6b1eb0802a3af6a28e0ce0e7c5e54df73dac4c90cf0ca638abdb04af8abf51c2a1cf3b2fd4cc1b8ce86516bd6397b5e35801a669b660929380a0852fbb57825b0dd5d35e8a6e3ccb7ea6e91854e19afb2e05b27f84ddf61e6",
+   "signerPublicKeyHex": "9aa2c8a2ab8c15907622d6dac875f482275604d3e59ef1348e5b0b4201f12fd7",
+   "signatureHex": "ec9cc23358f11df4b39ea9c6a10a93e251f97e27f1f77f4b57ca5a7ad2e736f5cb5c2e7e8e3a19d25ce37055148c13aa7a743b651ae2059f5bdda9622973d504"
+  },
+  {
    "id": "backup-first",
    "kind": "backup_envelope",
    "epochKeyHex": "402c6fc5e11e470b511fc1a173ab1211a9e62c43de2d70b897732c8228a04cc9",
@@ -474,6 +499,48 @@
    "publicKeyHex": "5e6a8b893a01df9322c61a5e8b7966bfc379df4c9785ee07e5ca02d026398ac8",
    "messageHex": "6f76756d63792f76322f72656769737472792d7369672dbeefbbd5eb0f6bbd45f10a83c4d8e2378bae17a40b1bfe84c603fe8ad21173",
    "signatureHex": "af55de10d5a0bb8cc682c23197ccfb7750b832521e3d0a9230b4e2b8be841857f83d009aa852eaa066160d4d0e69328d7a3b02c2c6110ac730ffda6c0f0909"
+  },
+  {
+   "id": "replacement-for-another-stored-package",
+   "kind": "package_replacement_signature",
+   "against": "package-replacement",
+   "signatureHex": "10efe5a6b0a89668ab23f7847a538752fb41c377efd380f949ab0c2a0656db0fbfdf16fe3ecbc4283cc3be9f004be253c0d5e42b1cec756cea486d5d82a0d203"
+  },
+  {
+   "id": "replacement-for-another-new-package",
+   "kind": "package_replacement_signature",
+   "against": "package-replacement",
+   "signatureHex": "3db24c75cfe9169d1b8a817f8982c16268c673c882d939124155b0ca0e14f1e504675fc0117235ad7270812d0289d21280d6c114927a88e72854127a65334000"
+  },
+  {
+   "id": "replacement-for-the-way-back",
+   "kind": "package_replacement_signature",
+   "against": "package-replacement",
+   "signatureHex": "0bf3403c990a7010a21ae9bcc226efcf4ccc3e53b0db5cd23d47c3f46ffc20993dc242a8ae9a0bb19e577966e73097f5df77144e3cb252801b60d13fc1d5be01"
+  },
+  {
+   "id": "replacement-for-another-registry-entry",
+   "kind": "package_replacement_signature",
+   "against": "package-replacement",
+   "signatureHex": "87bc91a67481ebdfadaa4296357eb3478b26ff271f22a019f99d0193a6ed6ec51b53074ec8e0ef9115730f4a691bc0e012836ac4390d63452e73327f34aa4f04"
+  },
+  {
+   "id": "replacement-for-another-scope",
+   "kind": "package_replacement_signature",
+   "against": "package-replacement",
+   "signatureHex": "78468c024eba1484bc7497ad95efa3853f4168c3fe6cdf15a48df64c8e3165bb4d0a3d1ae6d93661bcf2f1b91de817bca5e3bc006a05b91060a68ec3d9f8040f"
+  },
+  {
+   "id": "replacement-by-another-listed-device",
+   "kind": "package_replacement_signature",
+   "against": "package-replacement",
+   "signatureHex": "b76e04031e72ceb294c64376ce04fa3099cf8fc56f5d020941fbc1fe71de1916d49c0fc70deb9f3067b36ba43195a55ccff9c94454f32a2c91a2010d9140ae09"
+  },
+  {
+   "id": "replacement-of-the-package-itself",
+   "kind": "package_replacement_signature",
+   "against": "package-replacement",
+   "signatureHex": "1c3603428a68845a89f7f30c56f9d000950f9dfcc06f22f962a02d855c6cb23ee49e75aa78f4afdabf5329951f610977f86764ab51cb5514b11a3c073d0ea403"
   },
   {
    "id": "sealing-key-x25519-top-bit-set",
