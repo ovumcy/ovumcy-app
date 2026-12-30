@@ -4,7 +4,6 @@ import {
   deriveRecoveryKeys,
   type ProtocolV2Keys,
 } from "../security/protocol-v2-keys";
-import type { VerifiedRegistry } from "../security/protocol-v2-registry";
 import type { BuiltEntry } from "../security/protocol-v2-registry-builder";
 import { hasRecoveryKeys } from "../security/protocol-v2-registry-trust";
 import { createRecoveryPhrase, isValidRecoveryPhrase } from "../security/sync-crypto";
@@ -74,11 +73,11 @@ export type PhraseReport = {
 
 export type PhraseSteps = {
   /**
-   * To be called with every list that was read. What was given for an entry goes once it
-   * is in the list: a further change needs a phrase and an answer of its own, also when
-   * the answer to the request was lost.
+   * To be called after every read. What was typed for an earlier change goes with it,
+   * whether that one is in the list now or lost its place: a further change needs a
+   * phrase and credentials of its own.
    */
-  follow: (registry: VerifiedRegistry) => void;
+  follow: (waiting: BuiltEntry | null) => void;
   /** For the entry that goes out next; null until `prepare` has asked for everything. */
   readStep: () => PhraseStep | null;
   /** Asks the next question. False when the person says no: the run ends then. */
@@ -147,9 +146,8 @@ export function createPhraseSteps(run: Run, questions: PhraseQuestions | undefin
   };
 
   return {
-    follow: ({ entries }) => {
-      const keys = held;
-      if (keys !== null && entries.some(({ body }) => hasRecoveryKeys(body, keys))) {
+    follow: (waiting) => {
+      if (waiting === null && held !== shown) {
         held = null;
         step = null;
         problem = null;
