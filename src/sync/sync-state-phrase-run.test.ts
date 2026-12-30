@@ -522,6 +522,29 @@ describe("a phrase change that was interrupted", () => {
     expect(await openWith(setup, setup.shown[0]!)).toBe("phrase_refused");
   });
 
+  it("asks for a third phrase after it arrived with a lost answer", async () => {
+    const setup = await setUpPhrase();
+    const { askForCredentials, credentials } = setup;
+    await leaveWaiting(setup);
+    askForCredentials.mockResolvedValueOnce({ ...credentials, recoveryPhrase: "not it" });
+    setup.server.intercept("writeState", lostAnswer);
+    expect(await setup.removeWithPhrase()).toMatchObject({
+      ok: true,
+      status: "removed",
+      newPhrase: "in_force",
+    });
+    expect(setup.shown).toHaveLength(2);
+    expect(
+      askForCredentials.mock.calls.map(([{ needsNewPhrase, problem }]) => [needsNewPhrase, problem]),
+    ).toEqual([
+      [true, null],
+      [true, "phrase_wrong"],
+      [false, null],
+    ]);
+    expect(await openWith(setup, setup.shown[1]!)).toBe("first");
+    expect(await openWith(setup, setup.shown[0]!)).toBe("phrase_refused");
+  });
+
   it("names the devices that it still takes out", async () => {
     const setup = await setUpPhrase();
     await setPhraseOnTablet(setup);

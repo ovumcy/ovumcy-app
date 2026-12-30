@@ -312,6 +312,7 @@ async function sendUntilListed<Answer, End extends string, Declined extends stri
     const opened = await open(run);
     const { state, copy, waiting, waitingAtRead } = opened;
     const { registry } = state;
+    phrase.follow(registry);
     const entryHash = registry.newest.hash;
     const devices = describeDevices(state);
     firstOwn ??= waitingAtRead?.seq ?? registry.entries.length;
@@ -368,7 +369,7 @@ async function sendUntilListed<Answer, End extends string, Declined extends stri
     }
 
     const setsPhrase = waiting ? changesPhrase(waiting) : change.changesPhrase(answered!.answer);
-    const phraseStep = setsPhrase ? phrase.stepFor(waiting) : null;
+    const phraseStep = setsPhrase ? phrase.readStep() : null;
     if (setsPhrase && phraseStep === null) {
       if (registry.entries.length >= MAX_REGISTRY_ENTRIES) {
         // Before a phrase is shown that no entry can set.
@@ -388,7 +389,6 @@ async function sendUntilListed<Answer, End extends string, Declined extends stri
       : await change.send(run, opened, sending, answered!.answer, phraseStep);
     switch (result.status) {
       case "changed":
-        phrase.finish();
         continue;
       case "backup_changed":
         // A server can show each read another backup, and no question comes between.

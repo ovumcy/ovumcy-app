@@ -4,6 +4,7 @@ import {
   deriveRecoveryKeys,
   type ProtocolV2Keys,
 } from "../security/protocol-v2-keys";
+import type { VerifiedRegistry } from "../security/protocol-v2-registry";
 import type { BuiltEntry } from "../security/protocol-v2-registry-builder";
 import { hasRecoveryKeys } from "../security/protocol-v2-registry-trust";
 import { createRecoveryPhrase, isValidRecoveryPhrase } from "../security/sync-crypto";
@@ -72,14 +73,18 @@ export type PhraseReport = {
 };
 
 export type PhraseSteps = {
+  /**
+   * To be called with every list that was read. What was given for an entry goes once it
+   * is in the list: a further change needs a phrase and an answer of its own, also when
+   * the answer to the request was lost.
+   */
+  follow: (registry: VerifiedRegistry) => void;
   /** For the entry that goes out next; null until `prepare` has asked for everything. */
-  stepFor: (waiting: BuiltEntry | null) => PhraseStep | null;
+  readStep: () => PhraseStep | null;
   /** Asks the next question. False when the person says no: the run ends then. */
   prepare: (waiting: BuiltEntry | null, removes: readonly ListedDevice[]) => Promise<boolean>;
   /** Whether the server refused the credentials: `prepare` then asks for them again. */
   isRefused: (errorCode: string) => boolean;
-  /** The change is in the list, and what was given for it is used up. */
-  finish: () => void;
   report: () => Promise<PhraseReport>;
 };
 
@@ -91,9 +96,6 @@ export function createPhraseSteps(run: Run, questions: PhraseQuestions | undefin
   let held: ProtocolV2Keys | null = null;
   let step: PhraseStep | null = null;
   let problem: CredentialProblem | null = null;
-
-  const holdsFor = (waiting: BuiltEntry | null) =>
-    held !== null && (waiting === null || isPhraseOf(waiting, held));
 
   const showPhrase = async ({ showNewPhrase }: PhraseQuestions): Promise<boolean> => {
     const recoveryPhrase = createRecoveryPhrase();
@@ -112,7 +114,7 @@ export function createPhraseSteps(run: Run, questions: PhraseQuestions | undefin
     removes: readonly ListedDevice[],
   ): Promise<boolean> => {
     for (;;) {
-      const needsNewPhrase = !holdsFor(waiting);
+      const needsNewPhrase = held === null;
       const given = await askForCredentials({ needsNewPhrase, removes, problem });
       if (!given) {
         return false;
@@ -135,7 +137,6 @@ export function createPhraseSteps(run: Run, questions: PhraseQuestions | undefin
       });
       if (answer.ok) {
         step = { recovery, authorization: answer.authorization };
-        problem = null;
         return true;
       }
       problem = readCredentialProblem(answer.errorCode);
@@ -146,8 +147,15 @@ export function createPhraseSteps(run: Run, questions: PhraseQuestions | undefin
   };
 
   return {
-    stepFor: (waiting) =>
-      step !== null && (waiting === null || isPhraseOf(waiting, step.recovery)) ? step : null,
+    follow: ({ entries }) => {
+      const keys = held;
+      if (keys !== null && entries.some(({ body }) => hasRecoveryKeys(body, keys))) {
+        held = null;
+        step = null;
+        problem = null;
+      }
+    },
+    readStep: () => step,
     prepare: async (waiting, removes) => {
       if (!questions) {
         throw refuse("phrase_change_waiting");
@@ -164,10 +172,6 @@ export function createPhraseSteps(run: Run, questions: PhraseQuestions | undefin
       step = null;
       problem = refused;
       return true;
-    },
-    finish: () => {
-      held = null;
-      step = null;
     },
     report: async () => {
       const own = await loadDeviceRegistry(stores).catch(() => null);
