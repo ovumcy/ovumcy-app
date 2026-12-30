@@ -2072,6 +2072,45 @@ describe("uploadBackupSyncSnapshot", () => {
   });
 });
 
+it.each([true, undefined])(
+  "passes on from an upload and a restore what came back at the server: %s",
+  async (hasReturnedPackage) => {
+    const preferences = {
+      ...createDefaultSyncPreferencesRecord(),
+      mode: "self_hosted" as const,
+      dataSharingConsent: uploadConsent("self_hosted_sync"),
+    };
+    const storage = createLocalAppStorageMock({
+      readSyncPreferencesRecord: jest.fn().mockResolvedValue(preferences),
+    });
+    const secretStore = createSyncSecretStoreMock();
+    const now = new Date(2026, 3, 5);
+    const state = await loadSettingsScreenState(storage, secretStore, now);
+    const done = {
+      ok: true as const,
+      preferences,
+      ...(hasReturnedPackage === undefined ? {} : { hasReturnedPackage }),
+    };
+    const upload = jest.spyOn(syncClientService, "runSyncUpload").mockResolvedValue(done);
+    const restore = jest
+      .spyOn(syncClientService, "runSyncRestore")
+      .mockResolvedValue({ ...done, entriesLeftOut: 0 });
+    try {
+      const results = [
+        await uploadBackupSyncSnapshot(storage, secretStore, state, now),
+        await restoreBackupSyncSnapshot(storage, secretStore, state, now),
+      ];
+      expect(results.map((one) => one.ok && one.hasReturnedPackage)).toEqual([
+        hasReturnedPackage,
+        hasReturnedPackage,
+      ]);
+    } finally {
+      upload.mockRestore();
+      restore.mockRestore();
+    }
+  },
+);
+
 describe("restoreBackupSyncSnapshot", () => {
   afterEach(() => {
     global.fetch = originalFetch;

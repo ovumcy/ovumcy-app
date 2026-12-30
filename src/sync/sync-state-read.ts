@@ -45,21 +45,37 @@ import type {
 } from "../security/registry-trust-record";
 import {
   type DeviceRegistryState,
-  type DeviceRegistryStores,
-  type DeviceRegistryWriteResult,
   isSameHead,
   loadDeviceRegistry,
   saveDeviceRegistry,
   saveEpochKey,
   saveVerifiedBackup,
 } from "./device-registry-state";
-import type {
-  SyncAPIClient,
-  SyncStateErrorCode,
-  SyncStateFailure,
-  SyncStoredBackup,
-} from "./sync-api-client";
+import type { SyncStoredBackup } from "./sync-api-client";
 import type { SyncBlobRecord } from "./sync-contract";
+import { settleRecoveryPackage } from "./sync-state-package";
+import {
+  readLocally,
+  requestSync,
+  requireSaved,
+  runSyncState,
+  stopAtFailure,
+  type SyncStateContext,
+  type SyncStateStop,
+  SyncStateStopError,
+} from "./sync-state-request";
+
+export {
+  readLocally,
+  requestSync,
+  requireCurrent,
+  requireSaved,
+  runSyncState,
+  stopAtFailure,
+  type SyncStateContext,
+  type SyncStateStop,
+  SyncStateStopError,
+} from "./sync-state-request";
 
 /**
  * Reads what the sync server holds for an account under protocol v2, and stores
@@ -74,60 +90,6 @@ import type { SyncBlobRecord } from "./sync-contract";
 
 /** Wire `schema_version` of a v5 envelope; anything below is a protocol 1 backup. */
 export const BACKUP_SCHEMA_VERSION = 6;
-
-export type SyncStateContext = {
-  /** This device in the account. Keys that were made for another id are not used. */
-  deviceID: string;
-  api: Pick<
-    SyncAPIClient,
-    | "getBlob"
-    | "getEpochDelivery"
-    | "getRecoveryPackage"
-    | "getRegistry"
-    | "putBackup"
-    | "writeState"
-  >;
-  /**
-   * Runs one request with the session of this account. A session the server has
-   * ended is renewed here and the request sent once more; only a session that
-   * cannot be renewed comes back as `unauthorized`.
-   */
-  callSync: <R>(
-    call: (sessionToken: string) => Promise<R>,
-  ) => Promise<R | { ok: false; errorCode: "unauthorized" }>;
-  stores: DeviceRegistryStores;
-  /** `readSyncWipeEpoch()` from before the first read of the run. */
-  wipeEpoch: number;
-  /**
-   * Whether the run may go on: the sync secrets are those it began with, and
-   * nobody has left it. Asked before every request and after every answer.
-   */
-  isCurrent: () => boolean | Promise<boolean>;
-};
-
-/** Where a run ended without an answer about the server's state. */
-export type SyncStateStop =
-  | {
-      status: "failed";
-      errorCode:
-        | SyncStateErrorCode
-        /** Not enough memory for this backup: try later. It says nothing about it. */
-        | "out_of_memory"
-        /** The list or the backup changed during every attempt: try later. */
-        | "changed_meanwhile"
-        /** The local database or secure storage could not be read. */
-        | "local_read_failed";
-      retryAfterSeconds?: number;
-    }
-  /** The account changed, local data was wiped, or the run was left. */
-  | { status: "stopped" }
-  /** The device keys cannot be used, as `readDeviceKeys` reports it. */
-  | { status: "no_keys"; reason: "unreadable" | "damaged" | "unsupported" }
-  /** Storage did not keep the state. Whatever the server took is found by the next read. */
-  | {
-      status: "not_stored";
-      reason: Exclude<DeviceRegistryWriteResult["status"], "saved">;
-    };
 
 /**
  * `stored` is what the server says it holds. Only for `newest` and `key_missing`,
@@ -188,6 +150,11 @@ export type ReadyState = {
   keyRefusal: KeyRefusal | null;
   /** False once another device has removed this one, and until it has joined. */
   isListed: boolean;
+  /**
+   * The server shows a recovery package that this device had replaced: an earlier state.
+   * The person is told, and only their answer sends another one (`sendOwnPackage`).
+   */
+  hasReturnedPackage: boolean;
   backup: ServerBackup;
 };
 
@@ -223,28 +190,6 @@ export type PresentState =
       >;
     }
   | SyncStateStop;
-
-/** Ends a run from any depth; `runSyncState` turns it into the result. */
-export class SyncStateStopError extends Error {
-  constructor(readonly stop: SyncStateStop) {
-    super("sync_state_stop");
-  }
-}
-
-export async function runSyncState<R>(run: () => Promise<R>): Promise<R | SyncStateStop> {
-  try {
-    return await run();
-  } catch (error) {
-    if (error instanceof SyncStateStopError) {
-      return error.stop;
-    }
-    // A failed allocation, in the cipher or in base64.
-    if (error instanceof RangeError) {
-      return { status: "failed", errorCode: "out_of_memory" };
-    }
-    throw error;
-  }
-}
 
 /** One read of the list and the backup, with everything verified in it stored. */
 export function readPresentState(context: SyncStateContext): Promise<PresentState> {
@@ -287,58 +232,6 @@ export function openServerBackup({
   return opened.ok ? opened.snapshot : null;
 }
 
-/** Sends one request, unless the run has ended meanwhile. */
-export async function requestSync<R>(
-  context: SyncStateContext,
-  call: (sessionToken: string) => Promise<R>,
-): Promise<R | { ok: false; errorCode: "unauthorized" }> {
-  await requireCurrent(context);
-  const result = await context.callSync(call);
-  await requireCurrent(context);
-  return result;
-}
-
-export async function requireCurrent({ isCurrent }: SyncStateContext): Promise<void> {
-  if (!(await isCurrent())) {
-    throw new SyncStateStopError({ status: "stopped" });
-  }
-}
-
-export function stopAtFailure({
-  errorCode,
-  retryAfterSeconds,
-}: SyncStateFailure): SyncStateStopError {
-  return new SyncStateStopError({
-    status: "failed",
-    errorCode,
-    ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
-  });
-}
-
-/** What the state in storage is after the write. */
-export function requireSaved(result: DeviceRegistryWriteResult): RegistryTrust {
-  if (result.status !== "saved") {
-    throw new SyncStateStopError(
-      result.status === "wiped" || result.status === "other_device"
-        ? { status: "stopped" }
-        : { status: "not_stored", reason: result.status },
-    );
-  }
-  return result.trust;
-}
-
-/** Rejecting is how the database says that it cannot be read. */
-export async function readLocally<T>(read: Promise<T>): Promise<T> {
-  try {
-    return await read;
-  } catch (error) {
-    if (error instanceof RangeError) {
-      throw error;
-    }
-    throw new SyncStateStopError({ status: "failed", errorCode: "local_read_failed" });
-  }
-}
-
 const MAX_ATTEMPTS = 3;
 
 /** Another flow, or another device, moved the state during the attempt. */
@@ -365,7 +258,11 @@ async function readState(
     } else if (state === KEY_REFUSED) {
       looks.atKey = true;
     } else if (state !== AGAIN) {
-      return { state, waitingAtRead: "anchor" in own ? own.anchor.trust.pending : null };
+      return {
+        // After the backup: the request names its generation too.
+        state: state.status === "ready" ? await settleRecoveryPackage(context, state) : state,
+        waitingAtRead: "anchor" in own ? own.anchor.trust.pending : null,
+      };
     }
   }
   throw new SyncStateStopError({ status: "failed", errorCode: "changed_meanwhile" });
@@ -428,8 +325,8 @@ async function tryReadState(
       }
       trust = requireSaved(kept);
       // Another device began this epoch and sealed the recovery package too. Nothing
-      // here checks that one: only the phrase opens it. A package of this device's own
-      // would be sent from here, and the state write takes none without an entry.
+      // here checks that one: only the phrase opens it. With the key it is stored that
+      // this device owes one of its own, which `settleRecoveryPackage` sends.
     } else if (looks.atKey) {
       const { ok: _, ...refusal } = received;
       keyRefusal = refusal;
@@ -446,6 +343,7 @@ async function tryReadState(
     epochKey,
     keyRefusal,
     isListed,
+    hasReturnedPackage: false,
   };
 
   const blob = await readServerBlob(context);

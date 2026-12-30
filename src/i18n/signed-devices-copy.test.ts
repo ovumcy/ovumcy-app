@@ -50,6 +50,7 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
       sessionsNeedCredentials,
       sessionsUnknown,
       ...Object.values(failure),
+      ...Object.values(copy.phraseKey),
     ];
     expect(new Set(meanings).size).toBe(meanings.length);
   });
@@ -66,6 +67,7 @@ describe.each(SUPPORTED_INTERFACE_LANGUAGES)("the texts of the device list in %s
       expect(errors[code].match(/%[sd]/g) ?? []).toEqual(places);
     }
     expect(copy.signInOnly).toContain(copy.openLabel);
+    expect(copy.phraseKey.notice).toContain(copy.openLabel);
     expect(copy.question.partners).toContain(getPartnerCopy(language).title);
   });
 

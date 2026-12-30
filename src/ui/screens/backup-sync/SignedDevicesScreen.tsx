@@ -57,6 +57,14 @@ export function SignedDevicesScreen({
       {message ? (
         <StatusBanner message={message} testID="signed-devices-message" tone="error" />
       ) : null}
+      {concern.keySent ? (
+        <StatusBanner
+          autoDismissAfterMs={0}
+          message={copy.phraseKey.sent}
+          testID="signed-devices-key-sent"
+          tone="success"
+        />
+      ) : null}
       <RemovalResult
         concern={concern}
         onRestore={onRestore}
@@ -98,6 +106,7 @@ export function SignedDevicesScreen({
               />
             </FeatureCard>
           ) : null}
+          {list.hasReturnedPackage ? <PhraseKey concern={concern} hasReturned /> : null}
           {list.hasOpenPhrase ? <OpenPhrase concern={concern} /> : null}
           {phraseSettled && !list.hasOpenPhrase ? (
             <StatusBanner
@@ -137,6 +146,9 @@ export function SignedDevicesScreen({
               {copy.list.ownEarlierEntry}
             </Text>
           </FeatureCard>
+          {list.canSendPackage && !list.hasReturnedPackage ? (
+            <PhraseKey concern={concern} hasReturned={false} />
+          ) : null}
         </>
       ) : null}
 
@@ -240,6 +252,38 @@ function OpenPhrase({ concern }: { concern: BackupSyncSignedDevicesConcern }) {
           />
         </>
       ) : null}
+    </FeatureCard>
+  );
+}
+
+/**
+ * The key by which the phrase opens the backup can be sent from this device. Above the
+ * list when the server shows an earlier one again, else below it.
+ */
+function PhraseKey({
+  concern: { copy, isBusy, sendPhraseKey },
+  hasReturned,
+}: {
+  concern: BackupSyncSignedDevicesConcern;
+  hasReturned: boolean;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const { phraseKey } = copy;
+  return (
+    <FeatureCard
+      testID={hasReturned ? "signed-devices-returned-key" : "signed-devices-phrase-key"}
+      title={hasReturned ? phraseKey.returnedTitle : phraseKey.title}
+    >
+      <Text style={styles.body}>{hasReturned ? phraseKey.returnedBody : phraseKey.body}</Text>
+      <AppButton
+        disabled={isBusy}
+        label={phraseKey.sendLabel}
+        onPress={() => {
+          void sendPhraseKey();
+        }}
+        testID="signed-devices-send-key"
+        variant={hasReturned ? "primary" : "secondary"}
+      />
     </FeatureCard>
   );
 }

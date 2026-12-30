@@ -91,6 +91,7 @@ import {
 } from "./sync-state-load";
 import type {
   StateDevicesResult,
+  StatePackageResult,
   StatePhraseAnswerResult,
   StateRemovalInput,
   StateRemovalResult,
@@ -3120,6 +3121,17 @@ export async function answerForOpenPhrase(
   return runStatePhraseAnswer({ ...deviceRunInput(source), recoveryPhrase, setItMyself });
 }
 
+/** Sends this device's own recovery package once more. Only under protocol v2. */
+export async function sendOwnRecoveryPackage(
+  source: DeviceRunSource,
+): Promise<StatePackageResult> {
+  if (!PROTOCOL_V2_ENABLED) {
+    return NOT_AVAILABLE;
+  }
+  const { runStatePackage } = await loadStateRemoveRun();
+  return runStatePackage(deviceRunInput(source));
+}
+
 /** The code by which another device keeps this one. Only for a build with protocol v2. */
 export async function readSyncDeviceCode(
   storage: LocalAppStorage,
@@ -3157,6 +3169,8 @@ export async function runSyncUpload(
   | {
       ok: true;
       preferences: SyncPreferencesRecord;
+      /** Only under protocol v2: see `StateDevicesResult`. */
+      hasReturnedPackage?: boolean;
     }
   | {
       ok: false;
@@ -3576,6 +3590,8 @@ export async function runSyncRestore(
       ok: true;
       preferences: SyncPreferencesRecord;
       entriesLeftOut: number;
+      /** Only under protocol v2: see `StateDevicesResult`. */
+      hasReturnedPackage?: boolean;
     }
   | {
       ok: false;

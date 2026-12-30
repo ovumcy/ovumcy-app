@@ -92,6 +92,8 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   const [message, setMessage] = useState("");
   const [phraseForm, setPhraseForm] = useState(EMPTY_PHRASE_FORM);
   const [phraseSettled, setPhraseSettled] = useState(false);
+  const [hasReturnedKey, setHasReturnedKey] = useState(false);
+  const [keySent, setKeySent] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const isBusyRef = useRef(false);
   const [stepUpPrompt, setStepUpPrompt] = useState<RecoveryKeyStepUpPrompt | null>(null);
@@ -130,6 +132,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     setMessage("");
     setPhraseForm(EMPTY_PHRASE_FORM);
     setPhraseSettled(false);
+    setKeySent(false);
     setStepUpPrompt(null);
   }
 
@@ -161,6 +164,10 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     setStepUpPrompt(null);
     setPhraseForm(EMPTY_PHRASE_FORM);
     setPhraseSettled(false);
+    setKeySent(false);
+  }
+  if (hasReturnedKey && !isOffered) {
+    setHasReturnedKey(false);
   }
   useEffect(() => {
     if (!isOffered) {
@@ -184,6 +191,9 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     const result = await devices.read().catch(() => THROWN);
     if (openingRef.current !== opening) {
       return;
+    }
+    if (result.ok && result.isCurrentList) {
+      setHasReturnedKey(result.hasReturnedPackage);
     }
     setView(
       result.ok
@@ -213,6 +223,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     const opening = {};
     openingRef.current = opening;
     setMessage("");
+    setKeySent(false);
     setView({ status: "reading" });
     await read(signedDevices(state), opening);
   }
@@ -473,6 +484,37 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     });
   }
 
+  /** One press is one sending. It shows and deletes nothing, so no device check. */
+  async function sendPhraseKey() {
+    const opening = openingRef.current;
+    if (!state || opening === null) {
+      return;
+    }
+    await runBusy(async () => {
+      setMessage("");
+      setKeySent(false);
+      const devices = signedDevices(state);
+      const result = await devices.sendPhraseKey().catch(() => THROWN);
+      if (result.ok) {
+        // The sync screen says it too, where a closed list is not read again.
+        setHasReturnedKey(false);
+      }
+      if (openingRef.current !== opening) {
+        return;
+      }
+      if (result.ok) {
+        setKeySent(true);
+      } else if (result.errorCode === "package_not_supported") {
+        setMessage(copy.phraseKey.notSupported);
+      } else {
+        setMessage(
+          result.errorCode === "generic" ? copy.phraseKey.failed : describeRefusal(result),
+        );
+      }
+      await read(devices, opening);
+    });
+  }
+
   // The password and code live only in the card's own field state and this call's
   // arguments; they are never stored, logged or put in route params.
   async function handleSubmitStepUp({ currentPassword, code }: SyncRecoveryKeyStepUp) {
@@ -536,6 +578,10 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     message,
     phraseForm,
     phraseSettled,
+    hasReturnedKey,
+    noteReturnedKey: setHasReturnedKey,
+    keySent,
+    sendPhraseKey,
     stepUpPrompt,
     open,
     close,

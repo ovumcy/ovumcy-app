@@ -31,6 +31,7 @@ const devices = {
   read: jest.fn(),
   remove: jest.fn(),
   answerForPhrase: jest.fn(),
+  sendPhraseKey: jest.fn(),
   endSession: jest.fn(),
   hasEntries: jest.fn(),
 };
@@ -50,6 +51,8 @@ const LIST: StateDevicesResult = {
   hasOpenPhrase: true,
   wrongKeyFrom: null,
   waitingRemoval: [],
+  hasReturnedPackage: true,
+  canSendPackage: true,
   isCurrentList: true,
 };
 const REMOVED: Extract<StateRemovalResult, { ok: true }> = {
@@ -418,6 +421,61 @@ it("sends a typed phrase and a password once for two presses, and starts no remo
   });
   await session.finish({ ok: true });
   expect(devices.endSession).toHaveBeenCalledTimes(1);
+});
+
+it("sends the key for the phrase once for two presses, and only from an open list", async () => {
+  const sending = held<{ ok: true }>();
+  devices.sendPhraseKey.mockReturnValue(sending.promise);
+  const { result } = await openList();
+  const { sendPhraseKey } = result.current;
+  await act(async () => {
+    void sendPhraseKey();
+    void sendPhraseKey();
+  });
+  await act(() => result.current.remove(TABLET.deviceID));
+  expect(devices.remove).not.toHaveBeenCalled();
+  await sending.finish({ ok: true });
+  expect(devices.sendPhraseKey).toHaveBeenCalledTimes(1);
+  expect(result.current.keySent).toBe(true);
+
+  await act(async () => result.current.close());
+  expect(result.current.keySent).toBe(false);
+  await act(() => result.current.sendPhraseKey());
+  expect(devices.sendPhraseKey).toHaveBeenCalledTimes(1);
+});
+
+it("takes the news off the sync screen when the list was closed while the key went out", async () => {
+  const sending = held<{ ok: true }>();
+  devices.sendPhraseKey.mockReturnValue(sending.promise);
+  const { result } = await openList();
+  expect(result.current.hasReturnedKey).toBe(true);
+  await act(async () => void result.current.sendPhraseKey());
+  await act(async () => result.current.close());
+  await sending.finish({ ok: true });
+  expect(result.current).toMatchObject({ hasReturnedKey: false, keySent: false, view: null });
+  expect(devices.read).toHaveBeenCalledTimes(1);
+});
+
+it("tells the next account nothing about the key of this one", async () => {
+  devices.sendPhraseKey.mockResolvedValue({ ok: true });
+  const { result, rerender } = await openList();
+  await act(() => result.current.sendPhraseKey());
+  expect(result.current).toMatchObject({ hasReturnedKey: true, keySent: true });
+  mockOffers.mockReturnValue(false);
+  await rerender(undefined);
+  mockOffers.mockReturnValue(true);
+  await rerender(undefined);
+  expect(result.current).toMatchObject({ hasReturnedKey: false, keySent: false });
+});
+
+it("does not take back the news for a list that is only the one last seen", async () => {
+  const { result } = await openList();
+  devices.read.mockResolvedValue({ ...LIST, hasReturnedPackage: false, isCurrentList: false });
+  await act(() => result.current.open());
+  expect(result.current.hasReturnedKey).toBe(true);
+  devices.read.mockResolvedValue({ ...LIST, hasReturnedPackage: false });
+  await act(() => result.current.open());
+  expect(result.current.hasReturnedKey).toBe(false);
 });
 
 it.each(["", "   "])("sends no phrase for the typed text %j", async (typedPhrase) => {

@@ -70,6 +70,7 @@ describe("platform device key store", () => {
         upload: null,
         ownPhraseEntry: null,
         givenUp: null,
+        packageTrace: null,
       },
     });
     await store.clearDeviceKeys();

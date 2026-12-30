@@ -1,94 +1,25 @@
 import { utf8ToBytes } from "@noble/hashes/utils.js";
-import { toByteArray } from "base64-js";
 
-import { ensureDeviceKeys, type StoredDeviceKeys } from "../security/device-keys";
-import { parseBackupEnvelope } from "../security/protocol-v2-backup-envelope";
-import {
-  type BuiltEntry,
-  changePhrase,
-  removeDevices,
-} from "../security/protocol-v2-registry-builder";
+import { removeDevices } from "../security/protocol-v2-registry-builder";
 import type { SignedObject } from "../security/protocol-v2-signed-object";
-import type { StoredEpochKey } from "../security/registry-trust-record";
-import { built, keysNamed, phrase, PHRASE_FINGERPRINT } from "../test/registry-fixture";
 import {
-  createPhone,
-  createSyncStateServer,
-  joinWithPhrase,
+  keysOf,
+  read,
+  save,
+  setUpTwoDevices as setUp,
+  startEpoch,
+} from "../test/epoch-change-fixture";
+import { built } from "../test/registry-fixture";
+import {
   LOST,
-  type Phone,
   registryOf,
-  sealedBlob,
   sealWrongKey,
   type SyncStateServer,
   writeEntry,
 } from "../test/sync-state-server";
 import * as registryState from "./device-registry-state";
-import { openAccount } from "./sync-state-join";
-import { openServerBackup, readPresentState, type ReadyState } from "./sync-state-read";
+import { openServerBackup } from "./sync-state-read";
 import { refusalOf } from "./sync-state-refusal";
-import { createFirstState, saveNextBackup } from "./sync-state-write";
-
-const MAX_BLOB_BYTES = 1 << 20;
-
-const read = async ({ context }: Phone) => (await readPresentState(context)) as ReadyState;
-const save = ({ context }: Phone, text: string) =>
-  saveNextBackup(context, {
-    readSnapshot: async () => utf8ToBytes(text),
-    maxBlobBytes: MAX_BLOB_BYTES,
-  });
-const keysOf = async ({ context: { stores, deviceID, wipeEpoch } }: Phone) =>
-  (await ensureDeviceKeys(stores.keyStore, deviceID, wipeEpoch)) as unknown as StoredDeviceKeys;
-
-/** A phone, and a tablet of the same list, which then changes the list without it. */
-async function setUp() {
-  const server = createSyncStateServer();
-  const phone = createPhone(server, "phone");
-  expect(
-    await createFirstState(phone.context, {
-      label: "Phone",
-      recovery: phrase,
-      phraseFingerprint: PHRASE_FINGERPRINT,
-      snapshot: utf8ToBytes("first"),
-      maxBlobBytes: MAX_BLOB_BYTES,
-    }),
-  ).toMatchObject({ status: "created" });
-  const tablet = createPhone(server, "tablet");
-  const { epochKey } = await joinWithPhrase(tablet, server);
-  expect(await read(phone)).toMatchObject({ epochKey: { epoch: 1 }, keyRefusal: null });
-  return { server, phone, tablet, signer: await keysOf(tablet), epochKey };
-}
-
-/** The tablet starts a new epoch, with a backup that holds `text`. */
-async function startEpoch(
-  server: SyncStateServer,
-  signer: StoredDeviceKeys,
-  epochKey: StoredEpochKey,
-  text: string,
-): Promise<BuiltEntry> {
-  const entry = built(
-    changePhrase({
-      registry: registryOf(server.state.entries)!,
-      signer,
-      epochKey,
-      newPhrase: keysNamed(`phrase of ${text}`),
-    }),
-  );
-  const { generation, ciphertextBase64 } = server.state.blob!;
-  const { envelope } = parseBackupEnvelope(toByteArray(ciphertextBase64)) as {
-    envelope: { head: Uint8Array };
-  };
-  const blob = sealedBlob({
-    registry: entry.registry,
-    author: signer,
-    epochKey: entry.epochKey,
-    counter: generation + 1,
-    snapshot: utf8ToBytes(text),
-    prevHead: envelope.head,
-  });
-  await writeEntry(server, entry, signer, blob);
-  return entry;
-}
 
 const change = (server: SyncStateServer, make: (one: SignedObject) => SignedObject) => {
   server.state = { ...server.state, deliveries: server.state.deliveries.map(make) };
@@ -110,28 +41,6 @@ it("takes the newest key after several changes, and asks for it once", async () 
   await read(phone);
   expect(asked(server)).toBe(1);
   expect(await save(phone, "own")).toMatchObject({ status: "ask_first" });
-});
-
-it("leaves the recovery package of another device's change as it is, and sends nothing", async () => {
-  const { server, phone, tablet, signer, epochKey } = await setUp();
-  const { epochKey: next } = await startEpoch(server, signer, epochKey, "second");
-  const newPhrase = keysNamed("phrase of second");
-  const wrong = sealWrongKey(server.state.recoveryPackage!, newPhrase, signer);
-  server.state = { ...server.state, recoveryPackage: wrong };
-
-  const { length } = server.requests;
-  expect(await read(phone)).toMatchObject({ epochKey: next, keyRefusal: null });
-  expect(server.state.recoveryPackage).toBe(wrong);
-  const sent = new Set(server.requests.slice(length).map(({ method }) => method));
-  expect([...sent].sort()).toEqual(["getBlob", "getEpochDelivery", "getRegistry"]);
-
-  // It shows only where the phrase is needed.
-  const laptop = createPhone(server, "laptop");
-  expect(await openAccount(laptop.context, newPhrase)).toMatchObject({
-    status: "key_refused",
-    reason: "wrong_key",
-    senderID: tablet.context.deviceID,
-  });
 });
 
 it("names the sender of a wrong key, keeps the earlier one, and uploads nothing", async () => {

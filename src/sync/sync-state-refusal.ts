@@ -157,6 +157,7 @@ const RUN_CODES: { readonly [code in EngineErrorCode]?: SyncRunErrorCode } = {
   registry_conflict: "sync_state_changed",
   blob_registry_mismatch: "sync_state_changed",
   stale_generation: "sync_state_changed",
+  recovery_package_conflict: "sync_state_changed",
   start_over_required: "backup_from_earlier_version",
   named_entry_missing: "device_list_shortened",
   managed_account_step_up: "sync_not_available_yet",

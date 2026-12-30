@@ -99,6 +99,7 @@ const mockAdopt = jest.mocked(screenService.adoptBackupSyncRecoveryPhrase);
 const mockRead = jest.spyOn(clientService, "readSignedDevices");
 const mockRemove = jest.spyOn(clientService, "removeSignedDevice");
 const mockAnswerPhrase = jest.spyOn(clientService, "answerForOpenPhrase");
+const mockSendKey = jest.spyOn(clientService, "sendOwnRecoveryPackage");
 const mockEndSession = jest.spyOn(clientService, "removeSyncDevice");
 
 const listed = (
@@ -119,6 +120,8 @@ const listWith = (change: Partial<List> = {}): List => ({
   hasOpenPhrase: false,
   wrongKeyFrom: null,
   waitingRemoval: [],
+  hasReturnedPackage: false,
+  canSendPackage: true,
   isCurrentList: true,
   ...change,
 });
@@ -981,6 +984,108 @@ describe("a phrase that a removed device had set", () => {
   });
 });
 
+describe("the key by which the phrase opens the backup", () => {
+  const RETURNED = listWith({ hasReturnedPackage: true });
+
+  it("can be sent from this device below the list", async () => {
+    mockSendKey.mockResolvedValue({ ok: true });
+    await openList();
+    const card = await screen.findByTestId("signed-devices-phrase-key");
+    expect(card).toHaveTextContent(escaped(copy.phraseKey.title));
+    expect(card).toHaveTextContent(escaped(copy.phraseKey.body));
+    expect(screen.queryByTestId("signed-devices-returned-key")).toBeNull();
+    expect(screen.queryByTestId("signed-devices-key-sent")).toBeNull();
+    expect(mockSendKey).not.toHaveBeenCalled();
+
+    await press("signed-devices-send-key");
+    expect(await screen.findByTestId("signed-devices-key-sent")).toHaveTextContent(
+      escaped(copy.phraseKey.sent),
+    );
+    expect(mockSendKey).toHaveBeenCalledTimes(1);
+    expect(mockRead).toHaveBeenCalledTimes(2);
+    await press("signed-devices-refresh");
+    await waitFor(() => expect(screen.queryByTestId("signed-devices-key-sent")).toBeNull());
+  });
+
+  it("cannot be sent without a key that fits, or for a list last seen", async () => {
+    mockRead.mockResolvedValue(listWith({ canSendPackage: false }));
+    await openList();
+    await screen.findByTestId("signed-devices-list");
+    expect(screen.queryByTestId("signed-devices-send-key")).toBeNull();
+  });
+
+  it("says that an earlier one is back, also on the sync screen, until it is sent", async () => {
+    mockRead.mockResolvedValue(RETURNED);
+    await openList();
+    const card = await screen.findByTestId("signed-devices-returned-key");
+    expect(card).toHaveTextContent(escaped(copy.phraseKey.returnedTitle));
+    expect(card).toHaveTextContent(escaped(copy.phraseKey.returnedBody));
+    expect(screen.queryByTestId("signed-devices-phrase-key")).toBeNull();
+    expect(mockSendKey).not.toHaveBeenCalled();
+    await press("signed-devices-close");
+    expect(byID("backup-sync-returned-key")).toHaveTextContent(escaped(copy.phraseKey.notice));
+
+    await press("backup-sync-signed-devices-button");
+    mockSendKey.mockResolvedValue({ ok: true });
+    mockRead.mockResolvedValue(listWith());
+    await press("signed-devices-send-key");
+    expect(await screen.findByTestId("signed-devices-key-sent")).toBeOnTheScreen();
+    expect(screen.queryByTestId("signed-devices-returned-key")).toBeNull();
+    await press("signed-devices-close");
+    expect(screen.queryByTestId("backup-sync-returned-key")).toBeNull();
+  });
+
+  it.each([
+    [
+      "an old server",
+      async () => ({ ok: false, errorCode: "package_not_supported" }),
+      copy.phraseKey.notSupported,
+    ],
+    ["no reason", async () => ({ ok: false, errorCode: "generic" }), copy.phraseKey.failed],
+    ["a throw", async () => Promise.reject(new Error("keychain")), copy.phraseKey.failed],
+    [
+      "a list that moved",
+      async () => ({ ok: false, errorCode: "sync_state_changed" }),
+      account.stateRun.errors.sync_state_changed,
+    ],
+  ])("says why it was not sent: %s", async (_name, send, message) => {
+    mockRead.mockResolvedValue(RETURNED);
+    mockSendKey.mockImplementationOnce(send as never);
+    await openList();
+    await press("signed-devices-send-key");
+    expect(await screen.findByTestId("signed-devices-message")).toHaveTextContent(
+      escaped(message),
+    );
+    expect(screen.queryByTestId("signed-devices-key-sent")).toBeNull();
+    expect(byID("signed-devices-returned-key")).toBeOnTheScreen();
+
+    mockSendKey.mockResolvedValue({ ok: true });
+    await press("signed-devices-send-key");
+    expect(await screen.findByTestId("signed-devices-key-sent")).toBeOnTheScreen();
+    expect(screen.queryByTestId("signed-devices-message")).toBeNull();
+  });
+
+  it("is told on the sync screen after a restore that found it", async () => {
+    mockRestore.mockImplementation(async (_storage, _secrets, state) => ({
+      ok: true,
+      state,
+      entriesLeftOut: 0,
+      hasReturnedPackage: true,
+    }));
+    const device = createDevice();
+    await render(
+      <BackupSyncScreen now={NOW} storage={device.storage} syncSecretStore={device.secretStore} />,
+    );
+    await screen.findByTestId("backup-sync-signed-devices-button");
+    expect(screen.queryByTestId("backup-sync-returned-key")).toBeNull();
+    await press("settings-sync-restore-button");
+    expect(await screen.findByTestId("backup-sync-returned-key")).toHaveTextContent(
+      escaped(copy.phraseKey.notice),
+    );
+    expect(mockSendKey).not.toHaveBeenCalled();
+  });
+});
+
 it("is offered under the devices that a join has left, and takes each off there", async () => {
   mockRestore.mockResolvedValue({ ok: false, errorCode: "device_not_joined" });
   mockAdopt.mockImplementation(
@@ -1025,8 +1130,9 @@ it("with the switch off there is no way to the list, and the sign-ins are where 
   expect(screen.queryByTestId("backup-sync-signed-devices-button")).toBeNull();
   const tree = JSON.stringify(view.toJSON());
   expect(tree).not.toMatch(/signed-device|removal-/);
-  for (const text of [copy.openLabel, copy.openHint]) {
+  for (const text of [copy.openLabel, copy.openHint, ...Object.values(copy.phraseKey)]) {
     expect(tree).not.toContain(text);
   }
   expect(mockRead).not.toHaveBeenCalled();
+  expect(mockSendKey).not.toHaveBeenCalled();
 });

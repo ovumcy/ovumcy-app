@@ -58,7 +58,11 @@ export type RecoveryKeyStepUpPrompt = {
  * phrase changed elsewhere, or because the backup was made with another one,
  * offers a field for that phrase, which runs with the question of `join`.
  */
-export function useBackupSyncActions(core: BackupSyncSessionCore, join: BackupSyncJoin) {
+export function useBackupSyncActions(
+  core: BackupSyncSessionCore,
+  join: BackupSyncJoin,
+  noteReturnedKey: (hasReturnedKey: boolean) => void,
+) {
   const {
     errorState,
     language,
@@ -445,6 +449,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore, join: BackupSy
     setErrorState(null);
     setState(result.state);
     join.settleOtherBackup();
+    noteReturnedKey(result.hasReturnedPackage === true);
     await reloadPartnerAccess(result.state);
     setAccountStatusMessage(viewData.account.status.uploaded);
     setIsSyncingNow(false);
@@ -582,6 +587,7 @@ export function useBackupSyncActions(core: BackupSyncSessionCore, join: BackupSy
     setErrorState(null);
     setState(result.state);
     join.settleOtherBackup();
+    noteReturnedKey(result.hasReturnedPackage === true);
     await reloadPartnerAccess(result.state);
     setAccountStatusMessage(
       formatRestoredStatus(viewData.account.status, result.entriesLeftOut),

@@ -75,7 +75,7 @@ export function useBackupSyncScreenController(
   const ownCode = useBackupSyncDeviceCode(core);
   const signed = useBackupSyncSignedDevices(core, join);
   const connection = useBackupSyncAccountConnection(core, join);
-  const actions = useBackupSyncActions(core, join);
+  const actions = useBackupSyncActions(core, join, signed.noteReturnedKey);
   const managedPlan = useBackupSyncManagedPlan(core);
   const partner = useBackupSyncPartnerAccess(core);
   const deletion = useBackupSyncAccountDeletion(core);
@@ -367,6 +367,7 @@ export function useBackupSyncScreenController(
             hint: signed.copy.openHint,
             isDisabled: presentation.accountActionsDisabled,
             label: signed.copy.openLabel,
+            notice: signed.hasReturnedKey ? signed.copy.phraseKey.notice : "",
             onOpen: () => {
               void signed.open();
             },

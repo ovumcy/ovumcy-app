@@ -105,6 +105,8 @@ export type SyncStateErrorCode =
   // 409. The state moved, or does not fit the write: read it again.
   | "registry_conflict"
   | "blob_registry_mismatch"
+  // 409. Another recovery package is stored than the one to be replaced, or none.
+  | "recovery_package_conflict"
   // 409. A protocol 1 backup or package is there: only a start-over replaces it.
   | "start_over_required"
   // 409. The list lacks an entry that the managed service remembers.
@@ -157,6 +159,19 @@ export type SyncStateWrite = {
   expectedEntry: string | null;
   /** Null when it holds no backup. */
   replaced: SyncStoredBackup | null;
+};
+
+/** The one state write without an entry: another recovery package for the same list. */
+export type SyncPackageReplacement = {
+  recoveryPackage: SignedObject;
+  /** SHA-256 of the body of the stored package, in lowercase hex. */
+  replaces: string;
+  /** `signPackageReplacement` of the device that sealed the new one, in lowercase hex. */
+  sig: string;
+  /** Hash of the newest entry there. */
+  expectedEntry: string;
+  /** 0 when it holds no backup. */
+  expectedGeneration: number;
 };
 
 export type SyncRecoveryKeyStepUp = {
@@ -269,6 +284,12 @@ export type SyncAPIClient = {
   writeState(
     sessionToken: string,
     input: SyncStateWrite,
+  ): Promise<{ ok: true; newest: SyncRegistryHead; generation: number } | SyncStateFailure>;
+  // Protocol 2. POST /sync/state without an entry. A server that predates this form
+  // answers `invalid_json` and changes nothing.
+  replaceRecoveryPackage(
+    sessionToken: string,
+    input: SyncPackageReplacement,
   ): Promise<{ ok: true; newest: SyncRegistryHead; generation: number } | SyncStateFailure>;
   // PUT /sync/rekey: the package and the blob sealed under it land in one
   // transaction or not at all. `expectedGeneration` is required; 0 means no
@@ -1039,13 +1060,32 @@ export function createSyncAPIClient(
         "invalid_response",
         mapStateErrorKey,
       );
-      return result.ok
-        ? {
-            ok: true,
-            newest: mapRegistryHead(result.payload.newest),
-            generation: result.payload.generation,
-          }
-        : result;
+      return mapStateWritten(result);
+    },
+
+    async replaceRecoveryPackage(sessionToken, input) {
+      const result = await requestJSON<RawSyncStateWritten, SyncStateErrorCode>(
+        fetchImpl,
+        normalizedBaseURL,
+        "/sync/state",
+        {
+          method: "POST",
+          sessionToken,
+          body: {
+            operation: "append",
+            entries: [],
+            deliveries: [],
+            recovery_package: input.recoveryPackage,
+            package_replacement: { replaces: input.replaces, sig: input.sig },
+            expected_registry_hash: input.expectedEntry,
+            expected_generation: input.expectedGeneration,
+          },
+        },
+        isRawSyncStateWritten,
+        "invalid_response",
+        mapStateErrorKey,
+      );
+      return mapStateWritten(result);
     },
 
     async rekey(sessionToken, input, stepUp) {
@@ -1444,6 +1484,7 @@ export function mapStateErrorKey(key: unknown, status: number): SyncStateErrorCo
     case "delivery_not_found":
     case "registry_conflict":
     case "blob_registry_mismatch":
+    case "recovery_package_conflict":
     case "start_over_required":
     case "named_entry_missing":
     case "registry_last_places":
@@ -1499,6 +1540,18 @@ function isRawSyncStateWritten(value: unknown): value is RawSyncStateWritten {
 
 function mapRegistryHead({ seq, entry_hash }: RawSyncRegistryHead): SyncRegistryHead {
   return { seq, entryHash: entry_hash };
+}
+
+function mapStateWritten(
+  result: { ok: true; payload: RawSyncStateWritten } | SyncStateFailure,
+): { ok: true; newest: SyncRegistryHead; generation: number } | SyncStateFailure {
+  return result.ok
+    ? {
+        ok: true,
+        newest: mapRegistryHead(result.payload.newest),
+        generation: result.payload.generation,
+      }
+    : result;
 }
 
 function isRawSyncTOTPChallenge(value: unknown): value is RawSyncTOTPChallenge {

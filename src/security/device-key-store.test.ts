@@ -35,6 +35,7 @@ function entryWith(overrides: Record<string, unknown>): string {
     upload: null,
     own_phrase: null,
     given_up: null,
+    package: null,
     ...overrides,
   });
 }
@@ -89,6 +90,7 @@ const FULL_TRUST: RegistryTrust = {
     epochKey: { epoch: 0xffffffff, key: new Uint8Array(32).fill(6) },
     until: Number.MAX_SAFE_INTEGER,
   },
+  packageTrace: { step: "settled", replaced: "07".repeat(32) },
 };
 
 async function backendHolding(value: string): Promise<InMemorySecureStoreBackend> {
@@ -115,7 +117,27 @@ describe("device key store", () => {
     expect(backend.keys()).toEqual([ENTRY_KEY]);
   });
 
-  it("writes at most 1709 characters, below the 1800 a secure-store value may take", async () => {
+  it.each<[string, RegistryTrust["packageTrace"]]>([
+    ["due", { step: "due", replaced: null }],
+    [`sent ${"07".repeat(32)}`, { step: "sent", replaced: "07".repeat(32) }],
+    [`asked ${"07".repeat(32)}`, { step: "asked", replaced: "07".repeat(32) }],
+    [`settled ${"07".repeat(32)}`, { step: "settled", replaced: "07".repeat(32) }],
+    ["settled", { step: "settled", replaced: null }],
+  ])("keeps what was done about the recovery package: %s", async (stored, packageTrace) => {
+    const backend = await backendHolding(entryWith({ package: stored }));
+    const store = createDeviceKeyStore(backend);
+    await expect(store.readDeviceKeySeeds()).resolves.toMatchObject({ trust: { packageTrace } });
+
+    await backend.setItem(ENTRY_KEY, entryWith({}));
+    await store.updateRegistryTrust(
+      "0f".repeat(16),
+      (trust) => ({ ...trust, packageTrace }),
+      readSyncWipeEpoch(),
+    );
+    expect(JSON.parse((await backend.getItem(ENTRY_KEY)) as string).package).toBe(stored);
+  });
+
+  it("writes at most 1794 characters, below the 1800 a secure-store value may take", async () => {
     const backend = createInMemorySecureStoreBackend();
     const store = createDeviceKeyStore(backend);
     const seeds = seedsFilledWith(1);
@@ -123,10 +145,10 @@ describe("device key store", () => {
       new TextEncoder().encode((await backend.getItem(ENTRY_KEY)) as string).length;
 
     await store.addDeviceKeySeeds(seeds, readSyncWipeEpoch());
-    await expect(storedBytes()).resolves.toBe(346);
+    await expect(storedBytes()).resolves.toBe(361);
 
     await store.updateRegistryTrust(seeds.deviceID, () => FULL_TRUST, readSyncWipeEpoch());
-    await expect(storedBytes()).resolves.toBe(1709);
+    await expect(storedBytes()).resolves.toBe(1794);
     expect(ENTITLEMENT_TOKEN_CHUNK_CHARS).toBe(1800);
   });
 
@@ -226,6 +248,12 @@ describe("device key store", () => {
       "a given-up backup that does not say whether its key is known",
       entryWith({ given_up: { until: 1 } }),
     ],
+    ["no member for the recovery package", entryWith({ package: undefined })],
+    ["a recovery package in a step of a later version", entryWith({ package: "later" })],
+    ["a sent recovery package that replaces none", entryWith({ package: "sent" })],
+    ["a due recovery package that replaces one", entryWith({ package: `due ${"07".repeat(32)}` })],
+    ["a short hash of a recovery package", entryWith({ package: "settled 07" })],
+    ["a recovery package that is no text", entryWith({ package: { step: "due" } })],
   ])("reports %s as damaged, and leaves the entry in place", async (_name, value) => {
     const backend = await backendHolding(value);
     const store = createDeviceKeyStore(backend);

@@ -28,6 +28,7 @@ import {
 import {
   openServerBackup,
   type PresentState,
+  type ReadyState,
   readLocally,
   requestSync,
   requireCurrent,
@@ -111,7 +112,10 @@ export function runStateUpload(
     now: Date;
     uploadOverBackupGuard: UploadOverBackupGuard | undefined;
   },
-): Promise<{ ok: true; preferences: SyncPreferencesRecord } | StateRunFailure> {
+): Promise<
+  | ({ ok: true; preferences: SyncPreferencesRecord } & Pick<ReadyState, "hasReturnedPackage">)
+  | StateRunFailure
+> {
   return oneAtATime(async () => {
     const { storage, now, uploadOverBackupGuard } = input;
     const restoreEpoch = readSyncRestoreEpoch();
@@ -128,7 +132,7 @@ export function runStateUpload(
     if (run.stored.probeBeforeUpload === true) {
       await requireAnswer(uploadOverBackupGuard?.confirmUploadOverExistingBackup("none"));
     }
-    await uploadDiary(run, {
+    const { hasReturnedPackage } = await uploadDiary(run, {
       readSnapshot: snapshotReader(storage, now),
       confirm: ({ entryHash, checksum }) =>
         requireAnswer(
@@ -155,7 +159,7 @@ export function runStateUpload(
     if (!preferences) {
       throw refuse("sync_not_prepared");
     }
-    return { ok: true, preferences };
+    return { ok: true, preferences, hasReturnedPackage };
   });
 }
 
@@ -167,7 +171,11 @@ export function snapshotReader(storage: LocalAppStorage, now: Date): () => Promi
 export function runStateRestore(
   input: StateRunInput & { reminderScheduler: LocalReminderScheduler | undefined },
 ): Promise<
-  { ok: true; preferences: SyncPreferencesRecord; entriesLeftOut: number } | StateRunFailure
+  | ({ ok: true; preferences: SyncPreferencesRecord; entriesLeftOut: number } & Pick<
+      ReadyState,
+      "hasReturnedPackage"
+    >)
+  | StateRunFailure
 > {
   return oneAtATime(async () => {
     const { storage, reminderScheduler } = input;
@@ -187,7 +195,7 @@ export function runStateRestore(
     if (state.status !== "ready" || !state.isListed) {
       throw refusalOf(state);
     }
-    const { device, registry, trust } = state;
+    const { device, registry, trust, hasReturnedPackage } = state;
     const bytes = openServerBackup(state);
     if (bytes === null) {
       throw refusalOfBackup(state);
@@ -198,7 +206,7 @@ export function runStateRestore(
     await saveVerifiedBackup(stores, { device, wipeEpoch }, registry, trust.backup!, true).catch(
       () => undefined,
     );
-    return { ok: true, ...imported };
+    return { ok: true, ...imported, hasReturnedPackage };
   });
 }
 
@@ -355,7 +363,7 @@ async function uploadDiary(
     confirm,
     confirmEarlierPhrase,
   }: UploadQuestions & { readSnapshot: () => Promise<Uint8Array> },
-): Promise<void> {
+): Promise<ReadyState> {
   const { context, maxBlobBytes } = run;
   let agreed: ShownBackup | undefined;
   let hasTriedToCreate = false;
@@ -364,15 +372,16 @@ async function uploadDiary(
     const input = { readSnapshot, maxBlobBytes, ...(agreed ? { agreed } : {}) };
     const saved = await withOwnKeys(run, () => saveNextBackup(context, input));
     if (saved.status === "saved") {
-      return;
+      return saved.state;
     }
     if (saved.status === "ask_first") {
       await confirm(saved.shown);
       agreed = saved.shown;
     } else if (saved.status === "no_list" && saved.leftBehind === null && !hasTriedToCreate) {
       hasTriedToCreate = true;
-      if (await createList(run, await readLocally(readSnapshot()), confirmEarlierPhrase)) {
-        return;
+      const created = await createList(run, await readLocally(readSnapshot()), confirmEarlierPhrase);
+      if (created !== null) {
+        return created;
       }
     } else if (saved.status === "change_waiting" && !hasTriedToFinish) {
       hasTriedToFinish = true;
@@ -488,14 +497,14 @@ export async function showToCloud({ context, stored, connect }: Run): Promise<vo
 }
 
 /**
- * True when the list is there with this diary. False when it was there before, or
+ * The state when the list is there with this diary. Null when it was there before, or
  * came with the backup of an earlier attempt: the diary goes up as the next one.
  */
 async function createList(
   run: Run,
   snapshot: Uint8Array,
   confirmEarlierPhrase: UploadQuestions["confirmEarlierPhrase"],
-): Promise<boolean> {
+): Promise<ReadyState | null> {
   const { context, connection, maxBlobBytes } = run;
   const { managedPhraseFingerprintHex: named } = connection;
   const secrets = connection.secrets!;
@@ -527,11 +536,11 @@ async function createList(
       dropConfirmedPhraseKeys();
       await showToCloud(run);
       const { backup } = created.state;
-      return backup.status === "newest" && backup.isDiary;
+      return backup.status === "newest" && backup.isDiary ? created.state : null;
     }
     case "exists":
       dropConfirmedPhraseKeys();
-      return false;
+      return null;
     case "other_phrase_stored":
     case "other_phrase_waiting":
       // The next attempt goes on without a phrase, under the one that is valid.

@@ -2,10 +2,12 @@ import { listDevices, type ListedDevice } from "../security/protocol-v2-device-n
 import { isListedWithKeys } from "../security/protocol-v2-registry";
 import { findRemovedBy } from "../security/protocol-v2-registry-origins";
 import { loadDeviceRegistry } from "./device-registry-state";
+import { canSealPackage, sendOwnPackage } from "./sync-state-package";
 import { type ReadyState, settlePendingEntry } from "./sync-state-read";
 import {
   refusalOf,
   refusalOfBackup,
+  refusalOfKey,
   refuse,
   StateRunError,
   type StateRunFailure,
@@ -288,6 +290,10 @@ export type StateDevicesResult =
        * finished: offer `runStateRemoval` for one of them.
        */
       waitingRemoval: readonly ListedDevice[];
+      /** An earlier recovery package is there again: say so, and offer `runStatePackage`. */
+      hasReturnedPackage: boolean;
+      /** This device holds the key that `runStatePackage` seals. */
+      canSendPackage: boolean;
       /** False without an answer of the server: this is the list as last read. */
       isCurrentList: boolean;
     }
@@ -312,6 +318,8 @@ export function runStateDevices(input: StateRunInput): Promise<StateDevicesResul
         hasOpenPhrase: findOpenPhrase(state) !== null,
         wrongKeyFrom: findWrongKeySender(state),
         waitingRemoval: devices.filter(({ deviceID }) => waiting.includes(deviceID)),
+        hasReturnedPackage: state.hasReturnedPackage,
+        canSendPackage: canSealPackage(state),
         isCurrentList: true,
       };
     } catch (error) {
@@ -350,8 +358,41 @@ async function readKnownDevices({
     hasOpenPhrase: findOpenPhrase({ registry, trust }) !== null,
     wrongKeyFrom: null,
     waitingRemoval: [],
+    hasReturnedPackage: false,
+    canSendPackage: false,
     isCurrentList: false,
   };
+}
+
+export type StatePackageResult =
+  | { ok: true }
+  /** The server predates this request. Nothing was changed. */
+  | { ok: false; errorCode: "package_not_supported" }
+  | StateRunFailure;
+
+/**
+ * Sends the recovery package of this device once, because the person asked for it. It
+ * needs no phrase and shows nothing, so it asks for no device authentication.
+ */
+export function runStatePackage(input: StateRunInput): Promise<StatePackageResult> {
+  return oneAtATime(async (): Promise<StatePackageResult> => {
+    const run = await openRun(input, "devices", () => true);
+    const state = await withOwnKeys(run, () => settlePendingEntry(run.context));
+    if (state.status !== "ready" || !state.isListed) {
+      throw refusalOf(state);
+    }
+    if (!canSealPackage(state)) {
+      throw refusalOfKey(state);
+    }
+    const result = await sendOwnPackage(run.context, state);
+    if (result.ok) {
+      return result;
+    }
+    if (result.errorCode === "invalid_json") {
+      return { ok: false, errorCode: "package_not_supported" };
+    }
+    throw refusalOf({ ...result, status: "failed" });
+  });
 }
 
 export type StatePhraseAnswerResult =
