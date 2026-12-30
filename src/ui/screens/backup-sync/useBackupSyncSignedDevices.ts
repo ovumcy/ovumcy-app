@@ -93,6 +93,7 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   const [phraseForm, setPhraseForm] = useState(EMPTY_PHRASE_FORM);
   const [phraseSettled, setPhraseSettled] = useState(false);
   const [hasReturnedKey, setHasReturnedKey] = useState(false);
+  const [newsAccount, setNewsAccount] = useState<string | null>(null);
   const [keySent, setKeySent] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const isBusyRef = useRef(false);
@@ -166,7 +167,12 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     setPhraseSettled(false);
     setKeySent(false);
   }
-  if (hasReturnedKey && !isOffered) {
+  // A newer sign-in can take the place of this one without a signed-out screen between.
+  const account = isOffered
+    ? `${state.savedSyncPreferences.normalizedEndpoint} ${state.savedSyncPreferences.accountId}`
+    : null;
+  if (newsAccount !== account) {
+    setNewsAccount(account);
     setHasReturnedKey(false);
   }
   useEffect(() => {

@@ -468,6 +468,29 @@ it("tells the next account nothing about the key of this one", async () => {
   expect(result.current).toMatchObject({ hasReturnedKey: false, keySent: false });
 });
 
+it.each([
+  ["another account", { accountId: "account-b" }, false],
+  ["another server", { normalizedEndpoint: "https://other.example" }, false],
+  ["a later backup of the same account", { lastRemoteGeneration: 9 }, true],
+] as const)("keeps the news about the key to its account: %s", async (_name, change, isKept) => {
+  const state = createLoadedSettingsStateFixture();
+  const saved = { ...state.savedSyncPreferences, accountId: "account-a" };
+  const core = createBackupSyncSessionCoreMock({
+    state: { ...state, savedSyncPreferences: saved },
+  });
+  const { result, rerender } = await renderHook(
+    (given: BackupSyncSessionCore) => useBackupSyncSignedDevices(given, join),
+    { initialProps: core },
+  );
+  await act(async () => result.current.noteReturnedKey(true));
+  expect(result.current.hasReturnedKey).toBe(true);
+  await rerender({
+    ...core,
+    state: { ...state, savedSyncPreferences: { ...saved, ...change } },
+  });
+  expect(result.current.hasReturnedKey).toBe(isKept);
+});
+
 it("does not take back the news after a run that could not look", async () => {
   const { result } = await openList();
   devices.read.mockResolvedValue({ ...LIST, hasReturnedPackage: null });
