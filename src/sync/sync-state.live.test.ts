@@ -205,14 +205,40 @@ describeIfLive("protocol v2 on a real server", () => {
       delivery: expect.anything(),
     });
     await join("laptop", tablet);
-    // The one that stays takes the key of the new epoch from its own delivery.
-    expect(await readPresentState(tablet)).toMatchObject({
-      status: "ready",
-      isListed: true,
-      epochKey: { epoch: 2 },
-      keyRefusal: null,
-      backup: { status: "newest" },
+    // The one that stays takes the key of the new epoch from its own delivery, and seals
+    // it for the phrase once.
+    const replace = jest.spyOn(client, "replaceRecoveryPackage");
+    const laptops = await client.getRecoveryPackage(session);
+    for (let round = 0; round < 2; round += 1) {
+      expect(await readPresentState(tablet)).toMatchObject({
+        status: "ready",
+        isListed: true,
+        epochKey: { epoch: 2 },
+        keyRefusal: null,
+        hasReturnedPackage: false,
+        trust: { packageTrace: { step: "settled", replaced: expect.any(String) } },
+        backup: { status: "newest" },
+      });
+    }
+    expect(replace).toHaveBeenCalledTimes(1);
+    const [[, request]] = replace.mock.calls as [Parameters<typeof client.replaceRecoveryPackage>];
+    const tablets = { ok: true, recoveryPackage: request.recoveryPackage };
+    expect(tablets).not.toEqual(laptops);
+    expect(await client.getRecoveryPackage(session)).toEqual(tablets);
+    const desktop = createPhone({ api: client }, "desktop", { callSync: (call) => call(session) });
+    expect(await openAccount(desktop.context as JoinContext, phrase)).toMatchObject({
+      status: "opened",
     });
+    // The same request again, and one that another device signed.
+    expect(await client.replaceRecoveryPackage(session, request)).toEqual({
+      ok: false,
+      errorCode: "recovery_package_conflict",
+    });
+    expect(
+      await client.replaceRecoveryPackage(session, { ...request, sig: "00".repeat(64) }),
+    ).toEqual({ ok: false, errorCode: "invalid_recovery_package" });
+    expect(await client.getRecoveryPackage(session)).toEqual(tablets);
+    replace.mockRestore();
     expect(await readPresentState(phone.context)).toMatchObject({
       status: "ready",
       isListed: false,

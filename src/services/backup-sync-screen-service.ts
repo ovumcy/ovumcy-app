@@ -17,6 +17,7 @@ import {
   removeSyncDevice,
   runSyncRestore,
   runSyncUpload,
+  sendOwnRecoveryPackage,
   upgradeGuestPartnerAccount,
   type AccountKeyReplacementGuard,
   type AdoptCurrentRecoveryPhraseResult,
@@ -938,6 +939,8 @@ export function openBackupSyncSignedDevices(
     ) => removeSignedDevice({ ...source, deviceID, now, ...questions }),
     answerForPhrase: (recoveryPhrase: string, setItMyself: boolean) =>
       answerForOpenPhrase({ ...source, recoveryPhrase, setItMyself }),
+    /** Sends the key by which the phrase opens the backup from this device, once. */
+    sendPhraseKey: () => sendOwnRecoveryPackage(source),
     /** Ends the sign-in of a device that has left the list. It changes no key. */
     endSession: (deviceID: string, stepUp: SyncRecoveryKeyStepUp) =>
       removeSyncDevice(storage, secretStore, preferences, deviceID, stepUp),
@@ -984,6 +987,7 @@ export async function uploadBackupSyncSnapshot(
   | {
       ok: true;
       state: LoadedSettingsState;
+      hasReturnedPackage?: boolean | undefined;
     }
   | {
       ok: false;
@@ -1026,6 +1030,7 @@ export async function uploadBackupSyncSnapshot(
 
   return {
     ok: true,
+    hasReturnedPackage: result.hasReturnedPackage,
     state: createLoadedSettingsState(
       currentState.profile,
       result.preferences,
@@ -1052,6 +1057,7 @@ export async function restoreBackupSyncSnapshot(
       ok: true;
       state: LoadedSettingsState;
       entriesLeftOut: number;
+      hasReturnedPackage?: boolean | undefined;
     }
   | {
       ok: false;
@@ -1081,6 +1087,7 @@ export async function restoreBackupSyncSnapshot(
   return {
     ok: true,
     entriesLeftOut: result.entriesLeftOut,
+    hasReturnedPackage: result.hasReturnedPackage,
     state: createLoadedSettingsState(
       profile,
       result.preferences,

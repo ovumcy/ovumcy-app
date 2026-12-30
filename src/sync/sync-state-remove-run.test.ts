@@ -40,10 +40,11 @@ import * as engine from "./sync-state-remove";
 import {
   type CopyQuestion,
   runStateDevices,
+  runStatePackage,
   runStatePhraseAnswer,
   runStateRemoval,
 } from "./sync-state-remove-run";
-import { runStateUpload, type StateRunInput } from "./sync-state-run";
+import { runStateRestore, runStateUpload, type StateRunInput } from "./sync-state-run";
 import { createFirstState, saveNextBackup } from "./sync-state-write";
 
 const NOW = new Date("2026-03-20T08:10:00.000Z");
@@ -407,6 +408,103 @@ describe("what the removed device let in", () => {
     expect(await runStateDevices(setup.input)).toMatchObject({ hasOpenPhrase: true });
     expect(await answer(other.recoveryPhrase, true)).toEqual({ ok: true });
     expect(await runStateDevices(setup.input)).toMatchObject({ hasOpenPhrase: false });
+  });
+});
+
+describe("the recovery package of this device", () => {
+  /** The phone has replaced the tablet's package, and the server shows that one again. */
+  async function setUpReturned() {
+    const setup = await setUp();
+    const { server, phone } = setup;
+    await setPhraseOnTablet(setup);
+    const { recoveryPackage } = server.state;
+    await read(phone);
+    const putBack = () => {
+      server.state = { ...server.state, recoveryPackage };
+    };
+    putBack();
+    return { ...setup, putBack, replacements: () => server.sent("replaceRecoveryPackage") };
+  }
+
+  it("is told with the list, a restore and an upload, and sent once for one yes", async () => {
+    const { input, replacements, putBack } = await setUpReturned();
+    expect(await runStateDevices(input)).toMatchObject({
+      hasReturnedPackage: true,
+      canSendPackage: true,
+    });
+    const uploadOverBackupGuard = { confirmUploadOverExistingBackup: async () => true };
+    const upload = () => runStateUpload({ ...input, now: NOW, uploadOverBackupGuard });
+    const restore = () => runStateRestore({ ...input, reminderScheduler: undefined });
+    expect(await upload()).toMatchObject({ ok: true, hasReturnedPackage: true });
+    expect(await restore()).toMatchObject({ ok: true, hasReturnedPackage: true });
+    expect(replacements()).toHaveLength(1);
+
+    expect(await runStatePackage(input)).toEqual({ ok: true });
+    expect(replacements()).toHaveLength(2);
+    expect(await runStateDevices(input)).toMatchObject({ hasReturnedPackage: false });
+    expect(await upload()).toMatchObject({ ok: true, hasReturnedPackage: false });
+    expect(await restore()).toMatchObject({ ok: true, hasReturnedPackage: false });
+    putBack();
+    expect(await runStateDevices(input)).toMatchObject({ hasReturnedPackage: true });
+    expect(replacements()).toHaveLength(2);
+  });
+
+  it.each([
+    ["invalid_json", { ok: false, errorCode: "package_not_supported" }],
+    ["recovery_package_conflict", { ok: false, errorCode: "sync_state_changed" }],
+    ["registry_conflict", { ok: false, errorCode: "sync_state_changed" }],
+    ["managed_account_step_up", { ok: false, errorCode: "sync_not_available_yet" }],
+    ["invalid_recovery_package", { ok: false, errorCode: "generic" }],
+  ])("says why it was not sent: %s", async (errorCode, failure) => {
+    const { input, server } = await setUpReturned();
+    server.intercept("replaceRecoveryPackage", async () => ({ ok: false, errorCode }));
+    expect(await runStatePackage(input)).toEqual(failure);
+    expect(await runStateDevices(input)).toMatchObject({ hasReturnedPackage: true });
+  });
+
+  it("passes on how long a server wants to be left alone", async () => {
+    const { input, server } = await setUpReturned();
+    const refusal = { ok: false, errorCode: "rate_limited", retryAfterSeconds: 60 };
+    server.intercept("replaceRecoveryPackage", async () => refusal);
+    expect(await runStatePackage(input)).toEqual(refusal);
+  });
+
+  it("is not offered or sent without the newest key, and not by a removed device", async () => {
+    const setup = await setUp();
+    const { server, phone, tablet, input, epochKey } = setup;
+    await setPhraseOnTablet(setup);
+    const { deliveries } = server.state;
+    server.state = { ...server.state, deliveries: [] };
+    expect(await runStateDevices(input)).toMatchObject({ ok: true, canSendPackage: false });
+    expect(await runStatePackage(input)).toEqual({ ok: false, errorCode: "device_key_missing" });
+
+    server.state = { ...server.state, deliveries };
+    const signer = await keysOf(tablet);
+    const current = (await read(phone)).epochKey ?? epochKey;
+    const removal = built(
+      removeDevices({
+        registry: registryOf(server.state.entries)!,
+        signer,
+        deviceIDs: [phone.context.deviceID],
+        epochKey: current,
+      }),
+    );
+    await writeEntry(server, removal, signer);
+    const { length } = server.sent("replaceRecoveryPackage");
+    expect(await runStatePackage(input)).toEqual({ ok: false, errorCode: "device_removed" });
+    expect(server.sent("replaceRecoveryPackage")).toHaveLength(length);
+  });
+
+  it("is not offered for a list last seen", async () => {
+    const { input, client } = await setUpReturned();
+    await runStateDevices(input);
+    client.getCapabilities = async () => LOST as never;
+    expect(await runStateDevices(input)).toMatchObject({
+      ok: true,
+      isCurrentList: false,
+      hasReturnedPackage: false,
+      canSendPackage: false,
+    });
   });
 });
 

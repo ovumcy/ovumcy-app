@@ -1,7 +1,15 @@
-import { utf8ToBytes } from "@noble/hashes/utils.js";
+import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { toByteArray } from "base64-js";
 
+import { sealRecoveryPackage } from "../security/protocol-v2-key-delivery";
 import { renameDevice } from "../security/protocol-v2-registry-builder";
-import type { SyncBackupUpload, SyncStateWrite } from "../sync/sync-api-client";
+import { signPackageReplacement } from "../security/protocol-v2-signature";
+import type { SignedObject } from "../security/protocol-v2-signed-object";
+import type {
+  SyncBackupUpload,
+  SyncPackageReplacement,
+  SyncStateWrite,
+} from "../sync/sync-api-client";
 import { readPresentState, type ReadyState } from "../sync/sync-state-read";
 import { createFirstState } from "../sync/sync-state-write";
 import {
@@ -16,6 +24,7 @@ import {
   createSyncStateServer,
   earlierBlob,
   joinWithPhrase,
+  packageHash,
   sealedBlob,
 } from "./sync-state-server";
 
@@ -86,7 +95,7 @@ describe("the server of the sync state tests", () => {
 
     expect(await send({ expectedEntry: "ab" })).toEqual(refused("registry_conflict"));
     expect(await send({ replaced: seal() })).toEqual(refused("stale_generation"));
-    expect(await send({ entries: [] })).toEqual(refused("invalid_registry_entry"));
+    expect(await send({ entries: [] })).toEqual(refused("invalid_state_write"));
     expect(await send({ blob: earlierBlob })).toEqual(refused("invalid_blob"));
     server.state = { ...server.state, blob: earlierBlob };
     expect(await send({})).toEqual(refused("start_over_required"));
@@ -95,8 +104,70 @@ describe("the server of the sync state tests", () => {
     for (const missing of [{ blob: null }, { recoveryPackage: null }, { deliveries: [] }]) {
       expect(await send(missing)).toEqual(refused("invalid_state_write"));
     }
+    // A delivery is the same object, made for a device.
+    expect(await send({ recoveryPackage: write.deliveries[0]! })).toEqual(
+      refused("invalid_recovery_package"),
+    );
     expect(server.state.entries).toEqual([]);
     expect(await send({})).toMatchObject({ ok: true, generation: 1 });
+  });
+
+  it("replaces the recovery package alone in the order of the real one", async () => {
+    const { server, write, device, registry, epochKey } = await setUp();
+    const { body: entry, hash } = registry.newest;
+    const stored = server.state.recoveryPackage!;
+    const seal = (sender = device) => sealRecoveryPackage({ registry, sender, epochKey });
+    const signed = (
+      recoveryPackage: SignedObject,
+      { signer = device, over = stored, entryHash = hash } = {},
+    ): SyncPackageReplacement => ({
+      recoveryPackage,
+      replaces: packageHash(over),
+      sig: bytesToHex(
+        signPackageReplacement(signer.keys.signingSeed, {
+          scopeId: hexToBytes(entry.scope_id),
+          entryHash: hexToBytes(entryHash),
+          storedBody: toByteArray(over.body),
+          newBody: toByteArray(recoveryPackage.body),
+        }),
+      ),
+      expectedEntry: hash,
+      expectedGeneration: 1,
+    });
+    const send = (input: SyncPackageReplacement) =>
+      server.api.replaceRecoveryPackage("session", input);
+    const good = signed(seal());
+    const stranger = { ...deviceNamed("stranger"), deviceID: device.deviceID };
+
+    for (const [input, errorCode] of [
+      [{ ...good, replaces: good.replaces.toUpperCase() }, "invalid_state_write"],
+      [{ ...good, expectedEntry: "ab" }, "invalid_state_write"],
+      [{ ...good, expectedEntry: "ab".repeat(32), expectedGeneration: 7 }, "registry_conflict"],
+      [{ ...signed(write.deliveries[0]!), expectedGeneration: 7 }, "stale_generation"],
+      [signed(write.deliveries[0]!), "invalid_recovery_package"],
+      [{ ...good, recoveryPackage: seal() }, "invalid_recovery_package"],
+      [signed(seal(), { signer: stranger }), "invalid_recovery_package"],
+      [signed(seal(), { entryHash: "ab".repeat(32) }), "invalid_recovery_package"],
+      [signed(seal(), { over: seal() }), "recovery_package_conflict"],
+    ] as const) {
+      expect(await send(input)).toEqual({ ok: false, errorCode });
+    }
+    expect(server.state.recoveryPackage).toBe(stored);
+
+    const { entries, blob, deliveries } = server.state;
+    expect(await send(good)).toEqual({
+      ok: true,
+      newest: { seq: entry.seq, entryHash: hash },
+      generation: 1,
+    });
+    expect(server.state).toEqual({
+      entries,
+      blob,
+      deliveries,
+      recoveryPackage: good.recoveryPackage,
+    });
+    // An earlier request names a package that is gone.
+    expect(await send(good)).toEqual({ ok: false, errorCode: "recovery_package_conflict" });
   });
 
   it("hands out the epoch key sealed to one device, and the one sealed to the phrase", async () => {

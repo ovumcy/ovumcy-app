@@ -204,6 +204,69 @@ describe("the state write", () => {
   );
 });
 
+describe("the replacement of the recovery package alone", () => {
+  const replacement = {
+    recoveryPackage: entry,
+    replaces: "ab",
+    sig: "12",
+    expectedEntry: "cd",
+    expectedGeneration: 3,
+  };
+
+  it("sends the one form the server takes without an entry, and nothing beside it", async () => {
+    const { client, request } = clientFor(jsonResponse({ newest: head, generation: 3 }));
+    await expect(client.replaceRecoveryPackage("session", replacement)).resolves.toEqual({
+      ok: true,
+      newest: { seq: 1, entryHash: "cd" },
+      generation: 3,
+    });
+    expect(request()).toEqual({
+      url: "https://sync.example/sync/state",
+      method: "POST",
+      body: {
+        operation: "append",
+        entries: [],
+        deliveries: [],
+        recovery_package: entry,
+        package_replacement: { replaces: "ab", sig: "12" },
+        expected_registry_hash: "cd",
+        expected_generation: 3,
+      },
+    });
+  });
+
+  it("goes with no other state write, where an older server would refuse the member", async () => {
+    const { client, request } = clientFor(jsonResponse({ newest: head, generation: 3 }));
+    await client.writeState("session", write);
+    expect(request().body).not.toHaveProperty("package_replacement");
+  });
+
+  it.each([
+    ["recovery_package_conflict", 409],
+    ["registry_conflict", 409],
+    ["stale_generation", 409],
+    ["named_entry_missing", 409],
+    ["invalid_recovery_package", 400],
+    ["invalid_state_write", 400],
+    ["invalid_json", 400],
+    ["managed_account_step_up", 403],
+  ])("tells %s apart", async (error, status) => {
+    const { client } = clientFor(jsonResponse({ error }, status));
+    await expect(client.replaceRecoveryPackage("session", replacement)).resolves.toEqual({
+      ok: false,
+      errorCode: error,
+    });
+  });
+
+  it("does not take an empty answer for a confirmation", async () => {
+    const { client } = clientFor(jsonResponse({}));
+    await expect(client.replaceRecoveryPackage("session", replacement)).resolves.toEqual({
+      ok: false,
+      errorCode: "invalid_response",
+    });
+  });
+});
+
 it.each([
   [{ generation: 2, checksumSHA256: "ef" }, 2, "ef"],
   [null, 0, null],
@@ -230,6 +293,7 @@ describe("mapStateErrorKey", () => {
     ["delivery_not_found", 404],
     ["registry_conflict", 409],
     ["blob_registry_mismatch", 409],
+    ["recovery_package_conflict", 409],
     ["start_over_required", 409],
     ["named_entry_missing", 409],
     ["registry_last_places", 409],

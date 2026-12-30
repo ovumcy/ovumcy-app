@@ -130,6 +130,19 @@ export type SignedDevicesCopy = {
     listFull: string;
     failed: string;
   };
+  // The key at the server by which the recovery phrase opens the backup.
+  phraseKey: {
+    title: string;
+    body: string;
+    returnedTitle: string;
+    returnedBody: string;
+    sendLabel: string;
+    sent: string;
+    notSupported: string;
+    failed: string;
+    // On the sync screen, above the button that opens the list.
+    notice: string;
+  };
   // Under the devices that a join has left in the list.
   afterJoin: string;
 };
@@ -293,6 +306,19 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "The list of devices is full and takes no further change, so no device can be removed from it any more.",
       failed:
         "That did not work. Read the list again to see whether the device was removed.",
+    },
+    phraseKey: {
+      title: "The key for your recovery phrase",
+      body: "Your recovery phrase opens the backup with a key that one of these devices has sent to the server. If you do not trust the device that sent it, send the key from this device. The phrase stays the same.",
+      returnedTitle: "An earlier key is back on the server",
+      returnedBody:
+        "Your recovery phrase opens the backup with a key on the server. This device had replaced that key, and now the server shows the earlier one again. The server may have been restored from an old copy, or someone may have put the old key back. The phrase may then not open the backup. This device can send its key again. Your diary, the backup and the phrase stay as they are.",
+      sendLabel: "Send the key from this device",
+      sent: "The key from this device is on the server. Your recovery phrase opens the backup with it.",
+      notSupported: "The server does not support this yet. Nothing was changed.",
+      failed: "The key could not be sent. Please try again.",
+      notice:
+        "The server shows an earlier key for your recovery phrase again. Open “Devices in this account” to see what you can do.",
     },
     afterJoin: "Look at the list and remove them",
   },
@@ -460,6 +486,19 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       failed:
         "Не получилось. Прочитайте список снова, чтобы увидеть, убрано ли устройство.",
     },
+    phraseKey: {
+      title: "Ключ для фразы восстановления",
+      body: "Фраза восстановления открывает резервную копию с помощью ключа, который одно из этих устройств передало на сервер. Если вы не доверяете устройству, которое его передало, отправьте ключ с этого устройства. Фраза останется прежней.",
+      returnedTitle: "На сервер вернулся прежний ключ",
+      returnedBody:
+        "Фраза восстановления открывает резервную копию с помощью ключа на сервере. Это устройство уже заменило тот ключ, а теперь сервер снова показывает прежний. Возможно, сервер восстановили из старой копии или кто-то вернул старый ключ. Тогда фраза может не открыть резервную копию. Это устройство может отправить свой ключ ещё раз. Дневник, резервная копия и фраза останутся прежними.",
+      sendLabel: "Отправить ключ с этого устройства",
+      sent: "Ключ с этого устройства на сервере. С ним фраза восстановления открывает резервную копию.",
+      notSupported: "Сервер пока этого не поддерживает. Ничего не изменилось.",
+      failed: "Ключ не удалось отправить. Попробуйте снова.",
+      notice:
+        "Сервер снова показывает прежний ключ для фразы восстановления. Откройте «Устройства этого аккаунта», чтобы узнать, что можно сделать.",
+    },
     afterJoin: "Посмотреть список и убрать их",
   },
   es: {
@@ -623,6 +662,19 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       listFull:
         "La lista de dispositivos está llena y ya no admite cambios, así que no se puede quitar ningún dispositivo de ella.",
       failed: "No ha funcionado. Lee la lista de nuevo para ver si se quitó el dispositivo.",
+    },
+    phraseKey: {
+      title: "La clave de tu frase de recuperación",
+      body: "Tu frase de recuperación abre la copia con una clave que uno de estos dispositivos envió al servidor. Si no te fías del dispositivo que la envió, envía la clave desde este. La frase sigue siendo la misma.",
+      returnedTitle: "Una clave anterior ha vuelto al servidor",
+      returnedBody:
+        "Tu frase de recuperación abre la copia con una clave que está en el servidor. Este dispositivo ya había reemplazado esa clave, y ahora el servidor muestra otra vez la anterior. Puede que el servidor se haya restaurado desde una copia antigua, o que alguien haya vuelto a poner la clave antigua. En ese caso, la frase podría no abrir la copia. Este dispositivo puede enviar su clave otra vez. Tu diario, la copia y la frase quedan como están.",
+      sendLabel: "Enviar la clave desde este dispositivo",
+      sent: "La clave de este dispositivo está en el servidor. Tu frase de recuperación abre la copia con ella.",
+      notSupported: "El servidor todavía no admite esto. No se cambió nada.",
+      failed: "No se pudo enviar la clave. Inténtalo de nuevo.",
+      notice:
+        "El servidor muestra otra vez una clave anterior para tu frase de recuperación. Abre «Dispositivos de esta cuenta» para ver qué puedes hacer.",
     },
     afterJoin: "Ver la lista y quitarlos",
   },
@@ -797,6 +849,19 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       failed:
         "Das hat nicht geklappt. Lesen Sie die Liste erneut, um zu sehen, ob das Gerät entfernt wurde.",
     },
+    phraseKey: {
+      title: "Der Schlüssel für Ihre Wiederherstellungsphrase",
+      body: "Ihre Wiederherstellungsphrase öffnet die Sicherung mit einem Schlüssel, den eines dieser Geräte an den Server geschickt hat. Wenn Sie dem Gerät, das ihn geschickt hat, nicht vertrauen, senden Sie den Schlüssel von diesem hier. Die Phrase bleibt gleich.",
+      returnedTitle: "Ein früherer Schlüssel ist wieder auf dem Server",
+      returnedBody:
+        "Ihre Wiederherstellungsphrase öffnet die Sicherung mit einem Schlüssel auf dem Server. Dieses Gerät hatte den Schlüssel ersetzt, und jetzt zeigt der Server wieder den früheren. Vielleicht wurde der Server aus einer alten Kopie wiederhergestellt, oder jemand hat den alten Schlüssel zurückgelegt. Dann öffnet die Phrase die Sicherung möglicherweise nicht. Dieses Gerät kann seinen Schlüssel noch einmal senden. Ihr Tagebuch, die Sicherung und die Phrase bleiben, wie sie sind.",
+      sendLabel: "Schlüssel von diesem Gerät senden",
+      sent: "Der Schlüssel von diesem Gerät ist auf dem Server. Ihre Wiederherstellungsphrase öffnet die Sicherung damit.",
+      notSupported: "Der Server unterstützt das noch nicht. Es wurde nichts geändert.",
+      failed: "Der Schlüssel konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+      notice:
+        "Der Server zeigt wieder einen früheren Schlüssel für Ihre Wiederherstellungsphrase. Öffnen Sie „Geräte dieses Kontos“, um zu sehen, was Sie tun können.",
+    },
     afterJoin: "Liste ansehen und sie entfernen",
   },
   fr: {
@@ -961,6 +1026,19 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "La liste des appareils est pleine et n'accepte plus de changement, aucun appareil ne peut donc plus en être retiré.",
       failed:
         "Cela n'a pas fonctionné. Relisez la liste pour voir si l'appareil a été retiré.",
+    },
+    phraseKey: {
+      title: "La clé de votre phrase de récupération",
+      body: "Votre phrase de récupération ouvre la sauvegarde avec une clé que l'un de ces appareils a envoyée au serveur. Si vous ne faites pas confiance à l'appareil qui l'a envoyée, envoyez la clé depuis celui-ci. La phrase reste la même.",
+      returnedTitle: "Une ancienne clé est revenue sur le serveur",
+      returnedBody:
+        "Votre phrase de récupération ouvre la sauvegarde avec une clé qui se trouve sur le serveur. Cet appareil avait remplacé cette clé, et le serveur montre de nouveau l'ancienne. Le serveur a peut-être été restauré à partir d'une ancienne copie, ou quelqu'un a remis l'ancienne clé. La phrase pourrait alors ne pas ouvrir la sauvegarde. Cet appareil peut envoyer sa clé une nouvelle fois. Votre journal, la sauvegarde et la phrase restent tels quels.",
+      sendLabel: "Envoyer la clé depuis cet appareil",
+      sent: "La clé de cet appareil est sur le serveur. Votre phrase de récupération ouvre la sauvegarde avec elle.",
+      notSupported: "Le serveur ne permet pas encore cela. Rien n'a été modifié.",
+      failed: "La clé n'a pas pu être envoyée. Réessayez.",
+      notice:
+        "Le serveur montre de nouveau une ancienne clé pour votre phrase de récupération. Ouvrez « Appareils de ce compte » pour voir ce que vous pouvez faire.",
     },
     afterJoin: "Voir la liste et les retirer",
   },
@@ -1128,6 +1206,19 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       failed:
         "Non ha funzionato. Leggi di nuovo l'elenco per vedere se il dispositivo è stato rimosso.",
     },
+    phraseKey: {
+      title: "La chiave per la tua frase di recupero",
+      body: "La tua frase di recupero apre il backup con una chiave che uno di questi dispositivi ha inviato al server. Se non ti fidi del dispositivo che l'ha inviata, invia la chiave da questo. La frase resta la stessa.",
+      returnedTitle: "Sul server è tornata una chiave precedente",
+      returnedBody:
+        "La tua frase di recupero apre il backup con una chiave che si trova sul server. Questo dispositivo aveva sostituito quella chiave, e ora il server mostra di nuovo la precedente. Forse il server è stato ripristinato da una vecchia copia, oppure qualcuno ha rimesso la vecchia chiave. In quel caso la frase potrebbe non aprire il backup. Questo dispositivo può inviare di nuovo la sua chiave. Il diario, il backup e la frase restano come sono.",
+      sendLabel: "Invia la chiave da questo dispositivo",
+      sent: "La chiave di questo dispositivo è sul server. La tua frase di recupero apre il backup con questa chiave.",
+      notSupported: "Il server non lo supporta ancora. Non è stato modificato nulla.",
+      failed: "Non è stato possibile inviare la chiave. Riprova.",
+      notice:
+        "Il server mostra di nuovo una chiave precedente per la tua frase di recupero. Apri «Dispositivi di questo account» per vedere che cosa puoi fare.",
+    },
     afterJoin: "Guarda l'elenco e rimuovili",
   },
   da: {
@@ -1292,6 +1383,19 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       listFull:
         "Listen over enheder er fuld og tager ikke imod flere ændringer, så ingen enhed kan fjernes fra den længere.",
       failed: "Det lykkedes ikke. Læs listen igen for at se, om enheden blev fjernet.",
+    },
+    phraseKey: {
+      title: "Nøglen til din gendannelsesfrase",
+      body: "Din gendannelsesfrase åbner backuppen med en nøgle, som en af disse enheder har sendt til serveren. Hvis du ikke stoler på den enhed, der sendte den, kan du sende nøglen fra denne enhed. Frasen forbliver den samme.",
+      returnedTitle: "En tidligere nøgle er tilbage på serveren",
+      returnedBody:
+        "Din gendannelsesfrase åbner backuppen med en nøgle på serveren. Denne enhed havde udskiftet nøglen, og nu viser serveren den tidligere igen. Serveren kan være gendannet fra en gammel kopi, eller nogen kan have lagt den gamle nøgle tilbage. Så kan frasen måske ikke åbne backuppen. Denne enhed kan sende sin nøgle igen. Din dagbog, backuppen og frasen forbliver, som de er.",
+      sendLabel: "Send nøglen fra denne enhed",
+      sent: "Nøglen fra denne enhed er på serveren. Din gendannelsesfrase åbner backuppen med den.",
+      notSupported: "Serveren understøtter ikke dette endnu. Intet blev ændret.",
+      failed: "Nøglen kunne ikke sendes. Prøv igen.",
+      notice:
+        "Serveren viser igen en tidligere nøgle til din gendannelsesfrase. Åbn “Enheder på denne konto” for at se, hvad du kan gøre.",
     },
     afterJoin: "Se listen, og fjern dem",
   },
@@ -1461,6 +1565,19 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Senarai peranti sudah penuh dan tidak menerima perubahan lagi, jadi tiada peranti boleh dibuang daripadanya.",
       failed:
         "Tidak berjaya. Baca senarai sekali lagi untuk melihat sama ada peranti itu telah dibuang.",
+    },
+    phraseKey: {
+      title: "Kunci untuk frasa pemulihan anda",
+      body: "Frasa pemulihan anda membuka sandaran dengan kunci yang dihantar ke pelayan oleh salah satu peranti ini. Jika anda tidak mempercayai peranti yang menghantarnya, hantar kunci daripada peranti ini. Frasa itu kekal sama.",
+      returnedTitle: "Kunci terdahulu kembali berada di pelayan",
+      returnedBody:
+        "Frasa pemulihan anda membuka sandaran dengan kunci yang ada di pelayan. Peranti ini telah menggantikan kunci itu, tetapi kini pelayan menunjukkan kunci terdahulu semula. Pelayan mungkin telah dipulihkan daripada salinan lama, atau seseorang mungkin telah meletakkan semula kunci lama. Frasa itu mungkin tidak dapat membuka sandaran. Peranti ini boleh menghantar kuncinya sekali lagi. Diari, sandaran dan frasa anda kekal seperti sedia ada.",
+      sendLabel: "Hantar kunci daripada peranti ini",
+      sent: "Kunci daripada peranti ini berada di pelayan. Frasa pemulihan anda membuka sandaran dengan kunci itu.",
+      notSupported: "Pelayan belum menyokong perkara ini. Tiada apa-apa yang diubah.",
+      failed: "Kunci itu tidak dapat dihantar. Sila cuba lagi.",
+      notice:
+        "Pelayan menunjukkan semula kunci terdahulu untuk frasa pemulihan anda. Buka “Peranti dalam akaun ini” untuk melihat apa yang boleh anda lakukan.",
     },
     afterJoin: "Lihat senarai dan buang peranti itu",
   },

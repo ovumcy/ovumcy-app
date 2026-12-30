@@ -351,7 +351,7 @@ async function sendFirstState(
       if (kept.status !== "outdated") {
         const trust = requireSaved(kept);
         const list = { device, registry, trust, epochKey, keyRefusal: null };
-        const state = { status: "ready" as const, ...list };
+        const state = { status: "ready" as const, ...list, hasReturnedPackage: false };
         return { status: "created", state: withOwnBackup({ ...state, isListed: true }, upload) };
       }
       // Another run on this device has read a newer state: this entry is in it.

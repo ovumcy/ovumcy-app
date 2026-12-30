@@ -71,7 +71,7 @@ type InPlaceEntry = {
 export type BackupSyncFlowScreenProps = {
   joinResult: JoinResultSectionProps | null;
   ownCodeEntry: InPlaceEntry | null;
-  signedDevicesEntry: InPlaceEntry | null;
+  signedDevicesEntry: (InPlaceEntry & { notice: string }) | null;
   authLoginValue: string;
   authPasswordValue: string;
   billingOffers: ResolvedBillingOffer[];
@@ -530,6 +530,11 @@ export function BackupSyncFlowScreen({
       />
       {signedDevicesEntry ? (
         <FeatureCard description={signedDevicesEntry.hint}>
+          <StatusBanner
+            message={signedDevicesEntry.notice}
+            testID="backup-sync-returned-key"
+            tone="error"
+          />
           <AppButton
             disabled={signedDevicesEntry.isDisabled}
             label={signedDevicesEntry.label}

@@ -354,6 +354,23 @@ describe("what the device trusts after it accepted a chain", () => {
     expect(currentEpochKey(NO_REGISTRY_TRUST, removal.registry)).toBeNull();
   });
 
+  it("keeps what it did about the recovery package for the epoch and the list it belongs to", () => {
+    const packageTrace = { step: "settled", replaced: "07".repeat(32) } as const;
+    const tracing = (trust: RegistryTrust) => ({ ...trust, packageTrace });
+    const traceAfter = (trust: RegistryTrust, { registry }: BuiltEntry) =>
+      settleTrust(tracing(trust), registry).packageTrace;
+
+    expect(traceAfter(trusting(second), third)).toBe(packageTrace);
+    // Its own entry, which changes no key.
+    expect(traceAfter(trusting(second, third), third)).toBe(packageTrace);
+    // Another device's epoch, and the one this device began itself.
+    expect(traceAfter(trusting(third), removal)).toBeNull();
+    expect(traceAfter(trusting(third, removal), removal)).toBeNull();
+    // Another list counts its epochs from the start again.
+    expect(startedOver.registry.newest.body.epoch).toBe(third.registry.newest.body.epoch);
+    expect(traceAfter(trusting(third, startedOver), startedOver)).toBeNull();
+  });
+
   it("turns the pending key into the current one when its entry arrived", () => {
     expect(settleTrust(trusting(third, removal), removal.registry)).toEqual(trusting(removal));
     const after = rename(removal, "Later");

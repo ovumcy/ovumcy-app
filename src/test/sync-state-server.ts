@@ -1,5 +1,5 @@
 import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromByteArray, toByteArray } from "base64-js";
 
 import { createDeviceKeyStore } from "../security/device-key-store";
@@ -23,7 +23,11 @@ import {
 } from "../security/protocol-v2-registry";
 import { type BuiltEntry, joinRegistry } from "../security/protocol-v2-registry-builder";
 import { acceptRegistryWithPhrase } from "../security/protocol-v2-registry-trust";
-import { signEpochDelivery } from "../security/protocol-v2-signature";
+import {
+  signEpochDelivery,
+  verifyEd25519Strict,
+  verifyEpochDeliverySignature,
+} from "../security/protocol-v2-signature";
 import {
   decodeEpochDeliveryBody,
   encodeEpochDeliveryBody,
@@ -34,6 +38,7 @@ import { createVolatileWebAppStorage } from "../storage/local/volatile-web-app-s
 import { savePendingEntry } from "../sync/device-registry-state";
 import type {
   SyncBackupUpload,
+  SyncPackageReplacement,
   SyncStateErrorCode,
   SyncStateWrite,
   SyncStoredBackup,
@@ -138,6 +143,8 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
         return { ok: true as const, blob };
       }),
     writeState: (_, input) => handle("writeState", input, () => write(input)),
+    replaceRecoveryPackage: (_, input) =>
+      handle("replaceRecoveryPackage", input, () => replacePackage(input)),
   };
 
   function isStoredGeneration(replaced: SyncStoredBackup | null): boolean {
@@ -149,8 +156,48 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
     return replaced?.checksumSHA256 === state.blob?.checksumSHA256;
   }
 
+  /** The one write without an entry. */
+  function replacePackage(input: SyncPackageReplacement) {
+    const { recoveryPackage, replaces, sig, expectedEntry, expectedGeneration } = input;
+    if (!isHash(replaces) || !isHash(expectedEntry) || expectedGeneration < 0) {
+      return refuse("invalid_state_write");
+    }
+    const registry = registryOf(state.entries);
+    if (registry?.newest.hash !== expectedEntry) {
+      return refuse("registry_conflict");
+    }
+    if (expectedGeneration !== (state.blob?.generation ?? 0)) {
+      return refuse("stale_generation");
+    }
+    const { body, hash } = registry.newest;
+    const sender = findPackageSender(registry, recoveryPackage);
+    // The sender signs the hash that the request names, stored or not.
+    const message = concatBytes(
+      utf8ToBytes("ovumcy/v2/package-replace-sig"),
+      hexToBytes(body.scope_id),
+      hexToBytes(hash),
+      hexToBytes(replaces),
+      sha256(toByteArray(recoveryPackage.body)),
+    );
+    if (
+      sender === null ||
+      !verifyEd25519Strict(hexToBytes(sender.sig_pk), message, hexToBytes(sig))
+    ) {
+      return refuse("invalid_recovery_package");
+    }
+    if (state.recoveryPackage === null || packageHash(state.recoveryPackage) !== replaces) {
+      return refuse("recovery_package_conflict");
+    }
+    state = { ...state, recoveryPackage };
+    return {
+      ok: true as const,
+      newest: { seq: body.seq, entryHash: hash },
+      generation: expectedGeneration,
+    };
+  }
+
   function write(input: SyncStateWrite) {
-    if (input.blob && !isNamed(input.replaced)) {
+    if (input.entries.length === 0 || (input.blob && !isNamed(input.replaced))) {
       return refuse("invalid_state_write");
     }
     const before = registryOf(state.entries);
@@ -175,6 +222,9 @@ export function createSyncStateServer({ pageSize = 512 } = {}) {
       (!input.blob || !input.recoveryPackage || input.deliveries.length !== devices.length)
     ) {
       return refuse("invalid_state_write");
+    }
+    if (input.recoveryPackage && !findPackageSender(checked.registry, input.recoveryPackage)) {
+      return refuse("invalid_recovery_package");
     }
     const refusal = input.blob && judgeBlob(checked.registry, input.blob);
     if (refusal) {
@@ -232,6 +282,30 @@ export function registryOf(entries: readonly SignedObject[]): VerifiedRegistry |
 
 function recipientOf({ body }: SignedObject): unknown {
   return JSON.parse(new TextDecoder().decode(toByteArray(body))).recipient_id;
+}
+
+/** How a replacement names a stored recovery package. */
+export function packageHash({ body }: SignedObject): string {
+  return bytesToHex(sha256(toByteArray(body)));
+}
+
+function isHash(value: string): boolean {
+  return /^[0-9a-f]{64}$/.test(value);
+}
+
+/** The listed device that sealed this package for the newest entry; null for any other object. */
+function findPackageSender({ newest }: VerifiedRegistry, { body: text, sig }: SignedObject) {
+  const bytes = toByteArray(text);
+  const body = decodeEpochDeliveryBody(bytes);
+  const sender = findListedDevice(newest.body, body.sender_id);
+  return sender &&
+    body.recipient_id === "recovery" &&
+    body.registry_hash === newest.hash &&
+    body.scope_id === newest.body.scope_id &&
+    body.epoch === newest.body.epoch &&
+    verifyEpochDeliverySignature(hexToBytes(sender.sig_pk), bytes, hexToBytes(sig))
+    ? sender
+    : null;
 }
 
 /** A sealed key as `sender` signs it, holding another key than the list commits to. */

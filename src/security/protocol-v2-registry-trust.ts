@@ -168,6 +168,9 @@ export function settleTrust(
     // One names its entry by hash, the other belongs to no list.
     ownPhraseEntry: stored.ownPhraseEntry,
     givenUp: stored.givenUp,
+    // Belongs to one epoch, and epochs are counted from 1 in every scope.
+    packageTrace:
+      goesOn && stored.epochKey?.epoch === newest.body.epoch ? stored.packageTrace : null,
   };
   if (pending !== null && containsEntry(registry, pending)) {
     const epochKey = { epoch: pending.epoch, key: pending.key };

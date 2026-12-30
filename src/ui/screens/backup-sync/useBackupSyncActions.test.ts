@@ -26,8 +26,9 @@ jest.mock("expo-router", () => ({
     jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
 }));
 
+const noteReturnedKey = jest.fn();
 function useBackupSyncActions(core: BackupSyncSessionCore) {
-  return useActionsBesideJoin(core, useBackupSyncJoin(core));
+  return useActionsBesideJoin(core, useBackupSyncJoin(core), noteReturnedKey);
 }
 
 jest.mock("../../confirm/open-confirmation", () => ({
@@ -111,6 +112,26 @@ describe("useBackupSyncActions", () => {
       expect(core.saveSyncDraftIfNeeded).toHaveBeenCalledWith("sync");
       expect(mockUploadBackupSyncSnapshot).not.toHaveBeenCalled();
       expect(result.current.isSyncingNow).toBe(false);
+    });
+
+    it.each([
+      [true, true],
+      [false, false],
+      // As every upload and restore answers while protocol v2 is off.
+      [undefined, false],
+    ])("passes on what came back at the server: %s", async (hasReturnedPackage, noted) => {
+      mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
+      mockOpenConfirmation.mockResolvedValue(true);
+      const core = createBackupSyncSessionCoreMock();
+      const done = { ok: true as const, state: core.state!, hasReturnedPackage };
+      mockUploadBackupSyncSnapshot.mockResolvedValue(done);
+      mockRestoreBackupSyncSnapshot.mockResolvedValue({ ...done, entriesLeftOut: 0 });
+      const { result } = await renderHook(() => useBackupSyncActions(core));
+
+      await act(() => result.current.handleSyncNow());
+      expect(noteReturnedKey.mock.calls).toEqual([[noted]]);
+      await act(() => result.current.handleRestoreSync());
+      expect(noteReturnedKey.mock.calls).toEqual([[noted], [noted]]);
     });
 
     it("uploads with the time of the tap, not the screen's mount-time clock", async () => {

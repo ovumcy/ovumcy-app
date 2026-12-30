@@ -41,6 +41,23 @@ export type RegistryTrust = {
   ownPhraseEntry: string | null;
   /** What belongs to the backup that the own diary has replaced: see `GivenUpBackup`. */
   givenUp: GivenUpBackup | null;
+  /** What this device did about the recovery package of the epoch of `epochKey`. */
+  packageTrace: PackageTrace | null;
+};
+
+/**
+ * This device's replacement of the recovery package.
+ * - `due`: another device began the epoch and sealed its package; this one still owes
+ *   one of its own, once.
+ * - `sent`: the owed one is on its way in the place of `replaced`.
+ * - `asked`: the same for one more that the person asked for.
+ * - `settled`: nothing is owed. No device puts `replaced` back, so a server that shows
+ *   it again shows an earlier state.
+ */
+export type PackageTrace = {
+  step: "due" | "sent" | "asked" | "settled";
+  /** SHA-256 of a package body in lowercase hex. */
+  replaced: string | null;
 };
 
 /**
@@ -116,10 +133,13 @@ export const NO_REGISTRY_TRUST: RegistryTrust = {
   upload: null,
   ownPhraseEntry: null,
   givenUp: null,
+  packageTrace: null,
 };
 
 const HEX_32_BYTES = /^[0-9a-f]{64}$/;
 const PHRASE_FINGERPRINT = /^[0-9a-f]{16}$/;
+/** A package on its way names the one it replaces; a due one names none. */
+const PACKAGE_TRACE = /^(?:(sent|asked|settled) ([0-9a-f]{64})|(due|settled))$/;
 const MAX_U32 = 0xffffffff;
 
 type TrustMembers = {
@@ -131,6 +151,7 @@ type TrustMembers = {
   upload: unknown;
   own_phrase: unknown;
   given_up: unknown;
+  package: unknown;
 };
 
 export function encodeRegistryTrust({
@@ -142,6 +163,7 @@ export function encodeRegistryTrust({
   upload,
   ownPhraseEntry,
   givenUp,
+  packageTrace,
 }: RegistryTrust): TrustMembers {
   return {
     trusted: trusted && encodeEntry(trusted),
@@ -163,6 +185,8 @@ export function encodeRegistryTrust({
       until: givenUp.until,
       epoch_key: givenUp.epochKey && encodeKey(givenUp.epochKey),
     },
+    // Short, because the whole value may take 1800 characters.
+    package: packageTrace && encodePackageTrace(packageTrace),
   };
 }
 
@@ -201,6 +225,7 @@ export function decodeRegistryTrust(
       ? { until, epochKey: key }
       : null;
   });
+  const packageTrace = members.package === null ? null : decodePackageTrace(members.package);
   return trusted === undefined ||
     epochKey === undefined ||
     pending === undefined ||
@@ -208,7 +233,8 @@ export function decodeRegistryTrust(
     (diaryHead !== null && !isHex(diaryHead)) ||
     upload === undefined ||
     (ownPhraseEntry !== null && !isHex(ownPhraseEntry)) ||
-    givenUp === undefined
+    givenUp === undefined ||
+    packageTrace === undefined
     ? null
     : {
         trusted,
@@ -219,7 +245,23 @@ export function decodeRegistryTrust(
         upload,
         ownPhraseEntry,
         givenUp,
+        packageTrace,
       };
+}
+
+function encodePackageTrace({ step, replaced }: PackageTrace): string {
+  return replaced === null ? step : `${step} ${replaced}`;
+}
+
+/** Undefined stands for a damaged value. */
+function decodePackageTrace(value: unknown): PackageTrace | undefined {
+  const parts = typeof value === "string" ? PACKAGE_TRACE.exec(value) : null;
+  return parts
+    ? {
+        step: (parts[1] ?? parts[3]) as PackageTrace["step"],
+        replaced: parts[2] ?? null,
+      }
+    : undefined;
 }
 
 function encodeEntry({ seq, hash }: TrustedEntry) {

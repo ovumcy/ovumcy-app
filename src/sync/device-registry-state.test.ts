@@ -55,6 +55,7 @@ import {
   resumePendingEntry,
   saveDeviceRegistry,
   saveEpochKey,
+  savePackageTrace,
   savePendingEntry,
 } from "./device-registry-state";
 import type { SyncBlobRecord } from "./sync-contract";
@@ -341,16 +342,30 @@ describe("the device registry of this device", () => {
     await expect(
       saveEpochKey(stores, writer(), changed.registry, third.epochKey),
     ).resolves.toEqual({ status: "outdated" });
+    // With the key it is stored that this device owes a recovery package of its own.
+    const due = { ...trusting(changed), packageTrace: { step: "due", replaced: null } };
     await expect(
       saveEpochKey(stores, writer(), changed.registry, opened.epochKey),
-    ).resolves.toEqual({ status: "saved", trust: trusting(changed) });
+    ).resolves.toEqual({ status: "saved", trust: due });
 
     // A key the list does not commit to replaces nothing.
     const other = { ...opened.epochKey, key: new Uint8Array(32).fill(7) };
     await expect(saveEpochKey(stores, writer(), changed.registry, other)).resolves.toEqual({
       status: "outdated",
     });
-    expect(summary(await loadDeviceRegistry(stores))).toMatchObject({ trust: trusting(changed) });
+    expect(summary(await loadDeviceRegistry(stores))).toMatchObject({ trust: due });
+  });
+
+  it("stores what was done about the recovery package for the entry it trusts alone", async () => {
+    const { stores } = await setUp();
+    await store(stores, third);
+    const packageTrace = { step: "sent", replaced: "07".repeat(32) } as const;
+    await expect(
+      savePackageTrace(stores, writer(), second.registry, packageTrace),
+    ).resolves.toEqual({ status: "outdated" });
+    await expect(
+      savePackageTrace(stores, writer(), third.registry, packageTrace),
+    ).resolves.toEqual({ status: "saved", trust: { ...trusting(third), packageTrace } });
   });
 });
 

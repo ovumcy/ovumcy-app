@@ -41,6 +41,14 @@ export const SYNC_ENDPOINTS: Record<
       expectedEntry: null,
       replaced: null,
     }),
+  replaceRecoveryPackage: (c) =>
+    c.replaceRecoveryPackage("s", {
+      recoveryPackage: { body: "AA==", sig: "00" },
+      replaces: "00",
+      sig: "00",
+      expectedEntry: "00",
+      expectedGeneration: 0,
+    }),
   putRecoveryKey: (c) =>
     c.putRecoveryKey("s", {
       algorithm: "xchacha20poly1305",

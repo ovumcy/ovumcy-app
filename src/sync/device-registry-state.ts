@@ -31,6 +31,7 @@ import {
   encodeRegistryTrust,
   type ExpectedServerState,
   isSameExpected,
+  type PackageTrace,
   type PendingEntry,
   type RegistryTrust,
   type StoredBackupState,
@@ -345,6 +346,9 @@ export function resumePendingEntry(
  * Stores the current epoch key from the delivery made for this device. A key
  * that the list does not commit to is never stored, nor one for another entry
  * than the trusted one: both are `outdated`.
+ *
+ * Such a key comes from another device's change, whose recovery package this device
+ * cannot check. In the same write it is stored that it owes one of its own.
  */
 export function saveEpochKey(
   { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
@@ -352,11 +356,26 @@ export function saveEpochKey(
   { newest }: VerifiedRegistry,
   epochKey: StoredEpochKey,
 ): Promise<DeviceRegistryWriteResult> {
+  const packageTrace: PackageTrace = { step: "due", replaced: null };
   return serializedRegistryState(() =>
     changeTrust(keyStore, writer, (trust) =>
       trust.trusted?.hash === newest.hash && isKeyOfEntry(epochKey, newest.body)
-        ? { ...trust, epochKey }
+        ? { ...trust, epochKey, packageTrace }
         : null,
+    ),
+  );
+}
+
+/** Stores what this device did about the recovery package, for the entry it was read with. */
+export function savePackageTrace(
+  { keyStore }: Pick<DeviceRegistryStores, "keyStore">,
+  writer: DeviceRegistryWriter,
+  { newest }: VerifiedRegistry,
+  packageTrace: PackageTrace,
+): Promise<DeviceRegistryWriteResult> {
+  return serializedRegistryState(() =>
+    changeTrust(keyStore, writer, (trust) =>
+      trust.trusted?.hash === newest.hash ? { ...trust, packageTrace } : null,
     ),
   );
 }
