@@ -262,6 +262,42 @@ it("says that the phrase could not be checked when that throws", async () => {
   expect(result.current.phraseForm.message).toBe(result.current.copy.openPhrase.failed);
 });
 
+it("shows nothing of a removal that was left, with the list closed after it", async () => {
+  const removal = held<StateRemovalResult>();
+  devices.remove.mockReturnValue(removal.promise);
+  const { result } = await openList();
+  await act(async () => void result.current.remove("id-other"));
+  await act(async () => result.current.cancelRemoval());
+  await act(async () => result.current.close());
+  await removal.finish({ ...REMOVED, status: "kept" });
+  expect(result.current).toMatchObject({ view: null, outcome: null, stepUpPrompt: null });
+});
+
+it("does not go back to waiting when the question was closed behind the device check", async () => {
+  const ending = held<StateRemovalResult>();
+  const challenge = held<{ ok: true }>();
+  mockChallenge.mockReturnValue(challenge.promise);
+  devices.remove.mockImplementation(async (_deviceID, _now, { askAboutRemoval }) => {
+    await askAboutRemoval(QUESTION);
+    return ending.promise;
+  });
+  const { result } = await openList();
+  await act(async () => void result.current.remove(TABLET.deviceID));
+  await act(async () => void result.current.handleContinueRemoval());
+  await act(async () => result.current.cancelRemoval());
+  await challenge.finish({ ok: true });
+  expect(result.current.stage).toBeNull();
+  await ending.finish({ ok: false, errorCode: "removal_declined" });
+});
+
+it("sends an empty code as none", async () => {
+  devices.endSession.mockResolvedValue({ ok: true });
+  const { result } = await openList();
+  await act(() => result.current.remove(TABLET.deviceID));
+  await act(() => result.current.handleSubmitStepUp({ currentPassword: "made-up", code: "  " }));
+  expect(devices.endSession).toHaveBeenCalledWith(TABLET.deviceID, { currentPassword: "made-up" });
+});
+
 it("sends no password once its card was cancelled", async () => {
   const { result } = await openList();
   await act(() => result.current.remove(TABLET.deviceID));
