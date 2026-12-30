@@ -605,6 +605,36 @@ describe("a removal that was interrupted", () => {
     expect(setup.client.removeDevice).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["the removal", "the backup"])(
+    "arrives before the next one is asked about, and a no about %s still reports it",
+    async (about) => {
+      const { setup } = await begin();
+      const { server, tablet, askAboutRemoval, askAboutCopy } = setup;
+      const laptop = createPhone(server, "laptop");
+      await joinWithPhrase(laptop, server, FIRST_PHRASE);
+      server.intercept("writeState", lostRequest);
+      server.intercept("writeState", lostRequest);
+      await setup.remove();
+      askAboutRemoval.mockImplementationOnce(async () => {
+        if (about === "the removal") {
+          return null;
+        }
+        damage(setup);
+        return { stays: {}, phrase: null };
+      });
+      expect(await setup.remove(laptop.context.deviceID)).toMatchObject({
+        ok: true,
+        status: "kept",
+        removed: [{ deviceID: tablet.context.deviceID }],
+        sessions: "ended",
+        usedOwnDiary: false,
+      });
+      expect(askAboutCopy).toHaveBeenCalledTimes(about === "the removal" ? 0 : 1);
+      expect([isListed(setup, tablet), isListed(setup, laptop)]).toEqual([false, true]);
+      expect(setup.attached.has(tablet.context.deviceID)).toBe(false);
+    },
+  );
+
   it("gives way to a removal by another phone, and starts no second key", async () => {
     const { setup, before } = await begin();
     const { server, tablet, epochKey, askAboutRemoval } = setup;
@@ -632,7 +662,18 @@ describe("a backup that does not open", () => {
     const { blob } = setup.server.state;
     expect(await setup.remove()).toEqual({ ok: false, errorCode: "removal_declined" });
     expect(setup.askAboutCopy.mock.calls).toEqual([
-      [{ isLost: false, finishesEarlierRemoval: false, dropsKept: false, wrongKeyFrom: null }],
+      [
+        {
+          isLost: false,
+          finishesEarlierRemoval: false,
+          dropsKept: false,
+          wrongKeyFrom: null,
+          devices: [
+            expect.objectContaining({ deviceID: setup.phone.context.deviceID }),
+            expect.objectContaining({ deviceID: setup.tablet.context.deviceID }),
+          ],
+        },
+      ],
     ]);
     expect(writes(setup)).toHaveLength(before);
     expect(setup.server.state.blob).toBe(blob);

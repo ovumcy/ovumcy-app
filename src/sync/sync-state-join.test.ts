@@ -288,6 +288,16 @@ describe("opening an account with the phrase", () => {
     });
   });
 
+  it("names nobody for a package that is none", async () => {
+    const { server } = await setUp();
+    server.state = { ...server.state, recoveryPackage: { made: "up" } as never };
+    const tablet = createPhone(server, "tablet");
+    expect(await openAccount(tablet.context, phrase)).toEqual({
+      status: "key_refused",
+      reason: "malformed",
+    });
+  });
+
   it("goes on when the second look finds the right key", async () => {
     const { server } = await setUp();
     const tablet = createPhone(server, "tablet");

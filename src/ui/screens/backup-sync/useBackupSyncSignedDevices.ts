@@ -42,7 +42,7 @@ import type { BackupSyncSessionCore } from "./useBackupSyncSessionCore";
 
 type DeviceList = Extract<StateDevicesResult, { ok: true }>;
 export type RemovalOutcome = Extract<StateRemovalResult, { ok: true }> & {
-  /** What was asked for: running it again is safe, and asks the server for its sessions. */
+  /** A device that left: running it again is safe, and asks the server for its sessions. */
   deviceID: string;
 };
 
@@ -157,8 +157,10 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
   if (view && !isOffered && stage === null) {
     setView(null);
     setOutcome(null);
+    setMessage("");
     setStepUpPrompt(null);
     setPhraseForm(EMPTY_PHRASE_FORM);
+    setPhraseSettled(false);
   }
 
   function describeRefusal({ errorCode, retryAfterSeconds, deviceName }: Refusal): string {
@@ -264,12 +266,14 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     const result = await devices
       .remove(deviceID, core.readCurrentTime(), { askAboutRemoval, askAboutCopy })
       .catch(() => THROWN);
-    if (removalRef.current !== removal) {
+    if (removalRef.current === removal) {
+      removalRef.current = null;
+      setStage(null);
+      setChoice(NO_REMOVAL_CHOICE);
+    } else if (!result.ok || openingRef.current !== opening) {
       return;
     }
-    removalRef.current = null;
-    setStage(null);
-    setChoice(NO_REMOVAL_CHOICE);
+    // Left while it was being read, it can still have finished an earlier removal.
     if (result.ok) {
       showOutcome(result, deviceID);
     } else if (result.errorCode !== "removal_declined") {
@@ -291,7 +295,9 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       : copy.failure.copyDeclined;
   }
 
-  function showOutcome(result: Extract<StateRemovalResult, { ok: true }>, deviceID: string) {
+  function showOutcome(result: Extract<StateRemovalResult, { ok: true }>, chosenID: string) {
+    // One that stays must not be what "ask the server again" runs a removal for.
+    const deviceID = result.status === "kept" ? result.removed[0]!.deviceID : chosenID;
     // Asking the server again for its sessions must not forget what was removed before.
     const before = outcome?.deviceID === deviceID ? outcome : null;
     const known = before?.removed ?? [];
@@ -316,6 +322,20 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
     }
   }
 
+  /** Null when it is passed, else what to say about it: nothing where it was cancelled. */
+  async function checkDevice(prompt: string): Promise<string | null> {
+    const challenge = await requestSensitiveActionChallenge(prompt, PHRASE_KEY_CHALLENGE);
+    if (challenge.ok) {
+      return null;
+    }
+    return challenge.reason === "cancelled"
+      ? ""
+      : resolveBackupSyncErrorMessage(
+          challenge.reason === "unavailable" ? "deviceAuthUnavailable" : "deviceAuthFailed",
+          viewData.account,
+        );
+  }
+
   /** Confirm, device check, and only then the answer that the run waits for. */
   async function confirmAndAnswer(
     given: unknown,
@@ -336,23 +356,13 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       if (questionRef.current !== waiting) {
         return;
       }
-      const challenge = await requestSensitiveActionChallenge(
-        deviceAuthPrompt,
-        PHRASE_KEY_CHALLENGE,
-      );
+      const refusal = await checkDevice(deviceAuthPrompt);
       // The question can have been closed behind the check.
       if (questionRef.current !== waiting) {
         return;
       }
-      if (!challenge.ok) {
-        if (challenge.reason !== "cancelled") {
-          setNotice(
-            resolveBackupSyncErrorMessage(
-              challenge.reason === "unavailable" ? "deviceAuthUnavailable" : "deviceAuthFailed",
-              viewData.account,
-            ),
-          );
-        }
+      if (refusal !== null) {
+        setNotice(refusal);
         return;
       }
       questionRef.current = null;
@@ -417,6 +427,17 @@ export function useBackupSyncSignedDevices(core: BackupSyncSessionCore, join: Ba
       return;
     }
     await runBusy(async () => {
+      const refused = await checkDevice(copy.openPhrase.deviceAuthPrompt).catch(
+        () => copy.openPhrase.failed,
+      );
+      // Leaving the screen has cleared the form behind the check.
+      if (openingRef.current !== opening || !isFocusedRef.current) {
+        return;
+      }
+      if (refused !== null) {
+        setPhraseForm((current) => ({ ...current, message: refused }));
+        return;
+      }
       const devices = signedDevices(state);
       const result = await devices.answerForPhrase(typedPhrase, setItMyself).catch(() => THROWN);
       if (openingRef.current !== opening) {

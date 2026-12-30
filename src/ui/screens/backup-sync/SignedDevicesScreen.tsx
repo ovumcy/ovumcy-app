@@ -270,6 +270,11 @@ function RemovalResult({
           {result.alreadyGone}
         </Text>
       ) : null}
+      {outcome.status === "kept" ? (
+        <Text style={styles.body} testID="removal-result-kept">
+          {result.kept}
+        </Text>
+      ) : null}
       {outcome.removed.length > 0 ? (
         <Text style={styles.deviceTitle} testID="removal-result-removed">
           {[result.removed, ...listDeviceNames(outcome.removed, names)].join("\n")}

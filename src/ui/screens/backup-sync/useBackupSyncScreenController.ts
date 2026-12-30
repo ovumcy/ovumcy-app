@@ -573,8 +573,9 @@ export function useBackupSyncScreenController(
       // Device management needs a live sync session on the sync server (in
       // managed mode that additionally means an active plan), which is exactly
       // the canShowSyncActions gate.
-      // The signed list takes its place: a removal here would change no key.
-      showDeviceSection: presentation.canShowSyncActions && !signed.isOffered,
+      // It stays beside the signed list: a device can be signed in without being in that
+      // one, and this is the only place to free its slot.
+      showDeviceSection: presentation.canShowSyncActions,
       showPartnerOwnerControls,
       showPartnerSection,
       statusMessage: accountStatusMessage,

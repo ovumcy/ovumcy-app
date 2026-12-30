@@ -126,6 +126,62 @@ it("closes with the sign-in, and takes the typed phrase with it", async () => {
   });
 });
 
+it("does not tell the next account that its phrase was checked", async () => {
+  devices.answerForPhrase.mockResolvedValue({ ok: true });
+  const { result, rerender } = await openList();
+  await act(async () =>
+    result.current.handleChangePhraseForm({ setItMyself: true, typedPhrase: "made-up phrase" }),
+  );
+  await act(() => result.current.handleSubmitOpenPhrase());
+  expect(result.current.phraseSettled).toBe(true);
+  mockOffers.mockReturnValue(false);
+  await rerender(undefined);
+  mockOffers.mockReturnValue(true);
+  await rerender(undefined);
+  await act(() => result.current.open());
+  expect(result.current.view).toMatchObject({ status: "shown" });
+  expect(result.current.phraseSettled).toBe(false);
+});
+
+it("answers nothing where nothing is asked", async () => {
+  const { result } = await openList();
+  await act(() => result.current.handleContinueRemoval());
+  await act(() => result.current.handleContinueCopy());
+  await act(() => result.current.handleSubmitStepUp({ currentPassword: "made-up" }));
+  expect(mockConfirm).not.toHaveBeenCalled();
+  expect(devices.endSession).not.toHaveBeenCalled();
+});
+
+it("does not read again a list that was closed while the removal went out", async () => {
+  const removal = held<StateRemovalResult>();
+  devices.remove.mockReturnValue(removal.promise);
+  const { result } = await openList();
+  await act(async () => void result.current.remove(TABLET.deviceID, { isAgreed: true }));
+  await act(async () => result.current.close());
+  await removal.finish(REMOVED);
+  expect(devices.read).toHaveBeenCalledTimes(1);
+  expect(result.current.view).toBeNull();
+});
+
+it.each([
+  ["shows what an earlier removal did", "kept"],
+  ["shows nothing of a plain no", "declined"],
+])("%s when the next one was left while it was read", async (_title, end) => {
+  const removal = held<StateRemovalResult>();
+  devices.remove.mockReturnValue(removal.promise);
+  const { result } = await openList();
+  await act(async () => void result.current.remove("id-other"));
+  await act(async () => result.current.cancelRemoval());
+  expect(result.current.stage).toBeNull();
+  const isKept = end === "kept";
+  await removal.finish(
+    isKept ? { ...REMOVED, status: "kept" } : { ok: false, errorCode: "removal_declined" },
+  );
+  expect(result.current.outcome?.deviceID).toBe(isKept ? TABLET.deviceID : undefined);
+  expect(devices.read).toHaveBeenCalledTimes(isKept ? 2 : 1);
+  expect(join.settleStillListed).not.toHaveBeenCalledWith(expect.arrayContaining(["id-other"]));
+});
+
 it("reads one list at a time", async () => {
   const reading = held<StateDevicesResult>();
   devices.read.mockReturnValue(reading.promise);

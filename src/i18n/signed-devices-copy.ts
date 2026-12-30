@@ -45,6 +45,7 @@ export type SignedDevicesCopy = {
     yes: string;
     no: string;
     submitLabel: string;
+    deviceAuthPrompt: string;
     settled: string;
     failed: string;
   };
@@ -107,6 +108,7 @@ export type SignedDevicesCopy = {
     // The names of the devices follow.
     removed: string;
     alreadyGone: string;
+    kept: string;
     sessionsEnded: string;
     sessionsNeedCredentials: string;
     sessionsUnknown: string;
@@ -171,6 +173,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       no: "No, or I am not sure",
       submitLabel: "Check the phrase",
       settled: "The phrase is right, and you set it yourself. It stays in use.",
+      deviceAuthPrompt: "Confirm it's you to keep this recovery phrase",
       failed: "The phrase could not be checked. Please try again.",
     },
     question: {
@@ -205,7 +208,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "The list of devices is almost full, so the phrase could not be changed after this removal. The removal can only go on if you set the phrase yourself and type it now.",
       problems: {
         list_changed:
-          "The list of devices changed in the meantime. Nothing was sent. Look at the new list and answer again.",
+          "The list of devices changed in the meantime. Look at the new list and answer again.",
         devices_unanswered: "Nothing was sent. Say for each device whether it stays.",
         phrase_unanswered: "Nothing was sent. Answer the question about the recovery phrase.",
         phrase_wrong:
@@ -255,6 +258,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       title: "The removal is done",
       removed: "Removed from the list:",
       alreadyGone: "The device you chose was no longer in the list. Another device had removed it.",
+      kept: "The device you chose stays in the list. A removal that you confirmed earlier has now been finished.",
       sessionsEnded:
         "The server ended the sign-ins it knew for the removed devices. A sign-in that it does not link to a device can still be open. If someone else may know your password, change it.",
       sessionsNeedCredentials:
@@ -330,6 +334,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       no: "Нет, или я не помню",
       submitLabel: "Проверить фразу",
       settled: "Фраза верна, и задали её вы. Она продолжает действовать.",
+      deviceAuthPrompt: "Подтвердите, что это вы, чтобы оставить эту фразу восстановления",
       failed: "Фразу не удалось проверить. Попробуйте снова.",
     },
     question: {
@@ -364,7 +369,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Список устройств почти заполнен, и сменить фразу после этого удаления уже не получится. Продолжить можно, только если вы задали фразу сами и введёте её сейчас.",
       problems: {
         list_changed:
-          "Список устройств тем временем изменился. Ничего не отправлено. Посмотрите новый список и ответьте ещё раз.",
+          "Список устройств тем временем изменился. Посмотрите новый список и ответьте ещё раз.",
         devices_unanswered:
           "Ничего не отправлено. Укажите для каждого устройства, остаётся ли оно.",
         phrase_unanswered: "Ничего не отправлено. Ответьте на вопрос о фразе восстановления.",
@@ -416,6 +421,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       removed: "Убраны из списка:",
       alreadyGone:
         "Выбранного устройства в списке уже не было. Его убрало другое устройство.",
+      kept: "Выбранное устройство остаётся в списке. Сейчас закончено удаление, которое вы подтвердили раньше.",
       sessionsEnded:
         "Сервер завершил входы убранных устройств, о которых знал. Вход, который он не связывает с устройством, может оставаться открытым. Если ваш пароль может знать кто-то ещё, смените его.",
       sessionsNeedCredentials:
@@ -491,6 +497,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       no: "No, o no lo sé con seguridad",
       submitLabel: "Comprobar la frase",
       settled: "La frase es correcta y la estableciste tú. Sigue en uso.",
+      deviceAuthPrompt: "Confirma que eres tú para mantener esta frase de recuperación",
       failed: "No se pudo comprobar la frase. Inténtalo de nuevo.",
     },
     question: {
@@ -525,7 +532,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "La lista de dispositivos está casi llena, así que la frase no se podría cambiar después de esta retirada. Solo puedes seguir si estableciste tú la frase y la escribes ahora.",
       problems: {
         list_changed:
-          "La lista de dispositivos ha cambiado mientras tanto. No se ha enviado nada. Mira la lista nueva y responde otra vez.",
+          "La lista de dispositivos ha cambiado mientras tanto. Mira la lista nueva y responde otra vez.",
         devices_unanswered: "No se ha enviado nada. Indica para cada dispositivo si se queda.",
         phrase_unanswered:
           "No se ha enviado nada. Responde a la pregunta sobre la frase de recuperación.",
@@ -577,6 +584,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       removed: "Quitados de la lista:",
       alreadyGone:
         "El dispositivo que elegiste ya no estaba en la lista. Otro dispositivo lo había quitado.",
+      kept: "El dispositivo que elegiste sigue en la lista. Ahora ha terminado una retirada que confirmaste antes.",
       sessionsEnded:
         "El servidor cerró las sesiones que conocía de los dispositivos quitados. Una sesión que no relacione con ningún dispositivo puede seguir abierta. Si otra persona puede conocer tu contraseña, cámbiala.",
       sessionsNeedCredentials:
@@ -653,6 +661,8 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       no: "Nein, oder ich bin nicht sicher",
       submitLabel: "Phrase prüfen",
       settled: "Die Phrase stimmt, und Sie haben sie selbst festgelegt. Sie gilt weiter.",
+      deviceAuthPrompt:
+        "Bestätigen Sie Ihre Identität, um diese Wiederherstellungsphrase beizubehalten",
       failed: "Die Phrase konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
     },
     question: {
@@ -687,7 +697,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Die Geräteliste ist fast voll, daher ließe sich die Phrase nach dieser Entfernung nicht mehr ändern. Es geht nur weiter, wenn Sie die Phrase selbst festgelegt haben und sie jetzt eingeben.",
       problems: {
         list_changed:
-          "Die Geräteliste hat sich inzwischen geändert. Es wurde nichts gesendet. Sehen Sie sich die neue Liste an und antworten Sie noch einmal.",
+          "Die Geräteliste hat sich inzwischen geändert. Sehen Sie sich die neue Liste an und antworten Sie noch einmal.",
         devices_unanswered:
           "Es wurde nichts gesendet. Geben Sie für jedes Gerät an, ob es bleibt.",
         phrase_unanswered:
@@ -744,6 +754,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       removed: "Aus der Liste entfernt:",
       alreadyGone:
         "Das gewählte Gerät stand nicht mehr in der Liste. Ein anderes Gerät hatte es entfernt.",
+      kept: "Das gewählte Gerät bleibt in der Liste. Abgeschlossen wurde jetzt eine Entfernung, die Sie früher bestätigt haben.",
       sessionsEnded:
         "Der Server hat die Anmeldungen beendet, die er zu den entfernten Geräten kannte. Eine Anmeldung, die er keinem Gerät zuordnet, kann noch offen sein. Wenn jemand anders Ihr Passwort kennen könnte, ändern Sie es.",
       sessionsNeedCredentials:
@@ -819,6 +830,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       no: "Non, ou je ne sais plus",
       submitLabel: "Vérifier la phrase",
       settled: "La phrase est correcte et vous l'avez définie vous-même. Elle reste en vigueur.",
+      deviceAuthPrompt: "Confirmez votre identité pour garder cette phrase de récupération",
       failed: "La phrase n'a pas pu être vérifiée. Réessayez.",
     },
     question: {
@@ -853,7 +865,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "La liste des appareils est presque pleine, la phrase ne pourrait donc plus être changée après ce retrait. Vous ne pouvez continuer que si vous avez défini la phrase vous-même et la saisissez maintenant.",
       problems: {
         list_changed:
-          "La liste des appareils a changé entre-temps. Rien n'a été envoyé. Regardez la nouvelle liste et répondez de nouveau.",
+          "La liste des appareils a changé entre-temps. Regardez la nouvelle liste et répondez de nouveau.",
         devices_unanswered: "Rien n'a été envoyé. Indiquez pour chaque appareil s'il reste.",
         phrase_unanswered:
           "Rien n'a été envoyé. Répondez à la question sur la phrase de récupération.",
@@ -905,6 +917,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       removed: "Retirés de la liste :",
       alreadyGone:
         "L'appareil choisi n'était plus dans la liste. Un autre appareil l'avait retiré.",
+      kept: "L'appareil choisi reste dans la liste. Un retrait que vous aviez confirmé plus tôt vient de se terminer.",
       sessionsEnded:
         "Le serveur a mis fin aux connexions qu'il connaissait pour les appareils retirés. Une connexion qu'il ne relie à aucun appareil peut être encore ouverte. Si quelqu'un d'autre peut connaître votre mot de passe, changez-le.",
       sessionsNeedCredentials:
@@ -981,6 +994,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       no: "No, o non ne ho la certezza",
       submitLabel: "Controlla la frase",
       settled: "La frase è giusta e l'hai impostata tu. Resta in uso.",
+      deviceAuthPrompt: "Conferma la tua identità per mantenere questa frase di recupero",
       failed: "Non è stato possibile controllare la frase. Riprova.",
     },
     question: {
@@ -1015,7 +1029,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "L'elenco dei dispositivi è quasi pieno, quindi dopo questa rimozione la frase non si potrebbe più cambiare. Puoi continuare solo se hai impostato tu la frase e la scrivi ora.",
       problems: {
         list_changed:
-          "Nel frattempo l'elenco dei dispositivi è cambiato. Non è stato inviato nulla. Guarda il nuovo elenco e rispondi di nuovo.",
+          "Nel frattempo l'elenco dei dispositivi è cambiato. Guarda il nuovo elenco e rispondi di nuovo.",
         devices_unanswered: "Non è stato inviato nulla. Indica per ogni dispositivo se resta.",
         phrase_unanswered:
           "Non è stato inviato nulla. Rispondi alla domanda sulla frase di recupero.",
@@ -1067,6 +1081,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       removed: "Rimossi dall'elenco:",
       alreadyGone:
         "Il dispositivo scelto non era più nell'elenco. Lo aveva rimosso un altro dispositivo.",
+      kept: "Il dispositivo scelto resta nell'elenco. Ora è finita una rimozione che avevi confermato prima.",
       sessionsEnded:
         "Il server ha chiuso gli accessi che conosceva per i dispositivi rimossi. Un accesso che non collega a un dispositivo può essere ancora aperto. Se qualcun altro può conoscere la tua password, cambiala.",
       sessionsNeedCredentials:
@@ -1143,6 +1158,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       no: "Nej, eller jeg er ikke sikker",
       submitLabel: "Kontrollér frasen",
       settled: "Frasen er rigtig, og du har selv valgt den. Den gælder fortsat.",
+      deviceAuthPrompt: "Bekræft, at det er dig, for at beholde denne gendannelsesfrase",
       failed: "Frasen kunne ikke kontrolleres. Prøv igen.",
     },
     question: {
@@ -1177,7 +1193,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Listen over enheder er næsten fuld, så frasen kunne ikke ændres efter denne fjernelse. Du kan kun gå videre, hvis du selv har valgt frasen og indtaster den nu.",
       problems: {
         list_changed:
-          "Listen over enheder er ændret i mellemtiden. Der blev ikke sendt noget. Se den nye liste, og svar igen.",
+          "Listen over enheder er ændret i mellemtiden. Se den nye liste, og svar igen.",
         devices_unanswered: "Der blev ikke sendt noget. Angiv for hver enhed, om den bliver.",
         phrase_unanswered:
           "Der blev ikke sendt noget. Svar på spørgsmålet om gendannelsesfrasen.",
@@ -1229,6 +1245,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       removed: "Fjernet fra listen:",
       alreadyGone:
         "Den valgte enhed var ikke længere på listen. En anden enhed havde fjernet den.",
+      kept: "Den valgte enhed bliver på listen. En fjernelse, som du har bekræftet tidligere, er nu færdig.",
       sessionsEnded:
         "Serveren har afsluttet de login, den kendte for de fjernede enheder. Et login, som den ikke knytter til en enhed, kan stadig være åbent. Hvis en anden kan kende din adgangskode, så skift den.",
       sessionsNeedCredentials:
@@ -1305,6 +1322,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       submitLabel: "Semak frasa",
       settled:
         "Frasa itu betul, dan anda sendiri yang menetapkannya. Ia terus digunakan.",
+      deviceAuthPrompt: "Sahkan identiti anda untuk mengekalkan frasa pemulihan ini",
       failed: "Frasa itu tidak dapat disemak. Sila cuba lagi.",
     },
     question: {
@@ -1339,7 +1357,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
         "Senarai peranti hampir penuh, jadi frasa itu tidak dapat ditukar selepas pembuangan ini. Anda hanya boleh meneruskan jika anda sendiri yang menetapkan frasa itu dan menaipnya sekarang.",
       problems: {
         list_changed:
-          "Senarai peranti telah berubah sementara itu. Tiada apa-apa dihantar. Lihat senarai baharu dan jawab sekali lagi.",
+          "Senarai peranti telah berubah sementara itu. Lihat senarai baharu dan jawab sekali lagi.",
         devices_unanswered:
           "Tiada apa-apa dihantar. Nyatakan untuk setiap peranti sama ada ia kekal.",
         phrase_unanswered:
@@ -1393,6 +1411,7 @@ const STRINGS: Record<InterfaceLanguage, SignedDevicesCopy> = {
       removed: "Dibuang daripada senarai:",
       alreadyGone:
         "Peranti yang anda pilih tiada lagi dalam senarai. Peranti lain telah membuangnya.",
+      kept: "Peranti yang anda pilih kekal dalam senarai. Pembuangan yang anda sahkan sebelum ini kini selesai.",
       sessionsEnded:
         "Pelayan telah menamatkan log masuk yang diketahuinya bagi peranti yang dibuang. Log masuk yang tidak dikaitkannya dengan mana-mana peranti mungkin masih terbuka. Jika orang lain mungkin mengetahui kata laluan anda, tukarkannya.",
       sessionsNeedCredentials:
