@@ -91,7 +91,8 @@ In `opaque-vectors.v1.json`:
 | `registrations` | the request, response and record from the listed random values; `typedPassphrase` becomes `passphraseBytesHex` by NFC (one is typed with a combining mark); `storedValue` is the text in the server's database, with `1` as the key id |
 | `signIns` | KE1, KE2, KE3 and the session key; `confirmHex` over `purpose`, `target` and the bytes of `bodyUtf8`. With `result` `name_or_password_wrong` the app stops at the envelope and sends no KE3; `unknown-name` is answered from a record that belongs to nobody |
 | `newRecordAnswers` | `registration_mac` of a password change: the session key of `signIn` over the request and response of `registration` |
-| `contexts`, `recordTickets` | the label of every purpose |
+| `contexts`, `recordTickets` | the label of every purpose, a context with the `serverName` beside it |
+| `serverNames` | the name that the app sends and computes with for each `url`; a server takes each `name` as it is |
 | `points` | one valid point, and nine encodings that both halves refuse |
 
 A row of `opaque-cases.v1.json` holds the values named by `columns`, in hex apart from the first two.

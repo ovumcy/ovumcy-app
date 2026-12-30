@@ -518,7 +518,7 @@ One run takes 32 MiB. A phone that cannot give it says so, and never says "wrong
 | Value | Content |
 | --- | --- |
 | `credential_identifier` | `ovumcy/v2/opaque-name/<name>`: the sign-in name after the server's normalisation, in UTF-8; for a hosted account its Account ID |
-| context | `ovumcy/v2/opaque-context/<server>/<profile>/<purpose>` |
+| context | `ovumcy/v2/opaque-context/<server>/<profile>/<purpose>/<server name>` |
 | `confirm` | `HMAC-SHA256(session_key, "ovumcy/v2/opaque-confirm" ‖ u32 length ‖ purpose ‖ u32 length ‖ target ‖ SHA-256(body))` |
 | `registration_mac` | `HMAC-SHA256(session_key, "ovumcy/v2/opaque-new-record" ‖ u8 profile ‖ registration_request ‖ registration_response)` |
 | AAD of a ticket | `ovumcy/v2/opaque-ticket/<server>/<purpose>` |
@@ -532,6 +532,14 @@ One run takes 32 MiB. A phone that cannot give it says so, and never says "wrong
 
 The two v1 purposes go away with their routes. A ticket for a new record has the purpose `register` or `reset`, on the account service also `upgrade` (a guest account that gets a password).
 
+**Server name.** The context holds the name of the server that the app connected to, so an answer is good only for that name. It is the host of the address as the URL standard writes it: lower case, an international name as `xn--`, an IPv4 address as four decimal numbers, an IPv6 address in brackets. The port is left out, and one dot at the end. The app sends the name as `server_name` in the body of `start` and computes with it, never with a name that the server gives.
+
+- The server computes with the name exactly as it arrived. A name in another form is refused (`invalid_proof`).
+- A server that knows its names computes with one of them only. A self-hosted server has them in `ALLOWED_HOSTS`, where an entry with a port counts by its name. Any other name, `localhost` and addresses included, is refused at `start` with `server_name_not_allowed`. The server does not take the name from the `Host` header, which a proxy may change.
+- A self-hosted server without `ALLOWED_HOSTS` does not know its names and computes with any.
+- There is no answer without a name, and none that says "not bound".
+- The name is not in the record. A server can move to another address, and nobody needs a new password.
+
 **Messages** are the byte strings of RFC 9807, sent as standard base64 with padding: registration request 33 bytes, registration response 66, record 129, KE1 98, KE2 259, KE3 32.
 
 **Requests.**
@@ -540,7 +548,7 @@ The two v1 purposes go away with their routes. A ticket for a new record has the
 | --- | --- | --- |
 | New record | `POST /auth/opaque/register`: the name (self-hosted), the reset token or the session, and `registration_request` | `registration_response`, `ksf_profile`, `ticket`; at a hosted registration the new Account ID, which is stored only with the account |
 | | the registration, upgrade or reset of today with `ticket` and `registration_record` in place of the password | as today |
-| Proof | `POST /auth/opaque/start`: the name or the session, `purpose`, `ke1`, the device id where the limits use it, and `registration_request` for a password change | `ke2`, `ksf_profile`, `ticket`; for a password change also `registration_response` and `registration_mac` |
+| Proof | `POST /auth/opaque/start`: the name or the session, `purpose`, `server_name`, `ke1`, the device id where the limits use it, and `registration_request` for a password change | `ke2`, `ksf_profile`, `ticket`; for a password change also `registration_response` and `registration_mac` |
 | | the action of today without its password field and with the header below; a password change carries `registration_record` | as today, second factor included |
 
 A name that is taken is reported by the registration itself, as today, and never by `POST /auth/opaque/register`.
@@ -580,6 +588,7 @@ The proof is a header, so that `confirm` can cover the exact bytes of the body; 
 | app | `registration_mac` | compared before the new record is made | this section |
 | server | blinded element, client key share, client key in a record | point check at registration, and again at sign-in | RFC 9497, 3.3.1; RFC 9807, 10.7 |
 | server | the three shared secrets | not the identity | RFC 9807, 10.7 |
+| server | server name | not empty, in the form above, and one of the server's own where it knows them | this section |
 | server | ticket of a proof | opens under the purpose of the route, not expired, not used, credential unchanged; its account is the account of the session, where the request has one | this section |
 | server | ticket for a new record | opens under the purpose of the route, not expired; same name, reset token or session as in the request | this section |
 | server | KE3 | length and constant-time comparison, before the body is read; no session key is used before it, with one exception: `registration_mac` in the answer to the `start` of a password change | RFC 9807, 6.4.4; the exception: this section |
@@ -619,6 +628,7 @@ The password goes into OPAQUE as typed after NFC, white space at the ends includ
 **Limits.**
 
 - Registration and reset rely on TLS (RFC 9807, 10.10): nothing earlier vouches for the server's key there.
+- The server name protects as far as the server knows its names: not without `ALLOWED_HOSTS`, and not between two servers that share a name, be it another port or path, or a name that belongs to nobody, such as `192.168.1.5` or `localhost`.
 - Whoever holds both the database and its key can guess passwords offline, one scrypt run a guess. No scheme with a single server avoids it (RFC 9807, 10.11).
 - Whoever sits inside the TLS connection still sees the session token in the answer and can use it.
 - JavaScript promises no constant time and cannot overwrite strings or big integers. The app deletes the byte arrays that it holds.
@@ -685,6 +695,7 @@ Limits: timing correlation between issuance and redemption (reduced by batch iss
 | DEC-26 | No trust-on-first-use pin for self-hosted servers. | A certificate that renews every few weeks would raise an alarm each time, and people would learn to dismiss it. | Adding a pin that the person enters. |
 | DEC-27 | Android first; the iPhone gets the native key stretching before its first release. | No iPhone build is planned for the first release. | Doing that unit earlier. |
 | DEC-28 | A device can replace the recovery package without an entry, with a signature that also covers the package it replaces. | A wrong package from one device would otherwise leave the phrase useless until the next change of the list, and an entry for each replacement uses up places. Without that signature a stolen session could put an earlier package back. | Removing the request before the server ships it; no stored format depends on it. |
+| DEC-29 | The name of the server that the app connected to is part of the context of a sign-in, not of the record. | An answer is then good for one server, and a server can still move. The app sends the name because a proxy may change the `Host` header. | Before the switch-on only. |
 
 ## Part 3: Migration plan
 

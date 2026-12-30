@@ -181,6 +181,8 @@ export type ProofAnswer = Readonly<{
 }>;
 
 export type PendingProof = {
+  /** `server_name` of the request: both sides compute with it. */
+  readonly serverName: string;
   readonly ke1: string;
   /** For a password change. */
   readonly registrationRequest?: string;
@@ -243,6 +245,21 @@ function createProof(
 }
 
 /**
+ * The host alone, as the URL standard writes it: lower case, a number address in
+ * its one form, IPv6 in brackets. A final dot goes, as it does on the server.
+ */
+function readServerName(serverUrl: string): string {
+  let name = "";
+  try {
+    name = new URL(serverUrl).hostname.replace(/\.$/, "");
+  } catch {
+    // Refused below.
+  }
+  if (!name) throw new OpaqueError("invalid-input");
+  return name;
+}
+
+/**
  * Starts the proof that the person knows the password. `newPassword` belongs to
  * `change-password` and to no other purpose; the caller has checked it with
  * `findNewPasswordProblem`.
@@ -253,6 +270,8 @@ export async function startProof<Server extends OpaqueServer>(
     purpose: ProofPurposes[Server];
     password: string;
     newPassword?: string;
+    /** The address that both requests go to. */
+    serverUrl: string;
     prepared?: PreparedSignIn;
   }>,
 ): Promise<PendingProof> {
@@ -260,6 +279,7 @@ export async function startProof<Server extends OpaqueServer>(
   if ((purpose === "change-password") !== (newPassword !== undefined)) {
     throw new OpaqueError("invalid-input");
   }
+  const serverName = readServerName(request.serverUrl);
   await pause();
   const share = prepared?.take() ?? createKeyShare();
   let signIn: ReturnType<typeof startSignIn>;
@@ -282,6 +302,7 @@ export async function startProof<Server extends OpaqueServer>(
     if (newRecord) discardStep(newRecord);
   };
   return {
+    serverName,
     ke1: fromByteArray(signIn.ke1),
     ...(newRecord ? { registrationRequest: fromByteArray(newRecord.request) } : {}),
     async finish(answer) {
@@ -297,7 +318,9 @@ export async function startProof<Server extends OpaqueServer>(
         };
         session = await finishSignIn(
           {
-            context: utf8ToBytes(`ovumcy/v2/opaque-context/${server}/${ksfProfile}/${purpose}`),
+            context: utf8ToBytes(
+              `ovumcy/v2/opaque-context/${server}/${ksfProfile}/${purpose}/${serverName}`,
+            ),
             stretch: (oprfOutput) => stretchOprfOutput(ksfProfile, oprfOutput),
           },
           signIn,

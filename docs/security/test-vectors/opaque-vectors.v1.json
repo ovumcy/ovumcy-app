@@ -107,7 +107,8 @@
       "server": "sync",
       "purpose": "sign-in",
       "ksfProfile": 1,
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/sign-in",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/sign-in/sync.example.org",
       "credentialIdentifierUtf8": "ovumcy/v2/opaque-name/anna@example.org",
       "typedPassphrase": "Drei Käfer im Fluss",
       "passphraseBytesHex": "44726569204bc3a466657220696d20466c757373",
@@ -119,20 +120,21 @@
       "serverNonceHex": "62686ac0dc3c34af9fa6526262d94746d63a847156cce3b117e9c9f875efceea",
       "serverSeedHex": "b76bb453bc66a8f53b769072518825a53f6ec6375dc341e697ca16f2786fb822",
       "ke1Hex": "02e103dda1c2c0ad8711979f53afc710cec74d4bd5729bc7e767d41cd2160b12bfd12aff88bbb7d41b5b6a6b7a952a478140ee22190f36d641cbb1cefd2d16238d02e3b38958ac818137272553bbdc0121cdf9df9f7f20244edc6b2172a22983c7e6",
-      "ke2Hex": "024b9c09eee663c9d7bbc28ddbe695227dc04be9ef8f315cc10b3fc0157adc39672992b1f9cac23ff26a7a1732f00eee8c6c59a3e92078a3b5347ddc6644035e32cb1fc3aab39651aeb672e11aa89df9566b6b99c37d18b9bc516570c3cb176412681e3c35158958def3572f750f5dce531c793bd5e019f47d0f05f7c5d3fcd49d9221ca54bbc3ba786fc0483a6e4e299c2579eb177d5e6a85f05b9a56d53c03cba562686ac0dc3c34af9fa6526262d94746d63a847156cce3b117e9c9f875efceea021be1085ae6b35ecaa734cd691c5c965a12beca9cfc0223eea54ac01684d1e876db1460e5250870e976624042e0bf0de739fb036f5e2c783fa6c5c996aa2049d7",
-      "expectedKe3Hex": "107d65c3ef82fc54913d0d9a7d18a3934ba6fdbba591137412b5574cce14748e",
-      "sessionHex": "54b754ff6f949736d927c3a376db371c9ba040674f231b678f9ac9782fb37cf4",
+      "ke2Hex": "024b9c09eee663c9d7bbc28ddbe695227dc04be9ef8f315cc10b3fc0157adc39672992b1f9cac23ff26a7a1732f00eee8c6c59a3e92078a3b5347ddc6644035e32cb1fc3aab39651aeb672e11aa89df9566b6b99c37d18b9bc516570c3cb176412681e3c35158958def3572f750f5dce531c793bd5e019f47d0f05f7c5d3fcd49d9221ca54bbc3ba786fc0483a6e4e299c2579eb177d5e6a85f05b9a56d53c03cba562686ac0dc3c34af9fa6526262d94746d63a847156cce3b117e9c9f875efceea021be1085ae6b35ecaa734cd691c5c965a12beca9cfc0223eea54ac01684d1e8765128b89af983374d84b0cecffc6acb3f4f98bb69bc6c244073211f802976b41e",
+      "expectedKe3Hex": "b6e0db20b6876c8b009427e05bfd70f6f513deee1d61d937245f930f9d1c6b46",
+      "sessionHex": "1b0a45a66b8c41fc2576007c11ee9e0c8cadbce3bb35dc1286c26f34f13de4ba",
       "result": "signed_in",
       "target": "",
       "bodyUtf8": "{\"login\":\"anna@example.org\"}",
-      "confirmHex": "e0ff0f0436d55043a73fa739482d782141aadb1b3fab23ee7691f1bc4a30d7f6"
+      "confirmHex": "b819aca2173b38448697bc196b89f5747ec874df774f639caec697fae0794be3"
     },
     {
       "id": "remove-device",
       "server": "sync",
       "purpose": "remove-device",
       "ksfProfile": 1,
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/remove-device",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/remove-device/sync.example.org",
       "credentialIdentifierUtf8": "ovumcy/v2/opaque-name/anna@example.org",
       "typedPassphrase": "Drei Käfer im Fluss",
       "passphraseBytesHex": "44726569204bc3a466657220696d20466c757373",
@@ -144,20 +146,21 @@
       "serverNonceHex": "c9785a39dea03321224562de049e077da7897c4cb5737b1f3b8987e9f3fe6b61",
       "serverSeedHex": "846e028bef6fe4061fe7307fc2bc2d79f6d5a18e9ac5ec515bd3608dc07eaf10",
       "ke1Hex": "0272fac0af221a7a7f6a4ba01972577cc5a3ec945e0998a227f73a14e8c93a0ff582f22786d7bea133605ab02d5baa9e6baae4eb8ca00f12db3b6e72381c5a31c802c6e2f4d9743b322ccefa291cb9657c6c2f51fdc0218bde6b5e69c88cfbd1e676",
-      "ke2Hex": "038040143590460b3290554f57fecd96de77aede4fa3bb6c66dd4c62256bd671e7897e7d2876327f046d0a5526f6f36b193c3835de102a87c9df32af9f2be2e7ea5bb024f20b583c5909e380b9a02b745c4fc9a0ce4c72a5e50397b25a0674ca128e80392452d1465c5e2b175e1eb427a256ceddf4f6e217b7d3adc218f0a0f571479b86f7fda7edd065494ff8788e3e050b9b0a22aa26765e84ae30a48ebc2fbb5ac9785a39dea03321224562de049e077da7897c4cb5737b1f3b8987e9f3fe6b61039fe6f55b7496ea68fa5ca44ef11bded7f47d4428475eb1cc506170f8de6150a055d23e7ffe99f8ba173935fcdbfe0954f1fe9ee04f0c59b5d61edb2fa00374b6",
-      "expectedKe3Hex": "9fecb25c4f7441cda83f7a7b8382642d8877bbd6828d1192aafbc10b200286b8",
-      "sessionHex": "8b5a36d74a61f8f89030935a8baf72a76f6b839cc140f9acba5364ae92f8a236",
+      "ke2Hex": "038040143590460b3290554f57fecd96de77aede4fa3bb6c66dd4c62256bd671e7897e7d2876327f046d0a5526f6f36b193c3835de102a87c9df32af9f2be2e7ea5bb024f20b583c5909e380b9a02b745c4fc9a0ce4c72a5e50397b25a0674ca128e80392452d1465c5e2b175e1eb427a256ceddf4f6e217b7d3adc218f0a0f571479b86f7fda7edd065494ff8788e3e050b9b0a22aa26765e84ae30a48ebc2fbb5ac9785a39dea03321224562de049e077da7897c4cb5737b1f3b8987e9f3fe6b61039fe6f55b7496ea68fa5ca44ef11bded7f47d4428475eb1cc506170f8de6150a05fabceabaa49c6b23b441e128e7ea6eb1646df426ab9958b386131b60a713e0b",
+      "expectedKe3Hex": "3fe19c2009be8dee7e57051b6552c6b8ba454249f085442246e4e00f8a061be2",
+      "sessionHex": "08d57d6e7ff450a3d2dada9f1f8913475d080744345e3804b7bf6142aa5273c3",
       "result": "signed_in",
       "target": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
       "bodyUtf8": "",
-      "confirmHex": "115438b07101cab8e13480752154943b30007e67679cbfb8767d340abcac084c"
+      "confirmHex": "25ecc53622f4c8ce515620bd04fc7d9bda9b4ab965b02b09f39aea6659ee4f19"
     },
     {
       "id": "change-password",
       "server": "account",
       "purpose": "change-password",
       "ksfProfile": 1,
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/change-password",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/change-password/account.example.org",
       "credentialIdentifierUtf8": "ovumcy/v2/opaque-name/a3f90c1277be4d01",
       "typedPassphrase": "seven quiet lanterns",
       "passphraseBytesHex": "736576656e207175696574206c616e7465726e73",
@@ -169,20 +172,21 @@
       "serverNonceHex": "e8224b4f534d778dc772ed888cb29029a01bf77bf53dd3a9c8e233952afb3705",
       "serverSeedHex": "49614e3994ce69dcbc686f238b0a1504a833cfbd9d581245370362738b299b8a",
       "ke1Hex": "0359e50d39efb19e8e6762aef213ba587d8b0c5de67b4eff1510fdf408d78072d1e6ccd982b7c7a10b7e5de9321c2673236f476e6cd5130e952c49af41017404ad037d464ec371cf0b842dd4232df2daf3d4fa0262781efb55d155b34f925690408c",
-      "ke2Hex": "039bfc5cc8ba0328c4662d609d5738448a8c4f33ea3fd99cbee4ad656cacba8267200186e08c3614b6f638668b9e345f196038c4b79a78815f6eb4dd8f763608a50e95739afeb9f6f0daf261ea034d479dbbb1caf43eb6b3b6b3533405c5d0ebe2cf007e4ad5b73cbce69983203eb9283ce7d5263719d9686e079513d61f98f07d18b7000372d879d433103b339b04e1b350c8b87293789ce10da0a9854365172932e8224b4f534d778dc772ed888cb29029a01bf77bf53dd3a9c8e233952afb3705036ef9c452a9a1fa25c78f6d20ceebc14a5ada49c218a309361133fa77c433ce9042023277c1120afaa383450d94de06f1af1d1c50561ae2a9a176a3f2a54fc420",
-      "expectedKe3Hex": "71e8bc729c713f45aef61e5f78b282607247ea36fdda8feecc918fc0837e8d16",
-      "sessionHex": "1b235f439740d420764e5788877ae997b7331eddb5b0cba26dacc03525021036",
+      "ke2Hex": "039bfc5cc8ba0328c4662d609d5738448a8c4f33ea3fd99cbee4ad656cacba8267200186e08c3614b6f638668b9e345f196038c4b79a78815f6eb4dd8f763608a50e95739afeb9f6f0daf261ea034d479dbbb1caf43eb6b3b6b3533405c5d0ebe2cf007e4ad5b73cbce69983203eb9283ce7d5263719d9686e079513d61f98f07d18b7000372d879d433103b339b04e1b350c8b87293789ce10da0a9854365172932e8224b4f534d778dc772ed888cb29029a01bf77bf53dd3a9c8e233952afb3705036ef9c452a9a1fa25c78f6d20ceebc14a5ada49c218a309361133fa77c433ce9044ef0d76cdbd7c60bb8717d367a8b37c1fbc2a9499cfc23926ed6fb2d1eb9148",
+      "expectedKe3Hex": "4df4669ffca051ae87f86378a1790f886e658b39d2a9a7f674cf2dab7a70d26c",
+      "sessionHex": "004adfcf5d0fd5e8c1489c71ebca8fae355f2be515ecabd5688f32fdaf9bff75",
       "result": "signed_in",
       "target": "",
       "bodyUtf8": "{\"record\":\"AjM9+wrS/cZ/neohJEuKZeNBl46tRLw1FFc2pFpdGKFLgiS3tP1of4WHQQXyMuQ7gV5PF9ucnAVsJhVso+SsgZjsX6dKnhVHklL0ZLVqUgoos+CQDmddK4xYp0hiObIlBdzVDXzQfAqk5KCg1irW0okFJ0TuLqkjoNVOgldjeoag\"}",
-      "confirmHex": "4ed3e53df98e8cb5146523e8ff9b1f6c1fe6fbdd0d13cf3d25273ce3227ea283"
+      "confirmHex": "0a0d96223792511e32e70b02302962263f97e1479498edd85934f926067bb4bc"
     },
     {
       "id": "wrong-password",
       "server": "sync",
       "purpose": "sign-in",
       "ksfProfile": 1,
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/sign-in",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/sign-in/sync.example.org",
       "credentialIdentifierUtf8": "ovumcy/v2/opaque-name/anna@example.org",
       "typedPassphrase": "Drei Käfer im Flusse",
       "passphraseBytesHex": "44726569204bc3a466657220696d20466c75737365",
@@ -194,9 +198,9 @@
       "serverNonceHex": "37694fff378a146fab8e323f8cf9b1e1c01db6a86322f6af493087fb928fdaa0",
       "serverSeedHex": "1833223b18a85f892e4b95af77a3beca193d4f0f4251783bda7840b8a0f24e00",
       "ke1Hex": "0290a7f90e5600fe09da697641b9db1fb07453f0dd6f76412356f9c5d0c26e5323a0b9bd94e038ad27cf08d7761e134afc09fc4428de91f12ab2f700b0386f41c403f2ac775e1f1d1b8bfc69fbb8856ae173ee8b09e3288af0de1371065d1a6d99ce",
-      "ke2Hex": "02ee19c5fc99335bd956160becf6d0e1b2ee53c514771bdc17e100eb269f5fb26cecbaf3dbceb12f52889b563e23782c7d6321777e6d929de4fe1c7633e67ed31e607f81e0492767183c5086c1af4e16e8f528c3a0df1815b23fb2fd1dc2b7a23fc8f1a84c4e23e8af23413e06d3471efc49c27b07212640b43c746b2001d6eb0618e932c0b31d19c92c6d91a9a95e64b513276f137620aeab03cb54d8e0750c8db537694fff378a146fab8e323f8cf9b1e1c01db6a86322f6af493087fb928fdaa003d45c85a7211a28f9eb55292580565fe20069b2e8f905e0ca2d8b0caed9197b5e5189e639baf23ae09467410905dbc51132e6bc3d710818fd94b4bdffc2b68549",
-      "expectedKe3Hex": "74a7168dd089d7fe153108ebc8596ee06dc656a275c246ff813f041d1b81c885",
-      "sessionHex": "1b0aa74f3b6ef17a3adced05321a8a584da963eb1f51ae239bffa040feb233e5",
+      "ke2Hex": "02ee19c5fc99335bd956160becf6d0e1b2ee53c514771bdc17e100eb269f5fb26cecbaf3dbceb12f52889b563e23782c7d6321777e6d929de4fe1c7633e67ed31e607f81e0492767183c5086c1af4e16e8f528c3a0df1815b23fb2fd1dc2b7a23fc8f1a84c4e23e8af23413e06d3471efc49c27b07212640b43c746b2001d6eb0618e932c0b31d19c92c6d91a9a95e64b513276f137620aeab03cb54d8e0750c8db537694fff378a146fab8e323f8cf9b1e1c01db6a86322f6af493087fb928fdaa003d45c85a7211a28f9eb55292580565fe20069b2e8f905e0ca2d8b0caed9197b5e59968c49f070fde42ffd70cc9ef8368fc2ba2a287f4519ce913fe6da98934a9f",
+      "expectedKe3Hex": "0b4916be67b02f8bbf00d6f3507c9e796eb96743b01ca4411b697e123f536a1b",
+      "sessionHex": "51d09d43f53c2e3f6ed55354039bc71ea9e665c886fed15cd86b1023c9853ce1",
       "result": "name_or_password_wrong"
     },
     {
@@ -204,7 +208,8 @@
       "server": "sync",
       "purpose": "sign-in",
       "ksfProfile": 1,
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/sign-in",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/sign-in/sync.example.org",
       "credentialIdentifierUtf8": "ovumcy/v2/opaque-name/nobody@example.org",
       "typedPassphrase": "Drei Käfer im Fluss",
       "passphraseBytesHex": "44726569204bc3a466657220696d20466c757373",
@@ -216,9 +221,9 @@
       "serverNonceHex": "a001087681eaed59f99b8e81c0d0730591deb62772bdeeb7baf5aeded00c36f4",
       "serverSeedHex": "94d291f6fc778ab384febf676574c4409e9f1173c1187b9e1be16cd348132545",
       "ke1Hex": "026f40f54a2ff248c408021be9349ce311c0dd067a75c6ff3552670b387b19abf93aa1bb512c640254e057db4557cfec6ca7e9f6ed390b82b5ccd849f25dc89f5a025f119ad826e1ad4024e1f16ca8f6555d07213ff41cb6bff641001ec72169a76d",
-      "ke2Hex": "02b6e575224ca53b7f3e49e1ec0ca0dbc62301c05f0a43a65918a6e239811921ffa6a569780fa79aa6767e239c36b5b80cbf416e2e0fa65be426b07dca812e293b0dd86c3036aa6f4a61dcfb08a6aaf167c4035ab807dca84710b08d432b9c304486edf42d7db48c8aee41caf4cb7da7e630683cf541caad9c8b99fb429f7bd133e892f85611e59a410c343a42af9b928087142ae5c705c71b4e43dbda09a037f073a001087681eaed59f99b8e81c0d0730591deb62772bdeeb7baf5aeded00c36f4027e347e14cfb5bf14157352c6572198c55488522842851a743496c3ec44d601a3327045aa7ad4a8f0db935b24da717a98410c9799d554243d7cba76f13852a2fb",
-      "expectedKe3Hex": "88846ce9144599d326b54427f977568872f9bd9d46a0f4a480f40bc79eec737c",
-      "sessionHex": "f56134fbb524e705619342f0bcca99c00a7665043eadcf5d441361dfe673ad10",
+      "ke2Hex": "02b6e575224ca53b7f3e49e1ec0ca0dbc62301c05f0a43a65918a6e239811921ffa6a569780fa79aa6767e239c36b5b80cbf416e2e0fa65be426b07dca812e293b0dd86c3036aa6f4a61dcfb08a6aaf167c4035ab807dca84710b08d432b9c304486edf42d7db48c8aee41caf4cb7da7e630683cf541caad9c8b99fb429f7bd133e892f85611e59a410c343a42af9b928087142ae5c705c71b4e43dbda09a037f073a001087681eaed59f99b8e81c0d0730591deb62772bdeeb7baf5aeded00c36f4027e347e14cfb5bf14157352c6572198c55488522842851a743496c3ec44d601a304f47b71be02fabea8d54bb71513f9c3fba15c151f5881efb5200e488e57df37",
+      "expectedKe3Hex": "fe6950346c63c571ab29c90839c1db1bc0c5eab5a57526da1fa6b8c6ad06fcec",
+      "sessionHex": "908e000d0efd2db3b27d65c60d5b3f3f66467beac6f349c9f6a323691e780883",
       "result": "name_or_password_wrong"
     }
   ],
@@ -228,129 +233,179 @@
       "signIn": "change-password",
       "registration": "new-record",
       "ksfProfile": 1,
-      "registrationMacHex": "ec1a15c0006e7ca3b84e5863f5a550081f8e40df570a1bd5f739b916ac643780"
+      "registrationMacHex": "6f492e7374a0c9af22bd37baa5ba4a19459a4eb2060ccde6578b076773de64bf"
     }
   ],
   "contexts": [
     {
       "server": "sync",
       "purpose": "sign-in",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/sign-in",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/sign-in/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/sign-in"
     },
     {
       "server": "sync",
       "purpose": "change-password",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/change-password",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/change-password/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/change-password"
     },
     {
       "server": "sync",
       "purpose": "recovery-code",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/recovery-code",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/recovery-code/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/recovery-code"
     },
     {
       "server": "sync",
       "purpose": "totp-enroll",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/totp-enroll",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/totp-enroll/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/totp-enroll"
     },
     {
       "server": "sync",
       "purpose": "totp-disable",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/totp-disable",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/totp-disable/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/totp-disable"
     },
     {
       "server": "sync",
       "purpose": "delete-account",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/delete-account",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/delete-account/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/delete-account"
     },
     {
       "server": "sync",
       "purpose": "cancel-reset",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/cancel-reset",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/cancel-reset/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/cancel-reset"
     },
     {
       "server": "sync",
       "purpose": "remove-device",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/remove-device",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/remove-device/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/remove-device"
     },
     {
       "server": "sync",
       "purpose": "state-write",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/state-write",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/state-write/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/state-write"
     },
     {
       "server": "sync",
       "purpose": "recovery-key",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/recovery-key",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/recovery-key/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/recovery-key"
     },
     {
       "server": "sync",
       "purpose": "rekey",
-      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/rekey",
+      "serverName": "sync.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/sync/1/rekey/sync.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/sync/rekey"
     },
     {
       "server": "account",
       "purpose": "sign-in",
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/sign-in",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/sign-in/account.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/account/sign-in"
     },
     {
       "server": "account",
       "purpose": "change-password",
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/change-password",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/change-password/account.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/account/change-password"
     },
     {
       "server": "account",
       "purpose": "recovery-code",
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/recovery-code",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/recovery-code/account.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/account/recovery-code"
     },
     {
       "server": "account",
       "purpose": "totp-enroll",
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/totp-enroll",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/totp-enroll/account.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/account/totp-enroll"
     },
     {
       "server": "account",
       "purpose": "totp-disable",
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/totp-disable",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/totp-disable/account.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/account/totp-disable"
     },
     {
       "server": "account",
       "purpose": "delete-account",
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/delete-account",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/delete-account/account.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/account/delete-account"
     },
     {
       "server": "account",
       "purpose": "cancel-reset",
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/cancel-reset",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/cancel-reset/account.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/account/cancel-reset"
     },
     {
       "server": "account",
       "purpose": "state-permission",
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/state-permission",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/state-permission/account.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/account/state-permission"
     },
     {
       "server": "account",
       "purpose": "recovery-key",
-      "contextUtf8": "ovumcy/v2/opaque-context/account/1/recovery-key",
+      "serverName": "account.example.org",
+      "contextUtf8": "ovumcy/v2/opaque-context/account/1/recovery-key/account.example.org",
       "ticketAadUtf8": "ovumcy/v2/opaque-ticket/account/recovery-key"
+    }
+  ],
+  "serverNames": [
+    {
+      "url": "https://Sync.Example.org:8443/ovumcy",
+      "name": "sync.example.org"
+    },
+    {
+      "url": "https://sync.example.org.",
+      "name": "sync.example.org"
+    },
+    {
+      "url": "https://bücher.example",
+      "name": "xn--bcher-kva.example"
+    },
+    {
+      "url": "http://localhost:8080",
+      "name": "localhost"
+    },
+    {
+      "url": "http://192.168.261",
+      "name": "192.168.1.5"
+    },
+    {
+      "url": "http://[2001:DB8:0:0::5]:8080",
+      "name": "[2001:db8::5]"
+    },
+    {
+      "url": "http://[::ffff:192.168.1.5]",
+      "name": "[::ffff:c0a8:105]"
     }
   ],
   "recordTickets": [

@@ -84,9 +84,27 @@ const PROFILE = 1;
 const selfHosted = serverKeys("sync");
 const hosted = serverKeys("account");
 
+const SERVER_NAMES: Record<OpaqueServerKind, string> = {
+  sync: "sync.example.org",
+  account: "account.example.org",
+};
+/** What the app connects to, and the name that both sides compute with. */
+const SERVER_NAME_CASES: [url: string, name: string][] = [
+  ["https://Sync.Example.org:8443/ovumcy", "sync.example.org"],
+  ["https://sync.example.org.", "sync.example.org"],
+  ["https://b\u00fccher.example", "xn--bcher-kva.example"],
+  ["http://localhost:8080", "localhost"],
+  ["http://192.168.261", "192.168.1.5"],
+  ["http://[2001:DB8:0:0::5]:8080", "[2001:db8::5]"],
+  ["http://[::ffff:192.168.1.5]", "[::ffff:c0a8:105]"],
+];
+
+const contextOf = (server: OpaqueServerKind, purpose: string) =>
+  buildOpaqueContext(server, PROFILE, purpose, SERVER_NAMES[server]);
+
 function configFor(server: OpaqueServerKind, purpose: string): OpaqueConfig {
   return {
-    context: utf8ToBytes(buildOpaqueContext(server, PROFILE, purpose)),
+    context: utf8ToBytes(contextOf(server, purpose)),
     stretch: stretchProfile1,
   };
 }
@@ -167,7 +185,8 @@ function signInVector(
     server,
     purpose,
     ksfProfile: PROFILE,
-    contextUtf8: buildOpaqueContext(server, PROFILE, purpose),
+    serverName: SERVER_NAMES[server],
+    contextUtf8: contextOf(server, purpose),
     credentialIdentifierUtf8: identifier,
     typedPassphrase: input.typedPassword,
     passphraseBytesHex: hex(password),
@@ -366,10 +385,12 @@ function buildVectors() {
       PURPOSES[server].map((purpose) => ({
         server,
         purpose,
-        contextUtf8: buildOpaqueContext(server, PROFILE, purpose),
+        serverName: SERVER_NAMES[server],
+        contextUtf8: contextOf(server, purpose),
         ticketAadUtf8: buildTicketAad(server, purpose),
       })),
     ),
+    serverNames: SERVER_NAME_CASES.map(([url, name]) => ({ url, name })),
     recordTickets: SERVER_KINDS.flatMap((server) =>
       RECORD_PURPOSES[server].map((purpose) => ({
         server,
@@ -777,11 +798,14 @@ describe("our own vectors for the sign-in", () => {
       changed[at] = (changed[at] ?? 0) ^ 1;
       expect(() => finishSignIn(config, state, changed)).toThrow();
     }
-    const otherPurpose = {
-      ...config,
-      context: utf8ToBytes(buildOpaqueContext("sync", 1, "delete-account")),
-    };
-    expect(() => finishSignIn(otherPurpose, state, ke2)).toThrow("ServerAuthenticationError");
+    for (const other of [
+      contextOf("sync", "delete-account"),
+      buildOpaqueContext("sync", PROFILE, "sign-in", "other.example.org"),
+    ]) {
+      expect(() =>
+        finishSignIn({ ...config, context: utf8ToBytes(other) }, state, ke2),
+      ).toThrow("ServerAuthenticationError");
+    }
   });
 });
 

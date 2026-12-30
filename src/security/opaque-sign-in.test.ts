@@ -51,7 +51,13 @@ const seed = hexToBytes(signIn.clientSeedHex);
 const blind = randomForBlind(hexToBytes(signIn.blindHex));
 
 const begin = (change: Partial<Parameters<typeof startProof<"sync">>[0]> = {}) =>
-  startProof({ server: "sync", purpose: "sign-in", password: signIn.typedPassphrase, ...change });
+  startProof({
+    server: "sync",
+    purpose: "sign-in",
+    serverUrl: `https://${signIn.serverName}`,
+    password: signIn.typedPassphrase,
+    ...change,
+  });
 
 /** Keeps the arrays that were handed out, to see whether they are overwritten. */
 function watchRandomBytes(): Uint8Array[] {
