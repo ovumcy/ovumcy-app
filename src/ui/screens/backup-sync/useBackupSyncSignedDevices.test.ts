@@ -177,6 +177,19 @@ it("keeps what an open result says was removed when another one follows", async 
   });
 });
 
+it.each([true, false])(
+  "calls the diary here the backup no longer than it is (another one came: %s)",
+  async (hasOtherBackup) => {
+    devices.remove.mockResolvedValueOnce({ ...REMOVED, usedOwnDiary: true });
+    const { result } = await openList();
+    await act(() => result.current.remove(TABLET.deviceID));
+    expect(result.current.outcome).toMatchObject({ usedOwnDiary: true });
+    devices.remove.mockResolvedValue({ ...REMOVED, hasOtherBackup });
+    await act(() => result.current.remove("id-other"));
+    expect(result.current.outcome).toMatchObject({ usedOwnDiary: !hasOtherBackup });
+  },
+);
+
 it("answers nothing where nothing is asked", async () => {
   const { result } = await openList();
   await act(() => result.current.handleContinueRemoval());
