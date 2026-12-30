@@ -70,7 +70,7 @@ export async function settleRecoveryPackage(
     if (error instanceof SyncStateStopError && error.stop.status === "stopped") {
       throw error;
     }
-    return state;
+    return { ...state, hasReturnedPackage: null };
   }
 }
 

@@ -153,8 +153,9 @@ export type ReadyState = {
   /**
    * The server shows a recovery package that this device had replaced: an earlier state.
    * The person is told, and only their answer sends another one (`sendOwnPackage`).
+   * Null when it could not be read: what was said about it before still stands.
    */
-  hasReturnedPackage: boolean;
+  hasReturnedPackage: boolean | null;
   backup: ServerBackup;
 };
 

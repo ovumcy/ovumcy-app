@@ -429,6 +429,17 @@ describe("an earlier package that is there again", () => {
     expect(sent(server)).toHaveLength(2);
   });
 
+  it("is neither there nor gone while the package cannot be read", async () => {
+    const { server, phone, wrong } = await setUp();
+    await read(phone);
+    put(server, wrong);
+    server.intercept("getRecoveryPackage", answers("rate_limited"));
+    const state = await read(phone);
+    expect(state).toMatchObject({ hasReturnedPackage: null });
+    expect(openServerBackup(state)).not.toBeNull();
+    expect(await read(phone)).toMatchObject({ hasReturnedPackage: true });
+  });
+
   it("is not told of another device's package", async () => {
     const { server, phone, signer, wrong } = await setUp();
     await read(phone);

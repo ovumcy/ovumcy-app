@@ -115,11 +115,13 @@ describe("useBackupSyncActions", () => {
     });
 
     it.each([
-      [true, true],
-      [false, false],
+      true,
+      false,
+      null,
       // As every upload and restore answers while protocol v2 is off.
-      [undefined, false],
-    ])("passes on what came back at the server: %s", async (hasReturnedPackage, noted) => {
+      undefined,
+    ])("passes on what came back at the server: %s", async (hasReturnedPackage) => {
+      const noted = hasReturnedPackage;
       mockRequestSensitiveActionChallenge.mockResolvedValue({ ok: true });
       mockOpenConfirmation.mockResolvedValue(true);
       const core = createBackupSyncSessionCoreMock();

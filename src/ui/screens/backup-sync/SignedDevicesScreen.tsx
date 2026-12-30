@@ -106,7 +106,9 @@ export function SignedDevicesScreen({
               />
             </FeatureCard>
           ) : null}
-          {list.hasReturnedPackage ? <PhraseKey concern={concern} hasReturned /> : null}
+          {list.canSendPackage && concern.hasReturnedKey ? (
+            <PhraseKey concern={concern} hasReturned />
+          ) : null}
           {list.hasOpenPhrase ? <OpenPhrase concern={concern} /> : null}
           {phraseSettled && !list.hasOpenPhrase ? (
             <StatusBanner
@@ -146,7 +148,7 @@ export function SignedDevicesScreen({
               {copy.list.ownEarlierEntry}
             </Text>
           </FeatureCard>
-          {list.canSendPackage && !list.hasReturnedPackage ? (
+          {list.canSendPackage && !concern.hasReturnedKey ? (
             <PhraseKey concern={concern} hasReturned={false} />
           ) : null}
         </>

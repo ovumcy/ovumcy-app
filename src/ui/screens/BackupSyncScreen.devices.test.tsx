@@ -1022,6 +1022,10 @@ describe("the key by which the phrase opens the backup", () => {
     expect(card).toHaveTextContent(escaped(copy.phraseKey.returnedBody));
     expect(screen.queryByTestId("signed-devices-phrase-key")).toBeNull();
     expect(mockSendKey).not.toHaveBeenCalled();
+    // A read that could not look takes nothing back.
+    mockRead.mockResolvedValue(listWith({ hasReturnedPackage: null }));
+    await press("signed-devices-refresh");
+    expect(await screen.findByTestId("signed-devices-returned-key")).toBeOnTheScreen();
     await press("signed-devices-close");
     expect(byID("backup-sync-returned-key")).toHaveTextContent(escaped(copy.phraseKey.notice));
 

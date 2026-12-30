@@ -502,7 +502,7 @@ describe("the recovery package of this device", () => {
     expect(await runStateDevices(input)).toMatchObject({
       ok: true,
       isCurrentList: false,
-      hasReturnedPackage: false,
+      hasReturnedPackage: null,
       canSendPackage: false,
     });
   });

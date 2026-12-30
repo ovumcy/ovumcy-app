@@ -61,7 +61,7 @@ export type RecoveryKeyStepUpPrompt = {
 export function useBackupSyncActions(
   core: BackupSyncSessionCore,
   join: BackupSyncJoin,
-  noteReturnedKey: (hasReturnedKey: boolean) => void,
+  noteReturnedKey: (hasReturnedKey: boolean | null | undefined) => void,
 ) {
   const {
     errorState,
@@ -449,7 +449,7 @@ export function useBackupSyncActions(
     setErrorState(null);
     setState(result.state);
     join.settleOtherBackup();
-    noteReturnedKey(result.hasReturnedPackage === true);
+    noteReturnedKey(result.hasReturnedPackage);
     await reloadPartnerAccess(result.state);
     setAccountStatusMessage(viewData.account.status.uploaded);
     setIsSyncingNow(false);
@@ -587,7 +587,7 @@ export function useBackupSyncActions(
     setErrorState(null);
     setState(result.state);
     join.settleOtherBackup();
-    noteReturnedKey(result.hasReturnedPackage === true);
+    noteReturnedKey(result.hasReturnedPackage);
     await reloadPartnerAccess(result.state);
     setAccountStatusMessage(
       formatRestoredStatus(viewData.account.status, result.entriesLeftOut),
